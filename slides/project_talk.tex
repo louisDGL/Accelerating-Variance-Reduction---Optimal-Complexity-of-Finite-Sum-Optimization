@@ -1,0 +1,639 @@
+% Project talk, redesigned: 10-minute slot INCLUDING questions -> 7 minutes of talk (9 main slides), 3 minutes of
+% questions (backup slides after \appendix).
+% One idea per slide; the frame title is the takeaway. Four graphs in the main talk, one per slide at most:
+%   figM1 (slide 2), figM2 (slide 5), figM3 (slide 7), figM4 (slide 8); scripts in new_figures/scripts/make_figM*.py.
+% Colours, fixed for the whole talk:  grey = no variance reduction (SGD, Muon without a table, MARS-M);
+%   blue = Euclidean SAGA; orange = SAGA table + Muon's polar step (ours); black = text and theoretical predictions.
+% Backup figures: paper/talk/figures/figT* (lecture figures, older palette), paper/figures/ (paper), figures/bias_law/
+%   (the bias-law study), new_figures/figS* (made for the first version of this talk).
+% Previous version of the talk: old/project_talk_v1.tex.
+% Build (from slides/):  pdflatex project_talk && pdflatex project_talk
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning}
+\graphicspath{{new_figures/}{../paper/talk/figures/}{../paper/figures/}{../figures/bias_law/}}
+
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{ink}{HTML}{111111}
+\definecolor{muted}{HTML}{5E5E5E}
+\definecolor{notable}{HTML}{8C8C8C}   % no variance reduction
+\definecolor{sagablue}{HTML}{2166AC}  % Euclidean SAGA
+\definecolor{ours}{HTML}{D95F02}      % SAGA table + polar step
+\setbeamercolor{background canvas}{bg=white}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=ink}
+\setbeamercolor{title}{fg=ink}
+\setbeamercolor{subtitle}{fg=muted}
+\setbeamerfont{frametitle}{size=\Large,series=\bfseries}
+\setbeamerfont{title}{size=\huge,series=\bfseries}
+\setbeamerfont{subtitle}{size=\large}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par\vspace{0.5mm}}
+\setbeamersize{text margin left=9mm,text margin right=9mm}
+\setbeamertemplate{itemize items}{\color{ink}\textbullet}
+\setbeamertemplate{enumerate items}{\color{ink}\bfseries\insertenumlabel.}
+\setbeamertemplate{footline}{\hfill{\scriptsize\color{muted}\insertframenumber\hspace{5mm}}\vspace{3mm}}
+
+% tighter space around displayed equations (beamer's defaults are made for 4:3 slides)
+\makeatletter
+\g@addto@macro\normalsize{\setlength\abovedisplayskip{5pt plus 2pt}\setlength\belowdisplayskip{5pt plus 2pt}%
+\setlength\abovedisplayshortskip{3pt}\setlength\belowdisplayshortskip{4pt}}
+\makeatother
+
+\newcommand{\polar}{\operatorname{polar}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Med}{\operatorname{Med}}
+\newcommand{\beff}{b_{\mathrm{eff}}}
+\newcommand{\aside}[1]{{\small\color{muted}#1}}
+\newcommand{\proved}{\textbf{Proved}}
+\newcommand{\measured}{\textbf{Measured}}
+% backup slides: a full statement in small type, no figure, or one figure
+\newcommand{\backupfig}[2][0.80\textheight]{\centering\includegraphics[height=#1,width=\textwidth,keepaspectratio]{#2}\par}
+
+\title{From SAGA to Muon}
+\subtitle{Can variance reduction remove Muon's optimization bias?}
+\author{Project ``Accelerating Variance Reduction''\\[1mm]{\small Statistical Learning Theory, UC Berkeley}}
+\date{}
+
+\begin{document}
+
+% =====================================================================================================================
+% MAIN TALK: 9 slides, 7 minutes (times in brackets)
+% =====================================================================================================================
+
+% ---------------------------------------------------------------------------------------------------------- 1 (0:20)
+\begin{frame}[plain]
+\vfill
+{\usebeamerfont{title}\usebeamercolor[fg]{title}\inserttitle\par}
+\vspace{5mm}
+{\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
+\vspace{14mm}
+{\color{muted}Project ``Accelerating Variance Reduction''\par
+Statistical Learning Theory, UC Berkeley\par}
+\vfill
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 2 (0:45)
+\begin{frame}{SAGA eliminates the gradient noise that stalls SGD}
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+Minimize a finite sum over parameters $W$:
+\[
+F(W)=\frac{1}{n}\sum_{i=1}^{n} f_i(W)
+\]
+\textbf{SGD} steps along $\nabla f_i(W_t)$, sample $i$ random: unbiased, but noisy even at the minimizer $W_\ast$,
+since $\nabla f_i(W_\ast)\neq 0$.
+
+\vspace{2mm}
+\textbf{SAGA} stores the last gradient $z_i$ of each sample:
+\[
+\omega_t \;=\; \underbrace{\nabla f_i(W_t)}_{\substack{\text{current}\\\text{gradient}}}
+\;-\; \underbrace{z_i}_{\substack{\text{stored}\\\text{gradient}}}
+\;+\; \underbrace{\bar z}_{\substack{\text{average}\\\text{stored gradient}}}
+\]
+Still unbiased, and its error vanishes at $W_\ast$.
+\end{column}
+\begin{column}{0.42\textwidth}
+\centering
+\vspace{2mm}
+\includegraphics{figM1_saga_vs_sgd}\par
+\aside{same \textbf{constant} learning rate for both;\\ridge logistic regression, $n=50$, 20 runs}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 3 (0:45)
+\begin{frame}{Muon changes the geometry of gradient descent}
+For a matrix gradient $G$ of rank $r$, compact SVD: $U,V$ with $r$ orthonormal columns, $\Sigma$ diagonal,
+$\sigma_1,\dots,\sigma_r>0$.
+\begingroup\Large
+\[
+G = U\Sigma V^\top
+\quad\longrightarrow\quad
+\polar(G) = UV^\top
+\]
+\endgroup
+\vspace{-2mm}
+\begin{columns}[c]
+\begin{column}{0.44\textwidth}
+\centering
+{\small example}\\[1mm]
+$\Sigma=\begin{pmatrix}4&0\\0&1\end{pmatrix}
+\;\longrightarrow\;
+I=\begin{pmatrix}1&0\\0&1\end{pmatrix}$
+\end{column}
+\begin{column}{0.54\textwidth}
+\begin{itemize}\setlength\itemsep{2pt}
+\item singular directions $U$, $V$: \textbf{kept}
+\item nonzero singular values: \textbf{all set to 1}
+\item Muon computes $\polar$ approximately, with a few Newton--Schulz iterations
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{4mm}
+Muon's update without momentum (learning rate $\eta_t$, stochastic gradient $G_t$):
+\begingroup\Large
+\[
+W_{t+1} = W_t - \eta_t\,\polar(G_t)
+\]
+\endgroup
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 4 (1:05)
+\begin{frame}{An unbiased gradient can still produce a biased Muon step}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+The stochastic gradient is unbiased:
+\begingroup\large
+\[
+\E[G_t] = \nabla F(W_t).
+\]
+\endgroup
+But $\polar$ is nonlinear, so in general
+\begingroup\large
+\[
+\E[\polar(G_t)] \;\neq\; \polar(\E[G_t]).
+\]
+\endgroup
+At the minimizer $\nabla F(W_\ast)=0$, yet the average step $\E[\polar(G_t)]$ need not vanish:
+\textbf{Muon keeps moving.}
+\end{column}
+\begin{column}{0.46\textwidth}
+\textbf{Illustrative example} \aside{(not an experiment)}\\[1mm]
+One parameter, so $\polar(G)=\operatorname{sign}(G)$:
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabular}{rr}
+\toprule
+gradient $G$ & probability\\
+\midrule
+$-1$ & $75\%$\\
+$+3$ & $25\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\vspace{-1mm}
+\[
+\E[G] = 0
+\qquad\text{but}\qquad
+\E[\operatorname{sign}(G)] = -0.5
+\]
+Average step: $-\eta\,\E[\operatorname{sign}(G)] = +0.5\,\eta$, a systematic push \textbf{away from the optimum}.
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 5 (0:55)
+\begin{frame}{We can predict how large Muon's bias is}
+\begin{columns}[T]
+\begin{column}{0.53\textwidth}
+With decaying steps, Muon converges to $W_\infty$ where
+$\nabla F(W_\infty) = -\,$median of the noise.
+
+\vspace{1mm}
+To leading order in the batch size $b$:
+\[
+\boxed{\;\nabla F(W_\infty)=\frac{g_\ast}{\beff}+o\!\left(\frac1b\right)\;}
+\]
+\vspace{-2mm}
+\begin{itemize}\setlength\itemsep{1pt}
+\item $\beff=b\,\tfrac{1+\beta+\beta^2}{1-\beta^2}$,\; $\beta$: momentum
+\item $g_\ast$: set by the noise distribution, through its \textbf{skewness} ($g_\ast=0$ if symmetric)
+\end{itemize}
+\vspace{2mm}
+\textbf{Larger batches shrink the bias like $1/\beff$, but never remove it.}
+\end{column}
+\begin{column}{0.45\textwidth}
+\centering
+\includegraphics{figM2_bias_law}\par
+\vspace{1mm}
+\aside{real data (digits); dashed: $\langle g_\ast,H^{-1}g_\ast\rangle/(2\beff^2)$,\\ no fitted constant}
+\end{column}
+\end{columns}
+\vspace{0.5mm}
+\aside{\proved: the median limit (strongly convex smooth $F$, i.i.d.\ noise with finite variance,
+$\eta_t\propto t^{-\theta}$) and the $1/\beff$ law as $b\to\infty$.
+\measured: within $15\%$ for $\beff\ge2048$, up to $5\times$ off at small $b$.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 6 (0:55)
+\begin{frame}{Our solution: give Muon a SAGA estimator}
+\centering
+\vspace{1mm}
+\begin{tikzpicture}[
+  box/.style={draw=ink, line width=0.7pt, rounded corners=2pt, minimum height=9mm, text width=27mm, align=center},
+  arr/.style={-{Stealth[length=2.6mm]}, line width=0.9pt, draw=ink}]
+\node[box] (g) {stochastic\\gradients};
+\node[box, right=6mm of g, draw=ours, line width=1.8pt] (s) {\textbf{SAGA}\\\textbf{correction}};
+\node[box, right=6mm of s] (p) {Muon\\transformation};
+\node[box, right=6mm of p] (u) {parameter\\update};
+\draw[arr] (g) -- (s); \draw[arr] (s) -- (p); \draw[arr] (p) -- (u);
+\node[below=0.8mm of g] {$\nabla g_i(W_t),\ i\in B_t$};
+\node[below=0.8mm of s] {$\omega_t$};
+\node[below=0.8mm of p] {$\polar(\omega_t)$};
+\node[below=0.8mm of u] {$W_{t+1}$};
+\end{tikzpicture}
+\par\vspace{-6mm}
+\[
+\omega_t=\bar z_t+\lambda W_t+\frac{1}{b}\sum_{i\in B_t}\big(\nabla g_i(W_t)-z_i\big)
+\]
+\vspace{-3mm}
+\[
+\boxed{\;W_{t+1}=W_t-\eta_t\,\polar(\omega_t)\;}
+\qquad\text{cooldown}\quad \eta_t=\eta_0\,q^{tb/n}
+\]
+\vspace{-2mm}
+{\small $B_t$: minibatch of size $b$;\; $g_i$: loss of sample $i$;\; $\lambda$: ridge weight;\;
+$z_i$: stored gradient of $g_i$\par}
+\vspace{1.5mm}
+\raggedright
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{Why the bias disappears}\\[0.5mm]
+At $W_\ast$ with a fully refreshed table, $\omega_t=\nabla F(W_\ast)=0$ for \emph{every} batch: nothing is left to
+bias $\polar$, so $W_\ast$ is a fixed point.
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{What is proved}\\[0.5mm]
+Linear convergence for ridge GLMs (exact $\polar$, no momentum) if table entries are at most $A$ steps old and the cooldown is slow
+enough. \aside{Experiments add Newton--Schulz and momentum.}
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 7 (1:10)
+\begin{frame}{The SAGA table removes the error floor}
+\centering
+\includegraphics{figM3_table_floor}\par
+\vspace{1mm}
+\aside{Least squares ($W\in\mathbb{R}^{8\times40}$, $n=200$), batch size 1, median of 5 seeds; grey dashed: MARS-M.\\
+Each curve keeps its own tuned cooldown $(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 8 (0:45)
+\begin{frame}{Spectral geometry can also accelerate SAGA}
+\begin{columns}[c]
+\begin{column}{0.62\textwidth}
+\centering
+\includegraphics{figM4_passes}
+\end{column}
+\begin{column}{0.36\textwidth}
+{\LARGE\bfseries 11--59\,\%\par}
+{\Large\bfseries fewer data passes\par}
+\vspace{2mm}
+our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean SAGA, at batch sizes 16 and 32
+\end{column}
+\end{columns}
+\vspace{3mm}
+{\small
+\begin{itemize}\setlength\itemsep{0pt}
+\item tuned least-squares and softmax problems; at batch size 1 a normalized step does as well
+\item data passes, not wall-clock time: the cost of computing $\polar$ is not counted
+\item the tuning grid does not resolve differences below about $10\%$
+\end{itemize}}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 9 (0:20)
+\begin{frame}{What have we learned?}
+\vspace{2mm}
+\begin{enumerate}\setlength\itemsep{4mm}
+\item \textbf{Problem:} Muon's nonlinear transformation can introduce a systematic bias, of size $g_\ast/\beff$.
+\item \textbf{Solution:} variance reduction restores the desired fixed point; convergence is proved under stated
+conditions.
+\item \textbf{Result:} variance reduction plus spectral geometry improved both accuracy (to $10^{-29}$) and data-pass
+efficiency ($11$--$59\%$ fewer passes) in our experiments.
+\end{enumerate}
+\vspace{5mm}
+\aside{Limitation: structured convex problems only; deep networks and computational cost remain open.}
+\vfill
+\centering{\LARGE\bfseries Questions?}
+\vfill
+\end{frame}
+
+% =====================================================================================================================
+% BACKUP SLIDES (for questions)
+% =====================================================================================================================
+\appendix
+\setbeamerfont{frametitle}{size=\large,series=\bfseries}
+
+\begin{frame}{Backup}
+\small
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+\textbf{The bias}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item[A1] Median theorem, full statement
+\item[A2] Bias coefficient: third cumulant
+\item[A3] Momentum and $\beff$
+\item[A4] Muon vs.\ sign descent
+\item[A5] Gradient-cloud picture; curvature
+\end{enumerate}
+\textbf{The fix}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item[B1] Fixed point in the plane
+\item[B2] Convergence theorem and proof
+\item[B3] Estimator error
+\item[B4] Newton--Schulz, its $\epsilon$; spectral geometry
+\item[B5] Matched schedules
+\end{enumerate}
+\end{column}
+\begin{column}{0.48\textwidth}
+\textbf{Experiments}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item[C1] Paper's Figure 4, complete
+\item[C2] All ratios; tuning sensitivity
+\item[C3] Sampling order and reshuffling
+\item[C4] Memory, compute, rank-one storage
+\end{enumerate}
+\textbf{SAGA theory}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item[D1] Lyapunov proof; certified vs.\ observed
+\item[D2] Local vs.\ global curvature
+\item[D3] No norm repairs the worst case
+\end{enumerate}
+\textbf{Outlook}
+\begin{enumerate}\setlength\itemsep{0pt}
+\item[E1] Applications and future directions
+\end{enumerate}
+\end{column}
+\end{columns}
+\end{frame}
+
+% --------------------------------------------------------------------------------------------- A: the bias
+\begin{frame}{A1. Theorem: Muon converges to a median of the noise}
+\small
+Any norm $\nu$ (nuclear norm: Muon; $\ell_1$: sign descent; $\ell_2$: normalized SGD).
+$F$ differentiable, strongly convex, $\nabla F$ Lipschitz; $\xi_t$ i.i.d.\ with $\E|\xi_t|^2<\infty$; $\beta\in[0,1)$;
+$\eta_t=\eta_0(t+t_0)^{-\theta}$, $\tfrac12<\theta\le1$.
+\[
+M_t=\beta M_{t-1}+(1-\beta)\big(\nabla F(W_t)+\xi_t\big),\qquad W_{t+1}=W_t-\eta_tO_t,\quad O_t\in\partial\nu(M_t).
+\]
+\textbf{Theorem} (proved). Almost surely $\nabla F(W_t)\to G_\infty\in-\Med_\nu(N_\beta)$ and
+$W_t\to(\nabla F)^{-1}(G_\infty)$, where
+\[
+N_\beta=(1-\beta)\sum_{j\ge0}\beta^j\xi_j,\qquad
+\Med_\nu(\xi)=\arg\min_m\ \E\big[\nu(\xi-m)-\nu(\xi)\big].
+\]
+No other assumption on the noise: discrete, lattice, degenerate laws allowed.
+
+\medskip
+Without momentum (paper, Thm.~2): polar steps are stochastic mirror descent on the smoothed nuclear norm
+$\psi_\xi(G)=\E[\|G+\xi\|_\ast-\|\xi\|_\ast]$; if $0\notin\Med(\xi)$ then
+$\lim F(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\|C\|_\ast^2/(2L_{\mathrm{op}})>0$.
+Symmetric noise $\Rightarrow 0\in\Med(\xi)$: no offset.
+
+\medskip
+\aside{Scalar example of slide 4: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
+\end{frame}
+
+\begin{frame}{A2. The bias coefficient comes from the third cumulant}
+\small
+Batch noise $\xi_b$ = mean of $b$ i.i.d.\ samples with covariance $\Sigma\succ0$ and third cumulant $K_3=\E\zeta^{\otimes3}$.
+With $\psi_\Sigma$ the nuclear norm smoothed by $N(0,\Sigma)$:
+\[
+J_\Sigma=\nabla^2\psi_\Sigma(0),\qquad T_\Sigma[K_3]=\nabla^4\psi_\Sigma(0)[K_3,\cdot\,],\qquad
+g_\ast=-\tfrac16\,J_\Sigma^{-1}T_\Sigma[K_3].
+\]
+\textbf{First-order law} (proved under Cram\'er's condition; for the nuclear norm also for every bounded law, lattice
+included, $K\times d\neq1\times1$):
+\[
+-\Med(\xi_b)=\frac{g_\ast}{b}+o\Big(\frac1b\Big).
+\]
+Mechanism: one-term Edgeworth expansion; the mean field $\E\polar(G+\xi_b)$ has slope $\propto\sqrt b$ and a skewness
+term $\propto 1/\sqrt b$; their ratio is $1/b$.
+
+\medskip
+\textbf{Two-moment theorem} ($\Sigma=\sigma^2I$):
+\[
+g_\ast=\frac{a_1\,\E\big[\zeta\|\zeta\|_F^2\big]+a_2\,\E\big[\zeta\zeta^\top\zeta\big]}{6\sigma^2},\qquad a_1<0<a_2
+\ \text{explicit in } (K,d).
+\]
+Symmetric noise $\Rightarrow g_\ast=0$. \aside{Status: proved, using a quoted classical Edgeworth theorem
+(Bhattacharya--Rao, Thm.~20.1). The 12-page paper states the i.i.d.-entries case as a formal expansion.}
+\end{frame}
+
+\begin{frame}{A3. Momentum shrinks the bias less than the variance}
+\small
+EMA weights $w_k=(1-\beta)\beta^k$: the bias scales as $\rho_3/\rho_2$ with $\rho_p=\sum_kw_k^p$:
+\[
+\frac{\rho_3}{\rho_2}\cdot\frac1b=\frac{1-\beta^2}{b\,(1+\beta+\beta^2)}=\frac1{\beff}
+\qquad\text{vs. variance-effective batch}\quad b\,\frac{1+\beta}{1-\beta}.
+\]
+\backupfig[0.52\textheight]{fig_law}
+\aside{$\beta=0.9$: variance $\div19$, bias only $\div14.3$. (b): filled markers collapse on $\bar b=\beff$, hollow ones
+on the variance-effective batch do not. Synthetic noise, no fitted constant.}
+\end{frame}
+
+\begin{frame}{A4. Muon vs.\ sign descent: a dimension factor smaller bias}
+\backupfig[0.68\textheight]{fig_constants}
+\aside{i.i.d.\ skewed entries: per entry, the bias of $K\times d$ Muon is that of sign descent divided by a factor between
+$\tfrac13(\max(K,d)+2)$ and $\tfrac13(K+d+1)$ (proved).}
+\end{frame}
+
+\begin{frame}{A5. The picture: at $W_\ast$ the noise averages to zero, its directions do not}
+\backupfig[0.70\textheight]{figS1_bias_mechanism}
+\aside{Toy: $1\times2$ matrix (polar = normalization), skewed noise; Monte Carlo and Weiszfeld. The offset decays like
+$1/b$.}
+\end{frame}
+
+\begin{frame}{A5'. Curvature: the same gradient bias costs more in flat directions}
+\backupfig[0.70\textheight]{figS2_bias_curvature}
+\aside{$\nabla F(W_\infty)=g$ for every Hessian $H$, so $W_\infty-W_\ast\approx H^{-1}g$ and
+$F(W_\infty)-F_\ast\approx\tfrac12\langle g,H^{-1}g\rangle$ grow in flat directions.}
+\end{frame}
+
+% --------------------------------------------------------------------------------------------- B: the fix
+\begin{frame}{B1. With a table, the fixed point is the minimizer}
+\backupfig[0.70\textheight]{figT11_polar_median}
+\aside{In the plane: without a table, normalized steps go to the geometric median; with a SAGA table, to the minimizer.
+Paper, Prop.~3(c): for SAGA/SVRG estimators, $W_\ast$ with its memory at $W_\ast$ is the only fixed point (proved). This
+identifies a fixed point, not its attraction.}
+\end{frame}
+
+\begin{frame}{B2. Convergence of SAGA--Muon (paper, Proposition 5)}
+\footnotesize
+Ridge GLM, $f_i=g_i+\frac\lambda2\|W\|_F^2$, $L_i=c_\ell\|x_i\|^2$, $L_{\max}=\max_iL_i$, $\bar L=\frac1n\sum_iL_i$;
+$F$ $\mu_{\mathrm{op}}$-strongly convex, $L_{\mathrm{op}}$-smooth in the spectral norm; $z_i=\nabla g_i(\phi_i)$;
+any batch rule; $D_t=F(W_t)-F_\ast$.
+\begin{enumerate}\setlength\itemsep{2pt}
+\item[(a)] $\|\omega-\nabla F(W)\|_\ast\le(L_{\max}+\bar L)\max_i\|W-\phi_i\|_{\mathrm{op}}$ \hfill (table error vanishes with the iterate)
+\item[(b)] If every entry is at most $A$ iterations old and $\mu_{\mathrm{op}}\le L_{\max}$: with
+$L_{\mathrm{eff}}=L_{\mathrm{op}}+10AL_{\max}$, $\rho=1-\mu_{\mathrm{op}}/L_{\mathrm{eff}}$,
+$\eta_t=\eta_0\rho^{t/2}$, $\eta_0=(2\mu_{\mathrm{op}}D_0)^{1/2}/L_{\mathrm{eff}}$:
+\[
+D_t\le D_0\,\rho^t .
+\]
+Ages: $\le n/b$ (cyclic), $\le 2n/b-1$ (fresh permutation per pass), $\le\lceil (n/b)\log(nT/\delta)\rceil$ w.p.\ $1-\delta$
+(independent batches).
+\item[(c)] Least squares, scale-invariant map ($\polar$; ns5 without $\epsilon$): $u_t/\eta_t$ is a time-homogeneous
+Markov chain along $\eta_t=\eta_0r^t$.
+\end{enumerate}
+\textbf{Proof of (b).} $\langle\nabla F,\polar(\omega)\rangle\ge\|\nabla F\|_\ast-2\|\omega-\nabla F\|_\ast$; spectral
+smoothness; dual PL $\|\nabla F\|_\ast^2\ge2\mu_{\mathrm{op}}D$; (a) with $\|W_t-\phi_i\|_{\mathrm{op}}\le$ sum of the
+last $A$ lengths:
+\[
+D_{t+1}\le D_t-\eta_t\sqrt{2\mu_{\mathrm{op}}D_t}+\tfrac{L_{\mathrm{eff}}}{2}\eta_t^2 ,
+\]
+and $x\mapsto x-\eta\sqrt{2\mu_{\mathrm{op}}x}+\frac{L_{\mathrm{eff}}}2\eta^2$ maps $[0,C\eta^2]$ into $[0,C\rho\eta^2]$,
+$C=L_{\mathrm{eff}}^2/(2\mu_{\mathrm{op}})$.
+\aside{Limits: certified cooldown $3\cdot10^4$--$9\cdot10^4$ times slower (in $\log 1/q$) than $q=0.8$; no momentum; no
+critical $q$.}
+\end{frame}
+
+\begin{frame}{B2'. The one-step recurrence behind the proof}
+\backupfig[0.72\textheight]{figT19_one_step_map}
+\end{frame}
+
+\begin{frame}{B3. The table error vanishes with the iterate}
+\backupfig[0.72\textheight]{figT14_estimator_error}
+\aside{Along the fast runs the estimator error is $2.3$--$3.5\times$ the gradient in nuclear norm: the decrease is
+explained only on average over indices, not by (a).}
+\end{frame}
+
+\begin{frame}{B4. Newton--Schulz approximates $\polar$; its $\epsilon$ sets the $10^{-18}$ floor}
+\small
+\textbf{Spectral geometry.} $\polar(G)=\arg\max_{\|O\|_{\mathrm{op}}\le1}\langle G,O\rangle$, with
+$\langle G,\polar(G)\rangle=\|G\|_\ast$ (nuclear = dual of spectral): Muon without momentum is steepest descent in the
+spectral norm.
+
+\textbf{ns5} (Muon's code): $X_0=G/(\|G\|_F+\epsilon)$, five steps
+$X\leftarrow aX+b(XX^\top)X+c(XX^\top)^2X$, $(a,b,c)=(3.4445,-4.7750,2.0315)$, $\epsilon=10^{-7}$.
+Singular values are mapped by $p^{5}$, $p(x)=ax+bx^3+cx^5$: approximately, not exactly, $1$.
+\backupfig[0.48\textheight]{figT18_ns5_scale}
+\aside{$\epsilon$ breaks scale invariance: as $\omega_t\to0$ the step shrinks; floor $\approx10^{-18}$.
+With $\epsilon=10^{-30}$: $4\cdot10^{-30}$ (rounding).}
+\end{frame}
+
+\begin{frame}{B5. Matched schedules: same map, momentum, seeds, cooldown}
+\backupfig[0.72\textheight]{figT16_same_schedule}
+\aside{Lecture palette: blue = no table, orange = SAGA table. Same cooldown $q=0.75$, $\eta_0=0.3$: four seeds of
+five reach $10^{-18}$, one leaves the schedule (next to a cliff in $q$).}
+\end{frame}
+
+\begin{frame}{B5'. Against the schedule: with a table, distance$^2\propto\eta_t^2$ over 29 decades}
+\backupfig[0.72\textheight]{figT15_schedule_law}
+\end{frame}
+
+% --------------------------------------------------------------------------------------------- C: experiments
+\begin{frame}{C1. The paper's Figure 4, complete}
+\vspace{2mm}
+\centering\includegraphics[width=0.93\textwidth]{figP4_recipe}\par
+\vspace{2mm}
+\raggedright\aside{(a) slide 7. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
+normalization or sign) on the same cooldown, faster of SAGA/B-SAGA. (c) independent batches vs.\ fresh permutation.}
+\end{frame}
+
+\begin{frame}{C2. All eight minibatch comparisons behind slide 8}
+\small
+\begin{columns}[T]
+\begin{column}{0.54\textwidth}
+\renewcommand{\arraystretch}{1.1}\setlength\tabcolsep{3.5pt}
+\begin{tabular}{lccc}
+\toprule
+instance & $b$ & spectral / Euclidean & seeds\\
+\midrule
+LS $8\times40$ & 16 & $27.7/51.2=0.54$ & 9/10\\
+& 32 & $30.8/75.4=0.41$ & 10/10\\
+softmax $10\times50$ & 16 & $22.4/31.0=0.72$ & 10/10\\
+& 32 & $25.7/36.4=0.71$ & 10/10\\
+softmax $20\times20$ & 16 & $13.6/16.8=0.81$ & 10/10\\
+& 32 & $13.2/17.7=0.75$ & 10/10\\
+LS $20\times20$ & 16 & $16.6/18.8=0.89$ & 10/10\\
+& 32 & $17.4/20.6=0.84$ & 10/10\\
+\bottomrule
+\end{tabular}
+\end{column}
+\begin{column}{0.42\textwidth}\footnotesize
+Passes to relative squared distance $10^{-6}$, median of 10 confirmation seeds (tuned on 5 others).
+
+\medskip
+Spectral: fastest of exact polar / ns5, with or without momentum, on its tuned cooldown.
+
+\medskip
+Euclidean: faster of SAGA and B-SAGA (constant steps, grids of ratio $2^{1/4}$); B-SAGA won every time.
+
+\medskip
+Batch size 1: spectral needs $0.92$--$1.06\times$ the passes of the fastest control (Frobenius normalization or sign) on the same cooldown: nothing specific to Muon.
+\end{column}
+\end{columns}
+\end{frame}
+
+\begin{frame}{C2'. Tuning sensitivity: fast steps sit next to a cliff}
+\backupfig[0.68\textheight]{figT22_grid_cliff}
+\aside{On factor-2 grids the nuclear-scaled step looked $1.7$--$2.7\times$ slower. Tuned points of the recipe lose seeds
+($7/10$, $9/10$, $9/10$) on three instances. Differences below about $10\%$ are not resolved.}
+\end{frame}
+
+\begin{frame}{C3. Sampling order: a fresh permutation per pass helps}
+\backupfig[0.70\textheight]{figT24_order_rates}
+\aside{Memory-limited instances, $b=20,50$: passes to $10^{-9}$ from $16.7$--$20.0$ down to $9.1$--$12.2$
+($36$--$49\%$ fewer). Linear SAGA model: $\le1$ nat/pass (independent) vs.\ up to $2$ (permutation), proved.}
+\end{frame}
+
+\begin{frame}{C4. Memory and compute: an $n\times K$ table; $\polar$ amortized}
+\backupfig[0.62\textheight]{figS3_cost}
+\aside{GLM layer: per-sample gradient $r_ix_i^\top$ has rank one, so store $r_i\in\mathbb{R}^K$ only. Flop and memory
+counts from formulas, not timings. An entry keeps its error until refreshed (lecture fig.\ T23).}
+\end{frame}
+
+% --------------------------------------------------------------------------------------------- D: SAGA theory
+\begin{frame}{D1. The certified SAGA rate is far from the observed one}
+\small
+\textbf{Proposition 5.9 (Bach).} $\gamma=1/(4R^2)$: $V=\|W-W_\ast\|^2+3\gamma^2\sum_i\|z_i-\nabla f_i(W_\ast)\|^2$
+contracts in expectation by $1-\min\{\tfrac1{3n},\tfrac{3\mu}{16R^2}\}$ per iteration.
+\backupfig[0.50\textheight]{figT05_bound_vs_run}
+\aside{Measured exactly along runs (ridge logistic, $n=1000$): exact exponent $3.2$--$220\times$ the certified one;
+for $\kappa\ge10^4$, $77$--$96\%$ of the gap comes from the two inequalities that use global constants ($R^2$, $\mu$).}
+\end{frame}
+
+\begin{frame}{D2. Local vs.\ global curvature: $\mu$ is met only far away}
+\backupfig[0.70\textheight]{figT06c_curvature_far}
+\aside{The certified rate uses $\mu=\lambda$ (flattest point anywhere); the run sees the curvature near $W_\ast$.
+Effective constants explain the gap a posteriori; they certify nothing.}
+\end{frame}
+
+\begin{frame}{D3. No norm repairs the worst case (paper, Theorem 1)}
+\small
+\textbf{Theorem} (proved). Ridge GLM; suppose $\max_i\|\nabla^2\ell_i(W_tx_i)\|_{\mathrm{op}}\to0$ along some sequence
+(logistic, softmax). For \emph{any} norm $N$, with $c_N=\max_{\|\Delta\|_F=1}N(\Delta)$:
+\[
+\mu_N(F)=\lambda/c_N^2,\qquad L_N(g)\ge L_F(g)/c_N^2\ \ (g\text{ convex}),\qquad
+\kappa_N(F)\ge\kappa_F(F).
+\]
+\backupfig[0.50\textheight]{figT09c_nfl_bands}
+\aside{A norm reweights directions, not the range of their curvature. Needs vanishing curvature: on ridge least squares a
+preconditioned norm does improve $\kappa$.}
+\end{frame}
+
+% --------------------------------------------------------------------------------------------- E: outlook
+\begin{frame}{E1. Where it applies, what is next}
+\begin{columns}[T]
+\begin{column}{0.45\textwidth}
+\textbf{Applications}
+\begin{itemize}\setlength\itemsep{3pt}
+\item multi-epoch training on a fixed dataset (fine-tuning, small data)
+\item softmax heads, linear probes, multi-output regression
+\item choosing $b$ and $\beta$ for Muon: $\beff$ predicts the bias
+\end{itemize}
+\end{column}
+\begin{column}{0.45\textwidth}
+\textbf{Next}
+\begin{itemize}\setlength\itemsep{3pt}
+\item deep, nonconvex networks
+\item memory-free debiasing (SVRG snapshots; subtract $g_\ast/\beff$)
+\item certificates with the local curvature
+\item theory for the critical cooldown $q$ and for permutation order
+\item wall-clock cost of $\polar$ vs.\ passes saved
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+\end{document}

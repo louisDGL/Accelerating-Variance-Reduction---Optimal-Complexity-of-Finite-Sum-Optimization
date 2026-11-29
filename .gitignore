@@ -63,3 +63,5 @@ desktop.ini
 !experiments/bias_law/**/*.pkl
 !paper/bias_law/**/*.bbl
 !theory/bias_law/*.bbl
+*.nav
+*.snm
