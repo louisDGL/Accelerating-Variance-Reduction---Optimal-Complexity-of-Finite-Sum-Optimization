@@ -505,14 +505,15 @@ softmax with $\kappa=n$; SAGA: $20.2$) and fails where MISO fails ($\kappa\gg n$
 
 \subsection{Muon's own recipe with a SAGA table}\label{sec:recipe}
 
-Muon does not shrink its steps with the estimator: it keeps steps of fixed length and cools the learning rate down. We
-feed that recipe with the SAGA estimator,
+Muon does not scale its step length with the magnitude of the estimator; instead, it cools down the learning rate. We
+combine this recipe with the SAGA estimator:
 \begin{equation}\label{eq:recipe}
 W_{t+1}=W_t-\mathrm{lr}_t\,o(\omega_t),\qquad \mathrm{lr}_t=\mathrm{lr}_0\,q^{tb/n},
 \end{equation}
-where $o$ is the exact polar factor or Muon's five Newton--Schulz steps (ns5, normalization constant $\epsilon=10^{-7}$),
-with or without Nesterov momentum $0.9$ (\emph{Muon's recipe}: ns5 with momentum), or one of two controls that are not
-orthogonalizations, $\omega/\nF\omega$ and the coordinatewise sign; $q$ and $\mathrm{lr}_0$ are tuned.
+where $b$ is the batch size and $o$ is the exact polar factor or Muon's five Newton--Schulz steps (ns5, normalization
+constant $\epsilon=10^{-7}$), with or without Nesterov momentum $0.9$ (\emph{Muon's recipe}: ns5 with momentum), or one of
+two controls that are not orthogonalizations, $\omega/\nF\omega$ and the coordinatewise sign; $q$ and $\mathrm{lr}_0$ are
+tuned.
 
 \begin{figure}[t]
 \centering
@@ -536,12 +537,12 @@ $2.8\cdot10^{-29}$ (softmax) and $2.3\cdot10^{-29}$ (least squares) for the exac
 $10^{-18}$ for Muon's recipe at $q=0.8$, $\mathrm{lr}_0=0.1$, a floor of ns5, whose constant $\epsilon$ breaks the scale
 invariance of Proposition~\ref{prop:schedule}(c) (with $\epsilon=10^{-30}$: $1.5\cdot10^{-29}$ and $4.1\cdot10^{-30}$).
 Without a table the same schedule freezes the iterate at $8\%$ to $93\%$ of the initial squared distance, for the
-minibatch gradient ($b=1$, $32$) as for MARS-M \cite{liu2025marsm} and STORM-Muon \cite{cutkosky2019momentum}: the cooldown outruns an
-estimator that does not vanish at $W_\ast$. At batch one the recipe needs $13.4$--$25.5$ passes to $10^{-6}$ on the four
-conditioning-limited instances, about as many as damped SAGA in a frozen polar metric ($12.9$--$24.4$) and more than in the
-covariance metric ($13.5$--$16.1$) but for a tie; its tuned points sit next to a cliff in $q$ and lose confirmation seeds
-on three instances ($7/10$, $9/10$, $9/10$), which the fixed point $q=0.8$, $\mathrm{lr}_0=0.1$ avoids ($21.3$--$26.4$
-passes).
+minibatch gradient ($b=1$, $32$) as for MARS-M \cite{liu2025marsm} and STORM-Muon \cite{cutkosky2019momentum}: the cooldown
+outruns an estimator that does not vanish at $W_\ast$. At batch one the recipe needs $13.4$--$25.5$ passes to $10^{-6}$ on
+the four conditioning-limited instances, about as many as damped SAGA in a frozen polar metric ($12.9$--$24.4$) and more
+than in the covariance metric ($13.5$--$16.1$) except for a tie; its tuned configurations are close to a sharp stability
+threshold in $q$, and only $7/10$, $9/10$, and $9/10$ confirmation seeds reach the target on three instances. The
+configuration $q=0.8$, $\mathrm{lr}_0=0.1$ avoids these failures ($21.3$--$26.4$ passes).
 \end{description}
 
 \begin{proposition}[fixed lengths fed by a table]\label{prop:schedule}
@@ -550,18 +551,18 @@ $\bar L=\frac1n\sum_iL_i$, and $F$ $\muop$-strongly convex and $\Lop$-smooth for
 A SAGA table stores $z_i=\nabla g_i(\phi_i)$, $\phi_i$ the iterate at which entry $i$ was last replaced; at iteration $t$ a
 batch $B_t$ of $b$ distinct indices is chosen by any rule, $\omega_t=\bar z+\lambda W_t+\frac\vartheta b\sum_{j\in
 B_t}(\nabla g_j(W_t)-z_j)$ with $\vartheta\in[0,1]$, the entries of $B_t$ are replaced by their gradients at $W_t$, and
-$W_{t+1}=W_t-\eta_t\polar(\omega_t)$. Let $D_t=F(W_t)-F_\ast$.
+$W_{t+1}=W_t-\eta_t\polar(\omega_t)$. Denote $D_t=F(W_t)-F_\ast$.
 \begin{enumerate}[label=(\alph*),itemsep=0pt,topsep=2pt]
-\item For every $W$ and every batch, $\nnuc{\omega-\nabla F(W)}\le(\vartheta L_{\max}+\bar L)\max_i\nop{W-\phi_i}$.
-\item If every entry is at most $A$ iterations old and $\muop\le L_{\max}$, let $\LEff=\Lop+10AL_{\max}$,
-$\rho=1-\muop/\LEff$ and $\eta_t=\eta_0\rho^{t/2}$ with $\eta_0=(2\muop D_0)^{1/2}/\LEff$: then $D_t\le D_0\rho^t$ for all
-$t$. The ages are at most $n/b$ for a fixed cyclic order of the $n/b$ batches and $2n/b-1$ for a fresh permutation per
-pass ($b$ dividing $n$), surely, and at most $\lceil(n/b)\log(nT/\delta)\rceil$ up to iteration $T$ with probability
-$1-\delta$ for independent batches.
-\item For least squares and a map $o$ with $o(sM)=o(M)$ for $s>0$ (the polar factor; ns5 without $\epsilon$) in the
-place of $\polar$, the state $u_t$ made of $W_t-W_\ast$ and the errors $z_i-\nabla g_i(W_\ast)$ satisfies
-$u_{t+1}=\eta_t\Phi(u_t/\eta_t;B_t)$ for a map $\Phi$ independent of $t$: along $\eta_t=\eta_0r^t$, $u_t/\eta_t$ is a
-time-homogeneous Markov chain for i.i.d.\ batches.
+\item For all $W$ and all batches, $\nnuc{\omega-\nabla F(W)}\le(\vartheta L_{\max}+\bar L)\max_i\nop{W-\phi_i}$.
+\item If all the entries are at most $A$ iterations old and $\muop\le L_{\max}$, then with $\LEff=\Lop+10AL_{\max}$,
+$\rho=1-\muop/\LEff$ and $\eta_t=\eta_0\rho^{t/2}$, where $\eta_0=(2\muop D_0)^{1/2}/\LEff$, we get $D_t\le D_0\rho^t$ for
+all $t$. The ages are at most $n/b$ for a fixed cyclic ordering of the $n/b$ batches and $2n/b-1$ for a fresh permutation
+at each pass (where $b$ divides $n$), surely, and at most $\lceil(n/b)\log(nT/\delta)\rceil$ up to iteration $T$ with
+probability at least $1-\delta$ for independent batches.
+\item For least squares and a map $o$ such that $o(sM)=o(M)$ for $s>0$ (the polar factor; ns5 without $\epsilon$) in place
+of $\polar$, the state $u_t$ composed of $W_t-W_\ast$ and the errors $z_i-\nabla g_i(W_\ast)$ evolves as
+$u_{t+1}=\eta_t\Phi(u_t/\eta_t;B_t)$ for a map $\Phi$ independent of $t$: for steps $\eta_t=\eta_0r^t$, the rescaled state
+$u_t/\eta_t$ is a time-homogeneous Markov chain when the batches $B_t$ are i.i.d.
 \end{enumerate}
 \end{proposition}
 \begin{proof}[Proof sketch]
@@ -570,43 +571,54 @@ $c_i=(\nabla\ell_i(Wx_i)-\nabla\ell_i(\phi_ix_i))x_i^\top$ has rank one, so $\nn
 $\inner{\nabla F}{\polar(\omega)}\ge\nnuc{\nabla F}-2\nnuc{\omega-\nabla F}$, spectral smoothness, the dual
 Polyak--\L{}ojasiewicz inequality and (a), with $\nop{W_t-\phi_i}$ bounded by the last $A$ lengths, give
 $D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{\LEff}2\eta_t^2$; the convex map $x\mapsto x-\eta(2\muop x)^{1/2}+\frac{\LEff}2\eta^2$
-sends $[0,C\eta^2]$ into $[0,C\rho\eta^2]$ for $C=\LEff^2/(2\muop)$. The age bounds are counting arguments and a union
-bound. (c) $\omega$ is linear in $u$ and $o(s\omega)=o(\omega)$. Details: theory notes of the Muon study, F12--F14.
+sends $[0,C\eta^2]$ into $[0,C\rho\eta^2]$, with $C=\LEff^2/(2\muop)$. The age bounds follow from counting arguments and a
+union bound. (c) $\omega$ is linear in $u$ and $o(s\omega)=o(\omega)$. Details are in the theory notes (F12--F14) of the
+Muon study.
 \end{proof}
 
-Part (a) has no rank factor: the staleness is measured in the spectral norm, in which a polar step has length exactly
-$\eta_t$. The proposition certifies the mechanism, not the speed: on the two non-square conditioning-limited instances its
-cooldown is $3.3\cdot10^4$ to $8.9\cdot10^4$ times slower, in $\log(1/q)$, than $q=0.8$, and along the fast runs the error
-of the estimator is $2.3$ to $3.5$ times the gradient in nuclear norm, a decrease that only the average over the index
-explains. It gives no critical $q$ and does not cover momentum.
+Part (a) does not contain a rank factor since the staleness is measured in the spectral norm, and a nonzero step in the
+polar direction has length exactly $\eta_t$. The proposition certifies the convergence mechanism but does not capture the
+speed of the method. Indeed, in the two non-square conditioning-limited instances, the certified cooldown is $3.3\cdot10^4$
+to $8.9\cdot10^4$ times slower in $\log(1/q)$ than the $q=0.8$ runs. Also, in the fast runs, the error of the estimator is
+$2.3$ to $3.5$ times the gradient norm, both measured in the nuclear norm. The observed decrease despite this error can only
+be explained by averaging over the sampled indices. The proposition does not provide a critical value for $q$, nor does it
+address momentum.
 
 \begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]
-\item[(M6)] \emph{Minibatches: where the spectral map pays} (Figure~\ref{fig:recipe}(b)). At batch one nothing above is
-specific to Muon: the fastest spectral variant needs $0.92$--$1.06$ of the passes of the fastest control on the same
-cooldown, and without momentum the exact polar factor needs $1.16$--$1.36$ times the passes of the Frobenius
-normalization, the estimator being close to rank one \finding{M2}. With $16$ or $32$ samples per batch the spectral maps
-need no momentum while the controls do, and the fastest spectral variant needs $0.58$--$0.93$ of the passes of the
-fastest control on the four conditioning-limited instances, $0.41$--$0.89$ of those of the faster of SAGA and B-SAGA at
-the same batch, and $0.81$--$1.04$ of those of the nuclear-scaled SAGA-Muon. That step is itself ahead of the Euclidean
-methods once its step is resolved: $0.74$ and $0.75$ of their passes at $b=4$ and $16$ on softmax, $0.74$ and $0.55$ on
-least squares, against $0.91$ and $1.04$ at batch one, but $1.30$ and $1.11$ at $b=1$, $4$ on the square least-squares
-instance; on grids of factor $2$ it had appeared $1.7$ to $2.7$ times slower at $b=16$, its fast steps ending at a cliff.
-Passes do not count the factorization of each step.
-\item[(M7)] \emph{Sampling order: a fresh permutation per pass lifts the memory ceiling} (Figure~\ref{fig:recipe}(c)). On
-the memory-limited instances ($n=1000$, exact polar factor) the fastest cooldown of $\mathrm{lr}^2$ that four of five seeds
-follow is a factor $\rho_\star=0.27$--$0.43$ per pass for $b=5$ to $50$ with independent batches, next to the memory factor
-$(1-b/n)^{n/b}\approx e^{-1}$ of the table; a fresh permutation per pass refreshes every entry once per pass and, at $b=20$
-and $50$, moves $\rho_\star$ to $0.10$--$0.18$ and the passes to $10^{-9}$ from $16.7$--$20.0$ to $9.1$--$12.2$. Linear
-SAGA explains part of it (note B4 of the main study; $n$ quadratics with a common Hessian, $c=\gamma n\lambda$): as
-$n\to\infty$ its expected squared error loses $\min\{2c,1\}$ nats per pass under independent sampling, the ceiling of
-\finding{M3}, and up to two under a fresh permutation, $\min\{2,\log\frac{2-g}g\}$ at a fixed step $g=\gamma\lambda$
-(proved); single runs under independent sampling lose about $1.6$ (measured, $n=1000$). On such a sum the recipe follows
-$1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with independent indices and $1.7$--$1.9$ with a permutation: the memory factor
-bounds the mean error, not a single run. The instances need $1.7$ to $2.7$ times the passes of this model with independent
-batches but $1.0$ to $1.3$ times with a permutation at $b=20$ and $50$; why they lose more is not established. A permutation
-order was seen to help SAGA-type methods with Finito \cite{defazio2014finito}, and linear rates are proved for reshuffled
-and cyclic orders \cite{ying2017variance,park2020linear}, some beating $e^{-1}$ per pass for
-$\kappa<4.08$ \cite{mokhtari2018surpassing}.
+\item[(M6)] \emph{Minibatches: where the spectral map pays} (Figure~\ref{fig:recipe}(b)). At batch one, the convergence
+mechanism is not specific to Muon: the fastest spectral variant uses $0.92$--$1.06$ of the passes of the fastest control
+at the same cooldown. Without momentum, the exact polar factor uses $1.16$--$1.36$ times the passes of Frobenius
+normalization (the estimator is near rank one; see \finding{M2}). With batches of $16$ or $32$ samples, spectral maps need
+no momentum, while the controls do. On the four conditioning-limited instances, the fastest spectral variant uses
+$0.58$--$0.93$ of the passes of the fastest control, $0.41$--$0.89$ of those of the faster of SAGA and B-SAGA at the same
+batch size, and $0.81$--$1.04$ of those of nuclear-scaled SAGA-Muon.
+
+Nuclear-scaled SAGA-Muon itself outperforms the Euclidean methods once its step size is sufficiently resolved. Against
+Euclidean methods on softmax, it uses $0.74$ and $0.75$ of their passes at $b=4$ and $16$; on least squares, the ratios are
+$0.74$ and $0.55$. At batch one, the corresponding ratios against Euclidean methods are $0.91$ and $1.04$; on the square
+least-squares instance, they are $1.30$ and $1.11$ at $b=1$, $4$. On step-size grids of factor $2$, nuclear-scaled
+SAGA-Muon had appeared $1.7$ to $2.7$ times slower at $b=16$, with its fastest steps close to the stability threshold.
+Pass counts exclude each step's factorization.
+\item[(M7)] \emph{Sampling order: refreshing all entries per pass raises the memory ceiling} (Figure~\ref{fig:recipe}(c)).
+The fastest cooldown of $\mathrm{lr}^2$ that four of the five seeds follow on the memory-limited problems ($n=1000$, exact
+polar factor) is a factor of $\rho_\star=0.27$--$0.43$ per pass for batch sizes $b=5$ to $50$ with independent sampling,
+which is close to the memory factor $(1-b/n)^{n/b}\approx e^{-1}$ of the SAGA table. With a fresh permutation per pass,
+which refreshes all entries once per pass, at $b=20$ and $50$, $\rho_\star$ improves to $0.10$--$0.18$ and the number of
+passes to $10^{-9}$ decreases from $16.7$--$20.0$ to $9.1$--$12.2$.
+
+Linear SAGA (see note B4 of the main study; $n$ quadratics with a common Hessian, $c=\gamma n\lambda$) gives a partial
+explanation: when $n\to\infty$, the expected squared error drops per pass by $\min\{2c,1\}$ nats under independent sampling
+(the ceiling of \finding{M3}) or up to two under a fresh permutation ($\min\{2,\log\frac{2-g}g\}$ at a fixed step
+$g=\gamma\lambda$, proved). Single runs drop by about $1.6$ nats per pass under independent sampling (measured for
+$n=1000$). On such a sum of quadratics, the recipe follows a cooldown of $1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with
+independent sampling and $1.7$--$1.9$ with a fresh permutation: the memory factor bounds the average error, but not that of
+a single run.
+
+The memory-limited instances require between $1.7$ and $2.7$ times the passes of this quadratic model with independent
+batches, but between $1.0$ and $1.3$ times the passes of the model with a permutation at $b=20$ and $50$. Why the instances
+require more passes is not established in this study. Permutation order has been observed to improve SAGA-type methods
+(with Finito \cite{defazio2014finito}). Linear convergence rates have been established for reshuffled and cyclic orders
+\cite{ying2017variance,park2020linear}, some beating $e^{-1}$ per pass for $\kappa<4.08$ \cite{mokhtari2018surpassing}.
 \end{description}
 
 \section{Discussion}\label{sec:discussion}

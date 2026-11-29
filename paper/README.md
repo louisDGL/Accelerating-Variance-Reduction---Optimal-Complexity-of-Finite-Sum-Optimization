@@ -1,7 +1,7 @@
 # The paper of the project
 
 **From SAGA to Muon-type steps: no norm repairs the logistic worst case, and variance reduction acts on the fixed
-point** (`paper_saga_to_muon.pdf`, 12 pages, references included; 17 November 2026, revised and condensed on 20 November
+point** (`paper_saga_to_muon.pdf`, 13 pages, references included; 17 November 2026, revised and condensed on 20 November
 2026).
 
 The paper follows the two properties behind the linear rate of SAGA, a geometry (global constants) and an estimator
@@ -21,8 +21,8 @@ pass lifts the memory rate of the table.
 | `paper_saga_to_muon.pdf` | the compiled paper |
 | `figures/` | the four figures of the paper, `figR1`, `figP2`-`figP4` (PDF, included by LaTeX, and PNG), and five explanatory figures `figE1`-`figE5` for its optional appendix |
 | `scripts/` | the scripts that draw them; each reads JSON summaries, prints every number it plots and, for figures 2 and 3, stops if a number disagrees with `muon/results/digest.md`; `make_figE*.py` and `make_figT*.py` draw the explanatory figures with the shared style `explain_style.py` |
-| `appendix_explanatory_figures.tex` | an appendix of five explanatory figures, off by default (the paper keeps its 12 pages); see "Explanatory figures" below |
-| `paper_saga_to_muon_with_appendix.pdf` | the paper followed by that appendix (15 pages) |
+| `appendix_explanatory_figures.tex` | an appendix of five explanatory figures, off by default (the paper keeps its 13 pages); see "Explanatory figures" below |
+| `paper_saga_to_muon_with_appendix.pdf` | the paper followed by that appendix (16 pages) |
 | `talk/` | figures for a lecture on the paper, not meant for the paper, and a catalogue of them on 16:9 slides (see `talk/README.md`) |
 
 | Figure | File | Script | Data |
