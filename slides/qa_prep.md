@@ -11,7 +11,7 @@ is written here.
 **1. Is the bias law exact?**
 No. It is a leading-order law: ∇F(W∞) = g*/b_eff + o(1/b), proved as b → ∞. On real data (digits, least squares,
 4×16) the excess loss agrees with ⟨g*, H⁻¹g*⟩/(2 b_eff²) to within 15 % for b_eff ≥ 2048, with no fitted constant.
-For small batches (b_eff between 32 and 512) it is off by up to a factor of 5. → *A2, slide 7.*
+For small batches (b_eff between 32 and 512) it is off by up to a factor of 5. → *A2, slide 8.*
 
 **2. Why a median and not the mean?**
 The average polar step, E[polar(G + ξ)], is a subgradient of the noise-smoothed nuclear norm
@@ -54,7 +54,7 @@ there the median is −1, so sign descent stops where ∇F = +1. It is the 1/b l
 With i.i.d. skewed entries, the per-entry offset of K×d Muon is that of sign descent divided by a factor between
 (max(K, d) + 2)/3 and (K + d + 1)/3 (proved). → *A4.*
 
-## The fix (slide 8)
+## The fix (slide 9)
 
 **10. You show a fixed point. Do you prove convergence?**
 These are two separate statements. **Fixed point** (proved, any SAGA/SVRG estimator): at W* with a refreshed table,
@@ -79,7 +79,7 @@ which is smaller than the data. Memory-free SVRG snapshots are listed as future 
 
 ## The experiments (slides 7–8)
 
-**14. The curves on slide 9 use different schedules. Is the comparison fair?**
+**14. The curves on slide 10 use different schedules. Is the comparison fair?**
 Each curve has its own tuned cooldown, as the slide says. At the same schedule, map, momentum and seeds as Muon
 without a table (q = 0.75, η₀ = 0.3), four of five SAGA-table seeds reach about 10⁻¹⁸. One seed leaves the schedule at
 2.6·10⁻⁶ because that point sits next to a cliff in q. Without a table, the runs freeze at 8–15 % of the initial
@@ -95,7 +95,7 @@ At batch size 1 it is not specific to Muon: a Frobenius-normalized or sign step 
 of those of the best Euclidean SAGA. → *C2, C1.*
 
 **17. Did you cherry-pick the four bars?**
-No. Slide 10 shows all eight comparisons: four instances, each at b = 16 (circles) and b = 32 (bars). Every instance and
+No. Slide 11 shows all eight comparisons: four instances, each at b = 16 (circles) and b = 32 (bars). Every instance and
 batch size reported in the paper's minibatch study is included. → *C2.*
 
 **18. What about wall-clock time?**
@@ -109,11 +109,11 @@ slower, and tuned recipe points lose seeds (7/10, 9/10, 9/10) on three instances
 
 **20. How large are the problems?**
 n = 200 to 1000 samples, matrices 8×40, 10×50 and 20×20. Softmax and least squares, synthetic, with exact minimizers.
-The bias-law check uses real data (sklearn digits, n = 1797). → *slide 9 caption, C2.*
+The bias-law check uses real data (sklearn digits, n = 1797). → *slide 10 caption, C2.*
 
 ## Broader theory
 
-**21. Does the "no free lunch" theorem contradict slide 10?**
+**21. Does the "no free lunch" theorem contradict slide 11?**
 No. The theorem concerns worst-case global constants: on ridge logistic or softmax losses, no norm (the spectral one
 included) improves the condition number. The speed-ups are trajectory effects, from the curvature met near W*. → *D3,
 D2.*

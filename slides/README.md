@@ -1,8 +1,8 @@
 # Project talk (10-minute slot including questions)
 
-`project_talk.pdf` (16:9 beamer, built from `project_talk.tex`): **11 main slides for about 7:55** of talk, then 23
-backup slides for the remaining 2:05 of questions. One idea per slide, the frame title states the takeaway, no progressive
-reveals, and six figures in the main talk.
+`project_talk.pdf` (16:9 beamer, built from `project_talk.tex`): **12 main slides for about 8:20** of talk, then 23
+backup slides for the remaining 1:40 of questions. One idea per slide, the frame title states the takeaway, no progressive
+reveals, and seven figures in the main talk.
 
 Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
 
@@ -21,13 +21,14 @@ Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
 | 2 | SAGA eliminates the gradient noise that stalls SGD | 0:45 | `figM1_saga_vs_sgd` |
 | 3 | Synthetic data and models | 0:25 | `fig_data_alpha` |
 | 4 | SAGA converges faster than Bach’s bound | 0:30 | Paper Figure 1 |
-| 5 | Muon changes the geometry of gradient descent | 0:45 | (math only) |
-| 6 | An unbiased gradient can still produce a biased Muon step | 1:05 | (scalar example) |
-| 7 | We can predict how large Muon's bias is | 0:55 | `figM2_bias_law` |
-| 8 | Our solution: give Muon a SAGA estimator | 0:55 | (pipeline diagram) |
-| 9 | The SAGA table removes the error floor | 1:10 | `figM3_table_floor` |
-| 10 | Spectral geometry can also accelerate SAGA | 0:45 | `figM4_passes` |
-| 11 | What have we learned? | 0:20 | |
+| 5 | Preconditioning changes local curvature and speed | 0:25 | Paper Figure 2 |
+| 6 | Muon changes the geometry of gradient descent | 0:45 | (math only) |
+| 7 | An unbiased gradient can still produce a biased Muon step | 1:05 | (scalar example) |
+| 8 | We can predict how large Muon's bias is | 0:55 | `figM2_bias_law` |
+| 9 | Our solution: give Muon a SAGA estimator | 0:55 | (pipeline diagram) |
+| 10 | The SAGA table removes the error floor | 1:10 | `figM3_table_floor` |
+| 11 | Spectral geometry can also accelerate SAGA | 0:45 | `figM4_passes` |
+| 12 | What have we learned? | 0:20 | |
 
 Colours are the same on every slide: **grey** means no variance reduction (SGD, Muon without a table, MARS-M), **blue**
 is Euclidean SAGA, **orange** is the SAGA table with Muon's polar step (ours; solid = exact polar, dashed =
@@ -72,4 +73,4 @@ backup.
 * **Measured:** the real-data bias-law check (within 15 % for b_eff ≥ 2048, up to 5× off at small batches); the
   floors 8–15 %, about 10⁻¹⁸ and about 10⁻²⁹ (least squares, batch 1, 5 seeds, each method at its own tuned cooldown);
   0.41–0.89 of the passes of the best Euclidean SAGA at b = 16 and 32. These are data passes, not wall-clock time.
-* **Illustrative only:** the scalar example on slide 6, and the toy figures in the backup.
+* **Illustrative only:** the scalar example on slide 7, and the toy figures in the backup.

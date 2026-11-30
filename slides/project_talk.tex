@@ -1,7 +1,7 @@
-% Project talk, redesigned: 10-minute slot INCLUDING questions -> 7:55 of talk (11 main slides), 2:05 of
+% Project talk, redesigned: 10-minute slot INCLUDING questions -> 8:20 of talk (12 main slides), 1:40 of
 % questions (backup slides after \appendix).
-% One idea per slide. The main talk includes a data figure and five result graphs:
-%   figM1 (slide 2), figM2 (slide 7), figM3 (slide 9), figM4 (slide 10); scripts in new_figures/scripts/make_figM*.py.
+% One idea per slide. The main talk includes a data figure and six result graphs:
+%   figM1 (slide 2), figM2 (slide 8), figM3 (slide 10), figM4 (slide 11); scripts in new_figures/scripts/make_figM*.py.
 % Colours, fixed for the whole talk:  grey = no variance reduction (SGD, Muon without a table, MARS-M);
 %   blue = Euclidean SAGA; orange = SAGA table + Muon's polar step (ours); black = text and theoretical predictions.
 % Backup figures: paper/talk/figures/figT* (lecture figures, older palette), paper/figures/ (paper), figures/bias_law/
@@ -65,7 +65,7 @@
 \begin{document}
 
 % =====================================================================================================================
-% MAIN TALK: 11 slides, 7:55 (times in brackets)
+% MAIN TALK: 12 slides, 8:20 (times in brackets)
 % =====================================================================================================================
 
 % ---------------------------------------------------------------------------------------------------------- 1 (0:20)
@@ -158,7 +158,17 @@ The Muon bias check uses handwritten digits.}
 At large $\kappa$, I2 and I4 account for most of the gap.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 5 (0:45)
+% ---------------------------------------------------------------------------------------------------------- 5 (0:25)
+\begin{frame}{Preconditioning changes local curvature and speed}
+\centering
+\makebox[\linewidth]{\includegraphics[width=15cm]{figP2_geometry}}\par
+\vspace{2mm}
+\raggedright
+\aside{Figure 2. (a) Filled markers use global curvature and open markers use curvature at the optimum.
+(b) Passes to the target on the two rectangular instances at batch one.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 6 (0:45)
 \begin{frame}{Muon changes the geometry of gradient descent}
 For a matrix gradient $G$ of rank $r$, compact SVD: $U,V$ with $r$ orthonormal columns, $\Sigma$ diagonal,
 $\sigma_1,\dots,\sigma_r>0$.
@@ -195,7 +205,7 @@ W_{t+1} = W_t - \eta_t\,\polar(G_t)
 \endgroup
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 6 (1:05)
+% ---------------------------------------------------------------------------------------------------------- 7 (1:05)
 \begin{frame}{An unbiased gradient can still produce a biased Muon step}
 \begin{columns}[T]
 \begin{column}{0.50\textwidth}
@@ -239,7 +249,7 @@ Average step: $-\eta\,\E[\operatorname{sign}(G)] = +0.5\,\eta$, a systematic pus
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 7 (0:55)
+% ---------------------------------------------------------------------------------------------------------- 8 (0:55)
 \begin{frame}{We can predict how large Muon's bias is}
 \begin{columns}[T]
 \begin{column}{0.53\textwidth}
@@ -272,7 +282,7 @@ $\eta_t\propto t^{-\theta}$) and the $1/\beff$ law as $b\to\infty$.
 \measured: within $15\%$ for $\beff\ge2048$, up to $5\times$ off at small $b$.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 8 (0:55)
+% ---------------------------------------------------------------------------------------------------------- 9 (0:55)
 \begin{frame}{Our solution: give Muon a SAGA estimator}
 \centering
 \vspace{1mm}
@@ -317,7 +327,7 @@ enough. \aside{Experiments add Newton--Schulz and momentum.}
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 9 (1:10)
+% ---------------------------------------------------------------------------------------------------------- 10 (1:10)
 \begin{frame}{The SAGA table removes the error floor}
 \centering
 \includegraphics{figM3_table_floor}\par
@@ -326,7 +336,7 @@ enough. \aside{Experiments add Newton--Schulz and momentum.}
 Each curve keeps its own tuned cooldown $(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 10 (0:45)
+% ---------------------------------------------------------------------------------------------------------- 11 (0:45)
 \begin{frame}{Spectral geometry can also accelerate SAGA}
 \begin{columns}[c]
 \begin{column}{0.62\textwidth}
@@ -349,7 +359,7 @@ our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean
 \end{itemize}}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 11 (0:20)
+% ---------------------------------------------------------------------------------------------------------- 12 (0:20)
 \begin{frame}{What have we learned?}
 \vspace{2mm}
 \begin{enumerate}\setlength\itemsep{4mm}
@@ -439,7 +449,7 @@ $\lim F(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\|C\|_\ast^2/(2L_{\mathrm{op}})>0$.
 Symmetric noise $\Rightarrow 0\in\Med(\xi)$: no offset.
 
 \medskip
-\aside{Scalar example of slide 6: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
+\aside{Scalar example of slide 7: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
 \end{frame}
 
 \begin{frame}{A2. The bias coefficient comes from the third cumulant}
@@ -575,11 +585,11 @@ five reach $10^{-18}$, one leaves the schedule (next to a cliff in $q$).}
 \vspace{2mm}
 \centering\includegraphics[width=0.93\textwidth]{figP4_recipe}\par
 \vspace{2mm}
-\raggedright\aside{(a) slide 9. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
+\raggedright\aside{(a) slide 10. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
 normalization or sign) on the same cooldown, faster of SAGA/B-SAGA. (c) independent batches vs.\ fresh permutation.}
 \end{frame}
 
-\begin{frame}{C2. All eight minibatch comparisons behind slide 10}
+\begin{frame}{C2. All eight minibatch comparisons behind slide 11}
 \small
 \begin{columns}[T]
 \begin{column}{0.54\textwidth}
