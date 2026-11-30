@@ -134,6 +134,13 @@ other estimators freeze (Proposition~\ref{prop:schedule}); with minibatches the 
 permutation per pass helps where memory limits. Table~\ref{tab:sota} sets each result against the published state of
 the art and Table~\ref{tab:link} sums up the link; sources are listed at the end.
 
+We use synthetic data so we can vary the spread of the features. We draw Gaussian feature vectors with covariance
+eigenvalues $j^{-\alpha}$, rotate the cloud, and rescale it so the largest feature norm is one. For binary
+classification, the label is the sign of a noisy linear score. For softmax, we sample a class from the probabilities
+given by a random coefficient matrix. For least squares, we add Gaussian noise to the vector of linear predictions.
+We also repeat the SAGA rate experiment on eight synthetic data sets adapted from the designs of
+Na et al.~\cite{na2023hessian}.
+
 \begin{table}[t]
 \caption{Published state of the art and what this study adds. Tags (Section~\ref{sec:status}): \nat{p} proved, \nat{m}
 measured exactly along runs, \nat{e} experiment, \nat{f} formal expansion checked by simulation.}\label{tab:sota}
@@ -207,23 +214,111 @@ is $W^+=W-\eta\,\polar(\omega)$, $\omega$ an estimate of $\nabla F(W)$; its leng
 
 \subsection{Measuring a proof along trajectories}\label{sec:measure}
 
-The proof of Proposition~5.9 is an exact identity for $\E_t[V_{t+1}]$ followed by six inequalities: square norm (I1),
-cocoercivity with $R^2$ (I2), variance bounded by the second moment (I3), strong convexity with $\mu$ (I4), minimum of two
-rates (I5) and initialization (I6). With the curvature met by the iterate,
-$\muEff(\theta)=\inner{\theta-\etas}{F'(\theta)}/\norm{\theta-\etas}^2$ (the restricted-secant constant of
-\cite{zhang2013gradient}), its cocoercivity counterpart
-$\LEff(\theta)=\frac1n\sum_i\norm{f_i'(\theta)-f_i'(\etas)}^2/\inner{\theta-\etas}{F'(\theta)}$, which turn I4 and I2 into
-identities, and the tightness ratios $r_{\mathrm{sq}},r_{\mathrm{var}}\in[0,1]$ of I1 and I3, the main report proves
-\begin{equation}\label{eq:saga-repr}
-\E_t[V_{t+1}]=c_DD+c_M\delta M,\quad
-c_D=1-\frac{\muEff}{2R^2}\Big(1-\frac{\LEff}{R^2}\Big(\frac{r_{\mathrm{sq}}}4+\frac38\Big)\Big),\quad
-c_M=1-\frac1n\Big(1-\frac23r_{\mathrm{sq}}r_{\mathrm{var}}\Big);
-\end{equation}
-the worst-case values $r_{\mathrm{sq}}=r_{\mathrm{var}}=1$, $\LEff=R^2$, $\muEff=\mu$ give the certified rate. Enumerating
-the $n$ indices gives every conditional expectation along a run exactly, hence the exact contraction and, undoing I1--I5
-one at a time (in the order I5, I4, I2, I3, I1), an additive attribution of the logarithmic gap. Data: ridge logistic
-regression, $n=1000$, $d=50$, $\kappa$ from $10$ to $10^5$, covariance spectra $j^{-\alpha}$, $\alpha\in\{0,1,2\}$, five
-seeds, passes 2--20. For a quadratic with Hessian $H$, $G=\nabla F(W)\ne0$, $O=\polar(G)$, $J=\inner{O}{HO}\in[\muop,\Lop]$
+\paragraph{One-step bound for SAGA.}
+We use the step of Proposition~5.9 and write $\E_t$ for expectation conditional on the iterate and the table
+before drawing $i$.
+Write $D=D_t$, $M=M_t$, and $G=\inner{\theta_t-\etas}{F'(\theta_t)}$. The SAGA update uses
+\[
+\bar z=\frac1n\sum_{j=1}^n z_j,\qquad
+\omega_i=f_i'(\theta_t)-z_i+\bar z,\qquad
+\theta_{t+1}=\theta_t-\gamma\omega_i.
+\]
+Only entry $i$ is refreshed, with $f_i'(\theta_t)$. Thus the exact recursions are
+\begin{align}
+\E_t D_{t+1}
+ &= \frac1n\sum_i\norm{\theta_t-\etas-\gamma\omega_i}^2 \nonumber\\
+ &= D-2\gamma G+\gamma^2\Omega, \label{eq:saga-D-step}\\
+\E_t M_{t+1}
+ &= M-\frac1n\sum_i\norm{z_i-f_i'(\etas)}^2
+      +\frac1n\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2 \nonumber\\
+ &= M-M/n+A, \label{eq:saga-M-step}
+\end{align}
+where $\Omega=n^{-1}\sum_i\norm{\omega_i}^2$ and $A=n^{-1}\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2$.
+The first recursion uses $\E_t\omega_i=F'(\theta_t)$.
+
+\noindent\textbf{I1 (square norm).}
+Add and subtract $f_i'(\etas)$ in the SAGA direction:
+\[
+\omega_i=\bigl(f_i'(\theta_t)-f_i'(\etas)\bigr)
+         +\bigl(f_i'(\etas)-z_i+\bar z\bigr).
+\]
+Using $\norm{x+y}^2=2\norm{x}^2+2\norm{y}^2-\norm{x-y}^2$ and averaging gives
+\begin{align*}
+\Omega
+ &= 2A+2B-\frac1n\sum_i
+       \norm{\bigl(f_i'(\theta_t)-f_i'(\etas)\bigr)-\bigl(f_i'(\etas)-z_i+\bar z\bigr)}^2\\
+ &\le 2A+2B,
+ \qquad B=\frac1n\sum_i\norm{f_i'(\etas)-z_i+\bar z}^2 .
+\end{align*}
+The bound drops the subtracted square.
+
+\noindent\textbf{I3 (variance).}
+Since $n^{-1}\sum_i(f_i'(\etas)-z_i)=-\bar z$, expanding the centred square gives
+\[
+B=\frac1n\sum_i\norm{f_i'(\etas)-z_i}^2-\norm{\bar z}^2
+ =\frac{M}{n}-\norm{\bar z}^2 \le \frac{M}{n}.
+\]
+The bound drops the squared mean of the table errors.
+
+\noindent\textbf{I2 (cocoercivity).}
+Apply the smooth descent lemma to $f_i$ minus its linear part at $\etas$.
+Its minimizer is $\etas$, so a gradient step of size $1/R^2$ from $\theta_t$ gives the first lower bound below.
+Swapping $\theta_t$ and $\etas$ gives the second:
+\begin{align*}
+f_i(\theta_t)-f_i(\etas)-\inner{f_i'(\etas)}{\theta_t-\etas}
+ &\ge \frac{1}{2R^2}\norm{f_i'(\theta_t)-f_i'(\etas)}^2,\\
+f_i(\etas)-f_i(\theta_t)-\inner{f_i'(\theta_t)}{\etas-\theta_t}
+ &\ge \frac{1}{2R^2}\norm{f_i'(\theta_t)-f_i'(\etas)}^2 .
+\end{align*}
+Adding and averaging, using $F'(\etas)=0$, gives
+\[
+ A\le \frac{R^2}{n}\sum_i\inner{\theta_t-\etas}{f_i'(\theta_t)-f_i'(\etas)}
+   =R^2G .
+\]
+Using $R^2G$ for $A$ in both recursions adds $(2\gamma^2+\delta)(R^2G-A)$ to their combined bound.
+
+Adding \eqref{eq:saga-D-step} and $\delta$ times \eqref{eq:saga-M-step} with these substitutions gives
+\[
+\E_t V_{t+1}\le
+D-\bigl(2\gamma-(2\gamma^2+\delta)R^2\bigr)G
++\bigl(1-1/n+2\gamma^2/(n\delta)\bigr)\delta M .
+\]
+With $\gamma=1/(4R^2)$ and $\delta=3\gamma^2$, the coefficient subtracted in front of $G$ is $3\gamma/4$.
+\noindent\textbf{I4 (strong convexity).}
+Apply strong convexity in the two directions between $\theta_t$ and $\etas$:
+\begin{align*}
+F(\theta_t)-F(\etas)
+ &\ge \inner{F'(\etas)}{\theta_t-\etas}+\tfrac{\mu}{2}D,\\
+F(\etas)-F(\theta_t)
+ &\ge \inner{F'(\theta_t)}{\etas-\theta_t}+\tfrac{\mu}{2}D .
+\end{align*}
+Adding the inequalities and using $F'(\etas)=0$ gives $G\ge\mu D$. The substitution in the recursion is
+\[
+ -\frac{3\gamma}{4}G=-\frac{3\gamma\mu}{4}D-\frac{3\gamma}{4}(G-\mu D)
+ \le -\frac{3\gamma\mu}{4}D.
+\]
+Thus
+\begin{align}
+\E_t V_{t+1}
+&\le \Big(1-\frac{3}{16\kappa}\Big)D
+  +\Big(1-\frac{1}{3n}\Big)\delta M \nonumber\\
+&\le \max\Big\{1-\frac{3}{16\kappa},1-\frac{1}{3n}\Big\}V_t \nonumber\\
+&= \Big(1-\min\Big\{\frac{3}{16\kappa},\frac{1}{3n}\Big\}\Big)V_t . \label{eq:saga-cert}
+\end{align}
+The last inequality is \textbf{I5}. Dividing the first bound by $V_t>0$ gives a weighted average of the two factors.
+If the factors differ and the faster term has positive weight, this average is strictly below the maximum.
+This contributes to the gap in Figure~\ref{fig:classical}. Iterating \eqref{eq:saga-cert} bounds $\E D_t$
+because $D_t\le V_t$. At initialization, \textbf{I6} uses $M_0\le nR^4D_0$ by smoothness, which gives
+$V_0\le(1+3n/16)D_0$.
+
+\paragraph{SAGA measurements.}
+We enumerate the $n$ possible draws at each recorded state and compare the exact conditional contraction
+$\E_t V_{t+1}/V_t$ with the bound in \eqref{eq:saga-cert}. To attribute the gap we undo the inequalities in the order
+I5, I4, I2, I3, I1. We also record the effective constants $\muEff=G/D$ and $\LEff=A/G$ where defined.
+The experiment uses ridge logistic regression with $n=1000$, $d=50$, $\kappa$ from $10$ to $10^5$, and covariance
+spectra $j^{-\alpha}$ for $\alpha\in\{0,1,2\}$. Contraction exponents are measured over passes 2--20 on five seeds.
+
+\paragraph{Polar steps on quadratics.} For a quadratic with Hessian $H$, $G=\nabla F(W)\ne0$, $O=\polar(G)$, $J=\inner{O}{HO}\in[\muop,\Lop]$
 and $\muPL=\nnuc G^2/(2(F(W)-F_\ast))\in[\muop,J]$, the nuclear-scaled step $W^+=W-\nnuc G\,O/L$ satisfies exactly
 \begin{equation}\label{eq:polar-repr}
 \frac{F(W^+)-F_\ast}{F(W)-F_\ast}=1-\frac{\muPL}{L}\Big(2-\frac{J}{L}\Big)
@@ -292,7 +387,7 @@ and $19$--$220$ times at $\kappa=10^5$ (Figure~\ref{fig:classical}(b)).
 \item[(C2)] \emph{Its anatomy.} For $\kappa\ge10^4$, I2 and I4, which replace a quantity depending on the iterate by a
 global constant, carry $77$--$96\%$ of the logarithmic gap; for $\kappa\le10^2$, where the memory term is active, I1
 ($39$--$44\%$) and I2 ($32$--$37\%$) do; I3 is nearly tight (at most $0.6\%$; Figure~\ref{fig:classical}(c)). In
-\eqref{eq:saga-repr} I1 and I2 together contribute at most a factor $8/3$ (cocoercivity gives $\LEff\le R^2$), whereas
+the parameter recursion, I1 and I2 together contribute at most a factor $8/3$ (cocoercivity gives $\LEff\le R^2$), whereas
 $\muEff/\mu$ is bounded only by a condition number: for $\kappa\ge10^4$ the first factor is $2.45$--$2.62$ along the runs,
 the second reaches $81$, and their product reproduces $91$--$96\%$ of the speed-ups. On eight data sets of the designs
 of \cite{na2023hessian}, I2 and I4 carry $64$--$98\%$ of the gap, whose size depends on the design ($13$ to $198$ at
