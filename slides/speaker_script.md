@@ -1,6 +1,6 @@
-# Speaking script: From SAGA to Muon (7 minutes)
+# Speaking script: From SAGA to Muon (7 minutes 55 seconds)
 
-Target: about 800 words at a calm 115–120 words per minute, leaving 3 minutes for questions.
+Target: about 7:55 of talk at 115–120 words per minute.
 Times are cumulative. If you are running long, cut the sentences marked *(optional)*; do not speed up.
 
 ---
@@ -21,7 +21,19 @@ SAGA keeps a table with the last gradient of every sample. It takes the current 
 and adds back the table average. Still unbiased, but the noise cancels as we converge. Same learning rate, blue
 curve: straight down.
 
-## Slide 3: Muon changes the geometry of gradient descent (1:05–1:50)
+## Slide 3: Synthetic data and models (1:05–1:30)
+
+These plots show the first two principal components of our synthetic inputs. Increasing alpha concentrates the data
+in fewer directions. We use binary logistic regression to study SAGA's rate. For the matrix benchmarks, we use
+softmax for classification and multi-output least squares for vector predictions. All three models use ridge regularization.
+
+## Slide 4: SAGA converges faster than Bach’s bound (1:30–2:00)
+
+Bach’s guarantee is slow when the condition number is large. The left panel shows SAGA and the bound at the same step.
+The middle panel measures their gap across condition numbers. The right panel traces most of that gap at large kappa
+to the two inequalities that use global curvature constants.
+
+## Slide 5: Muon changes the geometry of gradient descent (2:00–2:45)
 
 Now Muon. Write the gradient matrix with its singular value decomposition, U Sigma V transpose. Muon replaces it with
 the polar factor, U V transpose. In the example, the singular values four and one both become one. So the directions
@@ -29,7 +41,7 @@ are kept, and the magnitudes are discarded: every direction gets the same step. 
 few Newton–Schulz iterations, which only need matrix multiplications. Without momentum, the update is simply: W minus
 the learning rate times the polar factor of the stochastic gradient.
 
-## Slide 4: An unbiased gradient can still produce a biased Muon step (1:50–2:55)
+## Slide 6: An unbiased gradient can still produce a biased Muon step (2:45–3:50)
 
 The stochastic gradient is unbiased. But the polar map is nonlinear, so the expectation of the polar factor is not
 the polar factor of the expectation. At the minimizer the true gradient is zero, yet the average Muon step need not be.
@@ -39,7 +51,7 @@ is minus one with probability three quarters, plus three otherwise. Its mean is 
 one half, so on average every step pushes the parameter the same way: away from the optimum. The noise has mean zero;
 its direction does not.
 
-## Slide 5: We can predict how large Muon's bias is (2:55–3:50)
+## Slide 7: We can predict how large Muon's bias is (3:50–4:45)
 
 Our first contribution makes this precise. We prove that with decaying steps, Muon converges to a point where the
 gradient is minus a median of the noise, not its mean.
@@ -51,7 +63,7 @@ size. *(optional) It helps the bias less than it helps the variance.*
 On real data the measurements follow the prediction with no fitted constant, within fifteen percent at large batches.
 So bigger batches shrink the bias like one over b, but never remove it.
 
-## Slide 6: Our solution: give Muon a SAGA estimator (3:50–4:45)
+## Slide 8: Our solution: give Muon a SAGA estimator (4:45–5:40)
 
 Our fix: keep Muon's transformation and its schedule, but feed it SAGA's estimator instead of the minibatch
 gradient. Stochastic gradients, SAGA correction, Muon's polar map, update, with a geometric cooldown of the learning
@@ -62,7 +74,7 @@ every batch. No noise is left for the nonlinear map to bias, so the minimizer is
 separate question: we prove linear convergence for the exact polar factor without momentum, when table entries are not
 too old and the cooldown is slow enough.
 
-## Slide 7: The SAGA table removes the error floor (4:45–5:55)
+## Slide 9: The SAGA table removes the error floor (5:40–6:50)
 
 This is our main experimental result: least squares, distance to the optimum against passes over the data, each
 method at its own tuned cooldown.
@@ -77,7 +89,7 @@ factor: ten to the minus twenty-nine, rounding error.
 So in these experiments the table removes the persistent stochastic error. *(optional) A comparison at exactly the
 same schedule is in the backup.*
 
-## Slide 8: Spectral geometry can also accelerate SAGA (5:55–6:40)
+## Slide 10: Spectral geometry can also accelerate SAGA (6:50–7:35)
 
 Second, speed. Here every bar compares data passes with the best Euclidean SAGA, which is set to one. With minibatches
 of sixteen or thirty-two, our spectral variants need between 0.41 and 0.89 of the passes: eleven to fifty-nine percent
@@ -87,7 +99,7 @@ Three caveats. These are tuned least-squares and softmax problems, and at batch 
 just as well. We count data passes, not wall-clock time, so the cost of computing the polar factor is not included.
 And our tuning grid cannot resolve differences below about ten percent.
 
-## Slide 9: What have we learned? (6:40–7:00)
+## Slide 11: What have we learned? (7:35–7:55)
 
 To sum up: Muon's nonlinear map creates a predictable bias. Variance reduction restores the right fixed point, with
 proved convergence under stated conditions. Together they improved accuracy and data efficiency, so far on convex
@@ -97,9 +109,7 @@ problems. Thank you; questions?
 
 ## Timing check
 
-Spoken words: 772, plus 21 in the two *(optional)* sentences (793 in all). At 115 words per minute that is 6:43
-(6:54 with the optional sentences); add about 2 s per slide change (16 s) and the talk lands at 7:00–7:10. At 130 wpm,
-a common pace for a rehearsed talk, it is 6:05, which leaves room for pauses on slides 4 and 7.
+The data and SAGA rate slides add about 55 seconds to the main talk.
 
 Words per slide against the time budget (at 115 wpm):
 
@@ -107,16 +117,17 @@ Words per slide against the time budget (at 115 wpm):
 |---|---|---|---|
 | 1 Title | 0:20 | 40 | 0:21 |
 | 2 SAGA | 0:45 | 91 | 0:47 |
-| 3 Muon | 0:45 | 87 | 0:45 |
-| 4 Bias | 1:05 | 108 | 0:56 (pause on the example) |
-| 5 Bias law | 0:55 | 103 (+10) | 0:54–0:59 |
-| 6 Our method | 0:55 | 105 | 0:55 |
-| 7 Main result | 1:10 | 109 (+11) | 0:57–1:03 (point at each curve) |
-| 8 Acceleration | 0:45 | 91 | 0:47 |
-| 9 Conclusion | 0:20 | 38 | 0:20 |
+| 3 Data and models | 0:25 | 55 | 0:29 |
+| 4 SAGA rate | 0:30 | 54 | 0:28 |
+| 5 Muon | 0:45 | 87 | 0:45 |
+| 6 Bias | 1:05 | 108 | 0:56 (pause on the example) |
+| 7 Bias law | 0:55 | 103 (+10) | 0:54–0:59 |
+| 8 Our method | 0:55 | 105 | 0:55 |
+| 9 Main result | 1:10 | 109 (+11) | 0:57–1:03 (point at each curve) |
+| 10 Acceleration | 0:45 | 91 | 0:47 |
+| 11 Conclusion | 0:20 | 38 | 0:20 |
 
-The first draft of this script had 939 words (8:10 at 115 wpm); content was cut, not pace raised. If a rehearsal still
-runs long, cut in this order:
+If a rehearsal runs long, cut in this order:
 1. both *(optional)* sentences;
-2. slide 3: the Newton–Schulz sentence (it is on the slide);
-3. slide 8: say only the first caveat (data passes, not wall-clock time).
+2. slide 5: the Newton–Schulz sentence (it is on the slide);
+3. slide 10: say only the first caveat (data passes, not wall-clock time).

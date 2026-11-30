@@ -1,7 +1,7 @@
-% Project talk, redesigned: 10-minute slot INCLUDING questions -> 7 minutes of talk (9 main slides), 3 minutes of
+% Project talk, redesigned: 10-minute slot INCLUDING questions -> 7:55 of talk (11 main slides), 2:05 of
 % questions (backup slides after \appendix).
-% One idea per slide; the frame title is the takeaway. Four graphs in the main talk, one per slide at most:
-%   figM1 (slide 2), figM2 (slide 5), figM3 (slide 7), figM4 (slide 8); scripts in new_figures/scripts/make_figM*.py.
+% One idea per slide. The main talk includes a data figure and five result graphs:
+%   figM1 (slide 2), figM2 (slide 7), figM3 (slide 9), figM4 (slide 10); scripts in new_figures/scripts/make_figM*.py.
 % Colours, fixed for the whole talk:  grey = no variance reduction (SGD, Muon without a table, MARS-M);
 %   blue = Euclidean SAGA; orange = SAGA table + Muon's polar step (ours); black = text and theoretical predictions.
 % Backup figures: paper/talk/figures/figT* (lecture figures, older palette), paper/figures/ (paper), figures/bias_law/
@@ -65,7 +65,7 @@
 \begin{document}
 
 % =====================================================================================================================
-% MAIN TALK: 9 slides, 7 minutes (times in brackets)
+% MAIN TALK: 11 slides, 7:55 (times in brackets)
 % =====================================================================================================================
 
 % ---------------------------------------------------------------------------------------------------------- 1 (0:20)
@@ -82,34 +82,83 @@ Statistical Learning Theory, UC Berkeley\par}
 
 % ---------------------------------------------------------------------------------------------------------- 2 (0:45)
 \begin{frame}{SAGA eliminates the gradient noise that stalls SGD}
-\begin{columns}[T]
-\begin{column}{0.56\textwidth}
-Minimize a finite sum over parameters $W$:
+\begin{columns}[c]
+\begin{column}{0.49\textwidth}
+\textbf{SGD} uses the gradient of one sampled observation.
 \[
-F(W)=\frac{1}{n}\sum_{i=1}^{n} f_i(W)
+\omega_t^{\rm SGD}=\nabla f_i(W_t).
 \]
-\textbf{SGD} steps along $\nabla f_i(W_t)$, sample $i$ random: unbiased, but noisy even at the minimizer $W_\ast$,
-since $\nabla f_i(W_\ast)\neq 0$.
-
-\vspace{2mm}
-\textbf{SAGA} stores the last gradient $z_i$ of each sample:
+\textbf{SAGA} corrects it using a table of past gradients.
 \[
-\omega_t \;=\; \underbrace{\nabla f_i(W_t)}_{\substack{\text{current}\\\text{gradient}}}
-\;-\; \underbrace{z_i}_{\substack{\text{stored}\\\text{gradient}}}
-\;+\; \underbrace{\bar z}_{\substack{\text{average}\\\text{stored gradient}}}
+\omega_t^{\rm SAGA}=\nabla f_i(W_t)-z_i+\bar z.
 \]
-Still unbiased, and its error vanishes at $W_\ast$.
+\aside{$z_i$ is the stored gradient and $\bar z$ is the table average.}
 \end{column}
-\begin{column}{0.42\textwidth}
+\begin{column}{0.48\textwidth}
 \centering
-\vspace{2mm}
-\includegraphics{figM1_saga_vs_sgd}\par
-\aside{same \textbf{constant} learning rate for both;\\ridge logistic regression, $n=50$, 20 runs}
+\includegraphics[width=0.95\linewidth]{figM1_saga_vs_sgd}\par
+\aside{Same constant step. Ridge logistic regression, $n=50$, 20 runs.}
 \end{column}
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 3 (0:45)
+% ---------------------------------------------------------------------------------------------------------- 3 (0:25)
+\begin{frame}{Synthetic data and models}
+\small
+\begin{columns}[T]
+\begin{column}{0.56\textwidth}
+\textbf{Gaussian covariates}
+
+\vspace{1mm}
+\centering
+\includegraphics[width=\linewidth]{fig_data_alpha}\par
+\raggedright
+\aside{Figure 1 inputs projected onto PC\,1 and PC\,2.
+Both axes are scaled by the PC\,1 standard deviation.}
+
+\vspace{2mm}
+Generating variances follow $j^{-\alpha}$.
+Larger $\alpha$ concentrates the cloud in fewer directions.
+\end{column}
+\begin{column}{0.41\textwidth}
+\textbf{SAGA rate study}\par
+Binary logistic regression with labels from noisy linear scores.
+$n=1000$, $d=50$, $\alpha=0,1,2$.
+
+\vspace{2mm}
+\textbf{SAGA and Muon benchmarks}\par
+Softmax with sampled class labels, and multi-output least squares with noisy
+vector targets. $\alpha=1,2$.
+
+\vspace{2mm}
+All three models use ridge regularization.
+\end{column}
+\end{columns}
+
+\vspace{2mm}
+\aside{C2 uses eight additional designs adapted from Na et al.\ (2023).
+The Muon bias check uses handwritten digits.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 4 (0:30)
+\begin{frame}{SAGA converges faster than Bach's bound}
+\small
+\textbf{Bach, Proposition 5.9.} At step $\gamma=1/(4R^2)$, with $\kappa=R^2/\mu$,
+\[
+\mathbb E\|\theta_t-\theta_\ast\|^2
+\ \le\
+\left(1+\frac n4\right)
+\left(1-\min\!\left\{\frac1{3n},\frac3{16\kappa}\right\}\right)^t
+\|\theta_0-\theta_\ast\|^2.
+\]
+\centering
+\includegraphics[width=\linewidth,height=0.52\textheight,keepaspectratio]{figR1_classical}\par
+\raggedright
+\aside{Figure 1. Ridge logistic regression. Panel (a) uses the tighter prefactor $1+3n/16$ from the proof.
+At large $\kappa$, I2 and I4 account for most of the gap.}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 5 (0:45)
 \begin{frame}{Muon changes the geometry of gradient descent}
 For a matrix gradient $G$ of rank $r$, compact SVD: $U,V$ with $r$ orthonormal columns, $\Sigma$ diagonal,
 $\sigma_1,\dots,\sigma_r>0$.
@@ -146,7 +195,7 @@ W_{t+1} = W_t - \eta_t\,\polar(G_t)
 \endgroup
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 4 (1:05)
+% ---------------------------------------------------------------------------------------------------------- 6 (1:05)
 \begin{frame}{An unbiased gradient can still produce a biased Muon step}
 \begin{columns}[T]
 \begin{column}{0.50\textwidth}
@@ -190,7 +239,7 @@ Average step: $-\eta\,\E[\operatorname{sign}(G)] = +0.5\,\eta$, a systematic pus
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 5 (0:55)
+% ---------------------------------------------------------------------------------------------------------- 7 (0:55)
 \begin{frame}{We can predict how large Muon's bias is}
 \begin{columns}[T]
 \begin{column}{0.53\textwidth}
@@ -223,7 +272,7 @@ $\eta_t\propto t^{-\theta}$) and the $1/\beff$ law as $b\to\infty$.
 \measured: within $15\%$ for $\beff\ge2048$, up to $5\times$ off at small $b$.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 6 (0:55)
+% ---------------------------------------------------------------------------------------------------------- 8 (0:55)
 \begin{frame}{Our solution: give Muon a SAGA estimator}
 \centering
 \vspace{1mm}
@@ -268,7 +317,7 @@ enough. \aside{Experiments add Newton--Schulz and momentum.}
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 7 (1:10)
+% ---------------------------------------------------------------------------------------------------------- 9 (1:10)
 \begin{frame}{The SAGA table removes the error floor}
 \centering
 \includegraphics{figM3_table_floor}\par
@@ -277,7 +326,7 @@ enough. \aside{Experiments add Newton--Schulz and momentum.}
 Each curve keeps its own tuned cooldown $(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 8 (0:45)
+% ---------------------------------------------------------------------------------------------------------- 10 (0:45)
 \begin{frame}{Spectral geometry can also accelerate SAGA}
 \begin{columns}[c]
 \begin{column}{0.62\textwidth}
@@ -300,7 +349,7 @@ our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean
 \end{itemize}}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 9 (0:20)
+% ---------------------------------------------------------------------------------------------------------- 11 (0:20)
 \begin{frame}{What have we learned?}
 \vspace{2mm}
 \begin{enumerate}\setlength\itemsep{4mm}
@@ -390,7 +439,7 @@ $\lim F(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\|C\|_\ast^2/(2L_{\mathrm{op}})>0$.
 Symmetric noise $\Rightarrow 0\in\Med(\xi)$: no offset.
 
 \medskip
-\aside{Scalar example of slide 4: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
+\aside{Scalar example of slide 6: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
 \end{frame}
 
 \begin{frame}{A2. The bias coefficient comes from the third cumulant}
@@ -526,11 +575,11 @@ five reach $10^{-18}$, one leaves the schedule (next to a cliff in $q$).}
 \vspace{2mm}
 \centering\includegraphics[width=0.93\textwidth]{figP4_recipe}\par
 \vspace{2mm}
-\raggedright\aside{(a) slide 7. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
+\raggedright\aside{(a) slide 9. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
 normalization or sign) on the same cooldown, faster of SAGA/B-SAGA. (c) independent batches vs.\ fresh permutation.}
 \end{frame}
 
-\begin{frame}{C2. All eight minibatch comparisons behind slide 8}
+\begin{frame}{C2. All eight minibatch comparisons behind slide 10}
 \small
 \begin{columns}[T]
 \begin{column}{0.54\textwidth}

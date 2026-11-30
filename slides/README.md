@@ -1,15 +1,15 @@
 # Project talk (10-minute slot including questions)
 
-`project_talk.pdf` (16:9 beamer, built from `project_talk.tex`): **9 main slides for 7 minutes** of talk, then 23
-backup slides for the 3 minutes of questions. One idea per slide, the frame title states the takeaway, no progressive
-reveals, and four graphs in the main talk (at most one per slide).
+`project_talk.pdf` (16:9 beamer, built from `project_talk.tex`): **11 main slides for about 7:55** of talk, then 23
+backup slides for the remaining 2:05 of questions. One idea per slide, the frame title states the takeaway, no progressive
+reveals, and six figures in the main talk.
 
 Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
 
 | File | Content |
 |---|---|
 | `project_talk.tex` / `.pdf` | the talk |
-| `speaker_script.md` | about 800 words, timed per slide (7:00 at 115 wpm) |
+| `speaker_script.md` | speaking notes timed per slide |
 | `qa_prep.md` | 24 likely questions with answers, each pointing to a backup slide |
 | `old/project_talk_v1.*` | the previous 12-slide version |
 
@@ -19,20 +19,24 @@ Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
 |---|---|---|---|
 | 1 | From SAGA to Muon: can variance reduction remove Muon's optimization bias? | 0:20 | |
 | 2 | SAGA eliminates the gradient noise that stalls SGD | 0:45 | `figM1_saga_vs_sgd` |
-| 3 | Muon changes the geometry of gradient descent | 0:45 | (math only) |
-| 4 | An unbiased gradient can still produce a biased Muon step | 1:05 | (scalar example) |
-| 5 | We can predict how large Muon's bias is | 0:55 | `figM2_bias_law` |
-| 6 | Our solution: give Muon a SAGA estimator | 0:55 | (pipeline diagram) |
-| 7 | The SAGA table removes the error floor | 1:10 | `figM3_table_floor` |
-| 8 | Spectral geometry can also accelerate SAGA | 0:45 | `figM4_passes` |
-| 9 | What have we learned? | 0:20 | |
+| 3 | Synthetic data and models | 0:25 | `fig_data_alpha` |
+| 4 | SAGA converges faster than Bach’s bound | 0:30 | Paper Figure 1 |
+| 5 | Muon changes the geometry of gradient descent | 0:45 | (math only) |
+| 6 | An unbiased gradient can still produce a biased Muon step | 1:05 | (scalar example) |
+| 7 | We can predict how large Muon's bias is | 0:55 | `figM2_bias_law` |
+| 8 | Our solution: give Muon a SAGA estimator | 0:55 | (pipeline diagram) |
+| 9 | The SAGA table removes the error floor | 1:10 | `figM3_table_floor` |
+| 10 | Spectral geometry can also accelerate SAGA | 0:45 | `figM4_passes` |
+| 11 | What have we learned? | 0:20 | |
 
 Colours are the same on every slide: **grey** means no variance reduction (SGD, Muon without a table, MARS-M), **blue**
 is Euclidean SAGA, **orange** is the SAGA table with Muon's polar step (ours; solid = exact polar, dashed =
 Newton–Schulz), and **black** is text and theoretical predictions. Backup figures taken from the lecture
 (`paper/talk/figures/figT*`) keep their older palette; slide B5 says so.
 
-## The four main graphs (`new_figures/figM*`, scripts in `new_figures/scripts/`)
+The data figure can be rebuilt with `python slides/new_figures/scripts/make_fig_data_alpha.py` from the repository root.
+
+## The four result graphs (`new_figures/figM*`, scripts in `new_figures/scripts/`)
 
 Each script reads existing project data or reuses the paper's own loader, and prints every number it plots.
 Run them from the project root with the project's virtualenv; LaTeX must be installed, because text is set with
@@ -68,4 +72,4 @@ backup.
 * **Measured:** the real-data bias-law check (within 15 % for b_eff ≥ 2048, up to 5× off at small batches); the
   floors 8–15 %, about 10⁻¹⁸ and about 10⁻²⁹ (least squares, batch 1, 5 seeds, each method at its own tuned cooldown);
   0.41–0.89 of the passes of the best Euclidean SAGA at b = 16 and 32. These are data passes, not wall-clock time.
-* **Illustrative only:** the scalar example on slide 4, and the toy figures in the backup.
+* **Illustrative only:** the scalar example on slide 6, and the toy figures in the backup.
