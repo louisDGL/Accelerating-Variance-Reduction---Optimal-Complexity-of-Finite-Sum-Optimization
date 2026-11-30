@@ -1,0 +1,278 @@
+% Project talk: 10 minutes including questions (about 7 minutes of talk, 11 main slides), followed by backup slides
+% for questions (cost and memory, the math of the bias law, curvature and sharpness, proofs).
+% Few words, one picture per slide: the frame title is the message; a figure drawn in states is revealed per click.
+% Figures: paper/talk/figures/figT* (lecture figures of the paper), paper/figures/ (paper), figures/bias_law/ (the
+% bias-law study), and slides/new_figures/figS* (made for this talk; scripts in slides/new_figures/scripts/).
+% Build (from slides/):  pdflatex project_talk && pdflatex project_talk
+\documentclass[aspectratio=169,11pt]{beamer}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{graphicx}
+\usepackage{amsmath,amssymb}
+\usepackage{pgffor}
+\graphicspath{{new_figures/}{../paper/talk/figures/}{../paper/figures/}{../figures/bias_law/}}
+\usetheme{default}
+\usefonttheme{professionalfonts}
+\setbeamertemplate{navigation symbols}{}
+\definecolor{surface}{HTML}{FCFCFB}
+\definecolor{ink}{HTML}{0B0B0B}
+\definecolor{inksecondary}{HTML}{52514E}
+\definecolor{inkmuted}{HTML}{898781}
+\definecolor{orange}{HTML}{EB6834}
+\definecolor{blue}{HTML}{2A78D6}
+\setbeamercolor{background canvas}{bg=surface}
+\setbeamercolor{normal text}{fg=ink}
+\setbeamercolor{frametitle}{fg=ink}
+\setbeamercolor{structure}{fg=inksecondary}
+\setbeamercolor{itemize item}{fg=orange}
+\setbeamerfont{frametitle}{size=\normalsize,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{2.2mm}\insertframetitle\par\vspace{-1.5mm}}
+\setbeamersize{text margin left=5mm,text margin right=5mm}
+\setbeamertemplate{itemize items}{\color{orange}\textbullet}
+\setbeamertemplate{footline}{\hfill{\tiny\color{inkmuted}\insertframenumber\hspace{3mm}}\vspace{1.5mm}}
+
+\newcommand{\polar}{\operatorname{polar}}
+\newcommand{\E}{\mathbb{E}}
+% \mathline{...}: one line of math under a figure, the formula behind the picture
+\newcommand{\mathline}[1]{\par\vspace{-0.6mm}{\centering\small\color{inksecondary}#1\par}}
+% \buildfig{file}{N}: the states file_s1 ... file_sN, one per click
+\newcommand{\buildfig}[2]{\foreach \k in {1,...,#2}{\includegraphics<\k>{#1_s\k}}}
+\newcommand{\partframe}[2]{\begin{frame}\vfill{\large\bfseries #1}\par\medskip{\color{inksecondary}#2}\vfill\end{frame}}
+
+\title{From SAGA to Muon}
+\subtitle{Muon is biased; a SAGA table removes the bias}
+\author{Project ``Accelerating Variance Reduction''\\[1mm]
+{\small Statistical Learning Theory, UC Berkeley}}
+\date{}
+\setbeamerfont{title}{series=\bfseries,size=\Large}
+\setbeamercolor{title}{fg=ink}
+\setbeamercolor{subtitle}{fg=inksecondary}
+
+\begin{document}
+
+% =====================================================================================================================
+% MAIN TALK (about 7 minutes)
+% =====================================================================================================================
+
+% 1 -- title (15 s)
+\begin{frame}
+\titlepage
+\end{frame}
+
+% 2 -- the problem and SAGA (50 s)
+\begin{frame}{Finite sums: SGD stalls, SAGA does not}
+\centering
+\buildfig{figT02_saga_table}{3}
+\mathline{$\min_W \tfrac1n\sum_{i=1}^n f_i(W)$ \qquad
+SAGA: $\;\omega = \nabla f_i(W) - z_i + \bar z$, \; table $z_i \leftarrow \nabla f_i(W)$}
+\end{frame}
+
+% 3 -- Muon (40 s)
+\begin{frame}{Muon: the step keeps the directions of the gradient, sets every singular value to 1}
+\centering
+\buildfig{figT03_polar_factor}{3}
+\mathline{$G = U\Sigma V^\top \;\mapsto\; \polar(G) = UV^\top$ \qquad $W \leftarrow W - \mathrm{lr}\cdot\polar(\text{momentum})$}
+\end{frame}
+
+% 4 -- the bias (60 s)
+\begin{frame}{The problem: Muon does not stop at the minimizer}
+\centering
+\buildfig{figS1_bias_mechanism}{3}
+\mathline{$\E[\xi]=0$ \;but\; $\E[\polar(G+\xi)] \neq \polar(G)$ \quad$\Rightarrow$\quad
+$\nabla F(W_\infty) = -\,\text{median of the noise} \neq 0$}
+\end{frame}
+
+% 5 -- the bias law (60 s)
+\begin{frame}{How large? An exact law, checked on real data with no fitted constant}
+\centering
+\vspace{1mm}
+{\large $\nabla F(W_\infty) \;=\; \dfrac{g_\ast}{b_{\mathrm{eff}}} + o\!\left(\tfrac1b\right),
+\qquad b_{\mathrm{eff}} = b\,\dfrac{1+\beta+\beta^2}{1-\beta^2}$}\par
+\vspace{1.5mm}
+\includegraphics[width=0.92\textwidth]{fig_digits}
+\mathline{excess loss $=\langle g_\ast, H^{-1} g_\ast\rangle / (2 b_{\mathrm{eff}}^2)$ \quad
+($g_\ast$: skewness of the noise; $\beta$: momentum)}
+\end{frame}
+
+% 6 -- our method (30 s)
+\begin{frame}{Our fix: feed Muon's step with a SAGA table}
+\centering
+\buildfig{figT04_recipe_pipeline}{3}
+\end{frame}
+
+% 7 -- why it works (50 s)
+\begin{frame}{With the table, the fixed point is the minimizer}
+\centering
+\buildfig{figT11_polar_median}{4}
+\mathline{table error $\to 0$ at $W_\ast$ \;$\Rightarrow$\; no noise left to bias $\polar$ \;$\Rightarrow$\; $W_\ast$ is the fixed point}
+\end{frame}
+
+% 8 -- result 1 (50 s)
+\begin{frame}{Result: Muon's own schedule + a table converges to machine precision}
+\centering
+\buildfig{figT15_schedule_law}{3}
+\mathline{with a table: $\|W_t-W_\ast\|^2 \propto \mathrm{lr}_t^2$ down to rounding error \qquad without: frozen}
+\end{frame}
+
+% 9 -- result 2 (40 s)
+\begin{frame}{Result: with minibatches, the spectral step pays}
+\centering
+\buildfig{figT21_minibatch_ratios}{3}
+\mathline{$b=16,32$: $0.41$--$0.89\times$ the passes of the best Euclidean SAGA}
+\end{frame}
+
+% 10 -- result 3, geometry (40 s)
+\begin{frame}{Result: certified rates are far too pessimistic, and no norm fixes the worst case}
+\centering
+\buildfig{figT05_bound_vs_run}{3}
+\mathline{77--96\,\% of the gap: global constants $\mu, L$ \quad \textbf{Theorem:} no norm improves the worst-case $\kappa$}
+\end{frame}
+
+% 11 -- applications and future work (40 s)
+\begin{frame}{Where it applies, what is next}
+\vspace{2mm}
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+{\bfseries\color{orange}Applications}\par\medskip
+\begin{itemize}\setlength\itemsep{4pt}
+\item Multi-epoch training on a fixed data set\\{\small\color{inksecondary}fine-tuning, small data}
+\item Softmax heads, linear probes, multi-output regression
+\item Choosing $b$ and $\beta$ for Muon: $b_{\mathrm{eff}}$ predicts the bias
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+{\bfseries\color{orange}Next}\par\medskip
+\begin{itemize}\setlength\itemsep{4pt}
+\item Deep, nonconvex networks
+\item Memory-free debiasing\\{\small\color{inksecondary}SVRG snapshots, subtract $g_\ast/b_{\mathrm{eff}}$}
+\item Certificates with the local curvature
+\item Theory for permutation order
+\end{itemize}
+\end{column}
+\end{columns}
+\end{frame}
+
+% 12 -- takeaways (20 s)
+\begin{frame}{Takeaways}
+\vfill
+\begin{enumerate}\setlength\itemsep{8pt}
+\item[\color{orange}\bfseries 1] Muon's nonlinear step makes it \textbf{biased}: it stops at a \emph{median}, $\;g_\ast/b_{\mathrm{eff}}$ away.
+\item[\color{orange}\bfseries 2] A \textbf{SAGA table} moves the fixed point back to the minimizer: convergence to $10^{-29}$.
+\item[\color{orange}\bfseries 3] With minibatches the spectral step is \textbf{faster} than Euclidean SAGA.
+\item[\color{orange}\bfseries 4] Certified rates lose at global constants; \textbf{no norm} repairs the worst case.
+\end{enumerate}
+\vfill
+\centering{\large\bfseries Questions?}
+\vfill
+\end{frame}
+
+% =====================================================================================================================
+% BACKUP SLIDES (for questions)
+% =====================================================================================================================
+\appendix
+\partframe{Backup}{cost and memory \textperiodcentered{} math of the bias \textperiodcentered{} curvature and sharpness
+\textperiodcentered{} proofs}
+
+% --- cost and memory
+\begin{frame}{Cost: the table fits in memory; the polar step is amortized by the batch}
+\centering
+\includegraphics{figS3_cost}
+\mathline{GLM layer: per-sample gradient $r_i x_i^\top$ is rank one $\Rightarrow$ store $r_i\in\mathbb{R}^K$ only
+\quad ratio 1 = one batch gradient}
+\end{frame}
+
+\begin{frame}{Memory: an entry keeps its error until it is refreshed}
+\centering
+\buildfig{figT23_memory_ages}{3}
+\end{frame}
+
+\begin{frame}{Sampling order: a fresh permutation per pass beats independent sampling}
+\centering
+\buildfig{figT24_order_rates}{3}
+\mathline{$b=20, 50$: passes to $10^{-9}$ from $16.7$--$20.0$ down to $9.1$--$12.2$}
+\end{frame}
+
+% --- math of the bias
+\begin{frame}{The bias law: where Muon converges}
+\small
+\textbf{Theorem 1} (any norm, any noise with 2 moments, any momentum $\beta$, $\eta_t\propto t^{-\theta}$):
+\[
+\nabla F(W_t) \;\longrightarrow\; -\operatorname{Med}_\nu(N_\beta)
+\quad\text{a.s.},\qquad
+\operatorname{Med}_\nu(\xi)=\arg\min_m \E\big[\nu(\xi-m)-\nu(\xi)\big]
+\]
+{\color{inksecondary}nuclear norm $\to$ nuclear median \quad $\ell_1\to$ coordinatewise median (sign) \quad
+$\ell_2\to$ geometric median}
+
+\medskip
+\textbf{First-order law}:
+\[
+-\operatorname{Med}(N_\beta) = \frac{g_\ast}{b_{\mathrm{eff}}}+o\!\left(\frac1b\right),\qquad
+g_\ast=-\tfrac16 J_\Sigma^{-1}T_\Sigma[K_3]
+\quad(\Sigma:\text{ covariance},\; K_3:\text{ 3rd cumulant})
+\]
+\textbf{Two moments suffice} (nuclear norm, $\Sigma=\sigma^2 I$):
+\[
+g_\ast=\frac{a_1\,\E[\zeta\|\zeta\|_F^2]+a_2\,\E[\zeta\zeta^\top\zeta]}{6\sigma^2},\qquad a_1<0<a_2
+\]
+\vspace{-2mm}
+{\color{inksecondary}symmetric noise $\Rightarrow g_\ast=0$: \;the bias comes from the \emph{skewness}}
+\end{frame}
+
+\begin{frame}{The law holds with no fitted constant; momentum helps bias less than variance}
+\centering
+\includegraphics[width=0.98\textwidth]{fig_law}
+\mathline{$\beta=0.9$: variance $\div19$, bias only $\div14.3$}
+\end{frame}
+
+\begin{frame}{Muon vs.\ sign descent: orthogonalization divides the bias by a dimension factor}
+\centering
+\includegraphics[height=0.72\textheight]{fig_constants}
+\mathline{i.i.d.\ skewed entries: bias of $K\times d$ Muon $=$ bias of sign descent $\big/\,\big[\tfrac{\max(K,d)+2}{3},\,\tfrac{K+d+1}{3}\big]$}
+\end{frame}
+
+% --- curvature and sharpness
+\begin{frame}{Curvature: the same gradient bias costs more in flat directions}
+\centering
+\buildfig{figS2_bias_curvature}{3}
+\mathline{$\nabla F(W_\infty)=g$ for every $H$ \;$\Rightarrow$\; $W_\infty-W_\ast\approx H^{-1}g$,
+\quad $F(W_\infty)-F_\ast\approx\tfrac12\langle g,H^{-1}g\rangle$}
+\end{frame}
+
+\begin{frame}{Curvature: the global constant $\mu$ is met only far away, where runs never go}
+\centering
+\buildfig{figT06c_curvature_far}{3}
+\mathline{certified rate uses $\mu = \lambda$ (flattest point anywhere); the run sees the curvature near $W_\ast$}
+\end{frame}
+
+\begin{frame}{No norm repairs the worst case: it reweights directions, not their curvature range}
+\centering
+\buildfig{figT09c_nfl_bands}{4}
+\mathline{\textbf{Theorem:} if the loss curvature vanishes along a sequence, no norm improves $\kappa = L/\mu$}
+\end{frame}
+
+% --- proofs and details of the fix
+\begin{frame}{Why the table works: its error vanishes with the iterate}
+\centering
+\buildfig{figT14_estimator_error}{3}
+\mathline{$\|\omega-\nabla F(W)\|_\ast \le (\vartheta L_{\max}+\bar L)\max_i\|W-\phi_i\|_{\mathrm{op}}$ \quad (Prop.~5a)}
+\end{frame}
+
+\begin{frame}{What is proved: a slow cooldown converges linearly (Prop.~5b)}
+\centering
+\buildfig{figT19_one_step_map}{3}
+\mathline{$D_{t+1}\le D_t-\eta_t\sqrt{2\mu_{\mathrm{op}}D_t}+\tfrac{L_{\mathrm{eff}}}{2}\eta_t^2$
+\;$\Rightarrow$\; $D_t\le D_0\rho^t$ for $\eta_t=\eta_0\rho^{t/2}$}
+\end{frame}
+
+\begin{frame}{Muon's Newton--Schulz map has a scale: its $\epsilon$ sets a floor near $10^{-18}$}
+\centering
+\buildfig{figT18_ns5_scale}{3}
+\end{frame}
+
+\begin{frame}{The paper's Figure 4: the recipe with a table}
+\centering
+\vspace{3mm}\includegraphics[width=\textwidth]{figP4_recipe}
+\end{frame}
+
+\end{document}

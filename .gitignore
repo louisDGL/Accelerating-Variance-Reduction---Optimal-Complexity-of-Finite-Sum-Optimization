@@ -52,3 +52,16 @@ _check_*
 .claude/
 Thumbs.db
 desktop.ini
+.DS_Store
+
+# bias-law study (*/bias_law/): the .log and .out files of the checks and experiments are results quoted in the
+# notes, and the .bbl files let the papers compile without bibtex; LaTeX build logs stay ignored
+!results/bias_law/**/*.log
+!results/bias_law/**/*.pkl
+!experiments/bias_law/**/*.log
+!experiments/bias_law/**/*.out
+!experiments/bias_law/**/*.pkl
+!paper/bias_law/**/*.bbl
+!theory/bias_law/*.bbl
+*.nav
+*.snm
