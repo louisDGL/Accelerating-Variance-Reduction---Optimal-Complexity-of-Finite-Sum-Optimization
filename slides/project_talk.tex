@@ -100,7 +100,7 @@
 \vspace{5mm}
 {\usebeamerfont{subtitle}\usebeamercolor[fg]{subtitle}\insertsubtitle\par}
 \vspace{14mm}
-{\color{muted}Project ``Accelerating Variance Reduction''\par
+{\color{muted}
 Statistical Learning Theory, UC Berkeley\par}
 \vfill
 \begin{tikzpicture}[remember picture,overlay]
@@ -114,11 +114,11 @@ Statistical Learning Theory, UC Berkeley\par}
 \vspace{8mm}
 \begin{enumerate}\setlength\itemsep{8mm}
 \item \textbf{\partI}\par
-{\color{muted}How does SAGA remove the gradient noise, and how pessimistic is its guarantee?}
+
 \item \textbf{\partII}\par
-{\color{muted}Why can Muon's steps be biased, even with an unbiased gradient?}
+
 \item \textbf{\partIII}\par
-{\color{muted}Does a SAGA table remove the bias, and does it pay in practice?}
+
 \end{enumerate}
 \end{frame}
 
@@ -180,24 +180,20 @@ G = U\Sigma V^\top
 \begin{columns}[c]
 \begin{column}{0.44\textwidth}
 \centering
-{\small example}\\[1mm]
+{\small Example}\\[1mm]
 $\Sigma=\begin{pmatrix}4&0\\0&1\end{pmatrix}
 \;\longrightarrow\;
 I=\begin{pmatrix}1&0\\0&1\end{pmatrix}$
 \end{column}
 \begin{column}{0.54\textwidth}
-\begin{itemize}\setlength\itemsep{2pt}
-\item singular directions $U$, $V$: \textbf{kept}
-\item magnitudes: \textbf{discarded}
-\item Muon computes $\polar$ approximately, with a few Newton--Schulz iterations
-\end{itemize}
+
 \end{column}
 \end{columns}
 \vspace{1.5mm}
-Muon's update without momentum (learning rate $\eta_t$, stochastic gradient $G_t$):
+Muon's update with momentum:
 \begingroup\Large
 \[
-W_{t+1} = W_t - \eta_t\,\polar(G_t)
+W_{t+1} = W_t - \eta_t\,\polar(M_t)
 \]
 \endgroup
 {\centering\aside{This is steepest descent in the spectral norm.}\par}
@@ -223,7 +219,32 @@ At the minimizer $\nabla F(W_\ast)=0$, yet the average step $\E[\polar(G_t)]$ ne
 \textbf{Muon keeps moving.}
 \end{column}
 \begin{column}{0.46\textwidth}
-\textbf{Illustrative example} \aside{(not an experiment)}\\[1mm]
+
+\end{column}
+\end{columns}
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 6bis (1:05)
+\begin{frame}{An unbiased gradient can still produce a biased Muon step}
+\begin{columns}[T]
+\begin{column}{0.50\textwidth}
+The stochastic gradient is unbiased:
+\begingroup\large
+\[
+\E[G_t] = \nabla F(W_t).
+\]
+\endgroup
+But $\polar$ is nonlinear, so in general
+\begingroup\large
+\[
+\E[\polar(G_t)] \;\neq\; \polar(\E[G_t]).
+\]
+\endgroup
+At the minimizer $\nabla F(W_\ast)=0$,
+\textbf{Muon keeps moving.}
+\end{column}
+\begin{column}{0.46\textwidth}
+\textbf{Illustrative example} \aside{(in 1D)}\\[1mm]
 One parameter, so $\polar(G)=\operatorname{sign}(G)$:
 \begin{center}
 \renewcommand{\arraystretch}{1.2}
@@ -242,11 +263,10 @@ $+3$ & $25\%$\\
 \qquad\text{but}\qquad
 \E[\operatorname{sign}(G)] = -0.5
 \]
-Average step: $-\eta\,\E[\operatorname{sign}(G)] = +0.5\,\eta$, a systematic push \textbf{away from the optimum}.
+Average step: $-\eta\,\E[\operatorname{sign}(G)] = +0.5\,\eta$.
 \end{column}
 \end{columns}
 \end{frame}
-
 % ---------------------------------------------------------------------------------------------------------- 7 (0:55)
 \begin{frame}{We can predict how large Muon's bias is}
 \begin{columns}[T]
@@ -256,7 +276,7 @@ With decaying steps, Muon stops where $\nabla F(W_\infty)=-\operatorname{median}
 \vspace{2mm}
 With batches of size $b$, to leading order:
 \[
-\boxed{\;\nabla F(W_\infty)=\frac{g_\ast}{\beff}+o\!\left(\frac1b\right)\;}
+\;\nabla F(W_\infty)=\frac{g_\ast}{\beff}+o\!\left(\frac1b\right)\;
 \]
 \vspace{-1mm}
 \begin{itemize}\setlength\itemsep{2pt}
@@ -270,13 +290,14 @@ With batches of size $b$, to leading order:
 \centering
 \includegraphics[scale=0.95]{figM2_bias_law}\par
 \vspace{1mm}
-\figcaption{Muon without a table, digits data. Dashed: prediction, no fitted constant.}
+\figcaption{Muon regression. Dashed: prediction, no fitted constant.}
 \end{column}
 \end{columns}
 \vfill
-\aside{\proved{} (backup A1--A3): the median limit, and the law as $b\to\infty$. \measured: within $15\%$ for
-$\beff\ge2048$, up to $5\times$ off at small $b$.}
+\aside{Backup A1--A3: the median limit, and the law as $b\to\infty$. }
 \end{frame}
+
+
 
 \section{\partIII}
 % ---------------------------------------------------------------------------------------------------------- 8 (0:55)
@@ -297,13 +318,10 @@ $\beff\ge2048$, up to $5\times$ off at small $b$.}
 \end{tikzpicture}
 \par\vspace{-6mm}
 \[
-\omega_t=\bar z_t+\lambda W_t+\frac{1}{b}\sum_{i\in B_t}\big(\nabla g_i(W_t)-z_i\big)
+\boxed{\omega_t=\bar z_t+\lambda W_t+\frac{1}{b}\sum_{i\in B_t}\big(\nabla g_i(W_t)-z_i\big)}
 \]
-\vspace{-3mm}
-\[
-\boxed{\;W_{t+1}=W_t-\eta_t\,\polar(\omega_t)\;}
-\qquad\text{cooldown}\quad \eta_t=\eta_0\,q^{tb/n}
-\]
+
+
 \vspace{-2mm}
 {\small $B_t$: minibatch of size $b$;\; $g_i$: loss of sample $i$;\; $\lambda$: ridge weight;\;
 $z_i$: stored gradient of $g_i$\par}
