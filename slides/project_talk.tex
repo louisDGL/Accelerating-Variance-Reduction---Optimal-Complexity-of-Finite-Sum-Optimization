@@ -255,7 +255,7 @@ With decaying steps, Muon stops where $\nabla F(W_\infty)=-\operatorname{median}
 \vspace{2mm}
 With batches of size $b$, to leading order:
 \[
-\boxed{\;\nabla F(W_\infty)\approx\frac{g_\ast}{\beff}\;}
+\boxed{\;\nabla F(W_\infty)=\frac{g_\ast}{\beff}+o\!\left(\frac1b\right)\;}
 \]
 \vspace{-1mm}
 \begin{itemize}\setlength\itemsep{2pt}
@@ -590,43 +590,31 @@ five reach $10^{-18}$, one leaves the schedule (next to a cliff in $q$).}
 % B6: the method on one slide, for the question "what are its pros and cons?". Every number is on the slide cited
 % next to it; nothing here is new.
 \begin{frame}{B6. SAGA--Muon: advantages and disadvantages}
-\footnotesize
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
-{\small\textbf{Advantages}}
-\begin{itemize}\setlength\itemsep{2.5pt}
-\item \textbf{Exact limit.} $W_\ast$ is the only fixed point (\proved, B1). Runs reach $10^{-29}$ with the exact
-$\polar$ and $10^{-18}$ with Newton--Schulz; without a table they freeze at $8$--$15\%$ (slide 9).
-\item \textbf{Muon's recipe is kept.} Only the estimator changes: same fixed-length step, cooldown, Newton--Schulz
-and momentum.
-\item \textbf{Fewer data passes at $b=16,32$.} $0.41$--$0.89\times$ the passes of the best Euclidean SAGA and
-$0.58$--$0.93\times$ those of a normalized step (slide 10, C1, C2).
-\item \textbf{Small table for a GLM layer.} Gradients have rank one: $n\times K$ numbers, against $n\times d$ for
-the data (C4).
-\item \textbf{A guarantee.} Linear rate for ridge GLMs (\proved, under the conditions of B2).
-\item \textbf{Reshuffling helps.} A fresh permutation per pass saves $36$--$49\%$ of the passes where memory
-limits (C3).
-\end{itemize}
-\end{column}
-\begin{column}{0.48\textwidth}
-{\small\textbf{Disadvantages}}
-\begin{itemize}\setlength\itemsep{2.5pt}
-\item \textbf{Memory.} A table of $n$ stored gradients, $n\times K\times d$ numbers when they do not have rank
-one; it needs a fixed dataset that is revisited.
-\item \textbf{Compute is not counted.} One $\polar$ per step, so $n/b$ per pass; the gains are in passes and
-wall-clock time was not measured.
-\item \textbf{The proof is far from practice.} Its cooldown is $3\cdot10^4$--$9\cdot10^4$ times slower (in
-$\log 1/q$) than $q=0.8$; no momentum, no Newton--Schulz (B2).
-\item \textbf{Fragile tuning.} A cooldown is mandatory ($q$, $\eta_0$ to tune) and the fast ones sit next to a
-cliff: $7/10$, $9/10$, $9/10$ seeds on three instances at $b=1$ (C2').
-\item \textbf{Not specific to Muon at $b=1$.} A normalized step does as well ($0.92$--$1.06\times$ the passes, C2).
-\item \textbf{No worst-case gain.} No norm improves the condition number on softmax (D3, D4).
-\end{itemize}
-\end{column}
-\end{columns}
-\vspace{1.5mm}
-\aside{Scope of every number: strongly convex ridge GLMs, synthetic data, $n=200$--$1000$, tuned steps. Deep
-networks: open (E1).}
+\small
+\renewcommand{\arraystretch}{1.35}\setlength\tabcolsep{5pt}
+\begin{tabular}{@{}p{0.11\textwidth}p{0.41\textwidth}p{0.41\textwidth}@{}}
+\toprule
+& \textbf{Advantage} & \textbf{Disadvantage}\tabularnewline
+\midrule
+\textbf{Accuracy} & \raggedright Reaches $10^{-29}$ where Muon without a table stalls at $8$--$15\%$ (slide 9).
+& \raggedright A cooldown is mandatory ($q$, $\eta_0$ to tune); the fast ones sit next to a cliff (C2').
+\tabularnewline
+\textbf{Speed} & \raggedright $11$--$59\%$ fewer data passes than the best Euclidean SAGA at $b=16,32$ (slide 10).
+& \raggedright At $b=1$ a normalized step does as well (C2); no worst-case gain on softmax (D3).\tabularnewline
+\textbf{Memory} & \raggedright GLM layer: an $n\times K$ table, against $n\times d$ for the data (C4).
+& \raggedright $n\times K\times d$ when gradients do not have rank one; needs a fixed dataset, revisited.
+\tabularnewline
+\textbf{Compute} & \raggedright Muon's recipe is kept: only the estimator changes.
+& \raggedright One $\polar$ per step, $n/b$ per pass; wall-clock time was not measured.\tabularnewline
+\textbf{Theory} & \raggedright \proved: $W_\ast$ is the only fixed point (B1); linear rate for ridge GLMs (B2).
+& \raggedright The proved cooldown is $3\cdot10^4$--$9\cdot10^4$ times slower (in $\log 1/q$) than $q=0.8$; no
+momentum.\tabularnewline
+\bottomrule
+\end{tabular}
+
+\vspace{2mm}
+\aside{Scope of every number: strongly convex ridge GLMs, synthetic data, $n=200$--$1000$, tuned steps.
+Deep networks: open (E1).}
 \end{frame}
 
 % --------------------------------------------------------------------------------------------- C: experiments
