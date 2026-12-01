@@ -395,7 +395,7 @@ efficiency ($11$--$59\%$ fewer passes) in our experiments.
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
 \textbf{The bias}
-\begin{enumerate}\setlength\itemsep{0pt}
+\begin{enumerate}\setlength\itemsep{-2.4pt}
 \item[A1] Median theorem, full statement
 \item[A2] Bias coefficient: third cumulant
 \item[A3] Momentum and $\beff$
@@ -403,18 +403,19 @@ efficiency ($11$--$59\%$ fewer passes) in our experiments.
 \item[A5] Gradient-cloud picture; curvature
 \end{enumerate}
 \textbf{The fix}
-\begin{enumerate}\setlength\itemsep{0pt}
+\begin{enumerate}\setlength\itemsep{-2.4pt}
 \item[B1] Fixed point in the plane
 \item[B2] Convergence theorem and proof
 \item[B3] Estimator error
 \item[B4] Newton--Schulz, its $\epsilon$; spectral geometry
 \item[B5] Matched schedules
 \item[B6] Advantages and disadvantages
+\item[B7] Closest single-machine method
 \end{enumerate}
 \end{column}
 \begin{column}{0.48\textwidth}
 \textbf{Experiments}
-\begin{enumerate}\setlength\itemsep{0pt}
+\begin{enumerate}\setlength\itemsep{-2.4pt}
 \item[C0] Synthetic data and models
 \item[C1] Paper's Figure 4, complete
 \item[C2] All ratios; tuning sensitivity
@@ -422,7 +423,7 @@ efficiency ($11$--$59\%$ fewer passes) in our experiments.
 \item[C4] Memory, compute, rank-one storage
 \end{enumerate}
 \textbf{SAGA theory; outlook}
-\begin{enumerate}\setlength\itemsep{0pt}
+\begin{enumerate}\setlength\itemsep{-2.4pt}
 \item[D1] Lyapunov proof; certified vs.\ observed
 \item[D2] Local vs.\ global curvature
 \item[D3] No norm repairs the worst case
@@ -622,6 +623,48 @@ Newton--Schulz; no proved gain over SAGA (D3).\tabularnewline
 \aside{Scope: strongly convex ridge GLMs, synthetic data, $n=200$--$1000$; deep networks open (E1).}
 \end{frame}
 
+% B7: the method closest to ours on a single machine, for the question "has this been done?". Left column read in
+% arXiv:2602.11557v2 (16 June 2026): Section 3 and Algorithm 1 (linear classifier, reshuffled batches, SVRG-style
+% estimator, step), Assumptions 3.1--3.4 (separability; sum of the steps infinite), Theorems 4.1, 4.4, 4.7 and 4.10,
+% Corollary 4.8 (the rate shown: a = 1/2, beta_1 = 0, m = n/b), Lemma H.1 (batch one: spectral = normalized step),
+% Section 5 and Appendix K (experiments). Right column: slides 7, 8, backups A1, A3, B2, B6, C4, Proposition 5 of the
+% paper, and the gradient accounting of muon/lab/vrmuon.py for the table filled at W_0. On the slide beta stands for
+% both momentum coefficients (their beta_1; same convention M_t = beta M_{t-1} + (1 - beta) G_t). Note: Algorithm 1 of
+% FedMuon, arXiv:2509.26337v1 (lmo of the client momentum minus its control variate plus their mean). Q&A answers
+% 38--40; checks behind answers 39 and 40: muon/theory_checks/check_fedmuon_special_case.py, check_prop5_svrg_snapshot.py.
+\begin{frame}{B7. Closest single-machine method: Li, Tang, Zou (2026)}
+\footnotesize
+\renewcommand{\arraystretch}{1.15}\setlength\tabcolsep{4pt}
+\begin{tabular}{@{}p{15.5mm}p{60mm}p{60mm}@{}}
+\toprule
+& \textbf{Li, Tang, Zou} (arXiv:2602.11557) & \textbf{\color{ours}Ours: SAGA--Muon}\tabularnewline
+\midrule
+\textbf{Shared} & \multicolumn{2}{l@{}}{Variance-reduced (VR) estimator $\omega_t$ in the fixed-length step
+$W_{t+1}=W_t-\eta_t\,\polar(\omega_t)$.}\tabularnewline
+\textbf{Problem} & \raggedright Linear classifier, separable data: no finite minimizer; is the max margin reached?
+& \raggedright Ridge GLMs, strongly convex: is the minimizer $W_\ast$ reached?\tabularnewline
+\textbf{Estimator} & \raggedright SVRG-style, reshuffled batches: snapshot and full gradient at every epoch; no table.
+& \raggedright SAGA: an $n\times K$ table (GLM, C4); one full gradient at $W_0$, none afterwards.\tabularnewline
+\textbf{Step sizes} & \raggedright $\eta_t=c\,t^{-a}$, $0<a\le1$: $\sum_t\eta_t=\infty$.
+& \raggedright Geometric: $\eta_t=\eta_0\,q^{tb/n}$, $\sum_t\eta_t<\infty$.\tabularnewline
+\textbf{Guarantee} & \raggedright Margin $\to$ maximum for every batch size $b$:
+$O\big(\frac{(n/b)^{5/2}(n+\log t)}{\sqrt t}\big)$, $a=\frac12$, no momentum.
+& \raggedright $F(W_t)-F_\ast\le D_0\rho^t$ on a prescribed slow cooldown (B2): exact $\polar$, bounded
+ages.\tabularnewline
+\textbf{No VR} & \raggedright No momentum: guarantee only at $b=n$; other limit at $b=1$ (example). Momentum: gap
+bound $\to0$ as $b\to n$ or $\beta\to1$.
+& \raggedright I.i.d.\ noise, decaying steps: limit gradient $=$ minus a nuclear median of the noise (A1),
+$g_\ast/\beff+o(1/b)$; $\beff$ grows with $b$, $\beta$.\tabularnewline
+\textbf{Scope} & \raggedright Entry-wise and Schatten norms; momentum in the theorems; runs: synthetic, MNIST.
+& \raggedright Fix proved for the spectral norm, without momentum; fix run on synthetic data only.\tabularnewline
+\bottomrule
+\end{tabular}
+
+\vspace{0.3mm}
+{\color{muted}Rates not comparable (margin vs.\ function gap); neither full method was run on the other's problems.
+Also close, federated: per-client control variates inside the same step (FedMuon, arXiv:2509.26337).\par}
+\end{frame}
+
 % --------------------------------------------------------------------------------------------- C: experiments
 % C0: the data slide of the main talk, moved to the backup; slide 4 links to it (\hyperlink{data}{...})
 \begin{frame}[label=data]{C0. Synthetic data and models}
@@ -789,7 +832,7 @@ computed with the flattest curvature over all $W$ (what a proof can use); open: 
 \textbf{Next}
 \begin{itemize}\setlength\itemsep{3pt}
 \item deep, nonconvex networks
-\item memory-free debiasing (SVRG snapshots; subtract $g_\ast/\beff$)
+\item memory-free debiasing (SVRG as in B7; subtract $g_\ast/\beff$)
 \item certificates with the local curvature
 \item theory for the critical cooldown $q$ and for permutation order
 \item wall-clock cost of $\polar$ vs.\ passes saved

@@ -6,6 +6,9 @@ is written here.
 
 Questions 25–37 and the corrections to questions 10, 12–14, 16, 18–20, 23 and 24 come from a check of every statement
 against its source in the repository (1 December 2026). Where a number is not on a slide, the answer names its file.
+Questions 38–40 and backup B7 were added the same day from a reading of arXiv:2602.11557v2 (Li, Tang and Zou), of
+Algorithm 1 and Theorem 2 of arXiv:2509.26337v1 (FedMuon) and of Section 6 of arXiv:1603.05953v6 (Katyusha); each
+statement about them was checked on the pages, and two reviews of the wording followed.
 
 ---
 
@@ -95,10 +98,11 @@ The fixed-point argument covers both, but a fixed point is not its attraction. M
 (batch one, nuclear-scaled polar step, constant steps): with the loopless-SVRG estimator the step misses the target on
 all six instances (0/10 seeds on five, 1/10 on one), where the SAGA table reaches it on 9/10 or 10/10 seeds.
 Memory-free variants built on an anchor do converge, with more passes: 22.9–129.2 for anchor-PolarGrad L-SVRG against
-18.0–43.5 for SAGA–Muon (SVRG is charged two gradients per step). SVRG was not run inside the fixed-length cooldown,
-so memory-free debiasing on that schedule remains open. The table costs n × K numbers for a GLM layer (rank-one
+18.0–43.5 for SAGA–Muon (SVRG is charged two gradients per step). SVRG was not run inside the fast fixed-length
+cooldowns (only on the certified slow one, on a 12-sample instance: question 40), so memory-free debiasing on the
+schedules we use remains open. The table costs n × K numbers for a GLM layer (rank-one
 storage): less than the data when K < d, as much as the data on our 20×20 instances. `muon/results/digest.md`, M1
-overview. → *C4, E1.*
+overview. → *C4, E1; the published SVRG method: B7, question 38.*
 
 **26. Is the 8–15 % of slide 9 the bias of slides 6–7?**
 Not as such. Slides 6–7 are a statement for slowly decaying steps and large effective batches. Slide 9 is batch one
@@ -246,7 +250,7 @@ table; they ran on the cooldown tuned for the table. The reason we give, an esti
 an argument, not a measurement. Their published guarantees are sublinear (MARS-M: order T^(−1/3) for the average
 gradient norm, with decaying parameters), not a linear rate. Error feedback (Karimireddy et al., ICML 2019) is a
 published route for biased maps: one extra buffer of the size of the parameter, and the rate of SGD, not a linear
-rate; we did not test it. For SVRG, see question 13. → *slide 9, B5.*
+rate; we did not test it. For SVRG, see questions 13 and 38. → *slide 9, B5.*
 
 **37. Was the fix tested on the problem where the bias was measured?**
 No. The bias is measured on digits (real data, no table, decaying steps); the fix is shown on synthetic problems with
@@ -271,9 +275,91 @@ Not found in the literature (we searched about 60 papers): the median characteri
 Muon with a linear-rate guarantee, and the explicit skewness-based bias law with b_eff. Known analogues: medians for
 sign descent and normalized steps (Chen et al. 2020; Cardot et al. 2013); for Muon, non-convergence in dimension one
 under skewed noise and an error bound of order 1/b plus the learning rate (Do, Dereich and Jentzen 2026);
-momentum-based variance reduction for Muon (MARS-M); and an SVRG anchor inside fixed-length spectral steps, without a
-linear rate (Li, Tang and Zou 2026). Three more searches on 1 December 2026 for a gradient table inside Muon or
-spectral steps found nothing beyond these. We do not claim to beat the state of the art.
+momentum-based variance reduction for Muon (MARS-M); an SVRG anchor inside fixed-length steepest-descent steps, the
+spectral norm included, for the max-margin problem on separable data, with sublinear margin rates (Li, Tang and Zou
+2026; question 38); and, in federated learning, per-client control variates inside the same step (FedMuon, Takezawa
+et al. 2025): by our own derivation from their algorithm, not a statement of their paper, one client per round, one
+local step, no momentum and exact local gradients give a batch-one table at a constant step (question 39). Three
+more searches on 1 December 2026 for a gradient table inside Muon or spectral steps found nothing beyond these. We
+do not claim to beat the state of the art. → *B7.*
+
+**38. How does your method differ from Li, Tang and Zou (2026)?**
+Same skeleton: a finite-sum variance-reduced estimator inside the fixed-length steepest-descent step, the polar factor
+in the spectral norm. Four differences. **Problem:** they study a linear classifier on linearly separable data, where
+the loss has no finite minimizer, and ask whether the iterates reach the maximum margin; we take a strongly convex
+ridge GLM and ask whether the minimizer is reached. **Estimator:** theirs is an SVRG-style snapshot with a full
+gradient at the start of every epoch, under random reshuffling, and no table; ours is a SAGA table, filled by one
+full gradient at W₀, with none afterwards. **Schedule:** polynomial steps of infinite sum for them; a geometric
+cooldown of finite sum for us (question 40). **Guarantee:** they prove that the normalized margin converges to the
+maximum margin for every batch size, with or without momentum, at a sublinear rate, for every entry-wise and Schatten
+norm; we prove a linear rate for the function gap, for the spectral norm, without momentum, on a prescribed slow
+cooldown, not the fast ones we run (Proposition 5; question 10). A margin rate and a function-gap rate are not
+comparable, and neither method was run as a whole on the other's problems. → *B7.*
+
+*Details, if asked.* Source: arXiv:2602.11557v2 (16 June 2026); their Figure 4 names the spectral variants
+VR-Spectral-SGD and, with momentum, VR-Muon. Schedule: η_t = c·t^(−a), 0 < a ≤ 1. Convergence: Theorem 4.7; rate
+O((n/b)^(5/2) (n + log t)/√t) at a = 1/2 without momentum (Corollary 4.8). Experiments: synthetic separable data
+(n = 200) in three norms, a constructed batch-one dataset for Theorem 4.10 (n = 500), and a two-layer network on
+MNIST, outside their theory. Our table holds n × K numbers for a GLM layer. *Without variance reduction* the two
+studies point the same way, in different settings. Theirs (finite sum, reshuffling, margin): without momentum the
+guarantee holds only at full batch (Theorem 4.1; Proposition 4.2 is a two-sample counterexample for reshuffled
+signSGD started at zero); with momentum β₁, Theorem 4.4 guarantees, in the limit, a margin of at least
+γ − 2(1 − β₁)m(m² − 1)R when this is positive (γ the maximum margin, R the bound on the ℓ1 norms of the features,
+m = n/b), a lower bound that equals γ at b = n and tends to γ as β₁ → 1; at batch one, where the spectral step is
+normalized SGD (their Lemma H.1, which our paper uses), Theorem 4.10 proves another limit direction on a constructed
+dataset. Ours (i.i.d. additive noise, steps η₀(t + t₀)^(−θ) with ½ < θ ≤ 1): the gradient at the limit is minus a
+nuclear median of the noise, g*/b_eff + o(1/b) for large batches, with g* = 0 for symmetric noise, for which 0 is a
+median (the only one if 0 is in the support of the noise) (slide 7, A1–A3); this is not the freeze of slide 9
+(question 26). *Proofs:* both bound the error of the estimator through the displacement from the stored points, at
+most the sum of the last step lengths (their Lemma C.13, used in Lemma F.1; our Proposition 5(a)); their bound is
+multiplied by a proxy G(W) of the gradient norm, ours is absolute. *Cost:* in our accounting their estimator takes
+three gradient evaluations per sample and per epoch (n for the snapshot, two per sampled index), two if the residuals
+at the snapshot are stored, which is the memory of the table; the table takes one. *What our experiments ran with
+SVRG-type estimators* is another step rule (question 13): loopless estimators at batch one at a constant step size,
+in Euclidean steps and in the nuclear-scaled step and its variants (split, frozen metric, anchor); none on a decaying
+schedule or on the fast geometric cooldowns. The only fixed-length runs are the check of question 40: their estimator
+on the certified slow cooldown, on a 12-sample instance.
+
+**39. Is that really the closest method? What about federated learning?**
+It is the closest we found on a single machine: the same fixed-length step applied to the minibatch estimator, with an
+SVRG anchor in place of the table. In federated learning, FedMuon (Takezawa, Koloskova, Jiang and Stich,
+arXiv:2509.26337, Algorithm 1) passes a client's momentum minus its stored control variate plus the mean of the stored
+ones to the same fixed-length step. With one sample per client, one uniformly sampled client per round, one local
+step, no momentum, exact local gradients (the initial control variates included) and their undefined N read as n, this
+is our batch-one step at the constant learning rate η/n, with the ridge term kept inside the table: a derivation from
+their algorithm box, checked numerically (`muon/theory_checks/check_fedmuon_special_case.py`), not a statement of
+their paper. With several clients it averages polar factors, where we take the polar factor of the minibatch
+estimator, and its guarantees are sublinear bounds for nonconvex objectives at constant parameters (their Theorem 2
+for full participation, their Lemma 11 for S sampled clients). So a per-sample table inside the polar step is not new
+in itself; what we add is the geometric cooldown, the linear rate of the fixed-length step on strongly convex GLMs,
+the joint minibatch fixed-length step with a table and the bias law. Further relatives with sublinear rates: on a
+constrained set, SagaFw (Reddi et al., arXiv:1607.08254) feeds a SAGA estimator to the linear minimization oracle of
+a Frank–Wolfe step; in the sign geometry, SignSVRG (arXiv:2305.13187) signs an SVRG estimator plus a uniform dither
+and SignRVR (arXiv:2310.15976) signs an epoch-anchored SVRG estimator. One relative has a linear rate with another
+length rule: Katyusha (Allen-Zhu, arXiv:1603.05953, Section 6) feeds an SVRG estimator to the gradient step of an
+arbitrary norm on strongly convex finite sums, with a length that scales with the estimator; we found no spectral
+instance of it. → *B7.*
+
+**40. Does your proof cover their SVRG snapshot? Their step sizes on your problems? Your method on theirs?**
+**Their estimator in our proof:** yes, by the same proof, though it is not a statement of our paper. The staleness
+bound holds for a reference point (theory notes, F12, remark (iii)), and the induction of Proposition 5(b) uses only
+the age bound, which is n/b for a snapshot taken at the start of every epoch. Checked on one tiny instance taken from
+our tests (ridge least squares, n = 12, W of size 3 × 4, b = 1, 2, 4, three seeds each, prescribed cooldown):
+F(W_t) − F* ≤ D₀ρ^t at every iteration; the ratio is largest at the first step (0.991–0.998), at most 0.971 once
+the snapshot is stale, and about 10⁻⁵ in median (`muon/theory_checks/check_prop5_svrg_snapshot.py`). The certified
+linear rate therefore does not need the table: it comes from strong convexity, bounded staleness and the geometric
+cooldown. The table changes the cost (question 38), and whether an SVRG anchor follows the fast cooldowns was not run
+(question 13). **Their step sizes on our problems:** proved in our theory notes (F13(e)), not in the paper: with a
+SAGA table, the exact polar factor, independent batches and deterministic lengths with Σ η_t = ∞ and Σ η_t² < ∞
+(their schedules with ½ < a ≤ 1), F(W_t) − F* → 0 almost surely, without a rate and without a numerical test. One
+experiment of the paper is on such a schedule (Figure 3(b): unregularized least squares, batch one,
+η_t = 0.3(1 + t/200)^(−3/4), 32 runs): with the SAGA estimator the iterate, averaged over the second half of the run
+and over the runs, ends 2.1·10⁻⁴ from the least-squares solution, where the same average without a table goes to the
+least-distances solution. No linear rate is possible on such a schedule: while the estimator is nonzero, a
+fixed-length step leaves the iterate at least half its length away from the minimizer, in spectral norm, at one of
+two consecutive iterations (F2). **Our method on their problem:** not run, and it cannot be run as it stands: without
+a ridge term the minimizer is at infinity, while a geometric cooldown has the finite total length η₀/(1 − q^(b/n));
+their steps have an infinite total length, which a margin result needs. → *B7, B2.*
 
 **24. Does any of this carry over to deep networks?**
 Nothing is claimed there: every run is a ridge-regularized convex GLM, on synthetic data except the bias check on
@@ -302,3 +388,6 @@ remains is a softmax layer or a linear probe on frozen features (question 35). �
 - "Cheaper" or "the polar factor is amortized": the gain is in data passes (question 18).
 - "Averaging over the indices explains the speed": not established (question 12).
 - "We need 10⁻²⁹" or "a useful accuracy of 10⁻²⁹": it is a diagnostic that no floor is left (question 32).
+- "The first variance-reduced Muon" or "the table is what gives the rate": an SVRG anchor (Li, Tang and Zou) and
+  per-client control variates (FedMuon) are published, and our proof also covers an SVRG snapshot; not found is the
+  linear rate (questions 23, 38–40).

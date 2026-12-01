@@ -1,7 +1,7 @@
 # Project talk (10-minute slot including questions)
 
 `project_talk.pdf` (16:9 beamer, built from `project_talk.tex`): **11 main slides for about 7:45** of talk (title, outline, three
-parts, conclusion), then 26 backup slides for the remaining 2:15 of questions. One idea per slide, the frame title states the takeaway, no progressive
+parts, conclusion), then 27 backup slides for the remaining 2:15 of questions. One idea per slide, the frame title states the takeaway, no progressive
 reveals, and five figures in the main talk (the data figure is backup C0, the geometry figure backup D4).
 
 Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
@@ -10,7 +10,7 @@ Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
 |---|---|
 | `project_talk.tex` / `.pdf` | the talk |
 | `speaker_script.md` | speaking notes timed per slide |
-| `qa_prep.md` | 37 likely questions with answers, most of them pointing to the backup slide to show; the three numbers to know and the wordings to avoid |
+| `qa_prep.md` | 40 likely questions with answers, most of them pointing to the backup slide to show; the three numbers to know and the wordings to avoid |
 | `old/project_talk_v1.*` | the previous 12-slide version |
 
 ## Main talk
@@ -66,7 +66,7 @@ backup.
 | Group | Slides |
 |---|---|
 | A: the bias | A1 median theorem (full statement and assumptions), A2 third-cumulant coefficient and two-moment theorem, A3 momentum and b_eff, A4 Muon vs. sign descent, A5/A5′ gradient-cloud picture and curvature |
-| B: the fix | B1 fixed point in the plane, B2/B2′ Prop. 5 with proof, B3 estimator error, B4 Newton–Schulz, ε and spectral geometry, B5/B5′ matched schedules and the schedule law, B6 advantages and disadvantages of the method (one table, each number with the slide it comes from) |
+| B: the fix | B1 fixed point in the plane, B2/B2′ Prop. 5 with proof, B3 estimator error, B4 Newton–Schulz, ε and spectral geometry, B5/B5′ matched schedules and the schedule law, B6 advantages and disadvantages of the method (one table, each number with the slide it comes from), B7 comparison with the closest single-machine method (Li, Tang and Zou 2026: an SVRG anchor in the same fixed-length step; one table, FedMuon named in its note; Q&A 38–40) |
 | C: experiments | C0 synthetic data and models (moved from the main talk), C1 paper's Figure 4, C2 all eight minibatch ratios, C2′ tuning sensitivity, C3 sampling order, C4 memory and compute (rank-one storage) |
 | D: SAGA theory | D1 Lyapunov proof vs. observed rate, D2 local vs. global curvature, D3 no-free-lunch theorem, D4 three fixed metrics on the benchmark instances (the geometry slide of an earlier version) |
 | E: outlook | E1 applications and future directions (listed with group D on the index slide) |
