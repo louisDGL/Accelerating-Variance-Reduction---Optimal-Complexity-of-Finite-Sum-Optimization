@@ -618,7 +618,7 @@ one (median of five seeds): the exact polar factor with the table ($q=0.8$, $\ma
 table ($q=0.8$, $\mathrm{lr}_0=0.1$), with the default $\epsilon=10^{-7}$ of ns5 and with $\epsilon=10^{-30}$; without a
 table, the schedule selected for Muon's recipe ($q=0.75$, $\mathrm{lr}_0=0.3$) on the minibatch gradient and on MARS-M. (b)
 Passes to $10^{-6}$ (median of ten seeds; $k/10$: seeds that reach it) on the two non-square conditioning-limited
-instances: fastest spectral variant (polar or ns5, with or without momentum), fastest control map on the same cooldown,
+instances: fastest spectral variant (polar or ns5, with or without momentum), fastest control map on the same grid of cooldowns,
 faster of SAGA and B-SAGA with constant steps. (c) Memory-limited instances and a sum with identical Hessians
 (``model'', $n=1000$): passes to $10^{-9}$ at the fastest cooldown that every seed follows to the target (median of five
 seeds), with independent batches and with a fresh permutation per pass.}\label{fig:recipe}
@@ -674,15 +674,17 @@ Muon study.
 Part (a) does not contain a rank factor since the staleness is measured in the spectral norm, and a nonzero step in the
 polar direction has length exactly $\eta_t$. The proposition certifies the convergence mechanism but does not capture the
 speed of the method. Indeed, in the two non-square conditioning-limited instances, the certified cooldown is $3.3\cdot10^4$
-to $8.9\cdot10^4$ times slower in $\log(1/q)$ than the $q=0.8$ runs. Also, in the fast runs, the error of the estimator is
-$2.3$ to $3.5$ times the gradient norm, both measured in the nuclear norm. The observed decrease despite this error can only
-be explained by averaging over the sampled indices. The proposition does not provide a critical value for $q$, nor does it
-address momentum.
+to $8.9\cdot10^4$ times slower in $\log(1/q)$ than the $q=0.8$ runs with the sure age bounds of cyclic and reshuffled
+orders, and $6\cdot10^5$ to $9\cdot10^5$ times slower with the high-probability bound for independent batches, which the
+runs use. Also, along one such run on each instance, the error of the estimator is $2.3$ to $3.5$ times the gradient
+norm, both measured in the nuclear norm, so the bound of part (a) cannot explain the decrease; nor is averaging over
+the sampled index established as its cause (the one-step mean of $D_{t+1}/D_t$ is $0.990$--$1.005$ at the states
+examined). The proposition does not provide a critical value for $q$, nor does it address momentum.
 
 \begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]
 \item[(M6)] \emph{Minibatches: where the spectral map pays} (Figure~\ref{fig:recipe}(b)). At batch one, the convergence
 mechanism is not specific to Muon: the fastest spectral variant uses $0.92$--$1.06$ of the passes of the fastest control
-at the same cooldown. Without momentum, the exact polar factor uses $1.16$--$1.36$ times the passes of Frobenius
+on the same grid of cooldowns. Without momentum, the exact polar factor uses $1.16$--$1.36$ times the passes of Frobenius
 normalization (the estimator is near rank one; see \finding{M2}). With batches of $16$ or $32$ samples, spectral maps need
 no momentum, while the controls do. On the four conditioning-limited instances, the fastest spectral variant uses
 $0.58$--$0.93$ of the passes of the fastest control, $0.41$--$0.89$ of those of the faster of SAGA and B-SAGA at the same
@@ -753,7 +755,7 @@ Table~\ref{tab:link} sums up the link: negative for changes of norm where the lo
 Euclidean, for the estimator, and, with minibatches, positive for the spectral map too. It is a link of tools,
 questions and mechanisms, not a reduction: when the polar factor is recomputed at every step the proof of SAGA does not
 apply, and our convergence proofs hold far from the steps that are used (Proposition~\ref{prop:schedule} at cooldowns
-$10^4$ to $10^5$ times slower than in \finding{M5}; for the nuclear-scaled step at batch one, a Lyapunov function for
+$10^4$ to $10^6$ times slower than in \finding{M5}; for the nuclear-scaled step at batch one, a Lyapunov function for
 $\gamma\le1/(14nL_{\max})$, $350$ to $1400$ times below the tuned steps, theory notes, F15).
 
 \subsection{Relation to prior work}\label{sec:prior}

@@ -10,7 +10,7 @@ Build from `slides/`: `pdflatex project_talk && pdflatex project_talk`.
 |---|---|
 | `project_talk.tex` / `.pdf` | the talk |
 | `speaker_script.md` | speaking notes timed per slide |
-| `qa_prep.md` | 37 likely questions with answers, each pointing to a backup slide; the three numbers to know and the wordings to avoid |
+| `qa_prep.md` | 37 likely questions with answers, most of them pointing to the backup slide to show; the three numbers to know and the wordings to avoid |
 | `old/project_talk_v1.*` | the previous 12-slide version |
 
 ## Main talk
@@ -77,6 +77,6 @@ backup.
   estimators; linear convergence of SAGA–Muon for ridge GLMs with the exact polar factor, no momentum, bounded table
   ages and a slow cooldown; the no-free-lunch theorem.
 * **Measured:** the real-data bias-law check (within 15 % for b_eff ≥ 2048, up to 5× off at small batches); the
-  floors 8–15 %, about 10⁻¹⁸ and about 10⁻²⁹ (least squares, batch 1, 5 seeds; the runs without a table use the cooldown tuned for the table version);
+  floors 8–15 %, about 10⁻¹⁸ and about 10⁻²⁹ (least squares, batch 1, 5 seeds; the runs without a table use a cooldown tuned for Newton–Schulz with the table, not one of their own);
   0.41–0.89 of the passes of the faster of SAGA and B-SAGA at b = 16 and 32. These are data passes, not wall-clock time.
 * **Illustrative only:** the scalar example on slide 6, and the toy figures in the backup.

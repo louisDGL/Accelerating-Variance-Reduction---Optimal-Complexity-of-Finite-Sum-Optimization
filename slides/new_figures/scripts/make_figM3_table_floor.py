@@ -1,10 +1,11 @@
-"""Main-talk graph 3 of 4 (slide 7): with a SAGA table, Muon's cooldown reaches rounding precision; without one it
+"""Main-talk graph 3 of 4 (slide 9): with a SAGA table, Muon's cooldown reaches rounding precision; without one it
 stalls at 8-15 % of the initial squared distance.
 
 Data: panel (a) of Figure 4 of the paper (paper/scripts/make_figP4_recipe.py, whose loader data_a is imported
 unchanged): experiment M9, part C, least squares (`ls-cond`: n = 200, K x d = 8 x 40, kappa = 1e4), batch one,
 300 passes, median over five seeds of ||W_t - W_*||_F^2 / ||W_*||_F^2 (W_0 = 0, so this is the fraction of the
-initial squared distance). Each curve keeps its own tuned cooldown lr_t = lr_0 q^(t b / n); they are NOT the same:
+initial squared distance). The cooldowns lr_t = lr_0 q^(t b / n) are NOT the same, and the runs without a table were not tuned on their own (they
+use the point tuned for ns5 + Nesterov with the table):
     SAGA table + exact polar factor, no momentum            q = 0.8,  lr_0 = 0.3
     SAGA table + ns5 + Nesterov 0.9 (Muon's map), eps 1e-7  q = 0.8,  lr_0 = 0.1
     no table: minibatch gradient, ns5 + Nesterov 0.9        q = 0.75, lr_0 = 0.3   (the schedule selected for Muon)

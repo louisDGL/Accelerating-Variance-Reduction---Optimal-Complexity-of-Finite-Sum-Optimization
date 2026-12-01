@@ -64,8 +64,8 @@ So bigger batches shrink the bias like one over b, but never remove it.
 
 ## Slide 8: Our solution: give Muon a SAGA estimator (4:35–5:30)
 
-Our fix: keep Muon's transformation and its schedule, but feed it SAGA's estimator instead of the minibatch
-gradient. Stochastic gradients, SAGA correction, Muon's polar map, update, with a geometric cooldown of the learning
+Our fix: keep Muon's transformation and its steps of fixed length, but feed it SAGA's estimator instead of the
+minibatch gradient. Stochastic gradients, SAGA correction, Muon's polar map, update, with a geometric cooldown of the learning
 rate.
 
 Why does this remove the bias? At the minimizer, once the table is refreshed, the SAGA estimate is exactly zero for
@@ -76,7 +76,7 @@ too old and the cooldown is slow enough.
 ## Slide 9: The SAGA table removes the error floor (5:30–6:40)
 
 This is our main experimental result: least squares, distance to the optimum against passes over the data. The
-cooldowns are not the same: the runs without a table use the one that was tuned for the table version.
+cooldowns are listed under the figure; the grey runs were not tuned on their own.
 
 In grey, Muon without a table, and MARS-M, which reduces variance with momentum. Both freeze: eight to fifteen percent
 of the initial squared distance remains after three hundred passes.
@@ -90,8 +90,7 @@ same schedule is in the backup.*
 
 ## Slide 10: With minibatches, the fix also saves data passes (6:40–7:25)
 
-Second, speed. Here every bar compares data passes with Euclidean SAGA, plain or damped, whichever is faster: that
-reference is set to one. With minibatches
+Second, speed. Here every bar compares data passes with the faster of SAGA and damped SAGA, set to one. With minibatches
 of sixteen or thirty-two, our spectral variants need between 0.41 and 0.89 of the passes: eleven to fifty-nine percent
 fewer.
 
@@ -122,12 +121,12 @@ Words per slide against the time budget (at 115 wpm):
 | 5 Muon | 0:45 | 87 | 0:45 |
 | 6 Bias | 1:05 | 108 | 0:56 (pause on the example) |
 | 7 Bias law | 0:55 | 103 (+10) | 0:54–0:59 |
-| 8 Our method | 0:55 | 105 | 0:55 |
-| 9 Main result | 1:10 | 109 (+11) | 0:57–1:03 (point at each curve) |
-| 10 Speed | 0:45 | 79 (+11) | 0:41–0:47 |
+| 8 Our method | 0:55 | 108 | 0:56 |
+| 9 Main result | 1:10 | 118 (+11) | 1:02–1:07 (point at each curve) |
+| 10 Speed | 0:45 | 80 (+11) | 0:42–0:47 |
 | 11 Conclusion | 0:20 | 38 | 0:20 |
 
-Without the optional sentences: about 7:25 in total.
+Without the optional sentences: about 7:31 in total.
 
 If a rehearsal runs long, cut in this order:
 1. the *(optional)* sentences;

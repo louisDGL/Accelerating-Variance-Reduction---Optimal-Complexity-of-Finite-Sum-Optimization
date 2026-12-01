@@ -325,9 +325,9 @@ Linear convergence for ridge GLMs: exact $\polar$, no momentum, bounded table ag
 \centering
 \includegraphics[scale=0.96]{figM3_table_floor}\par
 \vspace{1mm}
-\figcaption{Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, $b=1$; median of 5 seeds. Grey dashed: MARS-M.
-Newton--Schulz: momentum $0.9$. Cooldowns $(q,\eta_0)$: table, $(0.8,0.3)$ exact polar and $(0.8,0.1)$
-Newton--Schulz; no table, $(0.75,0.3)$, tuned with the table (matched runs: backup B5).}
+\figcaption{Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, $b=1$; median of 5 seeds. Grey dashed: MARS-M
+(momentum $0.95$). Newton--Schulz: momentum $0.9$. Cooldowns $(q,\eta_0)$: table, $(0.8,0.3)$ exact polar and
+$(0.8,0.1)$ Newton--Schulz; no table, $(0.75,0.3)$ (matched runs: B5).}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------------------------- 10 (0:45)
@@ -559,8 +559,8 @@ reshuffled order, about $10^6$ for independent batches; no momentum; no critical
 
 \begin{frame}{B3. The table error vanishes with the iterate}
 \backupfig[0.72\textheight]{figT14_estimator_error}
-\aside{Along the fast runs the estimator error is $2.3$--$3.5\times$ the gradient in nuclear norm: (a) cannot explain
-the decrease, which is observed, not proved.}
+\aside{Along the fast runs the estimator error is $2.3$--$3.5\times$ the gradient in nuclear norm: the bound of
+Prop.~5(a) (slide B2) cannot explain the decrease, which is observed, not proved.}
 \end{frame}
 
 \begin{frame}{B4. Newton--Schulz approximates $\polar$; its $\epsilon$ sets the $10^{-18}$ floor}
@@ -669,7 +669,8 @@ All models: ridge regularization.
 \centering\includegraphics[width=0.93\textwidth]{figP4_recipe}\par
 \vspace{2mm}
 \raggedright\aside{(a) slide 9. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
-normalization or sign) on the same cooldown, faster of SAGA/B-SAGA. (c) independent batches vs.\ fresh permutation.}
+normalization or sign) tuned on the same grid of cooldowns, faster of SAGA/B-SAGA. (c) independent batches vs.\ fresh
+permutation.}
 \end{frame}
 
 \begin{frame}{C2. All eight minibatch comparisons behind slide 10}
@@ -702,15 +703,16 @@ Spectral: fastest of exact polar / ns5, with or without momentum, on its tuned c
 Euclidean: faster of SAGA and B-SAGA (constant steps, grids of ratio $2^{1/4}$); B-SAGA won every time.
 
 \medskip
-Batch size 1: spectral needs $0.92$--$1.06\times$ the passes of the fastest control (Frobenius normalization or sign) on the same cooldown: nothing specific to Muon.
+Batch size 1: spectral needs $0.92$--$1.06\times$ the passes of the fastest control (Frobenius normalization or sign), tuned on the same grid of cooldowns: nothing specific to Muon.
 \end{column}
 \end{columns}
 \end{frame}
 
 \begin{frame}{C2'. Tuning sensitivity: fast steps sit next to a cliff}
 \backupfig[0.68\textheight]{figT22_grid_cliff}
-\aside{On factor-2 grids the nuclear-scaled step looked $1.7$--$2.7\times$ slower. Tuned points of the recipe lose seeds
-($7/10$, $9/10$, $9/10$) on three instances. Differences below about $10\%$ are not resolved.}
+\aside{On factor-2 grids, at $b=16$, the nuclear-scaled step looked $1.7$--$2.7\times$ slower than the best Euclidean
+method. Tuned points of the recipe lose seeds ($7/10$, $9/10$, $9/10$) on three instances at $b=1$. Ratios between maps
+are resolved to about $20\%$.}
 \end{frame}
 
 \begin{frame}{C3. Sampling order: a fresh permutation per pass helps}
@@ -719,7 +721,7 @@ Batch size 1: spectral needs $0.92$--$1.06\times$ the passes of the fastest cont
 ($36$--$49\%$ fewer). Linear SAGA model: $\le1$ nat/pass (independent) vs.\ up to $2$ (permutation), proved.}
 \end{frame}
 
-\begin{frame}{C4. Memory and compute: an $n\times K$ table; $\polar$ amortized}
+\begin{frame}{C4. Memory and compute: an $n\times K$ table; one $\polar$ per step}
 \backupfig[0.62\textheight]{figS3_cost}
 \aside{GLM layer: per-sample gradient $r_ix_i^\top$ has rank one, so store $r_i\in\mathbb{R}^K$ only. Flop and memory
 counts from formulas, not timings. An entry keeps its error until refreshed (lecture fig.\ T23).}
@@ -777,11 +779,10 @@ computed with the flattest curvature over all $W$ (what a proof can use); open: 
 \begin{itemize}\setlength\itemsep{3pt}
 \item a softmax layer or a linear probe on frozen features: fixed dataset, many passes
 \item there the table is the $n\times K$ array that SAG/SAGA solvers already store (scikit-learn)
-\item choosing $b$ and $\beta$ for Muon: for large batches the bias scales as $1/\beff$
+\item choosing $b$ and $\beta$ on such a layer: for large batches the bias scales as $1/\beff$
 \end{itemize}
 \vspace{2mm}
-\aside{Not covered: the hidden layers of deep networks, where Muon is used (its authors keep AdamW for the output
-layer).}
+\aside{Not covered, by the table or by the bias law: hidden layers of deep networks, where Muon is used.}
 \end{column}
 \begin{column}{0.45\textwidth}
 \textbf{Next}
