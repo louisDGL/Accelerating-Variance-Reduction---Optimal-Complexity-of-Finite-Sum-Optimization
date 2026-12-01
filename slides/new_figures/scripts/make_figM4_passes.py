@@ -1,5 +1,6 @@
-"""Main-talk graph 4 of 4 (slide 8): data passes needed by the spectral SAGA variants, relative to the best Euclidean
-SAGA comparator (= 1), with minibatches.
+"""Main-talk graph 4 of 4 (slide 10): data passes needed by the spectral SAGA variants, relative to the faster of
+SAGA and B-SAGA (= 1), with minibatches. Covariance-metric SAGA, the fastest Euclidean method at batch one, was not
+run with minibatches: the reference is not "the best Euclidean method".
 
 Data: experiment M9, part A (muon/results/M9_summary.json, A/<instance>/cells/<b>/compare), the source of (M6) and of
 Figure 4(b) of the paper. For each of the FOUR conditioning-limited instances and b = 16, 32:
@@ -53,7 +54,7 @@ def main():
         ax.plot([r16], [y], marker="o", ms=7.5, mfc="white", mec=ms.INK, mew=1.4, ls="none", zorder=4)
         ax.text(0.03, y, f"{r32:.2f}", va="center", ha="left", color="white", fontsize=11, zorder=5)
     ax.axvline(1.0, color=ms.SAGA, lw=2.4, zorder=3)
-    ax.text(1.03, ys[0], "best\nEuclidean\nSAGA\n$= 1$", color=ms.INK, ha="left", va="top", fontsize=10.5,
+    ax.text(1.03, ys[0], "SAGA or\nB-SAGA\n(faster)\n$= 1$", color=ms.INK, ha="left", va="top", fontsize=10.5,
             linespacing=1.05)
     # key, once: bar = batch 32, circle = batch 16
     ky = len(ROWS) - 0.35

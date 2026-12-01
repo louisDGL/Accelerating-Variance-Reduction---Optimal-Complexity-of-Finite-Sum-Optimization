@@ -490,9 +490,11 @@ over the second half of a run [`deep/<configuration>/band/width_median`]) until 
 rounding floor for the exact polar factor (the ratio leaves the range it had on schedule at a relative squared
 distance of 5.9e-29 and 4.8e-29, medians of [`depth_rel_in_range`]), and about 1e-18 for `ns5`, whose normalization
 constant eps = 1e-7 breaks the scale invariance of the map (F14); with eps = 1e-30 the floor of `ns5` is the rounding
-floor too. Without a table the same schedules freeze at 8% to 93% of the initial squared distance, for the minibatch
-gradient as for the two momentum-based variance-reduced estimators of the literature: the cooldown outruns an
-estimator that does not vanish at W_*. This is the geometric-schedule law of steps of fixed length, known for exact
+floor too. Without a table the same schedules freeze at 8% to 34% of the initial squared distance at batch one, for
+the minibatch gradient as for the two momentum-based variance-reduced estimators of the literature: the cooldown
+outruns an estimator that does not vanish at W_*. The b = 32 rows of the table (63% to 93%) say nothing about the
+table: at lr_0 = 0.3 the total length of that schedule is 0.08 to 0.37 ||W_*||_op, too short for any estimator to
+reach W_* (audit of 2026-11-20, finding F in `paper/audit/AUDIT.md`). This is the geometric-schedule law of steps of fixed length, known for exact
 gradients (Section 3), made usable on a finite sum by the table; F13 proves a version of it.
 
 **Batch one: passes to the target on the six instances** (part B: both recipes tuned on a finer grid of q, then run

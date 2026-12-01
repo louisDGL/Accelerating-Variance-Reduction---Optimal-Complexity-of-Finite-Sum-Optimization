@@ -325,9 +325,9 @@ Linear convergence for ridge GLMs: exact $\polar$, no momentum, bounded table ag
 \centering
 \includegraphics[scale=0.96]{figM3_table_floor}\par
 \vspace{1mm}
-\figcaption{Relative squared distance to the optimum. Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, batch
-size 1; median of 5 seeds (paper, Fig.~4a). Grey dashed: MARS-M. Each curve keeps its own tuned cooldown
-$(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
+\figcaption{Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, $b=1$; median of 5 seeds. Grey dashed: MARS-M.
+Newton--Schulz: momentum $0.9$. Cooldowns $(q,\eta_0)$: table, $(0.8,0.3)$ exact polar and $(0.8,0.1)$
+Newton--Schulz; no table, $(0.75,0.3)$, tuned with the table (matched runs: backup B5).}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------------------------- 10 (0:45)
@@ -337,14 +337,14 @@ $(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
 \centering
 \includegraphics[width=0.78\linewidth]{figM4_passes}\par
 \vspace{1mm}
-\figcaption{Passes to $10^{-6}$ of our fastest spectral variant, relative to the best Euclidean SAGA; median of 10
+\figcaption{Passes to $10^{-6}$: our fastest spectral variant over the faster of SAGA and B-SAGA; median of 10
 seeds.}
 \end{column}
 \begin{column}{0.36\textwidth}
 {\LARGE\bfseries 11--59\,\%\par}
 {\Large\bfseries fewer data passes\par}
 \vspace{2mm}
-our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean SAGA, at batch sizes 16 and 32
+our spectral variants need $0.41$--$0.89\times$ the passes of SAGA or damped SAGA (B-SAGA), at batch sizes 16 and 32
 
 \vspace{1.5mm}
 \aside{A gain along the run, not a better worst case (\hyperlink{geometry}{backup D4}).}
@@ -549,8 +549,8 @@ D_{t+1}\le D_t-\eta_t\sqrt{2\mu_{\mathrm{op}}D_t}+\tfrac{L_{\mathrm{eff}}}{2}\et
 \]
 and $x\mapsto x-\eta\sqrt{2\mu_{\mathrm{op}}x}+\frac{L_{\mathrm{eff}}}2\eta^2$ maps $[0,C\eta^2]$ into $[0,C\rho\eta^2]$,
 $C=L_{\mathrm{eff}}^2/(2\mu_{\mathrm{op}})$.
-\aside{Limits: certified cooldown $3\cdot10^4$--$9\cdot10^4$ times slower (in $\log 1/q$) than $q=0.8$; no momentum; no
-critical $q$.}
+\aside{Limits: certified cooldown $3\cdot10^4$--$9\cdot10^4$ times slower (in $\log 1/q$) than $q=0.8$ for a cyclic or
+reshuffled order, about $10^6$ for independent batches; no momentum; no critical $q$.}
 \end{frame}
 
 \begin{frame}{B2'. The one-step recurrence behind the proof}
@@ -559,8 +559,8 @@ critical $q$.}
 
 \begin{frame}{B3. The table error vanishes with the iterate}
 \backupfig[0.72\textheight]{figT14_estimator_error}
-\aside{Along the fast runs the estimator error is $2.3$--$3.5\times$ the gradient in nuclear norm: the decrease is
-explained only on average over indices, not by (a).}
+\aside{Along the fast runs the estimator error is $2.3$--$3.5\times$ the gradient in nuclear norm: (a) cannot explain
+the decrease, which is observed, not proved.}
 \end{frame}
 
 \begin{frame}{B4. Newton--Schulz approximates $\polar$; its $\epsilon$ sets the $10^{-18}$ floor}
@@ -775,10 +775,13 @@ computed with the flattest curvature over all $W$ (what a proof can use); open: 
 \begin{column}{0.45\textwidth}
 \textbf{Applications}
 \begin{itemize}\setlength\itemsep{3pt}
-\item multi-epoch training on a fixed dataset (fine-tuning, small data)
-\item softmax heads, linear probes, multi-output regression
-\item choosing $b$ and $\beta$ for Muon: $\beff$ predicts the bias
+\item a softmax layer or a linear probe on frozen features: fixed dataset, many passes
+\item there the table is the $n\times K$ array that SAG/SAGA solvers already store (scikit-learn)
+\item choosing $b$ and $\beta$ for Muon: for large batches the bias scales as $1/\beff$
 \end{itemize}
+\vspace{2mm}
+\aside{Not covered: the hidden layers of deep networks, where Muon is used (its authors keep AdamW for the output
+layer).}
 \end{column}
 \begin{column}{0.45\textwidth}
 \textbf{Next}

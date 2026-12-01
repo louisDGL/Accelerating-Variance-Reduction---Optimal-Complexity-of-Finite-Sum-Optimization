@@ -4,6 +4,9 @@ Likely questions from a Statistical Learning Theory audience, with short answers
 Rule for answering: say whether a statement is **proved**, **measured**, or **conjectured**, and do not go beyond what
 is written here.
 
+Questions 25–37 and the corrections to questions 10, 12–14, 16, 18–20, 23 and 24 come from a check of every statement
+against its source in the repository (1 December 2026). Where a number is not on a slide, the answer names its file.
+
 ---
 
 ## The bias (slides 6–7)
@@ -54,6 +57,13 @@ there the median is −1, so sign descent stops where ∇F = +1. It is the 1/b l
 With i.i.d. skewed entries, the per-entry offset of K×d Muon is that of sign descent divided by a factor between
 (max(K, d) + 2)/3 and (K + d + 1)/3 (proved). → *A4.*
 
+**25. How large is the bias at the batch sizes where Muon is used?**
+Small. On the digits problem of slide 7 (no table, decaying steps), the excess loss at the limit is, as a share of
+the initial gap F(W₀) − F*: 17.9 % (b = 4), 8.9 % (b = 16), 4.5 % (b = 32), 0.53 % (b = 128) and 0.018 % (b = 512)
+without momentum; with momentum 0.9 it is 0.51 % (b = 4), 0.060 % (b = 16) and 0.0008 % (b = 128). So the bias matters
+at small effective batch and is below 10⁻⁵ of the gap at b = 128 with momentum. It never vanishes, and that is what a
+fast cooldown cannot absorb (question 26). Measured; `results/bias_law/figure_data/fig_digits.json`. → *slide 7, A3.*
+
 ## The fix (slide 8)
 
 **10. You show a fixed point. Do you prove convergence?**
@@ -61,29 +71,55 @@ These are two separate statements. **Fixed point** (proved, any SAGA/SVRG estima
 the estimate is 0 for every batch, and this is the only fixed point. **Convergence** (proved, Prop. 5(b)): linear rate
 D_t ≤ D₀ρ^t for ridge GLMs with the exact polar factor, no momentum, table entries at most A iterations old, μ_op ≤
 L_max, and the slow cooldown η_t = η₀ρ^(t/2), ρ = 1 − μ_op/(L_op + 10 A L_max). **Not covered:** the fast cooldowns used
-in experiments (q = 0.8 is 3·10⁴ to 9·10⁴ times faster in log(1/q)), momentum, Newton–Schulz, and the critical q. A
-vanishing learning rate alone does not imply convergence. → *B2, B2′.*
+in experiments, momentum, Newton–Schulz, and the critical q. In log(1/q), q = 0.8 is 3·10⁴ to 9·10⁴ times faster than
+the certified cooldown with the sure age bounds of a cyclic or reshuffled order, and about 10⁶ times faster with the
+high-probability bound for independent batches, which is what the runs use. A vanishing learning rate alone does not
+imply convergence. → *B2, B2′.*
 
 **11. How do the ages A arise?**
 At most n/b for a fixed cyclic order, 2n/b − 1 for a fresh permutation per pass, and ⌈(n/b) log(nT/δ)⌉ with
 probability 1 − δ for independent batches. → *B2.*
 
-**12. Why does the estimator error vanish?**
-‖ω − ∇F(W)‖* ≤ (L_max + L̄) max_i ‖W − φ_i‖_op, with no rank factor, because per-sample GLM gradients are rank one.
-Along the fast runs the error is still 2.3 to 3.5 times the gradient, so the observed speed is explained only on
-average over indices. → *B3.*
+**12. Why does the estimator error vanish? Does that explain the speed?**
+‖ω − ∇F(W)‖* ≤ (L_max + L̄) max_i ‖W − φ_i‖_op, with no rank factor, because per-sample GLM gradients are rank one
+(proved). It does not explain the speed. Along the fast runs the error is still 2.3 to 3.5 times the gradient, so
+this bound cannot give a decrease; and averaging over the sampled index does not give one either: at the states
+examined in the audit, the one-step mean of D_{t+1}/D_t is 0.990–1.005. The decrease is observed along the run, not
+proved. → *B3.*
 
 **13. Why SAGA rather than SVRG?**
-The fixed-point argument covers both. We used SAGA because, for GLM layers, the table is n × K (rank-one storage),
-which is smaller than the data. Memory-free SVRG snapshots are listed as future work. → *C4, E1.*
+The fixed-point argument covers both, but a fixed point is not its attraction. Measured in the head-to-head experiment
+(batch one, nuclear-scaled polar step, constant steps): with the loopless-SVRG estimator the step misses the target
+on all six instances (0/10 seeds on five, 1/10 on one), where the SAGA table reaches it on 9/10 or 10/10 seeds.
+Memory-free variants built on an anchor do converge, with more passes: 22.9–129.2 for anchor-PolarGrad L-SVRG against
+18.0–43.5 for SAGA–Muon (SVRG is charged two gradients per step). SVRG was not run inside the fixed-length cooldown, so
+memory-free debiasing remains open. The table costs n × K numbers for a GLM layer (rank-one storage): less than the
+data when K < d, as much as the data on our 20×20 instances. `muon/results/digest.md`, M1 overview. → *C4, E1.*
+
+**26. Is the 8–15 % of slide 9 the bias of slides 6–7?**
+Not as such. Slides 6–7 are a statement for slowly decaying steps and large effective batches. Slide 9 is batch one
+on a geometric cooldown, whose total length is finite: an estimator that does not vanish at W* is outrun, and the
+iterate freezes. The level depends on the schedule: at slower geometric cooldowns, up to q = 0.98, the run without a
+table still ends between 0.25 % and 12 % (audit check, one seed). What the table changes is established separately:
+the estimate vanishes at W* for every batch, so W* is the only fixed point (proved), and the same cooldown then
+converges (measured, B5). Do not say that the bias law predicts the 8–15 %. → *B1, B5.*
+
+**27. With momentum or Newton–Schulz, is W* still a fixed point?**
+Yes: with the table at W* the estimate is zero for every batch, a zero momentum buffer stays zero, and both maps send
+0 to 0. This is a three-line argument; it is not written in the paper. Convergence with momentum or with
+Newton–Schulz is measured, not proved: Proposition 5 needs the exact polar factor and no momentum. → *B2, B4.*
 
 ## The experiments (slides 9–10)
 
 **14. The curves on slide 9 use different schedules. Is the comparison fair?**
-Each curve has its own tuned cooldown, as the slide says. At the same schedule, map, momentum and seeds as Muon
-without a table (q = 0.75, η₀ = 0.3), four of five SAGA-table seeds reach about 10⁻¹⁸. One seed leaves the schedule at
-2.6·10⁻⁶ because that point sits next to a cliff in q. Without a table, the runs freeze at 8–15 % of the initial
-squared distance on this instance. → *B5, B5′.*
+They differ, and the caption lists them: with the table q = 0.8 (η₀ = 0.3 for the exact polar factor, 0.1 for
+Newton–Schulz); without a table q = 0.75, η₀ = 0.3, the point tuned for Muon's map *with* the table. The runs without
+a table were not tuned on their own. The fair comparison is the matched one: same schedule (q = 0.75, η₀ = 0.3), map,
+momentum and seeds. There, four of five SAGA-table seeds reach about 10⁻¹⁸ (one leaves the schedule at 2.6·10⁻⁶,
+because that point sits next to a cliff in q), and without a table the runs freeze at 8–15 % of the initial squared
+distance. With their own tuning (cosine schedule, minibatches of 16 or 32), Muon, MARS-M and STORM-Muon end between
+10⁻⁴ and 2·10⁻² on the six instances and do not reach the 10⁻⁶ target (`muon/results/digest.md`, M1 overview).
+→ *B5, B5′.*
 
 **15. Where does the 10⁻¹⁸ floor come from?**
 Newton–Schulz first normalizes by ‖G‖_F + ε with ε = 10⁻⁷. As ω_t → 0 this breaks scale invariance and the step
@@ -91,25 +127,112 @@ shrinks. With ε = 10⁻³⁰ the floor is 4·10⁻³⁰. Newton–Schulz also d
 
 **16. Is the speed-up from the spectral geometry, or just from normalization?**
 At batch size 1 it is not specific to Muon: a Frobenius-normalized or sign step on the same cooldown matches it
-(0.92–1.06). With b = 16 or 32 the spectral map needs 0.58–0.93 of the passes of the best such control, and 0.41–0.89
-of those of the best Euclidean SAGA. → *C2, C1.*
+(0.92–1.06). With b = 16 or 32 the spectral map needs 0.58–0.93 of the passes of the best such control; this ratio is
+resolved to about 20 % only (on a four times finer grid, 0.58 became 0.69). It needs 0.41–0.89 of the passes of the
+faster of SAGA and B-SAGA (damped SAGA) at the same batch size, a ratio that the finer grid moved by less than 6 %.
+→ *C2, C1.*
 
 **17. Did you cherry-pick the four bars?**
 No. Slide 10 shows all eight comparisons: four instances, each at b = 16 (circles) and b = 32 (bars). Every instance and
 batch size reported in the paper's minibatch study is included. → *C2.*
 
 **18. What about wall-clock time?**
-It was not measured. Passes count gradient evaluations, not the factorization. By flop counts, the polar step costs
-relatively less as b grows (ratio ∝ 1/b), but that is a formula, not a timing. → *C4.*
+It was not measured for the recipe. Passes count gradient evaluations, not the factorization, and there is one
+factorization per step, so n/b per pass. By the flop counts of C4, Newton–Schulz costs 2.75 (8×40) to 9.4 (20×20)
+batch gradients at b = 16, and 1.4 to 4.7 at b = 32. Counting it, the saving in passes survives in one of the eight
+cells of slide 10: least squares 8×40 at b = 32 with the exact polar factor, 0.62 of the flops of B-SAGA (with
+Newton–Schulz, 0.99 at best). So the result is about data passes, not compute; it turns into a compute saving only
+where a gradient costs much more than a factorization (b well above K, or a gradient that crosses a whole network).
+The only timing in the repository is at batch one: an orthogonalized iteration takes 3 to 4 times a SAGA iteration
+(numpy, 10×50). → *C4, B6.*
 
 **19. How robust is the tuning?**
-Steps were tuned on 5 seeds and confirmed on 10 fresh ones, on grids of ratio 2^(1/4). Differences below about 10 % are
-not resolved. The fastest spectral steps sit next to a cliff: on factor-2 grids, one method looked 1.7–2.7 times
-slower, and tuned recipe points lose seeds (7/10, 9/10, 9/10) on three instances. → *C2′.*
+Every family was tuned on 5 seeds and confirmed on 10 fresh ones. SAGA and B-SAGA use step grids of ratio 2^(1/4); the
+recipe is tuned on q in steps of 0.05 or 0.1 and on half-decades of η₀, where one notch of η₀ moves the passes by
+12–28 %. So the ratio to B-SAGA is robust (question 16) and ratios between maps are resolved to about 20 %. The
+fastest cooldowns sit next to a cliff in q: tuned recipe points lose seeds at batch one (7/10, 9/10, 9/10 on three
+instances), and a run that leaves its schedule freezes for good. One point chosen once, q = 0.8 and η₀ = 0.1, loses no
+seed at batch one on the four conditioning-limited instances (21.3–26.4 passes) but is too slow or fails on the two
+memory-limited ones. On factor-2 grids, the nuclear-scaled step had looked 1.7–2.7 times slower than it is. → *C2′.*
 
 **20. How large are the problems?**
-n = 200 to 1000 samples, matrices 8×40, 10×50 and 20×20. Softmax and least squares, synthetic, with exact minimizers.
+n = 200 to 1000 samples. The minibatch comparison uses matrices 8×40 (n = 200) and 20×20 (n = 500); the 10×50
+instances (n = 1000) are the memory-limited ones of C3. Softmax and least squares, synthetic, with exact minimizers.
 The bias-law check uses real data (sklearn digits, n = 1797). → *C0, slide 9 caption, C2.*
+
+**28. Which Euclidean methods did you compare with? Which method is the fastest on your instances?**
+At b = 16 and 32: SAGA and B-SAGA only, both tuned; B-SAGA won the eight cells. At batch one the fastest method of the
+study is not ours: covariance-metric B-SAGA needs 13.5–16.1 passes on the four conditioning-limited instances, the
+tuned recipe 13.4–25.5. Covariance-metric SAGA was not run with minibatches. The recipe is ahead of the deterministic
+and accelerated baselines in passes (L-BFGS 40–63, loopless Katyusha 37.6–77.6, Nesterov's method 98–203 or target not
+reached). We do not claim to beat the state of the art. `muon/results/digest.md`, M1 overview. → *C2, B6.*
+
+**29. Is it really "Muon's recipe"?**
+Partly. From Muon: steps of fixed length, the Newton–Schulz map (five iterations, ε = 10⁻⁷), Nesterov momentum, a
+learning rate that is cooled. Our choices: the geometric form of the cooldown (Muon's reference runs decay linearly)
+and the momentum 0.9 (Muon's default is 0.95); our runs are in double precision. The form matters: in one audit check
+(one instance, three seeds) a linear cooldown with the table stops between 10⁻⁶ and 10⁻³, not at rounding level. And
+with minibatches the fastest variants have no momentum: Newton–Schulz with Nesterov needs 0.43–1.07 of the passes of
+B-SAGA, against 0.42–0.89 without momentum. Say "a geometric cooldown", not "Muon's own schedule". → *B4, C2.*
+
+**30. How do you choose q and η₀?**
+Two constraints. A geometric cooldown has a finite total length, η₀/(1 − q^(b/n)), and a polar step has spectral
+length η_t, so the iterate cannot reach W* unless η₀ ≥ ‖W₀ − W*‖_op (1 − q^(b/n)): η₀ must grow with b. Above that,
+when q is safely above its critical value, a factor f too large in η₀ costs about ln f / ln(1/q) passes; q is the
+sensitive one, and no result gives its critical value. Selected values: q from 0.6 to 0.8; η₀ from 0.03 to 0.3 at
+batch one and from 0.3 to 10 at b = 16 and 32. → *C2′, B5′.*
+
+**31. Is the gain from reshuffling specific to your method?**
+No, it is a property of the table: a fresh permutation per pass refreshes every entry once per pass. Measured for the
+recipe on the two memory-limited instances (n = 1000, exact polar factor, 5 seeds): passes to 10⁻⁹ go from 16.7–20.0
+to 9.1–12.2 at b = 20 and 50. On a conditioning-limited instance the gain is 38.7 to 29.5 passes at b = 20 and nil at
+b = 50. For linear SAGA the gain is proved in expectation (up to two nats per pass instead of one, note B4); for the
+polar step it is measured, not proved. → *C3.*
+
+**32. You reach 10⁻²⁹. Who needs that?**
+Nobody: it is a diagnostic. It shows that no floor is left, which is what separates a fixed point at W* from a small
+offset. Such accuracies are far below the estimation error of n = 200 to 1000 samples, and optimization need not go
+below the statistical error (Bottou and Bousquet, NeurIPS 2007). The speed claim is at 10⁻⁶ and does not rest on high
+precision: at the target 10⁻³, with the same tuned points, the exact polar factor needs 0.41–0.82 of the passes of
+B-SAGA in the eight minibatch cells (`muon/results/M9_summary.json`). → *slide 9, C2.*
+
+## The method: limits and practical value (backup B6)
+
+**33. What are the main drawbacks of your method?**
+Five. (1) Memory: a table of n gradients, n × K numbers only because a GLM gradient has rank one, and a fixed dataset
+that is revisited. (2) Compute: one polar factor per step, not counted in the passes (question 18). (3) Theory: the
+proof holds for a cooldown 10⁴ to 10⁶ times slower than the one used, without momentum or Newton–Schulz
+(question 10). (4) Tuning: the cooldown is mandatory and sits next to a cliff (question 19). (5) Scope of the gain:
+nothing specific to Muon at batch one, and no proved gain over SAGA (questions 16 and 21). → *B6.*
+
+**34. And what does it buy in practice?**
+Four things, all measured on small synthetic convex problems. (1) Convergence where Muon freezes: at the same
+schedule, map, momentum and seeds, about 10⁻¹⁸ with the table (four seeds of five) against 8 % without (B5). (2) Fewer
+data passes with minibatches: 0.41–0.89 of those of SAGA and B-SAGA at b = 16 and 32, in all eight cells. (3) A simple
+variant is enough: Newton–Schulz without momentum reaches the target on 10/10 seeds in the eight cells, with 0.42–0.89
+of the passes of B-SAGA. (4) No extra gradient: b per-sample gradients per step, as for Muon, after one pass that
+fills the table. → *B6, B5, C2.*
+
+**35. Where would you use it?**
+On a softmax layer or a linear probe trained alone on frozen features: a fixed dataset visited many times, a matrix
+parameter, a ridge-regularized convex loss. That is the setting of our runs, and there the memory is one that is
+already accepted: the SAG and SAGA solvers of scikit-learn store the same n × K array of per-sample residuals. Two
+cautions: those solvers work at batch one and scikit-learn's default is L-BFGS, while our gain appears at b = 16 and
+32; and we never ran the method on real data. → *E1.*
+
+**36. Why not a memory-free variance reduction, such as MARS-M?**
+Measured here: with constant parameters MARS-M and STORM-Muon keep a noise floor, because their estimate does not
+vanish at W*, and on the geometric cooldown they freeze like plain Muon (8–34 % at batch one on the two instances).
+Two caveats: they ran on the cooldown tuned for the table, and their guarantees are for decaying parameters and
+stationarity (MARS-M: rate T^(−1/3)), not for a linear rate. Error feedback (Karimireddy et al., 2019) is a published
+route for biased maps that needs one extra buffer; we did not test it. For SVRG, see question 13. → *slide 9, B5.*
+
+**37. Was the fix tested on the problem where the bias was measured?**
+No. The bias is measured on digits (real data, no table, decaying steps); the fix is shown on synthetic problems with
+a geometric cooldown. The link is the fixed-point statement, which holds for every finite sum (proved). One experiment
+of the paper has both on the same finite sum (its Figure 3: least squares with an intercept and skewed residuals,
+batch one, decaying steps): averaged polar steps go to the least-distances solution, the SAGA estimator to the
+least-squares solution. → *B1.*
 
 ## Broader theory
 
@@ -126,15 +249,31 @@ Measured exactly along runs, the observed contraction exponent is 3.2 to 220 tim
 Not found in the literature (we searched about 60 papers): the median characterization for polar steps, the SAGA-table
 Muon with a linear-rate guarantee, and the explicit skewness-based bias law with b_eff. Known analogues: medians for
 sign descent and normalized steps (Chen et al. 2020; Cardot et al. 2013), non-convergence of 1-D Muon under skewed noise
-(Do et al. 2026), and momentum-based variance reduction for Muon (MARS-M). We do not claim to beat the state of the art.
+(Do et al. 2026), and momentum-based variance reduction for Muon (MARS-M). Three more searches on 1 December 2026 for a
+gradient table inside Muon or spectral steps returned only momentum-based methods. We do not claim to beat the state
+of the art.
 
 **24. Does any of this carry over to deep networks?**
-Nothing is claimed there. Everything is on structured convex problems. The open questions are memory (table size),
-nonconvexity, and the wall-clock cost of the polar step. → *E1.*
+Nothing is claimed there: every run is a ridge-regularized convex GLM on synthetic data. Three obstacles are known.
+(1) Memory: outside a GLM layer the table is n times the size of the layer. (2) Muon is used on hidden layers; its
+authors keep AdamW for the embedding and the output layer, which is the layer where our table is cheap. (3) A table
+needs a fixed dataset visited several times: data augmentation, dropout and batch normalization break the finite sum,
+and Defazio and Bottou (NeurIPS 2019) measure that SVRG then stops reducing the variance on deep convolutional
+networks. What remains is a softmax layer or a linear probe on frozen features (question 35). → *E1, B6.*
 
 ---
 
 ### Three numbers to know by heart
-- 8–15 % remains without a table; about 10⁻¹⁸ with Newton–Schulz; about 10⁻²⁹ with the exact polar factor.
-- 0.41–0.89 times the passes of the best Euclidean SAGA (11–59 % fewer), at b = 16 and 32.
+- 8–15 % remains without a table (least squares, batch one, geometric cooldown); about 10⁻¹⁸ with Newton–Schulz;
+  about 10⁻²⁹ with the exact polar factor.
+- 0.41–0.89 times the passes of the faster of SAGA and B-SAGA (11–59 % fewer), at b = 16 and 32.
 - b_eff = b(1 + β + β²)/(1 − β²): at β = 0.9 the bias falls 14.3× while the variance falls 19×.
+
+### Wordings to avoid
+- "The best Euclidean method": say "SAGA and B-SAGA at the same batch size" (question 28).
+- "Muon's own schedule": the geometric cooldown and the momentum 0.9 are our choices (question 29).
+- "Each curve at its own tuned cooldown": the runs without a table use the cooldown tuned for the table (question 14).
+- "The bias law predicts the 8–15 %": another schedule and another batch size (question 26).
+- "Cheaper" or "the polar factor is amortized": the gain is in data passes (question 18).
+- "Averaging over the indices explains the speed": not established (question 12).
+- "An accuracy of 10⁻²⁹": a diagnostic that no floor is left, not a useful precision (question 32).

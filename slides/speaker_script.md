@@ -75,8 +75,8 @@ too old and the cooldown is slow enough.
 
 ## Slide 9: The SAGA table removes the error floor (5:30–6:40)
 
-This is our main experimental result: least squares, distance to the optimum against passes over the data, each
-method at its own tuned cooldown.
+This is our main experimental result: least squares, distance to the optimum against passes over the data. The
+cooldowns are not the same: the runs without a table use the one that was tuned for the table version.
 
 In grey, Muon without a table, and MARS-M, which reduces variance with momentum. Both freeze: eight to fifteen percent
 of the initial squared distance remains after three hundred passes.
@@ -90,7 +90,8 @@ same schedule is in the backup.*
 
 ## Slide 10: With minibatches, the fix also saves data passes (6:40–7:25)
 
-Second, speed. Here every bar compares data passes with the best Euclidean SAGA, which is set to one. With minibatches
+Second, speed. Here every bar compares data passes with Euclidean SAGA, plain or damped, whichever is faster: that
+reference is set to one. With minibatches
 of sixteen or thirty-two, our spectral variants need between 0.41 and 0.89 of the passes: eleven to fifty-nine percent
 fewer.
 

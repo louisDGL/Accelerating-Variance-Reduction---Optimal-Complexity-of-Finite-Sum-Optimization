@@ -631,9 +631,9 @@ distance follows $C\,\mathrm{lr}_t^2$ (the ratio varies by a factor $3.2$ to $5.
 $2.8\cdot10^{-29}$ (softmax) and $2.3\cdot10^{-29}$ (least squares) for the exact polar factor, the rounding floor; near
 $10^{-18}$ for Muon's recipe at $q=0.8$, $\mathrm{lr}_0=0.1$, a floor of ns5, whose constant $\epsilon$ breaks the scale
 invariance of Proposition~\ref{prop:schedule}(c) (with $\epsilon=10^{-30}$: $1.5\cdot10^{-29}$ and $4.1\cdot10^{-30}$).
-Without a table the same schedule freezes the iterate at $8\%$ to $93\%$ of the initial squared distance, for the
-minibatch gradient ($b=1$, $32$) as for MARS-M \cite{liu2025marsm} and STORM-Muon \cite{cutkosky2019momentum}: the cooldown
-outruns an estimator that does not vanish at $W_\ast$. At batch one the recipe needs $13.4$--$25.5$ passes to $10^{-6}$ on
+Without a table the schedule selected for Muon's recipe freezes the iterate at $8\%$ to $34\%$ of the initial squared
+distance at batch one, for the minibatch gradient as for MARS-M \cite{liu2025marsm} and STORM-Muon
+\cite{cutkosky2019momentum}: the cooldown outruns an estimator that does not vanish at $W_\ast$. At batch one the recipe needs $13.4$--$25.5$ passes to $10^{-6}$ on
 the four conditioning-limited instances, about as many as damped SAGA in a frozen polar metric ($12.9$--$24.4$) and more
 than in the covariance metric ($13.5$--$16.1$) except for a tie; its tuned configurations are close to a sharp stability
 threshold in $q$, and only $7/10$, $9/10$, and $9/10$ confirmation seeds reach the target on three instances. The
@@ -783,7 +783,7 @@ global constants, as does the exact formula of the nuclear-scaled polar step, an
 worst case on ridge logistic and softmax models. Inside polar steps, finite-sum variance reduction acts first on
 precision: with decreasing lengths, polar steps converge to minus a nuclear median of the noise, whereas a finite-sum
 estimator makes the minimizer the only fixed point, and with a SAGA table Muon's own recipe, fixed lengths on a
-geometric cooldown, converges to rounding error where the same schedule freezes without one. At batch one Euclidean and
+geometric cooldown, converges to rounding error where such a schedule freezes without one. At batch one Euclidean and
 normalized steps do as well; with minibatches the spectral map pays, and a fresh permutation per pass, which lifts the
 memory rate of SAGA from $e^{-1}$ to nearly $e^{-2}$, pays where memory limits.
 
