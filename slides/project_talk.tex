@@ -1,7 +1,7 @@
-% Project talk, redesigned: 10-minute slot INCLUDING questions -> 8:20 of talk (12 main slides), 1:40 of
-% questions (backup slides after \appendix).
-% One idea per slide. The main talk includes a data figure and six result graphs:
-%   figM1 (slide 2), figM2 (slide 8), figM3 (slide 10), figM4 (slide 11); scripts in new_figures/scripts/make_figM*.py.
+% Project talk, redesigned: 10-minute slot INCLUDING questions -> about 7:45 of talk (11 main slides: title, outline,
+% three parts, conclusion), about 2:15 of questions (backup slides after \appendix; the data slide is backup C0,
+% the geometry slide backup D4). One idea per slide. The main talk includes five result graphs:
+%   figM1 (slide 3), figM2 (slide 7), figM3 (slide 9), figM4 (slide 10); scripts in new_figures/scripts/make_figM*.py.
 % Colours, fixed for the whole talk:  grey = no variance reduction (SGD, Muon without a table, MARS-M);
 %   blue = Euclidean SAGA; orange = SAGA table + Muon's polar step (ours); black = text and theoretical predictions.
 % Backup figures: paper/talk/figures/figT* (lecture figures, older palette), paper/figures/ (paper), figures/bias_law/
@@ -35,11 +35,29 @@
 \setbeamerfont{frametitle}{size=\Large,series=\bfseries}
 \setbeamerfont{title}{size=\huge,series=\bfseries}
 \setbeamerfont{subtitle}{size=\large}
-\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par\vspace{0.5mm}}
+% frame title; on the slides of a part, the part (number and name) is written above it, small and grey
+\setbeamertemplate{frametitle}{%
+\ifnum\value{section}>0 \vspace{1.8mm}{\footnotesize\color{muted}\partlabel\par}\nointerlineskip\vspace{2.2mm}%
+\else\vspace{3mm}\fi
+\insertframetitle\par\vspace{0.5mm}}
 \setbeamersize{text margin left=9mm,text margin right=9mm}
 \setbeamertemplate{itemize items}{\color{ink}\textbullet}
 \setbeamertemplate{enumerate items}{\color{ink}\bfseries\insertenumlabel.}
-\setbeamertemplate{footline}{\hfill{\scriptsize\color{muted}\insertframenumber\hspace{5mm}}\vspace{3mm}}
+% Parts of the main talk (\section before their first slide): listed on the outline slide (slide 2); every slide of a
+% part names it above the frame title. Slide numbers read "n / total", where total counts the main slides only
+% (written to the .aux file at \appendix; the backup slides have their own frame title and footline).
+\newcommand{\partI}{SAGA and its bound}
+\newcommand{\partII}{Muon's bias}
+\newcommand{\partIII}{Our fix}
+\newcommand{\partlabel}{\ifcase\value{section}\or\textbf{1}\enspace\partI\or\textbf{2}\enspace\partII\or
+\textbf{3}\enspace\partIII\or Conclusion\fi}
+\makeatletter
+\newcommand{\mainframetotal}{\@ifundefined{talk@mainframes}{?}{\talk@mainframes}}
+\makeatother
+% (the footline text is \smash-ed, with the height of a digit kept, so that the footline is exactly as tall as the
+% original one, which held only the slide number: the text area of the slides does not change)
+\setbeamertemplate{footline}{\hfill
+\smash{\footnotesize\color{muted}\insertframenumber\,/\,\mainframetotal}\hspace{5mm}{\scriptsize\vphantom{0}}\vspace{3mm}}
 
 % tighter space around displayed equations (beamer's defaults are made for 4:3 slides)
 \makeatletter
@@ -56,6 +74,12 @@
 \newcommand{\measured}{\textbf{Measured}}
 % backup slides: a full statement in small type, no figure, or one figure
 \newcommand{\backupfig}[2][0.80\textheight]{\centering\includegraphics[height=#1,width=\textwidth,keepaspectratio]{#2}\par}
+% caption of a figure of the main talk, one format for all: "Figure k." (numbered in order of appearance), what is
+% plotted, the data, the reading key, the source in the paper if any; left-aligned under the figure, small, grey.
+% Optional argument: a label, for \ref.
+\newcounter{talkfig}
+\newcommand{\figcaption}[2][]{{\raggedright\small\color{muted}\refstepcounter{talkfig}%
+\if\relax\detokenize{#1}\relax\else\label{#1}\fi\textbf{Figure~\thetalkfig.}~#2\par}}
 
 \title{From SAGA to Muon}
 \subtitle{Can variance reduction remove Muon's optimization bias?}
@@ -65,7 +89,7 @@
 \begin{document}
 
 % =====================================================================================================================
-% MAIN TALK: 12 slides, 8:20 (times in brackets)
+% MAIN TALK: 11 slides, about 7:45 (times in brackets)
 % =====================================================================================================================
 
 % ---------------------------------------------------------------------------------------------------------- 1 (0:20)
@@ -78,9 +102,27 @@
 {\color{muted}Project ``Accelerating Variance Reduction''\par
 Statistical Learning Theory, UC Berkeley\par}
 \vfill
+\begin{tikzpicture}[remember picture,overlay]
+\node[anchor=south east, align=right, inner sep=0pt, xshift=-9mm, yshift=8mm, text=muted] at (current page.south east)
+  {Beline Yuan\\ Paul Ruiz Alliata\\ Louis Darrigol};
+\end{tikzpicture}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 2 (0:45)
+% ---------------------------------------------------------------------------------------------------------- 2 (0:15)
+\begin{frame}{Three steps from SAGA to Muon}
+\vspace{8mm}
+\begin{enumerate}\setlength\itemsep{8mm}
+\item \textbf{\partI}\par
+{\color{muted}How does SAGA remove the gradient noise, and how pessimistic is its guarantee?}
+\item \textbf{\partII}\par
+{\color{muted}Why can Muon's steps be biased, even with an unbiased gradient?}
+\item \textbf{\partIII}\par
+{\color{muted}Does a SAGA table remove the bias, and does it pay in practice?}
+\end{enumerate}
+\end{frame}
+
+\section{\partI}
+% ---------------------------------------------------------------------------------------------------------- 3 (0:45)
 \begin{frame}{SAGA eliminates the gradient noise that stalls SGD}
 \begin{columns}[c]
 \begin{column}{0.49\textwidth}
@@ -96,52 +138,15 @@ Statistical Learning Theory, UC Berkeley\par}
 \end{column}
 \begin{column}{0.48\textwidth}
 \centering
-\includegraphics[width=0.95\linewidth]{figM1_saga_vs_sgd}\par
-\aside{Same constant step. Ridge logistic regression, $n=50$, 20 runs.}
-\end{column}
-\end{columns}
-\end{frame}
-
-% ---------------------------------------------------------------------------------------------------------- 3 (0:25)
-\begin{frame}{Synthetic data and models}
-\small
-\begin{columns}[T]
-\begin{column}{0.56\textwidth}
-\textbf{Gaussian covariates}
-
+\includegraphics[width=0.88\linewidth]{figM1_saga_vs_sgd}\par
 \vspace{1mm}
-\centering
-\includegraphics[width=\linewidth]{fig_data_alpha}\par
-\raggedright
-\aside{Figure 1 inputs projected onto PC\,1 and PC\,2.
-Both axes are scaled by the PC\,1 standard deviation.}
-
-\vspace{2mm}
-Generating variances follow $j^{-\alpha}$.
-Larger $\alpha$ concentrates the cloud in fewer directions.
-\end{column}
-\begin{column}{0.41\textwidth}
-\textbf{SAGA rate study}\par
-Binary logistic regression with labels from noisy linear scores.
-$n=1000$, $d=50$, $\alpha=0,1,2$.
-
-\vspace{2mm}
-\textbf{SAGA and Muon benchmarks}\par
-Softmax with sampled class labels, and multi-output least squares with noisy
-vector targets. $\alpha=1,2$.
-
-\vspace{2mm}
-All three models use ridge regularization.
+\figcaption{Same constant step $1/(4R^2)$ for both. Ridge logistic regression, $n=50$; median and range of 20 runs.}
 \end{column}
 \end{columns}
-
-\vspace{2mm}
-\aside{C2 uses eight additional designs adapted from Na et al.\ (2023).
-The Muon bias check uses handwritten digits.}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------------------------- 4 (0:30)
-\begin{frame}{SAGA converges faster than Bach's bound}
+\begin{frame}{SAGA beats Bach's bound, which uses global curvature}
 \small
 \textbf{Bach, Proposition 5.9.} At step $\gamma=1/(4R^2)$, with $\kappa=R^2/\mu$,
 \[
@@ -152,24 +157,15 @@ The Muon bias check uses handwritten digits.}
 \|\theta_0-\theta_\ast\|^2.
 \]
 \centering
-\includegraphics[width=\linewidth,height=0.52\textheight,keepaspectratio]{figR1_classical}\par
-\raggedright
-\aside{Figure 1. Ridge logistic regression. Panel (a) uses the tighter prefactor $1+3n/16$ from the proof.
-At large $\kappa$, I2 and I4 account for most of the gap.}
+\includegraphics[width=\linewidth,height=0.44\textheight,keepaspectratio]{figR1_classical}\par
+\figcaption[fig:rate]{Ridge logistic regression, $n=1000$, $d=50$, data anisotropy $\alpha$
+(\hyperlink{data}{backup C0}; paper, Fig.~1). (a) Bound with the proof's prefactor $1+3n/16$. (b) Measured / certified exponent: $3.2$--$3.7$ for $\kappa\le10^2$, up to $220$ at
+$\kappa=10^5$. (c) At large $\kappa$, I2 and I4 carry most of the gap.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 5 (0:25)
-\begin{frame}{Preconditioning changes local curvature and speed}
-\centering
-\makebox[\linewidth]{\includegraphics[width=15cm]{figP2_geometry}}\par
-\vspace{2mm}
-\raggedright
-\aside{Figure 2. (a) Filled markers use global curvature and open markers use curvature at the optimum.
-(b) Passes to the target on the two rectangular instances at batch one.}
-\end{frame}
-
-% ---------------------------------------------------------------------------------------------------------- 6 (0:45)
-\begin{frame}{Muon changes the geometry of gradient descent}
+\section{\partII}
+% ---------------------------------------------------------------------------------------------------------- 5 (0:45)
+\begin{frame}{Muon replaces the gradient by its polar factor}
 For a matrix gradient $G$ of rank $r$, compact SVD: $U,V$ with $r$ orthonormal columns, $\Sigma$ diagonal,
 $\sigma_1,\dots,\sigma_r>0$.
 \begingroup\Large
@@ -196,16 +192,17 @@ I=\begin{pmatrix}1&0\\0&1\end{pmatrix}$
 \end{itemize}
 \end{column}
 \end{columns}
-\vspace{4mm}
+\vspace{1.5mm}
 Muon's update without momentum (learning rate $\eta_t$, stochastic gradient $G_t$):
 \begingroup\Large
 \[
 W_{t+1} = W_t - \eta_t\,\polar(G_t)
 \]
 \endgroup
+{\centering\aside{This is steepest descent in the spectral norm.}\par}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 7 (1:05)
+% ---------------------------------------------------------------------------------------------------------- 6 (1:05)
 \begin{frame}{An unbiased gradient can still produce a biased Muon step}
 \begin{columns}[T]
 \begin{column}{0.50\textwidth}
@@ -249,43 +246,41 @@ Average step: $-\eta\,\E[\operatorname{sign}(G)] = +0.5\,\eta$, a systematic pus
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 8 (0:55)
+% ---------------------------------------------------------------------------------------------------------- 7 (0:55)
 \begin{frame}{We can predict how large Muon's bias is}
 \begin{columns}[T]
-\begin{column}{0.53\textwidth}
-With decaying steps, Muon converges to $W_\infty$ where
-$\nabla F(W_\infty) = -\,$median of the noise.
+\begin{column}{0.52\textwidth}
+With decaying steps, Muon stops where $\nabla F(W_\infty)=-\operatorname{median}(\text{noise})$.
 
-\vspace{1mm}
-To leading order in the batch size $b$:
-\[
-\boxed{\;\nabla F(W_\infty)=\frac{g_\ast}{\beff}+o\!\left(\frac1b\right)\;}
-\]
-\vspace{-2mm}
-\begin{itemize}\setlength\itemsep{1pt}
-\item $\beff=b\,\tfrac{1+\beta+\beta^2}{1-\beta^2}$,\; $\beta$: momentum
-\item $g_\ast$: set by the noise distribution, through its \textbf{skewness} ($g_\ast=0$ if symmetric)
-\end{itemize}
 \vspace{2mm}
-\textbf{Larger batches shrink the bias like $1/\beff$, but never remove it.}
+With batches of size $b$, to leading order:
+\[
+\boxed{\;\nabla F(W_\infty)\approx\frac{g_\ast}{\beff}\;}
+\]
+\vspace{-1mm}
+\begin{itemize}\setlength\itemsep{2pt}
+\item $g_\ast$: noise \textbf{skewness} ($0$ if symmetric)
+\item $\beff$: $b$ enlarged by momentum
+\end{itemize}
+\vspace{3mm}
+\textbf{Larger batches shrink the bias, but never remove it.}
 \end{column}
 \begin{column}{0.45\textwidth}
 \centering
-\includegraphics{figM2_bias_law}\par
+\includegraphics[scale=0.95]{figM2_bias_law}\par
 \vspace{1mm}
-\aside{real data (digits); dashed: $\langle g_\ast,H^{-1}g_\ast\rangle/(2\beff^2)$,\\ no fitted constant}
+\figcaption{Muon without a table, digits data. Dashed: prediction, no fitted constant.}
 \end{column}
 \end{columns}
-\vspace{0.5mm}
-\aside{\proved: the median limit (strongly convex smooth $F$, i.i.d.\ noise with finite variance,
-$\eta_t\propto t^{-\theta}$) and the $1/\beff$ law as $b\to\infty$.
-\measured: within $15\%$ for $\beff\ge2048$, up to $5\times$ off at small $b$.}
+\vfill
+\aside{\proved{} (backup A1--A3): the median limit, and the law as $b\to\infty$. \measured: within $15\%$ for
+$\beff\ge2048$, up to $5\times$ off at small $b$.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 9 (0:55)
+\section{\partIII}
+% ---------------------------------------------------------------------------------------------------------- 8 (0:55)
 \begin{frame}{Our solution: give Muon a SAGA estimator}
 \centering
-\vspace{1mm}
 \begin{tikzpicture}[
   box/.style={draw=ink, line width=0.7pt, rounded corners=2pt, minimum height=9mm, text width=27mm, align=center},
   arr/.style={-{Stealth[length=2.6mm]}, line width=0.9pt, draw=ink}]
@@ -311,46 +306,51 @@ $\eta_t\propto t^{-\theta}$) and the $1/\beff$ law as $b\to\infty$.
 \vspace{-2mm}
 {\small $B_t$: minibatch of size $b$;\; $g_i$: loss of sample $i$;\; $\lambda$: ridge weight;\;
 $z_i$: stored gradient of $g_i$\par}
-\vspace{1.5mm}
+\vspace{3mm}
 \raggedright
 \begin{columns}[T]
 \begin{column}{0.48\textwidth}
 \textbf{Why the bias disappears}\\[0.5mm]
-At $W_\ast$ with a fully refreshed table, $\omega_t=\nabla F(W_\ast)=0$ for \emph{every} batch: nothing is left to
-bias $\polar$, so $W_\ast$ is a fixed point.
+At $W_\ast$, with the table at $W_\ast$, $\omega_t=0$ for \emph{every} batch: no noise is left for $\polar$ to bias.
 \end{column}
 \begin{column}{0.48\textwidth}
 \textbf{What is proved}\\[0.5mm]
-Linear convergence for ridge GLMs (exact $\polar$, no momentum) if table entries are at most $A$ steps old and the cooldown is slow
-enough. \aside{Experiments add Newton--Schulz and momentum.}
+Linear convergence for ridge GLMs: exact $\polar$, no momentum, bounded table ages, slow cooldown.
 \end{column}
 \end{columns}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 10 (1:10)
+% ---------------------------------------------------------------------------------------------------------- 9 (1:10)
 \begin{frame}{The SAGA table removes the error floor}
 \centering
-\includegraphics{figM3_table_floor}\par
+\includegraphics[scale=0.96]{figM3_table_floor}\par
 \vspace{1mm}
-\aside{Least squares ($W\in\mathbb{R}^{8\times40}$, $n=200$), batch size 1, median of 5 seeds; grey dashed: MARS-M.\\
-Each curve keeps its own tuned cooldown $(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
+\figcaption{Relative squared distance to the optimum. Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, batch
+size 1; median of 5 seeds (paper, Fig.~4a). Grey dashed: MARS-M. Each curve keeps its own tuned cooldown
+$(q,\eta_0)$; the Newton--Schulz runs use momentum $0.9$.}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 11 (0:45)
-\begin{frame}{Spectral geometry can also accelerate SAGA}
+% ---------------------------------------------------------------------------------------------------------- 10 (0:45)
+\begin{frame}{With minibatches, the fix also saves data passes}
 \begin{columns}[c]
 \begin{column}{0.62\textwidth}
 \centering
-\includegraphics{figM4_passes}
+\includegraphics[width=0.78\linewidth]{figM4_passes}\par
+\vspace{1mm}
+\figcaption{Passes to $10^{-6}$ of our fastest spectral variant, relative to the best Euclidean SAGA; median of 10
+seeds.}
 \end{column}
 \begin{column}{0.36\textwidth}
 {\LARGE\bfseries 11--59\,\%\par}
 {\Large\bfseries fewer data passes\par}
 \vspace{2mm}
 our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean SAGA, at batch sizes 16 and 32
+
+\vspace{1.5mm}
+\aside{A gain along the run, not a better worst case (\hyperlink{geometry}{backup D4}).}
 \end{column}
 \end{columns}
-\vspace{3mm}
+\vspace{1.5mm}
 {\small
 \begin{itemize}\setlength\itemsep{0pt}
 \item tuned least-squares and softmax problems; at batch size 1 a normalized step does as well
@@ -359,11 +359,12 @@ our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean
 \end{itemize}}
 \end{frame}
 
-% ---------------------------------------------------------------------------------------------------------- 12 (0:20)
+\section{Conclusion}
+% ---------------------------------------------------------------------------------------------------------- 11 (0:20)
 \begin{frame}{What have we learned?}
 \vspace{2mm}
 \begin{enumerate}\setlength\itemsep{4mm}
-\item \textbf{Problem:} Muon's nonlinear transformation can introduce a systematic bias, of size $g_\ast/\beff$.
+\item \textbf{Problem:} Muon's nonlinear map can introduce a systematic bias, of size $g_\ast/\beff$.
 \item \textbf{Solution:} variance reduction restores the desired fixed point; convergence is proved under stated
 conditions.
 \item \textbf{Result:} variance reduction plus spectral geometry improved both accuracy (to $10^{-29}$) and data-pass
@@ -379,8 +380,14 @@ efficiency ($11$--$59\%$ fewer passes) in our experiments.
 % =====================================================================================================================
 % BACKUP SLIDES (for questions)
 % =====================================================================================================================
+\makeatletter
+\immediate\write\@auxout{\gdef\string\talk@mainframes{\the\c@framenumber}}
+\makeatother
 \appendix
 \setbeamerfont{frametitle}{size=\large,series=\bfseries}
+\setbeamertemplate{frametitle}{\vspace{3mm}\insertframetitle\par\vspace{0.5mm}}
+\setbeamertemplate{footline}{\hspace{9mm}\smash{\footnotesize\color{muted}Backup}\hfill
+\smash{\footnotesize\color{muted}\insertframenumber}\hspace{5mm}{\scriptsize\vphantom{0}}\vspace{3mm}}
 
 \begin{frame}{Backup}
 \small
@@ -401,24 +408,24 @@ efficiency ($11$--$59\%$ fewer passes) in our experiments.
 \item[B3] Estimator error
 \item[B4] Newton--Schulz, its $\epsilon$; spectral geometry
 \item[B5] Matched schedules
+\item[B6] Advantages and disadvantages
 \end{enumerate}
 \end{column}
 \begin{column}{0.48\textwidth}
 \textbf{Experiments}
 \begin{enumerate}\setlength\itemsep{0pt}
+\item[C0] Synthetic data and models
 \item[C1] Paper's Figure 4, complete
 \item[C2] All ratios; tuning sensitivity
 \item[C3] Sampling order and reshuffling
 \item[C4] Memory, compute, rank-one storage
 \end{enumerate}
-\textbf{SAGA theory}
+\textbf{SAGA theory; outlook}
 \begin{enumerate}\setlength\itemsep{0pt}
 \item[D1] Lyapunov proof; certified vs.\ observed
 \item[D2] Local vs.\ global curvature
 \item[D3] No norm repairs the worst case
-\end{enumerate}
-\textbf{Outlook}
-\begin{enumerate}\setlength\itemsep{0pt}
+\item[D4] Three metrics: only local curvature improves
 \item[E1] Applications and future directions
 \end{enumerate}
 \end{column}
@@ -449,7 +456,7 @@ $\lim F(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\|C\|_\ast^2/(2L_{\mathrm{op}})>0$.
 Symmetric noise $\Rightarrow 0\in\Med(\xi)$: no offset.
 
 \medskip
-\aside{Scalar example of slide 7: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
+\aside{Scalar example of slide 6: $\Med(\xi)=-1$, so sign descent stops where $\nabla F=+1$.}
 \end{frame}
 
 \begin{frame}{A2. The bias coefficient comes from the third cumulant}
@@ -580,16 +587,100 @@ five reach $10^{-18}$, one leaves the schedule (next to a cliff in $q$).}
 \backupfig[0.72\textheight]{figT15_schedule_law}
 \end{frame}
 
+% B6: the method on one slide, for the question "what are its pros and cons?". Every number is on the slide cited
+% next to it; nothing here is new.
+\begin{frame}{B6. SAGA--Muon: advantages and disadvantages}
+\footnotesize
+\begin{columns}[T]
+\begin{column}{0.48\textwidth}
+{\small\textbf{Advantages}}
+\begin{itemize}\setlength\itemsep{2.5pt}
+\item \textbf{Exact limit.} $W_\ast$ is the only fixed point (\proved, B1). Runs reach $10^{-29}$ with the exact
+$\polar$ and $10^{-18}$ with Newton--Schulz; without a table they freeze at $8$--$15\%$ (slide 9).
+\item \textbf{Muon's recipe is kept.} Only the estimator changes: same fixed-length step, cooldown, Newton--Schulz
+and momentum.
+\item \textbf{Fewer data passes at $b=16,32$.} $0.41$--$0.89\times$ the passes of the best Euclidean SAGA and
+$0.58$--$0.93\times$ those of a normalized step (slide 10, C1, C2).
+\item \textbf{Small table for a GLM layer.} Gradients have rank one: $n\times K$ numbers, against $n\times d$ for
+the data (C4).
+\item \textbf{A guarantee.} Linear rate for ridge GLMs (\proved, under the conditions of B2).
+\item \textbf{Reshuffling helps.} A fresh permutation per pass saves $36$--$49\%$ of the passes where memory
+limits (C3).
+\end{itemize}
+\end{column}
+\begin{column}{0.48\textwidth}
+{\small\textbf{Disadvantages}}
+\begin{itemize}\setlength\itemsep{2.5pt}
+\item \textbf{Memory.} A table of $n$ stored gradients, $n\times K\times d$ numbers when they do not have rank
+one; it needs a fixed dataset that is revisited.
+\item \textbf{Compute is not counted.} One $\polar$ per step, so $n/b$ per pass; the gains are in passes and
+wall-clock time was not measured.
+\item \textbf{The proof is far from practice.} Its cooldown is $3\cdot10^4$--$9\cdot10^4$ times slower (in
+$\log 1/q$) than $q=0.8$; no momentum, no Newton--Schulz (B2).
+\item \textbf{Fragile tuning.} A cooldown is mandatory ($q$, $\eta_0$ to tune) and the fast ones sit next to a
+cliff: $7/10$, $9/10$, $9/10$ seeds on three instances at $b=1$ (C2').
+\item \textbf{Not specific to Muon at $b=1$.} A normalized step does as well ($0.92$--$1.06\times$ the passes, C2).
+\item \textbf{No worst-case gain.} No norm improves the condition number on softmax (D3, D4).
+\end{itemize}
+\end{column}
+\end{columns}
+\vspace{1.5mm}
+\aside{Scope of every number: strongly convex ridge GLMs, synthetic data, $n=200$--$1000$, tuned steps. Deep
+networks: open (E1).}
+\end{frame}
+
 % --------------------------------------------------------------------------------------------- C: experiments
+% C0: the data slide of the main talk, moved to the backup; slide 4 links to it (\hyperlink{data}{...})
+\begin{frame}[label=data]{C0. Synthetic data and models}
+Synthetic data let us control the spread of the features.
+
+\vspace{3mm}
+\small
+\begin{columns}[T]
+\begin{column}{0.55\textwidth}
+\textbf{Gaussian covariates}
+
+\vspace{1mm}
+\centering
+\includegraphics[width=\linewidth]{fig_data_alpha}\par
+\vspace{1mm}
+\raggedright
+\aside{Inputs of the SAGA rate study (slide 4) on their first two principal components, in PC\,1 standard
+deviations.}
+
+\vspace{2mm}
+Covariance eigenvalues $j^{-\alpha}$: a larger $\alpha$ concentrates the cloud in fewer directions.
+\end{column}
+\begin{column}{0.41\textwidth}
+\textbf{To study SAGA's rate}\par
+binary logistic regression\par
+labels from a noisy linear score\par
+$n=1000$, $d=50$, $\alpha=0,1,2$
+
+\vspace{3mm}
+\textbf{To compare SAGA and Muon}\par
+softmax: sampled class labels\par
+least squares: noisy vector targets\par
+matrix parameter $W\in\mathbb R^{K\times d}$, $\alpha=1,2$
+
+\vspace{3mm}
+All models: ridge regularization.
+
+\vspace{3mm}
+\aside{Bias check (slide 7): real data, handwritten digits.}
+\end{column}
+\end{columns}
+\end{frame}
+
 \begin{frame}{C1. The paper's Figure 4, complete}
 \vspace{2mm}
 \centering\includegraphics[width=0.93\textwidth]{figP4_recipe}\par
 \vspace{2mm}
-\raggedright\aside{(a) slide 10. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
+\raggedright\aside{(a) slide 9. (b) passes to $10^{-6}$: fastest spectral variant, fastest control map (Frobenius
 normalization or sign) on the same cooldown, faster of SAGA/B-SAGA. (c) independent batches vs.\ fresh permutation.}
 \end{frame}
 
-\begin{frame}{C2. All eight minibatch comparisons behind slide 11}
+\begin{frame}{C2. All eight minibatch comparisons behind slide 10}
 \small
 \begin{columns}[T]
 \begin{column}{0.54\textwidth}
@@ -669,6 +760,21 @@ Effective constants explain the gap a posteriori; they certify nothing.}
 \backupfig[0.50\textheight]{figT09c_nfl_bands}
 \aside{A norm reweights directions, not the range of their curvature. Needs vanishing curvature: on ridge least squares a
 preconditioned norm does improve $\kappa$.}
+\end{frame}
+
+% D4: the geometry slide of an earlier version of the main talk, moved to the backup; slide 10 links to it
+\begin{frame}[label=geometry]{D4. On softmax, a new geometry improves only local curvature}
+\small
+\textbf{No-free-lunch theorem} (D3): no norm, Muon's included, improves the global condition number.
+
+\vspace{1.5mm}
+\centering
+\includegraphics[width=\linewidth,height=0.56\textheight,keepaspectratio]{figP2a_constants}\par
+\vspace{1mm}
+\raggedright
+\aside{Per-sample condition number of SAGA in three fixed metrics (paper, Fig.~2a); lower is better. Filled:
+computed with the flattest curvature over all $W$ (what a proof can use); open: with the curvature at the optimum
+(what the run sees). Least squares: both coincide.}
 \end{frame}
 
 % --------------------------------------------------------------------------------------------- E: outlook
