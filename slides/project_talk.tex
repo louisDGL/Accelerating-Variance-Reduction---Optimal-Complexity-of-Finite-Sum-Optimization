@@ -353,9 +353,9 @@ our spectral variants need $0.41$--$0.89\times$ the passes of the best Euclidean
 \vspace{1.5mm}
 {\small
 \begin{itemize}\setlength\itemsep{0pt}
-\item tuned least-squares and softmax problems; at batch size 1 a normalized step does as well
-\item data passes, not wall-clock time: the cost of computing $\polar$ is not counted
-\item the tuning grid does not resolve differences below about $10\%$
+\item tuned least squares and softmax; at $b=1$, a normalized step does as well
+\item data passes, not wall-clock time ($\polar$ not counted)
+\item differences below about $10\%$ are not resolved
 \end{itemize}}
 \end{frame}
 
@@ -683,7 +683,7 @@ instance & $b$ & spectral / Euclidean & seeds\\
 \midrule
 LS $8\times40$ & 16 & $27.7/51.2=0.54$ & 9/10\\
 & 32 & $30.8/75.4=0.41$ & 10/10\\
-softmax $10\times50$ & 16 & $22.4/31.0=0.72$ & 10/10\\
+softmax $8\times40$ & 16 & $22.4/31.0=0.72$ & 10/10\\
 & 32 & $25.7/36.4=0.71$ & 10/10\\
 softmax $20\times20$ & 16 & $13.6/16.8=0.81$ & 10/10\\
 & 32 & $13.2/17.7=0.75$ & 10/10\\

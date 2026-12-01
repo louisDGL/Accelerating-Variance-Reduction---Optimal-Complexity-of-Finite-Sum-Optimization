@@ -26,7 +26,7 @@ plt = ms.setup()
 
 ROWS = (   # instance key, label (top to bottom)
     ("ls-cond", r"least squares, $8\times40$"),
-    ("soft-cond", r"softmax, $10\times50$"),
+    ("soft-cond", r"softmax, $8\times40$"),
     ("soft-sq", r"softmax, $20\times20$"),
     ("ls-orth", r"least squares, $20\times20$"),
 )

@@ -44,8 +44,10 @@ def main():
     fig, ax = plt.subplots(figsize=(2.55, 1.8), layout="constrained")
     xx = np.array([3.0, 5e4])
     ax.plot(xx, pE / xx ** 2, color=ms.INK, ls=(0, (5, 3)), lw=1.6, zorder=1)
-    ax.plot(x0, y0, color=ms.NO_TABLE, lw=1.4, marker="o", ms=6.0, mfc=ms.NO_TABLE, mec="white", mew=0.8, zorder=3)
-    ax.plot(x9, y9, color=ms.INK, lw=1.2, marker="s", ms=5.5, mfc="white", mec=ms.INK, mew=1.3, zorder=4)
+    ax.plot(x0, y0, color=ms.NO_TABLE, lw=1.4, marker="o", ms=6.0, mfc=ms.NO_TABLE, mec="white", mew=0.8, zorder=3,
+            label="no momentum")
+    ax.plot(x9, y9, color=ms.INK, lw=1.2, marker="s", ms=5.5, mfc="white", mec=ms.INK, mew=1.3, zorder=4,
+            label="momentum 0.9")
     ax.set_xscale("log")
     ax.set_yscale("log")
     ax.set_xlim(3, 5e4)
@@ -56,8 +58,9 @@ def main():
     ax.tick_params(labelsize=10)
     ax.set_xlabel(r"effective batch size $b_{\mathrm{eff}}$", fontsize=11)
     ax.set_ylabel("excess loss", fontsize=11)
-    ax.text(4.2, 6e-4, r"$\beta = 0$", ha="left", va="top", fontsize=11)
-    ax.text(45, 2.5e-6, r"$\beta = 0.9$", ha="left", va="top", fontsize=11)
+    # legend in the empty lower-left corner: the marker says which series is which (dots: no momentum, squares:
+    # Muon's momentum 0.9); the two series collapse on b_eff, which is the point of drawing both
+    ax.legend(loc="lower left", fontsize=9, handlelength=1.6, handletextpad=0.4, labelspacing=0.25, borderaxespad=0.3)
     ax.text(250, 4e-2, "prediction", ha="left", va="center", fontsize=11)
     ax.annotate("", xy=(4.2e3, 9.5e-8), xytext=(1.2e3, 2e-2),
                 arrowprops=dict(arrowstyle="-", color=ms.INK, lw=0.8))
