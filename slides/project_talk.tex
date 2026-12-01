@@ -287,6 +287,32 @@ With batches of size $b$, to leading order:
 \textbf{Larger batches shrink the bias, but never remove it.}
 \end{column}
 \begin{column}{0.45\textwidth}
+\end{column}
+\end{columns}
+\vfill
+\aside{Backup A1--A3: the median limit, and the law as $b\to\infty$. }
+\end{frame}
+
+% ---------------------------------------------------------------------------------------------------------- 7 (0:55)
+\begin{frame}{We can predict how large Muon's bias is}
+\begin{columns}[T]
+\begin{column}{0.52\textwidth}
+With decaying steps, Muon stops where $\nabla F(W_\infty)=-\operatorname{median}(\text{noise})$.
+
+\vspace{2mm}
+With batches of size $b$, to leading order:
+\[
+\;\nabla F(W_\infty)=\frac{g_\ast}{\beff}+o\!\left(\frac1b\right)\;
+\]
+\vspace{-1mm}
+\begin{itemize}\setlength\itemsep{2pt}
+\item $g_\ast$: noise \textbf{skewness} ($0$ if symmetric)
+\item $\beff$: $b$ enlarged by momentum
+\end{itemize}
+\vspace{3mm}
+\textbf{Larger batches shrink the bias, but never remove it.}
+\end{column}
+\begin{column}{0.45\textwidth}
 \centering
 \includegraphics[scale=0.95]{figM2_bias_law}\par
 \vspace{1mm}
@@ -296,8 +322,6 @@ With batches of size $b$, to leading order:
 \vfill
 \aside{Backup A1--A3: the median limit, and the law as $b\to\infty$. }
 \end{frame}
-
-
 
 \section{\partIII}
 % ---------------------------------------------------------------------------------------------------------- 8 (0:55)
@@ -338,8 +362,7 @@ At $W_\ast$, with the table at $W_\ast$, $\omega_t=0$ for \emph{every} batch: no
 \centering
 \includegraphics[scale=0.90]{figM3_table_floor}\par
 \vspace{1mm}
-\figcaption{Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, $b=1$; median of 5 seeds. Grey dashed: MARS-M
-(momentum $0.95$). Newton--Schulz: momentum $0.9$. Cooldowns $(q,\eta_0)$: table, $(0.8,0.3)$ exact polar and
+\figcaption{Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, $b=1$; median of 5 seeds. Newton--Schulz: momentum $0.9$. Cooldowns $(q,\eta_0)$: table, $(0.8,0.3)$ exact polar and
 $(0.8,0.1)$ Newton--Schulz; no table, $(0.75,0.3)$ (matched runs in backup B5).}
 \end{frame}
 
