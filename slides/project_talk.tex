@@ -587,34 +587,38 @@ five reach $10^{-18}$, one leaves the schedule (next to a cliff in $q$).}
 \backupfig[0.72\textheight]{figT15_schedule_law}
 \end{frame}
 
-% B6: the method on one slide, for the question "what are its pros and cons?". Every number is on the slide cited
-% next to it; nothing here is new.
+% B6: the method on one slide, for the question "what are its pros and cons?". The numbers are those of the slides
+% cited next to them, except two: (i) "1 cell of 8" is the pass ratio of C2 times (1 + flops of the exact polar factor
+% / flops of the batch gradient), with the flop formulas of C4 (make_figS3_cost.py): it stays below 1 only for least
+% squares 8x40 at b = 32 (0.62; with ns5, no cell: 0.99 at best); (ii) "10^4--10^6": 3.3e4--8.9e4 with the age bounds
+% of cyclic and reshuffled orders (B2), about 1e6 for the independent batches of the runs (paper/audit/AUDIT.md).
 \begin{frame}{B6. SAGA--Muon: advantages and disadvantages}
-\small
-\renewcommand{\arraystretch}{1.35}\setlength\tabcolsep{5pt}
-\begin{tabular}{@{}p{0.11\textwidth}p{0.41\textwidth}p{0.41\textwidth}@{}}
+\footnotesize
+\renewcommand{\arraystretch}{1.3}\setlength\tabcolsep{4pt}
+\begin{tabular}{@{}p{13mm}p{61mm}p{61mm}@{}}
 \toprule
 & \textbf{Advantage} & \textbf{Disadvantage}\tabularnewline
 \midrule
-\textbf{Accuracy} & \raggedright Reaches $10^{-29}$ where Muon without a table stalls at $8$--$15\%$ (slide 9).
-& \raggedright A cooldown is mandatory ($q$, $\eta_0$ to tune); the fast ones sit next to a cliff (C2').
-\tabularnewline
-\textbf{Speed} & \raggedright $11$--$59\%$ fewer data passes than the best Euclidean SAGA at $b=16,32$ (slide 10).
-& \raggedright At $b=1$ a normalized step does as well (C2); no worst-case gain on softmax (D3).\tabularnewline
+\textbf{Accuracy} & \raggedright With the table a geometric cooldown reaches $10^{-29}$ (Newton--Schulz:
+$10^{-18}$); without it Muon freezes at $8$--$15\%$ (slide 9, B5).
+& \raggedright The cooldown is mandatory and tuned ($q$, $\eta_0$); the fast ones sit next to a cliff, and a run
+that leaves the schedule freezes (C2').\tabularnewline
+\textbf{Speed} & \raggedright $11$--$59\%$ fewer data passes than SAGA and B-SAGA at $b=16,32$ (slide 10, C2).
+& \raggedright At $b=1$ a normalized step does as well (C2); so does SAGA in a covariance metric.\tabularnewline
 \textbf{Memory} & \raggedright GLM layer: an $n\times K$ table, against $n\times d$ for the data (C4).
 & \raggedright $n\times K\times d$ when gradients do not have rank one; needs a fixed dataset, revisited.
 \tabularnewline
-\textbf{Compute} & \raggedright Muon's recipe is kept: only the estimator changes.
-& \raggedright One $\polar$ per step, $n/b$ per pass; wall-clock time was not measured.\tabularnewline
-\textbf{Theory} & \raggedright \proved: $W_\ast$ is the only fixed point (B1); linear rate for ridge GLMs (B2).
-& \raggedright The proved cooldown is $3\cdot10^4$--$9\cdot10^4$ times slower (in $\log 1/q$) than $q=0.8$; no
-momentum.\tabularnewline
+\textbf{Compute} & \raggedright Same $b$ gradients per step as Muon; only the estimator changes.
+& \raggedright One $\polar$ per step: counted in flops (C4), the saving survives in 1 cell of 8.\tabularnewline
+\textbf{Theory} & \raggedright \proved: $W_\ast$ is the only fixed point (B1); linear rate for ridge GLMs, exact
+$\polar$, no momentum (B2).
+& \raggedright Proved cooldown $10^4$--$10^6$ times slower than $q=0.8$ (B2); nothing for momentum or
+Newton--Schulz; no proved gain over SAGA (D3).\tabularnewline
 \bottomrule
 \end{tabular}
 
-\vspace{2mm}
-\aside{Scope of every number: strongly convex ridge GLMs, synthetic data, $n=200$--$1000$, tuned steps.
-Deep networks: open (E1).}
+\vspace{1.5mm}
+\aside{Scope: strongly convex ridge GLMs, synthetic data, $n=200$--$1000$; deep networks open (E1).}
 \end{frame}
 
 % --------------------------------------------------------------------------------------------- C: experiments
