@@ -2,6 +2,7 @@
 % three parts, conclusion), about 2:15 of questions (backup slides after \appendix; the data slide is backup C0,
 % the geometry slide backup D4). One idea per slide. The main talk includes five result graphs:
 %   figM1 (slide 3), figM2 (slide 7), figM3 (slide 9), figM4 (slide 10); scripts in new_figures/scripts/make_figM*.py.
+%   Slide 4: figR1_classical_talk, the paper's Figure 1 with the minimizer written W_* (make_figR1_classical_talk.py).
 % Colours, fixed for the whole talk:  grey = no variance reduction (SGD, Muon without a table, MARS-M);
 %   blue = Euclidean SAGA; orange = SAGA table + Muon's polar step (ours); black = text and theoretical predictions.
 % Backup figures: paper/talk/figures/figT* (lecture figures, older palette), paper/figures/ (paper), figures/bias_law/
@@ -150,14 +151,14 @@ Statistical Learning Theory, UC Berkeley\par}
 \small
 \textbf{Bach, Proposition 5.9.} At step $\gamma=1/(4R^2)$, with $\kappa=R^2/\mu$,
 \[
-\mathbb E\|\theta_t-\theta_\ast\|^2
+\mathbb E\|W_t-W_\ast\|^2
 \ \le\
 \left(1+\frac n4\right)
 \left(1-\min\!\left\{\frac1{3n},\frac3{16\kappa}\right\}\right)^t
-\|\theta_0-\theta_\ast\|^2.
+\|W_0-W_\ast\|^2.
 \]
 \centering
-\includegraphics[width=\linewidth,height=0.44\textheight,keepaspectratio]{figR1_classical}\par
+\includegraphics[width=\linewidth,height=0.44\textheight,keepaspectratio]{figR1_classical_talk}\par
 \figcaption[fig:rate]{Ridge logistic regression, $n=1000$, $d=50$, data anisotropy $\alpha$
 (\hyperlink{data}{backup C0}; paper, Fig.~1). (a) Bound with the proof's prefactor $1+3n/16$. (b) Measured / certified exponent: $3.2$--$3.7$ for $\kappa\le10^2$, up to $220$ at
 $\kappa=10^5$. (c) At large $\kappa$, I2 and I4 carry most of the gap.}
@@ -187,7 +188,7 @@ I=\begin{pmatrix}1&0\\0&1\end{pmatrix}$
 \begin{column}{0.54\textwidth}
 \begin{itemize}\setlength\itemsep{2pt}
 \item singular directions $U$, $V$: \textbf{kept}
-\item nonzero singular values: \textbf{all set to 1}
+\item magnitudes: \textbf{discarded}
 \item Muon computes $\polar$ approximately, with a few Newton--Schulz iterations
 \end{itemize}
 \end{column}

@@ -42,7 +42,7 @@ Newton–Schulz), and **black** is text and theoretical predictions. Backup figu
 
 The data figure can be rebuilt with `python slides/new_figures/scripts/make_fig_data_alpha.py` from the repository root.
 
-## The result graphs made for the talk (`new_figures/figM*`, `figP2a_constants`; scripts in `new_figures/scripts/`)
+## The result graphs made for the talk (`new_figures/figM*`, `figP2a_constants`, `figR1_classical_talk`; scripts in `new_figures/scripts/`)
 
 Each script reads existing project data or reuses the paper's own loader, and prints every number it plots.
 Run them from the project root with the project's virtualenv; LaTeX must be installed, because text is set with
@@ -56,6 +56,7 @@ Run them from the project root with the project's virtualenv; LaTeX must be inst
 | `figM3_table_floor` | panel (a) of the paper's Figure 4 (M9 part C, `muon/results/M9_law.pkl`) | `make_figM3_table_floor.py` (imports `paper/scripts/make_figP4_recipe.py`) |
 | `figM4_passes` | M9 part A, all 8 (instance, b) cells: `muon/results/M9_summary.json` | `make_figM4_passes.py` |
 | `figP2a_constants` | panel (a) of the paper's Figure 2 (`muon/results/M7_summary.json`, checked against the digest), in the talk's colours (backup D4) | `make_figP2a_constants.py` (imports `paper/scripts/make_figP2_geometry.py`) |
+| `figR1_classical_talk` | the paper's Figure 1 (slide 4), minimizer written $W_\ast$ instead of η*: (b), (c) from `results/B3_summary.json`; (a) from `results/B3.pkl`, or, that cache absent, its 5 runs re-simulated in memory (about 10 s), equal to the summary up to rounding | `make_figR1_classical_talk.py` (imports `paper/scripts/make_figR1_classical.py`) |
 
 `main_style.py` holds the shared style and colours. The older `figS*` figures (made for v1) are now used only in the
 backup.
