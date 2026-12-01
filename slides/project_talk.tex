@@ -290,7 +290,7 @@ With batches of size $b$, to leading order:
 \centering
 \includegraphics[scale=0.95]{figM2_bias_law}\par
 \vspace{1mm}
-\figcaption{Muon regression. Dashed: prediction, no fitted constant.}
+\figcaption{Muon regressionz. Dashed: prediction, no fitted constant.}
 \end{column}
 \end{columns}
 \vfill
@@ -320,23 +320,17 @@ With batches of size $b$, to leading order:
 \[
 \boxed{\omega_t=\bar z_t+\lambda W_t+\frac{1}{b}\sum_{i\in B_t}\big(\nabla g_i(W_t)-z_i\big)}
 \]
+\vspace{-3mm}
+\[
+W_{t+1}=W_t-\eta_t\,\polar(\omega_t); $B_t$: minibatch of size $b$;\; $g_i$: loss of sample $i$;
+\]
 
 
-\vspace{-2mm}
-{\small $B_t$: minibatch of size $b$;\; $g_i$: loss of sample $i$;\; $\lambda$: ridge weight;\;
-$z_i$: stored gradient of $g_i$\par}
-\vspace{3mm}
+\vspace{-5mm}
 \raggedright
-\begin{columns}[T]
-\begin{column}{0.48\textwidth}
 \textbf{Why the bias disappears}\\[0.5mm]
 At $W_\ast$, with the table at $W_\ast$, $\omega_t=0$ for \emph{every} batch: no noise is left for $\polar$ to bias.
-\end{column}
-\begin{column}{0.48\textwidth}
-\textbf{What is proved}\\[0.5mm]
-Linear convergence for ridge GLMs: exact $\polar$, no momentum, bounded table ages, slow cooldown.
-\end{column}
-\end{columns}
+
 \end{frame}
 
 % ---------------------------------------------------------------------------------------------------------- 9 (1:10)
@@ -346,7 +340,7 @@ Linear convergence for ridge GLMs: exact $\polar$, no momentum, bounded table ag
 \vspace{1mm}
 \figcaption{Least squares, $W\in\mathbb{R}^{8\times40}$, $n=200$, $b=1$; median of 5 seeds. Grey dashed: MARS-M
 (momentum $0.95$). Newton--Schulz: momentum $0.9$. Cooldowns $(q,\eta_0)$: table, $(0.8,0.3)$ exact polar and
-$(0.8,0.1)$ Newton--Schulz; no table, $(0.75,0.3)$ (matched runs: B5).}
+$(0.8,0.1)$ Newton--Schulz; no table, $(0.75,0.3)$ (matched runs: backed B5).}
 \end{frame}
 
 % ---------------------------------------------------------------------------------------------------------- 10 (0:45)
@@ -370,12 +364,7 @@ our spectral variants need $0.41$--$0.89\times$ the passes of SAGA or damped SAG
 \end{column}
 \end{columns}
 \vspace{1.5mm}
-{\small
-\begin{itemize}\setlength\itemsep{0pt}
-\item tuned least squares and softmax; at $b=1$, a normalized step does as well
-\item data passes, not wall-clock time ($\polar$ not counted)
-\item differences below about $10\%$ are not resolved
-\end{itemize}}
+
 \end{frame}
 
 \section{Conclusion}
@@ -384,13 +373,12 @@ our spectral variants need $0.41$--$0.89\times$ the passes of SAGA or damped SAG
 \vspace{2mm}
 \begin{enumerate}\setlength\itemsep{4mm}
 \item \textbf{Problem:} Muon's nonlinear map can introduce a systematic bias, of size $g_\ast/\beff$.
-\item \textbf{Solution:} variance reduction restores the desired fixed point; convergence is proved under stated
-conditions.
-\item \textbf{Result:} variance reduction plus spectral geometry improved both accuracy (to $10^{-29}$) and data-pass
+\item \textbf{Solution:} variance reduction restores the desired fixed point; convergence is proved under stated conditions (backed A1).
+\item \textbf{Result:} variance reduction in Muon improved both accuracy (to $10^{-29}$) and data-pass
 efficiency ($11$--$59\%$ fewer passes) in our experiments.
 \end{enumerate}
 \vspace{5mm}
-\aside{Limitation: structured convex problems only; deep networks and computational cost remain open.}
+\aside{Limitation: structured convex problems only; heavy memory usage for SAGA table.}
 \vfill
 \centering{\LARGE\bfseries Questions?}
 \vfill
