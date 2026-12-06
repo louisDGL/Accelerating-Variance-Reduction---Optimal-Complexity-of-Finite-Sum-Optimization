@@ -1,7 +1,7 @@
 # The paper of the project
 
 **From SAGA to Muon-type steps: no norm repairs the logistic worst case, and variance reduction acts on the fixed
-point** (`paper_saga_to_muon.pdf`, 14 pages, references included; 17 November 2026, revised and condensed on 20 November
+point** (`paper_saga_to_muon.pdf`, 15 pages, references included; 17 November 2026, revised and condensed on 20 November
 2026).
 
 The paper follows the two properties behind the linear rate of SAGA, a geometry (global constants) and an estimator
@@ -19,7 +19,7 @@ pass lifts the memory rate of the table.
 | `paper_saga_to_muon.tex` | the source (one file) |
 | `paper_saga_to_muon.bib` | its bibliography (55 entries, all cited) |
 | `paper_saga_to_muon.pdf` | the compiled paper |
-| `figures/` | the four figures of the paper, `figR1`, `figP2`-`figP4` (PDF, included by LaTeX, and PNG), and five explanatory figures `figE1`-`figE5` for its optional appendix |
+| `figures/` | the five figures of the paper, `figR1`, `figP2`-`figP5` (PDF, included by LaTeX, and PNG), and five explanatory figures `figE1`-`figE5` for its optional appendix |
 | `scripts/` | the scripts that draw them; each reads JSON summaries, prints every number it plots and, for figures 2 and 3, stops if a number disagrees with `muon/results/digest.md`; `make_figE*.py` and `make_figT*.py` draw the explanatory figures with the shared style `explain_style.py` |
 | `appendix_explanatory_figures.tex` | an appendix of five explanatory figures, off by default (the paper keeps its 14 pages); see "Explanatory figures" below |
 | `paper_saga_to_muon_with_appendix.pdf` | the paper followed by that appendix (17 pages) |
@@ -31,6 +31,7 @@ pass lifts the memory rate of the table.
 | 2 | `figures/figP2_geometry` | `scripts/make_figP2_geometry.py` | `muon/results/M7_summary.json`, `M1_summary.json` (M3, M6 for the digest check) |
 | 3 | `figures/figP3_noise` | `scripts/make_figP3_noise.py` | `muon/results/M3_summary.json`, `M6_summary.json`, `muon/theory_checks/paper_figures_data.json` |
 | 4 | `figures/figP4_recipe` | `scripts/make_figP4_recipe.py` | `muon/results/M9_summary.json`, `M5b_summary.json`, `M9b_summary.json` and the cache `muon/results/M9_law.pkl` (part C of M9; rebuilt by `python muon/experiments/exp_M9_schedule.py --parts C`) |
+| 5 | `figures/figP5_mnist` | `scripts/make_figP5_mnist.py` | `muon/results/SVRG_mnist.json` (written by `python muon/experiments/exp_SVRG_mnist.py --data mnist.npz`; Section 3.4, finding M8) |
 
 `scripts/make_figR2_muon_vr.py` holds functions used by the scripts of figures 2 and 3; run on its own it draws
 `muon/figures/figR2_muon_vr`, the figure of the archived extended report.
