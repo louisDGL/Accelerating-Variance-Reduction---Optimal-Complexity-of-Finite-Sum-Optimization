@@ -1,0 +1,86 @@
+% Five-page NeurIPS 2026 version of paper/paper_saga_to_muon.tex (the long paper, 15 pages).
+% Storyline: SAGA and its certified bound -> Muon's bias -> the fix (a SAGA table in Muon's polar step) -> experiments.
+% Build (from paper/neurips/):  tectonic main.tex     or     pdflatex main && bibtex main && pdflatex main && pdflatex main
+% Sections are in sections/*.tex, proofs in appendix.tex, figures in figures/ (copied from paper/figures and slides/new_figures).
+\documentclass{article}
+\usepackage{neurips_2026}            % default option: anonymized submission with line numbers
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+\usepackage{booktabs}
+\usepackage{amsfonts}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{nicefrac}
+\usepackage{microtype}
+\usepackage{xcolor}
+\usepackage{graphicx}
+\usepackage{enumitem}
+\usepackage{etoolbox}
+\graphicspath{{figures/}}
+
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{assumption}{Assumption}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% macros of the long paper, kept identical so that statements and proofs can be copied verbatim
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\nop}[1]{\left\|#1\right\|_{\mathrm{op}}}
+\newcommand{\nnuc}[1]{\left\|#1\right\|_{*}}
+\newcommand{\nF}[1]{\left\|#1\right\|_{F}}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\polar}{\operatorname{polar}}
+\newcommand{\Med}{\operatorname{Med}_\ast}
+\newcommand{\Lop}{L_{\mathrm{op}}}
+\newcommand{\muop}{\mu_{\mathrm{op}}}
+\newcommand{\kop}{\kappa_{\mathrm{op}}}
+\newcommand{\kF}{\kappa_{F}}
+\newcommand{\lmin}{\lambda_{\min}}
+\newcommand{\lmax}{\lambda_{\max}}
+\newcommand{\ones}{\mathbf{1}}
+\newcommand{\etas}{\eta_\ast}
+\newcommand{\muEff}{\mu_{\mathrm{eff}}}
+\newcommand{\LEff}{L_{\mathrm{eff}}}
+\newcommand{\muPL}{\mu_{\mathrm{PL}}}
+\newcommand{\finding}[1]{\textbf{(#1)}}
+\newcommand{\nat}[1]{\textsc{[#1]}}
+
+\title{Variance reduction inside Muon: a SAGA table removes the bias of the polar step}
+
+\author{%
+  Anonymous Author(s)\\
+  Affiliation\\
+  \texttt{email}\\
+}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\input{sections/abstract}
+\end{abstract}
+
+\input{sections/intro}
+\input{sections/saga}
+\input{sections/bias}
+\input{sections/fix}
+\input{sections/experiments}
+\input{sections/conclusion}
+
+\bibliographystyle{plainnat}
+{\small\bibliography{refs}}
+
+\appendix
+\input{appendix}
+
+\newpage
+\input{checklist}
+\end{document}

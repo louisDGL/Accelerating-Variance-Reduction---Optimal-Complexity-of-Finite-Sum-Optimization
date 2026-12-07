@@ -1,0 +1,36 @@
+% words: 298 (body text, inline math counted as one word; figure moved to the appendix)
+\section{SAGA's certified rate loses at its global constants}\label{sec:saga}
+
+\paragraph{Setting.} $F=\frac1n\sum_{i=1}^nf_i$ on $\R^d$, each $f_i$ convex and $R^2$-smooth, $F$ $\mu$-strongly convex with
+minimizer $\etas$, $\kappa=R^2/\mu$; costs are counted in component gradients. SAGA keeps a table $z_i$ of past component
+gradients, draws $i$ uniformly at iteration $t$, steps along
+\begin{equation}
+\bar z=\frac1n\sum_{j=1}^n z_j,\qquad
+\omega_i=f_i'(\theta_t)-z_i+\bar z,\qquad
+\theta_{t+1}=\theta_t-\gamma\omega_i,\label{eq:saga}
+\end{equation}
+and sets $z_i\leftarrow f_i'(\theta_t)$. Proposition~5.9 of \citet{bach2024learning}: with $\gamma=1/(4R^2)$ and % SRC: P:199
+$z_i^{(0)}=f_i'(\theta_0)$, the function $V=D+\delta M$, $D=\norm{\theta-\etas}^2$, $M=\sum_i\norm{z_i-f_i'(\etas)}^2$,
+$\delta=3\gamma^2$, contracts in expectation; with $\E_t$ the expectation conditional on the iterate and the table, % SRC: P:201 % CHANGED: rate factor stated once, in eq:saga-cert (same constants)
+the certified bound is
+\begin{equation}
+\E_tV_{t+1}\le\Big(1-\min\Big\{\frac{3}{16\kappa},\frac{1}{3n}\Big\}\Big)V_t . \label{eq:saga-cert} % SRC: P:306
+\end{equation}
+
+\paragraph{A proof as a measurable object.} The proof is an exact identity for $\E_tD_{t+1}$ and $\E_tM_{t+1}$ plus six
+inequalities I1--I6 (Appendix~\ref{app:saga}); I2 (cocoercivity) bounds % SRC: P:304-312 (I5 at P:308, I6 at P:311) [added by verifier]
+$A=\frac1n\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2$ by $R^2G$, $G=\inner{\theta_t-\etas}{F'(\theta_t)}$, and I4 bounds
+$G\ge\mu D$. Enumerating the $n$ draws at recorded states gives each along a run, with
+effective $\muEff=G/D$ and $\LEff=A/G$. We run ridge logistic regression with $n=1000$, $d=50$, % SRC: P:317-318
+$\kappa$ from $10$ to $10^5$ and spectra $j^{-\alpha}$, $\alpha\in\{0,1,2\}$, passes 2--20, five seeds. % SRC: P:317-318; P:318-319
+
+\paragraph{Findings.} \finding{C1} The measured contraction exponent is $3.2$--$3.7$ times the certified one for % SRC: P:385-386
+$\kappa\le10^2$ and $19$--$220$ times at $\kappa=10^5$ (Figure~\ref{fig:classical}(b), Appendix~\ref{app:saga}). % SRC: P:385-386
+\finding{C2} For $\kappa\ge10^4$, I2 and I4, which replace iterate-dependent quantities by global constants, % SRC: P:387-388
+carry $77$--$96\%$ of the log gap; I3 is nearly tight (at most $0.6\%$; Figure~\ref{fig:classical}(c)). % SRC: P:388-389
+I1 and I2 contribute at most a factor $8/3$ (cocoercivity gives $\LEff\le R^2$), whereas $\muEff/\mu$, % SRC: P:390-391
+bounded only by a condition number, reaches $81$ along the runs with $\kappa\ge10^4$. % SRC: P:391-392 % FIXED: scope kappa>=10^4 restored
+
+When the loss curvature of a ridge-regularized model vanishes along a
+sequence (logistic, softmax), no norm, the spectral one included, improves the global or per-sample condition numbers
+(Theorem~\ref{thm:nfl}, proved in Appendix~\ref{app:nfl}); any advantage of another geometry comes from the trajectory.
