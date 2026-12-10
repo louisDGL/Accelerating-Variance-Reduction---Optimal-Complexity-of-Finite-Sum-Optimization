@@ -8,3 +8,5 @@ extra/*_smoke*.json
 # Raw files of two complementary runs, above 2 MB (the aggregated .json next to them are versioned).
 extra/cdiag_lines.jsonl
 extra/eta_tasks.jsonl
+extra/inst_cells.json
+extra/logit_validate_cache.pkl
