@@ -66,3 +66,27 @@ cells) -> **all match** (0 numeric mismatches).
 - "the paper's 0.464" (no paper file opened; 0.4651 +- 0.0013 is within 1 s.e.); "slide 9 of the talk"; "ridge".
 - Rendered PDF pages were not inspected visually (only pdftotext: 2 pages, no unresolved refs); figure image not viewed.
 - Exact jackknife s.e. of the B-zero ratios (only an independent delta-method check, consistent).
+
+## Second pass
+
+(1) Items 1-6, 8, 9, 11, 12, 14 fixed in the final text. Item 10 fixed for 2x3 ("over all $b$"); 3x3 and 1x3 still say
+"($\tbAsqDirPairs$ pairs)", "($\tbAthreeDirPairs$ pairs)" (also totals; minor). **Item 7 not applied**: "(\tbBzeroKeptOtherEight\,\% at
+$b=8$ on two other instances)" -> add "6 replications each" (instances 5, 6 have 6 reps, no s.e.). SHOULD FIX.
+(2) Recomputed from the JSON, all match: cdiag (T=2e5, b=16) Muon(2b) sqbias_deb 7.67+-0.02e-3, R2 1.26+-0.01e-3,
+gain 1/0.16389 = 6.102+-0.044, grad_nuc ratio 0.2983+-0.0036; heavy (1x3, Lomax alpha 2.5/3.5/4.5, b=64, 48 reps)
+corr_over_plain2 0.32533+-0.00064, 0.1665+-0.0012, 0.0883+-0.0019; ns b=8 bound |ratio|+2 s.e. = 0.338 % -> "0.34 %"
+(not resolved, correctly worded "below"); eta R2 b=8 offset at eta_tail=1.87e-3 / zero (signed) = -0.163+-0.011, and it
+is consistent with runs/zero signed 4.15/5.2 = 0.80; wor S3_diff_lead_n200 0.9684+-0.0067; BsgdChains 128;
+R2/SGD tail distance 0.01557/0.002374 = 6.58+-0.23; Dchains 1024 (mom_R2), DchainsMuon 256 (mom_muon_2b);
+BrunFracRtwoEight 4.15+-0.08 (not used in the text); BzeroFracEight 5.2+-0.3; AtwoDirSlopeBgeFour -2.15+-0.11
+(b=4,8,16); new CratioRtwoThirtytwo 0.95 and CratioRoneEight 1.25 also right.
+(3) Table 1 "SGD, averaged": upper limit 5.09e-5 + 2x5.89e-5 = 1.7e-4 (below 3 floors), tail 2.4e-3, last 4.0e-3,
+128 chains, T=240000; step c(1+t/200)^(-3/4)/XMAX with XMAX = max_i |x_i|^2, c = 1/4: caption right. Row "weight 2"
+removed. Table 2 "SGD": 2.0e-3 (0.99, 10), 3.2e-3 (0.995, 10), 5.1e-3 (0.998, 10) = part2 selected; lr0 = 10 is not an
+edge since the extension {0.003, 30, 100} was run: "eta_0 up to 100" and no dagger are right.
+(4) Verdict (ii): 6.102 at b=16 right; "SGD ahead" right in Table 1 (b=8: 2.4e-3 vs R2 1.6e-2) and Table 2 for b<=16
+(b=32: SGD 5.1e-3 > R2 4.4e-3, Muon(2b) 4.7e-3), so "for b<=16" is exact; "Tuned SGD is below both for b<=16" right.
+"The bias itself": 7.67e-3 is 0.74 of Muon(2b)'s b=16 cooldown error 1.0e-2 ("most of its floor": fine). Not checked:
+the normalization of "relative squared bias" (sheet cdiag.md not opened) and lr0 of the cdiag schedule (omitted in the
+text). Limits paragraph: heavy, wor (n=200), Newton-Schulz values and labels right.
+MUST FIX of the second pass: none.

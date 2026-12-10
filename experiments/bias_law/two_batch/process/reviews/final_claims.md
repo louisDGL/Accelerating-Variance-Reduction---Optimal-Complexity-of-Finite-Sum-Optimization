@@ -117,3 +117,32 @@ floor reported as upper limits fixed in Table 1 (not in panel c, S5).
 
 Not checked (time): significance of every radial-scan point; the Lomax figure (jury's [quick], not rerun); the break-even value
 for this instance; the master document's lemmas themselves.
+
+## Second pass (final text of 09:58, PDF two pages; sheets `extra/*.md` read: Reading and Caveats)
+(1) M1 fixed (generalized jackknife, Schucany-Gray-Owen 1971, "abstract only read"). M2 fixed ("SAGA and SAGA+Muon reach the
+minimizer"). M3 fixed ("at the zero of the corrected mean field"; momentum clause no longer quotes a mixed metric). M4 fixed
+(three moments, Cramér, nonsingular covariance in box and Status). M5 fixed (1.16, 0.63, 0.95 "medians of ten seeds ... no
+consistent gain"; box says "Muon's error at batch $2b$"). M6 fixed ("one instance, the paper's untuned lengths ... needs a horizon
+where the bias dominates"; the break-even value itself is not given). S1, S2, S3, S4, S6, S10 fixed. S5 fixed in text ("panel (c):
+ratios of norms"). S7 partly: $L$ replaces the radius, $T_3$ and "signed fraction" defined, but Table 1 row "SAGA+Muon, the paper's
+length" is no longer explained, and Muon(2b) still has three names ("Muon's with the same $2b$ gradients", "Muon at batch $2b$",
+"Muon's error at batch $2b$"). S8 partly: references now inline with venues; "the paper's Figure 3", "benchmark of the talk",
+"slide 9 of the talk" still unexplained to an outsider. S9 partly: lattice, SGD, heavy tails in; break-even horizon absent.
+Lost in "Costs and limits": the operator norm up to $1+\sqrt2$ (the step leaves Muon's spectral-norm ball) and the two buffers
+needed with momentum ("one more gradient in memory" only). Neither is essential to feasibility; add "operator norm up to 2.41" in
+four words to Costs.
+(2) New sentences against their sheets. cdiag: "R2 divides Muon's squared bias by 6.102" matches Reading (3) (R2 vs Muon(2b), equal
+cost), but one instance, one $b$, chains from $W_\ast$; the box should say "Muon's at batch $2b$" and that in $\|\nabla F\|_\ast$ R2
+still keeps 0.30 (stated only in the text). "most of its cooldown floor" matches Reading (2); Reading (4), the reason for "no
+consistent gain" (R1/R2 cooldown floors are 5-8 times their squared bias: noise or schedule), is missing and would help. sgd: "6.58
+times closer than R2 at $b=8$" matches Reading (2) (SGD uses half the gradients: in its disfavour, fine); but box "plain SGD ... is
+ahead of it (Table 1 ...)" holds only with the step $1/(4L)$: at $c=1/16$ SGD had not converged and was behind every polar row
+(Reading 3; Caveat: "compare schedules as much as methods"): add "with a step set from the smoothness". "Tuned SGD is below both
+for $b\le16$" matches Reading (4). eta: "$-0.163$ of the zero for R2" is the component along Muon's bias direction (Reading 3; nuclear
+norm lowered by 6 %, which is what the 0.92 shows): add "along Muon's bias". heavy: numbers right; but tail indices 3.5 and 4.5 have
+a third moment, so they lie inside the proved hypotheses: "under-corrects" there means pre-asymptotic at $b\le64$ (Reading 3), say so.
+wor: "0.9684 times the predicted $-\frac32g_\ast/n$" is the wor-minus-wr shift on $n=200$, as in the sheet; it omits that the gain
+vanishes when $2b/n\approx0.3$ (Reading 4). ns: "below 0.34 % ... at $b=8$" is a bound as in the sheet; fine.
+(3) Box "runs with decaying lengths approach it, also with momentum": no corrected zero was computed with momentum; write "with
+momentum the runs keep 3.6-8.1 % of momentum Muon's bias ($b=4,8$, signed)". No other inconsistency between box, text and tables.
+MUST FIX (second pass): none.

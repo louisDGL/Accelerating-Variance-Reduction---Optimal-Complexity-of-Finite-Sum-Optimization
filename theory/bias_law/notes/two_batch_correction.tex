@@ -34,13 +34,14 @@ for i.i.d.\ noise independent of the iterate (three moments, Cram\'er's conditio
 is $o(1/b)$), formally $O(b^{-2})$, confirmed exactly in dimension one. On the $2\times3$ finite sum of
 the paper's Figure~3, outside these hypotheses, at the zero of the corrected mean field $\|\nabla F\|_\ast$ is
 $\tbBzeroKeptEight\,\%$ of Muon's with the same $2b$ gradients at $b=8$, $\tbBzeroKeptThirtytwo\,\%$ at $b=32$, but
-$\tbBzeroKeptOne\,\%$ at $b=1$; runs with decaying lengths approach it, also with momentum.
+$\tbBzeroKeptOne\,\%$ at $b=1$; runs with decaying lengths approach it; with momentum $0.9$ R2 keeps
+$\tbDNineFracRtwoEight\,\%$ of momentum Muon's bias at $b=8$ (signed component).
 \textbf{(ii)}~It does not reduce the variance. With decaying lengths and averaging, one run of R2 ends
 $\tbBtailRatioRtwoEight$ ($b=8$) to $\tbBtailRatioRtwoThirtytwo$ ($b=32$) times as far from the minimizer as Muon at
-batch $2b$ on that instance, and on the $8\times40$ benchmark of the talk R2 divides Muon's squared bias by
-$\tbXcdiagGainRtwo$ ($b=16$); under Muon's geometric cooldown it ends between $\tbCratioRtwoSixteen$ and
+batch $2b$ on that instance, and on the $8\times40$ benchmark of the talk R2 divides the squared bias of Muon at batch $2b$ by
+$\tbXcdiagGainRtwo$ ($b=16$, chains started at the minimizer); under Muon's geometric cooldown it ends between $\tbCratioRtwoSixteen$ and
 $\tbCratioRtwoEight$ times Muon's error at batch $2b$: no consistent gain. SAGA and SAGA+Muon reach the minimizer,
-and on these least-squares problems plain SGD (no bias, no table) is ahead of it
+and on these least-squares problems plain SGD with a suitable step (no bias, no table) is ahead of it
 (Table~\ref{tab:B}; Table~\ref{tab:C} for $b\le16$).
 \textbf{(iii)}~Price: $2b$ gradients, two or three polar factors and one more gradient in memory per step, noisier
 steps, no convergence proof, sampling with replacement.}}
@@ -76,7 +77,7 @@ memory): $\rho_b=o(b^{-1/2})$ and, by a radial argument (\texttt{process/reviews
 of the corrected field is $o(1/b)$; one exists if the noise has a density. \emph{Formal} (five moments; the Edgeworth
 terms alternate in parity and $\polar$ is odd, so only odd powers of $b^{-1/2}$ remain at $G=u/b$): the corrected zero
 is $J^{-1}T_3(0)/(2b^2)+O(b^{-3})$, $T_3$ the third Edgeworth term of $\E\,\polar(x+\sqrt b\,\xi_b)$; that is
-$-1/(1080\,b^2)$ for $\mathrm{Exp}(1)-1$ noise in dimension one. \emph{Exact computation}: dimension one. \emph{Monte Carlo}: the matrix cases. \emph{Not
+$-1/(1080\,b^2)$ for $\mathrm{Exp}(1)-1$ noise in dimension one. \emph{Not
 proved}: uniqueness of the zero, convergence of the iteration. \emph{Prior art}: with the weight $2$ the mean field is the extrapolation operator of He
 and Kasiviswanathan (NeurIPS 2023, arXiv:2304.10613; smooth maps) and the two-section jackknife of Gordy and Juneja
 (Management Science 2010; indicators); with the weight $1$, the antithetic difference of Blanchet
@@ -107,29 +108,29 @@ $\tbAtwoNaiveEight$ of Muon's zero at $b=8$ (first order: $0.2265$). The correct
 symmetry; $\tbAtwoDirPairs$ nested pairs over all $b$) is $\tbAtwoDirRatioOne\,\%$, $\tbAtwoDirRatioFour\,\%$ and
 $\tbAtwoDirRatioSixteen\,\%$ of the zero of Muon at batch $2b$ for $b=1,4,16$; $10^3b^2$ times its signed nuclear norm
 is $\tbAtwoDirBsqList$ at $b=\tbAtwoDirBlist$ (exponent $\tbAtwoDirSlope$ fitted on $b\le16$, where it is resolved; $\tbAtwoDirSlopeBgeFour$ on $4\le b\le16$).
-\emph{$3\times3$} ($\tbAsqDirPairs$ pairs): same sign, exponent $\tbAsqDirSlope$ on $b\le8$.
-\emph{$1\times3$} ($\tbAthreeDirPairs$ pairs): negative, exponent $\tbAthreeDirSlopeBgeTwo$ on $b\ge2$, $b^2$ times
-it still growing at $b=32$ as in dimension one below $b=64$. The corrected field points outward
-along each of $\tbErDirs$ directions ($\pm\mathbf 1\mathbf 1^\top$ and 24 random ones) at every Frobenius radius tested
-between $0.01\,b^{-1/2}$ and $10\,b^{-1/2}$ ($b\in\{\tbErBatches\}$).
+\emph{$3\times3$} ($\tbAsqDirPairs$ pairs in all): same sign, exponent $\tbAsqDirSlope$ on $b\le8$.
+\emph{$1\times3$} ($\tbAthreeDirPairs$ pairs in all): negative, exponent $\tbAthreeDirSlopeBgeTwo$ on $b\ge2$, $b^2$
+times it still growing at $b=32$ as in dimension one below $b=64$. The corrected field points outward along
+$\tbErDirs$ directions ($\pm\mathbf 1\mathbf 1^\top$, 24 random) at all Frobenius radii tested from $0.01\,b^{-1/2}$ to
+$10\,b^{-1/2}$ ($b\in\{\tbErBatches\}$).
 
 \textbf{Finite sum, decaying lengths (panels b, c; Table~\ref{tab:B}).} Discrete noise that depends on the iterate: a test outside the
 hypotheses. \emph{Zeros of the mean fields} (Monte Carlo, \tbBzeroReps{} replications of $\tbBzeroPairs$ pairs): the corrected zero keeps $\tbBzeroKeptOne$, $\tbBzeroKeptTwo$, $\tbBzeroKeptFour$,
 $\tbBzeroKeptEight$, $\tbBzeroKeptSixteen$, $\tbBzeroKeptThirtytwo$, $\tbBzeroKeptSixtyfour\,\%$ of $\|\nabla F\|_\ast$
-of Muon at batch $2b$ for $b=1,\dots,64$ (\tbBzeroKeptOtherEight\,\% at $b=8$ on two other instances). There $\|\nabla F\|_\ast$ decays like $b^{-\tbBzeroCorrExpLate}$ between $b=8$
-and $64$ (two-point estimate; Muon: $b^{-\tbBzeroMuonExpLate}$), slower than $b^{-2}$: for bounded noise at a fixed
+of Muon at batch $2b$ for $b=1,\dots,64$ (\tbBzeroKeptOtherEight\,\% at $b=8$ on two other instances, \tbBzeroOtherReps{} replications). There $\|\nabla F\|_\ast$ decays like $b^{-\tbBzeroCorrExpLate}$ between $b=8$
+and $64$ (two-point estimate), slower than $b^{-2}$: for bounded noise at a fixed
 iterate the proved bound is $O(b^{-3/2}\log^3b)$ (master document, \texttt{prop:field}); the dependence on the iterate
 is not covered. The signed fraction (component of $\nabla F$ along Muon's bias at batch $2b$, divided by
 its norm) is smaller: $\tbBzeroFracEight\,\%$ at $b=8$, $\tbBzeroFracThirtytwo\,\%$ at $b=32$. \emph{Runs:} at $T$ the
 bias of the pooled tail average (second half of the run) of R1 and R2 is $\tbBrunOverZeroRoneEight$ and
 $\tbBrunOverZeroRtwoEight$ times that of the corrected zero at $b=8$, and still moving towards it as the lengths decay
-(signed fraction for R2 at $T/8$, $T/4$, $T/2$, $T$: $\tbBrunFracTraceRtwoEight\,\%$; at the zero:
-$\tbBzeroFracEight\,\%$), as the formal offset $O(\eta_tb^{-1/2})$ of a stationary mean predicts (measured at constant lengths, linear in the
-length: $\tbXetaOffsetFracRtwo$ of the zero for R2 at the tail length, $b=8$). With the same gradients
+(signed fraction for R2 at $T/8$, $T/4$, $T/2$, $T$: $\tbBrunFracTraceRtwoEight\,\%$), as the formal offset $O(\eta_tb^{-1/2})$ of a stationary mean predicts (measured at constant lengths, linear in the
+length: $\tbXetaOffsetFracRtwo$ of the zero for R2 along Muon's bias at the tail length, $b=8$). With the same gradients
 and lengths as Muon at batch $2b$, the tail average of one run of R2 is at $\tbBtailRatioRtwoEight$ ($b=8$) and
 $\tbBtailRatioRtwoThirtytwo$ ($b=32$) times its distance to the minimizer, and the last iterate at $\tbBlastRatioRtwoEight$ and $\tbBlastRatioRtwoThirtytwo$ times.
 The tail average of SAGA+Muon is about three orders of magnitude closer; that of SGD, unbiased here, is
-$\tbBsgdRtwoOverSgdAvgEight$ times closer than R2 at $b=8$.
+$\tbBsgdRtwoOverSgdAvgEight$ times closer than R2 at $b=8$ with the step of Table~\ref{tab:B} (not converged with a step
+four times smaller).
 
 \begin{table}[h!]
 \centering\footnotesize
@@ -165,8 +166,8 @@ changes the regime.
 
 \emph{The bias itself} (complementary run: $b=16$, lengths $(1+t/1000)^{-3/4}$, chains started at $W_\ast$, tail
 average at $\tbXcdiagSteps$ steps): relative squared bias $\tbXcdiagBiasMuonTwoB$ for Muon at batch $2b$, most of its
-cooldown floor, and $\tbXcdiagBiasRtwo$ for R2, $\tbXcdiagGainRtwo$ times less; in $\|\nabla F\|_\ast$ R2 keeps
-$\tbXcdiagGradRatioRtwo$ of Muon's.
+cooldown floor, and $\tbXcdiagBiasRtwo$ for R2, $\tbXcdiagGainRtwo$ times less ($\tbXcdiagGradRatioRtwo$ of Muon's in
+$\|\nabla F\|_\ast$); the cooldown floor of R2 is $\tbCfloorOverBiasRtwo$ times its squared bias: noise or schedule.
 \end{minipage}\hfill
 \begin{minipage}[t]{0.567\linewidth}\centering\footnotesize\setlength{\tabcolsep}{1.8pt}
 \captionof{table}{Ridge least squares $8\times40$, $n=200$, condition number $10^4$ (slide~9 of the talk),
@@ -186,20 +187,20 @@ $\tbCseeds$ other seeds, and the cell ($q,\eta_0$). $\dagger$: edge of the grid.
 
 \section{Costs and limits}
 \textbf{Costs.} $2b$ gradients for the slope of Muon at batch $b$, two (R1) or three (R2) polar factors, one more
-gradient in memory, and more noise: for the $2\times3$ noise of panel~(a) at $G=0$, $b=8$,
+gradient in memory (two with momentum), and more noise: for the $2\times3$ noise of panel~(a) at $G=0$, $b=8$,
 $\E\|R\|_F^2=\tbEnoiseRoneEight$ (R1) and $\tbEnoiseRtwoEight$ (R2) against $\tbEnoiseMbEight$ for Muon, and an asymptotic
 variance of the averaged iterate (formal, sandwich formula) $\tbEvarRoneEight$ and $\tbEvarRtwoEight$ times that of Muon
 at batch $2b$. So the gain in precision of Table~\ref{tab:B} (one instance, the paper's untuned lengths) needs a horizon
-where the bias dominates this extra noise, and a constant length or a cooldown still freezes: the noise of the step does
-not vanish at the optimum. On a quadratic SGD has neither bias nor table: the correction matters only where the polar
+where the bias dominates this extra noise, and a cooldown still freezes: the noise of the step does not vanish at the
+optimum. On a quadratic SGD has neither bias nor table: the correction matters only where the polar
 step itself is wanted. \textbf{Limits and open points.} Convergence of the iteration; the order $b^{-2}$ beyond
-dimension one; the bias beyond these least-squares instances; heavy tails, where it under-corrects ($1\times3$ mean field, Lomax noise, $b=64$: the corrected zero keeps
-$\tbXheavyRatioLowSixtyFour$, $\tbXheavyRatioMidSixtyFour$, $\tbXheavyRatioHighSixtyFour$ of Muon's at batch $2b$ for
-tail indices $2.5$, $3.5$, $4.5$); lattice noise; sampling without replacement, where the cancelling weight becomes
-$\sqrt2\,(1+3b/(2n))$ to first order (dimension one, $n=200$: with $\sqrt2$ the zero moves by
-$\tbXworShiftOverPredSmall$ times the predicted $-\tfrac32g_\ast/n$); non-quadratic objectives. With Muon's five
-Newton--Schulz iterations ($2\times3$ mean field) the cancellation carries over: corrected zero below
-$\tbXnsCorrBoundEight\,\%$ of Muon's at batch $2b$ at $b=8$ (sheets of the complementary runs:
-\texttt{process/reviews/extra/}).
+dimension one; the bias beyond these least-squares instances; heavy tails ($1\times3$ mean field, Lomax noise, $b=64$: the corrected zero keeps $\tbXheavyRatioLowSixtyFour$,
+$\tbXheavyRatioMidSixtyFour$, $\tbXheavyRatioHighSixtyFour$ of Muon's at batch $2b$ for tail indices $2.5$, $3.5$,
+$4.5$: no gain in order without a third moment, and with one the asymptotic regime is not reached at $b\le64$); lattice
+noise; sampling without replacement, where the cancelling weight becomes $\sqrt2\,(1+3b/(2n))$ to first order
+(dimension one, $b=8$: with $\sqrt2$ the zero is $\tbXworRatioSmall$ of Muon's at batch $2b$ for $n=200$,
+$\tbXworRatioLarge$ for $n=2000$);
+non-quadratic objectives. With Muon's five Newton--Schulz iterations ($2\times3$ mean field) the cancellation carries
+over: corrected zero below $\tbXnsCorrBoundEight\,\%$ of Muon's at batch $2b$ at $b=8$ (sheets: \texttt{process/reviews/extra/}).
 
 \end{document}

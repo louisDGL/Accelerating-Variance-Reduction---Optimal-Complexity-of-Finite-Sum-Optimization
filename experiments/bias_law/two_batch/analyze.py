@@ -123,6 +123,19 @@ def extra_sgd(B, Cres):
             se = ratio * np.hypot(f["tail_dist_se"] / f["tail_dist_mean"], e["tail_dist_se"] / e["tail_dist_mean"])
             put(f"Bsgd{tag}OverSgdAvg{w}", pm(ratio, se),
                 f"phaseB_runs.json {m} b={b} tail_dist_mean / {src} sgd c=1/4 b={b} tail_dist_mean (independent means, delta method)")
+    cd = load_extra("cdiag.json")                            # bias on the cooldown instance (b = 16, decaying lengths)
+    if Cres and cd:
+        S, c = Cres
+        for m, tag in (("muon_2b", "Mtwob"), ("R2", "Rtwo"), ("R1", "Rone")):
+            ck = cd["methods"][m]["by_checkpoint"]
+            last = ck[max(ck, key=int)]
+            sq = last["sqbias_deb"]
+            sq = sq[0] if isinstance(sq, (list, tuple)) else sq
+            fl = S[(m, 16)]["best"]["median"]
+            put(f"CbiasOverFloor{tag}", f"{sq / fl:.2f}",
+                f"extra/cdiag.json methods.{m} last checkpoint sqbias_deb / phaseC_cooldown.json {m} b=16 best median (two schedules; no error bar)")
+            put(f"CfloorOverBias{tag}", f"{fl / sq:.1f}",
+                f"phaseC_cooldown.json {m} b=16 best median / extra/cdiag.json methods.{m} last checkpoint sqbias_deb (two schedules; no error bar)")
     if Cres and "part2" in s:
         S, c = Cres
         P = {e["b"]: e["selected"] for e in s["part2"]["batches"]}
@@ -369,7 +382,7 @@ def table_b(B, b):
     R, Z = B["runs"], B["zeros"]
     spec = [("muon_b", "Muon, batch $b$", "muon_b"), ("muon_2b", "Muon, batch $2b$", "muon_2b"),
             ("R1", "two-batch R1 ($\\sqrt2$)", "corrected"), ("R2", "two-batch R2 ($\\sqrt2$)", "corrected"),
-            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, the paper's length", None),
+            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, length $\\gamma\\|\\hat G\\|_\\ast$", None),
             ("saga_euclid", "SAGA (Euclidean)", None)]
     buf, tab = "1 gradient", "$n\\times K$ table"
     cost = {"muon_b": ("$b$", "1", "--"), "muon_2b": ("$2b$", "1", "--"), "naive": ("$2b$", "2", buf), "R1": ("$2b$", "2", buf),
@@ -485,7 +498,7 @@ def phase_d():
 # ----------------------------------------------------------------------------------------------------------------------
 def figure(A, B, Cres, D):
     plt = style()
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.8))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.72))
     # (a) i.i.d. noise: zeros of the mean fields
     ax = axes[0]
     if "1x1" in A:
@@ -534,7 +547,7 @@ def figure(A, B, Cres, D):
                         yerr=[2 * R[(m, b)]["checkpoints"][-1]["bias_se"] for b in bs], fmt=mk,
                         color=col, label=lab, mfc="none" if mk in "Dso" else col, ms=4, lw=0.7)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
-    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ where the method stops")
+    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$")
     ax.set_title(r"(b) finite sum $2\times3$: zeros, runs", loc="left")
     ax.set_ylim(top=20)
     ax.legend(loc="upper right", handlelength=1.0, borderaxespad=0.2, ncol=2, columnspacing=0.8, fontsize=6)

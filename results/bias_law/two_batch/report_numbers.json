@@ -2023,6 +2023,18 @@
   "tex": "1.5\\cdot10^{-5}",
   "source": "phaseC_cooldown.json saga_euclid b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=1.0, lr0 or c=16.0 (edge of the grid: q False, lr0 False; range [1.4e-05, 1.5e-05])"
  },
+ "CbiasOverFloorMtwob": {
+  "tex": "0.74",
+  "source": "extra/cdiag.json methods.muon_2b last checkpoint sqbias_deb / phaseC_cooldown.json muon_2b b=16 best median (two schedules; no error bar)"
+ },
+ "CbiasOverFloorRone": {
+  "tex": "0.13",
+  "source": "extra/cdiag.json methods.R1 last checkpoint sqbias_deb / phaseC_cooldown.json R1 b=16 best median (two schedules; no error bar)"
+ },
+ "CbiasOverFloorRtwo": {
+  "tex": "0.19",
+  "source": "extra/cdiag.json methods.R2 last checkpoint sqbias_deb / phaseC_cooldown.json R2 b=16 best median (two schedules; no error bar)"
+ },
  "Ccells": {
   "tex": "63",
   "source": "phaseC_cooldown.json: cells of the (q, lr0) grid"
@@ -2034,6 +2046,18 @@
  "Cedge": {
   "tex": "saga\\_muon",
   "source": "phaseC_cooldown.json: methods whose best cell is on an edge of the grid for some batch size"
+ },
+ "CfloorOverBiasMtwob": {
+  "tex": "1.3",
+  "source": "phaseC_cooldown.json muon_2b b=16 best median / extra/cdiag.json methods.muon_2b last checkpoint sqbias_deb (two schedules; no error bar)"
+ },
+ "CfloorOverBiasRone": {
+  "tex": "7.7",
+  "source": "phaseC_cooldown.json R1 b=16 best median / extra/cdiag.json methods.R1 last checkpoint sqbias_deb (two schedules; no error bar)"
+ },
+ "CfloorOverBiasRtwo": {
+  "tex": "5.1",
+  "source": "phaseC_cooldown.json R2 b=16 best median / extra/cdiag.json methods.R2 last checkpoint sqbias_deb (two schedules; no error bar)"
  },
  "Clrgrid": {
   "tex": "0.01,\\,0.03,\\,0.1,\\,0.3,\\,1,\\,3,\\,10",
