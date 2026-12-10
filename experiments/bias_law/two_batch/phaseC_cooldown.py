@@ -1,6 +1,6 @@
 """Phase C of the two-batch study: Muon's recipe (fixed lengths on a geometric cooldown) on the deck's benchmark.
 
-Instance "ls-cond" of muon/experiments/exp_M9_schedule.py (slide 9 of the talk): ridge least squares, n = 200,
+Instance "ls-cond" of muon/experiments/exp_M9_schedule.py (slide 11 of the talk): ridge least squares, n = 200,
 W in R^{8 x 40}, kappa = 1e4. Step W <- W - lr_0 q^(passes) O_t with the exact polar factor (the lab's `orth`, method
 'svd'), no momentum, 300 passes of the data (one pass = n per-sample gradients, so a method that uses 2b gradients
 per step takes half as many steps as one that uses b). Precision = ||W - W_*||_F^2 / ||W_0 - W_*||_F^2 at the end.

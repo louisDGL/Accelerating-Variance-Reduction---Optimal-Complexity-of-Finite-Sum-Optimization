@@ -451,6 +451,7 @@ def posthoc(T):
     ev, V = np.linalg.eigh(prob.X.T @ prob.X / prob.n + prob.lam * np.eye(d))      # ascending
     li, _, _ = pilot_choice(XC.read_lines(LINES), T)
     rows = [r for r in XC.read_lines(LINES) if r["stage"] == "main" and r["T"] == T and r["li"] == li]
+    assert li is not None and rows, f"no main rows at T={T}: pass the horizon of the main stage (--T 200000)"
     Hs = prob.X.T @ prob.X / prob.n + prob.lam * np.eye(d)
 
     def gap(Dm):                                      # F(W_* + Dm) - F(W_*), Dm of shape (K, d) or (chains, K, d)
@@ -460,7 +461,8 @@ def posthoc(T):
         return float(gap(Dc.mean(0)) - gap(Dc - Dc.mean(0)).sum() / (len(Dc) - 1) / len(Dc))
 
     tails = {}
-    out = {"hessian_eigs_min_max": [float(ev[0]), float(ev[-1])], "hessian_eigs": ev.tolist(), "lam": prob.lam,
+    out = {"T": T, "li": li, "lr0": LR0S[li],
+           "hessian_eigs_min_max": [float(ev[0]), float(ev[-1])], "hessian_eigs": ev.tolist(), "lam": prob.lam,
            "note": "post hoc; flat10 = the 10 smallest Hessian eigen-directions (of 40), stiff10 = the 10 largest; "
                    "drift = energy at T/2 over energy at T (paired jackknife over chains)", "methods": {}}
     for m in ("muon_2b", "muon_b", "R2", "R1"):

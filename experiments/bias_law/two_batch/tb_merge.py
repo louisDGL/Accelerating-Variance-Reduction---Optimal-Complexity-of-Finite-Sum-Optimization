@@ -317,6 +317,11 @@ def pooled_bias(tail, W_ls, Sig):
     return est, float(np.sqrt((C - 1) / C * ((loo - loo.mean()) ** 2).sum()))
 
 
+# Sign flips for the noise floor of the pooled gradient norm. With 200 its Monte Carlo error was about 3 %, and one row
+# (momentum 0.9, R2, b = 4) sat within that error of the three-floor threshold; with 4000 it is below 1 %.
+FLIPS = 4000
+
+
 def chain_stats(tail, last, W_ls, Sig):
     """Statistics of one (method, batch size, checkpoint): tail and last are (chains, K, d)."""
     C = tail.shape[0]
@@ -331,14 +336,19 @@ def chain_stats(tail, last, W_ls, Sig):
     # expectation under zero bias is estimated by flipping the signs of the centred chains at random.
     dev = tail - tail.mean(0)
     rs = np.random.default_rng(12345)
-    floor = float(np.mean([nuc(np.tensordot(rs.choice([-1.0, 1.0], C), dev, axes=1) / C @ Sig) for _ in range(200)]))
+    flips = rs.choice([-1.0, 1.0], (FLIPS, C)) @ dev.reshape(C, -1) / C
+    floor = float(np.linalg.svd(flips.reshape(FLIPS, *dev.shape[1:]) @ Sig, compute_uv=False).sum(1).mean())
+    rb = np.random.default_rng(2026)                         # bootstrap over the chains: s.e. of the medians
+    idx = rb.integers(0, C, (1000, C))
+    mse = lambda v: float(np.median(v[idx], axis=1).std(ddof=1))
     # The excess loss at a noisy mean is positive too: its expectation under zero bias is tr(Sig Cov) / (2 C).
     gap_floor = float(0.5 * np.einsum("cij,jk,cik->", dev, Sig, dev) / max(C - 1, 1) / C)
     return {"chains": int(C), "bias": bias, "bias_se": bias_se, "bias_noise_floor": floor,
             "pooled_dist": float(np.linalg.norm(mean_dev)), "pooled_mean_minus_W_ls": mean_dev.tolist(),
             "flat_share": flat_share(mean_dev, Sig), "pooled_gap": gap(mean_dev, Sig), "pooled_gap_floor": gap_floor,
             "tail_gap_mean": float(lt.mean()), "tail_gap_se": se(lt), "last_gap_mean": float(ll.mean()),
-            "last_gap_se": se(ll), "last_gap_median": float(np.median(ll)),
+            "last_gap_se": se(ll), "last_gap_median": float(np.median(ll)), "last_gap_median_se": mse(ll),
+            "last_dist_median_se": mse(dl), "noise_floor_flips": FLIPS,
             "tail_dist_mean": float(dt.mean()), "tail_dist_se": se(dt), "tail_dist_median": float(np.median(dt)),
             "tail_rms": float(np.sqrt((dt ** 2).mean())), "tail_var_trace": var,
             "tail_gnorm_mean": float(gt.mean()), "tail_gnorm_se": se(gt),

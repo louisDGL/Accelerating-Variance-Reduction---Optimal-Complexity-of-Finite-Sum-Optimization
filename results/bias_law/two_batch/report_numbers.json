@@ -24,12 +24,12 @@
   "source": "phaseA_1x1.json, log-log slope of |zero| over b >= 64"
  },
  "AoneKeptEight": {
-  "tex": "0.040",
-  "source": "phaseA_1x1.json b=8: |corrected zero| / zero of Muon(2b), percent"
+  "tex": "-0.040",
+  "source": "phaseA_1x1.json b=8: corrected zero / zero of Muon(2b), percent, with its sign"
  },
  "AoneKeptSixtyfour": {
-  "tex": "0.008",
-  "source": "phaseA_1x1.json b=64: |corrected zero| / zero of Muon(2b), percent"
+  "tex": "-0.008",
+  "source": "phaseA_1x1.json b=64: corrected zero / zero of Muon(2b), percent, with its sign"
  },
  "AoneNaive": {
   "tex": "0.2265",
@@ -659,53 +659,101 @@
   "tex": "4.2",
   "source": "phaseB_runs.json b=2: bias of Muon(2b) / bias of R2, runs at T"
  },
+ "BlastGapRatioPmRoneEight": {
+  "tex": "83\\pm5",
+  "source": "phaseB_runs.json b=8: excess loss of the last iterate, median over chains, R1 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRoneFour": {
+  "tex": "43\\pm3",
+  "source": "phaseB_runs.json b=4: excess loss of the last iterate, median over chains, R1 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRoneOne": {
+  "tex": "42\\pm1",
+  "source": "phaseB_runs.json b=1: excess loss of the last iterate, median over chains, R1 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRoneSixteen": {
+  "tex": "128\\pm7",
+  "source": "phaseB_runs.json b=16: excess loss of the last iterate, median over chains, R1 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRoneThirtytwo": {
+  "tex": "159\\pm8",
+  "source": "phaseB_runs.json b=32: excess loss of the last iterate, median over chains, R1 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRoneTwo": {
+  "tex": "23\\pm1",
+  "source": "phaseB_runs.json b=2: excess loss of the last iterate, median over chains, R1 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRtwoEight": {
+  "tex": "56\\pm3",
+  "source": "phaseB_runs.json b=8: excess loss of the last iterate, median over chains, R2 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRtwoFour": {
+  "tex": "29\\pm2",
+  "source": "phaseB_runs.json b=4: excess loss of the last iterate, median over chains, R2 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRtwoOne": {
+  "tex": "41\\pm1",
+  "source": "phaseB_runs.json b=1: excess loss of the last iterate, median over chains, R2 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRtwoSixteen": {
+  "tex": "80\\pm4",
+  "source": "phaseB_runs.json b=16: excess loss of the last iterate, median over chains, R2 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRtwoThirtytwo": {
+  "tex": "102\\pm6",
+  "source": "phaseB_runs.json b=32: excess loss of the last iterate, median over chains, R2 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastGapRatioPmRtwoTwo": {
+  "tex": "18\\pm1",
+  "source": "phaseB_runs.json b=2: excess loss of the last iterate, median over chains, R2 / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
  "BlastGapRatioRoneEight": {
   "tex": "83",
-  "source": "phaseB_runs.json b=8: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 82.0, s.e. 3.3, delta method)"
+  "source": "phaseB_runs.json b=8: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (s.e. of this ratio of medians 5, bootstrap over the chains; ratio of the means: 82.0, s.e. 3.3, delta method)"
  },
  "BlastGapRatioRoneFour": {
   "tex": "43",
-  "source": "phaseB_runs.json b=4: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 46.2, s.e. 1.6, delta method)"
+  "source": "phaseB_runs.json b=4: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (s.e. of this ratio of medians 3, bootstrap over the chains; ratio of the means: 46.2, s.e. 1.6, delta method)"
  },
  "BlastGapRatioRoneOne": {
   "tex": "42",
-  "source": "phaseB_runs.json b=1: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 43.6, s.e. 0.8, delta method)"
+  "source": "phaseB_runs.json b=1: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (s.e. of this ratio of medians 1, bootstrap over the chains; ratio of the means: 43.6, s.e. 0.8, delta method)"
  },
  "BlastGapRatioRoneSixteen": {
   "tex": "128",
-  "source": "phaseB_runs.json b=16: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 135.4, s.e. 5.8, delta method)"
+  "source": "phaseB_runs.json b=16: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (s.e. of this ratio of medians 7, bootstrap over the chains; ratio of the means: 135.4, s.e. 5.8, delta method)"
  },
  "BlastGapRatioRoneThirtytwo": {
   "tex": "159",
-  "source": "phaseB_runs.json b=32: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 161.7, s.e. 7.4, delta method)"
+  "source": "phaseB_runs.json b=32: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (s.e. of this ratio of medians 8, bootstrap over the chains; ratio of the means: 161.7, s.e. 7.4, delta method)"
  },
  "BlastGapRatioRoneTwo": {
   "tex": "23",
-  "source": "phaseB_runs.json b=2: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 25.7, s.e. 0.7, delta method)"
+  "source": "phaseB_runs.json b=2: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (s.e. of this ratio of medians 1, bootstrap over the chains; ratio of the means: 25.7, s.e. 0.7, delta method)"
  },
  "BlastGapRatioRtwoEight": {
   "tex": "56",
-  "source": "phaseB_runs.json b=8: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 54.7, s.e. 2.2, delta method)"
+  "source": "phaseB_runs.json b=8: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (s.e. of this ratio of medians 3, bootstrap over the chains; ratio of the means: 54.7, s.e. 2.2, delta method)"
  },
  "BlastGapRatioRtwoFour": {
   "tex": "29",
-  "source": "phaseB_runs.json b=4: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 30.9, s.e. 1.1, delta method)"
+  "source": "phaseB_runs.json b=4: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (s.e. of this ratio of medians 2, bootstrap over the chains; ratio of the means: 30.9, s.e. 1.1, delta method)"
  },
  "BlastGapRatioRtwoOne": {
   "tex": "41",
-  "source": "phaseB_runs.json b=1: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 41.6, s.e. 0.7, delta method)"
+  "source": "phaseB_runs.json b=1: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (s.e. of this ratio of medians 1, bootstrap over the chains; ratio of the means: 41.6, s.e. 0.7, delta method)"
  },
  "BlastGapRatioRtwoSixteen": {
   "tex": "80",
-  "source": "phaseB_runs.json b=16: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 83.8, s.e. 3.5, delta method)"
+  "source": "phaseB_runs.json b=16: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (s.e. of this ratio of medians 4, bootstrap over the chains; ratio of the means: 83.8, s.e. 3.5, delta method)"
  },
  "BlastGapRatioRtwoThirtytwo": {
   "tex": "102",
-  "source": "phaseB_runs.json b=32: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 102.3, s.e. 4.7, delta method)"
+  "source": "phaseB_runs.json b=32: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (s.e. of this ratio of medians 6, bootstrap over the chains; ratio of the means: 102.3, s.e. 4.7, delta method)"
  },
  "BlastGapRatioRtwoTwo": {
   "tex": "18",
-  "source": "phaseB_runs.json b=2: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 19.8, s.e. 0.5, delta method)"
+  "source": "phaseB_runs.json b=2: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (s.e. of this ratio of medians 1, bootstrap over the chains; ratio of the means: 19.8, s.e. 0.5, delta method)"
  },
  "BlastLength": {
   "tex": "1.5\\cdot10^{-3}",
@@ -783,29 +831,53 @@
   "tex": "6.8\\cdot10^{-2}",
   "source": "phaseB_runs.json naive b=2: median over chains of |W_T - W_LS|_F"
  },
+ "BlastRatioPmRtwoEight": {
+  "tex": "0.88\\pm0.03",
+  "source": "phaseB_runs.json b=8: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastRatioPmRtwoFour": {
+  "tex": "0.80\\pm0.02",
+  "source": "phaseB_runs.json b=4: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastRatioPmRtwoOne": {
+  "tex": "0.71\\pm0.01",
+  "source": "phaseB_runs.json b=1: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastRatioPmRtwoSixteen": {
+  "tex": "0.97\\pm0.02",
+  "source": "phaseB_runs.json b=16: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastRatioPmRtwoThirtytwo": {
+  "tex": "1.08\\pm0.03",
+  "source": "phaseB_runs.json b=32: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
+ "BlastRatioPmRtwoTwo": {
+  "tex": "0.65\\pm0.01",
+  "source": "phaseB_runs.json b=2: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature"
+ },
  "BlastRatioRtwoEight": {
   "tex": "0.88",
-  "source": "phaseB_runs.json b=8: last-iterate distance (median), R2 / Muon(2b), at T"
+  "source": "phaseB_runs.json b=8: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians 0.03, bootstrap over the chains)"
  },
  "BlastRatioRtwoFour": {
   "tex": "0.80",
-  "source": "phaseB_runs.json b=4: last-iterate distance (median), R2 / Muon(2b), at T"
+  "source": "phaseB_runs.json b=4: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians 0.02, bootstrap over the chains)"
  },
  "BlastRatioRtwoOne": {
   "tex": "0.71",
-  "source": "phaseB_runs.json b=1: last-iterate distance (median), R2 / Muon(2b), at T"
+  "source": "phaseB_runs.json b=1: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians 0.01, bootstrap over the chains)"
  },
  "BlastRatioRtwoSixteen": {
   "tex": "0.97",
-  "source": "phaseB_runs.json b=16: last-iterate distance (median), R2 / Muon(2b), at T"
+  "source": "phaseB_runs.json b=16: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians 0.02, bootstrap over the chains)"
  },
  "BlastRatioRtwoThirtytwo": {
   "tex": "1.08",
-  "source": "phaseB_runs.json b=32: last-iterate distance (median), R2 / Muon(2b), at T"
+  "source": "phaseB_runs.json b=32: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians 0.03, bootstrap over the chains)"
  },
  "BlastRatioRtwoTwo": {
   "tex": "0.65",
-  "source": "phaseB_runs.json b=2: last-iterate distance (median), R2 / Muon(2b), at T"
+  "source": "phaseB_runs.json b=2: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians 0.01, bootstrap over the chains)"
  },
  "BlastRoneEight": {
   "tex": "3.7\\cdot10^{-2}",
@@ -1169,27 +1241,27 @@
  },
  "BrunFracTraceRtwoEight": {
   "tex": "1.0,\\ 2.4,\\ 3.6,\\ 4.2",
-  "source": "phaseB_runs.json R2 b=8: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+  "source": "phaseB_runs.json R2 b=8: signed fraction of the bias of Muon(2b) kept by the pooled tail average of R2, at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunFracTraceRtwoFour": {
   "tex": "6.3,\\ 7.2,\\ 7.8,\\ 8.2",
-  "source": "phaseB_runs.json R2 b=4: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+  "source": "phaseB_runs.json R2 b=4: signed fraction of the bias of Muon(2b) kept by the pooled tail average of R2, at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunFracTraceRtwoOne": {
   "tex": "59.4,\\ 60.1,\\ 60.4,\\ 60.5",
-  "source": "phaseB_runs.json R2 b=1: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+  "source": "phaseB_runs.json R2 b=1: signed fraction of the bias of Muon(2b) kept by the pooled tail average of R2, at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunFracTraceRtwoSixteen": {
   "tex": "-3.8,\\ -0.7,\\ 0.8,\\ 1.4",
-  "source": "phaseB_runs.json R2 b=16: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+  "source": "phaseB_runs.json R2 b=16: signed fraction of the bias of Muon(2b) kept by the pooled tail average of R2, at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunFracTraceRtwoThirtytwo": {
   "tex": "-7.8,\\ -3.2,\\ -2.2,\\ -0.5",
-  "source": "phaseB_runs.json R2 b=32: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+  "source": "phaseB_runs.json R2 b=32: signed fraction of the bias of Muon(2b) kept by the pooled tail average of R2, at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunFracTraceRtwoTwo": {
   "tex": "20.6,\\ 21.9,\\ 22.1,\\ 22.4",
-  "source": "phaseB_runs.json R2 b=2: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+  "source": "phaseB_runs.json R2 b=2: signed fraction of the bias of Muon(2b) kept by the pooled tail average of R2, at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunGapKeptRoneEight": {
   "tex": "5.69\\pm0.06",
@@ -1245,7 +1317,7 @@
  },
  "BrunMbFour": {
   "tex": "(6.87\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseB_runs.json muon_b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.1e-04; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.0e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbOne": {
   "tex": "(1.679\\pm0.001)\\cdot10^{-1}",
@@ -1253,15 +1325,15 @@
  },
  "BrunMbSixteen": {
   "tex": "(1.879\\pm0.003)\\cdot10^{-2}",
-  "source": "phaseB_runs.json muon_b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 4.8e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 5.0e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbThirtytwo": {
   "tex": "(9.63\\pm0.02)\\cdot10^{-3}",
-  "source": "phaseB_runs.json muon_b b=32: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_b b=32: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.7e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbTwo": {
   "tex": "(1.190\\pm0.001)\\cdot10^{-1}",
-  "source": "phaseB_runs.json muon_b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.6e-04; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.5e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobEight": {
   "tex": "(1.879\\pm0.003)\\cdot10^{-2}",
@@ -1269,7 +1341,7 @@
  },
  "BrunMtwobFour": {
   "tex": "(3.613\\pm0.004)\\cdot10^{-2}",
-  "source": "phaseB_runs.json muon_2b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 6.9e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_2b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 7.1e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobOne": {
   "tex": "(1.190\\pm0.001)\\cdot10^{-1}",
@@ -1277,7 +1349,7 @@
  },
  "BrunMtwobSixteen": {
   "tex": "(9.58\\pm0.02)\\cdot10^{-3}",
-  "source": "phaseB_runs.json muon_2b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_2b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.7e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobThirtytwo": {
   "tex": "(4.85\\pm0.01)\\cdot10^{-3}",
@@ -1285,7 +1357,7 @@
  },
  "BrunMtwobTwo": {
   "tex": "(6.85\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseB_runs.json muon_2b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.1e-04; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json muon_2b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.0e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunNaiveEight": {
   "tex": "(9.27\\pm0.03)\\cdot10^{-3}",
@@ -1293,7 +1365,7 @@
  },
  "BrunNaiveFour": {
   "tex": "(1.855\\pm0.005)\\cdot10^{-2}",
-  "source": "phaseB_runs.json naive b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 9.0e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json naive b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 9.3e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunNaiveOne": {
   "tex": "(9.32\\pm0.01)\\cdot10^{-2}",
@@ -1301,7 +1373,7 @@
  },
  "BrunNaiveSixteen": {
   "tex": "(4.48\\pm0.02)\\cdot10^{-3}",
-  "source": "phaseB_runs.json naive b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 5.0e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json naive b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 4.9e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunNaiveThirtytwo": {
   "tex": "(2.18\\pm0.02)\\cdot10^{-3}",
@@ -1389,7 +1461,7 @@
  },
  "BrunRoneFour": {
   "tex": "(4.91\\pm0.03)\\cdot10^{-3}",
-  "source": "phaseB_runs.json R1 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 6.1e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R1 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 6.2e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRoneOne": {
   "tex": "(7.26\\pm0.01)\\cdot10^{-2}",
@@ -1397,27 +1469,27 @@
  },
  "BrunRoneSixteen": {
   "tex": "(8.03\\pm0.12)\\cdot10^{-4}",
-  "source": "phaseB_runs.json R1 b=16: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 3.1e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R1 b=16: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 3.2e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRoneThirtytwo": {
   "tex": "(2.98\\pm0.09)\\cdot10^{-4}",
-  "source": "phaseB_runs.json R1 b=32: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 2.2e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R1 b=32: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 2.3e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRoneTwo": {
   "tex": "(1.626\\pm0.005)\\cdot10^{-2}",
-  "source": "phaseB_runs.json R1 b=2: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 8.5e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R1 b=2: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 8.8e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoEight": {
   "tex": "(1.93\\pm0.02)\\cdot10^{-3}",
-  "source": "phaseB_runs.json R2 b=8: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R2 b=8: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 3.5e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoFour": {
   "tex": "(4.99\\pm0.02)\\cdot10^{-3}",
-  "source": "phaseB_runs.json R2 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 4.9e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R2 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 5.0e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoOne": {
   "tex": "(7.284\\pm0.005)\\cdot10^{-2}",
-  "source": "phaseB_runs.json R2 b=1: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 9.8e-05; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json R2 b=1: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 9.9e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoSixteen": {
   "tex": "(8.19\\pm0.10)\\cdot10^{-4}",
@@ -1433,31 +1505,31 @@
  },
  "BrunSagaEight": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_euclid b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-16; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_euclid b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.2e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaFour": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_euclid b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 2.6e-16; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_euclid b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 2.5e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonEight": {
   "tex": "<8.6\\cdot10^{-7}",
-  "source": "phaseB_runs.json saga_muon_fixed b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.8e-07; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_fixed b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.6e-07; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonFour": {
   "tex": "<1.1\\cdot10^{-6}",
-  "source": "phaseB_runs.json saga_muon_fixed b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.6e-07; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_fixed b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.5e-07; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonOne": {
-  "tex": "<1.9\\cdot10^{-5}",
-  "source": "phaseB_runs.json saga_muon_fixed b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.3e-06; upper limit = value + 2 s.e. when below three floors)"
+  "tex": "<2.0\\cdot10^{-5}",
+  "source": "phaseB_runs.json saga_muon_fixed b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.1e-06; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonSixteen": {
-  "tex": "<6.5\\cdot10^{-7}",
-  "source": "phaseB_runs.json saga_muon_fixed b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 3.8e-07; upper limit = value + 2 s.e. when below three floors)"
+  "tex": "<6.6\\cdot10^{-7}",
+  "source": "phaseB_runs.json saga_muon_fixed b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.0e-07; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonThirtytwo": {
   "tex": "<7.4\\cdot10^{-7}",
-  "source": "phaseB_runs.json saga_muon_fixed b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.0e-07; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_fixed b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.1e-07; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonTwo": {
   "tex": "<2.3\\cdot10^{-6}",
@@ -1473,35 +1545,35 @@
  },
  "BrunSagaNucOne": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_muon_nuc b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 9.0e-14; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_nuc b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 9.2e-14; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucSixteen": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_muon_nuc b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.2e-17; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_nuc b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.6e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucThirtytwo": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_muon_nuc b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.2e-17; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_nuc b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.5e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucTwo": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_muon_nuc b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.3e-16; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_muon_nuc b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.2e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaOne": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_euclid b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-15; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_euclid b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.0e-15; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaSixteen": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_euclid b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.9e-17; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_euclid b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 7.3e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaThirtytwo": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_euclid b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.8e-17; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_euclid b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.9e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaTwo": {
   "tex": "3\\cdot10^{-12}",
-  "source": "phaseB_runs.json saga_euclid b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.7e-16; upper limit = value + 2 s.e. when below three floors)"
+  "source": "phaseB_runs.json saga_euclid b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.4e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BsdRatioRoneEight": {
   "tex": "1.74",
@@ -2081,31 +2153,31 @@
  },
  "BzeroDistNaiveEight": {
   "tex": "71.1\\pm0.4",
-  "source": "phaseB_zeros.json b=8: the same for the weight 2"
+  "source": "phaseB_zeros.json b=8: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroDistNaiveFour": {
   "tex": "71.4\\pm0.3",
-  "source": "phaseB_zeros.json b=4: the same for the weight 2"
+  "source": "phaseB_zeros.json b=4: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroDistNaiveOne": {
   "tex": "79.69\\pm0.09",
-  "source": "phaseB_zeros.json b=1: the same for the weight 2"
+  "source": "phaseB_zeros.json b=1: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroDistNaiveSixteen": {
   "tex": "62.2\\pm0.3",
-  "source": "phaseB_zeros.json b=16: the same for the weight 2"
+  "source": "phaseB_zeros.json b=16: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
  },
  "BzeroDistNaiveSixtyfour": {
   "tex": "49.9\\pm0.5",
-  "source": "phaseB_zeros.json b=64: the same for the weight 2"
+  "source": "phaseB_zeros.json b=64: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
  },
  "BzeroDistNaiveThirtytwo": {
   "tex": "54.8\\pm0.4",
-  "source": "phaseB_zeros.json b=32: the same for the weight 2"
+  "source": "phaseB_zeros.json b=32: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
  },
  "BzeroDistNaiveTwo": {
   "tex": "67.5\\pm0.3",
-  "source": "phaseB_zeros.json b=2: the same for the weight 2"
+  "source": "phaseB_zeros.json b=2: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroExactOne": {
   "tex": "0.1683",
@@ -2141,31 +2213,31 @@
  },
  "BzeroFlatMtwobEight": {
   "tex": "57.0",
-  "source": "phaseB_zeros.json b=8: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=8: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobFour": {
   "tex": "37.1",
-  "source": "phaseB_zeros.json b=4: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=4: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobOne": {
   "tex": "5.3",
-  "source": "phaseB_zeros.json b=1: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=1: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobSixteen": {
   "tex": "68.0",
-  "source": "phaseB_zeros.json b=16: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=16: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobSixtyfour": {
   "tex": "75.1",
-  "source": "phaseB_zeros.json b=64: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=64: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobThirtytwo": {
   "tex": "73.3",
-  "source": "phaseB_zeros.json b=32: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=32: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobTwo": {
   "tex": "17.7",
-  "source": "phaseB_zeros.json b=2: the same for the zero of Muon(2b)"
+  "source": "phaseB_zeros.json b=2: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFracEight": {
   "tex": "5.2\\pm0.3",
@@ -2288,7 +2360,7 @@
   "source": "phaseB_zeros.json b=2: excess loss, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 0.07, 0.14)"
  },
  "BzeroGapKeptRange": {
-  "tex": "0.5 to 7.2",
+  "tex": "0.45 to 7.2",
   "source": "phaseB_zeros.json: range over b in [2, 4, 8, 16, 32, 64] of the excess-loss ratio corrected zero / zero of Muon(2b), percent"
  },
  "BzeroGapKeptSixteen": {
@@ -2309,31 +2381,31 @@
  },
  "BzeroGapNaiveEight": {
   "tex": "27.9\\pm0.2",
-  "source": "phaseB_zeros.json b=8: the same for the weight 2"
+  "source": "phaseB_zeros.json b=8: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroGapNaiveFour": {
   "tex": "28.3\\pm0.1",
-  "source": "phaseB_zeros.json b=4: the same for the weight 2"
+  "source": "phaseB_zeros.json b=4: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroGapNaiveOne": {
   "tex": "61.54\\pm0.09",
-  "source": "phaseB_zeros.json b=1: the same for the weight 2"
+  "source": "phaseB_zeros.json b=1: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroGapNaiveSixteen": {
   "tex": "25.6\\pm0.1",
-  "source": "phaseB_zeros.json b=16: the same for the weight 2"
+  "source": "phaseB_zeros.json b=16: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
  },
  "BzeroGapNaiveSixtyfour": {
   "tex": "21.9\\pm0.3",
-  "source": "phaseB_zeros.json b=64: the same for the weight 2"
+  "source": "phaseB_zeros.json b=64: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
  },
  "BzeroGapNaiveThirtytwo": {
   "tex": "23.5\\pm0.2",
-  "source": "phaseB_zeros.json b=32: the same for the weight 2"
+  "source": "phaseB_zeros.json b=32: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
  },
  "BzeroGapNaiveTwo": {
   "tex": "35.1\\pm0.1",
-  "source": "phaseB_zeros.json b=2: the same for the weight 2"
+  "source": "phaseB_zeros.json b=2: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
  },
  "BzeroGapRootKeptEight": {
   "tex": "24",
@@ -2688,7 +2760,7 @@
   "source": "phaseC_cooldown.json R2 b=16 best median / extra/cdiag.json methods.R2 last checkpoint sqbias_deb (two schedules; no error bar)"
  },
  "Clrgrid": {
-  "tex": "0.01,\\,0.03,\\,0.1,\\,0.3,\\,1,\\,3,\\,10",
+  "tex": "0.01,\\,\\allowbreak 0.03,\\,\\allowbreak 0.1,\\,\\allowbreak 0.3,\\,\\allowbreak 1,\\,\\allowbreak 3,\\,\\allowbreak 10",
   "source": "phaseC_cooldown.json: grid of lr_0"
  },
  "Cpasses": {
@@ -2696,7 +2768,7 @@
   "source": "phaseC_cooldown.json"
  },
  "Cqgrid": {
-  "tex": "0.7,\\,0.8,\\,0.9,\\,0.95,\\,0.98,\\,0.99,\\,0.995,\\,0.998,\\,1",
+  "tex": "0.7,\\,\\allowbreak 0.8,\\,\\allowbreak 0.9,\\,\\allowbreak 0.95,\\,\\allowbreak 0.98,\\,\\allowbreak 0.99,\\,\\allowbreak 0.995,\\,\\allowbreak 0.998,\\,\\allowbreak 1",
   "source": "phaseC_cooldown.json: grid of q"
  },
  "CratioRoneEight": {
@@ -2778,6 +2850,38 @@
  "DHalfBeffTwo": {
   "tex": "0.236",
   "source": "phaseD_momentum.json beta=0.5 b=2: b_eff x bias of mom_muon_b (b_eff = 4.67)"
+ },
+ "DHalfDistFloorsRoneEight": {
+  "tex": "30.7",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRoneFour": {
+  "tex": "49.0",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRoneOne": {
+  "tex": "54.5",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRoneTwo": {
+  "tex": "56.9",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRtwoEight": {
+  "tex": "43.1",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRtwoFour": {
+  "tex": "65.0",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRtwoOne": {
+  "tex": "71.9",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DHalfDistFloorsRtwoTwo": {
+  "tex": "74.5",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
  },
  "DHalfDistRoneEight": {
   "tex": "38.2\\pm0.8",
@@ -2877,39 +2981,39 @@
  },
  "DHalfKeptRoneEight": {
   "tex": "7.5\\pm0.3",
-  "source": "phaseD_momentum.json beta=0.5 b=8: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 10.64)"
+  "source": "phaseD_momentum.json beta=0.5 b=8: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 11.31)"
  },
  "DHalfKeptRoneFour": {
   "tex": "11.9\\pm0.3",
-  "source": "phaseD_momentum.json beta=0.5 b=4: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 23.48)"
+  "source": "phaseD_momentum.json beta=0.5 b=4: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 23.69)"
  },
  "DHalfKeptRoneOne": {
   "tex": "25.5\\pm0.2",
-  "source": "phaseD_momentum.json beta=0.5 b=1: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 83.47)"
+  "source": "phaseD_momentum.json beta=0.5 b=1: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 82.58)"
  },
  "DHalfKeptRoneTwo": {
   "tex": "16.9\\pm0.2",
-  "source": "phaseD_momentum.json beta=0.5 b=2: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 45.43)"
+  "source": "phaseD_momentum.json beta=0.5 b=2: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 44.44)"
  },
  "DHalfKeptRtwoEight": {
   "tex": "8.7\\pm0.2",
-  "source": "phaseD_momentum.json beta=0.5 b=8: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 16.19)"
+  "source": "phaseD_momentum.json beta=0.5 b=8: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 17.40)"
  },
  "DHalfKeptRtwoFour": {
   "tex": "12.7\\pm0.2",
-  "source": "phaseD_momentum.json beta=0.5 b=4: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 33.32)"
+  "source": "phaseD_momentum.json beta=0.5 b=4: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 34.01)"
  },
  "DHalfKeptRtwoOne": {
   "tex": "26.2\\pm0.1",
-  "source": "phaseD_momentum.json beta=0.5 b=1: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 117.95)"
+  "source": "phaseD_momentum.json beta=0.5 b=1: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 117.04)"
  },
  "DHalfKeptRtwoTwo": {
   "tex": "17.4\\pm0.1",
-  "source": "phaseD_momentum.json beta=0.5 b=2: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 64.90)"
+  "source": "phaseD_momentum.json beta=0.5 b=2: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 62.20)"
  },
  "DHalfMbEight": {
   "tex": "(1.511\\pm0.005)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.5e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.4e-05; upper limit when below three floors)"
  },
  "DHalfMbFour": {
   "tex": "(2.81\\pm0.01)\\cdot10^{-2}",
@@ -2917,23 +3021,23 @@
  },
  "DHalfMbOne": {
   "tex": "(8.32\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 2.5e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 2.6e-04; upper limit when below three floors)"
  },
  "DHalfMbTwo": {
   "tex": "(5.05\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.7e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.8e-04; upper limit when below three floors)"
  },
  "DHalfMtwobEight": {
   "tex": "(7.98\\pm0.04)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 7.0e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 6.9e-05; upper limit when below three floors)"
  },
  "DHalfMtwobFour": {
   "tex": "(1.51\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=4: pooled bias over 256 chains, jackknife s.e. (noise floor 9.3e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=4: pooled bias over 256 chains, jackknife s.e. (noise floor 9.5e-05; upper limit when below three floors)"
  },
  "DHalfMtwobOne": {
   "tex": "(5.05\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 1.7e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 1.8e-04; upper limit when below three floors)"
  },
  "DHalfMtwobTwo": {
   "tex": "(2.82\\pm0.01)\\cdot10^{-2}",
@@ -2941,7 +3045,7 @@
  },
  "DHalfRoneEight": {
   "tex": "(5.98\\pm0.21)\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.6e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.3e-05; upper limit when below three floors)"
  },
  "DHalfRoneFour": {
   "tex": "(1.80\\pm0.04)\\cdot10^{-3}",
@@ -2949,19 +3053,19 @@
  },
  "DHalfRoneOne": {
   "tex": "(1.29\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.5e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.6e-04; upper limit when below three floors)"
  },
  "DHalfRoneTwo": {
   "tex": "(4.76\\pm0.06)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.0e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.1e-04; upper limit when below three floors)"
  },
  "DHalfRtwoEight": {
   "tex": "(6.94\\pm0.19)\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 4.3e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 4.0e-05; upper limit when below three floors)"
  },
  "DHalfRtwoFour": {
   "tex": "(1.92\\pm0.03)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.7e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.6e-05; upper limit when below three floors)"
  },
  "DHalfRtwoOne": {
   "tex": "(1.33\\pm0.01)\\cdot10^{-2}",
@@ -2969,7 +3073,7 @@
  },
  "DHalfRtwoTwo": {
   "tex": "(4.90\\pm0.04)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.6e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.9e-05; upper limit when below three floors)"
  },
  "DHalfTailGapRatioRoneEight": {
   "tex": "9.8",
@@ -3051,8 +3155,40 @@
   "tex": "0.278",
   "source": "phaseD_momentum.json beta=0.9 b=2: b_eff x bias of mom_muon_b (b_eff = 28.53)"
  },
+ "DNineDistFloorsRoneEight": {
+  "tex": "1.1",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRoneFour": {
+  "tex": "4.7",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRoneOne": {
+  "tex": "14.5",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRoneTwo": {
+  "tex": "8.7",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRtwoEight": {
+  "tex": "3.3",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRtwoFour": {
+  "tex": "6.9",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRtwoOne": {
+  "tex": "21.7",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
+ "DNineDistFloorsRtwoTwo": {
+  "tex": "13.8",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise"
+ },
  "DNineDistRoneEight": {
-  "tex": "<12",
+  "tex": "<13",
   "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 6.0, s.e. 3.1; numerator at 1.05 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRoneFour": {
@@ -3148,40 +3284,40 @@
   "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 3.20, s.e. 0.28; numerator at 98.0 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
  },
  "DNineKeptRoneEight": {
-  "tex": "<9.6",
-  "source": "phaseD_momentum.json beta=0.9 b=8: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 1.26)"
+  "tex": "<9.7",
+  "source": "phaseD_momentum.json beta=0.9 b=8: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 1.30)"
  },
  "DNineKeptRoneFour": {
   "tex": "<9.3",
-  "source": "phaseD_momentum.json beta=0.9 b=4: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 2.21)"
+  "source": "phaseD_momentum.json beta=0.9 b=4: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 2.26)"
  },
  "DNineKeptRoneOne": {
   "tex": "8.8\\pm0.8",
-  "source": "phaseD_momentum.json beta=0.9 b=1: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 5.91)"
+  "source": "phaseD_momentum.json beta=0.9 b=1: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 5.88)"
  },
  "DNineKeptRoneTwo": {
   "tex": "8.2\\pm1.1",
-  "source": "phaseD_momentum.json beta=0.9 b=2: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 4.02)"
+  "source": "phaseD_momentum.json beta=0.9 b=2: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 3.90)"
  },
  "DNineKeptRtwoEight": {
-  "tex": "<8.0",
-  "source": "phaseD_momentum.json beta=0.9 b=8: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 1.69)"
+  "tex": "<8.1",
+  "source": "phaseD_momentum.json beta=0.9 b=8: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 1.76)"
  },
  "DNineKeptRtwoFour": {
-  "tex": "6.1\\pm1.2",
-  "source": "phaseD_momentum.json beta=0.9 b=4: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 3.00)"
+  "tex": "<8.5",
+  "source": "phaseD_momentum.json beta=0.9 b=4: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 2.92)"
  },
  "DNineKeptRtwoOne": {
   "tex": "11.7\\pm0.6",
-  "source": "phaseD_momentum.json beta=0.9 b=1: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 11.40)"
+  "source": "phaseD_momentum.json beta=0.9 b=1: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 11.27)"
  },
  "DNineKeptRtwoTwo": {
   "tex": "8.9\\pm0.7",
-  "source": "phaseD_momentum.json beta=0.9 b=2: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 6.14)"
+  "source": "phaseD_momentum.json beta=0.9 b=2: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 5.93)"
  },
  "DNineMbEight": {
   "tex": "(2.51\\pm0.05)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.5e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.4e-05; upper limit when below three floors)"
  },
  "DNineMbFour": {
   "tex": "(4.92\\pm0.07)\\cdot10^{-3}",
@@ -3189,7 +3325,7 @@
  },
  "DNineMbOne": {
   "tex": "(1.85\\pm0.01)\\cdot10^{-2}",
-  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 2.5e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 2.6e-04; upper limit when below three floors)"
  },
  "DNineMbTwo": {
   "tex": "(9.74\\pm0.09)\\cdot10^{-3}",
@@ -3197,7 +3333,7 @@
  },
  "DNineMtwobEight": {
   "tex": "(1.29\\pm0.03)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 6.8e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 6.7e-05; upper limit when below three floors)"
  },
  "DNineMtwobFour": {
   "tex": "(2.49\\pm0.05)\\cdot10^{-3}",
@@ -3205,19 +3341,19 @@
  },
  "DNineMtwobOne": {
   "tex": "(9.82\\pm0.10)\\cdot10^{-3}",
-  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 1.7e-04; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 1.8e-04; upper limit when below three floors)"
  },
  "DNineMtwobTwo": {
   "tex": "(4.97\\pm0.07)\\cdot10^{-3}",
   "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.3e-04; upper limit when below three floors)"
  },
  "DNineRoneEight": {
-  "tex": "<1.2\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.3e-05; upper limit when below three floors)"
+  "tex": "<1.3\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.1e-05; upper limit when below three floors)"
  },
  "DNineRoneFour": {
-  "tex": "<2.3\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.5e-05; upper limit when below three floors)"
+  "tex": "<2.4\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.3e-05; upper limit when below three floors)"
  },
  "DNineRoneOne": {
   "tex": "(8.65\\pm0.76)\\cdot10^{-4}",
@@ -3228,12 +3364,12 @@
   "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.0e-04; upper limit when below three floors)"
  },
  "DNineRtwoEight": {
-  "tex": "<1.0\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 3.8e-05; upper limit when below three floors)"
+  "tex": "<1.1\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 3.6e-05; upper limit when below three floors)"
  },
  "DNineRtwoFour": {
-  "tex": "(1.53\\pm0.29)\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.1e-05; upper limit when below three floors)"
+  "tex": "<2.2\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.2e-05; upper limit when below three floors)"
  },
  "DNineRtwoOne": {
   "tex": "(1.15\\pm0.05)\\cdot10^{-3}",
@@ -3241,7 +3377,7 @@
  },
  "DNineRtwoTwo": {
   "tex": "(4.42\\pm0.34)\\cdot10^{-4}",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.2e-05; upper limit when below three floors)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.4e-05; upper limit when below three floors)"
  },
  "DNineTailGapRatioRoneEight": {
   "tex": "116",
@@ -3525,11 +3661,11 @@
  },
  "XcdiagDistRatioShortRone": {
   "tex": "0.40",
-  "source": "extra/cdiag.json: the same, two decimals (s.e. 0.0019)"
+  "source": "extra/cdiag.json: square root of ratios.R1_over_muon_2b.200000.sqbias_deb (distance to W_* of the pooled tail average, R1 / Muon(2b)), two decimals (s.e. 0.0019)"
  },
  "XcdiagDistRatioShortRtwo": {
   "tex": "0.40",
-  "source": "extra/cdiag.json: the same, two decimals (s.e. 0.0014)"
+  "source": "extra/cdiag.json: square root of ratios.R2_over_muon_2b.200000.sqbias_deb (distance to W_* of the pooled tail average, R2 / Muon(2b)), two decimals (s.e. 0.0014)"
  },
  "XcdiagDriftMuonB": {
   "tex": "0.9997\\pm0.0027",
@@ -3589,19 +3725,19 @@
  },
  "XcdiagGapRatioRone": {
   "tex": "0.1433\\pm0.0015",
-  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R1 / Muon(2b), 8 x 40 benchmark, b = 16 (two-sample jackknife over chains)"
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R1 / Muon(2b), 8 x 40 benchmark, b = 16, tail average at T = 200000 (two-sample jackknife over chains)"
  },
  "XcdiagGapRatioRtwo": {
   "tex": "0.1477\\pm0.0012",
-  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R2 / Muon(2b), 8 x 40 benchmark, b = 16 (two-sample jackknife over chains)"
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R2 / Muon(2b), 8 x 40 benchmark, b = 16, tail average at T = 200000 (two-sample jackknife over chains)"
  },
  "XcdiagGapRatioShortRone": {
   "tex": "0.14",
-  "source": "extra/cdiag_posthoc.json: the same, two decimals (s.e. 0.0015)"
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb (excess loss of the pooled tail average, debiased, R1 / Muon(2b), 8 x 40 benchmark, b = 16), two decimals (s.e. 0.0015)"
  },
  "XcdiagGapRatioShortRtwo": {
   "tex": "0.15",
-  "source": "extra/cdiag_posthoc.json: the same, two decimals (s.e. 0.0012)"
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_deb (excess loss of the pooled tail average, debiased, R2 / Muon(2b), 8 x 40 benchmark, b = 16), two decimals (s.e. 0.0012)"
  },
  "XcdiagGradNucMuonB": {
   "tex": "(1.102\\pm0.005)\\cdot10^{-2}",

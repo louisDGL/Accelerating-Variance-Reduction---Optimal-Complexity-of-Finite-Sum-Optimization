@@ -4,3 +4,7 @@ detached_prompt*.txt
 launch_*.sh
 orchestrator*
 chain_after_A.sh
+pool*.sbatch
+BRIEF3.md
+BATON
+TAKEOVER

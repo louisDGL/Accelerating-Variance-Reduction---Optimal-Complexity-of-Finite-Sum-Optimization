@@ -43,6 +43,15 @@ def sci(x, digits=1):
     return f"{m:.{digits}f}\\cdot10^{{{e}}}"
 
 
+def sci_up(x, digits=1):
+    """Scientific notation with the mantissa rounded upwards: for upper limits."""
+    e = int(np.floor(np.log10(abs(x))))
+    m = np.ceil(x / 10.0 ** e * 10 ** digits - 1e-9) / 10 ** digits
+    if m >= 10.0:
+        m, e = m / 10.0, e + 1
+    return f"{m:.{digits}f}\\cdot10^{{{e}}}"
+
+
 def pm(x, se, digits=None):
     """value +- s.e. with the digits set by the s.e."""
     if digits is None:
@@ -66,11 +75,14 @@ def pct(x, se):
 
 
 def pct_or_lim(x, se, ok):
-    """A fraction in percent with its s.e. or, when its numerator is not resolved, the upper limit value + 2 s.e."""
+    """A fraction in percent with its s.e. or, when its numerator is not resolved, the upper limit value + 2 s.e.,
+    rounded upwards."""
     if ok:
         return pct(x, se)
     u = 100 * (x + 2 * se)
-    return f"<{u:.1f}" if u < 10 else f"<{u:.0f}"
+    assert np.isfinite(u) and u > 0, (x, se)
+    v = np.ceil(10 * u - 1e-9) / 10
+    return f"<{v:.1f}" if v < 10 else f"<{np.ceil(u - 1e-9):.0f}"
 
 
 def gap_resolved(e):
@@ -85,8 +97,8 @@ def dist_resolved(e):
 
 
 def rng_str(vals):
-    """Range 'min to max' of percentages: one decimal below 10, none above."""
-    f = lambda v: f"{v:.1f}" if v < 9.95 else f"{v:.0f}"
+    """Range 'min to max' of percentages: two decimals below 1, one below 10, none above."""
+    f = lambda v: f"{v:.2f}" if v < 0.995 else (f"{v:.1f}" if v < 9.95 else f"{v:.0f}")
     return f"{f(min(vals))} to {f(max(vals))}"
 
 
@@ -100,11 +112,18 @@ def lim(e):
         return sci(e["bias"], 0)
     if e["bias"] > 3 * e.get("bias_noise_floor", 0.0):
         return scipm(e["bias"], e["bias_se"])
-    return "<" + sci(e["bias"] + 2 * e["bias_se"])
+    return "<" + sci_up(e["bias"] + 2 * e["bias_se"])
 
 
 def resolved(e):
     return e["bias"] > 3 * e.get("bias_noise_floor", 0.0)
+
+
+def kept_ratio(r, m2):
+    """|grad F|_* at the pooled tail average of a method over that of its reference, with the standard error of the
+    ratio (independent chains, delta method)."""
+    kg = r["bias"] / m2["bias"]
+    return kg, kg * np.hypot(r["bias_se"] / r["bias"], m2["bias_se"] / m2["bias"])
 
 
 def load(name):
@@ -229,7 +248,7 @@ def phase_a():
         put("AoneBsqList", ",\\ ".join(f"{r['b'] ** 2 * r['corr'] * 1e4:+.2f}" for r in sel), "phaseA_1x1.json: 1e4 x b^2 x corrected zero at b = " + ", ".join(str(r["b"]) for r in sel))
         for bq in (8, 64):
             rq = [r for r in rows if r["b"] == bq][0]
-            put("AoneKept" + WORD[bq], f"{100 * abs(rq['corr']) / abs(rq['plain2']):.3f}", f"phaseA_1x1.json b={bq}: |corrected zero| / zero of Muon(2b), percent")
+            put("AoneKept" + WORD[bq], f"{100 * rq['corr'] / rq['plain2']:.3f}", f"phaseA_1x1.json b={bq}: corrected zero / zero of Muon(2b), percent, with its sign")
         out["1x1"] = rows
     sec = {}
     for size, tag in (("1x3", "Athree"), ("2x3", "Atwo")):
@@ -367,12 +386,12 @@ def phase_b():
             if "dist_ratio_to_muon_2b" in c:                 # the same zeros in distance to the minimizer (finding RC1)
                 nv = row["naive"]
                 put(f"BzeroDistKept{w}", pct(c["dist_ratio_to_muon_2b"], c["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
-                put(f"BzeroDistNaive{w}", pct(nv["dist_ratio_to_muon_2b"], nv["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: the same for the weight 2")
+                put(f"BzeroDistNaive{w}", pct(nv["dist_ratio_to_muon_2b"], nv["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
                 put(f"BzeroFlatCorr{w}", f"{100 * c['flat_share']:.1f}", f"phaseB_zeros.json b={b}: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue")
-                put(f"BzeroFlatMtwob{w}", f"{100 * m2['flat_share']:.1f}", f"phaseB_zeros.json b={b}: the same for the zero of Muon(2b)")
+                put(f"BzeroFlatMtwob{w}", f"{100 * m2['flat_share']:.1f}", f"phaseB_zeros.json b={b}: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue")
             if "gap_ratio_to_muon_2b" in c:                  # and in excess loss F - F(W_LS), quadratic in the deviation
                 put(f"BzeroGapKept{w}", pct(c["gap_ratio_to_muon_2b"], c["gap_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
-                put(f"BzeroGapNaive{w}", pct(row["naive"]["gap_ratio_to_muon_2b"], row["naive"]["gap_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: the same for the weight 2")
+                put(f"BzeroGapNaive{w}", pct(row["naive"]["gap_ratio_to_muon_2b"], row["naive"]["gap_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
                 rt_ = float(np.sqrt(c["gap_ratio_to_muon_2b"]))
                 put(f"BzeroGapRootKept{w}", f"{100 * rt_:.0f}", f"phaseB_zeros.json b={b}: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. {100 * c['gap_ratio_to_muon_2b_se'] / (2 * rt_):.2f}, delta method)")
         bz = sorted(b for b in Z if b >= 2)                   # ranges quoted in the verdict (b >= 2; distance: 2 <= b <= 8)
@@ -446,7 +465,7 @@ def phase_b():
             if "signed_fraction_of_muon_2b" in e and m in ("R1", "R2", "naive", "saga_muon_fixed"):
                 put(f"BrunFrac{mm}{w}", pct(e["signed_fraction_of_muon_2b"], e["signed_fraction_of_muon_2b_se"]), f"phaseB_runs.json {m} b={b}: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)")
                 if m == "R2":
-                    put(f"BrunFracTrace{mm}{w}", ",\\ ".join(f"{100 * c['signed_fraction_of_muon_2b']:.1f}" for c in rec["checkpoints"]), f"phaseB_runs.json {m} b={b}: the same at the checkpoints {cps}, percent")
+                    put(f"BrunFracTrace{mm}{w}", ",\\ ".join(f"{100 * c['signed_fraction_of_muon_2b']:.1f}" for c in rec["checkpoints"]), f"phaseB_runs.json {m} b={b}: signed fraction of the bias of Muon(2b) kept by the pooled tail average of {m}, at the checkpoints {cps}, percent")
             put(f"Blast{mm}{w}", sci(e["last_dist_median"]), f"phaseB_runs.json {m} b={b}: median over chains of |W_T - W_LS|_F")
             put(f"Btail{mm}{w}", sci(e["tail_dist_mean"]), f"phaseB_runs.json {m} b={b}: mean over chains of |tail average - W_LS|_F at T")
         Z = out["zeros"]
@@ -471,7 +490,11 @@ def phase_b():
                         put(f"BtailGapRatio{BM[m_]}{w}", f"{100 * rt:.1f}", f"phaseB_runs.json b={b}: excess loss of the tail average of one run (mean over chains), {m_} / Muon(2b), at T, percent (s.e. {100 * rts:.2f}, delta method)")
                         rl = e_["last_gap_mean"] / em["last_gap_mean"]
                         rls = rl * np.hypot(e_["last_gap_se"] / e_["last_gap_mean"], em["last_gap_se"] / em["last_gap_mean"])
-                        put(f"BlastGapRatio{BM[m_]}{w}", f"{100 * e_['last_gap_median'] / em['last_gap_median']:.0f}", f"phaseB_runs.json b={b}: excess loss of the last iterate (median over chains, as the distance of Table 1), {m_} / Muon(2b), at T, percent (ratio of the means: {100 * rl:.1f}, s.e. {100 * rls:.1f}, delta method)")
+                        rm = e_["last_gap_median"] / em["last_gap_median"]
+                        rms = rm * np.hypot(e_.get("last_gap_median_se", np.nan) / e_["last_gap_median"], em.get("last_gap_median_se", np.nan) / em["last_gap_median"])
+                        put(f"BlastGapRatio{BM[m_]}{w}", f"{100 * rm:.0f}", f"phaseB_runs.json b={b}: excess loss of the last iterate (median over chains, as the distance of Table 1), {m_} / Muon(2b), at T, percent (s.e. of this ratio of medians {100 * rms:.0f}, bootstrap over the chains; ratio of the means: {100 * rl:.1f}, s.e. {100 * rls:.1f}, delta method)")
+                        if np.isfinite(rms):
+                            put(f"BlastGapRatioPm{BM[m_]}{w}", f"{100 * rm:.0f}\\pm{100 * rms:.0f}", f"phaseB_runs.json b={b}: excess loss of the last iterate, median over chains, {m_} / Muon(2b), at T, percent, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature")
                         eh_, emh = R[(m_, b)]["checkpoints"][-2], R[("muon_2b", b)]["checkpoints"][-2]
                         put(f"BtailGapRatioHalf{BM[m_]}{w}", f"{100 * eh_['tail_gap_mean'] / emh['tail_gap_mean']:.1f}", f"phaseB_runs.json b={b}: excess loss of the tail average of one run (mean over chains), {m_} / Muon(2b), at the checkpoint {cps[-2]} (T/2), percent")
                         put(f"BrunBiasShare{BM[m_]}{w}", f"{100 * e_['pooled_gap'] / e_['tail_gap_mean']:.0f}", f"phaseB_runs.json b={b}: excess loss at the pooled tail average of {m_} (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): {100 * em['pooled_gap'] / em['tail_gap_mean']:.0f})")
@@ -481,7 +504,11 @@ def phase_b():
                         put(f"BrunFlat{BM[m_]}{w}", f"{100 * e_['flat_share']:.1f}", f"phaseB_runs.json b={b}: share (percent) of the squared distance to W_LS of the pooled tail average of {m_} along the flattest eigenvector of the second-moment matrix of the inputs")
                 put(f"BtailRatioRtwo{w}", f"{e2['tail_dist_mean'] / em['tail_dist_mean']:.2f}", f"phaseB_runs.json b={b}: one-run averaged distance, R2 / Muon(2b), at T")
                 put(f"BtailRatioRone{w}", f"{e1['tail_dist_mean'] / em['tail_dist_mean']:.2f}", f"phaseB_runs.json b={b}: one-run averaged distance, R1 / Muon(2b), at T")
-                put(f"BlastRatioRtwo{w}", f"{e2['last_dist_median'] / em['last_dist_median']:.2f}", f"phaseB_runs.json b={b}: last-iterate distance (median), R2 / Muon(2b), at T")
+                rd_ = e2["last_dist_median"] / em["last_dist_median"]
+                rds_ = rd_ * np.hypot(e2.get("last_dist_median_se", np.nan) / e2["last_dist_median"], em.get("last_dist_median_se", np.nan) / em["last_dist_median"])
+                put(f"BlastRatioRtwo{w}", f"{rd_:.2f}", f"phaseB_runs.json b={b}: last-iterate distance (median), R2 / Muon(2b), at T (s.e. of this ratio of medians {rds_:.2f}, bootstrap over the chains)")
+                if np.isfinite(rds_):
+                    put(f"BlastRatioPmRtwo{w}", f"{rd_:.2f}\\pm{rds_:.2f}", f"phaseB_runs.json b={b}: last-iterate distance, median over chains, R2 / Muon(2b), at T, +- s.e.: each median has the s.d. of the median over 1000 bootstrap resamples of its chains (tb_merge.chain_stats, fixed seed); the relative s.e. of the two methods, whose chains are independent, are added in quadrature")
                 # first checkpoint from which one averaged run of R2 is closer than one of Muon(2b)
                 better = [R[("R2", b)]["checkpoints"][j]["tail_dist_mean"] < R[("muon_2b", b)]["checkpoints"][j]["tail_dist_mean"] for j in range(len(cps))]
                 first = next((cps[j] for j in range(len(cps)) if all(better[j:])), None)
@@ -547,8 +574,8 @@ def phase_c():
     put("Cpasses", str(c["passes"]), "phaseC_cooldown.json"); put("Cseeds", str(len(c["eval_seeds"])), "phaseC_cooldown.json: evaluation seeds")
     put("CseedsSelect", str(len(c["select_seeds"])), "phaseC_cooldown.json: selection seeds")
     put("Ccells", str(len(c["q_grid"]) * len(c["lr0_grid"])), "phaseC_cooldown.json: cells of the (q, lr0) grid")
-    put("Cqgrid", ",\\,".join(f"{q:g}" for q in c["q_grid"]), "phaseC_cooldown.json: grid of q")
-    put("Clrgrid", ",\\,".join(f"{q:g}" for q in c["lr0_grid"]), "phaseC_cooldown.json: grid of lr_0")
+    put("Cqgrid", ",\\,\\allowbreak ".join(f"{q:g}" for q in c["q_grid"]), "phaseC_cooldown.json: grid of q")
+    put("Clrgrid", ",\\,\\allowbreak ".join(f"{q:g}" for q in c["lr0_grid"]), "phaseC_cooldown.json: grid of lr_0")
     put("Ccgrid", ",\\,".join(f"{q:g}" for q in c["saga_c_grid"]), "phaseC_cooldown.json: grid of c (Euclidean SAGA)")
     put("Cruns", str(len(c["runs"])), "phaseC_cooldown.json: number of runs")
     for (m, b), r in S.items():
@@ -605,15 +632,15 @@ def phase_d():
             put(f"D{bw[beta]}Gap{mm}{WORD[b]}", pct_or_lim(r["gap_ratio_to_muon_2b"], r["gap_ratio_to_muon_2b_se"], gap_resolved(r)), f"phaseD_momentum.json beta={beta} {m} b={b}: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate {100 * r['gap_ratio_to_muon_2b']:.2f}, s.e. {100 * r['gap_ratio_to_muon_2b_se']:.2f}; numerator at {r['pooled_gap'] / max(r.get('pooled_gap_floor', 0.0), 1e-300):.1f} noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)")
         if "dist_ratio_to_muon_2b" in r and m in ("mom_R1", "mom_R2"):
             put(f"D{bw[beta]}Dist{mm}{WORD[b]}", pct_or_lim(r["dist_ratio_to_muon_2b"], r["dist_ratio_to_muon_2b_se"], dist_resolved(r)), f"phaseD_momentum.json beta={beta} {m} b={b}: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate {100 * r['dist_ratio_to_muon_2b']:.1f}, s.e. {100 * r['dist_ratio_to_muon_2b_se']:.1f}; numerator at {r['pooled_dist'] / np.sqrt(r['tail_var_trace'] / r['chains']):.2f} noise floors: value plus two s.e. as an upper limit below three)")
+            put(f"D{bw[beta]}DistFloors{mm}{WORD[b]}", f"{r['pooled_dist'] / np.sqrt(r['tail_var_trace'] / r['chains']):.1f}", f"phaseD_momentum.json beta={beta} {m} b={b}: distance to W_LS of the pooled tail average in units of its noise floor sqrt(tr Cov / chains), the root mean square of the distance of a mean without bias (its mean is smaller: the count is conservative); the ratio is printed as a value when this count is above three, as an upper limit otherwise")
     for beta in sorted({k[0] for k in D}):
         for b in sorted({k[2] for k in D}):
             if (beta, "mom_R2", b) in D and (beta, "mom_muon_2b", b) in D:
                 m2, r2, r1, m1 = D[(beta, "mom_muon_2b", b)], D[(beta, "mom_R2", b)], D[(beta, "mom_R1", b)], D[(beta, "mom_muon_b", b)]
                 put(f"D{bw[beta]}Beff{WORD[b]}", f"{m1['b_eff'] * m1['bias']:.3f}", f"phaseD_momentum.json beta={beta} b={b}: b_eff x bias of mom_muon_b (b_eff = {m1['b_eff']:.2f})")
                 for mm_, r_ in (("Rone", r1), ("Rtwo", r2)):    # what ONE run keeps (bias and variance), and the gradient norm
-                    kg = r_["bias"] / m2["bias"]
-                    kgs = kg * np.hypot(r_["bias_se"] / r_["bias"], m2["bias_se"] / m2["bias"])
-                    put(f"D{bw[beta]}Kept{mm_}{WORD[b]}", pct(kg, kgs) if resolved(r_) else pct_or_lim(kg, r_["bias_se"] / m2["bias"], False), f"phaseD_momentum.json beta={beta} b={b}: |grad F|_* at the pooled tail average, {mm_} / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: {r_['bias'] / r_['bias_noise_floor']:.2f})")
+                    kg, kgs = kept_ratio(r_, m2)
+                    put(f"D{bw[beta]}Kept{mm_}{WORD[b]}", pct_or_lim(kg, kgs, resolved(r_)), f"phaseD_momentum.json beta={beta} b={b}: |grad F|_* at the pooled tail average, {mm_} / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: {r_['bias'] / r_['bias_noise_floor']:.2f})")
                     if "tail_gap_mean" in r_ and "tail_gap_mean" in m2:
                         rg = r_["tail_gap_mean"] / m2["tail_gap_mean"]
                         rgs = rg * np.hypot(r_["tail_gap_se"] / r_["tail_gap_mean"], m2["tail_gap_se"] / m2["tail_gap_mean"])
@@ -676,6 +703,7 @@ def figure(A, B, Cres, D):
         for m, col, mk, lab in (("muon_b", OI["blue"], "o", r"Muon($b$)"), ("muon_2b", OI["green"], "s", r"Muon($2b$)"),
                                 ("R1", OI["verm"], "D", "two-batch R1"), ("R2", "k", "x", "two-batch R2")):
             bs = sorted(b for (mm, b) in R if mm == m)
+            assert all(resolved(R[(m, b)]["checkpoints"][-1]) for b in bs), "panel (b) draws values: a point is under three noise floors"
             ax.errorbar(bs, [R[(m, b)]["checkpoints"][-1]["bias"] for b in bs],
                         yerr=[2 * R[(m, b)]["checkpoints"][-1]["bias_se"] for b in bs], fmt=mk,
                         color=col, label=lab, mfc="none" if mk in "Dso" else col, ms=4, lw=0.7)
@@ -708,7 +736,8 @@ def figure(A, B, Cres, D):
     if R:
         bs = sorted(b for (mm, b) in R if mm == "R2")
         e2 = [R[("R2", b)]["checkpoints"][-1] for b in bs]; em = [R[("muon_2b", b)]["checkpoints"][-1] for b in bs]
-        ax.plot(bs, [a["bias"] / c["bias"] for a, c in zip(e2, em)], "x", color="k", ms=4, label="R2, runs")
+        assert all(resolved(e) for e in e2 + em), "a run without momentum is under three noise floors: draw it as a limit"
+        ax.plot(bs, [a["bias"] / c["bias"] for a, c in zip(e2, em)], "x", color="k", ms=4, label="R2, runs", zorder=8)
     if D:
         for beta, mk, col in ((0.5, "o", OI["blue"]), (0.9, "s", OI["green"])):
             bs = sorted(b for (bt, m, b) in D if bt == beta and m == "mom_R2")
@@ -717,9 +746,9 @@ def figure(A, B, Cres, D):
             r_ = lambda b: D[(beta, "mom_R2", b)]["bias"] / D[(beta, "mom_muon_2b", b)]["bias"]
             ax.plot(ok, [r_(b) for b in ok], mk + "--", color=col, mfc="none", ms=3.5, lw=0.7, label=rf"R2, runs, $\beta={beta}$",
                     zorder=7)                                # above the upper-limit marker of the other momentum
-            if no:
-                ax.plot(no, [(D[(beta, "mom_R2", b)]["bias"] + 2 * D[(beta, "mom_R2", b)]["bias_se"]) / D[(beta, "mom_muon_2b", b)]["bias"]
-                             for b in no], "v", color=col, mfc="none", ms=5.5, mew=1.0, zorder=6)
+            if no:                                           # the upper limit of the text: ratio plus two s.e. of the ratio
+                up = [kept_ratio(D[(beta, "mom_R2", b)], D[(beta, "mom_muon_2b", b)]) for b in no]
+                ax.plot(no, [kg + 2 * kgs for kg, kgs in up], "v", color=col, mfc="none", ms=5.5, mew=1.0, zorder=6)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"bias relative to Muon($2b$)")
     ax.set_title(r"(c) bias kept, same gradients", loc="left")
@@ -766,8 +795,8 @@ def main():
         for m_, mm in (("R2", "Rtwo"), ("R1", "Rone")):
             r = ph["gap_ratios"].get(f"{m_}_over_muon_2b")
             if r:
-                put(f"XcdiagGapRatio{mm}", pm(r["gap_deb"], r["gap_deb_se"]), f"extra/cdiag_posthoc.json: gap_ratios.{m_}_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), {m_} / Muon(2b), 8 x 40 benchmark, b = 16 (two-sample jackknife over chains)")
-                put(f"XcdiagGapRatioShort{mm}", f"{r['gap_deb']:.2f}", f"extra/cdiag_posthoc.json: the same, two decimals (s.e. {r['gap_deb_se']:.4f})")
+                put(f"XcdiagGapRatio{mm}", pm(r["gap_deb"], r["gap_deb_se"]), f"extra/cdiag_posthoc.json: gap_ratios.{m_}_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), {m_} / Muon(2b), 8 x 40 benchmark, b = 16, tail average at T = {ph.get('T', 'not recorded')} (two-sample jackknife over chains)")
+                put(f"XcdiagGapRatioShort{mm}", f"{r['gap_deb']:.2f}", f"extra/cdiag_posthoc.json: gap_ratios.{m_}_over_muon_2b.gap_deb (excess loss of the pooled tail average, debiased, {m_} / Muon(2b), 8 x 40 benchmark, b = 16), two decimals (s.e. {r['gap_deb_se']:.4f})")
                 put(f"XcdiagGapOneRunRatio{mm}", pm(r["gap_one_run"], r["gap_one_run_se"]), f"extra/cdiag_posthoc.json: gap_ratios.{m_}_over_muon_2b.gap_one_run, mean over chains of the excess loss of the tail average of one chain, {m_} / Muon(2b)")
     cd = load_extra("cdiag.json")                            # the bias of the 8 x 40 benchmark in distance (finding RC1)
     if cd and cd.get("ratios") and cd.get("checkpoints"):
@@ -777,7 +806,7 @@ def main():
             if r and r.get("sqbias_deb", 0) > 0:
                 q = float(np.sqrt(r["sqbias_deb"]))
                 put(f"XcdiagDistRatio{mm}", pm(q, 0.5 * r["sqbias_deb_se"] / q), f"extra/cdiag.json: square root of ratios.{m_}_over_muon_2b.{last}.sqbias_deb, the distance to W_* of the pooled tail average, {m_} / Muon(2b) (delta method)")
-                put(f"XcdiagDistRatioShort{mm}", f"{q:.2f}", f"extra/cdiag.json: the same, two decimals (s.e. {0.5 * r['sqbias_deb_se'] / q:.4f})")
+                put(f"XcdiagDistRatioShort{mm}", f"{q:.2f}", f"extra/cdiag.json: square root of ratios.{m_}_over_muon_2b.{last}.sqbias_deb (distance to W_* of the pooled tail average, {m_} / Muon(2b)), two decimals (s.e. {0.5 * r['sqbias_deb_se'] / q:.4f})")
                 put(f"XcdiagGradRatioShort{mm}", f"{r['grad_nuc']:.2f}", f"extra/cdiag.json: ratios.{m_}_over_muon_2b.{last}.grad_nuc, two decimals (s.e. {r['grad_nuc_se']:.4f})")
     tex = ["% Generated by experiments/bias_law/two_batch/analyze.py from results/bias_law/two_batch/. Do not edit."]
     if B["runs"]:
