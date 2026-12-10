@@ -1,0 +1,1150 @@
+{
+ "XmomxHalfKeptRoneOne": [
+  "25.20\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 25.20, s.e. 0.05); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 324.70 floors, denominator at 1087.4; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRoneOne": [
+  "7.31\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRoneOne) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 7.314, s.e. 0.022); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 77713.24 floors, denominator at 771792.2; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRoneOne": [
+  "44.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 44.02, s.e. 0.11); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 216.42 floors, denominator at 421.5; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRoneOne": [
+  "324.7",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 324.704); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRoneOne": [
+  "77713.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 77713.245); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRoneOne": [
+  "216.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 216.418); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRoneOne": [
+  "(1.273\\pm0.002)\\cdot10^{-2}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRoneOne": [
+  "24.38\\pm0.04",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRoneOne": [
+  "8.81\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRoneOne": [
+  "0.4903\\pm0.0010",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRoneOne": [
+  "7.31\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRoneOne": [
+  "19.4\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRoneOne": [
+  "25.18\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=1 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 312.90 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 1053.8 floors)"
+ ],
+ "XmomxNewHalfGapRoneOne": [
+  "7.31\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=1 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 72678.03 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 721709.1 floors)"
+ ],
+ "XmomxNewHalfDistRoneOne": [
+  "44.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=1 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 209.44 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 408.5 floors)"
+ ],
+ "XmomxHalfKeptRtwoOne": [
+  "26.05\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 26.05, s.e. 0.03); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 460.82 floors, denominator at 1087.4; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRtwoOne": [
+  "7.75\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRtwoOne) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 7.753, s.e. 0.017); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 148671.03 floors, denominator at 771792.2; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRtwoOne": [
+  "44.61\\pm0.09",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 44.61, s.e. 0.09); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 287.58 floors, denominator at 421.5; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRtwoOne": [
+  "460.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 460.822); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRtwoOne": [
+  "148671.0",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 148671.033); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRtwoOne": [
+  "287.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 287.583); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRtwoOne": [
+  "(1.316\\pm0.002)\\cdot10^{-2}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRtwoOne": [
+  "25.25\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRtwoOne": [
+  "8.56\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRtwoOne": [
+  "0.47274\\pm0.00085",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRtwoOne": [
+  "7.75\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRtwoOne": [
+  "19.90\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=1 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRtwoOne": [
+  "26.04\\pm0.04",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=1 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 445.80 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 1053.8 floors)"
+ ],
+ "XmomxNewHalfGapRtwoOne": [
+  "7.75\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=1 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 139223.30 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 721709.1 floors)"
+ ],
+ "XmomxNewHalfDistRtwoOne": [
+  "44.61\\pm0.09",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=1 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 278.46 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 408.5 floors)"
+ ],
+ "XmomxHalfKeptRoneTwo": [
+  "16.86\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 16.86, s.e. 0.05); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 177.28 floors, denominator at 854.2; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRoneTwo": [
+  "4.91\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRoneTwo) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 4.915, s.e. 0.022); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 35234.16 floors, denominator at 476453.7; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRoneTwo": [
+  "51.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 51.00, s.e. 0.14); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 225.31 floors, denominator at 365.3; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRoneTwo": [
+  "177.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 177.284); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRoneTwo": [
+  "35234.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 35234.162); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRoneTwo": [
+  "225.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 225.307); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRoneTwo": [
+  "(4.76\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRoneTwo": [
+  "13.73\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRoneTwo": [
+  "7.14\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRoneTwo": [
+  "0.5576\\pm0.0014",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRoneTwo": [
+  "4.91\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRoneTwo": [
+  "26.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRoneTwo": [
+  "16.86\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=2 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 172.68 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 831.9 floors)"
+ ],
+ "XmomxNewHalfGapRoneTwo": [
+  "4.92\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=2 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 33042.69 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 445989.0 floors)"
+ ],
+ "XmomxNewHalfDistRoneTwo": [
+  "51.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=2 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 218.01 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 352.9 floors)"
+ ],
+ "XmomxHalfKeptRtwoTwo": [
+  "17.54\\pm0.04",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 17.54, s.e. 0.04); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 250.22 floors, denominator at 854.2; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRtwoTwo": [
+  "5.11\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRtwoTwo) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 5.114, s.e. 0.018); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 65076.19 floors, denominator at 476453.7; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRtwoTwo": [
+  "51.1\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 51.06, s.e. 0.12); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 295.77 floors, denominator at 365.3; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRtwoTwo": [
+  "250.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 250.216); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRtwoTwo": [
+  "65076.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 65076.193); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRtwoTwo": [
+  "295.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 295.769); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRtwoTwo": [
+  "(4.95\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRtwoTwo": [
+  "14.51\\pm0.04",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRtwoTwo": [
+  "6.35\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRtwoTwo": [
+  "0.5350\\pm0.0011",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRtwoTwo": [
+  "5.11\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRtwoTwo": [
+  "26.1\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=2 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRtwoTwo": [
+  "17.55\\pm0.04",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=2 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 240.75 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 831.9 floors)"
+ ],
+ "XmomxNewHalfGapRtwoTwo": [
+  "5.11\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=2 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 60984.96 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 445989.0 floors)"
+ ],
+ "XmomxNewHalfDistRtwoTwo": [
+  "51.1\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=2 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 286.23 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 352.9 floors)"
+ ],
+ "XmomxHalfKeptRoneFour": [
+  "12.01\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 12.01, s.e. 0.07); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 96.23 floors, denominator at 643.3; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRoneFour": [
+  "4.74\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRoneFour) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 4.740, s.e. 0.029); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 19918.18 floors, denominator at 269090.1; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRoneFour": [
+  "51.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 51.43, s.e. 0.17); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 198.82 floors, denominator at 313.7; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRoneFour": [
+  "96.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 96.226); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRoneFour": [
+  "19918.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 19918.182); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRoneFour": [
+  "198.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 198.823); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRoneFour": [
+  "(1.82\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRoneFour": [
+  "7.32\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRoneFour": [
+  "8.51\\pm0.04",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRoneFour": [
+  "0.5747\\pm0.0016",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRoneFour": [
+  "4.74\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRoneFour": [
+  "26.5\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRoneFour": [
+  "12.02\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=4 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 93.35 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 617.3 floors)"
+ ],
+ "XmomxNewHalfGapRoneFour": [
+  "4.74\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=4 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 18697.59 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 252321.4 floors)"
+ ],
+ "XmomxNewHalfDistRoneFour": [
+  "51.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=4 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 192.68 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 303.9 floors)"
+ ],
+ "XmomxHalfKeptRtwoFour": [
+  "12.73\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 12.73, s.e. 0.05); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 137.31 floors, denominator at 643.3; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRtwoFour": [
+  "4.92\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRtwoFour) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 4.923, s.e. 0.023); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 36631.64 floors, denominator at 269090.1; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRtwoFour": [
+  "51.9\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 51.93, s.e. 0.14); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 262.76 floors, denominator at 313.7; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRtwoFour": [
+  "137.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 137.313); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRtwoFour": [
+  "36631.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 36631.638); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRtwoFour": [
+  "262.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 262.764); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRtwoFour": [
+  "(1.93\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRtwoFour": [
+  "8.13\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRtwoFour": [
+  "7.02\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRtwoFour": [
+  "0.5499\\pm0.0014",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRtwoFour": [
+  "4.92\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRtwoFour": [
+  "27.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=4 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRtwoFour": [
+  "12.73\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=4 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 133.83 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 617.3 floors)"
+ ],
+ "XmomxNewHalfGapRtwoFour": [
+  "4.92\\pm0.02",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=4 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 34383.65 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 252321.4 floors)"
+ ],
+ "XmomxNewHalfDistRtwoFour": [
+  "52.0\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=4 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 254.60 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 303.9 floors)"
+ ],
+ "XmomxHalfKeptRoneEight": [
+  "7.87\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 7.87, s.e. 0.07); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 47.41 floors, denominator at 466.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRoneEight": [
+  "3.49\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRoneEight) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 3.492, s.e. 0.033); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 8297.19 floors, denominator at 148001.8; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRoneEight": [
+  "39.7\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 39.72, s.e. 0.20); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 130.79 floors, denominator at 264.2; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRoneEight": [
+  "47.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 47.412); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRoneEight": [
+  "8297.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 8297.195); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRoneEight": [
+  "130.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 130.791); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRoneEight": [
+  "(6.24\\pm0.05)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRoneEight": [
+  "3.04\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRoneEight": [
+  "10.11\\pm0.05",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRoneEight": [
+  "0.5099\\pm0.0017",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRoneEight": [
+  "3.49\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRoneEight": [
+  "15.8\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRoneEight": [
+  "7.90\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=8 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 45.57 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 451.7 floors)"
+ ],
+ "XmomxNewHalfGapRoneEight": [
+  "3.51\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=8 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 7822.52 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 138638.2 floors)"
+ ],
+ "XmomxNewHalfDistRoneEight": [
+  "39.8\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=8 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 127.17 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 255.4 floors)"
+ ],
+ "XmomxHalfKeptRtwoEight": [
+  "8.80\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 8.80, s.e. 0.06); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 70.82 floors, denominator at 466.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapRtwoEight": [
+  "3.71\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxHalfGapDebRtwoEight) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 3.708, s.e. 0.026); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 15519.41 floors, denominator at 148001.8; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistRtwoEight": [
+  "40.6\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 40.62, s.e. 0.16); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 175.43 floors, denominator at 264.2; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfKeptFloorsRtwoEight": [
+  "70.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 70.818); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfGapFloorsRtwoEight": [
+  "15519.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 15519.409); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfDistFloorsRtwoEight": [
+  "175.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 175.434); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxHalfBiasRtwoEight": [
+  "(6.98\\pm0.05)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxHalfFracRtwoEight": [
+  "4.28\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailGapRatioRtwoEight": [
+  "7.42\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfTailRatioRtwoEight": [
+  "0.4666\\pm0.0015",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfGapDebRtwoEight": [
+  "3.71\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxHalfDistSqDebRtwoEight": [
+  "16.5\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.5 b=8 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewHalfKeptRtwoEight": [
+  "8.81\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=8 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 67.66 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 451.7 floors)"
+ ],
+ "XmomxNewHalfGapRtwoEight": [
+  "3.72\\pm0.03",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=8 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 14592.67 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 138638.2 floors)"
+ ],
+ "XmomxNewHalfDistRtwoEight": [
+  "40.7\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.5 b=8 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 170.07 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 255.4 floors)"
+ ],
+ "XmomxNineKeptRoneOne": [
+  "8.7\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 8.74, s.e. 0.19); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 23.28 floors, denominator at 207.0; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRoneOne": [
+  "3.76\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRoneOne) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 3.756, s.e. 0.075); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 1774.93 floors, denominator at 29414.5; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRoneOne": [
+  "43.2\\pm0.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 43.17, s.e. 0.46); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 61.24 floors, denominator at 112.4; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRoneOne": [
+  "23.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 23.281); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRoneOne": [
+  "1774.9",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 1774.925); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRoneOne": [
+  "61.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 61.236); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRoneOne": [
+  "(8.50\\pm0.18)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRoneOne": [
+  "4.3\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRoneOne": [
+  "33.7\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRoneOne": [
+  "0.8306\\pm0.0039",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRoneOne": [
+  "3.75\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRoneOne": [
+  "18.6\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRoneOne": [
+  "8.7\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=1 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 22.31 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 200.8 floors)"
+ ],
+ "XmomxNewNineGapRoneOne": [
+  "3.79\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=1 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 1674.72 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 27486.3 floors)"
+ ],
+ "XmomxNewNineDistRoneOne": [
+  "43.3\\pm0.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=1 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 59.49 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 109.0 floors)"
+ ],
+ "XmomxNineKeptRtwoOne": [
+  "11.2\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 11.22, s.e. 0.14); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 41.02 floors, denominator at 207.0; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRtwoOne": [
+  "4.46\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRtwoOne) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 4.458, s.e. 0.062); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 4008.81 floors, denominator at 29414.5; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRtwoOne": [
+  "46.0\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 45.96, s.e. 0.37); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 88.55 floors, denominator at 112.4; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRtwoOne": [
+  "41.0",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 41.020); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRtwoOne": [
+  "4008.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 4008.811); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRtwoOne": [
+  "88.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 88.548); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRtwoOne": [
+  "(1.09\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRtwoOne": [
+  "7.2\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRtwoOne": [
+  "19.9\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRtwoOne": [
+  "0.6711\\pm0.0031",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRtwoOne": [
+  "4.46\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRtwoOne": [
+  "21.1\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=1 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRtwoOne": [
+  "11.2\\pm0.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=1 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 39.57 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 200.8 floors)"
+ ],
+ "XmomxNewNineGapRtwoOne": [
+  "4.46\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=1 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 3754.60 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 27486.3 floors)"
+ ],
+ "XmomxNewNineDistRtwoOne": [
+  "45.9\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=1 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 85.85 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 109.0 floors)"
+ ],
+ "XmomxNineKeptRoneTwo": [
+  "6.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 6.38, s.e. 0.18); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 12.28 floors, denominator at 148.9; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRoneTwo": [
+  "2.44\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRoneTwo) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 2.440, s.e. 0.080); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 629.17 floors, denominator at 15763.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRoneTwo": [
+  "31.1\\pm0.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 31.15, s.e. 0.54); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 36.20 floors, denominator at 92.1; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRoneTwo": [
+  "12.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 12.282); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRoneTwo": [
+  "629.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 629.172); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRoneTwo": [
+  "36.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 36.204); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRoneTwo": [
+  "(3.20\\pm0.09)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRoneTwo": [
+  "0.8\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRoneTwo": [
+  "52.4\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRoneTwo": [
+  "0.9075\\pm0.0047",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRoneTwo": [
+  "2.44\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRoneTwo": [
+  "9.7\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRoneTwo": [
+  "6.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=2 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 11.83 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 144.3 floors)"
+ ],
+ "XmomxNewNineGapRoneTwo": [
+  "2.45\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=2 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 592.92 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 14768.0 floors)"
+ ],
+ "XmomxNewNineDistRoneTwo": [
+  "31.3\\pm0.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=2 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 35.15 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 88.8 floors)"
+ ],
+ "XmomxNineKeptRtwoTwo": [
+  "8.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 8.42, s.e. 0.17); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 22.78 floors, denominator at 148.9; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRtwoTwo": [
+  "3.02\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRtwoTwo) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 3.016, s.e. 0.068); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 1495.13 floors, denominator at 15763.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRtwoTwo": [
+  "33.9\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 33.92, s.e. 0.42); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 53.95 floors, denominator at 92.1; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRtwoTwo": [
+  "22.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 22.779); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRtwoTwo": [
+  "1495.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 1495.130); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRtwoTwo": [
+  "54.0",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 53.953); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRtwoTwo": [
+  "(4.22\\pm0.08)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRtwoTwo": [
+  "4.8\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRtwoTwo": [
+  "28.6\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRtwoTwo": [
+  "0.6913\\pm0.0036",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRtwoTwo": [
+  "3.01\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRtwoTwo": [
+  "11.5\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=2 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRtwoTwo": [
+  "8.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=2 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 22.06 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 144.3 floors)"
+ ],
+ "XmomxNewNineGapRtwoTwo": [
+  "3.01\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=2 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 1397.77 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 14768.0 floors)"
+ ],
+ "XmomxNewNineDistRtwoTwo": [
+  "33.9\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=2 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 52.16 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 88.8 floors)"
+ ],
+ "XmomxNineKeptRoneFour": [
+  "4.5\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 4.47, s.e. 0.28); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 6.11 floors, denominator at 105.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRoneFour": [
+  "1.10\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRoneFour) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 1.096, s.e. 0.073); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 148.38 floors, denominator at 8238.3; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRoneFour": [
+  "18.7\\pm0.7",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 18.75, s.e. 0.66); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 17.21 floors, denominator at 72.8; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRoneFour": [
+  "6.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 6.113); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRoneFour": [
+  "148.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 148.381); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRoneFour": [
+  "17.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 17.211); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRoneFour": [
+  "(1.12\\pm0.07)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRoneFour": [
+  "-1.0\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRoneFour": [
+  "81.5\\pm0.7",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRoneFour": [
+  "1.0313\\pm0.0059",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRoneFour": [
+  "1.09\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRoneFour": [
+  "3.5\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRoneFour": [
+  "4.3\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=4 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 5.76 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 102.0 floors)"
+ ],
+ "XmomxNewNineGapRoneFour": [
+  "1.08\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=4 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 137.24 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 7720.6 floors)"
+ ],
+ "XmomxNewNineDistRoneFour": [
+  "18.7\\pm0.7",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=4 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 16.57 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 70.4 floors)"
+ ],
+ "XmomxNineKeptRtwoFour": [
+  "5.6\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 5.63, s.e. 0.22); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 10.76 floors, denominator at 105.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRtwoFour": [
+  "1.47\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRtwoFour) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 1.471, s.e. 0.064); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 383.28 floors, denominator at 8238.3; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRtwoFour": [
+  "21.4\\pm0.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 21.39, s.e. 0.49); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 27.12 floors, denominator at 72.8; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRtwoFour": [
+  "10.8",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 10.760); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRtwoFour": [
+  "383.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 383.282); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRtwoFour": [
+  "27.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 27.121); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRtwoFour": [
+  "(1.41\\pm0.05)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRtwoFour": [
+  "3.2\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRtwoFour": [
+  "43.0\\pm0.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRtwoFour": [
+  "0.7571\\pm0.0043",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRtwoFour": [
+  "1.47\\pm0.06",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRtwoFour": [
+  "4.6\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=4 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRtwoFour": [
+  "5.6\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=4 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 10.35 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 102.0 floors)"
+ ],
+ "XmomxNewNineGapRtwoFour": [
+  "1.47\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=4 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 358.21 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 7720.6 floors)"
+ ],
+ "XmomxNewNineDistRtwoFour": [
+  "21.4\\pm0.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=4 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 26.25 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 70.4 floors)"
+ ],
+ "XmomxNineKeptRoneEight": [
+  "4.2\\pm0.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 4.22, s.e. 0.59); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 3.96 floors, denominator at 73.8; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRoneEight": [
+  "0.54\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRoneEight) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 0.539, s.e. 0.071); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 36.37 floors, denominator at 4120.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRoneEight": [
+  "11.9\\pm0.9",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 11.94, s.e. 0.86); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 8.19 floors, denominator at 53.7; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRoneEight": [
+  "4.0",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 3.965); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRoneEight": [
+  "36.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 36.370); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRoneEight": [
+  "8.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 8.188); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRoneEight": [
+  "(5.20\\pm0.73)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRoneEight": [
+  "-2.3\\pm0.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRoneEight": [
+  "122.0\\pm1.1",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRoneEight": [
+  "1.1889\\pm0.0074",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRoneEight": [
+  "0.52\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRoneEight": [
+  "1.4\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R1: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRoneEight": [
+  "4.2\\pm0.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=8 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 3.88 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 71.3 floors)"
+ ],
+ "XmomxNewNineGapRoneEight": [
+  "0.57\\pm0.08",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=8 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 35.98 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 3841.3 floors)"
+ ],
+ "XmomxNewNineDistRoneEight": [
+  "12.4\\pm0.9",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=8 method=mom_R1; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 8.21 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 51.9 floors)"
+ ],
+ "XmomxNineKeptRtwoEight": [
+  "4.7\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.grad_form = bias / bias of mom_muon_2b, percent: nuclear norm of grad F at the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) over that of mom_muon_2b (delta method, independent chains; estimate 4.73, s.e. 0.41); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 6.40 floors, denominator at 73.8; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapRtwoEight": [
+  "0.84\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased ratio is the macro XmomxNineGapDebRtwoEight) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 0.836, s.e. 0.067); value +- s.e. when the numerator is above nine noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 110.47 floors, denominator at 4120.6; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistRtwoEight": [
+  "15.1\\pm0.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS of the pooled tail average (a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule) / that of mom_muon_2b, percent (jackknife over the chains of both; estimate 15.11, s.e. 0.65); value +- s.e. when the numerator is above three noise floors, otherwise the upper limit value + 2 s.e. rounded upwards (analyze.pct_or_lim); numerator at 14.34 floors, denominator at 53.7; 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineKeptFloorsRtwoEight": [
+  "6.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.grad_floors = bias / bias_noise_floor (sign flips of tb_merge.chain_stats), one decimal (value 6.398); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineGapFloorsRtwoEight": [
+  "110.5",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.gap_floors = pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains), one decimal (value 110.470); the ratio is printed as a value above 9 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineDistFloorsRtwoEight": [
+  "14.3",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.dist_floors = pooled_dist / sqrt(tail_var_trace / chains), one decimal (value 14.342); the ratio is printed as a value above 3 and as an upper limit otherwise: here a value; 16384 chains"
+ ],
+ "XmomxNineBiasRtwoEight": [
+  "(5.84\\pm0.50)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.bias_form = analyze.lim(bias, bias_se, bias_noise_floor), nuclear norm of grad F at the pooled tail average; 16384 chains"
+ ],
+ "XmomxNineFracRtwoEight": [
+  "3.6\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: signed_fraction_of_muon_2b +- its jackknife s.e., percent (tb_merge.signed_along); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailGapRatioRtwoEight": [
+  "62.6\\pm0.6",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.one_run_gap_ratio = tail_gap_mean / tail_gap_mean of mom_muon_2b, percent: excess loss of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineTailRatioRtwoEight": [
+  "0.8627\\pm0.0054",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.one_run_dist_ratio = tail_dist_mean / tail_dist_mean of mom_muon_2b: distance to W_LS of the tail average of ONE run, mean over chains (delta method); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineGapDebRtwoEight": [
+  "0.83\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNineDistSqDebRtwoEight": [
+  "2.3\\pm0.2",
+  "results/bias_law/two_batch/extra/momx.json: sets.all, row beta=0.9 b=8 method=mom_R2: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); 16384 chains, 4096 for momentum Muon(2b)"
+ ],
+ "XmomxNewNineKeptRtwoEight": [
+  "4.7\\pm0.4",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=8 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.grad_form, not debiased (numerator at 6.11 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 71.3 floors)"
+ ],
+ "XmomxNewNineGapRtwoEight": [
+  "0.86\\pm0.07",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=8 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.gap_form, not debiased (numerator at 105.63 floors: printed as a value above nine floors, as an upper limit otherwise; denominator at 3841.3 floors)"
+ ],
+ "XmomxNewNineDistRtwoEight": [
+  "15.3\\pm0.7",
+  "results/bias_law/two_batch/extra/momx.json: sets.new (the tasks of this run only), row beta=0.9 b=8 method=mom_R2; 15360 chains, 3840 for momentum Muon(2b); same rule as the macro without New: momx.dist_form, not debiased (numerator at 14.00 floors: printed as a value above three floors, as an upper limit otherwise; denominator at 51.9 floors)"
+ ],
+ "XmomxReplHalfFracZRoneOne": [
+  "-1.4",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=1 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRoneOne": [
+  "0.59",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=1 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 4.66, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRtwoOne": [
+  "+0.2",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=1 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRtwoOne": [
+  "0.18",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=1 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 8.93, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRoneTwo": [
+  "+0.6",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=2 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRoneTwo": [
+  "0.49",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=2 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 5.45, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRtwoTwo": [
+  "+0.3",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=2 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRtwoTwo": [
+  "0.68",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=2 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 3.96, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRoneFour": [
+  "+0.3",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=4 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRoneFour": [
+  "0.99",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=4 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 0.88, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRtwoFour": [
+  "+0.1",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=4 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRtwoFour": [
+  "0.55",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=4 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 4.94, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRoneEight": [
+  "+1.0",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=8 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRoneEight": [
+  "0.50",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=8 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 5.36, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfFracZRtwoEight": [
+  "-0.1",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=8 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplHalfPRtwoEight": [
+  "0.40",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.5 b=8 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 6.24, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRoneOne": [
+  "-0.5",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=1 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRoneOne": [
+  "0.59",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=1 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 4.64, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRtwoOne": [
+  "-0.5",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=1 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRtwoOne": [
+  "0.14",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=1 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 9.69, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRoneTwo": [
+  "+0.1",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=2 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRoneTwo": [
+  "0.26",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=2 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 7.81, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRtwoTwo": [
+  "-0.4",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=2 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRtwoTwo": [
+  "0.78",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=2 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 3.27, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRoneFour": [
+  "+0.9",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=4 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRoneFour": [
+  "0.66",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=4 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 4.11, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRtwoFour": [
+  "-0.1",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=4 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRtwoFour": [
+  "0.65",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=4 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 4.22, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRoneEight": [
+  "+1.1",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=8 method=mom_R1; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRoneEight": [
+  "0.50",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=8 method=mom_R1; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 5.41, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplNineFracZRtwoEight": [
+  "+0.0",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=8 method=mom_R2; new (15360 chains) against existing (1024 chains): z_unbiased.signed_fraction_of_muon_2b = (new - existing) / sqrt(sum of squared s.e.)"
+ ],
+ "XmomxReplNinePRtwoEight": [
+  "0.46",
+  "results/bias_law/two_batch/extra/momx.json: replication.cells, beta=0.9 b=8 method=mom_R2; new (15360 chains) against existing (1024 chains): p of the two-sample test of equal expected tail averages (6 coordinates; statistic 5.73, a chi-square with 6 d.o.f. for many chains)"
+ ],
+ "XmomxReplHalfChi": [
+  "31",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.5.fisher_chi2 = -2 sum log p over the 16 cells (b, method), 32 d.o.f."
+ ],
+ "XmomxReplHalfDof": [
+  "32",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.5.dof"
+ ],
+ "XmomxReplHalfP": [
+  "0.51",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.5.p"
+ ],
+ "XmomxReplHalfMaxZ": [
+  "2.4",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.5.z_unbiased_max_abs: largest |z| of the 68 comparisons without noise floor (4 above 2, 0 above 3)"
+ ],
+ "XmomxReplNineChi": [
+  "28",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.9.fisher_chi2 = -2 sum log p over the 16 cells (b, method), 32 d.o.f."
+ ],
+ "XmomxReplNineDof": [
+  "32",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.9.dof"
+ ],
+ "XmomxReplNineP": [
+  "0.68",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.9.p"
+ ],
+ "XmomxReplNineMaxZ": [
+  "3.4",
+  "results/bias_law/two_batch/extra/momx.json: replication.per_beta.0.9.z_unbiased_max_abs: largest |z| of the 68 comparisons without noise floor (5 above 2, 2 above 3)"
+ ],
+ "XmomxChains": [
+  "16384",
+  "results/bias_law/two_batch/extra/momx.json: sets.all: chains of the rows mom_R1 and mom_R2 (distinct values over the cells)"
+ ],
+ "XmomxChainsMuon": [
+  "4096",
+  "results/bias_law/two_batch/extra/momx.json: sets.all: chains of the rows mom_muon_b and mom_muon_2b (distinct values over the cells)"
+ ],
+ "XmomxChainsNew": [
+  "15360",
+  "results/bias_law/two_batch/extra/momx.json: sets.new: chains of the rows mom_R1 and mom_R2 (distinct values over the cells)"
+ ],
+ "XmomxChainsMuonNew": [
+  "3840",
+  "results/bias_law/two_batch/extra/momx.json: sets.new: chains of the rows mom_muon_b and mom_muon_2b (distinct values over the cells)"
+ ],
+ "XmomxMissingShards": [
+  "0",
+  "results/bias_law/two_batch/extra/momx.json: missing_shards (of 788 shards)"
+ ],
+ "XmomxProblems": [
+  "0",
+  "results/bias_law/two_batch/extra/momx.json: length of validation.problems (replays of the statistics and of the runs, random streams, shards of the main phase, denominators of the ratios); 0 = every check passed"
+ ],
+ "XmomxT": [
+  "120000",
+  "results/bias_law/two_batch/extra/momx.json: sets.all: T of the rows"
+ ]
+}
