@@ -1,0 +1,377 @@
+{
+ "merge": {
+  "W_ls_of_this_machine": {
+   "identical_to_phaseB_runs": true,
+   "max_abs_diff": 0.0,
+   "sigma_identical": true
+  },
+  "merge": {
+   "records": 48,
+   "numbers_compared": 7344,
+   "different": 0,
+   "first_differences": [],
+   "main_shards_missing": 0,
+   "ok": true
+  },
+  "pair_json_vs_arrays": {
+   "ratios": 105,
+   "max_relative_difference": 0.0,
+   "ok": true
+  },
+  "note_macros": {
+   "checks": [
+    {
+     "macro": "BtailGapRatioRoneEight",
+     "mine": "6.6",
+     "note": "6.6",
+     "ok": true
+    },
+    {
+     "macro": "BtailRatioRoneEight",
+     "mine": "0.56",
+     "note": "0.56",
+     "ok": true
+    },
+    {
+     "macro": "BrunGapKeptRoneEight",
+     "mine": "5.69\\pm0.06",
+     "note": "5.69\\pm0.06",
+     "ok": true
+    },
+    {
+     "macro": "BrunDistKeptRoneEight",
+     "mine": "55.2\\pm0.3",
+     "note": "55.2\\pm0.3",
+     "ok": true
+    },
+    {
+     "macro": "BrunFracRoneEight",
+     "mine": "3.7\\pm0.1",
+     "note": "3.7\\pm0.1",
+     "ok": true
+    },
+    {
+     "macro": "BgainRunRoneEight",
+     "mine": "10.3",
+     "note": "10.3",
+     "ok": true
+    },
+    {
+     "macro": "BlastGapRatioPmRoneEight",
+     "mine": "83\\pm5",
+     "note": "83\\pm5",
+     "ok": true
+    },
+    {
+     "macro": "BtailGapRatioRtwoEight",
+     "mine": "6.4",
+     "note": "6.4",
+     "ok": true
+    },
+    {
+     "macro": "BtailRatioRtwoEight",
+     "mine": "0.56",
+     "note": "0.56",
+     "ok": true
+    },
+    {
+     "macro": "BrunGapKeptRtwoEight",
+     "mine": "5.82\\pm0.05",
+     "note": "5.82\\pm0.05",
+     "ok": true
+    },
+    {
+     "macro": "BrunDistKeptRtwoEight",
+     "mine": "55.7\\pm0.3",
+     "note": "55.7\\pm0.3",
+     "ok": true
+    },
+    {
+     "macro": "BrunFracRtwoEight",
+     "mine": "4.15\\pm0.08",
+     "note": "4.15\\pm0.08",
+     "ok": true
+    },
+    {
+     "macro": "BgainRunRtwoEight",
+     "mine": "9.8",
+     "note": "9.8",
+     "ok": true
+    },
+    {
+     "macro": "BlastGapRatioPmRtwoEight",
+     "mine": "56\\pm3",
+     "note": "56\\pm3",
+     "ok": true
+    },
+    {
+     "macro": "BlastRatioPmRtwoEight",
+     "mine": "0.88\\pm0.03",
+     "note": "0.88\\pm0.03",
+     "ok": true
+    },
+    {
+     "macro": "BtailGapRatioRoneThirtytwo",
+     "mine": "4.4",
+     "note": "4.4",
+     "ok": true
+    },
+    {
+     "macro": "BtailRatioRoneThirtytwo",
+     "mine": "0.28",
+     "note": "0.28",
+     "ok": true
+    },
+    {
+     "macro": "BrunGapKeptRoneThirtytwo",
+     "mine": "1.22\\pm0.05",
+     "note": "1.22\\pm0.05",
+     "ok": true
+    },
+    {
+     "macro": "BrunDistKeptRoneThirtytwo",
+     "mine": "18.6\\pm0.4",
+     "note": "18.6\\pm0.4",
+     "ok": true
+    },
+    {
+     "macro": "BrunFracRoneThirtytwo",
+     "mine": "-1.9\\pm0.2",
+     "note": "-1.9\\pm0.2",
+     "ok": true
+    },
+    {
+     "macro": "BgainRunRoneThirtytwo",
+     "mine": "16.3",
+     "note": "16.3",
+     "ok": true
+    },
+    {
+     "macro": "BlastGapRatioPmRoneThirtytwo",
+     "mine": "159\\pm8",
+     "note": "159\\pm8",
+     "ok": true
+    },
+    {
+     "macro": "BtailGapRatioRtwoThirtytwo",
+     "mine": "3.2",
+     "note": "3.2",
+     "ok": true
+    },
+    {
+     "macro": "BtailRatioRtwoThirtytwo",
+     "mine": "0.25",
+     "note": "0.25",
+     "ok": true
+    },
+    {
+     "macro": "BrunGapKeptRtwoThirtytwo",
+     "mine": "1.16\\pm0.04",
+     "note": "1.16\\pm0.04",
+     "ok": true
+    },
+    {
+     "macro": "BrunDistKeptRtwoThirtytwo",
+     "mine": "18.2\\pm0.4",
+     "note": "18.2\\pm0.4",
+     "ok": true
+    },
+    {
+     "macro": "BrunFracRtwoThirtytwo",
+     "mine": "-0.5\\pm0.2",
+     "note": "-0.5\\pm0.2",
+     "ok": true
+    },
+    {
+     "macro": "BgainRunRtwoThirtytwo",
+     "mine": "17.4",
+     "note": "17.4",
+     "ok": true
+    },
+    {
+     "macro": "BlastGapRatioPmRtwoThirtytwo",
+     "mine": "102\\pm6",
+     "note": "102\\pm6",
+     "ok": true
+    },
+    {
+     "macro": "BlastRatioPmRtwoThirtytwo",
+     "mine": "1.08\\pm0.03",
+     "note": "1.08\\pm0.03",
+     "ok": true
+    }
+   ],
+   "ok": true
+  },
+  "floor_rules": {
+   "flags_compared": 576,
+   "ok": true
+  },
+  "seconds": 43.56254172325134,
+  "ok": true,
+  "meta": {
+   "date": "2026-12-10 19:21:48",
+   "host": "gelinotte",
+   "commit": "d7b1b8c",
+   "python": "3.9.25",
+   "numpy": "1.22.4",
+   "design": {
+    "what": "validation of x_runsx.py"
+   }
+  }
+ },
+ "replay_T30000": {
+  "T_replay": 30000,
+  "tasks": [
+   {
+    "method": "muon_2b",
+    "b": 8,
+    "seed": 20261210,
+    "inst": 4,
+    "chains": 128,
+    "checkpoints": [
+     30000
+    ],
+    "pinned": true,
+    "y_entries_pinned": 996,
+    "seconds": 42.45447635650635,
+    "main_seconds": 83.11058402061462,
+    "tail_identical": true,
+    "tail_max_abs_diff": 0.0,
+    "tail_numbers": 768,
+    "last_identical": true,
+    "last_max_abs_diff": 0.0,
+    "last_numbers": 768
+   },
+   {
+    "method": "R2",
+    "b": 8,
+    "seed": 20261210,
+    "inst": 4,
+    "chains": 128,
+    "checkpoints": [
+     30000
+    ],
+    "pinned": true,
+    "y_entries_pinned": 996,
+    "seconds": 54.246859312057495,
+    "main_seconds": 105.39218020439148,
+    "tail_identical": true,
+    "tail_max_abs_diff": 0.0,
+    "tail_numbers": 768,
+    "last_identical": true,
+    "last_max_abs_diff": 0.0,
+    "last_numbers": 768
+   },
+   {
+    "method": "muon_2b",
+    "b": 8,
+    "seed": 20261210,
+    "inst": 4,
+    "chains": 128,
+    "checkpoints": [
+     30000
+    ],
+    "pinned": false,
+    "y_entries_pinned": null,
+    "seconds": 41.15039086341858,
+    "main_seconds": 83.11058402061462,
+    "tail_identical": false,
+    "tail_max_abs_diff": 3.9745984281580604e-14,
+    "tail_numbers": 768,
+    "last_identical": false,
+    "last_max_abs_diff": 2.90878432451791e-14,
+    "last_numbers": 768
+   },
+   {
+    "method": "R2",
+    "b": 8,
+    "seed": 20261210,
+    "inst": 4,
+    "chains": 128,
+    "checkpoints": [
+     30000
+    ],
+    "pinned": false,
+    "y_entries_pinned": null,
+    "seconds": 55.078967571258545,
+    "main_seconds": 105.39218020439148,
+    "tail_identical": false,
+    "tail_max_abs_diff": 2.55351295663786e-14,
+    "tail_numbers": 768,
+    "last_identical": false,
+    "last_max_abs_diff": 1.049160758270773e-14,
+    "last_numbers": 768
+   }
+  ],
+  "ok": true,
+  "meta": {
+   "date": "2026-12-10 19:22:38",
+   "host": "gelinotte",
+   "commit": "d7b1b8c",
+   "python": "3.9.25",
+   "numpy": "1.22.4",
+   "design": {
+    "what": "validation of x_runsx.py"
+   }
+  }
+ },
+ "replay_T60000": {
+  "T_replay": 60000,
+  "tasks": [
+   {
+    "method": "muon_2b",
+    "b": 8,
+    "seed": 20261210,
+    "inst": 4,
+    "chains": 128,
+    "checkpoints": [
+     30000,
+     60000
+    ],
+    "pinned": true,
+    "y_entries_pinned": 996,
+    "seconds": 82.29787254333496,
+    "main_seconds": 83.11058402061462,
+    "tail_identical": true,
+    "tail_max_abs_diff": 0.0,
+    "tail_numbers": 1536,
+    "last_identical": true,
+    "last_max_abs_diff": 0.0,
+    "last_numbers": 1536
+   },
+   {
+    "method": "R2",
+    "b": 8,
+    "seed": 20261210,
+    "inst": 4,
+    "chains": 128,
+    "checkpoints": [
+     30000,
+     60000
+    ],
+    "pinned": true,
+    "y_entries_pinned": 996,
+    "seconds": 100.96895933151245,
+    "main_seconds": 105.39218020439148,
+    "tail_identical": true,
+    "tail_max_abs_diff": 0.0,
+    "tail_numbers": 1536,
+    "last_identical": true,
+    "last_max_abs_diff": 0.0,
+    "last_numbers": 1536
+   }
+  ],
+  "ok": true,
+  "meta": {
+   "date": "2026-12-10 19:24:36",
+   "host": "gelinotte",
+   "commit": "d7b1b8c",
+   "python": "3.9.25",
+   "numpy": "1.22.4",
+   "design": {
+    "what": "validation of x_runsx.py"
+   }
+  }
+ }
+}
