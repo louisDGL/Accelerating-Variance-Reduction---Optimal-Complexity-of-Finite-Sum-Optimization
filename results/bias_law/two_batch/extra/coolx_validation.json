@@ -78,15 +78,15 @@
    "tasks": 6300,
    "distinct_streams": 6300,
    "streams_shared_with_the_main_phase": 0,
-   "peak_rss_MB_this_process": 121.19140625,
+   "peak_rss_MB_this_process": 121.265625,
    "peak_rss_MB_helper": 0.0
   },
   "ok": true,
-  "seconds": 34.53536820411682,
+  "seconds": 33.62268853187561,
   "meta": {
-   "date": "2026-12-10 19:22:56",
+   "date": "2026-12-10 19:51:59",
    "host": "gelinotte",
-   "commit": "d7b1b8c",
+   "commit": "2fc5748",
    "python": "3.9.25",
    "numpy": "1.22.4",
    "design": {
@@ -570,15 +570,15 @@
    "tasks": 6300,
    "distinct_streams": 6300,
    "streams_shared_with_the_main_phase": 0,
-   "peak_rss_MB_this_process": 122.53515625,
-   "peak_rss_MB_helper": 91.140625
+   "peak_rss_MB_this_process": 123.1796875,
+   "peak_rss_MB_helper": 91.4921875
   },
   "ok": true,
-  "seconds": 54.36430525779724,
+  "seconds": 60.19329571723938,
   "meta": {
-   "date": "2026-12-10 19:23:56",
+   "date": "2026-12-10 19:51:25",
    "host": "gelinotte",
-   "commit": "d7b1b8c",
+   "commit": "2fc5748",
    "python": "3.9.25",
    "numpy": "1.22.4",
    "design": {

@@ -1,4 +1,8 @@
 {
+ "XcoolxInstancesNewComplete": [
+  "15",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.<b>.<R2|R1>.n, instances of this run (seeds 1..15, the talk's left out) that are complete and enter the ...New... statistics; one value if equal at every b"
+ ],
  "XcoolxInstances": [
   "16",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.<b>.<R2|R1>.n, instances in the statistics (the talk's, seed 0, from phaseC_cooldown.json, plus the complete ones among seeds 1..15); one value if equal at every b"
@@ -37,11 +41,11 @@
  ],
  "XcoolxRtwoBetterClearEight": [
   "0",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 15, undecided_2se: 1)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 15, undecided_2se: 1)"
  ],
  "XcoolxRtwoWorseClearEight": [
   "15",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxRtwoGeoEight": [
   "1.34",
@@ -50,6 +54,30 @@
  "XcoolxRtwoGeoCIEight": [
   "[1.24,\\,1.45]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxRtwoNoiseShareEight": [
+  "4",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxRtwoMedNewEight": [
+  "1.38",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxRtwoRangeNewEight": [
+  "[1.00,\\,1.73]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 6)"
+ ],
+ "XcoolxRtwoBetterNewEight": [
+  "1",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 14)"
+ ],
+ "XcoolxRtwoWorseNewEight": [
+  "14",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 1)"
+ ],
+ "XcoolxRtwoSignNewEight": [
+  "9.8\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 1 against 14"
  ],
  "XcoolxRoneMedEight": [
   "1.45",
@@ -77,11 +105,11 @@
  ],
  "XcoolxRoneBetterClearEight": [
   "0",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 16, undecided_2se: 0)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 16, undecided_2se: 0)"
  ],
  "XcoolxRoneWorseClearEight": [
   "16",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxRoneGeoEight": [
   "1.42",
@@ -90,6 +118,30 @@
  "XcoolxRoneGeoCIEight": [
   "[1.32,\\,1.52]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxRoneNoiseShareEight": [
+  "5",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxRoneMedNewEight": [
+  "1.48",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxRoneRangeNewEight": [
+  "[1.09,\\,1.84]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 6)"
+ ],
+ "XcoolxRoneBetterNewEight": [
+  "0",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 15)"
+ ],
+ "XcoolxRoneWorseNewEight": [
+  "15",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 0)"
+ ],
+ "XcoolxRoneSignNewEight": [
+  "6.1\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 0 against 15"
  ],
  "XcoolxBestMedEight": [
   "1.35",
@@ -117,11 +169,11 @@
  ],
  "XcoolxBestBetterClearEight": [
   "0",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 15, undecided_2se: 1)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 15, undecided_2se: 1)"
  ],
  "XcoolxBestWorseClearEight": [
   "15",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxBestGeoEight": [
   "1.34",
@@ -130,6 +182,30 @@
  "XcoolxBestGeoCIEight": [
   "[1.24,\\,1.45]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxBestNoiseShareEight": [
+  "4",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxBestMedNewEight": [
+  "1.38",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxBestRangeNewEight": [
+  "[1.00,\\,1.73]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 6)"
+ ],
+ "XcoolxBestBetterNewEight": [
+  "1",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 14)"
+ ],
+ "XcoolxBestWorseNewEight": [
+  "14",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 1)"
+ ],
+ "XcoolxBestSignNewEight": [
+  "9.8\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.8.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 1 against 14"
  ],
  "XcoolxSagaMuonWorstEight": [
   "7.1\\cdot10^{-28}",
@@ -197,11 +273,11 @@
  ],
  "XcoolxRtwoBetterClearSixteen": [
   "15",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 0, undecided_2se: 1)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 0, undecided_2se: 1)"
  ],
  "XcoolxRtwoWorseClearSixteen": [
   "0",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxRtwoGeoSixteen": [
   "0.65",
@@ -210,6 +286,30 @@
  "XcoolxRtwoGeoCISixteen": [
   "[0.60,\\,0.71]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxRtwoNoiseShareSixteen": [
+  "12",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxRtwoMedNewSixteen": [
+  "0.63",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxRtwoRangeNewSixteen": [
+  "[0.53,\\,0.90]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 5)"
+ ],
+ "XcoolxRtwoBetterNewSixteen": [
+  "15",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 0)"
+ ],
+ "XcoolxRtwoWorseNewSixteen": [
+  "0",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 15)"
+ ],
+ "XcoolxRtwoSignNewSixteen": [
+  "6.1\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 15 against 0"
  ],
  "XcoolxRoneMedSixteen": [
   "0.93",
@@ -237,11 +337,11 @@
  ],
  "XcoolxRoneBetterClearSixteen": [
   "6",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 4, undecided_2se: 6)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 4, undecided_2se: 6)"
  ],
  "XcoolxRoneWorseClearSixteen": [
   "4",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxRoneGeoSixteen": [
   "0.95",
@@ -250,6 +350,30 @@
  "XcoolxRoneGeoCISixteen": [
   "[0.89,\\,1.01]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxRoneNoiseShareSixteen": [
+  "13",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxRoneMedNewSixteen": [
+  "0.94",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxRoneRangeNewSixteen": [
+  "[0.77,\\,1.16]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 5)"
+ ],
+ "XcoolxRoneBetterNewSixteen": [
+  "11",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 4)"
+ ],
+ "XcoolxRoneWorseNewSixteen": [
+  "4",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 11)"
+ ],
+ "XcoolxRoneSignNewSixteen": [
+  "0.12",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 11 against 4"
  ],
  "XcoolxBestMedSixteen": [
   "0.63",
@@ -277,11 +401,11 @@
  ],
  "XcoolxBestBetterClearSixteen": [
   "15",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 0, undecided_2se: 1)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 0, undecided_2se: 1)"
  ],
  "XcoolxBestWorseClearSixteen": [
   "0",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxBestGeoSixteen": [
   "0.65",
@@ -290,6 +414,30 @@
  "XcoolxBestGeoCISixteen": [
   "[0.60,\\,0.71]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.16.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxBestNoiseShareSixteen": [
+  "12",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.16.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxBestMedNewSixteen": [
+  "0.63",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxBestRangeNewSixteen": [
+  "[0.53,\\,0.90]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 5)"
+ ],
+ "XcoolxBestBetterNewSixteen": [
+  "15",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 0)"
+ ],
+ "XcoolxBestWorseNewSixteen": [
+  "0",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 15)"
+ ],
+ "XcoolxBestSignNewSixteen": [
+  "6.1\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.16.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 15 against 0"
  ],
  "XcoolxSagaMuonWorstSixteen": [
   "6.0\\cdot10^{-28}",
@@ -357,11 +505,11 @@
  ],
  "XcoolxRtwoBetterClearThirtytwo": [
   "1",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 2, undecided_2se: 13)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 2, undecided_2se: 13)"
  ],
  "XcoolxRtwoWorseClearThirtytwo": [
   "2",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxRtwoGeoThirtytwo": [
   "1.01",
@@ -370,6 +518,30 @@
  "XcoolxRtwoGeoCIThirtytwo": [
   "[0.96,\\,1.06]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxRtwoNoiseShareThirtytwo": [
+  "41",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R2; ratio = median over the 10 evaluation seeds of the final relative squared error of R2 at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxRtwoMedNewThirtytwo": [
+  "1.02",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxRtwoRangeNewThirtytwo": [
+  "[0.81,\\,1.15]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 11)"
+ ],
+ "XcoolxRtwoBetterNewThirtytwo": [
+  "7",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 8)"
+ ],
+ "XcoolxRtwoWorseNewThirtytwo": [
+  "8",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 7)"
+ ],
+ "XcoolxRtwoSignNewThirtytwo": [
+  "1.00",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R2; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 7 against 8"
  ],
  "XcoolxRoneMedThirtytwo": [
   "1.55",
@@ -397,11 +569,11 @@
  ],
  "XcoolxRoneBetterClearThirtytwo": [
   "0",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 16, undecided_2se: 0)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 16, undecided_2se: 0)"
  ],
  "XcoolxRoneWorseClearThirtytwo": [
   "16",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxRoneGeoThirtytwo": [
   "1.56",
@@ -410,6 +582,30 @@
  "XcoolxRoneGeoCIThirtytwo": [
   "[1.50,\\,1.61]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxRoneNoiseShareThirtytwo": [
+  "86",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.R1; ratio = median over the 10 evaluation seeds of the final relative squared error of R1 at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxRoneMedNewThirtytwo": [
+  "1.55",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxRoneRangeNewThirtytwo": [
+  "[1.37,\\,1.76]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 6)"
+ ],
+ "XcoolxRoneBetterNewThirtytwo": [
+  "0",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 15)"
+ ],
+ "XcoolxRoneWorseNewThirtytwo": [
+  "15",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 0)"
+ ],
+ "XcoolxRoneSignNewThirtytwo": [
+  "6.1\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.R1; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 0 against 15"
  ],
  "XcoolxBestMedThirtytwo": [
   "1.01",
@@ -437,11 +633,11 @@
  ],
  "XcoolxBestBetterClearThirtytwo": [
   "1",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (worse_2se: 2, undecided_2se: 13)"
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 2, undecided_2se: 13)"
  ],
  "XcoolxBestWorseClearThirtytwo": [
   "2",
-  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e."
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key worse_2se = instances with log ratio above +2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed)"
  ],
  "XcoolxBestGeoThirtytwo": [
   "1.01",
@@ -450,6 +646,30 @@
  "XcoolxBestGeoCIThirtytwo": [
   "[0.96,\\,1.06]",
   "results/bias_law/two_batch/extra/coolx.json: across_instances.32.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; keys geo_lo, geo_hi = exp(mean +- t(0.975, 15) s.e. of log ratio over instances)"
+ ],
+ "XcoolxBestNoiseShareThirtytwo": [
+  "41",
+  "results/bias_law/two_batch/extra/coolx.json: across_instances.32.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key seed_noise_share, in percent = mean over instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate"
+ ],
+ "XcoolxBestMedNewThirtytwo": [
+  "1.02",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key median (median over instances)"
+ ],
+ "XcoolxBestRangeNewThirtytwo": [
+  "[0.81,\\,1.15]",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); keys min, max (instances 8, 11)"
+ ],
+ "XcoolxBestBetterNewThirtytwo": [
+  "7",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key better = number of instances with ratio < 1 (worse: 8)"
+ ],
+ "XcoolxBestWorseNewThirtytwo": [
+  "8",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key worse = number of instances with ratio > 1 (better: 7)"
+ ],
+ "XcoolxBestSignNewThirtytwo": [
+  "1.00",
+  "results/bias_law/two_batch/extra/coolx.json: across_new_instances.32.best_select; same ratio, over the 15 complete instances of this run alone (the talk's instance, which raised the question, left out); key sign_p = exact two-sided sign test of 7 against 8"
  ],
  "XcoolxSagaMuonWorstThirtytwo": [
   "5.5\\cdot10^{-28}",
@@ -503,6 +723,14 @@
   "8",
   "results/bias_law/two_batch/extra/coolx.json: verdict.R2.consistent_loss_at = batch sizes where it is worse than Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3"
  ],
+ "XcoolxRtwoGainAtNew": [
+  "16",
+  "results/bias_law/two_batch/extra/coolx.json: verdict_new_instances.R2.consistent_gain_at = the same rule as verdict.R2.consistent_gain_at over the instances of this run alone (the talk's left out)"
+ ],
+ "XcoolxRtwoLossAtNew": [
+  "8",
+  "results/bias_law/two_batch/extra/coolx.json: verdict_new_instances.R2.consistent_loss_at = the same rule as verdict.R2.consistent_loss_at over the instances of this run alone (the talk's left out)"
+ ],
  "XcoolxRoneGainAt": [
   "\\text{none}",
   "results/bias_law/two_batch/extra/coolx.json: verdict.R1.consistent_gain_at = batch sizes where it is better than Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3"
@@ -511,6 +739,14 @@
   "8,\\,32",
   "results/bias_law/two_batch/extra/coolx.json: verdict.R1.consistent_loss_at = batch sizes where it is worse than Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3"
  ],
+ "XcoolxRoneGainAtNew": [
+  "\\text{none}",
+  "results/bias_law/two_batch/extra/coolx.json: verdict_new_instances.R1.consistent_gain_at = the same rule as verdict.R1.consistent_gain_at over the instances of this run alone (the talk's left out)"
+ ],
+ "XcoolxRoneLossAtNew": [
+  "8,\\,32",
+  "results/bias_law/two_batch/extra/coolx.json: verdict_new_instances.R1.consistent_loss_at = the same rule as verdict.R1.consistent_loss_at over the instances of this run alone (the talk's left out)"
+ ],
  "XcoolxBestGainAt": [
   "16",
   "results/bias_law/two_batch/extra/coolx.json: verdict.best_select.consistent_gain_at = batch sizes where it is better than Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3"
@@ -518,6 +754,14 @@
  "XcoolxBestLossAt": [
   "8",
   "results/bias_law/two_batch/extra/coolx.json: verdict.best_select.consistent_loss_at = batch sizes where it is worse than Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3"
+ ],
+ "XcoolxBestGainAtNew": [
+  "16",
+  "results/bias_law/two_batch/extra/coolx.json: verdict_new_instances.best_select.consistent_gain_at = the same rule as verdict.best_select.consistent_gain_at over the instances of this run alone (the talk's left out)"
+ ],
+ "XcoolxBestLossAtNew": [
+  "8",
+  "results/bias_law/two_batch/extra/coolx.json: verdict_new_instances.best_select.consistent_loss_at = the same rule as verdict.best_select.consistent_loss_at over the instances of this run alone (the talk's left out)"
  ],
  "XcoolxEdges": [
   "0",

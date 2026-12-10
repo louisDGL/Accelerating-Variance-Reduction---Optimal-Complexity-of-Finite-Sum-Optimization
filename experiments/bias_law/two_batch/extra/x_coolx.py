@@ -44,9 +44,15 @@ a run; medians over seeds. Nothing is pooled over chains, so there is no noise f
   digits; an instance with a missing task at a batch size is left out at that batch size and listed): median, minimum,
   maximum, geometric mean (with a Student interval over the instances) of each ratio; number of instances where the
   method is better than Muon(2b) (ratio < 1), the number where it is better or worse by more than two bootstrap
-  standard errors of the log ratio, and the exact two-sided sign test.
+  standard errors of the log ratio, and the exact two-sided sign test. The bootstrap standard error of an instance
+  is that of its evaluation seeds with the selected cells held fixed (the choice of the cell is not resampled);
+  "seed_noise_share" = mean of its square / variance over the instances of the log ratio says how much of the
+  spread over the instances (hence of the minimum and the maximum) can be seed noise.
   Decision rule: "consistent gain at b" = better on more instances than not AND sign test below 0.05 / 3 (Bonferroni
   over the three batch sizes; with 16 instances: at least 14); "consistent loss" likewise. Also stored with 0.05.
+  The question was raised by the ratios of the talk's instance, so a test that counts that instance is not a
+  confirmation: the same statistics and the same rule over the instances of this run ALONE (with 15: at least 13)
+  are stored under "across_new_instances" and "verdict_new_instances" (macros ...New...).
   Part (ii): ratio of medians on the fresh seeds with a 95 % bootstrap percentile interval, the probability that a
   run of R2 (R1) ends below a run of Muon(2b) (Mann-Whitney U / (n m), ties one half) with its bootstrap interval,
   and the ratio of means (x_common.mean_se, delta method).
@@ -67,11 +73,15 @@ Validation (--validate, about one minute; written to coolx_validation.json and c
   (d) determinism and memory: one task run twice gives identical arrays; peak resident memory of the process.
   Checks (c, on the JSON) and the comparison of TALK_CELLS with the file are repeated at each finalize.
 
-Cost. 6300 tasks, 294300 runs of 300 passes: 24 core-hours at the speed of the nodes of the main phase (seconds
-per run stored in its shards), up to 130 on machines as slow as the login machine (measured, constants below);
-ceiling 150. Shards of 1.7 minutes (9 at the slow bound), about 70 MB per process. To spend less: shorten INSTANCES
-from its end before the first shard is computed (the shards of the other instances keep their indices); once
-started, stop the pool: finalize leaves out the instances with a missing task and says so.
+Cost. 6300 tasks, 294300 runs of 300 passes: 24 core-hours at the speed of the node of the main phase (seconds
+per run stored in its shards); on a machine like the login machine 4 to 5.3 times more with one process per core
+and 7.4 times more with one process per hardware thread (measured, constants below: 178 core-hours at the bound
+SLOW, above the ceiling of 150). Shards of 1.7 minutes (12.7 at that bound), about 70 MB per process.
+The run itself (2026-12-10, 19:28 to 19:40, ten nodes of 16 to 28 cpus, one pool of as many workers per node) cost
+27.7 core-hours, 1.17 times the prediction; its longest shard took 3.5 minutes (constant RUN).
+To spend less: shorten INSTANCES from its end before the first shard is computed (the shards of the other instances
+keep their indices); once started, stop the pool: finalize leaves out the instances with a missing task and says
+so. The plan (tasks) must not change any more: the shards of the run exist.
 
 Usage (from the study directory; OPENBLAS_CORETYPE=PRESCOTT OPENBLAS_NUM_THREADS=1 in the environment of the pool
 spare the helper):
@@ -126,7 +136,8 @@ NBOOT = 10000
 WORD = {8: "Eight", 16: "Sixteen", 32: "Thirtytwo"}
 
 # Seconds of one run of 300 passes (one cell, one seed), per method and batch size: means over the 19560 runs of the
-# main phase "Ccool2" (field "seconds" of its shards; four 28-core nodes of the cluster, 2026-12-10 morning).
+# main phase "Ccool2" (field "seconds" of its shards, which name one host: a node of 28 cpus with 28 workers according
+# to its Slurm log, 2026-12-10 morning).
 SEC_PER_RUN = {("muon_b", 8): 0.490, ("muon_b", 16): 0.257, ("muon_b", 32): 0.136,
                ("muon_2b", 8): 0.308, ("muon_2b", 16): 0.160, ("muon_2b", 32): 0.088,
                ("R1", 8): 0.470, ("R1", 16): 0.243, ("R1", 32): 0.128,
@@ -135,8 +146,13 @@ SEC_PER_RUN = {("muon_b", 8): 0.490, ("muon_b", 16): 0.257, ("muon_b", 32): 0.13
                ("saga_euclid", 8): 0.193, ("saga_euclid", 16): 0.110, ("saga_euclid", 32): 0.065}
 # Timed on the login machine, 2026-12-10 19:05-19:17 (8 cores / 16 threads held at 0.8-1.2 GHz by its governor, shared,
 # load 4 to 9, nice 19): [seconds measured, seconds predicted by SEC_PER_RUN]. It is 3.2 to 5.3 times slower than the
-# nodes of the main phase; the nodes of tonight's pool are expected between the two.
-MEASURED = {"full task R2 b=8 (63 cells), Haswell kernels": [158.5, 39.5],
+# node of the main phase with at most one process per core, and 7.4 times with two processes on the two hardware
+# threads of one core (the three entries "review", timed 19:33-19:38 with taskset; a pool of 16 workers on such a
+# node is in that case).
+MEASURED = {"review: 21 of the 63 cells of a task R2 b=8, helper under Prescott kernels": [53.6, 13.2],
+            "review: 6 cells of R2 b=8, two processes on two cores (each)": [15.3, 3.8],
+            "review: 6 cells of R2 b=8, two processes on the two threads of one core (each)": [27.8, 3.8],
+            "full task R2 b=8 (63 cells), Haswell kernels": [158.5, 39.5],
             "full task muon_2b b=32 (63 cells), Haswell kernels": [21.2, 5.5],
             "full task muon_2b b=32 (63 cells), Prescott kernels": [27.5, 5.5],
             "full task muon_b b=8 (63 cells), Prescott kernels": [150.1, 30.9],
@@ -147,9 +163,15 @@ MEASURED = {"full task R2 b=8 (63 cells), Haswell kernels": [158.5, 39.5],
             "one run R2 b=8 q=0.99 lr0=0.1 seed 21, Prescott": [2.525, 0.704],
             "one run saga_muon b=16 q=0.8 lr0=0.3 seed 13, Prescott": [1.282, 0.361],
             "one run saga_euclid b=8 c=0.25 seed 21, Prescott": [1.056, 0.333]}
-SLOW = 5.5                                        # above the largest measured ratio (5.3): bound of the cost and of a shard
+SLOW = 7.5                                        # above the largest measured ratio (7.4, one process per hardware thread;
+#                                                   it was 5.5 before that measurement): bound of the cost and of a shard
 SHARD_SECONDS = 100.0                             # target of one shard of part (i) at the speed of SEC_PER_RUN: 1.7 min on
-#                                                   a node of the main phase, 9 min on a machine SLOW times slower
+#                                                   the node of the main phase, 12.7 min on a machine SLOW times slower
+# The run itself, read in its 858 shards (2026-12-10, 19:28:40 to 19:40:04; ten nodes of 16 to 28 cpus, as many
+# workers as cpus): seconds of all the shards, the prediction of SEC_PER_RUN for them, the longest shard, and the
+# smallest and largest over the nodes of the median ratio (seconds of a shard / its prediction).
+RUN = {"date": "2026-12-10 19:28-19:40", "nodes": 10, "shards": 858, "shard_seconds": 99633.0,
+       "predicted_seconds": 85477.0, "longest_shard_seconds": 207.0, "node_ratio_min_max": [0.87, 1.95]}
 REF_CORE = "Prescott"                             # OpenBLAS kernels of the main phase; every task is computed under them
 
 
@@ -536,6 +558,11 @@ def across(reports, b, key):
         out["better_2se"] = int(np.sum(lg < -2 * ls)); out["worse_2se"] = int(np.sum(lg > 2 * ls))
         out["undecided_2se"] = int(len(r) - out["better_2se"] - out["worse_2se"])
         out["median_log_se_of_an_instance"] = float(np.nanmedian(ls)) if np.isfinite(ls).any() else None
+        # share of the variance over the instances of the log ratio that the seed noise of the instances explains
+        # (mean of the squared bootstrap s.e. / sample variance; near or above 1: the spread, hence the minimum and
+        # the maximum, is seed noise; the s.e. holds the selected cells fixed, so the share is a lower estimate)
+        out["seed_noise_share"] = (float(np.mean(ls ** 2) / lg.var(ddof=1))
+                                   if len(r) > 1 and np.isfinite(ls).all() and lg.var(ddof=1) > 0 else None)
     p = out["sign_p"]
     for nm, thr in (("", 0.05 / 3), ("_uncorrected", 0.05)):
         out["consistent_gain" + nm] = bool(p is not None and p < thr and better > worse)
@@ -661,13 +688,18 @@ def finalize(smoke=False):
                 if e and (e["on_edge_q"] or e["on_edge_lr0"]):
                     edges.append({"inst": i, "b": b, "method": m, "q": e["q"], "lr0": e["lr0"],
                                   "edge_q": e["on_edge_q"], "edge_lr0": e["on_edge_lr0"]})
-    verdict = {}
-    for key in ("R2", "R1", "best_select", "best_oracle"):
-        g = [b for b in D["batches"] if acr[str(b)][key].get("consistent_gain")]
-        lo = [b for b in D["batches"] if acr[str(b)][key].get("consistent_loss")]
-        verdict[key] = {"consistent_gain_at": g, "consistent_loss_at": lo,
-                        "consistent_gain_at_uncorrected": [b for b in D["batches"] if acr[str(b)][key].get("consistent_gain_uncorrected")],
-                        "consistent_loss_at_uncorrected": [b for b in D["batches"] if acr[str(b)][key].get("consistent_loss_uncorrected")]}
+
+    def verdict_of(A):
+        return {key: {f"consistent_{w}_at{u}": [b for b in D["batches"] if A[str(b)][key].get(f"consistent_{w}{u}")]
+                      for u in ("", "_uncorrected") for w in ("gain", "loss")}
+                for key in ("R2", "R1", "best_select", "best_oracle")}
+
+    verdict = verdict_of(acr)
+    # the same over the instances of this run alone: the talk's instance raised the question, it cannot confirm it
+    new_reports = {i: rp for i, rp in reports.items() if i != TALK}
+    acr_new = {str(b): {key: across(new_reports, b, key) for key in ("R2", "R1", "best_select", "best_oracle")}
+               for b in D["batches"]}
+    verdict_new = verdict_of(acr_new)
 
     # ---- part (ii): fresh seeds on the talk's instance
     fresh = {}
@@ -708,12 +740,13 @@ def finalize(smoke=False):
         quantity="||W - W_*||_F^2 / ||W_0 - W_*||_F^2 at the last iterate, medians over seeds; no pooled bias, hence no noise floor",
         decision="consistent gain (loss) at b: better (worse) on more instances than not and exact two-sided sign test < 0.05/3",
         bootstrap=NBOOT, shards=nsh, tasks=len(results), sec_per_run=_clean({f"{m}__b{b}": v for (m, b), v in SEC_PER_RUN.items()}),
-        slow=SLOW, measured=MEASURED, reference_kernels=REF_CORE),
+        slow=SLOW, measured=MEASURED, run_measured=RUN, reference_kernels=REF_CORE),
         "missing_shards": missing, "shards": nsh, "instances_with_a_missing_shard": miss_inst,
         "missing_tasks_part_ii": miss_talk, "instances_not_run": not_run, "incomplete_instances": incomplete,
         "svd_errors": errors, "blas": blas, "core_seconds": float(sum(r["seconds"] for r in results)),
         "main_file_check": main_check, "instance_info": {str(k): v for k, v in sorted(info.items())},
         "per_instance": {str(k): v for k, v in sorted(reports.items())}, "across_instances": acr, "verdict": verdict,
+        "across_new_instances": acr_new, "verdict_new_instances": verdict_new,
         "saga_and_muon_b": saga, "selected_cells_on_an_edge": edges, "talk_fresh_seeds": talk}
     vpath = os.path.join(XC.OUT, f"{NAME}_validation.json")
     if os.path.exists(vpath):
@@ -732,8 +765,13 @@ def finalize(smoke=False):
         mac[name] = (tex, prov)
 
     f2 = lambda x: f"{x:.2f}"
-    pv = lambda p: (f"{p:.2f}" if p >= 0.095 else f"{p:.3f}" if p >= 0.001 else XC.sci(p))
+    pv = lambda p: ("1" if p is None else f"{p:.2f}" if p >= 0.095 else f"{p:.3f}" if p >= 0.001 else XC.sci(p))   # None: only ties
+    nf = lambda x, fmt=".2f": "n/a" if x is None else format(x, fmt)          # the printed summary: a statistic that is missing
     ns = sorted({acr[str(b)][k]["n"] for b in D["batches"] for k in ("R2", "R1")})
+    nn_ = sorted({acr_new[str(b)][k]["n"] for b in D["batches"] for k in ("R2", "R1")})
+    put(f"{PREFIX}InstancesNewComplete", str(nn_[0]) if len(nn_) == 1 else f"{nn_[0]}\\text{{--}}{nn_[-1]}",
+        f"{src}: across_new_instances.<b>.<R2|R1>.n, instances of this run (seeds {D['instances'][0]}..{D['instances'][-1]}, the talk's "
+        f"left out) that are complete and enter the ...New... statistics; one value if equal at every b")
     put(f"{PREFIX}Instances", str(ns[0]) if len(ns) == 1 else f"{ns[0]}\\text{{--}}{ns[-1]}",
         f"{src}: across_instances.<b>.<R2|R1>.n, instances in the statistics (the talk's, seed 0, from phaseC_cooldown.json, "
         f"plus the complete ones among seeds {D['instances'][0]}..{D['instances'][-1]}); one value if equal at every b")
@@ -758,12 +796,26 @@ def finalize(smoke=False):
             put(f"{PREFIX}{nm}Better{W}", str(a["better"]), base + f"; key better = number of instances with ratio < 1 (worse: {a['worse']})")
             put(f"{PREFIX}{nm}Sign{W}", pv(a["sign_p"]), base + f"; key sign_p = exact two-sided sign test of {a['better']} against {a['worse']}")
             put(f"{PREFIX}{nm}BetterClear{W}", str(a["better_2se"]), base + "; key better_2se = instances with log ratio below -2 bootstrap s.e. "
-                f"(worse_2se: {a['worse_2se']}, undecided_2se: {a['undecided_2se']})")
-            put(f"{PREFIX}{nm}WorseClear{W}", str(a["worse_2se"]), base + "; key worse_2se = instances with log ratio above +2 bootstrap s.e.")
+                f"(s.e. over the evaluation seeds, selected cells held fixed; worse_2se: {a['worse_2se']}, undecided_2se: {a['undecided_2se']})")
+            put(f"{PREFIX}{nm}WorseClear{W}", str(a["worse_2se"]), base + "; key worse_2se = instances with log ratio above +2 bootstrap s.e. "
+                "(s.e. over the evaluation seeds, selected cells held fixed)")
             put(f"{PREFIX}{nm}Geo{W}", f2(a["geo_mean"]), base + "; key geo_mean = exp(mean over instances of log ratio)")
             if "geo_lo" in a:
                 put(f"{PREFIX}{nm}GeoCI{W}", f"[{f2(a['geo_lo'])},\\,{f2(a['geo_hi'])}]",
                     base + f"; keys geo_lo, geo_hi = exp(mean +- t(0.975, {a['n'] - 1}) s.e. of log ratio over instances)")
+            if a.get("seed_noise_share") is not None:
+                put(f"{PREFIX}{nm}NoiseShare{W}", f"{100 * a['seed_noise_share']:.0f}", base + "; key seed_noise_share, in percent = mean over "
+                    "instances of (bootstrap s.e. of the log ratio)^2 / sample variance over instances of the log ratio: the part of the "
+                    "spread over instances (and of min, max) that seed noise explains; cells held fixed, so a lower estimate")
+            an = acr_new[str(b)][key]
+            if an["n"]:
+                basen = (f"{src}: across_new_instances.{b}.{key}; same ratio, over the {an['n']} complete instances of this run alone "
+                         f"(the talk's instance, which raised the question, left out)")
+                put(f"{PREFIX}{nm}MedNew{W}", f2(an["median"]), basen + "; key median (median over instances)")
+                put(f"{PREFIX}{nm}RangeNew{W}", f"[{f2(an['min'])},\\,{f2(an['max'])}]", basen + f"; keys min, max (instances {an['argmin']}, {an['argmax']})")
+                put(f"{PREFIX}{nm}BetterNew{W}", str(an["better"]), basen + f"; key better = number of instances with ratio < 1 (worse: {an['worse']})")
+                put(f"{PREFIX}{nm}WorseNew{W}", str(an["worse"]), basen + f"; key worse = number of instances with ratio > 1 (better: {an['better']})")
+                put(f"{PREFIX}{nm}SignNew{W}", pv(an["sign_p"]), basen + f"; key sign_p = exact two-sided sign test of {an['better']} against {an['worse']}")
         for m, nm in (("saga_muon", "SagaMuon"), ("saga_euclid", "Saga")):
             s = saga.get(f"{m}__b{b}")
             if s:
@@ -797,6 +849,11 @@ def finalize(smoke=False):
             f"Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3")
         put(f"{PREFIX}{nm}LossAt", lst(v["consistent_loss_at"]), f"{src}: verdict.{key}.consistent_loss_at = batch sizes where it is worse than "
             f"Muon(2b) on more instances than not and the exact two-sided sign test is below 0.05/3")
+        vn = verdict_new[key]
+        put(f"{PREFIX}{nm}GainAtNew", lst(vn["consistent_gain_at"]), f"{src}: verdict_new_instances.{key}.consistent_gain_at = the same rule as "
+            f"verdict.{key}.consistent_gain_at over the instances of this run alone (the talk's left out)")
+        put(f"{PREFIX}{nm}LossAtNew", lst(vn["consistent_loss_at"]), f"{src}: verdict_new_instances.{key}.consistent_loss_at = the same rule as "
+            f"verdict.{key}.consistent_loss_at over the instances of this run alone (the talk's left out)")
     put(f"{PREFIX}Edges", str(sum(1 for e in edges if e["method"] in COMPARE)),
         f"{src}: selected_cells_on_an_edge, number of (instance, b, method in muon_2b, R1, R2) whose selected cell is on an edge of the grid")
     put(f"{PREFIX}MissingShards", str(len(missing)), f"{src}: missing_shards (of {nsh})")
@@ -821,19 +878,27 @@ def finalize(smoke=False):
             if a["n"]:
                 print(f"  {key:11s} over {a['n']} instances: median {a['median']:.2f} [{a['min']:.2f}, {a['max']:.2f}], geometric mean "
                       f"{a['geo_mean']:.2f}" + (f" [{a['geo_lo']:.2f}, {a['geo_hi']:.2f}]" if "geo_lo" in a else "")
-                      + f", better on {a['better']}, worse on {a['worse']}, sign test {a['sign_p']:.3g}"
-                      + (f", beyond 2 s.e.: {a['better_2se']} better, {a['worse_2se']} worse" if "better_2se" in a else ""))
+                      + f", better on {a['better']}, worse on {a['worse']}, sign test {nf(a['sign_p'], '.3g')}"
+                      + (f", beyond 2 s.e.: {a['better_2se']} better, {a['worse_2se']} worse" if "better_2se" in a else "")
+                      + (f", seed noise {100 * a['seed_noise_share']:.0f} % of the spread" if a.get("seed_noise_share") is not None else ""))
+        for key in ("R2", "R1", "best_select"):
+            a = acr_new[str(b)][key]
+            if a["n"]:
+                print(f"  {key:11s} over the {a['n']} instances of this run alone: median {a['median']:.2f} [{a['min']:.2f}, {a['max']:.2f}], "
+                      f"better on {a['better']}, worse on {a['worse']}, sign test {nf(a['sign_p'], '.3g')}")
         t = talk.get(str(b))
         if t:
             for key in ("R2", "R1"):
                 rr, pp = t[f"ratio_{key}"], t[f"prob_{key}_below"]
-                print(f"  talk's instance, {rr['n_num']} fresh seeds: {key} / Muon(2b) = {rr['ratio']:.2f} [{rr['lo']:.2f}, {rr['hi']:.2f}] "
-                      f"(ten seeds of the main phase: {rr['main_ten_seeds']['ratio']:.2f}); P({key} run below Muon(2b) run) = "
-                      f"{pp['p']:.2f} [{pp['lo']:.2f}, {pp['hi']:.2f}]")
+                print(f"  talk's instance, {rr['n_num']} fresh seeds: {key} / Muon(2b) = {nf(rr['ratio'])} [{nf(rr['lo'])}, {nf(rr['hi'])}] "
+                      f"(ten seeds of the main phase: {nf(rr['main_ten_seeds']['ratio'])}); P({key} run below Muon(2b) run) = "
+                      f"{nf(pp['p'])} [{nf(pp['lo'])}, {nf(pp['hi'])}]")
         else:
             print("  talk's instance, fresh seeds: no result yet")
     print("\nverdict (sign test < 0.05/3): " + "; ".join(
         f"{k}: gain at {v['consistent_gain_at'] or 'no b'}, loss at {v['consistent_loss_at'] or 'no b'}" for k, v in verdict.items()))
+    print("verdict over the instances of this run alone: " + "; ".join(
+        f"{k}: gain at {v['consistent_gain_at'] or 'no b'}, loss at {v['consistent_loss_at'] or 'no b'}" for k, v in verdict_new.items()))
     print(f"SVD errors: {errors}; core-seconds read: {res['core_seconds']:.0f}; written {tag}.json, {tag}_grids.json, "
           f"{tag}_macros.json ({len(mac)} macros)" + (f"; {len(missing)} SHARD(S) MISSING" if missing else ""))
     return res
@@ -989,14 +1054,19 @@ def plan_report(smoke=False):
     grid = [c for c, sh in zip(cost, pl) if sh[0][0] == "grid"]
     talk = [c for c, sh in zip(cost, pl) if sh[0][0] == "talk"]
     print(f"{NAME}{' (smoke)' if smoke else ''}: {len(pl)} shards, {len(flat)} tasks ({runs} runs of {flat[0][5]} passes)")
-    print(f"  estimated cost: {sum(cost) / 3600:.1f} core-hours at the speed of the nodes of the main phase (SEC_PER_RUN, measured "
-          f"2026-12-10 on 19560 runs), {SLOW * sum(cost) / 3600:.0f} core-hours on machines {SLOW:g} times slower (the login machine, "
-          f"measured 2026-12-10 19:05)")
+    print(f"  estimated cost: {sum(cost) / 3600:.1f} core-hours at the speed of the node of the main phase (SEC_PER_RUN, measured "
+          f"2026-12-10 on 19560 runs), {SLOW * sum(cost) / 3600:.0f} core-hours on machines {SLOW:g} times slower (the login machine "
+          f"with one process per hardware thread, measured 2026-12-10 19:38)")
     print(f"  part (i): {len(grid)} shards of {min(grid) / 60:.2f} to {max(grid) / 60:.2f} min ({SLOW * max(grid) / 60:.1f} min at the slow "
           f"bound), longest task {max(est_seconds(t) for t in flat):.0f} s; part (ii): {len(talk)} shard(s) of "
           f"{max(talk) / 60:.2f} min ({SLOW * max(talk) / 60:.1f} min at the slow bound)")
     print(f"  longest shard: {max(cost) / 60:.2f} min, {SLOW * max(cost) / 60:.1f} min at the slow bound; memory: about 70 MB per "
           f"process, 125 MB with the validation's tables (measured), twice with the helper process")
+    if not smoke:
+        print(f"  measured in the run itself ({RUN['date']}, {RUN['nodes']} nodes, {RUN['shards']} shards): {RUN['shard_seconds'] / 3600:.1f} "
+              f"core-hours, {RUN['shard_seconds'] / RUN['predicted_seconds']:.2f} times the estimate; longest shard "
+              f"{RUN['longest_shard_seconds'] / 60:.1f} min; median ratio of a node {RUN['node_ratio_min_max'][0]:g} to "
+              f"{RUN['node_ratio_min_max'][1]:g}")
     return pl, cost
 
 
