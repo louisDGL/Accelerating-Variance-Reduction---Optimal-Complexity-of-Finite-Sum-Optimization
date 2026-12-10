@@ -17,7 +17,8 @@ ROOT = os.path.abspath(os.path.join(HERE, "..", "..", "..", ".."))
 RES = os.path.join(ROOT, "results", "bias_law", "two_batch", "extra")
 
 
-RUNS = ("cdiag", "eta", "heavy", "ns", "sgd", "wor")     # one macro file per run; other files (first passes) are ignored
+RUNS = ("bigb", "cdiag", "coolx", "eta", "heavy", "inst", "logit", "momx", "ns", "runsx", "sgd",
+        "wor")                                           # one macro file per run; other files (first passes) are ignored
 
 
 def collect():

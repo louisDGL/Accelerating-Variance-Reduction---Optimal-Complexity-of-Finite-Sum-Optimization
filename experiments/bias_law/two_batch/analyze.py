@@ -365,63 +365,80 @@ def phase_b():
     out = {"zeros": None, "runs": None}
     if zeros:
         Z = {row["b"]: row for row in zeros["summary"]}
+        zsrc = "phaseB_zeros.json"
+        bb = load_extra("bigb.json")                         # the same instance: more replications at b >= 8, b up to 256
+        if bb and bb.get("summary") and not bb.get("smoke") and not bb.get("n_missing_shards"):
+            pooled = {row["b"]: row for row in bb["summary"]}
+            for b, row in Z.items():                         # a row without new replications must be the row of the main file
+                if pooled[b]["reps"] == row["reps"]:
+                    for k in ("muon_b", "muon_2b", "corrected", "naive"):
+                        assert abs(pooled[b][k]["gnorm_of_mean_root"] / row[k]["gnorm_of_mean_root"] - 1) < 1e-9, (b, k)
+                else:
+                    assert pooled[b]["reps"] > row["reps"] and pooled[b].get("reps_old") == row["reps"], b
+            out["zeros_main"] = Z
+            Z = pooled
+            zsrc = ("extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the "
+                    "complementary run bigb)")
         out["zeros"] = Z
         put("BzeroExactOne", f"{zeros['exact_b1']['gnorm_W_lad']:.4f}", "phaseB_zeros.json: |grad F(W_LAD)|_* (exact zero of Muon at b = 1)")
         put("BzeroPairs", sci(zeros["S_pairs"], 0), "phaseB_zeros.json: pairs per replication")
-        put("BzeroReps", " to ".join(str(v) for v in sorted({row["reps"] for row in zeros["summary"]})), "phaseB_zeros.json: replications per batch size (range)")
-        for b, row in Z.items():
+        MAINB = sorted(row["b"] for row in zeros["summary"])  # the batch sizes of the main phases: 1, ..., 64
+        rp = sorted({Z[b]["reps"] for b in MAINB})
+        put("BzeroReps", f"{rp[0]} to {rp[-1]}", f"{zsrc}: replications per batch size, b in {MAINB} (smallest and largest)")
+        for b in MAINB:
+            row = Z[b]
             w = WORD[b]
             for k, kk in (("muon_b", "Mb"), ("muon_2b", "Mtwob"), ("corrected", "Corr"), ("naive", "Naive")):
-                put(f"Bzero{kk}{w}", sci(row[k]["gnorm_of_mean_root"]), f"phaseB_zeros.json b={b} {k}: |grad F|_* at the mean root (jackknife s.e. {row[k]['gnorm_of_mean_root_jk_se']:.1e}, {row['reps']} replications)")
+                put(f"Bzero{kk}{w}", sci(row[k]["gnorm_of_mean_root"]), f"{zsrc} b={b} {k}: |grad F|_* at the mean root (jackknife s.e. {row[k]['gnorm_of_mean_root_jk_se']:.1e}, {row['reps']} replications)")
             c, m2, m1 = row["corrected"], row["muon_2b"], row["muon_b"]
             g = m2["gnorm_of_mean_root"] / c["gnorm_of_mean_root"]
             gse = g * np.hypot(c["gnorm_of_mean_root_jk_se"] / c["gnorm_of_mean_root"], m2["gnorm_of_mean_root_jk_se"] / m2["gnorm_of_mean_root"])
-            put(f"BzeroGain{w}", f"{g:.1f}", f"phaseB_zeros.json b={b}: muon_2b / corrected, mean roots (s.e. {gse:.1f})")
-            put(f"BzeroGainSe{w}", f"{gse:.1f}", f"phaseB_zeros.json b={b}: s.e. of the gain (jackknife, delta method)")
-            put(f"BzeroCorrSig{w}", f"{c['gnorm_of_mean_root'] / c['gnorm_of_mean_root_jk_se']:.1f}", f"phaseB_zeros.json b={b}: corrected zero in units of its s.e.")
-            put(f"BzeroNaiveRatio{w}", f"{row['naive']['gnorm_of_mean_root'] / m1['gnorm_of_mean_root']:.3f}", f"phaseB_zeros.json b={b}: naive / muon_b")
-            put(f"BzeroNaiveOverMtwob{w}", f"{row['naive']['gnorm_of_mean_root'] / m2['gnorm_of_mean_root']:.3f}", f"phaseB_zeros.json b={b}: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)")
-            put(f"BzeroKept{w}", f"{100 / g:.1f}\\pm{100 * gse / g ** 2:.1f}", f"phaseB_zeros.json b={b}: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)")
-            put(f"BzeroFrac{w}", pct(c["signed_fraction_of_muon_2b"], c["signed_fraction_of_muon_2b_se"]), f"phaseB_zeros.json b={b}: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over {row['reps']} replications)")
+            put(f"BzeroGain{w}", f"{g:.1f}", f"{zsrc} b={b}: muon_2b / corrected, mean roots (s.e. {gse:.1f})")
+            put(f"BzeroGainSe{w}", f"{gse:.1f}", f"{zsrc} b={b}: s.e. of the gain (jackknife, delta method)")
+            put(f"BzeroCorrSig{w}", f"{c['gnorm_of_mean_root'] / c['gnorm_of_mean_root_jk_se']:.1f}", f"{zsrc} b={b}: corrected zero in units of its s.e.")
+            put(f"BzeroNaiveRatio{w}", f"{row['naive']['gnorm_of_mean_root'] / m1['gnorm_of_mean_root']:.3f}", f"{zsrc} b={b}: naive / muon_b")
+            put(f"BzeroNaiveOverMtwob{w}", f"{row['naive']['gnorm_of_mean_root'] / m2['gnorm_of_mean_root']:.3f}", f"{zsrc} b={b}: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)")
+            put(f"BzeroKept{w}", f"{100 / g:.1f}\\pm{100 * gse / g ** 2:.1f}", f"{zsrc} b={b}: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)")
+            put(f"BzeroFrac{w}", pct(c["signed_fraction_of_muon_2b"], c["signed_fraction_of_muon_2b_se"]), f"{zsrc} b={b}: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over {row['reps']} replications)")
             if "dist_ratio_to_muon_2b" in c:                 # the same zeros in distance to the minimizer (finding RC1)
                 nv = row["naive"]
-                put(f"BzeroDistKept{w}", pct(c["dist_ratio_to_muon_2b"], c["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
-                put(f"BzeroDistNaive{w}", pct(nv["dist_ratio_to_muon_2b"], nv["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
-                put(f"BzeroFlatCorr{w}", f"{100 * c['flat_share']:.1f}", f"phaseB_zeros.json b={b}: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue")
-                put(f"BzeroFlatMtwob{w}", f"{100 * m2['flat_share']:.1f}", f"phaseB_zeros.json b={b}: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue")
+                put(f"BzeroDistKept{w}", pct(c["dist_ratio_to_muon_2b"], c["dist_ratio_to_muon_2b_se"]), f"{zsrc} b={b}: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
+                put(f"BzeroDistNaive{w}", pct(nv["dist_ratio_to_muon_2b"], nv["dist_ratio_to_muon_2b_se"]), f"{zsrc} b={b}: distance to W_LS of the zero of the field with the weight 2 / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
+                put(f"BzeroFlatCorr{w}", f"{100 * c['flat_share']:.1f}", f"{zsrc} b={b}: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue")
+                put(f"BzeroFlatMtwob{w}", f"{100 * m2['flat_share']:.1f}", f"{zsrc} b={b}: share (percent) of the squared distance to W_LS of the zero of Muon(2b) carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue")
             if "gap_ratio_to_muon_2b" in c:                  # and in excess loss F - F(W_LS), quadratic in the deviation
-                put(f"BzeroGapKept{w}", pct(c["gap_ratio_to_muon_2b"], c["gap_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
-                put(f"BzeroGapNaive{w}", pct(row["naive"]["gap_ratio_to_muon_2b"], row["naive"]["gap_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
+                put(f"BzeroGapKept{w}", pct(c["gap_ratio_to_muon_2b"], c["gap_ratio_to_muon_2b_se"]), f"{zsrc} b={b}: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
+                put(f"BzeroGapNaive{w}", pct(row["naive"]["gap_ratio_to_muon_2b"], row["naive"]["gap_ratio_to_muon_2b_se"]), f"{zsrc} b={b}: excess loss F - F(W_LS) at the zero of the field with the weight 2 / at the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
                 rt_ = float(np.sqrt(c["gap_ratio_to_muon_2b"]))
-                put(f"BzeroGapRootKept{w}", f"{100 * rt_:.0f}", f"phaseB_zeros.json b={b}: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. {100 * c['gap_ratio_to_muon_2b_se'] / (2 * rt_):.2f}, delta method)")
-        bz = sorted(b for b in Z if b >= 2)                   # ranges quoted in the verdict (b >= 2; distance: 2 <= b <= 8)
+                put(f"BzeroGapRootKept{w}", f"{100 * rt_:.0f}", f"{zsrc} b={b}: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. {100 * c['gap_ratio_to_muon_2b_se'] / (2 * rt_):.2f}, delta method)")
+        bz = [b for b in MAINB if b >= 2]                     # ranges quoted in the verdict (b >= 2; distance: 2 <= b <= 8)
         if bz and all("gap_ratio_to_muon_2b" in Z[b]["corrected"] for b in bz):
             cz = lambda b: Z[b]["corrected"]
             if "sigma_eigenvalues" in zeros:
                 ev_ = sorted(zeros["sigma_eigenvalues"])
                 put("BsigmaEigMinRoot", f"{np.sqrt(ev_[0]):.2f}", "phaseB_zeros.json: square root of the smallest eigenvalue of the second-moment matrix of the inputs (the weight of the flattest direction in the norm |(W - W_LS) Sigma^(1/2)|_F of the excess loss)")
-            put("BzeroKeptRange", rng_str([100 * cz(b)["gnorm_of_mean_root"] / Z[b]["muon_2b"]["gnorm_of_mean_root"] for b in bz]), f"phaseB_zeros.json: range over b in {bz} of corrected / muon_2b, nuclear norms of the gradient at the mean roots, percent")
-            put("BzeroGapKeptRange", rng_str([100 * cz(b)["gap_ratio_to_muon_2b"] for b in bz]), f"phaseB_zeros.json: range over b in {bz} of the excess-loss ratio corrected zero / zero of Muon(2b), percent")
-            put("BzeroGapRootKeptRange", rng_str([100 * np.sqrt(cz(b)["gap_ratio_to_muon_2b"]) for b in bz]), f"phaseB_zeros.json: range over b in {bz} of the square root of the excess-loss ratio, percent")
+            put("BzeroKeptRange", rng_str([100 * cz(b)["gnorm_of_mean_root"] / Z[b]["muon_2b"]["gnorm_of_mean_root"] for b in bz]), f"{zsrc}: range over b in {bz} of corrected / muon_2b, nuclear norms of the gradient at the mean roots, percent")
+            put("BzeroGapKeptRange", rng_str([100 * cz(b)["gap_ratio_to_muon_2b"] for b in bz]), f"{zsrc}: range over b in {bz} of the excess-loss ratio corrected zero / zero of Muon(2b), percent")
+            put("BzeroGapRootKeptRange", rng_str([100 * np.sqrt(cz(b)["gap_ratio_to_muon_2b"]) for b in bz]), f"{zsrc}: range over b in {bz} of the square root of the excess-loss ratio, percent")
             bsm = [b for b in bz if b <= 8]
-            put("BzeroDistKeptRangeSmall", rng_str([100 * cz(b)["dist_ratio_to_muon_2b"] for b in bsm]), f"phaseB_zeros.json: range over b in {bsm} of the distance ratio corrected zero / zero of Muon(2b), percent")
+            put("BzeroDistKeptRangeSmall", rng_str([100 * cz(b)["dist_ratio_to_muon_2b"] for b in bsm]), f"{zsrc}: range over b in {bsm} of the distance ratio corrected zero / zero of Muon(2b), percent")
         ex = lambda k, b0, b1: np.log(Z[b0][k]["gnorm_of_mean_root"] / Z[b1][k]["gnorm_of_mean_root"]) / np.log(b1 / b0)
         if 4 in Z and 32 in Z:
-            put("BzeroCorrExp", f"{ex('corrected', 4, 32):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero between b=4 and b=32")
-            put("BzeroMuonExp", f"{ex('muon_2b', 4, 32):.2f}", "phaseB_zeros.json: same for Muon(2b)")
+            put("BzeroCorrExp", f"{ex('corrected', 4, 32):.2f}", f"{zsrc}: log-ratio exponent of the corrected zero between b=4 and b=32")
+            put("BzeroMuonExp", f"{ex('muon_2b', 4, 32):.2f}", f"{zsrc}: same for Muon(2b)")
         if 8 in Z and 64 in Z:
-            put("BzeroCorrExpLate", f"{ex('corrected', 8, 64):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero (nuclear norm) between b=8 and b=64")
+            put("BzeroCorrExpLate", f"{ex('corrected', 8, 64):.2f}", f"{zsrc}: log-ratio exponent of the corrected zero (nuclear norm) between b=8 and b=64")
             rel = lambda b: Z[b]["corrected"]["gnorm_of_mean_root_jk_se"] / Z[b]["corrected"]["gnorm_of_mean_root"]
-            put("BzeroCorrExpLateSe", f"{np.hypot(rel(8), rel(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two nuclear norms, delta method)")
-            put("BzeroMuonExpLate", f"{ex('muon_2b', 8, 64):.2f}", "phaseB_zeros.json: same for Muon(2b)")
+            put("BzeroCorrExpLateSe", f"{np.hypot(rel(8), rel(64)) / np.log(8.0):.2f}", f"{zsrc}: s.e. of that exponent (jackknife s.e. of the two nuclear norms, delta method)")
+            put("BzeroMuonExpLate", f"{ex('muon_2b', 8, 64):.2f}", f"{zsrc}: same for Muon(2b)")
             if "dist_of_mean_root" in Z[8]["corrected"]:
                 dz = lambda b, k="corrected": Z[b][k]["dist_of_mean_root"]
                 drel = lambda b: Z[b]["corrected"]["dist_of_mean_root_jk_se"] / dz(b)
-                put("BzeroDistExpLate", f"{np.log(dz(8) / dz(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: log-ratio exponent of the distance to W_LS of the corrected zero between b=8 and b=64")
-                put("BzeroDistExpLateSe", f"{np.hypot(drel(8), drel(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two distances, delta method)")
-                put("BzeroDistMuonExpLate", f"{np.log(dz(8, 'muon_2b') / dz(64, 'muon_2b')) / np.log(8.0):.2f}", "phaseB_zeros.json: same exponent for the zero of Muon(2b)")
+                put("BzeroDistExpLate", f"{np.log(dz(8) / dz(64)) / np.log(8.0):.2f}", f"{zsrc}: log-ratio exponent of the distance to W_LS of the corrected zero between b=8 and b=64")
+                put("BzeroDistExpLateSe", f"{np.hypot(drel(8), drel(64)) / np.log(8.0):.2f}", f"{zsrc}: s.e. of that exponent (jackknife s.e. of the two distances, delta method)")
+                put("BzeroDistMuonExpLate", f"{np.log(dz(8, 'muon_2b') / dz(64, 'muon_2b')) / np.log(8.0):.2f}", f"{zsrc}: same exponent for the zero of Muon(2b)")
             sg = lambda b: Z[b]["corrected"]["signed_fraction_of_muon_2b"] * Z[b]["muon_2b"]["gnorm_of_mean_root"]
-            put("BzeroSignedExp", f"{np.log(sg(8) / sg(32)) / np.log(4):.2f}", "phaseB_zeros.json: log-ratio exponent between b=8 and b=32 of the component of the corrected zero along the zero of Muon(2b)")
+            put("BzeroSignedExp", f"{np.log(sg(8) / sg(32)) / np.log(4):.2f}", f"{zsrc}: log-ratio exponent between b=8 and b=32 of the component of the corrected zero along the zero of Muon(2b)")
         others = {k: v for k, v in zeros.get("instances", {}).items() if k != "4"}
         out["others"] = others
         for b in (2, 8, 32):
@@ -652,11 +669,120 @@ def phase_d():
 
 
 # ----------------------------------------------------------------------------------------------------------------------
+def logit_summary():
+    """Macros of the note for the complementary run logit (zeros of the mean fields for a ridge logistic regression,
+    four instances), computed from extra/logit.json: the largest kept fractions over the instances at the large batch
+    sizes, and the distance ratio at b = 2. A cell under its noise floors enters by its upper limit (value + 2 s.e.)."""
+    lg = load_extra("logit.json")
+    if not lg or lg.get("missing_shards") or not lg.get("instances"):
+        return
+    src = "extra/logit.json: instances.*.summary"
+    cells = {(name, r["b"]): r["corrected"] for name, x in lg["instances"].items() for r in x["summary"]
+             if "gnorm_ratio_to_muon_2b" in r.get("corrected", {})}
+    names = sorted(lg["instances"])
+    late = (32, 64)
+    for q, key, word in (("gnorm", "Grad", "nuclear norm of the gradient"), ("gap", "Gap", "excess loss F - F(W_*)"),
+                         ("dist", "Dist", "distance to W_*")):
+        val = lambda c: c[q + "_ratio_to_muon_2b"] if c[q + "_ratio_resolved"] else c[q + "_ratio_upper_limit"]
+        got = [(name, bb) for name in names for bb in late if (name, bb) in cells]
+        assert len(got) == len(names) * len(late), "logit: a cell of the large batch sizes is missing"
+        worst = max(got, key=lambda k: val(cells[k]))
+        assert cells[worst][q + "_ratio_resolved"], "logit: the largest kept fraction at large b is an upper limit"
+        top = 100 * val(cells[worst])
+        put(f"XlogitKept{key}MaxLate", f"{top:.2f}" if top < 1 else f"{top:.1f}",
+            f"{src}[b].corrected.{q}_ratio_to_muon_2b, percent: largest over the {len(got)} cells (instances {names}, b in "
+            f"{list(late)}) of the {word} at the corrected zero / at the zero of Muon(2b); a cell under its noise floors "
+            f"enters by its upper limit; reached on {worst[0]} at b = {worst[1]} (resolved; s.e. "
+            f"{100 * cells[worst][q + '_ratio_to_muon_2b_se']:.2g})")
+    two = [name for name in names if (name, 2) in cells]
+    d2 = [cells[(name, 2)]["dist_ratio_to_muon_2b"] for name in two]
+    assert all(cells[(name, 2)]["dist_ratio_resolved"] for name in two)
+    put("XlogitKeptDistMinTwo", f"{min(d2):.1f}", f"{src}[b=2].corrected.dist_ratio_to_muon_2b: smallest over the "
+        f"{len(two)} instances with both zeros at b = 2 ({two}) of the distance to W_* of the corrected zero / that of "
+        f"the zero of Muon(2b), as a factor (largest {max(d2):.1f})")
+    put("XlogitFoundBothTwo", f"{len(two)}", f"{src}[b=2]: instances (of {len(names)}) where the zeros of the corrected "
+        "field and of Muon(2b) are both found in at least two replications")
+    # The sentence "the gain holds on each instance only for b >= ..." of the verdict: a cell (instance, b) shows a sure
+    # gain when its three ratios to Muon(2b) plus two s.e. (their upper limits) are below 1; a batch size where a zero
+    # is not found on an instance shows none.
+    tested = sorted({r["b"] for x in lg["instances"].values() for r in x["summary"]})
+    sure = {bb: all((name, bb) in cells and all(cells[(name, bb)][q + "_ratio_upper_limit"] < 1
+                                                for q in ("gnorm", "gap", "dist")) for name in names) for bb in tested}
+    ok_from = [bb for bb in tested if all(sure[b2] for b2 in tested if b2 >= bb)]
+    assert ok_from and ok_from[0] == late[0], f"logit: the gain on every instance does not start at b = {late[0]}: {sure}"
+    assert not any(sure[bb] for bb in tested if bb < ok_from[0]), f"logit: a smaller batch size gains on every instance: {sure}"
+    put("XlogitGainAllFrom", f"{ok_from[0]}", f"{src}: smallest tested batch size b (tested: {tested}) such that at b and at "
+        "every larger tested batch size the three ratios to Muon(2b) (gradient norm, excess loss, distance) plus two s.e. "
+        f"are below 1 on each of the {len(names)} instances; at every smaller tested batch size one instance at least "
+        "has a ratio whose upper limit is not below 1, or no zero found")
+    for bb, w in ((8, "Eight"), (16, "Sixteen")):
+        over = [name for name in names if (name, bb) in cells and cells[(name, bb)]["dist_ratio_to_muon_2b"]
+                - 2 * cells[(name, bb)]["dist_ratio_to_muon_2b_se"] > 1]
+        put(f"XlogitDistWorse{w}", f"{len(over)}", f"{src}[b={bb}].corrected.dist_ratio_to_muon_2b: instances (of "
+            f"{len(names)}) where the corrected zero is farther from W_* than the zero of Muon(2b) by more than two s.e. "
+            f"({over})")
+
+
+def text_checks(B):
+    """Assertions that tie sentences of the note to the numbers of the complementary runs (macros read from
+    extra/*_macros.json), and one macro these sentences need. A run whose macros are absent is skipped."""
+    # (1) "the third largest of 65 instances of its law": rank of the paper's instance for the kept fraction of the
+    # distance at b = 8, recomputed with its pooled value (the stored rank uses the value of the main file)
+    ins = load_extra("inst.json")
+    if ins and "across" in ins and "XinstDistRankFourEight" in NUM and 8 in B.get("zeros", {}):
+        blk = ins["across"]["by_b"]["corrected"]["dist"]["8"]
+        mine = B["zeros"][8]["corrected"]["dist_ratio_to_muon_2b"]
+        rank = 1 + sum(v < mine for v in blk["value"])
+        assert rank == int(NUM["XinstDistRankFourEight"][0]) and blk["n"] + 1 == int(NUM["XinstDistRankOfEight"][0]), \
+            "the rank of the paper's instance changes with its pooled value"
+        top = blk["n"] + 2 - rank
+        words = {1: "largest", 2: "second largest", 3: "third largest", 4: "fourth largest", 5: "fifth largest"}
+        assert top in words, f"the paper's instance is no longer among the five largest (rank {rank}): rewrite the sentence"
+        put("XinstDistTopFourEight", words[top], f"extra/inst.json: across.by_b.corrected.dist.8.value and the pooled value "
+            f"of the paper's instance ({100 * mine:.1f} %, extra/bigb.json): its kept fraction of the distance at b = 8 is "
+            f"the {words[top]} of the {blk['n'] + 1} instances (rank {rank} from the smallest, the same with the value "
+            "of the main file)")
+    # (2) "below 100 % on each at every b": every instance, every batch size, the three metrics, by more than two s.e.
+    if "XinstN" in NUM:
+        for key in ("Grad", "Gap", "Dist"):
+            for w in ("One", "Two", "Four", "Eight", "Sixteen", "ThirtyTwo", "SixtyFour"):
+                assert NUM[f"Xinst{key}GainSure{w}"][0] == NUM[f"Xinst{key}Count{w}"][0] == NUM["XinstN"][0], (key, w)
+    # (3) "ahead on each": one run of R2 against Muon(2b), loss and distance, on every instance of the run runsx
+    if "XrunsxInstEight" in NUM:
+        for w in ("Eight", "Thirtytwo"):
+            for key in ("Loss", "Dist"):
+                assert NUM[f"XrunsxOneBetter{key}{w}"][0] == NUM[f"XrunsxInst{w}"][0], (key, w)
+    # (4) "faster than b^-3/2 and not slower than b^-2" over b >= 32 (values above the floors, and debiased values)
+    if "XbigbZThreeHalvesGeThirtytwo" in NUM:
+        assert all(float(NUM[k][0]) < -3 for k in ("XbigbZThreeHalvesGeThirtytwo", "XbigbZThreeHalvesDebGeThirtytwo"))
+        assert all(float(NUM[k][0]) <= 0 for k in ("XbigbZTwoGeThirtytwo", "XbigbZTwoDebGeThirtytwo"))
+    # (5) "a gain at b = 16 only" under the geometric cooldown (medians over the instances, and their majority)
+    if "XcoolxRtwoMedEight" in NUM:
+        med = {w: float(NUM[f"XcoolxRtwoMed{w}"][0]) for w in ("Eight", "Sixteen", "Thirtytwo")}
+        won = {w: int(NUM[f"XcoolxRtwoBetter{w}"][0]) for w in med}
+        half = int(NUM["XcoolxInstances"][0]) / 2
+        assert med["Sixteen"] < 1 <= min(med["Eight"], med["Thirtytwo"]), med
+        assert won["Sixteen"] > half >= max(won["Eight"], won["Thirtytwo"]), won
+        assert int(NUM["XcoolxInstances"][0]) == int(NUM["XcoolxInstancesNew"][0]) + 1   # the talk's and the new ones
+    # (6) the caption of the figure prints the horizon of the main momentum phase for the pooled momentum series
+    if "XmomxT" in NUM and "DT" in NUM:
+        assert NUM["XmomxT"][0] == NUM["DT"][0], "the pooled momentum chains do not have the horizon of the caption"
+
+
 # figure
 # ----------------------------------------------------------------------------------------------------------------------
+def pooled_momentum():
+    """The momentum rows over the chains of the main phase pooled with those of the complementary run momx (same
+    format as the rows of phaseD_momentum.json), or None when that run is absent or incomplete."""
+    mx = load_extra("momx.json")
+    if not mx or mx.get("missing_shards") or mx.get("main_phase_missing_shards") or not mx.get("sets", {}).get("all"):
+        return None
+    return {(r["beta"], r["method"], r["b"]): r for r in mx["sets"]["all"]}
+
+
 def figure(A, B, Cres, D):
     plt = style()
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.72))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.58))
     # (a) i.i.d. noise: zeros of the mean fields
     ax = axes[0]
     if "1x1" in A:
@@ -697,8 +823,16 @@ def figure(A, B, Cres, D):
     Z, R = B["zeros"], B["runs"]
     if Z:
         bs = sorted(Z)
-        for k, col in (("muon_b", OI["blue"]), ("muon_2b", OI["green"]), ("corrected", OI["verm"])):
+        for k, col in (("muon_b", OI["blue"]), ("muon_2b", OI["green"])):
+            assert all(Z[b][k].get("gnorm_resolved", True) for b in bs), "panel (b): a zero of Muon is under three noise floors"
             ax.loglog(bs, [Z[b][k]["gnorm_of_mean_root"] for b in bs], "-", color=col, lw=0.9)
+        cz = lambda b: Z[b]["corrected"]                     # a value above three noise floors, else value + 2 s.e. as a limit
+        okb = [b for b in bs if cz(b).get("gnorm_resolved", True)]
+        nob = [b for b in bs if b not in okb]
+        ax.loglog(okb, [cz(b)["gnorm_of_mean_root"] for b in okb], "-", color=OI["verm"], lw=0.9)
+        if nob:
+            ax.plot(nob, [cz(b)["gnorm_of_mean_root"] + 2 * cz(b)["gnorm_of_mean_root_jk_se"] for b in nob], "v",
+                    color=OI["verm"], mfc="none", ms=3.5)
     if R:
         for m, col, mk, lab in (("muon_b", OI["blue"], "o", r"Muon($b$)"), ("muon_2b", OI["green"], "s", r"Muon($2b$)"),
                                 ("R1", OI["verm"], "D", "two-batch R1"), ("R2", "k", "x", "two-batch R2")):
@@ -719,20 +853,34 @@ def figure(A, B, Cres, D):
         rat = lambda k, b: Z[b][k]["gnorm_of_mean_root"] / Z[b]["muon_2b"]["gnorm_of_mean_root"]
         rse = lambda k, b: rat(k, b) * np.hypot(Z[b][k]["gnorm_of_mean_root_jk_se"] / Z[b][k]["gnorm_of_mean_root"],
                                                 Z[b]["muon_2b"]["gnorm_of_mean_root_jk_se"] / Z[b]["muon_2b"]["gnorm_of_mean_root"])
+        ins = load_extra("inst.json")                        # 64 further instances of the same law (complementary run inst)
+        if ins and not ins.get("missing_shards") and "across" in ins:
+            for q, col, al in (("gnorm", OI["verm"], 0.22), ("dist", "0.45", 0.22)):
+                blk = ins["across"]["by_b"]["corrected"][q]
+                ib = sorted(int(b) for b in blk if blk[b]["n_resolved"] >= 0.9 * blk[b]["n"])   # elsewhere the low
+                ax.fill_between(ib, [blk[str(b)]["raw"]["q10"] for b in ib],                    # quantiles are noise
+                                [blk[str(b)]["raw"]["q90"] for b in ib], color=col, alpha=al, lw=0, zorder=1)
+        assert all(Z[b]["naive"].get("gnorm_resolved", True) for b in bs), "panel (c): a weight-2 zero is under three floors"
         ax.errorbar(bs, [rat("naive", b) for b in bs], yerr=[2 * rse("naive", b) for b in bs], fmt="^-", color=OI["orange"],
-                    label="weight 2, zeros", ms=3.5)
+                    label="weight 2, zeros", ms=3)
         ax.axhline((SQ2 - 1) / (2 * SQ2 - 1) * 2, color=OI["orange"], lw=0.6, ls=":")
-        ax.errorbar(bs, [rat("corrected", b) for b in bs], yerr=[2 * rse("corrected", b) for b in bs], fmt="D-", color=OI["verm"],
-                    label=r"weight $\sqrt{2}$, zeros", ms=3.5)
-        if all("dist_ratio_to_muon_2b" in Z[b]["corrected"] for b in bs):      # the same zeros in distance to the minimizer
-            ax.errorbar(bs, [Z[b]["corrected"]["dist_ratio_to_muon_2b"] for b in bs],
-                        yerr=[2 * Z[b]["corrected"]["dist_ratio_to_muon_2b_se"] for b in bs], fmt="D-.", color=OI["verm"],
-                        mfc="w", ms=3, lw=0.8)
-            ax.text(34, 0.29, "distance", color=OI["verm"], fontsize=5.5, ha="left", va="center")
-        for k, v in sorted(B.get("others", {}).items()):
-            ob = [r["b"] for r in v["summary"]]
-            ax.plot(ob, [r["corrected"]["gnorm_of_mean_root"] / r["muon_2b"]["gnorm_of_mean_root"] for r in v["summary"]], "-",
-                    color=OI["verm"], lw=0.5, alpha=0.5)
+        cz = lambda b: Z[b]["corrected"]                     # values where numerator and denominator are above three
+        okb = [b for b in bs if cz(b).get("gnorm_ratio_resolved", True)]       # noise floors, else ratio + 2 s.e.
+        nob = [b for b in bs if b not in okb]
+        ax.errorbar(okb, [rat("corrected", b) for b in okb], yerr=[2 * rse("corrected", b) for b in okb], fmt="D-",
+                    color=OI["verm"], label=r"weight $\sqrt{2}$, zeros", ms=3)
+        if nob:
+            assert all(abs(cz(b)["gnorm_ratio_upper_limit"] / (rat("corrected", b) + 2 * rse("corrected", b)) - 1) < 0.02 for b in nob)
+            ax.plot(nob, [cz(b)["gnorm_ratio_upper_limit"] for b in nob], "v", color=OI["verm"], ms=3.5)
+        if all("dist_ratio_to_muon_2b" in cz(b) for b in bs):                  # the same zeros in distance to the minimizer
+            okd = [b for b in bs if cz(b).get("dist_ratio_resolved", True)]
+            nod = [b for b in bs if b not in okd]
+            ax.errorbar(okd, [cz(b)["dist_ratio_to_muon_2b"] for b in okd],
+                        yerr=[2 * cz(b)["dist_ratio_to_muon_2b_se"] for b in okd], fmt="D-.", color=OI["verm"],
+                        mfc="w", ms=2.6, lw=0.8)
+            if nod:
+                ax.plot(nod, [cz(b)["dist_ratio_upper_limit"] for b in nod], "v", color=OI["verm"], mfc="w", ms=3.5)
+            ax.text(46, 0.2, "distance", color=OI["verm"], fontsize=5.5, ha="left", va="center")
     if R:
         bs = sorted(b for (mm, b) in R if mm == "R2")
         e2 = [R[("R2", b)]["checkpoints"][-1] for b in bs]; em = [R[("muon_2b", b)]["checkpoints"][-1] for b in bs]
@@ -752,8 +900,9 @@ def figure(A, B, Cres, D):
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"bias relative to Muon($2b$)")
     ax.set_title(r"(c) bias kept, same gradients", loc="left")
-    ax.set_ylim(1.5e-3, 1.3)
-    ax.legend(loc="lower left", handlelength=1.4, borderaxespad=0.2, fontsize=5.5, ncol=2, columnspacing=0.8)
+    ax.set_ylim(1.2e-4, 1.3)                                   # room under the curves for the legend
+    ax.legend(loc="lower center", handlelength=1.3, borderaxespad=0.15, fontsize=5.5, ncol=2, columnspacing=0.7,
+              labelspacing=0.22, handletextpad=0.4)
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig_twobatch_bias")
     plt.close(fig)
@@ -770,8 +919,8 @@ def main():
     # rewritten or a name defined twice must not stop the analysis: it is reported and skipped.
     import glob
     for path in sorted(glob.glob(os.path.join(RES, "extra", "*_macros.json"))):
-        if "firstpass" in os.path.basename(path):            # a copy kept by a run before its second pass
-            continue
+        if "firstpass" in os.path.basename(path) or "_smoke" in os.path.basename(path):   # a first pass kept by a run, or
+            continue                                         # the output of a smoke test: never in the note
         try:
             with open(path) as fh:
                 xm = json.load(fh)
@@ -783,6 +932,8 @@ def main():
                 print(f"  extra macros: {name} of {os.path.basename(path)} skipped (bad name or defined twice)")
                 continue
             put(name, val[0], "extra/" + os.path.basename(path) + ": " + val[1])
+    logit_summary()                                          # the logistic run: what the note quotes of it
+    text_checks(B)                                           # sentences of the note tied to the complementary runs
     wr = load_extra("wor.json")                              # sampling without replacement, in percent like Section 2
     if wr and "cases" in wr:
         for key, name in (("wor_n2000_b8", "XworPctLarge"), ("wr_n2000_b8", "XworPctLargeWr"),
@@ -816,7 +967,7 @@ def main():
         rows, bs = table_c(Cres)
         tex.append(f"\\newcommand{{\\tbTableC}}{{%\n{rows}\n}}")
         put("Cbatches", ", ".join(map(str, bs)), "phaseC_cooldown.json: batch sizes")
-    figure(A, B, Cres, D)
+    figure(A, B, Cres, pooled_momentum() or D)               # momentum series: the pooled chains when they exist
     for name in sorted(NUM):
         tex.append(f"\\newcommand{{\\tb{name}}}{{{NUM[name][0]}}}")
     os.makedirs(NOTES, exist_ok=True)
