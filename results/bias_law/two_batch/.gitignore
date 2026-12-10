@@ -10,3 +10,4 @@ extra/cdiag_lines.jsonl
 extra/eta_tasks.jsonl
 extra/inst_cells.json
 extra/logit_validate_cache.pkl
+extra/runsx_instances.json
