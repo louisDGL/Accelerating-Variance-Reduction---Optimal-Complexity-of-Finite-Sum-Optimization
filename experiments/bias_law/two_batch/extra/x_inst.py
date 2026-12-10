@@ -17,7 +17,7 @@ Seeds: the stream of a task is SeedSequence([20261210 + 1000 inst, 1, b, rep]) (
 first tag is 20361210, ..., 20424210 here, against 20265210, 20266210, 20267210 for the zeros of the main phases and
 20261209, ..., 20261218 or small integers for every other stream of the study: no stream is shared (checked by
 --validate on the full lists of tags).
-Shards: one task per shard for b <= 2 (3 to 4 minutes), four for b >= 4 (about 5 minutes). The list is ordered in four
+Shards: one task per shard for b <= 2 (3 to 5 minutes), four for b >= 4 (about 5 minutes). The list is ordered in four
 tiers, so that a cut is a truncation that keeps the shards already written valid (KEEP_TIERS):
   0  b = 2, ..., 64, replications 0-15       1  b >= 16, replications 16-31
   2  b >= 16, replications 32-63             3  b = 1 (the most expensive, outside the range 2 <= b <= 64 of the note)
@@ -37,7 +37,8 @@ debiased gradient norm, "gnorm_debiased"). The kept fractions reported here foll
 a debiased version is stored next to each: excess loss minus tr(Sigma Cov)/(2 R), which is exactly the delete-one
 jackknife estimate of the noise contribution of a quadratic function of a mean; squared distance minus tr Cov / R;
 gradient norm: the main merge's own "gnorm_debiased".
-Across the instances, for each b, each weight (sqrt2, 2) and each metric (gradient norm, excess loss, its square root,
+Across the instances (a cell (instance, b) enters with at least half of its planned replications, MIN_REPS_FRACTION;
+the others are listed), for each b, each weight (sqrt2, 2) and each metric (gradient norm, excess loss, its square root,
 distance, signed fraction): median, quartiles, 10 % and 90 % quantiles (numpy, linear interpolation), minimum,
 maximum of the kept fraction, for the three versions (as merged, debiased, with the unresolved cells replaced by their
 upper limits); number of instances below 1 (a gain) and below 1 by two standard errors; number of resolved cells;
@@ -46,32 +47,47 @@ over the cells with 2 <= b <= 64. Spearman rank correlations across instances, a
 and (a) lambda_min / lambda_max of Sigma, (b) the flat-direction share of the corrected zero and of Muon(2b)'s zero.
 
 Validation (--validate, about two minutes, two processes).
-  1. Replay: run_one on instance 5, b = 8, replications 0 and 1 with the seeds of the main phase, compared root by
-     root with results/bias_law/two_batch/shards/Bzeros/. On the machine where this script was written the roots
-     agree to 2.4e-15 (absolute, entries of W of order one) and not bit for bit: W @ A goes through the matrix product
-     of OpenBLAS, whose kernel depends on the processor (measured here: two runs with the same kernel are identical
-     bit for bit, a run with OPENBLAS_CORETYPE=Nehalem differs by 1e-16 to 3e-14); the root finder stops at a relative
-     tolerance of 1e-10. Check 4 repeats that measurement.
+  1. Replay: run_one on instance 5, b = 8, replications 0 and 1 with the seeds of the main phase, compared with
+     results/bias_law/two_batch/shards/Bzeros/: the roots, gradient norms, distances, residuals and success flags of
+     the four fields must be IDENTICAL BIT FOR BIT. The replay runs in fresh processes with
+     OPENBLAS_CORETYPE=Prescott: W @ A of zero_task goes through the matrix product of OpenBLAS, whose kernel depends
+     on the processor, and the nodes that wrote the stored shards ran the kernel "Prescott" (the fallback of OpenBLAS
+     0.3.18, the library of this numpy, for a processor it does not know). Proof (review of 2026-12-10): with that
+     kernel forced the stored task is reproduced bit for bit on a machine whose own kernel is Haswell; with Haswell
+     the roots differ by at most 2.4e-15 (entries of W of order one), with Sandybridge by 1.8e-15, with Nehalem by
+     1e-16 to 3e-14 on a small task; two runs with the same kernel are identical. Every task of this run stores the
+     kernel of its node ("blas_kernel"; finalize counts them): a result is reproduced on any machine by forcing it.
   2. The summary of this script on all stored replications of the instances 4, 5, 6 against phaseB_zeros.json, number
      by number (same replications, so the difference must be zero or the rounding of another machine).
   3. Identities between the two code paths on those cells: tb_merge.chain_stats and merge_bzeros give the same norm,
      distance, excess loss and flat share; this script's delete-one jackknife equals tb_merge.kept_ratio; the debiased
      excess loss equals the jackknife bias correction R est - (R - 1) mean(leave-one-out).
-  4. Rerun determinism (bit for bit with the same BLAS kernel) and the size of the kernel effect.
+  4. Rerun determinism (bit for bit with the same BLAS kernel) and the size of the kernel effect (small task).
   5. Streams: the tags of the 16384 tasks are distinct and disjoint from those of the main zeros.
+  6. The removal of failed roots (see "Root finder" below): on a copy of the stored replications of instance 5, b = 8
+     with one corrected root put back at W_LS and one root of Muon(b) marked as failed, the summary must be identical
+     to the summary computed without those replications.
 
 Macros (inst_macros.json; every value in percent unless it is a count, a rank or a correlation). Name =
 Xinst + weight ("" for sqrt2, "Naive" for 2) + metric (Grad, Gap, GapRoot, Dist, Signed) + statistic + batch size in
 words (One, ..., SixtyFour) or "Range" (cells with 2 <= b <= 64). Statistics: Med, Qten, Qninety, Qlow, Qhigh, Min,
-Max (as merged); MedDeb (debiased), DebShift (largest change by debiasing), MaxLim (unresolved cells at their upper
-limit), Unres (unresolved cells), Gain / GainSure (cells below 1 / below 1 by two s.e.), Count; RankFour, RankOf,
-Four (rank and value of instance 4); for Range also MedLo, MedHi (extreme medians over b). XinstRho<metric><Eig|Flat|
-FlatMuon><b> and XinstRhoP...: rank correlations and p-values. XinstN, XinstPlanned, XinstPairs, XinstMissingShards,
-XinstEigRatioMin, XinstEigRatioMax.
+Max (as merged); MedDeb (debiased), DebShift (largest change by debiasing), MedLim, QninetyLim, MaxLim (unresolved
+cells at their upper limit), Unres (unresolved cells), Gain / GainSure (cells below 1 / below 1 by two s.e.), Count;
+RankFour, RankOf, Four (rank and value of instance 4); for Range also MedLo, MedHi (extreme medians over b).
+XinstRho<metric><Eig|Flat|FlatMuon><b> and XinstRhoP...: rank correlations and p-values. Xinst[Naive]Nonconv<b>,
+Xinst[Naive]Resid<b>: instances with a root that missed the tolerance of the root finder, largest field residual.
+XinstN, XinstPlanned, XinstPairs, XinstMissingShards, XinstEigRatioMin, XinstEigRatioMax. The provenance of every
+statistic gives the number of instances, of replications, of resolved numerators and of roots that missed the tolerance.
 
-Known limits. The root finder (hybr) does not converge to its tolerance where the empirical field is discontinuous
-(batches of one or two samples: fields with Phi_2b at b = 1, Phi_b at b = 2; residual of the field up to 1e-5, as in
-phaseB_zeros.json); the summary keeps "all_success" and "max_residual". The 64 instances share the input scales
+Root finder. hybr does not converge to its tolerance where the empirical field is discontinuous (batches of one or
+two samples: fields with Phi_2b at b = 1, Phi_b at b = 2; residual of the field up to 1e-4, as in phaseB_zeros.json):
+these roots are kept and the summary keeps "all_success" and "max_residual". On the 64 instances it also FAILED
+outright for 56 roots at b = 1 and b = 2 (residual of the field from 1e-3 to 0.13, once the starting point W_LS itself,
+which made tb_merge.merge_bzeros divide by zero). A root with a residual above RESID_WARN = 1e-3 is not used: the
+replication is removed whole if the root is one of Muon(2b), corrected or weight 2 (32 replications at b = 1, none at
+b >= 2), only the root of Muon(b) otherwise (13 at b = 2). Everything removed is listed in inst.json (root_finder) and
+counted in the provenance of every macro; --validate checks the rule on a corrupted copy of stored replications.
+Known limits. The 64 instances share the input scales
 (1, 0.6, 0.3): lambda_min / lambda_max of Sigma varies by a few percent only, so correlation (a) has little range.
 
 Usage (from the study directory):
@@ -94,6 +110,7 @@ import resource
 import subprocess
 import sys
 import time
+import warnings
 
 import numpy as np
 
@@ -121,18 +138,44 @@ TIERS = (((2, 0, 16), (4, 0, 16), (8, 0, 16), (16, 0, 16), (32, 0, 16), (64, 0, 
          ((1, 0, 16),))
 KEEP_TIERS = 4
 RANGE_B = (2, 4, 8, 16, 32, 64)                  # the range of batch sizes of the note's verdict
+# A cell (instance, b) enters the across-instance statistics only with at least this fraction of its planned
+# replications (and at least two): when shards are missing, a cell left with 4 replications of 64 has twice to four
+# times the noise of the others and would set the minimum, the maximum and the rank of instance 4.
+MIN_REPS_FRACTION = 0.5
+# Residual of a field at a "root" above which the root is a failure of the root finder and is not used. The empirical
+# field of a batch of one or two samples is discontinuous (jumps of order 1 / S): residuals up to 1.1e-4 at S = 500000
+# in the main phases (b = 1, 2), up to 6e-4 in the smoke test (S = 8000). Above 1e-3 a residual is not explained by
+# that (threshold fixed before the results of this run were read). In the run of 2026-12-10 the root finder returned
+# 56 such roots at b = 1 and b = 2 (residuals up to 0.13, the size of the field itself; one root left at its starting
+# point W_LS), none at b >= 4, none in the main phases. Rule (summarize): a replication with such a root for Muon(2b),
+# the corrected field or the weight 2 is removed whole (the fields of a replication are paired); a failed root of
+# Muon(b) alone removes only the Muon(b) root (Muon(b) enters no kept fraction). Everything removed is listed.
+RESID_WARN = 1e-3
+RATIO_FIELDS = ("muon_2b", "corrected", "naive")   # the fields of the kept fractions
+# The kernel of OpenBLAS on the nodes that computed the stored shards of the main phases (its fallback for a processor
+# that OpenBLAS 0.3.18 does not know): the replay of --validate forces it and is then exact (see the docstring).
+REPLAY_KERNEL = "Prescott"
 SMOKE_INSTANCES, SMOKE_BATCHES, SMOKE_REPS, SMOKE_S = (100, 101, 102), (1, 8, 16), 2, 8000
 
 # Durations of one task, seconds of one core (measured 2026-12-10).
 # SEC_HERE: this script's author's machine (8 cores / 16 threads, AVX2, two processes running), one task each on
-#   instance 100 (b = 8: instance 5); b = 1 and b = 2 measured at S = 250000 (126.4 s and 97.2 s) and doubled (the
-#   cost is linear in S for a given number of field evaluations).
+#   instance 100 (b = 8: instance 5). b = 1 and b = 2 measured at S = 250000 and doubled (the cost is linear in S for a
+#   given number of field evaluations): b = 1: 126.4 s (instance 100), 152.5 s (163), 118.2 s (131), mean 132.4;
+#   b = 2: 97.2 s (instance 100), 109.4 s (163), mean 103.3. The number of field evaluations of the root finder
+#   varies with the instance and the replication at b <= 2 (discontinuous fields). SEC_HERE_MAX: the slowest of them.
+#   Review of the same day: b = 64 on instance 163 80.3 s and 1.28 GB; b = 8 (replay) 65 to 67 s.
 # SEC_MAIN: mean over the 28 shards per b of the main phase "Bzeros" (instances 4, 5, 6; 28-core nodes under a full
 #   pool), read from the "seconds" of the shards; SEC_MAIN_MAX their maximum.
-SEC_HERE = {1: 252.8, 2: 194.4, 4: 69.3, 8: 65.8, 16: 66.4, 32: 73.9, 64: 80.8}
+SEC_HERE = {1: 264.7, 2: 206.6, 4: 69.3, 8: 65.8, 16: 66.4, 32: 73.9, 64: 80.8}
+SEC_HERE_MAX = {1: 305.0, 2: 218.8, 4: 69.3, 8: 67.4, 16: 66.4, 32: 73.9, 64: 80.8}
 SEC_MAIN = {1: 181.4, 2: 158.6, 4: 77.7, 8: 75.9, 16: 68.8, 32: 72.8, 64: 72.1}
 SEC_MAIN_MAX = {1: 257.4, 2: 243.7, 4: 121.7, 8: 116.8, 16: 111.4, 32: 116.8, 64: 120.4}
 PEAK_GB = {1: 0.3, 2: 0.3, 4: 0.38, 8: 0.42, 16: 0.49, 32: 0.73, 64: 1.28}   # peak RSS of one task (b <= 2: 0.21 at S/2)
+# The run itself (cluster, evening of 2026-12-10, 5632 shards, none missing), read from its shards: mean and largest
+# seconds of a task per b; 409.3 core-hours in all; longest shards 804 s (b = 2, one task), 608 s (b = 64, four tasks),
+# 577 s (b = 1), none above 15 minutes; peak RSS 1.27 GB (b = 64).
+SEC_RUN = {1: 235.2, 2: 193.1, 4: 74.0, 8: 69.8, 16: 69.5, 32: 70.8, 64: 76.4}
+SEC_RUN_MAX = {1: 576.6, 2: 803.7, 4: 150.1, 8: 116.1, 16: 135.6, 32: 142.6, 64: 155.4}
 CEILING_CORE_HOURS = 450.0
 
 KINDS = ("muon_b", "muon_2b", "corrected", "naive")
@@ -171,6 +214,39 @@ def planned_reps(smoke=False):
     return n
 
 
+_KERNEL = None
+
+
+def blas_kernel():
+    """Name of the kernel that numpy's OpenBLAS selected on this processor ("Haswell", "Prescott", ...), or "unknown".
+    The matrix product W @ A of phaseB_dynamics.zero_task goes through it and its last bits depend on it (see the
+    validation): a task rerun with OPENBLAS_CORETYPE=<this name> gives the same bits on any machine. Read-only and
+    wrapped: it can never make a task fail."""
+    global _KERNEL
+    if _KERNEL is None:
+        _KERNEL = "unknown"
+        try:
+            import ctypes
+            with open("/proc/self/maps") as fh:
+                libs = {ln.split()[-1] for ln in fh if "openblas" in ln.lower() and "/" in ln}
+            for path in sorted(libs, key=lambda p: (0 if "numpy" in p else 1, p)):      # numpy's library first
+                try:
+                    lib = ctypes.CDLL(path)
+                    for sym in ("openblas_get_corename64_", "openblas_get_corename"):
+                        if hasattr(lib, sym):
+                            f = getattr(lib, sym)
+                            f.restype = ctypes.c_char_p
+                            _KERNEL = str(f().decode())
+                            break
+                except Exception:
+                    continue
+                if _KERNEL != "unknown":
+                    break
+        except Exception:
+            _KERNEL = "unknown"
+    return _KERNEL
+
+
 def run_one(task):
     """One replication of the zeros of the four mean fields: tb_slurm.run_bzero unchanged (it sets the instance)."""
     t0 = time.time()
@@ -180,6 +256,7 @@ def run_one(task):
     r["S"] = S
     r["seconds"] = time.time() - t0
     r["peak_rss_gb"] = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss / 1e6
+    r["blas_kernel"] = blas_kernel()
     return r
 
 
@@ -209,15 +286,19 @@ def plan_report(smoke=False):
             tot["here"] += sum(n[b] * SEC_HERE[b] for b in n) / 3600.0
             tot["main"] += sum(n[b] * SEC_MAIN[b] for b in n) / 3600.0
     dur = {b: PER_SHARD[b] * sec[b] / 60.0 for b in BATCHES}
-    worst = {b: PER_SHARD[b] * max(SEC_MAIN_MAX[b], SEC_HERE[b]) / 60.0 for b in BATCHES}
+    worst = {b: PER_SHARD[b] * max(SEC_MAIN_MAX[b], SEC_HERE_MAX[b]) / 60.0 for b in BATCHES}
     print(f"  tasks of the full design: {full}; kept: {nt}")
     print(f"  estimated cost: {tot['plan']:.0f} core-hours (per b the larger of the two measured durations of "
           f"2026-12-10; {tot['here']:.0f} with the durations measured here, {tot['main']:.0f} with the means of the "
           f"main phase); ceiling {CEILING_CORE_HOURS:.0f}")
-    print("  minutes of one core per shard, expected (largest seen in the main phase): "
+    print("  minutes of one core per shard, expected (from the slowest task seen, here or in the main phase): "
           + ", ".join(f"b={b}: {dur[b]:.1f} ({worst[b]:.1f})" for b in BATCHES))
     print(f"  longest shard: {max(dur.values()):.1f} minutes expected, {max(worst.values()):.1f} from the slowest task "
           f"seen; peak memory {max(PEAK_GB.values()):.2f} GB per process (b = 64)")
+    run = sum(len(INSTANCES) * (r1 - r0) * SEC_RUN[b] for tier in TIERS[:KEEP_TIERS] for (b, r0, r1) in tier) / 3600.0
+    print(f"  the run of 2026-12-10 (mean seconds of a task per b, read from its shards): {run:.0f} core-hours for this "
+          f"plan; its slowest tasks: " + ", ".join(f"b={b}: {SEC_RUN_MAX[b] / 60:.1f} min" for b in BATCHES)
+          + "; longest shard 13.4 minutes (b = 2, one task), 10.1 minutes for a shard of four tasks (b = 64)")
     return tot["plan"]
 
 
@@ -283,12 +364,13 @@ def _div(a, b):
     return float(a / b) if b != 0 else float("nan")
 
 
-def cell_extra(rb, row, W_ls, Sig):
+def cell_extra(rb, row, W_ls, Sig, rb_b=None):
     """What this run adds to a row of the main summary (one instance, one b): floors of the mean root of every field
     and, for the two weights, the kept fractions of Muon(2b) in every metric with s.e., floor, resolution, upper limit
-    and debiased version. rb: the replications; row: the row of tb_merge.merge_bzeros for the same replications."""
+    and debiased version. rb: the replications; row: the row of tb_merge.merge_bzeros for the same replications;
+    rb_b: the replications used for Muon(b) when some of its roots were removed (default: rb)."""
     R = len(rb)
-    W = {k: np.array([r[k]["W"] for r in rb]) for k in KINDS}
+    W = {k: np.array([r[k]["W"] for r in (rb_b if (k == "muon_b" and rb_b is not None) else rb)]) for k in KINDS}
     pts = {}
     for k in KINDS:
         st = TM.chain_stats(W[k], W[k], W_ls, Sig)                 # the replications in the place of the chains
@@ -344,31 +426,65 @@ def cell_extra(rb, row, W_ls, Sig):
     return {"reps": R, "points": pts, "ratios": ratios}
 
 
+def root_failures(r):
+    """{field: residual} of the roots of a replication that are not roots: residual of the field above RESID_WARN (or
+    not finite)."""
+    return {k: float(r[k]["residual"]) for k in KINDS if not r[k]["residual"] <= RESID_WARN}
+
+
 def summarize(results):
     """Per instance: the entry of tb_merge.merge_bzeros, each row of its summary extended by cell_extra ("xinst").
-    Cells (instance, b) with fewer than two replications are dropped (no jackknife) and listed."""
-    by = {}
+    Roots that the root finder failed to find are not used (rule: see RESID_WARN). Returns the instances and a record:
+      "removed"         replications removed whole: [inst, b, rep, {field: residual}]
+      "muon_b_removed"  replications kept without their Muon(b) root: [inst, b, rep, residual]
+      "dropped"         cells (inst, b) left with fewer than two replications (no jackknife), dropped."""
+    by, removed, part = {}, [], {}
     for r in results:
-        by.setdefault((r["inst"], r["b"]), []).append(r)
-    dropped = sorted(k for k, v in by.items() if len(v) < 2)
+        bad = root_failures(r)
+        cell = (r["inst"], r["b"])
+        if any(k in bad for k in RATIO_FIELDS):
+            removed.append([r["inst"], r["b"], r["rep"], bad])
+            continue
+        by.setdefault(cell, []).append(r)
+        if bad:                                                # the root of Muon(b) only
+            part.setdefault(cell, []).append(r["rep"])
+    rec = {"removed": sorted(removed, key=lambda x: x[:3]), "dropped": sorted(k for k, v in by.items() if len(v) < 2),
+           "muon_b_removed": sorted([r["inst"], r["b"], r["rep"], float(r["muon_b"]["residual"])]
+                                    for cell, reps in part.items() for r in by[cell] if r["rep"] in reps)}
     kept = []
     for k, v in sorted(by.items()):
         assert len({r["rep"] for r in v}) == len(v), f"replication stored twice in cell {k}"
         if len(v) >= 2:
             kept += sorted(v, key=lambda r: r["rep"])
     if not kept:
-        return {}, dropped
+        return {}, rec
     inst = main_summary(kept)
+    # Muon(b) in the cells where some of its roots failed: the same summary on the replications where it has a root
+    sub = {cell: sorted([r for r in by[cell] if r["rep"] not in reps], key=lambda r: r["rep"])
+           for cell, reps in part.items() if len(by[cell]) >= 2}
+    flat = [r for v in sub.values() if len(v) >= 2 for r in v]
+    inst_b = main_summary(flat) if flat else {}
     for key, ent in inst.items():
         PB.set_instance(int(key))
         for row in ent["summary"]:
-            rb = sorted(by[(int(key), row["b"])], key=lambda r: r["rep"])
+            cell = (int(key), row["b"])
+            rb = sorted(by[cell], key=lambda r: r["rep"])
             assert len(rb) == row["reps"]
-            row["xinst"] = cell_extra(rb, row, PB.W_LS, PB.SIG)
+            rb_b = None
+            if cell in sub:
+                rows_b = [x for x in inst_b.get(key, {}).get("summary", []) if x["b"] == row["b"]]
+                if rows_b:                                     # at least two replications with a root of Muon(b)
+                    rb_b = sub[cell]
+                    assert rows_b[0]["reps"] == len(rb_b)
+                    row["muon_b"] = rows_b[0]["muon_b"]
+            row["xinst"] = cell_extra(rb, row, PB.W_LS, PB.SIG, rb_b)
+            row["xinst"]["reps_muon_b"] = len(rb_b) if rb_b is not None else len(rb)
+            # True: fewer than two replications have a root of Muon(b); its entry then averages failed roots
+            row["xinst"]["muon_b_includes_failed_roots"] = bool(cell in sub and rb_b is None)
         lam = ent["sigma_eigenvalues"]
         ent["eig_ratio"] = lam[0] / lam[-1]
     PB.set_instance(4)
-    return inst, dropped
+    return inst, rec
 
 
 def dstats(v, ids):
@@ -406,17 +522,39 @@ def reference_values(main, inst, b, weight):
     return out
 
 
-def block(cells, ids, main, b=None, weight=None, metric=None):
-    """Across-instance statistics of one (weight, metric): cells = the ratio entries, ids = their labels."""
+def cell_info(row, weight, planned, removed=0):
+    """What the provenance of a statistic must say about a cell: replications used, planned and removed (failed roots),
+    and whether a root of the numerator field or of Muon(2b) missed the tolerance of the root finder in some of the
+    replications used."""
+    return {"reps": int(row["reps"]), "planned": int(planned), "removed": int(removed),
+            "not_converged": not (row[weight]["all_success"] and row["muon_2b"]["all_success"]),
+            "residual": float(max(row[weight]["max_residual"], row["muon_2b"]["max_residual"]))}
+
+
+def block(cells, ids, main, b=None, weight=None, metric=None, info=None):
+    """Across-instance statistics of one (weight, metric): cells = the ratio entries, ids = their labels, info = the
+    cell_info of each cell."""
     val = np.array([c["value"] for c in cells]); se = np.array([c["se"] for c in cells])
     deb = np.array([c["debiased"] for c in cells]); ok = np.array([c["resolved"] for c in cells], dtype=bool)
     up = np.array([c["upper_limit"] for c in cells])
-    out = {"n": int(len(val)), "labels": list(ids), "value": val, "se": se, "debiased": deb, "resolved": ok,
-           "upper_limit": up, "raw": dstats(val, ids), "debiased_stats": dstats(deb, ids),
-           "with_limits": dstats(np.where(ok, val, up), ids),
-           "n_below_one": int((val < 1).sum()), "n_below_one_2se": int((up < 1).sum()), "n_resolved": int(ok.sum()),
-           "median_se": float(np.nanmedian(se)), "max_se": float(np.nanmax(se)),
-           "largest_debias_shift": float(np.nanmax(np.abs(val - deb)))}
+    with np.errstate(invalid="ignore"), warnings.catch_warnings():
+        warnings.simplefilter("ignore", RuntimeWarning)          # a statistic of values that are all NaN is NaN
+        out = {"n": int(len(val)), "labels": list(ids), "value": val, "se": se, "debiased": deb, "resolved": ok,
+               "upper_limit": up, "raw": dstats(val, ids), "debiased_stats": dstats(deb, ids),
+               "with_limits": dstats(np.where(ok, val, up), ids),
+               "n_below_one": int((val < 1).sum()), "n_below_one_2se": int((up < 1).sum()), "n_resolved": int(ok.sum()),
+               "median_se": float(np.nanmedian(se)), "max_se": float(np.nanmax(se)),
+               "largest_debias_shift": float(np.nanmax(np.abs(val - deb))),
+               # a debiased numerator that is not positive (norm and distance: clipped at zero): the kept fraction of
+               # that instance cannot be told from the noise of its mean root
+               "n_debiased_not_positive": int((deb <= 0).sum())}
+    if info is not None:
+        out.update({"reps_min": min(c["reps"] for c in info), "reps_max": max(c["reps"] for c in info),
+                    "n_fewer_reps_than_planned": int(sum(c["reps"] < c["planned"] for c in info)),
+                    "reps_removed": int(sum(c["removed"] for c in info)),
+                    "n_with_reps_removed": int(sum(c["removed"] > 0 for c in info)),
+                    "n_root_not_converged": int(sum(c["not_converged"] for c in info)),
+                    "max_root_residual": float(max(c["residual"] for c in info))})
     if b is not None and main is not None:
         out["reference"] = {}
         for ref in (4, 5, 6):
@@ -428,10 +566,13 @@ def block(cells, ids, main, b=None, weight=None, metric=None):
     return out
 
 
-def across(inst, main, batches):
-    """{weight: {metric: {b: block}}}, the same pooled over the cells with b in RANGE_B, and the rank correlations."""
+def across(inst, main, batches, plan, skip=(), removed=None):
+    """{weight: {metric: {b: block}}}, the same pooled over the cells with b in RANGE_B, and the rank correlations.
+    plan: {(inst, b): planned replications}; skip: the cells (inst, b) kept out of these statistics (too few
+    replications, see MIN_REPS_FRACTION); removed: {(inst, b): replications removed for a failed root}."""
+    removed = removed or {}
     from scipy.stats import spearmanr
-    rows = {(int(k), row["b"]): row for k, ent in inst.items() for row in ent["summary"]}
+    rows = {(int(k), row["b"]): row for k, ent in inst.items() for row in ent["summary"] if (int(k), row["b"]) not in skip}
     out = {"by_b": {}, "range": {}, "correlations": {}}
     for w in WEIGHTS:
         out["by_b"][w] = {}; out["range"][w] = {}
@@ -441,11 +582,14 @@ def across(inst, main, batches):
                 ids = sorted(i for (i, bb) in rows if bb == b)
                 if ids:
                     out["by_b"][w][met][str(b)] = block([rows[(i, b)]["xinst"]["ratios"][w][met] for i in ids], ids,
-                                                        main, b, w, met)
+                                                        main, b, w, met,
+                                                        info=[cell_info(rows[(i, b)], w, plan.get((i, b), 0),
+                                                                        removed.get((i, b), 0)) for i in ids])
             rb = [b for b in RANGE_B if str(b) in out["by_b"][w][met]]
             keys = sorted((i, b) for (i, b) in rows if b in rb)
             if keys:
-                blk = block([rows[k]["xinst"]["ratios"][w][met] for k in keys], [f"{i}:b{b}" for i, b in keys], None)
+                blk = block([rows[k]["xinst"]["ratios"][w][met] for k in keys], [f"{i}:b{b}" for i, b in keys], None,
+                            info=[cell_info(rows[k], w, plan.get(k, 0), removed.get(k, 0)) for k in keys])
                 for k in ("labels", "value", "se", "debiased", "resolved", "upper_limit"):
                     blk.pop(k)                               # the per-cell arrays are in by_b
                 med = {str(b): out["by_b"][w][met][str(b)]["raw"]["median"] for b in rb}
@@ -500,18 +644,38 @@ def macros(res, tag):
     mname = {"gnorm": "Grad", "gap": "Gap", "gaproot": "GapRoot", "dist": "Dist", "signed": "Signed"}
     wname = {"corrected": "", "naive": "Naive"}
     wtxt = {"corrected": "corrected field (weight sqrt2)", "naive": "field with the weight 2"}
-    base = (f"kept fraction per instance = metric at the mean root of the FIELD / metric at the mean root of Muon(2b), "
-            f"same replications ({des['reps_text']} replications of {des['S_pairs']} pairs per instance and b), not "
-            f"debiased (convention of tb_merge.merge_bzeros); in percent")
+    base = ("kept fraction per instance = metric at the mean root of the FIELD / metric at the mean root of Muon(2b), "
+            "same replications (REPS), not debiased (convention of tb_merge.merge_bzeros); in percent")
+
+    def reps_txt(blk):
+        r = (f"{blk['reps_min']}" if blk["reps_min"] == blk["reps_max"] else f"{blk['reps_min']} to {blk['reps_max']}")
+        k = blk["n_fewer_reps_than_planned"]
+        return (f"{r} replications of {des['S_pairs']} pairs per instance and batch size"
+                + (f"; {k} of the {blk['n']} have fewer replications than planned" if k else ""))
+
+    def root_txt(blk):
+        k, mr = blk["n_root_not_converged"], blk["max_root_residual"]
+        rm = (f"; {blk['reps_removed']} replications removed in {blk['n_with_reps_removed']} of the {blk['n']} (the "
+              f"root finder failed for Muon(2b), the corrected field or the weight 2: residual of the field above "
+              f"{RESID_WARN:g}; listed in root_finder.replications_removed)" if blk["reps_removed"] else
+              "; no replication removed for a failed root")
+        if not k:
+            return rm + f"; root finder converged in every replication used (largest residual of a field {mr:.1e})"
+        return (rm + f"; in {k} of {blk['n']} a replication used missed the tolerance of the root finder for the "
+                f"numerator field or Muon(2b), largest residual of a field {mr:.1e} "
+                + ("(the size of the jumps of the discontinuous empirical field)" if mr <= RESID_WARN else
+                   f"(ABOVE the threshold {RESID_WARN:g}: see root_finder.large_residual)"))
 
     def put(name, tex, prov):
         assert name.isalpha() and name.startswith("Xinst"), name
         assert name not in mac, name
         mac[name] = (str(tex), prov)
 
-    ids = res["instances_done"]
-    put("XinstN", len(ids), f"{src}: instances_done (number of instances with at least one cell of two replications; "
-        f"seeds {min(ids)}..{max(ids)} of ls_problem(n=2000, seed))" if ids else f"{src}: no instance")
+    ids = res["instances_in_statistics"]
+    put("XinstN", len(ids), f"{src}: instances_in_statistics (number of instances with at least one batch size in the "
+        f"across-instance statistics, that is with at least {100 * MIN_REPS_FRACTION:.0f} % of the planned replications "
+        f"and at least two; seeds {min(ids)}..{max(ids)} of ls_problem(n=2000, seed); the number at each batch size is "
+        f"the macro ...Count<b>)" if ids else f"{src}: no instance")
     put("XinstPlanned", len(des["instances"]), f"{src}: design.instances (planned)")
     put("XinstPairs", XC.sci(des["S_pairs"], 0), f"{src}: design.S_pairs (pairs per replication)")
     put("XinstMissingShards", len(res["missing_shards"]), f"{src}: missing_shards (count, of {res['shards']} shards)")
@@ -523,19 +687,28 @@ def macros(res, tag):
             pre = f"Xinst{wname[w]}{mname[met]}"
             desc = base.replace("FIELD", wtxt[w]).replace("metric", what[met], 2) if met != "signed" else (
                 f"signed fraction of the zero of Muon(2b) kept by the zero of the {wtxt[w]} (tb_merge.signed_along, "
-                f"paired), in percent")
+                "paired; REPS), in percent")
             for b, blk in A["by_b"][w][met].items():
                 wd = WORD[int(b)]
                 n = blk["n"]
+                if blk["raw"] is None:                       # no finite value at this batch size: no macro
+                    continue
+                dsc = desc.replace("REPS", reps_txt(blk)) + root_txt(blk)
                 for sn, key, txt in stats:
                     put(f"{pre}{sn}{wd}", fp(blk["raw"][key]), f"{src}: across.by_b.{w}.{met}.{b}.raw.{key} x 100: {txt} "
-                        f"over {n} instances at b = {b}; {desc}; {blk['n_resolved']} of {n} numerators resolved "
+                        f"over {n} instances at b = {b}; {dsc}; {blk['n_resolved']} of {n} numerators resolved "
                         f"(three noise floors, nine for the excess loss); median jackknife s.e. of one instance "
                         f"{100 * blk['median_se']:.2g}")
                 if met != "signed" and blk["debiased_stats"] is not None and blk["with_limits"] is not None:
                     put(f"{pre}MedDeb{wd}", fp(blk["debiased_stats"]["median"]), f"{src}: across.by_b.{w}.{met}.{b}."
                         f"debiased_stats.median x 100: median over {n} instances of the DEBIASED kept fraction (noise of "
-                        f"the mean root subtracted in numerator and denominator; see conventions.debiased); b = {b}")
+                        f"the mean root subtracted in numerator and denominator; see conventions.debiased); b = {b}; "
+                        f"{blk['n_debiased_not_positive']} of {n} debiased fractions are not positive (norm and distance "
+                        f"are clipped at zero: such an instance cannot be told from the noise of its mean root)")
+                    for sn, key, txt in (("MedLim", "median", "median"), ("QninetyLim", "q90", "90 % quantile")):
+                        put(f"{pre}{sn}{wd}", fp_up(blk["with_limits"][key]), f"{src}: across.by_b.{w}.{met}.{b}."
+                            f"with_limits.{key} x 100, rounded upwards: {txt} over {n} instances at b = {b}, each of the "
+                            f"{n - blk['n_resolved']} unresolved instances counted at its upper limit value + 2 s.e.")
                     put(f"{pre}DebShift{wd}", fp_up(blk["largest_debias_shift"]), f"{src}: across.by_b.{w}.{met}.{b}."
                         f"largest_debias_shift x 100, rounded upwards: largest |kept fraction as merged - debiased| over "
                         f"the {n} instances at b = {b}, in percent of the denominator (percentage points)")
@@ -559,15 +732,22 @@ def macros(res, tag):
                     put(f"{pre}Four{wd}", fp(ref["value"]), f"results/bias_law/two_batch/{MAIN_JSON}: instance 4, "
                         f"b = {b}, {w} / muon_2b in {met} (copied in {src}: across.by_b.{w}.{met}.{b}.reference.4.value)")
             blk = A["range"][w].get(met)
-            if blk:
+            if blk and blk["raw"] is not None:
                 n, rb = blk["n"], blk["batches"]
                 rtxt = f"the {n} cells (instance, b) with b in {rb}"
+                dsc = desc.replace("REPS", reps_txt(blk)) + root_txt(blk)
                 for sn, key, txt in stats:
                     put(f"{pre}{sn}Range", fp(blk["raw"][key]), f"{src}: across.range.{w}.{met}.raw.{key} x 100: {txt} "
-                        f"over {rtxt}; {desc}; {blk['n_resolved']} of {n} numerators resolved")
+                        f"over {rtxt}; {dsc}; {blk['n_resolved']} of {n} numerators resolved")
                 if met != "signed" and blk["debiased_stats"] is not None and blk["with_limits"] is not None:
                     put(f"{pre}MedDebRange", fp(blk["debiased_stats"]["median"]), f"{src}: across.range.{w}.{met}."
-                        f"debiased_stats.median x 100: median of the debiased kept fraction over {rtxt}")
+                        f"debiased_stats.median x 100: median of the debiased kept fraction over {rtxt}; "
+                        f"{blk['n_debiased_not_positive']} of {n} debiased fractions are not positive (clipped at zero "
+                        f"for a norm or a distance)")
+                    for sn, key, txt in (("MedLim", "median", "median"), ("QninetyLim", "q90", "90 % quantile")):
+                        put(f"{pre}{sn}Range", fp_up(blk["with_limits"][key]), f"{src}: across.range.{w}.{met}."
+                            f"with_limits.{key} x 100, rounded upwards: {txt} over {rtxt}, each of the "
+                            f"{n - blk['n_resolved']} unresolved cells counted at its upper limit value + 2 s.e.")
                     put(f"{pre}DebShiftRange", fp_up(blk["largest_debias_shift"]), f"{src}: across.range.{w}.{met}."
                         f"largest_debias_shift x 100, rounded upwards: largest |as merged - debiased| over {rtxt}, "
                         f"percentage points")
@@ -590,12 +770,30 @@ def macros(res, tag):
                                       "corrected zero along the flattest eigenvector of Sigma"),
                                      ("flat_share_muon_2b", "FlatMuon", "the same share for the zero of Muon(2b)")):
                 c = ent[f"{met}__{name}"]
+                nres = A["by_b"]["corrected"][met][b]["n_resolved"]
                 put(f"XinstRho{mname[met]}{short}{wd}", f"{c['rho']:+.2f}", f"{src}: across.correlations.{b}.{met}__{name}.rho: "
                     f"Spearman rank correlation over {c['n']} instances between the kept fraction of the corrected "
-                    f"zero in {what[met]} at b = {b} and {txt} (scipy.stats.spearmanr)")
+                    f"zero in {what[met]} at b = {b} (as merged, not debiased; {nres} of {c['n']} resolved) and {txt} "
+                    f"(scipy.stats.spearmanr)")
                 put(f"XinstRhoP{mname[met]}{short}{wd}", XC.sci(c["p"], 0) if c["p"] < 0.01 else f"{c['p']:.2f}",
                     f"{src}: across.correlations.{b}.{met}__{name}.p: two-sided p-value of that rank correlation "
                     f"({c['n']} instances; not corrected for the {len(ent)} correlations computed at each b)")
+    for w in WEIGHTS:                                        # the root finder, per batch size (numerator field or Muon(2b))
+        for b, blk in A["by_b"][w]["dist"].items():
+            wd = WORD[int(b)]
+            put(f"Xinst{wname[w]}Nonconv{wd}", blk["n_root_not_converged"], f"{src}: across.by_b.{w}.dist.{b}."
+                f"n_root_not_converged: instances (of {blk['n']}) at b = {b} where the root finder (hybr, tolerance "
+                f"1e-10) missed its tolerance in at least one replication for the {wtxt[w]} or for Muon(2b)")
+            put(f"Xinst{wname[w]}Resid{wd}", XC.sci(blk["max_root_residual"], 0), f"{src}: across.by_b.{w}.dist.{b}."
+                f"max_root_residual: largest norm of the field at a root over the {blk['n']} instances and the "
+                f"replications used at b = {b}, {wtxt[w]} and Muon(2b)")
+            if w == "corrected":                             # the removal is common to the two weights
+                put(f"XinstRemoved{wd}", blk["reps_removed"], f"{src}: across.by_b.{w}.dist.{b}.reps_removed: "
+                    f"replications removed at b = {b} over the {blk['n']} instances because the root finder failed "
+                    f"(residual of the field above {RESID_WARN:g}) for Muon(2b), the corrected field or the weight 2 "
+                    f"(of {sum(v for k, v in des['reps_planned'].items() if k.endswith(':b' + b))} planned at this b)")
+                put(f"XinstRemovedInst{wd}", blk["n_with_reps_removed"], f"{src}: across.by_b.{w}.dist.{b}."
+                    f"n_with_reps_removed: instances (of {blk['n']}) with at least one replication removed at b = {b}")
     er = res.get("sigma_eig_ratio")
     if er:
         for nm, key, txt in (("Min", "min", "smallest"), ("Max", "max", "largest")):
@@ -648,17 +846,29 @@ def finalize(smoke=False):
     print(f"finalize {tag}: {nsh - len(missing)} of {nsh} shards read, {len(results)} tasks")
     if missing:
         print(f"MISSING SHARDS: {len(missing)} of {nsh} (first indices {missing[:20]}{'...' if len(missing) > 20 else ''}): "
-              f"the statistics below use only the shards that exist; the list is stored in {tag}.json")
+              f"the statistics below use only the shards that exist; the list goes to {tag}.json")
     else:
         print("no shard is missing")
+    stale = (f"NOTHING WRITTEN; a file {tag}.json, {tag}_cells.json or {tag}_macros.json already in "
+             f"results/bias_law/two_batch/extra/ is an older one, left as it is")
     if not results:
-        print("no result yet: nothing written")
+        print(f"no result yet. {stale}")
         return None
-    inst, dropped = summarize(results)
+    inst, rec = summarize(results)
+    dropped = rec["dropped"]
+    rm_cell = {}
+    for x in rec["removed"]:
+        rm_cell[(x[0], x[1])] = rm_cell.get((x[0], x[1]), 0) + 1
+    if rec["removed"] or rec["muon_b_removed"]:
+        per_b = {b: sum(v for (i, bb), v in rm_cell.items() if bb == b) for b in sorted({k[1] for k in rm_cell})}
+        print(f"ROOT FINDER FAILURES (residual of the field above {RESID_WARN:g}): {len(rec['removed'])} replication(s) "
+              f"removed whole, per b {per_b}, in {len(rm_cell)} cell(s) (largest number in a cell: "
+              f"{max(rm_cell.values()) if rm_cell else 0}); {len(rec['muon_b_removed'])} more without their Muon(b) "
+              f"root only; all listed in {tag}.json, root_finder")
     if dropped:
         print(f"cells dropped (fewer than two replications): {dropped}")
     if not inst:
-        print("no cell with two replications: nothing written")
+        print(f"no cell with two replications. {stale}")
         return None
     batches = sorted({row["b"] for ent in inst.values() for row in ent["summary"]})
     incomplete = sorted((int(k), row["b"], row["reps"], plan.get((int(k), row["b"]), 0)) for k, ent in inst.items()
@@ -669,12 +879,28 @@ def finalize(smoke=False):
               f"{incomplete[:8]}{'...' if len(incomplete) > 8 else ''}")
     if absent:
         print(f"{len(absent)} planned cell(s) without data: {absent[:8]}{'...' if len(absent) > 8 else ''}")
+    # cells with too few replications stay in the per-cell file but out of the across-instance statistics
+    too_few = [c for c in incomplete if c[2] < max(2, MIN_REPS_FRACTION * c[3])]
+    if too_few:
+        print(f"{len(too_few)} cell(s) with fewer than {100 * MIN_REPS_FRACTION:.0f} % of the planned replications are "
+              f"kept OUT of the across-instance statistics (instance, b, done, planned): "
+              f"{too_few[:8]}{'...' if len(too_few) > 8 else ''}")
     main = load_main()
-    A = across(inst, main, batches)
+    A = across(inst, main, batches, plan, skip={(c[0], c[1]) for c in too_few}, removed=rm_cell)
     ids = sorted(int(k) for k in inst)
-    sec = {}
+    ids_stat = sorted({i for blk in A["by_b"]["corrected"]["dist"].values() for i in blk["labels"]})
+    sec, kernels = {}, {}
     for r in results:
         sec.setdefault(r["b"], []).append(r["seconds"])
+        kernels[r.get("blas_kernel", "unknown")] = kernels.get(r.get("blas_kernel", "unknown"), 0) + 1
+    # guard: after the removal no summary may hold a root with a residual above the threshold (it can only happen for
+    # Muon(b) in a cell with fewer than two valid roots of Muon(b), flagged "muon_b_includes_failed_roots")
+    large = sorted((int(k), row["b"], kind, float(row[kind]["max_residual"])) for k, ent in inst.items()
+                   for row in ent["summary"] for kind in KINDS if not row[kind]["max_residual"] <= RESID_WARN)
+    assert all(c[2] == "muon_b" for c in large), large[:5]
+    if large:
+        print(f"WARNING: {len(large)} cell(s) whose Muon(b) entry still averages failed roots (fewer than two valid "
+              f"ones; Muon(b) enters no kept fraction; listed in {tag}.json, root_finder.large_residual): {large[:8]}")
     reps_done = sorted({row["reps"] for ent in inst.values() for row in ent["summary"]})
     nonconv = {str(b): {k: int(sum(not row[k]["all_success"] for ent in inst.values() for row in ent["summary"] if row["b"] == b))
                         for k in KINDS} for b in batches}
@@ -692,8 +918,25 @@ def finalize(smoke=False):
         "design": des, "shards": nsh, "missing_shards": missing, "tasks_done": len(results),
         "cells_dropped_fewer_than_two_replications": [list(k) for k in dropped],
         "cells_incomplete": [list(k) for k in incomplete], "cells_absent": [list(k) for k in absent],
-        "instances_done": ids,
+        "cells_out_of_statistics_too_few_replications": [list(k) for k in too_few],
+        "instances_done": ids, "instances_in_statistics": ids_stat,
+        "blas_kernels": kernels,
         "conventions": {
+            "cells_in_statistics": (f"a cell (instance, b) enters 'across' with at least {100 * MIN_REPS_FRACTION:.0f} % "
+                                    "of its planned replications (after the removal of the failed roots) and at least "
+                                    "two; the others are listed in cells_out_of_statistics_too_few_replications and "
+                                    "stay in the cells file"),
+            "failed_roots": (f"a root whose field residual is above {RESID_WARN:g} is not used: the replication is "
+                             "removed whole when it is a root of Muon(2b), of the corrected field or of the weight 2, "
+                             "only the root of Muon(b) otherwise; lists and counts in root_finder. This departs from "
+                             "tb_merge.merge_bzeros, which averages every root (and whose stored roots are all below "
+                             "the threshold): on replications without a failed root the two summaries are identical"),
+            "reproducibility": ("blas_kernels counts the tasks per OpenBLAS kernel (the processor of the node chooses "
+                                "it; 'unknown': a task computed before this script recorded it, as the whole run of "
+                                "2026-12-10). The roots depend on it in their last bits (1e-16 to 3e-14 on entries of order "
+                                "one, measured): a task rerun with OPENBLAS_CORETYPE set to the kernel of its node "
+                                "reproduces the stored bits (checked by --validate on the main phase, kernel "
+                                f"{REPLAY_KERNEL})"),
             "kept_fraction": ("metric at the mean over the replications of the roots of a field, divided by the same "
                               "metric for Muon(2b) on the same replications; NOT debiased: the convention of "
                               "tb_merge.merge_bzeros (gnorm_of_mean_root, gap_ratio_to_muon_2b, dist_ratio_to_muon_2b, "
@@ -719,7 +962,23 @@ def finalize(smoke=False):
                                "exact_b1": inst[str(i)]["exact_b1"], "reps_per_b": inst[str(i)]["reps_per_b"]} for i in ids},
         "sigma_eig_ratio": dstats([inst[str(i)]["eig_ratio"] for i in ids], ids),
         "root_finder": {"cells_with_a_root_not_converged": nonconv, "max_residual": maxres,
-                        "note": "hybr, tol 1e-10; all_success / max_residual of tb_merge.merge_bzeros, per b over the instances"},
+                        "residual_threshold": RESID_WARN,
+                        "replications_removed": rec["removed"],
+                        "replications_removed_per_cell": {f"{i}:b{b}": n for (i, b), n in sorted(rm_cell.items())},
+                        "muon_b_roots_removed": rec["muon_b_removed"],
+                        "large_residual": [list(c) for c in large],
+                        "note": ("hybr, tol 1e-10; all_success / max_residual of tb_merge.merge_bzeros, per b over the "
+                                 "instances, on the replications used. The empirical field of batches of one or two "
+                                 "samples is discontinuous: the root finder stops on a jump, with a residual of "
+                                 "order 1 / S (kept). A root whose field residual is above residual_threshold is a "
+                                 "failure of the root finder (in the worst case the starting point W_LS) and is not "
+                                 "used: replications_removed = [instance, b, replication, {field: residual}], removed "
+                                 "whole because Muon(2b), the corrected field or the weight 2 failed (the main merge "
+                                 "removes nothing: none of its roots is above the threshold); muon_b_roots_removed = "
+                                 "[instance, b, replication, residual]: only the root of Muon(b) is left out (rows "
+                                 "'muon_b' of these cells in the cells file: xinst.reps_muon_b replications); "
+                                 "large_residual: what is left above the threshold after the removal (expected: "
+                                 "nothing)")},
         "cost": {"core_seconds": float(sum(r["seconds"] for r in results)),
                  "seconds_per_task": {str(b): {"mean": float(np.mean(v)), "max": float(np.max(v)), "tasks": len(v)}
                                       for b, v in sorted(sec.items())},
@@ -750,12 +1009,16 @@ def report(res):
         for met in ("gnorm", "gap", "dist"):
             for b, blk in A["by_b"][w][met].items():
                 r = blk["raw"]; ref = blk.get("reference", {}).get("4")
+                if r is None:
+                    print(f"  {lab[met]:13s} b={int(b):2d} n={blk['n']:2d}: no finite value")
+                    continue
+                dmed = fp(blk["debiased_stats"]["median"]) if blk["debiased_stats"] else "none"
                 print(f"  {lab[met]:13s} b={int(b):2d} n={blk['n']:2d}: {fp(r['median']):>5s} [{fp(r['q10'])}, {fp(r['q90'])}] "
                       f"[{fp(r['min'])}, {fp(r['max'])}]  below 1: {blk['n_below_one']} ({blk['n_below_one_2se']} by 2 s.e.)  "
-                      f"resolved {blk['n_resolved']}  debiased median {fp(blk['debiased_stats']['median'])}"
+                      f"resolved {blk['n_resolved']}  debiased median {dmed} ({blk['n_debiased_not_positive']} not positive)"
                       + (f"  inst. 4: {fp(ref['value'])} (rank {ref['rank']} of {ref['of']})" if ref else ""))
             blk = A["range"][w].get(met)
-            if blk:
+            if blk and blk["raw"] is not None:
                 r = blk["raw"]
                 print(f"  {lab[met]:13s} b in {blk['batches']}: {fp(r['median'])} [{fp(r['q10'])}, {fp(r['q90'])}] "
                       f"[{fp(r['min'])}, {fp(r['max'])}] over {blk['n']} cells; medians per b from {fp(blk['median_min'])} "
@@ -766,15 +1029,32 @@ def report(res):
     rf = res["root_finder"]["cells_with_a_root_not_converged"]
     bad = {b: v for b, v in rf.items() if any(v.values())}
     print(f"  cells with a root that did not converge to the tolerance: {bad if bad else 'none'}")
+    mr = res["root_finder"]["max_residual"]
+    print("  largest residual of a field at a root used, per b: " + ", ".join(
+        f"b={b}: {max(v.values()):.1e}" for b, v in mr.items()) + f"; above {RESID_WARN:g}: "
+        f"{len(res['root_finder']['large_residual'])}")
+    print(f"  OpenBLAS kernels of the tasks: {res['blas_kernels']}")
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # validation
 # ----------------------------------------------------------------------------------------------------------------------
-def _probe():
-    """One small task printed with the exact bits of its roots (used by the kernel check of --validate)."""
-    r = run_one((5, 8, 0, 20000, SEED))
-    print(json.dumps({k: [float(x).hex() for x in np.ravel(r[k]["W"])] for k in KINDS}))
+def _bits(r):
+    """The result of a task with the exact bits of every number (hexadecimal floats)."""
+    out = {"kernel": r["blas_kernel"], "seconds": r["seconds"], "peak_rss_gb": r["peak_rss_gb"]}
+    for k in KINDS:
+        out[k] = {"W": [float(x).hex() for x in np.ravel(r[k]["W"])], "gnorm": float(r[k]["gnorm"]).hex(),
+                  "dist": float(r[k]["dist"]).hex(), "residual": float(r[k]["residual"]).hex(),
+                  "success": bool(r[k]["success"])}
+    return out
+
+
+def _probe(rep=None):
+    """One task printed with the exact bits of its roots, for the checks of --validate that need a fresh process (the
+    kernel of OpenBLAS is chosen when numpy is loaded). rep=None: a small task (instance 5, b = 8, S = 20000);
+    otherwise the task (5, 8, rep, 500000, SEED) of the main phase "Bzeros"."""
+    r = run_one((5, 8, 0, 20000, SEED) if rep is None else (5, 8, int(rep), 500_000, SEED))
+    print(json.dumps(_bits(r)))
 
 
 def _compare(a, b, path, acc):
@@ -805,42 +1085,50 @@ def _compare(a, b, path, acc):
 
 
 def validate():
-    from multiprocessing import Pool
     ok = True
     assert not T.SM, "unset TB_SMOKE: the validation reads the shards of the main phases"
     assert SEED == T.SEED
     main = load_main()
     kinds = KINDS
 
-    # 1. replay of two tasks of the main phase through run_one
+    # 1. replay of two tasks of the main phase through run_one, with the kernel of OpenBLAS of the nodes that wrote them
     plan = T.plan_Bzeros()
     todo = [(5, 8, rep, 500_000, SEED) for rep in (0, 1)]
     idx = {t: [i for i, s in enumerate(plan) if t in [tuple(x) for x in s]][0] for t in todo}
     have = all(os.path.exists(T.shard_path("Bzeros", i)) for i in idx.values())
-    print("1. replay of instance 5, b = 8, replications 0 and 1 (seeds of the main phase) through run_one")
+    print(f"1. replay of instance 5, b = 8, replications 0 and 1 (seeds of the main phase) through run_one, in fresh "
+          f"processes with OPENBLAS_CORETYPE={REPLAY_KERNEL} (this machine's own kernel: {blas_kernel()})")
     if not have:
         print("   SKIPPED: the shards of the main phase (results/bias_law/two_batch/shards/Bzeros/) are not on this machine")
         ok = False
     else:
         t0 = time.time()
-        with Pool(2) as pool:
-            mine = pool.map(run_one, todo)
-        worst = 0.0
-        for t, r in zip(todo, mine):
+        env = dict(os.environ, OPENBLAS_CORETYPE=REPLAY_KERNEL)
+        procs = [subprocess.Popen([sys.executable, os.path.abspath(__file__), "--probe", "--rep", str(t[2])],
+                                  stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, env=env, cwd=XC.STUDY)
+                 for t in todo]
+        outs = [p.communicate() for p in procs]
+        exact, worst = True, 0.0
+        for t, p, (so, se_) in zip(todo, procs, outs):
+            assert p.returncode == 0 and so.strip(), f"the replay failed: {se_[-500:]}"
+            r = json.loads(so.strip().splitlines()[-1])
             with open(T.shard_path("Bzeros", idx[t]), "rb") as fh:
                 o = pickle.load(fh)
-            st = [x for x, tt in zip(o["results"], o["tasks"]) if tuple(tt) == t][0]
+            st = _bits(dict([x for x, tt in zip(o["results"], o["tasks"]) if tuple(tt) == t][0],
+                            blas_kernel="", seconds=0.0, peak_rss_gb=0.0))
             for k in kinds:
-                dW = float(np.abs(np.array(r[k]["W"]) - np.array(st[k]["W"])).max())
+                same = r[k] == st[k]                         # root, gradient norm, distance, residual, success flag
+                exact &= same
+                dW = max(abs(float.fromhex(a) - float.fromhex(b)) for a, b in zip(r[k]["W"], st[k]["W"]))
                 worst = max(worst, dW)
-                print(f"   rep {t[2]} {k:9s}: max |W - W stored| = {dW:.2e}   gnorm {r[k]['gnorm']:.15e} vs {st[k]['gnorm']:.15e} "
-                      f"(rel. diff. {abs(r[k]['gnorm'] / st[k]['gnorm'] - 1):.1e})   dist rel. diff. "
-                      f"{abs(r[k]['dist'] / st[k]['dist'] - 1):.1e}   {'bit for bit' if r[k]['W'] == st[k]['W'] else 'not bit for bit'}")
-        good = worst <= 1e-12
-        ok &= good
-        print(f"   largest difference of a root entry: {worst:.2e} ({'PASS' if good else 'FAIL'}: tolerance 1e-12, the "
-              f"rounding of the BLAS kernel through a root finder of relative tolerance 1e-10; see check 4)  "
-              f"[{time.time() - t0:.0f} s, {mine[0]['seconds']:.0f} and {mine[1]['seconds']:.0f} s per task]")
+                print(f"   rep {t[2]} {k:9s} (kernel {r['kernel']}): gnorm {float.fromhex(r[k]['gnorm']):.15e} | stored "
+                      f"{float.fromhex(st[k]['gnorm']):.15e}; max |W - W stored| = {dW:.1e}; root, gradient norm, "
+                      f"distance, residual and success flag {'IDENTICAL BIT FOR BIT' if same else 'DIFFERENT'}")
+        ok &= exact
+        print(f"   {'PASS: the two stored tasks are reproduced exactly' if exact else 'FAIL'} (largest difference of a "
+              f"root entry {worst:.1e})  [{time.time() - t0:.0f} s]")
+        print(f"   Without forcing the kernel the roots differ in their last bits on a machine whose kernel is not "
+              f"{REPLAY_KERNEL} (measured 2026-12-10 on a Haswell kernel: at most 2.4e-15 on these two tasks): check 4.")
 
     # 2. the summary of this script on all stored replications of the main phases against phaseB_zeros.json
     print("2. summary of this script (summarize) on the stored replications of the instances 4, 5, 6 against phaseB_zeros.json")
@@ -852,8 +1140,13 @@ def validate():
         print("   SKIPPED: no stored shard or no phaseB_zeros.json")
         ok = False
     else:
-        inst, dropped = summarize(stored)
-        assert not dropped
+        inst, rec = summarize(stored)
+        assert not rec["dropped"]
+        clean_main = not rec["removed"] and not rec["muon_b_removed"]
+        ok &= clean_main
+        print(f"   roots of the main phases with a field residual above {RESID_WARN:g} (they would be removed): "
+              f"{len(rec['removed'])} replications, {len(rec['muon_b_removed'])} roots of Muon(b)  "
+              f"{'PASS' if clean_main else 'FAIL'}")
         for key in sorted(inst):
             acc = {"n": 0, "equal": 0, "worst": (0.0, ""), "missing": []}
             mine_ent = {k: v for k, v in inst[key].items() if k != "eig_ratio"}
@@ -919,21 +1212,22 @@ def validate():
             print(f"   {k}: {v:.1e}  {'PASS' if good else 'FAIL'}")
 
     # 4. rerun determinism and the effect of the BLAS kernel (small task: instance 5, b = 8, S = 20000)
-    print("4. the same small task run three times in fresh processes: twice as is, once with OPENBLAS_CORETYPE=Nehalem")
+    print("4. the same small task (instance 5, b = 8, 20000 pairs) in fresh processes: twice with this machine's kernel, "
+          f"once with OPENBLAS_CORETYPE={REPLAY_KERNEL}, once with Nehalem")
     outs = []
-    for extra in ({}, {}, {"OPENBLAS_CORETYPE": "Nehalem"}):
+    for extra in ({}, {}, {"OPENBLAS_CORETYPE": REPLAY_KERNEL}, {"OPENBLAS_CORETYPE": "Nehalem"}):
         env = dict(os.environ, **extra)
         p = subprocess.run([sys.executable, os.path.abspath(__file__), "--probe"], capture_output=True, text=True,
                            env=env, cwd=XC.STUDY)
         assert p.returncode == 0 and p.stdout.strip(), f"the probe failed: {p.stderr[-500:]}"
         outs.append(json.loads(p.stdout.strip().splitlines()[-1]))
-    same = outs[0] == outs[1]
+    same = all(outs[0][k] == outs[1][k] for k in kinds)
     ok &= same
-    dk = max(abs(float.fromhex(a) - float.fromhex(b)) for k in kinds for a, b in zip(outs[0][k], outs[2][k]))
-    print(f"   same kernel, two runs: {'identical bit for bit  PASS' if same else 'DIFFERENT  FAIL'}")
-    print(f"   other kernel (Nehalem): largest difference of a root entry {dk:.2e} ("
-          + ("the kernel changes the last bits: the mechanism of check 1" if dk > 0
-             else "no difference on this machine: its default kernel may be Nehalem") + ")")
+    print(f"   kernel {outs[0]['kernel']}, two runs: {'identical bit for bit  PASS' if same else 'DIFFERENT  FAIL'}")
+    for o in outs[2:]:
+        dk = max(abs(float.fromhex(a) - float.fromhex(b)) for k in kinds for a, b in zip(outs[0][k]["W"], o[k]["W"]))
+        print(f"   kernel {o['kernel']} against {outs[0]['kernel']}: largest difference of a root entry {dk:.2e} ("
+              + ("the kernel changes the last bits" if dk > 0 else "no difference") + ")")
 
     # 5. random streams
     print("5. random streams")
@@ -948,6 +1242,43 @@ def validate():
     print(f"   {len(mine_tags)} tasks, {len(set(mine_tags))} distinct tag lists [seed + 1000 inst, 1, b, rep]; first tags "
           f"{min(t[0] for t in mine_tags)}..{max(t[0] for t in mine_tags)}; shared with the {len(main_tags)} zeros of the main "
           f"phases: {len(set(mine_tags) & main_tags)}; plan identical at two calls and equal to the design: {'PASS' if good else 'FAIL'}")
+
+    # 6. the removal of failed roots: a path that the stored replications of the main phases never take
+    print("6. removal of failed roots, on a corrupted copy of the stored replications of instance 5, b = 8")
+    if not stored:
+        print("   SKIPPED: no stored shard")
+        ok = False
+    else:
+        import copy
+        o8 = sorted([r for r in stored if (r["inst"], r["b"]) == (5, 8)], key=lambda r: r["rep"])
+        c8 = copy.deepcopy(o8)
+        PB.set_instance(5)
+        w_start = PB.W_LS.tolist()
+        PB.set_instance(4)
+        # replication 1: the corrected root left at the starting point W_LS (what the run of 2026-12-10 met once);
+        # replication 3: only the root of Muon(b) failed
+        c8[1]["corrected"].update({"W": w_start, "gnorm": 0.0, "dist": 0.0, "residual": 0.08, "success": False})
+        c8[3]["muon_b"].update({"residual": 0.05, "success": False})
+        r1, r3 = o8[1]["rep"], o8[3]["rep"]
+        got, rec = summarize(c8)
+        ref_a = summarize([r for r in o8 if r["rep"] != r1])[0]["5"]["summary"][0]            # without replication 1
+        ref_b = summarize([r for r in o8 if r["rep"] not in (r1, r3)])[0]["5"]["summary"][0]  # without 1 and 3
+        row = got["5"]["summary"][0]
+        js = lambda x: json.dumps(x, default=XC._default, sort_keys=True)
+        tests = {
+            "the replication with a failed corrected root is removed and listed": rec["removed"] == [[5, 8, r1, {"corrected": 0.08}]],
+            "the failed root of Muon(b) is listed": rec["muon_b_removed"] == [[5, 8, r3, 0.05]],
+            "Muon(2b), corrected, weight 2: identical to the summary without that replication":
+                row["reps"] == len(o8) - 1 and all(js(row[k]) == js(ref_a[k]) for k in RATIO_FIELDS)
+                and js(row["xinst"]["ratios"]) == js(ref_a["xinst"]["ratios"]),
+            "Muon(b): identical to the summary without the two replications":
+                js(row["muon_b"]) == js(ref_b["muon_b"]) and row["xinst"]["reps_muon_b"] == len(o8) - 2
+                and js(row["xinst"]["points"]["muon_b"]) == js(ref_b["xinst"]["points"]["muon_b"])
+                and not row["xinst"]["muon_b_includes_failed_roots"],
+            "no root above the threshold is left in the summary": all(row[k]["max_residual"] <= RESID_WARN for k in KINDS)}
+        for name, good in tests.items():
+            ok &= bool(good)
+            print(f"   {name}: {'PASS' if good else 'FAIL'}")
     print("VALIDATION " + ("PASSED" if ok else "FAILED"))
     return ok
 
@@ -959,9 +1290,10 @@ if __name__ == "__main__":
     ap.add_argument("--validate", action="store_true")
     ap.add_argument("--smoke", action="store_true")
     ap.add_argument("--probe", action="store_true", help=argparse.SUPPRESS)
+    ap.add_argument("--rep", type=int, default=None, help=argparse.SUPPRESS)
     a = ap.parse_args()
     if a.probe:
-        _probe()
+        _probe(a.rep)
     elif a.plan:
         plan_report(a.smoke)
     elif a.finalize:
