@@ -1,0 +1,13 @@
+% words: 126
+\section{Conclusion and limitations}\label{sec:concl}
+
+Proved: a SAGA table makes the minimizer the only fixed point of the polar step, with a linear rate for bounded-age % FIXED: proved and measured separated, as suggested
+tables at slower cooldowns. Measured: it removes the offset, reaches $10^{-29}$ with the exact polar factor and needs $0.41$--$0.89$ % SRC: T:400-401; P:630-631; P:689-691
+of the passes of the faster of SAGA and B-SAGA at batch $16$ or $32$ on four conditioning-limited instances. % SRC: P:689-691
+All objectives are strongly convex; data are synthetic plus MNIST (digits only for the bias law); \finding{M5}--\finding{M7} rest on two to four instances; counts exclude factorizations. % SRC: P:825-828 % FIXED: data scope restored
+Theorem~\ref{thm:smd} assumes additive noise, deterministic lengths and no momentum; Proposition~\ref{prop:offset} is % SRC: P:829-830
+formal; the bias law \citep{companionI} assumes decreasing lengths, unlike the recipe, and Cram\'er's condition, so the digits % FIXED: scope of the law (decreasing lengths) stated
+check is empirical. Proposition~\ref{prop:comp}(c) gives a fixed point, not its attraction; Proposition~\ref{prop:schedule} does not cover momentum, which Muon's recipe uses. The fastest % SRC: P:681 % FIXED: three omitted limits added
+cooldowns sit next to a cliff; nothing explains the critical $q$. A method would need proofs at the % SRC: P:830-831
+cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}), and a table that fits: % SRC: P:805-807
+$n\times K$ for a GLM layer, $n\times K\times d$ otherwise, over a fixed, revisited dataset. % SRC: T:639-640; QA:366-369

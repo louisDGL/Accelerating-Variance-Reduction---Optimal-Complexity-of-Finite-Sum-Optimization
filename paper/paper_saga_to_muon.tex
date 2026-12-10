@@ -8,7 +8,7 @@
 % Revised on 2026-11-20 (Section 3.3, Proposition 5, Figure 4, and the sentences they correct) and condensed to 12 pages.
 % Build (from paper/):  pdflatex paper_saga_to_muon && bibtex paper_saga_to_muon && pdflatex paper_saga_to_muon && pdflatex paper_saga_to_muon
 % Figures (paper/figures/): paper/scripts/make_figR1_classical.py, make_figP2_geometry.py, make_figP3_noise.py,
-%   make_figP4_recipe.py, run from the project root.
+%   make_figP4_recipe.py, make_figP5_mnist.py, run from the project root.
 % Bibliography: paper_saga_to_muon.bib (only the cited entries).
 \documentclass[10pt]{article}
 \usepackage[utf8]{inputenc}
@@ -362,7 +362,7 @@ Section~\ref{sec:recipe} uses the same protocol, with step grids of ratio $2^{1/
 \subsection{Status of the claims}\label{sec:status}
 
 Proofs of \nat{p} claims are in the main report or the theory notes. The labels \finding{C1}--\finding{C5} and
-\finding{M1}--\finding{M4} are those of the extended report; \finding{M5}--\finding{M7} are new. ``Not found'' refers to
+\finding{M1}--\finding{M4} are those of the extended report; \finding{M5}--\finding{M8} are new. ``Not found'' refers to
 the literature review of the main project and to automated checks of 12--18 November 2026 that opened the closest
 sources (about sixty papers). Searched only in an earlier form: Theorem~\ref{thm:smd}, the constant of
 \eqref{eq:offset}, Proposition~\ref{prop:comp}(c); for right-preconditioned spectral norms only: Theorem~\ref{thm:nfl};
@@ -718,6 +718,55 @@ require more passes is not established in this study. Permutation order has been
 \cite{ying2017variance,park2020linear}, some beating $e^{-1}$ per pass for $\kappa<4.08$ \cite{mokhtari2018surpassing}.
 \end{description}
 
+\subsection{A real dataset: ridge softmax regression on MNIST}\label{sec:mnist}
+
+We leave the synthetic instances for the convex MNIST benchmark of \cite[Figure~2]{johnson2013accelerating}:
+softmax regression on the $n=60{,}000$ training images \cite{lecun1998gradient} ($d=784$ pixels scaled to $[0,1]$,
+$K=10$ classes, no intercept), with ridge penalty $\lambda=10^{-4}$, so that $W\in\R^{10\times784}$. The reference value
+$F_{\mathrm{ref}}$ comes from L-BFGS on the full objective and is certified to within
+$\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. Five methods share batches of $b=128$ images and a budget of
+$65$ passes of component gradients: SVRG (last-iterate snapshot, refreshed every $m=n/b=469$ updates), loopless SVRG
+(L-SVRG, refresh with probability $b/n$ per update) and SAGA, with constant steps; and the recipe \eqref{eq:recipe} with
+the exact polar factor and no momentum, fed by the L-SVRG estimator (L-SVRG-Muon) or by a SAGA table (SAGA-Muon).
+Constant steps are tuned on $\{0.025,0.1,0.25,0.5,0.85,1.25,2,3,5\}$ and cooldowns on
+$\mathrm{lr}_0\in\{0.01,0.04,0.12\}\times q\in\{0.65,0.85,0.95\}$, by the median gap after $16$ passes over two seeds;
+the selected rules ($1.25$ for the three Euclidean methods, inside the grid; $\mathrm{lr}_0=0.04$, $q=0.85$ for both polar
+ones) are then run on five fresh seeds with one BLAS thread.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.62\textwidth]{figP5_mnist}
+\caption{Ridge softmax regression on MNIST ($n=60{,}000$, $b=128$, $\lambda=10^{-4}$, budget of $65$ passes). Optimality
+gap $F(W)-F_{\mathrm{ref}}$ (median of five seeds, interquartile band) against component-gradient evaluations, in
+passes over the data; within this budget SAGA-type methods make $30{,}000$ updates and SVRG-type methods about
+$10{,}000$. Dotted line: certified error of $F_{\mathrm{ref}}$; gaps below it are not resolved.}\label{fig:mnist}
+\end{figure}
+
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]
+\item[(M8)] \emph{On MNIST the SAGA table pays twice: in updates per pass and, with the polar recipe, in rate}
+(Figure~\ref{fig:mnist}). The budget buys different numbers of updates. A SAGA update evaluates the $b$ sampled
+gradients once, at the current iterate, and the table supplies their anchors; an SVRG update evaluates them twice, at the
+iterate and at the snapshot, and the full gradient at each refresh adds $n$ evaluations every $n/b$ updates, so an update
+costs $2b+b=3b=384$ evaluations on average against $b=128$. The $65$ passes give SAGA and SAGA-Muon $30{,}000$ updates,
+SVRG $10{,}078$ and L-SVRG $9{,}375$--$10{,}513$ (random refreshes): counted in updates, the SVRG-type runs stop at a third of
+the length of the SAGA-type ones. Measured in updates, the three Euclidean methods are close
+(all three first record a gap below $10^{-3}$ at $6{,}094$ updates; gaps are recorded once per pass); measured in passes, SAGA reaches $10^{-3}$ after $14$
+passes, SVRG and L-SVRG after $39$ and $41$, and they end at $2.0\cdot10^{-4}$ and $2.3\cdot10^{-4}$, where SAGA reaches
+$10^{-4}$ after $27$ passes, $10^{-6}$ after $58$, and ends at $3.8\cdot10^{-7}$. The price is memory: the table holds
+$n\times K$ residuals, $4.7$\,MiB of state kept between updates against $0.18$\,MiB for SVRG (the images take
+$359$\,MiB).
+
+With the same estimator, the polar recipe is faster still. SAGA-Muon reaches $10^{-4}$ after $14$ passes and $10^{-6}$
+after $23$ ($58$ for SAGA), and the certified error of the reference after $56$; L-SVRG-Muon with the same rule reaches
+$10^{-4}$ after $48.8$ passes and ends at $3.3\cdot10^{-5}$, below its Euclidean counterpart but far above SAGA-Muon. The
+polar factor of a $10\times784$ matrix raises the cost of an update from $275$ to $450$\,$\mu$s on one thread, yet
+SAGA-Muon reaches $10^{-6}$ in $4.7$\,s against $7.3$\,s for SAGA. Three caveats: the polar methods follow a cooldown
+while the Euclidean ones keep a constant step, so the comparison is between tuned recipes, not between maps at equal
+schedules; the rules are tuned on $16$ passes and run for $65$; and this is one dataset, one $\lambda$ and one batch size.
+Why L-SVRG-Muon lags is not established here; its snapshot is refreshed about $22$ times in $65$ passes, while every entry
+of the table is replaced about $n/b$ updates after it was written.
+\end{description}
+
 \section{Discussion}\label{sec:discussion}
 
 \subsection{From SAGA to Muon: the link, property by property}\label{sec:link}
@@ -773,7 +822,8 @@ rate was not found.
 
 \subsection{Limitations and conclusion}
 
-Everything is for strongly convex objectives and synthetic data of moderate size: the shares of \finding{C2} depend on
+Everything is for strongly convex objectives and synthetic data of moderate size, plus one real dataset (MNIST,
+\finding{M8}): the shares of \finding{C2} depend on
 the order in which the inequalities are undone, \finding{M3}--\finding{M7} rest on two to four instances and one to three
 draws of the data, and counts are in gradients, not factorizations. Theorem~\ref{thm:nfl} concerns global constants, not
 the local ones where the gains are; Theorem~\ref{thm:smd} assumes additive noise, deterministic lengths and no momentum;
@@ -794,7 +844,7 @@ memory rate of SAGA from $e^{-1}$ to nearly $e^{-2}$, pays where memory limits.
 extended report \nolinkurl{archive/muon/report_spectral_muon_new.pdf}; note B4 in \nolinkurl{theory/main.pdf}; logs
 \nolinkurl{muon/findings.md}, \nolinkurl{muon/results/digest.md}, \nolinkurl{results/findings.md}. Numbers come from
 \nolinkurl{experiments/} and \nolinkurl{muon/experiments/} (\texttt{exp\_M1}--\texttt{exp\_M3}, \texttt{exp\_M5b},
-\texttt{exp\_M6}--\texttt{exp\_M9b}, \texttt{exp\_B3}, \texttt{exp\_B4}), figures from \nolinkurl{paper/scripts/}. A large
+\texttt{exp\_M6}--\texttt{exp\_M9b}, \texttt{exp\_SVRG\_mnist}, \texttt{exp\_B3}, \texttt{exp\_B4}), figures from \nolinkurl{paper/scripts/}. A large
 language model (Claude, Anthropic) was used under the authors' supervision to derive and check the statements, write the
 scripts and review the mathematics and the literature.
 

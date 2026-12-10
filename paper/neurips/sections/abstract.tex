@@ -1,0 +1,10 @@
+% words: 145
+SAGA's linear rate rests on an unbiased estimator whose error vanishes at the minimizer; we follow it into
+Muon's polar step. Along runs of SAGA on ridge logistic regression, the measured contraction exponent is $3.2$ to $220$ times the certified one; for % SRC: P:94-96; P:385-386 % FIXED: scope (ridge logistic regression) and status (measured) added
+$\kappa\ge10^4$, $77$--$96\%$ of the gap comes from two inequalities with global constants. With decreasing % SRC: P:94-96; P:385-389
+deterministic lengths and additive noise independent of the iterate, we prove that stochastic polar steps converge to where the gradient is minus a nuclear median of the % FIXED: additive-noise hypothesis and 'we prove' added
+noise, an offset formally of order $1/b$ for batch size $b$. A SAGA estimator makes the minimizer the only fixed point: % SRC: P:98-101 % FIXED: 'formally' restored (P:101; proved only under Cramer's condition, BLB:139)
+fixed-length steps on a geometric cooldown reach rounding error in our experiments where other % SRC: P:101-105 (10^-18 with Newton-Schulz: Section 4, M5) % FIXED: 'in our experiments' added
+estimators freeze; a linear rate is proved at slower cooldowns. With minibatches of $16$ or $32$, on four % SRC: P:689-691; T:380-383 % FIXED: scope narrowed to P:689-691
+conditioning-limited instances, the fastest spectral variant needs $0.41$--$0.89$ of the passes of the faster of SAGA and B-SAGA at the same batch size; on MNIST, SAGA-Muon reaches $10^{-6}$ in % SRC: P:689-691; T:380-383; P:759-760
+$23$ passes, SAGA in $58$. % SRC: P:759-760

@@ -1,0 +1,328 @@
+% Appendix material copied verbatim from paper/paper_saga_to_muon.tex (P:a-b = line numbers of that file).
+% Input by appendix.tex or main.tex; does not contain thm:smd or prop:schedule (see appendix_proofs.tex).
+
+\section{The SAGA certificate as an exact identity and six inequalities}\label{app:saga}
+This section gives the exact one-step identity behind the certified bound \eqref{eq:saga-cert} of Section~\ref{sec:saga}, the six inequalities I1--I6 that turn it into the bound, the protocol of the measurements, and the findings \finding{C1}--\finding{C2} summarized in Section~\ref{sec:saga} and \finding{C3}.  % NOTE: sentence written for this appendix % FIXED: C3 is not summarized in Section 2
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figR1_classical}
+\caption{SAGA, step $\gamma=1/(4R^2)$, ridge logistic regression ($n=1000$, $d=50$). % SRC: P:378; P:199
+(a) $\kappa=10^4$, spectrum $j^{-1}$: certified bound \eqref{eq:saga-cert}, a-posteriori bound ($\muEff,\LEff$) % SRC: P:378-379
+and squared distance (mean of five runs). (b) Exact over certified exponent (passes 2--20, five seeds) % SRC: P:379-380
+against $\kappa$. (c) Share of the gap per inequality ($\alpha=1$; mean and range, five seeds). The run % SRC: P:380-381
+contracts much faster than its certificate; for large $\kappa$ the gap sits at the two global-constant inequalities.}\label{fig:classical} % SRC: P:387-388 (takeaway, C1-C2)
+\end{figure}  % NOTE: figure moved here from sections/saga.tex (5-page condensation)
+
+\paragraph{One-step bound for SAGA.}
+We use the step of Proposition~5.9 and write $\E_t$ for expectation conditional on the iterate and the table
+before drawing $i$.
+Write $D=D_t$, $M=M_t$, and $G=\inner{\theta_t-\etas}{F'(\theta_t)}$. The SAGA update uses
+\[
+\bar z=\frac1n\sum_{j=1}^n z_j,\qquad
+\omega_i=f_i'(\theta_t)-z_i+\bar z,\qquad
+\theta_{t+1}=\theta_t-\gamma\omega_i.
+\]
+Only entry $i$ is refreshed, with $f_i'(\theta_t)$. Thus the exact recursions are
+\begin{align}
+\E_t D_{t+1}
+ &= \frac1n\sum_i\norm{\theta_t-\etas-\gamma\omega_i}^2 \nonumber\\
+ &= D-2\gamma G+\gamma^2\Omega, \label{eq:saga-D-step}\\
+\E_t M_{t+1}
+ &= M-\frac1n\sum_i\norm{z_i-f_i'(\etas)}^2
+      +\frac1n\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2 \nonumber\\
+ &= M-M/n+A, \label{eq:saga-M-step}
+\end{align}
+where $\Omega=n^{-1}\sum_i\norm{\omega_i}^2$ and $A=n^{-1}\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2$.
+The first recursion uses $\E_t\omega_i=F'(\theta_t)$.
+
+\noindent\textbf{I1 (square norm).}
+Add and subtract $f_i'(\etas)$ in the SAGA direction:
+\[
+\omega_i=\bigl(f_i'(\theta_t)-f_i'(\etas)\bigr)
+         +\bigl(f_i'(\etas)-z_i+\bar z\bigr).
+\]
+Using $\norm{x+y}^2=2\norm{x}^2+2\norm{y}^2-\norm{x-y}^2$ and averaging gives
+\begin{align*}
+\Omega
+ &= 2A+2B-\frac1n\sum_i
+       \norm{\bigl(f_i'(\theta_t)-f_i'(\etas)\bigr)-\bigl(f_i'(\etas)-z_i+\bar z\bigr)}^2\\
+ &\le 2A+2B,
+ \qquad B=\frac1n\sum_i\norm{f_i'(\etas)-z_i+\bar z}^2 .
+\end{align*}
+The bound drops the subtracted square.
+
+\noindent\textbf{I3 (variance).}
+Since $n^{-1}\sum_i(f_i'(\etas)-z_i)=-\bar z$, expanding the centred square gives
+\[
+B=\frac1n\sum_i\norm{f_i'(\etas)-z_i}^2-\norm{\bar z}^2
+ =\frac{M}{n}-\norm{\bar z}^2 \le \frac{M}{n}.
+\]
+The bound drops the squared mean of the table errors.
+
+\noindent\textbf{I2 (cocoercivity).}
+Apply the smooth descent lemma to $f_i$ minus its linear part at $\etas$.
+Its minimizer is $\etas$, so a gradient step of size $1/R^2$ from $\theta_t$ gives the first lower bound below.
+Swapping $\theta_t$ and $\etas$ gives the second:
+\begin{align*}
+f_i(\theta_t)-f_i(\etas)-\inner{f_i'(\etas)}{\theta_t-\etas}
+ &\ge \frac{1}{2R^2}\norm{f_i'(\theta_t)-f_i'(\etas)}^2,\\
+f_i(\etas)-f_i(\theta_t)-\inner{f_i'(\theta_t)}{\etas-\theta_t}
+ &\ge \frac{1}{2R^2}\norm{f_i'(\theta_t)-f_i'(\etas)}^2 .
+\end{align*}
+Adding and averaging, using $F'(\etas)=0$, gives
+\[
+ A\le \frac{R^2}{n}\sum_i\inner{\theta_t-\etas}{f_i'(\theta_t)-f_i'(\etas)}
+   =R^2G .
+\]
+Using $R^2G$ for $A$ in both recursions adds $(2\gamma^2+\delta)(R^2G-A)$ to their combined bound.
+
+Adding \eqref{eq:saga-D-step} and $\delta$ times \eqref{eq:saga-M-step} with these substitutions gives
+\[
+\E_t V_{t+1}\le
+D-\bigl(2\gamma-(2\gamma^2+\delta)R^2\bigr)G
++\bigl(1-1/n+2\gamma^2/(n\delta)\bigr)\delta M .
+\]
+With $\gamma=1/(4R^2)$ and $\delta=3\gamma^2$, the coefficient subtracted in front of $G$ is $3\gamma/4$.
+\noindent\textbf{I4 (strong convexity).}
+Apply strong convexity in the two directions between $\theta_t$ and $\etas$:
+\begin{align*}
+F(\theta_t)-F(\etas)
+ &\ge \inner{F'(\etas)}{\theta_t-\etas}+\tfrac{\mu}{2}D,\\
+F(\etas)-F(\theta_t)
+ &\ge \inner{F'(\theta_t)}{\etas-\theta_t}+\tfrac{\mu}{2}D .
+\end{align*}
+Adding the inequalities and using $F'(\etas)=0$ gives $G\ge\mu D$. The substitution in the recursion is
+\[
+ -\frac{3\gamma}{4}G=-\frac{3\gamma\mu}{4}D-\frac{3\gamma}{4}(G-\mu D)
+ \le -\frac{3\gamma\mu}{4}D.
+\]
+Thus
+\begin{align}
+\E_t V_{t+1}
+&\le \Big(1-\frac{3}{16\kappa}\Big)D
+  +\Big(1-\frac{1}{3n}\Big)\delta M \nonumber\\
+&\le \max\Big\{1-\frac{3}{16\kappa},1-\frac{1}{3n}\Big\}V_t \nonumber\\
+&= \Big(1-\min\Big\{\frac{3}{16\kappa},\frac{1}{3n}\Big\}\Big)V_t .  % NOTE: removed \label{eq:saga-cert}, duplicate of the body label (the \eqref below points to the body equation)
+\end{align}
+The last inequality is \textbf{I5}. Dividing the first bound by $V_t>0$ gives a weighted average of the two factors.
+If the factors differ and the faster term has positive weight, this average is strictly below the maximum.
+This contributes to the gap in Figure~\ref{fig:classical}. Iterating \eqref{eq:saga-cert} bounds $\E D_t$
+because $D_t\le V_t$. At initialization, \textbf{I6} uses $M_0\le nR^4D_0$ by smoothness, which gives
+$V_0\le(1+3n/16)D_0$.
+
+\paragraph{SAGA measurements.}
+We enumerate the $n$ possible draws at each recorded state and compare the exact conditional contraction
+$\E_t V_{t+1}/V_t$ with the bound in \eqref{eq:saga-cert}. To attribute the gap we undo the inequalities in the order
+I5, I4, I2, I3, I1. We also record the effective constants $\muEff=G/D$ and $\LEff=A/G$ where defined.
+The experiment uses ridge logistic regression with $n=1000$, $d=50$, $\kappa$ from $10$ to $10^5$, and covariance
+spectra $j^{-\alpha}$ for $\alpha\in\{0,1,2\}$. Contraction exponents are measured over passes 2--20 on five seeds.
+
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]
+\item[(C1)] \emph{The gap.} The exact contraction exponent is $3.2$--$3.7$ times the certified one for $\kappa\le10^2$
+and $19$--$220$ times at $\kappa=10^5$ (Figure~\ref{fig:classical}(b)).
+\item[(C2)] \emph{Its anatomy.} For $\kappa\ge10^4$, I2 and I4, which replace a quantity depending on the iterate by a
+global constant, carry $77$--$96\%$ of the logarithmic gap; for $\kappa\le10^2$, where the memory term is active, I1
+($39$--$44\%$) and I2 ($32$--$37\%$) do; I3 is nearly tight (at most $0.6\%$; Figure~\ref{fig:classical}(c)). In
+the parameter recursion, I1 and I2 together contribute at most a factor $8/3$ (cocoercivity gives $\LEff\le R^2$), whereas
+$\muEff/\mu$ is bounded only by a condition number: for $\kappa\ge10^4$ the first factor is $2.45$--$2.62$ along the runs,
+the second reaches $81$, and their product reproduces $91$--$96\%$ of the speed-ups. On eight data sets of the designs
+of \cite{na2023hessian}, I2 and I4 carry $64$--$98\%$ of the gap, whose size depends on the design ($13$ to $198$ at
+$\kappa=10^5$).
+\item[(C3)] \emph{Effective constants explain, they do not certify.} The global strong-convexity constant of ridge
+logistic regression is exactly $\lambda$; near the optimum $\muEff$ is at least about the smallest eigenvalue of the
+Hessian at $\etas$, which SAGA reaches when its error aligns with the flattest direction, as it does at $\kappa=10n$ for
+$\alpha\in\{0,1\}$. Rewritten with $\muEff$ and $\LEff$, Proposition~5.9 recovers $59$--$96\%$ of the logarithmic gap for
+$\kappa\ge10^4$ (Figure~\ref{fig:classical}(a)): an a-posteriori reading, not a guarantee. Applied to loopless Katyusha
+\cite{kovalev2020dont}, the same instrument finds a smaller gap ($2.8$ and $4.1$ at $\kappa=10^3$, $10^4$, against $5.2$
+and $15.7$ for Proposition~5.9).
+\end{description}
+
+
+\section{No norm repairs the logistic worst case}\label{app:nfl}
+This section states and proves Theorem~\ref{thm:nfl}, the no-free-lunch theorem for every norm announced in Section~\ref{sec:saga}, and gives the remarks that delimit it.  % NOTE: sentence written for this appendix
+
+\paragraph{Notation.} For a norm $N$, $\mu_N$ and $L_N$ are the best constants in % CHANGED from P:205-210: copied here, the body omits it
+$\mu_NN(\Delta)^2\le D^2F(W)[\Delta,\Delta]\le L_NN(\Delta)^2$ for all $W,\Delta$, and $\kappa_N=L_N/\mu_N$ (subscripts
+``op'' and $F$ for the spectral and Frobenius norms); variance-reduced methods are governed by the per-sample ratios
+$L_N(f_i)/\mu_N(F)$. The models are ridge-regularized generalized linear models, (GLM):
+$F(W)=\frac1n\sum_i\ell_i(Wx_i)+\frac\lambda2\nF W^2$ with convex $C^2$ losses, $c_i=\sup_z\lmax(\nabla^2\ell_i(z))<\infty$
+and $f_i(W)=\ell_i(Wx_i)+\frac\lambda2\nF W^2$ (softmax regression and multi-output least squares).
+
+\begin{theorem}[no free lunch, for every norm]\label{thm:nfl}
+Consider (GLM) and assume that there is a sequence $W_t$ with $\max_i\nop{\nabla^2\ell_i(W_tx_i)}\to0$ (logistic and % FIXED: notation of P:205-210 restored before the theorem
+softmax losses with nonzero $x_i$: $W_t=tW_1$ for almost every $W_1$). Let $N$ be any norm on $\R^{K\times d}$ and
+$c_N=\max_{\nF\Delta=1}N(\Delta)$. Then $\mu_N(F)=\lambda/c_N^2$ and $L_N(g)\ge L_F(g)/c_N^2$ for every convex $C^2$
+function $g$. Consequently $\kappa_N(F)\ge\kF(F)$ and $L_N(f_i)/\mu_N(F)\ge L_F(f_i)/\mu_F(F)=(c_i\norm{x_i}^2+\lambda)/\lambda$
+for every $i$.
+\end{theorem}
+\begin{proof}
+$D^2F(W)[\Delta,\Delta]\ge\lambda\nF\Delta^2\ge(\lambda/c_N^2)N(\Delta)^2$. At a maximizer $\Delta_0$ of $N/\nF\cdot$,
+$D^2F(W_t)[\Delta_0,\Delta_0]\le\max_i\nop{\nabla^2\ell_i(W_tx_i)}\frac1n\sum_i\norm{\Delta_0x_i}^2+\lambda\nF{\Delta_0}^2
+\to(\lambda/c_N^2)N(\Delta_0)^2$, so $\mu_N(F)=\lambda/c_N^2$ (and $\mu_F(F)=\lambda$). For convex $g$,
+$D^2g[\Delta,\Delta]/N(\Delta)^2\ge D^2g[\Delta,\Delta]/(c_N^2\nF\Delta^2)$; take suprema. Finally $L_F(f_i)=c_i\norm{x_i}^2+\lambda$,
+approached along $ex_i^\top/\norm{x_i}$, $e$ a top eigenvector of $\nabla^2\ell_i(Wx_i)$, as $\lmax(\nabla^2\ell_i(Wx_i))\to c_i$.
+\end{proof}
+
+It covers the spectral norm and its preconditioned versions, the $\ell_\infty$ norm of sign descent and
+Kronecker-factored metrics; functions that no linear preconditioner improves exist in every dimension
+\cite[Proposition~7]{hird2025quantifying}. The curvature floor of a ridge model is isotropic and attained in the limit: a
+norm can only trade smoothness against strong convexity, and any advantage of another norm is a property of the
+trajectory. The hypothesis is needed (for ridge least squares $\nF{\Delta\Sigma^{1/2}}$, $\Sigma$ the Hessian, has
+condition number one), and the spectral geometry has its own cost, $\kop\ge\min(K,d)$ \cite{sidford2018coordinate}.
+
+
+\section{Fixed points of polar steps with a finite-sum estimator}\label{app:comp}
+This section gives the complete statement, parts (a)--(d), the proof and the remarks of the proposition whose part (c) is stated in Section~\ref{sec:fix} (a SAGA or SVRG estimator has a fixed point without offset) and whose parts (a)--(b) Section~\ref{sec:bias} uses. % FIXED: part (c) is stated in sec:fix, not sec:bias  % NOTE: sentence written for this appendix
+
+\begin{proposition}[Proposition~\ref{prop:comp} (complete statement)] % NOTE: title changed and \label{prop:comp} removed (the body states part (c) with that label); was [when is there an offset?]
+(a) If $\xi$ and $-\xi$ have the same law, $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ if moreover $0$ is in the support of
+$\xi$. (b) If $\E\xi=0$, every $C\in\Med(\xi)$ has $\nnuc C\le\E\nnuc\xi$, so the limit of Theorem~\ref{thm:smd} has
+$F(W^\dagger)-F_\ast\le(\E\nnuc\xi)^2/(2\muop)$. (c) For a SAGA or SVRG estimator, the stochastic gradient at $W_\ast$, with
+its memory (table or reference point) also at $W_\ast$, is $0$ for every index: such estimators have a fixed point without
+offset (iterate and memory that no index moves), and it is the only one. (d) (Batch one on least squares.) Let
+$g_j(W)=(Wx_j-y_j)x_j^\top$, $x_j\ne0$, $j$ uniform. The batch-one polar step is the stochastic subgradient method on
+$\Lambda(W)=\frac1n\sum_i\norm{Wx_i-y_i}/\norm{x_i}$; with deterministic lengths, $\sum_t\eta_t=\infty$,
+$\sum_t\eta_t^2<\infty$, it converges almost surely to a minimizer of this weighted least-distances objective, in
+general not the least-squares solution.
+\end{proposition}
+\begin{proof}
+(a) $\psi_\xi$ is even and convex, and $\psi_\xi(G)-\psi_\xi(0)=\frac12\E[\nnuc{\xi+G}+\nnuc{\xi-G}-2\nnuc\xi]$ has a
+nonnegative integrand, at least $2\nnuc G-2\nnuc\xi>0$ on $\{\nnuc\xi<\nnuc G\}$. (b) $\nnuc C\le\E\nnuc{\xi-C}\le\E\nnuc\xi$
+(Jensen, then minimality of $C$ against $0$). (c) With $z_i=f_i'(W_\ast)$, $\omega_j=\nabla F(W_\ast)=0$ and
+$\polar(0)=0$; conversely a table that no index changes has $z_i=f_i'(W)$, hence $\omega_j=\nabla F(W)$, which vanishes
+only at $W_\ast$. (d) For $r=Wx-y\ne0$, $\polar(rx^\top)=rx^\top/(\norm r\norm x)=\nabla_W\norm{Wx-y}/\norm x$
+\cite[Lemma~H.1]{li2026implicit}; the rest is the stochastic subgradient method.
+\end{proof}
+
+Item (a) parallels the noise condition of \cite{bernstein2019majority} and (b) is the mean--median inequality in a normed
+space; (c) identifies a fixed point, not its attraction. For $d=1$ the limit in (d) is the geometric median of the
+$y_i/x_i$ \cite{cardot2013efficient}; batch-one sign descent need not converge \cite{karimireddy2019error}, and batch-one
+spectral descent with reshuffling has another limit direction on separable data \cite[Theorem~4.10]{li2026implicit};
+for $K,d\ge2$ (d) was not found. With lengths proportional to the sampled gradient the step is plain stochastic
+gradient descent, which converges to the least-squares solution: deterministic lengths are needed.
+
+
+\section{The i.i.d.-entries offset (formal)}\label{app:offset}
+This section restates Proposition~\ref{prop:offset}, the minibatch offset for i.i.d.\ entries that Section~\ref{sec:bias} mentions as a formal special case of the bias law, with its derivation and its numerical checks.  % NOTE: sentence written for this appendix
+
+\begin{proposition}[size of the offset for minibatches; formal]\label{prop:offset} % FIXED: stale NOTE removed; this is the only \label{prop:offset}
+Let $\xi_b$ be the mean of $b$ i.i.d.\ centred matrices with i.i.d.\ entries of variance $\sigma^2$ and third cumulant
+$\kappa_3$, with a non-lattice law. A one-term Edgeworth expansion gives, for the minimizer $G_b^\dagger$ of $\psi_{\xi_b}$,
+\begin{equation}\label{eq:offset}
+G_b^\dagger=\frac{\kappa_3}{6\sigma^2b}\cdot\frac{a_{K,d}}{c_{K,d}}\;\ones\ones^\top+o\Big(\frac1b\Big),\qquad
+a_{K,d}=-\E\big[\polar(Z)_{11}(Z_{11}^3-3Z_{11})\big],\quad c_{K,d}=\frac{\E\nnuc Z}{Kd},
+\end{equation}
+with $Z$ a standard Gaussian $K\times d$ matrix: in every entry, the scalar offset $\kappa_3/(6\sigma^2b)$ of the median of
+a mean \cite{cornish1938moments} times $a_{K,d}/c_{K,d}$.
+\end{proposition}
+
+$\Phi_{\xi_b}(0)=\E\polar(\sqrt b\,\xi_b)$ by homogeneity, whose Edgeworth correction is of order $1/\sqrt b$, while the
+derivative of the mean field at $0$ is $\sqrt b\,c_{K,d}/\sigma$ to first order \cite{xie2026muon,chen2026when}; solving
+$\Phi_{\xi_b}(G)=0$ to first order gives \eqref{eq:offset}. The expansion is formal (against a discontinuous map) but
+parameter-free. What matters is the skewness of the gradient noise; an intercept suffices to create one. $a_{K,d}/c_{K,d}$
+equals $3/(d+2)$ for $K=1$, and $\max(K,d)\,a_{K,d}/c_{K,d}$ lies between $1.4$ and $2.8$ for ten sizes from $2\times2$ to
+$32\times32$ and $16\times64$: per entry the offset is a factor of order $\max(K,d)$ below that of sign descent. For Muon
+in dimension one, \cite{do2026muon} prove non-convergence under skewed bounded data and show that every limit is a zero
+of the mean field.
+
+\paragraph{Numerical checks.} For $2\times3$ matrices with entries $\mathrm{Exp}(1)-1$, \eqref{eq:offset} predicts
+$b\,\nnuc{G_b^\dagger}\to0.464$; the zero of the mean field computed from $1.5\cdot10^6$ exactly sampled batch means gives
+$0.450$--$0.498$ for $b=2,\dots,256$. On the finite sum of Figure~\ref{fig:bias}(b)--(c) (unregularized least squares with an intercept and skewed residuals, $n=2000$, $K=2$, $d=3$) % FIXED: 'the noise experiment of the long version' -> Fig. fig:bias(b)-(c), which shows this finite sum  % NOTE: was \ref{fig:noise}(b)--(c), a figure not kept; description taken from its caption P:566-575
+($\nF{W_{\mathrm{LAD}}-W_{\mathrm{LS}}}=0.170$), averaged batch-one polar steps end $2.6\cdot10^{-3}$ from $W_{\mathrm{LAD}}$ and
+the SAGA estimator $2.1\cdot10^{-4}$ from $W_{\mathrm{LS}}$; for $b\le32$ the runs end within $5\%$ of the zero of the mean
+field, $b$ times the offset rising from $0.17$ to a plateau near $0.3$, and the SAGA estimator with the nuclear-scaled
+length ends at rounding level.
+
+
+\section{Further experiments}\label{app:exp}
+This section gives the experimental protocol and the findings \finding{M1}, \finding{M2}, the batch-one details of \finding{M5}, the second paragraph of \finding{M6}, the sampling-order model of \finding{M7}, and the limits of Proposition~\ref{prop:schedule}; they support Sections~\ref{sec:fix} and~\ref{sec:exp}.  % NOTE: sentence written for this appendix
+
+\paragraph{Experiments.}\label{sec:experiments} The estimators of SAGA and loopless SVRG \cite{kovalev2020dont} are
+$\omega=m+\vartheta c$: a predictable part $m$ (memory mean and regularizer gradient) and an innovation $c$, of rank one at
+batch one; $\vartheta=1$ for SAGA, $\vartheta<1$ damps the innovation, and $\gamma(m+\vartheta c)$ with $\vartheta=1/n$,
+$\gamma=1/\lambda$ is MISO \cite{mairal2015incremental}. Orthogonalized methods: the polar step of the SAGA estimator
+(``joint'' SAGA-Muon) with a fixed, nuclear-scaled or clipped ($\min\{\rho,\gamma\nnuc\omega\}$) length, with the exact
+polar factor or the ``soft'' map $U\diag(s/\sqrt{s^2+\epsilon^2})V^\top$, or SAGA in a polar metric frozen at $W_0$;
+Euclidean ones: SAGA, damped SAGA (B-SAGA) \cite{driggs2019biased}, importance sampling \cite{xiao2014proximal}, the
+covariance metric. Six instances ($n\in\{200,500,1000\}$, $K\times d\in\{8\times40,10\times50,20\times20\}$, exact
+minimizers and constants): two memory-limited ($R^2/\mu$ of the order of $n$) and four conditioning-limited ($R^2/\mu$ from
+$9n$ to $50n$; two square). Costs are passes over the data (factorizations not counted); the target is a relative
+squared distance $10^{-6}$ ($10^{-9}$ where memory limits). Each family is tuned on five seeds and run on ten fresh ones,
+ten families also on two further draws of the data; differences below about $10\%$ are not resolved.
+Section~\ref{sec:fix} uses the same protocol, with step grids of ratio $2^{1/4}$. % NOTE: was \ref{sec:recipe}
+
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]  % NOTE: added, the environment opening is outside the copied range
+\item[(M1)] \emph{Length floor and noise floor} (constant-parameter runs, not shown). With a constant spectral length $\eta$, % FIXED: "of the long version" -> "not shown" (anonymity); NOTE: was \ref{fig:noise}(a), a figure not kept
+$\max(F(W_t),F(W_{t+1}))-F_\ast\ge\muop\eta^2/8$ whenever the step is nonzero \cite[Lemma~4]{jawanpuria2026constant}, and
+at a constant length variance reduction does not remove the floor: with the SAGA estimator the iterates settle at a
+squared distance $3.8\,\eta^2$ (softmax) or $6.0\,\eta^2$ (least squares), whereas the floor of minibatch Muon is linear in
+its learning rate. A nuclear-scaled length removes the length floor but not the noise ($1.2\cdot10^{-1}$ and
+$4.8\cdot10^{-2}$ with the minibatch gradient, $b=32$; a momentum buffer as in MARS-M \cite{liu2025marsm} keeps a floor).
+Only a finite-sum estimator reaches rounding precision, with a length that vanishes with it (nuclear-scaled or clipped;
+on least squares also the soft map) or with fixed lengths cooled geometrically \finding{M5}.
+\item[(M2)] \emph{At batch one the nuclear-scaled polar step of SAGA is MISO in disguise.} The predictable part $m$ is the
+gradient of an isotropic quadratic, the polar factor is dominated by the rank-one innovation (nuclear rank
+$\nnuc\omega^2/\nF\omega^2$ of $1.07$, median over the recorded states) and the step drives $m$ to zero, which MISO does
+exactly. With the same indices the joint SAGA-Muon needs the passes of MISO where MISO converges ($11.8$ against $11.9$,
+softmax with $\kappa=n$; SAGA: $20.2$) and fails where MISO fails ($\kappa\gg n$): it is not a spectral method.
+\end{description}  % NOTE: added, P:599
+
+
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]
+\item[(M5)] \emph{With a table the cooldown converges; without one it freezes the iterate} (Figure~\ref{fig:recipe}(a);
+batch one, $300$ passes, five seeds, the two non-square conditioning-limited instances). With the table the squared
+distance follows $C\,\mathrm{lr}_t^2$ (the ratio varies by a factor $3.2$ to $5.7$ along a run) until it meets a floor:
+$2.8\cdot10^{-29}$ (softmax) and $2.3\cdot10^{-29}$ (least squares) for the exact polar factor, the rounding floor; near
+$10^{-18}$ for Muon's recipe at $q=0.8$, $\mathrm{lr}_0=0.1$, a floor of ns5, whose constant $\epsilon$ breaks the scale
+invariance of Proposition~\ref{prop:schedule}(c) (with $\epsilon=10^{-30}$: $1.5\cdot10^{-29}$ and $4.1\cdot10^{-30}$).
+Without a table the schedule selected for Muon's recipe freezes the iterate at $8\%$ to $34\%$ of the initial squared
+distance at batch one, for the minibatch gradient as for MARS-M \cite{liu2025marsm} and STORM-Muon
+\cite{cutkosky2019momentum}: the cooldown outruns an estimator that does not vanish at $W_\ast$. At batch one the recipe needs $13.4$--$25.5$ passes to $10^{-6}$ on
+the four conditioning-limited instances, about as many as damped SAGA in a frozen polar metric ($12.9$--$24.4$) and more
+than in the covariance metric ($13.5$--$16.1$) except for a tie; its tuned configurations are close to a sharp stability
+threshold in $q$, and only $7/10$, $9/10$, and $9/10$ confirmation seeds reach the target on three instances. The
+configuration $q=0.8$, $\mathrm{lr}_0=0.1$ avoids these failures ($21.3$--$26.4$ passes).
+\end{description}  % NOTE: added, P:641
+
+Part (a) of Proposition~\ref{prop:schedule} does not contain a rank factor since the staleness is measured in the spectral norm, and a nonzero step in the % FIXED: "Part (a)" -> "Part (a) of Proposition prop:schedule" (dangling reference)
+polar direction has length exactly $\eta_t$. The proposition certifies the convergence mechanism but does not capture the
+speed of the method. Indeed, in the two non-square conditioning-limited instances, the certified cooldown is $3.3\cdot10^4$
+to $8.9\cdot10^4$ times slower in $\log(1/q)$ than the $q=0.8$ runs with the sure age bounds of cyclic and reshuffled
+orders, and $6\cdot10^5$ to $9\cdot10^5$ times slower with the high-probability bound for independent batches, which the
+runs use. Also, along one such run on each instance, the error of the estimator is $2.3$ to $3.5$ times the gradient
+norm, both measured in the nuclear norm, so the bound of part (a) cannot explain the decrease; nor is averaging over
+the sampled index established as its cause (the one-step mean of $D_{t+1}/D_t$ is $0.990$--$1.005$ at the states
+examined). The proposition does not provide a critical value for $q$, nor does it address momentum.
+
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]  % NOTE: added, the environment opening is outside the copied range
+\item[(M6)] \emph{Minibatches (continued).}  % NOTE: added, the item header of P:692 is outside the copied range
+Nuclear-scaled SAGA-Muon itself outperforms the Euclidean methods once its step size is sufficiently resolved. Against
+Euclidean methods on softmax, it uses $0.74$ and $0.75$ of their passes at $b=4$ and $16$; on least squares, the ratios are
+$0.74$ and $0.55$. At batch one, the corresponding ratios against Euclidean methods are $0.91$ and $1.04$; on the square
+least-squares instance, they are $1.30$ and $1.11$ at $b=1$, $4$. On step-size grids of factor $2$, nuclear-scaled
+SAGA-Muon had appeared $1.7$ to $2.7$ times slower at $b=16$, with its fastest steps close to the stability threshold.
+Pass counts exclude each step's factorization.
+\item[(M7)] \emph{Sampling order (model).}  % NOTE: added, the item header of P:699 is outside the copied range
+Linear SAGA ($n$ quadratics with a common Hessian, $c=\gamma n\lambda$) gives a partial % FIXED: removed "see note B4 of the main study;" (unavailable material)
+explanation: when $n\to\infty$, the expected squared error drops per pass by $\min\{2c,1\}$ nats under independent sampling
+(the ceiling of independent sampling) or up to two under a fresh permutation ($\min\{2,\log\frac{2-g}g\}$ at a fixed step % FIXED: M3 reference removed; 'proved' replaced by 'stated without proof here' (next line)
+$g=\gamma\lambda$; stated without proof here). Single runs drop by about $1.6$ nats per pass under independent sampling (measured for
+$n=1000$). On such a sum of quadratics, the recipe follows a cooldown of $1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with
+independent sampling and $1.7$--$1.9$ with a fresh permutation: the memory factor bounds the average error, but not that of
+a single run.
+
+The memory-limited instances require between $1.7$ and $2.7$ times the passes of this quadratic model with independent
+batches, but between $1.0$ and $1.3$ times the passes of the model with a permutation at $b=20$ and $50$. Why the instances
+require more passes is not established in this study. Permutation order has been observed to improve SAGA-type methods
+(with Finito \cite{defazio2014finito}). Linear convergence rates have been established for reshuffled and cyclic orders
+\cite{ying2017variance,park2020linear}, some beating $e^{-1}$ per pass for $\kappa<4.08$ \cite{mokhtari2018surpassing}.
+\end{description}  % NOTE: added, P:719
+
+
+% ---- Line ranges copied from paper/paper_saga_to_muon.tex ----
+% app:saga : 217-312, 314-319, 384-402
+% app:nfl  : 429-449
+% app:comp : 517-542
+% app:offset: 544-553, 555-562, 577-583
+% app:exp  : 348-360, 586-598 (M1, M2), 626-640 (M5), 674-682 (limits of prop:schedule), 693-698 (M6, 2nd paragraph), 706-718 (M7 model)

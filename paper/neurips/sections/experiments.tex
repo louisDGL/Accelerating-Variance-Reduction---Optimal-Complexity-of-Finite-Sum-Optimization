@@ -1,0 +1,31 @@
+% words: 343 (body text, inline math counted as one word; figure moved to the appendix)
+\section{Experiments}\label{sec:exp}
+
+\paragraph{Synthetic instances.} Features are Gaussian (covariance eigenvalues $j^{-\alpha}$, rotated, largest norm % SRC: P:137-139
+one), for ridge softmax regression (labels from random coefficients) or multi-output least squares (targets % SRC: P:139-140; P:205; P:208-210
+with Gaussian noise). Six instances
+($n\in\{200,500,1000\}$, $K\times d\in\{8\times40,10\times50,20\times20\}$, exact minimizers) are two memory-limited % SRC: P:355-356
+($R^2/\mu$ of order $n$) and four conditioning-limited ($R^2/\mu$ from $9n$ to $50n$; two square). Costs are passes % SRC: P:356-357
+(not factorizations) to relative squared distance $10^{-6}$ ($10^{-9}$ where memory limits). Each family is % SRC: P:357-358
+tuned on five seeds and run on ten fresh ones (recipe step grids of ratio $2^{1/4}$); differences below about $10\%$ are % SRC: P:358-360 (grid ratio: P:360, recipe section only); P:359 % FIXED: grid scope restricted to the recipe runs
+unresolved (Appendix~\ref{app:exp}).
+
+\paragraph{MNIST.} The convex benchmark of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
+the $n=60{,}000$ training images \citep{lecun1998gradient} ($d=784$ pixels in $[0,1]$, $K=10$, no intercept, % SRC: P:723-726
+$\lambda=10^{-4}$); $F_{\mathrm{ref}}$ (L-BFGS) is certified to within % SRC: P:723-726
+$\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. Five methods share $b=128$ and $65$ passes: % SRC: P:726-727; P:727-728
+SVRG ($m=n/b=469$), L-SVRG \citep{kovalev2020dont} and SAGA with constant steps, and the recipe \eqref{eq:recipe} % SRC: P:727-728
+with the exact polar factor and no momentum, fed by L-SVRG (L-SVRG-Muon) or a SAGA table (SAGA-Muon). Steps
+in $\{0.025,\dots,5\}$ and cooldowns in $\mathrm{lr}_0\in\{0.01,0.04,0.12\}\times q\in\{0.65,0.85,0.95\}$ are tuned by % SRC: P:731; P:732
+the median gap at $16$ passes (two seeds) and run on five fresh seeds, one BLAS thread % SRC: MN[protocol.tuning_passes]; P:733-734; MN[protocol.confirmation_seeds]
+(Figure~\ref{fig:mnist} and Table~\ref{tab:mnist} in Appendix~\ref{app:figs}).
+
+\finding{M8} \emph{The table pays twice}. First, in updates per pass. An SVRG update costs $3b=384$ evaluations ($b$ at the % SRC: P:749-750; script make_figP5_mnist.py prints 2b+n/m = 383.9 [added by verifier]
+iterate, $b$ at the snapshot, $n$ per refresh every $n/b$ updates), a SAGA update $b=128$, so SVRG-type methods make a % SRC: P:748-750
+third of the updates. Counted in updates, the three Euclidean methods are close: all are first measured below $10^{-3}$ % SRC: P:747-748; P:752-753
+at $6{,}094$ updates. Second, with the same estimator, the polar step is faster. SAGA-Muon reaches $10^{-6}$ after $23$ % SRC: P:753; MN[summaries.SAGA.targets.0.001.median_among_hits.0]; P:759-760; figures_report.md:268
+passes, SAGA after $58$; SAGA-Muon reaches the certified error of the reference after $56$. The polar factor raises the % SRC: P:759-760; figures_report.md:258,269
+cost of an update from $275$ to $450$\,$\mu$s, yet SAGA-Muon reaches $10^{-6}$ in $4.7$\,s, SAGA in $7.3$\,s (Appendix % SRC: P:762-763; figures_report.md:255,258,265,268
+Fig.~\ref{fig:time}). The price is memory: the table holds $n\times K$ residuals, $4.7$\,MiB against $0.18$\,MiB for SVRG % SRC: P:755-756; MN[memory.SAGA.persistent_bytes]
+(the images take $359$\,MiB). Caveats: we compare tuned recipes (cooldown vs.\ constant step), tuned on $16$ passes and % SRC: MN[problem.dataset_bytes]; P:763-765
+run for $65$, on one dataset, $\lambda$ and batch size; why L-SVRG-Muon lags is not established. % SRC: P:763-765; P:765-766
