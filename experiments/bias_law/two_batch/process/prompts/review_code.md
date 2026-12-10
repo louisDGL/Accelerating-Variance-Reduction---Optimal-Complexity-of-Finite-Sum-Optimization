@@ -1,14 +1,20 @@
 # Code review of the two-batch study (read-only on everything except `process/reviews/code_review.md`)
 
 Context: a feasibility study of a "two-batch" correction of the bias of Muon's polar step. Read first
-`experiments/bias_law/two_batch/process/BRIEF.md` (the plan and the idea) and `process/DECISIONS.md`.
-Repository root: /users/eleves-b/2023/louis.darrigol/projetSTATS. The numerical jobs are running on this shared
-machine: use at most 2 CPU cores for your own checks (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`), system python3,
-no `-I`. Do not edit any file except your report; do not run git commands that change state; do not start the phase
-scripts with their full settings (tiny settings only).
+`experiments/bias_law/two_batch/process/BRIEF.md` (the plan and the idea), `process/DECISIONS.md` (in particular the
+section of 2026-12-10: the plan as run) and the docstring of `tb_slurm.py`.
+Repository root: /users/eleves-b/2023/louis.darrigol/projetSTATS. The numerical jobs run on four other nodes of a
+Slurm cluster and write shards to `results/bias_law/two_batch/shards/` (do not write there). You run inside a 2-core
+job: use ONE CPU core for your own checks (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`), system python3, no `-I`,
+tiny settings only (`TB_SMOKE=1 python3 tb_slurm.py run <phase> 0` writes to `shards_smoke/`; prefer calling the
+functions directly with small sizes). Do not edit any file except your report; no git command that changes state;
+do not submit Slurm jobs.
 
 Files to review, in `experiments/bias_law/two_batch/`: `tb_lib.py`, `phaseA_mean_field.py`, `phaseB_dynamics.py`,
-`phaseC_cooldown.py`, `analyze.py`. Functions they reuse or imitate: `muon/theory_checks/make_paper_figures.py`
+`phaseC_cooldown.py`, `phaseD_momentum.py`, `tb_slurm.py` (plans, the three new task functions `direct_task`,
+`extra_noise_task`, `extra_radial_task`, the runners), `tb_pool.py`. `analyze.py` and `tb_merge.py` are being
+rewritten: review them only if you have time left, and say which version (time of the file) you read.
+Functions they reuse or imitate: `muon/theory_checks/make_paper_figures.py`
 (`ls_problem`, `length`, `run_minibatch`, `run_saga`, `mean_field_root`), `muon/theory_checks/check_minibatch_offset_exact.py`,
 `muon/experiments/exp_M9_schedule.py` and `muon/lab/vrmuon.py` (conventions of the geometric cooldown), `muon/lab/problems.py`.
 
@@ -30,7 +36,18 @@ Find every bug or mismatch with the brief that would change a number or a conclu
    definition against its name and its provenance string (ratios, percentages, which batch size, signed or not),
    the tables' columns (is "last iterate" a median or a mean? does the caption that will describe it match?), the
    figure (what each marker shows; upper limits).
-6. Anything in the design that makes a comparison unfair (equal gradient cost, tuning grids, sampling law).
+6. `tb_slurm.py`: are the random streams of different shards independent and those of a rerun identical (seed
+   sequences of `one_replication`, `direct_task`, `zero_task`, `run_task`, phase C `run`, phase D `run_task`; the
+   runners pass `SEED + j`: can two different tasks share a stream)? `direct_task`: the block means, the slope by a
+   symmetric difference, what the merge needs to form sqrt(2) h_2b - h_b per block and a valid standard error; is a
+   one-step Newton estimate -h_c(0) / (sqrt(2) slope_2b - slope_b) of the corrected zero legitimate (size of the
+   neglected curvature term)? `run_bzero` with `set_instance` (module globals: is the right instance used by
+   `zero_task`, `gnorm`, `polar2`?). `extra_noise_task` / `extra_radial_task`: definitions, standard errors.
+   Phase D `run_task`: the two exponential moving averages, the directions, the tail average.
+7. `tb_pool.py`: can two workers run the same shard, can a shard be lost silently, what happens after a requeue?
+8. Anything in the design that makes a comparison unfair (equal gradient cost, tuning grids, sampling law: with
+   replacement without a table, distinct indices with a table; chains per method), or a number that the planned
+   report could misstate (the report compares R1/R2 with Muon at batch 2b, the same gradients per step).
 
 Write your findings to `experiments/bias_law/two_batch/process/reviews/code_review.md` as a numbered list, each with:
 severity (must fix / should fix / optional), file:line, what is wrong, the evidence (a quoted line, or the output of

@@ -180,6 +180,13 @@ def plan_Aextra():
 B_BATCHES = (1, 2, 4, 8, 16, 32, 64)
 
 
+def plan_Bzeros2():
+    """Second round (2026-12-10): more replications at the large batch sizes, where the corrected zero is small."""
+    if SM:
+        return [[(4, 16, 16, 20000, SEED)]]
+    return cut([(4, b, rep, 500_000, SEED) for rep in range(16, 64) for b in (16, 32, 64)], 1)
+
+
 def plan_Bzeros():
     if SM:
         return [[(4, 2, 0, 20000, SEED)], [(5, 8, 0, 20000, SEED)]]
@@ -207,10 +214,15 @@ def plan_Bruns():
 
 
 C_BATCHES = (8, 16, 32)
-C_QS = (0.7, 0.8, 0.9, 0.95, 0.98, 0.99)
+# Second round (2026-12-10, phase "Ccool2"): the first round (q up to 0.99, ten seeds) put the best cell of R1 and R2 on
+# the edge q = 0.99; the grid of q now goes up to the constant step, and each cell has twenty seeds, ten to select the
+# cell (C_SELECT) and ten others to report it (C_EVAL).
+C_QS = (0.7, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995, 0.998, 1.0)
 C_LR0S = (0.01, 0.03, 0.1, 0.3, 1.0, 3.0, 10.0)
-C_CS = (0.0625, 0.125, 0.25, 0.5, 1.0, 2.0)
-C_SEEDS = tuple(range(10, 20))
+C_CS = (0.0625, 0.125, 0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 16.0, 32.0, 64.0)    # first round stopped at 2 (best cell on that edge)
+C_SELECT = tuple(range(10, 20))
+C_EVAL = tuple(range(20, 30))
+C_SEEDS = C_SELECT + C_EVAL
 C_PASSES = 300
 C_COOL = ("muon_b", "muon_2b", "R1", "R2", "saga_muon")
 
@@ -261,6 +273,7 @@ def run_bzero(t):
 
 def run_brun(t):
     import phaseB_dynamics as PB
+    PB.set_instance(4)            # a worker process may have computed zeros on another instance just before
     r = PB.run_task(t)
     r["seed"] = t[4]
     return r
@@ -281,8 +294,9 @@ def run_mom(t):
 PHASES = {
     "A2x3_secant": (plan_A2x3_secant, run_secant), "A2x3_direct": (plan_A2x3_direct, direct_task),
     "A1x3_direct": (plan_A1x3_direct, direct_task), "A3x3_direct": (plan_A3x3_direct, direct_task),
-    "Aextra": (plan_Aextra, run_extra), "Bzeros": (plan_Bzeros, run_bzero), "Bruns": (plan_Bruns, run_brun),
-    "Ccool": (plan_Ccool, run_cool), "Dmom": (plan_Dmom, run_mom),
+    "Aextra": (plan_Aextra, run_extra), "Bzeros": (plan_Bzeros, run_bzero), "Bzeros2": (plan_Bzeros2, run_bzero),
+    "Bruns": (plan_Bruns, run_brun),
+    "Ccool2": (plan_Ccool, run_cool), "Dmom": (plan_Dmom, run_mom),
 }
 
 

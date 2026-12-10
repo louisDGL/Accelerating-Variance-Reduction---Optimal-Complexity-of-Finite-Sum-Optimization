@@ -16,7 +16,8 @@ from multiprocessing import Process
 
 import tb_slurm as T
 
-ORDER = ("Bzeros", "Bruns", "Ccool", "Aextra", "A2x3_secant", "Dmom", "A2x3_direct", "A1x3_direct", "A3x3_direct")
+ORDER = ("Bzeros", "Bruns", "Ccool2", "Aextra", "A2x3_secant", "Dmom", "Bzeros2", "A2x3_direct", "A1x3_direct",
+         "A3x3_direct")
 HOST = socket.gethostname().split(".")[0]
 
 

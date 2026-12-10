@@ -1,9 +1,9 @@
-"""Two-batch study: every number and figure of the report, from the result files.
+"""Two-batch study: every number and figure of the report, from the merged result files.
 
-Reads results/bias_law/two_batch/{phaseA_*.json, phaseB_zeros.json, phaseB_runs.npz, phaseB_runs_meta.json,
-phaseC_cooldown.json}; writes
+Reads results/bias_law/two_batch/{phaseA_1x1, phaseA_1x3, phaseA_2x3, phaseA_direct, phaseA_extra, phaseB_zeros,
+phaseB_runs, phaseC_cooldown, phaseD_momentum}.json (written by phaseA_mean_field.py and tb_merge.py); writes
     results/bias_law/two_batch/report_numbers.json           every derived number, with its provenance
-    theory/bias_law/notes/two_batch_correction_numbers.tex   the same as LaTeX macros and the two tables
+    theory/bias_law/notes/two_batch_correction_numbers.tex   the same as LaTeX macros, and the rows of the tables
     figures/bias_law/fig_twobatch_bias.{pdf,png}             the figure of the report
 No number of the report is typed by hand. Usage: python3 analyze.py
 """
@@ -22,10 +22,13 @@ from common import style, OI, save  # noqa: E402  (plot style of the bias-law fi
 
 SQ2 = float(np.sqrt(2.0))
 NUM = {}            # name -> (latex string, provenance)
+WORD = {1: "One", 2: "Two", 4: "Four", 8: "Eight", 16: "Sixteen", 32: "Thirtytwo", 64: "Sixtyfour", 128: "Onetwoeight",
+        256: "Twofivesix"}
 
 
 def put(name, tex, src):
     assert name.isalpha(), name
+    assert name not in NUM, name
     NUM[name] = (tex, src)
 
 
@@ -47,13 +50,21 @@ def pm(x, se, digits=None):
     return f"{x:.{digits}f}\\pm{se:.{digits}f}"
 
 
+def scipm(x, se):
+    """(m +- s) 10^e with the exponent of x."""
+    if x == 0 or not np.isfinite(x):
+        return "0"
+    e = int(np.floor(np.log10(abs(x))))
+    return f"({x / 10.0 ** e:.2f}\\pm{se / 10.0 ** e:.2f})\\cdot10^{{{e}}}"
+
+
 def load(name):
     p = os.path.join(RES, name)
     return json.load(open(p)) if os.path.exists(p) else None
 
 
 # ----------------------------------------------------------------------------------------------------------------------
-# Phase A: zeros of the mean fields, additive noise
+# Phase A: zeros of the mean fields, i.i.d. noise
 # ----------------------------------------------------------------------------------------------------------------------
 def phase_a():
     out = {}
@@ -67,140 +78,242 @@ def phase_a():
         r4 = [r for r in rows if r["b"] == 4][0]
         put("AoneCorrAtFour", sci(abs(r4["corr"])), "phaseA_1x1.json, b=4, |zero|")
         put("AonePlainAtFour", sci(abs(r4["plain"])), "phaseA_1x1.json, b=4")
+        put("AonePlainTwoAtFour", sci(abs(r4["plain2"])), "phaseA_1x1.json, b=4: zero of Phi_8")
         sl = np.polyfit(np.log([r["b"] for r in rows if r["b"] >= 64]),
                         np.log([abs(r["corr"]) for r in rows if r["b"] >= 64]), 1)[0]
         put("AoneCorrSlope", f"{sl:.2f}", "phaseA_1x1.json, log-log slope of |zero| over b >= 64")
         out["1x1"] = rows
-    for size in ("1x3", "2x3"):
+    sec = {}
+    for size, tag in (("1x3", "Athree"), ("2x3", "Atwo")):
         a = load(f"phaseA_{size}.json")
         if not a:
             continue
-        tag = "Athree" if size == "1x3" else "Atwo"
         sc = np.sqrt(a["K"] * a["d"])
         S = a["summary"]
+        sec[size] = {r["b"]: r for r in S}
         out[size] = (S, sc)
-        put(tag + "Pairs", sci(a["S_pairs_per_replication"] * a["reps"], 0), f"phaseA_{size}.json: S x reps")
+        put(tag + "Pairs", sci(a["S_pairs_per_replication"] * a["reps"], 0), f"phaseA_{size}.json: S x reps, per batch size")
         last = S[-1]
         put(tag + "PlainConst", pm(last["b"] * sc * last["plain"], last["b"] * sc * last["plain_se"]),
             f"phaseA_{size}.json, b={last['b']}: b |G_b|_*")
         fits = {(f["key"], f["bmin"], f["bmax"]): f for f in a["fits"]}
         f = fits[("plain", 4, S[-1]["b"])]
         put(tag + "PlainSlope", pm(f["slope"], f["boot_se"]), f"phaseA_{size}.json fit plain b>=4")
-        for b in (1, 2, 4, 8, 16, 32):
-            r = [x for x in S if x["b"] == b]
-            if not r:
-                continue
-            r = r[0]
-            w = {1: "One", 2: "Two", 4: "Four", 8: "Eight", 16: "Sixteen", 32: "Thirtytwo"}[b]
-            put(tag + "Corr" + w, f"({sci(sc * r['corr'])})\\pm{sci(sc * r['corr_se'])}", f"phaseA_{size}.json b={b}: zero of the corrected field, nuclear norm, signed")
-            # equal-cost comparison: corrected (2b gradients) against Muon at batch 2b
-            ratio = abs(r["corr"]) / r["plain2"]
-            ratio_hi = (abs(r["corr"]) + 2 * r["corr_se"]) / r["plain2"]
-            put(tag + "RatioHi" + w, f"{100 * ratio_hi:.1f}", f"phaseA_{size}.json b={b}: (|corr| + 2 s.e.) / plain(2b), percent")
-            put(tag + "Ratio" + w, f"{100 * ratio:.1f}", f"phaseA_{size}.json b={b}: |corr| / plain(2b), percent")
-            put(tag + "Naive" + w, pm(r["naive_over_plain"], r["naive_over_plain_se"]), f"phaseA_{size}.json b={b}")
-            put(tag + "SlopeRatio" + w, f"{r['slope_2b'] / r['slope_b']:.3f}", f"phaseA_{size}.json b={b}: slope of Phi_2b / slope of Phi_b at 0")
-        # weighted fit of the corrected zero over the batch sizes where it is resolved (|zero| > 2 s.e.)
+        for b in (2, 8, 32):
+            r = sec[size][b]
+            put(tag + "Naive" + WORD[b], pm(r["naive_over_plain"], r["naive_over_plain_se"]), f"phaseA_{size}.json b={b}: zero(weight 2) / zero(Muon b)")
+            put(tag + "SlopeRatio" + WORD[b], f"{r['slope_2b'] / r['slope_b']:.3f}", f"phaseA_{size}.json b={b}: slope of Phi_2b / slope of Phi_b at 0")
         ok = [r for r in S if abs(r["corr"]) > 2 * r["corr_se"]]
-        put(tag + "Resolved", ", ".join(str(r["b"]) for r in ok) if ok else "none", f"phaseA_{size}.json: b with |corr| > 2 s.e.")
-        for key in (("corr", 1, 16), ("corr", 2, 32)):
-            f = fits.get(key)
-            if f and f["slope"] == f["slope"] and f["boot_se"]:
-                put(tag + "CorrSlope" + ("A" if key[1] == 1 else "B"), pm(f["slope"], f["boot_se"], 1),
-                    f"phaseA_{size}.json fit corr over b in [{key[1]}, {key[2]}], bootstrap s.e. ({f['boot_valid']}/{f['n_boot']} valid)")
+        put(tag + "SecResolved", ", ".join(str(r["b"]) for r in ok) if ok else "none", f"phaseA_{size}.json (secant): b with |corr| > 2 s.e.")
+    d = load("phaseA_direct.json")
+    out["direct"] = {}
+    if d:
+        for size, tag in (("1x3", "Athree"), ("2x3", "Atwo"), ("3x3", "Asq")):
+            e = d["sizes"].get(size)
+            if not e:
+                continue
+            sc = e["rows"][0]["nuc_scale"]
+            out["direct"][size] = e
+            put(tag + "DirPairs", sci(sum(r["pairs"] for r in e["rows"]), 1), f"phaseA_direct.json {size}: nested pairs, all batch sizes")
+            put(tag + "DirResolved", ", ".join(str(b) for b in e["resolved_b"]) or "none", f"phaseA_direct.json {size}: b with |corrected zero| > 2 s.e.")
+            put(tag + "DirBmax", str(e["rows"][-1]["b"]), f"phaseA_direct.json {size}: largest batch size")
+            for r in e["rows"]:
+                b = r["b"]
+                z, zse = sc * r["corr_zero"], sc * r["corr_zero_se"]
+                put(tag + "DirZero" + WORD[b], scipm(z, zse), f"phaseA_direct.json {size} b={b}: corrected zero (one Newton step), nuclear norm, signed, s.e.")
+                put(tag + "DirBsq" + WORD[b], pm(b * b * z, b * b * zse), f"phaseA_direct.json {size} b={b}: b^2 x corrected zero (nuclear norm, signed)")
+                # Muon at batch 2b (the same gradients): secant zero when available, otherwise the one-step value
+                if size in sec and b in sec[size]:
+                    den, den_src = sec[size][b]["plain2"] * sc, f"phaseA_{size}.json plain2"
+                else:
+                    den, den_src = abs(r["plain2_newton"]) * sc, "one-step zero of Phi_2b (first order)"
+                put(tag + "DirRatio" + WORD[b], f"{100 * abs(z) / den:.2f}", f"phaseA_direct.json {size} b={b}: |corrected zero| / zero of Muon(2b) [{den_src}], percent")
+                put(tag + "DirRatioHi" + WORD[b], f"{100 * (abs(z) + 2 * zse) / den:.2f}", f"same, with |zero| + 2 s.e., percent")
+                put(tag + "DirPairs" + WORD[b], sci(r["pairs"], 1), f"phaseA_direct.json {size} b={b}: pairs")
+            for key, nm in (("fit_corr_zero", "DirSlope"), ("fit_corr_zero_b_ge_2", "DirSlopeBgeTwo"), ("fit_corr_zero_b_ge_4", "DirSlopeBgeFour"),
+                            ("fit_hc0_b_ge_2", "DirHcSlope"), ("fit_hb0_b_ge_2", "DirHbSlope")):
+                if key in e:
+                    f = e[key]
+                    put(tag + nm, pm(f["slope"], f["slope_se"], 2), f"phaseA_direct.json {size} {key}: weighted log-log fit over b in {f.get('b')}, chi2 {f['chi2']:.1f} / {f['dof']} dof")
+            # consistency of the one-step zero with the secant zero where the secant resolves it
+            if size in sec:
+                chk = [(b, sc * sec[size][b]["corr"], sc * sec[size][b]["corr_se"], sc * r["corr_zero"]) for r in e["rows"]
+                       for b in [r["b"]] if b in sec[size] and abs(sec[size][b]["corr"]) > 3 * sec[size][b]["corr_se"]]
+                if chk:
+                    txt = "; ".join(f"b={b}: secant {scipm(s, sse)}, one step {sci(n, 2)}" for b, s, sse, n in chk)
+                    put(tag + "DirCheck", txt, f"phaseA_{size}.json against phaseA_direct.json where the secant zero is resolved at 3 s.e.")
     return out
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Complements: noise of the step, radial component
+# ----------------------------------------------------------------------------------------------------------------------
+def extra():
+    x = load("phaseA_extra.json")
+    if not x:
+        return None
+    N = {r["b"]: r for r in x["step_noise"]}
+    for b in (1, 8, 64):
+        if b not in N:
+            continue
+        r = N[b]
+        for k, kk in (("muon_b", "Mb"), ("muon_2b", "Mtwob"), ("R1", "Rone"), ("R2", "Rtwo")):
+            put(f"Enoise{kk}{WORD[b]}", f"{r[k]['second_moment']:.3f}", f"phaseA_extra.json b={b} {k}: E|O|_F^2 at G = 0")
+        for k, kk in (("muon_b", "Mb"), ("R1", "Rone"), ("R2", "Rtwo")):
+            put(f"Evar{kk}{WORD[b]}", f"{r[k]['avg_variance_over_muon_2b']:.2f}", f"phaseA_extra.json b={b} {k}: 2 cov / cov(Muon 2b)")
+        put(f"EopRone{WORD[b]}", f"{r['R1']['max_op_norm']:.2f}", f"phaseA_extra.json b={b}: largest operator norm of R1 over 20000 draws")
+    put("EgaussRone", f"{x['gaussian_1d']['R1_second_moment']:.3f}", "3 - sqrt(2): sign steps, Gaussian noise")
+    put("EgaussRtwo", f"{x['gaussian_1d']['R2_second_moment']:.3f}", "5/2 - sqrt(2)")
+    R = x["radial"]
+    if R:
+        bs = sorted({r["b"] for r in R}); radii = sorted({r["r"] for r in R})
+        put("ErBatches", ", ".join(map(str, bs)), "phaseA_extra.json radial: batch sizes")
+        put("ErDirs", str(R[0]["directions"]), "phaseA_extra.json radial: directions")
+        put("ErPairs", sci(R[0]["pairs"], 0), "phaseA_extra.json radial: pairs per batch size")
+        for kind, nm in (("corr", "Corr"), ("m2b", "Mtwob")):
+            bad = [r for r in R if r[kind]["n_negative_3se"] > 0]
+            rmax_bad = max([r["r"] for r in bad], default=0.0)
+            put(f"ErNeg{nm}", f"{rmax_bad:g}" if bad else "none", f"phaseA_extra.json: largest r (in units of b^(-1/2)) with a direction whose radial component is negative by 3 s.e., {kind}")
+            pos = [rad for rad in radii if all(r[kind]["min"] - 3 * r[kind]["min_se"] > 0 for r in R if r["r"] == rad)]
+            first = min([rad for rad in radii if all(q in pos for q in radii if q >= rad)], default=None)
+            put(f"ErPosFrom{nm}", f"{first:g}" if first is not None else "n/a", f"phaseA_extra.json: smallest r from which the minimum over directions and batch sizes stays positive by 3 s.e., {kind}")
+        far = [r for r in R if r["r"] == max(radii)]
+        put("ErFarCorr", f"{min(r['corr']['min'] for r in far):.3f}", f"phaseA_extra.json: min radial component of the corrected field at r = {max(radii):g}")
+    return x
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Phase B: the finite sum of the paper's Figure 3
 # ----------------------------------------------------------------------------------------------------------------------
-def nuc(M):
-    return float(np.linalg.svd(M, compute_uv=False).sum())
-
-
-def pooled_bias(tail, W_ls, Sig):
-    """Nuclear norm of grad F at the mean over the chains of the tail averages, with a delete-one jackknife s.e."""
-    C = tail.shape[0]
-    tot = tail.sum(0)
-    est = nuc((tot / C - W_ls) @ Sig)
-    loo = np.array([nuc(((tot - tail[i]) / (C - 1) - W_ls) @ Sig) for i in range(C)])
-    return est, float(np.sqrt((C - 1) / C * ((loo - loo.mean()) ** 2).sum()))
+BM = {"muon_b": "Mb", "muon_2b": "Mtwob", "R1": "Rone", "R2": "Rtwo", "naive": "Naive", "saga_muon_fixed": "SagaMuon",
+      "saga_muon_nuc": "SagaNuc", "saga_euclid": "Saga"}
 
 
 def phase_b():
     zeros = load("phaseB_zeros.json")
-    meta = load("phaseB_runs_meta.json")
-    path = os.path.join(RES, "phaseB_runs.npz")
+    runs = load("phaseB_runs.json")
     out = {"zeros": None, "runs": None}
     if zeros:
         Z = {row["b"]: row for row in zeros["summary"]}
         out["zeros"] = Z
         put("BzeroExactOne", f"{zeros['exact_b1']['gnorm_W_lad']:.4f}", "phaseB_zeros.json: |grad F(W_LAD)|_* (exact zero of Muon at b = 1)")
-        put("BzeroPairs", sci(zeros["S_pairs"] * zeros["reps"], 0), "phaseB_zeros.json: S x reps")
+        put("BzeroPairs", sci(zeros["S_pairs"], 0), "phaseB_zeros.json: pairs per replication")
+        put("BzeroReps", "--".join(str(v) for v in sorted({row["reps"] for row in zeros["summary"]})), "phaseB_zeros.json: replications per batch size (range)")
         for b, row in Z.items():
-            w = {1: "One", 2: "Two", 4: "Four", 8: "Eight", 16: "Sixteen", 32: "Thirtytwo", 64: "Sixtyfour"}[b]
+            w = WORD[b]
             for k, kk in (("muon_b", "Mb"), ("muon_2b", "Mtwob"), ("corrected", "Corr"), ("naive", "Naive")):
-                put(f"Bzero{kk}{w}", f"{sci(row[k]['gnorm_mean'])}", f"phaseB_zeros.json b={b} {k}: mean over replications of |grad F(zero)|_* (s.e. {row[k]['gnorm_se']:.1e})")
-            put(f"BzeroGain{w}", f"{row['muon_2b']['gnorm_mean'] / row['corrected']['gnorm_mean']:.1f}",
-                f"phaseB_zeros.json b={b}: muon_2b / corrected")
-            put(f"BzeroGainb{w}", f"{row['muon_b']['gnorm_mean'] / row['corrected']['gnorm_mean']:.1f}",
-                f"phaseB_zeros.json b={b}: muon_b / corrected")
-    if meta and os.path.exists(path):
-        D = np.load(path)
-        W_ls, Sig = D["W_LS"], D["SIG"]
-        cps = meta["checkpoints"]
-        runs = {}
-        for r in meta["runs"]:
-            key = f"{r['method']}__b{r['b']}"
-            tail, last = D[key + "__tail"], D[key + "__last"]             # (checkpoints, chains, K, d)
-            rec = {"chains": r["chains"], "bias": [], "bias_se": [], "tail_dist": [], "tail_dist_se": [],
-                   "last_dist": [], "last_dist_se": []}
-            for j in range(len(cps)):
-                e, se = pooled_bias(tail[j], W_ls, Sig)
-                rec["bias"].append(e); rec["bias_se"].append(se)
-                dt = np.linalg.norm(tail[j] - W_ls, axis=(1, 2)); dl = np.linalg.norm(last[j] - W_ls, axis=(1, 2))
-                rec["tail_dist"].append(float(dt.mean())); rec["tail_dist_se"].append(float(dt.std(ddof=1) / np.sqrt(len(dt))))
-                rec["last_dist"].append(float(np.median(dl))); rec["last_dist_se"].append(float(dl.std(ddof=1) / np.sqrt(len(dl))))
-            runs[(r["method"], r["b"])] = rec
-        out["runs"] = runs
-        out["cps"] = cps
-        put("BT", f"{meta['T']}", "phaseB_runs_meta.json"); put("Bchains", f"{meta['chains']}", "phaseB_runs_meta.json")
-        put("BchainsSaga", f"{meta['chains_saga']}", "phaseB_runs_meta.json")
-        put("BlastLength", sci(meta["length_at_checkpoints"][-1]), "phaseB_runs_meta.json: eta_T")
+                put(f"Bzero{kk}{w}", sci(row[k]["gnorm_of_mean_root"]), f"phaseB_zeros.json b={b} {k}: |grad F|_* at the mean root (jackknife s.e. {row[k]['gnorm_of_mean_root_jk_se']:.1e}, {row['reps']} replications)")
+            c, m2, m1 = row["corrected"], row["muon_2b"], row["muon_b"]
+            g = m2["gnorm_of_mean_root"] / c["gnorm_of_mean_root"]
+            gse = g * np.hypot(c["gnorm_of_mean_root_jk_se"] / c["gnorm_of_mean_root"], m2["gnorm_of_mean_root_jk_se"] / m2["gnorm_of_mean_root"])
+            put(f"BzeroGain{w}", f"{g:.1f}", f"phaseB_zeros.json b={b}: muon_2b / corrected, mean roots (s.e. {gse:.1f})")
+            put(f"BzeroGainSe{w}", f"{gse:.1f}", f"phaseB_zeros.json b={b}: s.e. of the gain (jackknife, delta method)")
+            put(f"BzeroCorrSig{w}", f"{c['gnorm_of_mean_root'] / c['gnorm_of_mean_root_jk_se']:.1f}", f"phaseB_zeros.json b={b}: corrected zero in units of its s.e.")
+            put(f"BzeroNaiveRatio{w}", f"{row['naive']['gnorm_of_mean_root'] / m1['gnorm_of_mean_root']:.3f}", f"phaseB_zeros.json b={b}: naive / muon_b")
+        ex = lambda k, b0, b1: np.log(Z[b0][k]["gnorm_of_mean_root"] / Z[b1][k]["gnorm_of_mean_root"]) / np.log(b1 / b0)
+        if 4 in Z and 32 in Z:
+            put("BzeroCorrExp", f"{ex('corrected', 4, 32):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero between b=4 and b=32")
+            put("BzeroMuonExp", f"{ex('muon_2b', 4, 32):.2f}", "phaseB_zeros.json: same for Muon(2b)")
+        if 8 in Z and 32 in Z:
+            put("BzeroCorrExpLate", f"{ex('corrected', 8, 32):.2f}", "phaseB_zeros.json: exponent of the corrected zero between b=8 and b=32")
+        others = {k: v for k, v in zeros.get("instances", {}).items() if k != "4"}
+        out["others"] = others
+        for b in (2, 8, 32):
+            vals = []
+            for k, v in sorted(others.items()):
+                row = [r for r in v["summary"] if r["b"] == b]
+                if row:
+                    vals.append(row[0]["muon_2b"]["gnorm_of_mean_root"] / row[0]["corrected"]["gnorm_of_mean_root"])
+            if vals:
+                put(f"BzeroGainOther{WORD[b]}", " and ".join(f"{v:.1f}" for v in vals), f"phaseB_zeros.json b={b}: muon_2b / corrected on the instances {sorted(others)}")
+    if runs:
+        cps = runs["checkpoints"]
+        R = {(r["method"], r["b"]): r for r in runs["runs"]}
+        out["runs"], out["cps"] = R, cps
+        put("BT", str(runs["T"]), "phaseB_runs.json")
+        put("BlastLength", sci(runs["length_at_checkpoints"][-1]), "phaseB_runs.json: eta_T")
+        ch = lambda m: sorted({R[k]["checkpoints"][-1]["chains"] for k in R if k[0] == m})
+        put("Bchains", "/".join(map(str, ch("muon_2b"))), "phaseB_runs.json: chains of Muon(2b)")
+        put("BchainsR", "/".join(map(str, ch("R2"))), "phaseB_runs.json: chains of R2")
+        put("BchainsSaga", "/".join(map(str, ch("saga_euclid"))), "phaseB_runs.json: chains of Euclidean SAGA")
+        for (m, b), rec in R.items():
+            e = rec["checkpoints"][-1]
+            w = WORD[b]; mm = BM[m]
+            put(f"Brun{mm}{w}", scipm(e["bias"], e["bias_se"]), f"phaseB_runs.json {m} b={b}: |grad F|_* at the tail average pooled over {e['chains']} chains, at T, jackknife s.e.")
+            put(f"Blast{mm}{w}", sci(e["last_dist_median"]), f"phaseB_runs.json {m} b={b}: median over chains of |W_T - W_LS|_F")
+            put(f"Btail{mm}{w}", sci(e["tail_dist_mean"]), f"phaseB_runs.json {m} b={b}: mean over chains of |tail average - W_LS|_F at T")
+        Z = out["zeros"]
+        for b in sorted({k[1] for k in R}):
+            w = WORD[b]
+            if Z and b in Z and ("R2", b) in R:
+                for m in ("R1", "R2"):
+                    e = R[(m, b)]["checkpoints"][-1]
+                    put(f"BrunOverZero{BM[m]}{w}", f"{e['bias'] / Z[b]['corrected']['gnorm_of_mean_root']:.2f}", f"b={b}: bias of the runs of {m} at T / corrected zero")
+                e = R[("muon_2b", b)]["checkpoints"][-1]
+                put(f"BrunOverZeroMtwob{w}", f"{e['bias'] / Z[b]['muon_2b']['gnorm_of_mean_root']:.3f}", f"b={b}: bias of the runs of Muon(2b) at T / its zero")
+            if ("R2", b) in R and ("muon_2b", b) in R:
+                e2, em = R[("R2", b)]["checkpoints"][-1], R[("muon_2b", b)]["checkpoints"][-1]
+                e1 = R[("R1", b)]["checkpoints"][-1]
+                put(f"BgainRunRtwo{w}", f"{em['bias'] / e2['bias']:.1f}", f"phaseB_runs.json b={b}: bias of Muon(2b) / bias of R2, runs at T")
+                put(f"BgainRunRone{w}", f"{em['bias'] / e1['bias']:.1f}", f"phaseB_runs.json b={b}: bias of Muon(2b) / bias of R1, runs at T")
+                put(f"BtailRatioRtwo{w}", f"{e2['tail_dist_mean'] / em['tail_dist_mean']:.2f}", f"phaseB_runs.json b={b}: one-run averaged distance, R2 / Muon(2b), at T")
+                put(f"BtailRatioRone{w}", f"{e1['tail_dist_mean'] / em['tail_dist_mean']:.2f}", f"phaseB_runs.json b={b}: one-run averaged distance, R1 / Muon(2b), at T")
+                put(f"BlastRatioRtwo{w}", f"{e2['last_dist_median'] / em['last_dist_median']:.2f}", f"phaseB_runs.json b={b}: last-iterate distance (median), R2 / Muon(2b), at T")
+                # first checkpoint from which one averaged run of R2 is closer than one of Muon(2b)
+                better = [R[("R2", b)]["checkpoints"][j]["tail_dist_mean"] < R[("muon_2b", b)]["checkpoints"][j]["tail_dist_mean"] for j in range(len(cps))]
+                first = next((cps[j] for j in range(len(cps)) if all(better[j:])), None)
+                put(f"BbreakEven{w}", str(first) if first else "none", f"phaseB_runs.json b={b}: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints {cps})")
+                # noise of the averaged iterate: standard deviation over chains (trace), R2 over Muon(2b)
+                put(f"BsdRatioRtwo{w}", f"{np.sqrt(e2['tail_var_trace'] / em['tail_var_trace']):.2f}", f"phaseB_runs.json b={b}: s.d. over chains of the tail average, R2 / Muon(2b)")
+                put(f"BsdRatioRone{w}", f"{np.sqrt(e1['tail_var_trace'] / em['tail_var_trace']):.2f}", f"phaseB_runs.json b={b}: same for R1")
     return out
 
 
 def table_b(B, b):
-    """LaTeX rows of the comparison at batch size b (decaying lengths, instance of Figure 3)."""
-    runs, Z = B["runs"], B["zeros"]
+    """LaTeX rows of the comparison at batch size b (decaying lengths, instance of Figure 3), at the last checkpoint."""
+    R, Z = B["runs"], B["zeros"]
+    spec = [("muon_b", "Muon, batch $b$", "muon_b"), ("muon_2b", "Muon, batch $2b$", "muon_2b"),
+            ("R1", "two-batch R1", "corrected"), ("R2", "two-batch R2", "corrected"),
+            ("saga_muon_fixed", "SAGA+Muon, same lengths", None), ("saga_muon_nuc", "SAGA+Muon, nuclear-scaled", None),
+            ("saga_euclid", "SAGA (Euclidean)", None)]
+    cost = {"muon_b": ("$b$", "1"), "muon_2b": ("$2b$", "1"), "R1": ("$2b$", "2"), "R2": ("$2b$", "3"),
+            "saga_muon_fixed": ("$b$", "1"), "saga_muon_nuc": ("$b$", "1"), "saga_euclid": ("$b$", "0")}
     rows = []
-    spec = [("muon_b", f"Muon, batch $b$", "muon_b"), ("muon_2b", f"Muon, batch $2b$", "muon_2b"),
-            ("R1", r"two-batch R1", "corrected"), ("R2", r"two-batch R2", "corrected"),
-            ("saga_muon_fixed", r"SAGA+Muon, same lengths", None), ("saga_muon_nuc", r"SAGA+Muon, nuclear-scaled", None),
-            ("saga_euclid", r"SAGA (Euclidean)", None)]
-    cost = {"muon_b": ("$b$", "1", "--"), "muon_2b": ("$2b$", "1", "--"), "R1": ("$2b$", "2", "--"),
-            "R2": ("$2b$", "3", "--"), "saga_muon_fixed": ("$b$", "1", "$n\\times K$"),
-            "saga_muon_nuc": ("$b$", "1", "$n\\times K$"), "saga_euclid": ("$b$", "0", "$n\\times K$")}
     for m, label, zk in spec:
-        if (m, b) not in runs:
+        if (m, b) not in R:
             continue
-        r = runs[(m, b)]
-        zero = sci(Z[b][zk]["gnorm_mean"]) if (Z and zk and b in Z) else ("0" if zk is None else "n/a")
-        g, p, mem = cost[m]
-        rows.append(f"{label} & {g} & {p} & {mem} & ${zero}$ & $({sci(r['bias'][-1])})\\pm{sci(r['bias_se'][-1])}$ & "
-                    f"${sci(r['tail_dist'][-1])}$ & ${sci(r['last_dist'][-1])}$ \\\\")
+        e = R[(m, b)]["checkpoints"][-1]
+        zero = f"${sci(Z[b][zk]['gnorm_of_mean_root'])}$" if (Z and zk and b in Z) else "0"
+        g, p = cost[m]
+        rows.append(f"{label} & {g} & {p} & {zero} & ${scipm(e['bias'], e['bias_se'])}$ & ${sci(e['tail_dist_mean'])}$ & "
+                    f"${sci(e['last_dist_median'])}$ \\\\")
     return "\n".join(rows)
 
 
 # ----------------------------------------------------------------------------------------------------------------------
 # Phase C: geometric cooldown on the deck's benchmark
 # ----------------------------------------------------------------------------------------------------------------------
+CM = {"muon_b": "Mb", "muon_2b": "Mtwob", "R1": "Rone", "R2": "Rtwo", "saga_muon": "SagaMuon", "saga_euclid": "Saga"}
+
+
 def phase_c():
     c = load("phaseC_cooldown.json")
     if not c:
         return None
     S = {(r["method"], r["b"]): r for r in c["summary"]}
     put("Cpasses", str(c["passes"]), "phaseC_cooldown.json"); put("Cseeds", str(len(c["seeds"])), "phaseC_cooldown.json")
+    put("Cqgrid", ",\\,".join(f"{q:g}" for q in c["q_grid"]), "phaseC_cooldown.json: grid of q")
+    put("Clrgrid", ",\\,".join(f"{q:g}" for q in c["lr0_grid"]), "phaseC_cooldown.json: grid of lr_0")
+    put("Ccgrid", ",\\,".join(f"{q:g}" for q in c["saga_c_grid"]), "phaseC_cooldown.json: grid of c (Euclidean SAGA)")
+    put("Cruns", str(len(c["runs"])), "phaseC_cooldown.json: number of runs")
+    for (m, b), r in S.items():
+        best = r["best"]
+        put(f"Cbest{CM[m]}{WORD[b]}", sci(best["median"]), f"phaseC_cooldown.json {m} b={b}: best median over the grid, at q={best['q']}, lr0 or c={best['lr0']} (edge of the grid: q {best['on_edge_q']}, lr0 {best['on_edge_lr0']})")
+    for b in sorted({k[1] for k in S}):
+        put(f"CratioRtwo{WORD[b]}", f"{S[('R2', b)]['best']['median'] / S[('muon_2b', b)]['best']['median']:.2f}", f"phaseC_cooldown.json b={b}: best median of R2 / best median of Muon(2b)")
+        put(f"CratioRone{WORD[b]}", f"{S[('R1', b)]['best']['median'] / S[('muon_2b', b)]['best']['median']:.2f}", f"phaseC_cooldown.json b={b}: best median of R1 / best median of Muon(2b)")
+    edge = sorted({m for (m, b), r in S.items() if r["best"]["on_edge_q"] or r["best"]["on_edge_lr0"]})
+    put("Cedge", ", ".join(e.replace("_", r"\_") for e in edge) or "none", "phaseC_cooldown.json: methods whose best cell is on an edge of the grid for some batch size")
     return S, c
 
 
@@ -214,10 +327,34 @@ def table_c(Cres):
         cells = []
         for b in bs:
             best = S[(m, b)]["best"]
-            where = (f"c={best['lr0']:g}" if m == "saga_euclid" else f"q={best['q']:g},\\,\\eta_0={best['lr0']:g}")
-            cells.append(f"${sci(best['median'])}$ & $[{sci(best['min'])},\\,{sci(best['max'])}]$ & ${where}$")
+            where = (f"c={best['lr0']:g}" if m == "saga_euclid" else f"{best['q']:g},\\,{best['lr0']:g}")
+            cells.append(f"${sci(best['median'])}$ & ${where}$")
         rows.append(f"{label} & " + " & ".join(cells) + " \\\\")
     return "\n".join(rows), bs
+
+
+# ----------------------------------------------------------------------------------------------------------------------
+# Phase D: momentum
+# ----------------------------------------------------------------------------------------------------------------------
+def phase_d():
+    d = load("phaseD_momentum.json")
+    if not d:
+        return None
+    D = {(r["beta"], r["method"], r["b"]): r for r in d["rows"]}
+    put("DT", str(d["rows"][0]["T"]), "phaseD_momentum.json")
+    put("Dchains", str(D[min(D)]["chains"]) if D else "0", "phaseD_momentum.json: chains of the first row")
+    bw = {0.5: "Half", 0.9: "Nine"}
+    for (beta, m, b), r in D.items():
+        mm = {"mom_muon_b": "Mb", "mom_muon_2b": "Mtwob", "mom_R1": "Rone", "mom_R2": "Rtwo"}[m]
+        put(f"D{bw[beta]}{mm}{WORD[b]}", scipm(r["bias"], r["bias_se"]), f"phaseD_momentum.json beta={beta} {m} b={b}: pooled bias over {r['chains']} chains, jackknife s.e.")
+    for beta in sorted({k[0] for k in D}):
+        for b in sorted({k[2] for k in D}):
+            if (beta, "mom_R2", b) in D and (beta, "mom_muon_2b", b) in D:
+                m2, r2, r1, m1 = D[(beta, "mom_muon_2b", b)], D[(beta, "mom_R2", b)], D[(beta, "mom_R1", b)], D[(beta, "mom_muon_b", b)]
+                put(f"D{bw[beta]}Gain{WORD[b]}", f"{m2['bias'] / r2['bias']:.1f}", f"phaseD_momentum.json beta={beta} b={b}: bias of mom_muon_2b / bias of mom_R2 (R2 at {r2['bias'] / r2['bias_se']:.1f} s.e.)")
+                put(f"D{bw[beta]}GainRone{WORD[b]}", f"{m2['bias'] / r1['bias']:.1f}", f"phaseD_momentum.json beta={beta} b={b}: bias of mom_muon_2b / bias of mom_R1")
+                put(f"D{bw[beta]}Beff{WORD[b]}", f"{m1['b_eff'] * m1['bias']:.3f}", f"phaseD_momentum.json beta={beta} b={b}: b_eff x bias of mom_muon_b (b_eff = {m1['b_eff']:.2f})")
+    return D
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -225,30 +362,34 @@ def table_c(Cres):
 # ----------------------------------------------------------------------------------------------------------------------
 def figure(A, B, Cres):
     plt = style()
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.25))
-    # (a) additive noise: zeros of the mean fields
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.3))
+    # (a) i.i.d. noise: zeros of the mean fields
     ax = axes[0]
     if "1x1" in A:
         rows = [r for r in A["1x1"] if r["b"] <= 256]
         bs = np.array([r["b"] for r in rows])
-        ax.loglog(bs, [abs(r["plain"]) for r in rows], "-", color="0.55", lw=0.8)
-        ax.loglog(bs, [abs(r["corr"]) for r in rows], "--", color="0.55", lw=0.8)
-        ax.text(bs[-1] * 0.9, abs(rows[-1]["plain"]) * 1.5, r"$1\times1$, exact", color="0.4", fontsize=6, ha="right")
+        ax.loglog(bs, [abs(r["plain"]) for r in rows], "-", color="0.6", lw=0.8)
+        ax.loglog(bs, [abs(r["corr"]) for r in rows], "--", color="0.6", lw=0.8)
+        ax.text(200, abs(rows[-1]["corr"]) * 6, r"$1\times1$, exact", color="0.45", fontsize=6, ha="right")
     if "2x3" in A:
         S, sc = A["2x3"]
         bs = np.array([r["b"] for r in S])
         ax.errorbar(bs, [sc * r["plain"] for r in S], yerr=[2 * sc * r["plain_se"] for r in S], fmt="o-", color=OI["blue"],
-                    label=r"Muon($b$): $\Phi_b$")
+                    label=r"Muon($b$)")
         ax.errorbar(bs, [sc * r["plain2"] for r in S], yerr=[2 * sc * r["plain2_se"] for r in S], fmt="s-", color=OI["green"],
-                    label=r"Muon($2b$): $\Phi_{2b}$")
+                    label=r"Muon($2b$)")
         ax.errorbar(bs, [sc * abs(r["naive"]) for r in S], yerr=[2 * sc * r["naive_se"] for r in S], fmt="^-", color=OI["orange"],
                     label=r"weight 2")
-        res = [r for r in S if abs(r["corr"]) > 2 * r["corr_se"]]
-        unres = [r for r in S if abs(r["corr"]) <= 2 * r["corr_se"]]
-        ax.errorbar([r["b"] for r in res], [sc * abs(r["corr"]) for r in res], yerr=[2 * sc * r["corr_se"] for r in res],
-                    fmt="D-", color=OI["verm"], label=r"weight $\sqrt{2}$ (ours)")
-        ax.plot([r["b"] for r in unres], [sc * (abs(r["corr"]) + 2 * r["corr_se"]) for r in unres], "v", color=OI["verm"],
-                mfc="none", ms=3.5)
+    e = A["direct"].get("2x3")
+    if e:
+        sc = e["rows"][0]["nuc_scale"]
+        res = [r for r in e["rows"] if abs(r["corr_zero"]) > 2 * r["corr_zero_se"]]
+        unres = [r for r in e["rows"] if abs(r["corr_zero"]) <= 2 * r["corr_zero_se"]]
+        ax.errorbar([r["b"] for r in res], [sc * abs(r["corr_zero"]) for r in res], yerr=[2 * sc * r["corr_zero_se"] for r in res],
+                    fmt="D-", color=OI["verm"], label=r"weight $\sqrt{2}$")
+        if unres:
+            ax.plot([r["b"] for r in unres], [sc * (abs(r["corr_zero"]) + 2 * r["corr_zero_se"]) for r in unres], "v",
+                    color=OI["verm"], mfc="none", ms=3.5)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|$zero of the mean field$\|_*$")
     ax.set_title(r"(a) i.i.d. skewed noise, $2\times3$", loc="left")
@@ -257,20 +398,20 @@ def figure(A, B, Cres):
     ax = axes[1]
     if B["zeros"]:
         Z = B["zeros"]
-        bs = sorted(b for b in Z if b <= 32)
+        bs = sorted(b for b in Z)
         for k, col in (("muon_b", OI["blue"]), ("muon_2b", OI["green"]), ("corrected", OI["verm"])):
-            ax.loglog(bs, [Z[b][k]["gnorm_mean"] for b in bs], "-", color=col, lw=0.9)
+            ax.loglog(bs, [Z[b][k]["gnorm_of_mean_root"] for b in bs], "-", color=col, lw=0.9)
     if B["runs"]:
         R = B["runs"]
         for m, col, mk, lab in (("muon_b", OI["blue"], "o", r"Muon($b$)"), ("muon_2b", OI["green"], "s", r"Muon($2b$)"),
-                                ("R1", OI["verm"], "D", "two-batch R1"), ("R2", OI["pink"], "x", "two-batch R2"),
-                                ("saga_muon_fixed", "k", "+", "SAGA+Muon")):
+                                ("R1", OI["verm"], "D", "two-batch R1"), ("R2", OI["pink"], "x", "two-batch R2")):
             bs = sorted(b for (mm, b) in R if mm == m)
-            ax.errorbar(bs, [R[(m, b)]["bias"][-1] for b in bs], yerr=[2 * R[(m, b)]["bias_se"][-1] for b in bs], fmt=mk,
+            ax.errorbar(bs, [R[(m, b)]["checkpoints"][-1]["bias"] for b in bs],
+                        yerr=[2 * R[(m, b)]["checkpoints"][-1]["bias_se"] for b in bs], fmt=mk,
                         color=col, label=lab, mfc="none" if mk in "Dso" else col, ms=4, lw=0.7)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
-    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ at the limit")
-    ax.set_title(r"(b) finite sum, decaying steps", loc="left")
+    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ where the method stops")
+    ax.set_title(r"(b) finite sum, decaying lengths", loc="left")
     ax.legend(loc="lower left", handlelength=1.0, borderaxespad=0.2, ncol=1)
     # (c) geometric cooldown: final precision
     ax = axes[2]
@@ -280,16 +421,17 @@ def figure(A, B, Cres):
         labels = [("muon_b", "Muon\n($b$)"), ("muon_2b", "Muon\n($2b$)"), ("R1", "R1"), ("R2", "R2"),
                   ("saga_muon", "SAGA\n+Muon"), ("saga_euclid", "SAGA")]
         width = 0.8 / len(bs)
+        cols = [OI["blue"], OI["orange"], OI["green"]]
         for i, b in enumerate(bs):
             med = [S[(m, b)]["best"]["median"] for m, _ in labels]
             lo = [S[(m, b)]["best"]["min"] for m, _ in labels]; hi = [S[(m, b)]["best"]["max"] for m, _ in labels]
             x = np.arange(len(labels)) + (i - (len(bs) - 1) / 2) * width
-            ax.bar(x, med, width=width * 0.9, color=[OI["blue"], OI["orange"]][i % 2], label=f"$b={b}$", bottom=1e-32)
+            ax.bar(x, med, width=width * 0.9, color=cols[i % 3], label=f"$b={b}$", bottom=1e-32)
             ax.errorbar(x, med, yerr=[np.array(med) - np.array(lo), np.array(hi) - np.array(med)], fmt="none", ecolor="k", lw=0.6)
         ax.set_xticks(np.arange(len(labels))); ax.set_xticklabels([l for _, l in labels], fontsize=6)
         ax.set_yscale("log"); ax.set_ylim(1e-32, 5)
         ax.set_ylabel(r"final $\|W-W_*\|_F^2/\|W_0-W_*\|_F^2$")
-        ax.legend(loc="upper right", handlelength=1.0)
+        ax.legend(loc="center left", handlelength=1.0, bbox_to_anchor=(0.0, 0.55))
     ax.set_title(r"(c) geometric cooldown, $8\times40$", loc="left")
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig_twobatch_bias")
@@ -298,29 +440,18 @@ def figure(A, B, Cres):
 
 def main():
     A = phase_a()
+    X = extra()
     B = phase_b()
     Cres = phase_c()
+    D = phase_d()
     tex = ["% Generated by experiments/bias_law/two_batch/analyze.py from results/bias_law/two_batch/. Do not edit."]
     if B["runs"]:
-        for b, w in ((2, "Two"), (8, "Eight"), (32, "Thirtytwo")):
-            tex.append(f"\\newcommand{{\\tbTableB{w}}}{{%\n{table_b(B, b)}\n}}")
-        R = B["runs"]
-        for (m, b), rec in R.items():
-            w = {1: "One", 2: "Two", 4: "Four", 8: "Eight", 16: "Sixteen", 32: "Thirtytwo"}[b]
-            mm = {"muon_b": "Mb", "muon_2b": "Mtwob", "R1": "Rone", "R2": "Rtwo", "naive": "Naive", "saga_muon_fixed": "SagaMuon",
-                  "saga_muon_nuc": "SagaNuc", "saga_euclid": "Saga"}[m]
-            put(f"Brun{mm}{w}", f"({sci(rec['bias'][-1])})\\pm{sci(rec['bias_se'][-1])}", f"phaseB_runs.npz {m} b={b}: pooled |grad F|_* at T, jackknife s.e.")
-            put(f"Blast{mm}{w}", sci(rec["last_dist"][-1]), f"phaseB_runs.npz {m} b={b}: median over chains of |W_T - W_LS|_F")
-            put(f"Btail{mm}{w}", sci(rec["tail_dist"][-1]), f"phaseB_runs.npz {m} b={b}: mean over chains of |tail average - W_LS|_F")
+        for b in sorted({k[1] for k in B["runs"]}):
+            tex.append(f"\\newcommand{{\\tbTableB{WORD[b]}}}{{%\n{table_b(B, b)}\n}}")
     if Cres:
         rows, bs = table_c(Cres)
         tex.append(f"\\newcommand{{\\tbTableC}}{{%\n{rows}\n}}")
-        put("CbatchA", str(bs[0]), "phaseC"); put("CbatchB", str(bs[-1]), "phaseC")
-        S, c = Cres
-        for (m, b), r in S.items():
-            w = {8: "Eight", 16: "Sixteen", 4: "Four", 1: "One", 32: "Thirtytwo"}[b]
-            mm = {"muon_b": "Mb", "muon_2b": "Mtwob", "R1": "Rone", "R2": "Rtwo", "saga_muon": "SagaMuon", "saga_euclid": "Saga"}[m]
-            put(f"Cbest{mm}{w}", sci(r["best"]["median"]), f"phaseC_cooldown.json {m} b={b}: best median over the grid, at {r['best']['q']}, {r['best']['lr0']}")
+        put("Cbatches", ", ".join(map(str, bs)), "phaseC_cooldown.json: batch sizes")
     figure(A, B, Cres)
     for name in sorted(NUM):
         tex.append(f"\\newcommand{{\\tb{name}}}{{{NUM[name][0]}}}")
@@ -330,8 +461,9 @@ def main():
     with open(os.path.join(RES, "report_numbers.json"), "w") as fh:
         json.dump({k: {"tex": v[0], "source": v[1]} for k, v in sorted(NUM.items())}, fh, indent=1)
     print(f"{len(NUM)} numbers written; figure saved")
-    for k in sorted(NUM):
-        print(f"  {k:28s} {NUM[k][0]:40s} <- {NUM[k][1]}")
+    if "-v" in sys.argv:
+        for k in sorted(NUM):
+            print(f"  {k:28s} {NUM[k][0]:44s} <- {NUM[k][1]}")
 
 
 if __name__ == "__main__":

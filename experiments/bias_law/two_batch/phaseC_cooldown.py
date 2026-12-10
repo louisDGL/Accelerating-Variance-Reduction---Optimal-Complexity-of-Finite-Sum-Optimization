@@ -6,9 +6,12 @@ W in R^{8 x 40}, kappa = 1e4. Step W <- W - lr_0 q^(passes) O_t with the exact p
 per step takes half as many steps as one that uses b). Precision = ||W - W_*||_F^2 / ||W_0 - W_*||_F^2 at the end.
 
 Methods: muon_b, muon_2b, R1, R2 (see tb_lib; batches drawn with replacement), saga_muon (polar factor of the SAGA
-estimator, b distinct indices, table filled at W_0 = 0 and charged one pass), saga_euclid (Euclidean SAGA, constant
-step c / R^2 with c on a grid of factors of 2, R^2 the per-sample smoothness constant of the lab).
-Every cooldown method is run on the same grid of (q, lr_0); the report quotes the best median over the seeds.
+estimator, b distinct indices, table filled at W_0 = 0 and charged one pass: a table method takes the steps of 299
+passes and its cooldown starts at q^1), saga_euclid (Euclidean SAGA, constant step c / R^2 with c on a grid of factors
+of 2, R^2 the per-sample smoothness constant of the lab).
+Every cooldown method is run on the same grid of (q, lr_0). "final" is the value at the last iterate. The grid, the
+seeds and the rule (cell selected on ten seeds, reported on ten other seeds) of the report are in tb_slurm.py and
+tb_merge.py; the standalone main below is the first, smaller version of 2026-12-09.
 
 Usage: python3 phaseC_cooldown.py [--workers 4] [--passes 300]
 Output: results/bias_law/two_batch/phaseC_cooldown.json
@@ -64,14 +67,14 @@ def run(task):
     D0 = float(np.sum((W - Ws) ** 2))
     rng = np.random.default_rng(np.random.SeedSequence([seed, MID[method], b]))
     g = b if method in ("muon_b", "saga_muon", "saga_euclid") else 2 * b      # per-sample gradients per step
-    steps = int(round(passes * n / g))
-    per_pass = max(1, int(round(n / g)))
     table = method.startswith("saga")
+    p0 = 1.0 if table else 0.0                                   # passes already spent: the full gradient of the table
+    steps = int(round((passes - p0) * n / g))
     if table:
         rtab = prob.loss_residuals(W)                           # table at W_0: one full gradient
         zbar = rtab.T @ X / n
         gamma = None if method == "saga_muon" else lr0 / prob.R2  # for saga_euclid `lr0` carries the constant c
-    trace = []
+    trace, marks = [], []
     t0 = time.time()
     for t in range(steps):
         if table:
@@ -81,7 +84,7 @@ def run(task):
             diff = (Rnew - rtab[idx]).T @ Xb
             omega = diff / b + zbar + lam * W
             if method == "saga_muon":
-                W = W - lr0 * q ** (t * g / n) * polar(omega)
+                W = W - lr0 * q ** (p0 + t * g / n) * polar(omega)
             else:
                 W = W - gamma * omega
             zbar = zbar + diff / n
@@ -101,14 +104,15 @@ def run(task):
                 else:
                     O = SQ2 * Pm - 0.5 * (polar(G1) + polar(G2))
             W = W - lr0 * q ** (t * g / n) * O
-        if (t + 1) % per_pass == 0:
+        if ((t + 1) * g) // n > (t * g) // n or t == steps - 1:   # a pass boundary is crossed, or the last step
             trace.append(float(np.sum((W - Ws) ** 2)) / D0)
+            marks.append(p0 + (t + 1) * g / n)
             if not np.isfinite(trace[-1]) or trace[-1] > 1e12:
                 break
-    tr = np.array(trace)
+    tr = np.array(trace); mk = np.array(marks)
+    at = {str(p): float(tr[np.searchsorted(mk, p - 1e-9)]) for p in (10, 30, 100, 200, 300) if p <= mk[-1] + 1e-9}
     return {"method": method, "b": b, "q": q, "lr0": lr0, "seed": seed, "passes": passes, "final": float(tr[-1]),
-            "min": float(np.nanmin(tr)), "at_pass": {str(p): float(tr[p - 1]) for p in (10, 30, 100, 200, 300)
-                                                     if p <= len(tr)},
+            "passes_done": float(mk[-1]), "steps": steps, "min": float(np.nanmin(tr)), "at_pass": at,
             "seconds": time.time() - t0}
 
 
