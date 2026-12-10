@@ -15,6 +15,9 @@ mkdir on the shared file system, so any number of nodes can work on the same run
 and a shard whose file exists is never computed again. A shard that raised leaves 00042.pkl.failed (the traceback)
 and keeps its claim. A claim older than --stale minutes whose node has gone is taken over.
 
+To drain every pool without killing a job, create the file results/bias_law/two_batch/extra/POOL_STOP: the shards
+that run finish and write their results, no new shard is started, and each pool leaves (seen within one refresh).
+
 The parent lists the directory of a run once per refresh instead of testing every shard: the file server sees one
 mkdir per shard and one listing per node every few seconds, whatever the number of shards.
 
@@ -43,6 +46,7 @@ import x_common as XC  # noqa: E402
 HOST = socket.gethostname().split(".")[0]
 JOB = os.environ.get("SLURM_JOB_ID")                         # one pool per node under Slurm (jobs are submitted exclusive)
 MARK = f"{HOST}_{JOB or 'pid%d' % os.getpid()}"              # owner of a claim: the node and the job (or the local pool)
+STOP = os.path.join(XC.OUT, "POOL_STOP")                     # while this file exists no pool starts a shard
 
 
 def parts_dir(name, smoke=False):
@@ -168,6 +172,7 @@ def pool(names, workers, smoke=False, stale_min=40.0, refresh_s=15.0):
           f"{clear_own_claims(names, smoke)} own stale claim(s) removed, {time.strftime('%H:%M:%S')}", flush=True)
     running, started = [], 0
     state, last = None, 0.0
+    draining = False
 
     def start(name, idx):
         nonlocal started
@@ -179,6 +184,14 @@ def pool(names, workers, smoke=False, stale_min=40.0, refresh_s=15.0):
         if state is None or time.time() - last > refresh_s:
             state = {name: listing(name, smoke) for name in names}
             last = time.time()
+            if not draining and os.path.exists(STOP):
+                draining = True
+                print(f"pool on {HOST}: {os.path.basename(STOP)} found, {len(running)} running shard(s) finish, none is started", flush=True)
+        if draining:
+            if not running:
+                break
+            time.sleep(2.0)
+            continue
         free = workers - len(running)
         offered = False                                      # was there a shard nobody had claimed?
         for name in names:

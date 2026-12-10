@@ -1,3 +1,10 @@
 # Per-task shards and scheduler logs are intermediate: the merged files next to this one are the results.
 shards*/
 logs/slurm/
+# Raw parts of the complementary runs spread over many nodes, and outputs of their smoke tests: intermediate too.
+extra/*_parts/
+extra/*_parts_smoke/
+extra/*_smoke*.json
+# Raw files of two complementary runs, above 2 MB (the aggregated .json next to them are versioned).
+extra/cdiag_lines.jsonl
+extra/eta_tasks.jsonl
