@@ -35,6 +35,10 @@ gap_ratio), applied to three sets of tasks: "existing" (the main shards results/
   forms       the ratios to momentum Muon at batch 2b of the same set, printed by analyze.pct_or_lim: value +- s.e.
               when the numerator is resolved, otherwise the upper limit value + 2 s.e. (gradient norm: ratio of the
               pooled biases, delta method, as analyze.phase_d; loss and distance: the jackknife ratios of the merge);
+              These pooled ratios are norms (or a squared norm) of noisy means and are NOT debiased: the rule of
+              the floors is what protects them. The rule looks at the numerator only, so the floors of the
+              denominator are stored too (muon_2b_*_floors, reference_resolved), and a count of floors within 10 %
+              of its threshold is flagged (near_threshold);
   one run     mean over chains of the excess loss and of the distance of each chain's tail average, ratio to
               momentum Muon(2b), delta method (as analyze.phase_d); last iterate: ratios of the medians;
   debiased    (not in the main merge) unbiased estimates of the excess loss and of the squared distance of the
@@ -49,7 +53,9 @@ carry a positive noise floor that is larger in the smaller set: stored, flagged)
 Validation.
   replay of the statistics: the set "existing" through THIS code must give every value of every row of
     results/bias_law/two_batch/phaseD_momentum.json, and the printed forms must be the D* macros of
-    report_numbers.json (in every finalize and in --validate);
+    report_numbers.json (in every finalize and in --validate). Exact on a machine of the kind that made the main
+    merge (the development machine); on another kind W_LS and Sigma, which come out of BLAS, differ in their last
+    bits and the values agree to about 1e-13 only: finalize says so;
   replay of the runs: the replay tasks through run_one must give the arrays "tail" and "last" of the main shards (in
     finalize, from the cluster; --validate runs some of them locally). Bit for bit on a machine of the same kind only:
     ls_problem builds Y with a BLAS product and polar2 sends ill-conditioned matrices to LAPACK, whose kernels
@@ -61,6 +67,9 @@ Validation.
   streams: tags of all tasks pairwise distinct, generator states distinct, disjoint from the main phases;
   known answers of the two additions (debiased estimate, two-sample test): identities with chain_stats and a
     simulation with known expectation (--validate).
+  Every finalize ends its checks with one line, "no problem" or WARNING lines (replay not exact, replay tasks
+  missing or beyond REPLAY_TOL, shards of the main phase missing, denominator not resolved); the same list is in
+  the JSON (validation.problems) and its length is the macro XmomxProblems.
 
 Usage (from the study directory):
     python3 extra/x_momx.py --plan                       shards, tasks, cost
@@ -114,6 +123,7 @@ LOCAL = {"mom_muon_b": {1: 51.1, 2: 69.3, 4: 75.1, 8: 103.0},
          "mom_R1": {1: 92.6, 2: 117.1, 4: 136.8, 8: 204.4},                 # b = 8: T/4 (b = 4: 139.6 by T/4, 136.8 in full)
          "mom_R2": {1: 113.0, 2: 145.3, 4: 168.4, 8: 224.4}}                # b = 4, 8: T/4 (b = 2: 138.8 by T/4, 145.3 in full)
 REPLAY_TOL = 1e-9                                            # iterates are of order 1: see "replay of the runs" above
+NEAR = 0.1                                                   # relative distance to a threshold of floors that is flagged
 # Estimated seconds per shard at the speed of EST: at most 2.5 minutes there, 10 on a node as slow as LOCAL (and 15
 # if such a node is 1.5 times slower still). EST and TARGET define the shards: x_pool.load refuses a plan that has
 # changed, so they must stay as they are once a shard of the full run exists.
@@ -320,8 +330,17 @@ def derive(rows, tails):
              "dist_floor": dfl, "dist_floors": st["pooled_dist"] / dfl, "dist_resolved": bool(AN.dist_resolved(st)),
              "bias_form": AN.lim(st),
              "gap_debiased": g, "gap_debiased_se": gs, "distsq_debiased": d2, "distsq_debiased_se": d2s}
+        # A count of floors within NEAR of its threshold: a few more chains could turn the value into a limit or back.
+        x["near_threshold"] = [q for q, k in (("grad", 3.0), ("gap", 9.0), ("dist", 3.0))
+                               if abs(x[q + "_floors"] / k - 1.0) < NEAR]
         m2 = by.get((beta, b, "mom_muon_2b"))
         if m2 is not None and m != "mom_muon_2b":
+            # The rule of analyze.py looks at the numerator only: a ratio means something only if its denominator,
+            # the bias of momentum Muon(2b), is itself resolved (it is, by far, in the main phase). Stored and checked.
+            x.update({"muon_2b_grad_floors": m2["bias"] / m2["bias_noise_floor"],
+                      "muon_2b_gap_floors": m2["pooled_gap"] / m2["pooled_gap_floor"],
+                      "muon_2b_dist_floors": m2["pooled_dist"] / float(np.sqrt(m2["tail_var_trace"] / m2["chains"])),
+                      "reference_resolved": bool(AN.resolved(m2) and AN.gap_resolved(m2) and AN.dist_resolved(m2))})
             kg, kgs = _ratio(st["bias"], st["bias_se"], m2["bias"], m2["bias_se"])
             rg, rgs = _ratio(st["tail_gap_mean"], st["tail_gap_se"], m2["tail_gap_mean"], m2["tail_gap_se"])
             rd, rds = _ratio(st["tail_dist_mean"], st["tail_dist_se"], m2["tail_dist_mean"], m2["tail_dist_se"])
@@ -632,24 +651,34 @@ def macros(out, smoke):
         x, tag = r["momx"], f"{BW[beta]}{{}}{MM[m]}{AN.WORD[b]}"
         where = f"{src}: sets.all, row beta={beta} b={b} method={m}"
         size = f"{r['chains']} chains, {x['chains_muon_2b']} for momentum Muon(2b)"
-        mac[P + tag.format("Kept")] = (x["grad_form"], f"{where}: momx.grad_form = bias / bias of mom_muon_2b, percent "
-                                       f"(delta method, independent chains; estimate {100 * x['grad_ratio']:.2f}, s.e. "
-                                       f"{100 * x['grad_ratio_se']:.2f}); {rule.format(k='three')}; numerator at "
-                                       f"{x['grad_floors']:.2f} floors; {size}")
+        raw = "a norm of a noisy mean, NOT debiased: positive even without bias, hence the rule"
+        mac[P + tag.format("Kept")] = (x["grad_form"], f"{where}: momx.grad_form = bias / bias of mom_muon_2b, percent: "
+                                       f"nuclear norm of grad F at the pooled tail average ({raw}) over that of "
+                                       f"mom_muon_2b (delta method, independent chains; estimate {100 * x['grad_ratio']:.2f}, "
+                                       f"s.e. {100 * x['grad_ratio_se']:.2f}); {rule.format(k='three')}; numerator at "
+                                       f"{x['grad_floors']:.2f} floors, denominator at {x['muon_2b_grad_floors']:.1f}; {size}")
         mac[P + tag.format("Gap")] = (x["gap_form"], f"{where}: momx.gap_form = gap_ratio_to_muon_2b, excess loss at the "
-                                      f"pooled tail average / that of mom_muon_2b, percent (jackknife over the chains of "
+                                      f"pooled tail average (a squared norm of a noisy mean, NOT debiased; the debiased "
+                                      f"ratio is the macro {P + tag.format('GapDeb')}) / that of mom_muon_2b, percent "
+                                      f"(jackknife over the chains of "
                                       f"both; estimate {100 * r['gap_ratio_to_muon_2b']:.3f}, s.e. "
                                       f"{100 * r['gap_ratio_to_muon_2b_se']:.3f}); {rule.format(k='nine')}; numerator at "
-                                      f"{x['gap_floors']:.2f} floors; {size}")
+                                      f"{x['gap_floors']:.2f} floors, denominator at {x['muon_2b_gap_floors']:.1f}; {size}")
         mac[P + tag.format("Dist")] = (x["dist_form"], f"{where}: momx.dist_form = dist_ratio_to_muon_2b, distance to W_LS "
-                                       f"of the pooled tail average / that of mom_muon_2b, percent (jackknife over the "
-                                       f"chains of both; estimate {100 * r['dist_ratio_to_muon_2b']:.2f}, s.e. "
+                                       f"of the pooled tail average ({raw}) / that of mom_muon_2b, percent (jackknife over "
+                                       f"the chains of both; estimate {100 * r['dist_ratio_to_muon_2b']:.2f}, s.e. "
                                        f"{100 * r['dist_ratio_to_muon_2b_se']:.2f}); {rule.format(k='three')}; numerator at "
-                                       f"{x['dist_floors']:.2f} floors; {size}")
-        for q, key, what in (("KeptFloors", "grad_floors", "bias / bias_noise_floor (sign flips of tb_merge.chain_stats)"),
-                             ("GapFloors", "gap_floors", "pooled_gap / pooled_gap_floor (resolved above nine)"),
-                             ("DistFloors", "dist_floors", "pooled_dist / sqrt(tail_var_trace / chains)")):
-            mac[P + tag.format(q)] = (f"{x[key]:.1f}", f"{where}: momx.{key} = {what}; {r['chains']} chains")
+                                       f"{x['dist_floors']:.2f} floors, denominator at {x['muon_2b_dist_floors']:.1f}; {size}")
+        for q, key, k, what in (
+                ("KeptFloors", "grad", 3, "bias / bias_noise_floor (sign flips of tb_merge.chain_stats)"),
+                ("GapFloors", "gap", 9, "pooled_gap / pooled_gap_floor, floor tr(Sigma Cov) / (2 chains)"),
+                ("DistFloors", "dist", 3, "pooled_dist / sqrt(tail_var_trace / chains)")):
+            v = x[key + "_floors"]
+            mac[P + tag.format(q)] = (
+                f"{v:.1f}", f"{where}: momx.{key}_floors = {what}, one decimal (value {v:.3f}); the ratio is printed as a "
+                f"value above {k} and as an upper limit otherwise: here {'a value' if x[key + '_resolved'] else 'an upper limit'}"
+                + (f" (within {100 * NEAR:.0f} % of the threshold)" if key in x["near_threshold"] else "")
+                + f"; {r['chains']} chains")
         mac[P + tag.format("Bias")] = (x["bias_form"], f"{where}: momx.bias_form = analyze.lim(bias, bias_se, "
                                        f"bias_noise_floor), nuclear norm of grad F at the pooled tail average; "
                                        f"{r['chains']} chains")
@@ -666,19 +695,23 @@ def macros(out, smoke):
         mac[P + tag.format("GapDeb")] = (
             AN.pct(x["gap_debiased_ratio"], x["gap_debiased_ratio_se"]),
             f"{where}: momx.gap_debiased_ratio = (pooled_gap - pooled_gap_floor) / the same for mom_muon_2b, percent: "
-            f"unbiased estimates of the excess loss at the expected tail average, signed (jackknife, delta method); {size}")
+            f"DEBIASED (unbiased) estimates of the excess loss at the expected tail average, signed (delete-one jackknife "
+            f"s.e. of each, conservative by up to sqrt 2 without bias; delta method for the ratio); {size}")
         mac[P + tag.format("DistSqDeb")] = (
             AN.pct(x["distsq_debiased_ratio"], x["distsq_debiased_ratio_se"]),
             f"{where}: momx.distsq_debiased_ratio = (pooled_dist^2 - tail_var_trace / chains) / the same for mom_muon_2b, "
-            f"percent: unbiased estimates of the SQUARED distance of the expected tail average, signed; {size}")
+            f"percent: DEBIASED (unbiased) estimates of the SQUARED distance of the expected tail average, signed (a "
+            f"squared quantity: compare its square root with a ratio of distances; same s.e. as the debiased loss); {size}")
         n_ = by["new"].get((beta, b, m))
         if n_ is not None and "grad_form" in n_["momx"]:
             xn = n_["momx"]
             wn = (f"{src}: sets.new (the tasks of this run only), row beta={beta} b={b} method={m}; {n_['chains']} chains, "
                   f"{xn['chains_muon_2b']} for momentum Muon(2b); same rule as the macro without New")
-            mac[P + "New" + tag.format("Kept")] = (xn["grad_form"], f"{wn}: momx.grad_form ({xn['grad_floors']:.2f} floors)")
-            mac[P + "New" + tag.format("Gap")] = (xn["gap_form"], f"{wn}: momx.gap_form ({xn['gap_floors']:.2f} floors)")
-            mac[P + "New" + tag.format("Dist")] = (xn["dist_form"], f"{wn}: momx.dist_form ({xn['dist_floors']:.2f} floors)")
+            for q, key, k in (("Kept", "grad", "three"), ("Gap", "gap", "nine"), ("Dist", "dist", "three")):
+                mac[P + "New" + tag.format(q)] = (
+                    xn[key + "_form"], f"{wn}: momx.{key}_form, not debiased (numerator at {xn[key + '_floors']:.2f} "
+                    f"floors: printed as a value above {k} floors, as an upper limit otherwise; denominator at "
+                    f"{xn['muon_2b_' + key + '_floors']:.1f} floors)")
     rep = out.get("replication")
     if rep:
         for c in rep["cells"]:
@@ -710,6 +743,9 @@ def macros(out, smoke):
                 mac[P + name + q] = ("/".join(map(str, vals)), f"{src}: sets.{s_}: chains of the rows {' and '.join(ms)} "
                                      f"(distinct values over the cells)")
     mac[P + "MissingShards"] = (str(len(out["missing_shards"])), f"{src}: missing_shards (of {out['shards']} shards)")
+    mac[P + "Problems"] = (str(len(out["validation"]["problems"])),
+                           f"{src}: length of validation.problems (replays of the statistics and of the runs, random "
+                           f"streams, shards of the main phase, denominators of the ratios); 0 = every check passed")
     if by["all"]:
         mac[P + "T"] = (str(next(iter(by["all"].values()))["T"]), f"{src}: sets.all: T of the rows")
     return mac
@@ -741,22 +777,41 @@ def finalize(smoke=False):
             print(f"  set {s:8s}: {len(res):5d} tasks, {len(sets[s])} rows, chains "
                   f"{sorted({r['chains'] for r in sets[s]})}  ({time.time() - t0:.0f} s)", flush=True)
     val = {"debiased_identity_max_relative": ident}
+    problems = []                                            # what a reader must know before using the numbers
+    if max(ident.values(), default=0.0) > 1e-9:
+        problems.append(f"debiased estimates away from pooled_gap - pooled_gap_floor: {ident}")
     if "existing" in sets:
         if smoke:                                            # no reference at the size of the smoke: JSON round trip
             ref = json.loads(json.dumps([{k: v for k, v in r.items() if k != "momx"} for r in sets["existing"]]))
             val["replay_statistics"] = dict(compare_rows(sets["existing"], ref), reference="JSON round trip of the same rows")
-        else:
+        elif os.path.exists(os.path.join(XC.MAIN, "phaseD_momentum.json")):
             with open(os.path.join(XC.MAIN, "phaseD_momentum.json")) as fh:
                 val["replay_statistics"] = dict(compare_rows(sets["existing"], json.load(fh)["rows"]),
                                                 reference="results/bias_law/two_batch/phaseD_momentum.json")
             val["replay_forms"] = compare_forms(sets["existing"])
-        c = val["replay_statistics"]
-        print(f"  replay of the statistics ({c['reference']}): {c['values']} values, {c['exactly_equal']} exactly equal, "
-              f"largest relative difference {c['max_relative_difference']:.1e}")
+        else:
+            problems.append("phaseD_momentum.json not found: the statistics of the set 'existing' are not replayed")
+        if "replay_statistics" in val:
+            c = val["replay_statistics"]
+            print(f"  replay of the statistics ({c['reference']}): {c['values']} values, {c['exactly_equal']} exactly "
+                  f"equal, largest relative difference {c['max_relative_difference']:.1e}")
+            if c["values"] != c["exactly_equal"]:
+                problems.append(
+                    f"replay of the statistics NOT exact: {c['values'] - c['exactly_equal']} of {c['values']} values differ "
+                    f"(largest relative difference {c['max_relative_difference']:.1e}, {c['worst']})"
+                    + (f"; {len(old_missing)} shards of the main phase are missing" if old_missing else
+                       "; differences near 1e-13 are expected on a machine of another kind than that of the main "
+                       "merge (W_LS and Sigma come out of BLAS)" if c["max_relative_difference"] < 1e-9 else ""))
+            if c["rows_absent_here"]:
+                problems.append(f"replay of the statistics: {len(c['rows_absent_here'])} of the {c['rows_reference']} rows "
+                                f"of the reference are absent from the set 'existing'")
         if "replay_forms" in val and "macros_compared" in val["replay_forms"]:
             f = val["replay_forms"]
             print(f"  replay of the printed forms (report_numbers.json): {f['macros_compared']} macros, {f['identical']} "
                   f"identical")
+            if f["different"]:
+                problems.append("printed forms that differ from the D* macros of report_numbers.json: "
+                                + ", ".join(f"{a} ({b!r} there, {m!r} here)" for a, b, m in f["different"]))
     if replays:
         if smoke:                                            # reference: the runner of the main phase, in this process
             ref = [TS.run_mom((r["method"], r["b"], r["T"], r["chains"], r["beta"], r["seed"])) for r in replays]
@@ -768,7 +823,39 @@ def finalize(smoke=False):
               f"{'runner of the main phase in this process' if smoke else 'main shards'}: {q['bit_identical']} bit for bit, "
               f"{q['same_up_to_rounding']} within {REPLAY_TOL:.0e}; largest difference "
               + (f"{q['max_abs_diff']:.1e}" if q["compared"] else "none"))
+        if q["same_up_to_rounding"] < q["compared"]:
+            problems.append(f"replay of the runs: {q['compared'] - q['same_up_to_rounding']} of {q['compared']} replay "
+                            f"tasks differ from the main shards by more than {REPLAY_TOL:.0e} (largest difference "
+                            f"{q['max_abs_diff']:.1e}): see validation.replay_runs")
+        if q["compared"] < q["tasks"]:
+            problems.append(f"replay of the runs: {q['tasks'] - q['compared']} replay tasks have no reference")
+    elif not smoke:
+        problems.append("replay of the runs: no replay task has been read (their shards are missing)")
     val["streams"] = stream_audit()
+    if not val["streams"]["ok"]:
+        problems.append("random streams: tags not pairwise distinct (validation.streams)")
+    if not smoke and old_missing:
+        problems.append(f"{len(old_missing)} of {old_n} shards of the main phase Dmom are missing: the sets 'existing' "
+                        f"and 'all' are not those of the note")
+    notes = []
+    for s in sets:
+        for r in sets[s]:
+            x, cell = r["momx"], f"set {s} beta={r['beta']} b={r['b']} {r['method']}"
+            if x.get("reference_resolved") is False and not smoke:
+                problems.append(f"{cell}: momentum Muon(2b), the denominator of the ratios, is not resolved (floors: "
+                                f"gradient {x['muon_2b_grad_floors']:.1f}, loss {x['muon_2b_gap_floors']:.1f}, distance "
+                                f"{x['muon_2b_dist_floors']:.1f})")
+            if x["near_threshold"] and s == "all" and r["method"] in ("mom_R1", "mom_R2"):
+                notes.append(f"{cell}: within {100 * NEAR:.0f} % of the threshold of floors in "
+                             f"{', '.join(x['near_threshold'])} (" + ", ".join(
+                                 f"{q} {x[q + '_floors']:.2f}" for q in x["near_threshold"]) + ")")
+    val["problems"], val["near_threshold"] = problems, notes
+    for p in problems:
+        print(f"  WARNING: {p}")
+    for p in notes:
+        print(f"  note: {p}")
+    if not problems:
+        print("  checks of this finalize (replays, streams, denominators): no problem")
     done = {(r["kind"], r["beta"], r["b"], r["method"]) for r in results}
     out = {"meta": XC.meta(name=NAME, smoke=smoke, T=SMOKE_T if smoke else TS.D_T,
                            chains_per_task=SMOKE_C if smoke else CHAINS, betas=list(TS.D_BETAS),
@@ -801,7 +888,7 @@ def table(out):
                 print(f"  {s:8s} beta={r['beta']} b={r['b']} {r['method']:7s} {r['chains']:5d} chains: gradient "
                       f"{x['grad_form']:>12s} % ({x['grad_floors']:4.1f} fl.)  loss {x['gap_form']:>12s} % "
                       f"({x['gap_floors']:5.1f} fl.)  distance {x['dist_form']:>12s} % ({x['dist_floors']:4.1f} fl.)  "
-                      f"one run: loss {100 * x['one_run_gap_ratio']:.1f}+-{100 * x['one_run_gap_ratio_se']:.1f} %, "
+                      f"one run: loss {100 * x['one_run_gap_ratio']:.2f}+-{100 * x['one_run_gap_ratio_se']:.2f} %, "
                       f"distance {x['one_run_dist_ratio']:.3f}+-{x['one_run_dist_ratio_se']:.3f}")
     rep = out.get("replication")
     if rep:
