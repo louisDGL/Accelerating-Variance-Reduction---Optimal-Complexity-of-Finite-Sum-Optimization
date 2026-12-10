@@ -55,7 +55,8 @@ def scipm(x, se):
     if x == 0 or not np.isfinite(x):
         return "0"
     e = int(np.floor(np.log10(abs(x))))
-    return f"({x / 10.0 ** e:.2f}\\pm{se / 10.0 ** e:.2f})\\cdot10^{{{e}}}"
+    d = 2 if se / 10.0 ** e >= 0.005 or se == 0 else 3 if se / 10.0 ** e >= 0.0005 else 4
+    return f"({x / 10.0 ** e:.{d}f}\\pm{se / 10.0 ** e:.{d}f})\\cdot10^{{{e}}}"
 
 
 def pct(x, se):
@@ -67,6 +68,8 @@ def pct(x, se):
 def lim(e):
     """Pooled bias of runs: value and jackknife s.e., or an upper limit when it is within three noise floors (the
     nuclear norm of a noisy mean is positive even when the bias is zero)."""
+    if e["bias"] < 1e-9:                                     # the rounding error of the computed minimizer
+        return sci(e["bias"], 0)
     if e["bias"] > 3 * e.get("bias_noise_floor", 0.0):
         return scipm(e["bias"], e["bias_se"])
     return "<" + sci(e["bias"] + 2 * e["bias_se"])
@@ -101,6 +104,7 @@ def phase_a():
                         np.log([abs(r["corr"]) for r in rows if r["b"] >= 64]), 1)[0]
         put("AoneCorrSlope", f"{sl:.2f}", "phaseA_1x1.json, log-log slope of |zero| over b >= 64")
         put("AoneCorrLimit", f"{big['b'] ** 2 * big['corr'] * 1e4:.2f}\\cdot10^{{-4}}", f"phaseA_1x1.json, b={big['b']}: b^2 x corrected zero, signed (formal value -1/1080 = -9.26e-4)")
+        put("AoneCorrLimitE", f"{big['b'] ** 2 * big['corr'] * 1e4:.2f}", f"phaseA_1x1.json, b={big['b']}: 1e4 x b^2 x corrected zero, signed")
         sel = [r for r in rows if r["b"] in (1, 2, 4, 8, 64)]
         put("AoneBsqList", ",\\ ".join(f"{r['b'] ** 2 * r['corr'] * 1e4:+.2f}" for r in sel), "phaseA_1x1.json: 1e4 x b^2 x corrected zero at b = " + ", ".join(str(r["b"]) for r in sel))
         for bq in (8, 64):
@@ -141,6 +145,9 @@ def phase_a():
             put(tag + "DirPairs", sci(sum(r["pairs"] for r in e["rows"]), 1), f"phaseA_direct.json {size}: nested pairs, all batch sizes")
             put(tag + "DirResolved", ", ".join(str(b) for b in e["resolved_b"]) or "none", f"phaseA_direct.json {size}: b with |corrected zero| > 2 s.e.")
             put(tag + "DirBmax", str(e["rows"][-1]["b"]), f"phaseA_direct.json {size}: largest batch size")
+            put(tag + "DirBlist", ",".join(str(r["b"]) for r in e["rows"]), f"phaseA_direct.json {size}: batch sizes")
+            put(tag + "DirBsqList", ",\\ ".join(f"{1e3 * r['b'] ** 2 * sc * r['corr_zero']:.2f}\\pm{1e3 * r['b'] ** 2 * sc * r['corr_zero_se']:.2f}" for r in e["rows"]),
+                f"phaseA_direct.json {size}: 1e3 x b^2 x corrected zero (nuclear norm, signed) and its s.e., at b = " + ", ".join(str(r["b"]) for r in e["rows"]))
             for r in e["rows"]:
                 b = r["b"]
                 z, zse = sc * r["corr_zero"], sc * r["corr_zero_se"]
@@ -312,7 +319,7 @@ def table_b(B, b):
     spec = [("muon_b", "Muon, batch $b$", "muon_b"), ("muon_2b", "Muon, batch $2b$", "muon_2b"),
             ("naive", "weight $2$ (form R1)", "naive"),
             ("R1", "two-batch R1 ($\\sqrt2$)", "corrected"), ("R2", "two-batch R2 ($\\sqrt2$)", "corrected"),
-            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, length $\\gamma\\|\\cdot\\|_\\ast$", None),
+            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, scaled length", None),
             ("saga_euclid", "SAGA (Euclidean)", None)]
     buf, tab = "1 gradient", "$n\\times K$ table"
     cost = {"muon_b": ("$b$", "1", "--"), "muon_2b": ("$2b$", "1", "--"), "naive": ("$2b$", "2", buf), "R1": ("$2b$", "2", buf),
@@ -373,8 +380,8 @@ def phase_c():
 
 def table_c(Cres):
     S, c = Cres
-    labels = [("muon_b", "Muon, batch $b$"), ("muon_2b", "Muon, batch $2b$"), ("R1", "two-batch R1"), ("R2", "two-batch R2"),
-              ("saga_muon", "SAGA+Muon"), ("saga_euclid", "SAGA (Euclidean)")]
+    labels = [("muon_b", "Muon($b$)"), ("muon_2b", "Muon($2b$)"), ("R1", "R1"), ("R2", "R2"),
+              ("saga_muon", "SAGA+Muon"), ("saga_euclid", "SAGA")]
     bs = sorted({k[1] for k in S})
     rows = []
     for m, label in labels:
@@ -417,7 +424,7 @@ def phase_d():
 # ----------------------------------------------------------------------------------------------------------------------
 def figure(A, B, Cres, D):
     plt = style()
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.05))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.95))
     # (a) i.i.d. noise: zeros of the mean fields
     ax = axes[0]
     if "1x1" in A:
@@ -448,8 +455,9 @@ def figure(A, B, Cres, D):
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|$zero of the mean field$\|_*$")
     ax.set_title(r"(a) i.i.d. skewed noise, $2\times3$", loc="left")
+    ax.set_ylim(top=600)
     if ax.get_legend_handles_labels()[0]:
-        ax.legend(loc="lower left", handlelength=1.6, borderaxespad=0.2)
+        ax.legend(loc="upper right", handlelength=1.6, borderaxespad=0.2, ncol=2, columnspacing=0.8, fontsize=6)
     # (b) the finite sum of Figure 3: zeros (lines) and runs (markers)
     ax = axes[1]
     Z, R = B["zeros"], B["runs"]
@@ -467,7 +475,8 @@ def figure(A, B, Cres, D):
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ where the method stops")
     ax.set_title(r"(b) finite sum $2\times3$: zeros, runs", loc="left")
-    ax.legend(loc="lower left", handlelength=1.0, borderaxespad=0.2, ncol=1)
+    ax.set_ylim(top=20)
+    ax.legend(loc="upper right", handlelength=1.0, borderaxespad=0.2, ncol=2, columnspacing=0.8, fontsize=6)
     # (c) what the correction keeps of the bias of Muon at the same gradient cost
     ax = axes[2]
     if Z:
@@ -501,7 +510,7 @@ def figure(A, B, Cres, D):
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ relative to Muon($2b$)")
     ax.set_title(r"(c) bias kept, same gradients", loc="left")
-    ax.set_ylim(4e-3, 1.3)
+    ax.set_ylim(1.5e-3, 1.3)
     ax.legend(loc="lower left", handlelength=1.4, borderaxespad=0.2, fontsize=5.5, ncol=2, columnspacing=0.8)
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig_twobatch_bias")
@@ -514,12 +523,21 @@ def main():
     B = phase_b()
     Cres = phase_c()
     D = phase_d()
-    try:                                                     # complementary runs (extra/x_*.py), if their macro files exist
-        from extra.extra_macros import collect
-        for name, (xtex, src) in collect().items():
-            put(name, xtex, src)
-    except ImportError:
-        pass
+    # Complementary runs (extra/x_*.py, written by another session): their macro files, if they exist. A file being
+    # rewritten or a name defined twice must not stop the analysis: it is reported and skipped.
+    import glob
+    for path in sorted(glob.glob(os.path.join(RES, "extra", "*_macros.json"))):
+        try:
+            with open(path) as fh:
+                xm = json.load(fh)
+        except (OSError, ValueError) as err:
+            print(f"  extra macros: {os.path.basename(path)} not readable ({err}), skipped")
+            continue
+        for name, val in xm.items():
+            if not (name.isalpha() and name.startswith("X")) or name in NUM:
+                print(f"  extra macros: {name} of {os.path.basename(path)} skipped (bad name or defined twice)")
+                continue
+            put(name, val[0], "extra/" + os.path.basename(path) + ": " + val[1])
     tex = ["% Generated by experiments/bias_law/two_batch/analyze.py from results/bias_law/two_batch/. Do not edit."]
     if B["runs"]:
         for b in sorted({k[1] for k in B["runs"]}):

@@ -15,6 +15,10 @@
   "tex": "-9.25\\cdot10^{-4}",
   "source": "phaseA_1x1.json, b=4096: b^2 x corrected zero, signed (formal value -1/1080 = -9.26e-4)"
  },
+ "AoneCorrLimitE": {
+  "tex": "-9.25",
+  "source": "phaseA_1x1.json, b=4096: 1e4 x b^2 x corrected zero, signed"
+ },
  "AoneCorrSlope": {
   "tex": "-1.99",
   "source": "phaseA_1x1.json, log-log slope of |zero| over b >= 64"
@@ -42,6 +46,286 @@
  "AonePlainTwoAtFour": {
   "tex": "4.1\\cdot10^{-2}",
   "source": "phaseA_1x1.json, b=4: zero of Phi_8"
+ },
+ "AsqDirBlist": {
+  "tex": "1,2,4,8",
+  "source": "phaseA_direct.json 3x3: batch sizes"
+ },
+ "AsqDirBmax": {
+  "tex": "8",
+  "source": "phaseA_direct.json 3x3: largest batch size"
+ },
+ "AsqDirBsqEight": {
+  "tex": "0.0059\\pm0.0028",
+  "source": "phaseA_direct.json 3x3 b=8: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AsqDirBsqFour": {
+  "tex": "0.0098\\pm0.0017",
+  "source": "phaseA_direct.json 3x3 b=4: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AsqDirBsqList": {
+  "tex": "10.21\\pm0.19,\\ 10.65\\pm0.60,\\ 9.76\\pm1.66,\\ 5.91\\pm2.77",
+  "source": "phaseA_direct.json 3x3: 1e3 x b^2 x corrected zero (nuclear norm, signed) and its s.e., at b = 1, 2, 4, 8"
+ },
+ "AsqDirBsqOne": {
+  "tex": "0.01021\\pm0.00019",
+  "source": "phaseA_direct.json 3x3 b=1: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AsqDirBsqTwo": {
+  "tex": "0.01065\\pm0.00060",
+  "source": "phaseA_direct.json 3x3 b=2: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AsqDirHbSlope": {
+  "tex": "-0.49\\pm0.00",
+  "source": "phaseA_direct.json 3x3 fit_hb0_b_ge_2: weighted log-log fit over b in None, chi2 31.4 / 1 dof"
+ },
+ "AsqDirHcSlope": {
+  "tex": "-1.72\\pm0.21",
+  "source": "phaseA_direct.json 3x3 fit_hc0_b_ge_2: weighted log-log fit over b in [2, 4, 8], chi2 0.5 / 1 dof"
+ },
+ "AsqDirPairs": {
+  "tex": "2.2\\cdot10^{8}",
+  "source": "phaseA_direct.json 3x3: nested pairs, all batch sizes"
+ },
+ "AsqDirPairsEight": {
+  "tex": "1.0\\cdot10^{8}",
+  "source": "phaseA_direct.json 3x3 b=8: pairs"
+ },
+ "AsqDirPairsFour": {
+  "tex": "4.0\\cdot10^{7}",
+  "source": "phaseA_direct.json 3x3 b=4: pairs"
+ },
+ "AsqDirPairsOne": {
+  "tex": "4.0\\cdot10^{7}",
+  "source": "phaseA_direct.json 3x3 b=1: pairs"
+ },
+ "AsqDirPairsTwo": {
+  "tex": "4.0\\cdot10^{7}",
+  "source": "phaseA_direct.json 3x3 b=2: pairs"
+ },
+ "AsqDirRatioEight": {
+  "tex": "0.28",
+  "source": "phaseA_direct.json 3x3 b=8: |corrected zero| / zero of Muon(2b) [one-step zero of Phi_2b (first order)], percent"
+ },
+ "AsqDirRatioFour": {
+  "tex": "0.92",
+  "source": "phaseA_direct.json 3x3 b=4: |corrected zero| / zero of Muon(2b) [one-step zero of Phi_2b (first order)], percent"
+ },
+ "AsqDirRatioHiEight": {
+  "tex": "0.54",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AsqDirRatioHiFour": {
+  "tex": "1.24",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AsqDirRatioHiOne": {
+  "tex": "3.96",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AsqDirRatioHiTwo": {
+  "tex": "2.22",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AsqDirRatioOne": {
+  "tex": "3.82",
+  "source": "phaseA_direct.json 3x3 b=1: |corrected zero| / zero of Muon(2b) [one-step zero of Phi_2b (first order)], percent"
+ },
+ "AsqDirRatioTwo": {
+  "tex": "2.00",
+  "source": "phaseA_direct.json 3x3 b=2: |corrected zero| / zero of Muon(2b) [one-step zero of Phi_2b (first order)], percent"
+ },
+ "AsqDirResolved": {
+  "tex": "1, 2, 4, 8",
+  "source": "phaseA_direct.json 3x3: b with |corrected zero| > 2 s.e."
+ },
+ "AsqDirSlope": {
+  "tex": "-1.99\\pm0.07",
+  "source": "phaseA_direct.json 3x3 fit_corr_zero: weighted log-log fit over b in [1, 2, 4, 8], chi2 2.0 / 2 dof"
+ },
+ "AsqDirSlopeBgeTwo": {
+  "tex": "-2.23\\pm0.21",
+  "source": "phaseA_direct.json 3x3 fit_corr_zero_b_ge_2: weighted log-log fit over b in [2, 4, 8], chi2 0.5 / 1 dof"
+ },
+ "AsqDirZeroEight": {
+  "tex": "(9.24\\pm4.32)\\cdot10^{-5}",
+  "source": "phaseA_direct.json 3x3 b=8: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AsqDirZeroFour": {
+  "tex": "(6.10\\pm1.04)\\cdot10^{-4}",
+  "source": "phaseA_direct.json 3x3 b=4: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AsqDirZeroOne": {
+  "tex": "(1.02\\pm0.02)\\cdot10^{-2}",
+  "source": "phaseA_direct.json 3x3 b=1: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AsqDirZeroTwo": {
+  "tex": "(2.66\\pm0.15)\\cdot10^{-3}",
+  "source": "phaseA_direct.json 3x3 b=2: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AthreeDirBlist": {
+  "tex": "1,2,4,8,16,32",
+  "source": "phaseA_direct.json 1x3: batch sizes"
+ },
+ "AthreeDirBmax": {
+  "tex": "32",
+  "source": "phaseA_direct.json 1x3: largest batch size"
+ },
+ "AthreeDirBsqEight": {
+  "tex": "-0.00269\\pm0.00052",
+  "source": "phaseA_direct.json 1x3 b=8: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AthreeDirBsqFour": {
+  "tex": "-0.00221\\pm0.00022",
+  "source": "phaseA_direct.json 1x3 b=4: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AthreeDirBsqList": {
+  "tex": "-0.40\\pm0.03,\\ -1.53\\pm0.08,\\ -2.21\\pm0.22,\\ -2.69\\pm0.52,\\ -3.76\\pm0.74,\\ -4.58\\pm1.09",
+  "source": "phaseA_direct.json 1x3: 1e3 x b^2 x corrected zero (nuclear norm, signed) and its s.e., at b = 1, 2, 4, 8, 16, 32"
+ },
+ "AthreeDirBsqOne": {
+  "tex": "-0.000404\\pm0.000029",
+  "source": "phaseA_direct.json 1x3 b=1: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AthreeDirBsqSixteen": {
+  "tex": "-0.00376\\pm0.00074",
+  "source": "phaseA_direct.json 1x3 b=16: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AthreeDirBsqThirtytwo": {
+  "tex": "-0.0046\\pm0.0011",
+  "source": "phaseA_direct.json 1x3 b=32: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AthreeDirBsqTwo": {
+  "tex": "-0.001526\\pm0.000084",
+  "source": "phaseA_direct.json 1x3 b=2: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AthreeDirCheck": {
+  "tex": "b=2: secant (-6.30\\pm1.28)\\cdot10^{-4}, one step -3.82\\cdot10^{-4}",
+  "source": "phaseA_1x3.json against phaseA_direct.json where the secant zero is resolved at 3 s.e."
+ },
+ "AthreeDirHbSlope": {
+  "tex": "-0.50\\pm0.00",
+  "source": "phaseA_direct.json 1x3 fit_hb0_b_ge_2: weighted log-log fit over b in None, chi2 150.4 / 3 dof"
+ },
+ "AthreeDirHcSlope": {
+  "tex": "-1.08\\pm0.06",
+  "source": "phaseA_direct.json 1x3 fit_hc0_b_ge_2: weighted log-log fit over b in [2, 4, 8, 16, 32], chi2 0.6 / 3 dof"
+ },
+ "AthreeDirPairs": {
+  "tex": "3.3\\cdot10^{10}",
+  "source": "phaseA_direct.json 1x3: nested pairs, all batch sizes"
+ },
+ "AthreeDirPairsEight": {
+  "tex": "2.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 1x3 b=8: pairs"
+ },
+ "AthreeDirPairsFour": {
+  "tex": "1.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 1x3 b=4: pairs"
+ },
+ "AthreeDirPairsOne": {
+  "tex": "1.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 1x3 b=1: pairs"
+ },
+ "AthreeDirPairsSixteen": {
+  "tex": "6.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 1x3 b=16: pairs"
+ },
+ "AthreeDirPairsThirtytwo": {
+  "tex": "2.2\\cdot10^{10}",
+  "source": "phaseA_direct.json 1x3 b=32: pairs"
+ },
+ "AthreeDirPairsTwo": {
+  "tex": "1.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 1x3 b=2: pairs"
+ },
+ "AthreeDirRatioEight": {
+  "tex": "0.20",
+  "source": "phaseA_direct.json 1x3 b=8: |corrected zero| / zero of Muon(2b) [phaseA_1x3.json plain2], percent"
+ },
+ "AthreeDirRatioFour": {
+  "tex": "0.32",
+  "source": "phaseA_direct.json 1x3 b=4: |corrected zero| / zero of Muon(2b) [phaseA_1x3.json plain2], percent"
+ },
+ "AthreeDirRatioHiEight": {
+  "tex": "0.27",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AthreeDirRatioHiFour": {
+  "tex": "0.39",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AthreeDirRatioHiOne": {
+  "tex": "0.28",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AthreeDirRatioHiSixteen": {
+  "tex": "0.19",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AthreeDirRatioHiThirtytwo": {
+  "tex": "0.12",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AthreeDirRatioHiTwo": {
+  "tex": "0.50",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AthreeDirRatioOne": {
+  "tex": "0.24",
+  "source": "phaseA_direct.json 1x3 b=1: |corrected zero| / zero of Muon(2b) [phaseA_1x3.json plain2], percent"
+ },
+ "AthreeDirRatioSixteen": {
+  "tex": "0.14",
+  "source": "phaseA_direct.json 1x3 b=16: |corrected zero| / zero of Muon(2b) [phaseA_1x3.json plain2], percent"
+ },
+ "AthreeDirRatioThirtytwo": {
+  "tex": "0.08",
+  "source": "phaseA_direct.json 1x3 b=32: |corrected zero| / zero of Muon(2b) [phaseA_1x3.json plain2], percent"
+ },
+ "AthreeDirRatioTwo": {
+  "tex": "0.45",
+  "source": "phaseA_direct.json 1x3 b=2: |corrected zero| / zero of Muon(2b) [phaseA_1x3.json plain2], percent"
+ },
+ "AthreeDirResolved": {
+  "tex": "1, 2, 4, 8, 16, 32",
+  "source": "phaseA_direct.json 1x3: b with |corrected zero| > 2 s.e."
+ },
+ "AthreeDirSlope": {
+  "tex": "-1.20\\pm0.05",
+  "source": "phaseA_direct.json 1x3 fit_corr_zero: weighted log-log fit over b in [1, 2, 4, 8, 16, 32], chi2 93.5 / 4 dof"
+ },
+ "AthreeDirSlopeBgeFour": {
+  "tex": "-1.64\\pm0.11",
+  "source": "phaseA_direct.json 1x3 fit_corr_zero_b_ge_4: weighted log-log fit over b in [4, 8, 16, 32], chi2 0.1 / 2 dof"
+ },
+ "AthreeDirSlopeBgeTwo": {
+  "tex": "-1.58\\pm0.06",
+  "source": "phaseA_direct.json 1x3 fit_corr_zero_b_ge_2: weighted log-log fit over b in [2, 4, 8, 16, 32], chi2 0.6 / 3 dof"
+ },
+ "AthreeDirZeroEight": {
+  "tex": "(-4.20\\pm0.82)\\cdot10^{-5}",
+  "source": "phaseA_direct.json 1x3 b=8: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AthreeDirZeroFour": {
+  "tex": "(-1.38\\pm0.14)\\cdot10^{-4}",
+  "source": "phaseA_direct.json 1x3 b=4: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AthreeDirZeroOne": {
+  "tex": "(-4.04\\pm0.29)\\cdot10^{-4}",
+  "source": "phaseA_direct.json 1x3 b=1: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AthreeDirZeroSixteen": {
+  "tex": "(-1.47\\pm0.29)\\cdot10^{-5}",
+  "source": "phaseA_direct.json 1x3 b=16: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AthreeDirZeroThirtytwo": {
+  "tex": "(-4.48\\pm1.06)\\cdot10^{-6}",
+  "source": "phaseA_direct.json 1x3 b=32: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AthreeDirZeroTwo": {
+  "tex": "(-3.82\\pm0.21)\\cdot10^{-4}",
+  "source": "phaseA_direct.json 1x3 b=2: corrected zero (one Newton step), nuclear norm, signed, s.e."
  },
  "AthreeNaiveEight": {
   "tex": "0.2268\\pm0.0014",
@@ -82,6 +366,170 @@
  "AthreeSlopeRatioTwo": {
   "tex": "1.415",
   "source": "phaseA_1x3.json b=2: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AtwoDirBlist": {
+  "tex": "1,2,4,8,16,32",
+  "source": "phaseA_direct.json 2x3: batch sizes"
+ },
+ "AtwoDirBmax": {
+  "tex": "32",
+  "source": "phaseA_direct.json 2x3: largest batch size"
+ },
+ "AtwoDirBsqEight": {
+  "tex": "0.00326\\pm0.00037",
+  "source": "phaseA_direct.json 2x3 b=8: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AtwoDirBsqFour": {
+  "tex": "0.00395\\pm0.00017",
+  "source": "phaseA_direct.json 2x3 b=4: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AtwoDirBsqList": {
+  "tex": "5.41\\pm0.03,\\ 4.51\\pm0.09,\\ 3.95\\pm0.17,\\ 3.26\\pm0.37,\\ 3.53\\pm0.60,\\ 1.56\\pm1.07",
+  "source": "phaseA_direct.json 2x3: 1e3 x b^2 x corrected zero (nuclear norm, signed) and its s.e., at b = 1, 2, 4, 8, 16, 32"
+ },
+ "AtwoDirBsqOne": {
+  "tex": "0.005414\\pm0.000031",
+  "source": "phaseA_direct.json 2x3 b=1: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AtwoDirBsqSixteen": {
+  "tex": "0.00353\\pm0.00060",
+  "source": "phaseA_direct.json 2x3 b=16: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AtwoDirBsqThirtytwo": {
+  "tex": "0.0016\\pm0.0011",
+  "source": "phaseA_direct.json 2x3 b=32: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AtwoDirBsqTwo": {
+  "tex": "0.004514\\pm0.000092",
+  "source": "phaseA_direct.json 2x3 b=2: b^2 x corrected zero (nuclear norm, signed)"
+ },
+ "AtwoDirCheck": {
+  "tex": "b=1: secant (5.41\\pm0.10)\\cdot10^{-3}, one step 5.41\\cdot10^{-3}; b=2: secant (1.20\\pm0.08)\\cdot10^{-3}, one step 1.13\\cdot10^{-3}; b=4: secant (2.25\\pm0.50)\\cdot10^{-4}, one step 2.47\\cdot10^{-4}",
+  "source": "phaseA_2x3.json against phaseA_direct.json where the secant zero is resolved at 3 s.e."
+ },
+ "AtwoDirHbSlope": {
+  "tex": "-0.50\\pm0.00",
+  "source": "phaseA_direct.json 2x3 fit_hb0_b_ge_2: weighted log-log fit over b in None, chi2 1605.4 / 3 dof"
+ },
+ "AtwoDirHcSlope": {
+  "tex": "-1.68\\pm0.05",
+  "source": "phaseA_direct.json 2x3 fit_hc0_b_ge_2: weighted log-log fit over b in [2, 4, 8, 16], chi2 1.0 / 2 dof"
+ },
+ "AtwoDirPairs": {
+  "tex": "5.0\\cdot10^{10}",
+  "source": "phaseA_direct.json 2x3: nested pairs, all batch sizes"
+ },
+ "AtwoDirPairsEight": {
+  "tex": "4.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 2x3 b=8: pairs"
+ },
+ "AtwoDirPairsFour": {
+  "tex": "2.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 2x3 b=4: pairs"
+ },
+ "AtwoDirPairsOne": {
+  "tex": "1.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 2x3 b=1: pairs"
+ },
+ "AtwoDirPairsSixteen": {
+  "tex": "1.2\\cdot10^{10}",
+  "source": "phaseA_direct.json 2x3 b=16: pairs"
+ },
+ "AtwoDirPairsThirtytwo": {
+  "tex": "3.0\\cdot10^{10}",
+  "source": "phaseA_direct.json 2x3 b=32: pairs"
+ },
+ "AtwoDirPairsTwo": {
+  "tex": "1.0\\cdot10^{9}",
+  "source": "phaseA_direct.json 2x3 b=2: pairs"
+ },
+ "AtwoDirRatioEight": {
+  "tex": "0.18",
+  "source": "phaseA_direct.json 2x3 b=8: |corrected zero| / zero of Muon(2b) [phaseA_2x3.json plain2], percent"
+ },
+ "AtwoDirRatioFour": {
+  "tex": "0.43",
+  "source": "phaseA_direct.json 2x3 b=4: |corrected zero| / zero of Muon(2b) [phaseA_2x3.json plain2], percent"
+ },
+ "AtwoDirRatioHiEight": {
+  "tex": "0.22",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AtwoDirRatioHiFour": {
+  "tex": "0.46",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AtwoDirRatioHiOne": {
+  "tex": "2.44",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AtwoDirRatioHiSixteen": {
+  "tex": "0.13",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AtwoDirRatioHiThirtytwo": {
+  "tex": "0.05",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AtwoDirRatioHiTwo": {
+  "tex": "1.03",
+  "source": "same, with |zero| + 2 s.e., percent"
+ },
+ "AtwoDirRatioOne": {
+  "tex": "2.41",
+  "source": "phaseA_direct.json 2x3 b=1: |corrected zero| / zero of Muon(2b) [phaseA_2x3.json plain2], percent"
+ },
+ "AtwoDirRatioSixteen": {
+  "tex": "0.10",
+  "source": "phaseA_direct.json 2x3 b=16: |corrected zero| / zero of Muon(2b) [phaseA_2x3.json plain2], percent"
+ },
+ "AtwoDirRatioThirtytwo": {
+  "tex": "0.02",
+  "source": "phaseA_direct.json 2x3 b=32: |corrected zero| / zero of Muon(2b) [phaseA_2x3.json plain2], percent"
+ },
+ "AtwoDirRatioTwo": {
+  "tex": "0.99",
+  "source": "phaseA_direct.json 2x3 b=2: |corrected zero| / zero of Muon(2b) [phaseA_2x3.json plain2], percent"
+ },
+ "AtwoDirResolved": {
+  "tex": "1, 2, 4, 8, 16",
+  "source": "phaseA_direct.json 2x3: b with |corrected zero| > 2 s.e."
+ },
+ "AtwoDirSlope": {
+  "tex": "-2.24\\pm0.02",
+  "source": "phaseA_direct.json 2x3 fit_corr_zero: weighted log-log fit over b in [1, 2, 4, 8, 16], chi2 2.6 / 3 dof"
+ },
+ "AtwoDirSlopeBgeFour": {
+  "tex": "-2.15\\pm0.11",
+  "source": "phaseA_direct.json 2x3 fit_corr_zero_b_ge_4: weighted log-log fit over b in [4, 8, 16], chi2 0.9 / 1 dof"
+ },
+ "AtwoDirSlopeBgeTwo": {
+  "tex": "-2.18\\pm0.05",
+  "source": "phaseA_direct.json 2x3 fit_corr_zero_b_ge_2: weighted log-log fit over b in [2, 4, 8, 16], chi2 1.0 / 2 dof"
+ },
+ "AtwoDirZeroEight": {
+  "tex": "(5.09\\pm0.58)\\cdot10^{-5}",
+  "source": "phaseA_direct.json 2x3 b=8: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AtwoDirZeroFour": {
+  "tex": "(2.47\\pm0.10)\\cdot10^{-4}",
+  "source": "phaseA_direct.json 2x3 b=4: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AtwoDirZeroOne": {
+  "tex": "(5.41\\pm0.03)\\cdot10^{-3}",
+  "source": "phaseA_direct.json 2x3 b=1: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AtwoDirZeroSixteen": {
+  "tex": "(1.38\\pm0.24)\\cdot10^{-5}",
+  "source": "phaseA_direct.json 2x3 b=16: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AtwoDirZeroThirtytwo": {
+  "tex": "(1.53\\pm1.05)\\cdot10^{-6}",
+  "source": "phaseA_direct.json 2x3 b=32: corrected zero (one Newton step), nuclear norm, signed, s.e."
+ },
+ "AtwoDirZeroTwo": {
+  "tex": "(1.13\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseA_direct.json 2x3 b=2: corrected zero (one Newton step), nuclear norm, signed, s.e."
  },
  "AtwoNaiveEight": {
   "tex": "0.22759\\pm0.00056",
@@ -552,7 +1000,7 @@
   "source": "phaseB_runs.json R2 b=2: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
  },
  "BrunMbEight": {
-  "tex": "(3.61\\pm0.00)\\cdot10^{-2}",
+  "tex": "(3.607\\pm0.004)\\cdot10^{-2}",
   "source": "phaseB_runs.json muon_b b=8: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 7.1e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbFour": {
@@ -560,11 +1008,11 @@
   "source": "phaseB_runs.json muon_b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.1e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbOne": {
-  "tex": "(1.68\\pm0.00)\\cdot10^{-1}",
+  "tex": "(1.679\\pm0.001)\\cdot10^{-1}",
   "source": "phaseB_runs.json muon_b b=1: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.7e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbSixteen": {
-  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "tex": "(1.879\\pm0.003)\\cdot10^{-2}",
   "source": "phaseB_runs.json muon_b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 4.8e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbThirtytwo": {
@@ -572,19 +1020,19 @@
   "source": "phaseB_runs.json muon_b b=32: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMbTwo": {
-  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "tex": "(1.190\\pm0.001)\\cdot10^{-1}",
   "source": "phaseB_runs.json muon_b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.6e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobEight": {
-  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "tex": "(1.879\\pm0.003)\\cdot10^{-2}",
   "source": "phaseB_runs.json muon_2b b=8: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 5.4e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobFour": {
-  "tex": "(3.61\\pm0.00)\\cdot10^{-2}",
+  "tex": "(3.613\\pm0.004)\\cdot10^{-2}",
   "source": "phaseB_runs.json muon_2b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 6.9e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobOne": {
-  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "tex": "(1.190\\pm0.001)\\cdot10^{-1}",
   "source": "phaseB_runs.json muon_2b b=1: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.5e-04; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunMtwobSixteen": {
@@ -604,7 +1052,7 @@
   "source": "phaseB_runs.json naive b=8: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 6.6e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunNaiveFour": {
-  "tex": "(1.86\\pm0.00)\\cdot10^{-2}",
+  "tex": "(1.855\\pm0.005)\\cdot10^{-2}",
   "source": "phaseB_runs.json naive b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 9.0e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunNaiveOne": {
@@ -716,7 +1164,7 @@
   "source": "phaseB_runs.json R1 b=32: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 2.2e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRoneTwo": {
-  "tex": "(1.63\\pm0.00)\\cdot10^{-2}",
+  "tex": "(1.626\\pm0.005)\\cdot10^{-2}",
   "source": "phaseB_runs.json R1 b=2: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 8.5e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoEight": {
@@ -728,7 +1176,7 @@
   "source": "phaseB_runs.json R2 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 4.9e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoOne": {
-  "tex": "(7.28\\pm0.00)\\cdot10^{-2}",
+  "tex": "(7.284\\pm0.005)\\cdot10^{-2}",
   "source": "phaseB_runs.json R2 b=1: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 9.8e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoSixteen": {
@@ -740,15 +1188,15 @@
   "source": "phaseB_runs.json R2 b=32: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 1.8e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunRtwoTwo": {
-  "tex": "(1.64\\pm0.00)\\cdot10^{-2}",
+  "tex": "(1.635\\pm0.004)\\cdot10^{-2}",
   "source": "phaseB_runs.json R2 b=2: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 7.1e-05; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaEight": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_euclid b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaFour": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_euclid b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 2.6e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaMuonEight": {
@@ -776,43 +1224,43 @@
   "source": "phaseB_runs.json saga_muon_fixed b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-06; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucEight": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_muon_nuc b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.5e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucFour": {
-  "tex": "(3.20\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_muon_nuc b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 3.3e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucOne": {
-  "tex": "(2.75\\pm0.06)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_muon_nuc b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 9.0e-14; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucSixteen": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_muon_nuc b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.2e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucThirtytwo": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_muon_nuc b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.2e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaNucTwo": {
-  "tex": "(3.20\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_muon_nuc b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.3e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaOne": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_euclid b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-15; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaSixteen": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_euclid b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.9e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaThirtytwo": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_euclid b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.8e-17; upper limit = value + 2 s.e. when below three floors)"
  },
  "BrunSagaTwo": {
-  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "tex": "3\\cdot10^{-12}",
   "source": "phaseB_runs.json saga_euclid b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.7e-16; upper limit = value + 2 s.e. when below three floors)"
  },
  "BsdRatioRoneEight": {
@@ -1464,7 +1912,7 @@
   "source": "phaseB_zeros.json: pairs per replication"
  },
  "BzeroReps": {
-  "tex": "16--64",
+  "tex": "16 to 64",
   "source": "phaseB_zeros.json: replications per batch size (range)"
  },
  "BzeroSignedExp": {
@@ -1656,7 +2104,7 @@
   "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
  },
  "DHalfMbEight": {
-  "tex": "(1.51\\pm0.00)\\cdot10^{-2}",
+  "tex": "(1.511\\pm0.005)\\cdot10^{-2}",
   "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.5e-05; upper limit when below three floors)"
  },
  "DHalfMbFour": {
@@ -1974,5 +2422,1353 @@
  "EvarRtwoSixtyfour": {
   "tex": "1.67",
   "source": "phaseA_extra.json b=64 R2: 2 cov / cov(Muon 2b)"
+ },
+ "XcdiagBiasMuonB": {
+  "tex": "(3.440\\pm0.005)\\cdot10^{-2}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ },
+ "XcdiagBiasMuonTwoB": {
+  "tex": "(7.67\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ },
+ "XcdiagBiasRawMuonB": {
+  "tex": "(3.440\\pm0.005)\\cdot10^{-2}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.by_checkpoint.200000.sqbias_raw"
+ },
+ "XcdiagBiasRawMuonTwoB": {
+  "tex": "(7.67\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.sqbias_raw"
+ },
+ "XcdiagBiasRawRone": {
+  "tex": "(1.22\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.by_checkpoint.200000.sqbias_raw"
+ },
+ "XcdiagBiasRawRtwo": {
+  "tex": "(1.26\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.by_checkpoint.200000.sqbias_raw"
+ },
+ "XcdiagBiasRawSaga": {
+  "tex": "(1.22\\pm0.15)\\cdot10^{-10}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.sqbias_raw"
+ },
+ "XcdiagBiasRone": {
+  "tex": "(1.22\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ },
+ "XcdiagBiasRtwo": {
+  "tex": "(1.26\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ },
+ "XcdiagBiasSaga": {
+  "tex": "(-2.92\\pm1.52)\\cdot10^{-11}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ },
+ "XcdiagChainsMuonB": {
+  "tex": "16",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.chains"
+ },
+ "XcdiagChainsMuonTwoB": {
+  "tex": "32",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.chains"
+ },
+ "XcdiagChainsRone": {
+  "tex": "24",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.chains"
+ },
+ "XcdiagChainsRtwo": {
+  "tex": "32",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.chains"
+ },
+ "XcdiagChainsSaga": {
+  "tex": "16",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.chains"
+ },
+ "XcdiagDriftMuonB": {
+  "tex": "0.9997\\pm0.0027",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.drift_raw (T/2 over T)"
+ },
+ "XcdiagDriftMuonTwoB": {
+  "tex": "0.9980\\pm0.0041",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.drift_raw (T/2 over T)"
+ },
+ "XcdiagDriftRone": {
+  "tex": "1.024\\pm0.020",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.drift_raw (T/2 over T)"
+ },
+ "XcdiagDriftRtwo": {
+  "tex": "0.9801\\pm0.0082",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.drift_raw (T/2 over T)"
+ },
+ "XcdiagDriftSaga": {
+  "tex": "8.19\\pm0.86",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.drift_raw (T/2 over T)"
+ },
+ "XcdiagFloorMuonB": {
+  "tex": "4.2\\cdot10^{-6}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.by_checkpoint.200000.sqbias_floor"
+ },
+ "XcdiagFloorMuonTwoB": {
+  "tex": "1.1\\cdot10^{-6}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.sqbias_floor"
+ },
+ "XcdiagFloorRone": {
+  "tex": "4.4\\cdot10^{-6}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.by_checkpoint.200000.sqbias_floor"
+ },
+ "XcdiagFloorRtwo": {
+  "tex": "2.1\\cdot10^{-6}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.by_checkpoint.200000.sqbias_floor"
+ },
+ "XcdiagFloorSaga": {
+  "tex": "1.5\\cdot10^{-10}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.sqbias_floor"
+ },
+ "XcdiagGainRone": {
+  "tex": "6.288\\pm0.059",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R1_over_muon_2b.200000.sqbias_deb inverted, s.e. by the delta method"
+ },
+ "XcdiagGainRtwo": {
+  "tex": "6.102\\pm0.044",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.sqbias_deb inverted, s.e. by the delta method"
+ },
+ "XcdiagGradNucMuonB": {
+  "tex": "(1.102\\pm0.005)\\cdot10^{-2}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.by_checkpoint.200000.grad_nuc"
+ },
+ "XcdiagGradNucMuonTwoB": {
+  "tex": "(5.08\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.grad_nuc"
+ },
+ "XcdiagGradNucRone": {
+  "tex": "(1.50\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.by_checkpoint.200000.grad_nuc"
+ },
+ "XcdiagGradNucRtwo": {
+  "tex": "(1.52\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.by_checkpoint.200000.grad_nuc"
+ },
+ "XcdiagGradNucSaga": {
+  "tex": "(1.90\\pm0.35)\\cdot10^{-6}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.grad_nuc"
+ },
+ "XcdiagGradRatioMuonB": {
+  "tex": "2.168\\pm0.012",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.muon_b_over_muon_2b.200000.grad_nuc"
+ },
+ "XcdiagGradRatioRone": {
+  "tex": "0.2954\\pm0.0052",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R1_over_muon_2b.200000.grad_nuc"
+ },
+ "XcdiagGradRatioRtwo": {
+  "tex": "0.2983\\pm0.0036",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.grad_nuc"
+ },
+ "XcdiagLastMuonB": {
+  "tex": "(3.54\\pm0.03)\\cdot10^{-2}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.by_checkpoint.200000.inst_last"
+ },
+ "XcdiagLastMuonTwoB": {
+  "tex": "(8.43\\pm0.08)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.inst_last"
+ },
+ "XcdiagLastRone": {
+  "tex": "(2.90\\pm0.04)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.by_checkpoint.200000.inst_last"
+ },
+ "XcdiagLastRtwo": {
+  "tex": "(2.31\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.by_checkpoint.200000.inst_last"
+ },
+ "XcdiagLastSaga": {
+  "tex": "(6.61\\pm0.14)\\cdot10^{-6}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.inst_last"
+ },
+ "XcdiagLr": {
+  "tex": "1",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: pilot.chosen_lr0"
+ },
+ "XcdiagOneRunMuonB": {
+  "tex": "(3.447\\pm0.005)\\cdot10^{-2}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.by_checkpoint.200000.one_run"
+ },
+ "XcdiagOneRunMuonTwoB": {
+  "tex": "(7.70\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.one_run"
+ },
+ "XcdiagOneRunRone": {
+  "tex": "(1.32\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R1.by_checkpoint.200000.one_run"
+ },
+ "XcdiagOneRunRtwo": {
+  "tex": "(1.32\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.R2.by_checkpoint.200000.one_run"
+ },
+ "XcdiagOneRunSaga": {
+  "tex": "(2.39\\pm0.06)\\cdot10^{-9}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.one_run"
+ },
+ "XcdiagRatioMuonB": {
+  "tex": "4.486\\pm0.012",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.muon_b_over_muon_2b.200000.sqbias_deb"
+ },
+ "XcdiagRatioRone": {
+  "tex": "0.1590\\pm0.0015",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R1_over_muon_2b.200000.sqbias_deb"
+ },
+ "XcdiagRatioRtwo": {
+  "tex": "0.1639\\pm0.0012",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.sqbias_deb"
+ },
+ "XcdiagSignedRatioBoundRtwo": {
+  "tex": "<0.031",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.signed + 2 s.e. (ratio not resolved)"
+ },
+ "XcdiagSignedRatioMuonB": {
+  "tex": "2.108\\pm0.023",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.muon_b_over_muon_2b.200000.signed"
+ },
+ "XcdiagSignedRatioRone": {
+  "tex": "0.0299\\pm0.0091",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R1_over_muon_2b.200000.signed"
+ },
+ "XcdiagSignedRatioRtwo": {
+  "tex": "0.0168\\pm0.0070",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.signed"
+ },
+ "XcdiagSteps": {
+  "tex": "2\\cdot10^{5}",
+  "source": "extra/cdiag_macros.json: extra/cdiag.json: meta.design.T"
+ },
+ "XetaChiMuon": {
+  "tex": "2.7",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiMuonBthirtytwo": {
+  "tex": "4.7",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiMuonBtwo": {
+  "tex": "1.2",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiMuonTwob": {
+  "tex": "0.7",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiMuonTwobBthirtytwo": {
+  "tex": "0.1",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiMuonTwobBtwo": {
+  "tex": "3.3",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiNaive": {
+  "tex": "2.4",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiNaiveBthirtytwo": {
+  "tex": "1.5",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiNaiveBtwo": {
+  "tex": "2.4",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiRone": {
+  "tex": "0.9",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiRoneBthirtytwo": {
+  "tex": "1.1",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiRoneBtwo": {
+  "tex": "1.2",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiRtwo": {
+  "tex": "2.2",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiRtwoBthirtytwo": {
+  "tex": "0.5",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaChiRtwoBtwo": {
+  "tex": "0.9",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].linear.chi2 (2 degrees of freedom)"
+ },
+ "XetaInterceptMuon": {
+  "tex": "(3.56\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].linear.a, a_se"
+ },
+ "XetaInterceptMuonBthirtytwo": {
+  "tex": "(9.28\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].linear.a, a_se"
+ },
+ "XetaInterceptMuonBtwo": {
+  "tex": "(1.18\\pm0.00)\\cdot10^{-1}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].linear.a, a_se"
+ },
+ "XetaInterceptMuonTwob": {
+  "tex": "(1.82\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].linear.a, a_se"
+ },
+ "XetaInterceptMuonTwobBthirtytwo": {
+  "tex": "(4.66\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].linear.a, a_se"
+ },
+ "XetaInterceptMuonTwobBtwo": {
+  "tex": "(6.78\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].linear.a, a_se"
+ },
+ "XetaInterceptNaive": {
+  "tex": "(8.69\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].linear.a, a_se"
+ },
+ "XetaInterceptNaiveBthirtytwo": {
+  "tex": "(2.10\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].linear.a, a_se"
+ },
+ "XetaInterceptNaiveBtwo": {
+  "tex": "(3.95\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].linear.a, a_se"
+ },
+ "XetaInterceptRone": {
+  "tex": "(8.45\\pm0.34)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].linear.a, a_se"
+ },
+ "XetaInterceptRoneBthirtytwo": {
+  "tex": "(-3.83\\pm2.23)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].linear.a, a_se"
+ },
+ "XetaInterceptRoneBtwo": {
+  "tex": "(1.56\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].linear.a, a_se"
+ },
+ "XetaInterceptRtwo": {
+  "tex": "(8.34\\pm0.26)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].linear.a, a_se"
+ },
+ "XetaInterceptRtwoBthirtytwo": {
+  "tex": "(3.99\\pm2.03)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].linear.a, a_se"
+ },
+ "XetaInterceptRtwoBtwo": {
+  "tex": "(1.54\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].linear.a, a_se"
+ },
+ "XetaNucInterceptMuon": {
+  "tex": "(3.62\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptMuonBthirtytwo": {
+  "tex": "(9.72\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptMuonBtwo": {
+  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptMuonTwob": {
+  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptMuonTwobBthirtytwo": {
+  "tex": "(4.91\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptMuonTwobBtwo": {
+  "tex": "(6.88\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptNaive": {
+  "tex": "(9.47\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptNaiveBthirtytwo": {
+  "tex": "(2.25\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptNaiveBtwo": {
+  "tex": "(4.05\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptRone": {
+  "tex": "(2.02\\pm0.04)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptRoneBthirtytwo": {
+  "tex": "(3.23\\pm0.24)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptRoneBtwo": {
+  "tex": "(1.68\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptRtwo": {
+  "tex": "(2.02\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptRtwoBthirtytwo": {
+  "tex": "(2.83\\pm0.14)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucInterceptRtwoBtwo": {
+  "tex": "(1.67\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ },
+ "XetaNucSlopeMuon": {
+  "tex": "0.0735\\pm0.0057",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeMuonBthirtytwo": {
+  "tex": "0.0443\\pm0.0039",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeMuonBtwo": {
+  "tex": "0.238\\pm0.015",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeMuonTwob": {
+  "tex": "0.0478\\pm0.0042",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeMuonTwobBthirtytwo": {
+  "tex": "0.0300\\pm0.0034",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeMuonTwobBtwo": {
+  "tex": "0.121\\pm0.013",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeNaive": {
+  "tex": "0.1108\\pm0.0045",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeNaiveBthirtytwo": {
+  "tex": "0.0574\\pm0.0044",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeNaiveBtwo": {
+  "tex": "0.293\\pm0.018",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeRone": {
+  "tex": "0.1344\\pm0.0078",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeRoneBthirtytwo": {
+  "tex": "0.0569\\pm0.0047",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeRoneBtwo": {
+  "tex": "0.302\\pm0.023",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeRtwo": {
+  "tex": "0.0827\\pm0.0064",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeRtwoBthirtytwo": {
+  "tex": "0.0469\\pm0.0039",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucSlopeRtwoBtwo": {
+  "tex": "0.177\\pm0.015",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ },
+ "XetaNucTailMuon": {
+  "tex": "(3.61\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailMuonBthirtytwo": {
+  "tex": "(9.64\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailMuonBtwo": {
+  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailMuonTwob": {
+  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailMuonTwobBthirtytwo": {
+  "tex": "(4.86\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailMuonTwobBtwo": {
+  "tex": "(6.86\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailNaive": {
+  "tex": "(9.26\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailNaiveBthirtytwo": {
+  "tex": "(2.14\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailNaiveBtwo": {
+  "tex": "(4.00\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailRone": {
+  "tex": "(1.83\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailRoneBthirtytwo": {
+  "tex": "(3.41\\pm0.20)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailRoneBtwo": {
+  "tex": "(1.62\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailRtwo": {
+  "tex": "(1.90\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailRtwoBthirtytwo": {
+  "tex": "(2.90\\pm0.12)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucTailRtwoBtwo": {
+  "tex": "(1.64\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ },
+ "XetaNucZeroMuon": {
+  "tex": "(3.63\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].muon_b.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroMuonBthirtytwo": {
+  "tex": "(9.69\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].muon_b.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroMuonBtwo": {
+  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].muon_b.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroMuonTwob": {
+  "tex": "(1.90\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].muon_2b.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroMuonTwobBthirtytwo": {
+  "tex": "(4.90\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].muon_2b.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroMuonTwobBtwo": {
+  "tex": "(6.88\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].muon_2b.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroNaive": {
+  "tex": "(9.57\\pm0.05)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].naive.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroNaiveBthirtytwo": {
+  "tex": "(2.28\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].naive.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroNaiveBtwo": {
+  "tex": "(4.05\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].naive.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroRone": {
+  "tex": "(2.10\\pm0.06)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].corrected.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroRoneBthirtytwo": {
+  "tex": "(3.14\\pm0.16)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].corrected.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroRoneBtwo": {
+  "tex": "(1.66\\pm0.02)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].corrected.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroRtwo": {
+  "tex": "(2.10\\pm0.06)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].corrected.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroRtwoBthirtytwo": {
+  "tex": "(3.14\\pm0.16)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].corrected.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaNucZeroRtwoBtwo": {
+  "tex": "(1.66\\pm0.02)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].corrected.gnorm_of_mean_root, _jk_se"
+ },
+ "XetaOffsetMuon": {
+  "tex": "(-1.36\\pm0.10)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetMuonBthirtytwo": {
+  "tex": "(-7.69\\pm0.69)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetMuonBtwo": {
+  "tex": "(-3.59\\pm0.25)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetMuonTwob": {
+  "tex": "(-8.82\\pm0.66)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetMuonTwobBthirtytwo": {
+  "tex": "(-4.94\\pm0.51)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetMuonTwobBtwo": {
+  "tex": "(-2.08\\pm0.22)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetNaive": {
+  "tex": "(-2.03\\pm0.08)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetNaiveBthirtytwo": {
+  "tex": "(-9.96\\pm0.71)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetNaiveBtwo": {
+  "tex": "(-5.09\\pm0.29)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetRone": {
+  "tex": "(-2.40\\pm0.12)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetRoneBthirtytwo": {
+  "tex": "(-1.01\\pm0.08)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetRoneBtwo": {
+  "tex": "(-5.31\\pm0.38)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetRtwo": {
+  "tex": "(-1.48\\pm0.09)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetRtwoBthirtytwo": {
+  "tex": "(-8.12\\pm0.62)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaOffsetRtwoBtwo": {
+  "tex": "(-3.13\\pm0.23)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].offset_at_tail.signed_U, signed_U_se"
+ },
+ "XetaRunBiasMuon": {
+  "tex": "(3.61\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[muon_b, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasMuonBthirtytwo": {
+  "tex": "(9.63\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[muon_b, b=32].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasMuonBtwo": {
+  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[muon_b, b=2].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasMuonTwob": {
+  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[muon_2b, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasMuonTwobBthirtytwo": {
+  "tex": "(4.85\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[muon_2b, b=32].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasMuonTwobBtwo": {
+  "tex": "(6.85\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[muon_2b, b=2].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasNaive": {
+  "tex": "(9.27\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[naive, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasNaiveBthirtytwo": {
+  "tex": "(2.18\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[naive, b=32].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasNaiveBtwo": {
+  "tex": "(4.01\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[naive, b=2].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasRone": {
+  "tex": "(1.83\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[R1, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasRoneBthirtytwo": {
+  "tex": "(2.98\\pm0.09)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[R1, b=32].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasRoneBtwo": {
+  "tex": "(1.63\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[R1, b=2].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasRtwo": {
+  "tex": "(1.93\\pm0.02)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[R2, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasRtwoBthirtytwo": {
+  "tex": "(2.78\\pm0.07)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[R2, b=32].checkpoints[-1].bias, bias_se"
+ },
+ "XetaRunBiasRtwoBtwo": {
+  "tex": "(1.64\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/phaseB_runs.json: runs[R2, b=2].checkpoints[-1].bias, bias_se"
+ },
+ "XetaSlopeMuon": {
+  "tex": "-0.0724\\pm0.0056",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].linear.c, c_se"
+ },
+ "XetaSlopeMuonBthirtytwo": {
+  "tex": "-0.0411\\pm0.0037",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].linear.c, c_se"
+ },
+ "XetaSlopeMuonBtwo": {
+  "tex": "-0.192\\pm0.013",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].linear.c, c_se"
+ },
+ "XetaSlopeMuonTwob": {
+  "tex": "-0.0471\\pm0.0035",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].linear.c, c_se"
+ },
+ "XetaSlopeMuonTwobBthirtytwo": {
+  "tex": "-0.0264\\pm0.0027",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].linear.c, c_se"
+ },
+ "XetaSlopeMuonTwobBtwo": {
+  "tex": "-0.111\\pm0.012",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].linear.c, c_se"
+ },
+ "XetaSlopeNaive": {
+  "tex": "-0.1087\\pm0.0044",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].linear.c, c_se"
+ },
+ "XetaSlopeNaiveBthirtytwo": {
+  "tex": "-0.0532\\pm0.0038",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].linear.c, c_se"
+ },
+ "XetaSlopeNaiveBtwo": {
+  "tex": "-0.272\\pm0.016",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].linear.c, c_se"
+ },
+ "XetaSlopeRatio": {
+  "tex": "1.64\\pm0.15",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: slope_ratio[8].along_U, along_U_jk_se"
+ },
+ "XetaSlopeRatioBthirtytwo": {
+  "tex": "1.26\\pm0.15",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: slope_ratio[32].along_U, along_U_jk_se"
+ },
+ "XetaSlopeRatioBtwo": {
+  "tex": "1.70\\pm0.16",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: slope_ratio[2].along_U, along_U_jk_se"
+ },
+ "XetaSlopeRone": {
+  "tex": "-0.1281\\pm0.0066",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].linear.c, c_se"
+ },
+ "XetaSlopeRoneBthirtytwo": {
+  "tex": "-0.0538\\pm0.0042",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].linear.c, c_se"
+ },
+ "XetaSlopeRoneBtwo": {
+  "tex": "-0.284\\pm0.020",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].linear.c, c_se"
+ },
+ "XetaSlopeRtwo": {
+  "tex": "-0.0789\\pm0.0049",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].linear.c, c_se"
+ },
+ "XetaSlopeRtwoBthirtytwo": {
+  "tex": "-0.0434\\pm0.0033",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].linear.c, c_se"
+ },
+ "XetaSlopeRtwoBtwo": {
+  "tex": "-0.167\\pm0.013",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].linear.c, c_se"
+ },
+ "XetaTailStep": {
+  "tex": "1.87\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: eta_tail (mean of length(t) over (T/2, T], T = 240000)"
+ },
+ "XetaZMuon": {
+  "tex": "-1.4",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZMuonBthirtytwo": {
+  "tex": "+1.2",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZMuonBtwo": {
+  "tex": "+0.4",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZMuonTwob": {
+  "tex": "-1.7",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZMuonTwobBthirtytwo": {
+  "tex": "+0.8",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZMuonTwobBtwo": {
+  "tex": "-0.4",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZNaive": {
+  "tex": "-1.5",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZNaiveBthirtytwo": {
+  "tex": "-1.2",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZNaiveBtwo": {
+  "tex": "-0.2",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZRone": {
+  "tex": "-0.9",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZRoneBthirtytwo": {
+  "tex": "-2.9",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZRoneBtwo": {
+  "tex": "+1.6",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZRtwo": {
+  "tex": "-1.1",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZRtwoBthirtytwo": {
+  "tex": "-0.1",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZRtwoBtwo": {
+  "tex": "+0.9",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ },
+ "XetaZeroCorrected": {
+  "tex": "(8.98\\pm0.52)\\cdot10^{-4}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroCorrectedBthirtytwo": {
+  "tex": "(4.17\\pm1.56)\\cdot10^{-5}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroCorrectedBtwo": {
+  "tex": "(1.53\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroMuon": {
+  "tex": "(3.57\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroMuonBthirtytwo": {
+  "tex": "(9.25\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroMuonBtwo": {
+  "tex": "(1.18\\pm0.00)\\cdot10^{-1}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroMuonTwob": {
+  "tex": "(1.83\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroMuonTwobBthirtytwo": {
+  "tex": "(4.65\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroMuonTwobBtwo": {
+  "tex": "(6.79\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroNaive": {
+  "tex": "(8.78\\pm0.05)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroNaiveBthirtytwo": {
+  "tex": "(2.13\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].zero.signed_U, signed_U_se"
+ },
+ "XetaZeroNaiveBtwo": {
+  "tex": "(3.95\\pm0.01)\\cdot10^{-2}",
+  "source": "extra/eta_firstpass_macros.json: results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].zero.signed_U, signed_U_se"
+ },
+ "XheavyCorrCtrlSixteen": {
+  "tex": "(-2.30\\pm272.49)\\cdot10^{-7}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrCtrlSixtyFour": {
+  "tex": "(5.26\\pm13.86)\\cdot10^{-6}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrHighSixteen": {
+  "tex": "(2.86\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrHighSixtyFour": {
+  "tex": "(5.58\\pm0.13)\\cdot10^{-4}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrLowSixteen": {
+  "tex": "(1.16\\pm0.00)\\cdot10^{-2}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrLowSixtyFour": {
+  "tex": "(4.38\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrMidSixteen": {
+  "tex": "(5.39\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyCorrMidSixtyFour": {
+  "tex": "(1.43\\pm0.01)\\cdot10^{-3}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ },
+ "XheavyExpoCorrCtrl": {
+  "tex": "\\text{not resolved}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoCorrHigh": {
+  "tex": "-1.1205\\pm0.0080",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoCorrLow": {
+  "tex": "-0.7001\\pm0.0012",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoCorrMid": {
+  "tex": "-0.9406\\pm0.0036",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoMuonCtrl": {
+  "tex": "-0.9967\\pm0.0017",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoMuonHigh": {
+  "tex": "-0.89216\\pm0.00075",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoMuonLow": {
+  "tex": "-0.68134\\pm0.00030",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyExpoMuonMid": {
+  "tex": "-0.82499\\pm0.00052",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64)"
+ },
+ "XheavyLastExpoCorrCtrl": {
+  "tex": "\\text{not resolved}",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.local_exponents.corr[b 32 -> 64]"
+ },
+ "XheavyLastExpoCorrHigh": {
+  "tex": "-1.195\\pm0.040",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.local_exponents.corr[b 32 -> 64]"
+ },
+ "XheavyLastExpoCorrLow": {
+  "tex": "-0.7025\\pm0.0048",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.local_exponents.corr[b 32 -> 64]"
+ },
+ "XheavyLastExpoCorrMid": {
+  "tex": "-0.973\\pm0.015",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.local_exponents.corr[b 32 -> 64]"
+ },
+ "XheavyLastExpoMuonCtrl": {
+  "tex": "-0.9988\\pm0.0074",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.local_exponents.plain2[b 32 -> 64]"
+ },
+ "XheavyLastExpoMuonHigh": {
+  "tex": "-0.9206\\pm0.0031",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.local_exponents.plain2[b 32 -> 64]"
+ },
+ "XheavyLastExpoMuonLow": {
+  "tex": "-0.6949\\pm0.0011",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.local_exponents.plain2[b 32 -> 64]"
+ },
+ "XheavyLastExpoMuonMid": {
+  "tex": "-0.8497\\pm0.0021",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.local_exponents.plain2[b 32 -> 64]"
+ },
+ "XheavyRatioCtrlSixteen": {
+  "tex": "-0.0000\\pm0.0025",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioCtrlSixtyFour": {
+  "tex": "0.0019\\pm0.0051",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioHighSixteen": {
+  "tex": "0.1280\\pm0.0010",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioHighSixtyFour": {
+  "tex": "0.0883\\pm0.0019",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioLowSixteen": {
+  "tex": "0.33179\\pm0.00046",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioLowSixtyFour": {
+  "tex": "0.32533\\pm0.00064",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioMidSixteen": {
+  "tex": "0.19656\\pm0.00081",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyRatioMidSixtyFour": {
+  "tex": "0.1665\\pm0.0012",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ },
+ "XheavyValidMaxZ": {
+  "tex": "2.4",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: validation_control.max_abs_z (28 z-scores)"
+ },
+ "XheavyValidNaiveEight": {
+  "tex": "0.22674\\pm0.00070",
+  "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: validation_control.rows[b=8].naive_over_plain_here"
+ },
+ "XnsBmax": {
+  "tex": "32",
+  "source": "extra/ns_macros.json: extra/ns.json: largest batch size"
+ },
+ "XnsCorrBoundEight": {
+  "tex": "0.50",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=8: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ },
+ "XnsCorrBoundExactEight": {
+  "tex": "0.42",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=8: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ },
+ "XnsCorrBoundExactSixteen": {
+  "tex": "0.83",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=16: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ },
+ "XnsCorrBoundSixteen": {
+  "tex": "0.74",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=16: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ },
+ "XnsCorrRatioDiffEight": {
+  "tex": "0.057\\pm0.056",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=8: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ },
+ "XnsCorrRatioDiffSixteen": {
+  "tex": "-0.063\\pm0.084",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=16: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ },
+ "XnsCorrRatioEight": {
+  "tex": "0.15\\pm0.17",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=8: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ },
+ "XnsCorrRatioExactEight": {
+  "tex": "0.09\\pm0.16",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=8: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ },
+ "XnsCorrRatioExactSixteen": {
+  "tex": "0.31\\pm0.26",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=16: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ },
+ "XnsCorrRatioSixteen": {
+  "tex": "0.25\\pm0.24",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=16: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ },
+ "XnsMuonConst": {
+  "tex": "0.51226\\pm0.00084",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: ns.b_nuc_plain = b x nuclear norm of the zero of Phi_b, Newton-Schulz"
+ },
+ "XnsMuonConstExact": {
+  "tex": "0.46159\\pm0.00076",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: exact.b_nuc_plain (same samples, exact polar)"
+ },
+ "XnsMuonZeroRatio": {
+  "tex": "1.10978\\pm0.00023",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: ns_minus_exact.plain_ns_over_exact: Muon zero of NS / of the exact polar"
+ },
+ "XnsNaiveB": {
+  "tex": "32",
+  "source": "extra/ns_macros.json: extra/ns.json: largest b where the weight-2 ratio of NS is resolved (both zeros beyond 3 s.e.)"
+ },
+ "XnsNaiveRatio": {
+  "tex": "0.2239\\pm0.0015",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: ns.naive_over_plain (weight-2 zero / Muon(b) zero, Newton-Schulz, jackknife s.e.)"
+ },
+ "XnsNaiveRatioDiff": {
+  "tex": "0.00066\\pm0.00054",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: ns_minus_exact.naive_over_plain (paired jackknife s.e.)"
+ },
+ "XnsNaiveRatioExact": {
+  "tex": "0.2233\\pm0.0016",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: exact.naive_over_plain (same samples, exact polar)"
+ },
+ "XnsReps": {
+  "tex": "48",
+  "source": "extra/ns_macros.json: extra/ns.json: replications per batch size (smallest)"
+ },
+ "XnsSlopeRatio": {
+  "tex": "1.41509\\pm0.00044",
+  "source": "extra/ns_macros.json: extra/ns.json summary b=32: ns.slope_ratio: slope of Phi_2b / slope of Phi_b at 0, Newton-Schulz (prediction sqrt 2)"
+ },
+ "XsgdAvgQuarterEight": {
+  "tex": "(2.37\\pm0.08)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ },
+ "XsgdAvgQuarterOne": {
+  "tex": "(6.43\\pm0.19)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ },
+ "XsgdAvgQuarterSixtyFour": {
+  "tex": "(8.38\\pm0.27)\\cdot10^{-4}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ },
+ "XsgdAvgSixteenthEight": {
+  "tex": "0.05901\\pm0.00013",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ },
+ "XsgdAvgSixteenthOne": {
+  "tex": "(5.92\\pm0.04)\\cdot10^{-2}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ },
+ "XsgdAvgSixteenthSixtyFour": {
+  "tex": "0.058827\\pm0.000046",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ },
+ "XsgdBiasQuarterEight": {
+  "tex": "(5.09\\pm5.89)\\cdot10^{-5}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XsgdBiasQuarterOne": {
+  "tex": "(4.04\\pm1.47)\\cdot10^{-4}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].bias, bias_se"
+ },
+ "XsgdBiasQuarterSixtyFour": {
+  "tex": "(2.11\\pm1.72)\\cdot10^{-5}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].bias, bias_se"
+ },
+ "XsgdBiasSixteenthEight": {
+  "tex": "(5.27\\pm0.05)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].bias, bias_se"
+ },
+ "XsgdBiasSixteenthOne": {
+  "tex": "(5.24\\pm0.12)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].bias, bias_se"
+ },
+ "XsgdBiasSixteenthSixtyFour": {
+  "tex": "0.005200\\pm0.000016",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].bias, bias_se"
+ },
+ "XsgdCoolCellEight": {
+  "tex": "q=0.99,\\ \\eta_0=10",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=8].selected.q, lr0"
+ },
+ "XsgdCoolCellSixteen": {
+  "tex": "q=0.995,\\ \\eta_0=10",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=16].selected.q, lr0"
+ },
+ "XsgdCoolCellThirtyTwo": {
+  "tex": "q=0.998,\\ \\eta_0=10",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=32].selected.q, lr0"
+ },
+ "XsgdCoolEight": {
+  "tex": "2.0\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=8].selected.median (10 evaluation seeds)"
+ },
+ "XsgdCoolFreshEight": {
+  "tex": "(2.18\\pm0.05)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=8].fresh.mean, se (32 seeds)"
+ },
+ "XsgdCoolFreshSixteen": {
+  "tex": "(3.27\\pm0.07)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=16].fresh.mean, se (32 seeds)"
+ },
+ "XsgdCoolFreshThirtyTwo": {
+  "tex": "(5.26\\pm0.08)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=32].fresh.mean, se (32 seeds)"
+ },
+ "XsgdCoolRangeEight": {
+  "tex": "[1.6\\cdot10^{-3},\\,2.7\\cdot10^{-3}]",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=8].selected.min, max"
+ },
+ "XsgdCoolRangeSixteen": {
+  "tex": "[2.7\\cdot10^{-3},\\,3.7\\cdot10^{-3}]",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=16].selected.min, max"
+ },
+ "XsgdCoolRangeThirtyTwo": {
+  "tex": "[4.3\\cdot10^{-3},\\,6.0\\cdot10^{-3}]",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=32].selected.min, max"
+ },
+ "XsgdCoolSixteen": {
+  "tex": "3.2\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=16].selected.median (10 evaluation seeds)"
+ },
+ "XsgdCoolThirtyTwo": {
+  "tex": "5.1\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part2.batches[b=32].selected.median (10 evaluation seeds)"
+ },
+ "XsgdFloorQuarterEight": {
+  "tex": "8.7\\cdot10^{-5}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].gauss_floor_mean"
+ },
+ "XsgdFloorQuarterOne": {
+  "tex": "2.5\\cdot10^{-4}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].gauss_floor_mean"
+ },
+ "XsgdFloorQuarterSixtyFour": {
+  "tex": "3.0\\cdot10^{-5}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].gauss_floor_mean"
+ },
+ "XsgdFloorSixteenthEight": {
+  "tex": "8.3\\cdot10^{-5}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].gauss_floor_mean"
+ },
+ "XsgdFloorSixteenthOne": {
+  "tex": "2.5\\cdot10^{-4}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].gauss_floor_mean"
+ },
+ "XsgdFloorSixteenthSixtyFour": {
+  "tex": "2.9\\cdot10^{-5}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].gauss_floor_mean"
+ },
+ "XsgdHotellingPQuarterEight": {
+  "tex": "0.98",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].hotelling_p"
+ },
+ "XsgdHotellingPQuarterOne": {
+  "tex": "0.10",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].hotelling_p"
+ },
+ "XsgdHotellingPQuarterSixtyFour": {
+  "tex": "0.94",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].hotelling_p"
+ },
+ "XsgdHotellingPSixteenthEight": {
+  "tex": "0.58",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].hotelling_p"
+ },
+ "XsgdHotellingPSixteenthOne": {
+  "tex": "0.85",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].hotelling_p"
+ },
+ "XsgdHotellingPSixteenthSixtyFour": {
+  "tex": "0.15",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].hotelling_p"
+ },
+ "XsgdLastQuarterEight": {
+  "tex": "(4.08\\pm0.11)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].last_dist_mean, last_dist_se"
+ },
+ "XsgdLastQuarterOne": {
+  "tex": "(1.13\\pm0.03)\\cdot10^{-2}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].last_dist_mean, last_dist_se"
+ },
+ "XsgdLastQuarterSixtyFour": {
+  "tex": "(1.43\\pm0.03)\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].last_dist_mean, last_dist_se"
+ },
+ "XsgdLastSixteenthEight": {
+  "tex": "0.04443\\pm0.00011",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].last_dist_mean, last_dist_se"
+ },
+ "XsgdLastSixteenthOne": {
+  "tex": "(4.46\\pm0.03)\\cdot10^{-2}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].last_dist_mean, last_dist_se"
+ },
+ "XsgdLastSixteenthSixtyFour": {
+  "tex": "0.044285\\pm0.000038",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].last_dist_mean, last_dist_se"
+ },
+ "XsgdTransientQuarterEight": {
+  "tex": "1.4\\cdot10^{-6}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].transient_bias"
+ },
+ "XsgdTransientQuarterOne": {
+  "tex": "1.4\\cdot10^{-6}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].transient_bias"
+ },
+ "XsgdTransientQuarterSixtyFour": {
+  "tex": "1.4\\cdot10^{-6}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].transient_bias"
+ },
+ "XsgdTransientSixteenthEight": {
+  "tex": "5.2\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].transient_bias"
+ },
+ "XsgdTransientSixteenthOne": {
+  "tex": "5.2\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].transient_bias"
+ },
+ "XsgdTransientSixteenthSixtyFour": {
+  "tex": "5.2\\cdot10^{-3}",
+  "source": "extra/sgd_macros.json: extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].transient_bias"
+ },
+ "XworKappaLarge": {
+  "tex": "2.002",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: population.2000.k3"
+ },
+ "XworKappaSmall": {
+  "tex": "1.428",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: population.200.k3"
+ },
+ "XworMuonShrink": {
+  "tex": "0.8538\\pm0.0067",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: pooled.S1_q_muon_b (value, se)"
+ },
+ "XworNaiveRatio": {
+  "tex": "0.23380\\pm0.00078",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_naive_muonb (jackknife)"
+ },
+ "XworRatioAlphaLarge": {
+  "tex": "0.0163\\pm0.0020",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n2000_b8.ratio_alpha_muon2b (jackknife)"
+ },
+ "XworRatioAlphaLargeWr": {
+  "tex": "0.0254\\pm0.0019",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_alpha_muon2b (jackknife)"
+ },
+ "XworRatioAlphaSmall": {
+  "tex": "-0.0129\\pm0.0034",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_alpha_muon2b (jackknife)"
+ },
+ "XworRatioLarge": {
+  "tex": "0.0042\\pm0.0020",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n2000_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ },
+ "XworRatioLargeWr": {
+  "tex": "0.0135\\pm0.0020",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ },
+ "XworRatioSmall": {
+  "tex": "-0.1549\\pm0.0039",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ },
+ "XworResidOverFull": {
+  "tex": "1.071\\pm0.010",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: pooled.S3_full (value, se)"
+ },
+ "XworResidOverPred": {
+  "tex": "1.037\\pm0.010",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: pooled.S3_lead (value, se)"
+ },
+ "XworResidOverPredLarge": {
+  "tex": "0.408\\pm0.053",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: pooled.S3_lead_n2000 (value, se)"
+ },
+ "XworResidOverPredSmall": {
+  "tex": "1.061\\pm0.010",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: pooled.S3_lead_n200 (value, se)"
+ },
+ "XworWeightExcess": {
+  "tex": "1.004\\pm0.019",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: pooled.S2_Q (value, se)"
  }
 }
