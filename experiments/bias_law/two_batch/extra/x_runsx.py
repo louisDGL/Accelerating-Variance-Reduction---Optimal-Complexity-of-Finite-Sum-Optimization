@@ -30,12 +30,23 @@ default kernel is Haswell):
   measured   (x_0 w_0 + x_1 w_1) + x_2 w_2 + noise, elementwise, equals ls_problem's Y under the Sandybridge kernel on
              the 65 instances 4, 100, ..., 163, and under the Haswell kernel on none;
   inferred   the Y of the nodes of the main phase is the Sandybridge one. The kernel those nodes ran was not observed;
-  expected, not tested   that a pinned task gives the same bits on every CPU model: it holds between two models (this
-             machine and the nodes of the main phase) for two tasks; it assumes that no numpy operation of run_task
-             depends on the CPU. Known exceptions: saga_muon_nuc takes an SVD (LAPACK) at every step, and tb_lib.polar2
-             sends ill-conditioned gradients to an SVD (how often was not counted).
+  measured   (review, during the run of 10 December 2026) eight tasks finished on cluster nodes whose own Y the pin
+             did not change were recomputed up to the first checkpoint T/8 on the development machine, where the pin
+             changed 645 to 1102 of the 4000 entries of Y (instances 100, 101, 103, 105). Tail averages and last
+             iterates are identical bit for bit for muon_b, naive, R1, saga_muon_fixed, saga_euclid at b = 8 and for
+             muon_2b, R2 at b = 32. saga_muon_nuc (an SVD of LAPACK at every step) differs by 1.1e-16 (tail average)
+             and 8.9e-16 (last iterate), on iterates that are 7e-13 and 2e-15 away from W_LS: the rounding level,
+             which is where this method is read. On the run itself the pin changed Y for 205 of the 2032 tasks,
+             all on 4 of the 26 nodes (16-core ones; y_entries_pinned of each result);
+  expected, not tested   that a pinned task gives the same bits on every CPU model beyond those two families and
+             beyond T/8 for the methods other than muon_2b and R2 at b = 8 (T/4); it assumes that no numpy operation
+             of run_task depends on the CPU. Known exceptions: saga_muon_nuc (above), and tb_lib.polar2 sends
+             ill-conditioned gradients to an SVD (how often was not counted).
 pin_instance recomputes Y by the elementwise formula above. Each result records how many entries of Y the pin changed
-on its node.
+on its node. The minimizer W_LS is a LAPACK solve: it differs by a few 1e-16 from one machine to another (3e-16 to
+1.3e-15 between a node and the development machine); the statistics use the W_LS of the machine of the finalize, so
+the digits of the quantities at rounding level (the exact methods saga_muon_nuc and saga_euclid, about 1e-11 from
+W_LS) depend on that machine.
 Observation that motivates the pin (instances 4, 100, 101 only; b = 8, 128 chains, seed SEED, T = 4000, the same
 task with and without the pin): the last iterates of the chains of R1 and R2 are apart by up to 0.34 to 0.51 at
 t = 500 and 0.18 to 0.29 at t = 1000, 78 to 101 of the 128 chains are still apart by more than 1e-6 at t = 2000 (up
@@ -76,9 +87,17 @@ Across the instances where both methods have all their tasks, at T (function sum
 10 %, 25 %, 50 %, 75 %, 90 % quantiles (numpy.quantile, linear interpolation) and maximum of each ratio; the number
 of instances where the ratio is below 1 (the method is better than its reference) and where it is so by more than two
 standard errors; for the pooled ratios, the number of instances under their floors, and a second summary in which
-each unresolved value is replaced by its upper limit (a quantile that rests on such a value is flagged as a limit);
-the rank of instance 4 (values recomputed from results/bias_law/two_batch/phaseB_runs.json by the same function) among
+each unresolved value is replaced by its upper limit; a quantile of that second summary is flagged as a limit (and
+printed with "<") when an instance that entered by its upper limit lies at or above it, because the true value of
+that instance can only lower the quantile (limits strictly below a quantile leave it unchanged). The pooled values are
+not debiased: the norm or the excess loss of a noisy mean is positive at its noise floor even without bias, which is
+what the floors measure. The number of instances whose DENOMINATOR is under its floors is stored too
+(n_ref_unresolved): there a ratio is not a limit of anything. Then the rank of instance 4 (values recomputed from results/bias_law/two_batch/phaseB_runs.json by the same function) among
 the n + 1 values (rank 1 = smallest ratio). The one-run ratios of R1 and R2 are also summarized at every checkpoint.
+Exact methods (saga_muon_nuc, saga_euclid; b = 8): their distance to W_LS is at the error of the computed W_LS (a solve
+of the normal equations, 4e-12 to 3e-11 depending on the instance), so next to the count of instances under the
+threshold 1e-11 of analyze.py the finalize stores the count under 1e-9 (analyze.lim) and the distance between the
+limits of the two exact methods, which does not involve W_LS (keys abs.<method>.n_minimizer_level and exact).
 
 Validation (--validate, results in runsx_validation.json):
   replay  this file's task builder and run_one with inst = 4, b = 8, seed SEED, for muon_2b and R2, must reproduce
@@ -99,7 +118,9 @@ Validation (--validate, results in runsx_validation.json):
 Usage (from the study directory):
     python3 extra/x_pool.py pool --names runsx --workers W [--smoke]     the tasks (one process per shard)
     python3 extra/x_runsx.py --plan                                      shards, tasks, estimated core-hours
-    python3 extra/x_runsx.py --finalize [--smoke] [--workers 1]          statistics of the finished shards
+    python3 extra/x_runsx.py --finalize [--smoke] [--workers 1]          statistics of the finished shards (full run:
+                                                                         about 10 minutes of one core on the development
+                                                                         machine, 5 minutes with --workers 2)
     python3 extra/x_runsx.py --validate [replay|merge|all] [--replay-T 30000] [--no-control] [--workers 2]
 Outputs (results/bias_law/two_batch/extra/): runsx_parts/ (one file per shard: the per-chain arrays), runsx.json
 (design, missing shards, per-instance ratios at T, summaries across instances), runsx_instances.json (the records of
@@ -144,7 +165,15 @@ PAIRS = {8: tuple((m, "muon_2b") for m in TS.B_NTASK if m != "muon_2b") + tuple(
 # machine (16 threads, nice 19, two processes at a time, other users' load; its cores reported 1.2 GHz of 3.8 during
 # the runs, cause not established): tasks of T/8 steps at b = 8 and of T/16 steps at b = 32, times 8 and 16 (linear
 # extrapolation; the two full-size tasks of the replay gave 322 s for muon_2b and 411 s for R2 at b = 8, against 338
-# and 448 extrapolated). Which of the two tables a given cluster node follows is not known. Peak memory: 79 MB.
+# and 448 extrapolated). Peak memory: 79 MB (76 to 79 MB measured again by the review, every kind of task).
+# DUR_RUN (review): median of the "seconds" of the 2032 tasks of the run itself, 10 December 2026, 19:35 to 19:52, on
+# 26 nodes (16 pools of 16 workers, 3 of 24, 7 of 28; 524 workers): the 28-core nodes follow DUR_MAIN, the 16-core
+# ones are about 1.2 times slower; the development machine was four times slower than any of them that evening.
+# RUN_MEASURED: the sum of the "seconds" of the 1200 shards and their extremes (no failed shard).
+DUR_RUN = {("muon_b", 8): 58, ("muon_2b", 8): 100, ("naive", 8): 112, ("R1", 8): 111, ("R2", 8): 128,
+           ("saga_muon_fixed", 8): 54, ("saga_muon_nuc", 8): 84, ("saga_euclid", 8): 39,
+           ("muon_2b", 32): 287, ("R1", 32): 316, ("R2", 32): 326}
+RUN_MEASURED = {"core_hours": 88.3, "longest_shard_min": 9.7, "median_shard_min": 4.2, "shortest_shard_min": 1.3}
 DUR_MAIN = {("muon_b", 8): 50, ("muon_2b", 8): 83, ("naive", 8): 108, ("R1", 8): 101, ("R2", 8): 112,
             ("saga_muon_fixed", 8): 42, ("saga_muon_nuc", 8): 65, ("saga_euclid", 8): 30,
             ("muon_2b", 32): 282, ("R1", 32): 289, ("R2", 32): 319}
@@ -152,6 +181,15 @@ DUR_HERE = {("muon_b", 8): 191, ("muon_2b", 8): 338, ("naive", 8): 397, ("R1", 8
             ("saga_muon_fixed", 8): 199, ("saga_muon_nuc", 8): 285, ("saga_euclid", 8): 140,
             ("muon_2b", 32): 1177, ("R1", 32): 1249, ("R2", 32): 1298}
 ROUNDING = 1e-11                                 # analyze.py: tail averages below this are rounding of the running sum
+# analyze.lim: a pooled gradient norm below 1e-9 is "the rounding error of the computed minimizer". ROUNDING was set on
+# instance 4, whose W_LS (normal equations) is 8e-12 from the common limit of the exact methods; on the other instances
+# that error is often above 1e-11 (review, on the 64 instances of the run, W_LS of the development machine: 4e-12 to
+# 3.1e-11; the two exact methods are under ROUNDING on 12 instances of 64, under MINIMIZER on 64 of 64, and within
+# 1.6e-13 of each other on every instance), so the count under ROUNDING says little about the methods. Two statements
+# that do not depend on that threshold are stored next to it: the count under MINIMIZER, and the distance between the
+# limits of the two exact methods EXACT, which does not involve W_LS.
+MINIMIZER = 1e-9
+EXACT = ("saga_muon_nuc", "saga_euclid")
 
 ONE = {"gap": ("tail_gap_mean", "tail_gap_se"), "dist": ("tail_dist_mean", "tail_dist_se"),
        "grad": ("tail_gnorm_mean", "tail_gnorm_se")}
@@ -330,7 +368,12 @@ def instance_stats(job):
         e = rec["checkpoints"][-1]
         out["abs"][m] = {k: e[k] for k in ABS}
         out["abs"][m].update(chains=e["chains"], floors=floors(e),
-                             rounding=bool(max(e["bias"], e["tail_dist_mean"]) < ROUNDING))
+                             rounding=bool(max(e["bias"], e["tail_dist_mean"]) < ROUNDING),
+                             minimizer_level=bool(max(e["bias"], e["tail_dist_mean"]) < MINIMIZER))
+    if EXACT[0] in R and EXACT[1] in R:      # two exact methods: the distance between their limits does not involve W_LS
+        ta, tb = arrays[(EXACT[0], b)][0][-1].mean(0), arrays[(EXACT[1], b)][0][-1].mean(0)
+        out["exact_apart"] = float(np.linalg.norm(ta - tb))
+        out["exact_to_W_ls"] = float(np.linalg.norm(0.5 * (ta + tb) - W_ls))
     for m, ref in PAIRS[b]:
         if m in R and ref in R:
             cm, cr = R[m]["checkpoints"], R[ref]["checkpoints"]
@@ -348,9 +391,13 @@ def instance_stats(job):
 # ----------------------------------------------------------------------------------------------------------------------
 def summary(values, limit=None, ref=None, se=None):
     """Summary across instances of {inst: value}: n, min, quantiles (numpy.quantile, linear interpolation), max, the
-    number of values below 1. limit = {inst: True when the value is an upper limit}: a quantile is flagged when one of
-    the two order statistics it interpolates is a limit. ref: the value of instance 4, ranked among the n + 1 values
-    (rank 1 = smallest). se = {inst: s.e. of the value}: counts of values away from 1 by more than two s.e."""
+    number of values below 1. limit = {inst: True when the value is an upper limit}: a quantile is flagged as a limit
+    (key q_is_limit) when an instance that entered by its upper limit lies at or above the lower of the two order
+    statistics the quantile interpolates: the true value of that instance may be anywhere below its limit, which can
+    only lower the quantile; limits that lie strictly below the quantile do not change it. (q_rests_on_limit is the
+    narrower statement that one of the two interpolated order statistics is itself a limit.) ref: the value of instance
+    4, ranked among the n + 1 values (rank 1 = smallest). se = {inst: s.e. of the value}: counts of values away from 1
+    by more than two s.e."""
     items = sorted((float(v), i) for i, v in values.items() if v is not None and np.isfinite(v))
     n = len(items)
     out = {"n": n, "not_finite": len(values) - n}
@@ -363,10 +410,13 @@ def summary(values, limit=None, ref=None, se=None):
         out[name] = float(np.quantile(v, q))
     if limit is not None:
         lim = [bool(limit[i]) for i in ids]
-        out.update({"n_limits": int(sum(lim)), "min_is_limit": lim[0], "max_is_limit": lim[-1]})
+        top = max((j for j, x in enumerate(lim) if x), default=-1)           # highest rank held by an upper limit
+        out.update({"n_limits": int(sum(lim)), "min_is_limit": top >= 0, "max_is_limit": lim[-1],
+                    "min_rests_on_limit": lim[0], "max_rests_on_limit": lim[-1]})
         for name, q in QUANT:
             h = (n - 1) * q
-            out[name + "_is_limit"] = bool(lim[int(np.floor(h))] or lim[int(np.ceil(h))])
+            out[name + "_is_limit"] = bool(top >= int(np.floor(h)))
+            out[name + "_rests_on_limit"] = bool(lim[int(np.floor(h))] or lim[int(np.ceil(h))])
     if se is not None:
         s = np.array([se[i] if se.get(i) is not None else np.nan for i in ids], float)
         out.update({"n_below_one_2se": int((v + 2.0 * s < 1.0).sum()), "n_above_one_2se": int((v - 2.0 * s > 1.0).sum()),
@@ -525,7 +575,13 @@ def finalize(smoke=False, workers=1):
             for k in ABS:
                 ent["abs"][m][k].pop("n_below_one", None)
             ent["abs"][m]["n_rounding"] = int(sum(a["rounding"] for a in A.values()))
+            ent["abs"][m]["n_minimizer_level"] = int(sum(a["minimizer_level"] for a in A.values()))
             ent["abs"][m]["chains"] = sorted({a["chains"] for a in A.values()})
+        if all(x in METHODS[b] for x in EXACT):
+            ok = {i: s for i, s in S.items() if "exact_apart" in s and all(s["complete"][x] for x in EXACT)}
+            ent["exact"] = {k: summary({i: s[k] for i, s in ok.items()}) for k in ("exact_apart", "exact_to_W_ls")}
+            for k in ent["exact"]:
+                ent["exact"][k].pop("n_below_one", None)
         across[str(b)] = ent
     val_path = os.path.join(XC.OUT, f"{NAME}_validation.json")
     validation = None
@@ -581,13 +637,22 @@ QNAME = (("Med", "median", "median"), ("Lo", "q10", "10 % quantile"), ("Hi", "q9
 
 def fmt(x, percent, up=False):
     """A ratio as the note prints it: in percent (two decimals below 1, one below 10, none above, as analyze.rng_str)
-    or as a fraction with two decimals (three below 0.1, scientific below 0.001); up: rounded upwards (upper limits)."""
+    or as a fraction with two decimals; in both cases three decimals below 0.1 and scientific notation below 0.01, so
+    that a nonzero value never prints as 0.00; up: rounded upwards (upper limits)."""
     if x is None or not np.isfinite(x):
         return "--"
     v = 100.0 * x if percent else x
-    if v < 0.001:
-        return XC.sci(v)
-    d = (2 if v < 0.995 else 1 if v < 9.95 else 0) if percent else (2 if v >= 0.095 else 3)
+    if v == 0:
+        return "0"
+    if 0 < v < 0.0095:
+        if not up:
+            return XC.sci(v)
+        e = int(np.floor(np.log10(v)))                       # as analyze.sci_up: mantissa rounded upwards
+        m = np.ceil(v / 10.0 ** e * 10 - 1e-9) / 10
+        if m >= 10.0:
+            m, e = m / 10.0, e + 1
+        return f"{m:.1f}\\cdot10^{{{e}}}"
+    d = (3 if v < 0.095 else 2 if v < 0.995 else 1 if v < 9.95 else 0) if percent else (2 if v >= 0.095 else 3)
     if up:
         v = np.ceil(v * 10 ** d - 1e-9) / 10 ** d
     return f"{v:.{d}f}"
@@ -660,10 +725,14 @@ def macros(res, tag):
                     lim = L[qk + "_is_limit"]
                     put(f"{mm}Pool{short}{qn}{w}", ("<" if lim else "") + fmt(L[qk], True, up=lim),
                         f"{src}: across.{b}.pairs.{key}.pool_with_limits.{k}.{qk} (flag {qk}_is_limit); {ql} of the ratio "
-                        f"of the {long_} at the mean over chains of the tail averages (a ratio of biases); an instance "
-                        f"whose numerator is under {thr} noise floors ({S['n_unresolved']} of {n}) enters by its upper "
-                        f"limit ratio + 2 jackknife s.e., and the quantile is printed with '<' when it rests on one; "
-                        f"raw estimate of this quantile {fmt(S[qk], True)}; {base}; percent")
+                        f"of the {long_} at the mean over chains of the tail averages (a ratio of biases; neither term is "
+                        f"debiased: each is positive at its noise floor even without bias); an instance whose numerator "
+                        f"is under {thr} noise floors ({S['n_unresolved']} of {n}) enters by its upper limit ratio + 2 "
+                        f"jackknife s.e., and the quantile is printed with '<' when such an instance lies at or above it "
+                        f"(its true value can only lower the quantile; {L['n_limits']} limits, the quantile rests on one: "
+                        f"{L[qk + '_rests_on_limit']}); denominator under its floors in {S['n_ref_unresolved']} of {n} "
+                        f"instances (there the ratio is not a limit of anything); raw estimate of this quantile "
+                        f"{fmt(S[qk], True)}; {base}; percent")
                 put(f"{mm}Pool{short}Unres{w}", str(S["n_unresolved"]),
                     f"{src}: across.{b}.pairs.{key}.pool.{k}.n_unresolved; number of the {n} instances where the pooled "
                     f"{long_} of {LABEL[m]} is under {thr} noise floors (reference under its floors: "
@@ -688,10 +757,31 @@ def macros(res, tag):
                 put(f"{mm}DistMax{w}", XC.sci(S["tail_dist_mean"]["max"]),
                     f"{src}: across.{b}.abs.{m}.tail_dist_mean.max; largest over the {n} instances of the mean over "
                     f"{'/'.join(map(str, S['chains']))} chains of the distance to W_LS of one chain's tail average, at T = {T} "
-                    f"(median over instances {XC.sci(S['tail_dist_mean']['median'])})")
+                    f"(median over instances {XC.sci(S['tail_dist_mean']['median'])}); W_LS is the solution of the normal "
+                    f"equations computed on the machine of the finalize: below about 1e-10 this distance is the rounding "
+                    f"error of that solve (8e-12 on instance 4) and its digits depend on the machine")
                 put(f"{mm}Rounding{w}", str(S["n_rounding"]),
                     f"{src}: across.{b}.abs.{m}.n_rounding; number of the {n} instances where the pooled gradient norm "
-                    f"and the one-run distance of {LABEL[m]} are both below {ROUNDING:g} (the rounding rule of analyze.py)")
+                    f"and the one-run distance of {LABEL[m]} are both below {ROUNDING:g} (the rounding rule of analyze.py, "
+                    f"set on instance 4 where the computed W_LS is 8e-12 from the limit of the exact methods; elsewhere "
+                    f"the error of the computed W_LS can exceed it: read {PREFIX}{mm}Minimizer{w} and "
+                    f"{PREFIX}ExactApartMax{w} with it)")
+                put(f"{mm}Minimizer{w}", str(S["n_minimizer_level"]),
+                    f"{src}: across.{b}.abs.{m}.n_minimizer_level; number of the {n} instances where the pooled gradient "
+                    f"norm and the one-run distance of {LABEL[m]} are both below {MINIMIZER:g} (analyze.lim: below "
+                    f"{MINIMIZER:g} a pooled gradient norm is the rounding error of the computed minimizer)")
+        if A.get("exact", {}).get("exact_apart", {}).get("n", 0) > 0:
+            S = A["exact"]
+            n = S["exact_apart"]["n"]
+            put(f"ExactApartMax{w}", XC.sci(S["exact_apart"]["max"]),
+                f"{src}: across.{b}.exact.exact_apart.max; largest over the {n} instances of the Frobenius distance "
+                f"between the mean over chains of the tail averages of {LABEL[EXACT[0]]} and that of {LABEL[EXACT[1]]}, at "
+                f"T = {T} (median {XC.sci(S['exact_apart']['median'])}); it does not involve W_LS")
+            put(f"ExactToMinimizerMax{w}", XC.sci(S["exact_to_W_ls"]["max"]),
+                f"{src}: across.{b}.exact.exact_to_W_ls.max; largest over the {n} instances of the Frobenius distance "
+                f"between the midpoint of those two means and the W_LS computed by the finalize (normal equations): the "
+                f"error of the computed minimizer, the level under which no distance to W_LS can be read (median "
+                f"{XC.sci(S['exact_to_W_ls']['median'])}; 8e-12 on instance 4)")
     return mac
 
 
@@ -915,7 +1005,12 @@ def print_plan():
         print(f"{'smoke' if smoke else 'full '} plan: {len(plan)} shards, {nt} tasks")
         if smoke:
             continue
-        for label, dur in (("main-phase durations (cluster nodes)", DUR_MAIN), ("durations measured here", DUR_HERE)):
+        print(f"  measured on the run itself (10 December 2026): {RUN_MEASURED['core_hours']:.0f} core-hours; shard: median "
+              f"{RUN_MEASURED['median_shard_min']:.1f} min, shortest {RUN_MEASURED['shortest_shard_min']:.1f} min, longest "
+              f"{RUN_MEASURED['longest_shard_min']:.1f} min")
+        for label, dur in (("median task durations of the run (26 cluster nodes)", DUR_RUN),
+                           ("main-phase durations (28-core nodes)", DUR_MAIN),
+                           ("durations measured on the development machine", DUR_HERE)):
             if not all((t[1], t[2]) in dur for s in plan for t in s):
                 print(f"  {label}: not available")
                 continue
