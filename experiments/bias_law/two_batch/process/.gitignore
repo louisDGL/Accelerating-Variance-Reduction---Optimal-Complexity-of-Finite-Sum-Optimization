@@ -1,0 +1,6 @@
+# Machine-specific operation files of the detached sessions: kept local, not part of the study.
+BRIEF2.md
+detached_prompt*.txt
+launch_*.sh
+orchestrator*
+chain_after_A.sh

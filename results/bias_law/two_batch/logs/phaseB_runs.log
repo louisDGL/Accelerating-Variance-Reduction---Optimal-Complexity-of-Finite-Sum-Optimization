@@ -1,0 +1,3 @@
+  muon_b           b=32: |grad F(pooled tail average)|_* = 9.587e-03, b x = 0.3068  (199 s; total 199 s)
+  muon_2b          b=32: |grad F(pooled tail average)|_* = 4.810e-03, b x = 0.1539  (380 s; total 380 s)
+  R1               b=32: |grad F(pooled tail average)|_* = 6.185e-04, b x = 0.0198  (422 s; total 422 s)

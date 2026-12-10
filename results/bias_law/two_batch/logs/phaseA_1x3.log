@@ -1,0 +1,35 @@
+  9/180 replications, 24 s
+  18/180 replications, 50 s
+  27/180 replications, 76 s
+  36/180 replications, 103 s
+  45/180 replications, 130 s
+  54/180 replications, 156 s
+  63/180 replications, 181 s
+  72/180 replications, 206 s
+  81/180 replications, 230 s
+  90/180 replications, 255 s
+  99/180 replications, 279 s
+  108/180 replications, 303 s
+  117/180 replications, 326 s
+  126/180 replications, 349 s
+  135/180 replications, 371 s
+  144/180 replications, 392 s
+  153/180 replications, 413 s
+  162/180 replications, 435 s
+  171/180 replications, 456 s
+  180/180 replications, 478 s
+b=   1  plain b|G|*=0.3218+-0.0002  corr |G|*=-3.616e-04+-2.2e-04 (b^2 x -0.0004)  naive/plain=0.2400+-0.0005  slope ratio=1.4177
+b=   2  plain b|G|*=0.3343+-0.0003  corr |G|*=-6.305e-04+-1.3e-04 (b^2 x -0.0025)  naive/plain=0.2308+-0.0006  slope ratio=1.4151
+b=   4  plain b|G|*=0.3406+-0.0004  corr |G|*=-2.162e-04+-1.1e-04 (b^2 x -0.0035)  naive/plain=0.2280+-0.0010  slope ratio=1.4148
+b=   8  plain b|G|*=0.3434+-0.0004  corr |G|*=-8.369e-05+-7.7e-05 (b^2 x -0.0054)  naive/plain=0.2268+-0.0014  slope ratio=1.4141
+b=  16  plain b|G|*=0.3449+-0.0005  corr |G|*=-1.144e-06+-5.7e-05 (b^2 x -0.0003)  naive/plain=0.2273+-0.0020  slope ratio=1.4143
+b=  32  plain b|G|*=0.3461+-0.0011  corr |G|*=-2.173e-05+-3.7e-05 (b^2 x -0.0223)  naive/plain=0.2251+-0.0027  slope ratio=1.4147
+b=  64  plain b|G|*=0.3445+-0.0011  corr |G|*=-8.061e-06+-2.4e-05 (b^2 x -0.0330)  naive/plain=0.2255+-0.0034  slope ratio=1.4139
+b= 128  plain b|G|*=0.3457+-0.0016  corr |G|*=-2.074e-07+-1.5e-05 (b^2 x -0.0034)  naive/plain=0.2262+-0.0043  slope ratio=1.4145
+b= 256  plain b|G|*=0.3476+-0.0022  corr |G|*=-6.616e-06+-1.3e-05 (b^2 x -0.4336)  naive/plain=0.2223+-0.0076  slope ratio=1.4140
+  fit {'key': 'plain', 'bmin': 4, 'bmax': 256, 'slope': -0.9961859995067911, 'boot_se': 0.0011295792580797873, 'boot_valid': 400, 'n_boot': 400}
+  fit {'key': 'corr', 'bmin': 2, 'bmax': 32, 'slope': -1.727892963962014, 'boot_se': 0.3315501752206484, 'boot_valid': 127, 'n_boot': 400}
+  fit {'key': 'corr', 'bmin': 4, 'bmax': 64, 'slope': -1.1436034301143605, 'boot_se': 0.3513357734651301, 'boot_valid': 82, 'n_boot': 400}
+  fit {'key': 'corr', 'bmin': 1, 'bmax': 16, 'slope': -1.9520498955836565, 'boot_se': 0.3685564425142716, 'boot_valid': 160, 'n_boot': 400}
+  fit {'key': 'naive', 'bmin': 4, 'bmax': 256, 'slope': -1.000289754155507, 'boot_se': 0.006519537547881883, 'boot_valid': 400, 'n_boot': 400}
+written /users/eleves-b/2023/louis.darrigol/projetSTATS/results/bias_law/two_batch/phaseA_1x3.json (480 s)

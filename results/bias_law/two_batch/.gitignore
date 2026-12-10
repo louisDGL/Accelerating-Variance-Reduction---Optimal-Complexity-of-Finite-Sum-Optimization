@@ -1,0 +1,3 @@
+# Per-task shards and scheduler logs are intermediate: the merged files next to this one are the results.
+shards*/
+logs/slurm/

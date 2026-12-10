@@ -1,0 +1,170 @@
+{
+ "AoneCorrAtFour": {
+  "tex": "8.0\\cdot10^{-6}",
+  "source": "phaseA_1x1.json, b=4, |zero|"
+ },
+ "AoneCorrConst": {
+  "tex": "9.3\\cdot10^{-4}",
+  "source": "phaseA_1x1.json, b=4096: b^2 x |zero|"
+ },
+ "AoneCorrSlope": {
+  "tex": "-1.99",
+  "source": "phaseA_1x1.json, log-log slope of |zero| over b >= 64"
+ },
+ "AoneNaive": {
+  "tex": "0.2265",
+  "source": "phaseA_1x1.json, b=4096"
+ },
+ "AonePlainAtFour": {
+  "tex": "8.2\\cdot10^{-2}",
+  "source": "phaseA_1x1.json, b=4"
+ },
+ "AonePlainConst": {
+  "tex": "0.3333",
+  "source": "phaseA_1x1.json, b=4096: b x zero"
+ },
+ "AthreeCorrEight": {
+  "tex": "(-8.4\\cdot10^{-5})\\pm7.7\\cdot10^{-5}",
+  "source": "phaseA_1x3.json b=8: zero of the corrected field, nuclear norm, signed"
+ },
+ "AthreeCorrFour": {
+  "tex": "(-2.2\\cdot10^{-4})\\pm1.1\\cdot10^{-4}",
+  "source": "phaseA_1x3.json b=4: zero of the corrected field, nuclear norm, signed"
+ },
+ "AthreeCorrOne": {
+  "tex": "(-3.6\\cdot10^{-4})\\pm2.2\\cdot10^{-4}",
+  "source": "phaseA_1x3.json b=1: zero of the corrected field, nuclear norm, signed"
+ },
+ "AthreeCorrSixteen": {
+  "tex": "(-1.1\\cdot10^{-6})\\pm5.7\\cdot10^{-5}",
+  "source": "phaseA_1x3.json b=16: zero of the corrected field, nuclear norm, signed"
+ },
+ "AthreeCorrSlopeA": {
+  "tex": "-2.0\\pm0.4",
+  "source": "phaseA_1x3.json fit corr over b in [1, 16], bootstrap s.e. (160/400 valid)"
+ },
+ "AthreeCorrSlopeB": {
+  "tex": "-1.7\\pm0.3",
+  "source": "phaseA_1x3.json fit corr over b in [2, 32], bootstrap s.e. (127/400 valid)"
+ },
+ "AthreeCorrThirtytwo": {
+  "tex": "(-2.2\\cdot10^{-5})\\pm3.7\\cdot10^{-5}",
+  "source": "phaseA_1x3.json b=32: zero of the corrected field, nuclear norm, signed"
+ },
+ "AthreeCorrTwo": {
+  "tex": "(-6.3\\cdot10^{-4})\\pm1.3\\cdot10^{-4}",
+  "source": "phaseA_1x3.json b=2: zero of the corrected field, nuclear norm, signed"
+ },
+ "AthreeNaiveEight": {
+  "tex": "0.2268\\pm0.0014",
+  "source": "phaseA_1x3.json b=8"
+ },
+ "AthreeNaiveFour": {
+  "tex": "0.22805\\pm0.00095",
+  "source": "phaseA_1x3.json b=4"
+ },
+ "AthreeNaiveOne": {
+  "tex": "0.24000\\pm0.00050",
+  "source": "phaseA_1x3.json b=1"
+ },
+ "AthreeNaiveSixteen": {
+  "tex": "0.2273\\pm0.0020",
+  "source": "phaseA_1x3.json b=16"
+ },
+ "AthreeNaiveThirtytwo": {
+  "tex": "0.2251\\pm0.0027",
+  "source": "phaseA_1x3.json b=32"
+ },
+ "AthreeNaiveTwo": {
+  "tex": "0.23078\\pm0.00058",
+  "source": "phaseA_1x3.json b=2"
+ },
+ "AthreePairs": {
+  "tex": "2\\cdot10^{7}",
+  "source": "phaseA_1x3.json: S x reps"
+ },
+ "AthreePlainConst": {
+  "tex": "0.3476\\pm0.0022",
+  "source": "phaseA_1x3.json, b=256: b |G_b|_*"
+ },
+ "AthreePlainSlope": {
+  "tex": "-0.9962\\pm0.0011",
+  "source": "phaseA_1x3.json fit plain b>=4"
+ },
+ "AthreeRatioEight": {
+  "tex": "0.4",
+  "source": "phaseA_1x3.json b=8: |corr| / plain(2b), percent"
+ },
+ "AthreeRatioFour": {
+  "tex": "0.5",
+  "source": "phaseA_1x3.json b=4: |corr| / plain(2b), percent"
+ },
+ "AthreeRatioHiEight": {
+  "tex": "1.1",
+  "source": "phaseA_1x3.json b=8: (|corr| + 2 s.e.) / plain(2b), percent"
+ },
+ "AthreeRatioHiFour": {
+  "tex": "1.0",
+  "source": "phaseA_1x3.json b=4: (|corr| + 2 s.e.) / plain(2b), percent"
+ },
+ "AthreeRatioHiOne": {
+  "tex": "0.5",
+  "source": "phaseA_1x3.json b=1: (|corr| + 2 s.e.) / plain(2b), percent"
+ },
+ "AthreeRatioHiSixteen": {
+  "tex": "1.1",
+  "source": "phaseA_1x3.json b=16: (|corr| + 2 s.e.) / plain(2b), percent"
+ },
+ "AthreeRatioHiThirtytwo": {
+  "tex": "1.8",
+  "source": "phaseA_1x3.json b=32: (|corr| + 2 s.e.) / plain(2b), percent"
+ },
+ "AthreeRatioHiTwo": {
+  "tex": "1.0",
+  "source": "phaseA_1x3.json b=2: (|corr| + 2 s.e.) / plain(2b), percent"
+ },
+ "AthreeRatioOne": {
+  "tex": "0.2",
+  "source": "phaseA_1x3.json b=1: |corr| / plain(2b), percent"
+ },
+ "AthreeRatioSixteen": {
+  "tex": "0.0",
+  "source": "phaseA_1x3.json b=16: |corr| / plain(2b), percent"
+ },
+ "AthreeRatioThirtytwo": {
+  "tex": "0.4",
+  "source": "phaseA_1x3.json b=32: |corr| / plain(2b), percent"
+ },
+ "AthreeRatioTwo": {
+  "tex": "0.7",
+  "source": "phaseA_1x3.json b=2: |corr| / plain(2b), percent"
+ },
+ "AthreeResolved": {
+  "tex": "2, 4",
+  "source": "phaseA_1x3.json: b with |corr| > 2 s.e."
+ },
+ "AthreeSlopeRatioEight": {
+  "tex": "1.414",
+  "source": "phaseA_1x3.json b=8: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AthreeSlopeRatioFour": {
+  "tex": "1.415",
+  "source": "phaseA_1x3.json b=4: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AthreeSlopeRatioOne": {
+  "tex": "1.418",
+  "source": "phaseA_1x3.json b=1: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AthreeSlopeRatioSixteen": {
+  "tex": "1.414",
+  "source": "phaseA_1x3.json b=16: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AthreeSlopeRatioThirtytwo": {
+  "tex": "1.415",
+  "source": "phaseA_1x3.json b=32: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AthreeSlopeRatioTwo": {
+  "tex": "1.415",
+  "source": "phaseA_1x3.json b=2: slope of Phi_2b / slope of Phi_b at 0"
+ }
+}
