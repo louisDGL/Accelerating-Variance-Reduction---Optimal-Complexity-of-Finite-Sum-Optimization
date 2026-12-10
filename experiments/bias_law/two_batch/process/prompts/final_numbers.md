@@ -3,7 +3,7 @@
 You review a two-page note before delivery. Work alone, read-only except for your report. Do not run long computations
 (under 2 minutes each, one core, `OPENBLAS_NUM_THREADS=1`). Do not edit any file other than your report. No web.
 
-Repository: /users/eleves-b/2023/louis.darrigol/projetSTATS (branch two-batch-correction; do not use git to change anything).
+Repository: <repository root> (branch two-batch-correction; do not use git to change anything).
 - Note: `theory/bias_law/notes/two_batch_correction.tex` and its PDF next to it (read the rendered PDF pages too:
   `pdftoppm -r 110 -png` into a temporary directory, then look at the images).
 - Macros: `theory/bias_law/notes/two_batch_correction_numbers.tex` (generated). Provenance of each macro:

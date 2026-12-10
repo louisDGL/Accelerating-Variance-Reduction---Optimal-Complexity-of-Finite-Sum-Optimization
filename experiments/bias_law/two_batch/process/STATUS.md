@@ -1,27 +1,28 @@
 # Status of the two-batch study
 
-Updated 2026-12-10 09:32 CET by the detached session "twobatch2" (Slurm job 96 on gelinotte, ends 10:52).
+Updated 2026-12-10 10:00 CET by the detached session "twobatch2" (Slurm job 96 on gelinotte, ends 10:52).
 
-## Running
-- Compute: four Slurm jobs `tbpool`, one per node, 28 workers each at nice 19: 102 (apophyse), 103 (bugatti),
-  104 (tibia), 106 (vosges). Left in the queue: the mean field at G = 0 ("direct") for 2x3 (100 shards, all
-  claimed at 09:17-09:25), 1x3 (33) and 3x3 (11). `python3 tb_slurm.py status` lists what is done.
-  Logs: `results/bias_law/two_batch/logs/slurm/pool_<node>_<job>.log`.
-- The VSCode session runs the complementary experiments of the jury read in `extra/` (its own Slurm jobs,
-  queued behind the pools); its macros enter the report through `extra/extra_macros.py` if they exist.
+## State: note finished, second pass of the final review in progress
+- Deliverable: `theory/bias_law/notes/two_batch_correction.pdf` (two pages) and `.tex`; numbers in
+  `two_batch_correction_numbers.tex` (1008 macros written by `analyze.py`; provenance of each in
+  `results/bias_law/two_batch/report_numbers.json`); figure `figures/bias_law/fig_twobatch_bias.pdf`.
+- Compute: finished. Ten phases, 805 shards, none failed (`python3 tb_slurm.py status`); about 95 core-hours on
+  apophyse, bugatti, tibia, vosges. Six complementary runs by the VSCode session (`extra/`, sheets in
+  `process/reviews/extra/`, synthesis `process/reviews/extra_runs.md`). No job of the study is left in the queue except
+  the host job 96 and its successor 112 (pending; cancelled at delivery).
+- Reviews: code, mathematics, prior art and its independent check, radial argument, jury read; final review of the text
+  in two parts (`final_numbers.md`: no wrong number; `final_claims.md`: six overstated claims, all corrected), then a
+  second pass of the same reviewers on the final text (appended to the same files).
+- Git: branch `two-batch-correction`; pushed up to 41ca693 (09:45); the final commit follows the second pass.
 
-## Done (merged, in `results/bias_law/two_batch/`)
-- `phaseA_1x1.json` (exact), `phaseA_1x3.json` (9 December), `phaseA_2x3.json` (secant, 96 x 1e6 pairs),
-  `phaseA_extra.json` (step noise, radial scan).
-- `phaseB_zeros.json` (three instances), `phaseB_runs.json` (clean rerun), `phaseD_momentum.json`,
-  `phaseC_cooldown.json` (second round: wider grids, selection and evaluation seeds).
-- Reviews: `process/reviews/code_review.md` (applied), `math_review.md`, `prior_art.md`, `jury.md` (used in the note).
-- `analyze.py` rewritten: macros, tables, figure. Draft of the note written (`theory/bias_law/notes/two_batch_correction.tex`).
+## What is not established (see the note, "Limits and open points")
+Convergence of the iteration; the order b^-2 beyond dimension one; the bias beyond the least-squares instances tried;
+non-quadratic objectives; lattice noise. Under heavy tails the correction under-corrects; without replacement the
+cancelling weight changes; on a quadratic plain SGD is unbiased without table and more precise.
 
-## Next
-1. Merge `direct` when its shards are done; finish the paragraph on the mean field; fit the note on two pages; PDF.
-2. Final review of the text by agents (numbers against `report_numbers.json`, status of the claims); corrections.
-3. Commit, push, notification.
+## To rebuild
+`cd experiments/bias_law/two_batch && python3 tb_slurm.py merge all && python3 analyze.py`, then
+`cd theory/bias_law/notes && pdflatex two_batch_correction` (twice).
 
 ## If this session dies
 Resubmit the host job: `sbatch experiments/bias_law/two_batch/process/orchestrator.sbatch <session id> twobatch3`.

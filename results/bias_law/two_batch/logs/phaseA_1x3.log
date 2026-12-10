@@ -32,4 +32,4 @@ b= 256  plain b|G|*=0.3476+-0.0022  corr |G|*=-6.616e-06+-1.3e-05 (b^2 x -0.4336
   fit {'key': 'corr', 'bmin': 4, 'bmax': 64, 'slope': -1.1436034301143605, 'boot_se': 0.3513357734651301, 'boot_valid': 82, 'n_boot': 400}
   fit {'key': 'corr', 'bmin': 1, 'bmax': 16, 'slope': -1.9520498955836565, 'boot_se': 0.3685564425142716, 'boot_valid': 160, 'n_boot': 400}
   fit {'key': 'naive', 'bmin': 4, 'bmax': 256, 'slope': -1.000289754155507, 'boot_se': 0.006519537547881883, 'boot_valid': 400, 'n_boot': 400}
-written /users/eleves-b/2023/louis.darrigol/projetSTATS/results/bias_law/two_batch/phaseA_1x3.json (480 s)
+written <repository root>/results/bias_law/two_batch/phaseA_1x3.json (480 s)

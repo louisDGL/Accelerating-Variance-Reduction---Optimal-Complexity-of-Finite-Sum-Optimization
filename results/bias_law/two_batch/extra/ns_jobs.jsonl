@@ -1,0 +1,2 @@
+{"job": "111", "host": "bugatti", "workers": 24, "S": 1000000, "reps_target": 48, "tasks": 240, "wall_seconds": 125.29, "source": "logs/slurm/x_ns_111.log (entered by hand)"}
+{"job": "118", "host": "bugatti", "workers": 24, "S": 1000000, "reps_target": 240, "tasks": 960, "wall_seconds": 485.08, "source": "logs/slurm/x_ns_118.log (entered by hand)"}

@@ -4,7 +4,7 @@ You are a demanding examiner (thesis-defense standard) reviewing a two-page note
 except for your report. No long computation (a check of under 2 minutes on one core is fine). No web. Do not edit any
 file other than your report.
 
-Repository: /users/eleves-b/2023/louis.darrigol/projetSTATS.
+Repository: <repository root>.
 - Note: `theory/bias_law/notes/two_batch_correction.tex` and its PDF (render the pages with `pdftoppm -r 110 -png` into
   a temporary directory and look at them: layout, figure legibility, two pages at most).
 - Earlier reviews, whose findings the note must respect (all in `experiments/bias_law/two_batch/process/reviews/`):

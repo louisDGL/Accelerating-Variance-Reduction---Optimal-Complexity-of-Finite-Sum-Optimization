@@ -1,0 +1,158 @@
+{
+ "XheavyRatioLowSixteen": [
+  "0.33179\\pm0.00046",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrLowSixteen": [
+  "0.011632\\pm0.000020",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyRatioLowSixtyFour": [
+  "0.32533\\pm0.00064",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrLowSixtyFour": [
+  "0.004380\\pm0.000011",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyExpoMuonLow": [
+  "-0.6813\\pm0.0042",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64; chi2 = 385.1 on 2 d.o.f.: pure power law REJECTED, effective exponent; s.e. scaled by sqrt(chi2/dof))"
+ ],
+ "XheavyLastExpoMuonLow": [
+  "-0.6949\\pm0.0011",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.local_exponents.plain2[b 32 -> 64]"
+ ],
+ "XheavyExpoCorrLow": [
+  "-0.7001\\pm0.0024",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64; chi2 = 7.4 on 2 d.o.f.: pure power law REJECTED, effective exponent; s.e. scaled by sqrt(chi2/dof))"
+ ],
+ "XheavyLastExpoCorrLow": [
+  "-0.7025\\pm0.0048",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.local_exponents.corr[b 32 -> 64]"
+ ],
+ "XheavyRatioMidSixteen": [
+  "0.19656\\pm0.00081",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrMidSixteen": [
+  "0.005395\\pm0.000026",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyRatioMidSixtyFour": [
+  "0.1665\\pm0.0012",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrMidSixtyFour": [
+  "0.001428\\pm0.000012",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyExpoMuonMid": [
+  "-0.8250\\pm0.0066",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64; chi2 = 319.6 on 2 d.o.f.: pure power law REJECTED, effective exponent; s.e. scaled by sqrt(chi2/dof))"
+ ],
+ "XheavyLastExpoMuonMid": [
+  "-0.8497\\pm0.0021",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.local_exponents.plain2[b 32 -> 64]"
+ ],
+ "XheavyExpoCorrMid": [
+  "-0.9406\\pm0.0080",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64; chi2 = 9.9 on 2 d.o.f.: pure power law REJECTED, effective exponent; s.e. scaled by sqrt(chi2/dof))"
+ ],
+ "XheavyLastExpoCorrMid": [
+  "-0.973\\pm0.015",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.local_exponents.corr[b 32 -> 64]"
+ ],
+ "XheavyRatioHighSixteen": [
+  "0.1280\\pm0.0010",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrHighSixteen": [
+  "0.002857\\pm0.000025",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyRatioHighSixtyFour": [
+  "0.0883\\pm0.0019",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrHighSixtyFour": [
+  "0.000558\\pm0.000013",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyExpoMuonHigh": [
+  "-0.8922\\pm0.0076",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64; chi2 = 202.2 on 2 d.o.f.: pure power law REJECTED, effective exponent; s.e. scaled by sqrt(chi2/dof))"
+ ],
+ "XheavyLastExpoMuonHigh": [
+  "-0.9206\\pm0.0031",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.local_exponents.plain2[b 32 -> 64]"
+ ],
+ "XheavyExpoCorrHigh": [
+  "-1.121\\pm0.022",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64; chi2 = 14.7 on 2 d.o.f.: pure power law REJECTED, effective exponent; s.e. scaled by sqrt(chi2/dof))"
+ ],
+ "XheavyLastExpoCorrHigh": [
+  "-1.195\\pm0.040",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.local_exponents.corr[b 32 -> 64]"
+ ],
+ "XheavyRatioCtrlSixteen": [
+  "-0.0000\\pm0.0025",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrCtrlSixteen": [
+  "-0.000000\\pm0.000027",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=16].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyRatioCtrlSixtyFour": [
+  "0.0019\\pm0.0051",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=64].corr_over_plain2 (jackknife s.e., 48 replications)"
+ ],
+ "XheavyCorrCtrlSixtyFour": [
+  "0.000005\\pm0.000014",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=64].corr (signed nuclear norm of the corrected zero)"
+ ],
+ "XheavyExpoMuonCtrl": [
+  "-0.9967\\pm0.0017",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.wls_exponent_b8_64.plain2 (weighted log-log fit, b = 8..64; chi2 = 0.4 on 2 d.o.f.)"
+ ],
+ "XheavyLastExpoMuonCtrl": [
+  "-0.9988\\pm0.0074",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.local_exponents.plain2[b 32 -> 64]"
+ ],
+ "XheavyExpoCorrCtrl": [
+  "\\text{not resolved}",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.wls_exponent_b8_64.corr (weighted log-log fit, b = 8..64)"
+ ],
+ "XheavyLastExpoCorrCtrl": [
+  "\\text{not resolved}",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.local_exponents.corr[b 32 -> 64]"
+ ],
+ "XheavyLastExpoRatioLow": [
+  "-0.0076\\pm0.0038",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax25.ratio_local_exponents[b 32 -> 64] (local exponent of corr/Muon(2b), jackknife s.e.)"
+ ],
+ "XheavyLastExpoRatioMid": [
+  "-0.124\\pm0.013",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax35.ratio_local_exponents[b 32 -> 64] (local exponent of corr/Muon(2b), jackknife s.e.)"
+ ],
+ "XheavyLastExpoRatioHigh": [
+  "-0.274\\pm0.037",
+  "results/bias_law/two_batch/extra/heavy.json: laws.lomax45.ratio_local_exponents[b 32 -> 64] (local exponent of corr/Muon(2b), jackknife s.e.)"
+ ],
+ "XheavyLastExpoRatioCtrl": [
+  "\\text{not resolved}",
+  "results/bias_law/two_batch/extra/heavy.json: laws.exp.ratio_local_exponents[b 32 -> 64] (local exponent of corr/Muon(2b), jackknife s.e.)"
+ ],
+ "XheavyRatioLowPredicted": [
+  "0.318",
+  "heuristic 2 - 2^((alpha-1)/2) at alpha = 2.5 (jury read; not a theorem)"
+ ],
+ "XheavyValidMaxZ": [
+  "2.4",
+  "results/bias_law/two_batch/extra/heavy.json: validation_control.max_abs_z (28 z-scores)"
+ ],
+ "XheavyValidNaiveEight": [
+  "0.22674\\pm0.00070",
+  "results/bias_law/two_batch/extra/heavy.json: validation_control.rows[b=8].naive_over_plain_here"
+ ]
+}

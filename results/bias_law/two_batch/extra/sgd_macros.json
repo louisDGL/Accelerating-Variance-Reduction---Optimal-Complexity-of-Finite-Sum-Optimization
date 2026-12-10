@@ -1,0 +1,194 @@
+{
+ "XsgdBiasQuarterOne": [
+  "(4.04\\pm1.47)\\cdot10^{-4}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].bias, bias_se"
+ ],
+ "XsgdFloorQuarterOne": [
+  "2.5\\cdot10^{-4}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].gauss_floor_mean"
+ ],
+ "XsgdTransientQuarterOne": [
+  "1.4\\cdot10^{-6}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].transient_bias"
+ ],
+ "XsgdAvgQuarterOne": [
+  "(6.43\\pm0.19)\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ ],
+ "XsgdLastQuarterOne": [
+  "(1.13\\pm0.03)\\cdot10^{-2}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].last_dist_mean, last_dist_se"
+ ],
+ "XsgdHotellingPQuarterOne": [
+  "0.10",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=1].checkpoints[-1].hotelling_p"
+ ],
+ "XsgdBiasSixteenthOne": [
+  "(5.24\\pm0.12)\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].bias, bias_se"
+ ],
+ "XsgdFloorSixteenthOne": [
+  "2.5\\cdot10^{-4}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].gauss_floor_mean"
+ ],
+ "XsgdTransientSixteenthOne": [
+  "5.2\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].transient_bias"
+ ],
+ "XsgdAvgSixteenthOne": [
+  "(5.92\\pm0.04)\\cdot10^{-2}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ ],
+ "XsgdLastSixteenthOne": [
+  "(4.46\\pm0.03)\\cdot10^{-2}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].last_dist_mean, last_dist_se"
+ ],
+ "XsgdHotellingPSixteenthOne": [
+  "0.85",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=1].checkpoints[-1].hotelling_p"
+ ],
+ "XsgdBiasQuarterEight": [
+  "(5.09\\pm5.89)\\cdot10^{-5}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XsgdFloorQuarterEight": [
+  "8.7\\cdot10^{-5}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].gauss_floor_mean"
+ ],
+ "XsgdTransientQuarterEight": [
+  "1.4\\cdot10^{-6}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].transient_bias"
+ ],
+ "XsgdAvgQuarterEight": [
+  "(2.37\\pm0.08)\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ ],
+ "XsgdLastQuarterEight": [
+  "(4.08\\pm0.11)\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].last_dist_mean, last_dist_se"
+ ],
+ "XsgdHotellingPQuarterEight": [
+  "0.98",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=8].checkpoints[-1].hotelling_p"
+ ],
+ "XsgdBiasSixteenthEight": [
+  "(5.27\\pm0.05)\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XsgdFloorSixteenthEight": [
+  "8.3\\cdot10^{-5}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].gauss_floor_mean"
+ ],
+ "XsgdTransientSixteenthEight": [
+  "5.2\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].transient_bias"
+ ],
+ "XsgdAvgSixteenthEight": [
+  "0.05901\\pm0.00013",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ ],
+ "XsgdLastSixteenthEight": [
+  "0.04443\\pm0.00011",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].last_dist_mean, last_dist_se"
+ ],
+ "XsgdHotellingPSixteenthEight": [
+  "0.58",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=8].checkpoints[-1].hotelling_p"
+ ],
+ "XsgdBiasQuarterSixtyFour": [
+  "(2.11\\pm1.72)\\cdot10^{-5}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].bias, bias_se"
+ ],
+ "XsgdFloorQuarterSixtyFour": [
+  "3.0\\cdot10^{-5}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].gauss_floor_mean"
+ ],
+ "XsgdTransientQuarterSixtyFour": [
+  "1.4\\cdot10^{-6}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].transient_bias"
+ ],
+ "XsgdAvgQuarterSixtyFour": [
+  "(8.38\\pm0.27)\\cdot10^{-4}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ ],
+ "XsgdLastQuarterSixtyFour": [
+  "(1.43\\pm0.03)\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].last_dist_mean, last_dist_se"
+ ],
+ "XsgdHotellingPQuarterSixtyFour": [
+  "0.94",
+  "extra/sgd.json: part1.rows[sgd, c=0.25, b=64].checkpoints[-1].hotelling_p"
+ ],
+ "XsgdBiasSixteenthSixtyFour": [
+  "0.005200\\pm0.000016",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].bias, bias_se"
+ ],
+ "XsgdFloorSixteenthSixtyFour": [
+  "2.9\\cdot10^{-5}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].gauss_floor_mean"
+ ],
+ "XsgdTransientSixteenthSixtyFour": [
+  "5.2\\cdot10^{-3}",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].transient_bias"
+ ],
+ "XsgdAvgSixteenthSixtyFour": [
+  "0.058827\\pm0.000046",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].tail_dist_mean, tail_dist_se"
+ ],
+ "XsgdLastSixteenthSixtyFour": [
+  "0.044285\\pm0.000038",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].last_dist_mean, last_dist_se"
+ ],
+ "XsgdHotellingPSixteenthSixtyFour": [
+  "0.15",
+  "extra/sgd.json: part1.rows[sgd, c=0.0625, b=64].checkpoints[-1].hotelling_p"
+ ],
+ "XsgdCoolEight": [
+  "2.0\\cdot10^{-3}",
+  "extra/sgd.json: part2.batches[b=8].selected.median (10 evaluation seeds)"
+ ],
+ "XsgdCoolRangeEight": [
+  "[1.6\\cdot10^{-3},\\,2.7\\cdot10^{-3}]",
+  "extra/sgd.json: part2.batches[b=8].selected.min, max"
+ ],
+ "XsgdCoolCellEight": [
+  "q=0.99,\\ \\eta_0=10",
+  "extra/sgd.json: part2.batches[b=8].selected.q, lr0"
+ ],
+ "XsgdCoolFreshEight": [
+  "(2.18\\pm0.05)\\cdot10^{-3}",
+  "extra/sgd.json: part2.batches[b=8].fresh.mean, se (32 seeds)"
+ ],
+ "XsgdCoolSixteen": [
+  "3.2\\cdot10^{-3}",
+  "extra/sgd.json: part2.batches[b=16].selected.median (10 evaluation seeds)"
+ ],
+ "XsgdCoolRangeSixteen": [
+  "[2.7\\cdot10^{-3},\\,3.7\\cdot10^{-3}]",
+  "extra/sgd.json: part2.batches[b=16].selected.min, max"
+ ],
+ "XsgdCoolCellSixteen": [
+  "q=0.995,\\ \\eta_0=10",
+  "extra/sgd.json: part2.batches[b=16].selected.q, lr0"
+ ],
+ "XsgdCoolFreshSixteen": [
+  "(3.27\\pm0.07)\\cdot10^{-3}",
+  "extra/sgd.json: part2.batches[b=16].fresh.mean, se (32 seeds)"
+ ],
+ "XsgdCoolThirtyTwo": [
+  "5.1\\cdot10^{-3}",
+  "extra/sgd.json: part2.batches[b=32].selected.median (10 evaluation seeds)"
+ ],
+ "XsgdCoolRangeThirtyTwo": [
+  "[4.3\\cdot10^{-3},\\,6.0\\cdot10^{-3}]",
+  "extra/sgd.json: part2.batches[b=32].selected.min, max"
+ ],
+ "XsgdCoolCellThirtyTwo": [
+  "q=0.998,\\ \\eta_0=10",
+  "extra/sgd.json: part2.batches[b=32].selected.q, lr0"
+ ],
+ "XsgdCoolFreshThirtyTwo": [
+  "(5.26\\pm0.08)\\cdot10^{-3}",
+  "extra/sgd.json: part2.batches[b=32].fresh.mean, se (32 seeds)"
+ ]
+}

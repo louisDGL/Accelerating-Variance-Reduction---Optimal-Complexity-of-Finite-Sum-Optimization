@@ -84,6 +84,57 @@ def load(name):
     return json.load(open(p)) if os.path.exists(p) else None
 
 
+def load_extra(name):
+    """A result file of the complementary runs (results/.../extra/, written by extra/x_*.py), or None."""
+    try:
+        with open(os.path.join(RES, "extra", name)) as fh:
+            return json.load(fh)
+    except (OSError, ValueError):
+        return None
+
+
+def sgd_row(b, c=0.25):
+    """Averaged minibatch SGD on the finite sum of phase B (extra/x_sgd.py, part 1), or None."""
+    s = load_extra("sgd.json")
+    for r in (s or {}).get("part1", {}).get("rows", []):
+        if r["method"] == "sgd" and r["b"] == b and abs(r["c"] - c) < 1e-12:
+            return r
+    return None
+
+
+def extra_sgd(B, Cres):
+    """Macros that compare the main runs with averaged SGD (extra/sgd.json); nothing if the file is absent."""
+    s = load_extra("sgd.json")
+    if not s:
+        return
+    src = "extra/sgd.json part1"
+    for b in (1, 8):
+        r = sgd_row(b)
+        if not (r and B and ("R2", b) in B["runs"]):
+            continue
+        e, w = r["checkpoints"][-1], WORD[b]
+        if "BsgdChains" not in NUM:
+            put("BsgdChains", str(r["chains"]), src + ": chains of each row")
+        for m, tag in (("R2", "Rtwo"), ("muon_2b", "Mtwob"), ("saga_muon_fixed", "SagaMuon")):
+            if (m, b) not in B["runs"]:
+                continue
+            f = B["runs"][(m, b)]["checkpoints"][-1]
+            ratio = f["tail_dist_mean"] / e["tail_dist_mean"]
+            se = ratio * np.hypot(f["tail_dist_se"] / f["tail_dist_mean"], e["tail_dist_se"] / e["tail_dist_mean"])
+            put(f"Bsgd{tag}OverSgdAvg{w}", pm(ratio, se),
+                f"phaseB_runs.json {m} b={b} tail_dist_mean / {src} sgd c=1/4 b={b} tail_dist_mean (independent means, delta method)")
+    if Cres and "part2" in s:
+        S, c = Cres
+        P = {e["b"]: e["selected"] for e in s["part2"]["batches"]}
+        put("CsgdLrgrid", ",\\,".join(f"{x:g}" for x in sorted(s["part2"]["lr0_extension"] + s["part2"]["lr0_grid"])),
+            "extra/sgd.json part2: grid of lr0 with its extension")
+        for b, sel in P.items():
+            for m, tag in (("R2", "Rtwo"), ("muon_2b", "Mtwob")):
+                if (m, b) in S:
+                    put(f"Csgd{tag}OverSgd{WORD[b]}", f"{S[(m, b)]['best']['median'] / sel['median']:.1f}",
+                        f"phaseC_cooldown.json {m} b={b} best median / extra/sgd.json part2 selected median (10 evaluation seeds each)")
+
+
 # ----------------------------------------------------------------------------------------------------------------------
 # Phase A: zeros of the mean fields, i.i.d. noise
 # ----------------------------------------------------------------------------------------------------------------------
@@ -317,9 +368,8 @@ def table_b(B, b):
     """LaTeX rows of the comparison at batch size b (decaying lengths, instance of Figure 3), at the last checkpoint."""
     R, Z = B["runs"], B["zeros"]
     spec = [("muon_b", "Muon, batch $b$", "muon_b"), ("muon_2b", "Muon, batch $2b$", "muon_2b"),
-            ("naive", "weight $2$ (form R1)", "naive"),
             ("R1", "two-batch R1 ($\\sqrt2$)", "corrected"), ("R2", "two-batch R2 ($\\sqrt2$)", "corrected"),
-            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, scaled length", None),
+            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, the paper's length", None),
             ("saga_euclid", "SAGA (Euclidean)", None)]
     buf, tab = "1 gradient", "$n\\times K$ table"
     cost = {"muon_b": ("$b$", "1", "--"), "muon_2b": ("$2b$", "1", "--"), "naive": ("$2b$", "2", buf), "R1": ("$2b$", "2", buf),
@@ -341,6 +391,11 @@ def table_b(B, b):
         else:
             fr = f"${pct(e['signed_fraction_of_muon_2b'], e['signed_fraction_of_muon_2b_se'])}$"
         rows.append(f"{label} & {g} & {p} & {zero} & ${lim(e)}$ & {fr} & ${sci(e['tail_dist_mean'])}$ & "
+                    f"${sci(e['last_dist_median'])}$ \\\\")
+    r = sgd_row(b)
+    if r:                                                    # table-free and unbiased on a quadratic (complementary run)
+        e = r["checkpoints"][-1]
+        rows.append(f"SGD, averaged & $b$ & 0 & 0 & ${lim(e)}$ & -- & ${sci(e['tail_dist_mean'])}$ & "
                     f"${sci(e['last_dist_median'])}$ \\\\")
     return "\n".join(rows)
 
@@ -392,6 +447,11 @@ def table_c(Cres):
             star = "^{\\dagger}" if (best["on_edge_q"] and m != "saga_euclid") or best["on_edge_lr0"] else ""
             cells.append(f"${{{sci(best['median'])}}}{star}$ & ${where}$")
         rows.append(f"{label} & " + " & ".join(cells) + " \\\\")
+    sg = load_extra("sgd.json")
+    P = {e["b"]: e["selected"] for e in (sg or {}).get("part2", {}).get("batches", [])}
+    if all(b in P for b in bs):
+        cells = [f"${{{sci(P[b]['median'])}}}$ & ${P[b]['q']:g},\\,{P[b]['lr0']:g}$" for b in bs]
+        rows.insert(4, "SGD & " + " & ".join(cells) + " \\\\")
     return "\n".join(rows), bs
 
 
@@ -404,7 +464,8 @@ def phase_d():
         return None
     D = {(r["beta"], r["method"], r["b"]): r for r in d["rows"]}
     put("DT", str(d["rows"][0]["T"]), "phaseD_momentum.json")
-    put("Dchains", str(D[min(D)]["chains"]) if D else "0", "phaseD_momentum.json: chains of the first row")
+    put("Dchains", "/".join(sorted({str(r["chains"]) for (_, m, _), r in D.items() if m == "mom_R2"})), "phaseD_momentum.json: chains of the rows mom_R2")
+    put("DchainsMuon", "/".join(sorted({str(r["chains"]) for (_, m, _), r in D.items() if m == "mom_muon_2b"})), "phaseD_momentum.json: chains of the rows mom_muon_2b")
     bw = {0.5: "Half", 0.9: "Nine"}
     for (beta, m, b), r in D.items():
         mm = {"mom_muon_b": "Mb", "mom_muon_2b": "Mtwob", "mom_R1": "Rone", "mom_R2": "Rtwo"}[m]
@@ -424,7 +485,7 @@ def phase_d():
 # ----------------------------------------------------------------------------------------------------------------------
 def figure(A, B, Cres, D):
     plt = style()
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.95))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 1.8))
     # (a) i.i.d. noise: zeros of the mean fields
     ax = axes[0]
     if "1x1" in A:
@@ -523,10 +584,13 @@ def main():
     B = phase_b()
     Cres = phase_c()
     D = phase_d()
+    extra_sgd(B, Cres)
     # Complementary runs (extra/x_*.py, written by another session): their macro files, if they exist. A file being
     # rewritten or a name defined twice must not stop the analysis: it is reported and skipped.
     import glob
     for path in sorted(glob.glob(os.path.join(RES, "extra", "*_macros.json"))):
+        if "firstpass" in os.path.basename(path):            # a copy kept by a run before its second pass
+            continue
         try:
             with open(path) as fh:
                 xm = json.load(fh)

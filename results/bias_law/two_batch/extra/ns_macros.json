@@ -1,0 +1,146 @@
+{
+ "XnsNaiveB": [
+  "32",
+  "extra/ns.json: largest b where the weight-2 ratio of NS is resolved (both zeros beyond 3 s.e.)"
+ ],
+ "XnsNaiveRatio": [
+  "0.22666\\pm0.00064",
+  "extra/ns.json summary b=32: ns.naive_over_plain (weight-2 zero / Muon(b) zero, Newton-Schulz, jackknife s.e.)"
+ ],
+ "XnsNaiveRatioExact": [
+  "0.22653\\pm0.00066",
+  "extra/ns.json summary b=32: exact.naive_over_plain (same samples, exact polar)"
+ ],
+ "XnsNaiveRatioDiff": [
+  "0.00013\\pm0.00020",
+  "extra/ns.json summary b=32: ns_minus_exact.naive_over_plain (paired jackknife s.e.)"
+ ],
+ "XnsCorrRatioTwo": [
+  "1.620\\pm0.043",
+  "extra/ns.json summary b=2: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundTwo": [
+  "1.71",
+  "extra/ns.json summary b=2: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioExactTwo": [
+  "0.920\\pm0.042",
+  "extra/ns.json summary b=2: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundExactTwo": [
+  "1.01",
+  "extra/ns.json summary b=2: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioDiffTwo": [
+  "0.700\\pm0.012",
+  "extra/ns.json summary b=2: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ ],
+ "XnsCorrRatioFour": [
+  "0.659\\pm0.057",
+  "extra/ns.json summary b=4: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundFour": [
+  "0.78",
+  "extra/ns.json summary b=4: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioExactFour": [
+  "0.435\\pm0.056",
+  "extra/ns.json summary b=4: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundExactFour": [
+  "0.55",
+  "extra/ns.json summary b=4: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioDiffFour": [
+  "0.224\\pm0.018",
+  "extra/ns.json summary b=4: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ ],
+ "XnsCorrRatioEight": [
+  "0.167\\pm0.085",
+  "extra/ns.json summary b=8: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundEight": [
+  "0.34",
+  "extra/ns.json summary b=8: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioExactEight": [
+  "0.104\\pm0.084",
+  "extra/ns.json summary b=8: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundExactEight": [
+  "0.28",
+  "extra/ns.json summary b=8: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioDiffEight": [
+  "0.063\\pm0.025",
+  "extra/ns.json summary b=8: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ ],
+ "XnsCorrRatioSixteen": [
+  "0.15\\pm0.11",
+  "extra/ns.json summary b=16: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundSixteen": [
+  "0.38",
+  "extra/ns.json summary b=16: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioExactSixteen": [
+  "0.14\\pm0.11",
+  "extra/ns.json summary b=16: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundExactSixteen": [
+  "0.37",
+  "extra/ns.json summary b=16: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioDiffSixteen": [
+  "0.009\\pm0.036",
+  "extra/ns.json summary b=16: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ ],
+ "XnsCorrRatioThirtyTwo": [
+  "-0.01\\pm0.17",
+  "extra/ns.json summary b=32: ns.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundThirtyTwo": [
+  "0.34",
+  "extra/ns.json summary b=32: ns.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioExactThirtyTwo": [
+  "-0.04\\pm0.17",
+  "extra/ns.json summary b=32: exact.corr_over_plain2, PERCENT, signed (corrected zero / Muon(2b) zero, jackknife s.e.)"
+ ],
+ "XnsCorrBoundExactThirtyTwo": [
+  "0.38",
+  "extra/ns.json summary b=32: exact.corr_over_plain2_bound_2se, PERCENT: |ratio| + 2 s.e. (corrected zero NOT resolved at 2 s.e.)"
+ ],
+ "XnsCorrRatioDiffThirtyTwo": [
+  "0.030\\pm0.053",
+  "extra/ns.json summary b=32: ns_minus_exact.corr_over_plain2, PERCENT (paired jackknife s.e.)"
+ ],
+ "XnsBmax": [
+  "32",
+  "extra/ns.json: largest batch size"
+ ],
+ "XnsMuonConst": [
+  "0.51346\\pm0.00034",
+  "extra/ns.json summary b=32: ns.b_nuc_plain = b x nuclear norm of the zero of Phi_b, Newton-Schulz"
+ ],
+ "XnsMuonConstExact": [
+  "0.46270\\pm0.00032",
+  "extra/ns.json summary b=32: exact.b_nuc_plain (same samples, exact polar)"
+ ],
+ "XnsMuonZeroRatio": [
+  "1.10972\\pm0.00013",
+  "extra/ns.json summary b=32: ns_minus_exact.plain_ns_over_exact: Muon zero of NS / of the exact polar"
+ ],
+ "XnsSlopeRatio": [
+  "1.41567\\pm0.00020",
+  "extra/ns.json summary b=32: ns.slope_ratio: slope of Phi_2b / slope of Phi_b at 0, Newton-Schulz (prediction sqrt 2)"
+ ],
+ "XnsReps": [
+  "240",
+  "extra/ns.json: replications per batch size (smallest)"
+ ],
+ "XnsPairs": [
+  "2.4\\cdot10^{8}",
+  "extra/ns.json: nested pairs per batch size = reps x S (S = 1e6)"
+ ]
+}

@@ -1,0 +1,98 @@
+{
+ "XworResidOverPred": [
+  "1.0398\\pm0.0044",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_lead (value, se)"
+ ],
+ "XworResidOverPredLarge": [
+  "0.392\\pm0.025",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_lead_n2000 (value, se)"
+ ],
+ "XworResidOverPredSmall": [
+  "1.0652\\pm0.0044",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_lead_n200 (value, se)"
+ ],
+ "XworResidOverFull": [
+  "1.0738\\pm0.0045",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_full (value, se)"
+ ],
+ "XworMuonShrink": [
+  "0.8520\\pm0.0031",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S1_q_muon_b (value, se)"
+ ],
+ "XworWeightExcess": [
+  "1.0134\\pm0.0083",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S2_Q (value, se)"
+ ],
+ "XworWeightExcessRel": [
+  "0.9864\\pm0.0086",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S2_Q_rel_wr (value, se)"
+ ],
+ "XworShiftOverPred": [
+  "0.9654\\pm0.0066",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_diff_lead (value, se)"
+ ],
+ "XworShiftOverPredSmall": [
+  "0.9684\\pm0.0067",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_diff_lead_n200 (value, se)"
+ ],
+ "XworShiftOverPredLarge": [
+  "0.889\\pm0.036",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_diff_lead_n2000 (value, se)"
+ ],
+ "XworShiftOverFull": [
+  "0.9959\\pm0.0068",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S3_diff_full (value, se)"
+ ],
+ "XworAlphaLeft": [
+  "-0.0416\\pm0.0062",
+  "results/bias_law/two_batch/extra/wor.json: pooled.S2_left (value, se)"
+ ],
+ "XworMuonShrinkLimit": [
+  "1.0072\\pm0.0048",
+  "results/bias_law/two_batch/extra/wor.json: fits_q.n200.q_inf (value, se)"
+ ],
+ "XworMuonShrinkFour": [
+  "0.460\\pm0.014",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b4.S1_q_muon_b (value, se)"
+ ],
+ "XworMuonShrinkThirtyTwo": [
+  "0.9403\\pm0.0040",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b32.S1_q_muon_b (value, se)"
+ ],
+ "XworRatioLarge": [
+  "0.00728\\pm0.00087",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n2000_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ ],
+ "XworRatioAlphaLarge": [
+  "0.01940\\pm0.00086",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n2000_b8.ratio_alpha_muon2b (jackknife)"
+ ],
+ "XworRatioLargeWr": [
+  "0.01383\\pm0.00086",
+  "results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ ],
+ "XworRatioAlphaLargeWr": [
+  "0.02573\\pm0.00085",
+  "results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_alpha_muon2b (jackknife)"
+ ],
+ "XworRatioSmall": [
+  "-0.1561\\pm0.0019",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ ],
+ "XworRatioAlphaSmall": [
+  "-0.0138\\pm0.0017",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_alpha_muon2b (jackknife)"
+ ],
+ "XworKappaLarge": [
+  "2.002",
+  "results/bias_law/two_batch/extra/wor.json: population.2000.k3"
+ ],
+ "XworKappaSmall": [
+  "1.428",
+  "results/bias_law/two_batch/extra/wor.json: population.200.k3"
+ ],
+ "XworNaiveRatio": [
+  "0.23393\\pm0.00033",
+  "results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_naive_muonb (jackknife)"
+ ]
+}

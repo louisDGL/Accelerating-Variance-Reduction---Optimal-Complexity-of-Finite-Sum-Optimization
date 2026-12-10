@@ -1,0 +1,218 @@
+{
+ "XcdiagSteps": [
+  "2\\cdot10^{5}",
+  "extra/cdiag.json: meta.design.T"
+ ],
+ "XcdiagLr": [
+  "1",
+  "extra/cdiag.json: pilot.chosen_lr0"
+ ],
+ "XcdiagChainsMuonTwoB": [
+  "32",
+  "extra/cdiag.json: methods.muon_2b.chains"
+ ],
+ "XcdiagBiasMuonTwoB": [
+  "(7.67\\pm0.02)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ ],
+ "XcdiagBiasRawMuonTwoB": [
+  "(7.67\\pm0.02)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.sqbias_raw"
+ ],
+ "XcdiagFloorMuonTwoB": [
+  "1.1\\cdot10^{-6}",
+  "extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.sqbias_floor"
+ ],
+ "XcdiagOneRunMuonTwoB": [
+  "(7.70\\pm0.02)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.one_run"
+ ],
+ "XcdiagLastMuonTwoB": [
+  "(8.43\\pm0.08)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.inst_last"
+ ],
+ "XcdiagGradNucMuonTwoB": [
+  "(5.08\\pm0.02)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.muon_2b.by_checkpoint.200000.grad_nuc"
+ ],
+ "XcdiagDriftMuonTwoB": [
+  "0.9980\\pm0.0041",
+  "extra/cdiag.json: methods.muon_2b.drift_raw (T/2 over T)"
+ ],
+ "XcdiagChainsRtwo": [
+  "32",
+  "extra/cdiag.json: methods.R2.chains"
+ ],
+ "XcdiagBiasRtwo": [
+  "(1.26\\pm0.01)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R2.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ ],
+ "XcdiagBiasRawRtwo": [
+  "(1.26\\pm0.01)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R2.by_checkpoint.200000.sqbias_raw"
+ ],
+ "XcdiagFloorRtwo": [
+  "2.1\\cdot10^{-6}",
+  "extra/cdiag.json: methods.R2.by_checkpoint.200000.sqbias_floor"
+ ],
+ "XcdiagOneRunRtwo": [
+  "(1.32\\pm0.01)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R2.by_checkpoint.200000.one_run"
+ ],
+ "XcdiagLastRtwo": [
+  "(2.31\\pm0.03)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R2.by_checkpoint.200000.inst_last"
+ ],
+ "XcdiagGradNucRtwo": [
+  "(1.52\\pm0.02)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R2.by_checkpoint.200000.grad_nuc"
+ ],
+ "XcdiagDriftRtwo": [
+  "0.9801\\pm0.0082",
+  "extra/cdiag.json: methods.R2.drift_raw (T/2 over T)"
+ ],
+ "XcdiagChainsMuonB": [
+  "16",
+  "extra/cdiag.json: methods.muon_b.chains"
+ ],
+ "XcdiagBiasMuonB": [
+  "(3.440\\pm0.005)\\cdot10^{-2}",
+  "extra/cdiag.json: methods.muon_b.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ ],
+ "XcdiagBiasRawMuonB": [
+  "(3.440\\pm0.005)\\cdot10^{-2}",
+  "extra/cdiag.json: methods.muon_b.by_checkpoint.200000.sqbias_raw"
+ ],
+ "XcdiagFloorMuonB": [
+  "4.2\\cdot10^{-6}",
+  "extra/cdiag.json: methods.muon_b.by_checkpoint.200000.sqbias_floor"
+ ],
+ "XcdiagOneRunMuonB": [
+  "(3.447\\pm0.005)\\cdot10^{-2}",
+  "extra/cdiag.json: methods.muon_b.by_checkpoint.200000.one_run"
+ ],
+ "XcdiagLastMuonB": [
+  "(3.54\\pm0.03)\\cdot10^{-2}",
+  "extra/cdiag.json: methods.muon_b.by_checkpoint.200000.inst_last"
+ ],
+ "XcdiagGradNucMuonB": [
+  "(1.102\\pm0.005)\\cdot10^{-2}",
+  "extra/cdiag.json: methods.muon_b.by_checkpoint.200000.grad_nuc"
+ ],
+ "XcdiagDriftMuonB": [
+  "0.9997\\pm0.0027",
+  "extra/cdiag.json: methods.muon_b.drift_raw (T/2 over T)"
+ ],
+ "XcdiagChainsRone": [
+  "24",
+  "extra/cdiag.json: methods.R1.chains"
+ ],
+ "XcdiagBiasRone": [
+  "(1.22\\pm0.01)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R1.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ ],
+ "XcdiagBiasRawRone": [
+  "(1.22\\pm0.01)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R1.by_checkpoint.200000.sqbias_raw"
+ ],
+ "XcdiagFloorRone": [
+  "4.4\\cdot10^{-6}",
+  "extra/cdiag.json: methods.R1.by_checkpoint.200000.sqbias_floor"
+ ],
+ "XcdiagOneRunRone": [
+  "(1.32\\pm0.01)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R1.by_checkpoint.200000.one_run"
+ ],
+ "XcdiagLastRone": [
+  "(2.90\\pm0.04)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R1.by_checkpoint.200000.inst_last"
+ ],
+ "XcdiagGradNucRone": [
+  "(1.50\\pm0.03)\\cdot10^{-3}",
+  "extra/cdiag.json: methods.R1.by_checkpoint.200000.grad_nuc"
+ ],
+ "XcdiagDriftRone": [
+  "1.024\\pm0.020",
+  "extra/cdiag.json: methods.R1.drift_raw (T/2 over T)"
+ ],
+ "XcdiagChainsSaga": [
+  "16",
+  "extra/cdiag.json: methods.saga_muon.chains"
+ ],
+ "XcdiagBiasSaga": [
+  "(-2.92\\pm1.52)\\cdot10^{-11}",
+  "extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.sqbias_deb (noise floor subtracted)"
+ ],
+ "XcdiagBiasRawSaga": [
+  "(1.22\\pm0.15)\\cdot10^{-10}",
+  "extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.sqbias_raw"
+ ],
+ "XcdiagFloorSaga": [
+  "1.5\\cdot10^{-10}",
+  "extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.sqbias_floor"
+ ],
+ "XcdiagOneRunSaga": [
+  "(2.39\\pm0.06)\\cdot10^{-9}",
+  "extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.one_run"
+ ],
+ "XcdiagLastSaga": [
+  "(6.61\\pm0.14)\\cdot10^{-6}",
+  "extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.inst_last"
+ ],
+ "XcdiagGradNucSaga": [
+  "(1.90\\pm0.35)\\cdot10^{-6}",
+  "extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.grad_nuc"
+ ],
+ "XcdiagDriftSaga": [
+  "8.19\\pm0.86",
+  "extra/cdiag.json: methods.saga_muon.drift_raw (T/2 over T)"
+ ],
+ "XcdiagRatioRtwo": [
+  "0.1639\\pm0.0012",
+  "extra/cdiag.json: ratios.R2_over_muon_2b.200000.sqbias_deb"
+ ],
+ "XcdiagGainRtwo": [
+  "6.102\\pm0.044",
+  "extra/cdiag.json: ratios.R2_over_muon_2b.200000.sqbias_deb inverted, s.e. by the delta method"
+ ],
+ "XcdiagGradRatioRtwo": [
+  "0.2983\\pm0.0036",
+  "extra/cdiag.json: ratios.R2_over_muon_2b.200000.grad_nuc"
+ ],
+ "XcdiagSignedRatioRtwo": [
+  "0.0168\\pm0.0070",
+  "extra/cdiag.json: ratios.R2_over_muon_2b.200000.signed"
+ ],
+ "XcdiagSignedRatioBoundRtwo": [
+  "<0.031",
+  "extra/cdiag.json: ratios.R2_over_muon_2b.200000.signed + 2 s.e. (ratio not resolved)"
+ ],
+ "XcdiagRatioRone": [
+  "0.1590\\pm0.0015",
+  "extra/cdiag.json: ratios.R1_over_muon_2b.200000.sqbias_deb"
+ ],
+ "XcdiagGainRone": [
+  "6.288\\pm0.059",
+  "extra/cdiag.json: ratios.R1_over_muon_2b.200000.sqbias_deb inverted, s.e. by the delta method"
+ ],
+ "XcdiagGradRatioRone": [
+  "0.2954\\pm0.0052",
+  "extra/cdiag.json: ratios.R1_over_muon_2b.200000.grad_nuc"
+ ],
+ "XcdiagSignedRatioRone": [
+  "0.0299\\pm0.0091",
+  "extra/cdiag.json: ratios.R1_over_muon_2b.200000.signed"
+ ],
+ "XcdiagRatioMuonB": [
+  "4.486\\pm0.012",
+  "extra/cdiag.json: ratios.muon_b_over_muon_2b.200000.sqbias_deb"
+ ],
+ "XcdiagGradRatioMuonB": [
+  "2.168\\pm0.012",
+  "extra/cdiag.json: ratios.muon_b_over_muon_2b.200000.grad_nuc"
+ ],
+ "XcdiagSignedRatioMuonB": [
+  "2.108\\pm0.023",
+  "extra/cdiag.json: ratios.muon_b_over_muon_2b.200000.signed"
+ ]
+}

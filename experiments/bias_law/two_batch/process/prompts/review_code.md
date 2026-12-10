@@ -3,7 +3,7 @@
 Context: a feasibility study of a "two-batch" correction of the bias of Muon's polar step. Read first
 `experiments/bias_law/two_batch/process/BRIEF.md` (the plan and the idea), `process/DECISIONS.md` (in particular the
 section of 2026-12-10: the plan as run) and the docstring of `tb_slurm.py`.
-Repository root: /users/eleves-b/2023/louis.darrigol/projetSTATS. The numerical jobs run on four other nodes of a
+Repository root: <repository root>. The numerical jobs run on four other nodes of a
 Slurm cluster and write shards to `results/bias_law/two_batch/shards/` (do not write there). You run inside a 2-core
 job: use ONE CPU core for your own checks (`OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1`), system python3, no `-I`,
 tiny settings only (`TB_SMOKE=1 python3 tb_slurm.py run <phase> 0` writes to `shards_smoke/`; prefer calling the

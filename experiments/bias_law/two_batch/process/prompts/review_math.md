@@ -1,6 +1,6 @@
 # Review of the derivation behind the two-batch correction (read-only except `process/reviews/math_review.md`)
 
-Repository root: /users/eleves-b/2023/louis.darrigol/projetSTATS. Read `experiments/bias_law/two_batch/process/BRIEF.md`
+Repository root: <repository root>. Read `experiments/bias_law/two_batch/process/BRIEF.md`
 (section "The idea") and Section 1 of the draft note `theory/bias_law/notes/two_batch_correction.tex`.
 The claim: for Phi_b(G) = E polar(G + xi_b), xi_b the mean of b i.i.d. noise matrices, the field
 alpha Phi_2b - Phi_b has its zero at o(1/b) (indeed O(b^-2)) from the true stationary point if and only if

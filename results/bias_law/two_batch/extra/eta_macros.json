@@ -1,0 +1,746 @@
+{
+ "XetaTailStep": [
+  "1.87\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: eta_tail (mean of length(t) over (T/2, T], T = 240000)"
+ ],
+ "XetaInterceptRone": [
+  "(8.48\\pm0.17)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].linear.a, a_se"
+ ],
+ "XetaSlopeRone": [
+  "-0.1306\\pm0.0032",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].linear.c, c_se"
+ ],
+ "XetaOffsetRone": [
+  "(-2.44\\pm0.06)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiRone": [
+  "1.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZRone": [
+  "-0.9",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptRone": [
+  "(2.03\\pm0.02)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailRone": [
+  "(1.83\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeRone": [
+  "0.1372\\pm0.0037",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroRone": [
+  "(2.10\\pm0.06)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].corrected.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasRone": [
+  "(1.83\\pm0.02)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[R1, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbRone": [
+  "-0.3693\\pm0.0089",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaOffsetFracRone": [
+  "-0.272\\pm0.017",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R1].offset_at_tail.ratio_to_zero_signed_U, _se_delta (offset over zero, delta method)"
+ ],
+ "XetaInterceptRtwo": [
+  "(8.28\\pm0.14)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].linear.a, a_se"
+ ],
+ "XetaSlopeRtwo": [
+  "-0.0784\\pm0.0024",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].linear.c, c_se"
+ ],
+ "XetaOffsetRtwo": [
+  "(-1.47\\pm0.04)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiRtwo": [
+  "2.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZRtwo": [
+  "-1.3",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptRtwo": [
+  "(2.01\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailRtwo": [
+  "(1.89\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeRtwo": [
+  "0.0803\\pm0.0028",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroRtwo": [
+  "(2.10\\pm0.06)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].corrected.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasRtwo": [
+  "(1.93\\pm0.02)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[R2, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbRtwo": [
+  "-0.2219\\pm0.0067",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaOffsetFracRtwo": [
+  "-0.163\\pm0.011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].offset_at_tail.ratio_to_zero_signed_U, _se_delta (offset over zero, delta method)"
+ ],
+ "XetaZeroCorrected": [
+  "(8.98\\pm0.52)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=R2].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptMuon": [
+  "0.035633\\pm0.000015",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].linear.a, a_se"
+ ],
+ "XetaSlopeMuon": [
+  "-0.0757\\pm0.0025",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].linear.c, c_se"
+ ],
+ "XetaOffsetMuon": [
+  "(-1.42\\pm0.05)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiMuon": [
+  "2.4",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZMuon": [
+  "-1.4",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptMuon": [
+  "0.036257\\pm0.000017",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailMuon": [
+  "0.036112\\pm0.000012",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeMuon": [
+  "0.0776\\pm0.0030",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroMuon": [
+  "0.036333\\pm0.000071",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].muon_b.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasMuon": [
+  "0.036073\\pm0.000041",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[muon_b, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbMuon": [
+  "-0.2140\\pm0.0071",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroMuon": [
+  "0.035708\\pm0.000054",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_b].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptMuonTwob": [
+  "0.018237\\pm0.000011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].linear.a, a_se"
+ ],
+ "XetaSlopeMuonTwob": [
+  "-0.0520\\pm0.0018",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].linear.c, c_se"
+ ],
+ "XetaOffsetMuonTwob": [
+  "(-9.72\\pm0.34)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiMuonTwob": [
+  "5.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZMuonTwob": [
+  "-1.3",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptMuonTwob": [
+  "0.018879\\pm0.000012",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailMuonTwob": [
+  "0.0187790\\pm0.0000090",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeMuonTwob": [
+  "0.0536\\pm0.0021",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroMuonTwob": [
+  "0.018950\\pm0.000049",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].muon_2b.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasMuonTwob": [
+  "0.018786\\pm0.000026",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[muon_2b, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbMuonTwob": [
+  "-0.1469\\pm0.0051",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroMuonTwob": [
+  "0.018304\\pm0.000050",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=muon_2b].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptNaive": [
+  "0.008722\\pm0.000013",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].linear.a, a_se"
+ ],
+ "XetaSlopeNaive": [
+  "-0.1169\\pm0.0023",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].linear.c, c_se"
+ ],
+ "XetaOffsetNaive": [
+  "(-2.19\\pm0.04)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiNaive": [
+  "11.2",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZNaive": [
+  "-1.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptNaive": [
+  "0.009501\\pm0.000014",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailNaive": [
+  "0.009281\\pm0.000010",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeNaive": [
+  "0.1197\\pm0.0025",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroNaive": [
+  "(9.57\\pm0.05)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=8].naive.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasNaive": [
+  "(9.27\\pm0.03)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[naive, b=8].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbNaive": [
+  "-0.3305\\pm0.0065",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroNaive": [
+  "(8.78\\pm0.05)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=8, method=naive].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptRoneBtwo": [
+  "(1.54\\pm0.01)\\cdot10^{-2}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].linear.a, a_se"
+ ],
+ "XetaSlopeRoneBtwo": [
+  "-0.2644\\pm0.0091",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].linear.c, c_se"
+ ],
+ "XetaOffsetRoneBtwo": [
+  "(-4.95\\pm0.17)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiRoneBtwo": [
+  "0.5",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZRoneBtwo": [
+  "+1.3",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptRoneBtwo": [
+  "(1.67\\pm0.01)\\cdot10^{-2}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailRoneBtwo": [
+  "0.016187\\pm0.000044",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeRoneBtwo": [
+  "0.2816\\pm0.0099",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroRoneBtwo": [
+  "(1.66\\pm0.02)\\cdot10^{-2}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].corrected.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasRoneBtwo": [
+  "(1.63\\pm0.00)\\cdot10^{-2}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[R1, b=2].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbRoneBtwo": [
+  "-0.374\\pm0.013",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaOffsetFracRoneBtwo": [
+  "-0.0324\\pm0.0011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R1].offset_at_tail.ratio_to_zero_signed_U, _se_delta (offset over zero, delta method)"
+ ],
+ "XetaInterceptRtwoBtwo": [
+  "0.015396\\pm0.000037",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].linear.a, a_se"
+ ],
+ "XetaSlopeRtwoBtwo": [
+  "-0.1657\\pm0.0063",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].linear.c, c_se"
+ ],
+ "XetaOffsetRtwoBtwo": [
+  "(-3.10\\pm0.12)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiRtwoBtwo": [
+  "2.3",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZRtwoBtwo": [
+  "+0.9",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptRtwoBtwo": [
+  "0.016678\\pm0.000042",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailRtwoBtwo": [
+  "0.016350\\pm0.000032",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeRtwoBtwo": [
+  "0.1784\\pm0.0071",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroRtwoBtwo": [
+  "(1.66\\pm0.02)\\cdot10^{-2}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].corrected.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasRtwoBtwo": [
+  "0.016355\\pm0.000038",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[R2, b=2].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbRtwoBtwo": [
+  "-0.2344\\pm0.0089",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaOffsetFracRtwoBtwo": [
+  "-0.02031\\pm0.00079",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].offset_at_tail.ratio_to_zero_signed_U, _se_delta (offset over zero, delta method)"
+ ],
+ "XetaZeroCorrectedBtwo": [
+  "(1.53\\pm0.01)\\cdot10^{-2}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=R2].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptMuonBtwo": [
+  "0.118266\\pm0.000038",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].linear.a, a_se"
+ ],
+ "XetaSlopeMuonBtwo": [
+  "-0.1751\\pm0.0063",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].linear.c, c_se"
+ ],
+ "XetaOffsetMuonBtwo": [
+  "(-3.28\\pm0.12)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiMuonBtwo": [
+  "3.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZMuonBtwo": [
+  "-0.7",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptMuonBtwo": [
+  "0.119305\\pm0.000051",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailMuonBtwo": [
+  "0.119011\\pm0.000038",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeMuonBtwo": [
+  "0.2187\\pm0.0069",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroMuonBtwo": [
+  "0.11943\\pm0.00013",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].muon_b.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasMuonBtwo": [
+  "0.118999\\pm0.000087",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[muon_b, b=2].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbMuonBtwo": [
+  "-0.2476\\pm0.0089",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroMuonBtwo": [
+  "0.11834\\pm0.00011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_b].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptMuonTwobBtwo": [
+  "0.067903\\pm0.000027",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].linear.a, a_se"
+ ],
+ "XetaSlopeMuonTwobBtwo": [
+  "-0.1238\\pm0.0052",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].linear.c, c_se"
+ ],
+ "XetaOffsetMuonTwobBtwo": [
+  "(-2.32\\pm0.10)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiMuonTwobBtwo": [
+  "4.2",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZMuonTwobBtwo": [
+  "+0.4",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptMuonTwobBtwo": [
+  "0.068903\\pm0.000029",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailMuonTwobBtwo": [
+  "0.068686\\pm0.000021",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeMuonTwobBtwo": [
+  "0.1322\\pm0.0063",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroMuonTwobBtwo": [
+  "0.06885\\pm0.00014",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].muon_2b.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasMuonTwobBtwo": [
+  "0.068516\\pm0.000057",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[muon_2b, b=2].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbMuonTwobBtwo": [
+  "-0.1751\\pm0.0074",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroMuonTwobBtwo": [
+  "0.06786\\pm0.00011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=muon_2b].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptNaiveBtwo": [
+  "0.039509\\pm0.000039",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].linear.a, a_se"
+ ],
+ "XetaSlopeNaiveBtwo": [
+  "-0.2788\\pm0.0069",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].linear.c, c_se"
+ ],
+ "XetaOffsetNaiveBtwo": [
+  "(-5.22\\pm0.13)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiNaiveBtwo": [
+  "0.3",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZNaiveBtwo": [
+  "-0.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptNaiveBtwo": [
+  "0.040534\\pm0.000042",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailNaiveBtwo": [
+  "0.040010\\pm0.000033",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeNaiveBtwo": [
+  "0.2931\\pm0.0079",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroNaiveBtwo": [
+  "(4.05\\pm0.01)\\cdot10^{-2}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=2].naive.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasNaiveBtwo": [
+  "0.040097\\pm0.000075",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[naive, b=2].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbNaiveBtwo": [
+  "-0.3943\\pm0.0098",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroNaiveBtwo": [
+  "(3.95\\pm0.01)\\cdot10^{-2}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=2, method=naive].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptRoneBthirtytwo": [
+  "(3.59\\pm1.18)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].linear.a, a_se"
+ ],
+ "XetaSlopeRoneBthirtytwo": [
+  "-0.0642\\pm0.0021",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].linear.c, c_se"
+ ],
+ "XetaOffsetRoneBthirtytwo": [
+  "(-1.20\\pm0.04)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiRoneBthirtytwo": [
+  "1.0",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZRoneBthirtytwo": [
+  "-0.3",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptRoneBthirtytwo": [
+  "(2.87\\pm0.10)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailRoneBthirtytwo": [
+  "(3.03\\pm0.08)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeRoneBthirtytwo": [
+  "0.0668\\pm0.0024",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroRoneBthirtytwo": [
+  "(3.14\\pm0.16)\\cdot10^{-4}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].corrected.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasRoneBthirtytwo": [
+  "(2.98\\pm0.09)\\cdot10^{-4}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[R1, b=32].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbRoneBthirtytwo": [
+  "-0.363\\pm0.012",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R1].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaInterceptRtwoBthirtytwo": [
+  "(3.76\\pm1.02)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].linear.a, a_se"
+ ],
+ "XetaSlopeRtwoBthirtytwo": [
+  "-0.0408\\pm0.0017",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].linear.c, c_se"
+ ],
+ "XetaOffsetRtwoBthirtytwo": [
+  "(-7.64\\pm0.31)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiRtwoBthirtytwo": [
+  "2.2",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZRtwoBthirtytwo": [
+  "-0.2",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptRtwoBthirtytwo": [
+  "(2.79\\pm0.09)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailRtwoBthirtytwo": [
+  "(2.81\\pm0.07)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeRtwoBthirtytwo": [
+  "0.0430\\pm0.0020",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroRtwoBthirtytwo": [
+  "(3.14\\pm0.16)\\cdot10^{-4}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].corrected.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasRtwoBthirtytwo": [
+  "(2.78\\pm0.07)\\cdot10^{-4}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[R2, b=32].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbRtwoBthirtytwo": [
+  "-0.2309\\pm0.0095",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroCorrectedBthirtytwo": [
+  "(4.17\\pm1.56)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=R2].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptMuonBthirtytwo": [
+  "0.0092500\\pm0.0000100",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].linear.a, a_se"
+ ],
+ "XetaSlopeMuonBthirtytwo": [
+  "-0.0360\\pm0.0017",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].linear.c, c_se"
+ ],
+ "XetaOffsetMuonBthirtytwo": [
+  "(-6.73\\pm0.32)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiMuonBthirtytwo": [
+  "0.2",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZMuonBthirtytwo": [
+  "-0.2",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptMuonBthirtytwo": [
+  "0.009678\\pm0.000011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailMuonBthirtytwo": [
+  "0.0096102\\pm0.0000085",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeMuonBthirtytwo": [
+  "0.0371\\pm0.0020",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroMuonBthirtytwo": [
+  "0.009690\\pm0.000012",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].muon_b.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasMuonBthirtytwo": [
+  "0.009631\\pm0.000018",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[muon_b, b=32].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbMuonBthirtytwo": [
+  "-0.2034\\pm0.0097",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroMuonBthirtytwo": [
+  "0.009254\\pm0.000011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_b].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptMuonTwobBthirtytwo": [
+  "0.0046458\\pm0.0000072",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].linear.a, a_se"
+ ],
+ "XetaSlopeMuonTwobBthirtytwo": [
+  "-0.0253\\pm0.0013",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].linear.c, c_se"
+ ],
+ "XetaOffsetMuonTwobBthirtytwo": [
+  "(-4.74\\pm0.25)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiMuonTwobBthirtytwo": [
+  "0.4",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZMuonTwobBthirtytwo": [
+  "-0.1",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptMuonTwobBthirtytwo": [
+  "0.0048891\\pm0.0000067",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailMuonTwobBthirtytwo": [
+  "0.0048406\\pm0.0000053",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeMuonTwobBthirtytwo": [
+  "0.0263\\pm0.0012",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroMuonTwobBthirtytwo": [
+  "0.004896\\pm0.000013",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].muon_2b.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasMuonTwobBthirtytwo": [
+  "0.004846\\pm0.000013",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[muon_2b, b=32].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbMuonTwobBthirtytwo": [
+  "-0.1433\\pm0.0074",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroMuonTwobBthirtytwo": [
+  "0.004647\\pm0.000011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=muon_2b].zero.signed_U, signed_U_se"
+ ],
+ "XetaInterceptNaiveBthirtytwo": [
+  "(2.10\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].linear.a, a_se"
+ ],
+ "XetaSlopeNaiveBthirtytwo": [
+  "-0.0537\\pm0.0019",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].linear.c, c_se"
+ ],
+ "XetaOffsetNaiveBthirtytwo": [
+  "(-1.01\\pm0.03)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].offset_at_tail.signed_U, signed_U_se"
+ ],
+ "XetaChiNaiveBthirtytwo": [
+  "1.7",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].linear.chi2 (2 degrees of freedom)"
+ ],
+ "XetaZNaiveBthirtytwo": [
+  "-1.5",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].zero.z (intercept minus zero of the mean field, combined standard errors)"
+ ],
+ "XetaNucInterceptNaiveBthirtytwo": [
+  "(2.24\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].common_weights.nuc_a (nuclear norm of the intercept matrix, jackknife)"
+ ],
+ "XetaNucTailNaiveBthirtytwo": [
+  "(2.14\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].common_weights.nuc_fit_at_tail (nuclear norm of the fit at the tail step)"
+ ],
+ "XetaNucSlopeNaiveBthirtytwo": [
+  "0.0570\\pm0.0022",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].common_weights.nuc_c (nuclear norm of the slope matrix, jackknife)"
+ ],
+ "XetaNucZeroNaiveBthirtytwo": [
+  "(2.28\\pm0.02)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_zeros.json: instances.4.summary[b=32].naive.gnorm_of_mean_root, _jk_se"
+ ],
+ "XetaRunBiasNaiveBthirtytwo": [
+  "(2.18\\pm0.02)\\cdot10^{-3}",
+  "results/bias_law/two_batch/phaseB_runs.json: runs[naive, b=32].checkpoints[-1].bias, bias_se"
+ ],
+ "XetaSlopeSqrtbNaiveBthirtytwo": [
+  "-0.304\\pm0.011",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].c_sqrt_b (slope times sqrt(b))"
+ ],
+ "XetaZeroNaiveBthirtytwo": [
+  "(2.13\\pm0.01)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/eta.json: fits[b=32, method=naive].zero.signed_U, signed_U_se"
+ ],
+ "XetaSlopeRatioBtwo": [
+  "1.598\\pm0.079",
+  "results/bias_law/two_batch/extra/eta.json: slope_ratio[2].along_U, along_U_jk_se"
+ ],
+ "XetaSlopeRatio": [
+  "1.669\\pm0.071",
+  "results/bias_law/two_batch/extra/eta.json: slope_ratio[8].along_U, along_U_jk_se"
+ ],
+ "XetaSlopeRatioBthirtytwo": [
+  "1.567\\pm0.082",
+  "results/bias_law/two_batch/extra/eta.json: slope_ratio[32].along_U, along_U_jk_se"
+ ],
+ "XetaSlopeRatioPooled": [
+  "1.617\\pm0.044",
+  "results/bias_law/two_batch/extra/eta.json: slope_ratio_pooled.along_U, se (inverse-variance mean over b = 2, 8, 32)"
+ ]
+}
