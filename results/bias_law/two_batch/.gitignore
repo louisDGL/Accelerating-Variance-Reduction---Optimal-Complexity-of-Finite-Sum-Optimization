@@ -11,3 +11,8 @@ extra/eta_tasks.jsonl
 extra/inst_cells.json
 extra/logit_validate_cache.pkl
 extra/runsx_instances.json
+# Archives of the raw parts, of the smoke outputs and of the shards of the main phases (one file per run, packed after
+# the reviews to stay under the file quota of the account): intermediate too; unpack in place before a new --finalize.
+extra/*_parts.tar.gz
+extra/smoke_outputs.tar.gz
+shards*.tar.gz
