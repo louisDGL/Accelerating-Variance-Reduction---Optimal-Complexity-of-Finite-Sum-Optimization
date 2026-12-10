@@ -1,0 +1,590 @@
+{
+ "process_under_Prescott_1_thread": {
+  "kernels_of_this_process": "Prescott",
+  "threads_of_its_openblas": 1,
+  "reference": "Prescott, 1 thread",
+  "path_of_run_one": "in place",
+  "a_instance": {
+   "spec_0_is_main": true,
+   "spec_k_is_common_spec_seed_k": true,
+   "tag_0": "ls_n200_d40_K8_k10000_a2_s0",
+   "tag_1": "ls_n200_d40_K8_k10000_a2_s1",
+   "inputs_of_instance_1_differ": true,
+   "lam_0_1": [
+    0.00010001000100010001,
+    0.00010001000100009997
+   ]
+  },
+  "b_replay_runs": {
+   "main_shards_found": true,
+   "main_shards_missing": 0,
+   "runs_replayed": 24,
+   "equal_to_the_last_bit_final_and_min": 24,
+   "equal_to_the_json_after_rounding_to_6_digits": 24,
+   "differences": [],
+   "computed_under": [
+    "Prescott"
+   ],
+   "through_helper": false,
+   "task_on_instance_3_before": 0.7263382701939614
+  },
+  "b_default_path": {
+   "tb_slurm_run_cool_equals_in_place_computation_bitwise": true,
+   "SPEC_restored": true,
+   "run_cool_equals_stored_value": true,
+   "expected_equal_to_stored": true
+  },
+  "c_summary_from_shards_equals_json_exactly": true,
+  "c_summary_from_json_runs": {
+   "same_cells_edges_counts": true,
+   "worst_relative_difference_of_a_cell_statistic": 4.867252313057999e-06,
+   "within_1e-5": true,
+   "TALK_CELLS_match_file": true,
+   "note_ratios_[mine, note]": {
+    "R2_b8": [
+     "1.16",
+     "1.16"
+    ],
+    "R2_b16": [
+     "0.63",
+     "0.63"
+    ],
+    "R2_b32": [
+     "0.95",
+     "0.95"
+    ],
+    "R1_b8": [
+     "1.25",
+     "1.25"
+    ],
+    "R1_b16": [
+     "0.90",
+     "0.90"
+    ],
+    "R1_b32": [
+     "1.57",
+     "1.57"
+    ]
+   },
+   "note_ratios_match": true,
+   "ok": true
+  },
+  "d": {
+   "same_task_twice_identical": true,
+   "run_one_equals_in_place_computation_of_this_process": true,
+   "expected_equal": true,
+   "plan_identical_at_two_calls": true,
+   "shards": 858,
+   "tasks": 6300,
+   "distinct_streams": 6300,
+   "streams_shared_with_the_main_phase": 0,
+   "peak_rss_MB_this_process": 121.19140625,
+   "peak_rss_MB_helper": 0.0
+  },
+  "ok": true,
+  "seconds": 34.53536820411682,
+  "meta": {
+   "date": "2026-12-10 19:22:56",
+   "host": "gelinotte",
+   "commit": "d7b1b8c",
+   "python": "3.9.25",
+   "numpy": "1.22.4",
+   "design": {
+    "name": "coolx",
+    "what": "replay validation, see validate()"
+   }
+  }
+ },
+ "process_under_Haswell_1_thread": {
+  "kernels_of_this_process": "Haswell",
+  "threads_of_its_openblas": 1,
+  "reference": "Prescott, 1 thread",
+  "path_of_run_one": "helper process under the reference kernels",
+  "a_instance": {
+   "spec_0_is_main": true,
+   "spec_k_is_common_spec_seed_k": true,
+   "tag_0": "ls_n200_d40_K8_k10000_a2_s0",
+   "tag_1": "ls_n200_d40_K8_k10000_a2_s1",
+   "inputs_of_instance_1_differ": true,
+   "lam_0_1": [
+    0.00010001000100009999,
+    0.00010001000100009999
+   ]
+  },
+  "b_replay_runs": {
+   "main_shards_found": true,
+   "main_shards_missing": 0,
+   "runs_replayed": 24,
+   "equal_to_the_last_bit_final_and_min": 24,
+   "equal_to_the_json_after_rounding_to_6_digits": 24,
+   "differences": [],
+   "computed_under": [
+    "Prescott"
+   ],
+   "through_helper": true,
+   "task_on_instance_3_before": 0.7263382701939614
+  },
+  "b_default_path": {
+   "tb_slurm_run_cool_equals_in_place_computation_bitwise": true,
+   "SPEC_restored": true,
+   "run_cool_equals_stored_value": false,
+   "expected_equal_to_stored": false
+  },
+  "b_kernel_effect": {
+   "what": "the same runs computed in place under the Haswell kernels of this process, against the stored values (computed under Prescott)",
+   "runs": 24,
+   "bitwise_equal": 5,
+   "below_1e-9": 16,
+   "above_1e-3": 8,
+   "largest_below_1e-9": 5.1015411726257594e-11,
+   "runs_above_1e-3": [
+    {
+     "run": [
+      "muon_b",
+      "16",
+      "1.0",
+      "10.0",
+      "13"
+     ],
+     "stored": 0.7925225162435788,
+     "in_place": 0.7607159637180203,
+     "relative_difference": 0.04013331088221461
+    },
+    {
+     "run": [
+      "muon_2b",
+      "32",
+      "1.0",
+      "10.0",
+      "27"
+     ],
+     "stored": 0.3439528328984195,
+     "in_place": 0.355249052858352,
+     "relative_difference": 0.032842351856042604
+    },
+    {
+     "run": [
+      "R1",
+      "16",
+      "1.0",
+      "10.0",
+      "24"
+     ],
+     "stored": 1.4169649958376098,
+     "in_place": 1.525879609749773,
+     "relative_difference": 0.07686471735865334
+    },
+    {
+     "run": [
+      "R2",
+      "8",
+      "1.0",
+      "10.0",
+      "21"
+     ],
+     "stored": 3.102478115963626,
+     "in_place": 3.2260671584772855,
+     "relative_difference": 0.039835588808101244
+    },
+    {
+     "run": [
+      "saga_muon",
+      "32",
+      "0.95",
+      "1.0",
+      "18"
+     ],
+     "stored": 4.702706229552436e-16,
+     "in_place": 4.015247133591506e-16,
+     "relative_difference": 0.14618372111803304
+    },
+    {
+     "run": [
+      "saga_muon",
+      "32",
+      "1.0",
+      "10.0",
+      "18"
+     ],
+     "stored": 0.9078965753192194,
+     "in_place": 0.9854218832024532,
+     "relative_difference": 0.08539002127635034
+    },
+    {
+     "run": [
+      "R2",
+      "32",
+      "1.0",
+      "10.0",
+      "10"
+     ],
+     "stored": 0.5276469056614852,
+     "in_place": 0.4127979309520842,
+     "relative_difference": 0.2176625570568265
+    },
+    {
+     "run": [
+      "muon_2b",
+      "8",
+      "1.0",
+      "10.0",
+      "29"
+     ],
+     "stored": 0.8711548617290341,
+     "in_place": 0.8758236293545784,
+     "relative_difference": 0.005359285507834805
+    }
+   ],
+   "all": [
+    {
+     "run": [
+      "muon_b",
+      "16",
+      "0.95",
+      "1.0",
+      "13"
+     ],
+     "stored": 0.04918066608871035,
+     "in_place": 0.04918066608871037,
+     "relative_difference": 4.2326961725514837e-16
+    },
+    {
+     "run": [
+      "muon_b",
+      "16",
+      "0.8",
+      "0.3",
+      "13"
+     ],
+     "stored": 0.5405119311573086,
+     "in_place": 0.5405119311573086,
+     "relative_difference": 0.0
+    },
+    {
+     "run": [
+      "muon_b",
+      "16",
+      "1.0",
+      "10.0",
+      "13"
+     ],
+     "stored": 0.7925225162435788,
+     "in_place": 0.7607159637180203,
+     "relative_difference": 0.04013331088221461
+    },
+    {
+     "run": [
+      "muon_2b",
+      "32",
+      "0.98",
+      "3.0",
+      "27"
+     ],
+     "stored": 0.00496514809317183,
+     "in_place": 0.004965148093171843,
+     "relative_difference": 2.6203500531471054e-15
+    },
+    {
+     "run": [
+      "muon_2b",
+      "32",
+      "0.8",
+      "0.3",
+      "27"
+     ],
+     "stored": 0.7392411962213413,
+     "in_place": 0.7392411962213413,
+     "relative_difference": 0.0
+    },
+    {
+     "run": [
+      "muon_2b",
+      "32",
+      "1.0",
+      "10.0",
+      "27"
+     ],
+     "stored": 0.3439528328984195,
+     "in_place": 0.355249052858352,
+     "relative_difference": 0.032842351856042604
+    },
+    {
+     "run": [
+      "R1",
+      "16",
+      "0.99",
+      "1.0",
+      "24"
+     ],
+     "stored": 0.010188926229849175,
+     "in_place": 0.010188926229849182,
+     "relative_difference": 6.810230781315553e-16
+    },
+    {
+     "run": [
+      "R1",
+      "16",
+      "0.8",
+      "0.3",
+      "24"
+     ],
+     "stored": 0.7358977737690322,
+     "in_place": 0.7358977737690322,
+     "relative_difference": 0.0
+    },
+    {
+     "run": [
+      "R1",
+      "16",
+      "1.0",
+      "10.0",
+      "24"
+     ],
+     "stored": 1.4169649958376098,
+     "in_place": 1.525879609749773,
+     "relative_difference": 0.07686471735865334
+    },
+    {
+     "run": [
+      "R2",
+      "8",
+      "0.99",
+      "0.1",
+      "21"
+     ],
+     "stored": 0.04313983359842828,
+     "in_place": 0.04313983359842822,
+     "relative_difference": 1.4476190547346085e-15
+    },
+    {
+     "run": [
+      "R2",
+      "8",
+      "0.8",
+      "0.3",
+      "21"
+     ],
+     "stored": 0.5986807275762891,
+     "in_place": 0.5986807275762891,
+     "relative_difference": 0.0
+    },
+    {
+     "run": [
+      "R2",
+      "8",
+      "1.0",
+      "10.0",
+      "21"
+     ],
+     "stored": 3.102478115963626,
+     "in_place": 3.2260671584772855,
+     "relative_difference": 0.039835588808101244
+    },
+    {
+     "run": [
+      "saga_muon",
+      "32",
+      "0.95",
+      "1.0",
+      "18"
+     ],
+     "stored": 4.702706229552436e-16,
+     "in_place": 4.015247133591506e-16,
+     "relative_difference": 0.14618372111803304
+    },
+    {
+     "run": [
+      "saga_muon",
+      "32",
+      "0.8",
+      "0.3",
+      "18"
+     ],
+     "stored": 0.5002943676505678,
+     "in_place": 0.5002943676505679,
+     "relative_difference": 2.2191395634511628e-16
+    },
+    {
+     "run": [
+      "saga_muon",
+      "32",
+      "1.0",
+      "10.0",
+      "18"
+     ],
+     "stored": 0.9078965753192194,
+     "in_place": 0.9854218832024532,
+     "relative_difference": 0.08539002127635034
+    },
+    {
+     "run": [
+      "saga_euclid",
+      "16",
+      "1.0",
+      "0.25",
+      "13"
+     ],
+     "stored": 0.40889314917264247,
+     "in_place": 0.4088931491726432,
+     "relative_difference": 1.764874191378686e-15
+    },
+    {
+     "run": [
+      "saga_euclid",
+      "16",
+      "1.0",
+      "16.0",
+      "13"
+     ],
+     "stored": 2.693029610068081e-09,
+     "in_place": 2.693029610205467e-09,
+     "relative_difference": 5.1015411726257594e-11
+    },
+    {
+     "run": [
+      "saga_euclid",
+      "16",
+      "1.0",
+      "64.0",
+      "13"
+     ],
+     "stored": 522483450308384.06,
+     "in_place": 522483450308388.94,
+     "relative_difference": 9.330439073472359e-15
+    },
+    {
+     "run": [
+      "R2",
+      "32",
+      "0.99",
+      "1.0",
+      "10"
+     ],
+     "stored": 0.004263127963281247,
+     "in_place": 0.004263127963281234,
+     "relative_difference": 3.0518497642778193e-15
+    },
+    {
+     "run": [
+      "R2",
+      "32",
+      "0.8",
+      "0.3",
+      "10"
+     ],
+     "stored": 0.8394346201784487,
+     "in_place": 0.8394346201784485,
+     "relative_difference": 2.6451685406759686e-16
+    },
+    {
+     "run": [
+      "R2",
+      "32",
+      "1.0",
+      "10.0",
+      "10"
+     ],
+     "stored": 0.5276469056614852,
+     "in_place": 0.4127979309520842,
+     "relative_difference": 0.2176625570568265
+    },
+    {
+     "run": [
+      "muon_2b",
+      "8",
+      "0.98",
+      "3.0",
+      "29"
+     ],
+     "stored": 0.03705573938044423,
+     "in_place": 0.03705573938044418,
+     "relative_difference": 1.3107890475121403e-15
+    },
+    {
+     "run": [
+      "muon_2b",
+      "8",
+      "0.8",
+      "0.3",
+      "29"
+     ],
+     "stored": 0.5445100865986663,
+     "in_place": 0.5445100865986663,
+     "relative_difference": 0.0
+    },
+    {
+     "run": [
+      "muon_2b",
+      "8",
+      "1.0",
+      "10.0",
+      "29"
+     ],
+     "stored": 0.8711548617290341,
+     "in_place": 0.8758236293545784,
+     "relative_difference": 0.005359285507834805
+    }
+   ]
+  },
+  "c_summary_from_shards_equals_json_exactly": true,
+  "c_summary_from_json_runs": {
+   "same_cells_edges_counts": true,
+   "worst_relative_difference_of_a_cell_statistic": 4.867252313057999e-06,
+   "within_1e-5": true,
+   "TALK_CELLS_match_file": true,
+   "note_ratios_[mine, note]": {
+    "R2_b8": [
+     "1.16",
+     "1.16"
+    ],
+    "R2_b16": [
+     "0.63",
+     "0.63"
+    ],
+    "R2_b32": [
+     "0.95",
+     "0.95"
+    ],
+    "R1_b8": [
+     "1.25",
+     "1.25"
+    ],
+    "R1_b16": [
+     "0.90",
+     "0.90"
+    ],
+    "R1_b32": [
+     "1.57",
+     "1.57"
+    ]
+   },
+   "note_ratios_match": true,
+   "ok": true
+  },
+  "d": {
+   "same_task_twice_identical": true,
+   "run_one_equals_in_place_computation_of_this_process": false,
+   "expected_equal": false,
+   "plan_identical_at_two_calls": true,
+   "shards": 858,
+   "tasks": 6300,
+   "distinct_streams": 6300,
+   "streams_shared_with_the_main_phase": 0,
+   "peak_rss_MB_this_process": 122.53515625,
+   "peak_rss_MB_helper": 91.140625
+  },
+  "ok": true,
+  "seconds": 54.36430525779724,
+  "meta": {
+   "date": "2026-12-10 19:23:56",
+   "host": "gelinotte",
+   "commit": "d7b1b8c",
+   "python": "3.9.25",
+   "numpy": "1.22.4",
+   "design": {
+    "name": "coolx",
+    "what": "replay validation, see validate()"
+   }
+  }
+ }
+}
