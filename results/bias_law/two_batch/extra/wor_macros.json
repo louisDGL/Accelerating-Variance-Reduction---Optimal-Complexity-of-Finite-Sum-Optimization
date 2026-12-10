@@ -83,6 +83,14 @@
   "-0.0138\\pm0.0017",
   "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_alpha_muon2b (jackknife)"
  ],
+ "XworRatioSmallThirtyTwo": [
+  "-1.270\\pm0.012",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b32.ratio_sqrt2_muon2b (jackknife over replications)"
+ ],
+ "XworRatioAlphaSmallThirtyTwo": [
+  "0.0003\\pm0.0055",
+  "results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b32.ratio_alpha_muon2b (jackknife)"
+ ],
  "XworKappaLarge": [
   "2.002",
   "results/bias_law/two_batch/extra/wor.json: population.2000.k3"

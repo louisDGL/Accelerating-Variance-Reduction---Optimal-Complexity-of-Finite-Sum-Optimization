@@ -1,8 +1,8 @@
 {
  "meta": {
-  "date": "2026-12-10 09:54:37",
+  "date": "2026-12-10 10:22:59",
   "host": "gelinotte",
-  "commit": "41ca693",
+  "commit": "20df0b2",
   "python": "3.9.25",
   "numpy": "1.22.4",
   "design": {
@@ -41,7 +41,7 @@
    "tasks_done": 2560,
    "wall_seconds": 666.0,
    "lines_file": "wor_lines.jsonl",
-   "jobs": "114 (175 s), 117 (491 s); 120 cancelled before start",
+   "jobs": "114, 117",
    "core_seconds": 5291.597044944763
   }
  },

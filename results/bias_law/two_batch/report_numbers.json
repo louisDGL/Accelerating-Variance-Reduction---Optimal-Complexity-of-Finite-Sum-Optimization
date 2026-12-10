@@ -1591,6 +1591,10 @@
   "tex": "1.42",
   "source": "phaseB_zeros.json: log-ratio exponent of the corrected zero (nuclear norm) between b=8 and b=64"
  },
+ "BzeroCorrExpLateSe": {
+  "tex": "0.06",
+  "source": "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two nuclear norms, delta method)"
+ },
  "BzeroCorrFour": {
   "tex": "5.1\\cdot10^{-3}",
   "source": "phaseB_zeros.json b=4 corrected: |grad F|_* at the mean root (jackknife s.e. 1.1e-04, 16 replications)"
@@ -4003,6 +4007,10 @@
   "tex": "-0.0138\\pm0.0017",
   "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_alpha_muon2b (jackknife)"
  },
+ "XworRatioAlphaSmallThirtyTwo": {
+  "tex": "0.0003\\pm0.0055",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b32.ratio_alpha_muon2b (jackknife)"
+ },
  "XworRatioLarge": {
   "tex": "0.00728\\pm0.00087",
   "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n2000_b8.ratio_sqrt2_muon2b (jackknife over replications)"
@@ -4014,6 +4022,10 @@
  "XworRatioSmall": {
   "tex": "-0.1561\\pm0.0019",
   "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b8.ratio_sqrt2_muon2b (jackknife over replications)"
+ },
+ "XworRatioSmallThirtyTwo": {
+  "tex": "-1.270\\pm0.012",
+  "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wor_n200_b32.ratio_sqrt2_muon2b (jackknife over replications)"
  },
  "XworResidOverFull": {
   "tex": "1.0738\\pm0.0045",

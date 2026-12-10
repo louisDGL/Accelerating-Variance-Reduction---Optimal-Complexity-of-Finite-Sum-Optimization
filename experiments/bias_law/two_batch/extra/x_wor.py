@@ -378,7 +378,7 @@ def finalize(wall=None, lines=f"{NAME}_lines.jsonl", tag=NAME, jobs=None):
         if key in cases and "S1_q_muon_b" in cases[key]:
             mac[nm] = (xc.pm(*cases[key]["S1_q_muon_b"]), f"{src}: cases.{key}.S1_q_muon_b (value, se)")
     for nm, key in (("XworRatioLarge", "wor_n2000_b8"), ("XworRatioLargeWr", "wr_n2000_b8"),
-                    ("XworRatioSmall", "wor_n200_b8")):
+                    ("XworRatioSmall", "wor_n200_b8"), ("XworRatioSmallThirtyTwo", "wor_n200_b32")):
         if key in cases:
             r, s = cases[key]["ratio_sqrt2_muon2b"]
             mac[nm] = (xc.pm(r, s), f"{src}: cases.{key}.ratio_sqrt2_muon2b (jackknife over replications)")

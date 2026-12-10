@@ -1,10 +1,11 @@
 # Status of the two-batch study
 
-Updated 2026-12-10 10:04 CET by the detached session "twobatch2" (Slurm job 96 on gelinotte, ends 10:52).
+Updated 2026-12-10 10:45 CET by the VSCode session, which owns the note since the handoff of 10:05 (below). Earlier
+entries were written by the detached session "twobatch2" (Slurm job 96 on gelinotte, which ends by itself at 10:52).
 
-## State: DELIVERED (note finished, reviewed twice, committed and pushed)
+## State: DELIVERED, then revised after a second independent audit (committed and pushed)
 - Deliverable: `theory/bias_law/notes/two_batch_correction.pdf` (two pages) and `.tex`; numbers in
-  `two_batch_correction_numbers.tex` (1014 macros written by `analyze.py`; provenance of each in
+  `two_batch_correction_numbers.tex` (1017 macros written by `analyze.py`; provenance of each in
   `results/bias_law/two_batch/report_numbers.json`); figure `figures/bias_law/fig_twobatch_bias.pdf`.
 - Compute: finished. Ten phases, 805 shards, none failed (`python3 tb_slurm.py status`); about 95 core-hours on
   apophyse, bugatti, tibia, vosges. Six complementary runs by the VSCode session (`extra/`, sheets in
@@ -12,14 +13,20 @@ Updated 2026-12-10 10:04 CET by the detached session "twobatch2" (Slurm job 96 o
   the host job 96 (ends by itself at 10:52 at the latest); its successor 112 was cancelled at delivery.
 - Reviews: code, mathematics, prior art and its independent check, radial argument, jury read; final review of the text
   in two parts (`final_numbers.md`: no wrong number; `final_claims.md`: six overstated claims, all corrected), then a
-  second pass of the same reviewers on the final text (appended to the same files).
-- Git: branch `two-batch-correction`, pushed (delivered version: commit d41eb86, 10:04). Not in git: the raw shards (`results/.../shards/`, ignored),
+  second pass of the same reviewers on the final text (appended to the same files). Then a second, independent audit
+  of the delivered text by four fresh reviewers, each finding handed to an adversarial verifier (`final2_*.md`; record
+  of the verdicts and of what was changed: `final2_verdicts.md`): 32 findings, none refuted, no wrong number; all are
+  wording, scope or missing qualifiers, and all are applied in the current note except one that no result file supports.
+- Git: branch `two-batch-correction`, pushed (delivered version: commit d41eb86, 10:04; revised version: the commit
+  "note revised after the second independent audit"). Not in git: the raw shards (`results/.../shards/`, ignored),
   two raw files of the complementary runs above 2 MB (`extra/eta_tasks.jsonl`, `extra/cdiag_lines.jsonl`), `process/pool.sbatch`.
 
 ## What is not established (see the note, "Limits and open points")
-Convergence of the iteration; the order b^-2 beyond dimension one; the bias beyond the least-squares instances tried;
-non-quadratic objectives; lattice noise. Under heavy tails the correction under-corrects; without replacement the
-cancelling weight changes; on a quadratic plain SGD is unbiased without table and more precise.
+Convergence of the iteration; the order b^-2 beyond one law in dimension one; the bias beyond the least-squares
+instances tried (so: non-quadratic objectives); lattice noise. Under heavy tails the correction under-corrects; without
+replacement the cancelling weight changes and with sqrt(2) the gain is lost when 2b/n reaches about 0.3 (dimension one);
+the variance of the averaged iterate rises (measured standard deviation 1.40 times that of Muon at batch 2b for R2);
+on a quadratic plain SGD is unbiased without table and more precise.
 
 ## To rebuild (exact commands)
 Macros, tables and figure (about 15 s; reads `results/bias_law/two_batch/*.json` and `extra/*.json`, writes
@@ -37,17 +44,19 @@ PDF (run twice for the references; the auxiliary files go to a temporary folder,
       && pdflatex -interaction=nonstopmode -output-directory /tmp/tb_tex two_batch_correction.tex \
       && command cp -f /tmp/tb_tex/two_batch_correction.pdf ./two_batch_correction.pdf
 
-Check after a build: `pdfinfo two_batch_correction.pdf | grep Pages` must say 2 (the note is full: every added line
-needs a cut), and `grep -c Overfull /tmp/tb_tex/two_batch_correction.log` must say 0.
+Check after a build: `pdfinfo two_batch_correction.pdf | grep Pages` must say 2 (the note is full, with
+`\linespread{0.98}` since the revision: every added line needs a cut), and
+`grep -c Overfull /tmp/tb_tex/two_batch_correction.log` must say 0.
 Text numbers are macros `\tb...`; a number typed by hand in the `.tex` is a constant of the theory (0.2265, 0.453,
 -1/1080) or a setting (grids, radii).
 
 HANDOFF: note and analysis files released to the VSCode session at 10:05 (delivered version: commit d41eb86, pushed).
-The detached session "twobatch2" does not edit them any more. A second independent audit of the final text is run by
-the VSCode session (`process/reviews/final2_*.md`); it applies the confirmed corrections, rebuilds, commits and pushes.
+The detached session "twobatch2" does not edit them any more. The second independent audit of the final text was run
+by the VSCode session (`process/reviews/final2_*.md`); the confirmed corrections are applied, the note rebuilt (2 pages,
+no overfull box), committed and pushed (`process/reviews/final2_verdicts.md`).
 
-## If this session dies
-Resubmit the host job: `sbatch experiments/bias_law/two_batch/process/orchestrator.sbatch <session id> twobatch3`.
-The compute jobs do not depend on it. To finish missing shards, resubmit a pool on one of the four nodes:
+## If shards must be recomputed
+All compute is finished and no session needs to be kept alive. To recompute missing shards, resubmit a pool on one of the
+four nodes (the launchers are machine-specific and not in git):
 `sbatch -w <node> -c 28 --mem=40G -o <log> experiments/bias_law/two_batch/process/pool.sbatch`.
 Then `python3 tb_slurm.py merge all`, `python3 analyze.py`, and build the note.

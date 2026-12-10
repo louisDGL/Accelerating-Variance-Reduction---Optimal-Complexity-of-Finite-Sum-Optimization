@@ -65,6 +65,9 @@ def pct(x, se):
     return f"{100 * x:.{d}f}\\pm{100 * se:.{d}f}"
 
 
+ROUNDING = 1e-11                                             # tail averages below this are rounding of the running sum
+
+
 def lim(e):
     """Pooled bias of runs: value and jackknife s.e., or an upper limit when it is within three noise floors (the
     nuclear norm of a noisy mean is positive even when the bias is zero)."""
@@ -314,6 +317,8 @@ def phase_b():
             put("BzeroMuonExp", f"{ex('muon_2b', 4, 32):.2f}", "phaseB_zeros.json: same for Muon(2b)")
         if 8 in Z and 64 in Z:
             put("BzeroCorrExpLate", f"{ex('corrected', 8, 64):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero (nuclear norm) between b=8 and b=64")
+            rel = lambda b: Z[b]["corrected"]["gnorm_of_mean_root_jk_se"] / Z[b]["corrected"]["gnorm_of_mean_root"]
+            put("BzeroCorrExpLateSe", f"{np.hypot(rel(8), rel(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two nuclear norms, delta method)")
             put("BzeroMuonExpLate", f"{ex('muon_2b', 8, 64):.2f}", "phaseB_zeros.json: same for Muon(2b)")
             sg = lambda b: Z[b]["corrected"]["signed_fraction_of_muon_2b"] * Z[b]["muon_2b"]["gnorm_of_mean_root"]
             put("BzeroSignedExp", f"{np.log(sg(8) / sg(32)) / np.log(4):.2f}", "phaseB_zeros.json: log-ratio exponent between b=8 and b=32 of the component of the corrected zero along the zero of Muon(2b)")
@@ -382,7 +387,7 @@ def table_b(B, b):
     R, Z = B["runs"], B["zeros"]
     spec = [("muon_b", "Muon, batch $b$", "muon_b"), ("muon_2b", "Muon, batch $2b$", "muon_2b"),
             ("R1", "two-batch R1 ($\\sqrt2$)", "corrected"), ("R2", "two-batch R2 ($\\sqrt2$)", "corrected"),
-            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, length $\\gamma\\|\\hat G\\|_\\ast$", None),
+            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, the paper's scaled length", None),
             ("saga_euclid", "SAGA (Euclidean)", None)]
     buf, tab = "1 gradient", "$n\\times K$ table"
     cost = {"muon_b": ("$b$", "1", "--"), "muon_2b": ("$2b$", "1", "--"), "naive": ("$2b$", "2", buf), "R1": ("$2b$", "2", buf),
@@ -403,7 +408,13 @@ def table_b(B, b):
             fr = "$|\\cdot|<0.01$"
         else:
             fr = f"${pct(e['signed_fraction_of_muon_2b'], e['signed_fraction_of_muon_2b_se'])}$"
-        rows.append(f"{label} & {g} & {p} & {zero} & ${lim(e)}$ & {fr} & ${sci(e['tail_dist_mean'])}$ & "
+        bias_cell, tail_cell = lim(e), sci(e["tail_dist_mean"])
+        if m in ("saga_muon_nuc", "saga_euclid") and max(e["bias"], e["tail_dist_mean"]) < ROUNDING:
+            # Same offset of the tail average for every chain, both methods and all batch sizes, growing with the
+            # averaging window, while the last iterate is within 2e-14 of the minimizer: rounding of the running sum of
+            # the tail average, not a distance reached (process/reviews/final2_numbers_headline.md, finding 4).
+            bias_cell = tail_cell = "<10^{-11}"
+        rows.append(f"{label} & {g} & {p} & {zero} & ${bias_cell}$ & {fr} & ${tail_cell}$ & "
                     f"${sci(e['last_dist_median'])}$ \\\\")
     r = sgd_row(b)
     if r:                                                    # table-free and unbiased on a quadratic (complementary run)
@@ -505,8 +516,10 @@ def figure(A, B, Cres, D):
         rows = [r for r in A["1x1"] if r["b"] <= 256]
         bs = np.array([r["b"] for r in rows])
         ax.loglog(bs, [abs(r["plain"]) for r in rows], "-", color="0.6", lw=0.8)
-        ax.loglog(bs, [abs(r["corr"]) for r in rows], "--", color="0.6", lw=0.8)
-        ax.text(250, abs(rows[-1]["corr"]) * 5, r"$1\times1$, exact", color="0.45", fontsize=6, ha="right")
+        for sgn in (1, -1):                                  # the sign changes between b = 2 and b = 4: two segments
+            seg = [r for r in rows if sgn * r["corr"] > 0]
+            ax.loglog([r["b"] for r in seg], [abs(r["corr"]) for r in seg], "--", color="0.6", lw=0.8)
+        ax.text(2.2, abs(rows[2]["corr"]) / 12, r"$1\times1$, exact", color="0.45", fontsize=6, ha="left", va="top")
     if "2x3" in A:
         S, sc = A["2x3"]
         bs = np.array([r["b"] for r in S])
@@ -580,7 +593,7 @@ def figure(A, B, Cres, D):
             ax.plot(ok, [r_(b) for b in ok], mk + "--", color=col, mfc="none", ms=3.5, lw=0.7, label=rf"R2, runs, $\beta={beta}$")
             if no:
                 ax.plot(no, [(D[(beta, "mom_R2", b)]["bias"] + 2 * D[(beta, "mom_R2", b)]["bias_se"]) / D[(beta, "mom_muon_2b", b)]["bias"]
-                             for b in no], "v", color=col, mfc="none", ms=3.5)
+                             for b in no], "v", color=col, mfc="none", ms=5.5, mew=1.0, zorder=6)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ relative to Muon($2b$)")
     ax.set_title(r"(c) bias kept, same gradients", loc="left")
