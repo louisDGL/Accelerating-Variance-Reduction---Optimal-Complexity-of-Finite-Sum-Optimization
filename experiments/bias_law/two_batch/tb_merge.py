@@ -65,29 +65,47 @@ def signed_along(Wm, Wref, W_ls, Sig, paired=False):
     return est, float(np.sqrt(v))
 
 
-def dist_ratio(Wm, Wref, W_ls, paired=False):
-    """Distance to the minimizer that a method keeps of a reference method: |mean W_m - W_ls|_F / |mean W_ref - W_ls|_F,
-    means over the chains or replications. grad F = (W - W_ls) Sig weighs the directions of W - W_ls by the eigenvalues
-    of Sig, so this ratio and the ratio of the gradient norms differ when the two deviations do not have the same
-    direction. A ratio of norms: positive floor when the numerator is zero. Standard error: the delete-one jackknife of
+def kept_ratio(f, Wm, Wref, W_ls, paired=False):
+    """What a method keeps of a reference method, f(mean W_m - W_ls) / f(mean W_ref - W_ls), for a positive function f
+    of the deviation from the minimizer (a norm, the excess loss); means over the chains or replications. A ratio of
+    positive quantities: positive floor when the numerator is zero. Standard error: the delete-one jackknife of
     signed_along."""
     Wm, Wref = np.asarray(Wm), np.asarray(Wref)
-    f = lambda a, r: float(np.linalg.norm(a - W_ls) / np.linalg.norm(r - W_ls))
+    g = lambda a, r: float(f(a - W_ls) / f(r - W_ls))
     Cm, Cr = len(Wm), len(Wref); sm, sr = Wm.sum(0), Wref.sum(0)
-    est = f(sm / Cm, sr / Cr)
+    est = g(sm / Cm, sr / Cr)
     if paired:
         assert Cm == Cr
-        loo = np.array([f((sm - Wm[i]) / (Cm - 1), (sr - Wref[i]) / (Cr - 1)) for i in range(Cm)])
+        loo = np.array([g((sm - Wm[i]) / (Cm - 1), (sr - Wref[i]) / (Cr - 1)) for i in range(Cm)])
         return est, float(np.sqrt((Cm - 1) / Cm * ((loo - loo.mean()) ** 2).sum()))
-    l1 = np.array([f((sm - Wm[i]) / (Cm - 1), sr / Cr) for i in range(Cm)])
-    l2 = np.array([f(sm / Cm, (sr - Wref[i]) / (Cr - 1)) for i in range(Cr)])
+    l1 = np.array([g((sm - Wm[i]) / (Cm - 1), sr / Cr) for i in range(Cm)])
+    l2 = np.array([g(sm / Cm, (sr - Wref[i]) / (Cr - 1)) for i in range(Cr)])
     v = (Cm - 1) / Cm * ((l1 - l1.mean()) ** 2).sum() + (Cr - 1) / Cr * ((l2 - l2.mean()) ** 2).sum()
     return est, float(np.sqrt(v))
 
 
+def dist_ratio(Wm, Wref, W_ls, paired=False):
+    """Distance to the minimizer that a method keeps of a reference method: |mean W_m - W_ls|_F / |mean W_ref - W_ls|_F.
+    grad F = (W - W_ls) Sig weighs the directions of W - W_ls by the eigenvalues of Sig, so this ratio and the ratio of
+    the gradient norms differ when the two deviations do not have the same direction."""
+    return kept_ratio(np.linalg.norm, Wm, Wref, W_ls, paired)
+
+
+def gap(dev, Sig):
+    """Excess loss F(W_ls + dev) - F(W_ls) = tr(dev Sig dev^T) / 2 of the least-squares objective."""
+    return float(0.5 * np.sum((dev @ Sig) * dev))
+
+
+def gap_ratio(Wm, Wref, W_ls, Sig, paired=False):
+    """Excess loss that a method keeps of a reference method, at the means over the chains or replications. It is
+    quadratic in the deviation: its square root is the quantity to compare with a ratio of norms."""
+    return kept_ratio(lambda d: gap(d, Sig), Wm, Wref, W_ls, paired)
+
+
 def flat_share(dev, Sig):
-    """Share of the squared Frobenius norm of dev = W - W_ls carried by the eigenvector of Sig (the input covariance) with
-    the smallest eigenvalue, the direction that grad F = (W - W_ls) Sig weighs least."""
+    """Share of the squared Frobenius norm of dev = W - W_ls carried by the eigenvector of Sig (the second-moment
+    matrix X^T X / n of the inputs) with the smallest eigenvalue, the direction that grad F = (W - W_ls) Sig weighs
+    least."""
     lam, V = np.linalg.eigh(Sig)
     return float(np.sum((dev @ V[:, 0]) ** 2) / np.sum(dev ** 2))
 
@@ -253,14 +271,19 @@ def merge_bzeros():
                 # the same zero in distance to the minimizer (added 10 December after the revision check, finding RC1)
                 dev = Ws - PB.W_LS
                 dloo = np.array([np.linalg.norm((dev.sum(0) - dev[i]) / (R - 1)) for i in range(R)]) if R > 1 else np.zeros(1)
+                gloo = np.array([gap((dev.sum(0) - dev[i]) / (R - 1), PB.SIG) for i in range(R)]) if R > 1 else np.zeros(1)
                 row[k].update({"dist_of_mean_root": float(np.linalg.norm(dev.mean(0))),
                                "dist_of_mean_root_jk_se": float(np.sqrt((R - 1) / R * ((dloo - dloo.mean()) ** 2).sum())),
-                               "flat_share": flat_share(dev.mean(0), PB.SIG)})
+                               "flat_share": flat_share(dev.mean(0), PB.SIG),
+                               "gap_of_mean_root": gap(dev.mean(0), PB.SIG),
+                               "gap_of_mean_root_jk_se": float(np.sqrt((R - 1) / R * ((gloo - gloo.mean()) ** 2).sum()))})
             for k in ("corrected", "naive", "muon_b"):       # signed fraction of the zero of Muon(2b), same replications
                 fr, fse = signed_along([r[k]["W"] for r in rb], [r["muon_2b"]["W"] for r in rb], PB.W_LS, PB.SIG, paired=True)
                 row[k]["signed_fraction_of_muon_2b"] = fr; row[k]["signed_fraction_of_muon_2b_se"] = fse
                 dr, dse = dist_ratio([r[k]["W"] for r in rb], [r["muon_2b"]["W"] for r in rb], PB.W_LS, paired=True)
                 row[k]["dist_ratio_to_muon_2b"] = dr; row[k]["dist_ratio_to_muon_2b_se"] = dse
+                gr, gse = gap_ratio([r[k]["W"] for r in rb], [r["muon_2b"]["W"] for r in rb], PB.W_LS, PB.SIG, paired=True)
+                row[k]["gap_ratio_to_muon_2b"] = gr; row[k]["gap_ratio_to_muon_2b_se"] = gse
             gain = np.array([r["muon_2b"]["gnorm"] / r["corrected"]["gnorm"] for r in rb])
             row["gain_over_muon_2b"] = {"ratio_of_means": row["muon_2b"]["gnorm_mean"] / row["corrected"]["gnorm_mean"],
                                         "ratio_of_mean_roots": row["muon_2b"]["gnorm_of_mean_root"] / row["corrected"]["gnorm_of_mean_root"],
@@ -301,15 +324,21 @@ def chain_stats(tail, last, W_ls, Sig):
     dt = np.linalg.norm(tail - W_ls, axis=(1, 2)); dl = np.linalg.norm(last - W_ls, axis=(1, 2))
     gt = np.array([nuc((tail[i] - W_ls) @ Sig) for i in range(C)])
     mean_dev = tail.mean(0) - W_ls
+    lt = 0.5 * np.einsum("cij,jk,cik->c", tail - W_ls, Sig, tail - W_ls)      # excess loss F - F(W_ls) of each chain
+    ll = 0.5 * np.einsum("cij,jk,cik->c", last - W_ls, Sig, last - W_ls)
     var = float(((tail - tail.mean(0)) ** 2).sum((1, 2)).mean() * C / max(C - 1, 1))
     # Noise floor of the pooled bias: the nuclear norm of a noisy mean is positive even when the bias is zero. Its
     # expectation under zero bias is estimated by flipping the signs of the centred chains at random.
     dev = tail - tail.mean(0)
     rs = np.random.default_rng(12345)
     floor = float(np.mean([nuc(np.tensordot(rs.choice([-1.0, 1.0], C), dev, axes=1) / C @ Sig) for _ in range(200)]))
+    # The excess loss at a noisy mean is positive too: its expectation under zero bias is tr(Sig Cov) / (2 C).
+    gap_floor = float(0.5 * np.einsum("cij,jk,cik->", dev, Sig, dev) / max(C - 1, 1) / C)
     return {"chains": int(C), "bias": bias, "bias_se": bias_se, "bias_noise_floor": floor,
             "pooled_dist": float(np.linalg.norm(mean_dev)), "pooled_mean_minus_W_ls": mean_dev.tolist(),
-            "flat_share": flat_share(mean_dev, Sig),
+            "flat_share": flat_share(mean_dev, Sig), "pooled_gap": gap(mean_dev, Sig), "pooled_gap_floor": gap_floor,
+            "tail_gap_mean": float(lt.mean()), "tail_gap_se": se(lt), "last_gap_mean": float(ll.mean()),
+            "last_gap_se": se(ll), "last_gap_median": float(np.median(ll)),
             "tail_dist_mean": float(dt.mean()), "tail_dist_se": se(dt), "tail_dist_median": float(np.median(dt)),
             "tail_rms": float(np.sqrt((dt ** 2).mean())), "tail_var_trace": var,
             "tail_gnorm_mean": float(gt.mean()), "tail_gnorm_se": se(gt),
@@ -327,7 +356,7 @@ def merge_bruns():
     out = {"instance": "ls_problem(n=2000, seed=4)", "T": res[0]["T"], "checkpoints": cps,
            "lengths": "eta_t = 0.3 (1 + t/200)^(-3/4)", "length_at_checkpoints": [float(length(c)) for c in cps],
            "tail": "average of the iterates over (t/2, t] at each checkpoint t", "cost": COST, "seed": T.SEED,
-           "missing_shards": len(missing), "runs": []}
+           "missing_shards": len(missing), "W_ls": PB.W_LS.tolist(), "sigma": PB.SIG.tolist(), "runs": []}
     arrays = {}
     for m in T.B_NTASK:
         for b in sorted({r["b"] for r in res if r["method"] == m}):
@@ -353,6 +382,8 @@ def merge_bruns():
             rec["checkpoints"][j]["signed_fraction_of_muon_2b"] = fr; rec["checkpoints"][j]["signed_fraction_of_muon_2b_se"] = fse
             dr, dse = dist_ratio(arrays[f"{m}__b{b}__tail"][j], arrays[f"muon_2b__b{b}__tail"][j], PB.W_LS)
             rec["checkpoints"][j]["dist_ratio_to_muon_2b"] = dr; rec["checkpoints"][j]["dist_ratio_to_muon_2b_se"] = dse
+            gr, gse = gap_ratio(arrays[f"{m}__b{b}__tail"][j], arrays[f"muon_2b__b{b}__tail"][j], PB.W_LS, PB.SIG)
+            rec["checkpoints"][j]["gap_ratio_to_muon_2b"] = gr; rec["checkpoints"][j]["gap_ratio_to_muon_2b_se"] = gse
     np.savez_compressed(os.path.join(T.SH, "phaseB_runs_chains.npz"), W_LS=PB.W_LS, SIG=PB.SIG, **arrays)
     dump("phaseB_runs.json", out)
 
@@ -434,6 +465,8 @@ def merge_mom():
             st["signed_fraction_of_muon_2b"] = fr; st["signed_fraction_of_muon_2b_se"] = fse
             dr, dse = dist_ratio(tails[(st["beta"], st["b"], st["method"])], tails[key], PD.W_LS)
             st["dist_ratio_to_muon_2b"] = dr; st["dist_ratio_to_muon_2b_se"] = dse
+            gr, gse = gap_ratio(tails[(st["beta"], st["b"], st["method"])], tails[key], PD.W_LS, PD.SIG)
+            st["gap_ratio_to_muon_2b"] = gr; st["gap_ratio_to_muon_2b_se"] = gse
     dump("phaseD_momentum.json", {"instance": "ls_problem(n=2000, seed=4)", "lengths": "eta_t = 0.3 (1 + t/200)^(-3/4)",
                                   "tail": "average over (T/2, T]", "rows": rows, "missing_shards": len(missing)})
 

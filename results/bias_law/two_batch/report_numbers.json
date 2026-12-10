@@ -659,6 +659,54 @@
   "tex": "4.2",
   "source": "phaseB_runs.json b=2: bias of Muon(2b) / bias of R2, runs at T"
  },
+ "BlastGapRatioRoneEight": {
+  "tex": "83",
+  "source": "phaseB_runs.json b=8: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 82.0, s.e. 3.3, delta method)"
+ },
+ "BlastGapRatioRoneFour": {
+  "tex": "43",
+  "source": "phaseB_runs.json b=4: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 46.2, s.e. 1.6, delta method)"
+ },
+ "BlastGapRatioRoneOne": {
+  "tex": "42",
+  "source": "phaseB_runs.json b=1: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 43.6, s.e. 0.8, delta method)"
+ },
+ "BlastGapRatioRoneSixteen": {
+  "tex": "128",
+  "source": "phaseB_runs.json b=16: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 135.4, s.e. 5.8, delta method)"
+ },
+ "BlastGapRatioRoneThirtytwo": {
+  "tex": "159",
+  "source": "phaseB_runs.json b=32: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 161.7, s.e. 7.4, delta method)"
+ },
+ "BlastGapRatioRoneTwo": {
+  "tex": "23",
+  "source": "phaseB_runs.json b=2: excess loss of the last iterate (median over chains, as the distance of Table 1), R1 / Muon(2b), at T, percent (ratio of the means: 25.7, s.e. 0.7, delta method)"
+ },
+ "BlastGapRatioRtwoEight": {
+  "tex": "56",
+  "source": "phaseB_runs.json b=8: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 54.7, s.e. 2.2, delta method)"
+ },
+ "BlastGapRatioRtwoFour": {
+  "tex": "29",
+  "source": "phaseB_runs.json b=4: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 30.9, s.e. 1.1, delta method)"
+ },
+ "BlastGapRatioRtwoOne": {
+  "tex": "41",
+  "source": "phaseB_runs.json b=1: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 41.6, s.e. 0.7, delta method)"
+ },
+ "BlastGapRatioRtwoSixteen": {
+  "tex": "80",
+  "source": "phaseB_runs.json b=16: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 83.8, s.e. 3.5, delta method)"
+ },
+ "BlastGapRatioRtwoThirtytwo": {
+  "tex": "102",
+  "source": "phaseB_runs.json b=32: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 102.3, s.e. 4.7, delta method)"
+ },
+ "BlastGapRatioRtwoTwo": {
+  "tex": "18",
+  "source": "phaseB_runs.json b=2: excess loss of the last iterate (median over chains, as the distance of Table 1), R2 / Muon(2b), at T, percent (ratio of the means: 19.8, s.e. 0.5, delta method)"
+ },
  "BlastLength": {
   "tex": "1.5\\cdot10^{-3}",
   "source": "phaseB_runs.json: eta_T"
@@ -879,6 +927,54 @@
   "tex": "3.8\\cdot10^{-15}",
   "source": "phaseB_runs.json saga_euclid b=2: median over chains of |W_T - W_LS|_F"
  },
+ "BrunBiasShareRoneEight": {
+  "tex": "86",
+  "source": "phaseB_runs.json b=8: excess loss at the pooled tail average of R1 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRoneFour": {
+  "tex": "92",
+  "source": "phaseB_runs.json b=4: excess loss at the pooled tail average of R1 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRoneOne": {
+  "tex": "100",
+  "source": "phaseB_runs.json b=1: excess loss at the pooled tail average of R1 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRoneSixteen": {
+  "tex": "65",
+  "source": "phaseB_runs.json b=16: excess loss at the pooled tail average of R1 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 99)"
+ },
+ "BrunBiasShareRoneThirtytwo": {
+  "tex": "27",
+  "source": "phaseB_runs.json b=32: excess loss at the pooled tail average of R1 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 99)"
+ },
+ "BrunBiasShareRoneTwo": {
+  "tex": "96",
+  "source": "phaseB_runs.json b=2: excess loss at the pooled tail average of R1 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRtwoEight": {
+  "tex": "91",
+  "source": "phaseB_runs.json b=8: excess loss at the pooled tail average of R2 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRtwoFour": {
+  "tex": "95",
+  "source": "phaseB_runs.json b=4: excess loss at the pooled tail average of R2 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRtwoOne": {
+  "tex": "100",
+  "source": "phaseB_runs.json b=1: excess loss at the pooled tail average of R2 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
+ "BrunBiasShareRtwoSixteen": {
+  "tex": "75",
+  "source": "phaseB_runs.json b=16: excess loss at the pooled tail average of R2 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 99)"
+ },
+ "BrunBiasShareRtwoThirtytwo": {
+  "tex": "35",
+  "source": "phaseB_runs.json b=32: excess loss at the pooled tail average of R2 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 99)"
+ },
+ "BrunBiasShareRtwoTwo": {
+  "tex": "97",
+  "source": "phaseB_runs.json b=2: excess loss at the pooled tail average of R2 (bias) / mean excess loss of the tail average of one run, at T, percent (Muon(2b): 100)"
+ },
  "BrunDistKeptRoneEight": {
   "tex": "55.2\\pm0.3",
   "source": "phaseB_runs.json b=8: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
@@ -929,51 +1025,51 @@
  },
  "BrunFlatRoneEight": {
   "tex": "99.8",
-  "source": "phaseB_runs.json b=8: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=8: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRoneFour": {
   "tex": "98.2",
-  "source": "phaseB_runs.json b=4: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=4: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRoneOne": {
   "tex": "13.6",
-  "source": "phaseB_runs.json b=1: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=1: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRoneSixteen": {
   "tex": "96.8",
-  "source": "phaseB_runs.json b=16: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=16: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRoneThirtytwo": {
   "tex": "90.7",
-  "source": "phaseB_runs.json b=32: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=32: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRoneTwo": {
   "tex": "82.3",
-  "source": "phaseB_runs.json b=2: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=2: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRtwoEight": {
   "tex": "99.7",
-  "source": "phaseB_runs.json b=8: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=8: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRtwoFour": {
   "tex": "98.2",
-  "source": "phaseB_runs.json b=4: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=4: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRtwoOne": {
   "tex": "13.9",
-  "source": "phaseB_runs.json b=1: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=1: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRtwoSixteen": {
   "tex": "96.8",
-  "source": "phaseB_runs.json b=16: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=16: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRtwoThirtytwo": {
   "tex": "90.0",
-  "source": "phaseB_runs.json b=32: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=32: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFlatRtwoTwo": {
   "tex": "82.3",
-  "source": "phaseB_runs.json b=2: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+  "source": "phaseB_runs.json b=2: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the second-moment matrix of the inputs"
  },
  "BrunFracNaiveEight": {
   "tex": "46.9\\pm0.2",
@@ -1094,6 +1190,54 @@
  "BrunFracTraceRtwoTwo": {
   "tex": "20.6,\\ 21.9,\\ 22.1,\\ 22.4",
   "source": "phaseB_runs.json R2 b=2: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunGapKeptRoneEight": {
+  "tex": "5.69\\pm0.06",
+  "source": "phaseB_runs.json b=8: excess loss at the pooled tail average of R1 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRoneFour": {
+  "tex": "5.51\\pm0.04",
+  "source": "phaseB_runs.json b=4: excess loss at the pooled tail average of R1 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRoneOne": {
+  "tex": "36.83\\pm0.07",
+  "source": "phaseB_runs.json b=1: excess loss at the pooled tail average of R1 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRoneSixteen": {
+  "tex": "3.22\\pm0.06",
+  "source": "phaseB_runs.json b=16: excess loss at the pooled tail average of R1 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRoneThirtytwo": {
+  "tex": "1.22\\pm0.05",
+  "source": "phaseB_runs.json b=32: excess loss at the pooled tail average of R1 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRoneTwo": {
+  "tex": "6.91\\pm0.04",
+  "source": "phaseB_runs.json b=2: excess loss at the pooled tail average of R1 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRtwoEight": {
+  "tex": "5.82\\pm0.05",
+  "source": "phaseB_runs.json b=8: excess loss at the pooled tail average of R2 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRtwoFour": {
+  "tex": "5.53\\pm0.04",
+  "source": "phaseB_runs.json b=4: excess loss at the pooled tail average of R2 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRtwoOne": {
+  "tex": "37.10\\pm0.06",
+  "source": "phaseB_runs.json b=1: excess loss at the pooled tail average of R2 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRtwoSixteen": {
+  "tex": "3.34\\pm0.05",
+  "source": "phaseB_runs.json b=16: excess loss at the pooled tail average of R2 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRtwoThirtytwo": {
+  "tex": "1.16\\pm0.04",
+  "source": "phaseB_runs.json b=32: excess loss at the pooled tail average of R2 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunGapKeptRtwoTwo": {
+  "tex": "6.99\\pm0.03",
+  "source": "phaseB_runs.json b=2: excess loss at the pooled tail average of R2 / at that of Muon(2b), at T, percent (jackknife over the chains of both)"
  },
  "BrunMbEight": {
   "tex": "(3.607\\pm0.004)\\cdot10^{-2}",
@@ -1411,6 +1555,14 @@
   "tex": "128",
   "source": "extra/sgd.json part1: chains of each row"
  },
+ "BsgdMtwobGapOverSgdAvgEight": {
+  "tex": "261\\pm16",
+  "source": "phaseB_runs.json muon_2b b=8 tail_gap_mean / excess loss of one averaged SGD run (extra/sgd_tasks.jsonl, c=1/4, 128 chains), independent means, delta method"
+ },
+ "BsgdMtwobGapOverSgdAvgOne": {
+  "tex": "1251\\pm60",
+  "source": "phaseB_runs.json muon_2b b=1 tail_gap_mean / excess loss of one averaged SGD run (extra/sgd_tasks.jsonl, c=1/4, 128 chains), independent means, delta method"
+ },
  "BsgdMtwobOverSgdAvgEight": {
   "tex": "11.67\\pm0.41",
   "source": "phaseB_runs.json muon_2b b=8 tail_dist_mean / extra/sgd.json part1 sgd c=1/4 b=8 tail_dist_mean (independent means, delta method)"
@@ -1419,6 +1571,14 @@
   "tex": "18.90\\pm0.57",
   "source": "phaseB_runs.json muon_2b b=1 tail_dist_mean / extra/sgd.json part1 sgd c=1/4 b=1 tail_dist_mean (independent means, delta method)"
  },
+ "BsgdRtwoGapOverSgdAvgEight": {
+  "tex": "16.6\\pm1.0",
+  "source": "phaseB_runs.json R2 b=8 tail_gap_mean / excess loss of one averaged SGD run (extra/sgd_tasks.jsonl, c=1/4, 128 chains), independent means, delta method"
+ },
+ "BsgdRtwoGapOverSgdAvgOne": {
+  "tex": "465\\pm22",
+  "source": "phaseB_runs.json R2 b=1 tail_gap_mean / excess loss of one averaged SGD run (extra/sgd_tasks.jsonl, c=1/4, 128 chains), independent means, delta method"
+ },
  "BsgdRtwoOverSgdAvgEight": {
   "tex": "6.58\\pm0.23",
   "source": "phaseB_runs.json R2 b=8 tail_dist_mean / extra/sgd.json part1 sgd c=1/4 b=8 tail_dist_mean (independent means, delta method)"
@@ -1426,6 +1586,14 @@
  "BsgdRtwoOverSgdAvgOne": {
   "tex": "12.09\\pm0.37",
   "source": "phaseB_runs.json R2 b=1 tail_dist_mean / extra/sgd.json part1 sgd c=1/4 b=1 tail_dist_mean (independent means, delta method)"
+ },
+ "BsgdSagaMuonGapOverSgdAvgEight": {
+  "tex": "0.0000133\\pm0.0000014",
+  "source": "phaseB_runs.json saga_muon_fixed b=8 tail_gap_mean / excess loss of one averaged SGD run (extra/sgd_tasks.jsonl, c=1/4, 128 chains), independent means, delta method"
+ },
+ "BsgdSagaMuonGapOverSgdAvgOne": {
+  "tex": "0.000669\\pm0.000062",
+  "source": "phaseB_runs.json saga_muon_fixed b=1 tail_gap_mean / excess loss of one averaged SGD run (extra/sgd_tasks.jsonl, c=1/4, 128 chains), independent means, delta method"
  },
  "BsgdSagaMuonOverSgdAvgEight": {
   "tex": "0.00352\\pm0.00021",
@@ -1437,15 +1605,115 @@
  },
  "BsigmaCond": {
   "tex": "11.4",
-  "source": "phaseB_zeros.json: condition number of the input covariance"
+  "source": "phaseB_zeros.json: condition number of the second-moment matrix of the inputs"
  },
  "BsigmaEigMax": {
   "tex": "1.00",
-  "source": "phaseB_zeros.json: largest eigenvalue of the input covariance"
+  "source": "phaseB_zeros.json: largest eigenvalue of the second-moment matrix of the inputs"
  },
  "BsigmaEigMin": {
   "tex": "0.088",
-  "source": "phaseB_zeros.json: smallest eigenvalue of the input covariance X^T X / n of the instance of Figure 3"
+  "source": "phaseB_zeros.json: smallest eigenvalue of the second-moment matrix X^T X / n of the inputs of the instance of Figure 3"
+ },
+ "BsigmaEigMinRoot": {
+  "tex": "0.30",
+  "source": "phaseB_zeros.json: square root of the smallest eigenvalue of the second-moment matrix of the inputs (the weight of the flattest direction in the norm |(W - W_LS) Sigma^(1/2)|_F of the excess loss)"
+ },
+ "BtailGapRatioHalfRoneEight": {
+  "tex": "7.3",
+  "source": "phaseB_runs.json b=8: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRoneFour": {
+  "tex": "6.3",
+  "source": "phaseB_runs.json b=4: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRoneOne": {
+  "tex": "36.7",
+  "source": "phaseB_runs.json b=1: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRoneSixteen": {
+  "tex": "6.5",
+  "source": "phaseB_runs.json b=16: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRoneThirtytwo": {
+  "tex": "7.5",
+  "source": "phaseB_runs.json b=32: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRoneTwo": {
+  "tex": "7.2",
+  "source": "phaseB_runs.json b=2: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRtwoEight": {
+  "tex": "6.9",
+  "source": "phaseB_runs.json b=8: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRtwoFour": {
+  "tex": "6.1",
+  "source": "phaseB_runs.json b=4: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRtwoOne": {
+  "tex": "37.0",
+  "source": "phaseB_runs.json b=1: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRtwoSixteen": {
+  "tex": "5.3",
+  "source": "phaseB_runs.json b=16: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRtwoThirtytwo": {
+  "tex": "5.3",
+  "source": "phaseB_runs.json b=32: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioHalfRtwoTwo": {
+  "tex": "7.2",
+  "source": "phaseB_runs.json b=2: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at the checkpoint 120000 (T/2), percent"
+ },
+ "BtailGapRatioRoneEight": {
+  "tex": "6.6",
+  "source": "phaseB_runs.json b=8: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at T, percent (s.e. 0.06, delta method)"
+ },
+ "BtailGapRatioRoneFour": {
+  "tex": "6.0",
+  "source": "phaseB_runs.json b=4: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at T, percent (s.e. 0.04, delta method)"
+ },
+ "BtailGapRatioRoneOne": {
+  "tex": "36.9",
+  "source": "phaseB_runs.json b=1: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at T, percent (s.e. 0.07, delta method)"
+ },
+ "BtailGapRatioRoneSixteen": {
+  "tex": "4.9",
+  "source": "phaseB_runs.json b=16: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at T, percent (s.e. 0.07, delta method)"
+ },
+ "BtailGapRatioRoneThirtytwo": {
+  "tex": "4.4",
+  "source": "phaseB_runs.json b=32: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at T, percent (s.e. 0.08, delta method)"
+ },
+ "BtailGapRatioRoneTwo": {
+  "tex": "7.2",
+  "source": "phaseB_runs.json b=2: excess loss of the tail average of one run (mean over chains), R1 / Muon(2b), at T, percent (s.e. 0.04, delta method)"
+ },
+ "BtailGapRatioRtwoEight": {
+  "tex": "6.4",
+  "source": "phaseB_runs.json b=8: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at T, percent (s.e. 0.05, delta method)"
+ },
+ "BtailGapRatioRtwoFour": {
+  "tex": "5.8",
+  "source": "phaseB_runs.json b=4: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at T, percent (s.e. 0.04, delta method)"
+ },
+ "BtailGapRatioRtwoOne": {
+  "tex": "37.2",
+  "source": "phaseB_runs.json b=1: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at T, percent (s.e. 0.06, delta method)"
+ },
+ "BtailGapRatioRtwoSixteen": {
+  "tex": "4.4",
+  "source": "phaseB_runs.json b=16: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at T, percent (s.e. 0.06, delta method)"
+ },
+ "BtailGapRatioRtwoThirtytwo": {
+  "tex": "3.2",
+  "source": "phaseB_runs.json b=32: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at T, percent (s.e. 0.06, delta method)"
+ },
+ "BtailGapRatioRtwoTwo": {
+  "tex": "7.2",
+  "source": "phaseB_runs.json b=2: excess loss of the tail average of one run (mean over chains), R2 / Muon(2b), at T, percent (s.e. 0.03, delta method)"
  },
  "BtailMbEight": {
   "tex": "4.5\\cdot10^{-2}",
@@ -1787,6 +2055,10 @@
   "tex": "44 and 57",
   "source": "phaseB_zeros.json b=2: distance to W_LS, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 0.9, 0.9)"
  },
+ "BzeroDistKeptRangeSmall": {
+  "tex": "50 to 60",
+  "source": "phaseB_zeros.json: range over b in [2, 4, 8] of the distance ratio corrected zero / zero of Muon(2b), percent"
+ },
  "BzeroDistKeptSixteen": {
   "tex": "35.3\\pm0.6",
   "source": "phaseB_zeros.json b=16: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
@@ -1841,31 +2113,31 @@
  },
  "BzeroFlatCorrEight": {
   "tex": "99.6",
-  "source": "phaseB_zeros.json b=8: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=8: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatCorrFour": {
   "tex": "97.9",
-  "source": "phaseB_zeros.json b=4: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=4: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatCorrOne": {
   "tex": "13.2",
-  "source": "phaseB_zeros.json b=1: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=1: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatCorrSixteen": {
   "tex": "96.9",
-  "source": "phaseB_zeros.json b=16: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=16: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatCorrSixtyfour": {
   "tex": "81.0",
-  "source": "phaseB_zeros.json b=64: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=64: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatCorrThirtytwo": {
   "tex": "89.0",
-  "source": "phaseB_zeros.json b=32: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=32: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatCorrTwo": {
   "tex": "82.8",
-  "source": "phaseB_zeros.json b=2: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+  "source": "phaseB_zeros.json b=2: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the second-moment matrix of the inputs with the smallest eigenvalue"
  },
  "BzeroFlatMtwobEight": {
   "tex": "57.0",
@@ -1991,6 +2263,110 @@
   "tex": "4.2",
   "source": "phaseB_zeros.json b=2: muon_2b / corrected, mean roots (s.e. 0.0)"
  },
+ "BzeroGapKeptEight": {
+  "tex": "5.9\\pm0.2",
+  "source": "phaseB_zeros.json b=8: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroGapKeptFour": {
+  "tex": "5.6\\pm0.1",
+  "source": "phaseB_zeros.json b=4: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroGapKeptOne": {
+  "tex": "37.6\\pm0.1",
+  "source": "phaseB_zeros.json b=1: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroGapKeptOtherEight": {
+  "tex": "2.6 and 3.7",
+  "source": "phaseB_zeros.json b=8: excess loss, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 0.25, 0.22)"
+ },
+ "BzeroGapKeptOtherThirtytwo": {
+  "tex": "0.3 and 0.6",
+  "source": "phaseB_zeros.json b=32: excess loss, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 0.06, 0.17)"
+ },
+ "BzeroGapKeptOtherTwo": {
+  "tex": "7.6 and 8.0",
+  "source": "phaseB_zeros.json b=2: excess loss, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 0.07, 0.14)"
+ },
+ "BzeroGapKeptRange": {
+  "tex": "0.5 to 7.2",
+  "source": "phaseB_zeros.json: range over b in [2, 4, 8, 16, 32, 64] of the excess-loss ratio corrected zero / zero of Muon(2b), percent"
+ },
+ "BzeroGapKeptSixteen": {
+  "tex": "3.2\\pm0.1",
+  "source": "phaseB_zeros.json b=16: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroGapKeptSixtyfour": {
+  "tex": "0.45\\pm0.07",
+  "source": "phaseB_zeros.json b=64: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroGapKeptThirtytwo": {
+  "tex": "1.4\\pm0.1",
+  "source": "phaseB_zeros.json b=32: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroGapKeptTwo": {
+  "tex": "7.2\\pm0.1",
+  "source": "phaseB_zeros.json b=2: excess loss F - F(W_LS) at the corrected zero / at the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroGapNaiveEight": {
+  "tex": "27.9\\pm0.2",
+  "source": "phaseB_zeros.json b=8: the same for the weight 2"
+ },
+ "BzeroGapNaiveFour": {
+  "tex": "28.3\\pm0.1",
+  "source": "phaseB_zeros.json b=4: the same for the weight 2"
+ },
+ "BzeroGapNaiveOne": {
+  "tex": "61.54\\pm0.09",
+  "source": "phaseB_zeros.json b=1: the same for the weight 2"
+ },
+ "BzeroGapNaiveSixteen": {
+  "tex": "25.6\\pm0.1",
+  "source": "phaseB_zeros.json b=16: the same for the weight 2"
+ },
+ "BzeroGapNaiveSixtyfour": {
+  "tex": "21.9\\pm0.3",
+  "source": "phaseB_zeros.json b=64: the same for the weight 2"
+ },
+ "BzeroGapNaiveThirtytwo": {
+  "tex": "23.5\\pm0.2",
+  "source": "phaseB_zeros.json b=32: the same for the weight 2"
+ },
+ "BzeroGapNaiveTwo": {
+  "tex": "35.1\\pm0.1",
+  "source": "phaseB_zeros.json b=2: the same for the weight 2"
+ },
+ "BzeroGapRootKeptEight": {
+  "tex": "24",
+  "source": "phaseB_zeros.json b=8: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.40, delta method)"
+ },
+ "BzeroGapRootKeptFour": {
+  "tex": "24",
+  "source": "phaseB_zeros.json b=4: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.24, delta method)"
+ },
+ "BzeroGapRootKeptOne": {
+  "tex": "61",
+  "source": "phaseB_zeros.json b=1: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.11, delta method)"
+ },
+ "BzeroGapRootKeptRange": {
+  "tex": "6.7 to 27",
+  "source": "phaseB_zeros.json: range over b in [2, 4, 8, 16, 32, 64] of the square root of the excess-loss ratio, percent"
+ },
+ "BzeroGapRootKeptSixteen": {
+  "tex": "18",
+  "source": "phaseB_zeros.json b=16: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.32, delta method)"
+ },
+ "BzeroGapRootKeptSixtyfour": {
+  "tex": "7",
+  "source": "phaseB_zeros.json b=64: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.52, delta method)"
+ },
+ "BzeroGapRootKeptThirtytwo": {
+  "tex": "12",
+  "source": "phaseB_zeros.json b=32: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.48, delta method)"
+ },
+ "BzeroGapRootKeptTwo": {
+  "tex": "27",
+  "source": "phaseB_zeros.json b=2: square root of the excess-loss ratio corrected zero / zero of Muon(2b), percent (the ratio of the norms |(W - W_LS) Sigma^(1/2)|_F; s.e. 0.22, delta method)"
+ },
  "BzeroKeptEight": {
   "tex": "11.1\\pm0.3",
   "source": "phaseB_zeros.json b=8: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
@@ -2014,6 +2390,10 @@
  "BzeroKeptOtherTwo": {
   "tex": "25.6 and 24.3",
   "source": "phaseB_zeros.json b=2: corrected / muon_2b (nuclear norms, percent) on the instances ['5', '6']"
+ },
+ "BzeroKeptRange": {
+  "tex": "4.5 to 24",
+  "source": "phaseB_zeros.json: range over b in [2, 4, 8, 16, 32, 64] of corrected / muon_2b, nuclear norms of the gradient at the mean roots, percent"
  },
  "BzeroKeptSixteen": {
   "tex": "8.4\\pm0.2",
@@ -2401,35 +2781,35 @@
  },
  "DHalfDistRoneEight": {
   "tex": "38.2\\pm0.8",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 38.2, s.e. 0.8; numerator at 30.73 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRoneFour": {
   "tex": "51.3\\pm0.7",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 51.3, s.e. 0.7; numerator at 49.04 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRoneOne": {
   "tex": "44.1\\pm0.5",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 44.1, s.e. 0.5; numerator at 54.49 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRoneTwo": {
   "tex": "50.9\\pm0.6",
-  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 50.9, s.e. 0.6; numerator at 56.90 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRtwoEight": {
   "tex": "39.5\\pm0.6",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 39.5, s.e. 0.6; numerator at 43.08 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRtwoFour": {
   "tex": "51.6\\pm0.6",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 51.6, s.e. 0.6; numerator at 65.03 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRtwoOne": {
   "tex": "44.5\\pm0.4",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 44.5, s.e. 0.4; numerator at 71.87 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfDistRtwoTwo": {
   "tex": "51.2\\pm0.5",
-  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 51.2, s.e. 0.5; numerator at 74.49 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DHalfFracRoneEight": {
   "tex": "2.7\\pm0.3",
@@ -2462,6 +2842,70 @@
  "DHalfFracRtwoTwo": {
   "tex": "14.5\\pm0.1",
   "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfGapRoneEight": {
+  "tex": "3.2\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 3.20, s.e. 0.13; numerator at 476.1 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRoneFour": {
+  "tex": "4.7\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 4.74, s.e. 0.12; numerator at 1220.2 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRoneOne": {
+  "tex": "7.42\\pm0.09",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 7.42, s.e. 0.09; numerator at 5038.7 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRoneTwo": {
+  "tex": "4.89\\pm0.09",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 4.89, s.e. 0.09; numerator at 2192.1 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRtwoEight": {
+  "tex": "3.5\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 3.50, s.e. 0.10; numerator at 928.0 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRtwoFour": {
+  "tex": "4.89\\pm0.09",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 4.89, s.e. 0.09; numerator at 2249.1 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRtwoOne": {
+  "tex": "7.73\\pm0.07",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 7.73, s.e. 0.07; numerator at 9456.9 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfGapRtwoTwo": {
+  "tex": "5.10\\pm0.07",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 5.10, s.e. 0.07; numerator at 4090.7 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DHalfKeptRoneEight": {
+  "tex": "7.5\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.5 b=8: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 10.64)"
+ },
+ "DHalfKeptRoneFour": {
+  "tex": "11.9\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.5 b=4: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 23.48)"
+ },
+ "DHalfKeptRoneOne": {
+  "tex": "25.5\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 b=1: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 83.47)"
+ },
+ "DHalfKeptRoneTwo": {
+  "tex": "16.9\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 b=2: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 45.43)"
+ },
+ "DHalfKeptRtwoEight": {
+  "tex": "8.7\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 b=8: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 16.19)"
+ },
+ "DHalfKeptRtwoFour": {
+  "tex": "12.7\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 b=4: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 33.32)"
+ },
+ "DHalfKeptRtwoOne": {
+  "tex": "26.2\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 b=1: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 117.95)"
+ },
+ "DHalfKeptRtwoTwo": {
+  "tex": "17.4\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 b=2: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 64.90)"
  },
  "DHalfMbEight": {
   "tex": "(1.511\\pm0.005)\\cdot10^{-2}",
@@ -2527,6 +2971,70 @@
   "tex": "(4.90\\pm0.04)\\cdot10^{-3}",
   "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.6e-05; upper limit when below three floors)"
  },
+ "DHalfTailGapRatioRoneEight": {
+  "tex": "9.8",
+  "source": "phaseD_momentum.json beta=0.5 b=8: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 0.2, delta method; the pooled bias is 31.8 percent of the one-run loss of Rone, 97 percent for Muon)"
+ },
+ "DHalfTailGapRatioRoneFour": {
+  "tex": "8.6",
+  "source": "phaseD_momentum.json beta=0.5 b=4: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 54.4 percent of the one-run loss of Rone, 98 percent for Muon)"
+ },
+ "DHalfTailGapRatioRoneOne": {
+  "tex": "8.9",
+  "source": "phaseD_momentum.json beta=0.5 b=1: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 83.1 percent of the one-run loss of Rone, 99 percent for Muon)"
+ },
+ "DHalfTailGapRatioRoneTwo": {
+  "tex": "7.1",
+  "source": "phaseD_momentum.json beta=0.5 b=2: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 68.2 percent of the one-run loss of Rone, 99 percent for Muon)"
+ },
+ "DHalfTailGapRatioRtwoEight": {
+  "tex": "7.2",
+  "source": "phaseD_momentum.json beta=0.5 b=8: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 47.6 percent of the one-run loss of Rtwo, 97 percent for Muon)"
+ },
+ "DHalfTailGapRatioRtwoFour": {
+  "tex": "7.0",
+  "source": "phaseD_momentum.json beta=0.5 b=4: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 68.7 percent of the one-run loss of Rtwo, 98 percent for Muon)"
+ },
+ "DHalfTailGapRatioRtwoOne": {
+  "tex": "8.5",
+  "source": "phaseD_momentum.json beta=0.5 b=1: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 90.2 percent of the one-run loss of Rtwo, 99 percent for Muon)"
+ },
+ "DHalfTailGapRatioRtwoTwo": {
+  "tex": "6.3",
+  "source": "phaseD_momentum.json beta=0.5 b=2: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 0.1, delta method; the pooled bias is 80.0 percent of the one-run loss of Rtwo, 99 percent for Muon)"
+ },
+ "DHalfTailRatioRoneEight": {
+  "tex": "0.50",
+  "source": "phaseD_momentum.json beta=0.5 b=8: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.007, delta method)"
+ },
+ "DHalfTailRatioRoneFour": {
+  "tex": "0.58",
+  "source": "phaseD_momentum.json beta=0.5 b=4: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.006, delta method)"
+ },
+ "DHalfTailRatioRoneOne": {
+  "tex": "0.49",
+  "source": "phaseD_momentum.json beta=0.5 b=1: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.004, delta method)"
+ },
+ "DHalfTailRatioRoneTwo": {
+  "tex": "0.56",
+  "source": "phaseD_momentum.json beta=0.5 b=2: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.005, delta method)"
+ },
+ "DHalfTailRatioRtwoEight": {
+  "tex": "0.46",
+  "source": "phaseD_momentum.json beta=0.5 b=8: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.006, delta method)"
+ },
+ "DHalfTailRatioRtwoFour": {
+  "tex": "0.55",
+  "source": "phaseD_momentum.json beta=0.5 b=4: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.005, delta method)"
+ },
+ "DHalfTailRatioRtwoOne": {
+  "tex": "0.47",
+  "source": "phaseD_momentum.json beta=0.5 b=1: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.003, delta method)"
+ },
+ "DHalfTailRatioRtwoTwo": {
+  "tex": "0.54",
+  "source": "phaseD_momentum.json beta=0.5 b=2: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.004, delta method)"
+ },
  "DNineBeffEight": {
   "tex": "0.287",
   "source": "phaseD_momentum.json beta=0.9 b=8: b_eff x bias of mom_muon_b (b_eff = 114.11)"
@@ -2544,36 +3052,36 @@
   "source": "phaseD_momentum.json beta=0.9 b=2: b_eff x bias of mom_muon_b (b_eff = 28.53)"
  },
  "DNineDistRoneEight": {
-  "tex": "6.0\\pm3.1",
-  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "tex": "<12",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 6.0, s.e. 3.1; numerator at 1.05 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRoneFour": {
   "tex": "20.1\\pm2.6",
-  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 20.1, s.e. 2.6; numerator at 4.73 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRoneOne": {
   "tex": "40.9\\pm1.8",
-  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 40.9, s.e. 1.8; numerator at 14.52 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRoneTwo": {
   "tex": "29.2\\pm2.1",
-  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 29.2, s.e. 2.1; numerator at 8.69 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRtwoEight": {
   "tex": "13.2\\pm2.4",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 13.2, s.e. 2.4; numerator at 3.26 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRtwoFour": {
   "tex": "21.4\\pm1.9",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 21.4, s.e. 1.9; numerator at 6.92 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRtwoOne": {
   "tex": "46.1\\pm1.5",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 46.1, s.e. 1.5; numerator at 21.74 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineDistRtwoTwo": {
   "tex": "34.0\\pm1.6",
-  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 34.0, s.e. 1.6; numerator at 13.79 noise floors: value plus two s.e. as an upper limit below three)"
  },
  "DNineFracRoneEight": {
   "tex": "-4.5\\pm2.0",
@@ -2606,6 +3114,70 @@
  "DNineFracRtwoTwo": {
   "tex": "5.0\\pm0.8",
   "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineGapRoneEight": {
+  "tex": "<0.7",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 0.28, s.e. 0.19; numerator at 1.3 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRoneFour": {
+  "tex": "1.4\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 1.40, s.e. 0.33; numerator at 11.8 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRoneOne": {
+  "tex": "3.3\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 3.32, s.e. 0.28; numerator at 100.7 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRoneTwo": {
+  "tex": "2.4\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 2.37, s.e. 0.32; numerator at 37.6 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRtwoEight": {
+  "tex": "<1.1",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 0.62, s.e. 0.22; numerator at 5.8 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRtwoFour": {
+  "tex": "1.6\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 1.58, s.e. 0.26; numerator at 25.8 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRtwoOne": {
+  "tex": "4.5\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 4.46, s.e. 0.25; numerator at 256.1 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineGapRtwoTwo": {
+  "tex": "3.2\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: excess loss at the pooled tail average / at that of momentum Muon at batch 2b, percent (jackknife over the chains of both; estimate 3.20, s.e. 0.28; numerator at 98.0 noise floors: value plus two s.e. as an upper limit below nine, that is three in norm units)"
+ },
+ "DNineKeptRoneEight": {
+  "tex": "<9.6",
+  "source": "phaseD_momentum.json beta=0.9 b=8: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 1.26)"
+ },
+ "DNineKeptRoneFour": {
+  "tex": "<9.3",
+  "source": "phaseD_momentum.json beta=0.9 b=4: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 2.21)"
+ },
+ "DNineKeptRoneOne": {
+  "tex": "8.8\\pm0.8",
+  "source": "phaseD_momentum.json beta=0.9 b=1: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 5.91)"
+ },
+ "DNineKeptRoneTwo": {
+  "tex": "8.2\\pm1.1",
+  "source": "phaseD_momentum.json beta=0.9 b=2: |grad F|_* at the pooled tail average, Rone / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 4.02)"
+ },
+ "DNineKeptRtwoEight": {
+  "tex": "<8.0",
+  "source": "phaseD_momentum.json beta=0.9 b=8: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 1.69)"
+ },
+ "DNineKeptRtwoFour": {
+  "tex": "6.1\\pm1.2",
+  "source": "phaseD_momentum.json beta=0.9 b=4: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 3.00)"
+ },
+ "DNineKeptRtwoOne": {
+  "tex": "11.7\\pm0.6",
+  "source": "phaseD_momentum.json beta=0.9 b=1: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 11.40)"
+ },
+ "DNineKeptRtwoTwo": {
+  "tex": "8.9\\pm0.7",
+  "source": "phaseD_momentum.json beta=0.9 b=2: |grad F|_* at the pooled tail average, Rtwo / momentum Muon(2b), percent (independent chains, delta method; value plus two s.e. as an upper limit when the numerator is below three noise floors: 6.14)"
  },
  "DNineMbEight": {
   "tex": "(2.51\\pm0.05)\\cdot10^{-3}",
@@ -2670,6 +3242,70 @@
  "DNineRtwoTwo": {
   "tex": "(4.42\\pm0.34)\\cdot10^{-4}",
   "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.2e-05; upper limit when below three floors)"
+ },
+ "DNineTailGapRatioRoneEight": {
+  "tex": "116",
+  "source": "phaseD_momentum.json beta=0.9 b=8: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 4.1, delta method; the pooled bias is 0.1 percent of the one-run loss of Rone, 52 percent for Muon)"
+ },
+ "DNineTailGapRatioRoneFour": {
+  "tex": "82",
+  "source": "phaseD_momentum.json beta=0.9 b=4: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 2.5, delta method; the pooled bias is 1.1 percent of the one-run loss of Rone, 67 percent for Muon)"
+ },
+ "DNineTailGapRatioRoneOne": {
+  "tex": "33",
+  "source": "phaseD_momentum.json beta=0.9 b=1: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 0.8, delta method; the pooled bias is 9.0 percent of the one-run loss of Rone, 88 percent for Muon)"
+ },
+ "DNineTailGapRatioRoneTwo": {
+  "tex": "53",
+  "source": "phaseD_momentum.json beta=0.9 b=2: excess loss of the tail average of one run (mean over chains), Rone / momentum Muon(2b), percent (s.e. 1.6, delta method; the pooled bias is 3.5 percent of the one-run loss of Rone, 80 percent for Muon)"
+ },
+ "DNineTailGapRatioRtwoEight": {
+  "tex": "58",
+  "source": "phaseD_momentum.json beta=0.9 b=8: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 2.1, delta method; the pooled bias is 0.6 percent of the one-run loss of Rtwo, 52 percent for Muon)"
+ },
+ "DNineTailGapRatioRtwoFour": {
+  "tex": "43",
+  "source": "phaseD_momentum.json beta=0.9 b=4: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 1.3, delta method; the pooled bias is 2.5 percent of the one-run loss of Rtwo, 67 percent for Muon)"
+ },
+ "DNineTailGapRatioRtwoOne": {
+  "tex": "20",
+  "source": "phaseD_momentum.json beta=0.9 b=1: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 0.5, delta method; the pooled bias is 20.0 percent of the one-run loss of Rtwo, 88 percent for Muon)"
+ },
+ "DNineTailGapRatioRtwoTwo": {
+  "tex": "29",
+  "source": "phaseD_momentum.json beta=0.9 b=2: excess loss of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b), percent (s.e. 0.9, delta method; the pooled bias is 8.7 percent of the one-run loss of Rtwo, 80 percent for Muon)"
+ },
+ "DNineTailRatioRoneEight": {
+  "tex": "1.19",
+  "source": "phaseD_momentum.json beta=0.9 b=8: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.029, delta method)"
+ },
+ "DNineTailRatioRoneFour": {
+  "tex": "1.01",
+  "source": "phaseD_momentum.json beta=0.9 b=4: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.021, delta method)"
+ },
+ "DNineTailRatioRoneOne": {
+  "tex": "0.82",
+  "source": "phaseD_momentum.json beta=0.9 b=1: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.015, delta method)"
+ },
+ "DNineTailRatioRoneTwo": {
+  "tex": "0.90",
+  "source": "phaseD_momentum.json beta=0.9 b=2: distance to W_LS of the tail average of one run (mean over chains), Rone / momentum Muon(2b) (s.e. 0.019, delta method)"
+ },
+ "DNineTailRatioRtwoEight": {
+  "tex": "0.84",
+  "source": "phaseD_momentum.json beta=0.9 b=8: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.021, delta method)"
+ },
+ "DNineTailRatioRtwoFour": {
+  "tex": "0.74",
+  "source": "phaseD_momentum.json beta=0.9 b=4: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.015, delta method)"
+ },
+ "DNineTailRatioRtwoOne": {
+  "tex": "0.68",
+  "source": "phaseD_momentum.json beta=0.9 b=1: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.013, delta method)"
+ },
+ "DNineTailRatioRtwoTwo": {
+  "tex": "0.69",
+  "source": "phaseD_momentum.json beta=0.9 b=2: distance to W_LS of the tail average of one run (mean over chains), Rtwo / momentum Muon(2b) (s.e. 0.014, delta method)"
  },
  "DT": {
   "tex": "120000",
@@ -2942,6 +3578,30 @@
  "XcdiagGainRtwo": {
   "tex": "6.102\\pm0.044",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.sqbias_deb inverted, s.e. by the delta method"
+ },
+ "XcdiagGapOneRunRatioRone": {
+  "tex": "0.1598\\pm0.0015",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_one_run, mean over chains of the excess loss of the tail average of one chain, R1 / Muon(2b)"
+ },
+ "XcdiagGapOneRunRatioRtwo": {
+  "tex": "0.1581\\pm0.0012",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_one_run, mean over chains of the excess loss of the tail average of one chain, R2 / Muon(2b)"
+ },
+ "XcdiagGapRatioRone": {
+  "tex": "0.1433\\pm0.0015",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R1 / Muon(2b), 8 x 40 benchmark, b = 16 (two-sample jackknife over chains)"
+ },
+ "XcdiagGapRatioRtwo": {
+  "tex": "0.1477\\pm0.0012",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R2 / Muon(2b), 8 x 40 benchmark, b = 16 (two-sample jackknife over chains)"
+ },
+ "XcdiagGapRatioShortRone": {
+  "tex": "0.14",
+  "source": "extra/cdiag_posthoc.json: the same, two decimals (s.e. 0.0015)"
+ },
+ "XcdiagGapRatioShortRtwo": {
+  "tex": "0.15",
+  "source": "extra/cdiag_posthoc.json: the same, two decimals (s.e. 0.0012)"
  },
  "XcdiagGradNucMuonB": {
   "tex": "(1.102\\pm0.005)\\cdot10^{-2}",
@@ -4326,6 +4986,22 @@
  "XworNaiveRatio": {
   "tex": "0.23393\\pm0.00033",
   "source": "extra/wor_macros.json: results/bias_law/two_batch/extra/wor.json: cases.wr_n2000_b8.ratio_naive_muonb (jackknife)"
+ },
+ "XworPctLarge": {
+  "tex": "0.73\\pm0.09",
+  "source": "extra/wor.json: cases.wor_n2000_b8.ratio_sqrt2_muon2b, corrected zero / zero of Muon(2b), in percent (the macro XworRatioLarge gives it as a fraction)"
+ },
+ "XworPctLargeWr": {
+  "tex": "1.38\\pm0.09",
+  "source": "extra/wor.json: cases.wr_n2000_b8.ratio_sqrt2_muon2b, corrected zero / zero of Muon(2b), in percent (the macro XworRatioLargeWr gives it as a fraction)"
+ },
+ "XworPctSmall": {
+  "tex": "-15.6\\pm0.2",
+  "source": "extra/wor.json: cases.wor_n200_b8.ratio_sqrt2_muon2b, corrected zero / zero of Muon(2b), in percent (the macro XworRatioSmall gives it as a fraction)"
+ },
+ "XworPctSmallThirtyTwo": {
+  "tex": "-127.0\\pm1.2",
+  "source": "extra/wor.json: cases.wor_n200_b32.ratio_sqrt2_muon2b, corrected zero / zero of Muon(2b), in percent (the macro XworRatioSmallThirtyTwo gives it as a fraction)"
  },
  "XworRatioAlphaLarge": {
   "tex": "0.01940\\pm0.00086",

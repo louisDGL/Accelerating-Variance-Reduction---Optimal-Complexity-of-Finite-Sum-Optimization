@@ -441,13 +441,25 @@ def selftest():
 def posthoc(T):
     """Post-hoc check, written AFTER the main results were seen: where the bias sits in the Hessian spectrum of F
     (Hessian = I_K (x) H, H = X^T X / n + lam I) and whether each group of eigen-directions is stationary between T/2
-    and T. Energies are |Dbar V_S|_F^2 / |W_*|^2, Dbar the pooled tail average minus W_*; jackknife over chains."""
+    and T. Energies are |Dbar V_S|_F^2 / |W_*|^2, Dbar the pooled tail average minus W_*; jackknife over chains.
+    Added on 10 December (third metric of the note): the excess loss F - F(W_*) = tr(Dbar H Dbar^T) / 2 of the pooled tail
+    average (the objective is quadratic: exact), debiased like the squared bias, its ratio to Muon(2b) (two-sample
+    jackknife), and the mean over chains of the excess loss of the tail average of one chain."""
     prob = PC.C.problem(PC.SPEC)
     nW = float(np.sum(prob.W_star ** 2))
     K, d = prob.W_star.shape
     ev, V = np.linalg.eigh(prob.X.T @ prob.X / prob.n + prob.lam * np.eye(d))      # ascending
     li, _, _ = pilot_choice(XC.read_lines(LINES), T)
     rows = [r for r in XC.read_lines(LINES) if r["stage"] == "main" and r["T"] == T and r["li"] == li]
+    Hs = prob.X.T @ prob.X / prob.n + prob.lam * np.eye(d)
+
+    def gap(Dm):                                      # F(W_* + Dm) - F(W_*), Dm of shape (K, d) or (chains, K, d)
+        return 0.5 * np.sum((Dm @ Hs) * Dm, axis=(-2, -1))
+
+    def gap_deb(Dc):                                  # excess loss at the mean over chains, minus its positive floor
+        return float(gap(Dc.mean(0)) - gap(Dc - Dc.mean(0)).sum() / (len(Dc) - 1) / len(Dc))
+
+    tails = {}
     out = {"hessian_eigs_min_max": [float(ev[0]), float(ev[-1])], "hessian_eigs": ev.tolist(), "lam": prob.lam,
            "note": "post hoc; flat10 = the 10 smallest Hessian eigen-directions (of 40), stiff10 = the 10 largest; "
                    "drift = energy at T/2 over energy at T (paired jackknife over chains)", "methods": {}}
@@ -465,8 +477,27 @@ def posthoc(T):
             o[nm + "_T"], o[nm + "_T_se"] = jack1(en, D[T])
             o[nm + "_drift"], o[nm + "_drift_se"] = jack1(
                 lambda Zc, en=en: en(Zc[:, :K * d].reshape(-1, K, d)) / en(Zc[:, K * d:].reshape(-1, K, d)), Z)
+        tails[m] = D[T]
+        o["gap_T"], o["gap_T_se"] = jack1(lambda Dc: float(gap(Dc.mean(0))), D[T])
+        o["gap_floor_T"] = o["gap_T"] - gap_deb(D[T])
+        o["gap_deb_T"], o["gap_deb_T_se"] = jack1(gap_deb, D[T])
+        one = gap(D[T])
+        o["gap_one_run_T"], o["gap_one_run_T_se"] = float(one.mean()), float(one.std(ddof=1) / np.sqrt(N))
         out["methods"][m] = o
         print(m, {k: (f"{v:.4g}" if isinstance(v, float) else v) for k, v in o.items()})
+    out["gap_check"] = {"what": "F(W) - F(W_*) from prob.F against tr(D H D^T) / 2 at W = W_* + 0.01 Z, Z fixed Gaussian",
+                        "direct": float(prob.F(prob.W_star + 0.01 * np.random.default_rng(7).standard_normal((K, d)))
+                                        - prob.F(prob.W_star)),
+                        "quadratic": float(gap(0.01 * np.random.default_rng(7).standard_normal((K, d))))}
+    out["gap_ratios"] = {}
+    for m in ("R2", "R1", "muon_b"):
+        if m in tails and "muon_2b" in tails:
+            r = {}
+            r["gap_deb"], r["gap_deb_se"] = jack2(lambda A, B: gap_deb(A) / gap_deb(B), tails[m], tails["muon_2b"])
+            r["gap_one_run"], r["gap_one_run_se"] = jack2(lambda A, B: float(gap(A).mean() / gap(B).mean()),
+                                                          tails[m], tails["muon_2b"])
+            out["gap_ratios"][m + "_over_muon_2b"] = r
+            print(m, "excess loss / Muon(2b):", {k: f"{v:.4g}" for k, v in r.items()})
     XC.dump(NAME + "_posthoc.json", out)
 
 
