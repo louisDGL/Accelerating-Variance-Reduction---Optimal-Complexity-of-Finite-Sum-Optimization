@@ -6,7 +6,7 @@ below). A shard writes results/bias_law/two_batch/shards/<phase>/<index>.pkl thr
 and does nothing if the file exists: a requeued or resubmitted task is harmless.
 
     python3 tb_slurm.py count  PHASE          number of shards (for sbatch --array=0-(count-1))
-    python3 tb_slurm.py run    PHASE INDEX    one shard (what process/array.sbatch calls)
+    python3 tb_slurm.py run    PHASE INDEX    one shard (what the workers of tb_pool.py call)
     python3 tb_slurm.py status                done / total per phase, and the missing indices
     python3 tb_slurm.py merge  PHASE|all      rebuilds the result files read by analyze.py (tb_merge.py)
 
@@ -143,29 +143,23 @@ def _direct_plan(K, d, budget, S, nchunk, nblk, every):
     """budget: {b: number of shards}; each shard = nchunk chunks of S pairs."""
     if SM:
         budget, S, nchunk, nblk = {1: 1, 4: 1}, 20000, 4, 2
-    return [[(K, d, b, j, nchunk, S, nblk, every, SEED)] for b, n in sorted(budget.items()) for j in range(n)]
+    tasks = [(j, b) for b, n in budget.items() for j in range(n)]
+    return [[(K, d, b, j, nchunk, S, nblk, every, SEED)] for j, b in sorted(tasks)]      # batch sizes interleaved
 
 
 def plan_A2x3_secant():
-    return _secant_plan(2, 3, 256, 640, 1_000_000, 24)
+    return _secant_plan(2, 3, 256, 96, 1_000_000, 24)
 
 
-def plan_A1x3_secant():
-    return _secant_plan(1, 3, 256, 320, 1_000_000, 24)
-
-
-def plan_A3x3_secant():
-    return _secant_plan(3, 3, 64, 200, 200_000, 20)
-
-
-# number of shards per batch size; one shard = 4000 chunks of 250000 pairs = 1e9 pairs (2x3, 1x3), 2e8 pairs (3x3)
-BUDGET_2x3 = {1: 2, 2: 2, 4: 4, 8: 6, 16: 30, 32: 200, 64: 600}
-BUDGET_1x3 = {1: 2, 2: 2, 4: 4, 8: 6, 16: 30, 32: 120, 64: 240}
-BUDGET_3x3 = {1: 4, 2: 4, 4: 8, 8: 20, 16: 60}
+# Budgets of 2026-12-10 (about 60 core-hours in total on four nodes; see process/DECISIONS.md).
+# Number of shards per batch size; one shard = 5e8 pairs (2x3), 1e9 pairs (1x3), 2e7 pairs (3x3, by SVD).
+BUDGET_2x3 = {1: 2, 2: 2, 4: 4, 8: 8, 16: 24, 32: 60}
+BUDGET_1x3 = {1: 1, 2: 1, 4: 1, 8: 2, 16: 6, 32: 22}
+BUDGET_3x3 = {1: 2, 2: 2, 4: 2, 8: 5}
 
 
 def plan_A2x3_direct():
-    return _direct_plan(2, 3, BUDGET_2x3, 250_000, 4000, 40, 16)
+    return _direct_plan(2, 3, BUDGET_2x3, 250_000, 2000, 20, 16)
 
 
 def plan_A1x3_direct():
@@ -173,14 +167,14 @@ def plan_A1x3_direct():
 
 
 def plan_A3x3_direct():
-    return _direct_plan(3, 3, BUDGET_3x3, 100_000, 2000, 40, 16)
+    return _direct_plan(3, 3, BUDGET_3x3, 100_000, 200, 20, 16)
 
 
 def plan_Aextra():
     if SM:
         return [[("noise", (2, 2, 20000, SEED))], [("radial", (4, 4, 1, 20000, SEED))]]
     return ([[("noise", (b, 8, 500_000, SEED))] for b in (1, 2, 4, 8, 16, 32, 64)]
-            + [[("radial", (b, 52, 4, 500_000, SEED))] for b in (1, 4, 16, 64)])
+            + [[("radial", (b, 26, 2, 500_000, SEED))] for b in (1, 4, 16, 64)])
 
 
 B_BATCHES = (1, 2, 4, 8, 16, 32, 64)
@@ -189,21 +183,22 @@ B_BATCHES = (1, 2, 4, 8, 16, 32, 64)
 def plan_Bzeros():
     if SM:
         return [[(4, 2, 0, 20000, SEED)], [(5, 8, 0, 20000, SEED)]]
-    tasks = [(4, b, rep, 1_000_000, SEED) for rep in range(32) for b in B_BATCHES]
-    tasks += [(inst, b, rep, 1_000_000, SEED) for inst in (5, 6) for rep in range(16) for b in B_BATCHES]
+    tasks = [(4, b, rep, 500_000, SEED) for rep in range(16) for b in B_BATCHES]
+    tasks += [(inst, b, rep, 500_000, SEED) for inst in (5, 6) for rep in range(6) for b in B_BATCHES]
     return cut(tasks, 1)
 
 
 B_T = 240_000
-B_NTASK = {"muon_b": 4, "muon_2b": 4, "naive": 4, "R1": 32, "R2": 32,
-           "saga_muon_fixed": 4, "saga_muon_nuc": 4, "saga_euclid": 4}
+B_RUN_BATCHES = (1, 2, 4, 8, 16, 32)
+B_NTASK = {"muon_b": 2, "muon_2b": 2, "naive": 2, "R1": 8, "R2": 8,          # tasks of 128 chains (64 with a table)
+           "saga_muon_fixed": 1, "saga_muon_nuc": 1, "saga_euclid": 1}
 
 
 def plan_Bruns():
     T = 400 if SM else B_T
     cps = [T // 8, T // 4, T // 2, T]
     tasks = []
-    for b in (B_BATCHES[:2] if SM else B_BATCHES)[::-1]:              # the longest first
+    for b in (B_RUN_BATCHES[:2] if SM else B_RUN_BATCHES)[::-1]:      # the longest first
         for m, n in B_NTASK.items():
             C = 64 if m.startswith("saga") else 128
             for j in range(1 if SM else n):
@@ -232,7 +227,7 @@ def plan_Ccool():
 D_BETAS = (0.5, 0.9)
 D_BATCHES = (1, 2, 4, 8)
 D_T = 120_000
-D_NTASK = {"mom_muon_b": 4, "mom_muon_2b": 4, "mom_R1": 16, "mom_R2": 16}
+D_NTASK = {"mom_muon_b": 2, "mom_muon_2b": 2, "mom_R1": 8, "mom_R2": 8}
 
 
 def plan_Dmom():
@@ -284,8 +279,7 @@ def run_mom(t):
 
 
 PHASES = {
-    "A2x3_secant": (plan_A2x3_secant, run_secant), "A1x3_secant": (plan_A1x3_secant, run_secant),
-    "A3x3_secant": (plan_A3x3_secant, run_secant), "A2x3_direct": (plan_A2x3_direct, direct_task),
+    "A2x3_secant": (plan_A2x3_secant, run_secant), "A2x3_direct": (plan_A2x3_direct, direct_task),
     "A1x3_direct": (plan_A1x3_direct, direct_task), "A3x3_direct": (plan_A3x3_direct, direct_task),
     "Aextra": (plan_Aextra, run_extra), "Bzeros": (plan_Bzeros, run_bzero), "Bruns": (plan_Bruns, run_brun),
     "Ccool": (plan_Ccool, run_cool), "Dmom": (plan_Dmom, run_mom),
