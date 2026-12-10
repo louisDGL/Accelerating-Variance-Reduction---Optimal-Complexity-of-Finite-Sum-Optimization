@@ -1,8 +1,8 @@
 {
  "meta": {
-  "date": "2026-12-10 19:48:37",
+  "date": "2026-12-10 20:04:01",
   "host": "gelinotte",
-  "commit": "20b4ae8",
+  "commit": "65baa8b",
   "python": "3.9.25",
   "numpy": "1.22.4",
   "design": {
@@ -67,6 +67,7 @@
  "n_missing_shards": 0,
  "main_phase_shards_missing": [],
  "new_replications_done": 5104,
+ "nonfinite_replications_left_out": [],
  "old_replications_read": 256,
  "core_seconds_new": 428913.2522506714,
  "max_task_seconds": 149.92029309272766,
@@ -6270,133 +6271,488 @@
   }
  ],
  "statement": [
-  "b >= 8 (8 batch sizes 8..96): exponent -1.497 +- 0.016 (per-point s.e.), bootstrap s.d. 0.016, chi2 124.9 on 6 d.o.f. (p = 0.000); with the larger s.e. 0.074: +0.0 s.e. from -3/2, +6.8 s.e. from -2; fixed exponent -3/2: chi2 124.9, -2: chi2 1079.1 on 7 d.o.f. -> b^-2 excluded, b^-3/2 not excluded; a single power law does not fit (p < 0.01)",
-  "b >= 16 (6 batch sizes 16..96): exponent -1.718 +- 0.032 (per-point s.e.), bootstrap s.d. 0.031, chi2 52.4 on 4 d.o.f. (p = 0.000); with the larger s.e. 0.116: -1.9 s.e. from -3/2, +2.4 s.e. from -2; fixed exponent -3/2: chi2 98.6, -2: chi2 130.1 on 5 d.o.f. -> b^-2 not excluded, b^-3/2 not excluded; a single power law does not fit (p < 0.01)",
-  "b >= 32 (4 batch sizes 32..96): exponent -2.144 +- 0.073 (per-point s.e.), bootstrap s.d. 0.069, chi2 1.1 on 2 d.o.f. (p = 0.588); with the larger s.e. 0.073: -8.8 s.e. from -3/2, -2.0 s.e. from -2; fixed exponent -3/2: chi2 79.1, -2: chi2 4.9 on 3 d.o.f. -> b^-2 not excluded, b^-3/2 excluded",
-  "drift over b >= 8: the local exponent changes by -0.355 +- 0.033 per doubling of b (quadratic term, -10.6 s.e.) -> a drift is detected",
-  "local exponents between b and 2b: 8-16: -1.31 +- 0.04, 12-24: -1.38 +- 0.05, 16-32: -1.44 +- 0.05, 24-48: -1.91 +- 0.09, 32-64: -2.08 +- 0.10, 48-96: -2.25 +- 0.18",
-  "split: exponent -1.361 +- 0.021 on b <= 32, -2.191 +- 0.167 on b >= 48 (difference -4.9 s.e.)",
-  "distance to W_LS of the corrected zero, exponent: b >= 8: -1.652 +- 0.010 (chi2 393.5/8), b >= 16: -1.929 +- 0.021 (chi2 56.6/6), b >= 32: -2.191 +- 0.046 (chi2 5.4/4)",
-  "excess loss of the corrected zero, exponent: b >= 8: -3.192 +- 0.019 (chi2 428.8/8), b >= 16: -3.714 +- 0.038 (chi2 89.2/6), b >= 32: -4.301 +- 0.080 (chi2 5.4/4)",
+  "gradient norm of the corrected zero, convention 'main' (value at the mean root; only the batch sizes above three noise floors, nine for the loss):",
+  "  b >= 8 (8 batch sizes 8..96, left out: [128, 192, 256]): exponent -1.497 +- 0.016 (per-point s.e.), bootstrap s.d. 0.016, chi2 124.9 on 6 d.o.f. (p = 0.000); with the larger s.e. 0.074: +0.0 s.e. from -3/2, +6.8 s.e. from -2; fixed exponent -3/2: chi2 124.9, -2: chi2 1079.1 on 7 d.o.f. -> b^-2 excluded, b^-3/2 not excluded; a single power law does not fit (p < 0.01)",
+  "  b >= 16 (6 batch sizes 16..96, left out: [128, 192, 256]): exponent -1.718 +- 0.032 (per-point s.e.), bootstrap s.d. 0.031, chi2 52.4 on 4 d.o.f. (p = 0.000); with the larger s.e. 0.116: -1.9 s.e. from -3/2, +2.4 s.e. from -2; fixed exponent -3/2: chi2 98.6, -2: chi2 130.1 on 5 d.o.f. -> b^-2 not excluded, b^-3/2 not excluded; a single power law does not fit (p < 0.01)",
+  "  b >= 32 (4 batch sizes 32..96, left out: [128, 192, 256]): exponent -2.144 +- 0.073 (per-point s.e.), bootstrap s.d. 0.069, chi2 1.1 on 2 d.o.f. (p = 0.588); with the larger s.e. 0.073: -8.8 s.e. from -3/2, -2.0 s.e. from -2; fixed exponent -3/2: chi2 79.1, -2: chi2 4.9 on 3 d.o.f. -> b^-2 not excluded, b^-3/2 excluded",
+  "  drift over b >= 8 (8..96): the local exponent changes by -0.355 +- 0.033 per doubling of b (quadratic term, -10.6 s.e.) -> a drift is detected",
+  "  local exponents between b and 2b: 8-16: -1.31 +- 0.04, 12-24: -1.38 +- 0.05, 16-32: -1.44 +- 0.05, 24-48: -1.91 +- 0.09, 32-64: -2.08 +- 0.10, 48-96: -2.25 +- 0.18",
+  "  split: exponent -1.361 +- 0.021 on b <= 32, -2.191 +- 0.167 on b >= 48 (batch sizes [48, 64, 96]; difference -4.9 s.e.)",
+  "  distance to W_LS of the corrected zero, exponent: b >= 8: -1.652 +- 0.010 (chi2 393.5/8, 8..192), b >= 16: -1.929 +- 0.021 (chi2 56.6/6, 16..192), b >= 32: -2.191 +- 0.046 (chi2 5.4/4, 32..192)",
+  "  excess loss of the corrected zero, exponent: b >= 8: -3.192 +- 0.019 (chi2 428.8/8, 8..192), b >= 16: -3.714 +- 0.038 (chi2 89.2/6, 16..192), b >= 32: -4.301 +- 0.080 (chi2 5.4/4, 32..192)",
+  "gradient norm of the corrected zero, convention 'debiased' (see the conventions; every batch size with a positive value):",
+  "  b >= 8 (11 batch sizes 8..256): exponent -1.519 +- 0.016 (per-point s.e.), chi2 159.1 on 9 d.o.f. (p = 0.000); with the larger s.e. 0.067: -0.3 s.e. from -3/2, +7.1 s.e. from -2; fixed exponent -3/2: chi2 160.5, -2: chi2 1057.4 on 10 d.o.f. -> b^-2 excluded, b^-3/2 not excluded; a single power law does not fit (p < 0.01)",
+  "  b >= 16 (9 batch sizes 16..256): exponent -1.759 +- 0.031 (per-point s.e.), chi2 65.7 on 7 d.o.f. (p = 0.000); with the larger s.e. 0.094: -2.8 s.e. from -3/2, +2.6 s.e. from -2; fixed exponent -3/2: chi2 137.0, -2: chi2 127.8 on 8 d.o.f. -> b^-2 not excluded, b^-3/2 not excluded; a single power law does not fit (p < 0.01)",
+  "  b >= 32 (7 batch sizes 32..256): exponent -2.165 +- 0.063 (per-point s.e.), chi2 2.0 on 5 d.o.f. (p = 0.851); with the larger s.e. 0.063: -10.5 s.e. from -3/2, -2.6 s.e. from -2; fixed exponent -3/2: chi2 112.5, -2: chi2 8.8 on 6 d.o.f. -> b^-2 not excluded, b^-3/2 excluded",
+  "  drift over b >= 8 (8..256): the local exponent changes by -0.343 +- 0.029 per doubling of b (quadratic term, -12.0 s.e.) -> a drift is detected",
+  "  local exponents between b and 2b: 8-16: -1.31 +- 0.04, 12-24: -1.38 +- 0.05, 16-32: -1.44 +- 0.05, 24-48: -1.91 +- 0.09, 32-64: -2.08 +- 0.10, 48-96: -2.31 +- 0.19, 64-128: -2.37 +- 0.35, 96-192: -1.80 +- 0.45, 128-256: -2.26 +- 0.67",
+  "  split: exponent -1.363 +- 0.021 on b <= 32, -2.201 +- 0.117 on b >= 48 (batch sizes [48, 64, 96, 128, 192, 256]; difference -7.1 s.e.)",
+  "  distance to W_LS of the corrected zero, exponent: b >= 8: -1.653 +- 0.010 (chi2 407.3/9, 8..256), b >= 16: -1.936 +- 0.021 (chi2 63.9/7, 16..256), b >= 32: -2.215 +- 0.046 (chi2 7.5/5, 32..256)",
+  "  excess loss of the corrected zero, exponent: b >= 8: -3.196 +- 0.019 (chi2 446.1/9, 8..256), b >= 16: -3.731 +- 0.038 (chi2 97.5/7, 16..256), b >= 32: -4.346 +- 0.080 (chi2 6.3/5, 32..256)",
+  "batch sizes whose corrected gradient norm is within three noise floors (upper limits; absent from the 'main' fits; in the 'debiased' fits unless listed there as left out): [128, 192, 256]",
   "control, zero of Muon(2b), b >= 8: exponent -0.9910 +- 0.0004 (chi2 175.5 on 9 d.o.f.; first order: -1)"
  ],
  "verdict": {
-  "b>=8": {
-   "exponent": -1.497402664026587,
-   "se_used": 0.07423922709872424,
-   "z_vs_minus_three_halves": 0.03498603197955013,
-   "z_vs_minus_two": 6.769969941969531,
-   "excludes_minus_two": true,
-   "excludes_minus_three_halves": false,
-   "power_law_adequate": false
-  },
-  "b>=16": {
-   "exponent": -1.7176766724906174,
-   "se_used": 0.11589459514351137,
-   "z_vs_minus_three_halves": -1.8782297157263466,
-   "z_vs_minus_two": 2.4360353229568976,
-   "excludes_minus_two": false,
-   "excludes_minus_three_halves": false,
-   "power_law_adequate": false
-  },
-  "b>=32": {
-   "exponent": -2.1437081878535316,
-   "se_used": 0.07288284871225666,
-   "z_vs_minus_three_halves": -8.832094233787538,
-   "z_vs_minus_two": -1.97176963294746,
-   "excludes_minus_two": false,
-   "excludes_minus_three_halves": true,
-   "power_law_adequate": true
-  },
-  "drift": {
-   "exponent_change_per_octave": -0.3549172713308214,
-   "se": 0.0334514438937105,
-   "z": -10.60992381849181,
-   "drifts": true
-  },
-  "octave": [
-   {
-    "b0": 8,
-    "b1": 16,
-    "exponent": -1.3133394375074972,
-    "se": 0.04104013973096744
-   },
-   {
-    "b0": 12,
-    "b1": 24,
-    "exponent": -1.3787302381885513,
-    "se": 0.051028380664415555
-   },
-   {
-    "b0": 16,
-    "b1": 32,
-    "exponent": -1.4418058996650103,
-    "se": 0.05394521362127289
-   },
-   {
-    "b0": 24,
-    "b1": 48,
-    "exponent": -1.906617452672473,
-    "se": 0.08727187445215073
-   },
-   {
-    "b0": 32,
-    "b1": 64,
-    "exponent": -2.075838459494891,
-    "se": 0.09911277051702642
-   },
-   {
-    "b0": 48,
-    "b1": 96,
-    "exponent": -2.2518817196599024,
-    "se": 0.17810749789978478
-   }
-  ],
-  "split": {
-   "low": -1.3612959955337494,
-   "high": -2.191488582237981,
-   "z": -4.93011525211441
-  },
-  "dist": {
+  "main": {
    "b>=8": {
-    "exponent": -1.6518419530395223,
-    "se": 0.01028814208132316,
-    "chi2": 393.50248760734974,
-    "dof": 8
+    "exponent": -1.497402664026587,
+    "se_used": 0.07423922709872424,
+    "batch_sizes": [
+     8,
+     12,
+     16,
+     24,
+     32,
+     48,
+     64,
+     96
+    ],
+    "left_out": [
+     128,
+     192,
+     256
+    ],
+    "z_vs_minus_three_halves": 0.03498603197955013,
+    "z_vs_minus_two": 6.769969941969531,
+    "excludes_minus_two": true,
+    "excludes_minus_three_halves": false,
+    "power_law_adequate": false
    },
    "b>=16": {
-    "exponent": -1.9290498837718602,
-    "se": 0.02103789503161281,
-    "chi2": 56.58449946397708,
-    "dof": 6
+    "exponent": -1.7176766724906174,
+    "se_used": 0.11589459514351137,
+    "batch_sizes": [
+     16,
+     24,
+     32,
+     48,
+     64,
+     96
+    ],
+    "left_out": [
+     128,
+     192,
+     256
+    ],
+    "z_vs_minus_three_halves": -1.8782297157263466,
+    "z_vs_minus_two": 2.4360353229568976,
+    "excludes_minus_two": false,
+    "excludes_minus_three_halves": false,
+    "power_law_adequate": false
    },
    "b>=32": {
-    "exponent": -2.1911987608446366,
-    "se": 0.046326600772028326,
-    "chi2": 5.387679657567369,
-    "dof": 4
+    "exponent": -2.1437081878535316,
+    "se_used": 0.07288284871225666,
+    "batch_sizes": [
+     32,
+     48,
+     64,
+     96
+    ],
+    "left_out": [
+     128,
+     192,
+     256
+    ],
+    "z_vs_minus_three_halves": -8.832094233787538,
+    "z_vs_minus_two": -1.97176963294746,
+    "excludes_minus_two": false,
+    "excludes_minus_three_halves": true,
+    "power_law_adequate": true
+   },
+   "drift": {
+    "exponent_change_per_octave": -0.3549172713308214,
+    "se": 0.0334514438937105,
+    "z": -10.60992381849181,
+    "drifts": true
+   },
+   "octave": [
+    {
+     "b0": 8,
+     "b1": 16,
+     "exponent": -1.3133394375074972,
+     "se": 0.04104013973096744
+    },
+    {
+     "b0": 12,
+     "b1": 24,
+     "exponent": -1.3787302381885513,
+     "se": 0.051028380664415555
+    },
+    {
+     "b0": 16,
+     "b1": 32,
+     "exponent": -1.4418058996650103,
+     "se": 0.05394521362127289
+    },
+    {
+     "b0": 24,
+     "b1": 48,
+     "exponent": -1.906617452672473,
+     "se": 0.08727187445215073
+    },
+    {
+     "b0": 32,
+     "b1": 64,
+     "exponent": -2.075838459494891,
+     "se": 0.09911277051702642
+    },
+    {
+     "b0": 48,
+     "b1": 96,
+     "exponent": -2.2518817196599024,
+     "se": 0.17810749789978478
+    }
+   ],
+   "split": {
+    "low": -1.3612959955337494,
+    "high": -2.191488582237981,
+    "z": -4.93011525211441
+   },
+   "dist": {
+    "b>=8": {
+     "exponent": -1.6518419530395223,
+     "se": 0.01028814208132316,
+     "chi2": 393.50248760734974,
+     "dof": 8,
+     "batch_sizes": [
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192
+     ]
+    },
+    "b>=16": {
+     "exponent": -1.9290498837718602,
+     "se": 0.02103789503161281,
+     "chi2": 56.58449946397708,
+     "dof": 6,
+     "batch_sizes": [
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192
+     ]
+    },
+    "b>=32": {
+     "exponent": -2.1911987608446366,
+     "se": 0.046326600772028326,
+     "chi2": 5.387679657567369,
+     "dof": 4,
+     "batch_sizes": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      192
+     ]
+    }
+   },
+   "gap": {
+    "b>=8": {
+     "exponent": -3.191596042821168,
+     "se": 0.01875698092594913,
+     "chi2": 428.77542419923816,
+     "dof": 8,
+     "batch_sizes": [
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192
+     ]
+    },
+    "b>=16": {
+     "exponent": -3.7142976857931274,
+     "se": 0.03814062688784715,
+     "chi2": 89.20508732768923,
+     "dof": 6,
+     "batch_sizes": [
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192
+     ]
+    },
+    "b>=32": {
+     "exponent": -4.301437257992063,
+     "se": 0.08043249140189071,
+     "chi2": 5.432970630906411,
+     "dof": 4,
+     "batch_sizes": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      192
+     ]
+    }
    }
   },
-  "gap": {
+  "debiased": {
    "b>=8": {
-    "exponent": -3.191596042821168,
-    "se": 0.01875698092594913,
-    "chi2": 428.77542419923816,
-    "dof": 8
+    "exponent": -1.5194568727174618,
+    "se_used": 0.06740324988515506,
+    "batch_sizes": [
+     8,
+     12,
+     16,
+     24,
+     32,
+     48,
+     64,
+     96,
+     128,
+     192,
+     256
+    ],
+    "left_out": [],
+    "z_vs_minus_three_halves": -0.2886637180048935,
+    "z_vs_minus_two": 7.1293762259432745,
+    "excludes_minus_two": true,
+    "excludes_minus_three_halves": false,
+    "power_law_adequate": false
    },
    "b>=16": {
-    "exponent": -3.7142976857931274,
-    "se": 0.03814062688784715,
-    "chi2": 89.20508732768923,
-    "dof": 6
+    "exponent": -1.7586534200317094,
+    "se_used": 0.09390073220810967,
+    "batch_sizes": [
+     16,
+     24,
+     32,
+     48,
+     64,
+     96,
+     128,
+     192,
+     256
+    ],
+    "left_out": [],
+    "z_vs_minus_three_halves": -2.754541034445427,
+    "z_vs_minus_two": 2.5702310758706397,
+    "excludes_minus_two": false,
+    "excludes_minus_three_halves": false,
+    "power_law_adequate": false
    },
    "b>=32": {
-    "exponent": -4.301437257992063,
-    "se": 0.08043249140189071,
-    "chi2": 5.432970630906411,
-    "dof": 4
+    "exponent": -2.16534365198387,
+    "se_used": 0.06329169840465243,
+    "batch_sizes": [
+     32,
+     48,
+     64,
+     96,
+     128,
+     192,
+     256
+    ],
+    "left_out": [],
+    "z_vs_minus_three_halves": -10.51233682701999,
+    "z_vs_minus_two": -2.6124066212720876,
+    "excludes_minus_two": false,
+    "excludes_minus_three_halves": true,
+    "power_law_adequate": true
+   },
+   "drift": {
+    "exponent_change_per_octave": -0.3434884713483487,
+    "se": 0.02857232352745249,
+    "z": -12.021719935318615,
+    "drifts": true
+   },
+   "octave": [
+    {
+     "b0": 8,
+     "b1": 16,
+     "exponent": -1.3148925951154122,
+     "se": 0.041145374245507585
+    },
+    {
+     "b0": 12,
+     "b1": 24,
+     "exponent": -1.3816198883327786,
+     "se": 0.051306458246236884
+    },
+    {
+     "b0": 16,
+     "b1": 32,
+     "exponent": -1.4441341222962012,
+     "se": 0.05423190836095852
+    },
+    {
+     "b0": 24,
+     "b1": 48,
+     "exponent": -1.9146299252369194,
+     "se": 0.08858914642154363
+    },
+    {
+     "b0": 32,
+     "b1": 64,
+     "exponent": -2.084846017365479,
+     "se": 0.10078626579710336
+    },
+    {
+     "b0": 48,
+     "b1": 96,
+     "exponent": -2.3107437367220327,
+     "se": 0.19399305225575686
+    },
+    {
+     "b0": 64,
+     "b1": 128,
+     "exponent": -2.369984803290972,
+     "se": 0.3490467421403166
+    },
+    {
+     "b0": 96,
+     "b1": 192,
+     "exponent": -1.7980962888050083,
+     "se": 0.44793758389420646
+    },
+    {
+     "b0": 128,
+     "b1": 256,
+     "exponent": -2.2565550986901344,
+     "se": 0.6703749682161908
+    }
+   ],
+   "split": {
+    "low": -1.3632171653346967,
+    "high": -2.2008514605026335,
+    "z": -7.050945120604396
+   },
+   "dist": {
+    "b>=8": {
+     "exponent": -1.653368082240041,
+     "se": 0.010328994319760202,
+     "chi2": 407.3314942791225,
+     "dof": 9,
+     "batch_sizes": [
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256
+     ]
+    },
+    "b>=16": {
+     "exponent": -1.9361134850717348,
+     "se": 0.021149046884405578,
+     "chi2": 63.94202018178561,
+     "dof": 7,
+     "batch_sizes": [
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256
+     ]
+    },
+    "b>=32": {
+     "exponent": -2.2150233412665807,
+     "se": 0.04646809314809904,
+     "chi2": 7.52843531224996,
+     "dof": 5,
+     "batch_sizes": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256
+     ]
+    }
+   },
+   "gap": {
+    "b>=8": {
+     "exponent": -3.19618458433499,
+     "se": 0.018848986374759468,
+     "chi2": 446.14840642579253,
+     "dof": 9,
+     "batch_sizes": [
+      8,
+      12,
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256
+     ]
+    },
+    "b>=16": {
+     "exponent": -3.731035458331898,
+     "se": 0.038326462078802276,
+     "chi2": 97.47149902140234,
+     "dof": 7,
+     "batch_sizes": [
+      16,
+      24,
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256
+     ]
+    },
+    "b>=32": {
+     "exponent": -4.34571345590811,
+     "se": 0.0802435759969265,
+     "chi2": 6.309387401117192,
+     "dof": 5,
+     "batch_sizes": [
+      32,
+      48,
+      64,
+      96,
+      128,
+      192,
+      256
+     ]
+    }
    }
-  }
+  },
+  "batch_sizes_within_three_floors": [
+   128,
+   192,
+   256
+  ]
  },
  "fits": {
   "muon_b/gnorm/main/b>=8": {
