@@ -879,6 +879,102 @@
   "tex": "3.8\\cdot10^{-15}",
   "source": "phaseB_runs.json saga_euclid b=2: median over chains of |W_T - W_LS|_F"
  },
+ "BrunDistKeptRoneEight": {
+  "tex": "55.2\\pm0.3",
+  "source": "phaseB_runs.json b=8: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRoneFour": {
+  "tex": "60.1\\pm0.3",
+  "source": "phaseB_runs.json b=4: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRoneOne": {
+  "tex": "63.3\\pm0.1",
+  "source": "phaseB_runs.json b=1: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRoneSixteen": {
+  "tex": "35.4\\pm0.4",
+  "source": "phaseB_runs.json b=16: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRoneThirtytwo": {
+  "tex": "18.6\\pm0.4",
+  "source": "phaseB_runs.json b=32: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRoneTwo": {
+  "tex": "48.5\\pm0.2",
+  "source": "phaseB_runs.json b=2: distance to W_LS of the pooled tail average of R1 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRtwoEight": {
+  "tex": "55.7\\pm0.3",
+  "source": "phaseB_runs.json b=8: distance to W_LS of the pooled tail average of R2 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRtwoFour": {
+  "tex": "60.0\\pm0.2",
+  "source": "phaseB_runs.json b=4: distance to W_LS of the pooled tail average of R2 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRtwoOne": {
+  "tex": "63.62\\pm0.09",
+  "source": "phaseB_runs.json b=1: distance to W_LS of the pooled tail average of R2 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRtwoSixteen": {
+  "tex": "36.0\\pm0.3",
+  "source": "phaseB_runs.json b=16: distance to W_LS of the pooled tail average of R2 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRtwoThirtytwo": {
+  "tex": "18.2\\pm0.4",
+  "source": "phaseB_runs.json b=32: distance to W_LS of the pooled tail average of R2 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunDistKeptRtwoTwo": {
+  "tex": "48.8\\pm0.2",
+  "source": "phaseB_runs.json b=2: distance to W_LS of the pooled tail average of R2 / that of Muon(2b), at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFlatRoneEight": {
+  "tex": "99.8",
+  "source": "phaseB_runs.json b=8: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRoneFour": {
+  "tex": "98.2",
+  "source": "phaseB_runs.json b=4: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRoneOne": {
+  "tex": "13.6",
+  "source": "phaseB_runs.json b=1: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRoneSixteen": {
+  "tex": "96.8",
+  "source": "phaseB_runs.json b=16: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRoneThirtytwo": {
+  "tex": "90.7",
+  "source": "phaseB_runs.json b=32: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRoneTwo": {
+  "tex": "82.3",
+  "source": "phaseB_runs.json b=2: share (percent) of the squared distance to W_LS of the pooled tail average of R1 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRtwoEight": {
+  "tex": "99.7",
+  "source": "phaseB_runs.json b=8: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRtwoFour": {
+  "tex": "98.2",
+  "source": "phaseB_runs.json b=4: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRtwoOne": {
+  "tex": "13.9",
+  "source": "phaseB_runs.json b=1: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRtwoSixteen": {
+  "tex": "96.8",
+  "source": "phaseB_runs.json b=16: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRtwoThirtytwo": {
+  "tex": "90.0",
+  "source": "phaseB_runs.json b=32: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+ },
+ "BrunFlatRtwoTwo": {
+  "tex": "82.3",
+  "source": "phaseB_runs.json b=2: share (percent) of the squared distance to W_LS of the pooled tail average of R2 along the flattest eigenvector of the input covariance"
+ },
  "BrunFracNaiveEight": {
   "tex": "46.9\\pm0.2",
   "source": "phaseB_runs.json naive b=8: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
@@ -1339,6 +1435,18 @@
   "tex": "0.0295\\pm0.0017",
   "source": "phaseB_runs.json saga_muon_fixed b=1 tail_dist_mean / extra/sgd.json part1 sgd c=1/4 b=1 tail_dist_mean (independent means, delta method)"
  },
+ "BsigmaCond": {
+  "tex": "11.4",
+  "source": "phaseB_zeros.json: condition number of the input covariance"
+ },
+ "BsigmaEigMax": {
+  "tex": "1.00",
+  "source": "phaseB_zeros.json: largest eigenvalue of the input covariance"
+ },
+ "BsigmaEigMin": {
+  "tex": "0.088",
+  "source": "phaseB_zeros.json: smallest eigenvalue of the input covariance X^T X / n of the instance of Figure 3"
+ },
  "BtailMbEight": {
   "tex": "4.5\\cdot10^{-2}",
   "source": "phaseB_runs.json muon_b b=8: mean over chains of |tail average - W_LS|_F at T"
@@ -1647,9 +1755,145 @@
   "tex": "1.7\\cdot10^{-2}",
   "source": "phaseB_zeros.json b=2 corrected: |grad F|_* at the mean root (jackknife s.e. 1.6e-04, 16 replications)"
  },
+ "BzeroDistExpLate": {
+  "tex": "1.69",
+  "source": "phaseB_zeros.json: log-ratio exponent of the distance to W_LS of the corrected zero between b=8 and b=64"
+ },
+ "BzeroDistExpLateSe": {
+  "tex": "0.05",
+  "source": "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two distances, delta method)"
+ },
+ "BzeroDistKeptEight": {
+  "tex": "55.7\\pm0.8",
+  "source": "phaseB_zeros.json b=8: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroDistKeptFour": {
+  "tex": "60.4\\pm0.5",
+  "source": "phaseB_zeros.json b=4: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroDistKeptOne": {
+  "tex": "63.8\\pm0.2",
+  "source": "phaseB_zeros.json b=1: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroDistKeptOtherEight": {
+  "tex": "36 and 35",
+  "source": "phaseB_zeros.json b=8: distance to W_LS, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 1.8, 1.2)"
+ },
+ "BzeroDistKeptOtherThirtytwo": {
+  "tex": "9 and 13",
+  "source": "phaseB_zeros.json b=32: distance to W_LS, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 1.1, 2.1)"
+ },
+ "BzeroDistKeptOtherTwo": {
+  "tex": "44 and 57",
+  "source": "phaseB_zeros.json b=2: distance to W_LS, corrected zero / zero of Muon(2b), percent, on the instances ['5', '6'] (paired jackknife s.e. 0.9, 0.9)"
+ },
+ "BzeroDistKeptSixteen": {
+  "tex": "35.3\\pm0.6",
+  "source": "phaseB_zeros.json b=16: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroDistKeptSixtyfour": {
+  "tex": "10.0\\pm0.9",
+  "source": "phaseB_zeros.json b=64: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroDistKeptThirtytwo": {
+  "tex": "19.8\\pm0.8",
+  "source": "phaseB_zeros.json b=32: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroDistKeptTwo": {
+  "tex": "50.0\\pm0.6",
+  "source": "phaseB_zeros.json b=2: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroDistMuonExpLate": {
+  "tex": "0.86",
+  "source": "phaseB_zeros.json: same exponent for the zero of Muon(2b)"
+ },
+ "BzeroDistNaiveEight": {
+  "tex": "71.1\\pm0.4",
+  "source": "phaseB_zeros.json b=8: the same for the weight 2"
+ },
+ "BzeroDistNaiveFour": {
+  "tex": "71.4\\pm0.3",
+  "source": "phaseB_zeros.json b=4: the same for the weight 2"
+ },
+ "BzeroDistNaiveOne": {
+  "tex": "79.69\\pm0.09",
+  "source": "phaseB_zeros.json b=1: the same for the weight 2"
+ },
+ "BzeroDistNaiveSixteen": {
+  "tex": "62.2\\pm0.3",
+  "source": "phaseB_zeros.json b=16: the same for the weight 2"
+ },
+ "BzeroDistNaiveSixtyfour": {
+  "tex": "49.9\\pm0.5",
+  "source": "phaseB_zeros.json b=64: the same for the weight 2"
+ },
+ "BzeroDistNaiveThirtytwo": {
+  "tex": "54.8\\pm0.4",
+  "source": "phaseB_zeros.json b=32: the same for the weight 2"
+ },
+ "BzeroDistNaiveTwo": {
+  "tex": "67.5\\pm0.3",
+  "source": "phaseB_zeros.json b=2: the same for the weight 2"
+ },
  "BzeroExactOne": {
   "tex": "0.1683",
   "source": "phaseB_zeros.json: |grad F(W_LAD)|_* (exact zero of Muon at b = 1)"
+ },
+ "BzeroFlatCorrEight": {
+  "tex": "99.6",
+  "source": "phaseB_zeros.json b=8: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatCorrFour": {
+  "tex": "97.9",
+  "source": "phaseB_zeros.json b=4: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatCorrOne": {
+  "tex": "13.2",
+  "source": "phaseB_zeros.json b=1: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatCorrSixteen": {
+  "tex": "96.9",
+  "source": "phaseB_zeros.json b=16: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatCorrSixtyfour": {
+  "tex": "81.0",
+  "source": "phaseB_zeros.json b=64: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatCorrThirtytwo": {
+  "tex": "89.0",
+  "source": "phaseB_zeros.json b=32: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatCorrTwo": {
+  "tex": "82.8",
+  "source": "phaseB_zeros.json b=2: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue"
+ },
+ "BzeroFlatMtwobEight": {
+  "tex": "57.0",
+  "source": "phaseB_zeros.json b=8: the same for the zero of Muon(2b)"
+ },
+ "BzeroFlatMtwobFour": {
+  "tex": "37.1",
+  "source": "phaseB_zeros.json b=4: the same for the zero of Muon(2b)"
+ },
+ "BzeroFlatMtwobOne": {
+  "tex": "5.3",
+  "source": "phaseB_zeros.json b=1: the same for the zero of Muon(2b)"
+ },
+ "BzeroFlatMtwobSixteen": {
+  "tex": "68.0",
+  "source": "phaseB_zeros.json b=16: the same for the zero of Muon(2b)"
+ },
+ "BzeroFlatMtwobSixtyfour": {
+  "tex": "75.1",
+  "source": "phaseB_zeros.json b=64: the same for the zero of Muon(2b)"
+ },
+ "BzeroFlatMtwobThirtytwo": {
+  "tex": "73.3",
+  "source": "phaseB_zeros.json b=32: the same for the zero of Muon(2b)"
+ },
+ "BzeroFlatMtwobTwo": {
+  "tex": "17.7",
+  "source": "phaseB_zeros.json b=2: the same for the zero of Muon(2b)"
  },
  "BzeroFracEight": {
   "tex": "5.2\\pm0.3",
@@ -2155,6 +2399,38 @@
   "tex": "0.236",
   "source": "phaseD_momentum.json beta=0.5 b=2: b_eff x bias of mom_muon_b (b_eff = 4.67)"
  },
+ "DHalfDistRoneEight": {
+  "tex": "38.2\\pm0.8",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRoneFour": {
+  "tex": "51.3\\pm0.7",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRoneOne": {
+  "tex": "44.1\\pm0.5",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRoneTwo": {
+  "tex": "50.9\\pm0.6",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRtwoEight": {
+  "tex": "39.5\\pm0.6",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRtwoFour": {
+  "tex": "51.6\\pm0.6",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRtwoOne": {
+  "tex": "44.5\\pm0.4",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DHalfDistRtwoTwo": {
+  "tex": "51.2\\pm0.5",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
  "DHalfFracRoneEight": {
   "tex": "2.7\\pm0.3",
   "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: signed fraction of the bias of momentum Muon at batch 2b, percent"
@@ -2266,6 +2542,38 @@
  "DNineBeffTwo": {
   "tex": "0.278",
   "source": "phaseD_momentum.json beta=0.9 b=2: b_eff x bias of mom_muon_b (b_eff = 28.53)"
+ },
+ "DNineDistRoneEight": {
+  "tex": "6.0\\pm3.1",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRoneFour": {
+  "tex": "20.1\\pm2.6",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRoneOne": {
+  "tex": "40.9\\pm1.8",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRoneTwo": {
+  "tex": "29.2\\pm2.1",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRtwoEight": {
+  "tex": "13.2\\pm2.4",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRtwoFour": {
+  "tex": "21.4\\pm1.9",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRtwoOne": {
+  "tex": "46.1\\pm1.5",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
+ },
+ "DNineDistRtwoTwo": {
+  "tex": "34.0\\pm1.6",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)"
  },
  "DNineFracRoneEight": {
   "tex": "-4.5\\pm2.0",
@@ -2571,6 +2879,22 @@
   "tex": "16",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.chains"
  },
+ "XcdiagDistRatioRone": {
+  "tex": "0.3988\\pm0.0019",
+  "source": "extra/cdiag.json: square root of ratios.R1_over_muon_2b.200000.sqbias_deb, the distance to W_* of the pooled tail average, R1 / Muon(2b) (delta method)"
+ },
+ "XcdiagDistRatioRtwo": {
+  "tex": "0.4048\\pm0.0014",
+  "source": "extra/cdiag.json: square root of ratios.R2_over_muon_2b.200000.sqbias_deb, the distance to W_* of the pooled tail average, R2 / Muon(2b) (delta method)"
+ },
+ "XcdiagDistRatioShortRone": {
+  "tex": "0.40",
+  "source": "extra/cdiag.json: the same, two decimals (s.e. 0.0019)"
+ },
+ "XcdiagDistRatioShortRtwo": {
+  "tex": "0.40",
+  "source": "extra/cdiag.json: the same, two decimals (s.e. 0.0014)"
+ },
  "XcdiagDriftMuonB": {
   "tex": "0.9997\\pm0.0027",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.muon_b.drift_raw (T/2 over T)"
@@ -2650,6 +2974,14 @@
  "XcdiagGradRatioRtwo": {
   "tex": "0.2983\\pm0.0036",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: ratios.R2_over_muon_2b.200000.grad_nuc"
+ },
+ "XcdiagGradRatioShortRone": {
+  "tex": "0.30",
+  "source": "extra/cdiag.json: ratios.R1_over_muon_2b.200000.grad_nuc, two decimals (s.e. 0.0052)"
+ },
+ "XcdiagGradRatioShortRtwo": {
+  "tex": "0.30",
+  "source": "extra/cdiag.json: ratios.R2_over_muon_2b.200000.grad_nuc, two decimals (s.e. 0.0036)"
  },
  "XcdiagLastMuonB": {
   "tex": "(3.54\\pm0.03)\\cdot10^{-2}",

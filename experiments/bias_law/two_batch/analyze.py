@@ -311,6 +311,12 @@ def phase_b():
             put(f"BzeroNaiveOverMtwob{w}", f"{row['naive']['gnorm_of_mean_root'] / m2['gnorm_of_mean_root']:.3f}", f"phaseB_zeros.json b={b}: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)")
             put(f"BzeroKept{w}", f"{100 / g:.1f}\\pm{100 * gse / g ** 2:.1f}", f"phaseB_zeros.json b={b}: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)")
             put(f"BzeroFrac{w}", pct(c["signed_fraction_of_muon_2b"], c["signed_fraction_of_muon_2b_se"]), f"phaseB_zeros.json b={b}: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over {row['reps']} replications)")
+            if "dist_ratio_to_muon_2b" in c:                 # the same zeros in distance to the minimizer (finding RC1)
+                nv = row["naive"]
+                put(f"BzeroDistKept{w}", pct(c["dist_ratio_to_muon_2b"], c["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: distance to W_LS of the corrected zero / that of the zero of Muon(2b), mean roots, percent (paired jackknife over {row['reps']} replications)")
+                put(f"BzeroDistNaive{w}", pct(nv["dist_ratio_to_muon_2b"], nv["dist_ratio_to_muon_2b_se"]), f"phaseB_zeros.json b={b}: the same for the weight 2")
+                put(f"BzeroFlatCorr{w}", f"{100 * c['flat_share']:.1f}", f"phaseB_zeros.json b={b}: share (percent) of the squared distance to W_LS of the corrected zero carried by the eigenvector of the input covariance with the smallest eigenvalue")
+                put(f"BzeroFlatMtwob{w}", f"{100 * m2['flat_share']:.1f}", f"phaseB_zeros.json b={b}: the same for the zero of Muon(2b)")
         ex = lambda k, b0, b1: np.log(Z[b0][k]["gnorm_of_mean_root"] / Z[b1][k]["gnorm_of_mean_root"]) / np.log(b1 / b0)
         if 4 in Z and 32 in Z:
             put("BzeroCorrExp", f"{ex('corrected', 4, 32):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero between b=4 and b=32")
@@ -320,20 +326,35 @@ def phase_b():
             rel = lambda b: Z[b]["corrected"]["gnorm_of_mean_root_jk_se"] / Z[b]["corrected"]["gnorm_of_mean_root"]
             put("BzeroCorrExpLateSe", f"{np.hypot(rel(8), rel(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two nuclear norms, delta method)")
             put("BzeroMuonExpLate", f"{ex('muon_2b', 8, 64):.2f}", "phaseB_zeros.json: same for Muon(2b)")
+            if "dist_of_mean_root" in Z[8]["corrected"]:
+                dz = lambda b, k="corrected": Z[b][k]["dist_of_mean_root"]
+                drel = lambda b: Z[b]["corrected"]["dist_of_mean_root_jk_se"] / dz(b)
+                put("BzeroDistExpLate", f"{np.log(dz(8) / dz(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: log-ratio exponent of the distance to W_LS of the corrected zero between b=8 and b=64")
+                put("BzeroDistExpLateSe", f"{np.hypot(drel(8), drel(64)) / np.log(8.0):.2f}", "phaseB_zeros.json: s.e. of that exponent (jackknife s.e. of the two distances, delta method)")
+                put("BzeroDistMuonExpLate", f"{np.log(dz(8, 'muon_2b') / dz(64, 'muon_2b')) / np.log(8.0):.2f}", "phaseB_zeros.json: same exponent for the zero of Muon(2b)")
             sg = lambda b: Z[b]["corrected"]["signed_fraction_of_muon_2b"] * Z[b]["muon_2b"]["gnorm_of_mean_root"]
             put("BzeroSignedExp", f"{np.log(sg(8) / sg(32)) / np.log(4):.2f}", "phaseB_zeros.json: log-ratio exponent between b=8 and b=32 of the component of the corrected zero along the zero of Muon(2b)")
         others = {k: v for k, v in zeros.get("instances", {}).items() if k != "4"}
         out["others"] = others
         for b in (2, 8, 32):
-            vals, fr = [], []
+            vals, fr, dv = [], [], []
             for k, v in sorted(others.items()):
                 row = [r for r in v["summary"] if r["b"] == b]
                 if row:
                     vals.append(100 * row[0]["corrected"]["gnorm_of_mean_root"] / row[0]["muon_2b"]["gnorm_of_mean_root"])
                     fr.append(pct(row[0]["corrected"]["signed_fraction_of_muon_2b"], row[0]["corrected"]["signed_fraction_of_muon_2b_se"]))
+                    if "dist_ratio_to_muon_2b" in row[0]["corrected"]:
+                        dv.append((100 * row[0]["corrected"]["dist_ratio_to_muon_2b"], 100 * row[0]["corrected"]["dist_ratio_to_muon_2b_se"]))
+            if dv:
+                put(f"BzeroDistKeptOther{WORD[b]}", " and ".join(f"{v:.0f}" for v, _ in dv), f"phaseB_zeros.json b={b}: distance to W_LS, corrected zero / zero of Muon(2b), percent, on the instances {sorted(others)} (paired jackknife s.e. " + ", ".join(f"{e:.1f}" for _, e in dv) + ")")
             if vals:
                 put(f"BzeroKeptOther{WORD[b]}", " and ".join(f"{v:.1f}" for v in vals), f"phaseB_zeros.json b={b}: corrected / muon_2b (nuclear norms, percent) on the instances {sorted(others)}")
                 put(f"BzeroFracOther{WORD[b]}", "$ and $".join(fr), f"phaseB_zeros.json b={b}: signed fraction (percent) on the instances {sorted(others)}")
+        if zeros.get("sigma_eigenvalues"):
+            lam = zeros["sigma_eigenvalues"]
+            put("BsigmaEigMin", f"{lam[0]:.3f}", "phaseB_zeros.json: smallest eigenvalue of the input covariance X^T X / n of the instance of Figure 3")
+            put("BsigmaEigMax", f"{lam[-1]:.2f}", "phaseB_zeros.json: largest eigenvalue of the input covariance")
+            put("BsigmaCond", f"{lam[-1] / lam[0]:.1f}", "phaseB_zeros.json: condition number of the input covariance")
         put("BzeroOtherReps", "--".join(str(x) for x in sorted({r["reps"] for v in others.values() for r in v["summary"]})), "phaseB_zeros.json: replications on the other instances")
     if runs:
         cps = runs["checkpoints"]
@@ -369,6 +390,10 @@ def phase_b():
                 e1 = R[("R1", b)]["checkpoints"][-1]
                 put(f"BgainRunRtwo{w}", f"{em['bias'] / e2['bias']:.1f}", f"phaseB_runs.json b={b}: bias of Muon(2b) / bias of R2, runs at T")
                 put(f"BgainRunRone{w}", f"{em['bias'] / e1['bias']:.1f}", f"phaseB_runs.json b={b}: bias of Muon(2b) / bias of R1, runs at T")
+                for m_, e_ in (("R1", e1), ("R2", e2)):          # bias of the runs in distance to the minimizer (finding RC1)
+                    if "dist_ratio_to_muon_2b" in e_:
+                        put(f"BrunDistKept{BM[m_]}{w}", pct(e_["dist_ratio_to_muon_2b"], e_["dist_ratio_to_muon_2b_se"]), f"phaseB_runs.json b={b}: distance to W_LS of the pooled tail average of {m_} / that of Muon(2b), at T, percent (jackknife over the chains of both)")
+                        put(f"BrunFlat{BM[m_]}{w}", f"{100 * e_['flat_share']:.1f}", f"phaseB_runs.json b={b}: share (percent) of the squared distance to W_LS of the pooled tail average of {m_} along the flattest eigenvector of the input covariance")
                 put(f"BtailRatioRtwo{w}", f"{e2['tail_dist_mean'] / em['tail_dist_mean']:.2f}", f"phaseB_runs.json b={b}: one-run averaged distance, R2 / Muon(2b), at T")
                 put(f"BtailRatioRone{w}", f"{e1['tail_dist_mean'] / em['tail_dist_mean']:.2f}", f"phaseB_runs.json b={b}: one-run averaged distance, R1 / Muon(2b), at T")
                 put(f"BlastRatioRtwo{w}", f"{e2['last_dist_median'] / em['last_dist_median']:.2f}", f"phaseB_runs.json b={b}: last-iterate distance (median), R2 / Muon(2b), at T")
@@ -496,6 +521,8 @@ def phase_d():
         put(f"D{bw[beta]}{mm}{WORD[b]}", lim(r), f"phaseD_momentum.json beta={beta} {m} b={b}: pooled bias over {r['chains']} chains, jackknife s.e. (noise floor {r['bias_noise_floor']:.1e}; upper limit when below three floors)")
         if "signed_fraction_of_muon_2b" in r and m in ("mom_R1", "mom_R2"):
             put(f"D{bw[beta]}Frac{mm}{WORD[b]}", pct(r["signed_fraction_of_muon_2b"], r["signed_fraction_of_muon_2b_se"]), f"phaseD_momentum.json beta={beta} {m} b={b}: signed fraction of the bias of momentum Muon at batch 2b, percent")
+        if "dist_ratio_to_muon_2b" in r and m in ("mom_R1", "mom_R2"):
+            put(f"D{bw[beta]}Dist{mm}{WORD[b]}", pct(r["dist_ratio_to_muon_2b"], r["dist_ratio_to_muon_2b_se"]), f"phaseD_momentum.json beta={beta} {m} b={b}: distance to W_LS of the pooled tail average / that of momentum Muon at batch 2b, percent (jackknife over the chains of both)")
     for beta in sorted({k[0] for k in D}):
         for b in sorted({k[2] for k in D}):
             if (beta, "mom_R2", b) in D and (beta, "mom_muon_2b", b) in D:
@@ -576,6 +603,11 @@ def figure(A, B, Cres, D):
         ax.axhline((SQ2 - 1) / (2 * SQ2 - 1) * 2, color=OI["orange"], lw=0.6, ls=":")
         ax.errorbar(bs, [rat("corrected", b) for b in bs], yerr=[2 * rse("corrected", b) for b in bs], fmt="D-", color=OI["verm"],
                     label=r"weight $\sqrt{2}$, zeros", ms=3.5)
+        if all("dist_ratio_to_muon_2b" in Z[b]["corrected"] for b in bs):      # the same zeros in distance to the minimizer
+            ax.errorbar(bs, [Z[b]["corrected"]["dist_ratio_to_muon_2b"] for b in bs],
+                        yerr=[2 * Z[b]["corrected"]["dist_ratio_to_muon_2b_se"] for b in bs], fmt="D-.", color=OI["verm"],
+                        mfc="w", ms=3, lw=0.8)
+            ax.text(34, 0.29, "distance", color=OI["verm"], fontsize=5.5, ha="left", va="center")
         for k, v in sorted(B.get("others", {}).items()):
             ob = [r["b"] for r in v["summary"]]
             ax.plot(ob, [r["corrected"]["gnorm_of_mean_root"] / r["muon_2b"]["gnorm_of_mean_root"] for r in v["summary"]], "-",
@@ -590,12 +622,13 @@ def figure(A, B, Cres, D):
             ok = [b for b in bs if resolved(D[(beta, "mom_R2", b)])]
             no = [b for b in bs if b not in ok]
             r_ = lambda b: D[(beta, "mom_R2", b)]["bias"] / D[(beta, "mom_muon_2b", b)]["bias"]
-            ax.plot(ok, [r_(b) for b in ok], mk + "--", color=col, mfc="none", ms=3.5, lw=0.7, label=rf"R2, runs, $\beta={beta}$")
+            ax.plot(ok, [r_(b) for b in ok], mk + "--", color=col, mfc="none", ms=3.5, lw=0.7, label=rf"R2, runs, $\beta={beta}$",
+                    zorder=7)                                # above the upper-limit marker of the other momentum
             if no:
                 ax.plot(no, [(D[(beta, "mom_R2", b)]["bias"] + 2 * D[(beta, "mom_R2", b)]["bias_se"]) / D[(beta, "mom_muon_2b", b)]["bias"]
                              for b in no], "v", color=col, mfc="none", ms=5.5, mew=1.0, zorder=6)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
-    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ relative to Muon($2b$)")
+    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"bias relative to Muon($2b$)")
     ax.set_title(r"(c) bias kept, same gradients", loc="left")
     ax.set_ylim(1.5e-3, 1.3)
     ax.legend(loc="lower left", handlelength=1.4, borderaxespad=0.2, fontsize=5.5, ncol=2, columnspacing=0.8)
@@ -628,6 +661,16 @@ def main():
                 print(f"  extra macros: {name} of {os.path.basename(path)} skipped (bad name or defined twice)")
                 continue
             put(name, val[0], "extra/" + os.path.basename(path) + ": " + val[1])
+    cd = load_extra("cdiag.json")                            # the bias of the 8 x 40 benchmark in distance (finding RC1)
+    if cd and cd.get("ratios") and cd.get("checkpoints"):
+        last = str(cd["checkpoints"][-1])
+        for m_, mm in (("R2", "Rtwo"), ("R1", "Rone")):
+            r = cd["ratios"].get(f"{m_}_over_muon_2b", {}).get(last)
+            if r and r.get("sqbias_deb", 0) > 0:
+                q = float(np.sqrt(r["sqbias_deb"]))
+                put(f"XcdiagDistRatio{mm}", pm(q, 0.5 * r["sqbias_deb_se"] / q), f"extra/cdiag.json: square root of ratios.{m_}_over_muon_2b.{last}.sqbias_deb, the distance to W_* of the pooled tail average, {m_} / Muon(2b) (delta method)")
+                put(f"XcdiagDistRatioShort{mm}", f"{q:.2f}", f"extra/cdiag.json: the same, two decimals (s.e. {0.5 * r['sqbias_deb_se'] / q:.4f})")
+                put(f"XcdiagGradRatioShort{mm}", f"{r['grad_nuc']:.2f}", f"extra/cdiag.json: ratios.{m_}_over_muon_2b.{last}.grad_nuc, two decimals (s.e. {r['grad_nuc_se']:.4f})")
     tex = ["% Generated by experiments/bias_law/two_batch/analyze.py from results/bias_law/two_batch/. Do not edit."]
     if B["runs"]:
         for b in sorted({k[1] for k in B["runs"]}):
