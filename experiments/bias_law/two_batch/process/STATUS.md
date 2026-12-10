@@ -1,83 +1,83 @@
 # Status of the two-batch study
 
-Updated 2026-12-10 19:10 CET by the VSCode session, which owns the note since the handoff of 10:05 (below). Earlier
-entries were written by the detached session "twobatch2" (its host job has ended; nothing of the study is running).
+Updated 2026-12-10 21:10 CET by the VSCode session, which owns the note since the handoff of 10:05 (below). Earlier
+entries were written by the detached session "twobatch2" (its host job has ended).
 
-## State: DELIVERED, revised four times after independent audits; an extension over many instances is in progress
+## State: DELIVERED; fifth revision (statistics over many instances) committed; its final independent review is running
 - Deliverable: `theory/bias_law/notes/two_batch_correction.pdf` (two pages) and `.tex`; numbers in
-  `two_batch_correction_numbers.tex` (1303 macros written by `analyze.py`; provenance of each in
+  `two_batch_correction_numbers.tex` (4291 macros written by `analyze.py`; provenance of each in
   `results/bias_law/two_batch/report_numbers.json`); figure `figures/bias_law/fig_twobatch_bias.pdf`.
-- Content since the third revision (`process/reviews/final4_three_metrics_check.md`): three metrics side by side, and
-  what one run achieves next to every ratio pooled over the chains (a pooled ratio measures a bias). The fourth
-  revision changes no measured value: it states the scope of the headline, restores a hypothesis, gives uncertainties
-  to the ratios of medians and rounds upper limits upwards.
-  On the finite sum of the paper's Figure 3, zero of the corrected mean field against that of Muon at batch 2b, at
-  b = 8: 11 % of its gradient norm, 5.9 % of its excess loss (24 % on the scale of a norm), 56 % of its distance to the
-  minimizer; for 2 <= b <= 64: 4.5 to 24 %, 0.45 to 7.2 %, and 50 to 60 % of the distance below b = 16 (20 % at b = 32,
-  10 % at b = 64); on the two other instances at b = 8: 36 and 35 % of the distance. At b = 8 the residual lies along
-  the flattest direction of the problem. One averaged run of R2 after 240000 steps: 6.4 % of Muon's excess loss and
-  0.56 of its distance at b = 8, 3.2 % and 0.25 at b = 32; last iterate (medians) 56 +- 3 and 102 +- 6 % of the loss.
-  With momentum 0.9 at b = 8 (120000 steps) the bias in distance is 13.2 +- 2.4 % of momentum Muon's (at 3.3 noise
-  floors), but one run keeps 58 % of its excess loss: the variance dominates.
-- Compute: finished. Ten phases, 805 shards, none failed (`python3 tb_slurm.py status`); about 95 core-hours on four
-  workstations of the school cluster. Six complementary runs by the VSCode session (`extra/`, sheets in
-  `process/reviews/extra/`, synthesis `process/reviews/extra_runs.md`). The last revision needed no new compute (the
-  excess loss is computed from the existing shards). No job of the study is left in the queue.
-- Reviews: code, mathematics, prior art and its independent check, radial argument, jury read; final review of the text
-  in two parts (`final_numbers.md`: no wrong number; `final_claims.md`: six overstated claims, all corrected), then a
-  second pass of the same reviewers on the final text (appended to the same files). Then a second, independent audit
-  of the delivered text by four fresh reviewers, each finding handed to an adversarial verifier (`final2_*.md`; record
-  of the verdicts and of what was changed: `final2_verdicts.md`): 32 findings, none refuted, no wrong number; all are
-  wording, scope or missing qualifiers, and all are applied in the current note except one that no result file supports.
-  Then a check of that revision (two reviewers, two verifiers; `final3_revision_check.md`): 11 findings, none refuted,
-  no wrong number, one of substance (the bias in distance), all applied. Then a third check (three reviewers, three
-  verifiers): 14 findings, none refuted, no wrong number, two of substance (the excess loss was missing; with momentum
-  the most favourable statistic was put forward); an independent recomputation of the excess loss from the shards (82
-  of 82 macros reproduced); and a final check of the three-metric text (four reviewers, four verifiers): 24 findings,
-  none refuted, no wrong number, three major on two points (the first sentence of the box did not name its problem nor
-  its batch sizes; a cut had removed the hypothesis "zeros within O(1/b)" of a bound), all applied. Record of the four:
-  `final4_three_metrics_check.md`.
-  Then a check of these corrections before their commit (three reviewers, three verifiers; part E of the same sheet):
-  15 findings, none refuted, no wrong number, three minor (a stale slide number, the batch sizes of a range of the box,
-  two ranges that overlap through one seed only), all applied except one note that does not fit in the two pages (the
-  entries "< 10^-11" of the SAGA rows of Table 1 are a rounding threshold, not a noise-floor limit).
-- Git: branch `two-batch-correction`, pushed (delivered version: commit d41eb86, 10:04; first revision: 2ca439d,
-  "note revised after the second independent audit"; second revision: 7342d65, "bias in distance to the minimizer";
-  third revision: 046cc53, "excess loss as third metric"; fourth revision: the commit that follows it, "corrections
-  of the final check").
-  Not in git: the raw shards (`results/.../shards/`, ignored),
-  two raw files of the complementary runs above 2 MB (`extra/eta_tasks.jsonl`, `extra/cdiag_lines.jsonl`), the
-  machine-specific launchers of `process/` (ignored).
+- Content of the fifth revision (commit adcc211). The limit of the earlier revisions was "one instance"; six
+  complementary runs of the evening of 10 December replace it by statistics over many (section below). Headline:
+  the idea removes the first-order bias, not the variance, and does not replace the SAGA table.
+  Zero of the corrected mean field against that of Muon at batch 2b (same number of gradients per step), finite sum of
+  the paper's Figure 3, 2 <= b <= 64: 2.9 to 24 % of its gradient norm, 0.29 to 7.2 % of its excess loss, 50 to 60 % of
+  its distance to the minimizer below b = 16; at b = 8: 10.8 +- 0.2 %, 5.83 +- 0.08 % and 55.6 +- 0.3 %; at b = 256 the
+  gradient fraction is below 0.90 %. The decay of the corrected zero follows no single power law (exponent 1.31 between
+  b = 8 and 16, 2.14 +- 0.07 over 32 <= b <= 96). On 64 other instances of the same law the medians at b = 8 are 11,
+  2.9 and 33 %, and the three fractions are below 100 % by more than two s.e. on each instance at each b <= 64; the
+  paper's instance is the third largest of the 65 in distance at b = 8.
+  One averaged run of R2 after 240000 steps: 6.4 % of Muon's excess loss and 0.56 of its distance at b = 8, 3.2 % and
+  0.25 at b = 32 (medians over 64 and 24 other instances: 3.3 and 3.3 %, 0.36 and 0.32, ahead of Muon at batch 2b on
+  each); last iterate 56 +- 3 and 102 +- 6 % of the loss. With momentum 0.9 at b = 8 (120000 steps, 16384 chains) the
+  bias in distance is 15.1 +- 0.6 % of momentum Muon's, but one run keeps 62.6 +- 0.6 % of its excess loss.
+  Geometric cooldown on the 8 x 40 benchmark, 16 instances: R2 ends at a median 1.35, 0.63, 1.01 times the squared error
+  of Muon at batch 2b for b = 8, 16, 32 (ahead on 1, 16, 8 instances): a gain at b = 16 only.
+  Beyond least squares (ridge logistic regression, four instances, zeros of the mean fields): at most 8.0, 0.87 and
+  7.6 % of the three metrics for b >= 32, but 10 to 84, 1.6 to 108 and 12 to 142 % at b = 8, and at least 2.2 times
+  farther than Muon's zero at b = 2: no gain at small batches there.
+- Compute: finished. Main phases: 805 shards, about 95 core-hours. Complementary runs of the morning: about 11
+  core-hours. Complementary runs of the evening: about 721 core-hours (inst 409, bigb 119, runsx 88, logit 58, coolx 28,
+  momx 19), no missing nor failed shard. No compute job of the study is left in the queue.
+- Reviews of the earlier revisions: see `process/reviews/` (code, mathematics, prior art and its check, radial argument,
+  jury read; `final_*.md`, `final2_*.md`, `final3_revision_check.md`, `final4_three_metrics_check.md`): in all 96
+  findings over five rounds of independent reviewers with adversarial verifiers, none refuted, no wrong number; all
+  applied except two that no result file supports or that do not fit in two pages (recorded in the sheets).
+- Reviews of the evening: each of the six scripts was written by one agent and tested, corrected and judged by another
+  ("ready after my fixes", six times; sheets `process/reviews/extra/{inst,bigb,runsx,momx,coolx,logit}.md`). Each run
+  was started before its review ended (a process defect, recorded in `DECISIONS.md`, 19:28); the reviews showed that
+  nothing had to be computed again. The final review of the fifth revision (six reviewers, one adversarial verifier
+  each) is running; its record will be `process/reviews/final5_evening_extension.md`.
+- Git: branch `two-batch-correction`, pushed. Delivered version: d41eb86; revisions: 2ca439d, 7342d65, 046cc53,
+  eb01767 (fourth), adcc211 (fifth, before its review).
+  Not in git: the raw shards and parts (`results/.../shards/`, `extra/*_parts/`), the raw or per-cell files above
+  2 MB (`extra/eta_tasks.jsonl`, `extra/cdiag_lines.jsonl`, `extra/inst_cells.json`, `extra/runsx_instances.json`),
+  smoke outputs, the machine-specific launchers of `process/` (ignored).
 
-## Evening extension (2026-12-10, IN PROGRESS: this section says which steps are done)
-Why: the note's recurring limit is "one instance" (the paper's Figure 3 sum for the zeros and the runs, the talk's
-8 x 40 instance for the cooldown, least squares only). The user allowed the whole cluster for the evening of 10 December,
-so six complementary runs replace these single instances by statistics over many instances. Each run is a module
-`extra/x_NAME.py` for the multi-node pool `extra/x_pool.py` (`tasks`, `run_one`, `finalize`; `--plan`, `--validate`,
-`--finalize`): `inst` (zeros of the four mean fields on 64 fresh instances), `bigb` (the paper's instance at more and
-larger batch sizes, fitted exponents), `momx` (momentum: 16384 chains), `runsx` (runs with decaying lengths on 64
-instances), `coolx` (cooldown benchmark on 15 other instances and 100 fresh evaluation seeds), `logit` (a
-non-quadratic objective: two-output ridge logistic regression).
+## Evening extension (2026-12-10): compute done, note revised, final review running
+Each run is a module `extra/x_NAME.py` for the multi-node pool `extra/x_pool.py` (`--plan`, `--validate`, `--finalize`;
+parts in `results/bias_law/two_batch/extra/NAME_parts/`):
+`inst` (zeros of the four mean fields on 64 further instances, seeds 100 to 163), `bigb` (the paper's instance with
+more replications and batch sizes up to 256), `runsx` (one run of each method on 64 instances at b = 8 and 24 at
+b = 32, same minibatch streams), `momx` (momentum, 16384 chains per cell), `coolx` (the cooldown benchmark on 15
+further instances; the talk's instance on 100 fresh seeds), `logit` (two-output ridge logistic regression, four
+planted instances).
 
 Steps:
-1. [done] corrections of the final check committed and pushed (fourth revision);
-2. [running] the six scripts are written by six agents and each is tested by a second agent;
-3. [to do] compute on the cluster (one exclusive node per array task, `nice -n 19`, jobs of 1 h 15 at most);
-4. [to do] `--finalize` of each run, independent verification of each from its raw parts, sheets in
-   `process/reviews/extra/`;
-5. [to do] note updated within its two pages, changed passages reviewed against the sources, records, commit, push.
+1. [done] corrections of the final check of the fourth revision committed and pushed (eb01767);
+2. [done] six scripts written, each tested and corrected by a second agent;
+3. [done] compute on the cluster, ended at 20:10;
+4. [done] `--finalize` of each run with its reviewed script, result files committed;
+5. [done] note revised within its two pages (adcc211), compared with the previous revision for lost hypotheses and
+   scopes; `analyze.py` ties the new sentences to the data by assertions (`text_checks`);
+6. [running] final independent review of the revision; then its confirmed findings applied, records, commit, push;
+7. [to do] the raw parts of each verified run packed into one archive (the account is near its file quota).
 
-Nothing of the study may still run on the cluster on the morning of 11 December (`squeue -u <user>` must be empty).
+Nothing of the study may still run on the cluster on the morning of 11 December (`squeue -u <user>` must be empty; the
+session's watchdog job is stopped with `touch process/WATCH_STOP`).
 
 ## What is not established (see the note, "Limits and open points")
-A gain in distance to the minimizer at small batch sizes comparable to the gain in gradient norm (measured: it is not);
-a gain for one run with momentum 0.9 (measured at b = 8: one run of R2 keeps 58 % of the excess loss of momentum Muon
-at batch 2b, R1 none); convergence of the iteration; the order b^-2 beyond one law in dimension one; the bias beyond the least-squares
-instances tried (so: non-quadratic objectives); lattice noise. Under heavy tails the correction under-corrects; without
-replacement the cancelling weight changes and with sqrt(2) the gain is lost when 2b/n reaches about 0.3 (dimension one,
-one fixed sample of n = 200 draws);
-the variance of the averaged iterate rises (measured standard deviation 1.40 times that of Muon at batch 2b for R2);
-on a quadratic plain SGD is unbiased without table and more precise.
+A gain in distance to the minimizer at small batch sizes comparable to the gain in gradient norm (measured: it is not;
+median 33 % of Muon's distance at b = 8 over 64 instances); a gain for one run with momentum 0.9 (measured at b = 8: one
+run of R2 keeps 63 % of the excess loss of momentum Muon at batch 2b, R1 none); a gain under the geometric cooldown
+outside b = 16; a gain at small batch sizes beyond least squares (measured on a logistic regression: none below
+b = 32 on every instance; the zeros there are those reached from the minimizer, their uniqueness is not checked);
+convergence of the iteration and uniqueness of the zero; the order b^-2 beyond one law in dimension one (on the finite
+sum the decay is faster than b^-3/2 for b >= 32 on one instance, with no single power law); lattice noise. Under heavy
+tails the correction under-corrects; without replacement the cancelling weight changes and with sqrt(2) the gain is
+lost when 2b/n reaches about 0.3 (dimension one, one fixed sample of n = 200 draws); the variance of the averaged
+iterate rises (measured standard deviation 1.40 times that of Muon at batch 2b for R2); on a quadratic plain SGD is
+unbiased without table and more precise.
 
 ## To rebuild (exact commands)
 Macros, tables and figure (about 10 s; reads `results/bias_law/two_batch/*.json` and `extra/*.json`, writes
@@ -104,9 +104,13 @@ PDF (run twice for the references; the auxiliary files go to a temporary folder,
       && command cp -f /tmp/tb_tex/two_batch_correction.pdf ./two_batch_correction.pdf
 
 Check after a build: `pdfinfo two_batch_correction.pdf | grep Pages` must say 2 (the note is full, with
-`\linespread{0.97}` and top and bottom margins of 8 and 8.5 mm: 8 pt are free on page 2, less than one line, so every
-added line needs a cut), and `grep -c Overfull /tmp/tb_tex/two_batch_correction.log` must say 0 (as must
-`grep -c Underfull`).
+`\linespread{0.97}`, side margins of 11.5 mm and top and bottom margins of 7 mm: 3 pt are free on page 2, less than
+one line, so every added line needs a cut), and `grep -c Overfull /tmp/tb_tex/two_batch_correction.log` must say 0 (as
+must `grep -c Underfull`).
+`analyze.py` stops when a sentence of the note that it protects (`text_checks`, `logit_summary`) is no longer true of
+the data. A complementary run of the evening is aggregated again from its raw parts with
+`python3 extra/x_NAME.py --finalize` (`runsx`: `--finalize --workers 4`); the parts are not in git. A task replayed on
+another machine agrees to the last bit with a part written by the nodes only under `OPENBLAS_CORETYPE=Prescott`.
 Text numbers are macros `\tb...`; a number typed by hand in the `.tex` is a constant of the theory (0.2265, 0.453,
 -1/1080) or a setting (grids, radii).
 
