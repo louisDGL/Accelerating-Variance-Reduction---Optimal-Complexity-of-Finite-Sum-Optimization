@@ -24,11 +24,14 @@ SQ2 = T.SQ2
 RES = T.OUT if not T.SM else os.path.join(T.SH, "merged")
 
 
-def dump(name, obj):
+def dump(name, obj, compact=False):
     os.makedirs(RES, exist_ok=True)
     path = os.path.join(RES, name)
     with open(path + ".tmp", "w") as fh:
-        json.dump(obj, fh, indent=1)
+        if compact:                                          # one line: for the files with thousands of rows
+            json.dump(obj, fh, separators=(",", ":"))
+        else:
+            json.dump(obj, fh, indent=1)
     os.replace(path + ".tmp", path)
     print(f"written {name} ({os.path.getsize(path) / 1e3:.0f} kB)")
 
@@ -40,6 +43,26 @@ def se(v):
 
 def nuc(M):
     return float(np.linalg.svd(M, compute_uv=False).sum())
+
+
+def signed_along(Wm, Wref, W_ls, Sig, paired=False):
+    """Signed fraction of the bias of a reference method that a method keeps: <G_m, G_ref>_F / |G_ref|_F^2, with
+    G = (mean of W over the chains or replications - W_ls) Sig the gradient of F at the mean. Unlike a norm it has no
+    positive floor when G_m is zero. Standard error: delete-one jackknife over the chains of the method and over those
+    of the reference, added in quadrature (independent chains); `paired`: the two come from the same replications,
+    deleted together."""
+    Wm, Wref = np.asarray(Wm), np.asarray(Wref)
+    f = lambda a, r: float(np.sum(((a - W_ls) @ Sig) * ((r - W_ls) @ Sig)) / np.sum(((r - W_ls) @ Sig) ** 2))
+    Cm, Cr = len(Wm), len(Wref); sm, sr = Wm.sum(0), Wref.sum(0)
+    est = f(sm / Cm, sr / Cr)
+    if paired:
+        assert Cm == Cr
+        loo = np.array([f((sm - Wm[i]) / (Cm - 1), (sr - Wref[i]) / (Cr - 1)) for i in range(Cm)])
+        return est, float(np.sqrt((Cm - 1) / Cm * ((loo - loo.mean()) ** 2).sum()))
+    l1 = np.array([f((sm - Wm[i]) / (Cm - 1), sr / Cr) for i in range(Cm)])
+    l2 = np.array([f(sm / Cm, (sr - Wref[i]) / (Cr - 1)) for i in range(Cr)])
+    v = (Cm - 1) / Cm * ((l1 - l1.mean()) ** 2).sum() + (Cr - 1) / Cr * ((l2 - l2.mean()) ** 2).sum()
+    return est, float(np.sqrt(v))
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -200,6 +223,9 @@ def merge_bzeros():
                           "gnorm_debiased": float(np.sqrt(max(gbar ** 2 - s2 / R, 0.0))),
                           "all_success": bool(all(r[k]["success"] for r in rb)),
                           "max_residual": float(max(r[k]["residual"] for r in rb))}
+            for k in ("corrected", "naive", "muon_b"):       # signed fraction of the zero of Muon(2b), same replications
+                fr, fse = signed_along([r[k]["W"] for r in rb], [r["muon_2b"]["W"] for r in rb], PB.W_LS, PB.SIG, paired=True)
+                row[k]["signed_fraction_of_muon_2b"] = fr; row[k]["signed_fraction_of_muon_2b_se"] = fse
             gain = np.array([r["muon_2b"]["gnorm"] / r["corrected"]["gnorm"] for r in rb])
             row["gain_over_muon_2b"] = {"ratio_of_means": row["muon_2b"]["gnorm_mean"] / row["corrected"]["gnorm_mean"],
                                         "ratio_of_mean_roots": row["muon_2b"]["gnorm_of_mean_root"] / row["corrected"]["gnorm_of_mean_root"],
@@ -280,6 +306,13 @@ def merge_bruns():
             e = rec["checkpoints"][-1]
             print(f"  {m:16s} b={b:2d} ({e['chains']:4d} chains): bias {e['bias']:.3e}+-{e['bias_se']:.1e}  "
                   f"one run averaged {e['tail_dist_mean']:.3e}  last {e['last_dist_median']:.3e}")
+    for rec in out["runs"]:                                  # signed fraction of the bias of Muon(2b), same b and checkpoint
+        m, b = rec["method"], rec["b"]
+        if m == "muon_2b" or f"muon_2b__b{b}__tail" not in arrays:
+            continue
+        for j in range(len(cps)):
+            fr, fse = signed_along(arrays[f"{m}__b{b}__tail"][j], arrays[f"muon_2b__b{b}__tail"][j], PB.W_LS, PB.SIG)
+            rec["checkpoints"][j]["signed_fraction_of_muon_2b"] = fr; rec["checkpoints"][j]["signed_fraction_of_muon_2b_se"] = fse
     np.savez_compressed(os.path.join(T.SH, "phaseB_runs_chains.npz"), W_LS=PB.W_LS, SIG=PB.SIG, **arrays)
     dump("phaseB_runs.json", out)
 
@@ -315,7 +348,12 @@ def merge_cool():
             print(f"  b={b:2d} {m:12s} best median {best['median']:.3e} [{best['min']:.1e}, {best['max']:.1e}] at q={best['q']}, "
                   f"lr0 (or c)={best['lr0']}  edge: q {best['on_edge_q']}, lr0 {best['on_edge_lr0']}")
     prob = PC.C.problem(PC.SPEC)
-    runs = [[r["method"], r["b"], r["q"], r["lr0"], r["seed"], r["final"], r["min"]] for r in res]
+    g6 = lambda v: float(f"{v:.6g}") if np.isfinite(v) else None       # None: a run that overflowed
+    runs = [[r["method"], r["b"], r["q"], r["lr0"], r["seed"], g6(r["final"]), g6(r["min"])] for r in res]
+    for e in summ:
+        for c in e["grid"] + [e["best"]]:
+            for k in ("median", "min", "max", "select_median"):
+                c[k] = c[k] if np.isfinite(c[k]) else None                  # JSON has no infinity
     dump("phaseC_cooldown.json", {
         "instance": "ls-cond: " + PC.C.spec_tag(PC.SPEC), "passes": res[0]["passes"], "seeds": list(T.C_SEEDS),
         "select_seeds": list(T.C_SELECT), "eval_seeds": list(T.C_EVAL),
@@ -324,7 +362,8 @@ def merge_cool():
         "q_grid": list(T.C_QS), "lr0_grid": list(T.C_LR0S), "saga_c_grid": list(T.C_CS), "batches": list(T.C_BATCHES),
         "R2": prob.R2, "map": "exact polar factor (lab orth 'svd')", "momentum": "none",
         "sampling": "with replacement without a table; b distinct indices with a table", "summary": summ,
-        "runs_columns": ["method", "b", "q", "lr0", "seed", "final", "min"], "runs": runs, "missing_shards": len(missing)})
+        "runs_columns": ["method", "b", "q", "lr0", "seed", "final", "min"], "runs": runs, "missing_shards": len(missing)},
+        compact=True)
 
 
 def merge_mom():
@@ -332,7 +371,7 @@ def merge_mom():
     res, missing, n = T.load("Dmom")
     if not res:
         return
-    rows = []
+    rows = []; tails = {}
     for beta in sorted({r["beta"] for r in res}):
         for b in sorted({r["b"] for r in res}):
             for m in T.D_NTASK:
@@ -342,11 +381,17 @@ def merge_mom():
                 assert len({r["seed"] for r in rb}) == len(rb)
                 tail = np.concatenate([r["tail"] for r in rb]); last = np.concatenate([r["last"] for r in rb])
                 st = chain_stats(tail, last, PD.W_LS, PD.SIG)
+                tails[(beta, b, m)] = tail
                 st.update({"method": m, "b": b, "beta": beta, "T": rb[0]["T"],
                            "b_eff": b * (1 + beta + beta ** 2) / (1 - beta ** 2)})
                 rows.append(st)
                 print(f"  beta={beta} {m:12s} b={b}: bias {st['bias']:.3e}+-{st['bias_se']:.1e} ({st['chains']} chains)  "
                       f"last {st['last_dist_median']:.3e}")
+    for st in rows:                                          # signed fraction of the bias of momentum Muon at batch 2b
+        key = (st["beta"], st["b"], "mom_muon_2b")
+        if st["method"] != "mom_muon_2b" and key in tails:
+            fr, fse = signed_along(tails[(st["beta"], st["b"], st["method"])], tails[key], PD.W_LS, PD.SIG)
+            st["signed_fraction_of_muon_2b"] = fr; st["signed_fraction_of_muon_2b_se"] = fse
     dump("phaseD_momentum.json", {"instance": "ls_problem(n=2000, seed=4)", "lengths": "eta_t = 0.3 (1 + t/200)^(-3/4)",
                                   "tail": "average over (T/2, T]", "rows": rows, "missing_shards": len(missing)})
 

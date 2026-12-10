@@ -1,4 +1,8 @@
 {
+ "AoneBsqList": {
+  "tex": "+20.28,\\ +6.62,\\ -1.29,\\ -5.31,\\ -8.77",
+  "source": "phaseA_1x1.json: 1e4 x b^2 x corrected zero at b = 1, 2, 4, 8, 64"
+ },
  "AoneCorrAtFour": {
   "tex": "8.0\\cdot10^{-6}",
   "source": "phaseA_1x1.json, b=4, |zero|"
@@ -7,9 +11,21 @@
   "tex": "9.3\\cdot10^{-4}",
   "source": "phaseA_1x1.json, b=4096: b^2 x |zero|"
  },
+ "AoneCorrLimit": {
+  "tex": "-9.25\\cdot10^{-4}",
+  "source": "phaseA_1x1.json, b=4096: b^2 x corrected zero, signed (formal value -1/1080 = -9.26e-4)"
+ },
  "AoneCorrSlope": {
   "tex": "-1.99",
   "source": "phaseA_1x1.json, log-log slope of |zero| over b >= 64"
+ },
+ "AoneKeptEight": {
+  "tex": "0.040",
+  "source": "phaseA_1x1.json b=8: |corrected zero| / zero of Muon(2b), percent"
+ },
+ "AoneKeptSixtyfour": {
+  "tex": "0.008",
+  "source": "phaseA_1x1.json b=64: |corrected zero| / zero of Muon(2b), percent"
  },
  "AoneNaive": {
   "tex": "0.2265",
@@ -23,65 +39,25 @@
   "tex": "0.3333",
   "source": "phaseA_1x1.json, b=4096: b x zero"
  },
- "AthreeCorrEight": {
-  "tex": "(-8.4\\cdot10^{-5})\\pm7.7\\cdot10^{-5}",
-  "source": "phaseA_1x3.json b=8: zero of the corrected field, nuclear norm, signed"
- },
- "AthreeCorrFour": {
-  "tex": "(-2.2\\cdot10^{-4})\\pm1.1\\cdot10^{-4}",
-  "source": "phaseA_1x3.json b=4: zero of the corrected field, nuclear norm, signed"
- },
- "AthreeCorrOne": {
-  "tex": "(-3.6\\cdot10^{-4})\\pm2.2\\cdot10^{-4}",
-  "source": "phaseA_1x3.json b=1: zero of the corrected field, nuclear norm, signed"
- },
- "AthreeCorrSixteen": {
-  "tex": "(-1.1\\cdot10^{-6})\\pm5.7\\cdot10^{-5}",
-  "source": "phaseA_1x3.json b=16: zero of the corrected field, nuclear norm, signed"
- },
- "AthreeCorrSlopeA": {
-  "tex": "-2.0\\pm0.4",
-  "source": "phaseA_1x3.json fit corr over b in [1, 16], bootstrap s.e. (160/400 valid)"
- },
- "AthreeCorrSlopeB": {
-  "tex": "-1.7\\pm0.3",
-  "source": "phaseA_1x3.json fit corr over b in [2, 32], bootstrap s.e. (127/400 valid)"
- },
- "AthreeCorrThirtytwo": {
-  "tex": "(-2.2\\cdot10^{-5})\\pm3.7\\cdot10^{-5}",
-  "source": "phaseA_1x3.json b=32: zero of the corrected field, nuclear norm, signed"
- },
- "AthreeCorrTwo": {
-  "tex": "(-6.3\\cdot10^{-4})\\pm1.3\\cdot10^{-4}",
-  "source": "phaseA_1x3.json b=2: zero of the corrected field, nuclear norm, signed"
+ "AonePlainTwoAtFour": {
+  "tex": "4.1\\cdot10^{-2}",
+  "source": "phaseA_1x1.json, b=4: zero of Phi_8"
  },
  "AthreeNaiveEight": {
   "tex": "0.2268\\pm0.0014",
-  "source": "phaseA_1x3.json b=8"
- },
- "AthreeNaiveFour": {
-  "tex": "0.22805\\pm0.00095",
-  "source": "phaseA_1x3.json b=4"
- },
- "AthreeNaiveOne": {
-  "tex": "0.24000\\pm0.00050",
-  "source": "phaseA_1x3.json b=1"
- },
- "AthreeNaiveSixteen": {
-  "tex": "0.2273\\pm0.0020",
-  "source": "phaseA_1x3.json b=16"
+  "source": "phaseA_1x3.json b=8: zero(weight 2) / zero(Muon b)"
  },
  "AthreeNaiveThirtytwo": {
   "tex": "0.2251\\pm0.0027",
-  "source": "phaseA_1x3.json b=32"
+  "source": "phaseA_1x3.json b=32: zero(weight 2) / zero(Muon b)"
  },
  "AthreeNaiveTwo": {
   "tex": "0.23078\\pm0.00058",
-  "source": "phaseA_1x3.json b=2"
+  "source": "phaseA_1x3.json b=2: zero(weight 2) / zero(Muon b)"
  },
  "AthreePairs": {
   "tex": "2\\cdot10^{7}",
-  "source": "phaseA_1x3.json: S x reps"
+  "source": "phaseA_1x3.json: S x reps, per batch size"
  },
  "AthreePlainConst": {
   "tex": "0.3476\\pm0.0022",
@@ -91,73 +67,13 @@
   "tex": "-0.9962\\pm0.0011",
   "source": "phaseA_1x3.json fit plain b>=4"
  },
- "AthreeRatioEight": {
-  "tex": "0.4",
-  "source": "phaseA_1x3.json b=8: |corr| / plain(2b), percent"
- },
- "AthreeRatioFour": {
-  "tex": "0.5",
-  "source": "phaseA_1x3.json b=4: |corr| / plain(2b), percent"
- },
- "AthreeRatioHiEight": {
-  "tex": "1.1",
-  "source": "phaseA_1x3.json b=8: (|corr| + 2 s.e.) / plain(2b), percent"
- },
- "AthreeRatioHiFour": {
-  "tex": "1.0",
-  "source": "phaseA_1x3.json b=4: (|corr| + 2 s.e.) / plain(2b), percent"
- },
- "AthreeRatioHiOne": {
-  "tex": "0.5",
-  "source": "phaseA_1x3.json b=1: (|corr| + 2 s.e.) / plain(2b), percent"
- },
- "AthreeRatioHiSixteen": {
-  "tex": "1.1",
-  "source": "phaseA_1x3.json b=16: (|corr| + 2 s.e.) / plain(2b), percent"
- },
- "AthreeRatioHiThirtytwo": {
-  "tex": "1.8",
-  "source": "phaseA_1x3.json b=32: (|corr| + 2 s.e.) / plain(2b), percent"
- },
- "AthreeRatioHiTwo": {
-  "tex": "1.0",
-  "source": "phaseA_1x3.json b=2: (|corr| + 2 s.e.) / plain(2b), percent"
- },
- "AthreeRatioOne": {
-  "tex": "0.2",
-  "source": "phaseA_1x3.json b=1: |corr| / plain(2b), percent"
- },
- "AthreeRatioSixteen": {
-  "tex": "0.0",
-  "source": "phaseA_1x3.json b=16: |corr| / plain(2b), percent"
- },
- "AthreeRatioThirtytwo": {
-  "tex": "0.4",
-  "source": "phaseA_1x3.json b=32: |corr| / plain(2b), percent"
- },
- "AthreeRatioTwo": {
-  "tex": "0.7",
-  "source": "phaseA_1x3.json b=2: |corr| / plain(2b), percent"
- },
- "AthreeResolved": {
+ "AthreeSecResolved": {
   "tex": "2, 4",
-  "source": "phaseA_1x3.json: b with |corr| > 2 s.e."
+  "source": "phaseA_1x3.json (secant): b with |corr| > 2 s.e."
  },
  "AthreeSlopeRatioEight": {
   "tex": "1.414",
   "source": "phaseA_1x3.json b=8: slope of Phi_2b / slope of Phi_b at 0"
- },
- "AthreeSlopeRatioFour": {
-  "tex": "1.415",
-  "source": "phaseA_1x3.json b=4: slope of Phi_2b / slope of Phi_b at 0"
- },
- "AthreeSlopeRatioOne": {
-  "tex": "1.418",
-  "source": "phaseA_1x3.json b=1: slope of Phi_2b / slope of Phi_b at 0"
- },
- "AthreeSlopeRatioSixteen": {
-  "tex": "1.414",
-  "source": "phaseA_1x3.json b=16: slope of Phi_2b / slope of Phi_b at 0"
  },
  "AthreeSlopeRatioThirtytwo": {
   "tex": "1.415",
@@ -166,5 +82,1897 @@
  "AthreeSlopeRatioTwo": {
   "tex": "1.415",
   "source": "phaseA_1x3.json b=2: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AtwoNaiveEight": {
+  "tex": "0.22759\\pm0.00056",
+  "source": "phaseA_2x3.json b=8: zero(weight 2) / zero(Muon b)"
+ },
+ "AtwoNaiveThirtytwo": {
+  "tex": "0.2278\\pm0.0011",
+  "source": "phaseA_2x3.json b=32: zero(weight 2) / zero(Muon b)"
+ },
+ "AtwoNaiveTwo": {
+  "tex": "0.23451\\pm0.00026",
+  "source": "phaseA_2x3.json b=2: zero(weight 2) / zero(Muon b)"
+ },
+ "AtwoPairs": {
+  "tex": "1\\cdot10^{8}",
+  "source": "phaseA_2x3.json: S x reps, per batch size"
+ },
+ "AtwoPlainConst": {
+  "tex": "0.4651\\pm0.0013",
+  "source": "phaseA_2x3.json, b=256: b |G_b|_*"
+ },
+ "AtwoPlainSlope": {
+  "tex": "-0.99637\\pm0.00050",
+  "source": "phaseA_2x3.json fit plain b>=4"
+ },
+ "AtwoSecResolved": {
+  "tex": "1, 2, 4",
+  "source": "phaseA_2x3.json (secant): b with |corr| > 2 s.e."
+ },
+ "AtwoSlopeRatioEight": {
+  "tex": "1.419",
+  "source": "phaseA_2x3.json b=8: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AtwoSlopeRatioThirtytwo": {
+  "tex": "1.415",
+  "source": "phaseA_2x3.json b=32: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "AtwoSlopeRatioTwo": {
+  "tex": "1.432",
+  "source": "phaseA_2x3.json b=2: slope of Phi_2b / slope of Phi_b at 0"
+ },
+ "BT": {
+  "tex": "240000",
+  "source": "phaseB_runs.json"
+ },
+ "BbreakEvenEight": {
+  "tex": "30000",
+  "source": "phaseB_runs.json b=8: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints [30000, 60000, 120000, 240000])"
+ },
+ "BbreakEvenFour": {
+  "tex": "30000",
+  "source": "phaseB_runs.json b=4: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints [30000, 60000, 120000, 240000])"
+ },
+ "BbreakEvenOne": {
+  "tex": "30000",
+  "source": "phaseB_runs.json b=1: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints [30000, 60000, 120000, 240000])"
+ },
+ "BbreakEvenSixteen": {
+  "tex": "30000",
+  "source": "phaseB_runs.json b=16: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints [30000, 60000, 120000, 240000])"
+ },
+ "BbreakEvenThirtytwo": {
+  "tex": "30000",
+  "source": "phaseB_runs.json b=32: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints [30000, 60000, 120000, 240000])"
+ },
+ "BbreakEvenTwo": {
+  "tex": "30000",
+  "source": "phaseB_runs.json b=2: first checkpoint from which the averaged run of R2 is closer to W_LS than that of Muon(2b) (checkpoints [30000, 60000, 120000, 240000])"
+ },
+ "Bchains": {
+  "tex": "256",
+  "source": "phaseB_runs.json: chains of Muon(2b)"
+ },
+ "BchainsR": {
+  "tex": "1024",
+  "source": "phaseB_runs.json: chains of R2"
+ },
+ "BchainsSaga": {
+  "tex": "64",
+  "source": "phaseB_runs.json: chains of Euclidean SAGA"
+ },
+ "BgainRunRoneEight": {
+  "tex": "10.3",
+  "source": "phaseB_runs.json b=8: bias of Muon(2b) / bias of R1, runs at T"
+ },
+ "BgainRunRoneFour": {
+  "tex": "7.4",
+  "source": "phaseB_runs.json b=4: bias of Muon(2b) / bias of R1, runs at T"
+ },
+ "BgainRunRoneOne": {
+  "tex": "1.6",
+  "source": "phaseB_runs.json b=1: bias of Muon(2b) / bias of R1, runs at T"
+ },
+ "BgainRunRoneSixteen": {
+  "tex": "11.9",
+  "source": "phaseB_runs.json b=16: bias of Muon(2b) / bias of R1, runs at T"
+ },
+ "BgainRunRoneThirtytwo": {
+  "tex": "16.3",
+  "source": "phaseB_runs.json b=32: bias of Muon(2b) / bias of R1, runs at T"
+ },
+ "BgainRunRoneTwo": {
+  "tex": "4.2",
+  "source": "phaseB_runs.json b=2: bias of Muon(2b) / bias of R1, runs at T"
+ },
+ "BgainRunRtwoEight": {
+  "tex": "9.8",
+  "source": "phaseB_runs.json b=8: bias of Muon(2b) / bias of R2, runs at T"
+ },
+ "BgainRunRtwoFour": {
+  "tex": "7.2",
+  "source": "phaseB_runs.json b=4: bias of Muon(2b) / bias of R2, runs at T"
+ },
+ "BgainRunRtwoOne": {
+  "tex": "1.6",
+  "source": "phaseB_runs.json b=1: bias of Muon(2b) / bias of R2, runs at T"
+ },
+ "BgainRunRtwoSixteen": {
+  "tex": "11.7",
+  "source": "phaseB_runs.json b=16: bias of Muon(2b) / bias of R2, runs at T"
+ },
+ "BgainRunRtwoThirtytwo": {
+  "tex": "17.4",
+  "source": "phaseB_runs.json b=32: bias of Muon(2b) / bias of R2, runs at T"
+ },
+ "BgainRunRtwoTwo": {
+  "tex": "4.2",
+  "source": "phaseB_runs.json b=2: bias of Muon(2b) / bias of R2, runs at T"
+ },
+ "BlastLength": {
+  "tex": "1.5\\cdot10^{-3}",
+  "source": "phaseB_runs.json: eta_T"
+ },
+ "BlastMbEight": {
+  "tex": "5.3\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMbFour": {
+  "tex": "8.3\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMbOne": {
+  "tex": "1.7\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_b b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMbSixteen": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMbThirtytwo": {
+  "tex": "2.5\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMbTwo": {
+  "tex": "1.3\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_b b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMtwobEight": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMtwobFour": {
+  "tex": "5.4\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMtwobOne": {
+  "tex": "1.3\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_2b b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMtwobSixteen": {
+  "tex": "2.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMtwobThirtytwo": {
+  "tex": "1.9\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastMtwobTwo": {
+  "tex": "8.3\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastNaiveEight": {
+  "tex": "4.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastNaiveFour": {
+  "tex": "5.3\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastNaiveOne": {
+  "tex": "1.1\\cdot10^{-1}",
+  "source": "phaseB_runs.json naive b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastNaiveSixteen": {
+  "tex": "3.3\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastNaiveThirtytwo": {
+  "tex": "2.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastNaiveTwo": {
+  "tex": "6.8\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRatioRtwoEight": {
+  "tex": "0.88",
+  "source": "phaseB_runs.json b=8: last-iterate distance (median), R2 / Muon(2b), at T"
+ },
+ "BlastRatioRtwoFour": {
+  "tex": "0.80",
+  "source": "phaseB_runs.json b=4: last-iterate distance (median), R2 / Muon(2b), at T"
+ },
+ "BlastRatioRtwoOne": {
+  "tex": "0.71",
+  "source": "phaseB_runs.json b=1: last-iterate distance (median), R2 / Muon(2b), at T"
+ },
+ "BlastRatioRtwoSixteen": {
+  "tex": "0.97",
+  "source": "phaseB_runs.json b=16: last-iterate distance (median), R2 / Muon(2b), at T"
+ },
+ "BlastRatioRtwoThirtytwo": {
+  "tex": "1.08",
+  "source": "phaseB_runs.json b=32: last-iterate distance (median), R2 / Muon(2b), at T"
+ },
+ "BlastRatioRtwoTwo": {
+  "tex": "0.65",
+  "source": "phaseB_runs.json b=2: last-iterate distance (median), R2 / Muon(2b), at T"
+ },
+ "BlastRoneEight": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRoneFour": {
+  "tex": "5.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRoneOne": {
+  "tex": "9.4\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRoneSixteen": {
+  "tex": "3.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRoneThirtytwo": {
+  "tex": "2.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRoneTwo": {
+  "tex": "6.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRtwoEight": {
+  "tex": "3.2\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRtwoFour": {
+  "tex": "4.3\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRtwoOne": {
+  "tex": "9.2\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRtwoSixteen": {
+  "tex": "2.5\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRtwoThirtytwo": {
+  "tex": "2.1\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastRtwoTwo": {
+  "tex": "5.4\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaEight": {
+  "tex": "8.5\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_euclid b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaFour": {
+  "tex": "3.8\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_euclid b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaMuonEight": {
+  "tex": "1.6\\cdot10^{-3}",
+  "source": "phaseB_runs.json saga_muon_fixed b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaMuonFour": {
+  "tex": "2.1\\cdot10^{-3}",
+  "source": "phaseB_runs.json saga_muon_fixed b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaMuonOne": {
+  "tex": "1.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json saga_muon_fixed b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaMuonSixteen": {
+  "tex": "1.3\\cdot10^{-3}",
+  "source": "phaseB_runs.json saga_muon_fixed b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaMuonThirtytwo": {
+  "tex": "1.1\\cdot10^{-3}",
+  "source": "phaseB_runs.json saga_muon_fixed b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaMuonTwo": {
+  "tex": "2.7\\cdot10^{-3}",
+  "source": "phaseB_runs.json saga_muon_fixed b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaNucEight": {
+  "tex": "3.1\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_muon_nuc b=8: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaNucFour": {
+  "tex": "3.3\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_muon_nuc b=4: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaNucOne": {
+  "tex": "3.0\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_muon_nuc b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaNucSixteen": {
+  "tex": "2.9\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_muon_nuc b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaNucThirtytwo": {
+  "tex": "1.2\\cdot10^{-14}",
+  "source": "phaseB_runs.json saga_muon_nuc b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaNucTwo": {
+  "tex": "3.2\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_muon_nuc b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaOne": {
+  "tex": "4.1\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_euclid b=1: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaSixteen": {
+  "tex": "1.7\\cdot10^{-14}",
+  "source": "phaseB_runs.json saga_euclid b=16: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaThirtytwo": {
+  "tex": "2.2\\cdot10^{-14}",
+  "source": "phaseB_runs.json saga_euclid b=32: median over chains of |W_T - W_LS|_F"
+ },
+ "BlastSagaTwo": {
+  "tex": "3.8\\cdot10^{-15}",
+  "source": "phaseB_runs.json saga_euclid b=2: median over chains of |W_T - W_LS|_F"
+ },
+ "BrunFracNaiveEight": {
+  "tex": "46.9\\pm0.2",
+  "source": "phaseB_runs.json naive b=8: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracNaiveFour": {
+  "tex": "49.6\\pm0.1",
+  "source": "phaseB_runs.json naive b=4: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracNaiveOne": {
+  "tex": "77.99\\pm0.09",
+  "source": "phaseB_runs.json naive b=1: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracNaiveSixteen": {
+  "tex": "45.4\\pm0.3",
+  "source": "phaseB_runs.json naive b=16: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracNaiveThirtytwo": {
+  "tex": "44.4\\pm0.4",
+  "source": "phaseB_runs.json naive b=32: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracNaiveTwo": {
+  "tex": "57.9\\pm0.1",
+  "source": "phaseB_runs.json naive b=2: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRoneEight": {
+  "tex": "3.7\\pm0.1",
+  "source": "phaseB_runs.json R1 b=8: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRoneFour": {
+  "tex": "7.84\\pm0.08",
+  "source": "phaseB_runs.json R1 b=4: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRoneOne": {
+  "tex": "60.33\\pm0.06",
+  "source": "phaseB_runs.json R1 b=1: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRoneSixteen": {
+  "tex": "0.6\\pm0.2",
+  "source": "phaseB_runs.json R1 b=16: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRoneThirtytwo": {
+  "tex": "-1.9\\pm0.2",
+  "source": "phaseB_runs.json R1 b=32: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRoneTwo": {
+  "tex": "22.29\\pm0.07",
+  "source": "phaseB_runs.json R1 b=2: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRtwoEight": {
+  "tex": "4.15\\pm0.08",
+  "source": "phaseB_runs.json R2 b=8: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRtwoFour": {
+  "tex": "8.16\\pm0.07",
+  "source": "phaseB_runs.json R2 b=4: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRtwoOne": {
+  "tex": "60.54\\pm0.05",
+  "source": "phaseB_runs.json R2 b=1: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRtwoSixteen": {
+  "tex": "1.4\\pm0.1",
+  "source": "phaseB_runs.json R2 b=16: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRtwoThirtytwo": {
+  "tex": "-0.5\\pm0.2",
+  "source": "phaseB_runs.json R2 b=32: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracRtwoTwo": {
+  "tex": "22.40\\pm0.05",
+  "source": "phaseB_runs.json R2 b=2: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracSagaMuonEight": {
+  "tex": "-0.00\\pm0.00",
+  "source": "phaseB_runs.json saga_muon_fixed b=8: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracSagaMuonFour": {
+  "tex": "0.00\\pm0.00",
+  "source": "phaseB_runs.json saga_muon_fixed b=4: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracSagaMuonOne": {
+  "tex": "0.01\\pm0.00",
+  "source": "phaseB_runs.json saga_muon_fixed b=1: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracSagaMuonSixteen": {
+  "tex": "-0.00\\pm0.00",
+  "source": "phaseB_runs.json saga_muon_fixed b=16: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracSagaMuonThirtytwo": {
+  "tex": "-0.00\\pm0.01",
+  "source": "phaseB_runs.json saga_muon_fixed b=32: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracSagaMuonTwo": {
+  "tex": "-0.00\\pm0.00",
+  "source": "phaseB_runs.json saga_muon_fixed b=2: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)"
+ },
+ "BrunFracTraceRtwoEight": {
+  "tex": "1.0,\\ 2.4,\\ 3.6,\\ 4.2",
+  "source": "phaseB_runs.json R2 b=8: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunFracTraceRtwoFour": {
+  "tex": "6.3,\\ 7.2,\\ 7.8,\\ 8.2",
+  "source": "phaseB_runs.json R2 b=4: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunFracTraceRtwoOne": {
+  "tex": "59.4,\\ 60.1,\\ 60.4,\\ 60.5",
+  "source": "phaseB_runs.json R2 b=1: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunFracTraceRtwoSixteen": {
+  "tex": "-3.8,\\ -0.7,\\ 0.8,\\ 1.4",
+  "source": "phaseB_runs.json R2 b=16: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunFracTraceRtwoThirtytwo": {
+  "tex": "-7.8,\\ -3.2,\\ -2.2,\\ -0.5",
+  "source": "phaseB_runs.json R2 b=32: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunFracTraceRtwoTwo": {
+  "tex": "20.6,\\ 21.9,\\ 22.1,\\ 22.4",
+  "source": "phaseB_runs.json R2 b=2: the same at the checkpoints [30000, 60000, 120000, 240000], percent"
+ },
+ "BrunMbEight": {
+  "tex": "(3.61\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=8: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 7.1e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMbFour": {
+  "tex": "(6.87\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.1e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMbOne": {
+  "tex": "(1.68\\pm0.00)\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_b b=1: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.7e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMbSixteen": {
+  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 4.8e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMbThirtytwo": {
+  "tex": "(9.63\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json muon_b b=32: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMbTwo": {
+  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.6e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMtwobEight": {
+  "tex": "(1.88\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=8: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 5.4e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMtwobFour": {
+  "tex": "(3.61\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 6.9e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMtwobOne": {
+  "tex": "(1.19\\pm0.00)\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_2b b=1: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.5e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMtwobSixteen": {
+  "tex": "(9.58\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json muon_2b b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMtwobThirtytwo": {
+  "tex": "(4.85\\pm0.01)\\cdot10^{-3}",
+  "source": "phaseB_runs.json muon_2b b=32: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 2.6e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunMtwobTwo": {
+  "tex": "(6.85\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.1e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunNaiveEight": {
+  "tex": "(9.27\\pm0.03)\\cdot10^{-3}",
+  "source": "phaseB_runs.json naive b=8: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 6.6e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunNaiveFour": {
+  "tex": "(1.86\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=4: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 9.0e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunNaiveOne": {
+  "tex": "(9.32\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=1: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.8e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunNaiveSixteen": {
+  "tex": "(4.48\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json naive b=16: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 5.0e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunNaiveThirtytwo": {
+  "tex": "(2.18\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json naive b=32: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunNaiveTwo": {
+  "tex": "(4.01\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=2: |grad F|_* at the tail average pooled over 256 chains, at T, jackknife s.e. (noise floor 1.4e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunOverZeroMtwobEight": {
+  "tex": "0.991",
+  "source": "b=8: bias of the runs of Muon(2b) at T / its zero"
+ },
+ "BrunOverZeroMtwobFour": {
+  "tex": "0.998",
+  "source": "b=4: bias of the runs of Muon(2b) at T / its zero"
+ },
+ "BrunOverZeroMtwobOne": {
+  "tex": "0.996",
+  "source": "b=1: bias of the runs of Muon(2b) at T / its zero"
+ },
+ "BrunOverZeroMtwobSixteen": {
+  "tex": "0.990",
+  "source": "b=16: bias of the runs of Muon(2b) at T / its zero"
+ },
+ "BrunOverZeroMtwobThirtytwo": {
+  "tex": "0.990",
+  "source": "b=32: bias of the runs of Muon(2b) at T / its zero"
+ },
+ "BrunOverZeroMtwobTwo": {
+  "tex": "0.995",
+  "source": "b=2: bias of the runs of Muon(2b) at T / its zero"
+ },
+ "BrunOverZeroRoneEight": {
+  "tex": "0.87",
+  "source": "b=8: bias of the runs of R1 at T / corrected zero"
+ },
+ "BrunOverZeroRoneFour": {
+  "tex": "0.96",
+  "source": "b=4: bias of the runs of R1 at T / corrected zero"
+ },
+ "BrunOverZeroRoneOne": {
+  "tex": "0.99",
+  "source": "b=1: bias of the runs of R1 at T / corrected zero"
+ },
+ "BrunOverZeroRoneSixteen": {
+  "tex": "0.98",
+  "source": "b=16: bias of the runs of R1 at T / corrected zero"
+ },
+ "BrunOverZeroRoneThirtytwo": {
+  "tex": "0.95",
+  "source": "b=32: bias of the runs of R1 at T / corrected zero"
+ },
+ "BrunOverZeroRoneTwo": {
+  "tex": "0.98",
+  "source": "b=2: bias of the runs of R1 at T / corrected zero"
+ },
+ "BrunOverZeroRtwoEight": {
+  "tex": "0.92",
+  "source": "b=8: bias of the runs of R2 at T / corrected zero"
+ },
+ "BrunOverZeroRtwoFour": {
+  "tex": "0.98",
+  "source": "b=4: bias of the runs of R2 at T / corrected zero"
+ },
+ "BrunOverZeroRtwoOne": {
+  "tex": "0.99",
+  "source": "b=1: bias of the runs of R2 at T / corrected zero"
+ },
+ "BrunOverZeroRtwoSixteen": {
+  "tex": "1.00",
+  "source": "b=16: bias of the runs of R2 at T / corrected zero"
+ },
+ "BrunOverZeroRtwoThirtytwo": {
+  "tex": "0.89",
+  "source": "b=32: bias of the runs of R2 at T / corrected zero"
+ },
+ "BrunOverZeroRtwoTwo": {
+  "tex": "0.99",
+  "source": "b=2: bias of the runs of R2 at T / corrected zero"
+ },
+ "BrunRoneEight": {
+  "tex": "(1.83\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json R1 b=8: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 4.5e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRoneFour": {
+  "tex": "(4.91\\pm0.03)\\cdot10^{-3}",
+  "source": "phaseB_runs.json R1 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 6.1e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRoneOne": {
+  "tex": "(7.26\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=1: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 1.1e-04; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRoneSixteen": {
+  "tex": "(8.03\\pm0.12)\\cdot10^{-4}",
+  "source": "phaseB_runs.json R1 b=16: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 3.1e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRoneThirtytwo": {
+  "tex": "(2.98\\pm0.09)\\cdot10^{-4}",
+  "source": "phaseB_runs.json R1 b=32: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 2.2e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRoneTwo": {
+  "tex": "(1.63\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=2: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 8.5e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRtwoEight": {
+  "tex": "(1.93\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json R2 b=8: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 3.6e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRtwoFour": {
+  "tex": "(4.99\\pm0.02)\\cdot10^{-3}",
+  "source": "phaseB_runs.json R2 b=4: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 4.9e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRtwoOne": {
+  "tex": "(7.28\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=1: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 9.8e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRtwoSixteen": {
+  "tex": "(8.19\\pm0.10)\\cdot10^{-4}",
+  "source": "phaseB_runs.json R2 b=16: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 2.5e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRtwoThirtytwo": {
+  "tex": "(2.78\\pm0.07)\\cdot10^{-4}",
+  "source": "phaseB_runs.json R2 b=32: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 1.8e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunRtwoTwo": {
+  "tex": "(1.64\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=2: |grad F|_* at the tail average pooled over 1024 chains, at T, jackknife s.e. (noise floor 7.1e-05; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaEight": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-16; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaFour": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 2.6e-16; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaMuonEight": {
+  "tex": "<8.6\\cdot10^{-7}",
+  "source": "phaseB_runs.json saga_muon_fixed b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.8e-07; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaMuonFour": {
+  "tex": "<1.1\\cdot10^{-6}",
+  "source": "phaseB_runs.json saga_muon_fixed b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.6e-07; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaMuonOne": {
+  "tex": "<1.9\\cdot10^{-5}",
+  "source": "phaseB_runs.json saga_muon_fixed b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.3e-06; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaMuonSixteen": {
+  "tex": "<6.5\\cdot10^{-7}",
+  "source": "phaseB_runs.json saga_muon_fixed b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 3.8e-07; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaMuonThirtytwo": {
+  "tex": "<7.4\\cdot10^{-7}",
+  "source": "phaseB_runs.json saga_muon_fixed b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 4.0e-07; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaMuonTwo": {
+  "tex": "<2.3\\cdot10^{-6}",
+  "source": "phaseB_runs.json saga_muon_fixed b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-06; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaNucEight": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=8: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.5e-16; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaNucFour": {
+  "tex": "(3.20\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=4: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 3.3e-16; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaNucOne": {
+  "tex": "(2.75\\pm0.06)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 9.0e-14; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaNucSixteen": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 8.2e-17; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaNucThirtytwo": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.2e-17; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaNucTwo": {
+  "tex": "(3.20\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.3e-16; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaOne": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=1: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 1.1e-15; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaSixteen": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=16: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 6.9e-17; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaThirtytwo": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=32: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.8e-17; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BrunSagaTwo": {
+  "tex": "(3.21\\pm0.00)\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=2: |grad F|_* at the tail average pooled over 64 chains, at T, jackknife s.e. (noise floor 5.7e-16; upper limit = value + 2 s.e. when below three floors)"
+ },
+ "BsdRatioRoneEight": {
+  "tex": "1.74",
+  "source": "phaseB_runs.json b=8: same for R1"
+ },
+ "BsdRatioRoneFour": {
+  "tex": "1.77",
+  "source": "phaseB_runs.json b=4: same for R1"
+ },
+ "BsdRatioRoneOne": {
+  "tex": "1.30",
+  "source": "phaseB_runs.json b=1: same for R1"
+ },
+ "BsdRatioRoneSixteen": {
+  "tex": "1.81",
+  "source": "phaseB_runs.json b=16: same for R1"
+ },
+ "BsdRatioRoneThirtytwo": {
+  "tex": "1.72",
+  "source": "phaseB_runs.json b=32: same for R1"
+ },
+ "BsdRatioRoneTwo": {
+  "tex": "1.69",
+  "source": "phaseB_runs.json b=2: same for R1"
+ },
+ "BsdRatioRtwoEight": {
+  "tex": "1.40",
+  "source": "phaseB_runs.json b=8: s.d. over chains of the tail average, R2 / Muon(2b)"
+ },
+ "BsdRatioRtwoFour": {
+  "tex": "1.45",
+  "source": "phaseB_runs.json b=4: s.d. over chains of the tail average, R2 / Muon(2b)"
+ },
+ "BsdRatioRtwoOne": {
+  "tex": "1.26",
+  "source": "phaseB_runs.json b=1: s.d. over chains of the tail average, R2 / Muon(2b)"
+ },
+ "BsdRatioRtwoSixteen": {
+  "tex": "1.46",
+  "source": "phaseB_runs.json b=16: s.d. over chains of the tail average, R2 / Muon(2b)"
+ },
+ "BsdRatioRtwoThirtytwo": {
+  "tex": "1.43",
+  "source": "phaseB_runs.json b=32: s.d. over chains of the tail average, R2 / Muon(2b)"
+ },
+ "BsdRatioRtwoTwo": {
+  "tex": "1.42",
+  "source": "phaseB_runs.json b=2: s.d. over chains of the tail average, R2 / Muon(2b)"
+ },
+ "BtailMbEight": {
+  "tex": "4.5\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMbFour": {
+  "tex": "7.5\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMbOne": {
+  "tex": "1.7\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_b b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMbSixteen": {
+  "tex": "2.8\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMbThirtytwo": {
+  "tex": "1.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_b b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMbTwo": {
+  "tex": "1.2\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_b b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMtwobEight": {
+  "tex": "2.8\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMtwobFour": {
+  "tex": "4.5\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMtwobOne": {
+  "tex": "1.2\\cdot10^{-1}",
+  "source": "phaseB_runs.json muon_2b b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMtwobSixteen": {
+  "tex": "1.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMtwobThirtytwo": {
+  "tex": "8.9\\cdot10^{-3}",
+  "source": "phaseB_runs.json muon_2b b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailMtwobTwo": {
+  "tex": "7.5\\cdot10^{-2}",
+  "source": "phaseB_runs.json muon_2b b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailNaiveEight": {
+  "tex": "2.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailNaiveFour": {
+  "tex": "3.2\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailNaiveOne": {
+  "tex": "9.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailNaiveSixteen": {
+  "tex": "1.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailNaiveThirtytwo": {
+  "tex": "4.9\\cdot10^{-3}",
+  "source": "phaseB_runs.json naive b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailNaiveTwo": {
+  "tex": "5.0\\cdot10^{-2}",
+  "source": "phaseB_runs.json naive b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRatioRoneEight": {
+  "tex": "0.56",
+  "source": "phaseB_runs.json b=8: one-run averaged distance, R1 / Muon(2b), at T"
+ },
+ "BtailRatioRoneFour": {
+  "tex": "0.61",
+  "source": "phaseB_runs.json b=4: one-run averaged distance, R1 / Muon(2b), at T"
+ },
+ "BtailRatioRoneOne": {
+  "tex": "0.64",
+  "source": "phaseB_runs.json b=1: one-run averaged distance, R1 / Muon(2b), at T"
+ },
+ "BtailRatioRoneSixteen": {
+  "tex": "0.39",
+  "source": "phaseB_runs.json b=16: one-run averaged distance, R1 / Muon(2b), at T"
+ },
+ "BtailRatioRoneThirtytwo": {
+  "tex": "0.28",
+  "source": "phaseB_runs.json b=32: one-run averaged distance, R1 / Muon(2b), at T"
+ },
+ "BtailRatioRoneTwo": {
+  "tex": "0.49",
+  "source": "phaseB_runs.json b=2: one-run averaged distance, R1 / Muon(2b), at T"
+ },
+ "BtailRatioRtwoEight": {
+  "tex": "0.56",
+  "source": "phaseB_runs.json b=8: one-run averaged distance, R2 / Muon(2b), at T"
+ },
+ "BtailRatioRtwoFour": {
+  "tex": "0.60",
+  "source": "phaseB_runs.json b=4: one-run averaged distance, R2 / Muon(2b), at T"
+ },
+ "BtailRatioRtwoOne": {
+  "tex": "0.64",
+  "source": "phaseB_runs.json b=1: one-run averaged distance, R2 / Muon(2b), at T"
+ },
+ "BtailRatioRtwoSixteen": {
+  "tex": "0.38",
+  "source": "phaseB_runs.json b=16: one-run averaged distance, R2 / Muon(2b), at T"
+ },
+ "BtailRatioRtwoThirtytwo": {
+  "tex": "0.25",
+  "source": "phaseB_runs.json b=32: one-run averaged distance, R2 / Muon(2b), at T"
+ },
+ "BtailRatioRtwoTwo": {
+  "tex": "0.49",
+  "source": "phaseB_runs.json b=2: one-run averaged distance, R2 / Muon(2b), at T"
+ },
+ "BtailRoneEight": {
+  "tex": "1.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRoneFour": {
+  "tex": "2.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRoneOne": {
+  "tex": "7.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRoneSixteen": {
+  "tex": "6.3\\cdot10^{-3}",
+  "source": "phaseB_runs.json R1 b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRoneThirtytwo": {
+  "tex": "2.5\\cdot10^{-3}",
+  "source": "phaseB_runs.json R1 b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRoneTwo": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json R1 b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRtwoEight": {
+  "tex": "1.6\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRtwoFour": {
+  "tex": "2.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRtwoOne": {
+  "tex": "7.8\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRtwoSixteen": {
+  "tex": "6.2\\cdot10^{-3}",
+  "source": "phaseB_runs.json R2 b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRtwoThirtytwo": {
+  "tex": "2.3\\cdot10^{-3}",
+  "source": "phaseB_runs.json R2 b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailRtwoTwo": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseB_runs.json R2 b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaEight": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaFour": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaMuonEight": {
+  "tex": "8.4\\cdot10^{-6}",
+  "source": "phaseB_runs.json saga_muon_fixed b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaMuonFour": {
+  "tex": "1.4\\cdot10^{-5}",
+  "source": "phaseB_runs.json saga_muon_fixed b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaMuonOne": {
+  "tex": "1.9\\cdot10^{-4}",
+  "source": "phaseB_runs.json saga_muon_fixed b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaMuonSixteen": {
+  "tex": "6.8\\cdot10^{-6}",
+  "source": "phaseB_runs.json saga_muon_fixed b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaMuonThirtytwo": {
+  "tex": "5.2\\cdot10^{-6}",
+  "source": "phaseB_runs.json saga_muon_fixed b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaMuonTwo": {
+  "tex": "2.5\\cdot10^{-5}",
+  "source": "phaseB_runs.json saga_muon_fixed b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaNucEight": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=8: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaNucFour": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=4: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaNucOne": {
+  "tex": "6.5\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaNucSixteen": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaNucThirtytwo": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaNucTwo": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_muon_nuc b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaOne": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=1: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaSixteen": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=16: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaThirtytwo": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=32: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BtailSagaTwo": {
+  "tex": "8.2\\cdot10^{-12}",
+  "source": "phaseB_runs.json saga_euclid b=2: mean over chains of |tail average - W_LS|_F at T"
+ },
+ "BzeroCorrEight": {
+  "tex": "2.1\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=8 corrected: |grad F|_* at the mean root (jackknife s.e. 5.7e-05, 16 replications)"
+ },
+ "BzeroCorrExp": {
+  "tex": "1.34",
+  "source": "phaseB_zeros.json: log-ratio exponent of the corrected zero between b=4 and b=32"
+ },
+ "BzeroCorrExpLate": {
+  "tex": "1.42",
+  "source": "phaseB_zeros.json: log-ratio exponent of the corrected zero (nuclear norm) between b=8 and b=64"
+ },
+ "BzeroCorrFour": {
+  "tex": "5.1\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=4 corrected: |grad F|_* at the mean root (jackknife s.e. 1.1e-04, 16 replications)"
+ },
+ "BzeroCorrOne": {
+  "tex": "7.4\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=1 corrected: |grad F|_* at the mean root (jackknife s.e. 2.3e-04, 16 replications)"
+ },
+ "BzeroCorrSigEight": {
+  "tex": "37.0",
+  "source": "phaseB_zeros.json b=8: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSigFour": {
+  "tex": "45.5",
+  "source": "phaseB_zeros.json b=4: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSigOne": {
+  "tex": "323.0",
+  "source": "phaseB_zeros.json b=1: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSigSixteen": {
+  "tex": "35.8",
+  "source": "phaseB_zeros.json b=16: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSigSixtyfour": {
+  "tex": "8.1",
+  "source": "phaseB_zeros.json b=64: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSigThirtytwo": {
+  "tex": "19.5",
+  "source": "phaseB_zeros.json b=32: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSigTwo": {
+  "tex": "105.8",
+  "source": "phaseB_zeros.json b=2: corrected zero in units of its s.e."
+ },
+ "BzeroCorrSixteen": {
+  "tex": "8.2\\cdot10^{-4}",
+  "source": "phaseB_zeros.json b=16 corrected: |grad F|_* at the mean root (jackknife s.e. 2.3e-05, 64 replications)"
+ },
+ "BzeroCorrSixtyfour": {
+  "tex": "1.1\\cdot10^{-4}",
+  "source": "phaseB_zeros.json b=64 corrected: |grad F|_* at the mean root (jackknife s.e. 1.4e-05, 64 replications)"
+ },
+ "BzeroCorrThirtytwo": {
+  "tex": "3.1\\cdot10^{-4}",
+  "source": "phaseB_zeros.json b=32 corrected: |grad F|_* at the mean root (jackknife s.e. 1.6e-05, 64 replications)"
+ },
+ "BzeroCorrTwo": {
+  "tex": "1.7\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=2 corrected: |grad F|_* at the mean root (jackknife s.e. 1.6e-04, 16 replications)"
+ },
+ "BzeroExactOne": {
+  "tex": "0.1683",
+  "source": "phaseB_zeros.json: |grad F(W_LAD)|_* (exact zero of Muon at b = 1)"
+ },
+ "BzeroFracEight": {
+  "tex": "5.2\\pm0.3",
+  "source": "phaseB_zeros.json b=8: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroFracFour": {
+  "tex": "8.5\\pm0.2",
+  "source": "phaseB_zeros.json b=4: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroFracOne": {
+  "tex": "61.0\\pm0.1",
+  "source": "phaseB_zeros.json b=1: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroFracOtherEight": {
+  "tex": "9.6\\pm0.4$ and $5.0\\pm0.4",
+  "source": "phaseB_zeros.json b=8: signed fraction (percent) on the instances ['5', '6']"
+ },
+ "BzeroFracOtherThirtytwo": {
+  "tex": "1.2\\pm1.5$ and $-0.5\\pm1.4",
+  "source": "phaseB_zeros.json b=32: signed fraction (percent) on the instances ['5', '6']"
+ },
+ "BzeroFracOtherTwo": {
+  "tex": "23.9\\pm0.2$ and $18.4\\pm0.2",
+  "source": "phaseB_zeros.json b=2: signed fraction (percent) on the instances ['5', '6']"
+ },
+ "BzeroFracSixteen": {
+  "tex": "2.5\\pm0.2",
+  "source": "phaseB_zeros.json b=16: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroFracSixtyfour": {
+  "tex": "0.2\\pm0.5",
+  "source": "phaseB_zeros.json b=64: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroFracThirtytwo": {
+  "tex": "1.1\\pm0.3",
+  "source": "phaseB_zeros.json b=32: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 64 replications)"
+ },
+ "BzeroFracTwo": {
+  "tex": "22.6\\pm0.2",
+  "source": "phaseB_zeros.json b=2: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over 16 replications)"
+ },
+ "BzeroGainEight": {
+  "tex": "9.0",
+  "source": "phaseB_zeros.json b=8: muon_2b / corrected, mean roots (s.e. 0.2)"
+ },
+ "BzeroGainFour": {
+  "tex": "7.1",
+  "source": "phaseB_zeros.json b=4: muon_2b / corrected, mean roots (s.e. 0.2)"
+ },
+ "BzeroGainOne": {
+  "tex": "1.6",
+  "source": "phaseB_zeros.json b=1: muon_2b / corrected, mean roots (s.e. 0.0)"
+ },
+ "BzeroGainSeEight": {
+  "tex": "0.2",
+  "source": "phaseB_zeros.json b=8: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSeFour": {
+  "tex": "0.2",
+  "source": "phaseB_zeros.json b=4: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSeOne": {
+  "tex": "0.0",
+  "source": "phaseB_zeros.json b=1: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSeSixteen": {
+  "tex": "0.3",
+  "source": "phaseB_zeros.json b=16: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSeSixtyfour": {
+  "tex": "2.8",
+  "source": "phaseB_zeros.json b=64: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSeThirtytwo": {
+  "tex": "0.8",
+  "source": "phaseB_zeros.json b=32: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSeTwo": {
+  "tex": "0.0",
+  "source": "phaseB_zeros.json b=2: s.e. of the gain (jackknife, delta method)"
+ },
+ "BzeroGainSixteen": {
+  "tex": "11.9",
+  "source": "phaseB_zeros.json b=16: muon_2b / corrected, mean roots (s.e. 0.3)"
+ },
+ "BzeroGainSixtyfour": {
+  "tex": "22.4",
+  "source": "phaseB_zeros.json b=64: muon_2b / corrected, mean roots (s.e. 2.8)"
+ },
+ "BzeroGainThirtytwo": {
+  "tex": "15.6",
+  "source": "phaseB_zeros.json b=32: muon_2b / corrected, mean roots (s.e. 0.8)"
+ },
+ "BzeroGainTwo": {
+  "tex": "4.2",
+  "source": "phaseB_zeros.json b=2: muon_2b / corrected, mean roots (s.e. 0.0)"
+ },
+ "BzeroKeptEight": {
+  "tex": "11.1\\pm0.3",
+  "source": "phaseB_zeros.json b=8: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroKeptFour": {
+  "tex": "14.1\\pm0.3",
+  "source": "phaseB_zeros.json b=4: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroKeptOne": {
+  "tex": "61.6\\pm0.2",
+  "source": "phaseB_zeros.json b=1: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroKeptOtherEight": {
+  "tex": "11.5 and 10.9",
+  "source": "phaseB_zeros.json b=8: corrected / muon_2b (nuclear norms, percent) on the instances ['5', '6']"
+ },
+ "BzeroKeptOtherThirtytwo": {
+  "tex": "4.1 and 4.6",
+  "source": "phaseB_zeros.json b=32: corrected / muon_2b (nuclear norms, percent) on the instances ['5', '6']"
+ },
+ "BzeroKeptOtherTwo": {
+  "tex": "25.6 and 24.3",
+  "source": "phaseB_zeros.json b=2: corrected / muon_2b (nuclear norms, percent) on the instances ['5', '6']"
+ },
+ "BzeroKeptSixteen": {
+  "tex": "8.4\\pm0.2",
+  "source": "phaseB_zeros.json b=16: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroKeptSixtyfour": {
+  "tex": "4.5\\pm0.6",
+  "source": "phaseB_zeros.json b=64: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroKeptThirtytwo": {
+  "tex": "6.4\\pm0.3",
+  "source": "phaseB_zeros.json b=32: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroKeptTwo": {
+  "tex": "24.1\\pm0.2",
+  "source": "phaseB_zeros.json b=2: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)"
+ },
+ "BzeroMbEight": {
+  "tex": "3.6\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=8 muon_b: |grad F|_* at the mean root (jackknife s.e. 7.1e-05, 16 replications)"
+ },
+ "BzeroMbFour": {
+  "tex": "6.9\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=4 muon_b: |grad F|_* at the mean root (jackknife s.e. 7.8e-05, 16 replications)"
+ },
+ "BzeroMbOne": {
+  "tex": "1.7\\cdot10^{-1}",
+  "source": "phaseB_zeros.json b=1 muon_b: |grad F|_* at the mean root (jackknife s.e. 1.3e-04, 16 replications)"
+ },
+ "BzeroMbSixteen": {
+  "tex": "1.9\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=16 muon_b: |grad F|_* at the mean root (jackknife s.e. 1.9e-05, 64 replications)"
+ },
+ "BzeroMbSixtyfour": {
+  "tex": "4.9\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=64 muon_b: |grad F|_* at the mean root (jackknife s.e. 8.4e-06, 64 replications)"
+ },
+ "BzeroMbThirtytwo": {
+  "tex": "9.7\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=32 muon_b: |grad F|_* at the mean root (jackknife s.e. 1.2e-05, 64 replications)"
+ },
+ "BzeroMbTwo": {
+  "tex": "1.2\\cdot10^{-1}",
+  "source": "phaseB_zeros.json b=2 muon_b: |grad F|_* at the mean root (jackknife s.e. 1.3e-04, 16 replications)"
+ },
+ "BzeroMtwobEight": {
+  "tex": "1.9\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=8 muon_2b: |grad F|_* at the mean root (jackknife s.e. 4.9e-05, 16 replications)"
+ },
+ "BzeroMtwobFour": {
+  "tex": "3.6\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=4 muon_2b: |grad F|_* at the mean root (jackknife s.e. 9.2e-05, 16 replications)"
+ },
+ "BzeroMtwobOne": {
+  "tex": "1.2\\cdot10^{-1}",
+  "source": "phaseB_zeros.json b=1 muon_2b: |grad F|_* at the mean root (jackknife s.e. 1.9e-04, 16 replications)"
+ },
+ "BzeroMtwobSixteen": {
+  "tex": "9.7\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=16 muon_2b: |grad F|_* at the mean root (jackknife s.e. 2.0e-05, 64 replications)"
+ },
+ "BzeroMtwobSixtyfour": {
+  "tex": "2.4\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=64 muon_2b: |grad F|_* at the mean root (jackknife s.e. 9.8e-06, 64 replications)"
+ },
+ "BzeroMtwobThirtytwo": {
+  "tex": "4.9\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=32 muon_2b: |grad F|_* at the mean root (jackknife s.e. 1.3e-05, 64 replications)"
+ },
+ "BzeroMtwobTwo": {
+  "tex": "6.9\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=2 muon_2b: |grad F|_* at the mean root (jackknife s.e. 1.4e-04, 16 replications)"
+ },
+ "BzeroMuonExp": {
+  "tex": "0.96",
+  "source": "phaseB_zeros.json: same for Muon(2b)"
+ },
+ "BzeroMuonExpLate": {
+  "tex": "0.98",
+  "source": "phaseB_zeros.json: same for Muon(2b)"
+ },
+ "BzeroNaiveEight": {
+  "tex": "9.6\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=8 naive: |grad F|_* at the mean root (jackknife s.e. 5.0e-05, 16 replications)"
+ },
+ "BzeroNaiveFour": {
+  "tex": "1.9\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=4 naive: |grad F|_* at the mean root (jackknife s.e. 8.7e-05, 16 replications)"
+ },
+ "BzeroNaiveOne": {
+  "tex": "9.4\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=1 naive: |grad F|_* at the mean root (jackknife s.e. 2.1e-04, 16 replications)"
+ },
+ "BzeroNaiveOverMtwobEight": {
+  "tex": "0.505",
+  "source": "phaseB_zeros.json b=8: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveOverMtwobFour": {
+  "tex": "0.517",
+  "source": "phaseB_zeros.json b=4: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveOverMtwobOne": {
+  "tex": "0.786",
+  "source": "phaseB_zeros.json b=1: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveOverMtwobSixteen": {
+  "tex": "0.481",
+  "source": "phaseB_zeros.json b=16: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveOverMtwobSixtyfour": {
+  "tex": "0.456",
+  "source": "phaseB_zeros.json b=64: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveOverMtwobThirtytwo": {
+  "tex": "0.465",
+  "source": "phaseB_zeros.json b=32: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveOverMtwobTwo": {
+  "tex": "0.588",
+  "source": "phaseB_zeros.json b=2: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)"
+ },
+ "BzeroNaiveRatioEight": {
+  "tex": "0.263",
+  "source": "phaseB_zeros.json b=8: naive / muon_b"
+ },
+ "BzeroNaiveRatioFour": {
+  "tex": "0.272",
+  "source": "phaseB_zeros.json b=4: naive / muon_b"
+ },
+ "BzeroNaiveRatioOne": {
+  "tex": "0.558",
+  "source": "phaseB_zeros.json b=1: naive / muon_b"
+ },
+ "BzeroNaiveRatioSixteen": {
+  "tex": "0.247",
+  "source": "phaseB_zeros.json b=16: naive / muon_b"
+ },
+ "BzeroNaiveRatioSixtyfour": {
+  "tex": "0.229",
+  "source": "phaseB_zeros.json b=64: naive / muon_b"
+ },
+ "BzeroNaiveRatioThirtytwo": {
+  "tex": "0.235",
+  "source": "phaseB_zeros.json b=32: naive / muon_b"
+ },
+ "BzeroNaiveRatioTwo": {
+  "tex": "0.339",
+  "source": "phaseB_zeros.json b=2: naive / muon_b"
+ },
+ "BzeroNaiveSixteen": {
+  "tex": "4.7\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=16 naive: |grad F|_* at the mean root (jackknife s.e. 2.3e-05, 64 replications)"
+ },
+ "BzeroNaiveSixtyfour": {
+  "tex": "1.1\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=64 naive: |grad F|_* at the mean root (jackknife s.e. 1.2e-05, 64 replications)"
+ },
+ "BzeroNaiveThirtytwo": {
+  "tex": "2.3\\cdot10^{-3}",
+  "source": "phaseB_zeros.json b=32 naive: |grad F|_* at the mean root (jackknife s.e. 1.5e-05, 64 replications)"
+ },
+ "BzeroNaiveTwo": {
+  "tex": "4.0\\cdot10^{-2}",
+  "source": "phaseB_zeros.json b=2 naive: |grad F|_* at the mean root (jackknife s.e. 1.5e-04, 16 replications)"
+ },
+ "BzeroOtherReps": {
+  "tex": "6",
+  "source": "phaseB_zeros.json: replications on the other instances"
+ },
+ "BzeroPairs": {
+  "tex": "5\\cdot10^{5}",
+  "source": "phaseB_zeros.json: pairs per replication"
+ },
+ "BzeroReps": {
+  "tex": "16--64",
+  "source": "phaseB_zeros.json: replications per batch size (range)"
+ },
+ "BzeroSignedExp": {
+  "tex": "2.13",
+  "source": "phaseB_zeros.json: log-ratio exponent between b=8 and b=32 of the component of the corrected zero along the zero of Muon(2b)"
+ },
+ "Cbatches": {
+  "tex": "8, 16, 32",
+  "source": "phaseC_cooldown.json: batch sizes"
+ },
+ "CbestMbEight": {
+  "tex": "2.9\\cdot10^{-1}",
+  "source": "phaseC_cooldown.json muon_b b=8: median over the evaluation seeds of the cell selected on the selection seeds, q=0.95, lr0 or c=3.0 (edge of the grid: q False, lr0 False; range [2.8e-01, 3.0e-01])"
+ },
+ "CbestMbSixteen": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseC_cooldown.json muon_b b=16: median over the evaluation seeds of the cell selected on the selection seeds, q=0.98, lr0 or c=1.0 (edge of the grid: q False, lr0 False; range [3.4e-02, 4.1e-02])"
+ },
+ "CbestMbThirtytwo": {
+  "tex": "9.8\\cdot10^{-3}",
+  "source": "phaseC_cooldown.json muon_b b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=0.98, lr0 or c=3.0 (edge of the grid: q False, lr0 False; range [8.9e-03, 1.2e-02])"
+ },
+ "CbestMtwobEight": {
+  "tex": "3.7\\cdot10^{-2}",
+  "source": "phaseC_cooldown.json muon_2b b=8: median over the evaluation seeds of the cell selected on the selection seeds, q=0.98, lr0 or c=3.0 (edge of the grid: q False, lr0 False; range [3.5e-02, 4.1e-02])"
+ },
+ "CbestMtwobSixteen": {
+  "tex": "1.0\\cdot10^{-2}",
+  "source": "phaseC_cooldown.json muon_2b b=16: median over the evaluation seeds of the cell selected on the selection seeds, q=0.98, lr0 or c=3.0 (edge of the grid: q False, lr0 False; range [9.3e-03, 1.2e-02])"
+ },
+ "CbestMtwobThirtytwo": {
+  "tex": "4.7\\cdot10^{-3}",
+  "source": "phaseC_cooldown.json muon_2b b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=0.98, lr0 or c=3.0 (edge of the grid: q False, lr0 False; range [4.4e-03, 5.1e-03])"
+ },
+ "CbestRoneEight": {
+  "tex": "4.6\\cdot10^{-2}",
+  "source": "phaseC_cooldown.json R1 b=8: median over the evaluation seeds of the cell selected on the selection seeds, q=0.99, lr0 or c=0.1 (edge of the grid: q False, lr0 False; range [4.2e-02, 5.4e-02])"
+ },
+ "CbestRoneSixteen": {
+  "tex": "9.3\\cdot10^{-3}",
+  "source": "phaseC_cooldown.json R1 b=16: median over the evaluation seeds of the cell selected on the selection seeds, q=0.99, lr0 or c=1.0 (edge of the grid: q False, lr0 False; range [8.5e-03, 1.0e-02])"
+ },
+ "CbestRoneThirtytwo": {
+  "tex": "7.4\\cdot10^{-3}",
+  "source": "phaseC_cooldown.json R1 b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=0.99, lr0 or c=1.0 (edge of the grid: q False, lr0 False; range [6.0e-03, 8.7e-03])"
+ },
+ "CbestRtwoEight": {
+  "tex": "4.3\\cdot10^{-2}",
+  "source": "phaseC_cooldown.json R2 b=8: median over the evaluation seeds of the cell selected on the selection seeds, q=0.99, lr0 or c=0.1 (edge of the grid: q False, lr0 False; range [4.1e-02, 4.7e-02])"
+ },
+ "CbestRtwoSixteen": {
+  "tex": "6.5\\cdot10^{-3}",
+  "source": "phaseC_cooldown.json R2 b=16: median over the evaluation seeds of the cell selected on the selection seeds, q=0.99, lr0 or c=1.0 (edge of the grid: q False, lr0 False; range [5.7e-03, 7.5e-03])"
+ },
+ "CbestRtwoThirtytwo": {
+  "tex": "4.4\\cdot10^{-3}",
+  "source": "phaseC_cooldown.json R2 b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=0.99, lr0 or c=1.0 (edge of the grid: q False, lr0 False; range [4.2e-03, 5.4e-03])"
+ },
+ "CbestSagaEight": {
+  "tex": "2.4\\cdot10^{-9}",
+  "source": "phaseC_cooldown.json saga_euclid b=8: median over the evaluation seeds of the cell selected on the selection seeds, q=1.0, lr0 or c=8.0 (edge of the grid: q False, lr0 False; range [2.4e-09, 2.5e-09])"
+ },
+ "CbestSagaMuonEight": {
+  "tex": "4.3\\cdot10^{-28}",
+  "source": "phaseC_cooldown.json saga_muon b=8: median over the evaluation seeds of the cell selected on the selection seeds, q=0.8, lr0 or c=10.0 (edge of the grid: q False, lr0 True; range [3.6e-28, 4.9e-28])"
+ },
+ "CbestSagaMuonSixteen": {
+  "tex": "3.8\\cdot10^{-28}",
+  "source": "phaseC_cooldown.json saga_muon b=16: median over the evaluation seeds of the cell selected on the selection seeds, q=0.8, lr0 or c=10.0 (edge of the grid: q False, lr0 True; range [3.0e-28, 4.9e-28])"
+ },
+ "CbestSagaMuonThirtytwo": {
+  "tex": "4.3\\cdot10^{-28}",
+  "source": "phaseC_cooldown.json saga_muon b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=0.9, lr0 or c=3.0 (edge of the grid: q False, lr0 False; range [3.6e-28, 4.6e-28])"
+ },
+ "CbestSagaSixteen": {
+  "tex": "8.4\\cdot10^{-7}",
+  "source": "phaseC_cooldown.json saga_euclid b=16: median over the evaluation seeds of the cell selected on the selection seeds, q=1.0, lr0 or c=16.0 (edge of the grid: q False, lr0 False; range [2.5e-09, 2.3e+02])"
+ },
+ "CbestSagaThirtytwo": {
+  "tex": "1.5\\cdot10^{-5}",
+  "source": "phaseC_cooldown.json saga_euclid b=32: median over the evaluation seeds of the cell selected on the selection seeds, q=1.0, lr0 or c=16.0 (edge of the grid: q False, lr0 False; range [1.4e-05, 1.5e-05])"
+ },
+ "Ccells": {
+  "tex": "63",
+  "source": "phaseC_cooldown.json: cells of the (q, lr0) grid"
+ },
+ "Ccgrid": {
+  "tex": "0.0625,\\,0.125,\\,0.25,\\,0.5,\\,1,\\,2,\\,4,\\,8,\\,16,\\,32,\\,64",
+  "source": "phaseC_cooldown.json: grid of c (Euclidean SAGA)"
+ },
+ "Cedge": {
+  "tex": "saga\\_muon",
+  "source": "phaseC_cooldown.json: methods whose best cell is on an edge of the grid for some batch size"
+ },
+ "Clrgrid": {
+  "tex": "0.01,\\,0.03,\\,0.1,\\,0.3,\\,1,\\,3,\\,10",
+  "source": "phaseC_cooldown.json: grid of lr_0"
+ },
+ "Cpasses": {
+  "tex": "300",
+  "source": "phaseC_cooldown.json"
+ },
+ "Cqgrid": {
+  "tex": "0.7,\\,0.8,\\,0.9,\\,0.95,\\,0.98,\\,0.99,\\,0.995,\\,0.998,\\,1",
+  "source": "phaseC_cooldown.json: grid of q"
+ },
+ "CratioRoneEight": {
+  "tex": "1.25",
+  "source": "phaseC_cooldown.json b=8: best median of R1 / best median of Muon(2b)"
+ },
+ "CratioRoneSixteen": {
+  "tex": "0.90",
+  "source": "phaseC_cooldown.json b=16: best median of R1 / best median of Muon(2b)"
+ },
+ "CratioRoneThirtytwo": {
+  "tex": "1.57",
+  "source": "phaseC_cooldown.json b=32: best median of R1 / best median of Muon(2b)"
+ },
+ "CratioRtwoEight": {
+  "tex": "1.16",
+  "source": "phaseC_cooldown.json b=8: best median of R2 / best median of Muon(2b)"
+ },
+ "CratioRtwoSixteen": {
+  "tex": "0.63",
+  "source": "phaseC_cooldown.json b=16: best median of R2 / best median of Muon(2b)"
+ },
+ "CratioRtwoThirtytwo": {
+  "tex": "0.95",
+  "source": "phaseC_cooldown.json b=32: best median of R2 / best median of Muon(2b)"
+ },
+ "Cruns": {
+  "tex": "19560",
+  "source": "phaseC_cooldown.json: number of runs"
+ },
+ "Cseeds": {
+  "tex": "10",
+  "source": "phaseC_cooldown.json: evaluation seeds"
+ },
+ "CseedsSelect": {
+  "tex": "10",
+  "source": "phaseC_cooldown.json: selection seeds"
+ },
+ "DHalfBeffEight": {
+  "tex": "0.282",
+  "source": "phaseD_momentum.json beta=0.5 b=8: b_eff x bias of mom_muon_b (b_eff = 18.67)"
+ },
+ "DHalfBeffFour": {
+  "tex": "0.263",
+  "source": "phaseD_momentum.json beta=0.5 b=4: b_eff x bias of mom_muon_b (b_eff = 9.33)"
+ },
+ "DHalfBeffOne": {
+  "tex": "0.194",
+  "source": "phaseD_momentum.json beta=0.5 b=1: b_eff x bias of mom_muon_b (b_eff = 2.33)"
+ },
+ "DHalfBeffTwo": {
+  "tex": "0.236",
+  "source": "phaseD_momentum.json beta=0.5 b=2: b_eff x bias of mom_muon_b (b_eff = 4.67)"
+ },
+ "DHalfFracRoneEight": {
+  "tex": "2.7\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRoneFour": {
+  "tex": "7.2\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRoneOne": {
+  "tex": "24.6\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRoneTwo": {
+  "tex": "13.6\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRtwoEight": {
+  "tex": "4.3\\pm0.3",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRtwoFour": {
+  "tex": "8.1\\pm0.2",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRtwoOne": {
+  "tex": "25.2\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfFracRtwoTwo": {
+  "tex": "14.5\\pm0.1",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DHalfMbEight": {
+  "tex": "(1.51\\pm0.00)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.5e-05; upper limit when below three floors)"
+ },
+ "DHalfMbFour": {
+  "tex": "(2.81\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=4: pooled bias over 256 chains, jackknife s.e. (noise floor 1.3e-04; upper limit when below three floors)"
+ },
+ "DHalfMbOne": {
+  "tex": "(8.32\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 2.5e-04; upper limit when below three floors)"
+ },
+ "DHalfMbTwo": {
+  "tex": "(5.05\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.7e-04; upper limit when below three floors)"
+ },
+ "DHalfMtwobEight": {
+  "tex": "(7.98\\pm0.04)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 7.0e-05; upper limit when below three floors)"
+ },
+ "DHalfMtwobFour": {
+  "tex": "(1.51\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=4: pooled bias over 256 chains, jackknife s.e. (noise floor 9.3e-05; upper limit when below three floors)"
+ },
+ "DHalfMtwobOne": {
+  "tex": "(5.05\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 1.7e-04; upper limit when below three floors)"
+ },
+ "DHalfMtwobTwo": {
+  "tex": "(2.82\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_muon_2b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.3e-04; upper limit when below three floors)"
+ },
+ "DHalfRoneEight": {
+  "tex": "(5.98\\pm0.21)\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.6e-05; upper limit when below three floors)"
+ },
+ "DHalfRoneFour": {
+  "tex": "(1.80\\pm0.04)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.6e-05; upper limit when below three floors)"
+ },
+ "DHalfRoneOne": {
+  "tex": "(1.29\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=1: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.5e-04; upper limit when below three floors)"
+ },
+ "DHalfRoneTwo": {
+  "tex": "(4.76\\pm0.06)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R1 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.0e-04; upper limit when below three floors)"
+ },
+ "DHalfRtwoEight": {
+  "tex": "(6.94\\pm0.19)\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 4.3e-05; upper limit when below three floors)"
+ },
+ "DHalfRtwoFour": {
+  "tex": "(1.92\\pm0.03)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.7e-05; upper limit when below three floors)"
+ },
+ "DHalfRtwoOne": {
+  "tex": "(1.33\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=1: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.1e-04; upper limit when below three floors)"
+ },
+ "DHalfRtwoTwo": {
+  "tex": "(4.90\\pm0.04)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.5 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.6e-05; upper limit when below three floors)"
+ },
+ "DNineBeffEight": {
+  "tex": "0.287",
+  "source": "phaseD_momentum.json beta=0.9 b=8: b_eff x bias of mom_muon_b (b_eff = 114.11)"
+ },
+ "DNineBeffFour": {
+  "tex": "0.281",
+  "source": "phaseD_momentum.json beta=0.9 b=4: b_eff x bias of mom_muon_b (b_eff = 57.05)"
+ },
+ "DNineBeffOne": {
+  "tex": "0.263",
+  "source": "phaseD_momentum.json beta=0.9 b=1: b_eff x bias of mom_muon_b (b_eff = 14.26)"
+ },
+ "DNineBeffTwo": {
+  "tex": "0.278",
+  "source": "phaseD_momentum.json beta=0.9 b=2: b_eff x bias of mom_muon_b (b_eff = 28.53)"
+ },
+ "DNineFracRoneEight": {
+  "tex": "-4.5\\pm2.0",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRoneFour": {
+  "tex": "-2.3\\pm1.5",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRoneOne": {
+  "tex": "4.7\\pm0.8",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRoneTwo": {
+  "tex": "0.7\\pm1.1",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRtwoEight": {
+  "tex": "3.6\\pm1.5",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRtwoFour": {
+  "tex": "3.3\\pm1.1",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRtwoOne": {
+  "tex": "7.4\\pm0.5",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineFracRtwoTwo": {
+  "tex": "5.0\\pm0.8",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: signed fraction of the bias of momentum Muon at batch 2b, percent"
+ },
+ "DNineMbEight": {
+  "tex": "(2.51\\pm0.05)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 9.5e-05; upper limit when below three floors)"
+ },
+ "DNineMbFour": {
+  "tex": "(4.92\\pm0.07)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=4: pooled bias over 256 chains, jackknife s.e. (noise floor 1.3e-04; upper limit when below three floors)"
+ },
+ "DNineMbOne": {
+  "tex": "(1.85\\pm0.01)\\cdot10^{-2}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 2.5e-04; upper limit when below three floors)"
+ },
+ "DNineMbTwo": {
+  "tex": "(9.74\\pm0.09)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.8e-04; upper limit when below three floors)"
+ },
+ "DNineMtwobEight": {
+  "tex": "(1.29\\pm0.03)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=8: pooled bias over 256 chains, jackknife s.e. (noise floor 6.8e-05; upper limit when below three floors)"
+ },
+ "DNineMtwobFour": {
+  "tex": "(2.49\\pm0.05)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=4: pooled bias over 256 chains, jackknife s.e. (noise floor 9.4e-05; upper limit when below three floors)"
+ },
+ "DNineMtwobOne": {
+  "tex": "(9.82\\pm0.10)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=1: pooled bias over 256 chains, jackknife s.e. (noise floor 1.7e-04; upper limit when below three floors)"
+ },
+ "DNineMtwobTwo": {
+  "tex": "(4.97\\pm0.07)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_muon_2b b=2: pooled bias over 256 chains, jackknife s.e. (noise floor 1.3e-04; upper limit when below three floors)"
+ },
+ "DNineRoneEight": {
+  "tex": "<1.2\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.3e-05; upper limit when below three floors)"
+ },
+ "DNineRoneFour": {
+  "tex": "<2.3\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.5e-05; upper limit when below three floors)"
+ },
+ "DNineRoneOne": {
+  "tex": "(8.65\\pm0.76)\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=1: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.5e-04; upper limit when below three floors)"
+ },
+ "DNineRoneTwo": {
+  "tex": "(4.09\\pm0.54)\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R1 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.0e-04; upper limit when below three floors)"
+ },
+ "DNineRtwoEight": {
+  "tex": "<1.0\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=8: pooled bias over 1024 chains, jackknife s.e. (noise floor 3.8e-05; upper limit when below three floors)"
+ },
+ "DNineRtwoFour": {
+  "tex": "(1.53\\pm0.29)\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=4: pooled bias over 1024 chains, jackknife s.e. (noise floor 5.1e-05; upper limit when below three floors)"
+ },
+ "DNineRtwoOne": {
+  "tex": "(1.15\\pm0.05)\\cdot10^{-3}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=1: pooled bias over 1024 chains, jackknife s.e. (noise floor 1.0e-04; upper limit when below three floors)"
+ },
+ "DNineRtwoTwo": {
+  "tex": "(4.42\\pm0.34)\\cdot10^{-4}",
+  "source": "phaseD_momentum.json beta=0.9 mom_R2 b=2: pooled bias over 1024 chains, jackknife s.e. (noise floor 7.2e-05; upper limit when below three floors)"
+ },
+ "DT": {
+  "tex": "120000",
+  "source": "phaseD_momentum.json"
+ },
+ "Dchains": {
+  "tex": "1024",
+  "source": "phaseD_momentum.json: chains of the first row"
+ },
+ "EgaussRone": {
+  "tex": "1.586",
+  "source": "3 - sqrt(2): sign steps, Gaussian noise"
+ },
+ "EgaussRtwo": {
+  "tex": "1.086",
+  "source": "5/2 - sqrt(2)"
+ },
+ "EnoiseMbEight": {
+  "tex": "2.000",
+  "source": "phaseA_extra.json b=8 muon_b: E|O|_F^2 at G = 0"
+ },
+ "EnoiseMbOne": {
+  "tex": "2.000",
+  "source": "phaseA_extra.json b=1 muon_b: E|O|_F^2 at G = 0"
+ },
+ "EnoiseMbSixtyfour": {
+  "tex": "2.000",
+  "source": "phaseA_extra.json b=64 muon_b: E|O|_F^2 at G = 0"
+ },
+ "EnoiseMtwobEight": {
+  "tex": "2.000",
+  "source": "phaseA_extra.json b=8 muon_2b: E|O|_F^2 at G = 0"
+ },
+ "EnoiseMtwobOne": {
+  "tex": "2.000",
+  "source": "phaseA_extra.json b=1 muon_2b: E|O|_F^2 at G = 0"
+ },
+ "EnoiseMtwobSixtyfour": {
+  "tex": "2.000",
+  "source": "phaseA_extra.json b=64 muon_2b: E|O|_F^2 at G = 0"
+ },
+ "EnoiseRoneEight": {
+  "tex": "2.662",
+  "source": "phaseA_extra.json b=8 R1: E|O|_F^2 at G = 0"
+ },
+ "EnoiseRoneOne": {
+  "tex": "2.615",
+  "source": "phaseA_extra.json b=1 R1: E|O|_F^2 at G = 0"
+ },
+ "EnoiseRoneSixtyfour": {
+  "tex": "2.668",
+  "source": "phaseA_extra.json b=64 R1: E|O|_F^2 at G = 0"
+ },
+ "EnoiseRtwoEight": {
+  "tex": "1.665",
+  "source": "phaseA_extra.json b=8 R2: E|O|_F^2 at G = 0"
+ },
+ "EnoiseRtwoOne": {
+  "tex": "1.642",
+  "source": "phaseA_extra.json b=1 R2: E|O|_F^2 at G = 0"
+ },
+ "EnoiseRtwoSixtyfour": {
+  "tex": "1.669",
+  "source": "phaseA_extra.json b=64 R2: E|O|_F^2 at G = 0"
+ },
+ "EopRoneEight": {
+  "tex": "2.41",
+  "source": "phaseA_extra.json b=8: largest operator norm of R1 over 20000 draws"
+ },
+ "EopRoneOne": {
+  "tex": "2.41",
+  "source": "phaseA_extra.json b=1: largest operator norm of R1 over 20000 draws"
+ },
+ "EopRoneSixtyfour": {
+  "tex": "2.41",
+  "source": "phaseA_extra.json b=64: largest operator norm of R1 over 20000 draws"
+ },
+ "ErBatches": {
+  "tex": "1, 4, 16, 64",
+  "source": "phaseA_extra.json radial: batch sizes"
+ },
+ "ErDirs": {
+  "tex": "26",
+  "source": "phaseA_extra.json radial: directions"
+ },
+ "ErFarCorr": {
+  "tex": "0.414",
+  "source": "phaseA_extra.json: min radial component of the corrected field at r = 10"
+ },
+ "ErNegCorr": {
+  "tex": "none",
+  "source": "phaseA_extra.json: largest r (in units of b^(-1/2)) with a direction whose radial component is negative by 3 s.e., corr"
+ },
+ "ErNegMtwob": {
+  "tex": "0.2",
+  "source": "phaseA_extra.json: largest r (in units of b^(-1/2)) with a direction whose radial component is negative by 3 s.e., m2b"
+ },
+ "ErPairs": {
+  "tex": "1\\cdot10^{6}",
+  "source": "phaseA_extra.json radial: pairs per batch size"
+ },
+ "ErPosFromCorr": {
+  "tex": "0.01",
+  "source": "phaseA_extra.json: smallest r from which the minimum over directions and batch sizes stays positive by 3 s.e., corr"
+ },
+ "ErPosFromMtwob": {
+  "tex": "0.3",
+  "source": "phaseA_extra.json: smallest r from which the minimum over directions and batch sizes stays positive by 3 s.e., m2b"
+ },
+ "EvarMbEight": {
+  "tex": "2.00",
+  "source": "phaseA_extra.json b=8 muon_b: 2 cov / cov(Muon 2b)"
+ },
+ "EvarMbOne": {
+  "tex": "1.97",
+  "source": "phaseA_extra.json b=1 muon_b: 2 cov / cov(Muon 2b)"
+ },
+ "EvarMbSixtyfour": {
+  "tex": "2.00",
+  "source": "phaseA_extra.json b=64 muon_b: 2 cov / cov(Muon 2b)"
+ },
+ "EvarRoneEight": {
+  "tex": "2.67",
+  "source": "phaseA_extra.json b=8 R1: 2 cov / cov(Muon 2b)"
+ },
+ "EvarRoneOne": {
+  "tex": "2.65",
+  "source": "phaseA_extra.json b=1 R1: 2 cov / cov(Muon 2b)"
+ },
+ "EvarRoneSixtyfour": {
+  "tex": "2.67",
+  "source": "phaseA_extra.json b=64 R1: 2 cov / cov(Muon 2b)"
+ },
+ "EvarRtwoEight": {
+  "tex": "1.67",
+  "source": "phaseA_extra.json b=8 R2: 2 cov / cov(Muon 2b)"
+ },
+ "EvarRtwoOne": {
+  "tex": "1.66",
+  "source": "phaseA_extra.json b=1 R2: 2 cov / cov(Muon 2b)"
+ },
+ "EvarRtwoSixtyfour": {
+  "tex": "1.67",
+  "source": "phaseA_extra.json b=64 R2: 2 cov / cov(Muon 2b)"
  }
 }

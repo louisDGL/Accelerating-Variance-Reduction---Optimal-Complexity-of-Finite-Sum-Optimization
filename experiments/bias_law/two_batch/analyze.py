@@ -58,6 +58,24 @@ def scipm(x, se):
     return f"({x / 10.0 ** e:.2f}\\pm{se / 10.0 ** e:.2f})\\cdot10^{{{e}}}"
 
 
+def pct(x, se):
+    """A fraction and its s.e., in percent, with the digits set by the s.e."""
+    d = 2 if 100 * se < 0.095 else 1
+    return f"{100 * x:.{d}f}\\pm{100 * se:.{d}f}"
+
+
+def lim(e):
+    """Pooled bias of runs: value and jackknife s.e., or an upper limit when it is within three noise floors (the
+    nuclear norm of a noisy mean is positive even when the bias is zero)."""
+    if e["bias"] > 3 * e.get("bias_noise_floor", 0.0):
+        return scipm(e["bias"], e["bias_se"])
+    return "<" + sci(e["bias"] + 2 * e["bias_se"])
+
+
+def resolved(e):
+    return e["bias"] > 3 * e.get("bias_noise_floor", 0.0)
+
+
 def load(name):
     p = os.path.join(RES, name)
     return json.load(open(p)) if os.path.exists(p) else None
@@ -82,6 +100,12 @@ def phase_a():
         sl = np.polyfit(np.log([r["b"] for r in rows if r["b"] >= 64]),
                         np.log([abs(r["corr"]) for r in rows if r["b"] >= 64]), 1)[0]
         put("AoneCorrSlope", f"{sl:.2f}", "phaseA_1x1.json, log-log slope of |zero| over b >= 64")
+        put("AoneCorrLimit", f"{big['b'] ** 2 * big['corr'] * 1e4:.2f}\\cdot10^{{-4}}", f"phaseA_1x1.json, b={big['b']}: b^2 x corrected zero, signed (formal value -1/1080 = -9.26e-4)")
+        sel = [r for r in rows if r["b"] in (1, 2, 4, 8, 64)]
+        put("AoneBsqList", ",\\ ".join(f"{r['b'] ** 2 * r['corr'] * 1e4:+.2f}" for r in sel), "phaseA_1x1.json: 1e4 x b^2 x corrected zero at b = " + ", ".join(str(r["b"]) for r in sel))
+        for bq in (8, 64):
+            rq = [r for r in rows if r["b"] == bq][0]
+            put("AoneKept" + WORD[bq], f"{100 * abs(rq['corr']) / abs(rq['plain2']):.3f}", f"phaseA_1x1.json b={bq}: |corrected zero| / zero of Muon(2b), percent")
         out["1x1"] = rows
     sec = {}
     for size, tag in (("1x3", "Athree"), ("2x3", "Atwo")):
@@ -198,7 +222,7 @@ def phase_b():
         out["zeros"] = Z
         put("BzeroExactOne", f"{zeros['exact_b1']['gnorm_W_lad']:.4f}", "phaseB_zeros.json: |grad F(W_LAD)|_* (exact zero of Muon at b = 1)")
         put("BzeroPairs", sci(zeros["S_pairs"], 0), "phaseB_zeros.json: pairs per replication")
-        put("BzeroReps", "--".join(str(v) for v in sorted({row["reps"] for row in zeros["summary"]})), "phaseB_zeros.json: replications per batch size (range)")
+        put("BzeroReps", " to ".join(str(v) for v in sorted({row["reps"] for row in zeros["summary"]})), "phaseB_zeros.json: replications per batch size (range)")
         for b, row in Z.items():
             w = WORD[b]
             for k, kk in (("muon_b", "Mb"), ("muon_2b", "Mtwob"), ("corrected", "Corr"), ("naive", "Naive")):
@@ -210,22 +234,31 @@ def phase_b():
             put(f"BzeroGainSe{w}", f"{gse:.1f}", f"phaseB_zeros.json b={b}: s.e. of the gain (jackknife, delta method)")
             put(f"BzeroCorrSig{w}", f"{c['gnorm_of_mean_root'] / c['gnorm_of_mean_root_jk_se']:.1f}", f"phaseB_zeros.json b={b}: corrected zero in units of its s.e.")
             put(f"BzeroNaiveRatio{w}", f"{row['naive']['gnorm_of_mean_root'] / m1['gnorm_of_mean_root']:.3f}", f"phaseB_zeros.json b={b}: naive / muon_b")
+            put(f"BzeroNaiveOverMtwob{w}", f"{row['naive']['gnorm_of_mean_root'] / m2['gnorm_of_mean_root']:.3f}", f"phaseB_zeros.json b={b}: naive / muon_2b, nuclear norms at the mean roots (first-order prediction 0.453)")
+            put(f"BzeroKept{w}", f"{100 / g:.1f}\\pm{100 * gse / g ** 2:.1f}", f"phaseB_zeros.json b={b}: corrected / muon_2b, nuclear norms at the mean roots, percent (jackknife, delta method)")
+            put(f"BzeroFrac{w}", pct(c["signed_fraction_of_muon_2b"], c["signed_fraction_of_muon_2b_se"]), f"phaseB_zeros.json b={b}: signed fraction of the zero of Muon(2b) kept by the corrected zero, percent (paired jackknife over {row['reps']} replications)")
         ex = lambda k, b0, b1: np.log(Z[b0][k]["gnorm_of_mean_root"] / Z[b1][k]["gnorm_of_mean_root"]) / np.log(b1 / b0)
         if 4 in Z and 32 in Z:
             put("BzeroCorrExp", f"{ex('corrected', 4, 32):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero between b=4 and b=32")
             put("BzeroMuonExp", f"{ex('muon_2b', 4, 32):.2f}", "phaseB_zeros.json: same for Muon(2b)")
-        if 8 in Z and 32 in Z:
-            put("BzeroCorrExpLate", f"{ex('corrected', 8, 32):.2f}", "phaseB_zeros.json: exponent of the corrected zero between b=8 and b=32")
+        if 8 in Z and 64 in Z:
+            put("BzeroCorrExpLate", f"{ex('corrected', 8, 64):.2f}", "phaseB_zeros.json: log-ratio exponent of the corrected zero (nuclear norm) between b=8 and b=64")
+            put("BzeroMuonExpLate", f"{ex('muon_2b', 8, 64):.2f}", "phaseB_zeros.json: same for Muon(2b)")
+            sg = lambda b: Z[b]["corrected"]["signed_fraction_of_muon_2b"] * Z[b]["muon_2b"]["gnorm_of_mean_root"]
+            put("BzeroSignedExp", f"{np.log(sg(8) / sg(32)) / np.log(4):.2f}", "phaseB_zeros.json: log-ratio exponent between b=8 and b=32 of the component of the corrected zero along the zero of Muon(2b)")
         others = {k: v for k, v in zeros.get("instances", {}).items() if k != "4"}
         out["others"] = others
         for b in (2, 8, 32):
-            vals = []
+            vals, fr = [], []
             for k, v in sorted(others.items()):
                 row = [r for r in v["summary"] if r["b"] == b]
                 if row:
-                    vals.append(row[0]["muon_2b"]["gnorm_of_mean_root"] / row[0]["corrected"]["gnorm_of_mean_root"])
+                    vals.append(100 * row[0]["corrected"]["gnorm_of_mean_root"] / row[0]["muon_2b"]["gnorm_of_mean_root"])
+                    fr.append(pct(row[0]["corrected"]["signed_fraction_of_muon_2b"], row[0]["corrected"]["signed_fraction_of_muon_2b_se"]))
             if vals:
-                put(f"BzeroGainOther{WORD[b]}", " and ".join(f"{v:.1f}" for v in vals), f"phaseB_zeros.json b={b}: muon_2b / corrected on the instances {sorted(others)}")
+                put(f"BzeroKeptOther{WORD[b]}", " and ".join(f"{v:.1f}" for v in vals), f"phaseB_zeros.json b={b}: corrected / muon_2b (nuclear norms, percent) on the instances {sorted(others)}")
+                put(f"BzeroFracOther{WORD[b]}", "$ and $".join(fr), f"phaseB_zeros.json b={b}: signed fraction (percent) on the instances {sorted(others)}")
+        put("BzeroOtherReps", "--".join(str(x) for x in sorted({r["reps"] for v in others.values() for r in v["summary"]})), "phaseB_zeros.json: replications on the other instances")
     if runs:
         cps = runs["checkpoints"]
         R = {(r["method"], r["b"]): r for r in runs["runs"]}
@@ -239,7 +272,11 @@ def phase_b():
         for (m, b), rec in R.items():
             e = rec["checkpoints"][-1]
             w = WORD[b]; mm = BM[m]
-            put(f"Brun{mm}{w}", scipm(e["bias"], e["bias_se"]), f"phaseB_runs.json {m} b={b}: |grad F|_* at the tail average pooled over {e['chains']} chains, at T, jackknife s.e.")
+            put(f"Brun{mm}{w}", lim(e), f"phaseB_runs.json {m} b={b}: |grad F|_* at the tail average pooled over {e['chains']} chains, at T, jackknife s.e. (noise floor {e['bias_noise_floor']:.1e}; upper limit = value + 2 s.e. when below three floors)")
+            if "signed_fraction_of_muon_2b" in e and m in ("R1", "R2", "naive", "saga_muon_fixed"):
+                put(f"BrunFrac{mm}{w}", pct(e["signed_fraction_of_muon_2b"], e["signed_fraction_of_muon_2b_se"]), f"phaseB_runs.json {m} b={b}: signed fraction of the bias of Muon(2b) at T, percent (jackknife over the chains of both)")
+                if m == "R2":
+                    put(f"BrunFracTrace{mm}{w}", ",\\ ".join(f"{100 * c['signed_fraction_of_muon_2b']:.1f}" for c in rec["checkpoints"]), f"phaseB_runs.json {m} b={b}: the same at the checkpoints {cps}, percent")
             put(f"Blast{mm}{w}", sci(e["last_dist_median"]), f"phaseB_runs.json {m} b={b}: median over chains of |W_T - W_LS|_F")
             put(f"Btail{mm}{w}", sci(e["tail_dist_mean"]), f"phaseB_runs.json {m} b={b}: mean over chains of |tail average - W_LS|_F at T")
         Z = out["zeros"]
@@ -273,19 +310,30 @@ def table_b(B, b):
     """LaTeX rows of the comparison at batch size b (decaying lengths, instance of Figure 3), at the last checkpoint."""
     R, Z = B["runs"], B["zeros"]
     spec = [("muon_b", "Muon, batch $b$", "muon_b"), ("muon_2b", "Muon, batch $2b$", "muon_2b"),
-            ("R1", "two-batch R1", "corrected"), ("R2", "two-batch R2", "corrected"),
-            ("saga_muon_fixed", "SAGA+Muon, same lengths", None), ("saga_muon_nuc", "SAGA+Muon, nuclear-scaled", None),
+            ("naive", "weight $2$ (form R1)", "naive"),
+            ("R1", "two-batch R1 ($\\sqrt2$)", "corrected"), ("R2", "two-batch R2 ($\\sqrt2$)", "corrected"),
+            ("saga_muon_fixed", "SAGA+Muon, lengths $\\eta_t$", None), ("saga_muon_nuc", "SAGA+Muon, length $\\gamma\\|\\cdot\\|_\\ast$", None),
             ("saga_euclid", "SAGA (Euclidean)", None)]
-    cost = {"muon_b": ("$b$", "1"), "muon_2b": ("$2b$", "1"), "R1": ("$2b$", "2"), "R2": ("$2b$", "3"),
-            "saga_muon_fixed": ("$b$", "1"), "saga_muon_nuc": ("$b$", "1"), "saga_euclid": ("$b$", "0")}
+    buf, tab = "1 gradient", "$n\\times K$ table"
+    cost = {"muon_b": ("$b$", "1", "--"), "muon_2b": ("$2b$", "1", "--"), "naive": ("$2b$", "2", buf), "R1": ("$2b$", "2", buf),
+            "R2": ("$2b$", "3", buf), "saga_muon_fixed": ("$b$", "1", tab), "saga_muon_nuc": ("$b$", "1", tab),
+            "saga_euclid": ("$b$", "0", tab)}
     rows = []
     for m, label, zk in spec:
         if (m, b) not in R:
             continue
         e = R[(m, b)]["checkpoints"][-1]
-        zero = f"${sci(Z[b][zk]['gnorm_of_mean_root'])}$" if (Z and zk and b in Z) else "0"
-        g, p = cost[m]
-        rows.append(f"{label} & {g} & {p} & {zero} & ${scipm(e['bias'], e['bias_se'])}$ & ${sci(e['tail_dist_mean'])}$ & "
+        zero = f"${sci(Z[b][zk]['gnorm_of_mean_root'], 2)}$" if (Z and zk and b in Z) else "0"
+        g, p, mem = cost[m]
+        if m == "muon_2b":
+            fr = "100"
+        elif "signed_fraction_of_muon_2b" not in e or m in ("saga_muon_nuc", "saga_euclid"):
+            fr = "--"
+        elif 100 * (abs(e["signed_fraction_of_muon_2b"]) + 2 * e["signed_fraction_of_muon_2b_se"]) < 0.01:
+            fr = "$|\\cdot|<0.01$"
+        else:
+            fr = f"${pct(e['signed_fraction_of_muon_2b'], e['signed_fraction_of_muon_2b_se'])}$"
+        rows.append(f"{label} & {g} & {p} & {zero} & ${lim(e)}$ & {fr} & ${sci(e['tail_dist_mean'])}$ & "
                     f"${sci(e['last_dist_median'])}$ \\\\")
     return "\n".join(rows)
 
@@ -300,15 +348,21 @@ def phase_c():
     c = load("phaseC_cooldown.json")
     if not c:
         return None
+    for r in c["summary"]:
+        for cell in r["grid"] + [r["best"]]:
+            for k in ("median", "min", "max", "select_median"):
+                cell[k] = float("inf") if cell[k] is None else cell[k]
     S = {(r["method"], r["b"]): r for r in c["summary"]}
-    put("Cpasses", str(c["passes"]), "phaseC_cooldown.json"); put("Cseeds", str(len(c["seeds"])), "phaseC_cooldown.json")
+    put("Cpasses", str(c["passes"]), "phaseC_cooldown.json"); put("Cseeds", str(len(c["eval_seeds"])), "phaseC_cooldown.json: evaluation seeds")
+    put("CseedsSelect", str(len(c["select_seeds"])), "phaseC_cooldown.json: selection seeds")
+    put("Ccells", str(len(c["q_grid"]) * len(c["lr0_grid"])), "phaseC_cooldown.json: cells of the (q, lr0) grid")
     put("Cqgrid", ",\\,".join(f"{q:g}" for q in c["q_grid"]), "phaseC_cooldown.json: grid of q")
     put("Clrgrid", ",\\,".join(f"{q:g}" for q in c["lr0_grid"]), "phaseC_cooldown.json: grid of lr_0")
     put("Ccgrid", ",\\,".join(f"{q:g}" for q in c["saga_c_grid"]), "phaseC_cooldown.json: grid of c (Euclidean SAGA)")
     put("Cruns", str(len(c["runs"])), "phaseC_cooldown.json: number of runs")
     for (m, b), r in S.items():
         best = r["best"]
-        put(f"Cbest{CM[m]}{WORD[b]}", sci(best["median"]), f"phaseC_cooldown.json {m} b={b}: best median over the grid, at q={best['q']}, lr0 or c={best['lr0']} (edge of the grid: q {best['on_edge_q']}, lr0 {best['on_edge_lr0']})")
+        put(f"Cbest{CM[m]}{WORD[b]}", sci(best["median"]), f"phaseC_cooldown.json {m} b={b}: median over the evaluation seeds of the cell selected on the selection seeds, q={best['q']}, lr0 or c={best['lr0']} (edge of the grid: q {best['on_edge_q']}, lr0 {best['on_edge_lr0']}; range [{best['min']:.1e}, {best['max']:.1e}])")
     for b in sorted({k[1] for k in S}):
         put(f"CratioRtwo{WORD[b]}", f"{S[('R2', b)]['best']['median'] / S[('muon_2b', b)]['best']['median']:.2f}", f"phaseC_cooldown.json b={b}: best median of R2 / best median of Muon(2b)")
         put(f"CratioRone{WORD[b]}", f"{S[('R1', b)]['best']['median'] / S[('muon_2b', b)]['best']['median']:.2f}", f"phaseC_cooldown.json b={b}: best median of R1 / best median of Muon(2b)")
@@ -328,7 +382,8 @@ def table_c(Cres):
         for b in bs:
             best = S[(m, b)]["best"]
             where = (f"c={best['lr0']:g}" if m == "saga_euclid" else f"{best['q']:g},\\,{best['lr0']:g}")
-            cells.append(f"${sci(best['median'])}$ & ${where}$")
+            star = "^{\\dagger}" if (best["on_edge_q"] and m != "saga_euclid") or best["on_edge_lr0"] else ""
+            cells.append(f"${{{sci(best['median'])}}}{star}$ & ${where}$")
         rows.append(f"{label} & " + " & ".join(cells) + " \\\\")
     return "\n".join(rows), bs
 
@@ -346,13 +401,13 @@ def phase_d():
     bw = {0.5: "Half", 0.9: "Nine"}
     for (beta, m, b), r in D.items():
         mm = {"mom_muon_b": "Mb", "mom_muon_2b": "Mtwob", "mom_R1": "Rone", "mom_R2": "Rtwo"}[m]
-        put(f"D{bw[beta]}{mm}{WORD[b]}", scipm(r["bias"], r["bias_se"]), f"phaseD_momentum.json beta={beta} {m} b={b}: pooled bias over {r['chains']} chains, jackknife s.e.")
+        put(f"D{bw[beta]}{mm}{WORD[b]}", lim(r), f"phaseD_momentum.json beta={beta} {m} b={b}: pooled bias over {r['chains']} chains, jackknife s.e. (noise floor {r['bias_noise_floor']:.1e}; upper limit when below three floors)")
+        if "signed_fraction_of_muon_2b" in r and m in ("mom_R1", "mom_R2"):
+            put(f"D{bw[beta]}Frac{mm}{WORD[b]}", pct(r["signed_fraction_of_muon_2b"], r["signed_fraction_of_muon_2b_se"]), f"phaseD_momentum.json beta={beta} {m} b={b}: signed fraction of the bias of momentum Muon at batch 2b, percent")
     for beta in sorted({k[0] for k in D}):
         for b in sorted({k[2] for k in D}):
             if (beta, "mom_R2", b) in D and (beta, "mom_muon_2b", b) in D:
                 m2, r2, r1, m1 = D[(beta, "mom_muon_2b", b)], D[(beta, "mom_R2", b)], D[(beta, "mom_R1", b)], D[(beta, "mom_muon_b", b)]
-                put(f"D{bw[beta]}Gain{WORD[b]}", f"{m2['bias'] / r2['bias']:.1f}", f"phaseD_momentum.json beta={beta} b={b}: bias of mom_muon_2b / bias of mom_R2 (R2 at {r2['bias'] / r2['bias_se']:.1f} s.e.)")
-                put(f"D{bw[beta]}GainRone{WORD[b]}", f"{m2['bias'] / r1['bias']:.1f}", f"phaseD_momentum.json beta={beta} b={b}: bias of mom_muon_2b / bias of mom_R1")
                 put(f"D{bw[beta]}Beff{WORD[b]}", f"{m1['b_eff'] * m1['bias']:.3f}", f"phaseD_momentum.json beta={beta} b={b}: b_eff x bias of mom_muon_b (b_eff = {m1['b_eff']:.2f})")
     return D
 
@@ -360,9 +415,9 @@ def phase_d():
 # ----------------------------------------------------------------------------------------------------------------------
 # figure
 # ----------------------------------------------------------------------------------------------------------------------
-def figure(A, B, Cres):
+def figure(A, B, Cres, D):
     plt = style()
-    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.3))
+    fig, axes = plt.subplots(1, 3, figsize=(7.1, 2.05))
     # (a) i.i.d. noise: zeros of the mean fields
     ax = axes[0]
     if "1x1" in A:
@@ -370,7 +425,7 @@ def figure(A, B, Cres):
         bs = np.array([r["b"] for r in rows])
         ax.loglog(bs, [abs(r["plain"]) for r in rows], "-", color="0.6", lw=0.8)
         ax.loglog(bs, [abs(r["corr"]) for r in rows], "--", color="0.6", lw=0.8)
-        ax.text(200, abs(rows[-1]["corr"]) * 6, r"$1\times1$, exact", color="0.45", fontsize=6, ha="right")
+        ax.text(250, abs(rows[-1]["corr"]) * 5, r"$1\times1$, exact", color="0.45", fontsize=6, ha="right")
     if "2x3" in A:
         S, sc = A["2x3"]
         bs = np.array([r["b"] for r in S])
@@ -393,46 +448,61 @@ def figure(A, B, Cres):
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|$zero of the mean field$\|_*$")
     ax.set_title(r"(a) i.i.d. skewed noise, $2\times3$", loc="left")
-    ax.legend(loc="lower left", handlelength=1.6, borderaxespad=0.2)
+    if ax.get_legend_handles_labels()[0]:
+        ax.legend(loc="lower left", handlelength=1.6, borderaxespad=0.2)
     # (b) the finite sum of Figure 3: zeros (lines) and runs (markers)
     ax = axes[1]
-    if B["zeros"]:
-        Z = B["zeros"]
-        bs = sorted(b for b in Z)
+    Z, R = B["zeros"], B["runs"]
+    if Z:
+        bs = sorted(Z)
         for k, col in (("muon_b", OI["blue"]), ("muon_2b", OI["green"]), ("corrected", OI["verm"])):
             ax.loglog(bs, [Z[b][k]["gnorm_of_mean_root"] for b in bs], "-", color=col, lw=0.9)
-    if B["runs"]:
-        R = B["runs"]
+    if R:
         for m, col, mk, lab in (("muon_b", OI["blue"], "o", r"Muon($b$)"), ("muon_2b", OI["green"], "s", r"Muon($2b$)"),
-                                ("R1", OI["verm"], "D", "two-batch R1"), ("R2", OI["pink"], "x", "two-batch R2")):
+                                ("R1", OI["verm"], "D", "two-batch R1"), ("R2", "k", "x", "two-batch R2")):
             bs = sorted(b for (mm, b) in R if mm == m)
             ax.errorbar(bs, [R[(m, b)]["checkpoints"][-1]["bias"] for b in bs],
                         yerr=[2 * R[(m, b)]["checkpoints"][-1]["bias_se"] for b in bs], fmt=mk,
                         color=col, label=lab, mfc="none" if mk in "Dso" else col, ms=4, lw=0.7)
     ax.set_xscale("log", base=2); ax.set_yscale("log")
     ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ where the method stops")
-    ax.set_title(r"(b) finite sum, decaying lengths", loc="left")
+    ax.set_title(r"(b) finite sum $2\times3$: zeros, runs", loc="left")
     ax.legend(loc="lower left", handlelength=1.0, borderaxespad=0.2, ncol=1)
-    # (c) geometric cooldown: final precision
+    # (c) what the correction keeps of the bias of Muon at the same gradient cost
     ax = axes[2]
-    if Cres:
-        S, c = Cres
-        bs = sorted({k[1] for k in S})
-        labels = [("muon_b", "Muon\n($b$)"), ("muon_2b", "Muon\n($2b$)"), ("R1", "R1"), ("R2", "R2"),
-                  ("saga_muon", "SAGA\n+Muon"), ("saga_euclid", "SAGA")]
-        width = 0.8 / len(bs)
-        cols = [OI["blue"], OI["orange"], OI["green"]]
-        for i, b in enumerate(bs):
-            med = [S[(m, b)]["best"]["median"] for m, _ in labels]
-            lo = [S[(m, b)]["best"]["min"] for m, _ in labels]; hi = [S[(m, b)]["best"]["max"] for m, _ in labels]
-            x = np.arange(len(labels)) + (i - (len(bs) - 1) / 2) * width
-            ax.bar(x, med, width=width * 0.9, color=cols[i % 3], label=f"$b={b}$", bottom=1e-32)
-            ax.errorbar(x, med, yerr=[np.array(med) - np.array(lo), np.array(hi) - np.array(med)], fmt="none", ecolor="k", lw=0.6)
-        ax.set_xticks(np.arange(len(labels))); ax.set_xticklabels([l for _, l in labels], fontsize=6)
-        ax.set_yscale("log"); ax.set_ylim(1e-32, 5)
-        ax.set_ylabel(r"final $\|W-W_*\|_F^2/\|W_0-W_*\|_F^2$")
-        ax.legend(loc="center left", handlelength=1.0, bbox_to_anchor=(0.0, 0.55))
-    ax.set_title(r"(c) geometric cooldown, $8\times40$", loc="left")
+    if Z:
+        bs = sorted(Z)
+        rat = lambda k, b: Z[b][k]["gnorm_of_mean_root"] / Z[b]["muon_2b"]["gnorm_of_mean_root"]
+        rse = lambda k, b: rat(k, b) * np.hypot(Z[b][k]["gnorm_of_mean_root_jk_se"] / Z[b][k]["gnorm_of_mean_root"],
+                                                Z[b]["muon_2b"]["gnorm_of_mean_root_jk_se"] / Z[b]["muon_2b"]["gnorm_of_mean_root"])
+        ax.errorbar(bs, [rat("naive", b) for b in bs], yerr=[2 * rse("naive", b) for b in bs], fmt="^-", color=OI["orange"],
+                    label="weight 2, zeros", ms=3.5)
+        ax.axhline((SQ2 - 1) / (2 * SQ2 - 1) * 2, color=OI["orange"], lw=0.6, ls=":")
+        ax.errorbar(bs, [rat("corrected", b) for b in bs], yerr=[2 * rse("corrected", b) for b in bs], fmt="D-", color=OI["verm"],
+                    label=r"weight $\sqrt{2}$, zeros", ms=3.5)
+        for k, v in sorted(B.get("others", {}).items()):
+            ob = [r["b"] for r in v["summary"]]
+            ax.plot(ob, [r["corrected"]["gnorm_of_mean_root"] / r["muon_2b"]["gnorm_of_mean_root"] for r in v["summary"]], "-",
+                    color=OI["verm"], lw=0.5, alpha=0.5)
+    if R:
+        bs = sorted(b for (mm, b) in R if mm == "R2")
+        e2 = [R[("R2", b)]["checkpoints"][-1] for b in bs]; em = [R[("muon_2b", b)]["checkpoints"][-1] for b in bs]
+        ax.plot(bs, [a["bias"] / c["bias"] for a, c in zip(e2, em)], "x", color="k", ms=4, label="R2, runs")
+    if D:
+        for beta, mk, col in ((0.5, "o", OI["blue"]), (0.9, "s", OI["green"])):
+            bs = sorted(b for (bt, m, b) in D if bt == beta and m == "mom_R2")
+            ok = [b for b in bs if resolved(D[(beta, "mom_R2", b)])]
+            no = [b for b in bs if b not in ok]
+            r_ = lambda b: D[(beta, "mom_R2", b)]["bias"] / D[(beta, "mom_muon_2b", b)]["bias"]
+            ax.plot(ok, [r_(b) for b in ok], mk + "--", color=col, mfc="none", ms=3.5, lw=0.7, label=rf"R2, runs, $\beta={beta}$")
+            if no:
+                ax.plot(no, [(D[(beta, "mom_R2", b)]["bias"] + 2 * D[(beta, "mom_R2", b)]["bias_se"]) / D[(beta, "mom_muon_2b", b)]["bias"]
+                             for b in no], "v", color=col, mfc="none", ms=3.5)
+    ax.set_xscale("log", base=2); ax.set_yscale("log")
+    ax.set_xlabel(r"batch size $b$"); ax.set_ylabel(r"$\|\nabla F\|_*$ relative to Muon($2b$)")
+    ax.set_title(r"(c) bias kept, same gradients", loc="left")
+    ax.set_ylim(4e-3, 1.3)
+    ax.legend(loc="lower left", handlelength=1.4, borderaxespad=0.2, fontsize=5.5, ncol=2, columnspacing=0.8)
     fig.tight_layout(w_pad=0.8)
     save(fig, "fig_twobatch_bias")
     plt.close(fig)
@@ -444,6 +514,12 @@ def main():
     B = phase_b()
     Cres = phase_c()
     D = phase_d()
+    try:                                                     # complementary runs (extra/x_*.py), if their macro files exist
+        from extra.extra_macros import collect
+        for name, (xtex, src) in collect().items():
+            put(name, xtex, src)
+    except ImportError:
+        pass
     tex = ["% Generated by experiments/bias_law/two_batch/analyze.py from results/bias_law/two_batch/. Do not edit."]
     if B["runs"]:
         for b in sorted({k[1] for k in B["runs"]}):
@@ -452,7 +528,7 @@ def main():
         rows, bs = table_c(Cres)
         tex.append(f"\\newcommand{{\\tbTableC}}{{%\n{rows}\n}}")
         put("Cbatches", ", ".join(map(str, bs)), "phaseC_cooldown.json: batch sizes")
-    figure(A, B, Cres)
+    figure(A, B, Cres, D)
     for name in sorted(NUM):
         tex.append(f"\\newcommand{{\\tb{name}}}{{{NUM[name][0]}}}")
     os.makedirs(NOTES, exist_ok=True)
