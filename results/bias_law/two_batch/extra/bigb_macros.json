@@ -1,0 +1,610 @@
+{
+ "XbigbBatchSizes": [
+  "11",
+  "results/bias_law/two_batch/extra/bigb.json: number of batch sizes b >= 8 with at least two replications (summary[].b: 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256)"
+ ],
+ "XbigbBatchMax": [
+  "256",
+  "results/bias_law/two_batch/extra/bigb.json: largest batch size b of the run (summary[].b)"
+ ],
+ "XbigbRepsMin": [
+  "64",
+  "results/bias_law/two_batch/extra/bigb.json: smallest number of replications per batch size b >= 8, old + new (summary[].reps)"
+ ],
+ "XbigbRepsMax": [
+  "1920",
+  "results/bias_law/two_batch/extra/bigb.json: largest number of replications per batch size b >= 8, old + new (summary[].reps)"
+ ],
+ "XbigbRepsTotal": [
+  "5312",
+  "results/bias_law/two_batch/extra/bigb.json: replications over the batch sizes b >= 8, old + new (sum of summary[].reps), each of 500000 pairs"
+ ],
+ "XbigbRepsNew": [
+  "5104",
+  "results/bias_law/two_batch/extra/bigb.json: new_replications_done: replications computed by this run (500000 pairs each)"
+ ],
+ "XbigbMissingShards": [
+  "0",
+  "results/bias_law/two_batch/extra/bigb.json: n_missing_shards, of 1852 shards"
+ ],
+ "XbigbFailures": [
+  "0",
+  "results/bias_law/two_batch/extra/bigb.json: sum over b >= 8 of summary[].corrected.n_fail: replications whose root finder (corrected field) reported a failure, kept in the means as in tb_merge.merge_bzeros (5312 replications)"
+ ],
+ "XbigbRelSeMax": [
+  "24.2",
+  "results/bias_law/two_batch/extra/bigb.json: largest relative jackknife s.e. (percent) over b >= 8 of the corrected zero's gradient norm (summary[].corrected.gnorm_rel_se)"
+ ],
+ "XbigbExpGradGeEight": [
+  "1.50\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8]: decay exponent p of the corrected zero's nuclear norm of the gradient ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [8, 12, 16, 24, 32, 48, 64, 96], left out (below the noise floors or not positive): [128, 192, 256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 124.9 on 6 d.o.f.; replications per b: 64, 64, 96, 96, 160, 224, 448, 448"
+ ],
+ "XbigbChiGradGeEight": [
+  "124.9/6",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8]: chi2 / degrees of freedom of that fit (p = 0.000)"
+ ],
+ "XbigbExpBootSeGradGeEight": [
+  "0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbZThreeHalvesGeEight": [
+  "+0.2",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8].fixed.minus_three_halves.z: (slope + 3/2) / slope_se, gradient norm, convention 'main'"
+ ],
+ "XbigbZTwoGeEight": [
+  "+30.9",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8].fixed.minus_two.z: (slope + 2) / slope_se, gradient norm, convention 'main'"
+ ],
+ "XbigbChiTwoGeEight": [
+  "1079/7",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8].fixed.minus_two: chi2 / d.o.f. with the exponent fixed at -2 (free prefactor)"
+ ],
+ "XbigbChiThreeHalvesGeEight": [
+  "125/7",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8].fixed.minus_three_halves: chi2 / d.o.f. with the exponent fixed at -3/2 (free prefactor)"
+ ],
+ "XbigbExpGradDebGeEight": [
+  "1.52\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/debiased/b>=8]: decay exponent p of the corrected zero's nuclear norm of the gradient ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 159.1 on 9 d.o.f.; replications per b: 64, 64, 96, 96, 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonGradGeEight": [
+  "0.991\\pm0.000",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/gnorm/main/b>=8]: control, decay exponent of the nuclear norm of the gradient of the zero of Muon(2b) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256] (first order: 1); -slope +- slope_se; chi2 175.5 on 9 d.o.f."
+ ],
+ "XbigbExpGradGeSixteen": [
+  "1.72\\pm0.03",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16]: decay exponent p of the corrected zero's nuclear norm of the gradient ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [16, 24, 32, 48, 64, 96], left out (below the noise floors or not positive): [128, 192, 256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 52.4 on 4 d.o.f.; replications per b: 96, 96, 160, 224, 448, 448"
+ ],
+ "XbigbChiGradGeSixteen": [
+  "52.4/4",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16]: chi2 / degrees of freedom of that fit (p = 0.000)"
+ ],
+ "XbigbExpBootSeGradGeSixteen": [
+  "0.03",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbZThreeHalvesGeSixteen": [
+  "-6.8",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16].fixed.minus_three_halves.z: (slope + 3/2) / slope_se, gradient norm, convention 'main'"
+ ],
+ "XbigbZTwoGeSixteen": [
+  "+8.8",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16].fixed.minus_two.z: (slope + 2) / slope_se, gradient norm, convention 'main'"
+ ],
+ "XbigbChiTwoGeSixteen": [
+  "130/5",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16].fixed.minus_two: chi2 / d.o.f. with the exponent fixed at -2 (free prefactor)"
+ ],
+ "XbigbChiThreeHalvesGeSixteen": [
+  "99/5",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=16].fixed.minus_three_halves: chi2 / d.o.f. with the exponent fixed at -3/2 (free prefactor)"
+ ],
+ "XbigbExpGradDebGeSixteen": [
+  "1.76\\pm0.03",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/debiased/b>=16]: decay exponent p of the corrected zero's nuclear norm of the gradient ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [16, 24, 32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 65.7 on 7 d.o.f.; replications per b: 96, 96, 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonGradGeSixteen": [
+  "0.996\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/gnorm/main/b>=16]: control, decay exponent of the nuclear norm of the gradient of the zero of Muon(2b) over b in [16, 24, 32, 48, 64, 96, 128, 192, 256] (first order: 1); -slope +- slope_se; chi2 15.4 on 7 d.o.f."
+ ],
+ "XbigbExpGradGeThirtytwo": [
+  "2.14\\pm0.07",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32]: decay exponent p of the corrected zero's nuclear norm of the gradient ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [32, 48, 64, 96], left out (below the noise floors or not positive): [128, 192, 256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 1.1 on 2 d.o.f.; replications per b: 160, 224, 448, 448"
+ ],
+ "XbigbChiGradGeThirtytwo": [
+  "1.1/2",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32]: chi2 / degrees of freedom of that fit (p = 0.588)"
+ ],
+ "XbigbExpBootSeGradGeThirtytwo": [
+  "0.07",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbZThreeHalvesGeThirtytwo": [
+  "-8.8",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32].fixed.minus_three_halves.z: (slope + 3/2) / slope_se, gradient norm, convention 'main'"
+ ],
+ "XbigbZTwoGeThirtytwo": [
+  "-2.0",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32].fixed.minus_two.z: (slope + 2) / slope_se, gradient norm, convention 'main'"
+ ],
+ "XbigbChiTwoGeThirtytwo": [
+  "5/3",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32].fixed.minus_two: chi2 / d.o.f. with the exponent fixed at -2 (free prefactor)"
+ ],
+ "XbigbChiThreeHalvesGeThirtytwo": [
+  "79/3",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=32].fixed.minus_three_halves: chi2 / d.o.f. with the exponent fixed at -3/2 (free prefactor)"
+ ],
+ "XbigbExpGradDebGeThirtytwo": [
+  "2.17\\pm0.06",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/debiased/b>=32]: decay exponent p of the corrected zero's nuclear norm of the gradient ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 2.0 on 5 d.o.f.; replications per b: 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonGradGeThirtytwo": [
+  "0.998\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/gnorm/main/b>=32]: control, decay exponent of the nuclear norm of the gradient of the zero of Muon(2b) over b in [32, 48, 64, 96, 128, 192, 256] (first order: 1); -slope +- slope_se; chi2 2.7 on 5 d.o.f."
+ ],
+ "XbigbDriftGrad": [
+  "-0.35\\pm0.03",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/main/b>=8].quadratic: change of the local exponent (slope of log value in log b) per doubling of b, 2 ln2 times the quadratic coefficient, +- s.e. (-10.6 s.e.)"
+ ],
+ "XbigbExpGradLow": [
+  "1.36\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: split[corrected/gnorm/main].low: decay exponent of the corrected zero's nuclear norm of the gradient over b in [8, 12, 16, 24, 32] (convention 'main'); the two halves differ by -4.9 s.e."
+ ],
+ "XbigbExpGradHigh": [
+  "2.19\\pm0.17",
+  "results/bias_law/two_batch/extra/bigb.json: split[corrected/gnorm/main].high: decay exponent of the corrected zero's nuclear norm of the gradient over b in [48, 64, 96] (convention 'main'); the two halves differ by -4.9 s.e."
+ ],
+ "XbigbLocalGradEight": [
+  "1.31\\pm0.04",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gnorm/main]: decay exponent of the corrected zero's nuclear norm of the gradient between b = 8 and 16, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (64 and 96 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGradTwelve": [
+  "1.38\\pm0.05",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gnorm/main]: decay exponent of the corrected zero's nuclear norm of the gradient between b = 12 and 24, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (64 and 96 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGradSixteen": [
+  "1.44\\pm0.05",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gnorm/main]: decay exponent of the corrected zero's nuclear norm of the gradient between b = 16 and 32, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (96 and 160 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGradTwentyfour": [
+  "1.91\\pm0.09",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gnorm/main]: decay exponent of the corrected zero's nuclear norm of the gradient between b = 24 and 48, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (96 and 224 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGradThirtytwo": [
+  "2.08\\pm0.10",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gnorm/main]: decay exponent of the corrected zero's nuclear norm of the gradient between b = 32 and 64, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (160 and 448 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGradFortyeight": [
+  "2.25\\pm0.18",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gnorm/main]: decay exponent of the corrected zero's nuclear norm of the gradient between b = 48 and 96, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (224 and 448 replications; points above the noise floors only)"
+ ],
+ "XbigbExpDistGeEight": [
+  "1.65\\pm0.01",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=8]: decay exponent p of the corrected zero's distance to W_LS ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192], left out (below the noise floors or not positive): [256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 393.5 on 8 d.o.f.; replications per b: 64, 64, 96, 96, 160, 224, 448, 448, 640, 1152"
+ ],
+ "XbigbChiDistGeEight": [
+  "393.5/8",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=8]: chi2 / degrees of freedom of that fit (p = 0.000)"
+ ],
+ "XbigbExpBootSeDistGeEight": [
+  "0.01",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=8].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbExpDistDebGeEight": [
+  "1.65\\pm0.01",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/debiased/b>=8]: decay exponent p of the corrected zero's distance to W_LS ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 407.3 on 9 d.o.f.; replications per b: 64, 64, 96, 96, 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonDistGeEight": [
+  "0.920\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/dist/main/b>=8]: control, decay exponent of the distance to W_LS of the zero of Muon(2b) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256] (first order: 1); -slope +- slope_se; chi2 3289.8 on 9 d.o.f."
+ ],
+ "XbigbExpDistGeSixteen": [
+  "1.93\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=16]: decay exponent p of the corrected zero's distance to W_LS ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [16, 24, 32, 48, 64, 96, 128, 192], left out (below the noise floors or not positive): [256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 56.6 on 6 d.o.f.; replications per b: 96, 96, 160, 224, 448, 448, 640, 1152"
+ ],
+ "XbigbChiDistGeSixteen": [
+  "56.6/6",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=16]: chi2 / degrees of freedom of that fit (p = 0.000)"
+ ],
+ "XbigbExpBootSeDistGeSixteen": [
+  "0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=16].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbExpDistDebGeSixteen": [
+  "1.94\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/debiased/b>=16]: decay exponent p of the corrected zero's distance to W_LS ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [16, 24, 32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 63.9 on 7 d.o.f.; replications per b: 96, 96, 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonDistGeSixteen": [
+  "0.958\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/dist/main/b>=16]: control, decay exponent of the distance to W_LS of the zero of Muon(2b) over b in [16, 24, 32, 48, 64, 96, 128, 192, 256] (first order: 1); -slope +- slope_se; chi2 569.3 on 7 d.o.f."
+ ],
+ "XbigbExpDistGeThirtytwo": [
+  "2.19\\pm0.05",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=32]: decay exponent p of the corrected zero's distance to W_LS ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [32, 48, 64, 96, 128, 192], left out (below the noise floors or not positive): [256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 5.4 on 4 d.o.f.; replications per b: 160, 224, 448, 448, 640, 1152"
+ ],
+ "XbigbChiDistGeThirtytwo": [
+  "5.4/4",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=32]: chi2 / degrees of freedom of that fit (p = 0.250)"
+ ],
+ "XbigbExpBootSeDistGeThirtytwo": [
+  "0.05",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=32].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbExpDistDebGeThirtytwo": [
+  "2.22\\pm0.05",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/debiased/b>=32]: decay exponent p of the corrected zero's distance to W_LS ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 7.5 on 5 d.o.f.; replications per b: 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonDistGeThirtytwo": [
+  "0.978\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/dist/main/b>=32]: control, decay exponent of the distance to W_LS of the zero of Muon(2b) over b in [32, 48, 64, 96, 128, 192, 256] (first order: 1); -slope +- slope_se; chi2 57.8 on 5 d.o.f."
+ ],
+ "XbigbDriftDist": [
+  "-0.35\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/dist/main/b>=8].quadratic: change of the local exponent (slope of log value in log b) per doubling of b, 2 ln2 times the quadratic coefficient, +- s.e. (-19.2 s.e.)"
+ ],
+ "XbigbExpDistLow": [
+  "1.50\\pm0.01",
+  "results/bias_law/two_batch/extra/bigb.json: split[corrected/dist/main].low: decay exponent of the corrected zero's distance to W_LS over b in [8, 12, 16, 24, 32] (convention 'main'); the two halves differ by -8.6 s.e."
+ ],
+ "XbigbExpDistHigh": [
+  "2.23\\pm0.08",
+  "results/bias_law/two_batch/extra/bigb.json: split[corrected/dist/main].high: decay exponent of the corrected zero's distance to W_LS over b in [48, 64, 96, 128, 192] (convention 'main'); the two halves differ by -8.6 s.e."
+ ],
+ "XbigbLocalDistEight": [
+  "1.42\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 8 and 16, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (64 and 96 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistTwelve": [
+  "1.67\\pm0.04",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 12 and 24, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (64 and 96 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistSixteen": [
+  "1.72\\pm0.04",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 16 and 32, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (96 and 160 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistTwentyfour": [
+  "2.02\\pm0.07",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 24 and 48, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (96 and 224 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistThirtytwo": [
+  "2.13\\pm0.07",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 32 and 64, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (160 and 448 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistFortyeight": [
+  "2.23\\pm0.14",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 48 and 96, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (224 and 448 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistSixtyfour": [
+  "2.66\\pm0.22",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 64 and 128, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (448 and 640 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalDistNinetysix": [
+  "2.00\\pm0.26",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/dist/main]: decay exponent of the corrected zero's distance to W_LS between b = 96 and 192, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (448 and 1152 replications; points above the noise floors only)"
+ ],
+ "XbigbExpGapGeEight": [
+  "3.19\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=8]: decay exponent p of the corrected zero's excess loss ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192], left out (below the noise floors or not positive): [256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 428.8 on 8 d.o.f.; replications per b: 64, 64, 96, 96, 160, 224, 448, 448, 640, 1152"
+ ],
+ "XbigbChiGapGeEight": [
+  "428.8/8",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=8]: chi2 / degrees of freedom of that fit (p = 0.000)"
+ ],
+ "XbigbExpBootSeGapGeEight": [
+  "0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=8].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbExpGapDebGeEight": [
+  "3.20\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/debiased/b>=8]: decay exponent p of the corrected zero's excess loss ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 446.1 on 9 d.o.f.; replications per b: 64, 64, 96, 96, 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonGapGeEight": [
+  "1.958\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/gap/main/b>=8]: control, decay exponent of the excess loss of the zero of Muon(2b) over b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256] (first order: 2); -slope +- slope_se; chi2 674.5 on 9 d.o.f."
+ ],
+ "XbigbExpGapGeSixteen": [
+  "3.71\\pm0.04",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=16]: decay exponent p of the corrected zero's excess loss ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [16, 24, 32, 48, 64, 96, 128, 192], left out (below the noise floors or not positive): [256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 89.2 on 6 d.o.f.; replications per b: 96, 96, 160, 224, 448, 448, 640, 1152"
+ ],
+ "XbigbChiGapGeSixteen": [
+  "89.2/6",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=16]: chi2 / degrees of freedom of that fit (p = 0.000)"
+ ],
+ "XbigbExpBootSeGapGeSixteen": [
+  "0.04",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=16].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbExpGapDebGeSixteen": [
+  "3.73\\pm0.04",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/debiased/b>=16]: decay exponent p of the corrected zero's excess loss ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [16, 24, 32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 97.5 on 7 d.o.f.; replications per b: 96, 96, 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonGapGeSixteen": [
+  "1.976\\pm0.001",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/gap/main/b>=16]: control, decay exponent of the excess loss of the zero of Muon(2b) over b in [16, 24, 32, 48, 64, 96, 128, 192, 256] (first order: 2); -slope +- slope_se; chi2 129.1 on 7 d.o.f."
+ ],
+ "XbigbExpGapGeThirtytwo": [
+  "4.30\\pm0.08",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=32]: decay exponent p of the corrected zero's excess loss ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [32, 48, 64, 96, 128, 192], left out (below the noise floors or not positive): [256]; convention 'main' (value at the mean root, points above three noise floors (nine for the loss)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 5.4 on 4 d.o.f.; replications per b: 160, 224, 448, 448, 640, 1152"
+ ],
+ "XbigbChiGapGeThirtytwo": [
+  "5.4/4",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=32]: chi2 / degrees of freedom of that fit (p = 0.246)"
+ ],
+ "XbigbExpBootSeGapGeThirtytwo": [
+  "0.08",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=32].bootstrap.slope_sd: s.d. of the exponent over 2000 resamplings of the replications within each batch size (weights fixed, value recomputed at the resampled mean root)"
+ ],
+ "XbigbExpGapDebGeThirtytwo": [
+  "4.35\\pm0.08",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/debiased/b>=32]: decay exponent p of the corrected zero's excess loss ~ b^-p, weighted least squares of log(value) on log(b) (tb_merge.wls_slope) over b in [32, 48, 64, 96, 128, 192, 256]; convention 'debiased' (gnorm: gnorm_debiased of tb_merge.merge_bzeros; dist: sqrt(max(d^2 - tr Cov / R, 0)); gap: value - tr(Sigma Cov)/(2R)); -slope +- slope_se (from the jackknife s.e. of the points); chi2 6.3 on 5 d.o.f.; replications per b: 160, 224, 448, 448, 640, 1152, 1920"
+ ],
+ "XbigbExpMuonGapGeThirtytwo": [
+  "1.987\\pm0.002",
+  "results/bias_law/two_batch/extra/bigb.json: fits[muon_2b/gap/main/b>=32]: control, decay exponent of the excess loss of the zero of Muon(2b) over b in [32, 48, 64, 96, 128, 192, 256] (first order: 2); -slope +- slope_se; chi2 13.9 on 5 d.o.f."
+ ],
+ "XbigbDriftGap": [
+  "-0.67\\pm0.03",
+  "results/bias_law/two_batch/extra/bigb.json: fits[corrected/gap/main/b>=8].quadratic: change of the local exponent (slope of log value in log b) per doubling of b, 2 ln2 times the quadratic coefficient, +- s.e. (-20.2 s.e.)"
+ ],
+ "XbigbExpGapLow": [
+  "2.87\\pm0.03",
+  "results/bias_law/two_batch/extra/bigb.json: split[corrected/gap/main].low: decay exponent of the corrected zero's excess loss over b in [8, 12, 16, 24, 32] (convention 'main'); the two halves differ by -10.2 s.e."
+ ],
+ "XbigbExpGapHigh": [
+  "4.36\\pm0.14",
+  "results/bias_law/two_batch/extra/bigb.json: split[corrected/gap/main].high: decay exponent of the corrected zero's excess loss over b in [48, 64, 96, 128, 192] (convention 'main'); the two halves differ by -10.2 s.e."
+ ],
+ "XbigbLocalGapEight": [
+  "2.74\\pm0.05",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 8 and 16, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (64 and 96 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapTwelve": [
+  "3.15\\pm0.07",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 12 and 24, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (64 and 96 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapSixteen": [
+  "3.19\\pm0.08",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 16 and 32, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (96 and 160 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapTwentyfour": [
+  "3.91\\pm0.12",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 24 and 48, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (96 and 224 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapThirtytwo": [
+  "4.17\\pm0.13",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 32 and 64, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (160 and 448 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapFortyeight": [
+  "4.34\\pm0.24",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 48 and 96, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (224 and 448 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapSixtyfour": [
+  "5.07\\pm0.36",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 64 and 128, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (448 and 640 replications; points above the noise floors only)"
+ ],
+ "XbigbLocalGapNinetysix": [
+  "4.00\\pm0.44",
+  "results/bias_law/two_batch/extra/bigb.json: octave[corrected/gap/main]: decay exponent of the corrected zero's excess loss between b = 96 and 192, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 (448 and 1152 replications; points above the noise floors only)"
+ ],
+ "XbigbKeptGradEight": [
+  "10.8\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=8].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 64 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 30.2 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapEight": [
+  "5.83\\pm0.08",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=8].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 64 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 2975.3 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistEight": [
+  "55.6\\pm0.3",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=8].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 64 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 78.0 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrEight": [
+  "(2.04\\pm0.03)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=8].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 64 replications (noise floor 6.8e-05; upper limit below three floors)"
+ ],
+ "XbigbRepsEight": [
+  "64",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=8].reps: replications old + new (16 + 48)"
+ ],
+ "XbigbKeptGradTwelve": [
+  "9.6\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=12].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 64 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 22.1 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapTwelve": [
+  "4.7\\pm0.1",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=12].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 64 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 1534.4 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistTwelve": [
+  "45.5\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=12].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 64 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 53.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrTwelve": [
+  "(1.23\\pm0.02)\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=12].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 64 replications (noise floor 5.6e-05; upper limit below three floors)"
+ ],
+ "XbigbRepsTwelve": [
+  "64",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=12].reps: replications old + new (0 + 64)"
+ ],
+ "XbigbKeptGradSixteen": [
+  "8.5\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=16].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 96 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 19.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapSixteen": [
+  "3.21\\pm0.09",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=16].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 96 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 1072.0 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistSixteen": [
+  "35.4\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=16].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 96 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 43.7 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrSixteen": [
+  "(8.21\\pm0.19)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=16].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 96 replications (noise floor 4.1e-05; upper limit below three floors)"
+ ],
+ "XbigbRepsSixteen": [
+  "96",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=16].reps: replications old + new (64 + 32)"
+ ],
+ "XbigbKeptGradTwentyfour": [
+  "7.3\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=24].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 96 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 14.0 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapTwentyfour": [
+  "2.00\\pm0.08",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=24].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 96 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 452.5 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistTwentyfour": [
+  "25.5\\pm0.5",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=24].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 96 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 26.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrTwentyfour": [
+  "(4.74\\pm0.14)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=24].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 96 replications (noise floor 3.4e-05; upper limit below three floors)"
+ ],
+ "XbigbRepsTwentyfour": [
+  "96",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=24].reps: replications old + new (0 + 96)"
+ ],
+ "XbigbKeptGradThirtytwo": [
+  "6.2\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=32].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 160 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 14.1 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapThirtytwo": [
+  "1.34\\pm0.06",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=32].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 160 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 447.0 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistThirtytwo": [
+  "19.5\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=32].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 160 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 25.4 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrThirtytwo": [
+  "(3.02\\pm0.09)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=32].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 160 replications (noise floor 2.1e-05; upper limit below three floors)"
+ ],
+ "XbigbRepsThirtytwo": [
+  "160",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=32].reps: replications old + new (64 + 96)"
+ ],
+ "XbigbKeptGradFortyeight": [
+  "3.9\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=48].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 224 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 8.3 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapFortyeight": [
+  "0.52\\pm0.04",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=48].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 224 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 151.4 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistFortyeight": [
+  "11.9\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=48].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 224 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 14.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrFortyeight": [
+  "(1.26\\pm0.07)\\cdot10^{-4}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=48].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 224 replications (noise floor 1.5e-05; upper limit below three floors)"
+ ],
+ "XbigbRepsFortyeight": [
+  "224",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=48].reps: replications old + new (0 + 224)"
+ ],
+ "XbigbKeptGradSixtyfour": [
+  "2.9\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=64].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 448 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 8.0 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapSixtyfour": [
+  "0.29\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=64].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 448 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 140.4 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistSixtyfour": [
+  "8.6\\pm0.3",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=64].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 448 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 13.9 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrSixtyfour": [
+  "(7.17\\pm0.45)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=64].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 448 replications (noise floor 9.0e-06; upper limit below three floors)"
+ ],
+ "XbigbRepsSixtyfour": [
+  "448",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=64].reps: replications old + new (64 + 384)"
+ ],
+ "XbigbKeptGradNinetysix": [
+  "1.6\\pm0.2",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=96].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 448 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 3.5 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbKeptGapNinetysix": [
+  "0.10\\pm0.02",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=96].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 448 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 30.9 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistNinetysix": [
+  "4.9\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=96].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 448 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 6.6 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrNinetysix": [
+  "(2.65\\pm0.30)\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=96].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 448 replications (noise floor 7.6e-06; upper limit below three floors)"
+ ],
+ "XbigbRepsNinetysix": [
+  "448",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=96].reps: replications old + new (0 + 448)"
+ ],
+ "XbigbKeptGradOnetwoeight": [
+  "<1.7",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=128].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 640 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 2.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: upper limit)"
+ ],
+ "XbigbKeptGapOnetwoeight": [
+  "0.03\\pm0.01",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=128].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 640 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 12.0 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistOnetwoeight": [
+  "2.7\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=128].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 640 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 3.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrOnetwoeight": [
+  "<2.1\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=128].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 640 replications (noise floor 5.4e-06; upper limit below three floors)"
+ ],
+ "XbigbRepsOnetwoeight": [
+  "640",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=128].reps: replications old + new (0 + 640)"
+ ],
+ "XbigbKeptGradOneninetwo": [
+  "<1.5",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=192].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 1152 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 2.5 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: upper limit)"
+ ],
+ "XbigbKeptGapOneninetwo": [
+  "0.03\\pm0.01",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=192].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 1152 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 10.6 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: resolved)"
+ ],
+ "XbigbKeptDistOneninetwo": [
+  "2.4\\pm0.4",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=192].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 1152 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 3.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: resolved)"
+ ],
+ "XbigbCorrOneninetwo": [
+  "<1.2\\cdot10^{-5}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=192].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 1152 replications (noise floor 3.3e-06; upper limit below three floors)"
+ ],
+ "XbigbRepsOneninetwo": [
+  "1152",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=192].reps: replications old + new (0 + 1152)"
+ ],
+ "XbigbKeptGradTwofivesix": [
+  "<0.9",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=256].corrected.gnorm_ratio_to_muon_2b: nuclear norm of the gradient at the mean corrected root / at the mean root of Muon(2b), percent, 1920 paired replications of 500000 pairs (delta method on the two jackknife s.e., as analyze.py BzeroKept); numerator at 1.7 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: upper limit)"
+ ],
+ "XbigbKeptGapTwofivesix": [
+  "<0.1",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=256].corrected.gap_ratio_to_muon_2b: excess loss at the mean corrected root / at the mean root of Muon(2b), percent, 1920 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 4.4 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below nine floors (here: upper limit)"
+ ],
+ "XbigbKeptDistTwofivesix": [
+  "<1.6",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=256].corrected.dist_ratio_to_muon_2b: distance to W_LS at the mean corrected root / at the mean root of Muon(2b), percent, 1920 paired replications of 500000 pairs (paired jackknife, tb_merge); numerator at 1.8 noise floors; printed as an upper limit (value + 2 s.e.) when the numerator or the denominator is below three floors (here: upper limit)"
+ ],
+ "XbigbCorrTwofivesix": [
+  "<5.5\\cdot10^{-6}",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=256].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean corrected root, 1920 replications (noise floor 2.2e-06; upper limit below three floors)"
+ ],
+ "XbigbRepsTwofivesix": [
+  "1920",
+  "results/bias_law/two_batch/extra/bigb.json: summary[b=256].reps: replications old + new (0 + 1920)"
+ ]
+}
