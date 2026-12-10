@@ -2,7 +2,7 @@
 corrected mean field decay with the batch size?
 
 Question. On the finite sum of the paper's Figure 3 (instance 4: ls_problem(n=2000, seed=4), W in R^{2x3}) the note
-says that the gradient norm of the zero of the corrected mean field sqrt2 Phi_2b - Phi_b "decays like
+said before this run that the gradient norm of the zero of the corrected mean field sqrt2 Phi_2b - Phi_b "decays like
 b^(-1.42 +- 0.06) between b = 8 and 64 (two points), slower than b^-2", next to a proved bound O(b^-3/2 log^3 b) for
 bounded noise. Two points are not a fit. This run adds batch sizes up to 256 and replications, and fits the exponent.
 
@@ -149,6 +149,8 @@ MEASURED_NOTE = ("measured 2026-12-10 with --time, one full-size task (500000 pa
                  "main phases (b = 16 to 64) took 65 to 80 s on average and at most 120 s on four cluster nodes")
 PEAK_MB = 343.0                            # ru_maxrss of the full-size task at b = 256 (339 MB at b = 64)
 STORED_KERNEL = "Prescott"                 # OpenBLAS kernel of the nodes that wrote the shards of the main phases (V2)
+OLD_TWO_POINT = ("1.42", "0.06")           # exponent between b = 8 and 64 of the replications of the main phases: the figure
+                                           # of the note before this run (V3 checks that these replications still give it)
 CLUSTER_NOTE = ("measured during the run itself on the cluster, 2026-12-10 (1852 shards written from 19:31 to 19:46 by 22 "
                 "nodes): mean seconds per task 67, 66, 60, 61, 62, 63, 68, 72, 77, 86, 98 at b = 8, 12, ..., 256 (at most 150), "
                 "119 core-hours in total, longest shard 7.5 minutes, peak 355 MB per process")
@@ -878,6 +880,9 @@ def macros(out, src):
 # ----------------------------------------------------------------------------------------------------------------------
 # validation
 # ----------------------------------------------------------------------------------------------------------------------
+NCMP = 4 * (1 + 1 + 6 + 1 + 1)      # entries compared by same_result: four fields x (gnorm, dist, the 2 x 3 root, residual, success)
+
+
 def same_result(a, b, keys=("gnorm", "dist", "W", "residual", "success")):
     """Number of differing entries between two outputs of a zero task, and the largest absolute difference."""
     nd, mx = 0, 0.0
@@ -904,7 +909,7 @@ def validate():
         got = zero_task_blocks((b, rep, S, SEED + 1000 * INST), block=block)
         nd, mx = same_result(ref, got)
         ok &= nd == 0
-        print(f"    b={b:3d} rep={rep} S={S} block={block:6d} ({max(1, block // (2 * b))} pairs): {nd} differing entries of 36, "
+        print(f"    b={b:3d} rep={rep} S={S} block={block:6d} ({max(1, block // (2 * b))} pairs): {nd} differing entries of {NCMP}, "
               f"max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}", flush=True)
     print("V2  replay of the task (4, 16, 0, 500000, 20261210) of the main phase Bzeros (five chunks of 100000 pairs there)")
     old, old_missing, _ = old_replications()
@@ -914,7 +919,7 @@ def validate():
     nd, mx = same_result(r0, r1)
     ok &= nd == 0
     print(f"    (a) run_one against tb_slurm.run_bzero in this process (kernel of this machine: {r1['blas']}; {S_SMOKE} pairs): "
-          f"{nd} differing entries of 36, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}", flush=True)
+          f"{nd} differing entries of {NCMP}, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}", flush=True)
     saved = os.environ.get("OPENBLAS_CORETYPE")
     os.environ["OPENBLAS_CORETYPE"] = STORED_KERNEL                          # read by OpenBLAS when numpy is loaded:
     try:                                                                     # two fresh interpreters
@@ -928,7 +933,7 @@ def validate():
     nd, mx = same_result(here, got)
     ok &= nd == 0
     print(f"    (b) full size, two fresh interpreters with OPENBLAS_CORETYPE={STORED_KERNEL} (kernel in use: {got['blas']}): run_one "
-          f"against tb_slurm.run_bzero: {nd} differing entries of 36, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}  "
+          f"against tb_slurm.run_bzero: {nd} differing entries of {NCMP}, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}  "
           f"({got['seconds']:.0f} s, peak {got['maxrss_mb']:.0f} MB)")
     stored = [r for r in old if (r["b"], r["rep"]) == (16, 0)]
     if not stored:
@@ -941,7 +946,7 @@ def validate():
                   for k in KINDS for q in ("gnorm", "dist", "W"))
         forced = got["blas"] == STORED_KERNEL                                # False: the variable was not honoured here
         ok &= nd == 0 or (not forced and rel < 1e-9)
-        print(f"    (c) that run_one against the stored shard: {nd} differing entries of 36, max |difference| {mx:.1e} (relative "
+        print(f"    (c) that run_one against the stored shard: {nd} differing entries of {NCMP}, max |difference| {mx:.1e} (relative "
               f"{rel:.1e} on the roots and norms); corrected gnorm stored {g0!r}, replayed {g1!r}  "
               + ("OK, identical to the last bit" if nd == 0 else "DIFFERENT with the kernel of the stored shard" if forced
                  else f"OK to 1e-9 only: the kernel {STORED_KERNEL} could not be forced on this machine (see the docstring)"
@@ -976,11 +981,18 @@ def validate():
         rep = json.load(fh)
     note = [rep[k]["tex"] for k in ("BzeroCorrExpLate", "BzeroCorrExpLateSe")]
     mine = [f"{-e['exponent']:.2f}", f"{e['se']:.2f}"]
-    good = mine == note and abs(f["slope"] - e["exponent"]) < 1e-12 and abs(f["slope_se"] - e["se"]) < 1e-12
+    # analyze.py now pools the replications of this run into the Bzero macros (source "extra/bigb.json, ..."): the macro
+    # is then no longer the statistic of the existing replications, and is compared only while its source is the main file.
+    comparable = all(rep[k]["source"].startswith("phaseB_zeros.json") for k in ("BzeroCorrExpLate", "BzeroCorrExpLateSe"))
+    same = abs(f["slope"] - e["exponent"]) < 1e-12 and abs(f["slope_se"] - e["se"]) < 1e-12
+    good = same and mine == (note if comparable else list(OLD_TWO_POINT))
     ok &= good
-    print(f"    exponent of the note between b = 8 and 64: local_exponents gives {mine[0]} +- {mine[1]} (unrounded "
+    print(f"    exponent between b = 8 and 64 on the existing replications: local_exponents gives {mine[0]} +- {mine[1]} (unrounded "
           f"{-e['exponent']:.4f} +- {e['se']:.4f}; fit_power on the two points {-f['slope']:.4f} +- {f['slope_se']:.4f}); "
-          f"report_numbers.json (BzeroCorrExpLate, BzeroCorrExpLateSe): {note[0]} +- {note[1]}  {'OK' if good else 'DIFFERENT'}")
+          + (f"report_numbers.json (BzeroCorrExpLate, BzeroCorrExpLateSe): {note[0]} +- {note[1]}" if comparable else
+             f"former figure of the note {OLD_TWO_POINT[0]} +- {OLD_TWO_POINT[1]}; report_numbers.json now holds {note[0]} +- {note[1]}, "
+             f"which pools the replications of this run and is not compared")
+          + f"  {'OK' if good else 'DIFFERENT'}")
     print(f"validation {'PASSED' if ok else 'FAILED'} in {time.time() - t0:.0f} s")
     return ok
 
