@@ -5,7 +5,7 @@
 \section*{Technical appendices}
 The appendices contain what the five pages state without proof or detail: the SAGA certificate as an exact identity and
 six inequalities (Appendix~\ref{app:saga}), the no-free-lunch theorem (Appendix~\ref{app:nfl}), the complete fixed-point
-proposition (Appendix~\ref{app:comp}) and the formal i.i.d.-entries offset (Appendix~\ref{app:offset}), the further
+proposition (Appendix~\ref{app:comp}) and the formal i.i.d.-entries offset (Appendix~\ref{app:offset}), the SAGA--Muon algorithm (Appendix~\ref{app:alg}), the further
 experiments (Appendix~\ref{app:exp}), the full proofs of Theorem~\ref{thm:smd} (Appendix~\ref{app:smd}) and of
 Proposition~\ref{prop:schedule} (Appendix~\ref{app:schedule}), and the supplementary figures, the MNIST table and a one-page view of the three methods on one skeleton (Figure~\ref{fig:pipeline}, Appendix~\ref{app:figs}).
 The body states every claim; Figure~\ref{fig:classical}, Figure~\ref{fig:mnist} and Table~\ref{tab:mnist}, which support \finding{C1}, \finding{C2} and the MNIST comparison, appear only here. % FIXED: false sentence replaced
@@ -22,6 +22,28 @@ Then, almost surely, $\nabla F(W_t)\to G_\infty$, a point of $-\Med(N_\beta)$, $
 $G_\infty=g_\ast/b_{\mathrm{eff}}+o(1/b)$ as in \eqref{eq:biaslaw}, with $g_\ast=-\tfrac16J_\Sigma^{-1}T_\Sigma[K_3]$, $J_\Sigma=\nabla^2\psi_\Sigma(0)$, $T_\Sigma[K_3]=\nabla^4\psi_\Sigma(0)[K_3,\cdot\,]$, $\psi_\Sigma$ the nuclear norm smoothed by $N(0,\Sigma)$. % SRC: BLB:123-124 % CHANGED: formula of g_* moved here from eq:biaslaw (body)
 This merges three companion results for the nuclear norm (proved there, quoting an Edgeworth theorem): every point of
 $-\Med(N_\beta)$ is within $o(1/b)$ of $g_\ast/b_{\mathrm{eff}}$.
+
+\section{The SAGA--Muon algorithm}\label{app:alg}
+Algorithm~\ref{alg:sagamuon} states the method of Section~\ref{sec:fix} in full, with the SAGA estimator, the map $o$, the optional momentum and the geometric cooldown of \eqref{eq:recipe}.
+
+\begin{algorithm}[h]
+\small
+\caption{SAGA--Muon.}\label{alg:sagamuon}
+\textit{Input:} $W_0$; initial length $\mathrm{lr}_0$; cooldown $q\in(0,1)$ per pass; batch size $b$; map $o$ (exact polar, or Muon's five Newton--Schulz iterations, ``ns5''); optional momentum $\beta$.\\
+\textit{Initialize} (one pass over the data): $z_i\leftarrow\nabla g_i(W_0)$ for $i=1,\dots,n$; $\bar z\leftarrow\frac1n\sum_i z_i$; buffer $M\leftarrow0$.\\
+\textit{For} $t=0,1,2,\dots$
+\begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=1pt,topsep=2pt,parsep=0pt]
+\item \textbf{Sample} $\to$ a batch $B_t$ of $b$ distinct indices (uniformly, independently across steps; or the next block of a fresh permutation of each pass).
+\item \textbf{Gradients} $\to$ $h_j=\nabla g_j(W_t)$ for $j\in B_t$ \hfill ($b$ gradient evaluations, as in Muon)
+\item \textbf{SAGA correction} $\to$ $\omega_t=\bar z+\lambda W_t+\frac1b\sum_{j\in B_t}(h_j-z_j)$ \hfill (noise that vanishes at $W_\ast$)
+\item \textbf{Momentum} $\to$ (optional, Nesterov) $M\leftarrow\beta M+\omega_t$, $\Delta_t=(1-\beta)(\omega_t+\beta M)$; otherwise $\Delta_t=\omega_t$.
+\item \textbf{Orthogonalize} $\to$ $O_t=o(\Delta_t)$; for the exact map, $\Delta_t=U\,\mathrm{diag}(s)V^\top\mapsto O_t=UV^\top$ \hfill (one factorization)
+\item \textbf{Step} $\to$ $W_{t+1}=W_t-\mathrm{lr}_t\,O_t$ \hfill (spectral length exactly $\mathrm{lr}_t$)
+\item \textbf{Refresh the table} $\to$ $\bar z\leftarrow\bar z+\frac1n\sum_{j\in B_t}(h_j-z_j)$, then $z_j\leftarrow h_j$ for $j\in B_t$.
+\item \textbf{Cool down} $\to$ $\mathrm{lr}_{t+1}=q^{b/n}\,\mathrm{lr}_t$ \hfill (a factor $q$ per pass over the data)
+\end{enumerate}
+\textit{Memory:} for a generalized linear model $\nabla g_i(W)=r_ix_i^\top$ has rank one, so the table stores $r_i\in\mathbb{R}^K$: $n\times K$ numbers.
+\end{algorithm}
 
 \section{Supplementary figures and table}\label{app:figs}
 
