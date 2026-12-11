@@ -5115,6 +5115,594 @@
   "tex": "2\\cdot10^{5}",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: meta.design.T"
  },
+ "XcoolrCells": {
+  "tex": "81",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: cells of a window ((2 sub + 1)^2), of which 9 are cells of the coarse grid"
+ },
+ "XcoolrCoreHours": {
+  "tex": "19",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: core_seconds / 3600"
+ },
+ "XcoolrEdgeMtwobEight": {
+  "tex": "2",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.muon_2b__b8: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeMtwobSixteen": {
+  "tex": "2",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.muon_2b__b16: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeMtwobThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.muon_2b__b32: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeRoneEight": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R1__b8: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeRoneSixteen": {
+  "tex": "7",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R1__b16: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeRoneThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R1__b32: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeRtwoEight": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R2__b8: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeRtwoSixteen": {
+  "tex": "5",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R2__b16: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrEdgeRtwoThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R2__b32: instances (of 16) whose selected cell is on an edge of its window"
+ },
+ "XcoolrFloorOverBiasRtwo": {
+  "tex": "4.1",
+  "source": "extra/coolr.json per_instance.0.16.R2.fine.median (the cell selected on the grid refined around the coarse selection, the talk's instance) / extra/cdiag.json methods.R2 last checkpoint sqbias_deb (two schedules; no error bar)"
+ },
+ "XcoolrGainMtwobEight": {
+  "tex": "0.99",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.muon_2b__b8.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), muon_2b, b = 8 (smallest 0.98, largest 1.03)"
+ },
+ "XcoolrGainMtwobSixteen": {
+  "tex": "0.98",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.muon_2b__b16.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), muon_2b, b = 16 (smallest 0.96, largest 1.01)"
+ },
+ "XcoolrGainMtwobThirtytwo": {
+  "tex": "0.94",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.muon_2b__b32.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), muon_2b, b = 32 (smallest 0.90, largest 0.97)"
+ },
+ "XcoolrGainRoneEight": {
+  "tex": "0.76",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.R1__b8.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), R1, b = 8 (smallest 0.63, largest 0.85)"
+ },
+ "XcoolrGainRoneSixteen": {
+  "tex": "0.80",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.R1__b16.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), R1, b = 16 (smallest 0.77, largest 0.89)"
+ },
+ "XcoolrGainRoneThirtytwo": {
+  "tex": "0.97",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.R1__b32.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), R1, b = 32 (smallest 0.95, largest 1.05)"
+ },
+ "XcoolrGainRtwoEight": {
+  "tex": "0.76",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.R2__b8.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), R2, b = 8 (smallest 0.65, largest 0.87)"
+ },
+ "XcoolrGainRtwoSixteen": {
+  "tex": "0.78",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.R2__b16.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), R2, b = 16 (smallest 0.71, largest 0.86)"
+ },
+ "XcoolrGainRtwoThirtytwo": {
+  "tex": "0.94",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: fine_over_coarse.R2__b32.median: median over the 16 instances of (evaluation median at the cell selected in the window) / (evaluation median at the cell selected on the coarse grid), R2, b = 32 (smallest 0.90, largest 1.05)"
+ },
+ "XcoolrInstances": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: instances of the run (the talk's and those of the run coolx)"
+ },
+ "XcoolrMovedMtwobEight": {
+  "tex": "15",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.muon_2b__b8: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedMtwobSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.muon_2b__b16: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedMtwobThirtytwo": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.muon_2b__b32: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedRoneEight": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.R1__b8: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedRoneSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.R1__b16: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedRoneThirtytwo": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.R1__b32: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedRtwoEight": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.R2__b8: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedRtwoSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.R2__b16: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrMovedRtwoThirtytwo": {
+  "tex": "15",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_cell_is_not_the_coarse_one.R2__b32: instances (of 16) whose window selects another cell than the coarse grid"
+ },
+ "XcoolrRoneBetterEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrRoneBetterSixteen": {
+  "tex": "15",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrRoneBetterSureEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.better_2se: instances (of 16) below 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRoneBetterSureSixteen": {
+  "tex": "13",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.better_2se: instances (of 16) below 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRoneBetterSureThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.better_2se: instances (of 16) below 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRoneBetterThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrRoneChangeEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.8.R1.relative_change, absolute value in percent: median at SUB = 4 over median at SUB = 2, minus one"
+ },
+ "XcoolrRoneChangeSixteen": {
+  "tex": "0.2",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.16.R1.relative_change, absolute value in percent: median at SUB = 4 over median at SUB = 2, minus one"
+ },
+ "XcoolrRoneChangeThirtytwo": {
+  "tex": "2",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.32.R1.relative_change, absolute value in percent: median at SUB = 4 over median at SUB = 2, minus one"
+ },
+ "XcoolrRoneCoarseBetterEight": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.coarse.better"
+ },
+ "XcoolrRoneCoarseBetterSixteen": {
+  "tex": "12",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.coarse.better"
+ },
+ "XcoolrRoneCoarseBetterThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.coarse.better"
+ },
+ "XcoolrRoneCoarseMedEight": {
+  "tex": "1.45",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.coarse.median: the same at the cells selected on the coarse grid, from the runs of this run (the value of coolx.json)"
+ },
+ "XcoolrRoneCoarseMedSixteen": {
+  "tex": "0.93",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.coarse.median: the same at the cells selected on the coarse grid, from the runs of this run (the value of coolx.json)"
+ },
+ "XcoolrRoneCoarseMedThirtytwo": {
+  "tex": "1.55",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.coarse.median: the same at the cells selected on the coarse grid, from the runs of this run (the value of coolx.json)"
+ },
+ "XcoolrRoneHalfBetterEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.sub2.better"
+ },
+ "XcoolrRoneHalfBetterSixteen": {
+  "tex": "15",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.sub2.better"
+ },
+ "XcoolrRoneHalfBetterThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.sub2.better"
+ },
+ "XcoolrRoneHalfMedEight": {
+  "tex": "1.16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.sub2.median: the same on the sub-lattice with 2 steps per coarse interval"
+ },
+ "XcoolrRoneHalfMedSixteen": {
+  "tex": "0.78",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.sub2.median: the same on the sub-lattice with 2 steps per coarse interval"
+ },
+ "XcoolrRoneHalfMedThirtytwo": {
+  "tex": "1.63",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.sub2.median: the same on the sub-lattice with 2 steps per coarse interval"
+ },
+ "XcoolrRoneMaxEight": {
+  "tex": "1.36",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.max (instance 6)"
+ },
+ "XcoolrRoneMaxSixteen": {
+  "tex": "1.02",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.max (instance 5)"
+ },
+ "XcoolrRoneMaxThirtytwo": {
+  "tex": "1.88",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.max (instance 11)"
+ },
+ "XcoolrRoneMedEight": {
+  "tex": "1.12",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.median: median over the instances of the squared error of R1 / that of Muon(2b), each at the cell it selects in its window (grid 4 times finer around the cell selected on the coarse grid), evaluation seeds, b = 8, 16 instances"
+ },
+ "XcoolrRoneMedSixteen": {
+  "tex": "0.78",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.median: median over the instances of the squared error of R1 / that of Muon(2b), each at the cell it selects in its window (grid 4 times finer around the cell selected on the coarse grid), evaluation seeds, b = 16, 16 instances"
+ },
+ "XcoolrRoneMedThirtytwo": {
+  "tex": "1.59",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.median: median over the instances of the squared error of R1 / that of Muon(2b), each at the cell it selects in its window (grid 4 times finer around the cell selected on the coarse grid), evaluation seeds, b = 32, 16 instances"
+ },
+ "XcoolrRoneMinEight": {
+  "tex": "0.87",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.min (instance 10)"
+ },
+ "XcoolrRoneMinSixteen": {
+  "tex": "0.64",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.min (instance 8)"
+ },
+ "XcoolrRoneMinThirtytwo": {
+  "tex": "1.49",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.min (instance 8)"
+ },
+ "XcoolrRoneSignPEight": {
+  "tex": "0.08",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.sign_p: exact two-sided sign test over the instances"
+ },
+ "XcoolrRoneSignPSixteen": {
+  "tex": "5.2\\cdot10^{-4}",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.sign_p: exact two-sided sign test over the instances"
+ },
+ "XcoolrRoneSignPThirtytwo": {
+  "tex": "3.1\\cdot10^{-5}",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.sign_p: exact two-sided sign test over the instances"
+ },
+ "XcoolrRoneStableEight": {
+  "tex": "stable",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.8.R1.stable (same verdict at SUB = 2 and 4 and medians within 5 percent)"
+ },
+ "XcoolrRoneStableSixteen": {
+  "tex": "stable",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.16.R1.stable (same verdict at SUB = 2 and 4 and medians within 5 percent)"
+ },
+ "XcoolrRoneStableThirtytwo": {
+  "tex": "stable",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.32.R1.stable (same verdict at SUB = 2 and 4 and medians within 5 percent)"
+ },
+ "XcoolrRoneToGainEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.8.R1.to_gain: instances [1, 7, 8, 10] whose ratio passes below 1 against the coarse grid"
+ },
+ "XcoolrRoneToGainSixteen": {
+  "tex": "3",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.16.R1.to_gain: instances [6, 9, 11] whose ratio passes below 1 against the coarse grid"
+ },
+ "XcoolrRoneToGainThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.32.R1.to_gain: instances [] whose ratio passes below 1 against the coarse grid"
+ },
+ "XcoolrRoneToLossEight": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.8.R1.to_loss: instances [] whose ratio passes to 1 or above against the coarse grid"
+ },
+ "XcoolrRoneToLossSixteen": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.16.R1.to_loss: instances [] whose ratio passes to 1 or above against the coarse grid"
+ },
+ "XcoolrRoneToLossThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.32.R1.to_loss: instances [] whose ratio passes to 1 or above against the coarse grid"
+ },
+ "XcoolrRoneWorseSureEight": {
+  "tex": "11",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R1.fine.worse_2se: instances (of 16) above 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRoneWorseSureSixteen": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R1.fine.worse_2se: instances (of 16) above 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRoneWorseSureThirtytwo": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R1.fine.worse_2se: instances (of 16) above 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRtwoBetterEight": {
+  "tex": "6",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrRtwoBetterSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrRtwoBetterSureEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.better_2se: instances (of 16) below 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRtwoBetterSureSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.better_2se: instances (of 16) below 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRtwoBetterSureThirtytwo": {
+  "tex": "1",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.better_2se: instances (of 16) below 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRtwoBetterThirtytwo": {
+  "tex": "5",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrRtwoChangeEight": {
+  "tex": "2",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.8.R2.relative_change, absolute value in percent: median at SUB = 4 over median at SUB = 2, minus one"
+ },
+ "XcoolrRtwoChangeSixteen": {
+  "tex": "3",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.16.R2.relative_change, absolute value in percent: median at SUB = 4 over median at SUB = 2, minus one"
+ },
+ "XcoolrRtwoChangeThirtytwo": {
+  "tex": "0.1",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.32.R2.relative_change, absolute value in percent: median at SUB = 4 over median at SUB = 2, minus one"
+ },
+ "XcoolrRtwoCoarseBetterEight": {
+  "tex": "1",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.coarse.better"
+ },
+ "XcoolrRtwoCoarseBetterSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.coarse.better"
+ },
+ "XcoolrRtwoCoarseBetterThirtytwo": {
+  "tex": "8",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.coarse.better"
+ },
+ "XcoolrRtwoCoarseMedEight": {
+  "tex": "1.35",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.coarse.median: the same at the cells selected on the coarse grid, from the runs of this run (the value of coolx.json)"
+ },
+ "XcoolrRtwoCoarseMedSixteen": {
+  "tex": "0.63",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.coarse.median: the same at the cells selected on the coarse grid, from the runs of this run (the value of coolx.json)"
+ },
+ "XcoolrRtwoCoarseMedThirtytwo": {
+  "tex": "1.01",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.coarse.median: the same at the cells selected on the coarse grid, from the runs of this run (the value of coolx.json)"
+ },
+ "XcoolrRtwoHalfBetterEight": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.sub2.better"
+ },
+ "XcoolrRtwoHalfBetterSixteen": {
+  "tex": "16",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.sub2.better"
+ },
+ "XcoolrRtwoHalfBetterThirtytwo": {
+  "tex": "5",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.sub2.better"
+ },
+ "XcoolrRtwoHalfMedEight": {
+  "tex": "1.10",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.sub2.median: the same on the sub-lattice with 2 steps per coarse interval"
+ },
+ "XcoolrRtwoHalfMedSixteen": {
+  "tex": "0.52",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.sub2.median: the same on the sub-lattice with 2 steps per coarse interval"
+ },
+ "XcoolrRtwoHalfMedThirtytwo": {
+  "tex": "1.01",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.sub2.median: the same on the sub-lattice with 2 steps per coarse interval"
+ },
+ "XcoolrRtwoMaxEight": {
+  "tex": "1.29",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.max (instance 6)"
+ },
+ "XcoolrRtwoMaxSixteen": {
+  "tex": "0.70",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.max (instance 5)"
+ },
+ "XcoolrRtwoMaxThirtytwo": {
+  "tex": "1.22",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.max (instance 11)"
+ },
+ "XcoolrRtwoMedEight": {
+  "tex": "1.07",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.median: median over the instances of the squared error of R2 / that of Muon(2b), each at the cell it selects in its window (grid 4 times finer around the cell selected on the coarse grid), evaluation seeds, b = 8, 16 instances"
+ },
+ "XcoolrRtwoMedSixteen": {
+  "tex": "0.51",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.median: median over the instances of the squared error of R2 / that of Muon(2b), each at the cell it selects in its window (grid 4 times finer around the cell selected on the coarse grid), evaluation seeds, b = 16, 16 instances"
+ },
+ "XcoolrRtwoMedThirtytwo": {
+  "tex": "1.02",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.median: median over the instances of the squared error of R2 / that of Muon(2b), each at the cell it selects in its window (grid 4 times finer around the cell selected on the coarse grid), evaluation seeds, b = 32, 16 instances"
+ },
+ "XcoolrRtwoMinEight": {
+  "tex": "0.82",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.min (instance 7)"
+ },
+ "XcoolrRtwoMinSixteen": {
+  "tex": "0.44",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.min (instance 8)"
+ },
+ "XcoolrRtwoMinThirtytwo": {
+  "tex": "0.80",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.min (instance 8)"
+ },
+ "XcoolrRtwoSignPEight": {
+  "tex": "0.45",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.sign_p: exact two-sided sign test over the instances"
+ },
+ "XcoolrRtwoSignPSixteen": {
+  "tex": "3.1\\cdot10^{-5}",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.sign_p: exact two-sided sign test over the instances"
+ },
+ "XcoolrRtwoSignPThirtytwo": {
+  "tex": "0.21",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.sign_p: exact two-sided sign test over the instances"
+ },
+ "XcoolrRtwoStableEight": {
+  "tex": "stable",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.8.R2.stable (same verdict at SUB = 2 and 4 and medians within 5 percent)"
+ },
+ "XcoolrRtwoStableSixteen": {
+  "tex": "stable",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.16.R2.stable (same verdict at SUB = 2 and 4 and medians within 5 percent)"
+ },
+ "XcoolrRtwoStableThirtytwo": {
+  "tex": "stable",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: stability.32.R2.stable (same verdict at SUB = 2 and 4 and medians within 5 percent)"
+ },
+ "XcoolrRtwoToGainEight": {
+  "tex": "5",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.8.R2.to_gain: instances [0, 1, 7, 10, 15] whose ratio passes below 1 against the coarse grid"
+ },
+ "XcoolrRtwoToGainSixteen": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.16.R2.to_gain: instances [] whose ratio passes below 1 against the coarse grid"
+ },
+ "XcoolrRtwoToGainThirtytwo": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.32.R2.to_gain: instances [] whose ratio passes below 1 against the coarse grid"
+ },
+ "XcoolrRtwoToLossEight": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.8.R2.to_loss: instances [] whose ratio passes to 1 or above against the coarse grid"
+ },
+ "XcoolrRtwoToLossSixteen": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.16.R2.to_loss: instances [] whose ratio passes to 1 or above against the coarse grid"
+ },
+ "XcoolrRtwoToLossThirtytwo": {
+  "tex": "3",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: change_from_the_coarse_ratio.32.R2.to_loss: instances [0, 1, 4] whose ratio passes to 1 or above against the coarse grid"
+ },
+ "XcoolrRtwoWorseSureEight": {
+  "tex": "8",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.8.R2.fine.worse_2se: instances (of 16) above 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRtwoWorseSureSixteen": {
+  "tex": "0",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.16.R2.fine.worse_2se: instances (of 16) above 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrRtwoWorseSureThirtytwo": {
+  "tex": "3",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: across_instances.32.R2.fine.worse_2se: instances (of 16) above 1 by more than two bootstrap s.e. of the log ratio"
+ },
+ "XcoolrSub": {
+  "tex": "4",
+  "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: meta.design.sub, steps per interval of the coarse grid in each direction"
+ },
+ "XcoolrxCoreHours": {
+  "tex": "22",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: core_seconds / 3600"
+ },
+ "XcoolrxOutsideMtwobEight": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b8.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ },
+ "XcoolrxOutsideMtwobSixteen": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b16.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ },
+ "XcoolrxOutsideRoneEight": {
+  "tex": "8",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R1__b8.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ },
+ "XcoolrxOutsideRoneSixteen": {
+  "tex": "6",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R1__b16.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ },
+ "XcoolrxOutsideRtwoEight": {
+  "tex": "10",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R2__b8.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ },
+ "XcoolrxOutsideRtwoSixteen": {
+  "tex": "3",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R2__b16.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ },
+ "XcoolrxRoneBetterEight": {
+  "tex": "4",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R1.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrxRoneBetterSixteen": {
+  "tex": "15",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R1.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrxRoneChangeEight": {
+  "tex": "2",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.8.R1.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ },
+ "XcoolrxRoneChangeSixteen": {
+  "tex": "0.0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.16.R1.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ },
+ "XcoolrxRoneMedEight": {
+  "tex": "1.10",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R1.median: median over the 16 instances of the squared error of R1 / that of Muon(2b), extended windows (post hoc), b = 8"
+ },
+ "XcoolrxRoneMedSixteen": {
+  "tex": "0.78",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R1.median: median over the 16 instances of the squared error of R1 / that of Muon(2b), extended windows (post hoc), b = 16"
+ },
+ "XcoolrxRtwoBetterEight": {
+  "tex": "6",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R2.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrxRtwoBetterSixteen": {
+  "tex": "16",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R2.better: instances (of 16) with a ratio below 1"
+ },
+ "XcoolrxRtwoChangeEight": {
+  "tex": "2",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.8.R2.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ },
+ "XcoolrxRtwoChangeSixteen": {
+  "tex": "0.0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.16.R2.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ },
+ "XcoolrxRtwoMedEight": {
+  "tex": "1.06",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R2.median: median over the 16 instances of the squared error of R2 / that of Muon(2b), extended windows (post hoc), b = 8"
+ },
+ "XcoolrxRtwoMedSixteen": {
+  "tex": "0.51",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R2.median: median over the 16 instances of the squared error of R2 / that of Muon(2b), extended windows (post hoc), b = 16"
+ },
+ "XcoolrxTopMtwobEight": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b8.edge_q_top: instances (of 16) that select q = 1"
+ },
+ "XcoolrxTopMtwobSixteen": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b16.edge_q_top: instances (of 16) that select q = 1"
+ },
+ "XcoolrxTopRoneEight": {
+  "tex": "2",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R1__b8.edge_q_top: instances (of 16) that select q = 1"
+ },
+ "XcoolrxTopRoneSixteen": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R1__b16.edge_q_top: instances (of 16) that select q = 1"
+ },
+ "XcoolrxTopRtwoEight": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R2__b8.edge_q_top: instances (of 16) that select q = 1"
+ },
+ "XcoolrxTopRtwoSixteen": {
+  "tex": "0",
+  "source": "extra/coolrx_macros.json: results/bias_law/two_batch/extra/coolrx.json: selections.R2__b16.edge_q_top: instances (of 16) that select q = 1"
+ },
  "XcoolxBestBetterClearEight": {
   "tex": "0",
   "source": "extra/coolx_macros.json: results/bias_law/two_batch/extra/coolx.json: across_instances.8.best_select; ratio = median over the 10 evaluation seeds of the final relative squared error of the better of R1 and R2 (chosen on the selection seeds) at its selected cell / the same for Muon(2b); 16 instances; key better_2se = instances with log ratio below -2 bootstrap s.e. (s.e. over the evaluation seeds, selected cells held fixed; worse_2se: 15, undecided_2se: 1)"
