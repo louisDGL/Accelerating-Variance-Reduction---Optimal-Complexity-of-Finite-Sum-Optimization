@@ -1,9 +1,9 @@
 # Status of the two-batch study
 
-Updated 2026-12-11 08:36 CET by the VSCode session, which owns the note since the handoff of 10 December, 10:05 (end of
+Updated 2026-12-11 19:10 CET by the VSCode session, which owns the note since the handoff of 10 December, 10:05 (end of
 this file). Earlier entries were written by the detached session "twobatch2" (its host job has ended).
 
-## State: DELIVERED; sixth revision (finer cooldown grid) committed, reviewed and read a last time
+## State: DELIVERED and merged into `main`; sixth revision (finer cooldown grid) reviewed and read a last time
 - Deliverable: `theory/bias_law/notes/two_batch_correction.pdf` (two pages) and `.tex`; numbers in
   `two_batch_correction_numbers.tex` (4462 numbers written by `analyze.py`; provenance of each in
   `results/bias_law/two_batch/report_numbers.json`); figure `figures/bias_law/fig_twobatch_bias.pdf`.
@@ -43,13 +43,14 @@ this file). Earlier entries were written by the detached session "twobatch2" (it
   found nothing of substance; one ambiguous sentence in the text changed after the previous review (applied); the quoted
   Edgeworth theorem (Bhattacharya and Rao, Thm 20.1) was read as restated in two arXiv papers, not in the book: its use is
   covered, and the status label of the note says so.
-- `main` does NOT hold the delivered note: the study was merged into it up to 5209640 (10 December, evening; then a
-  merge of `Paper_cleaning`), i.e. with the fourth revision, before the statistics over many instances and the finer
-  cooldown grid. One of its scopes is superseded: "50 to 60 % of the distance below b = 16" was computed on b = 2, 4, 8,
-  and b = 12, run since, keeps 45.5 %. Merging the branch again is the owners' decision.
+- `main` holds the delivered note: at the user's request the branch was merged into `main` on 11 December (a merge
+  commit on top of the `Paper_cleaning` merge of a co-author; no conflict, since `main` had gained only `paper/` and four
+  files of `muon/`; the merged tree rebuilds the note and `analyze.py` writes byte-identical numbers). Before, `main`
+  held the study only up to 5209640 (10 December, evening), the fourth revision of the note, whose "50 to 60 % of the
+  distance below b = 16" was computed on b = 2, 4, 8 and is superseded: b = 12, run since, keeps 45.5 %.
 - Git: branch `two-batch-correction`, pushed. First delivery d41eb86; revisions 2ca439d, 7342d65, 046cc53, eb01767
   (fourth), adcc211 (fifth), 7036c66 and f98377d (fifth, after its review), adfb25a (`coolr`, and `coolrx` specified before
-  its run), 5ca8a93 (sixth), 314b2e9 (sixth, after its review).
+  its run), 5ca8a93 (sixth), 314b2e9 (sixth, after its review), 1e94f31 (last read), 2d1e0f2 (intermediate files archived).
   Not in git: the raw shards and parts (`results/.../shards/`, `extra/*_parts/`), the raw or per-cell files above 2 MB
   (`extra/eta_tasks.jsonl`, `extra/cdiag_lines.jsonl`, `extra/inst_cells.json`, `extra/runsx_instances.json`), smoke
   outputs, the machine-specific launchers of `process/` (ignored).
