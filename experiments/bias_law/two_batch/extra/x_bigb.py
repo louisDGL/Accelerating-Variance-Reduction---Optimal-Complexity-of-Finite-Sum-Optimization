@@ -2,7 +2,7 @@
 corrected mean field decay with the batch size?
 
 Question. On the finite sum of the paper's Figure 3 (instance 4: ls_problem(n=2000, seed=4), W in R^{2x3}) the note
-says that the gradient norm of the zero of the corrected mean field sqrt2 Phi_2b - Phi_b "decays like
+said before this run that the gradient norm of the zero of the corrected mean field sqrt2 Phi_2b - Phi_b "decays like
 b^(-1.42 +- 0.06) between b = 8 and 64 (two points), slower than b^-2", next to a proved bound O(b^-3/2 log^3 b) for
 bounded noise. Two points are not a fit. This run adds batch sizes up to 256 and replications, and fits the exponent.
 
@@ -52,26 +52,41 @@ Statistics (finalize).
   Muon(2b) as a control (first order: exponent -1 in every metric; -2 for the excess loss, a square).
   The statement stored under "statement"/"verdict" calls an exponent (-3/2 or -2) excluded when the fitted one is more
   than three s.e. away, with the larger of the s.e. (a) inflated by sqrt(chi2/dof) when above one and the bootstrap
-  s.d.; a drift is declared when the quadratic term is more than three s.e. from zero.
+  s.d.; a drift is declared when the quadratic term is more than three s.e. from zero. It is given twice (review of
+  2026-12-10): in the convention "main", whose fits do NOT contain the batch sizes within three noise floors (the
+  range of each fit is printed and stored: "b >= 8" is not "up to 256" when the large batch sizes are unresolved),
+  and in the convention "debiased", whose fits contain every batch size; verdict = {"main": ..., "debiased": ...}.
+  Per batch size the macros give, next to the kept fractions of the main merge (upper limits within three floors):
+  the debiased kept fractions and gradient norm, the number of noise floors, and the signed fraction of
+  tb_merge.signed_along (linear in the root, no positive floor: the quantity to read when a norm is not resolved).
+  A new replication whose root is not finite would be left out and listed (nonfinite_replications_left_out).
 
 Budget (2026-12-10): 1852 shards, 5104 replications, about 148 core-hours estimated for a ceiling of 200 (the margin is
 for slower nodes). If the cost must be cut: first b = 192 (35 core-hours, an intermediate size), then half of the
 replications at b = 256 (34 core-hours; its relative s.e. is multiplied by 1.4).
+Measured on the cluster (2026-12-10: the 1852 shards were written from 19:31 to 19:46 by 22 nodes): 119 core-hours,
+60 to 98 s per task on average (b = 16 to 256; at most 150 s), longest shard 7.5 minutes, peak 355 MB, no failure of
+the root finder. Outcome for the design: the noise of a replication is as predicted, but the zero decays faster than
+b^-3/2 beyond b = 32, so the relative s.e. of its gradient norm is 11 to 24 % at b >= 96 instead of the 7 to 9 %
+aimed at (5.3 and 6.2 % at b = 48 and 64 for 5 %), and b >= 128 are within three noise floors ("design" in bigb.json).
 
 Validation (--validate, about a minute and a half, two processes for V2).
   V1  zero_task_blocks against phaseB_dynamics.zero_task, same seeds, small cases (b = 1, 5, 48; S not a multiple of the
       block): all roots, norms, residuals and flags identical.
-  V2  replay of the task (4, 16, 0, 500000, 20261210) of the main phase Bzeros: (a) run_one against
-      tb_slurm.run_bzero (the code of the main phase) on the same machine: identical to the last bit; (b) run_one
-      against the stored shard: identical to the last bit on a machine whose OpenBLAS kernel is that of the node which
-      wrote the shard, otherwise equal to about 1e-12 relative. Measured on 2026-12-10 for the corrected zero's
-      gradient norm of that task: stored 0.0010140393312992998; replayed on the machine of the VSCode session
-      0.0010140393312996724 with its own kernel (Haswell; the same with OPENBLAS_CORETYPE=Zen, and the same with
-      numpy's AVX2/FMA3 loops disabled), ...2989995 with OPENBLAS_CORETYPE=Sandybridge, ...2987885 with Nehalem: the
-      digits after the twelfth are set by the BLAS kernel that OpenBLAS selects from the CPU (the 2x3 products of the
-      fields), and the root finder stops at 1e-10. These differences are 1e7 times below the noise of a replication.
-      So a task rerun gives the same bits on the same kind of CPU and the same 12 digits on any machine; each result
-      records the kernel that computed it (key "blas").
+  V2  replay of the task (4, 16, 0, 500000, 20261210) of the main phase Bzeros. The digits of a root after the
+      twelfth are set by the kernel that OpenBLAS selects from the CPU (the 2x3 products of the fields; the root
+      finder stops at 1e-10). Measured on 2026-12-10 on the machine of the VSCode session for the corrected zero's
+      gradient norm of that task: stored 0.0010140393312992998; replayed 0.0010140393312996724 with the machine's own
+      kernel (Haswell; the same with OPENBLAS_CORETYPE=Zen), ...2989995 with Sandybridge, ...2987885 with Nehalem
+      (author of the script), and 0.0010140393312992998, the stored bits, with OPENBLAS_CORETYPE=Prescott (review of
+      the same day): Prescott is the kernel that OpenBLAS reports on most cluster nodes (for 4203 of the 5104
+      replications of this run, Haswell for the 901 others). Hence the three checks: (a) run_one against
+      tb_slurm.run_bzero (the code of the main phase) in the process of the validation, own kernel, 20000 pairs:
+      identical to the last bit; (b) the same at full size in two fresh interpreters started with
+      OPENBLAS_CORETYPE=Prescott: identical to the last bit; (c) that run_one against the stored shard: identical to
+      the last bit (on a machine where the kernel cannot be forced, (c) is accepted at 1e-9 relative and says so).
+      A task rerun gives the same bits with the same kernel and the same 12 digits with another one, 1e7 times below
+      the noise of a replication; each result records its kernel (key "blas").
   V3  summary_row over the existing replications of instance 4 against results/bias_law/two_batch/phaseB_zeros.json,
       every key of every batch size; and the two-point exponent of the note (1.42 +- 0.06) through `local_exponents`.
 
@@ -133,6 +148,12 @@ MEASURED_NOTE = ("measured 2026-12-10 with --time, one full-size task (500000 pa
                  "the other batch sizes are the line through these two, 56.1 + 0.282 b seconds; the same task of the "
                  "main phases (b = 16 to 64) took 65 to 80 s on average and at most 120 s on four cluster nodes")
 PEAK_MB = 343.0                            # ru_maxrss of the full-size task at b = 256 (339 MB at b = 64)
+STORED_KERNEL = "Prescott"                 # OpenBLAS kernel of the nodes that wrote the shards of the main phases (V2)
+OLD_TWO_POINT = ("1.42", "0.06")           # exponent between b = 8 and 64 of the replications of the main phases: the figure
+                                           # of the note before this run (V3 checks that these replications still give it)
+CLUSTER_NOTE = ("measured during the run itself on the cluster, 2026-12-10 (1852 shards written from 19:31 to 19:46 by 22 "
+                "nodes): mean seconds per task 67, 66, 60, 61, 62, 63, 68, 72, 77, 86, 98 at b = 8, 12, ..., 256 (at most 150), "
+                "119 core-hours in total, longest shard 7.5 minutes, peak 355 MB per process")
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -470,55 +491,83 @@ def analysis(rows, devs):
     return out
 
 
-def statement(an, rows):
-    """The verdict in words, from the fits of the corrected zero (gradient norm, convention of the main merge)."""
+CONV_TEXT = {"main": "convention 'main' (value at the mean root; only the batch sizes above three noise floors, nine for the loss)",
+             "debiased": "convention 'debiased' (see the conventions; every batch size with a positive value)"}
+
+
+def _statement(an, conv):
+    """Lines and verdict of one convention ("main" or "debiased"), from the fits of the corrected zero."""
     lines, verdict = [], {}
     for bmin in FIT_FROM:
-        f = an["fits"].get(f"corrected/gnorm/main/b>={bmin}", {})
+        f = an["fits"].get(f"corrected/gnorm/{conv}/b>={bmin}", {})
         if "slope" not in f or f["n"] < 3:
-            lines.append(f"b >= {bmin}: fewer than three resolved points, no fit")
+            lines.append(f"b >= {bmin}: fewer than three batch sizes in the fit, no verdict")
             continue
-        se = max(f["slope_se_scaled"], f.get("bootstrap", {}).get("slope_sd", 0.0))     # the most cautious of the s.e.
+        bt = f.get("bootstrap", {}).get("slope_sd")
+        se = max(f["slope_se_scaled"], bt or 0.0)                           # the most cautious of the s.e.
         z32, z2 = (f["slope"] + 1.5) / se, (f["slope"] + 2.0) / se
-        v = {"exponent": f["slope"], "se_used": se, "z_vs_minus_three_halves": z32, "z_vs_minus_two": z2,
+        v = {"exponent": f["slope"], "se_used": se, "batch_sizes": f["b"], "left_out": f["left_out"],
+             "z_vs_minus_three_halves": z32, "z_vs_minus_two": z2,
              "excludes_minus_two": bool(abs(z2) > 3.0), "excludes_minus_three_halves": bool(abs(z32) > 3.0),
              "power_law_adequate": bool(f["p_value"] > 0.01)}
         verdict[f"b>={bmin}"] = v
         lines.append(
-            f"b >= {bmin} ({f['n']} batch sizes {f['b'][0]}..{f['b'][-1]}): exponent {f['slope']:.3f} +- {f['slope_se']:.3f} "
-            f"(per-point s.e.), bootstrap s.d. {f.get('bootstrap', {}).get('slope_sd', float('nan')):.3f}, chi2 {f['chi2']:.1f} "
+            f"b >= {bmin} ({f['n']} batch sizes {f['b'][0]}..{f['b'][-1]}"
+            + (f", left out: {f['left_out']}" if f["left_out"] else "") + f"): exponent {f['slope']:.3f} +- {f['slope_se']:.3f} "
+            f"(per-point s.e.)" + (f", bootstrap s.d. {bt:.3f}" if bt is not None else "") + f", chi2 {f['chi2']:.1f} "
             f"on {f['dof']} d.o.f. (p = {f['p_value']:.3f}); with the larger s.e. {se:.3f}: {z32:+.1f} s.e. from -3/2, "
             f"{z2:+.1f} s.e. from -2; fixed exponent -3/2: chi2 {f['fixed']['minus_three_halves']['chi2']:.1f}, "
             f"-2: chi2 {f['fixed']['minus_two']['chi2']:.1f} on {f['n'] - 1} d.o.f. -> "
             + ("b^-2 excluded" if v["excludes_minus_two"] else "b^-2 not excluded") + ", "
             + ("b^-3/2 excluded" if v["excludes_minus_three_halves"] else "b^-3/2 not excluded")
             + ("" if v["power_law_adequate"] else "; a single power law does not fit (p < 0.01)"))
-    f = an["fits"].get(f"corrected/gnorm/main/b>={FIT_FROM[0]}", {})
+    f = an["fits"].get(f"corrected/gnorm/{conv}/b>={FIT_FROM[0]}", {})
     if "quadratic" in f:
         q = f["quadratic"]
         verdict["drift"] = {"exponent_change_per_octave": q["exponent_change_per_octave"],
                             "se": q["exponent_change_per_octave_se"], "z": q["z"], "drifts": bool(abs(q["z"]) > 3.0)}
-        lines.append(f"drift over b >= {FIT_FROM[0]}: the local exponent changes by {q['exponent_change_per_octave']:+.3f} +- "
-                     f"{q['exponent_change_per_octave_se']:.3f} per doubling of b (quadratic term, {q['z']:+.1f} s.e.) -> "
+        lines.append(f"drift over b >= {FIT_FROM[0]} ({f['b'][0]}..{f['b'][-1]}): the local exponent changes by "
+                     f"{q['exponent_change_per_octave']:+.3f} +- {q['exponent_change_per_octave_se']:.3f} per doubling of b "
+                     f"(quadratic term, {q['z']:+.1f} s.e.) -> "
                      + ("a drift is detected" if abs(q["z"]) > 3.0 else "no drift detected at three s.e."))
-    oc = an["octave"].get("corrected/gnorm/main", [])
+    oc = an["octave"].get(f"corrected/gnorm/{conv}", [])
     if oc:
         verdict["octave"] = oc
         lines.append("local exponents between b and 2b: " + ", ".join(
             f"{e['b0']}-{e['b1']}: {e['exponent']:.2f} +- {e['se']:.2f}" for e in oc))
-    s = an["split"].get("corrected/gnorm/main")
+    s = an["split"].get(f"corrected/gnorm/{conv}")
     if s:
         verdict["split"] = {"low": s["low"]["slope"], "high": s["high"]["slope"], "z": s["z"]}
         lines.append(f"split: exponent {s['low']['slope']:.3f} +- {s['low']['slope_se']:.3f} on b <= {SPLIT[0]}, "
-                     f"{s['high']['slope']:.3f} +- {s['high']['slope_se']:.3f} on b >= {SPLIT[1]} (difference {s['z']:+.1f} s.e.)")
+                     f"{s['high']['slope']:.3f} +- {s['high']['slope_se']:.3f} on b >= {SPLIT[1]} (batch sizes {s['high']['b']}; "
+                     f"difference {s['z']:+.1f} s.e.)")
     for metric, nm in (("dist", "distance to W_LS"), ("gap", "excess loss")):
-        fs = [(bmin, an["fits"].get(f"corrected/{metric}/main/b>={bmin}", {})) for bmin in FIT_FROM]
-        txt = ", ".join(f"b >= {bmin}: {f['slope']:.3f} +- {f['slope_se']:.3f} (chi2 {f['chi2']:.1f}/{f['dof']})"
+        fs = [(bmin, an["fits"].get(f"corrected/{metric}/{conv}/b>={bmin}", {})) for bmin in FIT_FROM]
+        txt = ", ".join(f"b >= {bmin}: {f['slope']:.3f} +- {f['slope_se']:.3f} (chi2 {f['chi2']:.1f}/{f['dof']}, {f['b'][0]}..{f['b'][-1]})"
                         for bmin, f in fs if "slope" in f and f["n"] >= 3)
         if txt:
-            verdict[metric] = {f"b>={bmin}": {"exponent": f["slope"], "se": f["slope_se"], "chi2": f["chi2"], "dof": f["dof"]}
+            verdict[metric] = {f"b>={bmin}": {"exponent": f["slope"], "se": f["slope_se"], "chi2": f["chi2"], "dof": f["dof"],
+                                              "batch_sizes": f["b"]}
                                for bmin, f in fs if "slope" in f and f["n"] >= 3}
             lines.append(f"{nm} of the corrected zero, exponent: {txt}")
+    return lines, verdict
+
+
+def statement(an, rows):
+    """The verdict in words, from the fits of the corrected zero's gradient norm: once in the convention of the main
+    merge (the batch sizes whose value is within three noise floors are NOT in these fits: the range is printed) and
+    once in the debiased convention (every batch size), then the control. verdict = {"main": ..., "debiased": ...}."""
+    lines, verdict = [], {}
+    for conv in ("main", "debiased"):
+        l, v = _statement(an, conv)
+        lines.append(f"gradient norm of the corrected zero, {CONV_TEXT[conv]}:")
+        lines += ["  " + x for x in l]
+        verdict[conv] = v
+    un = [row["b"] for row in rows if not row["corrected"]["gnorm_resolved"]]
+    verdict["batch_sizes_within_three_floors"] = un
+    if un:
+        lines.append(f"batch sizes whose corrected gradient norm is within three noise floors (upper limits; absent from the "
+                     f"'main' fits; in the 'debiased' fits unless listed there as left out): {un}")
     f = an["fits"].get(f"muon_2b/gnorm/main/b>={FIT_FROM[0]}", {})
     if "slope" in f:
         lines.append(f"control, zero of Muon(2b), b >= {FIT_FROM[0]}: exponent {f['slope']:.4f} +- {f['slope_se']:.4f} "
@@ -567,6 +616,11 @@ def finalize(smoke=False):
     tk, res, missing, nshards = XP.load(NAME, smoke)
     assert all(t[0] == INST and r["inst"] == INST and (t[1], t[2]) == (r["b"], r["rep"]) for t, r in zip(tk, res))
     assert all(t[3] == (S_SMOKE if smoke else S_FULL) and t[4] == SEED for t in tk)
+    finite = lambda r: all(bool(np.all(np.isfinite(r[k]["W"]))) for k in KINDS)
+    nonfinite = [(int(r["b"]), int(r["rep"])) for r in res if not finite(r)]
+    if nonfinite:                          # would turn every mean into nan (the main merge has no such case): left out, counted
+        print(f"WARNING: {len(nonfinite)} new replication(s) with a root that is not finite are LEFT OUT: {nonfinite[:20]}", flush=True)
+        res = [r for r in res if finite(r)]
     old, old_missing, old_n = old_replications()
     print(f"{NAME}{' (smoke)' if smoke else ''}: {nshards - len(missing)}/{nshards} shards read, {len(res)} new replications; "
           f"{len(old)} replications of the main phases (instance {INST})", flush=True)
@@ -610,6 +664,7 @@ def finalize(smoke=False):
                            noise_floor_flips=TM.FLIPS),
            "smoke": bool(smoke), "shards": nshards, "missing_shards": missing, "n_missing_shards": len(missing),
            "main_phase_shards_missing": old_missing, "new_replications_done": len(res),
+           "nonfinite_replications_left_out": nonfinite,
            "old_replications_read": len(old), "core_seconds_new": core_s,
            "max_task_seconds": float(max((r["seconds"] for r in res), default=0.0)),
            "max_rss_mb": float(max((r["maxrss_mb"] for r in res), default=0.0)),
@@ -661,6 +716,29 @@ def report(out):
         print("  " + line)
 
 
+def pct_tex(x, se, ok=True):
+    """A fraction in percent with its s.e., or the upper limit value + 2 s.e. rounded upwards when ok is False: the
+    formats of analyze.pct and analyze.pct_or_lim (the same strings down to 0.01 percent of s.e. and to limits of 1
+    percent), with more decimals below, where analyze.py would print 0.00 or <0.1."""
+    import analyze as AN
+    if ok:
+        return AN.pct(x, se) if 100 * se >= 0.0095 else f"{100 * x:.3f}\\pm{100 * se:.3f}"
+    u = 100 * (x + 2 * se)
+    assert np.isfinite(u) and u > 0, (x, se)
+    if u >= 1.0:
+        return AN.pct_or_lim(x, se, False)
+    d = 2 if u >= 0.1 else 3 if u >= 0.01 else 4
+    return f"<{np.ceil(10 ** d * u - 1e-9) / 10 ** d:.{d}f}"
+
+
+def pm_tex(x, se, digits):
+    """analyze.pm with at least `digits` decimals, and more when the s.e. would be printed as zero."""
+    import analyze as AN
+    while digits < 6 and se > 0 and float(f"{se:.{digits}f}") == 0.0:
+        digits += 1
+    return AN.pm(x, se, digits)
+
+
 def macros(out, src):
     """LaTeX macros (math mode not included) with their provenance."""
     import analyze as AN                                                     # formatting functions of the report
@@ -685,10 +763,13 @@ def macros(out, src):
             "largest relative jackknife s.e. (percent) over b >= 8 of the corrected zero's gradient norm (summary[].corrected.gnorm_rel_se)")
     names = {"gnorm": "Grad", "dist": "Dist", "gap": "Gap"}
     what = {"gnorm": "nuclear norm of the gradient", "dist": "distance to W_LS", "gap": "excess loss"}
+    convs = (("main", "", "value at the mean root, points above three noise floors (nine for the loss)"),
+             ("debiased", "Deb", out["conventions"]["debiased"] + "; every batch size with a positive value"))
     for metric in METRICS:
-        for bmin in FIT_FROM:
-            w = WORD[bmin]
-            for conv, cn in (("main", ""), ("debiased", "Deb")):
+        nm = names[metric]
+        for conv, cn, cdesc in convs:
+            for bmin in FIT_FROM:
+                w = WORD[bmin]
                 key = f"corrected/{metric}/{conv}/b>={bmin}"
                 f = out["fits"].get(key, {})
                 if "slope" not in f or f["n"] < 3:
@@ -696,64 +777,102 @@ def macros(out, src):
                 desc = (f"fits[{key}]: decay exponent p of the corrected zero's {what[metric]} ~ b^-p, weighted least squares of "
                         f"log(value) on log(b) (tb_merge.wls_slope) over b in {f['b']}"
                         + (f", left out (below the noise floors or not positive): {f['left_out']}" if f["left_out"] else "")
-                        + f"; convention '{conv}' ("
-                        + ("value at the mean root, points above three noise floors (nine for the loss)" if conv == "main"
-                           else out["conventions"]["debiased"]) + f"); -slope +- slope_se (from the jackknife s.e. of the points); "
-                        f"chi2 {f['chi2']:.1f} on {f['dof']} d.o.f.; replications per b: " + ", ".join(str(reps[b]) for b in f["b"]))
-                put(f"XbigbExp{names[metric]}{cn}Ge{w}", AN.pm(-f["slope"], f["slope_se"], 2), desc)
-                if conv == "main":
-                    put(f"XbigbChi{names[metric]}Ge{w}", f"{f['chi2']:.1f}/{f['dof']}", f"fits[{key}]: chi2 / degrees of freedom of that fit (p = {f['p_value']:.3f})")
-                    if "bootstrap" in f:
-                        put(f"XbigbExpBootSe{names[metric]}Ge{w}", f"{f['bootstrap']['slope_sd']:.2f}",
-                            f"fits[{key}].bootstrap.slope_sd: s.d. of the exponent over {BOOT} resamplings of the replications "
-                            "within each batch size (weights fixed, value recomputed at the resampled mean root)")
-                    if metric == "gnorm":
-                        fx = f["fixed"]
-                        put(f"XbigbZThreeHalvesGe{w}", f"{fx['minus_three_halves']['z']:+.1f}",
-                            f"fits[{key}].fixed.minus_three_halves.z: (slope + 3/2) / slope_se, gradient norm, convention 'main'")
-                        put(f"XbigbZTwoGe{w}", f"{fx['minus_two']['z']:+.1f}",
-                            f"fits[{key}].fixed.minus_two.z: (slope + 2) / slope_se, gradient norm, convention 'main'")
-                        put(f"XbigbChiTwoGe{w}", f"{fx['minus_two']['chi2']:.0f}/{fx['minus_two']['dof']}",
-                            f"fits[{key}].fixed.minus_two: chi2 / d.o.f. with the exponent fixed at -2 (free prefactor)")
-                        put(f"XbigbChiThreeHalvesGe{w}", f"{fx['minus_three_halves']['chi2']:.0f}/{fx['minus_three_halves']['dof']}",
-                            f"fits[{key}].fixed.minus_three_halves: chi2 / d.o.f. with the exponent fixed at -3/2 (free prefactor)")
+                        + f"; convention '{conv}' ({cdesc}); -slope +- slope_se (from the jackknife s.e. of the points); "
+                        f"chi2 {f['chi2']:.1f} on {f['dof']} d.o.f. (p = {f['p_value']:.3f}"
+                        + ("" if f["p_value"] > 0.01 else ": a single power law does NOT fit, see the macro ExpSeScaled")
+                        + "); replications per b: " + ", ".join(str(reps[b]) for b in f["b"]))
+                put(f"XbigbExp{nm}{cn}Ge{w}", pm_tex(-f["slope"], f["slope_se"], 2), desc)
+                put(f"XbigbExpSeScaled{nm}{cn}Ge{w}", f"{f['slope_se_scaled']:.2f}",
+                    f"fits[{key}].slope_se_scaled: s.e. of that exponent times sqrt(max(1, chi2 / d.o.f.)) (chi2 {f['chi2']:.1f} on {f['dof']})")
+                put(f"XbigbChi{nm}{cn}Ge{w}", f"{f['chi2']:.1f}/{f['dof']}",
+                    f"fits[{key}]: chi2 / degrees of freedom of that fit (p = {f['p_value']:.3f}), b in {f['b']}, convention '{conv}'")
+                if "bootstrap" in f:
+                    put(f"XbigbExpBootSe{nm}{cn}Ge{w}", f"{f['bootstrap']['slope_sd']:.2f}",
+                        f"fits[{key}].bootstrap.slope_sd: s.d. of the exponent over {BOOT} resamplings of the replications "
+                        "within each batch size (weights fixed, value recomputed at the resampled mean root)")
+                if metric == "gnorm":
+                    fx = f["fixed"]
+                    rng_b = f"b in {f['b']}, gradient norm, convention '{conv}'"
+                    put(f"XbigbZThreeHalves{cn}Ge{w}", f"{fx['minus_three_halves']['z']:+.1f}",
+                        f"fits[{key}].fixed.minus_three_halves.z: (slope + 3/2) / slope_se (s.e. not scaled by chi2), {rng_b}")
+                    put(f"XbigbZTwo{cn}Ge{w}", f"{fx['minus_two']['z']:+.1f}",
+                        f"fits[{key}].fixed.minus_two.z: (slope + 2) / slope_se (s.e. not scaled by chi2), {rng_b}")
+                    put(f"XbigbChiTwo{cn}Ge{w}", f"{fx['minus_two']['chi2']:.0f}/{fx['minus_two']['dof']}",
+                        f"fits[{key}].fixed.minus_two: chi2 / d.o.f. with the exponent fixed at -2 (free prefactor), {rng_b}")
+                    put(f"XbigbChiThreeHalves{cn}Ge{w}", f"{fx['minus_three_halves']['chi2']:.0f}/{fx['minus_three_halves']['dof']}",
+                        f"fits[{key}].fixed.minus_three_halves: chi2 / d.o.f. with the exponent fixed at -3/2 (free prefactor), {rng_b}")
+            f0 = out["fits"].get(f"corrected/{metric}/{conv}/b>={FIT_FROM[0]}", {})
+            q = f0.get("quadratic")
+            if q:
+                put(f"XbigbDrift{nm}{cn}", pm_tex(q["exponent_change_per_octave"], q["exponent_change_per_octave_se"], 2),
+                    f"fits[corrected/{metric}/{conv}/b>={FIT_FROM[0]}].quadratic: change of the local exponent (slope of log value in "
+                    f"log b) per doubling of b, 2 ln2 times the quadratic coefficient, +- s.e. ({q['z']:+.1f} s.e.); b in {f0['b']}, "
+                    f"convention '{conv}'")
+            s = out["split"].get(f"corrected/{metric}/{conv}")
+            if s:
+                for part, pn in (("low", "Low"), ("high", "High")):
+                    put(f"XbigbExp{nm}{cn}{pn}", pm_tex(-s[part]["slope"], s[part]["slope_se"], 2),
+                        f"split[corrected/{metric}/{conv}].{part}: decay exponent of the corrected zero's {what[metric]} over b in "
+                        f"{s[part]['b']} (convention '{conv}'); the two halves differ by {s['z']:+.1f} s.e.")
+            for e in out["octave"].get(f"corrected/{metric}/{conv}", []):
+                put(f"XbigbLocal{nm}{cn}{WORD[e['b0']]}", pm_tex(-e["exponent"], e["se"], 2),
+                    f"octave[corrected/{metric}/{conv}]: decay exponent of the corrected zero's {what[metric]} between b = {e['b0']} and "
+                    f"{e['b1']}, log ratio of the values (convention '{conv}': "
+                    + ("values at the mean roots, points above the noise floors only" if conv == "main" else "debiased values")
+                    + f"), s.e. hypot of the relative s.e. / ln 2 ({reps[e['b0']]} and {reps[e['b1']]} replications)")
+        for bmin in FIT_FROM:
             key = f"muon_2b/{metric}/main/b>={bmin}"
             f = out["fits"].get(key, {})
             if "slope" in f and f["n"] >= 3:
-                put(f"XbigbExpMuon{names[metric]}Ge{w}", AN.pm(-f["slope"], f["slope_se"], 3),
+                put(f"XbigbExpMuon{nm}Ge{WORD[bmin]}", pm_tex(-f["slope"], f["slope_se"], 3),
                     f"fits[{key}]: control, decay exponent of the {what[metric]} of the zero of Muon(2b) over b in {f['b']} "
                     f"(first order: {'2' if metric == 'gap' else '1'}); -slope +- slope_se; chi2 {f['chi2']:.1f} on {f['dof']} d.o.f.")
-        q = out["fits"].get(f"corrected/{metric}/main/b>={FIT_FROM[0]}", {}).get("quadratic")
-        if q:
-            put(f"XbigbDrift{names[metric]}", AN.pm(q["exponent_change_per_octave"], q["exponent_change_per_octave_se"], 2),
-                f"fits[corrected/{metric}/main/b>={FIT_FROM[0]}].quadratic: change of the local exponent (slope of log value in "
-                f"log b) per doubling of b, 2 ln2 times the quadratic coefficient, +- s.e. ({q['z']:+.1f} s.e.)")
-        s = out["split"].get(f"corrected/{metric}/main")
-        if s:
-            for part, nm in (("low", "Low"), ("high", "High")):
-                put(f"XbigbExp{names[metric]}{nm}", AN.pm(-s[part]["slope"], s[part]["slope_se"], 2),
-                    f"split[corrected/{metric}/main].{part}: decay exponent of the corrected zero's {what[metric]} over b in "
-                    f"{s[part]['b']} (convention 'main'); the two halves differ by {s['z']:+.1f} s.e.")
-        for e in out["octave"].get(f"corrected/{metric}/main", []):
-            put(f"XbigbLocal{names[metric]}{WORD[e['b0']]}", AN.pm(-e["exponent"], e["se"], 2),
-                f"octave[corrected/{metric}/main]: decay exponent of the corrected zero's {what[metric]} between b = {e['b0']} and "
-                f"{e['b1']}, log ratio of the values at the mean roots, s.e. hypot of the relative jackknife s.e. / ln 2 "
-                f"({reps[e['b0']]} and {reps[e['b1']]} replications; points above the noise floors only)")
     for b, row in rows.items():
-        c = row["corrected"]
+        c, m2 = row["corrected"], row["muon_2b"]
         for metric, nm in (("gnorm", "Grad"), ("gap", "Gap"), ("dist", "Dist")):
             r, s, ok = c[f"{metric}_ratio_to_muon_2b"], c[f"{metric}_ratio_to_muon_2b_se"], c[f"{metric}_ratio_resolved"]
             fl = "nine" if metric == "gap" else "three"
-            put(f"XbigbKept{nm}{WORD[b]}", AN.pct_or_lim(r, s, ok),
+            put(f"XbigbKept{nm}{WORD[b]}", pct_tex(r, s, ok),
                 f"summary[b={b}].corrected.{metric}_ratio_to_muon_2b: {what[metric]} at the mean corrected root / at the mean root "
                 f"of Muon(2b), percent, {row['reps']} paired replications of {npairs} pairs ("
                 + ("delta method on the two jackknife s.e., as analyze.py BzeroKept" if metric == "gnorm" else "paired jackknife, tb_merge")
-                + f"); numerator at {c[f'{metric}_over_floor']:.1f} noise floors; printed as an upper limit (value + 2 s.e.) "
-                f"when the numerator or the denominator is below {fl} floors (here: {'resolved' if ok else 'upper limit'})")
+                + f"); not debiased; numerator at {c[f'{metric}_over_floor']:.1f} noise floors; printed as an upper limit (value + 2 s.e. "
+                f"= {100 * c[f'{metric}_ratio_upper_limit']:.3g}, rounded upwards) when the numerator or the denominator is below {fl} "
+                f"floors (here: {'resolved' if ok else 'upper limit'})")
+            v0, s0, den = c[VALUE_KEY[metric]], c[VALUE_KEY[metric] + "_jk_se"], m2[VALUE_KEY[metric]]
+            v = c[DEB_KEY[metric]]
+            sn = s0 if (metric == "gap" or not v > 0) else s0 * v0 / v       # s.e. of the debiased numerator, as in points()
+            rd = v / den
+            sd = float(np.hypot(sn / den, rd * m2[VALUE_KEY[metric] + "_jk_se"] / den))
+            put(f"XbigbKept{nm}Deb{WORD[b]}", pct_tex(rd, sd),
+                f"summary[b={b}].corrected.{DEB_KEY[metric]} / summary[b={b}].muon_2b.{VALUE_KEY[metric]}: DEBIASED {what[metric]} of the "
+                f"corrected zero ({out['conventions']['debiased']}"
+                + ("; it can be negative" if metric == "gap" else "; 0 when the square is not positive")
+                + f") / value at the mean root of Muon(2b) (not debiased: it is at {m2[f'{metric}_over_floor']:.0f} noise floors), percent; "
+                f"s.e. by the delta method from the jackknife s.e. of the numerator"
+                + ("" if metric == "gap" else " (times value / debiased value)") + f" and of the denominator, taken as independent; "
+                f"{row['reps']} replications of {npairs} pairs")
         put(f"XbigbCorr{WORD[b]}", AN.lim({"bias": c["gnorm_of_mean_root"], "bias_se": c["gnorm_of_mean_root_jk_se"],
                                           "bias_noise_floor": c["gnorm_floor"]}),
             f"summary[b={b}].corrected.gnorm_of_mean_root +- gnorm_of_mean_root_jk_se: nuclear norm of the gradient at the mean "
-            f"corrected root, {row['reps']} replications (noise floor {c['gnorm_floor']:.1e}; upper limit below three floors)")
+            f"corrected root, not debiased, {row['reps']} replications (noise floor {c['gnorm_floor']:.1e}; upper limit value + 2 s.e. "
+            f"below three floors; debiased value {c['gnorm_debiased']:.2e})")
+        gd = c["gnorm_debiased"]
+        put(f"XbigbCorrDeb{WORD[b]}",
+            AN.scipm(gd, c["gnorm_of_mean_root_jk_se"] * c["gnorm_of_mean_root"] / gd) if gd > 0
+            else "<" + AN.sci_up(c["gnorm_of_mean_root"] + 2 * c["gnorm_of_mean_root_jk_se"]),
+            f"summary[b={b}].corrected.gnorm_debiased: debiased nuclear norm of the gradient of the corrected zero, sqrt(max(g^2 - "
+            f"s^2/R, 0)) as tb_merge.merge_bzeros (g: norm at the mean root; s^2: variance of the norm of one root; the nuclear norm "
+            f"is treated as Euclidean: approximate), s.e. = jackknife s.e. of g times g / debiased value; R = {row['reps']} "
+            f"replications; when the square is not positive: the upper limit g + 2 s.e.")
+        put(f"XbigbFloors{WORD[b]}", f"{c['gnorm_over_floor']:.1f}",
+            f"summary[b={b}].corrected.gnorm_over_floor: gradient norm at the mean corrected root in units of its noise floor (mean "
+            f"nuclear norm of the mean root under random sign flips of the centred replications, tb_merge.chain_stats; {row['reps']} "
+            f"replications); resolved above three")
+        put(f"XbigbFrac{WORD[b]}", pct_tex(c["signed_fraction_of_muon_2b"], c["signed_fraction_of_muon_2b_se"]),
+            f"summary[b={b}].corrected.signed_fraction_of_muon_2b: <G_c, G_2b>_F / |G_2b|_F^2 with G the gradient at the mean root "
+            f"(corrected, Muon(2b)), percent; signed, linear in the corrected root: no positive floor (tb_merge.signed_along, paired "
+            f"jackknife over {row['reps']} replications)")
         put(f"XbigbReps{WORD[b]}", str(row["reps"]), f"summary[b={b}].reps: replications old + new ({row['reps_old']} + {row['reps_new']})")
     return mac
 
@@ -761,6 +880,9 @@ def macros(out, src):
 # ----------------------------------------------------------------------------------------------------------------------
 # validation
 # ----------------------------------------------------------------------------------------------------------------------
+NCMP = 4 * (1 + 1 + 6 + 1 + 1)      # entries compared by same_result: four fields x (gnorm, dist, the 2 x 3 root, residual, success)
+
+
 def same_result(a, b, keys=("gnorm", "dist", "W", "residual", "success")):
     """Number of differing entries between two outputs of a zero task, and the largest absolute difference."""
     nd, mx = 0, 0.0
@@ -777,7 +899,7 @@ def _v2(which):
 
 
 def validate():
-    from multiprocessing import Pool
+    from multiprocessing import get_context
     ok = True
     t0 = time.time()
     PB.set_instance(INST)
@@ -787,31 +909,48 @@ def validate():
         got = zero_task_blocks((b, rep, S, SEED + 1000 * INST), block=block)
         nd, mx = same_result(ref, got)
         ok &= nd == 0
-        print(f"    b={b:3d} rep={rep} S={S} block={block:6d} ({max(1, block // (2 * b))} pairs): {nd} differing entries of 36, "
+        print(f"    b={b:3d} rep={rep} S={S} block={block:6d} ({max(1, block // (2 * b))} pairs): {nd} differing entries of {NCMP}, "
               f"max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}", flush=True)
     print("V2  replay of the task (4, 16, 0, 500000, 20261210) of the main phase Bzeros (five chunks of 100000 pairs there)")
     old, old_missing, _ = old_replications()
     assert (INST, 16, 0, S_FULL, SEED) in [t for sh in TS.plan_Bzeros() for t in sh]
-    with Pool(2) as pool:
-        got, here = pool.map(_v2, ["bigb", "main"])
+    small = (INST, 16, 0, S_SMOKE, SEED)                                     # nothing of it is stored
+    r1, r0 = run_one(small), TS.run_bzero(small)
+    nd, mx = same_result(r0, r1)
+    ok &= nd == 0
+    print(f"    (a) run_one against tb_slurm.run_bzero in this process (kernel of this machine: {r1['blas']}; {S_SMOKE} pairs): "
+          f"{nd} differing entries of {NCMP}, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}", flush=True)
+    saved = os.environ.get("OPENBLAS_CORETYPE")
+    os.environ["OPENBLAS_CORETYPE"] = STORED_KERNEL                          # read by OpenBLAS when numpy is loaded:
+    try:                                                                     # two fresh interpreters
+        with get_context("spawn").Pool(2) as pool:
+            got, here = pool.map(_v2, ["bigb", "main"])
+    finally:
+        if saved is None:
+            del os.environ["OPENBLAS_CORETYPE"]
+        else:
+            os.environ["OPENBLAS_CORETYPE"] = saved
     nd, mx = same_result(here, got)
     ok &= nd == 0
-    print(f"    (a) run_one against tb_slurm.run_bzero on this machine (OpenBLAS kernel {got['blas']}): {nd} differing entries "
-          f"of 36, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}  ({got['seconds']:.0f} s, peak {got['maxrss_mb']:.0f} MB)")
+    print(f"    (b) full size, two fresh interpreters with OPENBLAS_CORETYPE={STORED_KERNEL} (kernel in use: {got['blas']}): run_one "
+          f"against tb_slurm.run_bzero: {nd} differing entries of {NCMP}, max |difference| {mx:.1e}  {'OK' if nd == 0 else 'DIFFERENT'}  "
+          f"({got['seconds']:.0f} s, peak {got['maxrss_mb']:.0f} MB)")
     stored = [r for r in old if (r["b"], r["rep"]) == (16, 0)]
     if not stored:
         ok = False
-        print("    (b) the shard of the main phase is not on this machine: no comparison with the stored root")
+        print("    (c) the shard of the main phase is not on this machine: no comparison with the stored root")
     else:
         nd, mx = same_result(stored[0], got)
         g0, g1 = stored[0]["corrected"]["gnorm"], got["corrected"]["gnorm"]
         rel = max(abs(np.asarray(stored[0][k][q], float) - np.asarray(got[k][q], float)).max() / abs(np.asarray(stored[0][k][q], float)).max()
                   for k in KINDS for q in ("gnorm", "dist", "W"))
-        ok &= nd == 0 or rel < 1e-9
-        print(f"    (b) run_one against the stored shard: {nd} differing entries of 36, max |difference| {mx:.1e} (relative "
+        forced = got["blas"] == STORED_KERNEL                                # False: the variable was not honoured here
+        ok &= nd == 0 or (not forced and rel < 1e-9)
+        print(f"    (c) that run_one against the stored shard: {nd} differing entries of {NCMP}, max |difference| {mx:.1e} (relative "
               f"{rel:.1e} on the roots and norms); corrected gnorm stored {g0!r}, replayed {g1!r}  "
-              + ("OK, identical" if nd == 0 else "OK up to the BLAS kernel (see the docstring: the shard was written on "
-                 "another kind of CPU)" if rel < 1e-9 else "DIFFERENT"), flush=True)
+              + ("OK, identical to the last bit" if nd == 0 else "DIFFERENT with the kernel of the stored shard" if forced
+                 else f"OK to 1e-9 only: the kernel {STORED_KERNEL} could not be forced on this machine (see the docstring)"
+                 if rel < 1e-9 else "DIFFERENT"), flush=True)
     print("V3  summary_row over the existing replications against phaseB_zeros.json (instance 4)")
     with open(os.path.join(XC.MAIN, "phaseB_zeros.json")) as fh:
         ref = json.load(fh)["instances"][str(INST)]["summary"]
@@ -842,11 +981,18 @@ def validate():
         rep = json.load(fh)
     note = [rep[k]["tex"] for k in ("BzeroCorrExpLate", "BzeroCorrExpLateSe")]
     mine = [f"{-e['exponent']:.2f}", f"{e['se']:.2f}"]
-    good = mine == note and abs(f["slope"] - e["exponent"]) < 1e-12 and abs(f["slope_se"] - e["se"]) < 1e-12
+    # analyze.py now pools the replications of this run into the Bzero macros (source "extra/bigb.json, ..."): the macro
+    # is then no longer the statistic of the existing replications, and is compared only while its source is the main file.
+    comparable = all(rep[k]["source"].startswith("phaseB_zeros.json") for k in ("BzeroCorrExpLate", "BzeroCorrExpLateSe"))
+    same = abs(f["slope"] - e["exponent"]) < 1e-12 and abs(f["slope_se"] - e["se"]) < 1e-12
+    good = same and mine == (note if comparable else list(OLD_TWO_POINT))
     ok &= good
-    print(f"    exponent of the note between b = 8 and 64: local_exponents gives {mine[0]} +- {mine[1]} (unrounded "
+    print(f"    exponent between b = 8 and 64 on the existing replications: local_exponents gives {mine[0]} +- {mine[1]} (unrounded "
           f"{-e['exponent']:.4f} +- {e['se']:.4f}; fit_power on the two points {-f['slope']:.4f} +- {f['slope_se']:.4f}); "
-          f"report_numbers.json (BzeroCorrExpLate, BzeroCorrExpLateSe): {note[0]} +- {note[1]}  {'OK' if good else 'DIFFERENT'}")
+          + (f"report_numbers.json (BzeroCorrExpLate, BzeroCorrExpLateSe): {note[0]} +- {note[1]}" if comparable else
+             f"former figure of the note {OLD_TWO_POINT[0]} +- {OLD_TWO_POINT[1]}; report_numbers.json now holds {note[0]} +- {note[1]}, "
+             f"which pools the replications of this run and is not compared")
+          + f"  {'OK' if good else 'DIFFERENT'}")
     print(f"validation {'PASSED' if ok else 'FAILED'} in {time.time() - t0:.0f} s")
     return ok
 
@@ -860,6 +1006,7 @@ def plan():
     print(f"{NAME}: {len(sh)} shards, {ntask} tasks (replications of {S_FULL} pairs), estimated {sec / 3600:.0f} core-hours; "
           f"longest shard {longest / 60:.1f} min of one core; peak memory {PEAK_MB:.0f} MB per process")
     print(f"durations: {MEASURED_NOTE}")
+    print(f"cluster: {CLUSTER_NOTE}")
     print("   b   old   new  total  per shard  shards  s/task  core-h   predicted rel. s.e. of the corrected zero (target)")
     for b in sorted(NEW):
         print(f"  {b:3d}  {OLD.get(b, 0):4d}  {NEW[b]:4d}  {OLD.get(b, 0) + NEW[b]:5d}  {PER_SHARD[b]:9d}  {NEW[b] // PER_SHARD[b]:6d}  "

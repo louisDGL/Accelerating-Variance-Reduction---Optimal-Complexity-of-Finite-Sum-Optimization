@@ -1,0 +1,102 @@
+{
+ "XcoolrxCoreHours": [
+  "22",
+  "results/bias_law/two_batch/extra/coolrx.json: core_seconds / 3600"
+ ],
+ "XcoolrxRtwoMedEight": [
+  "1.06",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R2.median: median over the 16 instances of the squared error of R2 / that of Muon(2b), extended windows (post hoc), b = 8"
+ ],
+ "XcoolrxRtwoBetterEight": [
+  "6",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R2.better: instances (of 16) with a ratio below 1"
+ ],
+ "XcoolrxRtwoChangeEight": [
+  "2",
+  "results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.8.R2.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ ],
+ "XcoolrxRoneMedEight": [
+  "1.10",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R1.median: median over the 16 instances of the squared error of R1 / that of Muon(2b), extended windows (post hoc), b = 8"
+ ],
+ "XcoolrxRoneBetterEight": [
+  "4",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.8.R1.better: instances (of 16) with a ratio below 1"
+ ],
+ "XcoolrxRoneChangeEight": [
+  "2",
+  "results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.8.R1.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ ],
+ "XcoolrxOutsideMtwobEight": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b8.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ ],
+ "XcoolrxTopMtwobEight": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b8.edge_q_top: instances (of 16) that select q = 1"
+ ],
+ "XcoolrxOutsideRoneEight": [
+  "8",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R1__b8.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ ],
+ "XcoolrxTopRoneEight": [
+  "2",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R1__b8.edge_q_top: instances (of 16) that select q = 1"
+ ],
+ "XcoolrxOutsideRtwoEight": [
+  "10",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R2__b8.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ ],
+ "XcoolrxTopRtwoEight": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R2__b8.edge_q_top: instances (of 16) that select q = 1"
+ ],
+ "XcoolrxRtwoMedSixteen": [
+  "0.51",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R2.median: median over the 16 instances of the squared error of R2 / that of Muon(2b), extended windows (post hoc), b = 16"
+ ],
+ "XcoolrxRtwoBetterSixteen": [
+  "16",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R2.better: instances (of 16) with a ratio below 1"
+ ],
+ "XcoolrxRtwoChangeSixteen": [
+  "0.0",
+  "results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.16.R2.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ ],
+ "XcoolrxRoneMedSixteen": [
+  "0.78",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R1.median: median over the 16 instances of the squared error of R1 / that of Muon(2b), extended windows (post hoc), b = 16"
+ ],
+ "XcoolrxRoneBetterSixteen": [
+  "15",
+  "results/bias_law/two_batch/extra/coolrx.json: across_instances.16.R1.better: instances (of 16) with a ratio below 1"
+ ],
+ "XcoolrxRoneChangeSixteen": [
+  "0.0",
+  "results/bias_law/two_batch/extra/coolrx.json: comparison_with_coolr.16.R1.relative_change, absolute value in percent: median over the instances with the extended windows against coolr"
+ ],
+ "XcoolrxOutsideMtwobSixteen": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b16.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ ],
+ "XcoolrxTopMtwobSixteen": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.muon_2b__b16.edge_q_top: instances (of 16) that select q = 1"
+ ],
+ "XcoolrxOutsideRoneSixteen": [
+  "6",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R1__b16.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ ],
+ "XcoolrxTopRoneSixteen": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R1__b16.edge_q_top: instances (of 16) that select q = 1"
+ ],
+ "XcoolrxOutsideRtwoSixteen": [
+  "3",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R2__b16.outside_the_coolr_window: instances (of 16) that select a cell outside the window of coolr"
+ ],
+ "XcoolrxTopRtwoSixteen": [
+  "0",
+  "results/bias_law/two_batch/extra/coolrx.json: selections.R2__b16.edge_q_top: instances (of 16) that select q = 1"
+ ]
+}

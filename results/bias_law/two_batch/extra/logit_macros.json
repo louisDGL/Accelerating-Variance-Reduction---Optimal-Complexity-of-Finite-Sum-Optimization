@@ -1,0 +1,574 @@
+{
+ "XlogitProblem": [
+  "ridge-regularized two-output logistic regression, $n=2000$, $W\\in\\mathbb{R}^{2\\times3}$, $\\lambda=10^{-3}$, labels planted with $W_{\\rm true}$ of scale 1 and 3 (4 instances)",
+  "results/bias_law/two_batch/extra/logit.json: meta.design (n, lam, instances); TEXT mode (contains its own math)"
+ ],
+ "XlogitInstances": [
+  "4",
+  "results/bias_law/two_batch/extra/logit.json: number of instances with results (planned 4)"
+ ],
+ "XlogitPairs": [
+  "5\\cdot10^{5}",
+  "results/bias_law/two_batch/extra/logit.json: meta.design.S_pairs, pairs per replication"
+ ],
+ "XlogitLam": [
+  "1\\cdot10^{-3}",
+  "results/bias_law/two_batch/extra/logit.json: meta.design.lam, ridge coefficient"
+ ],
+ "XlogitReps": [
+  "8 to 768",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b>=2].reps: replications with both the corrected zero and the zero of Muon(2b), range over 23 cells"
+ ],
+ "XlogitKeptGradOneATwo": [
+  "130.0\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=2].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 150.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneATwo": [
+  "290.0\\pm1.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=2].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 31661.6 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneATwo": [
+  "216.1\\pm0.9",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=2].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 192.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneAFour": [
+  "76.8\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=4].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 85.2 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneAFour": [
+  "54.3\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=4].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 5784.0 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneAFour": [
+  "73.5\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=4].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 67.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneAEight": [
+  "10.0\\pm0.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 13.3 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneAEight": [
+  "1.56\\pm0.06",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 282.7 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneAEight": [
+  "14.2\\pm0.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 18.1 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGradOneAEight": [
+  "47.8\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].naive.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 72.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGapOneAEight": [
+  "21.6\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].naive.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 5031.1 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveDistOneAEight": [
+  "47.5\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].naive.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 68.7 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneASixteen": [
+  "3.2\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=16].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 4.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneASixteen": [
+  "0.07\\pm0.02",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=16].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 13.0 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneASixteen": [
+  "3.1\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=16].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 4.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneAThirtytwo": [
+  "<2.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=32].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 2.2 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneAThirtytwo": [
+  "<0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=32].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 5.4 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneAThirtytwo": [
+  "<2.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=32].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 2.5 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneASixtyfour": [
+  "<1.9",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=64].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 2.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneASixtyfour": [
+  "<0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=64].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 3.9 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneASixtyfour": [
+  "<1.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=64].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 1.8 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapRootOneAEight": [
+  "12",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].corrected: sqrt(gap_ratio_to_muon_2b), percent (s.e. 0.26, delta method; 48 replications; resolved: True; when the excess loss of the corrected zero is under nine noise floors: '<' sqrt(gap_ratio_upper_limit), the square root of value + 2 s.e.)"
+ ],
+ "XlogitKeptGradDebiasedOneAEight": [
+  "10.0",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].corrected.gnorm_ratio_debiased: gnorm_debiased(corrected) / gnorm_debiased(muon_2b), percent, debiasing of tb_merge.merge_bzeros (sqrt(max(g^2 - s^2 / R, 0)), s^2 the variance of the norm of one root; no standard error; 0.0 when the numerator is within its noise); 48 replications; numerator above three noise floors: True"
+ ],
+ "XlogitSignedOneAEight": [
+  "1.1\\pm0.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=8].corrected.signed_fraction_of_muon_2b, _se: <G_c, G_2b>_F / |G_2b|_F^2, exact gradients at the mean roots, percent; paired jackknife over 48 replications"
+ ],
+ "XlogitCorrExpOneA": [
+  "2.04\\pm0.27",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.fits.corrected_gnorm_b2_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [2, 4, 8, 16] (weights from the jackknife s.e.; chi2 1298.0, 2 dof); the s.e. shown is the formal one of the fit (1.1e-02) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: [32, 64]"
+ ],
+ "XlogitMuonExpLateOneA": [
+  "1.0211\\pm0.0036",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.fits.muon_2b_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (zero of Muon(2b)) on log b over b = [8, 16, 32, 64] (chi2 9.6, 2 dof); s.e.: the formal one (1.6e-03) times sqrt(max(1, chi2 / dof))"
+ ],
+ "XlogitMuonConstOneA": [
+  "0.14376\\pm0.00015",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=64].b_times_gnorm_muon_b: 64 x gnorm_of_mean_root of Muon(64), jackknife s.e., 768 replications"
+ ],
+ "XlogitKeptGradOneBOne": [
+  "<282",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=1].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 2 replications of 500000 pairs (4 done, 4 planned); numerator at 1.5 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBOne": [
+  "<8958",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=1].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 2 replications of 500000 pairs (4 done, 4 planned); numerator at 0.2 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBOne": [
+  "<1229",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=1].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 2 replications of 500000 pairs (4 done, 4 planned); numerator at 0.6 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneBTwo": [
+  "144.3\\pm0.8",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=2].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 153.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBTwo": [
+  "943.1\\pm5.0",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=2].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 24818.9 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBTwo": [
+  "694.3\\pm3.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=2].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 159.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneBFour": [
+  "83.8\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=4].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 90.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBFour": [
+  "46.9\\pm0.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=4].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 4814.2 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBFour": [
+  "79.4\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=4].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 57.3 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneBEight": [
+  "34.5\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 41.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBEight": [
+  "5.3\\pm0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 649.5 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBEight": [
+  "15.2\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 11.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGradOneBEight": [
+  "48.0\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].naive.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 64.7 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGapOneBEight": [
+  "21.8\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].naive.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 3559.1 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveDistOneBEight": [
+  "48.4\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].naive.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 44.3 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneBSixteen": [
+  "11.8\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=16].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 13.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBSixteen": [
+  "0.61\\pm0.05",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=16].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 72.6 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBSixteen": [
+  "5.5\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=16].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 4.2 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneBThirtytwo": [
+  "5.1\\pm0.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=32].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 6.2 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBThirtytwo": [
+  "0.11\\pm0.02",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=32].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 16.8 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBThirtytwo": [
+  "<3.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=32].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 2.1 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradOneBSixtyfour": [
+  "<2.7",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=64].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 2.8 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapOneBSixtyfour": [
+  "<0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=64].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 3.4 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistOneBSixtyfour": [
+  "<1.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=64].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 0.8 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapRootOneBEight": [
+  "23",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].corrected: sqrt(gap_ratio_to_muon_2b), percent (s.e. 0.31, delta method; 48 replications; resolved: True; when the excess loss of the corrected zero is under nine noise floors: '<' sqrt(gap_ratio_upper_limit), the square root of value + 2 s.e.)"
+ ],
+ "XlogitKeptGradDebiasedOneBEight": [
+  "34.5",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].corrected.gnorm_ratio_debiased: gnorm_debiased(corrected) / gnorm_debiased(muon_2b), percent, debiasing of tb_merge.merge_bzeros (sqrt(max(g^2 - s^2 / R, 0)), s^2 the variance of the norm of one root; no standard error; 0.0 when the numerator is within its noise); 48 replications; numerator above three noise floors: True"
+ ],
+ "XlogitSignedOneBEight": [
+  "-6.8\\pm0.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=8].corrected.signed_fraction_of_muon_2b, _se: <G_c, G_2b>_F / |G_2b|_F^2, exact gradients at the mean roots, percent; paired jackknife over 48 replications"
+ ],
+ "XlogitCorrExpLateOneB": [
+  "2.488\\pm0.094",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.fits.corrected_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [8, 16, 32] (weights from the jackknife s.e.; chi2 3.6, 1 dof); the s.e. shown is the formal one of the fit (5.0e-02) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: [64]"
+ ],
+ "XlogitCorrExpOneB": [
+  "2.152\\pm0.060",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.fits.corrected_gnorm_b2_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [2, 4, 8, 16, 32] (weights from the jackknife s.e.; chi2 259.1, 3 dof); the s.e. shown is the formal one of the fit (6.5e-03) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: [64]"
+ ],
+ "XlogitMuonExpLateOneB": [
+  "1.0242\\pm0.0037",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.fits.muon_2b_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (zero of Muon(2b)) on log b over b = [8, 16, 32, 64] (chi2 5.9, 2 dof); s.e.: the formal one (2.1e-03) times sqrt(max(1, chi2 / dof))"
+ ],
+ "XlogitMuonConstOneB": [
+  "0.12278\\pm0.00017",
+  "results/bias_law/two_batch/extra/logit.json: instances.OneB.summary[b=64].b_times_gnorm_muon_b: 64 x gnorm_of_mean_root of Muon(64), jackknife s.e., 768 replications"
+ ],
+ "XlogitKeptGradThreeATwo": [
+  "49.8\\pm0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=2].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 136.2 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeATwo": [
+  "163.5\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=2].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 37420.1 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeATwo": [
+  "277.3\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=2].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 8 replications of 500000 pairs (8 done, 8 planned); numerator at 246.0 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeAFour": [
+  "168.4\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=4].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 307.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeAFour": [
+  "97.9\\pm0.4",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=4].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 46518.4 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeAFour": [
+  "83.4\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=4].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 182.2 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeAEight": [
+  "38.2\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 47 replications of 500000 pairs (48 done, 48 planned); numerator at 84.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeAEight": [
+  "3.86\\pm0.05",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 47 replications of 500000 pairs (48 done, 48 planned); numerator at 3327.1 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeAEight": [
+  "12.3\\pm0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 47 replications of 500000 pairs (48 done, 48 planned); numerator at 39.3 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGradThreeAEight": [
+  "46.7\\pm0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].naive.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 47 replications of 500000 pairs (48 done, 48 planned); numerator at 113.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGapThreeAEight": [
+  "20.80\\pm0.08",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].naive.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 47 replications of 500000 pairs (48 done, 48 planned); numerator at 22546.9 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveDistThreeAEight": [
+  "46.37\\pm0.09",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].naive.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 47 replications of 500000 pairs (48 done, 48 planned); numerator at 170.7 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeASixteen": [
+  "12.0\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=16].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 22.7 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeASixteen": [
+  "0.61\\pm0.03",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=16].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 378.4 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeASixteen": [
+  "6.3\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=16].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 17.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeAThirtytwo": [
+  "4.6\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=32].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 10.1 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeAThirtytwo": [
+  "0.11\\pm0.01",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=32].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 96.7 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeAThirtytwo": [
+  "2.9\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=32].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 9.7 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeASixtyfour": [
+  "2.5\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=64].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 6.6 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeASixtyfour": [
+  "0.02\\pm0.00",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=64].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 27.7 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeASixtyfour": [
+  "1.2\\pm0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=64].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 4.6 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapRootThreeAEight": [
+  "20",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].corrected: sqrt(gap_ratio_to_muon_2b), percent (s.e. 0.13, delta method; 47 replications; resolved: True; when the excess loss of the corrected zero is under nine noise floors: '<' sqrt(gap_ratio_upper_limit), the square root of value + 2 s.e.)"
+ ],
+ "XlogitKeptGradDebiasedThreeAEight": [
+  "38.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].corrected.gnorm_ratio_debiased: gnorm_debiased(corrected) / gnorm_debiased(muon_2b), percent, debiasing of tb_merge.merge_bzeros (sqrt(max(g^2 - s^2 / R, 0)), s^2 the variance of the norm of one root; no standard error; 0.0 when the numerator is within its noise); 47 replications; numerator above three noise floors: True"
+ ],
+ "XlogitSignedThreeAEight": [
+  "-15.7\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=8].corrected.signed_fraction_of_muon_2b, _se: <G_c, G_2b>_F / |G_2b|_F^2, exact gradients at the mean roots, percent; paired jackknife over 47 replications"
+ ],
+ "XlogitCorrExpLateThreeA": [
+  "2.56\\pm0.11",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.fits.corrected_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [8, 16, 32, 64] (weights from the jackknife s.e.; chi2 44.5, 2 dof); the s.e. shown is the formal one of the fit (2.4e-02) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: []"
+ ],
+ "XlogitCorrExpThreeA": [
+  "1.49\\pm0.32",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.fits.corrected_gnorm_b2_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [2, 4, 8, 16, 32, 64] (weights from the jackknife s.e.; chi2 46005.1, 4 dof); the s.e. shown is the formal one of the fit (3.0e-03) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: []"
+ ],
+ "XlogitCorrExpTwoPointThreeA": [
+  "2.34\\pm0.04",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.fits.corrected_gnorm_two_point_8_64.exponent, exponent_se: log(g(8) / g(64)) / log 8 with g = gnorm_of_mean_root of the corrected zero (the statistic of analyze.py's BzeroCorrExpLate, BzeroCorrExpLateSe: s.e. by the delta method from the two jackknife s.e.); written only when both norms are above three noise floors"
+ ],
+ "XlogitMuonExpLateThreeA": [
+  "1.0267\\pm0.0054",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.fits.muon_2b_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (zero of Muon(2b)) on log b over b = [8, 16, 32, 64] (chi2 38.0, 2 dof); s.e.: the formal one (1.2e-03) times sqrt(max(1, chi2 / dof))"
+ ],
+ "XlogitMuonConstThreeA": [
+  "0.14155\\pm0.00011",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeA.summary[b=64].b_times_gnorm_muon_b: 64 x gnorm_of_mean_root of Muon(64), jackknife s.e., 768 replications"
+ ],
+ "XlogitKeptGradThreeBFour": [
+  "23.1\\pm0.1",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=4].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 113.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeBFour": [
+  "3.07\\pm0.02",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=4].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 11308.3 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeBFour": [
+  "28.9\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=4].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 16 replications of 500000 pairs (16 done, 16 planned); numerator at 93.6 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeBEight": [
+  "84.0\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 338.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeBEight": [
+  "108.4\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 88138.4 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeBEight": [
+  "141.9\\pm0.8",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 201.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGradThreeBEight": [
+  "37.7\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].naive.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 163.3 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveGapThreeBEight": [
+  "20.4\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].naive.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 22384.9 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitNaiveDistThreeBEight": [
+  "79.1\\pm0.6",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].naive.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the naive field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 48 replications of 500000 pairs (48 done, 48 planned); numerator at 140.6 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeBSixteen": [
+  "28.8\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=16].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 83.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeBSixteen": [
+  "40.3\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=16].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 20062.5 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeBSixteen": [
+  "112.7\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=16].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 96 replications of 500000 pairs (96 done, 96 planned); numerator at 163.6 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeBThirtytwo": [
+  "8.0\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=32].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 24.9 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeBThirtytwo": [
+  "0.87\\pm0.03",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=32].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 554.7 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeBThirtytwo": [
+  "7.6\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=32].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 256 replications of 500000 pairs (256 done, 256 planned); numerator at 13.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGradThreeBSixtyfour": [
+  "3.1\\pm0.2",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=64].corrected.gnorm_ratio_to_muon_2b, _se: nuclear norm of grad F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 12.1 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapThreeBSixtyfour": [
+  "0.20\\pm0.01",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=64].corrected.gap_ratio_to_muon_2b, _se: excess loss F - F(W_*) at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 191.7 noise floors (upper limit value + 2 s.e. when below nine); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptDistThreeBSixtyfour": [
+  "5.8\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=64].corrected.dist_ratio_to_muon_2b, _se: distance |W - W_*|_F at the mean root of the corrected field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over 768 replications of 500000 pairs (768 done, 768 planned); numerator at 12.4 noise floors (upper limit value + 2 s.e. when below three); a root more than 8 median distances from the median root: False"
+ ],
+ "XlogitKeptGapRootThreeBEight": [
+  "104",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].corrected: sqrt(gap_ratio_to_muon_2b), percent (s.e. 0.30, delta method; 48 replications; resolved: True; when the excess loss of the corrected zero is under nine noise floors: '<' sqrt(gap_ratio_upper_limit), the square root of value + 2 s.e.)"
+ ],
+ "XlogitKeptGradDebiasedThreeBEight": [
+  "84.0",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].corrected.gnorm_ratio_debiased: gnorm_debiased(corrected) / gnorm_debiased(muon_2b), percent, debiasing of tb_merge.merge_bzeros (sqrt(max(g^2 - s^2 / R, 0)), s^2 the variance of the norm of one root; no standard error; 0.0 when the numerator is within its noise); 48 replications; numerator above three noise floors: True"
+ ],
+ "XlogitSignedThreeBEight": [
+  "-94.3\\pm0.3",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=8].corrected.signed_fraction_of_muon_2b, _se: <G_c, G_2b>_F / |G_2b|_F^2, exact gradients at the mean roots, percent; paired jackknife over 48 replications"
+ ],
+ "XlogitCorrExpLateThreeB": [
+  "3.007\\pm0.065",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.fits.corrected_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [8, 16, 32, 64] (weights from the jackknife s.e.; chi2 98.8, 2 dof); the s.e. shown is the formal one of the fit (9.2e-03) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: []"
+ ],
+ "XlogitCorrExpThreeB": [
+  "1.38\\pm0.81",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.fits.corrected_gnorm_b2_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [4, 8, 16, 32, 64] (weights from the jackknife s.e.; chi2 54650.6, 3 dof); the s.e. shown is the formal one of the fit (6.0e-03) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: [2]"
+ ],
+ "XlogitCorrExpTwoPointThreeB": [
+  "2.79\\pm0.02",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.fits.corrected_gnorm_two_point_8_64.exponent, exponent_se: log(g(8) / g(64)) / log 8 with g = gnorm_of_mean_root of the corrected zero (the statistic of analyze.py's BzeroCorrExpLate, BzeroCorrExpLateSe: s.e. by the delta method from the two jackknife s.e.); written only when both norms are above three noise floors"
+ ],
+ "XlogitMuonExpLateThreeB": [
+  "1.187\\pm0.071",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.fits.muon_2b_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (zero of Muon(2b)) on log b over b = [8, 16, 32, 64] (chi2 11108.4, 2 dof); s.e.: the formal one (9.6e-04) times sqrt(max(1, chi2 / dof))"
+ ],
+ "XlogitMuonConstThreeB": [
+  "0.22152\\pm0.00014",
+  "results/bias_law/two_batch/extra/logit.json: instances.ThreeB.summary[b=64].b_times_gnorm_muon_b: 64 x gnorm_of_mean_root of Muon(64), jackknife s.e., 768 replications"
+ ],
+ "XlogitMuonFoundOne": [
+  "0 of 4",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b=1].muon_b.reps == reps_done: instances on which the root finder (hybr from W_*, residual below res_tol) finds the zero of the muon_b field in every replication; converged / done per instance: 0/4, 0/4, 0/4, 0/4; searches cut by the budget of 500 field evaluations per task (counted as not found): 0; TEXT mode"
+ ],
+ "XlogitCorrFoundOne": [
+  "0 of 4",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b=1].corrected.reps == reps_done: instances on which the root finder (hybr from W_*, residual below res_tol) finds the zero of the corrected field in every replication; converged / done per instance: 2/4, 2/4, 1/4, 0/4; searches cut by the budget of 500 field evaluations per task (counted as not found): 0; TEXT mode"
+ ],
+ "XlogitMuonFoundTwo": [
+  "1 of 4",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b=2].muon_b.reps == reps_done: instances on which the root finder (hybr from W_*, residual below res_tol) finds the zero of the muon_b field in every replication; converged / done per instance: 0/8, 8/8, 0/8, 0/8; searches cut by the budget of 500 field evaluations per task (counted as not found): 0; TEXT mode"
+ ],
+ "XlogitCorrFoundTwo": [
+  "3 of 4",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b=2].corrected.reps == reps_done: instances on which the root finder (hybr from W_*, residual below res_tol) finds the zero of the corrected field in every replication; converged / done per instance: 8/8, 8/8, 8/8, 0/8; searches cut by the budget of 500 field evaluations per task (counted as not found): 0; TEXT mode"
+ ],
+ "XlogitMuonFoundFour": [
+  "4 of 4",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b=4].muon_b.reps == reps_done: instances on which the root finder (hybr from W_*, residual below res_tol) finds the zero of the muon_b field in every replication; converged / done per instance: 16/16, 16/16, 16/16, 16/16; searches cut by the budget of 500 field evaluations per task (counted as not found): 0; TEXT mode"
+ ],
+ "XlogitCorrFoundFour": [
+  "4 of 4",
+  "results/bias_law/two_batch/extra/logit.json: instances.*.summary[b=4].corrected.reps == reps_done: instances on which the root finder (hybr from W_*, residual below res_tol) finds the zero of the corrected field in every replication; converged / done per instance: 16/16, 16/16, 16/16, 16/16; searches cut by the budget of 500 field evaluations per task (counted as not found): 0; TEXT mode"
+ ],
+ "XlogitKeptGradRange": [
+  "<1.9 to 168",
+  "results/bias_law/two_batch/extra/logit.json: range over 23 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [2, 4, 8, 16, 32, 64]) of instances.*.summary[b].corrected.gnorm_ratio_to_muon_2b, percent: nuclear norm of grad F, corrected zero / zero of Muon(2b), 2 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 20 resolved cells: 2.5 to 168; cells without both zeros (not in the range): ['ThreeB b=2']"
+ ],
+ "XlogitKeptGradRangeFromEight": [
+  "<1.9 to 84",
+  "results/bias_law/two_batch/extra/logit.json: range over 16 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8, 16, 32, 64]) of instances.*.summary[b].corrected.gnorm_ratio_to_muon_2b, percent: nuclear norm of grad F, corrected zero / zero of Muon(2b), 8 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 13 resolved cells: 2.5 to 84; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptGradRangeFromSixteen": [
+  "<1.9 to 29",
+  "results/bias_law/two_batch/extra/logit.json: range over 12 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [16, 32, 64]) of instances.*.summary[b].corrected.gnorm_ratio_to_muon_2b, percent: nuclear norm of grad F, corrected zero / zero of Muon(2b), 16 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 9 resolved cells: 2.5 to 29; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptGradEightRange": [
+  "10 to 84",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8]) of instances.*.summary[b].corrected.gnorm_ratio_to_muon_2b, percent: nuclear norm of grad F, corrected zero / zero of Muon(2b), b = 8; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 4 resolved cells: 10 to 84; cells without both zeros (not in the range): none"
+ ],
+ "XlogitNaiveGradEightRange": [
+  "38 to 48",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8]) of instances.*.summary[b].naive.gnorm_ratio_to_muon_2b, percent: nuclear norm of grad F, weight 2 / Muon(2b), b = 8 (first order: 45.3 for a norm); a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 4 resolved cells: 38 to 48; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptGapRange": [
+  "<0.1 to 943",
+  "results/bias_law/two_batch/extra/logit.json: range over 23 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [2, 4, 8, 16, 32, 64]) of instances.*.summary[b].corrected.gap_ratio_to_muon_2b, percent: excess loss F - F(W_*), corrected zero / zero of Muon(2b), 2 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 20 resolved cells: 0.02 to 943; cells without both zeros (not in the range): ['ThreeB b=2']"
+ ],
+ "XlogitKeptGapRangeFromEight": [
+  "<0.1 to 108",
+  "results/bias_law/two_batch/extra/logit.json: range over 16 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8, 16, 32, 64]) of instances.*.summary[b].corrected.gap_ratio_to_muon_2b, percent: excess loss F - F(W_*), corrected zero / zero of Muon(2b), 8 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 13 resolved cells: 0.02 to 108; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptGapRangeFromSixteen": [
+  "<0.1 to 40",
+  "results/bias_law/two_batch/extra/logit.json: range over 12 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [16, 32, 64]) of instances.*.summary[b].corrected.gap_ratio_to_muon_2b, percent: excess loss F - F(W_*), corrected zero / zero of Muon(2b), 16 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 9 resolved cells: 0.02 to 40; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptGapEightRange": [
+  "1.6 to 108",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8]) of instances.*.summary[b].corrected.gap_ratio_to_muon_2b, percent: excess loss F - F(W_*), corrected zero / zero of Muon(2b), b = 8; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 4 resolved cells: 1.6 to 108; cells without both zeros (not in the range): none"
+ ],
+ "XlogitNaiveGapEightRange": [
+  "20 to 22",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8]) of instances.*.summary[b].naive.gap_ratio_to_muon_2b, percent: excess loss F - F(W_*), weight 2 / Muon(2b), b = 8 (first order: 45.3 for a norm); a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 4 resolved cells: 20 to 22; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptDistRange": [
+  "<1.3 to 694",
+  "results/bias_law/two_batch/extra/logit.json: range over 23 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [2, 4, 8, 16, 32, 64]) of instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent: distance |W - W_*|_F, corrected zero / zero of Muon(2b), 2 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=32', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 19 resolved cells: 1.2 to 694; cells without both zeros (not in the range): ['ThreeB b=2']"
+ ],
+ "XlogitKeptDistRangeFromEight": [
+  "<1.3 to 142",
+  "results/bias_law/two_batch/extra/logit.json: range over 16 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8, 16, 32, 64]) of instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent: distance |W - W_*|_F, corrected zero / zero of Muon(2b), 8 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=32', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 12 resolved cells: 1.2 to 142; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptDistRangeFromSixteen": [
+  "<1.3 to 113",
+  "results/bias_law/two_batch/extra/logit.json: range over 12 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [16, 32, 64]) of instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent: distance |W - W_*|_F, corrected zero / zero of Muon(2b), 16 <= b <= 64; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: ['OneA b=32', 'OneA b=64', 'OneB b=32', 'OneB b=64']; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 8 resolved cells: 1.2 to 113; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptDistEightRange": [
+  "12 to 142",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8]) of instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent: distance |W - W_*|_F, corrected zero / zero of Muon(2b), b = 8; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 4 resolved cells: 12 to 142; cells without both zeros (not in the range): none"
+ ],
+ "XlogitNaiveDistEightRange": [
+  "46 to 79",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [8]) of instances.*.summary[b].naive.dist_ratio_to_muon_2b, percent: distance |W - W_*|_F, weight 2 / Muon(2b), b = 8 (first order: 45.3 for a norm); a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 4 resolved cells: 46 to 79; cells without both zeros (not in the range): none"
+ ],
+ "XlogitKeptDistRangeSmall": [
+  "12 to 694",
+  "results/bias_law/two_batch/extra/logit.json: range over 11 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [2, 4, 8]) of instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent: distance, corrected zero / zero of Muon(2b), 2 <= b <= 8; a cell whose numerator is under its noise floors enters by its upper limit value + 2 s.e.: none; with such a cell the lower end is marked '<' (that cell may lie below every other one) and the upper end is marked '<' when it is such a cell; smallest and largest of the 11 resolved cells: 12 to 694; cells without both zeros (not in the range): ['ThreeB b=2']"
+ ],
+ "XlogitCorrExpLateRange": [
+  "2.49 to 3.01",
+  "results/bias_law/two_batch/extra/logit.json: range over 3 instances (['OneB', 'ThreeA', 'ThreeB']; an instance with fewer than three resolved b in the range has no fit) of instances.*.fits.corrected_gnorm_b8_64.exponent (tb_merge.wls_slope over the resolved b of the range; s.e. scaled by sqrt(max(1, chi2 / dof)): 0.09, 0.11, 0.06; chi2 / dof: 4/1, 45/2, 99/2)"
+ ],
+ "XlogitCorrExpRange": [
+  "1.38 to 2.15",
+  "results/bias_law/two_batch/extra/logit.json: range over 4 instances (['OneA', 'OneB', 'ThreeA', 'ThreeB']; an instance with fewer than three resolved b in the range has no fit) of instances.*.fits.corrected_gnorm_b2_64.exponent (tb_merge.wls_slope over the resolved b of the range; s.e. scaled by sqrt(max(1, chi2 / dof)): 0.27, 0.06, 0.32, 0.81; chi2 / dof: 1298/2, 259/3, 46005/4, 54651/3)"
+ ],
+ "XlogitReplayDigits": [
+  "11",
+  "results/bias_law/two_batch/extra/logit.json: validation.replay.max_rel_diff = 2.9e-12 over 58 keys of phaseB_zeros.json (instance 4, b = 8) recomputed by this code with the squared loss: floor(-log10), the number of leading digits reproduced"
+ ]
+}

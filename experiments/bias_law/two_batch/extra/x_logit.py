@@ -30,11 +30,14 @@ Design, fixed before any result of the full run (the pilots that set the sizes a
   found no zero of Muon's field at batch 1 and 2, and on ThreeB the zeros of Muon at batch 4 and 8 lie at a distance
   of 2.6 to 2.75 from W_* (|W_*|_F = 4.7). b = 1 (4 replications) and b = 2 (8) are computed to record this; b = 1 is
   outside every range and fit. The zeros reported are those that "hybr" reaches from W_*; uniqueness is not checked.
-  A task stops after MAX_EVALS = 500 field evaluations (30 to 75 are usual for b >= 4, 140 to 360 when a search
-  fails at b <= 2): this bounds a shard at 13 minutes. The smoke plan uses the pair streams of the full plan with
-  S = 5000 (S is not in the seed, as in the main phase); its results go to their own files and are never pooled.
+  A task stops after MAX_EVALS = 500 field evaluations (30 to 75 are usual for b >= 4, 140 to 430 when searches
+  fail at b <= 2; the four searches of a task share this budget, in the order Muon(b), Muon(2b), corrected, weight 2):
+  this bounds a one-task shard (b = 1, 2) at 13 minutes; shards of several tasks (b >= 4) rely on the 30 to 75
+  evaluations observed (python3 extra/x_logit.py --plan gives both figures). The smoke plan uses the pair streams
+  of the full plan with S = 5000 (S is not in the seed, as in the main phase); its results go to their own files and
+  are never pooled.
   Seeds: np.random.SeedSequence([20261210, TAG, ...]) with TAG = crc32("logit"), a second entry that no main phase
-  uses (they use 1, 2, 7, 11, 12, 13): planted matrix [.., 1, planted seed], labels [.., 2, planted seed, 1000 scale],
+  and no other complementary run uses (theirs are integers below 1000 and 1000003): planted matrix [.., 1, planted seed], labels [.., 2, planted seed, 1000 scale],
   pairs of a task [.., 3, loss, 1000 scale, planted seed, b, replication]. The replay tasks alone use the main
   phase's stream [20261210 + 1000 x 4, 1, b, replication], on purpose. The streams are the same on every machine;
   floating-point results may differ in the last bits between processors (vectorized exp and log of numpy), which
@@ -50,8 +53,14 @@ Statistics (per instance and b; the replications play the part of the chains of 
   dist_ratio, paired jackknife over the replications; signed fraction of the gradient of Muon(2b)'s zero. A ratio
   whose numerator is under three noise floors (nine for the excess loss) is reported as an upper limit, value + 2 s.e.
   b times the gradient norm of Muon's zero (first-order law: tends to a constant); exponent of the corrected zero in
-  b (tb_merge.wls_slope on the resolved points, and the two-point exponent of analyze.py between b = 8 and 64); the
-  fields at W_* itself (no root finder).
+  b (tb_merge.wls_slope on the resolved points, with its formal s.e. and the s.e. scaled by sqrt(chi2 / dof), and the
+  two-point exponent of analyze.py between b = 8 and 64); the fields at W_* itself (no root finder).
+  Ranges over the instances: a cell under its noise floors enters by its upper limit; the lower end of a range that
+  contains such a cell is itself marked as a limit ("<"), since that cell may lie below every other one.
+  Checks on the roots: a search cut by the evaluation budget is counted (evaluation_budget_hits) and reported as not
+  found; a cell of at least 8 roots where one root lies more than 8 median distances from the median root (a
+  replication that reached another zero) is flagged (root_outlier) in the JSON, in the output of finalize and in the
+  provenance of its macros.
 
 Validation (python3 extra/x_logit.py --validate; the full-size parts are also tasks of the plan, checked by finalize).
   (a) Replay. The same code with the squared loss (per-sample gradient (W x_i - y_i) x_i^T on the data of instance 4,
@@ -59,7 +68,8 @@ Validation (python3 extra/x_logit.py --validate; the full-size parts are also ta
       of this code at its end points equal the residuals it records, and the roots of the continuous fields coincide;
       (a2) the 16 replications of b = 8 through run_one and the statistics of finalize against
       results/bias_law/two_batch/phaseB_zeros.json (every common key of instance 4, b = 8, and the macro
-      tbBzeroKeptEight); (a3) the generic statistics against tb_merge.chain_stats and signed_along on the same roots.
+      tbBzeroKeptEight while analyze.py computes it from that file alone: since the evening of 10 December it pools
+      the replications of the run bigb, 10.8 +- 0.2 instead of 11.1 +- 0.3, and is then shown, not compared); (a3) the generic statistics against tb_merge.chain_stats and signed_along on the same roots.
       The two codes sum the same fields in a different order, so agreement is to rounding, not bit for bit
       (10 December: 58 keys within 4.8e-12 relative, the two headline norms within 1e-13; roots within 2e-14).
       (a4, finalize only) the squared loss on independent pairs (this script's stream): within three standard errors.
@@ -116,6 +126,11 @@ NNZ_CHUNK = 1 << 22                      # entries of one sparse block of the ba
 RES_TOL = 1e-8                           # a root is kept when the norm of the field at the root is below this,
 JUMP_TOL = 20.0                          # or below JUMP_TOL / S for a field with jumps (see res_tol)
 MAX_EVALS = 500                          # field evaluations of one task (bounds the duration; 30 to 60 are usual)
+OUTLIER = 8.0                            # a cell of at least 8 roots is flagged when the distance of one root to the
+#                                          median root is this many times the median distance (Gaussian roots with
+#                                          standard deviations 1 to 0.05 over the six coordinates, 8 to 768 roots:
+#                                          median 2.1 to 3.6, 99.9 % quantile 4.8 to 6.1; simulated at the review)
+SEC_EVAL = {1: 1.05, 2: 1.05, 4: 1.07, 8: 1.10, 16: 1.15, 32: 1.4, 64: 1.8}   # s per field evaluation, S = 500000
 WORD = {1: "One", 2: "Two", 4: "Four", 8: "Eight", 16: "Sixteen", 32: "Thirtytwo", 64: "Sixtyfour"}
 # Seconds of one task on one core, S = 500000 (see MEASURED): the larger of the two instances measured.
 EST_SEC = {1: 370.0, 2: 310.0, 4: 80.0, 8: 54.0, 16: 41.0, 32: 42.0, 64: 56.0}
@@ -127,7 +142,10 @@ MEASURED = ("measured 2026-12-10 on one core of a shared 16-core workstation und
             "evaluations, ThreeB) and 46 s (217, OneA) -> 370 and 230 s; b = 2: 61 s (304) and 28 s (137) -> 310 and "
             "140 s. One field evaluation at S = 500000: 0.9 to 1.1 s for b <= 16 (three calls of polar2 on 500000 "
             "matrices: 0.66 s), 1.4 s at b = 32, 1.8 s at b = 64. Peak memory of a process: 270 MB for b <= 16, 370 MB "
-            "at b = 32, 620 MB at b = 64 (ru_maxrss)")
+            "at b = 32, 620 MB at b = 64 (ru_maxrss). Review, same day and machine (load 5): b = 64 on ThreeB 55.5 s "
+            "(29 evaluations, 0.62 GB); one evaluation 1.03 to 1.07 s at b = 1, 2, 4 and 1.15 s at b = 16; evaluations of "
+            "a task at S = 20000 on the four instances: b = 1: 229 to 431 (three replications each), b = 2: 89 to 170, "
+            "b = 4: 38 to 59, b = 8: 35 to 40 (OneB and ThreeA, two replications each)")
 PEAK_MEMORY_GB = 0.62
 SHARD_TARGET_S = 300.0
 
@@ -429,10 +447,18 @@ def plan_summary():
     sh = tasks()
     est = lambda t: EST_SEC_SQ if t[0] == "sq" else EST_SEC[t[3]]
     secs = [sum(est(t) for t in s) for s in sh]
-    worst = max(MAX_EVALS * 1.6 * len(s) if s[0][3] == 1 else 0.0 for s in sh)       # every solve of a b = 1 task fails late
+    # A task is cut after MAX_EVALS field evaluations. One-task shards (b = 1 and 2, where searches fail and use 140 to
+    # 430 evaluations): a hard bound, here with 1.6 s per evaluation (the slowest measured, heaviest load). Shards of
+    # several tasks (b >= 4; 29 to 75 evaluations per task observed, a failing search adds 85 to 165): no bound under
+    # 15 minutes follows from the cap alone; `realistic` charges every task its estimate and two tasks of the shard
+    # one failing search of 165 evaluations each (a shard holds at most two tasks of one instance).
+    one = max(MAX_EVALS * 1.6 * len(s) for s in sh if len(s) == 1 and s[0][0] == "logit")
+    cap = max(MAX_EVALS * SEC_EVAL.get(s[0][3], 1.1) * len(s) for s in sh)
+    realistic = max(sum(est(t) for t in s) + 2 * 165 * SEC_EVAL.get(s[0][3], 1.1) for s in sh if len(s) > 1)
     return {"shards": len(sh), "tasks": sum(len(s) for s in sh), "core_hours": sum(secs) / 3600.0,
             "longest_shard_minutes": max(secs) / 60.0, "median_shard_minutes": float(np.median(secs)) / 60.0,
-            "bound_shard_minutes": max(worst, max(secs)) / 60.0, "peak_memory_gb": PEAK_MEMORY_GB}
+            "bound_shard_minutes": max(one, max(secs)) / 60.0, "cap_bound_any_shard_minutes": cap / 60.0,
+            "realistic_worst_multi_task_shard_minutes": realistic / 60.0, "peak_memory_gb": PEAK_MEMORY_GB}
 
 
 # ----------------------------------------------------------------------------------------------------------------------
@@ -466,7 +492,11 @@ def point_stats(prob, Ws):
     gapfloor = float(0.5 * np.einsum("ci,ij,cj->", cv, prob.H, cv) / max(R - 1, 1) / R)   # tr(H Cov) / (2 R)
     lam, V = np.linalg.eigh(prob.H)
     mv = mean.reshape(-1)
-    return {"reps": int(R),
+    # a replication that reached another zero: distances to the coordinate-wise median root (the mean root would be
+    # drawn towards the outlier), largest over median
+    dn = np.linalg.norm(dev - np.median(dev, axis=0), axis=(1, 2))
+    out_ratio = float(dn.max() / np.median(dn)) if np.median(dn) > 0 else 0.0
+    return {"reps": int(R), "root_max_dev_over_median_dev": out_ratio, "root_outlier": bool(R >= 8 and out_ratio > OUTLIER),
             "gnorm_mean": float(g.mean()), "gnorm_se": TM.se(g), "gnorm_of_mean_root": gbar,
             "gnorm_of_mean_root_jk_se": _jk(prob.gnucs(loo)), "gnorm_debiased": float(np.sqrt(max(gbar ** 2 - s2 / R, 0.0))),
             "gnorm_noise_floor": gfloor, "gnorm_resolved": bool(gbar > 3.0 * gfloor),
@@ -607,8 +637,11 @@ def fits(cells):
                 if len(bs) >= 3:
                     sl, sl_se, pref, chi2 = TM.wls_slope(bs, [have[b][kind][f"{metric}_of_mean_root"] for b in bs],
                                                          [have[b][kind][se_key] for b in bs])
+                    dof = len(bs) - 2
                     out[key] = {"b": bs, "exponent": -sl, "exponent_se": sl_se, "prefactor": pref, "chi2": chi2,
-                                "dof": len(bs) - 2,
+                                "dof": dof,
+                                # the formal s.e. assumes a power law: when chi2 > dof the points are off the line
+                                "exponent_se_scaled": float(sl_se * np.sqrt(max(1.0, chi2 / dof))),
                                 "left_out_b": [b for b in BATCHES if lo <= b <= hi and b not in bs]}
             if 8 in have and 64 in have:
                 v = lambda b: have[b][kind][f"{metric}_of_mean_root"]
@@ -735,13 +768,19 @@ def check_replay(rows):
                        for k in ("muon_2b", "corrected")}
     kept = f"{100 * c['corrected']['gnorm_ratio_to_muon_2b']:.1f}\\pm{100 * c['corrected']['gnorm_ratio_to_muon_2b_se_delta']:.1f}"
     out["macro_tbBzeroKept_replayed"] = kept
+    source = ""
     try:
         with open(os.path.join(XC.MAIN, "report_numbers.json")) as fh:
             rep = json.load(fh)
         ent = rep.get(f"BzeroKept{WORD[REPLAY_B]}")
         out["macro_tbBzeroKept_file"] = ent[0] if isinstance(ent, (list, tuple)) else (ent or {}).get("tex")
+        source = str(ent[1] if isinstance(ent, (list, tuple)) else (ent or {}).get("source", ""))
     except Exception as e:                                               # the macro file is optional
         out["macro_tbBzeroKept_file"] = f"not read ({type(e).__name__})"
+    # The macro is the replayed statistic only while analyze.py computes it from the replications of
+    # phaseB_zeros.json alone (since the evening of 10 December it pools those of the run bigb: extra/bigb.json).
+    out["macro_tbBzeroKept_source"] = source
+    out["macro_tbBzeroKept_comparable"] = bool(source.startswith("phaseB_zeros.json"))
     # (a3) generic statistics against tb_merge's least-squares functions on the same roots
     W = {k: np.array([r[k]["W"] for r in sorted(rows, key=lambda r: r["rep"])]) for k in KINDS}
     cross, worst3 = [], 0.0
@@ -763,7 +802,8 @@ def check_replay(rows):
                 cross.append({"kind": k, "tb_merge": a, "here": mine, "rel_diff": rel})
                 worst3 = max(worst3, rel)
     out["cross_check_tb_merge"] = {"comparisons": len(cross), "max_rel_diff": worst3, "table": cross}
-    macro_ok = out["macro_tbBzeroKept_file"] == kept or str(out["macro_tbBzeroKept_file"]).startswith("not read")
+    macro_ok = (out["macro_tbBzeroKept_file"] == kept or not out["macro_tbBzeroKept_comparable"]
+                or str(out["macro_tbBzeroKept_file"]).startswith("not read"))
     out["passed"] = bool(worst3 < 1e-6 and (not out["comparable"] or (worst < 1e-6 and macro_ok)))
     out["cell"] = c
     return out
@@ -870,7 +910,10 @@ def print_replay(rp):
             print(f"(a2) {k}: file {a:.12e}  replay {m:.12e}  rel. diff {abs(a - m) / a:.1e}")
         print(f"(a2) {rp['keys_compared']} keys of {rp['file']}: {rp['key']} compared, max rel. diff "
               f"{rp['max_rel_diff']:.1e}; macro tbBzeroKept: file {rp['macro_tbBzeroKept_file']}, replay "
-              f"{rp['macro_tbBzeroKept_replayed']}")
+              f"{rp['macro_tbBzeroKept_replayed']}"
+              + ("" if rp.get("macro_tbBzeroKept_comparable", True) else
+                 f" (not compared: the macro of the file is no longer computed from phaseB_zeros.json alone; its source: "
+                 f"{rp.get('macro_tbBzeroKept_source', '')[:110]})"))
     else:
         print(f"(a2) replay NOT comparable with {rp['file']}: {rp['reps_replayed']} replication(s) of S = {rp['S_replayed']} "
               f"here, {rp['reps_file']} of S = {rp['S_file']} in the file")
@@ -891,7 +934,11 @@ def pct(x, se):
 def pct_or_lim(x, se, ok):
     if ok:
         return pct(x, se)
-    u = 100 * (x + 2 * se)
+    return upper(100 * (x + 2 * se))
+
+
+def upper(u):
+    """'<' and u (percent) rounded upwards, as pct_or_lim."""
     return f"<{np.ceil(10 * u - 1e-9) / 10:.1f}" if u < 9.95 else f"<{np.ceil(u - 1e-9):.0f}"
 
 
@@ -942,6 +989,14 @@ def finalize(smoke=False):
         for c in cells:
             conv = "/".join(str(c[k]["reps"]) for k in KINDS)
             head = f"   b={c['b']:2d} ({c['reps_done']}/{c['reps_planned']} reps; converged {conv}): "
+            cut = {k: c[k]["evaluation_budget_hits"] for k in KINDS if c[k]["evaluation_budget_hits"]}
+            far = {k: round(c[k]["root_max_dev_over_median_dev"], 1) for k in KINDS if c[k].get("root_outlier")}
+            if cut:
+                print(f"   b={c['b']:2d} NOTE: searches cut by the budget of {MAX_EVALS} field evaluations per task (counted as "
+                      f"not found): {cut}")
+            if far:
+                print(f"   b={c['b']:2d} WARNING: a root lies more than {OUTLIER:g} median distances from the median root (another "
+                      f"zero reached in one replication?): {far}")
             if not has(c, "corrected", "gnorm_ratio_to_muon_2b"):
                 print(head + "no ratio corrected / Muon(2b) (fewer than two replications with both zeros)")
                 continue
@@ -958,7 +1013,8 @@ def finalize(smoke=False):
             if key in ent["fits"]:
                 f = ent["fits"][key]
                 print(f"   {key}: exponent {f['exponent']:.2f}+-{f['exponent_se']:.2f}"
-                      + (f" (b = {f['b']}, chi2 {f['chi2']:.1f}, {f['dof']} dof)" if "chi2" in f else ""))
+                      + (f" (b = {f['b']}, chi2 {f['chi2']:.1f}, {f['dof']} dof; s.e. scaled by sqrt(chi2 / dof): "
+                         f"{f['exponent_se_scaled']:.2f})" if "chi2" in f else ""))
     # validation tasks of the plan
     val = {}
     g = groups.get(("sq", 0.0, X_SEED, "main"), {}).get(REPLAY_B, [])
@@ -1033,20 +1089,27 @@ def macros(res, src):
                         f"{kind} field / at that of Muon(2b), percent; tb_merge.kept_ratio, paired delete-one jackknife over "
                         f"{k['ratio_reps']} replications of {c['S_pairs']} pairs ({c['reps_done']} done, {c['reps_planned']} planned); "
                         f"numerator at {k[f'{m}_of_mean_root'] / k[f'{m}_noise_floor']:.1f} noise floors "
-                        f"(upper limit value + 2 s.e. when below {'nine' if m == 'gap' else 'three'}){part}")
+                        f"(upper limit value + 2 s.e. when below {'nine' if m == 'gap' else 'three'}); a root more than "
+                        f"{OUTLIER:g} median distances from the median root: {bool(k['root_outlier'] or c['muon_2b']['root_outlier'])}"
+                        f"{part}")
         c = cellof(e, 8)
         if c is not None:
             k = c["corrected"]
             rt = float(np.sqrt(k["gap_ratio_to_muon_2b"]))
+            ul = 100 * float(np.sqrt(max(k["gap_ratio_upper_limit"], 0.0)))
             mac[f"XlogitKeptGapRoot{nm}Eight"] = (
-                f"{100 * rt:.0f}", f"{src}: instances.{nm}.summary[b=8].corrected: sqrt(gap_ratio_to_muon_2b), percent "
+                f"{100 * rt:.0f}" if k["gap_ratio_resolved"] else upper(ul),
+                f"{src}: instances.{nm}.summary[b=8].corrected: sqrt(gap_ratio_to_muon_2b), percent "
                 f"(s.e. {100 * k['gap_ratio_to_muon_2b_se'] / (2 * rt):.2f}, delta method; {k['ratio_reps']} replications; "
-                f"resolved: {k['gap_ratio_resolved']}){part}")
+                f"resolved: {k['gap_ratio_resolved']}; when the excess loss of the corrected zero is under nine noise "
+                f"floors: '<' sqrt(gap_ratio_upper_limit), the square root of value + 2 s.e.){part}")
             if k["gnorm_ratio_debiased"] is not None:
               mac[f"XlogitKeptGradDebiased{nm}Eight"] = (
                 f"{100 * k['gnorm_ratio_debiased']:.1f}", f"{src}: instances.{nm}.summary[b=8].corrected.gnorm_ratio_debiased: "
-                f"gnorm_debiased(corrected) / gnorm_debiased(muon_2b), percent, debiasing of tb_merge.merge_bzeros; "
-                f"{k['ratio_reps']} replications{part}")
+                f"gnorm_debiased(corrected) / gnorm_debiased(muon_2b), percent, debiasing of tb_merge.merge_bzeros "
+                f"(sqrt(max(g^2 - s^2 / R, 0)), s^2 the variance of the norm of one root; no standard error; 0.0 when the "
+                f"numerator is within its noise); {k['ratio_reps']} replications; numerator above three noise floors: "
+                f"{k['gnorm_ratio_resolved']}{part}")
             mac[f"XlogitSigned{nm}Eight"] = (
                 pct(k["signed_fraction_of_muon_2b"], k["signed_fraction_of_muon_2b_se"]),
                 f"{src}: instances.{nm}.summary[b=8].corrected.signed_fraction_of_muon_2b, _se: <G_c, G_2b>_F / |G_2b|_F^2, "
@@ -1055,14 +1118,28 @@ def macros(res, src):
             f = e["fits"].get(key)
             if f:
                 mac[f"XlogitCorrExp{suffix}{nm}"] = (
-                    XC.pm(f["exponent"], f["exponent_se"], 2),
-                    f"{src}: instances.{nm}.fits.{key}.exponent, exponent_se: tb_merge.wls_slope of log gnorm_of_mean_root "
-                    f"(corrected) on log b over b = {f['b']} (weights from the jackknife s.e.; chi2 {f['chi2']:.1f}, "
-                    f"{f['dof']} dof; under three noise floors or without zero, left out: {f['left_out_b']}){part}")
+                    XC.pm(f["exponent"], f["exponent_se_scaled"]),
+                    f"{src}: instances.{nm}.fits.{key}.exponent, exponent_se_scaled: tb_merge.wls_slope of log "
+                    f"gnorm_of_mean_root (corrected) on log b over b = {f['b']} (weights from the jackknife s.e.; chi2 "
+                    f"{f['chi2']:.1f}, {f['dof']} dof); the s.e. shown is the formal one of the fit ({f['exponent_se']:.1e}) "
+                    f"times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the "
+                    f"exponent is a mean slope over this range; under three noise floors or without zero, left out: "
+                    f"{f['left_out_b']}{part}")
+        f = e["fits"].get("corrected_gnorm_two_point_8_64")
+        if f and f["resolved"]:
+            mac[f"XlogitCorrExpTwoPoint{nm}"] = (
+                XC.pm(f["exponent"], f["exponent_se"], 2),
+                f"{src}: instances.{nm}.fits.corrected_gnorm_two_point_8_64.exponent, exponent_se: log(g(8) / g(64)) / log 8 "
+                f"with g = gnorm_of_mean_root of the corrected zero (the statistic of analyze.py's BzeroCorrExpLate, "
+                f"BzeroCorrExpLateSe: s.e. by the delta method from the two jackknife s.e.); written only when both "
+                f"norms are above three noise floors{part}")
         f = e["fits"].get("muon_2b_gnorm_b8_64")
         if f:
-            mac[f"XlogitMuonExpLate{nm}"] = (XC.pm(f["exponent"], f["exponent_se"], 2),
-                                             f"{src}: instances.{nm}.fits.muon_2b_gnorm_b8_64: same fit for the zero of Muon(2b), b = {f['b']}{part}")
+            mac[f"XlogitMuonExpLate{nm}"] = (
+                XC.pm(f["exponent"], f["exponent_se_scaled"]),
+                f"{src}: instances.{nm}.fits.muon_2b_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log "
+                f"gnorm_of_mean_root (zero of Muon(2b)) on log b over b = {f['b']} (chi2 {f['chi2']:.1f}, {f['dof']} dof); s.e.: "
+                f"the formal one ({f['exponent_se']:.1e}) times sqrt(max(1, chi2 / dof)){part}")
         cl = next((c for c in e["summary"] if c["b"] == 64 and "b_times_gnorm_muon_b" in c), None)
         if cl is not None:
             mac[f"XlogitMuonConst{nm}"] = (
@@ -1078,7 +1155,9 @@ def macros(res, src):
                     f"{good} of {len(cs)}", f"{src}: instances.*.summary[b={b}].{kind}.reps == reps_done: instances on which the "
                     f"root finder (hybr from W_*, residual below res_tol) finds the zero of the {kind} field in every "
                     f"replication; converged / done per instance: "
-                    + ", ".join(f"{c[kind]['reps']}/{c['reps_done']}" for c in cs) + f"; TEXT mode{part}")
+                    + ", ".join(f"{c[kind]['reps']}/{c['reps_done']}" for c in cs)
+                    + f"; searches cut by the budget of {MAX_EVALS} field evaluations per task (counted as not found): "
+                    + f"{sum(c[kind]['evaluation_budget_hits'] for c in cs)}; TEXT mode{part}")
     # ranges over the instances
     note = part + ("" if n_inst == len(INSTANCES) else f" [ONLY {n_inst} of {len(INSTANCES)} instances]")
 
@@ -1099,15 +1178,21 @@ def macros(res, src):
         if not vals:
             return
         f = lambda v: f"{v:.2f}" if v < 0.995 else (f"{v:.1f}" if v < 9.95 else f"{v:.0f}")
-        up = lambda u: f"<{np.ceil(10 * u - 1e-9) / 10:.1f}" if u < 9.95 else f"<{np.ceil(u - 1e-9):.0f}"   # as pct_or_lim
         lo, hi = min(vals), max(vals)
-        txt = (up(lo[0]) if lo[1] else f(lo[0])) + " to " + (up(hi[0]) if hi[1] else f(hi[0]))
+        # A cell under its noise floors is known by an upper limit only: it may lie below every other cell, so the
+        # lower end of the range is then a limit as well ('<'); the upper end is a limit when it is such a cell.
+        lo_txt = upper(lo[0]) if unresolved else f(lo[0])
+        hi_txt = upper(hi[0]) if hi[1] else f(hi[0])
+        txt = lo_txt if (lo_txt == hi_txt and unresolved) else lo_txt + " to " + hi_txt
         if not unresolved:
             assert txt == rng_str([v for v, _ in vals])
         mac[name] = (txt, f"{src}: range over {len(vals)} cells (instances {sorted(inst)}, b in {list(bs)}) of "
-                          f"instances.*.summary[b].{kind}.{m}_ratio_to_muon_2b, percent: {what}; cells under the noise floors "
-                          f"enter by their upper limit value + 2 s.e. and are marked '<': {unresolved or 'none'}; cells without "
-                          f"both zeros (not in the range): {absent or 'none'}{note}")
+                          f"instances.*.summary[b].{kind}.{m}_ratio_to_muon_2b, percent: {what}; a cell whose numerator is under "
+                          f"its noise floors enters by its upper limit value + 2 s.e.: {unresolved or 'none'}; with such a cell "
+                          f"the lower end is marked '<' (that cell may lie below every other one) and the upper end is "
+                          f"marked '<' when it is such a cell; smallest and largest of the {len(vals) - len(unresolved)} resolved "
+                          f"cells: " + (rng_str([v for v, u in vals if not u]) if len(vals) > len(unresolved) else "none")
+                          + f"; cells without both zeros (not in the range): {absent or 'none'}{note}")
 
     bz = [b for b in BATCHES if b >= 2]
     for M, m, what in metrics:
@@ -1126,8 +1211,15 @@ def macros(res, src):
     for key, name in (("corrected_gnorm_b8_64", "XlogitCorrExpLateRange"), ("corrected_gnorm_b2_64", "XlogitCorrExpRange")):
         ex = [e["fits"][key]["exponent"] for e in inst.values() if key in e["fits"]]
         if ex:
-            mac[name] = (f"{min(ex):.2f} to {max(ex):.2f}", f"{src}: range over {len(ex)} instances of instances.*.fits.{key}.exponent "
-                                                           f"(s.e. " + ", ".join(f"{e['fits'][key]['exponent_se']:.2f}" for e in inst.values() if key in e["fits"]) + f"){note}")
+            mac[name] = (f"{min(ex):.2f} to {max(ex):.2f}",
+                         f"{src}: range over {len(ex)} instances ({[nm for nm, e in inst.items() if key in e['fits']]}; an "
+                         f"instance with fewer than three resolved b in the range has no fit) of "
+                         f"instances.*.fits.{key}.exponent (tb_merge.wls_slope over the "
+                         f"resolved b of the range; s.e. scaled by sqrt(max(1, chi2 / dof)): "
+                         + ", ".join(f"{e['fits'][key]['exponent_se_scaled']:.2f}" for e in inst.values() if key in e["fits"])
+                         + "; chi2 / dof: "
+                         + ", ".join(f"{e['fits'][key]['chi2']:.0f}/{e['fits'][key]['dof']}" for e in inst.values() if key in e["fits"])
+                         + f"){note}")
     rp = res.get("validation", {}).get("replay")
     if rp and rp.get("comparable"):
         mac["XlogitReplayDigits"] = (f"{np.floor(-np.log10(max(rp['max_rel_diff'], 1e-16))):.0f}",
@@ -1149,9 +1241,11 @@ if __name__ == "__main__":
     if a.plan:
         p = plan_summary()
         print(f"{NAME}: {p['shards']} shards, {p['tasks']} tasks, about {p['core_hours']:.1f} core-hours "
-              f"(longest shard {p['longest_shard_minutes']:.1f} min, median {p['median_shard_minutes']:.1f} min; bound "
-              f"{p['bound_shard_minutes']:.1f} min: a b = 1 task that uses its {MAX_EVALS} field evaluations at 1.6 s); "
-              f"peak memory {p['peak_memory_gb']:.2f} GB per process")
+              f"(longest shard {p['longest_shard_minutes']:.1f} min, median {p['median_shard_minutes']:.1f} min; bound of a "
+              f"one-task shard, b = 1 or 2: {p['bound_shard_minutes']:.1f} min, a task that uses its {MAX_EVALS} field "
+              f"evaluations at 1.6 s; shards of several tasks, b >= 4: {p['realistic_worst_multi_task_shard_minutes']:.1f} min "
+              f"with two failing searches, {p['cap_bound_any_shard_minutes']:.0f} min if every task used its {MAX_EVALS} "
+              f"evaluations, against 29 to 75 observed); peak memory {p['peak_memory_gb']:.2f} GB per process")
         for b in BATCHES:
             nt = len(INSTANCES) * REPS[b]
             print(f"   b={b:2d}: {REPS[b]:4d} replications x {len(INSTANCES)} instances, {EST_SEC[b]:5.0f} s per task, "
