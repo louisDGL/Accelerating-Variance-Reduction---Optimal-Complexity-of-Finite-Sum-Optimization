@@ -5,7 +5,7 @@ this file). Earlier entries were written by the detached session "twobatch2" (it
 
 ## State: DELIVERED; sixth revision (finer cooldown grid) committed, reviewed and read a last time
 - Deliverable: `theory/bias_law/notes/two_batch_correction.pdf` (two pages) and `.tex`; numbers in
-  `two_batch_correction_numbers.tex` (4469 numbers written by `analyze.py`; provenance of each in
+  `two_batch_correction_numbers.tex` (4462 numbers written by `analyze.py`; provenance of each in
   `results/bias_law/two_batch/report_numbers.json`); figure `figures/bias_law/fig_twobatch_bias.pdf`.
 - Headline: the idea removes the first-order bias, not the variance, and does not replace the SAGA table. Zero of the
   corrected mean field against that of Muon at batch 2b (the same number of gradients per step), finite sum of the
@@ -66,7 +66,8 @@ around each coarse selection), `coolrx` (post hoc: the q windows widened up to q
 Scripts written and reviewed, runs finalized, result files committed, note revised within its two pages and compared with
 the previous revision for lost hypotheses and scopes; `analyze.py` ties the new sentences to the data by assertions
 (`text_checks`).
-Left to do: after the last read, pack the raw parts of each run into one archive (the account is near its file quota).
+The raw parts, the smoke outputs and the shards of the main phases are packed (checked file by file) and the originals
+removed, to stay under the file quota of the account; see "To rebuild" before a new merge or `--finalize`.
 
 ## What is not established (see the note, "Limits and open points")
 A gain in distance to the minimizer at small batch sizes comparable to the gain in gradient norm (measured: it is not;
@@ -91,7 +92,8 @@ PDF change at every run with identical pixels):
 
     cd experiments/bias_law/two_batch && OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 python3 analyze.py
 
-Only if a result file must be merged again from the shards: `python3 tb_slurm.py merge all` (same folder) before
+Only if a result file must be merged again from the shards: first `tar -xzf shards.tar.gz` in
+`results/bias_law/two_batch/`, then `python3 tb_slurm.py merge all` (in `experiments/bias_law/two_batch/`) before
 (about one minute on one core; `merge bzeros`, `merge bruns` and `merge mom` write the distance and excess-loss
 statistics). The post-hoc file of the 8 x 40 run is rebuilt with `python3 extra/x_cdiag.py --posthoc --T 200000`
 (it reads the raw file `results/bias_law/two_batch/extra/cdiag_lines.jsonl`, which is not in git; `--T 200000` is the
@@ -113,7 +115,8 @@ Check after a build: `pdfinfo two_batch_correction.pdf | grep Pages` must say 2 
 `grep -c Overfull /tmp/tb_tex/two_batch_correction.log` must say 0 (as must `grep -c Underfull`).
 `analyze.py` stops when a sentence of the note that it protects (`text_checks`, `logit_summary`) is no longer true of
 the data. A complementary run is aggregated again from its raw parts with `python3 extra/x_NAME.py --finalize`
-(`runsx`: `--finalize --workers 4`; `coolr` before `coolrx`, which reads its file); the parts are not in git. A task
+(`runsx`: `--finalize --workers 4`; `coolr` before `coolrx`, which reads its file), after
+`tar -xzf NAME_parts.tar.gz` in `results/bias_law/two_batch/extra/`; parts and archives are not in git. A task
 replayed on another machine agrees to the last bit with a part written by the nodes only under
 `OPENBLAS_CORETYPE=Prescott`.
 Text numbers are macros `\tb...`; a number typed by hand in the `.tex` is a constant of the theory (0.2265, 0.453,
