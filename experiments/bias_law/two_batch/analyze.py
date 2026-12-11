@@ -625,6 +625,20 @@ def phase_c():
         put(f"CratioRone{WORD[b]}", f"{S[('R1', b)]['best']['median'] / S[('muon_2b', b)]['best']['median']:.2f}", f"phaseC_cooldown.json b={b}: best median of R1 / best median of Muon(2b)")
     edge = sorted({m for (m, b), r in S.items() if r["best"]["on_edge_q"] or r["best"]["on_edge_lr0"]})
     put("Cedge", ", ".join(e.replace("_", r"\_") for e in edge) or "none", "phaseC_cooldown.json: methods whose best cell is on an edge of the grid for some batch size")
+    # "At b = 16, ... of ... SAGA seeds diverge": runs of the selected cells (selection and evaluation seeds) whose final
+    # squared error is above that of the start. Only Euclidean SAGA at b = 16 has such runs.
+    ix = {k: i for i, k in enumerate(c["runs_columns"])}
+    over = {}
+    for (m, b), r in S.items():
+        L = [x for x in c["runs"] if x[ix["method"]] == m and x[ix["b"]] == b and x[ix["lr0"]] == r["best"]["lr0"]
+             and (m == "saga_euclid" or x[ix["q"]] == r["best"]["q"])]
+        assert len(L) == len(c["select_seeds"]) + len(c["eval_seeds"]), (m, b, len(L))
+        over[(m, b)] = sorted(x[ix["seed"]] for x in L if x[ix["final"]] is None or not x[ix["final"]] <= 1)
+    assert [k for k, v in over.items() if v] == [("saga_euclid", 16)], {k: v for k, v in over.items() if v}
+    put("CsagaOver", f"{len(over[('saga_euclid', 16)])}", "phaseC_cooldown.json: runs of the selected cell of Euclidean SAGA at b = 16 "
+        f"(selection and evaluation seeds) whose final normalized squared error is above 1, seeds {over[('saga_euclid', 16)]}; "
+        "no run of another selected cell of the table is above 1")
+    put("CsagaSeeds", f"{len(c['select_seeds']) + len(c['eval_seeds'])}", "phaseC_cooldown.json: selection and evaluation seeds of a cell")
     return S, c
 
 
@@ -746,7 +760,7 @@ def logit_summary():
     put("XlogitPlanted", f"{len(seeds)}", f"extra/logit.json: instances.*.planted_seed, distinct values ({seeds}): the "
         f"{len(names)} instances are these planted matrices at each of the scales {scales}, on the same inputs")
     put("XlogitScales", f"{len(scales)}", f"extra/logit.json: instances.*.scale, distinct values ({scales})")
-    # The sentence "the gain holds on each instance only for b >= ..." of the verdict: a cell (instance, b) shows a sure
+    # The sentence "gradient, loss and distance gain together on each only from b = ..." of the verdict: a cell (instance, b) shows a sure
     # gain when its three ratios to Muon(2b) plus two s.e. (their upper limits) are below 1; a batch size where a zero
     # is not found on an instance shows none.
     tested = sorted({r["b"] for x in lg["instances"].values() for r in x["summary"]})
@@ -755,6 +769,9 @@ def logit_summary():
     ok_from = [bb for bb in tested if all(sure[b2] for b2 in tested if b2 >= bb)]
     assert ok_from and ok_from[0] == late[0], f"logit: the gain on every instance does not start at b = {late[0]}: {sure}"
     assert not any(sure[bb] for bb in tested if bb < ok_from[0]), f"logit: a smaller batch size gains on every instance: {sure}"
+    put("XlogitBMax", f"{tested[-1]}", f"{src}: largest tested batch size (tested: {tested})")
+    put("XlogitLate", ",".join(str(b) for b in late), f"{src}: batch sizes of the largest kept fractions (the two largest tested)")
+    assert list(late) == tested[-2:], (late, tested)
     put("XlogitGainAllFrom", f"{ok_from[0]}", f"{src}: smallest tested batch size b (tested: {tested}) such that at b and at "
         "every larger tested batch size the three ratios to Muon(2b) (gradient norm, excess loss, distance) plus two s.e. "
         f"are below 1 on each of the {len(names)} instances; at every smaller tested batch size one instance at least "

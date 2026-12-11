@@ -50,13 +50,13 @@ $\tbBlastRatioRtwoThirtytwo$ times. With momentum $0.9$ ($\tbXmomxT$ steps) the 
 momentum Muon's at batch $2b$ in distance, but one run keeps
 $\tbXmomxNineTailGapRatioRtwoEight\,\%$ of its excess loss, at $\tbXmomxNineTailRatioRtwoEight$ times its distance. On the talk's $8\times40$ benchmark ($b=16$) R2 keeps
 $\tbXcdiagGradPctShortRtwo\,\%$ of Muon's bias $\|\nabla F\|_\ast$ at batch $2b$, $\tbXcdiagGapPctShortRtwo\,\%$ of its
-excess loss, $\tbXcdiagDistPctShortRtwo\,\%$ of its distance; under Muon's geometric cooldown it ends at a median $\tbXcoolxRtwoMedEight$,
+excess loss, $\tbXcdiagDistPctShortRtwo\,\%$ of its distance; under Muon's cooldown (coarse grid) it ends at a median $\tbXcoolxRtwoMedEight$,
 $\tbXcoolxRtwoMedSixteen$, $\tbXcoolxRtwoMedThirtytwo$ times Muon's squared error at batch $2b$ for $b=8,16,32$ (\tbXcoolxInstances{} instances;
 ahead on $\tbXcoolxRtwoBetterEight$, $\tbXcoolxRtwoBetterSixteen$, $\tbXcoolxRtwoBetterThirtytwo$): a gain at $b=16$ only. SAGA and SAGA+Muon reach the minimizer,
 and on these least-squares problems SGD with a suitable step is ahead of R2
 (Table~\ref{tab:B}; Table~\ref{tab:C} for $b\le16$).
 \textbf{(iii)}~Price: $2b$ gradients, two or three polar factors, one more gradient in memory (SAGA: $n$); no convergence proof;
-sampling with replacement. Beyond least squares (logistic regression, zeros only, \tbXlogitInstances{} instances) the gain holds on each instance only for $b\ge\tbXlogitGainAllFrom$.}}
+sampling with replacement. Logistic regression (zeros, \tbXlogitInstances{} instances, $b\le\tbXlogitBMax$): gradient, loss and distance gain together on each only from $b=\tbXlogitGainAllFrom$.}}
 
 \section{The step, and why the weight is $\sqrt2$}
 Per step, draw $2b$ samples with replacement and split them in two halves, with gradients $G_1$, $G_2$ and
@@ -184,7 +184,7 @@ times the squared error of Muon($2b$) for $b=8,16,32$ (ten-seed medians). Median
 $\tbXcoolxRtwoMedEight$, $\tbXcoolxRtwoMedSixteen$, $\tbXcoolxRtwoMedThirtytwo$ for R2 (ahead on $\tbXcoolxRtwoBetterEight$,
 $\tbXcoolxRtwoBetterSixteen$, $\tbXcoolxRtwoBetterThirtytwo$), $\tbXcoolxRoneMedEight$, $\tbXcoolxRoneMedSixteen$,
 $\tbXcoolxRoneMedThirtytwo$ for R1 ($\tbXcoolxRoneBetterEight$, $\tbXcoolxRoneBetterSixteen$, $\tbXcoolxRoneBetterThirtytwo$):
-R2 gains at $b=16$ only.
+on this grid, R2 gains at $b=16$ only.
 
 \emph{The bias itself} (complementary run: $b=16$, lengths $(1+t/1000)^{-3/4}$, chains started at $W_\ast$, tail
 average at $\tbXcdiagSteps$ steps): squared bias $\tbXcdiagBiasMuonTwoB$ (units of Table~\ref{tab:C}) for Muon($2b$), most of its
@@ -197,7 +197,7 @@ $\tbCpasses$ passes (a table is charged one), no momentum. Step length $\eta_0q^
 for every polar method: $q\in\{\tbCqgrid\}$, $\eta_0\in\{\tbClrgrid\}$; SAGA: $c/L$,
 $c\in\{2^{-4},\dots,2^{6}\}$, $L=\max_i\|x_i\|^2+\lambda$; SGD (complementary run): $\eta_0q^{\text{passes}}/L$, $\eta_0$
 up to $100$. Cell ($q,\eta_0$) selected on $\tbCseedsSelect$ seeds; reported: median of $\|W-W_\ast\|_F^2/\|W_0-W_\ast\|_F^2$ over
-$\tbCseeds$ other seeds. $\dagger$: edge of the grid. At $b=16$ one SAGA seed diverges.}\label{tab:C}
+$\tbCseeds$ other seeds. $\dagger$: edge of the grid. At $b=16$, $\tbCsagaOver$ of $\tbCsagaSeeds$ SAGA seeds diverge.}\label{tab:C}
 \begin{tabular}{@{}lcccccc@{}}
 \toprule
 & $b=8$ & cell & $b=16$ & cell & $b=32$ & cell\\
@@ -215,7 +215,7 @@ where the bias dominates this noise, and a cooldown still freezes: the noise of 
 optimum (at $b=16$, $\tbCpasses$ passes: R2's cooldown floor is $\tbCfloorOverBiasRtwo$ times its squared bias). On a quadratic, SGD has neither bias nor table: the correction matters only where the polar
 step is wanted. \textbf{Limits and open points.} Convergence of the iteration; the order $b^{-2}$ beyond
 one law in dimension one; beyond least squares (ridge logistic regression, $n=2000$, $2\times3$,
-\tbXlogitPlanted{} planted $W$ at \tbXlogitScales{} scales; zeros of the mean fields): for $b\ge32$ the corrected zero keeps at most
+\tbXlogitPlanted{} planted $W$ at \tbXlogitScales{} scales; zeros found from $W_\ast$): at $b=\tbXlogitLate$ the corrected zero keeps at most
 \tbXlogitKeptGradMaxLate, \tbXlogitKeptGapMaxLate{} and \tbXlogitKeptDistMaxLate\,\% of the gradient norm, excess loss and
 distance of Muon's at batch $2b$, but \tbXlogitKeptGradEightRange, \tbXlogitKeptGapEightRange{} and \tbXlogitKeptDistEightRange\,\% at
 $b=8$ (farther than Muon's on \tbXlogitDistWorseEight{} instance, also at $b=16$), and at $b=2$ it is at least

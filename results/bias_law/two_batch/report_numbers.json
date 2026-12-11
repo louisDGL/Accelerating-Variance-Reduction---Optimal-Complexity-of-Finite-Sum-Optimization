@@ -2799,6 +2799,14 @@
   "tex": "19560",
   "source": "phaseC_cooldown.json: number of runs"
  },
+ "CsagaOver": {
+  "tex": "3",
+  "source": "phaseC_cooldown.json: runs of the selected cell of Euclidean SAGA at b = 16 (selection and evaluation seeds) whose final normalized squared error is above 1, seeds [14, 16, 21]; no run of another selected cell of the table is above 1"
+ },
+ "CsagaSeeds": {
+  "tex": "20",
+  "source": "phaseC_cooldown.json: selection and evaluation seeds of a cell"
+ },
  "Cseeds": {
   "tex": "10",
   "source": "phaseC_cooldown.json: evaluation seeds"
@@ -13147,6 +13155,10 @@
   "tex": "65",
   "source": "extra/inst_macros.json: results/bias_law/two_batch/extra/inst.json: across.by_b.corrected.signed.2.reference.4.of (instances + 1)"
  },
+ "XlogitBMax": {
+  "tex": "64",
+  "source": "extra/logit.json: instances.*.summary: largest tested batch size (tested: [1, 2, 4, 8, 16, 32, 64])"
+ },
  "XlogitCorrExpLateOneB": {
   "tex": "2.488\\pm0.094",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: instances.OneB.fits.corrected_gnorm_b8_64.exponent, exponent_se_scaled: tb_merge.wls_slope of log gnorm_of_mean_root (corrected) on log b over b = [8, 16, 32] (weights from the jackknife s.e.; chi2 3.6, 1 dof); the s.e. shown is the formal one of the fit (5.0e-02) times sqrt(max(1, chi2 / dof)): with chi2 far above dof the points are not on a power law and the exponent is a mean slope over this range; under three noise floors or without zero, left out: [64]"
@@ -13614,6 +13626,10 @@
  "XlogitLam": {
   "tex": "1\\cdot10^{-3}",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: meta.design.lam, ridge coefficient"
+ },
+ "XlogitLate": {
+  "tex": "32,64",
+  "source": "extra/logit.json: instances.*.summary: batch sizes of the largest kept fractions (the two largest tested)"
  },
  "XlogitLostTwo": {
   "tex": "1",
