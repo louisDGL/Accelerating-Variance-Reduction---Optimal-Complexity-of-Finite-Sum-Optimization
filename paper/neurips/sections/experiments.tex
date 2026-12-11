@@ -20,12 +20,16 @@ in $\{0.025,\dots,5\}$ and cooldowns in $\mathrm{lr}_0\in\{0.01,0.04,0.12\}\time
 the median gap at $16$ passes (two seeds) and run on five fresh seeds, one BLAS thread % SRC: MN[protocol.tuning_passes]; P:733-734; MN[protocol.confirmation_seeds]
 (Figure~\ref{fig:mnist} and Table~\ref{tab:mnist} in Appendix~\ref{app:figs}).
 
-\finding{M8} \emph{The table pays twice}. First, in updates per pass. An SVRG update costs $3b=384$ evaluations ($b$ at the % SRC: P:749-750; script make_figP5_mnist.py prints 2b+n/m = 383.9 [added by verifier]
-iterate, $b$ at the snapshot, $n$ per refresh every $n/b$ updates), a SAGA update $b=128$, so SVRG-type methods make a % SRC: P:748-750
-third of the updates. Counted in updates, the three Euclidean methods are close: all are first measured below $10^{-3}$ % SRC: P:747-748; P:752-753
-at $6{,}094$ updates. Second, with the same estimator, the polar step is faster. SAGA-Muon reaches $10^{-6}$ after $23$ % SRC: P:753; MN[summaries.SAGA.targets.0.001.median_among_hits.0]; P:759-760; figures_report.md:268
-passes, SAGA after $58$; SAGA-Muon reaches the certified error of the reference after $56$. The polar factor raises the % SRC: P:759-760; figures_report.md:258,269
-cost of an update from $275$ to $450$\,$\mu$s, yet SAGA-Muon reaches $10^{-6}$ in $4.7$\,s, SAGA in $7.3$\,s (Appendix % SRC: P:762-763; figures_report.md:255,258,265,268
-Fig.~\ref{fig:time}). The price is memory: the table holds $n\times K$ residuals, $4.7$\,MiB against $0.18$\,MiB for SVRG % SRC: P:755-756; MN[memory.SAGA.persistent_bytes]
-(the images take $359$\,MiB). Caveats: we compare tuned recipes (cooldown vs.\ constant step), tuned on $16$ passes and % SRC: MN[problem.dataset_bytes]; P:763-765
-run for $65$, on one dataset, $\lambda$ and batch size; why L-SVRG-Muon lags is not established. % SRC: P:763-765; P:765-766
+\finding{M8} SAGA-Muon is the cheapest method in wall-clock time, for two reasons. The first is the cost of an update. % SRC: P:746-747
+An SVRG update costs $3b=384$ evaluations ($b$ at the iterate, $b$ at the snapshot, plus $n$ per refresh every $n/b$ % SRC: P:749-750; script make_figP5_mnist.py prints 2b+n/m = 383.9 [added by verifier]
+updates), against $b=128$ for SAGA, so SVRG-type methods perform a third as many updates per pass. Counted in updates % SRC: P:748-750
+rather than passes, the three Euclidean methods are close: all first fall below $10^{-3}$ after $6{,}094$ updates. % SRC: P:747-748; P:752-753
+The second reason is the step itself. With the same estimator, the polar step converges faster: SAGA-Muon reaches $10^{-6}$ after $23$ % SRC: P:753; MN[summaries.SAGA.targets.0.001.median_among_hits.0]; P:759-760; figures_report.md:268
+passes, SAGA after $58$, and SAGA-Muon reaches the certified error of the reference after $56$ passes. The polar factor makes an % SRC: P:759-760; figures_report.md:258,269
+update more expensive ($450$ instead of $275$\,$\mu$s), yet SAGA-Muon still reaches $10^{-6}$ in $4.7$\,s against $7.3$\,s for SAGA (Appendix % SRC: P:762-763; figures_report.md:255,258,265,268
+Fig.~\ref{fig:time}). The price is memory: the table holds $n\times K$ residuals, $4.7$\,MiB against $0.18$\,MiB for SVRG, % SRC: P:755-756; MN[memory.SAGA.persistent_bytes]
+which remains small next to the images themselves ($359$\,MiB).
+
+These conclusions come with caveats. We compare tuned recipes (cooldown for the Muon variants, constant step for the % SRC: MN[problem.dataset_bytes]; P:763-765
+Euclidean methods), tuned over $16$ passes but run for $65$, on a single dataset, with one $\lambda$ and one batch size. % SRC: P:763-765
+We also do not know why L-SVRG-Muon lags behind. % SRC: P:765-766
