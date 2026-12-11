@@ -84,8 +84,8 @@ $\sqrt b$: the mean field is the half-sample jackknife of $b^{-1/2}\Phi_b$. With
 at batch $b$ (measured, panel~a, $b=8$: $\tbAtwoNaiveEight$) and $0.453$ of Muon's at batch $2b$: a parameter-free control.
 
 \emph{Status.} \emph{Proved} (i.i.d.\ noise independent of the iterate, three moments, Cram\'er's condition, positive
-definite covariance; from the Edgeworth theorem of Bhattacharya and Rao (Thm~20.1), quoted in the master document from
-memory): $\rho_b=o(b^{-1/2})$ and, by a radial argument (\texttt{process/reviews/radial\_offset\_check.md}), every zero
+definite covariance; from the Edgeworth theorem of Bhattacharya and Rao (Thm~20.1), read only as restated in
+arXiv:2111.06859): $\rho_b=o(b^{-1/2})$ and, by a radial argument (\texttt{process/reviews/radial\_offset\_check.md}), every zero
 of the corrected field is $o(1/b)$; one exists if the noise has a density. \emph{Formal} (five moments; the Edgeworth
 terms alternate in parity and $\polar$ is odd, so only odd powers of $b^{-1/2}$ remain at $G=u/b$): the corrected zero
 is $J^{-1}T_3(0)/(2b^2)+o(b^{-2})$, $T_3$ the third Edgeworth term of $\E\,\polar(x+\sqrt b\,\xi_b)$; that is
@@ -212,7 +212,7 @@ $\tbEvarRoneEight$ (R1) and $\tbEvarRtwoEight$ (R2) times Muon's at batch $2b$ (
 covariances at $G=0$, Muon's slope at batch $2b$ being $\sqrt2$ times larger; $2\times3$ noise of panel~(a), $b=8$; runs
 of Table~\ref{tab:B}: $\tbBsdRatioRoneEight^2$, $\tbBsdRatioRtwoEight^2$). So the gain of Table~\ref{tab:B} (the paper's untuned lengths) needs a horizon
 where the bias dominates this noise, and a cooldown still freezes: the noise of the step does not vanish at the
-optimum (at $b=16$, $\tbCpasses$ passes: R2's floor on the finer grid, $\tbXcoolrFineFloorRtwo$, is $\tbXcoolrFloorOverBiasRtwo$ times its squared bias). SGD has no bias here: this is for polar steps only. \textbf{Limits and open points.} Convergence of the iteration; the order $b^{-2}$ beyond
+optimum (at $b=16$, $\tbCpasses$ passes: R2's floor on the finer grid, $\tbXcoolrFineFloorRtwo$, is $\tbXcoolrFloorOverBiasRtwo$ times its squared bias). SGD has no bias here and needs no correction. \textbf{Limits and open points.} Convergence of the iteration; the order $b^{-2}$ beyond
 one law in dimension one; beyond least squares (ridge logistic regression, $n=2000$, $2\times3$,
 \tbXlogitPlanted{} planted $W$, \tbXlogitScales{} scales; zeros found from $W_\ast$): at $b=\tbXlogitLate$ the corrected zero keeps at most
 \tbXlogitKeptGradMaxLate, \tbXlogitKeptGapMaxLate{} and \tbXlogitKeptDistMaxLate\,\% of the gradient norm, excess loss and

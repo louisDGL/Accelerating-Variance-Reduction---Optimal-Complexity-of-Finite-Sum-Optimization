@@ -1,9 +1,9 @@
 # Status of the two-batch study
 
-Updated 2026-12-11 08:30 CET by the VSCode session, which owns the note since the handoff of 10 December, 10:05 (end of
+Updated 2026-12-11 08:36 CET by the VSCode session, which owns the note since the handoff of 10 December, 10:05 (end of
 this file). Earlier entries were written by the detached session "twobatch2" (its host job has ended).
 
-## State: DELIVERED; sixth revision (finer cooldown grid) committed and reviewed; a last independent read is running
+## State: DELIVERED; sixth revision (finer cooldown grid) committed, reviewed and read a last time
 - Deliverable: `theory/bias_law/notes/two_batch_correction.pdf` (two pages) and `.tex`; numbers in
   `two_batch_correction_numbers.tex` (4469 numbers written by `analyze.py`; provenance of each in
   `results/bias_law/two_batch/report_numbers.json`); figure `figures/bias_law/fig_twobatch_bias.pdf`.
@@ -39,7 +39,14 @@ this file). Earlier entries were written by the detached session "twobatch2" (it
   no wrong number; all applied except the ratios of the talk's instance on the finer grid (no room; recorded there). The
   scripts of the evening runs have their sheets in `reviews/extra/`; those runs were started before the end of their
   review (a process defect, `DECISIONS.md`, 19:28), and the reviews showed that nothing had to be computed again. `coolr`
-  was reviewed before its launch.
+  was reviewed before its launch. Last read of the delivered note (`final6_last_read.md`): the cold read of the two pages
+  found nothing of substance; one ambiguous sentence in the text changed after the previous review (applied); the quoted
+  Edgeworth theorem (Bhattacharya and Rao, Thm 20.1) was read as restated in two arXiv papers, not in the book: its use is
+  covered, and the status label of the note says so.
+- `main` does NOT hold the delivered note: the study was merged into it up to 5209640 (10 December, evening; then a
+  merge of `Paper_cleaning`), i.e. with the fourth revision, before the statistics over many instances and the finer
+  cooldown grid. One of its scopes is superseded: "50 to 60 % of the distance below b = 16" was computed on b = 2, 4, 8,
+  and b = 12, run since, keeps 45.5 %. Merging the branch again is the owners' decision.
 - Git: branch `two-batch-correction`, pushed. First delivery d41eb86; revisions 2ca439d, 7342d65, 046cc53, eb01767
   (fourth), adcc211 (fifth), 7036c66 and f98377d (fifth, after its review), adfb25a (`coolr`, and `coolrx` specified before
   its run), 5ca8a93 (sixth), 314b2e9 (sixth, after its review).
