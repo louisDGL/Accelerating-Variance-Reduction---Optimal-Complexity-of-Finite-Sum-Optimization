@@ -69,4 +69,54 @@ With the five dimensions above: 51 findings, none refuted.
 
 ## Finer grid for the cooldown comparison (run `coolr`)
 
-(pending)
+Why: a reviewer of the first pass observed on one instance (11, b = 8) that between two grid values of (q, eta0) the
+error of R2 fell by a fifth while that of Muon(2b) did not, so the coarse grid of Table 2 could decide a ratio.
+
+Design (`extra/x_coolr.py`): around the cell each method selects on the coarse grid, one coarse step on each side, four
+steps of equal ratio per step (81 cells), same instances, seeds and streams, same selection rule. An independent review
+before the launch said "launch"; its requests were written into the script before any result existed: the same
+statistics on the nested sub-lattices (1 and 2 steps per interval) from the same runs, a stability rule (same verdict
+and medians within 5 % between 2 and 4 steps), edge selections quoted, coarse cells close to the optimum outside the
+windows listed, paired change against the coarse ratios, verdict without instance 11.
+
+Result (2026-12-11, 19 core-hours; the coarse cells are replayed within 8e-6): median over the 16 instances of the
+squared error of R2 over that of Muon(2b), b = 8, 16, 32: 1.35, 0.63, 1.01 on the coarse grid; 1.07, 0.51, 1.02 on the
+finer one (better on 6, 16, 5 instances). R1: 1.45, 0.93, 1.55 then 1.12, 0.78, 1.59 (4, 15, 0). Every ratio is stable
+between 2 and 4 steps. At b = 8 the verdict changes: a consistent loss on the coarse grid, neither gain nor loss on the
+finer one; the gain at b = 16 holds and grows; b = 32 does not move.
+
+Extension decided after these results (`extra/x_coolrx.py`, rules in the script, committed before the run): at b = 8
+every instance selects for R1 and R2 the upper edge in q of its window, at b = 16 five and seven instances the lower
+edge, so the windows were widened in q up to q = 1 for the three methods (21 core-hours). Medians at b = 8: R2 1.07 to
+1.06, R1 1.12 to 1.10; b = 16 unchanged. No verdict changes and no median moves by more than 5 %: the numbers of `coolr`
+stay in the note, with "wider windows in q give the same verdicts (post hoc)".
+
+In the note: the verdict box and the cooldown paragraph quote the finer grid; the cooldown floor of R2 in "Costs" is now
+that of the finer grid (4.1 times its squared bias, 5.1 on the coarse one). To make room, the single-instance ratios
+(they are in Table 2) and two phrases that repeated the verdict were removed.
+
+On the talk's instance alone (k = 0) the finer grid gives R2 over Muon(2b) 0.97, 0.50, 1.04 at b = 8, 16, 32, against
+1.16, 0.63, 0.95 in Table 2 (coarse grid). At b = 8 and 32 these are ties (bootstrap intervals [0.94, 1.02] and
+[0.97, 1.15]); the note quotes the medians over the 16 instances and does not print these three ratios.
+
+## Review of this integration (commit `5ca8a93`)
+
+Three reviewers (numbers recomputed from the raw parts with their own code; claims, scopes and rendering; the code),
+one adversarial verifier each: 15 findings, none refuted, no wrong number. Every number of the changed sentences was
+recomputed from `coolr_parts` and `coolrx_parts`. The findings are about wording, scope and guards.
+
+| dimension | findings | confirmed / partly |
+|---|---|---|
+| numbers | 1 minor, 2 nit | 0 / 3 |
+| claims and scopes | 2 major (rated lower by the verifier), 4 minor, 2 nit | 4 / 4 |
+| code | 4 nit | 3 / 1 |
+
+Applied: the coarse-grid medians (1.35, 0.63, 1.01) are printed next to the finer ones; "same coarse grid" in the
+caption of Table 2; "around each selected cell" in the verdict; the draws named ("16 data draws, Table 2's first");
+"later grids" and "(b ≤ 16, post hoc)" for the wider windows; the numerator of the cooldown floor (5.1·10^-3, macro);
+"SGD has no bias here" restored in place of the premise cut for room; "2 planted W, 2 scales"; assertions on the
+completeness and arithmetic of `coolrx.json`, on its stored medians, on the b = 32 edges of the three methods and on the
+printed coarse medians (each checked by falsifying a copy of the files: the analysis stops); an erratum in the docstring
+of `x_coolrx.py` (the edges are at q = 0.99 to 0.998 at b = 8 and q = 0.99 at b = 16, and the lr0-edge cells of Muon(2b)
+beat the best interior cell by at most 0.55 %). Not applied: printing the three ratios of the talk's instance on the finer
+grid (no room; recorded above).

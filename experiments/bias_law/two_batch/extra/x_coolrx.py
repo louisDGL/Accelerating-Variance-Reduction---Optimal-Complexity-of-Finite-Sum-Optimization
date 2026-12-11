@@ -26,6 +26,9 @@ Design, fixed before any result of this run.
   otherwise it keeps the numbers of coolr and says that the wider windows change no verdict.
   Checks. The new cells that are coarse cells (coarse q and lr0) must reproduce the stored medians of coolx_grids.json
   (six digits); no cell is computed twice.
+  Erratum (11 December 2026, after the run; the design text above is left as written): the upper edge in q at b = 8 is
+  q = 0.99 to 0.998 according to the instance, not 0.995; the lower edge at b = 16 is q = 0.99, not 0.98; the lr0-edge
+  cells of Muon(2b) beat the best interior cell by at most 0.55 %.
 
 Usage (from experiments/bias_law/two_batch):
     python3 extra/x_coolrx.py --plan [--smoke]

@@ -225,6 +225,8 @@ def extra_sgd(B, Cres):
             cr = load_extra("coolr.json")                    # the same floor on the grid refined around the selection
             if m == "R2" and cr and not cr.get("missing_shards"):
                 fine = cr["per_instance"]["0"]["16"][m]["fine"]["median"]
+                put("XcoolrFineFloorRtwo", sci(fine), "extra/coolr.json per_instance.0.16.R2.fine.median: median squared error at the cell "
+                    "selected on the grid refined around the coarse selection, the talk's instance, b = 16")
                 put("XcoolrFloorOverBiasRtwo", f"{fine / sq:.1f}", f"extra/coolr.json per_instance.0.16.{m}.fine.median (the cell "
                     f"selected on the grid refined around the coarse selection, the talk's instance) / extra/cdiag.json "
                     f"methods.{m} last checkpoint sqbias_deb (two schedules; no error bar)")
@@ -871,21 +873,13 @@ def text_checks(B):
             "than b^-2)")
         put("XbigbSeFromTwoDeb", f"{abs(zt[1]):.1f}", src4 + f"debiased/b>=32].fixed.minus_two.z: the same for the debiased "
             f"values over b in {fd['b']} (z = {zt[1]:+.2f})")
-    # (5) the medians on the grid of Table 2 under the geometric cooldown (printed next to those of the finer grid)
-    if "XcoolxRtwoMedEight" in NUM:
+    # (5) the medians on the grid of Table 2 printed next to those of the finer grid are those of the run coolx
+    if "XcoolrRtwoCoarseMedEight" in NUM:
         cx = load_extra("coolx.json")
         assert cx and not cx.get("missing_shards") and not any(cx["incomplete_instances"].values()), \
-            "extra/coolx_macros.json exists but extra/coolx.json is absent or incomplete"
-        acr = {b: cx["across_instances"][str(b)] for b in (8, 16, 32)}
-        n = acr[8]["R2"]["n"]
-        assert all(acr[b][m]["n"] == n for b in acr for m in ("R2", "R1"))
-        med = {b: acr[b]["R2"]["median"] for b in acr}       # unrounded medians over the instances
-        won = {b: acr[b]["R2"]["better"] for b in acr}       # instances with a ratio below 1
-        assert med[16] < 1 <= min(med[8], med[32]), med
-        assert won[16] > n / 2 >= max(won[8], won[32]), won
-        for b, w in ((8, "Eight"), (16, "Sixteen"), (32, "Thirtytwo")):   # the printed forms are those of these values
-            assert NUM[f"XcoolxRtwoMed{w}"][0] == f"{med[b]:.2f}" and int(NUM[f"XcoolxRtwoBetter{w}"][0]) == won[b], (b, w)
-        assert int(NUM["XcoolxInstances"][0]) == n == int(NUM["XcoolxInstancesNew"][0]) + 1   # the talk's and the new ones
+            "extra/coolx.json is absent or incomplete"
+        for w in ("Eight", "Sixteen", "Thirtytwo"):
+            assert NUM[f"XcoolrRtwoCoarseMed{w}"][0] == NUM[f"XcoolxRtwoMed{w}"][0], w
     # (7) the cooldown sentences on the grid refined around each selection (run coolr, windows widened in q by coolrx)
     if "XcoolrRtwoMedEight" in NUM:
         cr, cx = load_extra("coolr.json"), load_extra("coolrx.json")
@@ -898,15 +892,23 @@ def text_checks(B):
         assert acr[16]["median"] < 1 <= min(acr[8]["median"], acr[32]["median"]), {b: a["median"] for b, a in acr.items()}
         for b, w in ((8, "Eight"), (16, "Sixteen"), (32, "Thirtytwo")):   # the printed forms are those of these values
             assert NUM[f"XcoolrRtwoMed{w}"][0] == f"{acr[b]['median']:.2f}" and int(NUM[f"XcoolrRtwoBetter{w}"][0]) == acr[b]["better"], (b, w)
-        assert int(NUM["XcoolrInstances"][0]) == acr[8]["n"] == int(NUM["XcoolxInstancesNew"][0]) + 1   # "this instance and ... more"
+        # "over 16 data draws, Table 2's first": the talk's instance (0) and those of coolx
+        assert int(NUM["XcoolrInstances"][0]) == acr[8]["n"] == int(NUM["XcoolxInstancesNew"][0]) + 1
+        assert cr["meta"]["design"]["instances"][0] == 0
         # "wider windows in q give the same verdicts": no verdict changes and no median moves by more than 5 percent
         assert cx and not cx.get("missing_shards") and not cx.get("coolr_missing_shards") \
+            and not any(cx["incomplete_instances"].values()) and cx["all_under_reference"] and cx["svd_errors"] == 0 \
             and cx["replay_of_the_new_coarse_cells"]["ok"], "extra/coolrx.json is absent, incomplete or not verified"
         assert all(set(cx["comparison_with_coolr"][str(b)]) == {"R2", "R1"} for b in (8, 16))
+        for b in (8, 16):                                    # the comparison is that of the current medians
+            for key in ("R2", "R1"):
+                x = cx["comparison_with_coolr"][str(b)][key]
+                assert x["median_extended"] == cx["across_instances"][str(b)][key]["median"] \
+                    and x["median_coolr"] == cr["across_instances"][str(b)][key]["fine"]["median"], (b, key, x)
         assert not any(v["report_both"] for x in cx["comparison_with_coolr"].values() for v in x.values()), \
             cx["comparison_with_coolr"]
-        assert all(cr["selected_on_an_edge_of_the_window"][f"{m}__b32"] == 0 for m in ("R1", "R2")), \
-            "a two-batch step selects an edge cell at b = 32, which coolrx did not widen"
+        assert all(cr["selected_on_an_edge_of_the_window"][f"{m}__b32"] == 0 for m in ("muon_2b", "R1", "R2")), \
+            "a method selects an edge cell at b = 32, which coolrx did not widen"
     # (6) the caption of the figure prints the horizon of the main momentum phase for the pooled momentum series
     if "XmomxT" in NUM and "DT" in NUM:
         assert NUM["XmomxT"][0] == NUM["DT"][0], "the pooled momentum chains do not have the horizon of the caption"

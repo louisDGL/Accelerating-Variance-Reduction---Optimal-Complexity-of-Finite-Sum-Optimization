@@ -5159,6 +5159,10 @@
   "tex": "0",
   "source": "extra/coolr_macros.json: results/bias_law/two_batch/extra/coolr.json: selected_on_an_edge_of_the_window.R2__b32: instances (of 16) whose selected cell is on an edge of its window"
  },
+ "XcoolrFineFloorRtwo": {
+  "tex": "5.1\\cdot10^{-3}",
+  "source": "extra/coolr.json per_instance.0.16.R2.fine.median: median squared error at the cell selected on the grid refined around the coarse selection, the talk's instance, b = 16"
+ },
  "XcoolrFloorOverBiasRtwo": {
   "tex": "4.1",
   "source": "extra/coolr.json per_instance.0.16.R2.fine.median (the cell selected on the grid refined around the coarse selection, the talk's instance) / extra/cdiag.json methods.R2 last checkpoint sqbias_deb (two schedules; no error bar)"
