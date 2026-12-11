@@ -1,23 +1,19 @@
 % words: 343 (body text, inline math counted as one word; figure moved to the appendix)
 \section{Experiments}\label{sec:exp}
 
-\paragraph{Synthetic data.} We adapt the synthetic designs of \citet{na2023hessian}: Gaussian features (covariance eigenvalues $j^{-\alpha}$, % SRC: P:137-141
-largest norm one) for ridge softmax regression or multi-output least squares. Six instances % SRC: P:139-140; P:205; P:208-210
-($n\le1000$, exact minimizers) are two memory-limited ($R^2/\mu$ of order $n$) and four conditioning-limited % SRC: P:355-356; P:356-357
-($R^2/\mu$ from $9n$ to $50n$). Costs are passes to relative squared distance $10^{-6}$ ($10^{-9}$ where memory limits); % SRC: P:357-358
-steps are tuned on five seeds and the runs use ten fresh ones, with differences below about $10\%$ unresolved (Appendix~\ref{app:exp}). % SRC: P:358-360
-
-\paragraph{MNIST.} The convex benchmark of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
-the $n=60{,}000$ training images \citep{lecun1998gradient} ($d=784$ pixels in $[0,1]$, $K=10$, no intercept, % SRC: P:723-726
-$\lambda=10^{-4}$); $F_{\mathrm{ref}}$ (L-BFGS) is certified to within % SRC: P:723-726
-$\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. Five methods share $b=128$ and $65$ passes: % SRC: P:726-727; P:727-728
+\paragraph{Setup.} We use two kinds of data. The synthetic instances adapt the designs of \citet{na2023hessian}: Gaussian features (covariance eigenvalues $j^{-\alpha}$, % SRC: P:137-141
+largest norm one) for ridge softmax regression or multi-output least squares. We consider six instances % SRC: P:139-140; P:205; P:208-210
+($n\le1000$, exact minimizers), two memory-limited ($R^2/\mu$ of order $n$) and four conditioning-limited % SRC: P:355-356; P:356-357
+($R^2/\mu$ from $9n$ to $50n$), and measure costs as passes to a relative squared distance of $10^{-6}$ ($10^{-9}$ where memory limits). % SRC: P:357-358
+Steps are tuned on five seeds and the runs use ten fresh ones; differences below about $10\%$ are unresolved (Appendix~\ref{app:exp}). % SRC: P:358-360
+The real benchmark is the convex problem of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
+the $n=60{,}000$ MNIST training images \citep{lecun1998gradient} ($d=784$ pixels in $[0,1]$, $K=10$, no intercept, % SRC: P:723-726
+$\lambda=10^{-4}$), where $F_{\mathrm{ref}}$ (L-BFGS) is certified to within % SRC: P:723-726
+$\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. We compare five methods with $b=128$ and $65$ passes: % SRC: P:726-727; P:727-728
 SVRG ($m=n/b=469$), L-SVRG \citep{kovalev2020dont} and SAGA with constant steps, and the solution \eqref{eq:recipe} % SRC: P:727-728
-with the exact polar factor and no momentum, fed by L-SVRG (L-SVRG-Muon) or a SAGA table (SAGA-Muon). Steps
-in $\{0.025,\dots,5\}$ and cooldowns in $\mathrm{lr}_0\in\{0.01,0.04,0.12\}\times q\in\{0.65,0.85,0.95\}$ are tuned by % SRC: P:731; P:732
-the median gap at $16$ passes (two seeds) and run on five fresh seeds, one BLAS thread % SRC: MN[protocol.tuning_passes]; P:733-734; MN[protocol.confirmation_seeds]
-(Figure~\ref{fig:mnist} and Table~\ref{tab:mnist} in Appendix~\ref{app:figs}).
+with the exact polar factor and no momentum, fed by L-SVRG (L-SVRG-Muon) or a SAGA table (SAGA-Muon; Figure~\ref{fig:mnist} and Table~\ref{tab:mnist} in Appendix~\ref{app:figs}).
 
-SAGA-Muon is the cheapest method in wall-clock time, for two reasons. The first is the cost of an update. % SRC: P:746-747
+\paragraph{Results.} As shown in Figure~\ref{fig:mnist}, SAGA-Muon is the cheapest method in wall-clock time, for two reasons. The first is the cost of an update. % SRC: P:746-747
 An SVRG update costs $3b=384$ evaluations ($b$ at the iterate, $b$ at the snapshot, plus $n$ per refresh every $n/b$ % SRC: P:749-750; script make_figP5_mnist.py prints 2b+n/m = 383.9 [added by verifier]
 updates), against $b=128$ for SAGA, so SVRG-type methods perform a third as many updates per pass. Counted in updates % SRC: P:748-750
 rather than passes, the three Euclidean methods are close: all first fall below $10^{-3}$ after $6{,}094$ updates. % SRC: P:747-748; P:752-753
