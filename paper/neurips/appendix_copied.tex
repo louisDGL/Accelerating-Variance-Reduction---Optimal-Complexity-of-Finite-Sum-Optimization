@@ -236,7 +236,7 @@ length ends at rounding level.
 
 
 \section{Further experiments}\label{app:exp}
-This section gives the experimental protocol and the findings \finding{M1}, \finding{M2}, the batch-one details of \finding{M5}, the second paragraph of \finding{M6}, the sampling-order model of \finding{M7}, and the limits of Proposition~\ref{prop:schedule}; they support Sections~\ref{sec:fix} and~\ref{sec:exp}.  % NOTE: sentence written for this appendix
+This section gives the experimental protocol and the findings \finding{M1}, \finding{M2}, the batch-one details of \finding{M3}, the second paragraph of \finding{M4}, the sampling-order model of \finding{M5}, and the limits of Proposition~\ref{prop:schedule}; they support Sections~\ref{sec:fix} and~\ref{sec:exp}.  % NOTE: sentence written for this appendix
 
 \paragraph{Experiments.}\label{sec:experiments} The estimators of SAGA and loopless SVRG \cite{kovalev2020dont} are
 $\omega=m+\vartheta c$: a predictable part $m$ (memory mean and regularizer gradient) and an innovation $c$, of rank one at
@@ -260,7 +260,7 @@ squared distance $3.8\,\eta^2$ (softmax) or $6.0\,\eta^2$ (least squares), where
 its learning rate. A nuclear-scaled length removes the length floor but not the noise ($1.2\cdot10^{-1}$ and
 $4.8\cdot10^{-2}$ with the minibatch gradient, $b=32$; a momentum buffer as in MARS-M \cite{liu2025marsm} keeps a floor).
 Only a finite-sum estimator reaches rounding precision, with a length that vanishes with it (nuclear-scaled or clipped;
-on least squares also the soft map) or with fixed lengths cooled geometrically \finding{M5}.
+on least squares also the soft map) or with fixed lengths cooled geometrically \finding{M3}.
 \item[(M2)] \emph{At batch one the nuclear-scaled polar step of SAGA is MISO in disguise.} The predictable part $m$ is the
 gradient of an isotropic quadratic, the polar factor is dominated by the rank-one innovation (nuclear rank
 $\nnuc\omega^2/\nF\omega^2$ of $1.07$, median over the recorded states) and the step drives $m$ to zero, which MISO does
@@ -270,15 +270,15 @@ softmax with $\kappa=n$; SAGA: $20.2$) and fails where MISO fails ($\kappa\gg n$
 
 
 \begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]
-\item[(M5)] \emph{With a table the cooldown converges; without one it freezes the iterate} (Figure~\ref{fig:recipe}(a);
+\item[(M3)] \emph{With a table the cooldown converges; without one it freezes the iterate} (Figure~\ref{fig:recipe}(a);
 batch one, $300$ passes, five seeds, the two non-square conditioning-limited instances). With the table the squared
 distance follows $C\,\mathrm{lr}_t^2$ (the ratio varies by a factor $3.2$ to $5.7$ along a run) until it meets a floor:
 $2.8\cdot10^{-29}$ (softmax) and $2.3\cdot10^{-29}$ (least squares) for the exact polar factor, the rounding floor; near
-$10^{-18}$ for Muon's recipe at $q=0.8$, $\mathrm{lr}_0=0.1$, a floor of ns5, whose constant $\epsilon$ breaks the scale
+$10^{-18}$ for Muon's solution at $q=0.8$, $\mathrm{lr}_0=0.1$, a floor of ns5, whose constant $\epsilon$ breaks the scale
 invariance of Proposition~\ref{prop:schedule}(c) (with $\epsilon=10^{-30}$: $1.5\cdot10^{-29}$ and $4.1\cdot10^{-30}$).
-Without a table the schedule selected for Muon's recipe freezes the iterate at $8\%$ to $34\%$ of the initial squared
+Without a table the schedule selected for Muon's solution freezes the iterate at $8\%$ to $34\%$ of the initial squared
 distance at batch one, for the minibatch gradient as for MARS-M \cite{liu2025marsm} and STORM-Muon
-\cite{cutkosky2019momentum}: the cooldown outruns an estimator that does not vanish at $W_\ast$. At batch one the recipe needs $13.4$--$25.5$ passes to $10^{-6}$ on
+\cite{cutkosky2019momentum}: the cooldown outruns an estimator that does not vanish at $W_\ast$. At batch one the solution needs $13.4$--$25.5$ passes to $10^{-6}$ on
 the four conditioning-limited instances, about as many as damped SAGA in a frozen polar metric ($12.9$--$24.4$) and more
 than in the covariance metric ($13.5$--$16.1$) except for a tie; its tuned configurations are close to a sharp stability
 threshold in $q$, and only $7/10$, $9/10$, and $9/10$ confirmation seeds reach the target on three instances. The
@@ -296,19 +296,19 @@ the sampled index established as its cause (the one-step mean of $D_{t+1}/D_t$ i
 examined). The proposition does not provide a critical value for $q$, nor does it address momentum.
 
 \begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=1pt,topsep=3pt,parsep=0pt,font=\normalfont\bfseries]  % NOTE: added, the environment opening is outside the copied range
-\item[(M6)] \emph{Minibatches (continued).}  % NOTE: added, the item header of P:692 is outside the copied range
+\item[(M4)] \emph{Minibatches (continued).}  % NOTE: added, the item header of P:692 is outside the copied range
 Nuclear-scaled SAGA-Muon itself outperforms the Euclidean methods once its step size is sufficiently resolved. Against
 Euclidean methods on softmax, it uses $0.74$ and $0.75$ of their passes at $b=4$ and $16$; on least squares, the ratios are
 $0.74$ and $0.55$. At batch one, the corresponding ratios against Euclidean methods are $0.91$ and $1.04$; on the square
 least-squares instance, they are $1.30$ and $1.11$ at $b=1$, $4$. On step-size grids of factor $2$, nuclear-scaled
 SAGA-Muon had appeared $1.7$ to $2.7$ times slower at $b=16$, with its fastest steps close to the stability threshold.
 Pass counts exclude each step's factorization.
-\item[(M7)] \emph{Sampling order (model).}  % NOTE: added, the item header of P:699 is outside the copied range
+\item[(M5)] \emph{Sampling order (model).}  % NOTE: added, the item header of P:699 is outside the copied range
 Linear SAGA ($n$ quadratics with a common Hessian, $c=\gamma n\lambda$) gives a partial % FIXED: removed "see note B4 of the main study;" (unavailable material)
 explanation: when $n\to\infty$, the expected squared error drops per pass by $\min\{2c,1\}$ nats under independent sampling
 (the ceiling of independent sampling) or up to two under a fresh permutation ($\min\{2,\log\frac{2-g}g\}$ at a fixed step % FIXED: M3 reference removed; 'proved' replaced by 'stated without proof here' (next line)
 $g=\gamma\lambda$; stated without proof here). Single runs drop by about $1.6$ nats per pass under independent sampling (measured for
-$n=1000$). On such a sum of quadratics, the recipe follows a cooldown of $1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with
+$n=1000$). On such a sum of quadratics, the solution follows a cooldown of $1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with
 independent sampling and $1.7$--$1.9$ with a fresh permutation: the memory factor bounds the average error, but not that of
 a single run.
 

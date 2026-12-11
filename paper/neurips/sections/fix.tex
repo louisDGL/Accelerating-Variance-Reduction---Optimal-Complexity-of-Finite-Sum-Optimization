@@ -3,46 +3,28 @@
 
 \begin{proposition}[no offset with a memory]\label{prop:comp}
 (c) For a SAGA or SVRG estimator, the stochastic gradient at $W_\ast$, with
-its memory (table or reference point) also at $W_\ast$, is $0$ for every index: such estimators have a fixed point without
-offset (iterate and memory that no index moves), and it is the only one.
+its memory also at $W_\ast$, is $0$ for every index: such estimators have a fixed point without
+offset, and it is the only one.
 \end{proposition}
-\begin{proof}
-With $z_i=f_i'(W_\ast)$, $\omega_j=\nabla F(W_\ast)=0$ and $\polar(0)=0$;
-conversely a table that no index changes has $z_i=f_i'(W)$, hence $\omega_j=\nabla F(W)$, which vanishes only at
-$W_\ast$.
-\end{proof}
-The statement identifies a fixed point, not its attraction (parts (a), (b), (d): Appendix~\ref{app:comp}). On the skewed sum
+The statement identifies a fixed point, not its attraction; the proof and parts (a), (b), (d) are in Appendix~\ref{app:comp}. On the skewed sum
 of Figure~\ref{fig:bias}(b)--(c) ($\nF{W_{\mathrm{LAD}}-W_{\mathrm{LS}}}=0.170$), averaged batch-one polar steps end % SRC: P:580
 $2.6\cdot10^{-3}$ from $W_{\mathrm{LAD}}$ (least distances; larger batches: Appendix~\ref{app:offset}), % SRC: P:580-581
 the SAGA estimator $2.1\cdot10^{-4}$ from $W_{\mathrm{LS}}$ (least squares), and at rounding level with the % SRC: P:581, P:583
 nuclear-scaled length $\eta=\gamma\nnuc\omega$. % FIXED: 'nuclear-scaled' defined (P:211-212)
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=0.92\linewidth]{figP4_recipe}
-\caption{The recipe \eqref{eq:recipe}. (a) Least squares, batch one (median of five seeds): polar factor, % SRC: P:616
-table ($q=0.8$, $\mathrm{lr}_0=0.3$); Muon's recipe with table ($q=0.8$, $\mathrm{lr}_0=0.1$; $\epsilon=10^{-7}$ or % SRC: P:617; P:618
-$10^{-30}$); no table ($q=0.75$, $\mathrm{lr}_0=0.3$; minibatch, MARS-M). (b) Passes to $10^{-6}$ (median of ten % SRC: P:618; P:619; P:620
-seeds; $k/10$: hits), non-square instances: fastest spectral, control, SAGA/B-SAGA. (c) % SRC: P:620
-Memory-limited and ``model'' ($n=1000$): passes to $10^{-9}$ (median of five seeds). Tables reach the % SRC: P:623-624
-rounding floor; on these instances, minibatches favour the spectral map.} % FIXED: scope 'on these instances'
-\label{fig:recipe}
-\end{figure}
-
-\paragraph{The recipe.} Muon's fixed-length step on a geometric cooldown (our choice, as is momentum $0.9$) is fed by the SAGA estimator % SRC: QA:185-193
+\paragraph{The solution.} Muon's fixed-length step on a geometric cooldown (our choice, as is momentum $0.9$) is fed by the SAGA estimator % SRC: QA:185-193
 $\omega_t=\bar z+\lambda W_t+\frac\vartheta b\sum_{j\in B_t}(\nabla g_j(W_t)-z_j)$ and uses a map $o$: the exact polar
 factor or Muon's five Newton--Schulz steps (ns5, constant $\epsilon=10^{-7}$), with or without Nesterov % SRC: P:608
-momentum $0.9$ (\emph{Muon's recipe}: ns5 with momentum), or a non-orthogonal control % SRC: P:609
+momentum $0.9$ (\emph{Muon's solution}: ns5 with momentum), or a non-orthogonal control % SRC: P:609
 ($\omega/\nF\omega$ or the coordinatewise sign); $q$ and $\mathrm{lr}_0$ are tuned in
 \begin{equation}\label{eq:recipe}
 W_{t+1}=W_t-\mathrm{lr}_t\,o(\omega_t),\qquad \mathrm{lr}_t=\mathrm{lr}_0\,q^{tb/n}.
 \end{equation}
 
-\finding{M5} \emph{With a table the cooldown converges; without one it freezes} (Figure~\ref{fig:recipe}(a)).
+\emph{With a table the cooldown converges; without one it freezes} (Figure~\ref{fig:recipe}(a)).
 With the table and exact polar factor, the squared distance follows $C\,\mathrm{lr}_t^2$ to the rounding floor: % SRC: P:630-631
 $2.8\cdot10^{-29}$ for softmax, $2.3\cdot10^{-29}$ for least squares. With ns5 it stops near $10^{-18}$, as % SRC: P:630-632
 $\epsilon$ breaks the scale invariance of Proposition~\ref{prop:schedule}(c); with $\epsilon=10^{-30}$ it reaches $1.5\cdot10^{-29}$, $4.1\cdot10^{-30}$. % SRC: P:632-633
-Without a table, the schedule selected for Muon's recipe freezes at $8\%$ to $34\%$ of the initial squared % SRC: P:634-635 % FIXED: wording of P:634
+Without a table, the schedule selected for Muon's solution freezes at $8\%$ to $34\%$ of the initial squared % SRC: P:634-635 % FIXED: wording of P:634
 distance, for minibatch gradients, MARS-M \citep{liu2025marsm} and STORM-Muon \citep{cutkosky2019momentum}.
 
 % Informal statement of part (b); the formal statement (parts (a)-(c), with the GLM setting and the age bounds) is
@@ -54,6 +36,17 @@ smoothness, $\LEff=\Lop+10AL_{\max}$, % SRC: P:652 [added by verifier]
 $\rho=1-\muop/\LEff$, $\eta_t=\eta_0\rho^{t/2}$ and $\eta_0=(2\muop D_0)^{1/2}/\LEff$, polar steps satisfy $D_t\le D_0\rho^t$ % SRC: P:653; P:655-656 [added by verifier]
 (full statement and proof: Appendix~\ref{app:schedule}).
 \end{proposition}
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.92\linewidth]{figP4_recipe}
+\caption{\textbf{The solution of Muon with integrated SAGA} \eqref{eq:recipe}. (a) Least squares, batch one (median of five seeds): polar factor, % SRC: P:616
+table ($q=0.8$, $\mathrm{lr}_0=0.3$); Muon's solution with table ($q=0.8$, $\mathrm{lr}_0=0.1$; $\epsilon=10^{-7}$ or % SRC: P:617; P:618
+$10^{-30}$); no table ($q=0.75$, $\mathrm{lr}_0=0.3$; minibatch, MARS-M). (b) Passes to $10^{-6}$ (median of ten % SRC: P:618; P:619; P:620
+seeds; $k/10$: hits), non-square instances: fastest spectral, control, SAGA/B-SAGA. (c) % SRC: P:620
+Memory-limited and ``model'' ($n=1000$): passes to $10^{-9}$ (median of five seeds). Tables reach the % SRC: P:623-624
+rounding floor; on these instances, minibatches favour the spectral map.} % FIXED: scope 'on these instances'
+\label{fig:recipe}
+\end{figure}
 \noindent\emph{Idea.} With the table error bounded by its staleness,
 $\inner{\nabla F}{\polar(\omega)}\ge\nnuc{\nabla F}-2\nnuc{\omega-\nabla F}$ and the dual Polyak--\L{}ojasiewicz inequality, % SRC: P:666 [added by verifier]
 $D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{\LEff}2\eta_t^2$, which keeps $D_t\le C\eta_t^2$, $C=\LEff^2/(2\muop)$. % SRC: P:668-669 [added by verifier]
@@ -61,7 +54,7 @@ The proposition certifies the mechanism, not the speed: the certified cooldown i
 slower in $\log(1/q)$ than the $q=0.8$ runs with cyclic or reshuffled ages, $6\cdot10^5$ to $9\cdot10^5$ times for % SRC: P:676-677; P:677-678
 independent uniform batches (two non-square instances). % FIXED: 'uniform' added (the proof covers only uniform batches)
 
-\finding{M6} \emph{Minibatches: where the spectral map pays} (Figure~\ref{fig:recipe}(b): two of the four instances). % FIXED: Fig. 3(b) scope
+\emph{Minibatches: where the spectral map pays} (Figure~\ref{fig:recipe}(b): two of the four instances). % FIXED: Fig. 3(b) scope
 At batch one nothing is Muon-specific: the fastest spectral variant needs $0.92$--$1.06$ of the passes of % SRC: P:686
 the fastest control on the same cooldowns. At $b=16$ or $32$, on the four conditioning-limited ones, it needs $0.58$--$0.93$ of the % SRC: P:690
 passes of the fastest control, $0.41$--$0.89$ of the faster of SAGA and B-SAGA \citep{driggs2019biased} at the same batch size, % SRC: P:690

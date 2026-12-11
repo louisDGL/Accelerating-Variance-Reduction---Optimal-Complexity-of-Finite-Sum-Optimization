@@ -1,25 +1,33 @@
 % words: 466 (body text, inline math counted as one word; caption: 63)
 \section{Muon's bias: an unbiased gradient gives a biased polar step}\label{sec:bias}
 
-\paragraph{Polar steps.} For $W\in\R^{K\times d}$ (minimizer $W_\ast$), $\nF\cdot$, $\nop\cdot$, $\nnuc\cdot$ are the Frobenius, spectral
-and nuclear norms, and $\polar(\omega)=UV^\top$ for an SVD $\omega=U\diag(s)V^\top$ with $s>0$ % SRC: P:203-205
-($\polar(0)=0$). A \emph{polar step} is % SRC: P:205
+\subsection{Problem Formulation}
+Let $W\in\R^{K\times d}$ denote the weight matrix and $W_\ast$ the minimizer of $F$, and let $\nF\cdot$, $\nop\cdot$, $\nnuc\cdot$ be the % SRC: P:203-205
+Frobenius, spectral and nuclear norms. For an SVD $\omega=U\diag(s)V^\top$ with $s>0$, the polar factor is $\polar(\omega)=UV^\top$, with $\polar(0)=0$. % SRC: P:203-205
+Given an estimate $\omega$ of $\nabla F(W)$, a \emph{polar step} updates the weights as % SRC: P:205
 \begin{equation}\label{eq:polar}
 W^+=W-\eta\,\polar(\omega),
 \end{equation}
-$\omega$ an estimate of $\nabla F(W)$; its length $\eta$ does not depend on $\omega$ (it may depend on $t$), as in Muon. As $\inner G{\polar(G)}=\nnuc G=\max_{\nop O\le1}\inner GO$, % SRC: T:599-601 % FIXED: 'fixed' replaced by 'does not depend on omega (it may depend on t)'; mu_op, L_op defined in thm:smd; nuclear-scaled defined in Section 4 and Fig. 2(c)
+where the length $\eta$ does not depend on $\omega$ (it may depend on $t$), as in Muon. As $\inner G{\polar(G)}=\nnuc G=\max_{\nop O\le1}\inner GO$, % SRC: T:599-601 % FIXED: 'fixed' replaced by 'does not depend on omega (it may depend on t)'; mu_op, L_op defined in thm:smd; nuclear-scaled defined in Section 4 and Fig. 2(c)
 polar steps are spectral steepest descent.
 
-\paragraph{An unbiased gradient, a biased step.} $\E\,\polar(G+\xi)\ne\polar(G)$ in general: in one dimension % SRC: P:484
+Here, our objective is to characterize where polar steps fed by a noisy gradient converge. Formally, let $\xi$ be a random $K\times d$ matrix, $G_t=\nabla F(W_t)$, and
+$\xi_t$ i.i.d.\ copies of $\xi$ independent of the past; we study the iteration $W_{t+1}=W_t-\eta_t\polar(G_t+\xi_t)$ and ask whether $G_t$ vanishes.
+The polar map is nonlinear, so $\E\,\polar(G+\xi)\ne\polar(G)$ in general: in one dimension % SRC: P:484
 ($\polar=\operatorname{sign}$), a gradient equal to $-1$ with probability $75\%$ and $+3$ otherwise has $\E[G]=0$ but % SRC: T:251-264
 $\E[\operatorname{sign}(G)]=-0.5$, a mean step $+0.5\,\eta$ away from the optimum. % SRC: T:264-266; SS:48-51
-For a random $K\times d$ matrix $\xi$,
-$\psi_\xi(G)=\E[\nnuc{G+\xi}-\nnuc\xi]$ is the smoothed nuclear norm and $\Phi_\xi(G)=\E\,\polar(G+\xi)$ the
-\emph{mean field} of a stochastic polar step. Without moments, $\psi_\xi$ is convex and $1$-Lipschitz for % SRC: P:341 % FIXED: was P:342, '1-Lipschitz' is on P:341
-$\nnuc\cdot$, and $\Phi_\xi(G)\in\partial\psi_\xi(G)$ \citep{duchi2012randomized,jiang2026adaptive}, equal to
-$\nabla\psi_\xi(G)$ when $G+\xi$ has full rank almost surely. $\Med(\xi)=\arg\min_C\E[\nnuc{\xi-C}-\nnuc\xi]$ is the set of
-\emph{nuclear medians} \citep{minsker2015geometric}. $\arg\min\psi_\xi=-\Med(\xi)$ is
-nonempty, convex, compact and contains every zero of $\Phi_\xi$. % SRC: P:486-487
+
+\subsection{Mean Field and Mirror Descent of Stochastic Polar Steps}
+To characterize the limit, we define the smoothed nuclear norm $\psi_\xi$ and the \emph{mean field} $\Phi_\xi$ of a stochastic polar step:
+\begin{equation}\label{eq:meanfield}
+\psi_\xi(G)=\E\big[\nnuc{G+\xi}-\nnuc\xi\big],\qquad \Phi_\xi(G)=\E\,\polar(G+\xi).
+\end{equation}
+Without moments, $\psi_\xi$ is convex and $1$-Lipschitz for $\nnuc\cdot$, and $\Phi_\xi(G)\in\partial\psi_\xi(G)$ \citep{duchi2012randomized,jiang2026adaptive}, % SRC: P:341 % FIXED: was P:342, '1-Lipschitz' is on P:341
+equal to $\nabla\psi_\xi(G)$ when $G+\xi$ has full rank almost surely. We also define the set of \emph{nuclear medians} of $\xi$ \citep{minsker2015geometric},
+\begin{equation}\label{eq:med}
+\Med(\xi)=\arg\min_C\,\E\big[\nnuc{\xi-C}-\nnuc\xi\big].
+\end{equation}
+Then $\arg\min\psi_\xi=-\Med(\xi)$ is nonempty, convex, compact and contains every zero of $\Phi_\xi$. % SRC: P:486-487
 
 \begin{theorem}[stochastic polar steps are stochastic mirror descent]\label{thm:smd}
 Let $0<\muop\le\Lop<\infty$ be the best constants in $\muop\nop\Delta^2\le D^2F(W)[\Delta,\Delta]\le\Lop\nop\Delta^2$, $\xi_t$ i.i.d.\ copies of $\xi$ independent of the past, deterministic % SRC: P:491 % FIXED: mu_op, L_op defined (P:206-207)
@@ -30,18 +38,25 @@ lengths $\eta_t\ge0$, $W_{t+1}=W_t-\eta_t\polar(\nabla F(W_t)+\xi_t)$, $G_t=\nab
 $\lim_tF(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\nnuc C^2/(2\Lop)>0$. % SRC: P:500
 \end{enumerate}
 \end{theorem}
-\begin{proof}[Proof sketch]
-As $\nabla F$ is a bijection, $W^+=W-\eta O$ is mirror descent on gradients, mirror map $F^\ast$ \citep{maddison2021dual}. The three-point identity and
-$\E\inner{O_t}{G_t-G^\dagger}=\inner{\Phi_\xi(G_t)}{G_t-G^\dagger}\ge\psi_\xi(G_t)-\psi_\xi(G^\dagger)$, $G^\dagger\in\arg\min\psi_\xi$, give (a);
-Robbins--Siegmund, (b); (c) from $2\muop(F-F_\ast)\le\nnuc{\nabla F}^2\le2\Lop(F-F_\ast)$ % SRC: P:510
-\citep{balles2020geometry}. Part (a) and full proof: Appendix~\ref{app:smd}.
-\end{proof}
+The proof is in Appendix~\ref{app:smd}.
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.85\linewidth]{figN_bias_fix}
+\caption{\textbf{SAGA variance reduction and Muon bias.} Grey: no table; orange: SAGA. (a) Digits, ridge least squares ($n=1797$, $W\in\R^{4\times16}$): % SRC: BLB:171-176
+excess loss against $b_{\mathrm{eff}}$, momentum $0$ (dots), $0.9$ (squares); dashed: % SRC: BLB:179
+$\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$. (b) Skewed least squares ($n=2000$, $K=2$, $d=3$), % SRC: BLB:178; P:569-570
+$\eta_t=0.3\,(1+t/200)^{-3/4}$, batch one, $32$ runs averaged over $(t/2,t]$: limits $W_{\mathrm{LAD}}$ (least absolute deviations: without a table) and % SRC: P:570-571
+$W_{\mathrm{LS}}$ (least squares, the minimizer: with SAGA). (c) $b\,\nnuc{G_\infty}$ against $b$: mean-field zeros, $64$ runs, table with the nuclear-scaled length (zero). Without a % SRC: P:572-574; P:582-583 % FIXED: length of the SAGA estimator in (c) named (P:574-575)
+table the bias decays like $1/b$ but does not vanish.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
+\end{figure}
 The theorem replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: the limit gradient is minus a median of the noise, an
 \emph{offset} that no schedule of this class removes, as for sign methods \citep{chen2020distributed} and the
 geometric median \citep{cardot2013efficient}. Symmetric noise has
 $0\in\Med(\xi)$; for centred noise every nuclear median has $\nnuc C\le\E\nnuc\xi$ (Proposition~\ref{prop:comp}(a)--(b), Appendix~\ref{app:comp}).
 
-\begin{theorem}[bias law, \citet{companionI}]\label{thm:beff}
+\subsection{The Bias Law}
+For minibatches of size $b$ and momentum $\beta$, the offset of Theorem~\ref{thm:smd} has a size that we can state in closed form.
+\begin{theorem}[Bias law \citep{companionI}]\label{thm:beff}
 For polar steps with momentum $\beta\in[0,1)$ and lengths $\eta_t=\eta_0(t+t_0)^{-\theta}$, $\frac12<\theta\le1$, on a strongly convex $F$ with Lipschitz gradient, fed by additive i.i.d.\ noise independent of $W$ % SRC: BLB:120-121 (TM:142-143) % FIXED: hypotheses (strong convexity, Lipschitz gradient, decreasing lengths) added
 (means of $b$ samples under Cram\'er's condition; % SRC: BLB:120-122
 Appendix~\ref{app:beff}), almost surely
@@ -56,13 +71,3 @@ Without momentum the measured excess loss is $11$ to $15\%$ above the prediction
 above it for $b_{\mathrm{eff}}$ between $32$ and $512$. Momentum $0.9$ divides the variance by $19$ but the bias by % SRC: BLB:188-189; QA:20; NB:96-99 (fig_digits.json, beta=0: ratios 2.58, 4.05, 4.82, 2.57 at b_eff=32,64,128,512) % FIXED: pointer made exact; '2 to 5' brackets the data
 $14.3$. The dashed line applies the law for the limit gradient to the excess loss, a step that is not proved. % SRC: BLB:92; BLB:198 % FIXED: reworded as suggested; covers both beta=0 and 0.9
 
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{figN_bias_fix}
-\caption{Grey: no table; orange: SAGA. (a) Digits, ridge least squares ($n=1797$, $W\in\R^{4\times16}$): % SRC: BLB:171-176
-excess loss against $b_{\mathrm{eff}}$, momentum $0$ (dots), $0.9$ (squares); dashed: % SRC: BLB:179
-$\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$. (b) Skewed least squares ($n=2000$, $K=2$, $d=3$), % SRC: BLB:178; P:569-570
-$\eta_t=0.3\,(1+t/200)^{-3/4}$, batch one, $32$ runs averaged over $(t/2,t]$: limits $W_{\mathrm{LAD}}$ and % SRC: P:570-571
-$W_{\mathrm{LS}}$. (c) $b\,\nnuc{G_\infty}$ against $b$: mean-field zeros, $64$ runs, table with the nuclear-scaled length (zero). Without a % SRC: P:572-574; P:582-583 % FIXED: length of the SAGA estimator in (c) named (P:574-575)
-table the bias decays like $1/b$ but does not vanish.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
-\end{figure}

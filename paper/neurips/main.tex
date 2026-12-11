@@ -3,6 +3,7 @@
 % Build (from paper/neurips/):  tectonic main.tex     or     pdflatex main && bibtex main && pdflatex main && pdflatex main
 % Sections are in sections/*.tex, proofs in appendix.tex, figures in figures/ (copied from paper/figures and slides/new_figures).
 \documentclass{article}
+\PassOptionsToPackage{numbers,sort&compress}{natbib} % numeric citations [1], allowed by the template
 \usepackage{neurips_2026}            % default option: anonymized submission with line numbers
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -15,6 +16,7 @@
 \usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{graphicx}
+\usepackage{float}                    % [H]: figure placed exactly where written
 \usepackage{enumitem}
 \usepackage{etoolbox}
 \graphicspath{{figures/}}

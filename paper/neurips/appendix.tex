@@ -8,7 +8,7 @@ six inequalities (Appendix~\ref{app:saga}), the no-free-lunch theorem (Appendix~
 proposition (Appendix~\ref{app:comp}) and the formal i.i.d.-entries offset (Appendix~\ref{app:offset}), the further
 experiments (Appendix~\ref{app:exp}), the full proofs of Theorem~\ref{thm:smd} (Appendix~\ref{app:smd}) and of
 Proposition~\ref{prop:schedule} (Appendix~\ref{app:schedule}), and the supplementary figures, the MNIST table and a one-page view of the three methods on one skeleton (Figure~\ref{fig:pipeline}, Appendix~\ref{app:figs}).
-The body states every claim; Figure~\ref{fig:classical}, Figure~\ref{fig:mnist} and Table~\ref{tab:mnist}, which support \finding{C1}, \finding{C2} and \finding{M8}, appear only here. % FIXED: false sentence replaced
+The body states every claim; Figure~\ref{fig:classical}, Figure~\ref{fig:mnist} and Table~\ref{tab:mnist}, which support \finding{C1}, \finding{C2} and the MNIST comparison, appear only here. % FIXED: false sentence replaced
 
 \input{appendix_copied}
 \input{appendix_proofs}
@@ -31,7 +31,7 @@ $-\Med(N_\beta)$ is within $o(1/b)$ of $g_\ast/b_{\mathrm{eff}}$.
 \caption{Ridge softmax regression on MNIST ($n=60{,}000$, $b=128$, $\lambda=10^{-4}$, $65$ passes): gap % SRC: P:739
 $F(W)-F_{\mathrm{ref}}$ (median of five seeds, interquartile band) against passes; SAGA-type methods make $30{,}000$ % SRC: P:739; P:741
 updates, SVRG-type about $10{,}000$. Dotted: certified error of $F_{\mathrm{ref}}$. The SAGA table with the polar % SRC: P:741; P:742
-recipe is the fastest in passes.}\label{fig:mnist}
+solution is the fastest in passes.}\label{fig:mnist}
 \end{figure}
 
 \begin{table}[h]
@@ -67,9 +67,9 @@ $10^{-6}$ in $4.7$\,s against $7.3$\,s for SAGA. Same colours and line styles as
 \begin{figure}[h]
 \centering
 \includegraphics[width=0.97\linewidth]{figE4_recipe_pipeline}
-\caption{SAGA, Muon and the recipe~\eqref{eq:recipe} on one skeleton: estimator, map, step. SAGA uses the table
+\caption{SAGA, Muon and the solution~\eqref{eq:recipe} on one skeleton: estimator, map, step. SAGA uses the table
 estimator and the identity map with a constant step; Muon the minibatch gradient with momentum, the polar map and a
-fixed length; the recipe the table estimator, the polar map and a fixed length on a geometric cooldown. Illustration
+fixed length; the solution the table estimator, the polar map and a fixed length on a geometric cooldown. Illustration
 with one random matrix; no result is shown.} % SRC: paper/README.md, figE4 row
 \label{fig:pipeline}
 \end{figure}

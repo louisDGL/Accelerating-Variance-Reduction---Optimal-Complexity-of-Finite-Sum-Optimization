@@ -11,19 +11,19 @@ nonlinear, so an unbiased gradient $G_t$ gives a biased step, $\E[\polar(G_t)]\n
 the average step need not vanish. Variance-reduced Muon is mostly momentum-based \citep{liu2025marsm}, with an SVRG
 anchor in fixed-length polar steps for the max-margin problem \citep{li2026implicit}; its theory under gradient noise
 is recent \citep{xie2026muon,chen2026when}. We follow SAGA's estimator into the polar map.
-\begin{itemize}[itemsep=0pt,topsep=2pt]
-\item \textbf{Where the SAGA certificate loses} (Section~\ref{sec:saga}): measured exactly, at two inequalities
-replacing the run's curvature by global constants (\finding{C1}, \finding{C2}; Figure~\ref{fig:classical}, Appendix~\ref{app:saga}).
-\item \textbf{Muon's bias} (Section~\ref{sec:bias}): we prove that stochastic polar steps fed by additive i.i.d.\ noise independent of $W$ and with decreasing deterministic % FIXED: additive-noise hypothesis of thm:smd added
+\begin{itemize}[itemsep=0pt,topsep=2pt,leftmargin=0pt,itemindent=*,labelsep=0.5em]
+\item \textbf{Where the SAGA certificate loses.} We measure the gaps in the two inequalities of the SAGA analysis
+that replace the run's curvature by global constants (\finding{C1}, \finding{C2}; Figure~\ref{fig:classical}, Appendix~\ref{app:saga}).
+\item \textbf{Muon's bias.} We prove that stochastic polar steps fed by additive i.i.d.\ noise independent of $W$ and with decreasing deterministic % FIXED: additive-noise hypothesis of thm:smd added
 lengths converge to where the gradient is minus a nuclear median of the noise (Theorem~\ref{thm:smd}); a
 companion submission proves the size $g_\ast/b_{\mathrm{eff}}+o(1/b)$, $b_{\mathrm{eff}}=b(1+\beta+\beta^2)/(1-\beta^2)$ % SRC: WRITER_BRIEF (Decisions); T:398
 for momentum $\beta$ and batch size $b$ \citep{companionI} (Theorem~\ref{thm:beff},
 Figure~\ref{fig:bias}(a)).
-\item \textbf{The fix} (Section~\ref{sec:fix}): SAGA or SVRG estimators make the minimizer the sole fixed point
+\item \textbf{The fix.} SAGA or SVRG estimators make the minimizer the sole fixed point
 (Proposition~\ref{prop:comp}(c)); with a table, Muon's fixed-length step on a geometric cooldown reaches
 rounding error in our experiments; a linear rate is proved for slower ones (Proposition~\ref{prop:schedule}).
-\item \textbf{Experiments} (Section~\ref{sec:exp}): with minibatches, on four conditioning-limited instances, the fastest spectral variant needs $0.41$--$0.89$ of the % SRC: P:689-691; T:380-383 % FIXED: scope narrowed to P:689-691
+\item \textbf{Experiments.} We use six synthetic ridge-softmax and least-squares instances, with Gaussian features adapted from the designs of \citet{na2023hessian}, and the MNIST training images. % SRC: P:137-141; P:723-726
+With minibatches, on four conditioning-limited synthetic instances, the fastest spectral variant needs $0.41$--$0.89$ of the % SRC: P:689-691; T:380-383 % FIXED: scope narrowed to P:689-691
 passes of the faster of SAGA and B-SAGA at the same batch size (Figure~\ref{fig:recipe}(b)); on MNIST the table pays in updates per
 pass and, with the polar step, in rate (Figure~\ref{fig:mnist} in Appendix~\ref{app:figs}).
 \end{itemize}
-We propose no method that beats the state of the art. % SRC: P:107
