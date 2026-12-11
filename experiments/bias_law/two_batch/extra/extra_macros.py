@@ -2,12 +2,12 @@
 
 Each run writes results/bias_law/two_batch/extra/<name>_macros.json:
     {"XSomeName": ["LaTeX string", "provenance"], ...}
-collect() merges these files. Names are letters only and start with "X" (the macro is \\tbXSomeName).
+collect() merges the files of the runs listed in RUNS. Names are letters only and start with "X" (the macro is
+\\tbXSomeName).
 
-Hook for analyze.py (three lines):
-    from extra.extra_macros import collect
-    for name, (tex, src) in collect().items():
-        put(name, tex, src)
+This module is the stand-alone check and listing of these files (python3 extra/extra_macros.py prints them all).
+analyze.py does not import it: its main() reads every extra/*_macros.json itself (first passes and smoke tests
+excluded) and skips, with a message, a name defined twice.
 """
 import json
 import os

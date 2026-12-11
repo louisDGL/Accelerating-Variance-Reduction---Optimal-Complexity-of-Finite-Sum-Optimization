@@ -6,7 +6,7 @@ two-batch R1 ($\sqrt2$) & $2b$ & 2 & $7.36\cdot10^{-2}$ & $(7.26\pm0.01)\cdot10^
 two-batch R2 ($\sqrt2$) & $2b$ & 3 & $7.36\cdot10^{-2}$ & $(7.284\pm0.005)\cdot10^{-2}$ & $2.6\cdot10^{-3}$ & $7.8\cdot10^{-2}$ & $9.2\cdot10^{-2}$ \\
 SAGA+Muon, lengths $\eta_t$ & $b$ & 1 & 0 & $<2.0\cdot10^{-5}$ & $3.7\cdot10^{-9}$ & $1.9\cdot10^{-4}$ & $1.7\cdot10^{-2}$ \\
 SAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.0\cdot10^{-15}$ \\
-SAGA (Euclidean) & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $4.1\cdot10^{-15}$ \\
+SAGA (Euclidean), step $1/(4\max_i\|x_i\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $4.1\cdot10^{-15}$ \\
 SGD, averaged & $b$ & 0 & 0 & $<7.0\cdot10^{-4}$ & $5.6\cdot10^{-6}$ & $6.4\cdot10^{-3}$ & $1.1\cdot10^{-2}$ \\
 }
 \newcommand{\tbTableBTwo}{%
@@ -16,7 +16,7 @@ two-batch R1 ($\sqrt2$) & $2b$ & 2 & $1.66\cdot10^{-2}$ & $(1.626\pm0.005)\cdot1
 two-batch R2 ($\sqrt2$) & $2b$ & 3 & $1.66\cdot10^{-2}$ & $(1.635\pm0.004)\cdot10^{-2}$ & $1.7\cdot10^{-4}$ & $3.7\cdot10^{-2}$ & $5.4\cdot10^{-2}$ \\
 SAGA+Muon, lengths $\eta_t$ & $b$ & 1 & 0 & $<2.3\cdot10^{-6}$ & $6.8\cdot10^{-11}$ & $2.5\cdot10^{-5}$ & $2.7\cdot10^{-3}$ \\
 SAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.2\cdot10^{-15}$ \\
-SAGA (Euclidean) & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.8\cdot10^{-15}$ \\
+SAGA (Euclidean), step $1/(4\max_i\|x_i\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.8\cdot10^{-15}$ \\
 }
 \newcommand{\tbTableBFour}{%
 Muon, batch $b$ & $b$ & 1 & $6.88\cdot10^{-2}$ & $(6.87\pm0.01)\cdot10^{-2}$ & $2.3\cdot10^{-3}$ & $7.5\cdot10^{-2}$ & $8.3\cdot10^{-2}$ \\
@@ -25,7 +25,7 @@ two-batch R1 ($\sqrt2$) & $2b$ & 2 & $5.10\cdot10^{-3}$ & $(4.91\pm0.03)\cdot10^
 two-batch R2 ($\sqrt2$) & $2b$ & 3 & $5.10\cdot10^{-3}$ & $(4.99\pm0.02)\cdot10^{-3}$ & $3.9\cdot10^{-5}$ & $2.7\cdot10^{-2}$ & $4.3\cdot10^{-2}$ \\
 SAGA+Muon, lengths $\eta_t$ & $b$ & 1 & 0 & $<1.1\cdot10^{-6}$ & $2.2\cdot10^{-11}$ & $1.4\cdot10^{-5}$ & $2.1\cdot10^{-3}$ \\
 SAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.3\cdot10^{-15}$ \\
-SAGA (Euclidean) & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.8\cdot10^{-15}$ \\
+SAGA (Euclidean), step $1/(4\max_i\|x_i\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.8\cdot10^{-15}$ \\
 }
 \newcommand{\tbTableBEight}{%
 Muon, batch $b$ & $b$ & 1 & $3.63\cdot10^{-2}$ & $(3.607\pm0.004)\cdot10^{-2}$ & $6.6\cdot10^{-4}$ & $4.5\cdot10^{-2}$ & $5.3\cdot10^{-2}$ \\
@@ -34,7 +34,7 @@ two-batch R1 ($\sqrt2$) & $2b$ & 2 & $2.04\cdot10^{-3}$ & $(1.83\pm0.02)\cdot10^
 two-batch R2 ($\sqrt2$) & $2b$ & 3 & $2.04\cdot10^{-3}$ & $(1.93\pm0.02)\cdot10^{-3}$ & $1.2\cdot10^{-5}$ & $1.6\cdot10^{-2}$ & $3.2\cdot10^{-2}$ \\
 SAGA+Muon, lengths $\eta_t$ & $b$ & 1 & 0 & $<8.6\cdot10^{-7}$ & $9.4\cdot10^{-12}$ & $8.4\cdot10^{-6}$ & $1.6\cdot10^{-3}$ \\
 SAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.1\cdot10^{-15}$ \\
-SAGA (Euclidean) & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $8.5\cdot10^{-15}$ \\
+SAGA (Euclidean), step $1/(4\max_i\|x_i\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $8.5\cdot10^{-15}$ \\
 SGD, averaged & $b$ & 0 & 0 & $<1.7\cdot10^{-4}$ & $7.0\cdot10^{-7}$ & $2.4\cdot10^{-3}$ & $4.0\cdot10^{-3}$ \\
 }
 \newcommand{\tbTableBSixteen}{%
@@ -44,7 +44,7 @@ two-batch R1 ($\sqrt2$) & $2b$ & 2 & $8.21\cdot10^{-4}$ & $(8.03\pm0.12)\cdot10^
 two-batch R2 ($\sqrt2$) & $2b$ & 3 & $8.21\cdot10^{-4}$ & $(8.19\pm0.10)\cdot10^{-4}$ & $2.2\cdot10^{-6}$ & $6.2\cdot10^{-3}$ & $2.5\cdot10^{-2}$ \\
 SAGA+Muon, lengths $\eta_t$ & $b$ & 1 & 0 & $<6.6\cdot10^{-7}$ & $6.6\cdot10^{-12}$ & $6.8\cdot10^{-6}$ & $1.3\cdot10^{-3}$ \\
 SAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $2.9\cdot10^{-15}$ \\
-SAGA (Euclidean) & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $1.7\cdot10^{-14}$ \\
+SAGA (Euclidean), step $1/(4\max_i\|x_i\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $1.7\cdot10^{-14}$ \\
 }
 \newcommand{\tbTableBThirtytwo}{%
 Muon, batch $b$ & $b$ & 1 & $9.68\cdot10^{-3}$ & $(9.63\pm0.02)\cdot10^{-3}$ & $5.0\cdot10^{-5}$ & $1.6\cdot10^{-2}$ & $2.5\cdot10^{-2}$ \\
@@ -53,7 +53,7 @@ two-batch R1 ($\sqrt2$) & $2b$ & 2 & $3.02\cdot10^{-4}$ & $(2.98\pm0.09)\cdot10^
 two-batch R2 ($\sqrt2$) & $2b$ & 3 & $3.02\cdot10^{-4}$ & $(2.78\pm0.07)\cdot10^{-4}$ & $4.2\cdot10^{-7}$ & $2.3\cdot10^{-3}$ & $2.1\cdot10^{-2}$ \\
 SAGA+Muon, lengths $\eta_t$ & $b$ & 1 & 0 & $<7.4\cdot10^{-7}$ & $6.1\cdot10^{-12}$ & $5.2\cdot10^{-6}$ & $1.1\cdot10^{-3}$ \\
 SAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $1.2\cdot10^{-14}$ \\
-SAGA (Euclidean) & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $2.2\cdot10^{-14}$ \\
+SAGA (Euclidean), step $1/(4\max_i\|x_i\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $2.2\cdot10^{-14}$ \\
 }
 \newcommand{\tbTableC}{%
 Muon($b$) & ${2.9\cdot10^{-1}}$ & $0.95,\,3$ & ${3.7\cdot10^{-2}}$ & $0.98,\,1$ & ${9.8\cdot10^{-3}}$ & $0.98,\,3$ \\
@@ -1243,6 +1243,9 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXbigbRepsTwelve}{64}
 \newcommand{\tbXbigbRepsTwentyfour}{96}
 \newcommand{\tbXbigbRepsTwofivesix}{1920}
+\newcommand{\tbXbigbSeFromThreeHalves}{8.8}
+\newcommand{\tbXbigbSeFromTwo}{2.0}
+\newcommand{\tbXbigbSeFromTwoDeb}{2.6}
 \newcommand{\tbXbigbZThreeHalvesDebGeEight}{-1.2}
 \newcommand{\tbXbigbZThreeHalvesDebGeSixteen}{-8.4}
 \newcommand{\tbXbigbZThreeHalvesDebGeThirtytwo}{-10.5}
@@ -1270,6 +1273,8 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXcdiagChainsRone}{24}
 \newcommand{\tbXcdiagChainsRtwo}{32}
 \newcommand{\tbXcdiagChainsSaga}{16}
+\newcommand{\tbXcdiagDistPctShortRone}{40}
+\newcommand{\tbXcdiagDistPctShortRtwo}{40}
 \newcommand{\tbXcdiagDistRatioRone}{0.3988\pm0.0019}
 \newcommand{\tbXcdiagDistRatioRtwo}{0.4048\pm0.0014}
 \newcommand{\tbXcdiagDistRatioShortRone}{0.40}
@@ -1288,6 +1293,10 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXcdiagGainRtwo}{6.102\pm0.044}
 \newcommand{\tbXcdiagGapOneRunRatioRone}{0.1598\pm0.0015}
 \newcommand{\tbXcdiagGapOneRunRatioRtwo}{0.1581\pm0.0012}
+\newcommand{\tbXcdiagGapPctRone}{14.3\pm0.1}
+\newcommand{\tbXcdiagGapPctRtwo}{14.8\pm0.1}
+\newcommand{\tbXcdiagGapPctShortRone}{14}
+\newcommand{\tbXcdiagGapPctShortRtwo}{15}
 \newcommand{\tbXcdiagGapRatioRone}{0.1433\pm0.0015}
 \newcommand{\tbXcdiagGapRatioRtwo}{0.1477\pm0.0012}
 \newcommand{\tbXcdiagGapRatioShortRone}{0.14}
@@ -1297,6 +1306,10 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXcdiagGradNucRone}{(1.50\pm0.03)\cdot10^{-3}}
 \newcommand{\tbXcdiagGradNucRtwo}{(1.52\pm0.02)\cdot10^{-3}}
 \newcommand{\tbXcdiagGradNucSaga}{(1.90\pm0.35)\cdot10^{-6}}
+\newcommand{\tbXcdiagGradPctRone}{29.5\pm0.5}
+\newcommand{\tbXcdiagGradPctRtwo}{29.8\pm0.4}
+\newcommand{\tbXcdiagGradPctShortRone}{30}
+\newcommand{\tbXcdiagGradPctShortRtwo}{30}
 \newcommand{\tbXcdiagGradRatioMuonB}{2.168\pm0.012}
 \newcommand{\tbXcdiagGradRatioRone}{0.2954\pm0.0052}
 \newcommand{\tbXcdiagGradRatioRtwo}{0.2983\pm0.0036}
@@ -1728,6 +1741,9 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXheavyLastExpoRatioHigh}{-0.274\pm0.037}
 \newcommand{\tbXheavyLastExpoRatioLow}{-0.0076\pm0.0038}
 \newcommand{\tbXheavyLastExpoRatioMid}{-0.124\pm0.013}
+\newcommand{\tbXheavyPctHighSixtyFour}{8.8\pm0.2}
+\newcommand{\tbXheavyPctLowSixtyFour}{32.53\pm0.06}
+\newcommand{\tbXheavyPctMidSixtyFour}{16.7\pm0.1}
 \newcommand{\tbXheavyRatioCtrlSixteen}{-0.0000\pm0.0025}
 \newcommand{\tbXheavyRatioCtrlSixtyFour}{0.0019\pm0.0051}
 \newcommand{\tbXheavyRatioHighSixteen}{0.1280\pm0.0010}
@@ -1739,6 +1755,7 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXheavyRatioMidSixtyFour}{0.1665\pm0.0012}
 \newcommand{\tbXheavyValidMaxZ}{2.4}
 \newcommand{\tbXheavyValidNaiveEight}{0.22674\pm0.00070}
+\newcommand{\tbXinstDistAmongEight}{four}
 \newcommand{\tbXinstDistCountEight}{64}
 \newcommand{\tbXinstDistCountFour}{64}
 \newcommand{\tbXinstDistCountOne}{64}
@@ -1882,7 +1899,6 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXinstDistRankOfSixtyFour}{65}
 \newcommand{\tbXinstDistRankOfThirtyTwo}{65}
 \newcommand{\tbXinstDistRankOfTwo}{65}
-\newcommand{\tbXinstDistTopFourEight}{third largest}
 \newcommand{\tbXinstDistUnresEight}{0}
 \newcommand{\tbXinstDistUnresFour}{0}
 \newcommand{\tbXinstDistUnresOne}{0}
@@ -3349,7 +3365,7 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXlogitInstances}{4}
 \newcommand{\tbXlogitKeptDistEightRange}{12 to 142}
 \newcommand{\tbXlogitKeptDistMaxLate}{7.6}
-\newcommand{\tbXlogitKeptDistMinTwo}{2.2}
+\newcommand{\tbXlogitKeptDistMinTwo}{2.1}
 \newcommand{\tbXlogitKeptDistOneAEight}{14.2\pm0.4}
 \newcommand{\tbXlogitKeptDistOneAFour}{73.5\pm0.5}
 \newcommand{\tbXlogitKeptDistOneASixteen}{3.1\pm0.5}
@@ -3445,6 +3461,7 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXlogitKeptGradThreeBSixtyfour}{3.1\pm0.2}
 \newcommand{\tbXlogitKeptGradThreeBThirtytwo}{8.0\pm0.2}
 \newcommand{\tbXlogitLam}{1\cdot10^{-3}}
+\newcommand{\tbXlogitLostTwo}{1}
 \newcommand{\tbXlogitMuonConstOneA}{0.14376\pm0.00015}
 \newcommand{\tbXlogitMuonConstOneB}{0.12278\pm0.00017}
 \newcommand{\tbXlogitMuonConstThreeA}{0.14155\pm0.00011}
@@ -3472,9 +3489,11 @@ SAGA & ${2.4\cdot10^{-9}}$ & $c=8$ & ${8.4\cdot10^{-7}}$ & $c=16$ & ${1.5\cdot10
 \newcommand{\tbXlogitNaiveGradThreeAEight}{46.7\pm0.1}
 \newcommand{\tbXlogitNaiveGradThreeBEight}{37.7\pm0.2}
 \newcommand{\tbXlogitPairs}{5\cdot10^{5}}
+\newcommand{\tbXlogitPlanted}{2}
 \newcommand{\tbXlogitProblem}{ridge-regularized two-output logistic regression, $n=2000$, $W\in\mathbb{R}^{2\times3}$, $\lambda=10^{-3}$, labels planted with $W_{\rm true}$ of scale 1 and 3 (4 instances)}
 \newcommand{\tbXlogitReplayDigits}{11}
 \newcommand{\tbXlogitReps}{8 to 768}
+\newcommand{\tbXlogitScales}{2}
 \newcommand{\tbXlogitSignedOneAEight}{1.1\pm0.4}
 \newcommand{\tbXlogitSignedOneBEight}{-6.8\pm0.4}
 \newcommand{\tbXlogitSignedThreeAEight}{-15.7\pm0.2}

@@ -1385,75 +1385,75 @@
  },
  "BrunOverZeroMtwobEight": {
   "tex": "0.995",
-  "source": "b=8: bias of the runs of Muon(2b) at T / its zero"
+  "source": "phaseB_runs.json muon_2b b=8: bias at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=8: muon_2b, gnorm_of_mean_root"
  },
  "BrunOverZeroMtwobFour": {
   "tex": "0.998",
-  "source": "b=4: bias of the runs of Muon(2b) at T / its zero"
+  "source": "phaseB_runs.json muon_2b b=4: bias at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=4: muon_2b, gnorm_of_mean_root"
  },
  "BrunOverZeroMtwobOne": {
   "tex": "0.996",
-  "source": "b=1: bias of the runs of Muon(2b) at T / its zero"
+  "source": "phaseB_runs.json muon_2b b=1: bias at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=1: muon_2b, gnorm_of_mean_root"
  },
  "BrunOverZeroMtwobSixteen": {
   "tex": "0.989",
-  "source": "b=16: bias of the runs of Muon(2b) at T / its zero"
+  "source": "phaseB_runs.json muon_2b b=16: bias at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=16: muon_2b, gnorm_of_mean_root"
  },
  "BrunOverZeroMtwobThirtytwo": {
   "tex": "0.992",
-  "source": "b=32: bias of the runs of Muon(2b) at T / its zero"
+  "source": "phaseB_runs.json muon_2b b=32: bias at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=32: muon_2b, gnorm_of_mean_root"
  },
  "BrunOverZeroMtwobTwo": {
   "tex": "0.995",
-  "source": "b=2: bias of the runs of Muon(2b) at T / its zero"
+  "source": "phaseB_runs.json muon_2b b=2: bias at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=2: muon_2b, gnorm_of_mean_root"
  },
  "BrunOverZeroRoneEight": {
   "tex": "0.90",
-  "source": "b=8: bias of the runs of R1 at T / corrected zero"
+  "source": "phaseB_runs.json R1 b=8: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=8: corrected, gnorm_of_mean_root (s.e. of the ratio 0.02, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRoneFour": {
   "tex": "0.96",
-  "source": "b=4: bias of the runs of R1 at T / corrected zero"
+  "source": "phaseB_runs.json R1 b=4: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=4: corrected, gnorm_of_mean_root (s.e. of the ratio 0.02, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRoneOne": {
   "tex": "0.99",
-  "source": "b=1: bias of the runs of R1 at T / corrected zero"
+  "source": "phaseB_runs.json R1 b=1: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=1: corrected, gnorm_of_mean_root (s.e. of the ratio 0.00, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRoneSixteen": {
   "tex": "0.98",
-  "source": "b=16: bias of the runs of R1 at T / corrected zero"
+  "source": "phaseB_runs.json R1 b=16: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=16: corrected, gnorm_of_mean_root (s.e. of the ratio 0.03, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRoneThirtytwo": {
   "tex": "0.99",
-  "source": "b=32: bias of the runs of R1 at T / corrected zero"
+  "source": "phaseB_runs.json R1 b=32: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=32: corrected, gnorm_of_mean_root (s.e. of the ratio 0.04, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRoneTwo": {
   "tex": "0.98",
-  "source": "b=2: bias of the runs of R1 at T / corrected zero"
+  "source": "phaseB_runs.json R1 b=2: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=2: corrected, gnorm_of_mean_root (s.e. of the ratio 0.01, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRtwoEight": {
   "tex": "0.94",
-  "source": "b=8: bias of the runs of R2 at T / corrected zero"
+  "source": "phaseB_runs.json R2 b=8: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=8: corrected, gnorm_of_mean_root (s.e. of the ratio 0.02, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRtwoFour": {
   "tex": "0.98",
-  "source": "b=4: bias of the runs of R2 at T / corrected zero"
+  "source": "phaseB_runs.json R2 b=4: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=4: corrected, gnorm_of_mean_root (s.e. of the ratio 0.02, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRtwoOne": {
   "tex": "0.99",
-  "source": "b=1: bias of the runs of R2 at T / corrected zero"
+  "source": "phaseB_runs.json R2 b=1: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=1: corrected, gnorm_of_mean_root (s.e. of the ratio 0.00, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRtwoSixteen": {
   "tex": "1.00",
-  "source": "b=16: bias of the runs of R2 at T / corrected zero"
+  "source": "phaseB_runs.json R2 b=16: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=16: corrected, gnorm_of_mean_root (s.e. of the ratio 0.03, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRtwoThirtytwo": {
   "tex": "0.92",
-  "source": "b=32: bias of the runs of R2 at T / corrected zero"
+  "source": "phaseB_runs.json R2 b=32: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=32: corrected, gnorm_of_mean_root (s.e. of the ratio 0.04, delta method, the two estimates being independent)"
  },
  "BrunOverZeroRtwoTwo": {
   "tex": "0.99",
-  "source": "b=2: bias of the runs of R2 at T / corrected zero"
+  "source": "phaseB_runs.json R2 b=2: bias (|grad F|_* at the pooled tail average) at T / extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb) b=2: corrected, gnorm_of_mean_root (s.e. of the ratio 0.01, delta method, the two estimates being independent)"
  },
  "BrunRoneEight": {
   "tex": "(1.83\\pm0.02)\\cdot10^{-3}",
@@ -2361,7 +2361,7 @@
  },
  "BzeroGapKeptRange": {
   "tex": "0.29 to 7.2",
-  "source": "extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb): range over b in [2, 4, 8, 16, 32, 64] of the excess-loss ratio corrected zero / zero of Muon(2b), percent"
+  "source": "extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb): range over b in [2, 4, 8, 12, 16, 24, 32, 48, 64] of the excess-loss ratio corrected zero / zero of Muon(2b), percent"
  },
  "BzeroGapKeptSixteen": {
   "tex": "3.21\\pm0.09",
@@ -2421,7 +2421,7 @@
  },
  "BzeroGapRootKeptRange": {
   "tex": "5.4 to 27",
-  "source": "extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb): range over b in [2, 4, 8, 16, 32, 64] of the square root of the excess-loss ratio, percent"
+  "source": "extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb): range over b in [2, 4, 8, 12, 16, 24, 32, 48, 64] of the square root of the excess-loss ratio, percent"
  },
  "BzeroGapRootKeptSixteen": {
   "tex": "18",
@@ -2465,7 +2465,7 @@
  },
  "BzeroKeptRange": {
   "tex": "2.9 to 24",
-  "source": "extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb): range over b in [2, 4, 8, 16, 32, 64] of corrected / muon_2b, nuclear norms of the gradient at the mean roots, percent"
+  "source": "extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb): range over b in [2, 4, 8, 12, 16, 24, 32, 48, 64] of corrected / muon_2b, nuclear norms of the gradient at the mean roots, percent"
  },
  "BzeroKeptSixteen": {
   "tex": "8.5\\pm0.2",
@@ -3591,6 +3591,34 @@
   "tex": "1.67",
   "source": "phaseA_extra.json b=64 R2: 2 cov / cov(Muon 2b)"
  },
+ "TableBEight": {
+  "tex": "Muon, batch $b$ & $b$ & 1 & $3.63\\cdot10^{-2}$ & $(3.607\\pm0.004)\\cdot10^{-2}$ & $6.6\\cdot10^{-4}$ & $4.5\\cdot10^{-2}$ & $5.3\\cdot10^{-2}$ \\\\\nMuon, batch $2b$ & $2b$ & 1 & $1.89\\cdot10^{-2}$ & $(1.879\\pm0.003)\\cdot10^{-2}$ & $1.8\\cdot10^{-4}$ & $2.8\\cdot10^{-2}$ & $3.7\\cdot10^{-2}$ \\\\\ntwo-batch R1 ($\\sqrt2$) & $2b$ & 2 & $2.04\\cdot10^{-3}$ & $(1.83\\pm0.02)\\cdot10^{-3}$ & $1.2\\cdot10^{-5}$ & $1.6\\cdot10^{-2}$ & $3.7\\cdot10^{-2}$ \\\\\ntwo-batch R2 ($\\sqrt2$) & $2b$ & 3 & $2.04\\cdot10^{-3}$ & $(1.93\\pm0.02)\\cdot10^{-3}$ & $1.2\\cdot10^{-5}$ & $1.6\\cdot10^{-2}$ & $3.2\\cdot10^{-2}$ \\\\\nSAGA+Muon, lengths $\\eta_t$ & $b$ & 1 & 0 & $<8.6\\cdot10^{-7}$ & $9.4\\cdot10^{-12}$ & $8.4\\cdot10^{-6}$ & $1.6\\cdot10^{-3}$ \\\\\nSAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.1\\cdot10^{-15}$ \\\\\nSAGA (Euclidean), step $1/(4\\max_i\\|x_i\\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $8.5\\cdot10^{-15}$ \\\\\nSGD, averaged & $b$ & 0 & 0 & $<1.7\\cdot10^{-4}$ & $7.0\\cdot10^{-7}$ & $2.4\\cdot10^{-3}$ & $4.0\\cdot10^{-3}$ \\\\",
+  "source": "rows of the comparison at b = 8: phaseB_runs.json, last checkpoint (bias of the pooled tail average or its upper limit, excess loss and distance of one tail average, median distance of the last iterate); column 'bias (zero)': extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb), gnorm_of_mean_root; row SGD: extra/sgd.json, part1"
+ },
+ "TableBFour": {
+  "tex": "Muon, batch $b$ & $b$ & 1 & $6.88\\cdot10^{-2}$ & $(6.87\\pm0.01)\\cdot10^{-2}$ & $2.3\\cdot10^{-3}$ & $7.5\\cdot10^{-2}$ & $8.3\\cdot10^{-2}$ \\\\\nMuon, batch $2b$ & $2b$ & 1 & $3.62\\cdot10^{-2}$ & $(3.613\\pm0.004)\\cdot10^{-2}$ & $6.6\\cdot10^{-4}$ & $4.5\\cdot10^{-2}$ & $5.4\\cdot10^{-2}$ \\\\\ntwo-batch R1 ($\\sqrt2$) & $2b$ & 2 & $5.10\\cdot10^{-3}$ & $(4.91\\pm0.03)\\cdot10^{-3}$ & $4.0\\cdot10^{-5}$ & $2.7\\cdot10^{-2}$ & $5.0\\cdot10^{-2}$ \\\\\ntwo-batch R2 ($\\sqrt2$) & $2b$ & 3 & $5.10\\cdot10^{-3}$ & $(4.99\\pm0.02)\\cdot10^{-3}$ & $3.9\\cdot10^{-5}$ & $2.7\\cdot10^{-2}$ & $4.3\\cdot10^{-2}$ \\\\\nSAGA+Muon, lengths $\\eta_t$ & $b$ & 1 & 0 & $<1.1\\cdot10^{-6}$ & $2.2\\cdot10^{-11}$ & $1.4\\cdot10^{-5}$ & $2.1\\cdot10^{-3}$ \\\\\nSAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.3\\cdot10^{-15}$ \\\\\nSAGA (Euclidean), step $1/(4\\max_i\\|x_i\\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.8\\cdot10^{-15}$ \\\\",
+  "source": "rows of the comparison at b = 4: phaseB_runs.json, last checkpoint (bias of the pooled tail average or its upper limit, excess loss and distance of one tail average, median distance of the last iterate); column 'bias (zero)': extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb), gnorm_of_mean_root; row SGD: extra/sgd.json, part1"
+ },
+ "TableBOne": {
+  "tex": "Muon, batch $b$ & $b$ & 1 & $1.68\\cdot10^{-1}$ & $(1.679\\pm0.001)\\cdot10^{-1}$ & $1.4\\cdot10^{-2}$ & $1.7\\cdot10^{-1}$ & $1.7\\cdot10^{-1}$ \\\\\nMuon, batch $2b$ & $2b$ & 1 & $1.20\\cdot10^{-1}$ & $(1.190\\pm0.001)\\cdot10^{-1}$ & $7.0\\cdot10^{-3}$ & $1.2\\cdot10^{-1}$ & $1.3\\cdot10^{-1}$ \\\\\ntwo-batch R1 ($\\sqrt2$) & $2b$ & 2 & $7.36\\cdot10^{-2}$ & $(7.26\\pm0.01)\\cdot10^{-2}$ & $2.6\\cdot10^{-3}$ & $7.7\\cdot10^{-2}$ & $9.4\\cdot10^{-2}$ \\\\\ntwo-batch R2 ($\\sqrt2$) & $2b$ & 3 & $7.36\\cdot10^{-2}$ & $(7.284\\pm0.005)\\cdot10^{-2}$ & $2.6\\cdot10^{-3}$ & $7.8\\cdot10^{-2}$ & $9.2\\cdot10^{-2}$ \\\\\nSAGA+Muon, lengths $\\eta_t$ & $b$ & 1 & 0 & $<2.0\\cdot10^{-5}$ & $3.7\\cdot10^{-9}$ & $1.9\\cdot10^{-4}$ & $1.7\\cdot10^{-2}$ \\\\\nSAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.0\\cdot10^{-15}$ \\\\\nSAGA (Euclidean), step $1/(4\\max_i\\|x_i\\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $4.1\\cdot10^{-15}$ \\\\\nSGD, averaged & $b$ & 0 & 0 & $<7.0\\cdot10^{-4}$ & $5.6\\cdot10^{-6}$ & $6.4\\cdot10^{-3}$ & $1.1\\cdot10^{-2}$ \\\\",
+  "source": "rows of the comparison at b = 1: phaseB_runs.json, last checkpoint (bias of the pooled tail average or its upper limit, excess loss and distance of one tail average, median distance of the last iterate); column 'bias (zero)': extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb), gnorm_of_mean_root; row SGD: extra/sgd.json, part1"
+ },
+ "TableBSixteen": {
+  "tex": "Muon, batch $b$ & $b$ & 1 & $1.89\\cdot10^{-2}$ & $(1.879\\pm0.003)\\cdot10^{-2}$ & $1.8\\cdot10^{-4}$ & $2.8\\cdot10^{-2}$ & $3.7\\cdot10^{-2}$ \\\\\nMuon, batch $2b$ & $2b$ & 1 & $9.68\\cdot10^{-3}$ & $(9.58\\pm0.02)\\cdot10^{-3}$ & $4.9\\cdot10^{-5}$ & $1.6\\cdot10^{-2}$ & $2.6\\cdot10^{-2}$ \\\\\ntwo-batch R1 ($\\sqrt2$) & $2b$ & 2 & $8.21\\cdot10^{-4}$ & $(8.03\\pm0.12)\\cdot10^{-4}$ & $2.4\\cdot10^{-6}$ & $6.3\\cdot10^{-3}$ & $3.0\\cdot10^{-2}$ \\\\\ntwo-batch R2 ($\\sqrt2$) & $2b$ & 3 & $8.21\\cdot10^{-4}$ & $(8.19\\pm0.10)\\cdot10^{-4}$ & $2.2\\cdot10^{-6}$ & $6.2\\cdot10^{-3}$ & $2.5\\cdot10^{-2}$ \\\\\nSAGA+Muon, lengths $\\eta_t$ & $b$ & 1 & 0 & $<6.6\\cdot10^{-7}$ & $6.6\\cdot10^{-12}$ & $6.8\\cdot10^{-6}$ & $1.3\\cdot10^{-3}$ \\\\\nSAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $2.9\\cdot10^{-15}$ \\\\\nSAGA (Euclidean), step $1/(4\\max_i\\|x_i\\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $1.7\\cdot10^{-14}$ \\\\",
+  "source": "rows of the comparison at b = 16: phaseB_runs.json, last checkpoint (bias of the pooled tail average or its upper limit, excess loss and distance of one tail average, median distance of the last iterate); column 'bias (zero)': extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb), gnorm_of_mean_root; row SGD: extra/sgd.json, part1"
+ },
+ "TableBThirtytwo": {
+  "tex": "Muon, batch $b$ & $b$ & 1 & $9.68\\cdot10^{-3}$ & $(9.63\\pm0.02)\\cdot10^{-3}$ & $5.0\\cdot10^{-5}$ & $1.6\\cdot10^{-2}$ & $2.5\\cdot10^{-2}$ \\\\\nMuon, batch $2b$ & $2b$ & 1 & $4.89\\cdot10^{-3}$ & $(4.85\\pm0.01)\\cdot10^{-3}$ & $1.3\\cdot10^{-5}$ & $8.9\\cdot10^{-3}$ & $1.9\\cdot10^{-2}$ \\\\\ntwo-batch R1 ($\\sqrt2$) & $2b$ & 2 & $3.02\\cdot10^{-4}$ & $(2.98\\pm0.09)\\cdot10^{-4}$ & $5.7\\cdot10^{-7}$ & $2.5\\cdot10^{-3}$ & $2.6\\cdot10^{-2}$ \\\\\ntwo-batch R2 ($\\sqrt2$) & $2b$ & 3 & $3.02\\cdot10^{-4}$ & $(2.78\\pm0.07)\\cdot10^{-4}$ & $4.2\\cdot10^{-7}$ & $2.3\\cdot10^{-3}$ & $2.1\\cdot10^{-2}$ \\\\\nSAGA+Muon, lengths $\\eta_t$ & $b$ & 1 & 0 & $<7.4\\cdot10^{-7}$ & $6.1\\cdot10^{-12}$ & $5.2\\cdot10^{-6}$ & $1.1\\cdot10^{-3}$ \\\\\nSAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $1.2\\cdot10^{-14}$ \\\\\nSAGA (Euclidean), step $1/(4\\max_i\\|x_i\\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $2.2\\cdot10^{-14}$ \\\\",
+  "source": "rows of the comparison at b = 32: phaseB_runs.json, last checkpoint (bias of the pooled tail average or its upper limit, excess loss and distance of one tail average, median distance of the last iterate); column 'bias (zero)': extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb), gnorm_of_mean_root; row SGD: extra/sgd.json, part1"
+ },
+ "TableBTwo": {
+  "tex": "Muon, batch $b$ & $b$ & 1 & $1.19\\cdot10^{-1}$ & $(1.190\\pm0.001)\\cdot10^{-1}$ & $7.0\\cdot10^{-3}$ & $1.2\\cdot10^{-1}$ & $1.3\\cdot10^{-1}$ \\\\\nMuon, batch $2b$ & $2b$ & 1 & $6.88\\cdot10^{-2}$ & $(6.85\\pm0.01)\\cdot10^{-2}$ & $2.3\\cdot10^{-3}$ & $7.5\\cdot10^{-2}$ & $8.3\\cdot10^{-2}$ \\\\\ntwo-batch R1 ($\\sqrt2$) & $2b$ & 2 & $1.66\\cdot10^{-2}$ & $(1.626\\pm0.005)\\cdot10^{-2}$ & $1.7\\cdot10^{-4}$ & $3.7\\cdot10^{-2}$ & $6.0\\cdot10^{-2}$ \\\\\ntwo-batch R2 ($\\sqrt2$) & $2b$ & 3 & $1.66\\cdot10^{-2}$ & $(1.635\\pm0.004)\\cdot10^{-2}$ & $1.7\\cdot10^{-4}$ & $3.7\\cdot10^{-2}$ & $5.4\\cdot10^{-2}$ \\\\\nSAGA+Muon, lengths $\\eta_t$ & $b$ & 1 & 0 & $<2.3\\cdot10^{-6}$ & $6.8\\cdot10^{-11}$ & $2.5\\cdot10^{-5}$ & $2.7\\cdot10^{-3}$ \\\\\nSAGA+Muon, the paper's scaled length & $b$ & 1 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.2\\cdot10^{-15}$ \\\\\nSAGA (Euclidean), step $1/(4\\max_i\\|x_i\\|^2)$ & $b$ & 0 & 0 & $<10^{-11}$ & $<10^{-22}$ & $<10^{-11}$ & $3.8\\cdot10^{-15}$ \\\\",
+  "source": "rows of the comparison at b = 2: phaseB_runs.json, last checkpoint (bias of the pooled tail average or its upper limit, excess loss and distance of one tail average, median distance of the last iterate); column 'bias (zero)': extra/bigb.json, summary (the replications of phaseB_zeros.json pooled with those of the complementary run bigb), gnorm_of_mean_root; row SGD: extra/sgd.json, part1"
+ },
+ "TableC": {
+  "tex": "Muon($b$) & ${2.9\\cdot10^{-1}}$ & $0.95,\\,3$ & ${3.7\\cdot10^{-2}}$ & $0.98,\\,1$ & ${9.8\\cdot10^{-3}}$ & $0.98,\\,3$ \\\\\nMuon($2b$) & ${3.7\\cdot10^{-2}}$ & $0.98,\\,3$ & ${1.0\\cdot10^{-2}}$ & $0.98,\\,3$ & ${4.7\\cdot10^{-3}}$ & $0.98,\\,3$ \\\\\nR1 & ${4.6\\cdot10^{-2}}$ & $0.99,\\,0.1$ & ${9.3\\cdot10^{-3}}$ & $0.99,\\,1$ & ${7.4\\cdot10^{-3}}$ & $0.99,\\,1$ \\\\\nR2 & ${4.3\\cdot10^{-2}}$ & $0.99,\\,0.1$ & ${6.5\\cdot10^{-3}}$ & $0.99,\\,1$ & ${4.4\\cdot10^{-3}}$ & $0.99,\\,1$ \\\\\nSGD & ${2.0\\cdot10^{-3}}$ & $0.99,\\,10$ & ${3.2\\cdot10^{-3}}$ & $0.995,\\,10$ & ${5.1\\cdot10^{-3}}$ & $0.998,\\,10$ \\\\\nSAGA+Muon & ${4.3\\cdot10^{-28}}^{\\dagger}$ & $0.8,\\,10$ & ${3.8\\cdot10^{-28}}^{\\dagger}$ & $0.8,\\,10$ & ${4.3\\cdot10^{-28}}$ & $0.9,\\,3$ \\\\\nSAGA & ${2.4\\cdot10^{-9}}$ & $c=8$ & ${8.4\\cdot10^{-7}}$ & $c=16$ & ${1.5\\cdot10^{-5}}$ & $c=16$ \\\\",
+  "source": "rows of the cooldown table: phaseC_cooldown.json, summary (median over the evaluation seeds at the cell selected on the selection seeds; dagger: cell on an edge of the grid); row SGD: extra/sgd.json, part2"
+ },
  "XbigbBatchMax": {
   "tex": "256",
   "source": "extra/bigb_macros.json: results/bias_law/two_batch/extra/bigb.json: largest batch size b of the run (summary[].b)"
@@ -4715,6 +4743,18 @@
   "tex": "1920",
   "source": "extra/bigb_macros.json: results/bias_law/two_batch/extra/bigb.json: summary[b=256].reps: replications old + new (0 + 1920)"
  },
+ "XbigbSeFromThreeHalves": {
+  "tex": "8.8",
+  "source": "extra/bigb.json: fits[corrected/gnorm/main/b>=32] and [.../debiased/b>=32].fixed.minus_three_halves.z: smaller of the two distances, in s.e., between the exponent fitted over b >= 32 and 3/2, rounded downwards (z = -8.83 for the values above their floors over b in [32, 48, 64, 96], -10.51 for the debiased values over b in [32, 48, 64, 96, 128, 192, 256]; negative = steeper than b^-3/2)"
+ },
+ "XbigbSeFromTwo": {
+  "tex": "2.0",
+  "source": "extra/bigb.json: fits[corrected/gnorm/main/b>=32].fixed.minus_two.z: distance, in s.e., between the exponent fitted over b in [32, 48, 64, 96] (values above their floors) and 2 (z = -1.97: negative = steeper than b^-2)"
+ },
+ "XbigbSeFromTwoDeb": {
+  "tex": "2.6",
+  "source": "extra/bigb.json: fits[corrected/gnorm/debiased/b>=32].fixed.minus_two.z: the same for the debiased values over b in [32, 48, 64, 96, 128, 192, 256] (z = -2.61)"
+ },
  "XbigbZThreeHalvesDebGeEight": {
   "tex": "-1.2",
   "source": "extra/bigb_macros.json: results/bias_law/two_batch/extra/bigb.json: fits[corrected/gnorm/debiased/b>=8].fixed.minus_three_halves.z: (slope + 3/2) / slope_se (s.e. not scaled by chi2), b in [8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256], gradient norm, convention 'debiased'"
@@ -4823,6 +4863,14 @@
   "tex": "16",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.chains"
  },
+ "XcdiagDistPctShortRone": {
+  "tex": "40",
+  "source": "extra/cdiag.json: square root of ratios.R1_over_muon_2b.200000.sqbias_deb (distance to W_* of the pooled tail average, R1 / Muon(2b)), in percent, no decimal (s.e. 0.19)"
+ },
+ "XcdiagDistPctShortRtwo": {
+  "tex": "40",
+  "source": "extra/cdiag.json: square root of ratios.R2_over_muon_2b.200000.sqbias_deb (distance to W_* of the pooled tail average, R2 / Muon(2b)), in percent, no decimal (s.e. 0.14)"
+ },
  "XcdiagDistRatioRone": {
   "tex": "0.3988\\pm0.0019",
   "source": "extra/cdiag.json: square root of ratios.R1_over_muon_2b.200000.sqbias_deb, the distance to W_* of the pooled tail average, R1 / Muon(2b) (delta method)"
@@ -4895,6 +4943,22 @@
   "tex": "0.1581\\pm0.0012",
   "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_one_run, mean over chains of the excess loss of the tail average of one chain, R2 / Muon(2b)"
  },
+ "XcdiagGapPctRone": {
+  "tex": "14.3\\pm0.1",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb and its s.e., in percent (the macro XcdiagGapRatioRone gives it as a fraction)"
+ },
+ "XcdiagGapPctRtwo": {
+  "tex": "14.8\\pm0.1",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_deb and its s.e., in percent (the macro XcdiagGapRatioRtwo gives it as a fraction)"
+ },
+ "XcdiagGapPctShortRone": {
+  "tex": "14",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb, in percent, no decimal (s.e. 0.15)"
+ },
+ "XcdiagGapPctShortRtwo": {
+  "tex": "15",
+  "source": "extra/cdiag_posthoc.json: gap_ratios.R2_over_muon_2b.gap_deb, in percent, no decimal (s.e. 0.12)"
+ },
  "XcdiagGapRatioRone": {
   "tex": "0.1433\\pm0.0015",
   "source": "extra/cdiag_posthoc.json: gap_ratios.R1_over_muon_2b.gap_deb, excess loss F - F(W_*) of the pooled tail average (debiased), R1 / Muon(2b), 8 x 40 benchmark, b = 16, tail average at T = 200000 (two-sample jackknife over chains)"
@@ -4930,6 +4994,22 @@
  "XcdiagGradNucSaga": {
   "tex": "(1.90\\pm0.35)\\cdot10^{-6}",
   "source": "extra/cdiag_macros.json: extra/cdiag.json: methods.saga_muon.by_checkpoint.200000.grad_nuc"
+ },
+ "XcdiagGradPctRone": {
+  "tex": "29.5\\pm0.5",
+  "source": "extra/cdiag.json: ratios.R1_over_muon_2b.200000.grad_nuc and its s.e., |grad F|_* at the pooled tail average, R1 / Muon(2b), in percent"
+ },
+ "XcdiagGradPctRtwo": {
+  "tex": "29.8\\pm0.4",
+  "source": "extra/cdiag.json: ratios.R2_over_muon_2b.200000.grad_nuc and its s.e., |grad F|_* at the pooled tail average, R2 / Muon(2b), in percent"
+ },
+ "XcdiagGradPctShortRone": {
+  "tex": "30",
+  "source": "extra/cdiag.json: ratios.R1_over_muon_2b.200000.grad_nuc, in percent, no decimal (s.e. 0.52)"
+ },
+ "XcdiagGradPctShortRtwo": {
+  "tex": "30",
+  "source": "extra/cdiag.json: ratios.R2_over_muon_2b.200000.grad_nuc, in percent, no decimal (s.e. 0.36)"
  },
  "XcdiagGradRatioMuonB": {
   "tex": "2.168\\pm0.012",
@@ -6655,6 +6735,18 @@
   "tex": "-0.124\\pm0.013",
   "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.lomax35.ratio_local_exponents[b 32 -> 64] (local exponent of corr/Muon(2b), jackknife s.e.)"
  },
+ "XheavyPctHighSixtyFour": {
+  "tex": "8.8\\pm0.2",
+  "source": "extra/heavy.json: laws.lomax45.table[b=64].corr_over_plain2 and its jackknife s.e., corrected zero / zero of Muon(2b), in percent (the macro XheavyRatioHighSixtyFour gives it as a fraction)"
+ },
+ "XheavyPctLowSixtyFour": {
+  "tex": "32.53\\pm0.06",
+  "source": "extra/heavy.json: laws.lomax25.table[b=64].corr_over_plain2 and its jackknife s.e., corrected zero / zero of Muon(2b), in percent (the macro XheavyRatioLowSixtyFour gives it as a fraction)"
+ },
+ "XheavyPctMidSixtyFour": {
+  "tex": "16.7\\pm0.1",
+  "source": "extra/heavy.json: laws.lomax35.table[b=64].corr_over_plain2 and its jackknife s.e., corrected zero / zero of Muon(2b), in percent (the macro XheavyRatioMidSixtyFour gives it as a fraction)"
+ },
  "XheavyRatioCtrlSixteen": {
   "tex": "-0.0000\\pm0.0025",
   "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: laws.exp.table[b=16].corr_over_plain2 (jackknife s.e., 48 replications)"
@@ -6698,6 +6790,10 @@
  "XheavyValidNaiveEight": {
   "tex": "0.22674\\pm0.00070",
   "source": "extra/heavy_macros.json: results/bias_law/two_batch/extra/heavy.json: validation_control.rows[b=8].naive_over_plain_here"
+ },
+ "XinstDistAmongEight": {
+  "tex": "four",
+  "source": "extra/inst.json: across.by_b.corrected.dist.8.value and .se, and the pooled value of the paper's instance (55.6 +- 0.3 %, extra/bigb.json): its kept fraction of the distance at b = 8 has rank 63 from the smallest of 65 (the same with the value of the main file); 1 of the 64 other instances are above it by more than two combined s.e. and 3 are above it or within two combined s.e. of it (z of those within two s.e.: 107: -0.5, 157: +0.7), so it is among the four largest"
  },
  "XinstDistCountEight": {
   "tex": "64",
@@ -7270,10 +7366,6 @@
  "XinstDistRankOfTwo": {
   "tex": "65",
   "source": "extra/inst_macros.json: results/bias_law/two_batch/extra/inst.json: across.by_b.corrected.dist.2.reference.4.of (instances + 1)"
- },
- "XinstDistTopFourEight": {
-  "tex": "third largest",
-  "source": "extra/inst.json: across.by_b.corrected.dist.8.value and the pooled value of the paper's instance (55.6 %, extra/bigb.json): its kept fraction of the distance at b = 8 is the third largest of the 65 instances (rank 63 from the smallest, the same with the value of the main file)"
  },
  "XinstDistUnresEight": {
   "tex": "0",
@@ -13137,11 +13229,11 @@
  },
  "XlogitKeptDistMaxLate": {
   "tex": "7.6",
-  "source": "extra/logit.json: instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent: largest over the 8 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [32, 64]) of the distance to W_* at the corrected zero / at the zero of Muon(2b); a cell under its noise floors enters by its upper limit; reached on ThreeB at b = 32 (resolved; s.e. 0.23)"
+  "source": "extra/logit.json: instances.*.summary[b].corrected.dist_ratio_to_muon_2b, percent, rounded upwards (printed after 'at most'; unrounded 7.552): largest over the 8 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [32, 64]) of the distance to W_* at the corrected zero / at the zero of Muon(2b); a cell under its noise floors enters by its upper limit; reached on ThreeB at b = 32 (resolved; s.e. 0.23)"
  },
  "XlogitKeptDistMinTwo": {
-  "tex": "2.2",
-  "source": "extra/logit.json: instances.*.summary[b=2].corrected.dist_ratio_to_muon_2b: smallest over the 3 instances with both zeros at b = 2 (['OneA', 'OneB', 'ThreeA']) of the distance to W_* of the corrected zero / that of the zero of Muon(2b), as a factor (largest 6.9)"
+  "tex": "2.1",
+  "source": "extra/logit.json: instances.*.summary[b=2].corrected.dist_ratio_to_muon_2b: smallest over the 3 instances with both zeros at b = 2 (['OneA', 'OneB', 'ThreeA']) of the distance to W_* of the corrected zero / that of the zero of Muon(2b), as a factor, rounded downwards (printed after 'at least'; unrounded 2.161, largest 6.9)"
  },
  "XlogitKeptDistOneAEight": {
   "tex": "14.2\\pm0.4",
@@ -13261,7 +13353,7 @@
  },
  "XlogitKeptGapMaxLate": {
   "tex": "0.87",
-  "source": "extra/logit.json: instances.*.summary[b].corrected.gap_ratio_to_muon_2b, percent: largest over the 8 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [32, 64]) of the excess loss F - F(W_*) at the corrected zero / at the zero of Muon(2b); a cell under its noise floors enters by its upper limit; reached on ThreeB at b = 32 (resolved; s.e. 0.03)"
+  "source": "extra/logit.json: instances.*.summary[b].corrected.gap_ratio_to_muon_2b, percent, rounded upwards (printed after 'at most'; unrounded 0.868): largest over the 8 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [32, 64]) of the excess loss F - F(W_*) at the corrected zero / at the zero of Muon(2b); a cell under its noise floors enters by its upper limit; reached on ThreeB at b = 32 (resolved; s.e. 0.03)"
  },
  "XlogitKeptGapOneAEight": {
   "tex": "1.56\\pm0.06",
@@ -13409,7 +13501,7 @@
  },
  "XlogitKeptGradMaxLate": {
   "tex": "8.0",
-  "source": "extra/logit.json: instances.*.summary[b].corrected.gnorm_ratio_to_muon_2b, percent: largest over the 8 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [32, 64]) of the nuclear norm of the gradient at the corrected zero / at the zero of Muon(2b); a cell under its noise floors enters by its upper limit; reached on ThreeB at b = 32 (resolved; s.e. 0.2)"
+  "source": "extra/logit.json: instances.*.summary[b].corrected.gnorm_ratio_to_muon_2b, percent, rounded upwards (printed after 'at most'; unrounded 7.990): largest over the 8 cells (instances ['OneA', 'OneB', 'ThreeA', 'ThreeB'], b in [32, 64]) of the nuclear norm of the gradient at the corrected zero / at the zero of Muon(2b); a cell under its noise floors enters by its upper limit; reached on ThreeB at b = 32 (resolved; s.e. 0.2)"
  },
  "XlogitKeptGradOneAEight": {
   "tex": "10.0\\pm0.4",
@@ -13523,6 +13615,10 @@
   "tex": "1\\cdot10^{-3}",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: meta.design.lam, ridge coefficient"
  },
+ "XlogitLostTwo": {
+  "tex": "1",
+  "source": "extra/logit.json: instances.*.summary[b=2]: instances (of 4) without a zero of the corrected field: ThreeB, where the root search fails in each of the 8 replications (largest residual 0.06) while the zero of Muon(2b) is found in each"
+ },
  "XlogitMuonConstOneA": {
   "tex": "0.14376\\pm0.00015",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: instances.OneA.summary[b=64].b_times_gnorm_muon_b: 64 x gnorm_of_mean_root of Muon(64), jackknife s.e., 768 replications"
@@ -13631,6 +13727,10 @@
   "tex": "5\\cdot10^{5}",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: meta.design.S_pairs, pairs per replication"
  },
+ "XlogitPlanted": {
+  "tex": "2",
+  "source": "extra/logit.json: instances.*.planted_seed, distinct values ([0, 1]): the 4 instances are these planted matrices at each of the scales [1.0, 3.0], on the same inputs"
+ },
  "XlogitProblem": {
   "tex": "ridge-regularized two-output logistic regression, $n=2000$, $W\\in\\mathbb{R}^{2\\times3}$, $\\lambda=10^{-3}$, labels planted with $W_{\\rm true}$ of scale 1 and 3 (4 instances)",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: meta.design (n, lam, instances); TEXT mode (contains its own math)"
@@ -13642,6 +13742,10 @@
  "XlogitReps": {
   "tex": "8 to 768",
   "source": "extra/logit_macros.json: results/bias_law/two_batch/extra/logit.json: instances.*.summary[b>=2].reps: replications with both the corrected zero and the zero of Muon(2b), range over 23 cells"
+ },
+ "XlogitScales": {
+  "tex": "2",
+  "source": "extra/logit.json: instances.*.scale, distinct values ([1.0, 3.0])"
  },
  "XlogitSignedOneAEight": {
   "tex": "1.1\\pm0.4",
