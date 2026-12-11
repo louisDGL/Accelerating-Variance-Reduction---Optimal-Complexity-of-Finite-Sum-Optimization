@@ -1,0 +1,121 @@
+{
+ "date": "2026-12-11 07:10:00",
+ "blas_core": "Haswell",
+ "a_coarse_cells": {
+  "cells": 144,
+  "different": [],
+  "on_an_edge": [],
+  "ok": true
+ },
+ "b_windows": {
+  "windows": 144,
+  "bad": [],
+  "ok": true,
+  "example": {
+   "key": [
+    1,
+    "R2",
+    8
+   ],
+   "q": [
+    0.95,
+    0.9602364636,
+    0.9683772234,
+    0.9748513314,
+    0.98,
+    0.9831820717,
+    0.9858578644,
+    0.9881079288,
+    0.99
+   ],
+   "lr0": [
+    0.1,
+    0.1316074013,
+    0.1732050808,
+    0.2279507057,
+    0.3,
+    0.4053600464,
+    0.5477225575,
+    0.7400828045,
+    1.0
+   ]
+  }
+ },
+ "c_replay": {
+  "tasks": [
+   {
+    "task": [
+     0,
+     "R2",
+     8,
+     21
+    ],
+    "cell": [
+     0.99,
+     0.1
+    ],
+    "mine": 0.04313983359842828,
+    "stored": 0.0431398,
+    "exact": false,
+    "ok": true,
+    "kernels": "Prescott",
+    "threads": 1,
+    "through_helper": true,
+    "seconds": 21.995724201202393
+   },
+   {
+    "task": [
+     3,
+     "muon_2b",
+     16,
+     24
+    ],
+    "cell": [
+     0.98,
+     3.0
+    ],
+    "mine": 0.009759748599035965,
+    "stored": 0.009759748599035965,
+    "exact": true,
+    "ok": true,
+    "kernels": "Prescott",
+    "threads": 1,
+    "through_helper": true,
+    "seconds": 6.359951972961426
+   },
+   {
+    "task": [
+     7,
+     "R1",
+     32,
+     28
+    ],
+    "cell": [
+     0.99,
+     1.0
+    ],
+    "mine": 0.0047308651678278696,
+    "stored": 0.0047308651678278696,
+    "exact": true,
+    "ok": true,
+    "kernels": "Prescott",
+    "threads": 1,
+    "through_helper": true,
+    "seconds": 4.8965911865234375
+   }
+  ],
+  "ok": true
+ },
+ "d_determinism": {
+  "task": [
+   5,
+   "R2",
+   32,
+   13
+  ],
+  "cells": 6,
+  "ok": true
+ },
+ "seconds": 42.94799447059631,
+ "ok": true
+}
