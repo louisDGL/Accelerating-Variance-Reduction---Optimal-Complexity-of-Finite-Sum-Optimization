@@ -4,10 +4,9 @@
 % Sections are in sections/*.tex, proofs in appendix.tex, figures in figures/ (copied from paper/figures and slides/new_figures).
 \documentclass{article}
 \PassOptionsToPackage{numbers,sort&compress}{natbib} % numeric citations [1], allowed by the template
-\usepackage{neurips_2026}            % default option: anonymized submission with line numbers
+\usepackage[preprint]{neurips_2026}  % preprint: author names, no line numbers, footer "Preprint."
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[hidelinks]{hyperref}
 \usepackage{url}
 \usepackage{booktabs}
 \usepackage{amsfonts}
@@ -16,8 +15,9 @@
 \usepackage{microtype}
 \usepackage{xcolor}
 \usepackage{graphicx}
-\usepackage[boxed]{algorithm}
 \usepackage{float}                    % [H]: figure placed exactly where written
+\usepackage[hidelinks]{hyperref}     % after float (duplicate figure anchors otherwise)
+\usepackage[boxed]{algorithm}
 \usepackage{enumitem}
 \usepackage{etoolbox}
 \graphicspath{{figures/}}
@@ -25,6 +25,9 @@
 \newtheorem{theorem}{Theorem}
 \newtheorem{proposition}[theorem]{Proposition}
 \newtheorem{assumption}{Assumption}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\restatedhead}{}
+\newtheorem*{restated}{\restatedhead}
 \theoremstyle{remark}
 \newtheorem*{remark}{Remark}
 
@@ -52,6 +55,7 @@
 \newcommand{\etas}{\eta_\ast}
 \newcommand{\muEff}{\mu_{\mathrm{eff}}}
 \newcommand{\LEff}{L_{\mathrm{eff}}}
+\newcommand{\LTab}{L_{\mathrm{tab}}}    % constant of Proposition prop:schedule (table of bounded age); \LEff is the measured ratio of Section 2
 \newcommand{\muPL}{\mu_{\mathrm{PL}}}
 \newcommand{\finding}[1]{\textbf{(#1)}}
 \newcommand{\nat}[1]{\textsc{[#1]}}
@@ -59,9 +63,8 @@
 \title{Variance reduction inside Muon: a SAGA table removes the bias of the polar step}
 
 \author{%
-  Anonymous Author(s)\\
-  Affiliation\\
-  \texttt{email}\\
+  Beline Yuan\qquad Paul Ruiz-Alliata\qquad Louis Darrigol\\
+  University of California, Berkeley\\
 }
 
 \begin{document}

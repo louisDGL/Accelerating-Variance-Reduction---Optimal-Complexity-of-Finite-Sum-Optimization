@@ -33,8 +33,8 @@ distance, for minibatch gradients, MARS-M \citep{liu2025marsm} and STORM-Muon \c
 \begin{proposition}[fixed lengths fed by a table; informal statement of part (b)]\label{prop:schedule}
 For $D_t=F(W_t)-F_\ast$, $F$ $\muop$-strongly convex and $\Lop$-smooth for the spectral norm, a generalized linear model (GLM) layer fed by % FIXED: hypotheses of P:645-656 added (eta_0, vartheta, strong convexity, smoothness); GLM defined
 a SAGA table ($\vartheta\in[0,1]$) whose entries are at most $A$ iterations old, $L_{\max}\ge\muop$ the largest component
-smoothness, $\LEff=\Lop+10AL_{\max}$, % SRC: P:652 [added by verifier]
-$\rho=1-\muop/\LEff$, $\eta_t=\eta_0\rho^{t/2}$ and $\eta_0=(2\muop D_0)^{1/2}/\LEff$, polar steps satisfy $D_t\le D_0\rho^t$ % SRC: P:653; P:655-656 [added by verifier]
+smoothness, $\LTab=\Lop+10AL_{\max}$, % SRC: P:652 [added by verifier]
+$\rho=1-\muop/\LTab$, $\eta_t=\eta_0\rho^{t/2}$ and $\eta_0=(2\muop D_0)^{1/2}/\LTab$, polar steps satisfy $D_t\le D_0\rho^t$ % SRC: P:653; P:655-656 [added by verifier]
 (full statement and proof: Appendix~\ref{app:schedule}).
 \end{proposition}
 \begin{figure}[t]
@@ -50,7 +50,7 @@ rounding floor; on these instances, minibatches favour the spectral map.} % FIXE
 \end{figure}
 \noindent\emph{Idea.} With the table error bounded by its staleness,
 $\inner{\nabla F}{\polar(\omega)}\ge\nnuc{\nabla F}-2\nnuc{\omega-\nabla F}$ and the dual Polyak--\L{}ojasiewicz inequality, % SRC: P:666 [added by verifier]
-$D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{\LEff}2\eta_t^2$, which keeps $D_t\le C\eta_t^2$, $C=\LEff^2/(2\muop)$. % SRC: P:668-669 [added by verifier]
+$D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{\LTab}2\eta_t^2$, which keeps $D_t\le C\eta_t^2$, $C=\LTab^2/(2\muop)$. % SRC: P:668-669 [added by verifier]
 The proposition certifies the mechanism, not the speed: the certified cooldown is $3.3\cdot10^4$ to $8.9\cdot10^4$ times % SRC: P:676-677
 slower in $\log(1/q)$ than the $q=0.8$ runs with cyclic or reshuffled ages, $6\cdot10^5$ to $9\cdot10^5$ times for % SRC: P:676-677; P:677-678
 independent uniform batches (two non-square instances). % FIXED: 'uniform' added (the proof covers only uniform batches)

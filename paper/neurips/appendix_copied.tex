@@ -175,7 +175,7 @@ condition number one), and the spectral geometry has its own cost, $\kop\ge\min(
 \section{Fixed points of polar steps with a finite-sum estimator}\label{app:comp}
 This section gives the complete statement, parts (a)--(d), the proof and the remarks of the proposition whose part (c) is stated in Section~\ref{sec:fix} (a SAGA or SVRG estimator has a fixed point without offset) and whose parts (a)--(b) Section~\ref{sec:bias} uses. % FIXED: part (c) is stated in sec:fix, not sec:bias  % NOTE: sentence written for this appendix
 
-\begin{proposition}[Proposition~\ref{prop:comp} (complete statement)] % NOTE: title changed and \label{prop:comp} removed (the body states part (c) with that label); was [when is there an offset?]
+\renewcommand{\restatedhead}{Proposition~\ref{prop:comp}}\begin{restated}[complete statement] % NOTE: title changed and \label{prop:comp} removed (the body states part (c) with that label); was [when is there an offset?]
 (a) If $\xi$ and $-\xi$ have the same law, $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ if moreover $0$ is in the support of
 $\xi$. (b) If $\E\xi=0$, every $C\in\Med(\xi)$ has $\nnuc C\le\E\nnuc\xi$, so the limit of Theorem~\ref{thm:smd} has
 $F(W^\dagger)-F_\ast\le(\E\nnuc\xi)^2/(2\muop)$. (c) For a SAGA or SVRG estimator, the stochastic gradient at $W_\ast$, with
@@ -185,7 +185,7 @@ $g_j(W)=(Wx_j-y_j)x_j^\top$, $x_j\ne0$, $j$ uniform. The batch-one polar step is
 $\Lambda(W)=\frac1n\sum_i\norm{Wx_i-y_i}/\norm{x_i}$; with deterministic lengths, $\sum_t\eta_t=\infty$,
 $\sum_t\eta_t^2<\infty$, it converges almost surely to a minimizer of this weighted least-distances objective, in
 general not the least-squares solution.
-\end{proposition}
+\end{restated}
 \begin{proof}
 (a) $\psi_\xi$ is even and convex, and $\psi_\xi(G)-\psi_\xi(0)=\frac12\E[\nnuc{\xi+G}+\nnuc{\xi-G}-2\nnuc\xi]$ has a
 nonnegative integrand, at least $2\nnuc G-2\nnuc\xi>0$ on $\{\nnuc\xi<\nnuc G\}$. (b) $\nnuc C\le\E\nnuc{\xi-C}\le\E\nnuc\xi$
