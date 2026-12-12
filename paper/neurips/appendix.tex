@@ -173,7 +173,7 @@ $7.3$\,s for SAGA. Same colours and line styles as Figure~\ref{fig:mnist}.} % SR
 \begin{figure}[H]
 \centering
 \includegraphics[width=0.97\linewidth]{figE4_recipe_pipeline}
-\caption{SAGA, Muon and SAGA-Muon \eqref{eq:recipe} (row ``Recipe'') on one skeleton: estimator, map, step. SAGA
+\caption{SAGA, Muon and SAGA-Muon \eqref{eq:recipe} on one skeleton: estimator, map, step. SAGA
 uses the table estimator and the identity map with a constant step; Muon the minibatch gradient with momentum, the
 Newton--Schulz map (ns5) and a step scaled by the learning rate $\mathrm{lr}_t$; SAGA-Muon the table estimator, the polar
 map or ns5, and a step scaled by $\mathrm{lr}_t$, which a geometric cooldown multiplies by $q$ per pass. Illustration with one random matrix; no result is shown.} % SRC: paper/README.md, figE4 row

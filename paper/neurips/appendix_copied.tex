@@ -268,118 +268,161 @@ rounding level.
 
 
 \section{Further experiments}\label{app:exp}
-This section gives the experimental protocol of Section~\ref{sec:fix}, the findings \finding{M1} and \finding{M2}, the details of \finding{M3} and \finding{M4}, the sampling-order study \finding{M5} of Figure~\ref{fig:recipe}(c), and what Proposition~\ref{prop:schedule} does not certify.  % NOTE: sentence written for this appendix
+This appendix gives the protocol of Section~\ref{sec:fix}, findings \finding{M1}--\finding{M5} and what % NOTE: rewritten (review item 10; audit AE-1 with the verifier's correction miss-9)
+Proposition~\ref{prop:schedule} does not explain. All findings are measured, on the instances below unless an item
+says otherwise, except the bound that opens \finding{M1} (proved: Lemma~\ref{app:lem:cooldown}(b)) and the cooldowns certified
+by Proposition~\ref{prop:schedule} (computed from it); \finding{M5} also quotes the rates of a linear model, stated without proof.
 
-\paragraph{Experiments.}\label{sec:experiments} The estimators of SAGA and loopless SVRG \cite{kovalev2020dont} are
-$\omega=m+\vartheta c$: a predictable part $m$ (memory mean and regularizer gradient) and an innovation $c$, of rank one at
-batch one; $\vartheta=1$ for SAGA, $\vartheta<1$ damps the innovation, and $\gamma(m+\vartheta c)$ with $\vartheta=1/n$,
-$\gamma=1/\lambda$ is MISO \cite{mairal2015incremental}. Orthogonalized methods: the polar step of the SAGA estimator
-(``joint'' SAGA-Muon) with a fixed, nuclear-scaled or clipped ($\min\{\eta_{\max},\gamma\nnuc\omega\}$) length, with the exact
-polar factor or the ``soft'' map $U\diag(s/\sqrt{s^2+\epsilon^2})V^\top$, or SAGA in a polar metric frozen at $W_0$;
-Euclidean ones: SAGA, damped SAGA (B-SAGA) \cite{driggs2019biased}, importance sampling \cite{xiao2014proximal}, the
-covariance metric. Six instances of our own design: Gaussian features with covariance eigenvalues $j^{-\alpha}$, % SRC: P:137-141; muon/findings.md:34-47 (F10: not the designs of Na et al.)
-rotated and rescaled so that the largest feature norm is one; softmax labels drawn from a planted model, least-squares
-targets from a planted matrix plus noise; $n\in\{200,500,1000\}$, $K\times d\in\{8\times40,10\times50,20\times20\}$,
-exact minimizers and constants. With $R^2$ the largest smoothness constant of the $f_i$ (regularizer included) and $\mu$
-the strong convexity at $W_\ast$, two are memory-limited ($R^2/\mu=0.5n$ and $0.9n$) and four conditioning-limited
-($R^2/\mu$ from $8.7n$ to $48n$, so the condition-number term of \eqref{eq:saga-cert} sets the certified rate of SAGA; two
-square). Costs are passes over the data (factorizations not counted); the target is a relative squared distance
-$10^{-6}$ ($10^{-9}$ where memory limits). Each family is tuned on five seeds and run on ten fresh ones, ten families
-also on two further draws of the data; differences below about $10\%$ are not resolved. Section~\ref{sec:fix} uses % SRC: muon/experiments/families.py:271-272, 277-292, 318-325 (numbers-back-V4)
-the same protocol: constant steps on grids of ratio $2^{1/4}$; cooldowns tuned on $q\in\{0.5,0.6,0.7,0.8,0.9,0.95\}$
-($\{0.55,0.6,\dots,0.9\}$ in the batch-one study of \finding{M3}) with $\mathrm{lr}_0$ on half-decade grids
-($1,3,10,\dots$) whose range depends on the map and the batch size.
+\paragraph{Protocol.}\label{sec:experiments}\label{app:exp:protocol} % NOTE: set as a list (review item 14); audit AE-2 with the verifier's corrections
+\begin{itemize}[leftmargin=1.2em]
+\item \emph{Instances} (our own design): ridge softmax regression (labels drawn from a planted model) and multi-output % SRC: P:137-141; muon/findings.md:34-47 (F10: not the designs of Na et al.; R^2/mu_true per instance, lines 40-47)
+least squares (targets from a planted matrix plus noise); Gaussian features with covariance eigenvalues $j^{-\alpha}$,
+rotated and rescaled to a largest norm of one; exact minimizers and constants.
+With $\kappa=R^2/\mu$ ($R^2$ the largest smoothness constant of the $f_i$, regularizer included; $\mu$ the strong
+convexity at $W_\ast$; values for least squares, then softmax): two \emph{memory-limited} instances ($n=1000$,
+$K\times d=10\times50$, $\kappa=0.5n$, $0.9n$) and four \emph{conditioning-limited} ones, where the condition-number
+term of \eqref{eq:saga-cert} sets SAGA's certified rate: two non-square ($n=200$, $8\times40$, $\kappa=36n$, $48n$) and
+two square ($n=500$, $20\times20$, $\kappa=8.7n$, $18n$).
+\item \emph{Estimators.} SAGA and loopless SVRG (L-SVRG) \cite{kovalev2020dont} use $\omega=m+\vartheta c$: a
+predictable part $m$ (table mean plus regularizer gradient) and an innovation $c$, of rank one at batch one;
+$\vartheta=1$ for SAGA, $\vartheta<1$ damps $c$ (B-SAGA \cite{driggs2019biased}); the Euclidean step $\gamma(m+c/n)$,
+$\gamma=1/\lambda$, is MISO \cite{mairal2015incremental}.
+\item \emph{Methods.} Orthogonalized: SAGA-Muon \eqref{eq:recipe}, with the exact polar factor or with ns5 and Nesterov momentum $0.9$ (\emph{standard Muon}); % SRC: muon/results/digest.md:20-21 (cov-metric and one-shot polar-metric families)
+\emph{nuclear-scaled SAGA-Muon}: exact polar steps of the SAGA estimator, without momentum, of length $\gamma\nnuc\omega$ (clipped:
+$\min\{\eta_{\max},\gamma\nnuc\omega\}$); the ``soft'' map $U\diag(s/\sqrt{s^2+\epsilon^2})V^\top$ at a fixed length;
+B-SAGA in a polar metric frozen at $W_0$. Euclidean: SAGA, B-SAGA, importance sampling \cite{xiao2014proximal},
+B-SAGA in the feature-covariance metric.
+\item \emph{Costs and targets.} Passes over the data (factorizations not counted) until % SRC: muon/results/digest.md:7 (distance relative to ||W_0-W_*||^2, W_0 = 0)
+$\nF{W-W_\ast}^2/\nF{W_\ast}^2\le10^{-6}$ ($10^{-9}$ on the memory-limited instances); runs start at $W_0=0$.
+\item \emph{Tuning.} Each family is tuned on five seeds and reported on ten fresh ones (five in the $300$-pass runs of % SRC: muon/experiments/common.py:14-22; muon/findings.md:92-95 (factor-2 grids, 10% resolution), 474-476, 510-521, 543; muon/experiments/families.py:271-272, 283-293, 336-351
+\finding{M3} and in \finding{M5}); ten families also on two further data draws of the non-square conditioning-limited
+instances. Constant steps: grids of ratio $2$ (finer for the damping) in the batch-one comparisons quoted in
+\finding{M1}--\finding{M3}; of ratio $2^{1/4}$ in Section~\ref{sec:fix} and \finding{M4}, at every batch size. Cooldowns:
+$q\in\{0.5,0.6,0.7,0.8,0.9,0.95\}$ ($\{0.55,0.6,\dots,0.9\}$ at batch one in \finding{M3}), $\mathrm{lr}_0$ on
+half-decade grids ($1,3,10,\dots$; range by map and batch size). Differences below about $10\%$ are not resolved, % SRC: paper/audit/evidence/num-m6m7.md:24-25, 66-68 (one notch of lr_0: 13-30% of the passes, 16 minibatch cells)
+and between cooldown families with minibatches the resolution is coarser: one notch of $\mathrm{lr}_0$ moves a family's passes by $13$--$30\%$.
+\end{itemize}
 
-\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,font=\normalfont\bfseries] % CHANGED (USER 14): local list tightening removed  % NOTE: added, the environment opening is outside the copied range
-\item[(M1)] \emph{Length floor and noise floor} (constant-parameter runs, not shown). With a constant spectral length $\eta$, % FIXED: "of the long version" -> "not shown" (anonymity); NOTE: was \ref{fig:noise}(a), a figure not kept
-$\max(F(W_t),F(W_{t+1}))-F_\ast\ge\muop\eta^2/8$ whenever the step is nonzero (one of $W_t,W_{t+1}$ is at spectral % FIXED: LIT-4 verifier
-distance at least $\eta/2$ from $W_\ast$; the Frobenius form on quadratics is \cite[Lemma~4]{jawanpuria2026constant}), and
-at a constant length variance reduction does not remove the floor: with the SAGA estimator the iterates settle at a
-squared distance $3.8\,\eta^2$ (softmax) or $6.0\,\eta^2$ (least squares), whereas the floor of minibatch Muon is linear in
-its learning rate. A nuclear-scaled length removes the length floor but not the noise ($1.2\cdot10^{-1}$ and
-$4.8\cdot10^{-2}$ with the minibatch gradient, $b=32$; a momentum buffer as in MARS-M \cite{liu2025marsm} keeps a floor).
-Only a finite-sum estimator reaches the rounding floor, with a length that vanishes with it (nuclear-scaled or clipped;
-on least squares also the soft map) or with fixed lengths cooled geometrically and the exact polar factor, or ns5 with $\epsilon=10^{-30}$ \finding{M3}.
-\item[(M2)] \emph{At batch one the nuclear-scaled polar step of SAGA is MISO in disguise.} The predictable part $m$ is the
-gradient of an isotropic quadratic, the polar factor is dominated by the rank-one innovation (nuclear rank
-$\nnuc\omega^2/\nF\omega^2$ of $1.07$, median over the recorded states) and the step drives $m$ to zero, which MISO does
-exactly. With the same indices the joint SAGA-Muon needs the passes of MISO where MISO converges ($11.8$ against $11.9$,
-softmax with $\kappa=n$; SAGA: $20.2$) and fails where MISO fails ($\kappa\gg n$): it is not a spectral method.
-\end{description}  % NOTE: added, P:599
-
-
-\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,font=\normalfont\bfseries] % CHANGED (USER 14): local list tightening removed
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,font=\normalfont\bfseries]
+\item[(M1)] \emph{A fixed length needs a cooldown, and a cooldown needs a finite-sum estimator} (memory-limited % SRC: muon/findings.md:337-366; paper/audit/evidence/num-noise.md:42 (absolute vs relative), F3, F4, F6; audit AE-3 with the verifier's corrections miss-3, miss-4
+instances, constant parameters, three seeds, runs started at a relative squared distance $10^{-14}$; not shown). At a constant spectral length $\eta$ the iterates cannot converge:
+\[
+\max\big(F(W_t),F(W_{t+1})\big)-F_\ast\ge\muop\eta^2/8\qquad\text{whenever the step is nonzero}
+\]
+(Lemma~\ref{app:lem:cooldown}(b); the distance form for quadratics and exact gradients is \cite[Lemma~4]{jawanpuria2026constant}). Variance reduction keeps this floor: with the SAGA
+estimator the iterates settle at the absolute squared distance $\nF{W-W_\ast}^2=3.8\,\eta^2$ (softmax) or $6.0\,\eta^2$
+(least squares) for $\eta\in\{10^{-1},10^{-2},10^{-3}\}$, whereas the floor of standard Muon at $b=32$ is linear in its
+learning rate (two values tried). A nuclear-scaled length removes this floor but not the noise: at $b=32$ the
+minibatch gradient settles at relative squared distances $0.12$ and $0.048$, a STORM buffer \cite{cutkosky2019momentum}
+at $0.041$ and $0.0091$. Among the estimators tested, only % SRC: muon/results/digest.md:55,111,153,211,257,304 (L-SVRG-Muon (joint): 0/10 on five instances, 1/10 on soft-cond); muon/findings.md:345-347 (soft map 2.3e-25 on least squares); muon/results/digest.md:564,597 (stationary level = median over the second half of the run)
+the SAGA estimator goes lower: to relative squared distances $4.4\cdot10^{-26}$ (softmax) and $1.4\cdot10^{-22}$ (least
+squares, still decreasing at the end of the run) with a nuclear-scaled or clipped length, to $2.3\cdot10^{-25}$ on least
+squares with the soft map at a fixed length (its step vanishes with $\omega$), and to the rounding floor with fixed
+lengths cooled geometrically (exact polar factor, or ns5 with $\epsilon=10^{-30}$; \finding{M3}). With the
+L-SVRG estimator, the tuned nuclear-scaled step misses the target within the budget on all six instances (at most one
+seed in ten reaches it).
+\item[(M2)] \emph{At batch one and untuned steps, nuclear-scaled SAGA-Muon behaves as MISO} ($n=1000$, % SRC: muon/findings.md:372-394; muon/results/digest.md:452,471,490,509,528,547 (nrank omega); audit AE-4 with the verifier's corrections (miss-5); muon/findings.md:36-37 (generator kappa = R^2/lam, not R^2/mu)
+$K\times d=10\times50$, generator ratio $R^2/\lambda\in\{0.1n,n,10n\}$, step constants $1/4$ and $1$, three seeds; at
+$R^2/\lambda=n$ these are the two memory-limited instances). The rank-one innovation dominates the polar factor
+(median nuclear rank $\nnuc\omega^2/\nF\omega^2$ along a tuned run: $1.07$ on the softmax memory-limited instance,
+$1.36$--$1.81$ on the five others), and the step drives to zero $m=\bar z+\lambda W$, the gradient of
+$\frac\lambda2\nF{W+\bar z/\lambda}^2$, as MISO does exactly. With the same indices it matches the passes of MISO where
+MISO converges ($11.8$ against $11.9$, softmax, $R^2/\lambda=n$; SAGA: $20.2$) and stalls or diverges with it at
+$R^2/\lambda=10n$: at these steps it is not a spectral method. Tuned on grids of ratio $2$, it reaches $10^{-6}$ in % SRC: muon/findings.md:512
+$20.3$ to $43.5$ passes on the four conditioning-limited instances (nine seeds of ten on one).
 \item[(M3)] \emph{With a table the cooldown converges; without one it freezes the iterate} (Figure~\ref{fig:recipe}(a); % SRC: P:626-640; muon/findings.md:476-489
-batch one, $300$ passes, five seeds, the two non-square conditioning-limited instances). With the table and the exact
-polar factor ($q=0.8$; $\mathrm{lr}_0=0.1$ on softmax, $0.3$ on least squares) the ratio of the relative squared distance
-to $\mathrm{lr}_t^2$ varies by a factor $3.2$ to $5.7$ along a run until the distance meets the rounding floor,
-$2.8\cdot10^{-29}$ (softmax) and $2.3\cdot10^{-29}$ (least squares), medians of five seeds whose second digit depends on % SRC: RP-4 (x86 replay: 2.76e-29, 2.05e-29)
-the machine. Standard Muon (ns5, Nesterov momentum $0.9$) with the table at $q=0.8$, $\mathrm{lr}_0=0.1$ stops near
-$10^{-18}$: the constant $\epsilon$ of ns5 breaks the exact scale covariance of the iteration on least squares % FIXED: SCH-5 verifier (was 'Proposition prop:schedule(c)')
+batch one, the two non-square conditioning-limited instances, $300$ passes, five seeds, unless stated). With the table and the exact polar factor ($q=0.8$; $\mathrm{lr}_0=0.1$ on softmax, $0.3$ on least squares) the ratio of
+the relative squared distance to $\mathrm{lr}_t^2$ varies by a factor $3.2$ to $5.7$ along a run until the distance meets
+the rounding floor, $2.8\cdot10^{-29}$ (softmax) and $2.3\cdot10^{-29}$ (least squares; medians, whose second digit % SRC: RP-4 (x86 replay: 2.76e-29, 2.05e-29)
+depends on the machine). Standard Muon with the table at $q=0.8$, $\mathrm{lr}_0=0.1$ stops near $10^{-18}$: the
+constant $\epsilon$ of ns5 breaks the exact scale covariance of the iteration on least squares % FIXED: SCH-5 verifier (was 'Proposition prop:schedule(c)')
 (Lemma~\ref{app:lem:scale} in Appendix~\ref{app:schedule}); with $\epsilon=10^{-30}$ it reaches $1.5\cdot10^{-29}$ and
 $4.1\cdot10^{-30}$. At its own tuned cooldown ($\mathrm{lr}_0=0.3$; $q=0.7$ on softmax, $0.75$ on least squares) it % SRC: muon/findings.md:479; NB-3 verifier; RP-2
 loses seeds: on softmax one seed of five goes below $10^{-12}$ (median $1.3\cdot10^{-7}$, worst $3.0\cdot10^{-5}$), on
 least squares four of five (worst $2.6\cdot10^{-6}$). Without a table that tuned cooldown freezes the iterate at $8\%$
-to $34\%$ of the initial squared distance at batch one, for the minibatch gradient as for MARS-M \cite{liu2025marsm} and
-Muon fed by STORM \cite{cutkosky2019momentum}: the cooldown outruns an estimator that does not vanish at $W_\ast$. % FIXED: LIT-8 verifier
-Figure~\ref{fig:recipe}(a) shows the least-squares instance with these configurations: the exact polar factor at % SRC: figures_report.md:183-193
-$q=0.8$, $\mathrm{lr}_0=0.3$; standard Muon at $q=0.8$, $\mathrm{lr}_0=0.1$, with $\epsilon=10^{-7}$ and $10^{-30}$; the
-minibatch gradient and MARS-M at $q=0.75$, $\mathrm{lr}_0=0.3$. At batch one, standard Muon fed by the table needs
-$13.4$--$25.5$ passes to $10^{-6}$ on the four conditioning-limited instances, about as many as damped SAGA in a frozen
-polar metric ($12.9$--$24.4$) and more than in the covariance metric ($13.5$--$16.1$) except for a tie; its tuned
-configurations are close to a sharp stability threshold in $q$, and only $7/10$, $9/10$, and $9/10$ confirmation seeds
-reach the target on three instances. The configuration $q=0.8$, $\mathrm{lr}_0=0.1$ avoids these failures
-($21.3$--$26.4$ passes).
-\end{description}  % NOTE: added, P:641
+to $34\%$ of the initial squared distance, for the minibatch gradient as for MARS-M \cite{liu2025marsm} and Muon fed by
+STORM \cite{cutkosky2019momentum}: the cooldown outruns an estimator that does not vanish at $W_\ast$. % FIXED: LIT-8 verifier
+Figure~\ref{fig:recipe}(a) shows, on least squares, the exact polar factor, standard Muon at $q=0.8$ with both values % SRC: figures_report.md:183-193
+of $\epsilon$, and, without a table, the minibatch gradient and MARS-M at the tuned cooldown.
 
-\paragraph{What Proposition~\ref{prop:schedule} does not certify.} Part (a) of its complete statement % FIXED: NL-15/SCH-5 (part reference made explicit)
-(Appendix~\ref{app:schedule}) contains no rank factor, since the staleness is measured in the spectral norm and a step in
-the polar direction has spectral length at most $\eta_t$. The proposition certifies the convergence mechanism but not
-the speed of the method. Its schedule is \eqref{eq:recipe} with $q=\rho^{n/(2b)}$. On the two non-square % SRC: SCH-2, NB-5 and math-schedule-V1 verifiers; num-m5_certified_constants.py rerun, general_c.out
-conditioning-limited instances, the cooldown certified with the closed form $\LTab=\Lop+10AL_{\max}$ has a $\log(1/q)$
-$3.3\cdot10^4$ to $8.9\cdot10^4$ times smaller than $\log(1/0.8)$, the value of the runs, with the sure age bounds of cyclic or
-reshuffled orders, and $6.3\cdot10^5$ to $9.3\cdot10^5$ times smaller with the high-probability bound for the
-independent uniform batches that the runs use (horizon $T=300$ passes, $\delta=0.05$ or $0.01$). The general condition
-of Lemma~\ref{app:lem:cooldown}(c), with $\vartheta=1$ and the instances' $\bar L$, certifies cooldowns about $2.2$ times
-faster in $\log(1/q)$ ($1.5\cdot10^4$ to $4.1\cdot10^4$ and $2.9\cdot10^5$ to $4.3\cdot10^5$ times slower than the runs).
-These conditions are sufficient: our proof requires them, the runs do not meet them. Also, along one such run on each
-instance, the error of the estimator is $2.3$ to $3.5$ times the gradient norm, both measured in the nuclear norm, so
-the bound of part (a) cannot explain the decrease; nor is averaging over the sampled index established as its cause
-(the one-step mean of $D_{t+1}/D_t$ is $0.990$--$1.005$ at the states examined). The proposition does not provide a critical value for $q$, nor does it address momentum.
+On the four conditioning-limited instances (ten seeds), standard Muon fed by the table needs $13.4$--$25.5$ passes to % SRC: muon/findings.md:506-523 (part B; the B-SAGA rows are M1's factor-2 grids, lines 519-521); audit AE-5 with the verifier's correction
+$10^{-6}$, about as many as B-SAGA in the polar metric of $W_0$ ($12.9$--$24.4$) and more than B-SAGA in the covariance
+metric ($13.5$--$16.1$) except for a tie (these two on grids of ratio $2$). Its tuned settings sit next to a sharp
+stability threshold in $q$: only $7/10$, $9/10$ and $9/10$ seeds reach the target on three instances. One setting for
+all instances, $q=0.8$, $\mathrm{lr}_0=0.1$, avoids these failures ($21.3$--$26.4$ passes).
+\end{description}
 
-\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,font=\normalfont\bfseries] % CHANGED (USER 14): local list tightening removed  % NOTE: added, the environment opening is outside the copied range
-\item[(M4)] \emph{Minibatches: details.}  % NOTE: added, the item header of P:692 is outside the copied range
-At batch one the fastest spectral variant needs $0.92$--$1.06$ of the passes of the fastest control, both tuned on the % SRC: P:686; muon/findings.md:533-541 (batch-one table; 7/10 on soft-cond)
-same grid of cooldowns (on one instance it reaches the target on $7$ of $10$ seeds).
-At $b=16$ or $32$, on the four conditioning-limited instances, the fastest spectral variant of \eqref{eq:recipe} needs % SRC: P:689-691; F11
-$0.81$--$1.04$ of the passes of nuclear-scaled SAGA-Muon. Nuclear-scaled SAGA-Muon itself outperforms the Euclidean methods once its step size is sufficiently resolved. Against
-Euclidean methods on softmax, it uses $0.74$ and $0.75$ of their passes at $b=4$ and $16$; on least squares, the ratios are
-$0.74$ and $0.55$. At batch one, the corresponding ratios against Euclidean methods are $0.91$ and $1.04$; on the square
-least-squares instance, they are $1.30$ and $1.11$ at $b=1$, $4$. On step-size grids of factor $2$, nuclear-scaled
-SAGA-Muon had appeared $1.7$ to $2.7$ times slower at $b=16$, with its fastest steps close to the stability threshold.
-Pass counts exclude each step's factorization.
-\item[(M5)] \emph{Sampling order} (Figure~\ref{fig:recipe}(c); SAGA-Muon with the exact polar factor, passes to % SRC: figures_report.md:200-224; P:622-624, 700-704
-$10^{-9}$ at the fastest cooldown that every seed follows to the target, median of five seeds). On the two
-memory-limited instances a fresh permutation per pass, which refreshes every table entry once per pass, needs fewer
-passes than independent batches at each $b\in\{1,5,20,50\}$ ($9.1$--$19.8$ against $16.7$--$23.3$). On the ``model'', a
-sum of $n=1000$ quadratics with identical Hessians, it needs fewer at $b=1$ ($7.1$ against $10.5$), as many within the
-resolution at $b=5$ and $20$ ($9.1$ against $9.4$, $9.4$ against $8.7$), and more at $b=50$ ($9.1$ against $7.0$). Linear SAGA on this model
-($c=\gamma n\lambda$) gives a partial % FIXED: removed "see note B4 of the main study;" (unavailable material)
-explanation: when $n\to\infty$, the expected squared error drops per pass by $\min\{2c,1\}$ nats under independent sampling
-(the ceiling of independent sampling) or up to two under a fresh permutation ($\min\{2,\log\frac{2-g}g\}$ at a fixed step % FIXED: M3 reference removed; 'proved' replaced by 'stated without proof here' (next line)
-$g=\gamma\lambda$; stated without proof here). Single runs drop by about $1.6$ nats per pass under independent sampling (measured for
-$n=1000$). On such a sum of quadratics, SAGA-Muon follows a cooldown of $1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with
-independent sampling and $1.7$--$1.9$ with a fresh permutation: the memory factor bounds the average error, but not that of
-a single run.
+\paragraph{What Proposition~\ref{prop:schedule} does not explain.}\label{app:exp:limits} Part (a) of the restated % FIXED: audit AE-6 with the verifier's corrections (miss-10); NL-15/SCH-5
+proposition (Appendix~\ref{app:schedule}) carries no rank factor: each per-sample correction $\nabla g_i(W)-z_i$ of a
+GLM has rank one, so that its nuclear and spectral norms coincide, and the staleness is measured in the spectral norm,
+in which a polar step has length at most $\eta_t$ (Lemma~\ref{app:lem:staleness}). The proposition certifies the
+convergence mechanism, not the speed of the runs: on the two non-square conditioning-limited instances, the cooldown
+certified with % SRC: SCH-2, NB-5 and math-schedule-V1 verifiers; num-m5_certified_constants.py rerun, general_c.out
+the closed form $\LTab=\Lop+10AL_{\max}$ has a $\log(1/q)$ $3.3\cdot10^4$ to $8.9\cdot10^4$ times smaller than that of
+the runs, $\log(1/0.8)$, with the sure age bounds of cyclic or reshuffled orders, and $6.3\cdot10^5$ to $9.3\cdot10^5$
+times smaller with the high-probability bound for the independent uniform batches that the runs use (horizon $T=300$
+passes, $\delta=0.05$ or $0.01$). The general condition of Lemma~\ref{app:lem:cooldown}(c), with $\vartheta=1$ and the
+instances' $\bar L$, certifies cooldowns about $2.2$ times faster in $\log(1/q)$ ($1.5\cdot10^4$ to $4.1\cdot10^4$ and
+$2.9\cdot10^5$ to $4.3\cdot10^5$ times slower than the runs). These conditions are sufficient: our proof requires them,
+the runs do not meet them.
 
-The memory-limited instances require $1.73$ to $2.73$ times the passes of this quadratic model with independent % SRC: figures_report.md:201-224 (ratios recomputed from the medians)
-batches, but $0.97$ to $1.34$ times the passes of the model with a permutation at $b=20$ and $50$. Why the instances
-require more passes is not established in this study. Permutation order has been observed to improve SAGA-type methods
-(with Finito \cite{defazio2014finito}). Linear convergence rates have been established for reshuffled and cyclic orders
-\cite{ying2017variance,park2020linear}, and for the cyclic method DIAG the squared distance after $m$ passes is below % FIXED: LIT-5 verifier
-$((\kappa-1)/(\kappa+1))^{2m}$ times its initial value \cite[Corollary~3]{mokhtari2018surpassing}, a factor below
-$e^{-1}$ per pass for $\kappa<4.08$ (our computation).
-\end{description}  % NOTE: added, P:719
+Nor does the one-step inequality explain the runs. Along one run on each instance (exact polar factor, batch one, % SRC: muon/notes_theory.md:661-667 (seed 10, seven states, error ratios [2.69,3.45] and [2.32,3.42], E_j D_+/D in [0.990,1.005])
+$q=0.8$, $\mathrm{lr}_0=0.1$, one seed, seven states between passes $2$ and $26$), the nuclear-norm error of the
+estimator, averaged over the sampled index, is $2.3$ to $3.5$ times $\nnuc{\nabla F}$, whereas the one-step inequality
+behind part (b) (Lemma~\ref{app:lem:cooldown}(a)) certifies a decrease only for an error below $\nnuc{\nabla F}/2$: it
+certifies none at these states. Averaging over the sampled index is not established as the cause of the decrease either
+(the exact mean of $D_{t+1}/D_t$ over the index is $0.990$--$1.005$). The proposition gives no critical value of $q$
+and does not cover momentum.
+
+\begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,font=\normalfont\bfseries]
+\item[(M4)] \emph{With minibatches the spectral map saves passes: details} (conditioning-limited instances; passes to $10^{-6}$,
+medians of ten seeds, % SRC: P:686; muon/findings.md:527-541 (batch-one table; 7/10 on soft-cond); paper/audit/evidence/num-m6m7.md:48
+one draw of the data). At batch one the fastest spectral variant needs $0.92$--$1.06$ of the passes of the fastest
+control, both tuned on the same cooldown grid (on one instance it reaches the target on $7$ of $10$ seeds). At $b=16$ % SRC: P:689-691; F11; muon/findings.md:543-559; paper/audit/evidence/num-m6m7.md:26-30, 74-94, 200-206 (finer grid, five cells retuned; the two Euclidean/nuclear-scaled ranges robust)
+or $32$, on the four instances, it needs $0.81$--$1.04$ of the passes of nuclear-scaled SAGA-Muon
+and $0.41$--$0.89$ of those of the faster of SAGA and B-SAGA, also when five of the eight cells are retuned on a
+cooldown grid four times finer; against the fastest control it needs $0.58$--$0.93$, or $0.69$--$0.95$ on that finer grid.
+
+On the two non-square conditioning-limited instances, nuclear-scaled SAGA-Muon (steps on grids of ratio $2^{1/4}$) is % SRC: muon/findings.md:680-735 (M5b); audit AE-7 with the verifier's corrections (miss-8)
+itself ahead of the faster of SAGA and B-SAGA with minibatches: it needs $0.74$ and $0.75$ of their passes at $b=4$ and
+$16$ on the softmax instance, $0.74$ and $0.55$ on the least-squares one. It is on a par at batch one ($0.91$ and
+$1.04$) and, on the square least-squares instance, behind at $b=1$ and $4$ ($1.30$ and $1.11$). The same comparison on grids of ratio $2$ makes it $1.7$ to $2.7$ times
+slower at $b=16$: its fastest steps end at a cliff on the small-step side, which such a grid misses (on the two
+non-square conditioning-limited instances a step $2^{-1/4}$ smaller is $2.3$ to $6.3$ times slower for $b\ge4$, while a
+larger one costs at most $26\%$ up to $b=16$). B-SAGA in the covariance metric, the fastest method at batch one on
+these three instances (tied on the square one), is not in this comparison.
+\item[(M5)] \emph{Sampling order: on the memory-limited instances a fresh permutation per pass saves % SRC: muon/findings.md:575-597, 788-806; figures_report.md:200-224; audit AE-8 with the verifier's corrections (miss-6, miss-7)
+passes} (Figure~\ref{fig:recipe}(c); SAGA-Muon with the exact polar factor, no momentum, five seeds). Let $q_\star^2$ be % SRC: muon/experiments/exp_M9_schedule.py:102-103, 242-249, 612-629 (on schedule: final dist^2/lr^2 <= 100 x the median at the slowest rho; quorum 80%; fastest = fewest median passes among the cooldowns that all seeds reach)
+the smallest factor of $\mathrm{lr}^2$ per pass of the grid at which at least four of the five seeds stay on schedule (end with a ratio of
+squared distance to $\mathrm{lr}^2$ at most $100$ times its median at the slowest cooldown of the grid). With independent batches, $q_\star^2=0.27$--$0.43$ on the memory-limited instances for $b=5$ to $50$, next to the
+\emph{memory factor} $(1-b/n)^{n/b}\approx e^{-1}$, the probability that a table entry is not refreshed during a pass. A
+fresh permutation refreshes every entry once per pass: at $b=20$ and $50$ it moves $q_\star^2$ to $0.10$--$0.18$, and at
+each $b\in\{1,5,20,50\}$ it needs fewer passes to $10^{-9}$ ($9.1$--$19.8$ against $16.7$--$23.3$, read at the cooldown
+with the fewest median passes among those at which all five seeds reach the target). On the \emph{model}
+$f_i(W)=\frac12\nF{W-y_i}^2$, $W\in\R^{10\times1}$, $n=1000$ (identical Hessians; the polar factor is
+$\omega/\nF\omega$), it needs fewer passes at $b=1$ ($7.1$ against $10.5$), as many within the resolution at $b=5$ and
+$20$ ($9.1$ against $9.4$, $9.4$ against $8.7$), and more at $b=50$ ($9.1$ against $7.0$), and its $q_\star^2$ is $0.22$ in
+both orders at $b=20$ and $50$.
+
+A linear model explains part of these observations. For linear SAGA with step $\gamma$ on $n$ quadratics with a common % SRC: audit m5_math (derivation and simulation), confirmed by the verifier's independent simulation
+Hessian $H$, an eigenvalue $h$ of $H$ gives an error mode with step $g=\gamma h$ per iteration ($ng$ per pass). As
+$n\to\infty$ the expected squared error of a mode decays per pass by at most one nat under independent sampling
+(exactly $\min\{2ng,1\}$ nats at fixed $ng$, and $2(1-g)/(2-g)$ at fixed $g$), and by up to two nats under a fresh
+permutation ($\min\{2,\log\frac{2-g}g\}$ at fixed $g$). These limits are stated here without proof; we checked them by % FIXED: no pointer to project notes (verifier miss-7)
+simulation. Single runs decay faster than the expectation: about $1.6$ nats per pass at the best step (independent % SRC: results/B4b_summary.json typical/n=1000/2 (median 1.635, pooled 1.634, min 1.55, max 1.71, 12 seeds); muon/findings.md:812-818 (x_star after 80 passes, 20 runs, >= 80% on schedule)
+sampling, $n=1000$, median of twelve runs, single runs $1.55$ to $1.71$; measured). On the model, SAGA-Muon at batch
+one follows cooldowns of $1.2$--$1.3$ nats of $\mathrm{lr}^2$ per pass with independent sampling and $1.7$--$1.9$ with a
+fresh permutation ($n=10^2$ to $10^4$, $80$ passes, at least $16$ of $20$ runs on schedule): the memory factor bounds the decay of the
+expected error of the table, not that of a single run.
+
+With independent batches the memory-limited instances need $1.73$ to $2.73$ times the passes of the model ($b=1$ to % SRC: figures_report.md:201-224 (ratios recomputed from the medians); muon/findings.md:803-806
+$50$); with a fresh permutation at $b=20$ and $50$, only $0.97$ to $1.34$ times. Why the instances need more passes is
+not established. A permutation order was observed to help Finito (up to a factor $2$) and, less, SAGA % FIXED: verifier miss-7 (Defazio et al. 2014, Section 3, read on a rendered page)
+\cite[Section~3]{defazio2014saga}; see also \cite{defazio2014finito}. Linear rates are proved for reshuffled and cyclic
+orders \cite{ying2017variance,park2020linear}. For the cyclic method DIAG at the step $2/(\mu+L)$ on $\mu$-strongly convex, $L$-smooth % FIXED: LIT-5 verifier; kappa' is the component condition number (verifier miss-7)
+components, $k$ passes multiply the squared distance by at most $((\kappa'-1)/(\kappa'+1))^{2k}$, $\kappa'=L/\mu$
+\cite[Corollary~3]{mokhtari2018surpassing}, less than $e^{-1}$ per pass if $\kappa'<4.08$ (our computation).
+\end{description}
 
 
 % ---- Line ranges copied from paper/paper_saga_to_muon.tex ----
@@ -388,3 +431,4 @@ $e^{-1}$ per pass for $\kappa<4.08$ (our computation).
 % app:comp : 517-542
 % app:offset: 544-553, 555-562, 577-583
 % app:exp  : 348-360, 586-598 (M1, M2), 626-640 (M5), 674-682 (limits of prop:schedule), 693-698 (M6, 2nd paragraph), 706-718 (M7 model)
+% app:exp was restructured on 2026-12-12 (review item 10): one protocol list, M1-M3, the labelled limits paragraph, M4-M5.
