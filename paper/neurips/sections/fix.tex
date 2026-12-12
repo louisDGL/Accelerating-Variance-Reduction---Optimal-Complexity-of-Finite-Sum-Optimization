@@ -86,14 +86,14 @@ four \emph{conditioning-limited} (from $8.7n$ to $48n$). Costs are passes over t
 distance $\nF{W-W_\ast}^2/\nF{W_\ast}^2$ of $10^{-6}$ ($10^{-9}$ where memory limits). Steps are tuned on five seeds % SRC: P:357-360
 and compared on ten fresh ones; differences below about $10\%$ are not resolved.
 
-\finding{M3} \emph{Measured: with a table the cooldown converges; without one it freezes} (Figure~\ref{fig:recipe}(a); % SRC: P:628-629
-batch one, two non-square conditioning-limited instances, five seeds; Appendix~\ref{app:exp}, \finding{M3}). With the table, the exact
-polar factor and $q=0.8$, the relative squared distance stays roughly proportional to $\mathrm{lr}_t^2$ until % SRC: P:630-631; muon/findings.md:478 (band 3.2-5.7; floors 2.8e-29, 2.3e-29: Appendix E)
-rounding stops it at $2$--$3\cdot10^{-29}$. Standard Muon with the table ($q=0.8$, $\mathrm{lr}_0=0.1$) % SRC: P:631-632; muon/findings.md:480-481
-stops near $10^{-18}$, a floor set by ns5's $\epsilon$ (below $2\cdot10^{-29}$ with $\epsilon=10^{-30}$); at its tuned
-cooldown, some seeds stall higher. Without a table, at that cooldown the minibatch gradient, MARS-M % SRC: muon/findings.md:479
-\citep{liu2025marsm} and Muon fed by STORM \citep{cutkosky2019momentum} \emph{freeze} at $8$--$34\%$ of the initial
-squared distance: the steps shrink, the estimator's error does not. % SRC: P:634-635; muon/findings.md:482-484 (b=1)
+\finding{M3}--\finding{M5} \emph{Measured} (details in Appendix~\ref{app:exp}). With a table, exact polar steps at % SRC: USER 30 (summary of M3-M5; the details stay in Appendix E)
+batch one and $q=0.8$ reach the minimizer up to rounding error on the two non-square conditioning-limited instances, whereas without a table, at % SRC: P:628-631; muon/findings.md:478 (floors 2.8e-29, 2.3e-29: Appendix E, M3)
+Muon's tuned cooldown, the minibatch gradient, MARS-M \citep{liu2025marsm} and Muon fed by STORM % SRC: P:634-635; muon/findings.md:479-484 (b=1); Appendix E, M3 (8% to 34%)
+\citep{cutkosky2019momentum} freeze at $8$--$34\%$ of the initial squared distance (Figure~\ref{fig:recipe}(a), \finding{M3}).
+At $b=16$ or $32$ on the four conditioning-limited instances, the fastest spectral variant (polar factor or ns5, with % SRC: P:689-691 (F11); P:686; muon/findings.md:533,541; Appendix E, M4: 0.58-0.93 and 0.69-0.95 against the control (both grids), 0.41-0.89 against SAGA/B-SAGA on both grids, 0.92-1.06 at batch one
+or without momentum) needs $0.58$--$0.93$ of the passes of the fastest control map ($0.69$--$0.95$ with five of the eight cases
+retuned on a finer grid) and $0.41$--$0.89$ of those of the faster of SAGA
+and B-SAGA \citep{driggs2019biased}, but is level with the controls at batch one (Figure~\ref{fig:recipe}(b), \finding{M4}); where memory limits, a fresh permutation per pass beats independent batches (Figure~\ref{fig:recipe}(c), \finding{M5}). % SRC: figures_report.md:200-215 (soft-mem, ls-mem, b=1,5,20,50); P:702-703
 
 \begin{figure}[t]
 \centering
@@ -106,11 +106,4 @@ Appendix~\ref{app:exp}, \finding{M5}): passes to $10^{-9}$ against $b$, independ
 pass, at the cooldown with the fewest median passes of those where all five seeds reach the target.}
 \label{fig:recipe}
 \end{figure}
-\looseness=-1 % one line shorter if TeX can (page budget, user item 25)
-\finding{M4} \emph{Measured: with minibatches the spectral map saves passes} (Figure~\ref{fig:recipe}(b)). On the four % SRC: P:689-691 (F11); the two instances of panel (b) are named in its caption
-conditioning-limited instances at $b=16$ or $32$, the fastest \emph{spectral} variant (polar factor or ns5, with or
-without momentum) needs $0.58$--$0.93$ of the passes of the fastest control ($0.69$--$0.95$ with five of these eight cases retuned on a finer grid) % SRC: coordinator request (p4/requests.json; Appendix app:exp, M4, new text of the apply pass: five of the eight cells retuned on a cooldown grid four times finer)
- and $0.41$--$0.89$ of those of the faster of SAGA and its damped variant B-SAGA
-\citep{driggs2019biased}; at batch one it is level with the controls (Appendix~\ref{app:exp}, \finding{M4}). % SRC: P:686; muon/findings.md:533,541 (0.92-1.06: Appendix E, M4)
-Where memory limits, a fresh permutation per pass beats independent batches % SRC: figures_report.md:200-215 (soft-mem, ls-mem, b=1,5,20,50); P:702-703
-(Figure~\ref{fig:recipe}(c); Appendix~\ref{app:exp}, \finding{M5}).
+
