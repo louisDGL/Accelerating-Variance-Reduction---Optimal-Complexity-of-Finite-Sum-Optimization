@@ -1,7 +1,7 @@
 % words: about 500
 \section{Introduction}\label{sec:intro}
 
-For a smooth strongly convex finite sum $F=\frac1n\sum_{i=1}^n f_i$, SVRG \citep{johnson2013accelerating} and SAGA
+\looseness=-1 For a smooth strongly convex finite sum $F=\frac1n\sum_{i=1}^n f_i$, SVRG \citep{johnson2013accelerating} and SAGA
 \citep{defazio2014saga} converge linearly with a constant step, where SGD stalls at a noise floor: SAGA corrects the % SRC: P:112-115
 sampled gradient with a table of past ones, so its estimator is unbiased and its error vanishes at the minimizer.
 Muon \citep{jordan2024muon} steps along the polar factor $UV^\top$ (approximated by Newton--Schulz iterations) of each
@@ -10,7 +10,7 @@ it is steepest descent for the spectral norm \citep{bernstein2024old}. The polar
 gradient estimate $\omega$ gives a biased step, $\E[\polar(\omega)]\ne\polar(\E[\omega])$ in general, and the iterates
 can settle away from the minimizer (an \emph{offset}). Does SAGA's estimator remove it?
 
-Variance reduction in Muon is mostly momentum-based \citep{liu2025marsm}; Muon's theory under gradient noise is recent % SRC: F13; packets LIT-1, LIT-7 (verifier's wording)
+\looseness=-1 Variance reduction in Muon is mostly momentum-based \citep{liu2025marsm}; Muon's theory under gradient noise is recent % SRC: F13; packets LIT-1, LIT-7 (verifier's wording)
 \citep{xie2026muon,chen2026when}. Finite-sum estimators entered polar steps as SVRG's snapshot on separable data
 \citep{li2026implicit} and as federated control variates \citep{takezawa2025fedmuon}, which, with one client per
 round, one local step, exact gradients and no momentum, form a batch-one SAGA table at constant length
@@ -25,18 +25,16 @@ under Cram\'er's condition (excluding finite data sets), polynomially decreasing
 momentum, this limit gradient is, up to $o(1/b)$, a fixed matrix over an effective batch size $b_{\mathrm{eff}}\ge b$:
 the bias law \eqref{eq:biaslaw} (Theorem~\ref{thm:beff}; the digits \citep{pedregosa2011scikit} of
 Figure~\ref{fig:bias}(a) lie outside it).
-\item \textbf{SAGA-Muon (Section~\ref{sec:method}, Algorithm~\ref{alg:sagamuon}).} We keep Muon's update and feed it
-SAGA's estimator, and we shrink the learning rate by a factor $q<1$ at every pass over the data (a geometric
-cooldown); since a polar step has the length of the learning rate, the steps shrink geometrically.
-\item \textbf{What the table guarantees (proved and measured; Section~\ref{sec:theory}).} With a SAGA or SVRG estimator, the minimizer, % SRC: prop:comp (F6); USER 3 corrected by F1-F3
+\item \textbf{SAGA-Muon (Section~\ref{sec:fix}, Algorithm~\ref{alg:sagamuon}).} Muon's update fed by SAGA's estimator,
+with the learning rate, hence the length of the polar step, cut by a factor $q<1$ per pass (a geometric cooldown).
+\item \textbf{What the table guarantees (proved and measured; Section~\ref{sec:fix}).} With a SAGA or SVRG estimator, the minimizer, % SRC: prop:comp (F6); USER 3 corrected by F1-F3
 with the memory evaluated there, is the only state no step moves (Proposition~\ref{prop:comp}: a fixed point, not
 its attraction). Our linear-rate proof (exact polar steps, no momentum, generalized linear model, bounded-age table) % SRC: P:676-678 (3.3e4-9.3e5 in log(1/q), rounded outwards; F3)
 needs cooldowns $10^4$ to $10^6$ times slower than ours (Proposition~\ref{prop:schedule}).
-\item \textbf{What SAGA-Muon does (measured; Sections~\ref{sec:synth}--\ref{sec:exp}).} In our % SRC: P:629-635 (M5; F1, F2)
-runs (batch one, two instances, $q=0.8$), the iterates reach the minimizer up to rounding error
-with the exact polar factor; without a table, at Muon's tuned cooldown, they stall (Figure~\ref{fig:recipe}(a)).
-At $b=16$ or $32$ on % SRC: P:689-691 (F11); P:759-764 (F9)
-four ill-conditioned synthetic instances, the fastest polar variant needs fewer passes than SAGA and its damped
-variant B-SAGA \citep{driggs2019biased}. On MNIST, SAGA-Muon reaches a gap of $10^{-6}$ in fewer passes and less
+\item \textbf{What SAGA-Muon does (measured; Sections~\ref{sec:fix}--\ref{sec:exp}).} With the exact % SRC: P:629-635 (M5; F1, F2)
+polar factor at batch one and $q=0.8$, the iterates reach the minimizer up to rounding error on two instances, and
+stall without a table at Muon's tuned cooldown (Figure~\ref{fig:recipe}(a)). At $b=16$ or $32$ on four % SRC: P:689-691 (F11); P:759-764 (F9)
+ill-conditioned synthetic instances, the fastest polar variant needs fewer passes than SAGA and B-SAGA
+\citep{driggs2019biased}. On MNIST, SAGA-Muon reaches a gap of $10^{-6}$ in fewer passes and less
 time than SAGA with a constant step, but the schedule changes too.
 \end{itemize}

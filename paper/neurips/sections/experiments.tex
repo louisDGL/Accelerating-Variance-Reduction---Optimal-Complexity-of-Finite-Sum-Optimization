@@ -2,20 +2,19 @@
 % The synthetic protocol (instances, classes, metric, seeds) moved to Section sec:fix ("Protocol" paragraph, sec4).
 \section{A real-data benchmark: MNIST}\label{sec:exp}
 
-On MNIST, SAGA-Muon needs the fewest passes to reach gaps below about $3\cdot10^{-3}$ and the least time to % SRC: MN[confirmed.*.points] (median first checkpoint below the target: passes to 3e-3, SAGA 10 and SAGA-Muon 9; to 1e-2, 6 and 7.5; all five methods checked)
+\looseness=-1 On MNIST, SAGA-Muon needs the fewest passes to reach gaps below about $3\cdot10^{-3}$ and the least time to % SRC: MN[confirmed.*.points] (median first checkpoint below the target: passes to 3e-3, SAGA 10 and SAGA-Muon 9; to 1e-2, 6 and 7.5; all five methods checked)
 reach $10^{-4}$ and below; SAGA is faster to coarser gaps (measured; Appendix~\ref{app:figs}). The gain is not % SRC: MN[summaries.SAGA.targets.0.001]=1.72 s, MN[summaries.SAGA–Muon.targets.0.001]=2.17 s; 1e-4: 3.28 s and 2.85 s
 the polar map's alone: SAGA-Muon also uses a tuned cooldown, SAGA a constant step. % SRC: MN[selected]; P:763-765
 
-\paragraph{Setup.} We run the convex benchmark of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
+\paragraph{Setup.}\looseness=-1  We run the convex benchmark of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
 the $n=60{,}000$ MNIST training images \citep{lecun1998gradient} ($d=784$ pixels in $[0,1]$, $K=10$, no intercept, % SRC: P:723-726
 $\lambda=10^{-4}$). The metric is the optimality gap $F(W)-F_{\mathrm{ref}}$; $F_{\mathrm{ref}}$ (L-BFGS) is % SRC: P:723-726
 certified to within $\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. Five methods run $65$ passes with $b=128$: % SRC: P:726-727; P:727-728; MN[reference.gap_upper_bound]
-SVRG (snapshot every $469$ updates), L-SVRG \citep{kovalev2020dont} % SRC: MN[protocol.periodic_inner_steps]=469; P:727-728
-(snapshot retaken with probability $b/n$ per update) and SAGA, with constant steps; % SRC: MN[protocol.loopless_refresh_probability]=0.0021333=128/60000
+SVRG, L-SVRG \citep{kovalev2020dont} and SAGA, with constant steps (snapshots: Appendix~\ref{app:figs}); % SRC: MN[protocol.periodic_inner_steps]=469; MN[protocol.loopless_refresh_probability]=128/60000; P:727-728
 SAGA-Muon \eqref{eq:recipe}, exact polar factor and no momentum; and L-SVRG-Muon, the same step fed by % SRC: P:728-729
 L-SVRG. Step rules are tuned on two seeds ($16$ passes) and run on five others. % SRC: MN[protocol.tuning_seeds]=[0,1]; MN[protocol.tuning_passes]=16; P:731-734 % SRC: MN[protocol.confirmation_seeds]
 
-\paragraph{Results.} Counted in updates (three times as many per pass for SAGA and SAGA-Muon), % SRC: P:748-750; 2b+n/m = 383.9 (make_figP5_mnist.py)
+\paragraph{Results.}\looseness=-1  Counted in updates (three times as many per pass for SAGA and SAGA-Muon), % SRC: P:748-750; 2b+n/m = 383.9 (make_figP5_mnist.py)
 the three constant-step methods are close (Table~\ref{tab:mnist}). % SRC: P:752-753
 SAGA-Muon reaches a gap of $10^{-6}$ after $23$ passes (SAGA: $58$) and the certified error % SRC: P:759-760; figures_report.md:258,268; MN[selected] (tuned cooldown against tuned constant step: confound stated in the section opening)
 of $F_{\mathrm{ref}}$ after $56$ (Figure~\ref{fig:mnist}). A polar update is slower, so SAGA reaches $10^{-3}$ first % SRC: figures_report.md:269; P:762-763 (us/update 275, 450)

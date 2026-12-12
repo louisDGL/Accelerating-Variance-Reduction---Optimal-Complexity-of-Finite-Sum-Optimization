@@ -2,8 +2,7 @@
 \section{Muon's bias: an unbiased gradient gives a biased polar step}\label{sec:bias}
 
 We prove that the gradient along stochastic polar steps converges to minus a nuclear median of the noise, in general
-not zero (Theorem~\ref{thm:smd}: smooth strongly convex $F$, additive i.i.d.\ noise independent of the iterate, % SRC: P:490-502 (hypotheses of thm:smd)
-deterministic step lengths with infinite sum and finite sum of squares, no momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
+not zero (Theorem~\ref{thm:smd}, without momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
 exponential average of stochastic gradients with momentum $\beta$, we prove the \emph{bias law}: the limit gradient
 $G_\infty$ is, up to $o(1/b)$, a fixed matrix $g_\ast$, set by the covariance and third cumulant of one sample,
 divided by an effective batch size,
@@ -13,7 +12,7 @@ G_\infty=\frac{g_\ast}{b_{\mathrm{eff}}}+o\Big(\frac1b\Big),\qquad b_{\mathrm{ef
 under the hypotheses of Theorem~\ref{thm:beff}, which include Cram\'er's condition (it excludes finite data sets),
 polynomially decreasing lengths and exponential-average momentum (proof in Appendix~\ref{app:beff}).
 
-\paragraph{Problem formulation.}Let $W\in\R^{K\times d}$ be the weight matrix, $W_\ast$ the minimizer of $F$, $F_\ast=F(W_\ast)$, and $\nF\cdot$, % SRC: P:203-205
+\paragraph{Problem formulation.}\looseness=-1 Let $W\in\R^{K\times d}$ be the weight matrix, $W_\ast$ the minimizer of $F$, $F_\ast=F(W_\ast)$, and $\nF\cdot$, % SRC: P:203-205
 $\nop\cdot$, $\nnuc\cdot$ the Frobenius, spectral (largest singular value) and nuclear (sum of singular values) norms.
 For a singular value decomposition $\omega=U\diag(s)V^\top$ with $s>0$, the \emph{polar factor} $\polar(\omega)=UV^\top$ % SRC: P:203-205
 sets all singular values of $\omega$ to one ($\polar(0)=0$); Muon approximates it by five Newton--Schulz iterations; % SRC: P:608 (ns5)
@@ -23,7 +22,7 @@ We ask whether $G_t=\nabla F(W_t)$ vanishes along $W_{t+1}=W_t-\eta_t\polar(G_t+
 are i.i.d.\ copies of a random $K\times d$ matrix $\xi$, independent of the past.
 The polar map is nonlinear, so $\E\,\polar(G+\xi)\ne\polar(G)$ in general (in one dimension, $\polar=\operatorname{sign}$). % SRC: P:484; USER_DECISIONS item 7
 
-\paragraph{Mean field and mirror descent.}The \emph{mean field} of a stochastic polar step, $\Phi_\xi(G)=\E\,\polar(G+\xi)$,
+\paragraph{Mean field and mirror descent.}\looseness=-1 The \emph{mean field} of a stochastic polar step, $\Phi_\xi(G)=\E\,\polar(G+\xi)$,
 is a subgradient of the smoothed nuclear norm $\psi_\xi(G)=\E\big[\nnuc{G+\xi}-\nnuc\xi\big]$, which is convex and % SRC: P:341
 $1$-Lipschitz for $\nnuc\cdot$ without moments of $\xi$; $\Phi_\xi(G)=\nabla\psi_\xi(G)$ if $G+\xi$ has full rank
 almost surely (Lemma~\ref{app:lem:smooth}; randomized smoothing \citep{duchi2012randomized,jiang2026adaptive}).
@@ -44,7 +43,7 @@ of $F$, $\E[D_F(W_{t+1},W^\dagger)\mid W_t]\le D_F(W_t,W^\dagger)-\eta_t\big(\ps
 $\lim_tF(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\nnuc C^2/(2\Lop)>0$. % SRC: P:500
 \end{enumerate}
 \end{theorem}
-With $F^\ast$ the convex conjugate of $F$, $W_t=\nabla F^\ast(G_t)$, so the step is stochastic mirror descent on % SRC: P:503-509; appendix_proofs.tex Lemma app:lem:dual(a)
+\looseness=-1 With $F^\ast$ the convex conjugate of $F$, $W_t=\nabla F^\ast(G_t)$, so the step is stochastic mirror descent on % SRC: P:503-509; appendix_proofs.tex Lemma app:lem:dual(a)
 $\psi_\xi$ in the gradient variable with mirror map $F^\ast$: (a) is its one-step inequality and (b) follows by the
 Robbins--Siegmund lemma (Appendix~\ref{app:smd}). For $F=\frac12\nF W^2$ and vector parameters, this is the geometric-median algorithm of % SRC: coordinator request (p4/requests.json); appendix_proofs.tex app:smd (Cardot, Cenac and Zitt, eq. (8))
 \citet[eq.~(8)]{cardot2013efficient}, whose almost sure convergence they prove under further assumptions; the nuclear
@@ -62,10 +61,8 @@ $W_{\mathrm{LS}}$ (the minimizer: SAGA's limit, up to Monte Carlo error). (c) Sa
 dashed, zero of the mean field; dots, $64$ runs; squares, SAGA with the length $\eta=\gamma\nnuc\omega$ (zero). % SRC: P:211-212 (nuclear-scaled length); P:574-575 (zero)
 Without a table the offset is of order $1/b$.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
 \end{figure}
-Theorem~\ref{thm:smd} replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: if $0\notin\Med(\xi)$, no lengths as in (b) remove the
-\emph{offset}. Symmetric noise has $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ (hence % SRC: appendix_copied.tex app:comp (a)
-$W_t\to W_\ast$) if $0$ is also in its support; for centred $\xi$, $\nnuc C\le\E\nnuc\xi$ for all
-$C\in\Med(\xi)$ (Appendix~\ref{app:comp}, (a)--(b)). For minibatches, the first-order offset is explicit (i.i.d.\ % SRC: BLB:149-150
+\looseness=-1 Theorem~\ref{thm:smd} replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$, which holds for symmetric noise with $0$ in its support % SRC: appendix_copied.tex app:comp (a)
+(Appendix~\ref{app:comp}); if $0\notin\Med(\xi)$, no lengths as in (b) remove the \emph{offset}. For minibatches, the first-order offset is explicit (i.i.d.\ % SRC: BLB:149-150
 entries: Proposition~\ref{prop:offset}, proved under Cram\'er's condition):
 \begin{theorem}[bias law; proof in Appendix~\ref{app:beff}]\label{thm:beff}
 Let $F$ be strongly convex with Lipschitz gradient; $\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ % SRC: TM:142-144; ST:42-45 (ass:N)
@@ -78,8 +75,7 @@ of $\xi_t$); for fixed $\beta$ and law of $\zeta$, as $b\to\infty$, every point 
 satisfies \eqref{eq:biaslaw} with a deterministic $o(1/b)$ uniform over that set, where $g_\ast=g_\ast(\Sigma,K_3)$ is
 linear in $K_3$ (formula in Appendix~\ref{app:beff}). % SRC: TM:137
 \end{theorem}
-At $\beta=0$, $N_0$ has the law of $\xi$, so the limit set is that of Theorem~\ref{thm:smd}(b): Theorem~\ref{thm:beff} % SRC: ST:150-156 (N_beta = (1-beta) sum_j beta^j xi'_j; the convergence part needs only a finite second moment)
-adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
+\looseness=-1 Theorem~\ref{thm:beff} adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
 Cram\'er's condition, none of which
 Theorem~\ref{thm:smd} needs. Muon's Nesterov momentum and the digits of % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
 Figure~\ref{fig:bias}(a), whose noise is discrete and depends on $W$, lie outside it: panel (a) is an empirical check.

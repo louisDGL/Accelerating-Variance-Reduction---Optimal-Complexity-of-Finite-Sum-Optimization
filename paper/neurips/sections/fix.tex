@@ -1,16 +1,15 @@
 % words: about 1000 (body text, inline math counted as one word; caption: 66; Algorithm moved here from Appendix app:alg)
 \section{SAGA-Muon: Muon's step fed by a SAGA table}\label{sec:fix}
 
-To remove the offset, SAGA-Muon feeds Muon's update with SAGA's estimator and cuts the learning rate by a constant
-factor per pass (Section~\ref{sec:method}). We prove that the minimizer is then the only fixed point,
+\looseness=-1 To remove the offset, SAGA-Muon feeds Muon's update with SAGA's estimator and cuts the learning rate by a constant
+factor per pass. We prove that the minimizer is then the only fixed point,
 which does not show convergence, and that exact polar steps without momentum on generalized linear models with a
-bounded-age table converge linearly for a slow enough cooldown (Section~\ref{sec:theory}). On two ill-conditioned
-synthetic instances at batch one and $q=0.8$, exact polar steps with a table reach the minimizer up to rounding error % SRC: P:628-631 (M3: batch one, two instances, q=0.8); P:689-691 (M4: b=16, 32, four instances); scope added in the fixer pass (reader and rigor checks)
-where estimators without one stall, and on four instances at $b=16$ or $32$ the spectral map saves passes (measured; Section~\ref{sec:synth}; Appendix~\ref{app:exp},
-\finding{M3}--\finding{M4}).
+bounded-age table converge linearly for a slow enough cooldown. On two synthetic
+instances at batch one and $q=0.8$, a table brings exact polar steps to rounding error % SRC: P:628-631 (M3: batch one, two instances, q=0.8); P:689-691 (M4: b=16, 32, four instances); scope added in the fixer pass (reader and rigor checks)
+where estimators without one stall, and on four instances at $b=16$ or $32$ the spectral map saves passes (measured).
 
-\subsection{The method}\label{sec:method}
-We keep Muon's update and change only its input. Let
+\paragraph{The method.}\label{sec:method}
+\looseness=-1 We keep Muon's update and change only its input. Let
 $F(W)=\frac1n\sum_{j=1}^ng_j(W)+\frac\lambda2\nF W^2$, with $g_j$ the loss on example $j$ and $\lambda$ the ridge
 parameter. A SAGA table stores the gradient $z_j$ of each $g_j$ at the last iterate where $j$ was drawn ($W_0$ before),
 and their mean $\bar z$. At iteration $t$ a batch $B_t$ of $b$ distinct indices is drawn uniformly at random from
@@ -21,8 +20,8 @@ W_{t+1}=W_t-\mathrm{lr}_t\,o(\Delta_t),\qquad\mathrm{lr}_t=\mathrm{lr}_0\,q^{tb/
 \end{equation}
 then $z_j\leftarrow\nabla g_j(W_t)$ for $j\in B_t$. Without momentum $\Delta_t=\omega_t$; with Nesterov momentum $\beta$, % SRC: appendix.tex Algorithm 1 steps 4-5; equal to Keller Jordan's Muon (SCH-7 verifier)
 $\Delta_t$ is Muon's Nesterov direction (Algorithm~\ref{alg:sagamuon}, step 4). The map $o$ is the exact polar factor or ns5,
-Muon's five Newton--Schulz iterations, which divide $\Delta$ by $\nF\Delta+\epsilon$ ($\epsilon=10^{-7}$) and then map % SRC: P:608; muon/lab/polar.py:6-15 (normalization by ||M||_F+eps; singular values to about [0.68, 1.20])
-its singular values to about $0.7$--$1.2$. \emph{Standard Muon} is ns5 with Nesterov momentum $\beta=0.9$. Two
+Muon's five Newton--Schulz iterations, which first divide $\Delta$ by $\nF\Delta+\epsilon$ ($\epsilon=10^{-7}$; % SRC: P:608; muon/lab/polar.py:6-15 (normalization by ||M||_F+eps; singular values to about [0.68, 1.20]: Algorithm step 6)
+Appendix~\ref{app:alg}). \emph{Standard Muon} is ns5 with Nesterov momentum $\beta=0.9$. Two
 \emph{control} maps normalize without orthogonalizing: $\Delta/\nF\Delta$ and the coordinatewise sign. An exact polar % SRC: P:609-610
 step has spectral length $\mathrm{lr}_t$ however small $\Delta_t\ne0$ is, so $\mathrm{lr}_t$ must decrease for the iterates
 to settle: our \emph{geometric cooldown} multiplies it by $q<1$ at each pass ($n/b$ iterations). This form and
@@ -35,7 +34,7 @@ Appendix~\ref{app:alg}).
 \textit{Input:} $W_0$, ridge parameter $\lambda$, initial length $\mathrm{lr}_0$, cooldown $q\in(0,1)$ per pass, batch size $b$, map $o$, optional momentum $\beta$.\\
 \textit{Initialize} (one pass over the data): $z_i\leftarrow\nabla g_i(W_0)$ for $i=1,\dots,n$; $\bar z\leftarrow\frac1n\sum_i z_i$; buffer $Q\leftarrow0$. \textit{For} $t=0,1,2,\dots$ % FIXED: NL-13 (buffer named Q)
 \begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=0pt,topsep=2pt,parsep=0pt]
-\item \textbf{Sample} $\to$ a batch $B_t$ of $b$ distinct indices drawn uniformly at random from $\{1,\dots,n\}$, independently of the past (or the next block of a fresh permutation of each pass).
+\item \textbf{Sample} $\to$ $B_t$: $b$ distinct indices, uniform and independent of the past (or next block of a fresh permutation per pass).
 \item \textbf{Gradients} $\to$ $h_j=\nabla g_j(W_t)$ for $j\in B_t$ \hfill ($b$ gradient evaluations, as in Muon)
 \item \textbf{SAGA correction} $\to$ $\omega_t=\bar z+\lambda W_t+\frac1b\sum_{j\in B_t}(h_j-z_j)$ \hfill (noise that vanishes at $W_\ast$)
 \item \textbf{Momentum} $\to$ (optional, Nesterov) $Q\leftarrow\beta Q+\omega_t$, $\Delta_t=(1-\beta)(\omega_t+\beta Q)$; otherwise $\Delta_t=\omega_t$.
@@ -47,15 +46,14 @@ Appendix~\ref{app:alg}).
 \textit{Memory:} for a generalized linear model $\nabla g_i(W)=r_ix_i^\top$ has rank one, so the table stores $r_i\in\mathbb{R}^K$: $n\times K$ numbers.
 \end{algorithm}
 
-\subsection{What the table guarantees}\label{sec:theory}
-At $W_\ast$, once every entry has been refreshed there, each correction $\nabla g_j(W_\ast)-z_j$ is zero and
+\paragraph{What the table guarantees.}\label{sec:theory}
+\looseness=-1 At $W_\ast$, once every entry has been refreshed there, each correction $\nabla g_j(W_\ast)-z_j$ is zero and
 $\omega_t=\nabla F(W_\ast)=0$ whatever the batch: the table subtracts the noise instead of averaging it.
 \begin{proposition}[no offset with a memory; Appendix~\ref{app:comp}, part (c)]\label{prop:comp}
 For a SAGA or SVRG estimator, $W_\ast$ with its memory (table or reference point) at $W_\ast$ is a fixed point without
 offset: no sampled index, and for SVRG no refresh, moves the iterate or the memory. It is the only such fixed point.
 \end{proposition}
-We do not show that the iterates converge to it. Control variates inside Muon's step correct the same bias in federated
-learning \citep{takezawa2025fedmuon} (Appendix~\ref{app:alg}); Figure~\ref{fig:bias}(b)--(c) shows the effect. % SRC: P:580-583; numbers in Appendix app:comp (F8)
+We do not show that the iterates converge to it; Figure~\ref{fig:bias}(b)--(c) shows the effect. % SRC: P:580-583; numbers in Appendix app:comp (F8)
 
 \begin{proposition}[linear rate of exact polar steps fed by a table; Appendix~\ref{app:schedule}]\label{prop:schedule}
 Let $g_j(W)=\ell_j(Wx_j)$ with convex $C^2$ losses $\ell_j$ whose gradient is $c_\ell$-Lipschitz (a \emph{generalized % SRC: P:643-656; appendix_proofs.tex, restated Proposition prop:schedule (b); appendix_copied.tex app:nfl (GLM: convex C^2 losses)
@@ -65,28 +63,20 @@ factor, no momentum, any batch order and table entries computed at most $A$ iter
 ($q=\rho^{n/(2b)}$), $\eta_0=(2\muop D_0)^{1/2}/\LTab$, we get $D_t\le D_0\rho^t$ at every $t$ such that the age bound
 held before $t$.
 \end{proposition}
-\noindent\emph{Idea.} As a polar step moves $W$ by at most $\eta_t$ in spectral norm and each example's gradient has % SRC: SCH-4 (verifier's version, full three steps in Appendix G); NL-6
-rank one, the estimator's error is at most $2AL_{\max}\rho^{-A/2}\eta_t$ in nuclear norm: it shrinks with the step and
-acts as an extra curvature $10AL_{\max}$; an induction keeps $D_t\le D_0\rho^t$. The proposition certifies the mechanism, % SRC: P:666-669; SCH-4 verifier (phi(C eta^2)=C rho eta^2, phi(0)<=C rho eta^2 iff LTab>=2 mu); Davis analogy in Appendix G, Part (b)
+\noindent\emph{Idea.} A polar step moves $W$ by at most $\eta_t$ in spectral norm and each example's gradient has % SRC: SCH-4 (verifier's version, full three steps in Appendix G); NL-6
+rank one, so the estimator's error shrinks with the step and acts as an extra curvature $10AL_{\max}$ (Appendix~\ref{app:schedule}).
+The proposition certifies the mechanism, % SRC: P:666-669; SCH-4 verifier (phi(C eta^2)=C rho eta^2, phi(0)<=C rho eta^2 iff LTab>=2 mu); Davis analogy in Appendix G, Part (b)
 not the speed: on the two instances of \finding{M3} below, for cyclic, reshuffled or independent % SRC: P:676-678; num-m5_certified_constants.py rerun and general_c.py (1.5e4-9.3e5)
 batches, our proof requires a cooldown $10^4$ to $10^6$ times slower in $\log(1/q)$ than $q=0.8$ (Appendix~\ref{app:exp}).
-Like SAGA's certified rate \citep[Proposition~5.9]{bach2024learning}, it rests on curvature bounds valid everywhere;
-for SAGA on ridge logistic regression with condition number at least $10^4$, on our data and on data built
-from the designs of \citet[Section~5]{na2023hessian}, % SRC: P:385-389 (C1, C2; packet SAGA-9, verifier's version); theory/B3_prop59_tightness.tex:537; numbers (3.2-220) in Appendix app:saga; P:392-394; results/B3_families_summary.json (64-98% of the log gap for kappa >= 1e4)
-the two inequalities of its proof that use them account for most of the gap between its certified and measured
-rates (measured;
-Appendix~\ref{app:saga}, \finding{C1}--\finding{C2}). For ridge GLMs whose loss curvatures all vanish along a sequence
-of weights (logistic or softmax, nonzero features), no norm, the spectral one included, improves on the Euclidean
-global or per-sample condition numbers (proved; Theorem~\ref{thm:nfl}, Appendix~\ref{app:nfl}).
 
-\subsection{What we measure on synthetic problems}\label{sec:synth}
-\paragraph{Protocol.} Six synthetic instances of our own design (ridge softmax or least squares, $n\le1000$, exact % SRC: P:137-141 (own design; Na et al. only for the C2 repeat, LIT-2); P:355-357
+
+\paragraph{Synthetic protocol.}\label{sec:synth}\looseness=-1  Six synthetic instances of our own design (ridge softmax or least squares, $n\le1000$, exact % SRC: P:137-141 (own design; Na et al. only for the C2 repeat, LIT-2); P:355-357
 minimizers; Appendix~\ref{app:exp}): two \emph{memory-limited} (condition number of order $n$), % SRC: appendix_copied.tex app:exp (definition of R^2 and mu)
 four \emph{conditioning-limited} (from $8.7n$ to $48n$). Costs are passes over the data (factorizations not counted) to a relative squared % SRC: muon/findings.md:42-47 (0.5n, 0.9n; 8.7n-48n)
 distance $\nF{W-W_\ast}^2/\nF{W_\ast}^2$ of $10^{-6}$ ($10^{-9}$ where memory limits). Steps are tuned on five seeds % SRC: P:357-360
 and compared on ten fresh ones; differences below about $10\%$ are not resolved.
 
-\finding{M3}--\finding{M5} \emph{Measured} (details in Appendix~\ref{app:exp}). With a table, exact polar steps at % SRC: USER 30 (summary of M3-M5; the details stay in Appendix E)
+\looseness=-1 \finding{M3}--\finding{M5} \emph{Measured} (Appendix~\ref{app:exp}). With a table, exact polar steps at % SRC: USER 30 (summary of M3-M5; the details stay in Appendix E)
 batch one and $q=0.8$ reach the minimizer up to rounding error on the two non-square conditioning-limited instances, whereas without a table, at % SRC: P:628-631; muon/findings.md:478 (floors 2.8e-29, 2.3e-29: Appendix E, M3)
 Muon's tuned cooldown, the minibatch gradient, MARS-M \citep{liu2025marsm} and Muon fed by STORM % SRC: P:634-635; muon/findings.md:479-484 (b=1); Appendix E, M3 (8% to 34%)
 \citep{cutkosky2019momentum} freeze at $8$--$34\%$ of the initial squared distance (Figure~\ref{fig:recipe}(a), \finding{M3}).

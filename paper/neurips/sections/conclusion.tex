@@ -3,7 +3,7 @@
 \section{Conclusion and limitations}\label{sec:concl}
 
 \looseness=-1 % one line shorter if TeX can (page budget, user item 25); no effect on the wording
-Under gradient noise, stochastic polar steps do not reach the minimizer in general. For a smooth strongly convex $F$, % SRC: thm:smd (F4); P:490-502 (hypotheses of thm:smd)
+Under gradient noise, stochastic polar steps on a smooth strongly convex $F$ do not reach the minimizer in general: % SRC: thm:smd (F4); P:490-502 (hypotheses of thm:smd)
 the gradient converges to minus a nuclear median of the noise (Theorem~\ref{thm:smd}, proved). For means
 of $b$ samples, this offset is $g_\ast/b_{\mathrm{eff}}$ to first order (bias law \eqref{eq:biaslaw}, % SRC: BLB:120-124 (F5)
 Theorem~\ref{thm:beff}, proved). Both theorems assume additive i.i.d.\ noise independent of $W$. % SRC: P:829-830; thm:smd (F4)
@@ -11,11 +11,10 @@ Theorem~\ref{thm:smd} also assumes deterministic lengths with infinite sum and f
 momentum. Theorem~\ref{thm:beff} assumes polynomially decreasing lengths and exponential-average momentum (unlike % SRC: BLB:120-124, TM:356-358 (F5)
 SAGA-Muon and standard Muon), and Cram\'er's condition, so the digits check is empirical. Without Cram\'er's
 condition, Proposition~\ref{prop:offset} is formal. A SAGA table makes the minimizer the polar step's only fixed % SRC: packet BL-7 (verifier)
-point (proved) and brings exact polar steps at batch one to the rounding floor on two instances at $q=0.8$ % SRC: prop:comp (F6)
+point (proved, not its attraction) and brings exact polar steps at batch one to the rounding floor on two instances at $q=0.8$ % SRC: prop:comp (F6)
 (measured). All objectives are strongly convex, the data synthetic plus MNIST (digits only for the bias law). % SRC: P:629-631; muon/findings.md:478 (2.8e-29, 2.3e-29 relative squared distance; F1, numbers-back-V1); P:825-828
-SAGA-Muon's findings rest on two to four instances, and pass counts exclude the polar factorizations. On MNIST, % SRC: P:762-764 (F9)
-map and schedule change together. Proposition~\ref{prop:comp} gives a fixed point, not its
-attraction. Proposition~\ref{prop:schedule} covers neither momentum nor Newton--Schulz, which standard Muon uses. % SRC: appendix_proofs remark (4) (SCH-14); P:638-640
+SAGA-Muon's findings rest on two to four instances, pass counts exclude the polar factorizations, and on MNIST % SRC: P:762-764 (F9)
+map and schedule change together. Proposition~\ref{prop:schedule} covers neither momentum nor Newton--Schulz, which standard Muon uses. % SRC: appendix_proofs remark (4) (SCH-14); P:638-640
 Tuned cooldowns sit near a sharp, unexplained stability threshold in $q$. A practical method would need proofs at
 the cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}), and a table that fits in % SRC: P:830-831; P:676-678 (F3); P:805-807
 memory ($n\times K$ for a GLM layer, $n\times K\times d$ otherwise) over a fixed dataset revisited each pass. % SRC: T:639-640; QA:366-369

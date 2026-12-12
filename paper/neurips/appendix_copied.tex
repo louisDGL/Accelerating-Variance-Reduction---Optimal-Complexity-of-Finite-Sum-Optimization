@@ -2,7 +2,7 @@
 % Input by appendix.tex or main.tex; does not contain thm:smd or prop:schedule (see appendix_proofs.tex).
 
 \section{The SAGA certificate as an exact identity and six inequalities}\label{app:saga}
-This section states SAGA's certified bound \eqref{eq:saga-cert}, gives the exact one-step identity behind it and the six inequalities I1--I6 that turn it into the bound, the protocol of the measurements, and the findings \finding{C1}--\finding{C3}; Section~\ref{sec:theory} summarizes \finding{C1}--\finding{C2}.  % NOTE: sentence written for this appendix; CHANGED (user items 18-19): the setting and the certificate moved here from the former body Section 2
+This section states SAGA's certified bound \eqref{eq:saga-cert}, gives the exact one-step identity behind it and the six inequalities I1--I6 that turn it into the bound, the protocol of the measurements, and the findings \finding{C1}--\finding{C3}.  % NOTE: sentence written for this appendix; CHANGED (user items 18-19): the setting and the certificate moved here from the former body Section 2
 
 \paragraph{Setting.} $F=\frac1n\sum_{i=1}^nf_i$ on $\R^d$, each $f_i$ convex and $R^2$-smooth, $F$ $\mu$-strongly convex with
 minimizer $\etas$, $\kappa=R^2/\mu$; $f_i'$ is a gradient, as in \citet{bach2024learning}, and % SRC: P:195-200
@@ -133,7 +133,7 @@ and $15.7$ for Proposition~5.9).
 
 
 \section{No norm repairs the logistic worst case}\label{app:nfl}
-This section states and proves Theorem~\ref{thm:nfl}, summarized in Section~\ref{sec:theory}: for ridge-regularized generalized linear models whose loss curvature vanishes, such as logistic and softmax regression, no norm improves the condition numbers. So any gain of Muon's step on these models must be read along runs, as $\muEff$ does for SAGA (Appendix~\ref{app:saga}, \finding{C3}); the rate of Proposition~\ref{prop:schedule} also rests on global constants and is far slower than runs. The section then gives the remarks that delimit the theorem.  % NOTE: sentence written for this appendix; CHANGED (user items 18-19): the last two sentences moved here from the former body Section 2
+This section states and proves Theorem~\ref{thm:nfl}: for ridge-regularized generalized linear models whose loss curvature vanishes, such as logistic and softmax regression, no norm improves the condition numbers. So any gain of Muon's step on these models must be read along runs, as $\muEff$ does for SAGA (Appendix~\ref{app:saga}, \finding{C3}); the rate of Proposition~\ref{prop:schedule} also rests on global constants and is far slower than runs. The section then gives the remarks that delimit the theorem.  % NOTE: sentence written for this appendix; CHANGED (user items 18-19): the last two sentences moved here from the former body Section 2
 
 \paragraph{Notation.} For a norm $N$, $\mu_N$ and $L_N$ are the best constants in % CHANGED from P:205-210: copied here, the body omits it
 $\mu_NN(\Delta)^2\le D^2F(W)[\Delta,\Delta]\le L_NN(\Delta)^2$ for all $W,\Delta$, and $\kappa_N=L_N/\mu_N$ (subscripts
