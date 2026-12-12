@@ -45,9 +45,10 @@ Algorithm~\ref{alg:sagamuon} states the method of Section~\ref{sec:fix} in full,
 \textit{Memory:} for a generalized linear model $\nabla g_i(W)=r_ix_i^\top$ has rank one, so the table stores $r_i\in\mathbb{R}^K$: $n\times K$ numbers.
 \end{algorithm}
 
+\raggedbottom % no vertical stretching between the pinned figures below
 \section{Supplementary figures and table}\label{app:figs}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.6\linewidth]{figP5_mnist}
 \caption{Ridge softmax regression on MNIST ($n=60{,}000$, $b=128$, $\lambda=10^{-4}$, $65$ passes): gap % SRC: P:739
@@ -56,7 +57,7 @@ updates, SVRG-type about $10{,}000$. Dotted: certified error of $F_{\mathrm{ref}
 solution is the fastest in passes.}\label{fig:mnist}
 \end{figure}
 
-\begin{table}[h]
+\begin{table}[H]
 \caption{MNIST, median of five seeds: passes to a gap $F(W)-F_{\mathrm{ref}}$ below each target (--: no seed reaches it), % SRC: MN[summaries.<m>.targets.<t>.count]
 final gap and updates after $65$ passes, and state kept between updates. Step rule: constant step, or % SRC: MN[protocol.passes]
 $\mathrm{lr}_0$ and $q$ of the cooldown. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds; the final gap of % SRC: MN[confirmed.L-SVRG[*].steps]
@@ -76,7 +77,7 @@ SAGA-Muon   & $0.04$, $q=0.85$  & $11.0$ & $14.0$ & $23.0$ & $<1.9\cdot10^{-11}$
 \end{tabular}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.58\linewidth]{figN_mnist_time}
 \caption{MNIST (setting of Figure~\ref{fig:mnist}): optimality gap against optimization time on one BLAS thread % SRC: P:734; MN[protocol] [added by verifier]
@@ -86,7 +87,7 @@ $10^{-6}$ in $4.7$\,s against $7.3$\,s for SAGA. Same colours and line styles as
 \label{fig:time}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.97\linewidth]{figE4_recipe_pipeline}
 \caption{SAGA, Muon and the solution~\eqref{eq:recipe} on one skeleton: estimator, map, step. SAGA uses the table
@@ -96,4 +97,5 @@ with one random matrix; no result is shown.} % SRC: paper/README.md, figE4 row
 \label{fig:pipeline}
 \end{figure}
 
+\clearpage % flush the figures and table of this section before the next one
 \input{appendix_repro}

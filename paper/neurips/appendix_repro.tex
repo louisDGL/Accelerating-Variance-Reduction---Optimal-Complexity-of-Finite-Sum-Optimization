@@ -11,8 +11,8 @@ seeds and run on fresh ones; the figures report medians and interquartile bands 
 over seeds; no standard errors are computed.
 
 \paragraph{Compute.} All experiments ran on a laptop (Apple silicon, macOS) with one BLAS thread and no GPU. % SRC: MN[protocol.platform]
-A synthetic experiment takes minutes to a few hours; one confirmation run of the MNIST benchmark takes about $5$ % SRC: MN[confirmed.*.elapsed] 4.77-13.83 s % FIXED: 'about' added
-and $14$ seconds of optimization time (Figure~\ref{fig:time}), and the benchmark runs $90$ tuning and $25$ confirmation % SRC: MN[tuning]: (9 rules x 3 Euclidean methods + 9 rules x 2 polar methods) x 2 seeds = 90; MN[protocol.confirmation_seeds]: 5 seeds x 5 methods
+A synthetic experiment takes minutes to a few hours; one confirmation run of the MNIST benchmark takes about $5$ to % SRC: MN[confirmed.*.elapsed] 4.77-13.83 s % FIXED: 'about' added
+$14$ seconds of optimization time (Figure~\ref{fig:time}), and the benchmark runs $90$ tuning and $25$ confirmation % SRC: MN[tuning]: (9 rules x 3 Euclidean methods + 9 rules x 2 polar methods) x 2 seeds = 90; MN[protocol.confirmation_seeds]: 5 seeds x 5 methods
 runs plus one L-BFGS solve of the reference. Exploratory runs that did not enter the paper used compute of the same order.
 
 \paragraph{Use of AI tools.} A large language model was used under the authors' supervision to derive and check % SRC: P:847-849
