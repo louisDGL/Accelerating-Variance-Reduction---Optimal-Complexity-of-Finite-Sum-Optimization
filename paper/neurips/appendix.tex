@@ -116,13 +116,14 @@ are sublinear, for nonconvex objectives. In our literature search, what remains 
 geometric cooldown of the fixed-length step, the linear rate of Proposition~\ref{prop:schedule}, the joint polar step
 of a minibatch table estimator, and the measured removal of the offset.
 
+\raggedbottom % no vertical stretching between the pinned figures below (B. Yuan, d072512)
 \section{Supplementary figures and table}\label{app:figs}
 This appendix gives the MNIST results that Section~\ref{sec:exp} summarizes: the gap against passes % NOTE: text added so that the section does not print as an empty heading (review item 13)
 (Figure~\ref{fig:mnist}); for each method, the passes to each target, the final gap, the number of updates and the
 memory kept between updates (Table~\ref{tab:mnist}); and the gap against time (Figure~\ref{fig:time}).
 Figure~\ref{fig:pipeline} shows how SAGA, Muon and SAGA-Muon combine an estimator, a map and a step.
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.6\linewidth]{figP5_mnist}
 \caption{Ridge softmax regression on MNIST ($n=60{,}000$, $b=128$, $\lambda=10^{-4}$, $65$ passes): gap % SRC: P:739
@@ -132,7 +133,7 @@ SAGA-Muon needs the fewest passes to every gap below about $3\cdot10^{-3}$; abov
 \label{fig:mnist}
 \end{figure}
 
-\begin{table}[ht]
+\begin{table}[H]
 \caption{MNIST, median of five seeds: passes to a gap $F(W)-F_{\mathrm{ref}}$ below each target (--: no seed reaches it; % SRC: MN[summaries.<m>.targets.<t>.count]
 gaps are recorded about once per pass), final gap and updates after $65$ passes, and state kept between updates % SRC: MN[protocol.passes]; P:753
 (SAGA-type: the $n\times K$ table, $W$ and the table mean; SVRG-type: $W$, the snapshot and its full gradient; the % SRC: MN[memory.*.persistent_bytes]: 4,925,440 = 60000*10*8 + 2*62,720; 188,160 = 3*62,720
@@ -158,7 +159,7 @@ SAGA-Muon   & $0.04$, $q=0.85$  & $11.0$ & $14.0$ & $23.0$ & $<1.9\cdot10^{-11}$
 \end{tabular}
 \end{table}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.58\linewidth]{figN_mnist_time}
 \caption{MNIST (setting of Figure~\ref{fig:mnist}): optimality gap against optimization time on one BLAS thread % SRC: P:734; MN[protocol] [added by verifier]
@@ -169,7 +170,7 @@ $7.3$\,s for SAGA. Same colours and line styles as Figure~\ref{fig:mnist}.} % SR
 \label{fig:time}
 \end{figure}
 
-\begin{figure}[ht]
+\begin{figure}[H]
 \centering
 \includegraphics[width=0.97\linewidth]{figE4_recipe_pipeline}
 \caption{SAGA, Muon and SAGA-Muon \eqref{eq:recipe} (row ``Recipe'') on one skeleton: estimator, map, step. SAGA
