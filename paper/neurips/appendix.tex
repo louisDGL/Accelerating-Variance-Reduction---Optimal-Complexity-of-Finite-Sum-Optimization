@@ -56,23 +56,29 @@ Muon's Nesterov momentum (Algorithm~\ref{alg:sagamuon}) applies the weights $w_0
 $w_k=(1-\beta)\beta^{k+1}$, $k\ge1$; at $\beta=0.9$ it divides the noise variance by $1/\rho_2=14.2$ ($14.16$) and the offset % SRC: computed from the weights: rho_2 = 0.07063, rho_3 = 0.008820
 by $\rho_2/\rho_3=8.0$ ($8.01$), to first order, against $19$ and $14.3$ for the exponential average.
 
-\paragraph{Digits experiment.} Figure~\ref{fig:bias}(a) uses the scikit-learn digits ($n=1797$), the $16$ leading % SRC: NB:84-89
+\paragraph{Digits experiment.} Figure~\ref{fig:bias}(a) uses the scikit-learn digits ($n=1797$), the $16$ leading % SRC: NB:84-89 % CHANGED (USER 14): split into setup, prediction and results; H defined
 principal components of the standardized pixels, $K=4$ fixed random orthonormal projections of the centred one-hot
 labels and ridge least squares with $\lambda=10^{-3}$; exact polar factor and batches drawn with replacement. For
 $b\le512$: $\eta_t=0.02\,(1+t/300)^{-3/4}$, start $W=0$, $64$ runs ($32$ at $b=512$) of $T=3\cdot10^5$ steps, iterates
 averaged over the last third. For $b\ge2048$ (no momentum): $\eta_t=\eta_0(1+t/200)^{-0.6}$ with $\eta_0\propto b^{-1/2}$, % SRC: experiments/bias_law/paper_figures/digits_state.py:10-25; fig_digits_largeb.json state (R = 16, T = 20000)
-start $W_\ast$, $16$ runs of $2\cdot10^4$ steps, iterates averaged over the second half. The excess loss is
-$\frac12\inner{m}{Hm}$, $m$ the run- and tail-averaged $W-W_\ast$. The dashed line
-$\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$, with $g_\ast$ estimated at $W_\ast$ by Monte Carlo, is exactly the % SRC: review BL-4 (verifier)
-excess loss at $\nabla F=g_\ast/b_{\mathrm{eff}}$ for this quadratic objective. The noise is discrete and depends on $W$, so no % SRC: TM:356-358
-theorem covers this experiment: it is an empirical check of the first-order prediction. Without momentum the measured
-excess loss is $0.160$, $0.529$ and $1.28$ times the prediction at $b_{\mathrm{eff}}=4$, $8$, $16$, and $2.58$, $4.05$, $4.82$, % SRC: NB:89 (table FIG C)
-$2.57$ times at $b_{\mathrm{eff}}=32$, $64$, $128$, $512$; it is $11$ to $15\%$ above the prediction at $b=2048$, $8192$, $32768$ % SRC: EX:90-91 (1.1475, 1.1127, 1.1485)
-(batches larger than $n$, drawn with replacement). With momentum $0.9$ the ratios are $0.92$ to $1.86$ for
-$b_{\mathrm{eff}}$ from $57$ to $1826$, so the points do not collapse on $b_{\mathrm{eff}}$ in this range. At equal $b$ % SRC: NB:89 (beta = 0.9 rows: 0.925 to 1.858)
-($4$ to $128$), momentum $0.9$ divides the nuclear norm of the limit gradient by $6.8$, $9.4$, $12.4$, $16.4$, $20.9$, % SRC: NB:89 (ratio of ||grad F||_* at beta = 0 and 0.9, columns b_eff||grad F||_*)
-$24.1$ (first-order prediction $14.3$). For i.i.d.\ entries $g_\ast$ is explicit up to two Gaussian constants
-(Proposition~\ref{prop:offset}, Appendix~\ref{app:offset}).
+start $W_\ast$, $16$ runs of $2\cdot10^4$ steps, iterates averaged over the second half.
+
+\emph{Measured and predicted excess loss.} With $H$ the (constant) Hessian of $F$ and $m$ the run- and tail-averaged
+$W-W_\ast$, the measured excess loss and the prediction drawn as a dashed line are % SRC: review BL-4 (verifier)
+\[
+\tfrac12\inner{m}{Hm}\qquad\text{and}\qquad\frac{\inner{g_\ast}{H^{-1}g_\ast}}{2b_{\mathrm{eff}}^2},
+\]
+with $g_\ast$ estimated at $W_\ast$ by Monte Carlo. The prediction is exactly the excess loss at $\nabla F=g_\ast/b_{\mathrm{eff}}$
+for this quadratic objective. The noise is discrete and depends on $W$, so no theorem covers this experiment: it is an % SRC: TM:356-358
+empirical check of the first-order prediction.
+
+\emph{Results.} Without momentum the measured excess loss is $0.160$, $0.529$ and $1.28$ times the prediction at % SRC: NB:89 (table FIG C)
+$b_{\mathrm{eff}}=4$, $8$, $16$, and $2.58$, $4.05$, $4.82$, $2.57$ times at $b_{\mathrm{eff}}=32$, $64$, $128$, $512$; it is
+$11$ to $15\%$ above the prediction at $b=2048$, $8192$, $32768$ (batches larger than $n$, drawn with replacement). With % SRC: EX:90-91 (1.1475, 1.1127, 1.1485)
+momentum $0.9$ the ratios are $0.92$ to $1.86$ for $b_{\mathrm{eff}}$ from $57$ to $1826$, so the points do not collapse on % SRC: NB:89 (beta = 0.9 rows: 0.925 to 1.858)
+$b_{\mathrm{eff}}$ in this range. At equal $b$ ($4$ to $128$), momentum $0.9$ divides the nuclear norm of the limit gradient
+by $6.8$, $9.4$, $12.4$, $16.4$, $20.9$, $24.1$ (first-order prediction $14.3$). For i.i.d.\ entries $g_\ast$ is explicit up % SRC: NB:89 (ratio of ||grad F||_* at beta = 0 and 0.9, columns b_eff||grad F||_*)
+to two Gaussian constants (Proposition~\ref{prop:offset}, Appendix~\ref{app:offset}).
 
 \section{The SAGA-Muon algorithm}\label{app:alg}
 Algorithm~\ref{alg:sagamuon} states the method of Section~\ref{sec:fix} in full, with the SAGA estimator, the map $o$, the optional momentum and the geometric cooldown of \eqref{eq:recipe}.
