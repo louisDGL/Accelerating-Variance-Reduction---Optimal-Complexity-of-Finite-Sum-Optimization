@@ -24,7 +24,7 @@ pass lifts the memory rate of the table.
 | `appendix_explanatory_figures.tex` | an appendix of five explanatory figures, off by default (the paper keeps its 14 pages); see "Explanatory figures" below |
 | `paper_saga_to_muon_with_appendix.pdf` | the paper followed by that appendix (17 pages) |
 | `talk/` | figures for a lecture on the paper, not meant for the paper, and a catalogue of them on 16:9 slides (see `talk/README.md`) |
-| `neurips/` | the five-page NeurIPS 2026 version (`main.pdf`: 5 pages of body, then references, appendices with the full proofs and the checklist); `main.tex` inputs `sections/*.tex` and `appendix*.tex`; figures in `neurips/figures/` are copies of this folder's plus two new ones drawn by `neurips/scripts/`; `WRITER_BRIEF.md`, `outline.md`, `figures_report.md`, `figures_new.md` and `bias_law_brief.md` record how it was written and where every number comes from (`% SRC:` comments in the sources). Build: `cd paper/neurips && tectonic main.tex` |
+| `neurips/` | the five-page NeurIPS 2026 version (`main.pdf`: 5 pages of body, then references, appendices with the full proofs; the NeurIPS checklist was removed for the preprint); `main.tex` inputs `sections/*.tex` and `appendix*.tex`; figures in `neurips/figures/` are copies of this folder's plus two new ones drawn by `neurips/scripts/`; `WRITER_BRIEF.md`, `outline.md`, `figures_report.md`, `figures_new.md` and `bias_law_brief.md` record how it was written and where every number comes from (`% SRC:` comments in the sources). Build: `cd paper/neurips && tectonic main.tex` |
 | `neuroips_template/` | the NeurIPS 2026 style file and template, as downloaded |
 
 | Figure | File | Script | Data |

@@ -115,7 +115,7 @@ Content, in order:
    $\muEff/\mu$ is bounded only by a condition number (reaches 81 along the runs). (P:389-392)
 9. (C3, optional, one sentence) Effective constants explain, they do not certify: rewritten with $\muEff,\LEff$,
    Proposition 5.9 recovers 59-96% of the gap for $\kappa\ge10^4$, an a-posteriori reading. (P:395-399)
-10. **No-free-lunch, ONE sentence** (statement and proof to the appendix): when the loss curvature of a ridge model
+10. **No-free-lunch (renamed 2026-12-12: "no norm improves the conditioning"), ONE sentence** (statement and proof to the appendix): when the loss curvature of a ridge model
     vanishes along a sequence (logistic, softmax), no norm, the spectral one included, improves the global or
     per-sample condition numbers, so any advantage of another geometry is a property of the trajectory. [p]
     (P:96-98; P:429-435; P:446-448; talk wording T:819-829)
@@ -524,7 +524,7 @@ Claims:
 5. Memory: an $n\times K$ table for a GLM layer; $n\times K\times d$ when gradients are not rank one; needs a fixed,
    revisited dataset; deep networks not covered. (T:639-640; T:652; T:404; QA:364-372)
 6. NeurIPS checklist items (template `paper/neuroips_template/checklist.tex`): reproducibility and AI-use statement
-   from P:842-849.
+   from P:842-849. (2026-12-12: checklist removed for the preprint; the statement is Appendix K.)
 
 ---
 
@@ -619,14 +619,14 @@ Not recommended: `paper/figures/figP2_geometry` (M3/M4 geometry; dropped with C5
 - Second paragraph of (M6), nuclear-scaled SAGA-Muon at resolved steps (P:693-698): secondary.
 - Linear-SAGA sampling-order model in (M7) (P:706-718): explanation of M7, appendix.
 - Prior-work paragraph details (P:812-821): condensed to two sentences.
-- Reproducibility paragraph (P:842-849): moves to the checklist / appendix.
+- Reproducibility paragraph (P:842-849): moves to the checklist / appendix (Appendix K; checklist removed 2026-12-12).
 
 ---
 
 ## Appendix plan (no page limit)
 
 A. SAGA proof as exact identity + I1-I6 (P:217-312), protocol (P:314-319), C1-C3 (P:384-402).
-B. No-free-lunch theorem thm:nfl: statement P:429-435, proof P:436-442, remarks P:444-449 (+ optionally `figE2_nfl_plane`,
+B. No-free-lunch theorem thm:nfl (renamed 2026-12-12: "no norm improves the conditioning"): statement P:429-435, proof P:436-442, remarks P:444-449 (+ optionally `figE2_nfl_plane`,
    `paper/scripts/make_figE2_nfl_plane.py`).
 C. Theorem thm:smd: statement P:490-502, proof sketch P:503-511, remarks P:513-515, example P:486-488.
 D. Proposition prop:comp: statement P:517-527, proof P:528-535, remarks P:537-542.

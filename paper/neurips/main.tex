@@ -85,8 +85,13 @@
 {\small\bibliography{refs}}
 
 \appendix
+% Appendix only: a little more air than the body (user request of 2026-12-12, item 14 of the review): paragraph skip
+% 5.5pt -> 7pt, run-in paragraph heads 1.5ex -> 2.5ex above, theorem and proof spacing 4pt -> 8pt, lists not compressed.
+\setlength{\parskip}{7pt plus 1pt minus 1pt}
+\setlength{\topsep}{8pt plus 2pt minus 2pt}
+\makeatletter
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}{2.5ex \@plus 0.5ex \@minus 0.2ex}{-1em}{\normalsize\bf}}
+\makeatother
+\setlist{topsep=5pt plus 1pt minus 1pt,itemsep=3pt plus 1pt minus 1pt,parsep=2pt plus 1pt minus 0.5pt}
 \input{appendix}
-
-\newpage
-\input{checklist}
 \end{document}
