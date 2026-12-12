@@ -1,10 +1,13 @@
-% words: 145
-SAGA's linear rate rests on an unbiased estimator whose error vanishes at the minimizer; we follow it into
-Muon's polar step. Along runs of SAGA on ridge logistic regression, the measured contraction exponent is $3.2$ to $220$ times the certified one; for % SRC: P:94-96; P:385-386 % FIXED: scope (ridge logistic regression) and status (measured) added
-$\kappa\ge10^4$, $77$--$96\%$ of the gap comes from two inequalities with global constants. With decreasing % SRC: P:94-96; P:385-389
-deterministic lengths and additive noise independent of the iterate, we prove that stochastic polar steps converge to where the gradient is minus a nuclear median of the % FIXED: additive-noise hypothesis and 'we prove' added
-noise, an offset formally of order $1/b$ for batch size $b$. A SAGA estimator makes the minimizer the only fixed point: % SRC: P:98-101 % FIXED: 'formally' restored (P:101; proved only under Cramer's condition, BLB:139)
-fixed-length steps on a geometric cooldown reach rounding error in our experiments where other % SRC: P:101-105 (10^-18 with Newton-Schulz: Section 4, M5) % FIXED: 'in our experiments' added
-estimators freeze; a linear rate is proved at slower cooldowns. With minibatches of $16$ or $32$, on four % SRC: P:689-691; T:380-383 % FIXED: scope narrowed to P:689-691
-conditioning-limited instances, the fastest spectral variant needs $0.41$--$0.89$ of the passes of the faster of SAGA and B-SAGA at the same batch size; on MNIST, SAGA-Muon reaches $10^{-6}$ in % SRC: P:689-691; T:380-383; P:759-760
-$23$ passes, SAGA in $58$. % SRC: P:759-760
+% words: about 185 (comments excluded, math counted as words; headline numbers: 1/b and 10^4-10^6)
+Muon steps along the polar factor $UV^\top$ of a gradient estimate $U\Sigma V^\top$, by a length independent of
+the estimate. This map is nonlinear, so an unbiased stochastic gradient gives a biased step. SAGA's table of
+past gradients makes its estimator's error vanish at the minimizer; does it remove this bias? Without momentum, for a % SRC: P:98-101; thm:smd hypotheses (F4)
+smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate and Robbins--Monro lengths,
+we prove that along stochastic polar steps the gradient converges to minus a nuclear-norm median of the noise, which
+need not be zero. For minibatches of size $b$, a companion paper proves it to be $O(1/b)$ under % SRC: BLB:120-124 (thm:beff, F5)
+Cram\'er's condition and polynomially decaying lengths. With a SAGA table, the minimizer is provably the only fixed
+point. In our experiments with the exact polar factor and a length cut by a constant factor per pass, the % SRC: prop:comp (F6); P:629-635 (M5: batch one, two instances, q=0.8; F1, F2)
+iterates reach the minimizer up to rounding error; without a table they stall. Our proof of a linear rate % SRC: P:676-678 (3.3e4-9.3e5 in log(1/q), rounded outwards; F3)
+(generalized linear model, bounded-age table, no momentum) needs a decay $10^4$ to $10^6$ times slower. With
+minibatches of $16$ or $32$, the best polar variant needs fewer passes than SAGA on four ill-conditioned synthetic % SRC: P:689-691 (b=16, 32, against the faster of SAGA and B-SAGA; F11)
+problems.

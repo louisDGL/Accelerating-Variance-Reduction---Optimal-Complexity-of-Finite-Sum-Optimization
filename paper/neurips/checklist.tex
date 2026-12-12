@@ -5,7 +5,7 @@
 \item {\bf Claims}
     \item[] Question: Do the main claims made in the abstract and introduction accurately reflect the paper's contributions and scope?
     \item[] Answer: \answerYes{}
-    \item[] Justification: The abstract and Section~\ref{sec:intro} state the claims and their status (proved, measured, formal, observed in our experiments) and say that we propose no method that beats the state of the art. The scope (strongly convex objectives, synthetic data plus MNIST, digits only for the bias law) is repeated in Section~\ref{sec:concl}. % FIXED: abstract now uses 'measured', 'we prove', 'formally', 'in our experiments'; scope wording matches the conclusion
+    \item[] Justification: The abstract and Section~\ref{sec:intro} state the claims with their status (proved, proved in the companion paper \citep{companionI}, measured, or formal). The scope (strongly convex objectives, synthetic data plus MNIST, digits only for the bias law) and what a practical method would still need are stated in Section~\ref{sec:concl}. % FIXED: the abstract and intro do not say that no method beats the state of the art (NB-9, NL-28); status words of the rewrite plan
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the abstract and introduction do not include the claims made in the paper.
@@ -17,7 +17,7 @@
 \item {\bf Limitations}
     \item[] Question: Does the paper discuss the limitations of the work performed by the authors?
     \item[] Answer: \answerYes{}
-    \item[] Justification: Section~\ref{sec:concl} lists the limitations: strongly convex objectives only, few instances for the findings on the fix, counts in data passes and not factorizations, the assumptions of Theorem~\ref{thm:smd}, the formal status of Proposition~\ref{prop:offset}, the unexplained cliff of the fastest cooldowns, and the table size needed to turn the solution into a method.
+    \item[] Justification: Section~\ref{sec:concl} lists the limitations: strongly convex objectives only, few instances for the findings on the fix, counts in data passes and not factorizations, the assumptions of Theorem~\ref{thm:smd}, the status of Proposition~\ref{prop:offset} (formal beyond Cram\'er's condition), the unexplained cliff of the fastest cooldowns, and the table size needed to turn SAGA-Muon into a practical method. % CHANGED: 'the solution' renamed SAGA-Muon (NL-23); status of prop:offset per the sec3 packet (BL-7, verifier fix)
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper has no limitation while the answer \answerNo{} means that the paper has limitations, but those are not discussed in the paper. 
@@ -33,7 +33,7 @@
 \item {\bf Theory assumptions and proofs}
     \item[] Question: For each theoretical result, does the paper provide the full set of assumptions and a complete (and correct) proof?
     \item[] Answer: \answerYes{}
-    \item[] Justification: Assumptions are stated with each result (strong convexity, smoothness, i.i.d. additive noise, Cram\'er's condition for the bias law) in Sections~\ref{sec:saga}--\ref{sec:fix}, with sketches in the body and complete proofs or proof sketches with the remaining steps identified in Appendices~\ref{app:saga}--\ref{app:schedule}. Proposition~\ref{prop:offset} is labelled formal, and Theorem~\ref{thm:beff} is quoted from the companion submission, whose proof uses an Edgeworth theorem (Appendix~\ref{app:beff}). % FIXED: invisible 'flagged for checking' clause replaced by visible caveats
+    \item[] Justification: Assumptions are stated with each result (strong convexity, smoothness, i.i.d. additive noise, Cram\'er's condition for the bias law) in Sections~\ref{sec:saga}--\ref{sec:fix}, with a proof idea in the body for Proposition~\ref{prop:schedule} and complete proofs or proof sketches with the remaining steps identified in Appendices~\ref{app:saga}--\ref{app:schedule}. Proposition~\ref{prop:offset} is labelled formal beyond Cram\'er's condition, and Theorem~\ref{thm:beff} is quoted from the companion paper \citep{companionI}, whose proof uses an Edgeworth theorem (Appendix~\ref{app:beff}). % CHANGED: 'sketches in the body' (only Prop. 4 has one, NL-28 Q3); de-anonymization % FIXED: invisible 'flagged for checking' clause replaced by visible caveats
 % TODO(author): confirm that the two gaps flagged by the verifiers (CHECK comments in appendix_proofs.tex, e.g. the standard lemma added at l.536) are either closed or stated as remaining steps in the appendix text before submission.
     \item[] Guidelines:
     \begin{itemize}
@@ -48,7 +48,7 @@
     \item {\bf Experimental result reproducibility}
     \item[] Question: Does the paper fully disclose all the information needed to reproduce the main experimental results of the paper to the extent that it affects the main claims and/or conclusions of the paper (regardless of whether the code and data are provided or not)?
     \item[] Answer: \answerYes{}
-    \item[] Justification: Section~\ref{sec:exp} and Appendix~\ref{app:exp} give the instances, the batch sizes, the step grids, the tuning and confirmation protocol, the seeds and the budgets in data passes. Every reported number is printed by a script.
+    \item[] Justification: Sections~\ref{sec:fix} and~\ref{sec:exp}, Appendix~\ref{app:exp} and Table~\ref{tab:mnist} give the instances, the batch sizes, the step grids, the tuning and confirmation protocol, the seeds and the budgets in data passes; Algorithm~\ref{alg:sagamuon} states the method. Every reported number is printed by a script in the released code (Appendix~\ref{app:repro}). % CHANGED: synthetic protocol now in Section 4; MNIST grids in the caption of tab:mnist (NB-8); synthetic cooldown grids: numbers-back-V4 (sec4, appendix_copied.tex app:exp)
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not include experiments.
@@ -68,8 +68,8 @@
 \item {\bf Open access to data and code}
     \item[] Question: Does the paper provide open access to the data and code, with sufficient instructions to faithfully reproduce the main experimental results, as described in supplemental material?
     \item[] Answer: \answerYes{}
-    \item[] Justification: All experiments use synthetic finite sums and public data (MNIST, sklearn digits). The code (experiment and figure scripts, with READMEs giving the commands) is in the anonymized code archive that accompanies the submission and will be released publicly after review. % FIXED: repository paths removed (anonymity)
-% TODO(author): confirm that an anonymized code archive or URL is attached at submission time.
+    \item[] Justification: All experiments use synthetic finite sums and public data (MNIST, sklearn digits). The code (experiment and figure scripts, with READMEs giving the commands) is in the code archive released with this paper (Appendix~\ref{app:repro}). % CHANGED: de-anonymized (the paper names its authors)
+% TODO(author): add the URL of the code archive here and in appendix_repro.tex before posting.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that paper does not include experiments requiring code.
@@ -86,8 +86,7 @@
 \item {\bf Experimental setting/details}
     \item[] Question: Does the paper specify all the training and test details (e.g., data splits, hyperparameters, how they were chosen, type of optimizer) necessary to understand the results?
     \item[] Answer: \answerYes{}
-    \item[] Justification: Section~\ref{sec:exp} and Appendix~\ref{app:exp} specify the data, the step-size grids (ratio $2^{1/4}$ on the synthetic instances, learning rate and cooldown factor grids on MNIST), how they were chosen (tuning seeds, then fresh confirmation seeds) and the optimizers compared. MNIST uses the standard split.
-% TODO(author): confirm the MNIST train/test split statement against the appendix text.
+    \item[] Justification: Sections~\ref{sec:fix} and~\ref{sec:exp} and Appendix~\ref{app:exp} specify the data, the step-size grids (ratio $2^{1/4}$ for the constant steps of the synthetic study; on MNIST, the grids of steps, $\mathrm{lr}_0$ and $q$ in the caption of Table~\ref{tab:mnist}), how the rules were chosen (tuning seeds, then fresh confirmation seeds) and the optimizers compared. The benchmarks are optimization problems: MNIST uses its $60{,}000$ training images only, and no test split is involved. % CHANGED: MNIST grids moved to tab:mnist (NB-8); no split is used (NL-28 Q6)
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not include experiments.
@@ -97,9 +96,8 @@
 
 \item {\bf Experiment statistical significance}
     \item[] Question: Does the paper report error bars suitably and correctly defined or other appropriate information about the statistical significance of the experiments?
-    \item[] Answer: \answerYes{}
-    \item[] Justification: The figures show medians over seeds with interquartile bands, and the text gives ranges over seeds (five fresh seeds for MNIST, two tuning seeds, ten seeds on the synthetic instances). No standard errors or significance tests are reported, and this is stated.
-% TODO(author): the brief gives five to ten seeds for the synthetic instances; confirm per experiment.
+    \item[] Answer: \answerNo{}
+    \item[] Justification: We report medians over seeds and their ranges, not error bars in the sense of the guidelines. Only the MNIST Figures~\ref{fig:mnist}--\ref{fig:time} show interquartile bands (five confirmation seeds, rules tuned on two others); Figure~\ref{fig:recipe} shows medians over five or ten seeds (synthetic instances: rules tuned on five seeds, passes measured on ten fresh ones, five in Figure~\ref{fig:recipe}(a),(c)), Figure~\ref{fig:classical} means and ranges over five seeds and Figure~\ref{fig:bias}(b)--(c) averages of $32$ or $64$ runs. The ranges in the text are mostly over instances of medians over seeds; differences below about $10\%$ on the synthetic instances are stated as unresolved. No standard errors, confidence intervals or significance tests are computed, and this is stated (Appendix~\ref{app:repro}). % CHANGED: answer and justification (NL-28 Q7, NB-7, numbers-back-V2, notation-latex-V3)
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not include experiments.
@@ -116,8 +114,8 @@
 \item {\bf Experiments compute resources}
     \item[] Question: For each experiment, does the paper provide sufficient information on the computer resources (type of compute workers, memory, time of execution) needed to reproduce the experiments?
     \item[] Answer: \answerYes{}
-    \item[] Justification: Experiments run on a laptop (Apple silicon, macOS, one BLAS thread, no GPU) and take minutes to hours each; Appendix~\ref{app:repro} describes the compute and Appendix~\ref{app:figs} reports wall-clock times for the MNIST runs. % FIXED: pointer to app:repro added
-% TODO(author): confirm that the paper text states the laptop, memory and total compute; add one sentence in Appendix~\ref{app:exp} if not. Exploratory runs not reported were not counted.
+    \item[] Justification: All experiments run on CPUs without a GPU and take seconds (MNIST) to hours each. Appendix~\ref{app:repro} gives the platform of the MNIST benchmark (a laptop, Apple silicon, macOS, one BLAS thread), its run times and number of runs, and says that exploratory runs used compute of the same order; Appendix~\ref{app:figs} reports wall-clock times and memory for the MNIST runs. The platform of the synthetic and bias-law runs is not recorded. % CHANGED: the laptop is recorded for MNIST only (NB-13)
+% TODO(author): confirm the platform of the synthetic and bias-law runs and add it to appendix_repro.tex.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not include experiments.
@@ -129,7 +127,7 @@
 \item {\bf Code of ethics}
     \item[] Question: Does the research conducted in the paper conform, in every respect, with the NeurIPS Code of Ethics \url{https://neurips.cc/public/EthicsGuidelines}?
     \item[] Answer: \answerYes{}
-    \item[] Justification: The work is theoretical and uses synthetic and public data (MNIST, sklearn digits) only, with no human subjects, and we have reviewed the NeurIPS Code of Ethics.
+    \item[] Justification: The work is theoretical and numerical and uses synthetic and public data (MNIST, sklearn digits) only, with no human subjects, and we have reviewed the NeurIPS Code of Ethics.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the authors have not reviewed the NeurIPS Code of Ethics.
@@ -166,9 +164,9 @@
 
 \item {\bf Licenses for existing assets}
     \item[] Question: Are the creators or original owners of assets (e.g., code, data, models), used in the paper, properly credited and are the license and terms of use explicitly mentioned and properly respected?
-    \item[] Answer: \answerYes{}
-    \item[] Justification: MNIST is credited to \citet{lecun1998gradient} and the public digits data set of scikit-learn, used in Section~\ref{sec:bias}, is credited in Appendix~\ref{app:repro}; both are used as public benchmarks under their standard terms. The licenses are not named in the paper. % FIXED: pointer to app:repro, where scikit-learn is cited
-% TODO(author): sklearn digits has no citation in the body (scikit-learn, UCI source); add one, and name the licenses if desired.
+    \item[] Answer: \answerNo{}
+    \item[] Justification: MNIST is credited to \citet{lecun1998gradient}, and the digits data set distributed with scikit-learn, used in Section~\ref{sec:bias}, is credited to scikit-learn \citep{pedregosa2011scikit} in Appendix~\ref{app:repro}; both are used as public benchmarks. The paper does not name their licenses, and it credits the digits data to scikit-learn rather than to their original source. % CHANGED: answer No, since the licenses are not named (NL-28 Q12)
+% TODO(author): to answer Yes, name the licenses in appendix_repro.tex (scikit-learn: BSD-3-Clause; digits: a copy of the UCI Optical Recognition of Handwritten Digits data, check its license on the UCI repository; MNIST: check the terms of its distribution) and cite the UCI source.
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not use existing assets.
@@ -184,7 +182,7 @@
 \item {\bf New assets}
     \item[] Question: Are new assets introduced in the paper well documented and is the documentation provided alongside the assets?
     \item[] Answer: \answerNA{}
-    \item[] Justification: The paper releases no new dataset or model. The experiment code is released as supporting material with README files in the anonymized code archive. % FIXED: 'in the repository' -> code archive
+    \item[] Justification: The paper releases no new dataset or model. The experiment code is supporting material, released with README files in the code archive released with this paper (Question~5). % CHANGED: de-anonymized
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the paper does not release new assets.
@@ -220,8 +218,7 @@
     \item[] Question: Does the paper describe the usage of LLMs if it is an important, original, or non-standard component of the core methods in this research? Note that if the LLM is used only for writing, editing, or formatting purposes and does \emph{not} impact the core methodology, scientific rigor, or originality of the research, declaration is not required.
     %this research? 
     \item[] Answer: \answerYes{}
-    \item[] Justification: A large language model (Claude, Anthropic) was used under the authors' supervision to derive and check statements, write the experiment scripts and review the mathematics and the literature, which goes beyond editing. This is declared in the paper.
-% TODO(author): the declaration exists in paper/paper_saga_to_muon.tex l.842-849 but is not in the 5-page body; add it (e.g. in the conclusion or acknowledgments, anonymized) so that the Yes answer is true.
+    \item[] Justification: A large language model (Claude, Anthropic) was used under the authors' supervision to derive and check statements, write the experiment scripts and review the mathematics and the literature, which goes beyond editing. This is declared in Appendix~\ref{app:repro}. % CHANGED: the declaration in app:repro now names the model (NL-28 Q16)
     \item[] Guidelines:
     \begin{itemize}
         \item The answer \answerNA{} means that the core method development in this research does not involve LLMs as any important, original, or non-standard components.

@@ -1,66 +1,138 @@
-% Appendix of the 5-page version. Two parts: appendix_copied.tex (verbatim from the long paper: the SAGA certificate
-% as an identity and six inequalities, the no-free-lunch theorem, the complete fixed-point proposition, the formal
-% i.i.d.-entries offset, further experiments) and appendix_proofs.tex (full proofs of Theorem thm:smd and Proposition
-% prop:schedule, transcribed from the project's theory notes). Then the supplementary figures.
+% Appendix of the NeurIPS version. Two parts: appendix_copied.tex (from the long paper: the SAGA certificate as an
+% identity and six inequalities, the theorem that no norm improves the conditioning, the complete fixed-point proposition, the i.i.d.-entries
+% offset, further experiments and the synthetic protocol) and appendix_proofs.tex (full proofs of Theorem thm:smd and
+% Proposition prop:schedule, transcribed from the project's theory notes). Then the bias law, the algorithm, the
+% supplementary figures and the reproducibility statement.
 \section*{Technical appendices}
-The appendices contain what the five pages state without proof or detail: the SAGA certificate as an exact identity and
-six inequalities (Appendix~\ref{app:saga}), the no-free-lunch theorem (Appendix~\ref{app:nfl}), the complete fixed-point
-proposition (Appendix~\ref{app:comp}) and the formal i.i.d.-entries offset (Appendix~\ref{app:offset}), the SAGA--Muon algorithm (Appendix~\ref{app:alg}), the further
-experiments (Appendix~\ref{app:exp}), the full proofs of Theorem~\ref{thm:smd} (Appendix~\ref{app:smd}) and of
-Proposition~\ref{prop:schedule} (Appendix~\ref{app:schedule}), and the supplementary figures, the MNIST table and a one-page view of the three methods on one skeleton (Figure~\ref{fig:pipeline}, Appendix~\ref{app:figs}).
-The body states every claim; Figure~\ref{fig:classical}, Figure~\ref{fig:mnist} and Table~\ref{tab:mnist}, which support \finding{C1}, \finding{C2} and the MNIST comparison, appear only here. % FIXED: false sentence replaced
+The appendices give what the body states without proof or detail. For Section~\ref{sec:saga}: the SAGA certificate as
+an exact identity and six inequalities, with Figure~\ref{fig:classical}, which supports \finding{C1} and \finding{C2}
+(Appendix~\ref{app:saga}), and the theorem that no norm improves the conditioning (Appendix~\ref{app:nfl}). For Section~\ref{sec:bias}: the
+full proof of Theorem~\ref{thm:smd} (Appendix~\ref{app:smd}), the i.i.d.-entries offset (Appendix~\ref{app:offset})
+and the full statement of the bias law (Appendix~\ref{app:beff}). For Section~\ref{sec:fix}: the complete fixed-point
+proposition (Appendix~\ref{app:comp}), the full proof of Proposition~\ref{prop:schedule} (Appendix~\ref{app:schedule}),
+the SAGA-Muon algorithm (Appendix~\ref{app:alg}) and the further experiments with the details of the synthetic
+protocol (Appendix~\ref{app:exp}). For Section~\ref{sec:exp}: Figure~\ref{fig:mnist}, Table~\ref{tab:mnist} and the
+wall-clock view (Appendix~\ref{app:figs}), which also gives a one-page view of SAGA, Muon and SAGA-Muon on one
+skeleton (Figure~\ref{fig:pipeline}). Appendix~\ref{app:repro} covers reproducibility, compute and the use of AI tools.
 
 \input{appendix_copied}
 \input{appendix_proofs}
 
-\section{The bias law of the companion submission}\label{app:beff}
-% Text moved verbatim from the statement of Theorem thm:beff in sections/bias.tex (5-page condensation).
-Theorem~\ref{thm:beff} in full, as proved in \citet{companionI}:
-Let $F$ be strongly convex with Lipschitz gradient, $\xi_t$ i.i.d.\ means of $b$ i.i.d.\ samples $\zeta$ with $\E\zeta=0$, $\E|\zeta|^3<\infty$, covariance $\Sigma\succ0$, third cumulant $K_3=\E\,\zeta^{\otimes3}$ and Cram\'er's condition, % SRC: BLB:120
-$\beta\in[0,1)$, $\eta_t=\eta_0(t+t_0)^{-\theta}$ with $\frac12<\theta\le1$, $M_t=\beta M_{t-1}+(1-\beta)(\nabla F(W_t)+\xi_t)$ and $W_{t+1}=W_t-\eta_t\polar(M_t)$. % SRC: BLB:121
-Then, almost surely, $\nabla F(W_t)\to G_\infty$, a point of $-\Med(N_\beta)$, $N_\beta=(1-\beta)\sum_{j\ge0}\beta^j\xi'_j$, and % SRC: BLB:122
-$G_\infty=g_\ast/b_{\mathrm{eff}}+o(1/b)$ as in \eqref{eq:biaslaw}, with $g_\ast=-\tfrac16J_\Sigma^{-1}T_\Sigma[K_3]$, $J_\Sigma=\nabla^2\psi_\Sigma(0)$, $T_\Sigma[K_3]=\nabla^4\psi_\Sigma(0)[K_3,\cdot\,]$, $\psi_\Sigma$ the nuclear norm smoothed by $N(0,\Sigma)$. % SRC: BLB:123-124 % CHANGED: formula of g_* moved here from eq:biaslaw (body)
-This merges three companion results for the nuclear norm (proved there, quoting an Edgeworth theorem): every point of
-$-\Med(N_\beta)$ is within $o(1/b)$ of $g_\ast/b_{\mathrm{eff}}$.
+\section{The bias law of the companion paper}\label{app:beff}
+% Rewritten for the review (BL-1, BL-3, BL-4, BL-5, BL-11, F5, USER 8): hypotheses, mechanism, momentum and digits moved here.
+This section gives the hypotheses and notation of Theorem~\ref{thm:beff}, the mechanism behind it, its scope for Muon's
+momentum, and the digits experiment of Figure~\ref{fig:bias}(a).
 
-\section{The SAGA--Muon algorithm}\label{app:alg}
+\paragraph{Statement.} Theorem~\ref{thm:beff} merges three results of the companion paper \citep{companionI} for the % SRC: TM:165-189; ST:142-156 (StmtConv); BLB:120-124
+nuclear norm, proved there by quoting an Edgeworth theorem: convergence of the iterates, the Cornish--Fisher law for
+nuclear medians and its momentum form. The hypotheses are: $F$ differentiable, strongly convex, with Lipschitz gradient;
+$\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ samples $\zeta$ with $\E\zeta=0$, $\E|\zeta|^3<\infty$, % SRC: ST:42-45 (ass:N)
+covariance $\Sigma\succ0$, third cumulant $K_3=\E\,\zeta^{\otimes3}$ and Cram\'er's condition
+$\limsup_{|u|\to\infty}|\E e^{i\inner u\zeta}|<1$, which holds when the law of $\zeta$ has a density and fails for every
+discrete law, hence for every finite data set; $M_t=\beta M_{t-1}+(1-\beta)(\nabla F(W_t)+\xi_t)$ with $\beta\in[0,1)$
+fixed, $W_{t+1}=W_t-\eta_t\polar(M_t)$ and $\eta_t=\eta_0(t+t_0)^{-\nu}$, $\eta_0,t_0>0$, $\frac12<\nu\le1$, from % SRC: ST:144-149 (deterministic W_1, M_0; eta_0, t_0 > 0)
+deterministic $W_1$ and $M_0$. Then, almost surely, $\nabla F(W_t)$ converges to a (possibly random) point
+$G_\infty\in-\Med(N_\beta)$ and $W_t\to(\nabla F)^{-1}(G_\infty)$, where $N_\beta=(1-\beta)\sum_{j\ge0}\beta^j\xi'_j$ for i.i.d.\
+copies $\xi'_j$ of $\xi_t$ is the momentum-filtered noise; this part needs only $\E|\xi_t|^2<\infty$. Every point of % SRC: ST:150-156
+$-\Med(N_\beta)$ is within $o(1/b)$ of $g_\ast/b_{\mathrm{eff}}$, $b_{\mathrm{eff}}=b(1+\beta+\beta^2)/(1-\beta^2)$, with % SRC: TM:180-185
+\[
+g_\ast=-\tfrac16J_\Sigma^{-1}T_\Sigma[K_3],\qquad J_\Sigma=\nabla^2\psi_\Sigma(0),\qquad T_\Sigma[K_3]=\nabla^4\psi_\Sigma(0)[K_3,\cdot\,], % SRC: BLB:123-124; TM:168
+\]
+$\psi_\Sigma$ the nuclear norm smoothed by $N(0,\Sigma)$ and three of the four slots of $\nabla^4\psi_\Sigma(0)$ contracted
+with $K_3$. The bound $o(1/b)$ is deterministic: it holds uniformly over a set that depends only on $\beta$, $b$ and the % SRC: review BL-3
+law of $\zeta$, so it holds for $G_\infty$ almost surely, for fixed $\beta$.
+
+\paragraph{Mechanism.} In one dimension the median of the mean of $b$ centred samples with variance $\sigma^2$, third % SRC: TM:173-178
+cumulant $\kappa_3$ and a non-lattice law is $-\kappa_3/(6\sigma^2b)+o(1/b)$ \citep{cornish1938moments}; the theorem is its
+analogue for the nuclear norm. Heuristically, for $G$ of order $1/b$, a one-term Edgeworth expansion of $\sqrt b\,\xi_t$ % SRC: TM:173-178; ST:178 (g_* = -J^{-1}T/6)
+gives the mean field $\Phi_{\xi_t}(G)\approx\sqrt b\,\big(J_\Sigma G+T_\Sigma[K_3]/(6b)\big)$: the Gaussian part is linear
+and invertible in $G$, the skewness adds a constant, and the zero is $G=-J_\Sigma^{-1}T_\Sigma[K_3]/(6b)=g_\ast/b$.
+An exponential average divides the variance by $(1+\beta)/(1-\beta)$ but the third cumulant, relative to the % SRC: TM:188-190
+variance, only by $(1+\beta+\beta^2)/(1-\beta^2)$: at $\beta=0.9$, $19$ and $14.3$ ($14.26$).
+
+\paragraph{Muon's momentum.} For a linear filter with weights $w_k$ ($\sum_kw_k=1$) the companion paper replaces $1/b$ by % SRC: TM:185
+$\rho_3/(\rho_2b)$, $\rho_p=\sum_kw_k^p$, in the median statement; the convergence part covers only the exponential average.
+Muon's Nesterov momentum (Algorithm~\ref{alg:sagamuon}) applies the weights $w_0=(1-\beta)(1+\beta)$ and
+$w_k=(1-\beta)\beta^{k+1}$, $k\ge1$; at $\beta=0.9$ it divides the noise variance by $1/\rho_2=14.2$ ($14.16$) and the offset % SRC: computed from the weights: rho_2 = 0.07063, rho_3 = 0.008820
+by $\rho_2/\rho_3=8.0$ ($8.01$), to first order, against $19$ and $14.3$ for the exponential average.
+
+\paragraph{Digits experiment.} Figure~\ref{fig:bias}(a) uses the scikit-learn digits ($n=1797$), the $16$ leading % SRC: NB:84-89
+principal components of the standardized pixels, $K=4$ fixed random orthonormal projections of the centred one-hot
+labels and ridge least squares with $\lambda=10^{-3}$; exact polar factor and batches drawn with replacement. For
+$b\le512$: $\eta_t=0.02\,(1+t/300)^{-3/4}$, start $W=0$, $64$ runs ($32$ at $b=512$) of $T=3\cdot10^5$ steps, iterates
+averaged over the last third. For $b\ge2048$ (no momentum): $\eta_t=\eta_0(1+t/200)^{-0.6}$ with $\eta_0\propto b^{-1/2}$, % SRC: experiments/bias_law/paper_figures/digits_state.py:10-25; fig_digits_largeb.json state (R = 16, T = 20000)
+start $W_\ast$, $16$ runs of $2\cdot10^4$ steps, iterates averaged over the second half. The excess loss is
+$\frac12\inner{m}{Hm}$, $m$ the run- and tail-averaged $W-W_\ast$. The dashed line
+$\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$, with $g_\ast$ estimated at $W_\ast$ by Monte Carlo, is exactly the % SRC: review BL-4 (verifier)
+excess loss at $\nabla F=g_\ast/b_{\mathrm{eff}}$ for this quadratic objective. The noise is discrete and depends on $W$, so no % SRC: TM:356-358
+theorem covers this experiment: it is an empirical check of the first-order prediction. Without momentum the measured
+excess loss is $0.160$, $0.529$ and $1.28$ times the prediction at $b_{\mathrm{eff}}=4$, $8$, $16$, and $2.58$, $4.05$, $4.82$, % SRC: NB:89 (table FIG C)
+$2.57$ times at $b_{\mathrm{eff}}=32$, $64$, $128$, $512$; it is $11$ to $15\%$ above the prediction at $b=2048$, $8192$, $32768$ % SRC: EX:90-91 (1.1475, 1.1127, 1.1485)
+(batches larger than $n$, drawn with replacement). With momentum $0.9$ the ratios are $0.92$ to $1.86$ for
+$b_{\mathrm{eff}}$ from $57$ to $1826$, so the points do not collapse on $b_{\mathrm{eff}}$ in this range. At equal $b$ % SRC: NB:89 (beta = 0.9 rows: 0.925 to 1.858)
+($4$ to $128$), momentum $0.9$ divides the nuclear norm of the limit gradient by $6.8$, $9.4$, $12.4$, $16.4$, $20.9$, % SRC: NB:89 (ratio of ||grad F||_* at beta = 0 and 0.9, columns b_eff||grad F||_*)
+$24.1$ (first-order prediction $14.3$). For i.i.d.\ entries $g_\ast$ is explicit up to two Gaussian constants
+(Proposition~\ref{prop:offset}, Appendix~\ref{app:offset}).
+
+\section{The SAGA-Muon algorithm}\label{app:alg}
 Algorithm~\ref{alg:sagamuon} states the method of Section~\ref{sec:fix} in full, with the SAGA estimator, the map $o$, the optional momentum and the geometric cooldown of \eqref{eq:recipe}.
 
-\begin{algorithm}[h]
+\begin{algorithm}[ht]
 \small
-\caption{SAGA--Muon.}\label{alg:sagamuon}
-\textit{Input:} $W_0$; initial length $\mathrm{lr}_0$; cooldown $q\in(0,1)$ per pass; batch size $b$; map $o$ (exact polar, or Muon's five Newton--Schulz iterations, ``ns5''); optional momentum $\beta$.\\
-\textit{Initialize} (one pass over the data): $z_i\leftarrow\nabla g_i(W_0)$ for $i=1,\dots,n$; $\bar z\leftarrow\frac1n\sum_i z_i$; buffer $M\leftarrow0$.\\
+\caption{SAGA-Muon.}\label{alg:sagamuon}
+\textit{Input:} $W_0$; ridge parameter $\lambda$; initial length $\mathrm{lr}_0$; cooldown $q\in(0,1)$ per pass; batch size $b$; map $o$ (exact polar, or Muon's five Newton--Schulz iterations, ``ns5''); optional momentum $\beta$.\\
+\textit{Initialize} (one pass over the data): $z_i\leftarrow\nabla g_i(W_0)$ for $i=1,\dots,n$; $\bar z\leftarrow\frac1n\sum_i z_i$; buffer $Q\leftarrow0$.\\ % FIXED: NL-13 (buffer renamed Q, as in Section 4)
 \textit{For} $t=0,1,2,\dots$
 \begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=1pt,topsep=2pt,parsep=0pt]
 \item \textbf{Sample} $\to$ a batch $B_t$ of $b$ distinct indices (uniformly, independently across steps; or the next block of a fresh permutation of each pass).
 \item \textbf{Gradients} $\to$ $h_j=\nabla g_j(W_t)$ for $j\in B_t$ \hfill ($b$ gradient evaluations, as in Muon)
 \item \textbf{SAGA correction} $\to$ $\omega_t=\bar z+\lambda W_t+\frac1b\sum_{j\in B_t}(h_j-z_j)$ \hfill (noise that vanishes at $W_\ast$)
-\item \textbf{Momentum} $\to$ (optional, Nesterov) $M\leftarrow\beta M+\omega_t$, $\Delta_t=(1-\beta)(\omega_t+\beta M)$; otherwise $\Delta_t=\omega_t$.
+\item \textbf{Momentum} $\to$ (optional, Nesterov) $Q\leftarrow\beta Q+\omega_t$, $\Delta_t=(1-\beta)(\omega_t+\beta Q)$; otherwise $\Delta_t=\omega_t$.
 \item \textbf{Orthogonalize} $\to$ $O_t=o(\Delta_t)$; for the exact map, $\Delta_t=U\,\mathrm{diag}(s)V^\top\mapsto O_t=UV^\top$ \hfill (one factorization)
-\item \textbf{Step} $\to$ $W_{t+1}=W_t-\mathrm{lr}_t\,O_t$ \hfill (spectral length exactly $\mathrm{lr}_t$)
+\item \textbf{Step} $\to$ $W_{t+1}=W_t-\mathrm{lr}_t\,O_t$ \hfill (spectral length $\mathrm{lr}_t$ for the exact map when $\Delta_t\ne0$; about $0.7$ to $1.2\,\mathrm{lr}_t$ with ns5 while $\nF{\Delta_t}\gg\epsilon$) % FIXED: SCH-6 verifier (muon/lab/polar.py:8-19)
 \item \textbf{Refresh the table} $\to$ $\bar z\leftarrow\bar z+\frac1n\sum_{j\in B_t}(h_j-z_j)$, then $z_j\leftarrow h_j$ for $j\in B_t$.
 \item \textbf{Cool down} $\to$ $\mathrm{lr}_{t+1}=q^{b/n}\,\mathrm{lr}_t$ \hfill (a factor $q$ per pass over the data)
 \end{enumerate}
 \textit{Memory:} for a generalized linear model $\nabla g_i(W)=r_ix_i^\top$ has rank one, so the table stores $r_i\in\mathbb{R}^K$: $n\times K$ numbers.
 \end{algorithm}
 
+The Nesterov form of step 4 is that of Keller Jordan's Muon: his momentum buffer is $(1-\beta)Q$, and his update % SRC: SCH-7 verifier (checks.py: 2.8e-16 over 30 steps); muon/lab/vrmuon.py:569-571
+$(1-\beta)\omega_t+\beta(1-\beta)Q$ is $\Delta_t$. ns5 first divides $\Delta_t$ by $\nF{\Delta_t}+\epsilon$, $\epsilon=10^{-7}$, so
+its output shrinks once $\nF{\Delta_t}$ is not large compared with $\epsilon$. The runs use the SAGA correction above; % SRC: muon/lab/vrmuon.py:201 (theta=1.0)
+Appendix~\ref{app:schedule} allows a damped correction $\frac\vartheta b\sum_{j\in B_t}(h_j-z_j)$, $\vartheta\in[0,1]$
+($\vartheta=1$: SAGA; $\vartheta<1$: B-SAGA \cite{driggs2019biased}).
+
+\emph{Relation to FedMuon.} With one sampled client per round, one local step, no momentum, exact gradients and one % SRC: LIT-1 verifier (FedMuon Algorithm 1 lines 8-18 read on the rendered page; check_fedmuon_special_case.py: 3.8e-15)
+sample per client, FedMuon \citep[Algorithm~1]{takezawa2025fedmuon} is Algorithm~\ref{alg:sagamuon} at $b=1$ with the
+constant length $\eta/n$ (our derivation from their algorithm, checked numerically). With several clients it averages
+polar factors, whereas Algorithm~\ref{alg:sagamuon} takes the polar factor of the minibatch estimator; its guarantees
+are sublinear, for nonconvex objectives. In our literature search, what remains specific to this paper is the
+geometric cooldown of the fixed-length step, the linear rate of Proposition~\ref{prop:schedule}, the joint polar step
+of a minibatch table estimator, and the measured removal of the offset.
+
 \section{Supplementary figures and table}\label{app:figs}
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.6\linewidth]{figP5_mnist}
 \caption{Ridge softmax regression on MNIST ($n=60{,}000$, $b=128$, $\lambda=10^{-4}$, $65$ passes): gap % SRC: P:739
 $F(W)-F_{\mathrm{ref}}$ (median of five seeds, interquartile band) against passes; SAGA-type methods make $30{,}000$ % SRC: P:739; P:741
-updates, SVRG-type about $10{,}000$. Dotted: certified error of $F_{\mathrm{ref}}$. The SAGA table with the polar % SRC: P:741; P:742
-solution is the fastest in passes.}\label{fig:mnist}
+updates, SVRG-type about $10{,}000$. Dotted: certified error of $F_{\mathrm{ref}}$; smaller gaps are not resolved. % SRC: P:741; P:742
+SAGA-Muon needs the fewest passes to every gap below about $3\cdot10^{-3}$; above it, SAGA leads.}% SRC: MN[confirmed.*.points]: passes to 1e-2, SAGA 6 and SAGA-Muon 7.5; to 3e-3, 10 and 9; to 1e-3, 14 and 11
+\label{fig:mnist}
 \end{figure}
 
-\begin{table}[h]
-\caption{MNIST, median of five seeds: passes to a gap $F(W)-F_{\mathrm{ref}}$ below each target (--: no seed reaches it), % SRC: MN[summaries.<m>.targets.<t>.count]
-final gap and updates after $65$ passes, and state kept between updates. Step rule: constant step, or % SRC: MN[protocol.passes]
-$\mathrm{lr}_0$ and $q$ of the cooldown. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds; the final gap of % SRC: MN[confirmed.L-SVRG[*].steps]
-SAGA-Muon is below the certified error of $F_{\mathrm{ref}}$.}\label{tab:mnist} % SRC: MN[reference.gap_upper_bound]
+\begin{table}[ht]
+\caption{MNIST, median of five seeds: passes to a gap $F(W)-F_{\mathrm{ref}}$ below each target (--: no seed reaches it; % SRC: MN[summaries.<m>.targets.<t>.count]
+gaps are recorded about once per pass), final gap and updates after $65$ passes, and state kept between updates % SRC: MN[protocol.passes]; P:753
+(SAGA-type: the $n\times K$ table, $W$ and the table mean; SVRG-type: $W$, the snapshot and its full gradient; the % SRC: MN[memory.*.persistent_bytes]: 4,925,440 = 60000*10*8 + 2*62,720; 188,160 = 3*62,720
+images take $359$\,MiB). Step rule: constant step, or $\mathrm{lr}_0$ and $q$ of the cooldown. Constant steps are % SRC: P:756
+selected in $\{0.025,0.1,0.25,0.5,0.85,1.25,2,3,5\}$, cooldowns in $\mathrm{lr}_0\in\{0.01,0.04,0.12\}\times q\in\{0.65,0.85,0.95\}$, by the % SRC: MN[tuning]; P:731-734
+median gap after $16$ passes on two seeds. Counted in updates, the three constant-step methods first record a gap below % SRC: MN[protocol.tuning_passes]; MN[protocol.tuning_seeds]
+$10^{-3}$ at the same checkpoint, $6{,}094$ updates; an SVRG update evaluates $b$ gradients at the iterate, $b$ at the % SRC: P:748-750
+snapshot and $n$ at each refresh (every $m$ updates), $3b$ on average; a SAGA update evaluates $b$. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds. % SRC: MN[summaries.*.targets.0.001.median_among_hits.0]=6094; MN[confirmed.L-SVRG[*].steps]
+SAGA-Muon reaches the certified error of $F_{\mathrm{ref}}$ after $55$--$56$ passes per seed and ends below it.}% SRC: MN[confirmed.SAGA–Muon[*].points] (first checkpoint below 1.94e-11: 55-56 passes); MN[reference.gap_upper_bound]
+\label{tab:mnist} % SRC: MN[reference.gap_upper_bound]
 \centering
 \small
 \begin{tabular}{llrrrlrr}
@@ -76,24 +148,26 @@ SAGA-Muon   & $0.04$, $q=0.85$  & $11.0$ & $14.0$ & $23.0$ & $<1.9\cdot10^{-11}$
 \end{tabular}
 \end{table}
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.58\linewidth]{figN_mnist_time}
 \caption{MNIST (setting of Figure~\ref{fig:mnist}): optimality gap against optimization time on one BLAS thread % SRC: P:734; MN[protocol] [added by verifier]
 (median of five seeds, interquartile band); each curve stops at the last time shared by the five seeds. The polar % SRC: MN[protocol.confirmation_seeds]; figures_new.md:85 [added by verifier]
-factor of a $10\times784$ matrix raises the cost of an update from $275$ to $450\,\mu$s, yet SAGA-Muon reaches % SRC: P:762-763; make_figP5_mnist.py output (us/update 275, 450) [added by verifier]
-$10^{-6}$ in $4.7$\,s against $7.3$\,s for SAGA. Same colours and line styles as Figure~\ref{fig:mnist}.} % SRC: P:761-763; figures_new.md
+factor of a $10\times784$ matrix raises the cost of a SAGA update from $275$ to $450\,\mu$s: SAGA reaches $10^{-3}$ first % SRC: P:762-763; make_figP5_mnist.py output (us/update 275, 450) [added by verifier]
+($1.7$\,s against $2.2$\,s for SAGA-Muon), SAGA-Muon reaches $10^{-4}$ first ($2.9$\,s against $3.3$\,s for SAGA) and $10^{-6}$ in $4.7$\,s against % SRC: MN[summaries.SAGA.targets.*.median_among_hits.2]; MN[summaries.SAGA–Muon.targets.*.median_among_hits.2]
+$7.3$\,s for SAGA. Same colours and line styles as Figure~\ref{fig:mnist}.} % SRC: P:761-763; figures_new.md
 \label{fig:time}
 \end{figure}
 
-\begin{figure}[h]
+\begin{figure}[ht]
 \centering
 \includegraphics[width=0.97\linewidth]{figE4_recipe_pipeline}
-\caption{SAGA, Muon and the solution~\eqref{eq:recipe} on one skeleton: estimator, map, step. SAGA uses the table
-estimator and the identity map with a constant step; Muon the minibatch gradient with momentum, the polar map and a
-fixed length; the solution the table estimator, the polar map and a fixed length on a geometric cooldown. Illustration
-with one random matrix; no result is shown.} % SRC: paper/README.md, figE4 row
+\caption{SAGA, Muon and SAGA-Muon \eqref{eq:recipe} (row ``Recipe'') on one skeleton: estimator, map, step. SAGA
+uses the table estimator and the identity map with a constant step; Muon the minibatch gradient with momentum, the
+Newton--Schulz map (ns5) and a step scaled by the learning rate $\mathrm{lr}_t$; SAGA-Muon the table estimator, the polar
+map or ns5, and a step scaled by $\mathrm{lr}_t$, which a geometric cooldown multiplies by $q$ per pass. Illustration with one random matrix; no result is shown.} % SRC: paper/README.md, figE4 row
 \label{fig:pipeline}
 \end{figure}
 
+\clearpage % floats of app:figs before App. app:repro (NL-20)
 \input{appendix_repro}

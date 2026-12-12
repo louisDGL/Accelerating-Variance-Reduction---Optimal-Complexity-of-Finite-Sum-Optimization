@@ -1,36 +1,45 @@
-% words: 298 (body text, inline math counted as one word; figure moved to the appendix)
-\section{SAGA's certified rate loses at its global constants}\label{sec:saga}
+% words: about 400 (body text, inline math counted as one word; figure in Appendix A)
+\section{Where SAGA's certified rate is loose}\label{sec:saga}
+
+Like SAGA's proof, our rate for polar steps fed by SAGA's estimator (Section~\ref{sec:fix}) rests on global
+constants, curvature bounds valid everywhere. On ridge logistic regression SAGA contracts $3.2$ to $220$ times
+faster than certified, for $\kappa\ge10^4$ mostly through its two inequalities with global % SRC: P:385-386; P:387-388
+constants (measured; \finding{C1}--\finding{C2}); no norm, even the spectral one, has better ones (proved;
+Theorem~\ref{thm:nfl}).
 
 \paragraph{Setting.} $F=\frac1n\sum_{i=1}^nf_i$ on $\R^d$, each $f_i$ convex and $R^2$-smooth, $F$ $\mu$-strongly convex with
-minimizer $\etas$, $\kappa=R^2/\mu$; costs are counted in component gradients. SAGA keeps a table $z_i$ of past component
-gradients, draws $i$ uniformly at iteration $t$, steps along
+minimizer $\etas$, $\kappa=R^2/\mu$; $f_i'$ is a gradient, as in \citet{bach2024learning}, and % SRC: P:195-200
+$\theta,\etas,D,M,S,G,\delta$ are local to this section and Appendix~\ref{app:saga}. SAGA keeps a table
+$z_1,\dots,z_n$ of past gradients. At iteration $t$ it draws an index $i$ uniformly at random from
+$\{1,\dots,n\}$, independently of the past, steps along
 \begin{equation}
-\bar z=\frac1n\sum_{j=1}^n z_j,\qquad
-\omega_i=f_i'(\theta_t)-z_i+\bar z,\qquad
+\omega_i=f_i'(\theta_t)-z_i+\bar z,\qquad \bar z=\tfrac1n\textstyle\sum_{j}z_j,\qquad
 \theta_{t+1}=\theta_t-\gamma\omega_i,\label{eq:saga}
 \end{equation}
-and sets $z_i\leftarrow f_i'(\theta_t)$. Proposition~5.9 of \citet{bach2024learning}: with $\gamma=1/(4R^2)$ and % SRC: P:199
-$z_i^{(0)}=f_i'(\theta_0)$, the function $V=D+\delta M$, $D=\norm{\theta-\etas}^2$, $M=\sum_i\norm{z_i-f_i'(\etas)}^2$,
-$\delta=3\gamma^2$, contracts in expectation; with $\E_t$ the expectation conditional on the iterate and the table, % SRC: P:201 % CHANGED: rate factor stated once, in eq:saga-cert (same constants)
-the certified bound is
+and sets $z_i\leftarrow f_i'(\theta_t)$. The expectation $\E_t$ over this draw, given $\theta_t$ and the table, gives
+$\E_t\omega_i=F'(\theta_t)$, and $\omega_i=0$ once $\theta_t=\etas$ and all $z_j=f_j'(\etas)$: the error vanishes at the
+minimizer. The proof of Proposition~5.9 of \citet[Section~5.4.4]{bach2024learning} shows that, for $\gamma=1/(4R^2)$ % SRC: P:199
+and any table, $V=D+\delta M$ contracts in expectation, where $D=\norm{\theta-\etas}^2$, % SRC: P:199-200
+$M=\sum_i\norm{z_i-f_i'(\etas)}^2$ and $\delta=3\gamma^2$: % SRC: P:201; the initialization z_i^(0)=f_i'(theta_0) only enters I6 (Appendix A)
 \begin{equation}
 \E_tV_{t+1}\le\Big(1-\min\Big\{\frac{3}{16\kappa},\frac{1}{3n}\Big\}\Big)V_t . \label{eq:saga-cert} % SRC: P:306
 \end{equation}
 
-\paragraph{A proof as a measurable object.} The proof is an exact identity for $\E_tD_{t+1}$ and $\E_tM_{t+1}$ plus six
-inequalities I1--I6 (Appendix~\ref{app:saga}); I2 (cocoercivity) bounds % SRC: P:304-312 (I5 at P:308, I6 at P:311) [added by verifier]
-$A=\frac1n\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2$ by $R^2G$, $G=\inner{\theta_t-\etas}{F'(\theta_t)}$, and I4 bounds
-$G\ge\mu D$. Enumerating the $n$ draws at recorded states gives each along a run, with
-effective $\muEff=G/D$ and $\LEff=A/G$. We run ridge logistic regression with $n=1000$, $d=50$, % SRC: P:317-318
-$\kappa$ from $10$ to $10^5$ and spectra $j^{-\alpha}$, $\alpha\in\{0,1,2\}$, passes 2--20, five seeds. % SRC: P:317-318; P:318-319
+\paragraph{A proof as a measurable object.} The proof is an exact identity for $\E_tD_{t+1}$ and $\E_tM_{t+1}$ followed % SRC: P:304-312 (I5 at P:308, I6 at P:311)
+by six inequalities I1--I6 (Appendix~\ref{app:saga}). Two use global constants: I2 (cocoercivity) bounds
+$S=\frac1n\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2$ by $R^2G$, $G=\inner{\theta_t-\etas}{F'(\theta_t)}$, and I4 (strong
+convexity) bounds $G$ by $\mu D$, whereas the run has $G=\muEff D$, $\muEff\ge\mu$. Enumerating the $n$ draws at
+states recorded along a run gives $\E_tV_{t+1}$ exactly. Its \emph{contraction exponent} $-\log(\E_tV_{t+1}/V_t)$, % SRC: vrlab/analysis.py:141-144
+averaged over passes 2--20, exceeds the certified one, $-\log$ of the factor in \eqref{eq:saga-cert}, by the
+\emph{log gap}; undoing the inequalities one at a time splits it into \emph{shares}.
+On ridge logistic regression ($\kappa$ from $10$ to $10^5$; one data set for each of three feature spectra; five % SRC: P:317-318; P:318-319; theory/B3_prop59_tightness.tex:537 (one data set per alpha)
+sampling seeds; Appendix~\ref{app:saga}) we measure: \finding{C1} the contraction exponent is $3.2$--$3.7$ times the
+certified one for $\kappa\le10^2$ and $19$--$220$ times at $\kappa=10^5$ (Figure~\ref{fig:classical}(b)); % SRC: P:385-386
+\finding{C2} for $\kappa\ge10^4$, I2 and I4 carry $77$--$96\%$ or $59$--$96\%$ of the log gap, depending on the % SRC: P:387-388
+order of undoing. % SRC: theory/B3_prop59_tightness.tex:537 (order B and order A)
 
-\paragraph{Findings.} \finding{C1} The measured contraction exponent is $3.2$--$3.7$ times the certified one for % SRC: P:385-386
-$\kappa\le10^2$ and $19$--$220$ times at $\kappa=10^5$ (Figure~\ref{fig:classical}(b), Appendix~\ref{app:saga}). % SRC: P:385-386
-\finding{C2} For $\kappa\ge10^4$, I2 and I4, which replace iterate-dependent quantities by global constants, % SRC: P:387-388
-carry $77$--$96\%$ of the log gap; I3 is nearly tight (at most $0.6\%$; Figure~\ref{fig:classical}(c)). % SRC: P:388-389
-I1 and I2 contribute at most a factor $8/3$ (cocoercivity gives $\LEff\le R^2$), whereas $\muEff/\mu$, % SRC: P:390-391
-bounded only by a condition number, reaches $81$ along the runs with $\kappa\ge10^4$. % SRC: P:391-392 % FIXED: scope kappa>=10^4 restored
-
-When the loss curvature of a ridge-regularized model vanishes along a
-sequence (logistic, softmax), no norm, the spectral one included, improves the global or per-sample condition numbers
-(Theorem~\ref{thm:nfl}, proved in Appendix~\ref{app:nfl}); any advantage of another geometry comes from the trajectory.
+\paragraph{No norm repairs the global constants.} For ridge generalized linear models whose loss curvatures all vanish
+along a sequence of weights (logistic or softmax losses, nonzero features), every norm, the spectral one included,
+has global and per-sample condition numbers (Appendix~\ref{app:nfl}) at least the Euclidean ones (proved;
+Theorem~\ref{thm:nfl}). So any gain of Muon's step here must be read along runs, as $\muEff$ does for SAGA;
+our rate for table-fed polar steps (Proposition~\ref{prop:schedule}) is also far slower than runs.

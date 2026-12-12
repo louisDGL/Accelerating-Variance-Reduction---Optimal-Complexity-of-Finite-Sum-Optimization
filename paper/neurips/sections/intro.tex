@@ -1,29 +1,45 @@
-% words: 321
+% words: about 500
 \section{Introduction}\label{sec:intro}
 
-For a finite sum $F=\frac1n\sum_{i=1}^n f_i$, SVRG \citep{johnson2013accelerating} and SAGA \citep{defazio2014saga}
-converge linearly with a constant step (for SAGA, Proposition~5.9 of \citet{bach2024learning}, with a Lyapunov % SRC: P:112-115
-function and global constants): where SGD stalls at a noise floor, SAGA corrects the sampled gradient with a table of
-past ones, so the estimator stays unbiased and its noise vanishes at convergence. Muon
-\citep{jordan2024muon} steps along a Newton--Schulz approximation of the polar factor of each weight
-matrix's gradient momentum, steepest descent for the spectral norm without momentum \citep{bernstein2024old}. The polar map is
-nonlinear, so an unbiased gradient $G_t$ gives a biased step, $\E[\polar(G_t)]\ne\polar(\E[G_t])$: at the minimizer
-the average step need not vanish. Variance-reduced Muon is mostly momentum-based \citep{liu2025marsm}, with an SVRG
-anchor in fixed-length polar steps for the max-margin problem \citep{li2026implicit}; its theory under gradient noise
-is recent \citep{xie2026muon,chen2026when}. We follow SAGA's estimator into the polar map.
+For a smooth strongly convex finite sum $F=\frac1n\sum_{i=1}^n f_i$, SVRG \citep{johnson2013accelerating} and SAGA
+\citep{defazio2014saga} converge linearly with a constant step, where SGD stalls at a noise floor: SAGA corrects the % SRC: P:112-115
+sampled gradient with a table of past ones, so its estimator is unbiased and its error vanishes at the minimizer.
+Muon \citep{jordan2024muon} steps along the polar factor $UV^\top$ (approximated by Newton--Schulz iterations) of each
+weight matrix's gradient momentum $U\diag(s)V^\top$, with a length set by the learning rate alone; without momentum,
+it is steepest descent for the spectral norm \citep{bernstein2024old}. The polar map is nonlinear, so an unbiased
+gradient estimate $\omega$ gives a biased step, $\E[\polar(\omega)]\ne\polar(\E[\omega])$ in general, and the iterates
+can settle away from the minimizer (an \emph{offset}). Does SAGA's estimator remove it?
+
+Variance reduction in Muon is mostly momentum-based \citep{liu2025marsm}; Muon's theory under gradient noise is recent % SRC: F13; packets LIT-1, LIT-7 (verifier's wording)
+\citep{xie2026muon,chen2026when}. Finite-sum estimators entered polar steps as SVRG's snapshot on separable data
+\citep{li2026implicit} and as federated control variates \citep{takezawa2025fedmuon}, which, with one client per
+round, one local step, exact gradients and no momentum, form a batch-one SAGA table at constant length
+(Appendix~\ref{app:alg}). New in our literature search: a geometric cooldown of this step, its linear rate and its
+minibatch form.
 \begin{itemize}[itemsep=0pt,topsep=2pt,leftmargin=0pt,itemindent=*,labelsep=0.5em]
-\item \textbf{Where the SAGA certificate loses.} We measure the gaps in the two inequalities of the SAGA analysis
-that replace the run's curvature by global constants (\finding{C1}, \finding{C2}; Figure~\ref{fig:classical}, Appendix~\ref{app:saga}).
-\item \textbf{Muon's bias.} We prove that stochastic polar steps fed by additive i.i.d.\ noise independent of $W$ and with decreasing deterministic % FIXED: additive-noise hypothesis of thm:smd added
-lengths converge to where the gradient is minus a nuclear median of the noise (Theorem~\ref{thm:smd}); a
-companion submission proves the size $g_\ast/b_{\mathrm{eff}}+o(1/b)$, $b_{\mathrm{eff}}=b(1+\beta+\beta^2)/(1-\beta^2)$ % SRC: WRITER_BRIEF (Decisions); T:398
-for momentum $\beta$ and batch size $b$ \citep{companionI} (Theorem~\ref{thm:beff},
-Figure~\ref{fig:bias}(a)).
-\item \textbf{The fix.} SAGA or SVRG estimators make the minimizer the sole fixed point
-(Proposition~\ref{prop:comp}(c)); with a table, Muon's fixed-length step on a geometric cooldown reaches
-rounding error in our experiments; a linear rate is proved for slower ones (Proposition~\ref{prop:schedule}).
-\item \textbf{Experiments.} We use six synthetic ridge-softmax and least-squares instances, with Gaussian features adapted from the designs of \citet{na2023hessian}, and the MNIST training images. % SRC: P:137-141; P:723-726
-With minibatches, on four conditioning-limited synthetic instances, the fastest spectral variant needs $0.41$--$0.89$ of the % SRC: P:689-691; T:380-383 % FIXED: scope narrowed to P:689-691
-passes of the faster of SAGA and B-SAGA at the same batch size (Figure~\ref{fig:recipe}(b)); on MNIST the table pays in updates per
-pass and, with the polar step, in rate (Figure~\ref{fig:mnist} in Appendix~\ref{app:figs}).
+\item \textbf{Where SAGA's guarantee is loose (measured and proved; Section~\ref{sec:saga}).} On ridge logistic % SRC: P:385-389 (C1, C2; packet SAGA-9, verifier's version)
+regression, SAGA's measured linear rate is $3.2$ to $220$ times the certified one; for
+condition numbers $\kappa\ge10^4$ the gap comes mostly from two inequalities with global constants. No norm, the spectral one included, has
+better condition numbers for ridge logistic or softmax regression (Theorem~\ref{thm:nfl}).
+\item \textbf{Muon's bias (proved; Section~\ref{sec:bias}).} Without momentum, for a smooth strongly convex $F$, % SRC: thm:smd hypotheses (F4); packets SMD-2, BL-9 (verifier's versions)
+additive i.i.d.\ noise independent of $W$ and deterministic lengths with $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$,
+stochastic polar steps converge to where the gradient is minus a \emph{nuclear median} of the noise, a matrix analogue
+of the median (Theorem~\ref{thm:smd}). For means of $b$ samples, under Cram\'er's condition (excluding finite data sets), polynomially decreasing % SRC: BLB:120-124 (F5)
+lengths and exponential-average momentum, a companion paper proves this limit gradient is $O(1/b)$
+(Theorem~\ref{thm:beff}); our digits check lies outside them (Figure~\ref{fig:bias}(a)).
+\item \textbf{The fix (proved and measured; Section~\ref{sec:fix}).} With a SAGA or SVRG estimator, the minimizer, % SRC: prop:comp (F6); USER 3 corrected by F1-F3
+with the memory evaluated there, is the only state no step moves (Proposition~\ref{prop:comp}: a fixed point, not
+its attraction). With a SAGA table, we shrink the learning rate by a factor $q<1$ at every pass over the data (a
+geometric cooldown); since a polar step has the length of the learning rate, the steps shrink geometrically. In our % SRC: P:629-635 (M5; F1, F2)
+runs (batch one, two instances, $q=0.8$), the iterates reach the minimizer up to rounding error
+with the exact polar factor; without a table, at the cooldown tuned for Muon, they stall (Figure~\ref{fig:recipe}(a)).
+Our linear-rate proof (exact polar steps, no momentum, a generalized linear model (GLM), bounded-age table) % SRC: P:676-678 (3.3e4-9.3e5 in log(1/q), rounded outwards; F3)
+needs cooldowns $10^4$ to $10^6$ times slower than ours (Proposition~\ref{prop:schedule}).
+\item \textbf{Minibatches and MNIST (measured; Sections~\ref{sec:fix}--\ref{sec:exp}).} At batch size $16$ or $32$, on % SRC: P:689-691 (F11); P:759-764 (F9)
+four ill-conditioned synthetic instances, the fastest polar variant needs fewer passes than SAGA and its damped
+variant B-SAGA \citep{driggs2019biased}. On MNIST, this method (SAGA-Muon) reaches an objective gap of $10^{-6}$ in fewer passes and
+less time than SAGA with a constant step, but the schedule changes too.
 \end{itemize}
+Section~\ref{sec:saga} measures where SAGA's guarantee is loose, Section~\ref{sec:bias} shows why Muon's step is % SRC: USER 6
+biased under gradient noise, Section~\ref{sec:fix} removes the offset with SAGA's estimator, and Section~\ref{sec:exp}
+tests it on MNIST. Each section states its findings first, then justifies them; proofs are in the appendix.

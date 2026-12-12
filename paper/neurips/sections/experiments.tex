@@ -1,24 +1,25 @@
-% words: 343 (body text, inline math counted as one word; figure moved to the appendix)
-\section{Experiments}\label{sec:exp}
+% words: about 270 (body text, inline math counted as one word; figures and table in Appendix app:figs)
+% The synthetic protocol (instances, classes, metric, seeds) moved to Section sec:fix ("Protocol" paragraph, sec4).
+\section{A real-data benchmark: MNIST}\label{sec:exp}
 
-\paragraph{Setup.} We use two kinds of data. The synthetic instances adapt the designs of \citet{na2023hessian}: Gaussian features (covariance eigenvalues $j^{-\alpha}$, % SRC: P:137-141
-largest norm one) for ridge softmax regression or multi-output least squares. We consider six instances % SRC: P:139-140; P:205; P:208-210
-($n\le1000$, exact minimizers), two memory-limited ($R^2/\mu$ of order $n$) and four conditioning-limited % SRC: P:355-356; P:356-357
-($R^2/\mu$ from $9n$ to $50n$), and measure costs as passes to a relative squared distance of $10^{-6}$ ($10^{-9}$ where memory limits). % SRC: P:357-358
-Steps are tuned on five seeds and the runs use ten fresh ones; differences below about $10\%$ are unresolved (Appendix~\ref{app:exp}). % SRC: P:358-360
-The real benchmark is the convex problem of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
+On MNIST, SAGA-Muon needs the fewest passes to reach gaps below about $3\cdot10^{-3}$ and the least time to % SRC: MN[confirmed.*.points] (median first checkpoint below the target: passes to 3e-3, SAGA 10 and SAGA-Muon 9; to 1e-2, 6 and 7.5; all five methods checked)
+reach $10^{-4}$ and below; SAGA is faster to coarser gaps (measured; Appendix~\ref{app:figs}). The gain is not % SRC: MN[summaries.SAGA.targets.0.001]=1.72 s, MN[summaries.SAGA–Muon.targets.0.001]=2.17 s; 1e-4: 3.28 s and 2.85 s
+the polar map's alone: SAGA-Muon also uses a tuned cooldown, SAGA a constant step. % SRC: MN[selected]; P:763-765
+
+\paragraph{Setup.} We run the convex benchmark of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]
 the $n=60{,}000$ MNIST training images \citep{lecun1998gradient} ($d=784$ pixels in $[0,1]$, $K=10$, no intercept, % SRC: P:723-726
-$\lambda=10^{-4}$), where $F_{\mathrm{ref}}$ (L-BFGS) is certified to within % SRC: P:723-726
-$\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. We compare five methods with $b=128$ and $65$ passes: % SRC: P:726-727; P:727-728
-SVRG ($m=n/b=469$), L-SVRG \citep{kovalev2020dont} and SAGA with constant steps, and the solution \eqref{eq:recipe} % SRC: P:727-728
-with the exact polar factor and no momentum, fed by L-SVRG (L-SVRG-Muon) or a SAGA table (SAGA-Muon; Figure~\ref{fig:mnist} and Table~\ref{tab:mnist} in Appendix~\ref{app:figs}).
+$\lambda=10^{-4}$). The metric is the optimality gap $F(W)-F_{\mathrm{ref}}$; $F_{\mathrm{ref}}$ (L-BFGS) is % SRC: P:723-726
+certified to within $\nF{\nabla F(W_{\mathrm{ref}})}^2/(2\lambda)=1.9\cdot10^{-11}$. Five methods use batches of $b=128$ and $65$ passes over the data: % SRC: P:726-727; P:727-728; MN[reference.gap_upper_bound]
+SVRG (full gradient at a snapshot of $W$ retaken every $m=\lceil n/b\rceil=469$ updates), L-SVRG \citep{kovalev2020dont} % SRC: MN[protocol.periodic_inner_steps]=469; P:727-728
+(snapshot retaken with probability $b/n$ per update) and SAGA, with constant steps; % SRC: MN[protocol.loopless_refresh_probability]=0.0021333=128/60000
+SAGA-Muon \eqref{eq:recipe} with the exact polar factor and no momentum; and L-SVRG-Muon, the same step fed by % SRC: P:728-729
+L-SVRG. Step rules are tuned on two seeds over $16$ passes and run on five others. % SRC: MN[protocol.tuning_seeds]=[0,1]; MN[protocol.tuning_passes]=16; P:731-734 % SRC: MN[protocol.confirmation_seeds]
 
-\paragraph{Results.} As shown in Figure~\ref{fig:mnist}, SAGA-Muon is the cheapest method in wall-clock time, for two reasons. The first is the cost of an update. % SRC: P:746-747
-An SVRG update costs $3b=384$ evaluations ($b$ at the iterate, $b$ at the snapshot, plus $n$ per refresh every $n/b$ % SRC: P:749-750; script make_figP5_mnist.py prints 2b+n/m = 383.9 [added by verifier]
-updates), against $b=128$ for SAGA, so SVRG-type methods perform a third as many updates per pass. Counted in updates % SRC: P:748-750
-rather than passes, the three Euclidean methods are close: all first fall below $10^{-3}$ after $6{,}094$ updates. % SRC: P:747-748; P:752-753
-The second reason is the step itself. With the same estimator, the polar step converges faster: SAGA-Muon reaches $10^{-6}$ after $23$ % SRC: P:753; MN[summaries.SAGA.targets.0.001.median_among_hits.0]; P:759-760; figures_report.md:268
-passes, SAGA after $58$, and SAGA-Muon reaches the certified error of the reference after $56$ passes. The polar factor makes an % SRC: P:759-760; figures_report.md:258,269
-update more expensive ($450$ instead of $275$\,$\mu$s), yet SAGA-Muon still reaches $10^{-6}$ in $4.7$\,s against $7.3$\,s for SAGA (Appendix % SRC: P:762-763; figures_report.md:255,258,265,268
-Fig.~\ref{fig:time}). The price is memory: the table holds $n\times K$ residuals, $4.7$\,MiB against $0.18$\,MiB for SVRG, % SRC: P:755-756; MN[memory.SAGA.persistent_bytes]
-which remains small next to the images themselves ($359$\,MiB).
+\paragraph{Results.} SAGA and SAGA-Muon make three times as many updates per pass as the other methods: an SVRG update % SRC: P:748-750; 2b+n/m = 383.9 (make_figP5_mnist.py)
+computes on average $3b=384$ single-example gradients, a SAGA update $b$. Counted in updates, the three constant-step methods are close (Table~\ref{tab:mnist}). With % SRC: P:752-753
+the same estimator, the polar step on its tuned cooldown needs fewer passes to small gaps than SAGA on its tuned constant % SRC: MN[selected]
+step: SAGA-Muon reaches a gap of $10^{-6}$ after $23$ passes (SAGA: $58$) and the certified error % SRC: P:759-760; figures_report.md:258,268
+of $F_{\mathrm{ref}}$ after $56$ (Figure~\ref{fig:mnist}). A polar update is slower, so SAGA reaches $10^{-3}$ first % SRC: figures_report.md:269; P:762-763 (us/update 275, 450)
+($1.7$\,s against $2.2$\,s), but SAGA-Muon reaches $10^{-6}$ in $4.7$\,s against $7.3$\,s (Figure~\ref{fig:time}). We % SRC: MN[summaries.*.targets.0.001]; P:762-763; figures_report.md:255,258,265,268
+compare tuned rules on one dataset, one $\lambda$ and one batch size. With the table, $4.7$\,MiB are kept % SRC: P:763-765
+between updates (SVRG: $0.18$\,MiB). % SRC: MN[memory.SAGA.persistent_bytes]; MN[memory.SVRG.persistent_bytes]; P:755-756

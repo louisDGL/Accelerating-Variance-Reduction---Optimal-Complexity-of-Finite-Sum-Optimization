@@ -1,13 +1,16 @@
-% words: 126
+% words: about 190
 \section{Conclusion and limitations}\label{sec:concl}
 
-Proved: a SAGA table makes the minimizer the only fixed point of the polar step, with a linear rate for bounded-age % FIXED: proved and measured separated, as suggested
-tables at slower cooldowns. Measured: it removes the offset, reaches $10^{-29}$ with the exact polar factor and needs $0.41$--$0.89$ % SRC: T:400-401; P:630-631; P:689-691
-of the passes of the faster of SAGA and B-SAGA at batch $16$ or $32$ on four conditioning-limited instances. % SRC: P:689-691
-All objectives are strongly convex; data are synthetic plus MNIST (digits only for the bias law); the findings on the fix rest on two to four instances; counts exclude factorizations. % SRC: P:825-828 % FIXED: data scope restored
-Theorem~\ref{thm:smd} assumes additive noise, deterministic lengths and no momentum; Proposition~\ref{prop:offset} is % SRC: P:829-830
-formal; the bias law \citep{companionI} assumes decreasing lengths, unlike the solution, and Cram\'er's condition, so the digits % FIXED: scope of the law (decreasing lengths) stated
-check is empirical. Proposition~\ref{prop:comp}(c) gives a fixed point, not its attraction; Proposition~\ref{prop:schedule} does not cover momentum, which Muon's solution uses. The fastest % SRC: P:681 % FIXED: three omitted limits added
-cooldowns sit next to a cliff; nothing explains the critical $q$. A method would need proofs at the % SRC: P:830-831
-cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}), and a table that fits: % SRC: P:805-807
-$n\times K$ for a GLM layer, $n\times K\times d$ otherwise, over a fixed, revisited dataset. % SRC: T:639-640; QA:366-369
+A SAGA table makes the minimizer the only fixed point of the polar step (proved) and brings exact polar steps at % SRC: prop:comp (F6)
+batch one to the rounding floor on two instances at $q=0.8$ (measured). % SRC: P:629-631; muon/findings.md:478 (2.8e-29, 2.3e-29 relative squared distance; F1, numbers-back-V1)
+On ridge logistic regression SAGA contracts $3.2$ to $220$ times faster than its certificate (measured; Section~\ref{sec:saga}), and no norm, the spectral one included, has better global condition numbers for ridge logistic or softmax regression (proved; Theorem~\ref{thm:nfl}). All objectives are strongly convex; data are synthetic plus MNIST (digits only for % SRC: P:825-828
+the bias law); the findings on the fix rest on two to four instances; pass counts exclude the cost of the polar
+factorizations; on MNIST the map and the schedule change together. Theorem~\ref{thm:smd} assumes additive i.i.d.\ % SRC: P:762-764 (F9); P:829-830; thm:smd (F4)
+noise independent of $W$, deterministic lengths with $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$, and no momentum; the bias law \citep{companionI}
+assumes polynomially decreasing lengths and exponential-average momentum, unlike SAGA-Muon and standard Muon, % SRC: BLB:120-124, TM:356-358 (F5)
+noise independent of $W$ and Cram\'er's condition, so the digits check is empirical;
+Proposition~\ref{prop:offset} is formal without Cram\'er's condition. Proposition~\ref{prop:comp} gives a fixed point, % SRC: packet BL-7 (verifier)
+not its attraction; Proposition~\ref{prop:schedule} covers neither momentum nor Newton--Schulz, which standard Muon uses. Tuned cooldowns % SRC: appendix_proofs remark (4) (SCH-14); P:638-640
+sit near a sharp stability threshold in $q$, which nothing explains. A practical method would need proofs at the
+cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}), and a table that fits in % SRC: P:830-831; P:676-678 (F3); P:805-807
+memory: $n\times K$ for a GLM layer, $n\times K\times d$ otherwise, over a fixed dataset revisited each pass. % SRC: T:639-640; QA:366-369

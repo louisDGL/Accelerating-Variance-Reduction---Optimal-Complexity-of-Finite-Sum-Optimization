@@ -3,8 +3,9 @@
 %   archive/muon/notes_spectral_theory.tex  (Section "Polar steps as mirror descent on the nuclear norm of the gradient"
 %                                             and Section "Stochastic polar steps: smoothing by the noise and the nuclear median")
 %   muon/notes_theory.md                      (facts F1, F2, F12, F13, F14)
-% The statements are copied verbatim from paper/paper_saga_to_muon.tex (P:490-502 and P:643-662) without their labels.
-% Lemmas are written in the proposition environment (main.tex defines no lemma environment); labels app:lem:<name>.
+% The statements are copied verbatim from paper/paper_saga_to_muon.tex (P:490-502 and P:643-662) without their labels;
+% Theorem thm:smd now writes out its standing hypotheses as in the body (review SMD-3, SMD-8, V4).
+% Lemmas use the lemma environment of main.tex; labels app:lem:<name>. Restatements use the unnumbered restated environment.
 % Comments "% CHECK:" mark steps that the notes leave implicit or that seem to have a gap; they were kept as written.
 % Verification pass: "% VERIFIER:" gives the assessment of each CHECK, "% FIX:" marks the lines added to complete it.
 % Source lines and notational conversions are listed at the end of the file.
@@ -28,14 +29,10 @@ $\Lop$ are the best numbers such that, for all $W$ and all directions $\Delta$,
 \end{equation}
 For a differentiable convex function $h$, $D_h(a,b)=h(a)-h(b)-\inner{\nabla h(b)}{a-b}$ is its Bregman divergence.
 Assume \eqref{app:eq:consts} with $\muop>0$. Then $\nabla F$ is a bijection of $\R^{K\times d}$, with inverse
-$\nabla F^\ast$, where $F^\ast$ is the convex conjugate of $F$; $F^\ast$ is $\frac1{\Lop}$-strongly convex and
-$\frac1{\muop}$-smooth for the nuclear norm.
-% cited in the notes: Kakade, Shalev-Shwartz and Tewari, JMLR 2012, Theorem 3 (no arXiv id given in the notes)
-% CHECK: this duality is quoted, not proved, in the notes (status [K]); the proofs below use only that nabla F is a
-% bijection with inverse nabla F^* (definition of W^dagger, Lemma app:lem:dual(a)).
-% VERIFIER: standard; the part used below is proved in the next paragraph (the 1/L_op-strong convexity of F^* is not used).
-% FIX: added the proof of the bijection, of nabla F^* = (nabla F)^{-1}, of its Lipschitz bound and of the two Bregman bounds.
-The part of this duality used below is elementary. Integrating \eqref{app:eq:consts} twice along segments gives
+$\nabla F^\ast$, where $F^\ast$ is the convex conjugate of $F$, and $\nabla F^\ast$ is $\frac1\muop$-Lipschitz from $\nnuc\cdot$ to $\nop\cdot$.
+% cited in the notes: Kakade, Shalev-Shwartz and Tewari, JMLR 2012, Theorem 3, for the 1/L_op-strong convexity of F^*
+% (not used, so no longer stated: review SMD-12).
+This duality is elementary. Integrating \eqref{app:eq:consts} twice along segments gives
 $\frac{\muop}2\nop{W'-W}^2\le D_F(W',W)\le\frac{\Lop}2\nop{W'-W}^2$ for all $W,W'$; adding the lower bound for $(W',W)$
 and $(W,W')$ gives $\inner{\nabla F(W')-\nabla F(W)}{W'-W}\ge\muop\nop{W'-W}^2$, hence
 $\nop{W'-W}\le\nnuc{\nabla F(W')-\nabla F(W)}/\muop$, and $\nabla F$ is injective. For every $G$, $W\mapsto F(W)-\inner GW$
@@ -135,8 +132,8 @@ $\psi_\xi(G)=\E[\nnuc{\xi-(-G)}-\nnuc\xi]$.
 % Proposition prop:comp and is not used here. Citation of Minsker: notes l.1123 (remark rem:noise).
 
 \begin{lemma}[Robbins--Siegmund \citep{robbins1971convergence}]\label{app:lem:rs}
-Let $(\mathcal F_t)$ be a filtration and $V_t,U_t,b_t\ge0$ random variables measurable with respect to $\mathcal F_t$, such
-that $\E[V_{t+1}\mid\mathcal F_t]\le V_t-U_t+b_t$ for all $t$ and $\sum_tb_t<\infty$ almost surely. Then $V_t$ converges
+Let $(\mathcal F_t)$ be a filtration and $V_t,U_t,\chi_t\ge0$ random variables measurable with respect to $\mathcal F_t$, such
+that $\E[V_{t+1}\mid\mathcal F_t]\le V_t-U_t+\chi_t$ for all $t$ and $\sum_t\chi_t<\infty$ almost surely. Then $V_t$ converges
 almost surely to a finite limit and $\sum_tU_t<\infty$ almost surely.
 \end{lemma}
 % CHECK: the notes invoke "the Robbins--Siegmund lemma" (notes_spectral_theory.tex l.895; notes_theory.md F13(e)) without
@@ -144,33 +141,38 @@ almost surely to a finite limit and $\sum_tU_t<\infty$ almost surely.
 % it, written by the transcriber. No proof is given in the notes.
 % VERIFIER: standard. The statement is correct: it is the case a_t = 0 of Theorem 1 of Robbins and Siegmund (1971),
 % which requires only nonnegativity and adaptedness (no integrability beyond that), and is the form used in both proofs.
-% It is quoted, not proved, like any textbook lemma; a citation key should be added to refs.bib by the authors.
-% cited in the notes: none (Robbins and Siegmund, 1971, is the usual reference; not in refs.bib).
+% It is quoted, not proved, like any textbook lemma; cited as robbins1971convergence (refs.bib).
+% cited in the notes: none.
 
 \renewcommand{\restatedhead}{Theorem~\ref{thm:smd}}\begin{restated}[restated; stochastic polar steps are stochastic mirror descent]
-Let $F$ satisfy $0<\muop\le\Lop<\infty$, let $\xi_t$ be i.i.d.\ copies of $\xi$ independent of the past, $\eta_t\ge0$
-deterministic lengths, and $W_{t+1}=W_t-\eta_t\,\polar(\nabla F(W_t)+\xi_t)$, $G_t=\nabla F(W_t)$. For every
-$G^\dagger\in\arg\min\psi_\xi$, with $W^\dagger=\nabla F^\ast(G^\dagger)$ and $D_F$ the Bregman divergence of $F$:
+Let $F$ be twice continuously differentiable with \eqref{app:eq:consts} for all $W,\Delta$, where $0<\muop\le\Lop<\infty$
+are the best constants, $\xi_t$ i.i.d.\ copies of $\xi$ independent of the past, $W_0$ and the lengths $\eta_t\ge0$
+deterministic, $W_{t+1}=W_t-\eta_t\,\polar(\nabla F(W_t)+\xi_t)$ and $G_t=\nabla F(W_t)$. Then
 \begin{enumerate}[label=(\alph*),itemsep=0pt,topsep=2pt]
-\item $\E[D_F(W_{t+1},W^\dagger)\mid W_t]\le D_F(W_t,W^\dagger)-\eta_t(\psi_\xi(G_t)-\min\psi_\xi)+\frac{\Lop}2\eta_t^2$,
+\item for every $G^\dagger\in-\Med(\xi)=\arg\min\psi_\xi$, with $W^\dagger=\nabla F^\ast(G^\dagger)=(\nabla F)^{-1}(G^\dagger)$ and $D_F$
+the Bregman divergence of $F$,
+$\E[D_F(W_{t+1},W^\dagger)\mid W_t]\le D_F(W_t,W^\dagger)-\eta_t(\psi_\xi(G_t)-\min\psi_\xi)+\frac{\Lop}2\eta_t^2$,
 hence $\E\,\psi_\xi(\bar G_T)-\min\psi_\xi\le\big(D_F(W_0,W^\dagger)+\frac{\Lop}2\sum_{t<T}\eta_t^2\big)/\sum_{t<T}\eta_t$
-with $\bar G_T=\sum_{t<T}\eta_tG_t/\sum_{t<T}\eta_t$, whatever the lengths;
+with $\bar G_T=\sum_{t<T}\eta_tG_t/\sum_{t<T}\eta_t$, whatever the lengths with $\sum_{t<T}\eta_t>0$;
 \item if $\sum_t\eta_t=\infty$ and $\sum_t\eta_t^2<\infty$, $G_t$ converges almost surely to a point of $-\Med(\xi)$;
 \item hence, for such lengths, almost surely: $W_t\to W_\ast$ if $\Med(\xi)=\{0\}$, and if $0\notin\Med(\xi)$ then
 $\lim_tF(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\nnuc C^2/(2\Lop)>0$.
 \end{enumerate}
 \end{restated}
-% Statement copied verbatim from paper/paper_saga_to_muon.tex l.490-502, label removed.
+% Statement of paper/paper_saga_to_muon.tex l.490-502 with its standing hypotheses written out as in the body
+% (twice continuously differentiable F, deterministic W_0: review SMD-3, SMD-8) and sum_{t<T} eta_t > 0 (review V4).
+The averaged bound in (a), not printed in the body, follows from the one-step inequality by summation and the
+convexity of $\psi_\xi$.
 
 \begin{proof}
 By Lemma~\ref{app:lem:median}, $-\Med(\xi)=\arg\min\psi_\xi$ and $\min_{G\in\arg\min\psi_\xi}\nnuc G^2=\min_{C\in\Med(\xi)}\nnuc C^2$, % FIXED: pointer to the unavailable notes replaced
 so we prove (b)--(c) with $\arg\min\psi_\xi$ in place of $-\Med(\xi)$. No variance assumption is needed: the steps are bounded.
 
 \emph{The set $\arg\min\psi_\xi$ is nonempty, convex and compact.} $\psi_\xi$ is continuous
-(Lemma~\ref{app:lem:smooth}) and coercive: with $R$ such that $\Prob(\nnuc\xi\le R)>\frac12$,
-$\psi_\xi(G)\ge\nnuc G(2\Prob(\nnuc\xi\le R)-1)-2R$.
+(Lemma~\ref{app:lem:smooth}) and coercive: with $R_\xi$ such that $\Prob(\nnuc\xi\le R_\xi)>\frac12$,
+$\psi_\xi(G)\ge\nnuc G(2\Prob(\nnuc\xi\le R_\xi)-1)-2R_\xi$.
 % FIX: added the two lines behind the coercivity bound and the conclusion.
-(The integrand is $\ge\nnuc G-2R$ on $\{\nnuc\xi\le R\}$ and $\ge-\nnuc G$ elsewhere.) A continuous coercive convex
+(The integrand is $\ge\nnuc G-2R_\xi$ on $\{\nnuc\xi\le R_\xi\}$ and $\ge-\nnuc G$ elsewhere.) A continuous coercive convex
 function has a nonempty, convex, closed and bounded set of minimizers.
 
 \emph{(a)} With $O_t=\polar(G_t+\xi_t)$, the three-point identity of mirror descent with mirror map $F^\ast$
@@ -207,22 +209,13 @@ $\sum_t\eta_t(\psi_\xi(G_t)-\min\psi_\xi)<\infty$ almost surely; $W_t$ is bounde
 ($D_F(W_t,W^\dagger)\ge\frac{\muop}2\nop{W_t-W^\dagger}^2$), a cluster point of $G_t$ is a minimizer, and the convergence
 of $D_F(W_t,W')$ for that minimizer (simultaneously for a countable dense set of minimizers) gives the convergence of
 the whole sequence. By Lemma~\ref{app:lem:median} the limit is a point of $-\Med(\xi)$.
-% CHECK: with sum_t eta_t = infinity the summability gives liminf_t psi_xi(G_t) = min psi_xi, i.e. that SOME cluster
-% point of G_t is a minimizer, not every one; the notes write "a cluster point". The passage from the countable dense set
-% of minimizers to the (random) cluster point needs the continuity of W' -> D_F(W_t,W') uniformly in t on bounded sets,
-% which the notes do not write.
-% CHECK: Robbins--Siegmund is applied with V_t=D_F(W_t,W^dagger), U_t=eta_t(psi_xi(G_t)-min psi_xi),
-% b_t=(L_op/2)eta_t^2 and the filtration of the past; the notes condition on W_t only (sufficient here because xi_t is
-% independent of the past), and do not name the filtration.
-% VERIFIER: both CHECKs above are standard steps (not gaps in the hypotheses). Every step below was checked: boundedness
-% of the iterates is NOT an extra assumption, it follows pathwise from the convergence of D_F(W_t,W') for one W', and the
-% continuity of D_F in its second argument is quantified by the bound (*) below, which uses only eq. (app:eq:consts).
-% FIX: added the complete almost-sure argument (filtration, countable dense set, cluster point, convergence).
+% The almost-sure argument below (filtration, countable dense set, cluster point, bound (*)) completes the notes'
+% one-line proof; the earlier CHECK comments on it were closed by this text and removed (review math-smd).
 In detail. Let $\mathcal F_t=\sigma(\xi_0,\dots,\xi_{t-1})$; $W_t$ and $G_t$ are $\mathcal F_t$-measurable and $\xi_t$ is
 independent of $\mathcal F_t$, so the inequality of (a) holds with $\E[\cdot\mid\mathcal F_t]$. Let
 $\mathcal M=\nabla F^\ast(\arg\min\psi_\xi)$, a nonempty compact set ($\nabla F^\ast$ is continuous), and $\mathcal S$ a
 countable dense subset of $\mathcal M$. For each $W'\in\mathcal S$, Lemma~\ref{app:lem:rs} with
-$V_t=D_F(W_t,W')$, $U_t=\eta_t(\psi_\xi(G_t)-\min\psi_\xi)\ge0$ and the deterministic $b_t=\frac\Lop2\eta_t^2$ gives an
+$V_t=D_F(W_t,W')$, $U_t=\eta_t(\psi_\xi(G_t)-\min\psi_\xi)\ge0$ and the deterministic $\chi_t=\frac\Lop2\eta_t^2$ gives an
 event of probability one on which $D_F(W_t,W')$ converges and $\sum_tU_t<\infty$; let $\Omega_0$ be the (countable)
 intersection of these events, and fix a realization in $\Omega_0$.
 (i) \emph{Bounded iterates.} For one $W'\in\mathcal S$, $\frac\muop2\nop{W_t-W'}^2\le D_F(W_t,W')$ is a convergent, hence
@@ -234,14 +227,14 @@ $G^\ddagger\in\arg\min\psi_\xi$, and $W_{t_k}=\nabla F^\ast(G_{t_k})\to W^\ddagg
 (iii) \emph{Continuity in the second argument.} For all $W,W',W''$, expanding the definitions gives
 $D_F(W,W')-D_F(W,W'')=D_F(W'',W')-\inner{\nabla F(W')-\nabla F(W'')}{W-W''}$. The second derivative $D^2F$ is a
 positive semidefinite bilinear form bounded by $\Lop\nop\cdot^2$ on the diagonal, so by the Cauchy--Schwarz inequality
-for such forms $\nnuc{\nabla F(W')-\nabla F(W'')}\le\Lop\nop{W'-W''}$. With $\delta=\nop{W'-W''}$,
+for such forms $\nnuc{\nabla F(W')-\nabla F(W'')}\le\Lop\nop{W'-W''}$. With $\varepsilon=\nop{W'-W''}$,
 \[
-\abs{D_F(W,W')-D_F(W,W'')}\le\Lop\delta\big(\tfrac\delta2+\nop{W-W''}\big).\tag{$*$}
+\abs{D_F(W,W')-D_F(W,W'')}\le\Lop\varepsilon\big(\tfrac\varepsilon2+\nop{W-W''}\big).\tag{$*$}
 \]
-(iv) \emph{Convergence.} Let $R=\sup_t\nop{W_t-W^\ddagger}<\infty$ by (i). For $W'\in\mathcal S$, the limit of
+(iv) \emph{Convergence.} Let $R_W=\sup_t\nop{W_t-W^\ddagger}<\infty$ by (i). For $W'\in\mathcal S$, the limit of
 $D_F(W_t,W')$ equals its limit along $(t_k)$, which is $D_F(W^\ddagger,W')\le\frac\Lop2\nop{W'-W^\ddagger}^2$ (continuity
-of $D_F$ in its first argument). By $(*)$ with $W=W_t$, $W''=W^\ddagger$ and $\delta=\nop{W'-W^\ddagger}$,
-$\limsup_tD_F(W_t,W^\ddagger)\le\frac\Lop2\delta^2+\Lop\delta(\frac\delta2+R)$. By density $\delta$ can be taken
+of $D_F$ in its first argument). By $(*)$ with $W=W_t$, $W''=W^\ddagger$ and $\varepsilon=\nop{W'-W^\ddagger}$,
+$\limsup_tD_F(W_t,W^\ddagger)\le\frac\Lop2\varepsilon^2+\Lop\varepsilon(\frac\varepsilon2+R_W)$. By density $\varepsilon$ can be taken
 arbitrarily small, so $D_F(W_t,W^\ddagger)\to0$, hence $\nop{W_t-W^\ddagger}\to0$ and $G_t=\nabla F(W_t)\to G^\ddagger$,
 a point of $\arg\min\psi_\xi=-\Med(\xi)$.
 
@@ -260,6 +253,11 @@ minimum is attained on the compact set $\Med(\xi)$, which does not contain $0$, 
 
 The theorem's combination (``the method's own noise smooths the nuclear norm, and the iteration is stochastic mirror
 descent on the smoothed function in gradient space'') was not found in our literature search. % FIXED: pointer to the notes removed
+Limits at a median rather than at the mean are known in related settings: sign methods are governed by a median of % SRC: P:514-515 (parallels); review SMD-10
+the gradients rather than their mean \citep{chen2020distributed}, and normalized stochastic steps
+$m\leftarrow m+\gamma_t(X_t-m)/\norm{X_t-m}$ converge to the geometric median \citep{cardot2013efficient}. By
+Theorem~\ref{thm:smd}(c), when $0\notin\Med(\xi)$ no deterministic lengths with $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$
+remove the offset.
 % Source: notes_spectral_theory.tex l.1127-1129 (remark rem:noise, "Not found").
 
 \section{Proof of Proposition~\ref{prop:schedule}}\label{app:schedule}
@@ -269,20 +267,20 @@ the cooldown induction and the age bounds (Lemma~\ref{app:lem:cooldown}) give pa
 (Lemma~\ref{app:lem:scale}) gives part (c).
 % Source: notes_theory.md l.483-495 (setting and status table) and l.7-9 (status of F13(e)).
 
-\paragraph{Setting.} (GLM) with $g_i(W)=\ell_i(Wx_i)$ convex and twice differentiable, so that
-$\nabla g_i(W)=\rho_i(W)x_i^\top$ with $\rho_i(W)=\nabla\ell_i(Wx_i)\in\R^K$: every per-sample loss gradient has rank at
+\paragraph{Setting.} The generalized linear model (GLM) of Appendix~\ref{app:nfl}, with $g_i(W)=\ell_i(Wx_i)$ convex and twice differentiable, so that
+$\nabla g_i(W)=r_i(W)x_i^\top$ with $r_i(W)=\nabla\ell_i(Wx_i)\in\R^K$: every per-sample loss gradient has rank at
 most one. For $a\in\R^K$, $b\in\R^d$ nonzero, $\nnuc{ab^\top}=\nF{ab^\top}=\nop{ab^\top}=\norm a\norm b$, since the thin
 singular value decomposition of $ab^\top$ is $(a/\norm a)(\norm a\norm b)(b/\norm b)^\top$. % FIXED: '(fact F1 of the notes)' removed
 $F$ is $\Lop$-smooth for the spectral norm: $F(W-\Delta)\le F(W)-\inner{\nabla F(W)}{\Delta}+\frac{\Lop}2\nop\Delta^2$.
 \emph{Constants.} $L_i=c_\ell\norm{x_i}^2$ is the constant of the loss part $g_i$ of sample $i$ ($c_\ell=1/2$ for softmax,
-$1$ for least squares): $\norm{\rho_i(W)-\rho_i(W')}\le c_\ell\norm{(W-W')x_i}$. $L_{\max}=\max_iL_i$ and
+$1$ for least squares): $\norm{r_i(W)-r_i(W')}\le c_\ell\norm{(W-W')x_i}$. $L_{\max}=\max_iL_i$ and
 $\bar L=\frac1n\sum_iL_i$. $\muop$ is a constant of the dual Polyak--\L{}ojasiewicz inequality
 \[
 \nnuc{\nabla F(W)}^2\ge2\muop D(W),\qquad D(W)=F(W)-F(W_\ast),
 \]
 which holds when $F$ is $\muop$-strongly convex for the spectral norm (minimize both sides of
 $F(V)\ge F(W)+\inner{\nabla F(W)}{V-W}+\frac{\muop}2\nop{V-W}^2$ over $V$); then also $D(W)\ge\frac{\muop}2\nop{W-W_\ast}^2$.
-Globally $\muop=\lambda+\lmin(\hat\Sigma)$ for least squares (exact) and $\muop=\lambda$ for softmax.
+Globally $\muop=\lambda+\lmin(\hat\Sigma)$, $\hat\Sigma=\frac1n\sum_ix_ix_i^\top$, for least squares (exact) and $\muop=\lambda$ for softmax.
 % SRC: notes_theory.md l.499-500 (c_l values) and l.508 (global mu_op values).
 \emph{Table.} $z_i=\nabla g_i(\phi_i)$, where $\phi_i$ is the iterate at which entry $i$ was last refreshed ($\phi_i=W_0$
 before its first refresh: the table is initialised by a full gradient at $W_0$); entries are replaced, not relaxed. At
@@ -300,7 +298,7 @@ $a_i(t)=t-t_i$, with $\phi_i=W_{t_i}$. $D_t=D(W_t)$. The regularizer gradient $\
 % of the notes, not defined in this appendix).
 
 \renewcommand{\restatedhead}{Proposition~\ref{prop:schedule}}\begin{restated}[restated; fixed lengths fed by a table]
-Consider (GLM) with losses whose gradient in $z$ is $c_\ell$-Lipschitz, $L_i=c_\ell\norm{x_i}^2$, $L_{\max}=\max_iL_i$,
+Consider the GLM of Appendix~\ref{app:nfl} with losses whose gradient in $z$ is $c_\ell$-Lipschitz, $L_i=c_\ell\norm{x_i}^2$, $L_{\max}=\max_iL_i$,
 $\bar L=\frac1n\sum_iL_i$, and $F$ $\muop$-strongly convex and $\Lop$-smooth for the spectral norm; $f_i=g_i+\frac\lambda2\nF\cdot^2$.
 A SAGA table stores $z_i=\nabla g_i(\phi_i)$, $\phi_i$ the iterate at which entry $i$ was last replaced; at iteration $t$ a
 batch $B_t$ of $b$ distinct indices is chosen by any rule, $\omega_t=\bar z+\lambda W_t+\frac\vartheta b\sum_{j\in
@@ -309,17 +307,28 @@ $W_{t+1}=W_t-\eta_t\polar(\omega_t)$. Denote $D_t=F(W_t)-F_\ast$.
 \begin{enumerate}[label=(\alph*),itemsep=0pt,topsep=2pt]
 \item For all $W$ and all batches, $\nnuc{\omega-\nabla F(W)}\le(\vartheta L_{\max}+\bar L)\max_i\nop{W-\phi_i}$.
 \item If all the entries are at most $A$ iterations old and $\muop\le L_{\max}$, then with $\LTab=\Lop+10AL_{\max}$,
-$\rho=1-\muop/\LTab$ and $\eta_t=\eta_0\rho^{t/2}$, where $\eta_0=(2\muop D_0)^{1/2}/\LTab$, we get $D_t\le D_0\rho^t$ for
-all $t$. The ages are at most $n/b$ for a fixed cyclic ordering of the $n/b$ batches and $2n/b-1$ for a fresh permutation
+$\rho=1-\muop/\LTab$ and $\eta_t=\eta_0\rho^{t/2}$ (that is, $q=\rho^{n/(2b)}$ in \eqref{eq:recipe}), where % FIXED: NL-6 (relation between rho and q)
+$\eta_0=(2\muop D_0)^{1/2}/\LTab$, we get $D_t\le D_0\rho^t$ for all $t$. The ages are at most $n/b$ for a fixed cyclic ordering of the $n/b$ batches and $2n/b-1$ for a fresh permutation
 at each pass (where $b$ divides $n$), surely, and at most $\lceil(n/b)\log(nT/\delta)\rceil$ up to iteration $T$ with
-probability at least $1-\delta$ for independent uniform batches. % CHANGED from P: added 'uniform', the proof covers only uniform batches % FIXED
+probability at least $1-\delta$ for independent uniform batches (then $D_t\le D_0\rho^t$ holds for $t\le T+1$ on that % FIXED: SCH-10 verifier
+event, with $\LTab$ and $\rho$ computed from this $A$). % CHANGED from P: added 'uniform', the proof covers only uniform batches % FIXED
 \item For least squares and a map $o$ such that $o(sM)=o(M)$ for $s>0$ (the polar factor; ns5 without $\epsilon$) in place
 of $\polar$, the state $u_t$ composed of $W_t-W_\ast$ and the errors $z_i-\nabla g_i(W_\ast)$ evolves as
-$u_{t+1}=\eta_t\Phi(u_t/\eta_t;B_t)$ for a map $\Phi$ independent of $t$: for steps $\eta_t=\eta_0r^t$, the rescaled state
+$u_{t+1}=\eta_t\mathcal T(u_t/\eta_t;B_t)$ for a map $\mathcal T$ independent of $t$: for steps $\eta_t=\eta_0q^{tb/n}$, the rescaled state
 $u_t/\eta_t$ is a time-homogeneous Markov chain when the batches $B_t$ are i.i.d.
 \end{enumerate}
 \end{restated}
 % Statement copied verbatim from paper/paper_saga_to_muon.tex l.643-662, label removed.
+
+\paragraph{Idea of the proof of (b).} % SRC: SCH-4 verifier (vchecks.out items 4-5: 4.216 A L_max <= 5 A L_max; phi(C eta^2) = C rho eta^2; phi(0) <= C rho eta^2 iff LTab >= 2 mu_op)
+(i) A polar step moves $W$ by at most $\eta_t$ in spectral norm, so an entry computed at most $A$ iterations earlier was
+computed within $A\rho^{-A/2}\eta_t$ of $W_t$; as each sample's gradient has rank one,
+$\nnuc{\omega_t-\nabla F(W_t)}\le2AL_{\max}\rho^{-A/2}\eta_t$ (Lemma~\ref{app:lem:staleness}): the error shrinks with the
+step. (ii) With $\inner{\nabla F}{\polar(\omega)}\ge\nnuc{\nabla F}-2\nnuc{\omega-\nabla F}$, spectral smoothness and
+$\nnuc{\nabla F}^2\ge2\muop D$, this gives $D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{\LTab}2\eta_t^2$: the stale
+table costs at most an extra curvature $10AL_{\max}$ (Lemma~\ref{app:lem:cooldown}(a)). (iii) For $C=\LTab^2/(2\muop)$
+this right-hand side, convex in $D_t$, equals $C\rho\eta_t^2=C\eta_{t+1}^2$ at $D_t=C\eta_t^2$ and is smaller at $D_t=0$,
+so $D_t\le C\eta_t^2$ propagates from $C\eta_0^2=D_0$ (Lemma~\ref{app:lem:cooldown}(c)).
 
 \subsection{Part (a): the staleness lemma} % FIXED: '(F12)' removed
 
@@ -336,9 +345,9 @@ at iteration $t$, and $l_i\le\sum_{s=\max(t-A,0)}^{t-1}\eta_s$ when entry $i$ is
 \end{lemma}
 \begin{proof}
 $\nabla F(W)=\bar z+\lambda W+\frac1n\sum_ic_i$, hence $\omega-\nabla F(W)=\sum_iw_ic_i$ with
-$w_i=\vartheta\ones[i\in B]/b-1/n$: the first inequality is the triangle inequality. $c_i=(\rho_i(W)-\rho_i(\phi_i))x_i^\top$
+$w_i=\vartheta\ones[i\in B]/b-1/n$: the first inequality is the triangle inequality. $c_i=(r_i(W)-r_i(\phi_i))x_i^\top$
 has rank at most one, so by the rank-one identity of the Setting % FIXED: was 'by fact F1'
-$\nnuc{c_i}=\norm{\rho_i(W)-\rho_i(\phi_i)}\norm{x_i}\le c_\ell\norm{(W-\phi_i)x_i}\norm{x_i}\le L_i\nop{W-\phi_i}$; and
+$\nnuc{c_i}=\norm{r_i(W)-r_i(\phi_i)}\norm{x_i}\le c_\ell\norm{(W-\phi_i)x_i}\norm{x_i}\le L_i\nop{W-\phi_i}$; and
 $\abs{w_i}\le\vartheta/b+1/n$ on $B$, $\abs{w_i}=1/n$ outside. The last sentence is the triangle inequality along the path
 $W_{t_i},\dots,W_t$.
 \end{proof}
@@ -350,7 +359,7 @@ $W_{t_i},\dots,W_t$.
 (i) \emph{No rank factor, no expectation.} The bound is pathwise and uses only the rank-one structure: the constants are
 the Euclidean per-sample constants, and the staleness is measured in the spectral norm, in which a polar step has length
 exactly $\eta$. The Euclidean route ($\nF{c_i}\le L_i\nF{W-\phi_i}$, then $\nnuc\cdot\le\operatorname{rank}^{1/2}\nF\cdot$)
-loses a factor $r^{1/2}$ twice, a polar step having Frobenius length $r^{1/2}\eta$. (ii) For $\vartheta=b/n$ the weight of
+loses a factor $\min(K,d)^{1/2}$ twice, a polar step having Frobenius length $\min(K,d)^{1/2}\eta$. (ii) For $\vartheta=b/n$ the weight of
 the sampled entries vanishes: the SAG direction only sees the entries outside the batch. (iii) The same bound holds for
 the L-SVRG estimator with every $\phi_i$ equal to the reference point. (iv) Full replacement of the entries is assumed
 (it is what makes $z_i$ a gradient at one point). (v) The lemma is a worst-case upper bound that grows with the
@@ -368,15 +377,17 @@ unbiasedness of the estimator nor the average over the sampled index.
 \subsection{Part (b): the cooldown induction and the age bounds} % FIXED: '(F13)' removed
 
 Setting: the table above, $\vartheta\in[0,1]$, any batch size, and $S_t=\eta_t\polar(\omega_t)$ with the exact polar
-factor ($\polar(0)=0$).
+factor ($\polar(0)=0$). The induction of (b)--(c) is analogous to that of subgradient methods with geometrically % FIXED: LIT-6 verifier (analogy only; Goffin 1977 not cited, not read)
+decaying steps on sharp functions \citep{davis2018subgradient}; the table enters through its age bound.
 
 \begin{lemma}[fixed-length polar steps fed by a table: recursion, floor, certified cooldown]\label{app:lem:cooldown}
-\leavevmode\vspace{-\baselineskip}\begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=2pt]
-\item \emph{One step.} For any matrices $\omega\ne0$ and $O$, with $a=\inner\omega O/\nnuc\omega\ge0$ and $\beta=\nop O$,
+In the setting above: % FIXED: SCH-12 verifier (the label (a) was set at the end of the header line)
+\begin{enumerate}[label=(\alph*),itemsep=1pt,topsep=2pt]
+\item \emph{One step.} For any matrices $\omega\ne0$ and $O$, with $a=\inner\omega O/\nnuc\omega\ge0$ and $\bar a=\nop O$,
 \[
-F(W-\eta O)\le F(W)-\eta\big[a\nnuc{\nabla F(W)}-(a+\beta)\nnuc{\omega-\nabla F(W)}\big]+\frac{\Lop}2\beta^2\eta^2,
+F(W-\eta O)\le F(W)-\eta\big[a\nnuc{\nabla F(W)}-(a+\bar a)\nnuc{\omega-\nabla F(W)}\big]+\frac{\Lop}2\bar a^2\eta^2,
 \]
-and $a=\beta=1$ for $O=\polar(\omega)$. Consequently, if every entry of the table is at most $A$ iterations old at
+and $a=\bar a=1$ for $O=\polar(\omega)$. Consequently, if every entry of the table is at most $A$ iterations old at
 iteration $t$,
 \begin{gather*}
 D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{L_{\mathrm{tab},t}}2\eta_t^2,\\
@@ -411,11 +422,11 @@ $\sum_t\eta_t=\infty$ and $\sum_t\eta_t^2<\infty$, then $D_t\to0$ almost surely.
 % options (order='shuffle_once', order='reshuffle'); the names are dropped.
 
 \begin{proof}
-\emph{(a)} $\inner{\nabla F}O=\inner\omega O-\inner{\omega-\nabla F}O\ge a\nnuc\omega-\beta\nnuc{\omega-\nabla F}
-\ge a\nnuc{\nabla F}-(a+\beta)\nnuc{\omega-\nabla F}$, and smoothness in the spectral norm with $\nop{\eta O}=\beta\eta$.
-For the polar factor, $a=\beta=1$ if $\omega\ne0$, and the inequality is trivial if $\omega=0$. Then use the dual
+\emph{(a)} $\inner{\nabla F}O=\inner\omega O-\inner{\omega-\nabla F}O\ge a\nnuc\omega-\bar a\nnuc{\omega-\nabla F}
+\ge a\nnuc{\nabla F}-(a+\bar a)\nnuc{\omega-\nabla F}$, and smoothness in the spectral norm with $\nop{\eta O}=\bar a\eta$.
+For the polar factor, $a=\bar a=1$ if $\omega\ne0$, and the inequality is trivial if $\omega=0$. Then use the dual
 Polyak--\L{}ojasiewicz inequality and Lemma~\ref{app:lem:staleness} with
-$l_i\le\sum_{s=\max(t-A,0)}^{t-1}\eta_s=\sigma_t\eta_t$: the error enters with the factor $a+\beta=2$, which is the $4$ of
+$l_i\le\sum_{s=\max(t-A,0)}^{t-1}\eta_s=\sigma_t\eta_t$: the error enters with the factor $a+\bar a=2$, which is the $4$ of
 $L_{\mathrm{tab},t}$ once the term is written as $\frac{L_{\mathrm{tab},t}}2\eta_t^2$.
 % CHECK: for omega = 0 the notes say "the inequality is trivial", but a is undefined there and the step is null
 % (D_{t+1}=D_t). The recursion still holds because then ||grad F||_* = ||omega - grad F||_* <= (vartheta L_max +
@@ -487,15 +498,16 @@ at most $t\le n/b-1$). Independent batches: $a_i(t)>A$ iff $i$ is missed by the 
 probability $(1-b/n)^A\le\exp(-Ab/n)$; union bound over $n$ entries and $T$ iterations.
 % Passes are numbered from p = 0 (pass p = iterations p n/b, ..., (p+1) n/b - 1); implicit in the notes.
 
+% FIXED: notation-latex-V1 (b_t -> chi_t below, b is the batch size)
 \emph{(e)} Let $\mathcal F_t$ be the past before the draw of $B_t$, $l_i(t)=\sum_{s=t_i}^{t-1}\eta_s$ and
 $\Gamma_t=\frac1n\sum_iL_il_i(t)$, which is $\mathcal F_t$-measurable. By (a) and Lemma~\ref{app:lem:staleness},
 \[
 D_{t+1}\le D_t-\eta_t(2\muop D_t)^{1/2}+\frac{\Lop}2\eta_t^2+2\eta_t\Big[\frac\vartheta b\sum_{j\in B_t}L_jl_j(t)+\Gamma_t\Big],
 \]
-and $\Prob(j\in B_t\mid\mathcal F_t)=b/n$ gives $\E[D_{t+1}\mid\mathcal F_t]\le D_t-\eta_t(2\muop D_t)^{1/2}+b_t$ with
-$b_t=\frac{\Lop}2\eta_t^2+2(1+\vartheta)\eta_t\Gamma_t$. Step $s$ belongs to the path of entry $i$ at time $t$ iff $i$ is in
+and $\Prob(j\in B_t\mid\mathcal F_t)=b/n$ gives $\E[D_{t+1}\mid\mathcal F_t]\le D_t-\eta_t(2\muop D_t)^{1/2}+\chi_t$ with
+$\chi_t=\frac{\Lop}2\eta_t^2+2(1+\vartheta)\eta_t\Gamma_t$. Step $s$ belongs to the path of entry $i$ at time $t$ iff $i$ is in
 none of $B_{s+1},\dots,B_{t-1}$, an event of probability $(1-b/n)^{t-1-s}$; with $\eta_t\eta_s\le(\eta_t^2+\eta_s^2)/2$,
-$\E\sum_t\eta_t\Gamma_t\le\bar L(n/b)\sum_t\eta_t^2<\infty$. Hence $\sum_tb_t<\infty$ almost surely, and the
+$\E\sum_t\eta_t\Gamma_t\le\bar L(n/b)\sum_t\eta_t^2<\infty$. Hence $\sum_t\chi_t<\infty$ almost surely, and the
 Robbins--Siegmund lemma (Lemma~\ref{app:lem:rs}) gives that $D_t$ converges and
 $\sum_t\eta_tD_t^{1/2}<\infty$ almost surely; since $\sum_t\eta_t=\infty$ the limit is $0$.
 % Notation: Gam_t -> \Gamma_t; the notes' b_t (the summable term) is not the batch size b.
@@ -505,14 +517,14 @@ $\sum_t\eta_tD_t^{1/2}<\infty$ almost surely; since $\sum_t\eta_t=\infty$ the li
 % VERIFIER: standard; all the steps of (e) were checked (including the expected path length and the conditional
 % expectation over the batch, which needs the batches uniform and independent of F_t) and are written below.
 % FIX: added the case omega_t = 0, the computation of E sum eta_t Gamma_t, the a.s. finiteness and the limit argument.
-(Details. The displayed inequality comes from the first line of the proof of (a) with $a=\beta=1$, before the dual
+(Details. The displayed inequality comes from the first line of the proof of (a) with $a=\bar a=1$, before the dual
 Polyak--\L{}ojasiewicz inequality; if $\omega_t=0$ it holds since then $D_{t+1}=D_t$ and
 $\nnuc{\nabla F(W_t)}=\nnuc{\omega_t-\nabla F(W_t)}$. Since $l_i(t)$ is $\mathcal F_t$-measurable and $B_t$ is uniform
-and independent of $\mathcal F_t$, $\E[\frac1b\sum_{j\in B_t}L_jl_j(t)\mid\mathcal F_t]=\Gamma_t$. With $q=1-b/n$,
-$\E\,l_i(t)=\sum_{s<t}\eta_sq^{t-1-s}$, so
-$\E\sum_t\eta_t\Gamma_t=\bar L\sum_t\sum_{s<t}\eta_t\eta_sq^{t-1-s}\le\frac{\bar L}2\sum_{k\ge0}q^k\big(\sum_t\eta_t^2
+and independent of $\mathcal F_t$, $\E[\frac1b\sum_{j\in B_t}L_jl_j(t)\mid\mathcal F_t]=\Gamma_t$. Since % FIXED: NL-10 (q is the cooldown)
+$\E\,l_i(t)=\sum_{s<t}\eta_s(1-b/n)^{t-1-s}$,
+$\E\sum_t\eta_t\Gamma_t=\bar L\sum_t\sum_{s<t}\eta_t\eta_s(1-b/n)^{t-1-s}\le\frac{\bar L}2\sum_{k\ge0}(1-b/n)^k\big(\sum_t\eta_t^2
 +\sum_s\eta_s^2\big)=\bar L\frac nb\sum_t\eta_t^2$. A nonnegative random variable with finite mean is finite almost
-surely, so $\sum_tb_t<\infty$ almost surely. Lemma~\ref{app:lem:rs} with $V_t=D_t\ge0$ and
+surely, so $\sum_t\chi_t<\infty$ almost surely. Lemma~\ref{app:lem:rs} with $V_t=D_t\ge0$, the summable term $\chi_t$ and
 $U_t=\eta_t(2\muop D_t)^{1/2}$ gives $D_t\to D_\infty$ and $\sum_tU_t<\infty$; if $D_\infty>0$, then
 $U_t\ge\eta_t(\muop D_\infty)^{1/2}$ for large $t$ and $\sum_tU_t=\infty$, a contradiction.)
 \end{proof}
@@ -533,28 +545,18 @@ expectation follows from (a): the term $-\eta(2\muop D)^{1/2}$ is convex in $D$,
 pass the expectation through it). This is a property of the proof, not
 a prediction of which order tolerates the faster cooldown.
 (4) \emph{Momentum and Newton--Schulz.} Not covered. For a map with $\inner M{o(M)}\ge\alpha\nnuc M$ and
-$\nop{o(M)}\le\beta$, (a) and Lemma~\ref{app:lem:staleness} (paths of length $\beta\eta_s$) give the same statements
-with $\muop$ replaced by $\alpha^2\muop$ and $L_{\mathrm{tab},t}$ by
-$\beta^2\Lop+2(\alpha+\beta)\beta(\vartheta L_{\max}+\bar L)\sigma_t$
+$\nop{o(M)}\le\bar\alpha$, (a) and Lemma~\ref{app:lem:staleness} (paths of length $\bar\alpha\eta_s$) give the recursion % FIXED: SCH-11 verifier; NL-8 verifier (beta -> bar alpha)
+of (a) and the inductions of (b)--(c) in their general form (not the closed form $\Lop+10AL_{\max}$, whose
+constants have to be recomputed) with $\muop$ replaced by $\alpha^2\muop$ and $L_{\mathrm{tab},t}$ by
+$\bar\alpha^2\Lop+2(\alpha+\bar\alpha)\bar\alpha(\vartheta L_{\max}+\bar L)\sigma_t$
 % FIX: added the derivation; it starts from the first line of the proof of (a), not from the final form of (a).
-(from the first line of the proof of (a), $\inner{\nabla F}O\ge a\nnuc\omega-\beta\nnuc{\omega-\nabla F}\ge
-\alpha\nnuc\omega-\beta\nnuc{\omega-\nabla F}\ge\alpha\nnuc{\nabla F}-(\alpha+\beta)\nnuc{\omega-\nabla F}$; the floor of
+(from the first line of the proof of (a), $\inner{\nabla F}O\ge a\nnuc\omega-\bar a\nnuc{\omega-\nabla F}\ge
+\alpha\nnuc\omega-\bar\alpha\nnuc{\omega-\nabla F}\ge\alpha\nnuc{\nabla F}-(\alpha+\bar\alpha)\nnuc{\omega-\nabla F}$; the floor of
 (b) becomes $\alpha^2\muop\eta^2/8$ since $\nop{o(M)}\ge\alpha$ for $M\ne0$). For the five-step Newton--Schulz map the two
 constants are numerical, $\alpha$ is not uniform (the map has a finite slope at zero), and with its default normalization
 constant the map is not even scale invariant (Lemma~\ref{app:lem:scale}). No acceleration by momentum is certified.
-% CHECK: in (4) the error term of (a) carries the factor (a+beta) with a = <omega,O>/||omega||_* >= alpha, and
-% a <= beta; replacing a by its LOWER bound alpha in a term with a positive coefficient is not justified. The bound that
-% follows from (a) is with (a+beta) <= 2 beta, i.e. beta^2 L_op + 4 beta^2 (vartheta L_max + \bar L) sigma_t. Kept as
-% written in the notes (l.676-679).
-% VERIFIER: the CHECK is mistaken and the notes' constant is correct. The lower bound a >= alpha must be used BEFORE the
-% triangle inequality ||omega||_* >= ||grad F||_* - ||omega - grad F||_*, i.e. on a||omega||_* with ||omega||_* >= 0:
-% <grad F,O> >= a||omega||_* - beta||omega-grad F||_* >= alpha||omega||_* - beta e >= alpha||grad F||_* - (alpha+beta) e.
-% With paths of length beta eta_s, e <= beta (vartheta L_max + \bar L) sigma_t eta_t, which gives exactly
-% L_eff,t = beta^2 L_op + 2(alpha+beta) beta (vartheta L_max + \bar L) sigma_t, and -eta alpha (2 mu_op D)^{1/2} is
-% -eta (2 alpha^2 mu_op D)^{1/2}. The claim is therefore kept (not removed); the derivation was added to the text.
-% Caveat on "the same statements": the recursion, the inductions of (b)-(c) in their general form and the floor carry
-% over with these replacements; the closed form L_op + 10 A L_max of (c) does not (it would have to be recomputed with
-% the beta factors), and (d)-(e) are unchanged.
+% SCH-11: the former CHECK on remark (4) was refuted by the verifier (the lower bound a >= alpha is used before the
+% triangle inequality); the closed-form caveat is now in the text.
 (5) \emph{``Distance of the order of the length''} holds in a two-sided sense only: under (c),
 $\nop{W_t-W_\ast}\le(2C/\muop)^{1/2}\eta_t$ at every $t$ ($\kappa_{\mathrm{tab}}\eta_t$ at the certified ratio), and
 $\max(\nop{W_t-W_\ast},\nop{W_{t+1}-W_\ast})\ge\eta_t/2$ when $\omega_t\ne0$; the two constants are
@@ -583,22 +585,22 @@ $2\kappa_{\mathrm{tab}}$ apart.
 Least squares, $\ell_i(z)=\norm{z-y_i}^2/2$, with minimizer $W_\ast$; a map with $o(sM)=o(M)$ for every $s>0$ (the exact
 polar factor; Newton--Schulz without its normalization constant; also the control maps $M/\nF M$ and $\operatorname{sign}(M)$).
 Let the state be $u=(E,e_1,\dots,e_n)$, plus the momentum buffer if there is one, with $E=W-W_\ast$ and
-$e_i=(\text{residual stored for entry }i)-\rho_i(W_\ast)$. For a batch $B$ let $\Phi_\eta(u;B)$ be the state after one
+$e_i=r_i(\phi_i)-r_i(W_\ast)$, the error of the residual stored for entry $i$. For a batch $B$ let $\mathcal T_\eta(u;B)$ be the state after one
 iteration of the fixed-length rule, $W_+=W-\eta\,o(\omega)$ (or $o$ of the momentum buffer), followed by the refresh of
 the entries of $B$. Then, for every $s>0$, every $\vartheta$ and every batch size,
 \[
-\Phi_{s\eta}(su;B)=s\,\Phi_\eta(u;B).
+\mathcal T_{s\eta}(su;B)=s\,\mathcal T_\eta(u;B).
 \]
-Consequently, along a geometric schedule $\eta_t=\eta_0r^t$ the normalized state $v_t=u_t/\eta_t$ follows
-$v_{t+1}=\Phi_1(v_t;B_t)/r$, a recursion that does not depend on $t$: a time-homogeneous Markov chain when the batches are
+Consequently, along a geometric schedule $\eta_t=\eta_0q^{tb/n}$ the normalized state $v_t=u_t/\eta_t$ follows
+$v_{t+1}=\mathcal T_1(v_t;B_t)/q^{b/n}$, a recursion that does not depend on $t$: a time-homogeneous Markov chain when the batches are
 independent and identically distributed.
 \end{lemma}
 \begin{proof}
-$\rho_i(W)-\rho_i(W_\ast)=Ex_i$ is linear in $E$. $\bar z+\lambda W=\frac1n\sum_ie_ix_i^\top+\lambda E+\nabla F(W_\ast)$ and
+$r_i(W)-r_i(W_\ast)=Ex_i$ is linear in $E$. $\bar z+\lambda W=\frac1n\sum_ie_ix_i^\top+\lambda E+\nabla F(W_\ast)$ and
 $\nabla F(W_\ast)=0$; $c_j=(Ex_j-e_j)x_j^\top$. So $\omega$ is linear in $u$, and so is a momentum buffer (a linear
 recursion on $\omega$); $o(\cdot)$ is therefore unchanged when $u$ is replaced by $su$, and $E_+=E-\eta\,o(\cdot)$ and
 $e_j\leftarrow Ex_j$ are homogeneous of degree one in $(u,\eta)$. Then
-$u_{t+1}=\Phi_{\eta_t}(u_t;B_t)=\eta_t\Phi_1(u_t/\eta_t;B_t)$.
+$u_{t+1}=\mathcal T_{\eta_t}(u_t;B_t)=\eta_t\mathcal T_1(u_t/\eta_t;B_t)$.
 \end{proof}
 % Source: notes_theory.md l.695-713 (F14 statement and proof).
 % Notation: orth -> o (as in Proposition prop:schedule(c)); the notes' Phi_eta(u;B) is kept (the paper's Phi in (c) is
@@ -609,39 +611,39 @@ $u_{t+1}=\Phi_{\eta_t}(u_t;B_t)=\eta_t\Phi_1(u_t/\eta_t;B_t)$.
 % the targets y_i cancel through grad F(W_*)=0 -- both as in the notes, stated tersely.
 % VERIFIER: standard; both points checked and written below.
 % FIX: added the explicit computation of omega and of the refresh in terms of u.
-(Explicitly, with stored residuals $r_i=e_i+\rho_i(W_\ast)$ and $\rho_i(W)=Wx_i-y_i$:
-$\omega=\frac1n\sum_ir_ix_i^\top+\lambda W+\frac\vartheta b\sum_{j\in B}(\rho_j(W)-r_j)x_j^\top
+(Explicitly, with stored residuals $r_i(\phi_i)=e_i+r_i(W_\ast)$ and $r_i(W)=Wx_i-y_i$:
+$\omega=\frac1n\sum_ir_i(\phi_i)x_i^\top+\lambda W+\frac\vartheta b\sum_{j\in B}(r_j(W)-r_j(\phi_j))x_j^\top
 =\frac1n\sum_ie_ix_i^\top+\lambda E+\frac\vartheta b\sum_{j\in B}(Ex_j-e_j)x_j^\top+\nabla F(W_\ast)$, and
-$\nabla F(W_\ast)=0$; the refresh sets $r_j=\rho_j(W)$, i.e.\ $e_j\leftarrow Ex_j$ with the $E$ at which $\omega$ was
+$\nabla F(W_\ast)=0$; the refresh sets $r_j(\phi_j)=r_j(W)$, i.e.\ $e_j\leftarrow Ex_j$ with the $E$ at which $\omega$ was
 computed. Both are linear in $u$; $E_+=E-\eta\,o(\omega)$ is then homogeneous of degree one in $(u,\eta)$ because
-$o(s\omega)=o(\omega)$. With $s=\eta_t$: $\Phi_{\eta_t}(u_t;B_t)=\eta_t\Phi_1(u_t/\eta_t;B_t)$, and
-$v_{t+1}=u_{t+1}/\eta_{t+1}=\Phi_1(v_t;B_t)\,\eta_t/\eta_{t+1}=\Phi_1(v_t;B_t)/r$.)
+$o(s\omega)=o(\omega)$. With $s=\eta_t$: $\mathcal T_{\eta_t}(u_t;B_t)=\eta_t\mathcal T_1(u_t/\eta_t;B_t)$, and
+$v_{t+1}=u_{t+1}/\eta_{t+1}=\mathcal T_1(v_t;B_t)\,\eta_t/\eta_{t+1}=\mathcal T_1(v_t;B_t)/q^{b/n}$.)
 
 \begin{remark}
-On least squares the iteration has no intrinsic scale: whether $D_t\le C\eta_t^2$ holds along a run depends on $(r,v_0)$
+On least squares the iteration has no intrinsic scale: whether $D_t\le C\eta_t^2$ holds along a run depends on $(q,v_0)$
 and on the batches, not on the size of the error. The only scale that can stop a run that follows the schedule is one
 introduced by the map, such as the constant $\epsilon$ of the published Newton--Schulz routine. The statement is a
 symmetry, not a stability result: it does not show that the chain $v_t$ stays bounded, nor that a sharp critical ratio
 exists. It fails when anything in the iteration carries a scale: Newton--Schulz with its default $\epsilon$, softmax
-($\rho_i$ is not linear), the memoryless estimator (the term $\lambda W_\ast+\rho_j(W_\ast)x_j^\top$ does not vanish), and
+($r_i$ is not linear), the memoryless estimator (the term $\lambda W_\ast+r_j(W_\ast)x_j^\top$ does not vanish), and
 decoupled weight decay, where neither the argument of the map nor the decay term is homogeneous (not tested). It is a
 statement in exact arithmetic: computed copies differ by rounding errors, which the exact polar factor amplifies along
 the run, so long runs can be compared in law, not path by path. This covariance in the joint state
-$(W-W_\ast,\text{table errors})$ was not found in the literature.
+$(W-W_\ast,\text{table errors})$ was not found in our literature search.
 \end{remark}
 % Source: notes_theory.md l.715-738 (Reading, "What F14 does not say", attribution). Omitted: the measured relative
 % differences (0.50, 0.49, 4.1e-11, 2.0e-12, 1.1, 0.24, 2.6e-12, 3.9e-8, 0.85, 1.4e-12, 3.6e-8, 0.73) and the test
 % description; the code names ns5 / polar.py / test_ns5_floor and the value eps = 1e-7 of the lab's routine are dropped.
 
-\subsection{Proof of Proposition~\ref{prop:schedule}}
+\subsection{Assembling the proof}
 
 \begin{proof}
 (a) Lemma~\ref{app:lem:staleness} with $l_i=\nop{W-\phi_i}$, last inequality.
 (b) Lemma~\ref{app:lem:cooldown}(c) with the closed form $\LTab=\Lop+10AL_{\max}$ (valid since $\muop\le L_{\max}$)
 at the fastest certified ratio $\rho=1-\muop/\LTab$, with $\bar D_0=D_0$; the age bounds are
 Lemma~\ref{app:lem:cooldown}(d).
-(c) Lemma~\ref{app:lem:scale}, with $\Phi=\Phi_1$: $u_{t+1}=\eta_t\Phi_1(u_t/\eta_t;B_t)$, and for
-$\eta_t=\eta_0r^t$ the rescaled state $v_t=u_t/\eta_t$ follows $v_{t+1}=\Phi_1(v_t;B_t)/r$.
+(c) Lemma~\ref{app:lem:scale}, with $\mathcal T=\mathcal T_1$: $u_{t+1}=\eta_t\mathcal T_1(u_t/\eta_t;B_t)$, and for
+$\eta_t=\eta_0q^{tb/n}$ the rescaled state $v_t=u_t/\eta_t$ follows $v_{t+1}=\mathcal T_1(v_t;B_t)/q^{b/n}$.
 \end{proof}
 % CHECK: (b) of the proposition assumes F mu_op-strongly convex for the spectral norm; the lemmas use only the dual
 % Polyak--Lojasiewicz inequality and D >= (mu_op/2)||W-W_*||_op^2, which the setting derives from it.
