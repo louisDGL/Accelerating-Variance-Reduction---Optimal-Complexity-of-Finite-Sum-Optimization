@@ -2,17 +2,35 @@
 % Input by appendix.tex or main.tex; does not contain thm:smd or prop:schedule (see appendix_proofs.tex).
 
 \section{The SAGA certificate as an exact identity and six inequalities}\label{app:saga}
-This section gives the exact one-step identity behind the certified bound \eqref{eq:saga-cert} of Section~\ref{sec:saga}, the six inequalities I1--I6 that turn it into the bound, the protocol of the measurements, and the findings \finding{C1}--\finding{C2} summarized in Section~\ref{sec:saga} and \finding{C3}.  % NOTE: sentence written for this appendix % FIXED: C3 is not summarized in Section 2
+This section states SAGA's certified bound \eqref{eq:saga-cert}, gives the exact one-step identity behind it and the six inequalities I1--I6 that turn it into the bound, the protocol of the measurements, and the findings \finding{C1}--\finding{C3}; Section~\ref{sec:theory} summarizes \finding{C1}--\finding{C2}.  % NOTE: sentence written for this appendix; CHANGED (user items 18-19): the setting and the certificate moved here from the former body Section 2
+
+\paragraph{Setting.} $F=\frac1n\sum_{i=1}^nf_i$ on $\R^d$, each $f_i$ convex and $R^2$-smooth, $F$ $\mu$-strongly convex with
+minimizer $\etas$, $\kappa=R^2/\mu$; $f_i'$ is a gradient, as in \citet{bach2024learning}, and % SRC: P:195-200
+$\theta,\etas,D,M,S,G,\delta$ are local to this section. SAGA keeps a table
+$z_1,\dots,z_n$ of past gradients. At iteration $t$ it draws an index $i$ uniformly at random from
+$\{1,\dots,n\}$, independently of the past, steps along
+\begin{equation}
+\omega_i=f_i'(\theta_t)-z_i+\bar z,\qquad \bar z=\tfrac1n\textstyle\sum_{j}z_j,\qquad
+\theta_{t+1}=\theta_t-\gamma\omega_i,\label{eq:saga}
+\end{equation}
+and sets $z_i\leftarrow f_i'(\theta_t)$. The expectation $\E_t$ over this draw, given $\theta_t$ and the table, gives
+$\E_t\omega_i=F'(\theta_t)$, and $\omega_i=0$ once $\theta_t=\etas$ and all $z_j=f_j'(\etas)$: the error vanishes at the
+minimizer. The proof of Proposition~5.9 of \citet[Section~5.4.4]{bach2024learning} shows that, for $\gamma=1/(4R^2)$ % SRC: P:199
+and any table, $V=D+\delta M$ contracts in expectation, where $D=\norm{\theta-\etas}^2$, % SRC: P:199-200
+$M=\sum_i\norm{z_i-f_i'(\etas)}^2$ and $\delta=3\gamma^2$: % SRC: P:201; the initialization z_i^(0)=f_i'(theta_0) only enters I6 (below)
+\begin{equation}
+\E_tV_{t+1}\le\Big(1-\min\Big\{\frac{3}{16\kappa},\frac{1}{3n}\Big\}\Big)V_t . \label{eq:saga-cert} % SRC: P:306
+\end{equation}
 
 \paragraph{One-step bound for SAGA.} % CHANGED (USER 12, audit SN-A0..A7 with verifier fix of I6): cited, not re-proved
-The bound \eqref{eq:saga-cert} is the one-step contraction established in the proof of Proposition~5.9 of
-\citet[Section~5.4.4]{bach2024learning}. We restate that proof as two exact recursions and six inequalities I1--I6, each
-written with its exact slack (the nonnegative quantity it drops), because Section~\ref{sec:saga} measures these slacks.
-The notation is that of Section~\ref{sec:saga}: $D$, $M$, $S$, $G$, $\delta$, $V=D+\delta M$, the expectation $\E_t$ over
-the index $i$ drawn at iteration $t$ given $\theta_t$ and the table, and $\bar z$, $\omega_i$ as in \eqref{eq:saga}. We add
-\[
-B=\frac1n\sum_{i=1}^n\norm{f_i'(\etas)-z_i+\bar z}^2,\qquad \Omega=\frac1n\sum_{i=1}^n\norm{\omega_i}^2 .
-\]
+We restate the proof of \eqref{eq:saga-cert} \citep[Proposition~5.9]{bach2024learning} as two exact recursions and six inequalities I1--I6, each
+written with its exact slack (the nonnegative quantity it drops), because we measure these slacks below.
+The notation is that of the setting above: $D$, $M$, $\delta$, $V=D+\delta M$, the expectation $\E_t$ over
+the index $i$ drawn at iteration $t$ given $\theta_t$ and the table, and $\bar z$, $\omega_i$ as in \eqref{eq:saga}. We add % SRC: definitions of S and G moved from the former Section 2 (P:304-312)
+\begin{gather*}
+S=\frac1n\sum_i\norm{f_i'(\theta_t)-f_i'(\etas)}^2,\qquad G=\inner{\theta_t-\etas}{F'(\theta_t)},\\
+B=\frac1n\sum_i\norm{f_i'(\etas)-z_i+\bar z}^2,\qquad \Omega=\frac1n\sum_i\norm{\omega_i}^2 .
+\end{gather*}
 
 \emph{Exact recursions.} Since $\E_t\omega_i=F'(\theta_t)$ and only entry $i$ of the table is refreshed, with $f_i'(\theta_t)$,
 \begin{equation}
@@ -47,8 +65,20 @@ book rounds this to $1+n/4$). Only I6 uses this initialization: the contraction 
 \end{description}
 
 \paragraph{SAGA measurements.}
+Two of the inequalities use global constants, curvature bounds valid everywhere: I2 bounds $S$ by $R^2G$ and I4 bounds % SRC: P:304-312 (moved from the former Section 2)
+$G$ by $\mu D$, whereas the run has $G=\muEff D$, $\muEff\ge\mu$.
 The experiment uses ridge logistic regression with $n=1000$, $d=50$, $\kappa$ from $10$ to $10^5$, and covariance
 spectra $j^{-\alpha}$ for $\alpha\in\{0,1,2\}$, one data set per $\alpha$ and five sampling seeds. % SRC: P:317-319; theory/B3_prop59_tightness.tex:537 (one data set per alpha)
+
+\emph{Data.} These data sets come from our generator: Gaussian features with covariance eigenvalues $j^{-\alpha}$, % SRC: vrlab/problems.py (covariance_spectrum, make_logistic: rotation, max_i ||x_i|| = R = 1, labels sign(x^T w + noise), lam = (R^2/4)/(kappa-1))
+randomly rotated and rescaled so that the largest feature norm is one, labels the signs of a noisy linear function of
+the features, and the ridge parameter set so that $\kappa=R^2/\mu$. To test other designs we also generate eight data
+sets with our port of the two synthetic designs (low and high coherence) of Section~5 of \citet{na2023hessian}, % SRC: experiments/exp_B3_families.py:1-25 and configs(); vrlab/problems.py (make_logistic_ndm; the port fixes the signs of the singular vectors, which changes the labels only)
+following their public code (\url{https://github.com/senna1128/Hessian-Averaging}, commit \texttt{e5f9296}): for each
+design, features whose sample covariance is diagonal with condition number $50$ or $2500$ and labels drawn from a
+logistic model, and, at $2500$, a variant whose labels are as informative as ours and one with another data seed; the
+ridge parameter is again set by $\kappa$ ($n=1000$, $d=50$, five sampling seeds).
+
 We enumerate the $n$ possible draws at each recorded state, which gives the exact conditional contraction
 $\E_t V_{t+1}/V_t$. The \emph{contraction exponent} is $-\log(\E_tV_{t+1}/V_t)$ averaged over the recorded states of % SRC: vrlab/analysis.py:141-144
 passes 2--20; the certified exponent is $-\log$ of the factor in \eqref{eq:saga-cert}. \finding{C1} reports their ratio;
@@ -75,7 +105,7 @@ contracts much faster than its certificate; for large $\kappa$ the gap sits at t
 \begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,font=\normalfont\bfseries] % CHANGED (USER 14): local list tightening removed
 \item[(C1)] \emph{The gap.} The exact contraction exponent is $3.2$--$3.7$ times the certified one for $\kappa\le10^2$ % SRC: P:385-386
 and $19$--$220$ times at $\kappa=10^5$ (Figure~\ref{fig:classical}(b)). These ranges belong to the data sets and the
-window above: on two more data sets per spectrum (same generator, three sampling seeds) the ratio is $3.2$--$4.0$ for $\kappa\le10^2$ % SRC: results/B3_families_summary.json (family C, dseeds 1-2, seeds_C 0-2)
+window above: on two more data sets per spectrum (our generator, three sampling seeds) the ratio is $3.2$--$4.0$ for $\kappa\le10^2$ % SRC: results/B3_families_summary.json (family C, dseeds 1-2, seeds_C 0-2)
 and $14$--$185$ at $\kappa=10^5$, and over passes 20--100 it is $11$--$187$ at $\kappa=10^5$. % SRC: results/B3_summary.json (speedup_late_20_100)
 \item[(C2)] \emph{Its anatomy.} For $\kappa\ge10^4$, I2 and I4, which replace a quantity depending on the iterate by a % SRC: P:387-388
 global constant, carry $77$--$96\%$ of the log gap ($59$--$96\%$ in order A); for $\kappa\le10^2$, where the memory
@@ -90,7 +120,7 @@ which the proof replaces by $\frac{\mu}{2R^2}\cdot\frac38$. So I1 and I2 togethe
 and I4 the factor $\muEff/\mu$, bounded only by $\kappa$; in the memory recursion I1 and I3 give at most a factor $3$.
 For $\kappa\ge10^4$ the first factor is $2.45$--$2.62$ (geometric means over passes 2--20), the second has a % SRC: P:391-392
 geometric mean of up to $81$ ($\kappa=10^5$, $\alpha=0$), and their product reproduces $91$--$96\%$ of the ratio of % SRC: results/B3_summary.json (mu_eff_geomean/mu = 81.34)
-\finding{C1}. On eight data sets of the designs of \cite{na2023hessian}, I2 and I4 carry $64$--$98\%$ of the log gap % SRC: P:392-394; results/B3_families_summary.json
+\finding{C1}. On the eight data sets built from the designs of \citet{na2023hessian} (paragraph \emph{Data}), I2 and I4 carry $64$--$98\%$ of the log gap % SRC: P:392-394; results/B3_families_summary.json
 for $\kappa\ge10^4$, whose size depends on the design ($13$ to $198$ at $\kappa=10^5$).
 \item[(C3)] \emph{Effective constants explain, they do not certify.} The global strong-convexity constant of ridge
 logistic regression is exactly $\lambda$ (Theorem~\ref{thm:nfl} with $K=1$); near the optimum $\muEff$ is at least about the smallest eigenvalue of the
@@ -103,7 +133,7 @@ and $15.7$ for Proposition~5.9).
 
 
 \section{No norm repairs the logistic worst case}\label{app:nfl}
-This section states and proves Theorem~\ref{thm:nfl}, announced in Section~\ref{sec:saga}: for ridge-regularized generalized linear models whose loss curvature vanishes, such as logistic and softmax regression, no norm improves the condition numbers. It then gives the remarks that delimit the theorem.  % NOTE: sentence written for this appendix
+This section states and proves Theorem~\ref{thm:nfl}, summarized in Section~\ref{sec:theory}: for ridge-regularized generalized linear models whose loss curvature vanishes, such as logistic and softmax regression, no norm improves the condition numbers. So any gain of Muon's step on these models must be read along runs, as $\muEff$ does for SAGA (Appendix~\ref{app:saga}, \finding{C3}); the rate of Proposition~\ref{prop:schedule} also rests on global constants and is far slower than runs. The section then gives the remarks that delimit the theorem.  % NOTE: sentence written for this appendix; CHANGED (user items 18-19): the last two sentences moved here from the former body Section 2
 
 \paragraph{Notation.} For a norm $N$, $\mu_N$ and $L_N$ are the best constants in % CHANGED from P:205-210: copied here, the body omits it
 $\mu_NN(\Delta)^2\le D^2F(W)[\Delta,\Delta]\le L_NN(\Delta)^2$ for all $W,\Delta$, and $\kappa_N=L_N/\mu_N$ (subscripts
@@ -195,7 +225,8 @@ the projector onto the span of the $x_i$, and is coercive on $\{W=WP\}$. Proposi
 Assumption~4.1 holding with $c=1$, gives almost-sure convergence to a minimizer.
 \end{proof}
 
-Item (a) parallels the noise condition of \cite{bernstein2019majority}; (c) identifies a fixed point, not its
+Item (a) parallels the noise condition of \cite{bernstein2019majority}; its support condition is needed, since % NOTE: example moved from the body (Section sec:bias)
+$\xi=\pm1$ with equal probability has $\Med(\xi)=[-1,1]$. Item (c) identifies a fixed point, not its
 attraction. For $d=1$, $\Lambda(W)=\frac1n\sum_i\norm{W-y_i/x_i}$, and the step is the algorithm % FIXED: verifier comp-remark (Cardot's Theorem 3.1 needs (A1) and (A2)); CHECKER: eq. (8) as in App. F, eq. (1) per the brief (cardot pp. 4, 7, 9 read)
 \cite[eq.~(8)]{cardot2013efficient} for the geometric median (their eq.~(1)) of the $y_i/x_i$; their Theorem~3.1 assumes
 moreover that these points do not all lie on one line and that the median is none of them. Batch-one sign descent need not converge on
@@ -252,8 +283,9 @@ in dimension one, \cite{do2026muon} prove non-convergence under skewed bounded d
 of the mean field.
 
 \emph{Status.} Under Cram\'er's condition for the law of an entry, the proposition is the case $\beta=0$, % SRC: review BL-7 (verifier's fix); ST:178; BLB:155-163
-$\Sigma=\sigma^2I$ of the median statement of Theorem~\ref{thm:beff}, hence proved in the companion paper
-\citep{companionI}. In the notation of Appendix~\ref{app:beff}, Stein's identity and orthogonal invariance give
+$\Sigma=\sigma^2I$ of the median statement of Theorem~\ref{thm:beff}, proved in Appendix~\ref{app:beff}
+(Proposition~\ref{app:beff:prop:cf}, where Lemma~\ref{app:beff:lem:edge} justifies integrating the Edgeworth expansion
+against $\polar$). In the notation of Appendix~\ref{app:beff}, Stein's identity and orthogonal invariance give
 $J_\Sigma=(c_{K,d}/\sigma)\,\mathrm{Id}$, and Gaussian integration by parts gives $T_\Sigma[K_3]=-(\kappa_3a_{K,d}/\sigma^3)\ones\ones^\top$, since sign flips of
 rows and columns cancel every entry of $\E[\polar(Z)(Z_e^3-3Z_e)]$ but the entry $e$; hence $g_\ast=\kappa_3a_{K,d}/(6\sigma^2c_{K,d})\,\ones\ones^\top$, which is
 \eqref{eq:offset}. The scalar Cram\'er condition of the entries implies Cram\'er's condition for the matrix. For

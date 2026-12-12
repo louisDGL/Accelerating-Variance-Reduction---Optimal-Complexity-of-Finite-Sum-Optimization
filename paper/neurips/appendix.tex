@@ -1,31 +1,51 @@
 % Appendix of the NeurIPS version. Two parts: appendix_copied.tex (from the long paper: the SAGA certificate as an
 % identity and six inequalities, the theorem that no norm improves the conditioning, the complete fixed-point proposition, the i.i.d.-entries
 % offset, further experiments and the synthetic protocol) and appendix_proofs.tex (full proofs of Theorem thm:smd and
-% Proposition prop:schedule, transcribed from the project's theory notes). Then the bias law, the algorithm, the
+% Proposition prop:schedule, transcribed from the project's theory notes). Then the bias law, notes on the algorithm, the
 % supplementary figures and the reproducibility statement.
 \section*{Technical appendices}
-The appendices give what the body states without proof or detail. For Section~\ref{sec:saga}: the SAGA certificate as
-an exact identity and six inequalities, with Figure~\ref{fig:classical}, which supports \finding{C1} and \finding{C2}
-(Appendix~\ref{app:saga}), and the theorem that no norm improves the conditioning (Appendix~\ref{app:nfl}). For Section~\ref{sec:bias}: the
-full proof of Theorem~\ref{thm:smd} (Appendix~\ref{app:smd}), the i.i.d.-entries offset (Appendix~\ref{app:offset})
-and the full statement of the bias law (Appendix~\ref{app:beff}). For Section~\ref{sec:fix}: the complete fixed-point
+The appendices give what the body states without proof or detail. For Section~\ref{sec:bias}: the full proof of
+Theorem~\ref{thm:smd} (Appendix~\ref{app:smd}), the i.i.d.-entries offset (Appendix~\ref{app:offset}) and the proof of
+the bias law, Theorem~\ref{thm:beff} (Appendix~\ref{app:beff}). For Section~\ref{sec:fix}: the complete fixed-point
 proposition (Appendix~\ref{app:comp}), the full proof of Proposition~\ref{prop:schedule} (Appendix~\ref{app:schedule}),
-the SAGA-Muon algorithm (Appendix~\ref{app:alg}) and the further experiments with the details of the synthetic
-protocol (Appendix~\ref{app:exp}). For Section~\ref{sec:exp}: Figure~\ref{fig:mnist}, Table~\ref{tab:mnist} and the
+notes on Algorithm~\ref{alg:sagamuon} (Appendix~\ref{app:alg}), the further experiments with the details of the
+synthetic protocol (Appendix~\ref{app:exp}). The side results on SAGA's certificate that Section~\ref{sec:theory}
+summarizes are the certificate as an exact identity and six inequalities, with Figure~\ref{fig:classical}, which
+supports \finding{C1} and \finding{C2} (Appendix~\ref{app:saga}), and the theorem that no norm improves the
+conditioning (Appendix~\ref{app:nfl}). For Section~\ref{sec:exp}: Figure~\ref{fig:mnist}, Table~\ref{tab:mnist} and the
 wall-clock view (Appendix~\ref{app:figs}), which also gives a one-page view of SAGA, Muon and SAGA-Muon on one
 skeleton (Figure~\ref{fig:pipeline}). Appendix~\ref{app:repro} covers reproducibility, compute and the use of AI tools.
 
 \input{appendix_copied}
 \input{appendix_proofs}
 
-\section{The bias law of the companion paper}\label{app:beff}
+\section{Proof of the bias law (Theorem~\ref{thm:beff})}\label{app:beff}
 % Rewritten for the review (BL-1, BL-3, BL-4, BL-5, BL-11, F5, USER 8): hypotheses, mechanism, momentum and digits moved here.
-This section gives the hypotheses and notation of Theorem~\ref{thm:beff}, the mechanism behind it, its scope for Muon's
-momentum, and the digits experiment of Figure~\ref{fig:bias}(a).
+% USER item 24 (2026-12-12): the bias law is a result of this paper. The proofs of the authors' own earlier manuscript are
+% incorporated below for the nuclear norm, every step kept: theory/bias_law/proofs/p_conv.tex (Proposition
+% app:beff:prop:conv), p_gauss.tex (Lemma app:beff:lem:gauss, items 1-5; item 6 is not used), p_cf.tex (Lemmas
+% app:beff:lem:osc, app:beff:lem:edge, Propositions app:beff:prop:cf, app:beff:prop:filter); statements
+% theory/bias_law/shared/statements.tex (StmtAssN l.42, StmtConv l.142, StmtCF l.158, StmtBeff l.248).
+% Renamed: nu (any norm) -> nuclear norm, o -> polar, K_nu -> sqrt(r), theta -> nu (exponent of the lengths),
+% Q -> \mathcal P (transition operator), U_g, V_g -> R_g, \mathcal P R_g, \hbar -> \bar f, n -> y (state of the chain),
+% Phi_{0,Sigma} -> \mathcal N_Sigma, P_1 -> density p_1, h (in the proof of lem:gauss(4)) -> \ell.
+This section proves Theorem~\ref{thm:beff} in three steps. Section~\ref{app:beff:conv} shows that, with
+exponential-average momentum and polynomially decreasing lengths, the gradient converges almost surely to minus a
+nuclear median of the momentum-filtered noise; this step needs only a finite second moment of the noise.
+Section~\ref{app:beff:cf} shows that, under Cram\'er's condition, every nuclear median of a mean of $b$ samples is
+$-g_\ast/b+o(1/b)$, and Section~\ref{app:beff:mom} writes the filtered noise as a mean of $b$ regrouped samples, which
+turns $1/b$ into $1/b_{\mathrm{eff}}$. Apart from textbook facts, three published theorems are cited, not reproved: an
+Edgeworth expansion for functions of bounded oscillation \citep[Theorem~20.1]{bhattacharya1976normal}, a perturbation
+bound for the polar factor \citep{li2002perturbation} and the Robbins--Siegmund theorem (Lemma~\ref{app:lem:rs}); every
+other step is proved in full. At $\beta=0$, $N_0$ has the law of $\xi_t$, so the limit set of the first step is
+$-\Med(\xi_t)$, that of Theorem~\ref{thm:smd}(b): Theorem~\ref{thm:smd} needs no moment of the noise and covers all
+Robbins--Monro lengths, while Theorem~\ref{thm:beff} adds momentum and the size of the offset, under polynomially
+decreasing lengths and finite moments. Section~\ref{app:beff:digits} describes the digits experiment of Figure~\ref{fig:bias}(a).
 
-\paragraph{Statement.} Theorem~\ref{thm:beff} merges three results of the companion paper \citep{companionI} for the % SRC: TM:165-189; ST:142-156 (StmtConv); BLB:120-124
-nuclear norm, proved there by quoting an Edgeworth theorem: convergence of the iterates, the Cornish--Fisher law for
-nuclear medians and its momentum form. The hypotheses are: $F$ differentiable, strongly convex, with Lipschitz gradient;
+\paragraph{Statement and notation.} Theorem~\ref{thm:beff} combines three results proved below for the nuclear norm: % SRC: TM:165-189; ST:142-156 (StmtConv); BLB:120-124
+convergence of the iterates (Proposition~\ref{app:beff:prop:conv}), the Cornish--Fisher law for nuclear medians
+(Proposition~\ref{app:beff:prop:cf}) and its momentum form (Proposition~\ref{app:beff:prop:filter}). The hypotheses are:
+$F$ differentiable, strongly convex, with Lipschitz gradient;
 $\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ samples $\zeta$ with $\E\zeta=0$, $\E|\zeta|^3<\infty$, % SRC: ST:42-45 (ass:N)
 covariance $\Sigma\succ0$, third cumulant $K_3=\E\,\zeta^{\otimes3}$ and Cram\'er's condition
 $\limsup_{|u|\to\infty}|\E e^{i\inner u\zeta}|<1$, which holds when the law of $\zeta$ has a density and fails for every
@@ -42,21 +62,315 @@ $\psi_\Sigma$ the nuclear norm smoothed by $N(0,\Sigma)$ and three of the four s
 with $K_3$. The bound $o(1/b)$ is deterministic: it holds uniformly over a set that depends only on $\beta$, $b$ and the % SRC: review BL-3
 law of $\zeta$, so it holds for $G_\infty$ almost surely, for fixed $\beta$.
 
-\paragraph{Mechanism.} In one dimension the median of the mean of $b$ centred samples with variance $\sigma^2$, third % SRC: TM:173-178
+\emph{Notation.} $r=\min(K,d)$; $|\cdot|$ is the Frobenius norm (the absolute value for scalars) and $B(x,\rho)$ the
+closed Frobenius ball of center $x$ and radius $\rho$; $\R^{K\times d}$ is identified with $\R^{Kd}$ through the
+Frobenius inner product, and tensors, Gaussian laws, densities and characteristic functions are taken in this space. For
+$\Sigma\succ0$, $Z_\Sigma\sim N(0,\Sigma)$ has density $\varphi_\Sigma$, $\psi_\Sigma=\psi_{Z_\Sigma}$ and
+$\Phi_\Sigma=\Phi_{Z_\Sigma}$ in the notation of Section~\ref{sec:bias}, $\mathrm{He}^\Sigma_k=(-1)^k\varphi_\Sigma^{-1}D^k\varphi_\Sigma$
+is the $k$-th Hermite tensor, and, since $\Phi_\Sigma=\nabla\psi_\Sigma$ (Lemma~\ref{app:beff:lem:gauss}(a)),
+$J_\Sigma=D\Phi_\Sigma(0)$ and $T_\Sigma[K_3]=D^3\Phi_\Sigma(0)[K_3]$. Constants
+$C,C',C_\alpha,c,c'$ may change from line to line.
+
+\paragraph{Roadmap of the proof.} In one dimension the median of the mean of $b$ centred samples with variance $\sigma^2$, third % SRC: TM:173-178
 cumulant $\kappa_3$ and a non-lattice law is $-\kappa_3/(6\sigma^2b)+o(1/b)$ \citep{cornish1938moments}; the theorem is its
 analogue for the nuclear norm. Heuristically, for $G$ of order $1/b$, a one-term Edgeworth expansion of $\sqrt b\,\xi_t$ % SRC: TM:173-178; ST:178 (g_* = -J^{-1}T/6)
 gives the mean field $\Phi_{\xi_t}(G)\approx\sqrt b\,\big(J_\Sigma G+T_\Sigma[K_3]/(6b)\big)$: the Gaussian part is linear
 and invertible in $G$, the skewness adds a constant, and the zero is $G=-J_\Sigma^{-1}T_\Sigma[K_3]/(6b)=g_\ast/b$.
 An exponential average divides the variance by $(1+\beta)/(1-\beta)$ but the third cumulant, relative to the % SRC: TM:188-190
-variance, only by $(1+\beta+\beta^2)/(1-\beta^2)$: at $\beta=0.9$, $19$ and $14.3$ ($14.26$).
+variance, only by $(1+\beta+\beta^2)/(1-\beta^2)$: at $\beta=0.9$, $19$ and $14.3$ ($14.26$). The proof makes these
+steps rigorous: the expansion of the mean field holds uniformly in $G$ (Lemmas~\ref{app:beff:lem:gauss}--\ref{app:beff:lem:edge}),
+the monotonicity of the subgradient $\Phi_{\xi_b}$ turns it into a location of the minimizers
+(Proposition~\ref{app:beff:prop:cf}), and the filtered noise is a mean of $b$ i.i.d.\ samples whose covariance and third
+cumulant are $\rho_2\Sigma$ and $\rho_3K_3$, with $\rho_p=\sum_kw_k^p$ for the weights $w_k$ of the filter
+(Proposition~\ref{app:beff:prop:filter}).
 
-\paragraph{Muon's momentum.} For a linear filter with weights $w_k$ ($\sum_kw_k=1$) the companion paper replaces $1/b$ by % SRC: TM:185
-$\rho_3/(\rho_2b)$, $\rho_p=\sum_kw_k^p$, in the median statement; the convergence part covers only the exponential average.
+\subsection{Convergence with momentum}\label{app:beff:conv}
+% SRC: theory/bias_law/shared/statements.tex l.142-156 (StmtConv) and theory/bias_law/proofs/p_conv.tex l.3-81, for nu the nuclear norm.
+
+\begin{proposition}[convergence to a nuclear median of the filtered noise]\label{app:beff:prop:conv}
+Let $F:\R^{K\times d}\to\R$ be differentiable and $\mu$-strongly convex with $L$-Lipschitz gradient, $(\xi_t)_{t\ge1}$
+i.i.d.\ random $K\times d$ matrices with $\E|\xi_1|^2<\infty$, $\beta\in[0,1)$, $\eta_t=\eta_0(t+t_0)^{-\nu}$ with
+$\eta_0,t_0>0$ and $\frac12<\nu\le1$, and $W_1$, $M_0$ deterministic. Let
+\[
+M_t=\beta M_{t-1}+(1-\beta)\big(\nabla F(W_t)+\xi_t\big),\qquad W_{t+1}=W_t-\eta_tO_t,\qquad O_t\in\partial\nnuc{M_t},
+\]
+where $O_t$ is any Borel function of $(\xi_1,\dots,\xi_t)$ with values in $\partial\nnuc{M_t}$, for example
+$O_t=\polar(M_t)$. Let $N_\beta=(1-\beta)\sum_{j\ge0}\beta^j\xi'_j$ for i.i.d.\ copies $\xi'_j$ of $\xi_1$. Then, almost
+surely, $\nabla F(W_t)$ converges to a (possibly random) point $G_\infty\in\arg\min\psi_{N_\beta}=-\Med(N_\beta)$, and
+$W_t\to(\nabla F)^{-1}(G_\infty)$.
+\end{proposition}
+No assumption is made on the law of the noise beyond a second moment: it may be discrete, and $\partial\nnuc{M_t}$ may be
+multivalued with positive probability at every step. The proof uses only that $\nnuc\cdot$ is a norm with
+$\nnuc A\le\sqrt r\,|A|$, so that it is $\sqrt r$-Lipschitz for $|\cdot|$ and $|O|\le\sqrt r$ for every $O\in\partial\nnuc M$.
+
+\begin{proof}
+Let $\mathcal A=\arg\min\psi_{N_\beta}=-\Med(N_\beta)$, a nonempty, convex and compact set (Appendix~\ref{app:smd}).
+Enlarging the probability space if necessary, extend the innovations to an i.i.d.\ sequence $(\xi_t)_{t\in\mathbb Z}$ and
+put $N_t=(1-\beta)\sum_{j\ge0}\beta^j\xi_{t-j}$, a series that converges in $L^2$ and almost surely: $(N_t)$ is a
+stationary, square-integrable Markov chain with $N_t=\beta N_{t-1}+(1-\beta)\xi_t$ and marginal law $\pi$, the law of
+$N_\beta$; let $m_1=\E|N_\beta|$. Let $\mathcal F_t=\sigma(\xi_s,s\le t)$ and $G_t=\nabla F(W_t)$. By induction, $W_t$ and
+$G_t$ are $\mathcal F_{t-1}$-measurable, and $M_t$ and $O_t$ are $\mathcal F_t$-measurable.
+
+\emph{Step 1: the buffer tracks $G_t+N_t$.} Let $e_t=M_t-G_t-N_t$. Then $e_1=\beta(M_0-G_1-N_0)$ and, for $t\ge2$,
+$e_t=\beta e_{t-1}+\beta(G_{t-1}-G_t)$, with $|G_t-G_{t-1}|\le L|W_t-W_{t-1}|\le L\sqrt r\,\eta_{t-1}$. Hence
+$|e_t|\le\beta^{t-1}|e_1|+L\sqrt r\sum_{s<t}\beta^{t-s}\eta_s$ and, the lengths being nonincreasing,
+\begin{equation}\label{app:beff:eq:esum}
+\sum_t\eta_t|e_t|\le\frac{\eta_1|e_1|}{1-\beta}+L\sqrt r\sum_s\eta_s^2\sum_{t>s}\beta^{t-s}<\infty\qquad\text{almost surely.}
+\end{equation}
+For $\beta=0$, $e_t=0$.
+
+\emph{Step 2: a pathwise inequality on values of the norm.} Fix $a\in\mathcal A$ and let
+\[
+f_g(y)=\nnuc{g+y}-\nnuc{a+y},\qquad \bar f(g)=\int f_g\,d\pi=\psi_{N_\beta}(g)-\psi_{N_\beta}(a)\ \ge0 .
+\]
+The subgradient inequality for $\nnuc\cdot$ at the actual argument $M_t=G_t+N_t+e_t$, tested at $a+N_t$, reads
+$\nnuc{a+N_t}\ge\nnuc{M_t}+\inner{O_t}{a-G_t-e_t}$. Since $|\inner{O_t}{e_t}|\le\sqrt r|e_t|$ and
+$\nnuc{M_t}\ge\nnuc{G_t+N_t}-\sqrt r|e_t|$,
+\begin{equation}\label{app:beff:eq:path}
+\inner{O_t}{G_t-a}\ \ge\ \nnuc{M_t}-\nnuc{a+N_t}-\sqrt r|e_t|\ \ge\ f_{G_t}(N_t)-2\sqrt r|e_t| .
+\end{equation}
+No regularity of the law of the noise and no choice of the subgradient enter here.
+
+\emph{Step 3: the Poisson equation of the chain.} Let $\mathcal P$ be the transition operator of $(N_t)$,
+$\mathcal Pf(y)=\E f(\beta y+(1-\beta)\xi_1)$. For $j\ge0$, $\mathcal P^jf_g(y)=\E f_g(\beta^jy+N^{(j)})$ with
+$N^{(j)}=(1-\beta)\sum_{i<j}\beta^i\xi_i$, and, by stationarity, $\bar f(g)=\E f_g(\beta^jN'+N^{(j)})$ with $N'\sim\pi$
+independent of $N^{(j)}$. The map $y\mapsto f_g(y)$ is $2\sqrt r$-Lipschitz and $g\mapsto f_g(y)$ is $\sqrt r$-Lipschitz,
+uniformly. Therefore
+\[
+\big|\mathcal P^jf_g(y)-\bar f(g)\big|\le2\sqrt r\,\beta^j(|y|+m_1),\qquad
+\big|[\mathcal P^jf_g(y)-\bar f(g)]-[\mathcal P^jf_{g'}(y)-\bar f(g')]\big|\le2\sqrt r\,|g-g'| .
+\]
+Define $R_g(y)=\sum_{j\ge0}\big(\mathcal P^jf_g(y)-\bar f(g)\big)$; by dominated convergence,
+$\mathcal PR_g=\sum_{j\ge1}\big(\mathcal P^jf_g-\bar f(g)\big)$. The series converge absolutely and satisfy the
+\emph{Poisson equation} $R_g-\mathcal PR_g=f_g-\bar f(g)$; both functions are jointly continuous in $(g,y)$, and, bounding
+each term by the smaller of the two bounds above and using $\min(x,z)\le x^\alpha z^{1-\alpha}$, for every $\alpha\in(0,1)$
+\begin{equation}\label{app:beff:eq:UV}
+|R_g(y)|+|\mathcal PR_g(y)|\le C(1+|y|),\qquad|\mathcal PR_g(y)-\mathcal PR_{g'}(y)|\le C_\alpha|g-g'|^\alpha(1+|y|)^{1-\alpha},
+\end{equation}
+with constants that depend on $r$, $\beta$, $m_1$ and $\alpha$ but not on $g,g'$.
+
+\emph{Step 4: the noise terms are summable.} We claim that $\sum_t\eta_t\big(f_{G_t}(N_t)-\bar f(G_t)\big)$ converges
+almost surely. By the Poisson equation, the summand, before multiplication by $\eta_t$, is
+$D_t+\big[\mathcal PR_{G_t}(N_{t-1})-\mathcal PR_{G_t}(N_t)\big]$ with $D_t=R_{G_t}(N_t)-\mathcal PR_{G_t}(N_{t-1})$. Since $G_t$ and $N_{t-1}$ are $\mathcal F_{t-1}$-measurable and $\xi_t$ is independent of $\mathcal F_{t-1}$,
+$\E[R_{G_t}(N_t)\mid\mathcal F_{t-1}]=\mathcal PR_{G_t}(N_{t-1})$: the $D_t$ are martingale differences, with
+$\E D_t^2\le C\,\E(1+|N_\beta|)^2$ uniformly in $t$ by \eqref{app:beff:eq:UV} (no bound on $G_t$ is needed). As
+$\sum_t\eta_t^2<\infty$, the martingale $S_T=\sum_{t\le T}\eta_tD_t$ is bounded in $L^2$, hence converges almost surely
+(for instance, Lemma~\ref{app:lem:rs} applies to $S_T^2$ and to $(S_T-1)^2$, whose conditional increments both equal
+$\eta_{T+1}^2\E[D_{T+1}^2\mid\mathcal F_T]$, a sequence with summable expectations). For the second brackets, summation by
+parts gives
+\[
+\begin{aligned}
+\sum_{t=1}^T\eta_t\big[\mathcal PR_{G_t}(N_{t-1})-\mathcal PR_{G_t}(N_t)\big]
+={}&\eta_1\mathcal PR_{G_1}(N_0)-\eta_T\mathcal PR_{G_T}(N_T)\\
+&+\sum_{t=1}^{T-1}\big[\eta_{t+1}\mathcal PR_{G_{t+1}}(N_t)-\eta_t\mathcal PR_{G_t}(N_t)\big].
+\end{aligned}
+\]
+The boundary term $\eta_T\mathcal PR_{G_T}(N_T)$ tends to $0$ almost surely because $\sum_T\eta_T^2\E(1+|N_T|)^2<\infty$. By
+\eqref{app:beff:eq:UV} and $|G_{t+1}-G_t|\le L\sqrt r\,\eta_t$, the $t$-th internal difference is at most
+$C(\eta_t-\eta_{t+1})(1+|N_t|)+C_\alpha(L\sqrt r)^\alpha\eta_t^{1+\alpha}(1+|N_t|)^{1-\alpha}$ in absolute value. Choose
+$\alpha\in(\frac1\nu-1,1)$, which is possible because $\nu>\frac12$: then $\sum_t\eta_t^{1+\alpha}<\infty$, the expectations
+of these bounds are summable, and the series of internal differences converges absolutely almost surely. This proves
+the claim.
+
+\emph{Step 5: a Lyapunov function.} Let $W^a=(\nabla F)^{-1}(a)$ (strong convexity makes $\nabla F$ a bijection with a
+$\frac1\mu$-Lipschitz inverse) and $B_t(a)=F(W_t)-F(W^a)-\inner a{W_t-W^a}$, the Bregman divergence $D_F(W_t,W^a)$, so
+that $B_t(a)\ge\frac\mu2|W_t-W^a|^2$. Smoothness of $F$, $|O_t|\le\sqrt r$ and \eqref{app:beff:eq:path} give
+\[
+\begin{aligned}
+B_{t+1}(a)&\le B_t(a)-\eta_t\inner{O_t}{G_t-a}+\tfrac L2r\,\eta_t^2\\
+&\le B_t(a)-\eta_t\bar f(G_t)-\eta_t\big(f_{G_t}(N_t)-\bar f(G_t)\big)+2\sqrt r\,\eta_t|e_t|+\tfrac L2r\,\eta_t^2 .
+\end{aligned}
+\]
+By \eqref{app:beff:eq:esum}, Step 4 and $\sum_t\eta_t^2<\infty$, the series of the last three terms converges almost
+surely; subtracting its partial sums from $B_t(a)+\sum_{s<t}\eta_s\bar f(G_s)$ gives a nonincreasing sequence bounded
+below. Hence $B_t(a)$ converges and $\sum_t\eta_t\bar f(G_t)<\infty$. In particular $(W_t)$ and $(G_t)$ are bounded and, as
+$\sum_t\eta_t=\infty$ and $\bar f$ is continuous, $(G_t)$ has a cluster point $\widehat G$ with $\bar f(\widehat G)=0$, that
+is, $\widehat G\in\mathcal A$.
+
+\emph{Step 6: a single limit.} Almost surely, Step 5 holds simultaneously for all $a$ in a countable dense subset of
+$\mathcal A$. On bounded sets of $W$ the maps $a\mapsto F(W)-F(W^a)-\inner a{W-W^a}$, $a\in\mathcal A$, are equicontinuous
+(the expression is jointly continuous and $\mathcal A$ is compact), so $B_t(a)$ converges for every $a\in\mathcal A$, in
+particular for $a=\widehat G$. Along the subsequence defining $\widehat G$, $W_t\to W^{\widehat G}$ and
+$B_t(\widehat G)\to0$; hence $B_t(\widehat G)\to0$ along the whole sequence, $W_t\to W^{\widehat G}$ and
+$G_t\to\widehat G=:G_\infty$.
+\end{proof}
+
+\subsection{The Cornish--Fisher law for nuclear medians}\label{app:beff:cf}
+% SRC: theory/bias_law/shared/statements.tex l.42-45 (StmtAssN), l.158-164 (StmtCF); theory/bias_law/proofs/p_gauss.tex
+% l.2-38 (lem:gauss), p_cf.tex l.2-51 (lem:osc, lem:edge, proof of thm:cf), for the nuclear norm.
+Throughout this subsection $\zeta$ satisfies the sample hypotheses of Theorem~\ref{thm:beff} ($\E\zeta=0$,
+$\E|\zeta|^3<\infty$, covariance $\Sigma\succ0$, $K_3=\E\,\zeta^{\otimes3}$, Cram\'er's condition), $\xi_b$ is the mean of
+$b$ i.i.d.\ copies of $\zeta$, and $X_b=\sqrt b\,\xi_b$.
+
+\begin{lemma}[Gaussian smoothing of the nuclear norm]\label{app:beff:lem:gauss}
+Let $\Sigma\succ0$. Then:
+\begin{enumerate}[label=(\alph*)]
+\item $\psi_\Sigma$ is $C^\infty$, $\Phi_\Sigma=\nabla\psi_\Sigma$ is odd, and the derivatives of $\Phi_\Sigma$ of every order
+are bounded on $\R^{K\times d}$;
+\item for every symmetric $k$-tensor $\mathcal K$ and every $x$,
+\[
+\int\polar(x+y)\inner{\mathcal K}{\mathrm{He}^\Sigma_k(y)}\varphi_\Sigma(y)\,dy=D^k\Phi_\Sigma(x)[\mathcal K];
+\]
+in particular
+\[
+J_\Sigma=\E\big[\polar(Z_\Sigma)\otimes\Sigma^{-1}Z_\Sigma\big],\qquad
+T_\Sigma[K_3]=\E\big[\polar(Z_\Sigma)\inner{K_3}{\mathrm{He}^\Sigma_3(Z_\Sigma)}\big];
+\]
+\item the derivatives of even order of $\Phi_\Sigma$ vanish at $0$;
+\item $J_\Sigma$ is symmetric positive definite;
+\item $J_{c\Sigma}=c^{-1/2}J_\Sigma$ and $T_{c\Sigma}=c^{-3/2}T_\Sigma$ for $c>0$; hence $g_\ast(c\Sigma,cK_3)=g_\ast(\Sigma,K_3)$,
+and $g_\ast$ is linear in $K_3$.
+\end{enumerate}
+\end{lemma}
+\begin{proof}
+\emph{(a)} The matrix $Z_\Sigma$ has a density, so $h+Z_\Sigma$ has rank $r$ almost surely and
+$\nabla\psi_\Sigma(h)=\E\polar(h+Z_\Sigma)=\int\polar(y)\varphi_\Sigma(y-h)\,dy$ (Lemma~\ref{app:lem:smooth}). One may
+differentiate under the integral any number of times because $\polar$ is bounded ($|\polar|\le\sqrt r$): the $k$-th
+derivative is bounded by $\sqrt r\int|D^k\varphi_\Sigma|$. Since $\polar(-X)=-\polar(X)$ and $-Z_\Sigma$ has the law of
+$Z_\Sigma$, $\Phi_\Sigma$ is odd.
+
+\emph{(b)} $D^k_h[\varphi_\Sigma(y-h)]=(-1)^kD^k\varphi_\Sigma(y-h)=\mathrm{He}^\Sigma_k(y-h)\varphi_\Sigma(y-h)$; differentiate
+under the integral and change variables $y\mapsto x+y$. The two formulas are the cases $k=1$
+($\mathrm{He}^\Sigma_1(y)=\Sigma^{-1}y$) and $k=3$ at $x=0$.
+
+\emph{(c)} An odd smooth map has vanishing derivatives of even order at $0$.
+
+\emph{(d)} $J_\Sigma=\nabla^2\psi_\Sigma(0)$ is symmetric. Fix $v\ne0$, write $Z=Z_\Sigma$, and let
+$s=\inner{\Sigma^{-1}v}Z/\inner v{\Sigma^{-1}v}$ and $Z'=Z-sv$: they are jointly Gaussian and uncorrelated, hence
+independent, and $s\sim N(0,\tau^2)$ with $\tau^{-2}=\inner v{\Sigma^{-1}v}$. Then $\psi_\Sigma(tv)+\E\nnuc Z=\E\,\ell(s+t)$
+with $\ell(\varrho)=\E\nnuc{Z'+\varrho v}$, a convex function with
+$|\varrho|\,\nnuc v-\E\nnuc{Z'}\le\ell(\varrho)\le\E\nnuc{Z'}+|\varrho|\,\nnuc v$. Hence its nondecreasing right derivative
+$\ell'$ goes from $-\nnuc v$ to $\nnuc v$, the measure $d\ell'$ has total mass $2\nnuc v>0$, and, integrating by parts,
+$\inner{J_\Sigma v}v=\frac{d^2}{dt^2}\E\,\ell(s+t)\big|_{t=0}=\int\varphi_\tau\,d\ell'>0$, because the Gaussian density
+$\varphi_\tau$ of $s$ is positive.
+
+\emph{(e)} $\polar(tX)=\polar(X)$ for $t>0$, so $\Phi_{c\Sigma}(h)=\E\polar(h+\sqrt c\,Z_\Sigma)=\Phi_\Sigma(h/\sqrt c)$;
+differentiate once and three times at $0$. Then
+$g_\ast(c\Sigma,cK_3)=-\frac16\,c^{1/2}J_\Sigma^{-1}\,c^{-3/2}\,T_\Sigma[cK_3]=g_\ast(\Sigma,K_3)$, and $T_\Sigma[K_3]$ is linear
+in $K_3$.
+\end{proof}
+
+\begin{lemma}[oscillation of the polar factor]\label{app:beff:lem:osc}
+For $\Sigma\succ0$ there is $C$ such that, for all $t\ge0$ and $0<\varepsilon\le1$,
+\[
+\sup_y\Prob\big(\sigma_r(y+Z_\Sigma)\le t\big)\le Ct,\qquad
+\sup_y\E\,\mathrm{osc}\big(\polar;B(y+Z_\Sigma,\varepsilon)\big)\le C\varepsilon\log(e/\varepsilon),
+\]
+where $\sigma_r$ is the smallest of the $r$ singular values and $\mathrm{osc}(\polar;B)$ is the largest oscillation on $B$
+of an entry of $\polar$.
+\end{lemma}
+\begin{proof}
+Assume $K\le d$ (transpose otherwise), so $r=K$, and let $\varrho_1,\dots,\varrho_K$ be the rows of $X=y+Z_\Sigma$ and
+$H_j=\operatorname{span}\{\varrho_l\}_{l\ne j}$. For a unit vector $a\in\R^K$ choose $j$ with $|a_j|\ge K^{-1/2}$; then
+$|a^\top X|\ge|a_j|\operatorname{dist}(\varrho_j,H_j)$, so
+$\sigma_K(X)=\min_{|a|=1}|a^\top X|\ge K^{-1/2}\min_j\operatorname{dist}(\varrho_j,H_j)$. Conditionally on the other rows,
+$\varrho_j$ is Gaussian with covariance at least $\lmin(\Sigma)I$ (a Schur complement of $\Sigma$), and its component along a
+unit normal to $H_j$, which exists since $\dim H_j<d$ and depends only on the other rows, has a density bounded by
+$(2\pi\lmin(\Sigma))^{-1/2}$. Hence $\Prob(\operatorname{dist}(\varrho_j,H_j)\le\sqrt Kt)\le2\sqrt Kt\,(2\pi\lmin(\Sigma))^{-1/2}$,
+and a union bound over $j$ gives the first estimate.
+
+By \citet{li2002perturbation}, $|\polar(A)-\polar(B)|\le2|A-B|/(\sigma_r(A)+\sigma_r(B))$ for $A,B$ of rank $r$. If % NOTE: Li and Sun's theorem read as restated in Xu and Zhang, arXiv:2507.14940v2, Theorem 1.1 (bibliography/bias_law_literature_1.md, Section 10.3); no theorem number in the source.
+$\sigma_r(x)>2\varepsilon$, every $A\in B(x,\varepsilon)$ has $\sigma_r(A)\ge\sigma_r(x)-\varepsilon>\sigma_r(x)/2$ (Weyl's
+inequality), hence rank $r$, and the entries of $\polar$ oscillate on $B(x,\varepsilon)$ by at most $4\varepsilon/\sigma_r(x)$;
+since these entries lie in $[-1,1]$, $\mathrm{osc}(\polar;B(x,\varepsilon))\le\min(2,4\varepsilon/\sigma_r(x))$ for every $x$.
+With $S=\sigma_r(y+Z_\Sigma)$ and the first estimate,
+$\E\min(2,4\varepsilon/S)=\int_0^2\Prob(S<4\varepsilon/u)\,du\le\int_0^2\min(1,4C\varepsilon/u)\,du\le C'\varepsilon\log(e/\varepsilon)$.
+\end{proof}
+
+\begin{lemma}[one-term expansion of the mean polar field, uniform in the shift]\label{app:beff:lem:edge}
+As $b\to\infty$,
+\[
+\sup_{h\in\R^{K\times d}}\Big|\E\polar(X_b+h)-\Phi_\Sigma(h)-\frac1{6\sqrt b}\,D^3\Phi_\Sigma(h)[K_3]\Big|=o(b^{-1/2}).
+\]
+\end{lemma}
+\begin{proof}
+Let $Q_b$ be the law of $X_b$ and $\mathcal N_\Sigma$ that of $Z_\Sigma$. By \citet[Theorem~20.1]{bhattacharya1976normal} % NOTE: the book could not be opened; statement read as restated in He and Lam, arXiv:2111.06859, Appendix F (p. 46, attributed to Theorem 20.1 on p. 29), and in Wei, Hu and Bai, arXiv:2511.01603, Theorem 1 (experiments/bias_law/two_batch/process/reviews/final6_last_read.md). Not re-verified in the original.
+with $s=3$ (i.i.d.\ summands with zero mean, nonsingular covariance, finite third moment and Cram\'er's condition), there
+are $\delta_b=o(b^{-1/2})$ and $c,c'>0$, which do not depend on $f$, such that for every bounded Borel function $f$ on
+$\R^{K\times d}$, with the signed density $p_1=\frac16\inner{K_3}{\mathrm{He}^\Sigma_3}\varphi_\Sigma$,
+\[
+\Big|\int f\,d\big(Q_b-\mathcal N_\Sigma\big)-\frac1{\sqrt b}\int f\,p_1\Big|\le2\sup|f|\,\delta_b
++c'\sup_y\int\mathrm{osc}\big(f;B(x+y,2e^{-cb})\big)\,\varphi_\Sigma(x)\,dx .
+\]
+Apply it to each entry of $f=\polar(\cdot+h)$, which is bounded by $1$. By Lemma~\ref{app:beff:lem:osc} with
+$\varepsilon=2e^{-cb}$, the oscillation term is $O(be^{-cb})$, uniformly in $h$ (the shift is absorbed in the supremum
+over $y$); $\int f\,d\mathcal N_\Sigma=\Phi_\Sigma(h)$; and $\int\polar(x+h)\,p_1(x)\,dx=\frac16D^3\Phi_\Sigma(h)[K_3]$ by
+Lemma~\ref{app:beff:lem:gauss}(b).
+\end{proof}
+
+\begin{proposition}[Cornish--Fisher law for nuclear medians]\label{app:beff:prop:cf}
+For every $\epsilon>0$ there is $b_0$, depending only on $\epsilon$ and the law of $\zeta$, such that for all $b\ge b_0$
+every point of $\arg\min\psi_{\xi_b}=-\Med(\xi_b)$ lies within $\epsilon/b$ of $g_\ast/b$:
+\[
+-\Med(\xi_b)=\frac{g_\ast}b+o\Big(\frac1b\Big),\qquad g_\ast=-\tfrac16\,J_\Sigma^{-1}T_\Sigma[K_3].
+\]
+\end{proposition}
+\begin{proof}
+Since $\polar(tX)=\polar(X)$ for $t>0$, $\Phi_{\xi_b}(G)=\E\polar(X_b+\sqrt b\,G)$. Let $G=(g_\ast+u)/b$ with $|u|\le R$, so
+that $h=\sqrt b\,G=O(b^{-1/2})$. By Lemma~\ref{app:beff:lem:gauss}(a),(c), $\Phi_\Sigma(h)=J_\Sigma h+O(|h|^3)$ and
+$D^3\Phi_\Sigma(h)[K_3]=T_\Sigma[K_3]+O(|h|^2)$; with Lemma~\ref{app:beff:lem:edge} and $J_\Sigma g_\ast=-\frac16T_\Sigma[K_3]$,
+\[
+\Phi_{\xi_b}(G)=b^{-1/2}\big(J_\Sigma(g_\ast+u)+\tfrac16T_\Sigma[K_3]\big)+o(b^{-1/2})=b^{-1/2}J_\Sigma u+o(b^{-1/2}),
+\]
+uniformly in $|u|\le R$. Take $R=\epsilon$ and $|u|=\epsilon$: by Lemma~\ref{app:beff:lem:gauss}(d),
+$\inner{\Phi_{\xi_b}(G)}u\ge b^{-1/2}\big(\lmin(J_\Sigma)\epsilon^2-o(1)\big)>0$ for $b\ge b_0(\epsilon)$. If a minimizer $G'$
+of $\psi_{\xi_b}$ had $|G'-g_\ast/b|>\epsilon/b$, let $G$ be the point of the segment $[g_\ast/b,G']$ at distance
+$\epsilon/b$ from $g_\ast/b$, so that $G=(g_\ast+u)/b$ with $|u|=\epsilon$ and $G'-G=\tau u$ with $\tau>0$. Since
+$\Phi_{\xi_b}(G)\in\partial\psi_{\xi_b}(G)$ (Lemma~\ref{app:lem:smooth}),
+$\psi_{\xi_b}(G')\ge\psi_{\xi_b}(G)+\tau\inner{\Phi_{\xi_b}(G)}u>\psi_{\xi_b}(G)$, a contradiction.
+\end{proof}
+
+\subsection{Momentum: the skewness-effective batch size}\label{app:beff:mom}
+% SRC: theory/bias_law/shared/statements.tex l.248-258 (StmtBeff); theory/bias_law/proofs/p_cf.tex l.53-62 (proof of thm:beff).
+
+\begin{proposition}[linear filters of batch noise]\label{app:beff:prop:filter}
+Let $\zeta$ be as in Section~\ref{app:beff:cf}, let $N_w=\sum_{k\ge0}w_k\xi_b^{(k)}$ for independent batch means
+$\xi_b^{(k)}$, each the mean of $b$ i.i.d.\ copies of $\zeta$, and fixed real weights with $\sum_k|w_k|<\infty$ and $w\ne0$,
+and let $\rho_p=\sum_kw_k^p$. For every $\epsilon>0$ there is $b_0$, depending only on $\epsilon$, $w$ and the law of
+$\zeta$, such that for all $b\ge b_0$ every point of $\arg\min\psi_{N_w}$ lies within $\epsilon/b$ of
+$\rho_3g_\ast/(\rho_2b)$. For the exponential average $w_k=(1-\beta)\beta^k$, $\beta\in[0,1)$,
+\[
+\frac{\rho_3}{\rho_2\,b}=\frac1{b_{\mathrm{eff}}},\qquad b_{\mathrm{eff}}=b\,\frac{1+\beta+\beta^2}{1-\beta^2},
+\]
+which is not the variance-effective batch size $b/\rho_2=b\,(1+\beta)/(1-\beta)$.
+\end{proposition}
+\begin{proof}
+Write the filtered noise as a batch mean of regrouped samples: with $\xi_b^{(k)}=\frac1b\sum_{i\le b}\zeta_{k,i}$ for i.i.d.\
+copies $\zeta_{k,i}$ of $\zeta$, $N_w=\frac1b\sum_{i\le b}Y_i$ with $Y_i=\sum_kw_k\zeta_{k,i}$, and the $Y_i$ are i.i.d. The
+series converge absolutely in $L^3$ because $\sum_k|w_k|<\infty$. Cumulants add over independent summands (pass to the
+limit in $L^3$), so $Y=Y_1$ has mean $0$, covariance $\rho_2\Sigma\succ0$ and third cumulant $\rho_3K_3$, and
+$\E|Y|^3<\infty$; and $|\E e^{i\inner uY}|=\prod_k|\E e^{i\inner{w_ku}\zeta}|\le|\E e^{i\inner{w_{k_0}u}\zeta}|$ for an index
+$k_0$ with $w_{k_0}\ne0$, so $Y$ satisfies Cram\'er's condition. Proposition~\ref{app:beff:prop:cf} applies to $Y$ and gives
+the claim with $g_\ast(\rho_2\Sigma,\rho_3K_3)$ in place of $\rho_3g_\ast/\rho_2$, and
+$g_\ast(\rho_2\Sigma,\rho_3K_3)=(\rho_3/\rho_2)\,g_\ast(\Sigma,K_3)$ by Lemma~\ref{app:beff:lem:gauss}(e). For the
+exponential average, $\rho_p=(1-\beta)^p/(1-\beta^p)$, so $\rho_3/\rho_2=(1-\beta^2)/(1+\beta+\beta^2)$ and
+$1/\rho_2=(1+\beta)/(1-\beta)$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:beff}]
+\emph{Convergence.} The batch means $\xi_t$ are i.i.d., independent of $W$, and square integrable since
+$\E|\zeta|^3<\infty$; $\polar(M_t)$ lies in $\partial\nnuc{M_t}$ (Appendix~\ref{app:smd}) and is a Borel function of $M_t$,
+hence of $(\xi_1,\dots,\xi_t)$. Proposition~\ref{app:beff:prop:conv} gives: almost surely, $\nabla F(W_t)$ converges to a
+point $G_\infty$ of $-\Med(N_\beta)$, and $W_t\to(\nabla F)^{-1}(G_\infty)$.
+
+\emph{Bias law.} $N_\beta=\sum_kw_k\xi'_k$ with $w_k=(1-\beta)\beta^k$ and $\sum_k|w_k|=1$. For fixed $\beta$,
+Proposition~\ref{app:beff:prop:filter} gives, for every $\epsilon>0$, a $b_0$ depending only on $\epsilon$, $\beta$ and the
+law of $\zeta$ such that, for $b\ge b_0$, every point $G$ of $-\Med(N_\beta)$ satisfies $|G-g_\ast/b_{\mathrm{eff}}|\le\epsilon/b$.
+This is \eqref{eq:biaslaw} with a deterministic $o(1/b)$, uniform over $-\Med(N_\beta)$; it applies to $G_\infty$, which lies
+in this set almost surely. Finally, $g_\ast=g_\ast(\Sigma,K_3)$ is linear in $K_3$ by Lemma~\ref{app:beff:lem:gauss}(e).
+\end{proof}
+
+\paragraph{Muon's momentum.} For a linear filter with weights $w_k$ ($\sum_kw_k=1$), Proposition~\ref{app:beff:prop:filter} % SRC: TM:185; ST:248-258 (StmtBeff)
+replaces $1/b$ by $\rho_3/(\rho_2b)$, $\rho_p=\sum_kw_k^p$, in the median statement; the convergence statement
+(Proposition~\ref{app:beff:prop:conv}) covers only the exponential average, so for other filters it is not proved here that
+the iterates converge to a nuclear median of the filtered noise.
 Muon's Nesterov momentum (Algorithm~\ref{alg:sagamuon}) applies the weights $w_0=(1-\beta)(1+\beta)$ and
-$w_k=(1-\beta)\beta^{k+1}$, $k\ge1$; at $\beta=0.9$ it divides the noise variance by $1/\rho_2=14.2$ ($14.16$) and the offset % SRC: computed from the weights: rho_2 = 0.07063, rho_3 = 0.008820
-by $\rho_2/\rho_3=8.0$ ($8.01$), to first order, against $19$ and $14.3$ for the exponential average.
+$w_k=(1-\beta)\beta^{k+1}$, $k\ge1$; at $\beta=0.9$ it divides the noise variance by $1/\rho_2=14.2$ ($14.16$) and the % SRC: computed from the weights: rho_2 = 0.07063, rho_3 = 0.008820
+first-order size of the nuclear medians of the filtered noise by $\rho_2/\rho_3=8.0$ ($8.01$), against $19$ and $14.3$ for
+the exponential average.
 
-\paragraph{Digits experiment.} Figure~\ref{fig:bias}(a) uses the scikit-learn digits ($n=1797$), the $16$ leading % SRC: NB:84-89 % CHANGED (USER 14): split into setup, prediction and results; H defined
+\subsection{Digits experiment}\label{app:beff:digits}
+Figure~\ref{fig:bias}(a) uses the scikit-learn digits \citep{pedregosa2011scikit} ($n=1797$), the $16$ leading % SRC: NB:84-89 % CHANGED (USER 14): split into setup, prediction and results; H defined
 principal components of the standardized pixels, $K=4$ fixed random orthonormal projections of the centred one-hot
 labels and ridge least squares with $\lambda=10^{-3}$; exact polar factor and batches drawn with replacement. For
 $b\le512$: $\eta_t=0.02\,(1+t/300)^{-3/4}$, start $W=0$, $64$ runs ($32$ at $b=512$) of $T=3\cdot10^5$ steps, iterates
@@ -68,9 +382,10 @@ $W-W_\ast$, the measured excess loss and the prediction drawn as a dashed line a
 \[
 \tfrac12\inner{m}{Hm}\qquad\text{and}\qquad\frac{\inner{g_\ast}{H^{-1}g_\ast}}{2b_{\mathrm{eff}}^2},
 \]
-with $g_\ast$ estimated at $W_\ast$ by Monte Carlo. The prediction is exactly the excess loss at $\nabla F=g_\ast/b_{\mathrm{eff}}$
-for this quadratic objective. The noise is discrete and depends on $W$, so no theorem covers this experiment: it is an % SRC: TM:356-358
-empirical check of the first-order prediction.
+with $g_\ast$ estimated at $W_\ast$ by Monte Carlo, through the Gaussian expectations of Lemma~\ref{app:beff:lem:gauss}(b), % SRC: experiments/bias_law/paper_figures/digits_problem.py (gstar_mc: J, T as Gaussian averages for the empirical law of the per-example gradients at W_*); figC_plot.py l.7-11
+from the covariance and third cumulant of the per-example gradients at $W_\ast$. The prediction is exactly the excess
+loss at $\nabla F=g_\ast/b_{\mathrm{eff}}$ for this quadratic objective. The noise is discrete and depends on $W$, so no % SRC: TM:356-358
+theorem covers this experiment: it is an empirical check of the first-order prediction.
 
 \emph{Results.} Without momentum the measured excess loss is $0.160$, $0.529$ and $1.28$ times the prediction at % SRC: NB:89 (table FIG C)
 $b_{\mathrm{eff}}=4$, $8$, $16$, and $2.58$, $4.05$, $4.82$, $2.57$ times at $b_{\mathrm{eff}}=32$, $64$, $128$, $512$; it is
@@ -80,31 +395,12 @@ $b_{\mathrm{eff}}$ in this range. At equal $b$ ($4$ to $128$), momentum $0.9$ di
 by $6.8$, $9.4$, $12.4$, $16.4$, $20.9$, $24.1$ (first-order prediction $14.3$). For i.i.d.\ entries $g_\ast$ is explicit up % SRC: NB:89 (ratio of ||grad F||_* at beta = 0 and 0.9, columns b_eff||grad F||_*)
 to two Gaussian constants (Proposition~\ref{prop:offset}, Appendix~\ref{app:offset}).
 
-\section{The SAGA-Muon algorithm}\label{app:alg}
-Algorithm~\ref{alg:sagamuon} states the method of Section~\ref{sec:fix} in full, with the SAGA estimator, the map $o$, the optional momentum and the geometric cooldown of \eqref{eq:recipe}.
-
-\begin{algorithm}[ht]
-\small
-\caption{SAGA-Muon.}\label{alg:sagamuon}
-\textit{Input:} $W_0$; ridge parameter $\lambda$; initial length $\mathrm{lr}_0$; cooldown $q\in(0,1)$ per pass; batch size $b$; map $o$ (exact polar, or Muon's five Newton--Schulz iterations, ``ns5''); optional momentum $\beta$.\\
-\textit{Initialize} (one pass over the data): $z_i\leftarrow\nabla g_i(W_0)$ for $i=1,\dots,n$; $\bar z\leftarrow\frac1n\sum_i z_i$; buffer $Q\leftarrow0$.\\ % FIXED: NL-13 (buffer renamed Q, as in Section 4)
-\textit{For} $t=0,1,2,\dots$
-\begin{enumerate}[label=\arabic*.,leftmargin=1.6em,itemsep=1pt,topsep=2pt,parsep=0pt]
-\item \textbf{Sample} $\to$ a batch $B_t$ of $b$ distinct indices (uniformly, independently across steps; or the next block of a fresh permutation of each pass).
-\item \textbf{Gradients} $\to$ $h_j=\nabla g_j(W_t)$ for $j\in B_t$ \hfill ($b$ gradient evaluations, as in Muon)
-\item \textbf{SAGA correction} $\to$ $\omega_t=\bar z+\lambda W_t+\frac1b\sum_{j\in B_t}(h_j-z_j)$ \hfill (noise that vanishes at $W_\ast$)
-\item \textbf{Momentum} $\to$ (optional, Nesterov) $Q\leftarrow\beta Q+\omega_t$, $\Delta_t=(1-\beta)(\omega_t+\beta Q)$; otherwise $\Delta_t=\omega_t$.
-\item \textbf{Orthogonalize} $\to$ $O_t=o(\Delta_t)$; for the exact map, $\Delta_t=U\,\mathrm{diag}(s)V^\top\mapsto O_t=UV^\top$ \hfill (one factorization)
-\item \textbf{Step} $\to$ $W_{t+1}=W_t-\mathrm{lr}_t\,O_t$ \hfill (spectral length $\mathrm{lr}_t$ for the exact map when $\Delta_t\ne0$; about $0.7$ to $1.2\,\mathrm{lr}_t$ with ns5 while $\nF{\Delta_t}\gg\epsilon$) % FIXED: SCH-6 verifier (muon/lab/polar.py:8-19)
-\item \textbf{Refresh the table} $\to$ $\bar z\leftarrow\bar z+\frac1n\sum_{j\in B_t}(h_j-z_j)$, then $z_j\leftarrow h_j$ for $j\in B_t$.
-\item \textbf{Cool down} $\to$ $\mathrm{lr}_{t+1}=q^{b/n}\,\mathrm{lr}_t$ \hfill (a factor $q$ per pass over the data)
-\end{enumerate}
-\textit{Memory:} for a generalized linear model $\nabla g_i(W)=r_ix_i^\top$ has rank one, so the table stores $r_i\in\mathbb{R}^K$: $n\times K$ numbers.
-\end{algorithm}
+\section{Notes on the SAGA-Muon algorithm and relation to FedMuon}\label{app:alg}
+This section comments on Algorithm~\ref{alg:sagamuon} (Section~\ref{sec:fix}): the Nesterov form of its step 4, the normalization of ns5, the damped correction and the relation to FedMuon. % NOTE: the Algorithm float moved to the body (Section sec:fix, user items 18-19)
 
 The Nesterov form of step 4 is that of Keller Jordan's Muon: his momentum buffer is $(1-\beta)Q$, and his update % SRC: SCH-7 verifier (checks.py: 2.8e-16 over 30 steps); muon/lab/vrmuon.py:569-571
 $(1-\beta)\omega_t+\beta(1-\beta)Q$ is $\Delta_t$. ns5 first divides $\Delta_t$ by $\nF{\Delta_t}+\epsilon$, $\epsilon=10^{-7}$, so
-its output shrinks once $\nF{\Delta_t}$ is not large compared with $\epsilon$. The runs use the SAGA correction above; % SRC: muon/lab/vrmuon.py:201 (theta=1.0)
+its output shrinks once $\nF{\Delta_t}$ is not large compared with $\epsilon$. The runs use the SAGA correction of step 3; % SRC: muon/lab/vrmuon.py:201 (theta=1.0)
 Appendix~\ref{app:schedule} allows a damped correction $\frac\vartheta b\sum_{j\in B_t}(h_j-z_j)$, $\vartheta\in[0,1]$
 ($\vartheta=1$: SAGA; $\vartheta<1$: B-SAGA \cite{driggs2019biased}).
 

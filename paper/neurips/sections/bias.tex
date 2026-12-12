@@ -1,11 +1,17 @@
-% words: about 540 (body text, inline math counted as one word; caption: about 105)
+% words: about 560 (body text, inline math counted as one word; caption: about 115)
 \section{Muon's bias: an unbiased gradient gives a biased polar step}\label{sec:bias}
 
 We prove that the gradient along stochastic polar steps converges to minus a nuclear median of the noise, in general
 not zero (Theorem~\ref{thm:smd}: smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate, % SRC: P:490-502 (hypotheses of thm:smd)
-Robbins--Monro lengths, no momentum). For means of $b$ samples under Cram\'er's condition, which excludes finite % SRC: BLB:131-139
-data sets, and decreasing lengths, the companion paper proves that this offset is, to first order, a fixed matrix divided by an effective
-batch size $b_{\mathrm{eff}}\ge b$ (Theorem~\ref{thm:beff}). Figure~\ref{fig:bias}(a) compares this prediction with real data, which no theorem covers.
+Robbins--Monro lengths, no momentum). For noise that is the mean of $b$ i.i.d.\ samples (a minibatch of size $b$) % SRC: BLB:131-139
+and polar steps along an exponential average of the stochastic gradients with momentum $\beta$, we prove the
+\emph{bias law}: up to $o(1/b)$, the limit $G_\infty$ of the gradient is a fixed matrix $g_\ast$, set by the covariance
+and the third cumulant of one sample, divided by an effective batch size $b_{\mathrm{eff}}$,
+\begin{equation}\label{eq:biaslaw}
+G_\infty=\frac{g_\ast}{b_{\mathrm{eff}}}+o\Big(\frac1b\Big),\qquad b_{\mathrm{eff}}=b\,\frac{1+\beta+\beta^2}{1-\beta^2}\ (\ge b), % SRC: BLB:123; TM:180-185
+\end{equation}
+under the hypotheses of Theorem~\ref{thm:beff}, which include Cram\'er's condition (it excludes finite data sets),
+polynomially decreasing lengths and exponential-average momentum (proof in Appendix~\ref{app:beff}).
 
 \paragraph{Problem formulation.}Let $W\in\R^{K\times d}$ be the weight matrix, $W_\ast$ the minimizer of $F$, $F_\ast=F(W_\ast)$, and $\nF\cdot$, % SRC: P:203-205
 $\nop\cdot$, $\nnuc\cdot$ the Frobenius, spectral (largest singular value) and nuclear (sum of singular values) norms.
@@ -22,8 +28,8 @@ is a subgradient of the smoothed nuclear norm $\psi_\xi(G)=\E\big[\nnuc{G+\xi}-\
 $1$-Lipschitz for $\nnuc\cdot$ even without moments of $\xi$; $\Phi_\xi(G)=\nabla\psi_\xi(G)$ if $G+\xi$ has full rank
 almost surely (Lemma~\ref{app:lem:smooth}; randomized smoothing \citep{duchi2012randomized,jiang2026adaptive}).
 The \emph{nuclear medians} of $\xi$ \citep{minsker2015geometric}, $\Med(\xi)=\arg\min_C\E\big[\nnuc{\xi-C}-\nnuc\xi\big]$,
-are the usual medians in one dimension. Substituting $C=-G$, $\arg\min\psi_\xi=-\Med(\xi)$, a nonempty, convex, % SRC: P:486-487
-compact set containing every zero of $\Phi_\xi$.
+are the usual medians in one dimension. Then $\arg\min\psi_\xi=-\Med(\xi)$, a nonempty, convex, % SRC: P:486-487
+compact set containing every zero of $\Phi_\xi$ (Appendix~\ref{app:smd}).
 
 \begin{theorem}[stochastic polar steps are stochastic mirror descent]\label{thm:smd}
 Let $F$ be twice continuously differentiable with $\muop\nop\Delta^2\le D^2F(W)[\Delta,\Delta]\le\Lop\nop\Delta^2$ for % SRC: P:491; appendix_proofs.tex app:eq:consts
@@ -38,17 +44,17 @@ of $F$, $\E[D_F(W_{t+1},W^\dagger)\mid W_t]\le D_F(W_t,W^\dagger)-\eta_t\big(\ps
 $\lim_tF(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\nnuc C^2/(2\Lop)>0$. % SRC: P:500
 \end{enumerate}
 \end{theorem}
-With $F^\ast$ the convex conjugate of $F$, $W_t=\nabla F^\ast(G_t)$, so the step reads % SRC: P:503-509; appendix_proofs.tex Lemma app:lem:dual(a)
-$\nabla F^\ast(G_{t+1})=\nabla F^\ast(G_t)-\eta_t\polar(G_t+\xi_t)$: stochastic mirror descent on $\psi_\xi$ in the
-gradient variable $G$, with mirror map $F^\ast$, along a stochastic subgradient of mean $\Phi_\xi(G_t)$. Item (a) is
-its one-step inequality, and (b) follows by the Robbins--Siegmund lemma (Appendix~\ref{app:smd}).
+With $F^\ast$ the convex conjugate of $F$, $W_t=\nabla F^\ast(G_t)$, so the step is stochastic mirror descent on % SRC: P:503-509; appendix_proofs.tex Lemma app:lem:dual(a)
+$\psi_\xi$ in the gradient variable, with mirror map $F^\ast$, along a stochastic subgradient of mean $\Phi_\xi(G_t)$:
+(a) is its one-step inequality and (b) follows by the Robbins--Siegmund lemma (Appendix~\ref{app:smd}).
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.85\linewidth]{figN_bias_fix}
+\includegraphics[width=0.80\linewidth]{figN_bias_fix}
 \caption{\textbf{Polar steps stop at an offset without a table, not with a SAGA table.} Grey: no table; orange:
-SAGA. (a) Digits, ridge least squares (Appendix~\ref{app:beff}): excess loss $F-F_\ast$ against % SRC: BLB:171-176; NB:84; NB:89; experiments/bias_law/paper_figures/figC_plot.py stats() (of the run- and tail-averaged iterate: Appendix app:beff)
+SAGA. (a) Digits \citep{pedregosa2011scikit}, ridge least squares (Appendix~\ref{app:beff}): excess loss $F-F_\ast$ against % SRC: BLB:171-176; NB:84; NB:89; experiments/bias_law/paper_figures/figC_plot.py stats() (of the run- and tail-averaged iterate: Appendix app:beff)
 $b_{\mathrm{eff}}$, exponential-average momentum $0$ (dots) and $0.9$ (squares); dashed: % SRC: digits_sim.py:23 (EMA buffer)
-$\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$, $H=\nabla^2F$. (b) Skewed least squares % SRC: BLB:176-179
+the first-order prediction $\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$ of \eqref{eq:biaslaw}, $H=\nabla^2F$, outside % SRC: BLB:176-179
+the hypotheses of Theorem~\ref{thm:beff}. (b) Skewed least squares
 (Appendix~\ref{app:comp}), batch one: Frobenius distance of the iterate averaged over $32$ runs and $(t/2,t]$ % SRC: P:569-570; muon/theory_checks/make_paper_figures.py:325-327 (norm of the chain- and tail-averaged iterate)
 to $W_{\mathrm{LAD}}$ (weighted least distances, Appendix~\ref{app:comp}, part (d): limit without a table) and to % SRC: P:570-571; appendix_copied.tex app:comp (d)
 $W_{\mathrm{LS}}$ (the minimizer: limit with SAGA, up to Monte Carlo error). (c) Same problem, $b\,\nnuc{G_\infty}$ against $b$ (Appendix~\ref{app:offset}): % SRC: P:572-575; P:582-583
@@ -57,24 +63,24 @@ Without a table the offset decays like $1/b$ but does not vanish.}\label{fig:bia
 \end{figure}
 The theorem replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: the limit gradient is minus a median of the noise, an
 \emph{offset} that no lengths as in (b) remove when $0\notin\Med(\xi)$. Symmetric noise has $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ (hence % SRC: appendix_copied.tex app:comp (a)
-$W_t\to W_\ast$) if $0$ is moreover in its support ($\xi=\pm1$ has $\Med(\xi)=[-1,1]$); for centred noise,
+$W_t\to W_\ast$) if $0$ is moreover in its support; for centred noise,
 $\nnuc C\le\E\nnuc\xi$ for every $C\in\Med(\xi)$ (parts (a)--(b) of the complete statement of Proposition~\ref{prop:comp}, Appendix~\ref{app:comp}).
 
-\paragraph{The bias law.} The companion paper gives the size of the offset for minibatches (i.i.d.\ entries: % SRC: BLB:149-150
+\paragraph{The bias law.} The next theorem gives the size of the offset for minibatches (i.i.d.\ entries: % SRC: BLB:149-150
 Proposition~\ref{prop:offset} in Appendix~\ref{app:offset}).
-\begin{theorem}[bias law, proved in \citep{companionI}]\label{thm:beff}
+\begin{theorem}[bias law; proof in Appendix~\ref{app:beff}]\label{thm:beff}
 Let $F$ be strongly convex with Lipschitz gradient; $\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ % SRC: TM:142-144; ST:42-45 (ass:N)
 samples $\zeta$ with $\E\zeta=0$, $\E|\zeta|^3<\infty$, covariance $\Sigma\succ0$, third cumulant
 $K_3=\E\,\zeta^{\otimes3}$ and Cram\'er's condition $\limsup_{|u|\to\infty}|\E e^{i\inner u\zeta}|<1$; % SRC: ST:45
 $M_t=\beta M_{t-1}+(1-\beta)(\nabla F(W_t)+\xi_t)$, $\beta\in[0,1)$, and $W_{t+1}=W_t-\eta_t\polar(M_t)$ with % SRC: ST:142-151 (thm:conv)
 $\eta_t=\eta_0(t+t_0)^{-\nu}$, $\eta_0,t_0>0$, $\frac12<\nu\le1$, from a deterministic start. Then, almost surely,
 $\nabla F(W_t)$ converges to a (possibly random) point $G_\infty$ of $-\Med(N_\beta)$, $N_\beta$ the momentum-filtered % SRC: ST:150-151
-noise; for fixed $\beta$ and law of $\zeta$, every point of this set lies within a deterministic $o(1/b)$ of % SRC: TM:170; ST:158-164; ST:248-252
-$g_\ast/b_{\mathrm{eff}}$ as $b\to\infty$, with $b_{\mathrm{eff}}=b\,(1+\beta+\beta^2)/(1-\beta^2)$ and $g_\ast=g_\ast(\Sigma,K_3)$ % SRC: BLB:123
-linear in $K_3$ (Appendix~\ref{app:beff}). % SRC: TM:137
+noise; for fixed $\beta$ and law of $\zeta$, as $b\to\infty$, every point of $-\Med(N_\beta)$, hence $G_\infty$, % SRC: TM:170; ST:158-164; ST:248-252
+satisfies \eqref{eq:biaslaw} with a deterministic $o(1/b)$ uniform over that set, where $g_\ast=g_\ast(\Sigma,K_3)$ is
+linear in $K_3$ (formula in Appendix~\ref{app:beff}). % SRC: TM:137
 \end{theorem}
-To first order, exponential-average momentum $\beta=0.9$ divides the noise variance by $19$ but the offset only by % SRC: TM:188-190
-$14.3$. Muon's Nesterov momentum (Algorithm~\ref{alg:sagamuon}) is outside the theorem; its weights give $14.2$ and $8.0$. % SRC: TM:185; review verify-math-bias-law/check_beff_digits.out (14.158, 8.008)
-No theorem covers Figure~\ref{fig:bias}(a), whose noise is discrete and depends on $W$. For this quadratic objective % SRC: TM:356-358; BLB:131-139
-the dashed line is exactly the excess loss at $\nabla F=g_\ast/b_{\mathrm{eff}}$. The measured value is % SRC: EX:85-86; BLB:176-178
-within $15\%$ of it only at $b=2048$, $8192$, $32768$ without momentum, and $0.92$ to $1.86$ times it with momentum (Appendix~\ref{app:beff}). % SRC: EX:90-91; fig_digits_largeb.json loss_ratio 1.1475, 1.1127, 1.1485; NB:93-99; NB:89 (beta = 0.9 ratios 0.925 to 1.858, b = 4 to 128)
+At $\beta=0$, $N_0$ has the law of $\xi$, so the limit set is that of Theorem~\ref{thm:smd}(b): Theorem~\ref{thm:beff} % SRC: ST:150-156 (N_beta = (1-beta) sum_j beta^j xi'_j; the convergence part needs only a finite second moment)
+adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
+Cram\'er's condition, while Theorem~\ref{thm:smd} needs no moment and covers all Robbins--Monro lengths. Muon's
+Nesterov momentum (Algorithm~\ref{alg:sagamuon}) and the digits data of Figure~\ref{fig:bias}(a), whose noise is % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
+discrete and depends on $W$, lie outside the theorem; the figure is an empirical check (Appendix~\ref{app:beff}).

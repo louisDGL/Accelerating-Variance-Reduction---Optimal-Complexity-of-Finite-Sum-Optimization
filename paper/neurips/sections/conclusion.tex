@@ -1,12 +1,16 @@
-% words: about 190
+% words: about 240
 \section{Conclusion and limitations}\label{sec:concl}
 
-A SAGA table makes the minimizer the only fixed point of the polar step (proved) and brings exact polar steps at % SRC: prop:comp (F6)
+Under gradient noise, stochastic polar steps do not reach the minimizer in general: for a smooth strongly convex % SRC: thm:smd (F4); P:490-502 (hypotheses of thm:smd)
+objective, without momentum, with Robbins--Monro lengths and additive i.i.d.\ noise independent of the iterate, the
+gradient converges to minus a nuclear median of the noise (proved; Theorem~\ref{thm:smd}), and for means of $b$
+samples this offset is $g_\ast/b_{\mathrm{eff}}$ to first order (proved under the hypotheses of Theorem~\ref{thm:beff}; % SRC: BLB:120-124 (F5)
+\eqref{eq:biaslaw}). A SAGA table makes the minimizer the only fixed point of the polar step (proved) and brings exact polar steps at % SRC: prop:comp (F6)
 batch one to the rounding floor on two instances at $q=0.8$ (measured). % SRC: P:629-631; muon/findings.md:478 (2.8e-29, 2.3e-29 relative squared distance; F1, numbers-back-V1)
-On ridge logistic regression SAGA contracts $3.2$ to $220$ times faster than its certificate (measured; Section~\ref{sec:saga}), and no norm, the spectral one included, has better global condition numbers for ridge logistic or softmax regression (proved; Theorem~\ref{thm:nfl}). All objectives are strongly convex; data are synthetic plus MNIST (digits only for % SRC: P:825-828
+Appendices~\ref{app:saga}--\ref{app:nfl} give two side results on SAGA's certificate and on norms. All objectives are strongly convex; data are synthetic plus MNIST (digits only for % SRC: P:825-828
 the bias law); the findings on the fix rest on two to four instances; pass counts exclude the cost of the polar
 factorizations; on MNIST the map and the schedule change together. Theorem~\ref{thm:smd} assumes additive i.i.d.\ % SRC: P:762-764 (F9); P:829-830; thm:smd (F4)
-noise independent of $W$, deterministic lengths with $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$, and no momentum; the bias law \citep{companionI}
+noise independent of $W$, deterministic lengths with $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$, and no momentum; the bias law (Theorem~\ref{thm:beff})
 assumes polynomially decreasing lengths and exponential-average momentum, unlike SAGA-Muon and standard Muon, % SRC: BLB:120-124, TM:356-358 (F5)
 noise independent of $W$ and Cram\'er's condition, so the digits check is empirical;
 Proposition~\ref{prop:offset} is formal without Cram\'er's condition. Proposition~\ref{prop:comp} gives a fixed point, % SRC: packet BL-7 (verifier)
