@@ -18,23 +18,23 @@ round, one local step, exact gradients and no momentum, form a batch-one SAGA ta
 minibatch form.
 \begin{itemize}[itemsep=0pt,topsep=2pt,leftmargin=0pt,itemindent=*,labelsep=0.5em]
 \item \textbf{Stochastic polar steps stop at a nuclear median of the noise (proved; Section~\ref{sec:bias}).} Without % SRC: thm:smd hypotheses (F4); packets SMD-2, BL-9 (verifier's versions)
-momentum, for a smooth strongly convex $F$, additive i.i.d.\ noise independent of $W$ and deterministic lengths with
+momentum, for a smooth strongly convex $F$, additive i.i.d.\ noise independent of $W$ and deterministic lengths $\eta_t$ with
 $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$, stochastic polar steps converge to where the gradient is minus a
 \emph{nuclear median} of the noise, a matrix analogue of the median (Theorem~\ref{thm:smd}). For means of $b$ samples, % SRC: BLB:120-124 (F5)
 under Cram\'er's condition (excluding finite data sets), polynomially decreasing lengths and exponential-average
 momentum, this limit gradient is, up to $o(1/b)$, a fixed matrix over an effective batch size $b_{\mathrm{eff}}\ge b$:
-the bias law \eqref{eq:biaslaw} (Theorem~\ref{thm:beff}; the digits \citep{pedregosa2011scikit} of
+the bias law \eqref{eq:biaslaw} (Theorem~\ref{thm:beff}; the digits data \citep{pedregosa2011scikit} of
 Figure~\ref{fig:bias}(a) lie outside it).
 \item \textbf{SAGA-Muon (Section~\ref{sec:fix}, Algorithm~\ref{alg:sagamuon}).} Muon's update fed by SAGA's estimator,
 with the learning rate, hence the length of the polar step, cut by a factor $q<1$ per pass (a geometric cooldown).
-\item \textbf{What the table guarantees (proved and measured; Section~\ref{sec:fix}).} With a SAGA or SVRG estimator, the minimizer, % SRC: prop:comp (F6); USER 3 corrected by F1-F3
+\item \textbf{What the table guarantees (proved and computed; Section~\ref{sec:fix}).} With a SAGA or SVRG estimator, the minimizer, % SRC: prop:comp (F6); USER 3 corrected by F1-F3
 with the memory evaluated there, is the only state no step moves (Proposition~\ref{prop:comp}: a fixed point, not
 its attraction). Our linear-rate proof (exact polar steps, no momentum, generalized linear model, bounded-age table) % SRC: P:676-678 (3.3e4-9.3e5 in log(1/q), rounded outwards; F3)
 needs cooldowns $10^4$ to $10^6$ times slower than ours (Proposition~\ref{prop:schedule}).
 \item \textbf{What SAGA-Muon does (measured; Sections~\ref{sec:fix}--\ref{sec:exp}).} With the exact % SRC: P:629-635 (M5; F1, F2)
-polar factor at batch one and $q=0.8$, the iterates reach the minimizer up to rounding error on two instances, and
-stall without a table at Muon's tuned cooldown (Figure~\ref{fig:recipe}(a)). At $b=16$ or $32$ on four % SRC: P:689-691 (F11); P:759-764 (F9)
-ill-conditioned synthetic instances, the fastest polar variant needs fewer passes than SAGA and B-SAGA
+polar factor and a table at batch one and $q=0.8$, the iterates reach the minimizer up to rounding error on two instances,
+where estimators without a table stall at the cooldown tuned for Muon with one (Figure~\ref{fig:recipe}(a)). At $b=16$ or $32$ on four % SRC: P:689-691 (F11); P:759-764 (F9)
+ill-conditioned synthetic instances, the fastest SAGA-Muon variant needs fewer passes than SAGA and its damped variant B-SAGA
 \citep{driggs2019biased}. On MNIST, SAGA-Muon reaches a gap of $10^{-6}$ in fewer passes and less
 time than SAGA with a constant step, but the schedule changes too.
 \end{itemize}

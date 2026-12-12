@@ -2,10 +2,10 @@
 \section{Muon's bias: an unbiased gradient gives a biased polar step}\label{sec:bias}
 
 We prove that the gradient along stochastic polar steps converges to minus a nuclear median of the noise, in general
-not zero (Theorem~\ref{thm:smd}, without momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
-exponential average of stochastic gradients with momentum $\beta$, we prove the \emph{bias law}: the limit gradient
+nonzero (Theorem~\ref{thm:smd}: smooth strongly convex $F$, additive i.i.d.\ noise independent of the iterate, deterministic lengths with infinite sum and finite sum of squares, no momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
+exponential average of noisy gradients with momentum $\beta$, we prove the \emph{bias law}: the limit gradient
 $G_\infty$ is, up to $o(1/b)$, a fixed matrix $g_\ast$, set by the covariance and third cumulant of one sample,
-divided by an effective batch size,
+over an effective batch size,
 \begin{equation}\label{eq:biaslaw}
 G_\infty=\frac{g_\ast}{b_{\mathrm{eff}}}+o\Big(\frac1b\Big),\qquad b_{\mathrm{eff}}=b\,\frac{1+\beta+\beta^2}{1-\beta^2}\ (\ge b), % SRC: BLB:123; TM:180-185
 \end{equation}
@@ -22,7 +22,7 @@ We ask whether $G_t=\nabla F(W_t)$ vanishes along $W_{t+1}=W_t-\eta_t\polar(G_t+
 are i.i.d.\ copies of a random $K\times d$ matrix $\xi$, independent of the past.
 The polar map is nonlinear, so $\E\,\polar(G+\xi)\ne\polar(G)$ in general (in one dimension, $\polar=\operatorname{sign}$). % SRC: P:484; USER_DECISIONS item 7
 
-\paragraph{Mean field and mirror descent.}\looseness=-1 The \emph{mean field} of a stochastic polar step, $\Phi_\xi(G)=\E\,\polar(G+\xi)$,
+\paragraph{Mean field and mirror descent.}\looseness=-1 The \emph{mean field} $\Phi_\xi(G)=\E\,\polar(G+\xi)$ of a stochastic polar step
 is a subgradient of the smoothed nuclear norm $\psi_\xi(G)=\E\big[\nnuc{G+\xi}-\nnuc\xi\big]$, which is convex and % SRC: P:341
 $1$-Lipschitz for $\nnuc\cdot$ without moments of $\xi$; $\Phi_\xi(G)=\nabla\psi_\xi(G)$ if $G+\xi$ has full rank
 almost surely (Lemma~\ref{app:lem:smooth}; randomized smoothing \citep{duchi2012randomized,jiang2026adaptive}).
@@ -63,7 +63,7 @@ Without a table the offset is of order $1/b$.}\label{fig:bias} % FIXED: panel (c
 \end{figure}
 \looseness=-1 Theorem~\ref{thm:smd} replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$, which holds for symmetric noise with $0$ in its support % SRC: appendix_copied.tex app:comp (a)
 (Appendix~\ref{app:comp}); if $0\notin\Med(\xi)$, no lengths as in (b) remove the \emph{offset}. For minibatches, the first-order offset is explicit (i.i.d.\ % SRC: BLB:149-150
-entries: Proposition~\ref{prop:offset}, proved under Cram\'er's condition):
+entries: Proposition~\ref{prop:offset} in Appendix~\ref{app:offset}, proved under Cram\'er's condition):
 \begin{theorem}[bias law; proof in Appendix~\ref{app:beff}]\label{thm:beff}
 Let $F$ be strongly convex with Lipschitz gradient; $\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ % SRC: TM:142-144; ST:42-45 (ass:N)
 samples $\zeta$ with $\E\zeta=0$, $\E\nF\zeta^3<\infty$, covariance $\Sigma\succ0$, third cumulant

@@ -437,7 +437,7 @@ images take $359$\,MiB). Step rule: constant step, or $\mathrm{lr}_0$ and $q$ of
 selected in $\{0.025,0.1,0.25,0.5,0.85,1.25,2,3,5\}$, cooldowns in $\mathrm{lr}_0\in\{0.01,0.04,0.12\}\times q\in\{0.65,0.85,0.95\}$, by the % SRC: MN[tuning]; P:731-734
 median gap after $16$ passes on two seeds. Counted in updates, the three constant-step methods first record a gap below % SRC: MN[protocol.tuning_passes]; MN[protocol.tuning_seeds]
 $10^{-3}$ at the same checkpoint, $6{,}094$ updates; an SVRG update evaluates $b$ gradients at the iterate, $b$ at the % SRC: P:748-750
-snapshot and $n$ at each refresh (every $m=\lceil n/b\rceil=469$ updates), $3b$ on average; a SAGA update evaluates $b$. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds. % SRC: MN[summaries.*.targets.0.001.median_among_hits.0]=6094; MN[confirmed.L-SVRG[*].steps]
+snapshot and $n$ at each refresh (every $m=\lceil n/b\rceil=469$ updates for SVRG, with probability $b/n$ per update for L-SVRG), $3b$ on average; a SAGA update evaluates $b$. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds. % SRC: MN[summaries.*.targets.0.001.median_among_hits.0]=6094; MN[confirmed.L-SVRG[*].steps]
 SAGA-Muon reaches the certified error of $F_{\mathrm{ref}}$ after $55$--$56$ passes per seed and ends below it.}% SRC: MN[confirmed.SAGA–Muon[*].points] (first checkpoint below 1.94e-11: 55-56 passes); MN[reference.gap_upper_bound]
 \label{tab:mnist} % SRC: MN[reference.gap_upper_bound]
 \centering

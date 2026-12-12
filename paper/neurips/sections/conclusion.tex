@@ -9,12 +9,12 @@ of $b$ samples, this offset is $g_\ast/b_{\mathrm{eff}}$ to first order (bias la
 Theorem~\ref{thm:beff}, proved). Both theorems assume additive i.i.d.\ noise independent of $W$. % SRC: P:829-830; thm:smd (F4)
 Theorem~\ref{thm:smd} also assumes deterministic lengths with infinite sum and finite sum of squares and no
 momentum. Theorem~\ref{thm:beff} assumes polynomially decreasing lengths and exponential-average momentum (unlike % SRC: BLB:120-124, TM:356-358 (F5)
-SAGA-Muon and standard Muon), and Cram\'er's condition, so the digits check is empirical. Without Cram\'er's
+SAGA-Muon and standard Muon), finite third moments and Cram\'er's condition, so the digits check is empirical. Without Cram\'er's
 condition, Proposition~\ref{prop:offset} is formal. A SAGA table makes the minimizer the polar step's only fixed % SRC: packet BL-7 (verifier)
 point (proved, not its attraction) and brings exact polar steps at batch one to the rounding floor on two instances at $q=0.8$ % SRC: prop:comp (F6)
 (measured). All objectives are strongly convex, the data synthetic plus MNIST (digits only for the bias law). % SRC: P:629-631; muon/findings.md:478 (2.8e-29, 2.3e-29 relative squared distance; F1, numbers-back-V1); P:825-828
-SAGA-Muon's findings rest on two to four instances, pass counts exclude the polar factorizations, and on MNIST % SRC: P:762-764 (F9)
+SAGA-Muon's findings rest on two to four instances, pass counts exclude the polar factorizations, and on MNIST, % SRC: P:762-764 (F9)
 map and schedule change together. Proposition~\ref{prop:schedule} covers neither momentum nor Newton--Schulz, which standard Muon uses. % SRC: appendix_proofs remark (4) (SCH-14); P:638-640
-Tuned cooldowns sit near a sharp, unexplained stability threshold in $q$. A practical method would need proofs at
+Tuned cooldowns sit near a sharp, unexplained stability threshold in $q$ (measured, Appendix~\ref{app:exp}, \finding{M3}). A practical method would need proofs at
 the cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}), and a table that fits in % SRC: P:830-831; P:676-678 (F3); P:805-807
 memory ($n\times K$ for a GLM layer, $n\times K\times d$ otherwise) over a fixed dataset revisited each pass. % SRC: T:639-640; QA:366-369
