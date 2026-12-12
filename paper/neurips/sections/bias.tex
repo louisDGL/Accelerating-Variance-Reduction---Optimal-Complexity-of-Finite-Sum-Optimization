@@ -3,7 +3,7 @@
 
 We prove that the gradient along stochastic polar steps converges to minus a nuclear median of the noise, in general
 not zero (Theorem~\ref{thm:smd}: smooth strongly convex $F$, additive i.i.d.\ noise independent of the iterate, % SRC: P:490-502 (hypotheses of thm:smd)
-step lengths with infinite sum and finite sum of squares, no momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
+deterministic step lengths with infinite sum and finite sum of squares, no momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
 exponential average of stochastic gradients with momentum $\beta$, we prove the \emph{bias law}: the limit gradient
 $G_\infty$ is, up to $o(1/b)$, a fixed matrix $g_\ast$, set by the covariance and third cumulant of one sample,
 divided by an effective batch size,
@@ -25,11 +25,11 @@ The polar map is nonlinear, so $\E\,\polar(G+\xi)\ne\polar(G)$ in general (in on
 
 \paragraph{Mean field and mirror descent.}The \emph{mean field} of a stochastic polar step, $\Phi_\xi(G)=\E\,\polar(G+\xi)$,
 is a subgradient of the smoothed nuclear norm $\psi_\xi(G)=\E\big[\nnuc{G+\xi}-\nnuc\xi\big]$, which is convex and % SRC: P:341
-$1$-Lipschitz for $\nnuc\cdot$ even without moments of $\xi$; $\Phi_\xi(G)=\nabla\psi_\xi(G)$ if $G+\xi$ has full rank
+$1$-Lipschitz for $\nnuc\cdot$ without moments of $\xi$; $\Phi_\xi(G)=\nabla\psi_\xi(G)$ if $G+\xi$ has full rank
 almost surely (Lemma~\ref{app:lem:smooth}; randomized smoothing \citep{duchi2012randomized,jiang2026adaptive}).
 The \emph{nuclear medians} of $\xi$ \citep{minsker2015geometric}, $\Med(\xi)=\arg\min_C\E\big[\nnuc{\xi-C}-\nnuc\xi\big]$,
-are the usual medians in one dimension. Then $\arg\min\psi_\xi=-\Med(\xi)$, a nonempty, convex, % SRC: P:486-487
-compact set containing every zero of $\Phi_\xi$.
+are the usual medians in one dimension. So $\arg\min\psi_\xi=-\Med(\xi)$, a nonempty, convex, % SRC: P:486-487
+compact set containing all zeros of $\Phi_\xi$ (Appendix~\ref{app:smd}).
 
 \begin{theorem}[stochastic polar steps are stochastic mirror descent]\label{thm:smd}
 Let $F$ be twice continuously differentiable with $\muop\nop\Delta^2\le D^2F(W)[\Delta,\Delta]\le\Lop\nop\Delta^2$ for % SRC: P:491; appendix_proofs.tex app:eq:consts
@@ -46,9 +46,9 @@ $\lim_tF(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\nnuc C^2/(2\Lop)>0$. % SRC: P:500
 \end{theorem}
 With $F^\ast$ the convex conjugate of $F$, $W_t=\nabla F^\ast(G_t)$, so the step is stochastic mirror descent on % SRC: P:503-509; appendix_proofs.tex Lemma app:lem:dual(a)
 $\psi_\xi$ in the gradient variable with mirror map $F^\ast$: (a) is its one-step inequality and (b) follows by the
-Robbins--Siegmund lemma. For $F=\frac12\nF W^2$ and vector parameters, this is the geometric-median algorithm of % SRC: coordinator request (p4/requests.json); appendix_proofs.tex app:smd (Cardot, Cenac and Zitt, eq. (8))
+Robbins--Siegmund lemma (Appendix~\ref{app:smd}). For $F=\frac12\nF W^2$ and vector parameters, this is the geometric-median algorithm of % SRC: coordinator request (p4/requests.json); appendix_proofs.tex app:smd (Cardot, Cenac and Zitt, eq. (8))
 \citet[eq.~(8)]{cardot2013efficient}, whose almost sure convergence they prove under further assumptions; the nuclear
-norm and a general $F$ were not found in our literature search (Appendix~\ref{app:smd}).
+norm and a general $F$ were not found in our literature search.
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.72\linewidth]{figN_bias_fix}
@@ -62,19 +62,19 @@ $W_{\mathrm{LS}}$ (the minimizer: SAGA's limit, up to Monte Carlo error). (c) Sa
 dashed, zero of the mean field; dots, $64$ runs; squares, SAGA with the length $\eta=\gamma\nnuc\omega$ (zero). % SRC: P:211-212 (nuclear-scaled length); P:574-575 (zero)
 Without a table the offset is of order $1/b$.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
 \end{figure}
-The theorem replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: when $0\notin\Med(\xi)$, no lengths as in (b) remove the
+Theorem~\ref{thm:smd} replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: if $0\notin\Med(\xi)$, no lengths as in (b) remove the
 \emph{offset}. Symmetric noise has $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ (hence % SRC: appendix_copied.tex app:comp (a)
-$W_t\to W_\ast$) if $0$ is also in its support; for centred $\xi$, $\nnuc C\le\E\nnuc\xi$ for every
-$C\in\Med(\xi)$ (Appendix~\ref{app:comp}, parts (a)--(b)). For minibatches, its first-order size is explicit (i.i.d.\ % SRC: BLB:149-150
-entries: Proposition~\ref{prop:offset}, Appendix~\ref{app:offset}):
+$W_t\to W_\ast$) if $0$ is also in its support; for centred $\xi$, $\nnuc C\le\E\nnuc\xi$ for all
+$C\in\Med(\xi)$ (Appendix~\ref{app:comp}, (a)--(b)). For minibatches, the first-order offset is explicit (i.i.d.\ % SRC: BLB:149-150
+entries: Proposition~\ref{prop:offset}, proved under Cram\'er's condition):
 \begin{theorem}[bias law; proof in Appendix~\ref{app:beff}]\label{thm:beff}
 Let $F$ be strongly convex with Lipschitz gradient; $\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ % SRC: TM:142-144; ST:42-45 (ass:N)
-samples $\zeta$ with $\E\zeta=0$, $\E|\zeta|^3<\infty$, covariance $\Sigma\succ0$, third cumulant
+samples $\zeta$ with $\E\zeta=0$, $\E\nF\zeta^3<\infty$, covariance $\Sigma\succ0$, third cumulant
 $K_3=\E\,\zeta^{\otimes3}$ and Cram\'er's condition $\limsup_{|u|\to\infty}|\E e^{i\inner u\zeta}|<1$; % SRC: ST:45
 $M_t=\beta M_{t-1}+(1-\beta)(\nabla F(W_t)+\xi_t)$, $\beta\in[0,1)$, and $W_{t+1}=W_t-\eta_t\polar(M_t)$ with % SRC: ST:142-151 (thm:conv)
 $\eta_t=\eta_0(t+t_0)^{-\nu}$, $\eta_0,t_0>0$, $\frac12<\nu\le1$, from a deterministic start. Then, almost surely,
-$\nabla F(W_t)$ converges to a (possibly random) point $G_\infty$ of $-\Med(N_\beta)$, $N_\beta$ the momentum-filtered % SRC: ST:150-151
-noise; for fixed $\beta$ and law of $\zeta$, as $b\to\infty$, every point of $-\Med(N_\beta)$, hence $G_\infty$, % SRC: TM:170; ST:158-164; ST:248-252
+$\nabla F(W_t)$ converges to a (possibly random) point $G_\infty$ of $-\Med(N_\beta)$, for the momentum-filtered noise $N_\beta=(1-\beta)\sum_{j\ge0}\beta^j\xi'_j$ ($\xi'_j$ i.i.d.\ copies % SRC: ST:150-151
+of $\xi_t$); for fixed $\beta$ and law of $\zeta$, as $b\to\infty$, every point of $-\Med(N_\beta)$, hence $G_\infty$, % SRC: TM:170; ST:158-164; ST:248-252
 satisfies \eqref{eq:biaslaw} with a deterministic $o(1/b)$ uniform over that set, where $g_\ast=g_\ast(\Sigma,K_3)$ is
 linear in $K_3$ (formula in Appendix~\ref{app:beff}). % SRC: TM:137
 \end{theorem}
@@ -82,4 +82,4 @@ At $\beta=0$, $N_0$ has the law of $\xi$, so the limit set is that of Theorem~\r
 adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
 Cram\'er's condition, none of which
 Theorem~\ref{thm:smd} needs. Muon's Nesterov momentum and the digits of % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
-Figure~\ref{fig:bias}(a), whose noise is discrete and depends on $W$, lie outside it: the figure is an empirical check.
+Figure~\ref{fig:bias}(a), whose noise is discrete and depends on $W$, lie outside it: panel (a) is an empirical check.

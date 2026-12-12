@@ -1,12 +1,12 @@
 % words: about 1000 (body text, inline math counted as one word; caption: 66; Algorithm moved here from Appendix app:alg)
 \section{SAGA-Muon: Muon's step fed by a SAGA table}\label{sec:fix}
 
-SAGA-Muon feeds Muon's update with SAGA's estimator, whose error vanishes at the minimizer, and cuts the learning rate
-by a constant factor at every pass (Section~\ref{sec:method}). We prove that the minimizer is then the only fixed point,
+To remove the offset, SAGA-Muon feeds Muon's update with SAGA's estimator and cuts the learning rate by a constant
+factor per pass (Section~\ref{sec:method}). We prove that the minimizer is then the only fixed point,
 which does not show convergence, and that exact polar steps without momentum on generalized linear models with a
-bounded-age table converge linearly for a slow enough cooldown (Section~\ref{sec:theory}). On our ill-conditioned
-synthetic instances, exact polar steps with a table reach the minimizer up to rounding error where estimators without
-one stall, and with minibatches the spectral map saves passes (measured; Section~\ref{sec:synth}; Appendix~\ref{app:exp},
+bounded-age table converge linearly for a slow enough cooldown (Section~\ref{sec:theory}). On two ill-conditioned
+synthetic instances at batch one and $q=0.8$, exact polar steps with a table reach the minimizer up to rounding error % SRC: P:628-631 (M3: batch one, two instances, q=0.8); P:689-691 (M4: b=16, 32, four instances); scope added in the fixer pass (reader and rigor checks)
+where estimators without one stall, and on four instances at $b=16$ or $32$ the spectral map saves passes (measured; Section~\ref{sec:synth}; Appendix~\ref{app:exp},
 \finding{M3}--\finding{M4}).
 
 \subsection{The method}\label{sec:method}
@@ -55,7 +55,7 @@ For a SAGA or SVRG estimator, $W_\ast$ with its memory (table or reference point
 offset: no sampled index, and for SVRG no refresh, moves the iterate or the memory. It is the only such fixed point.
 \end{proposition}
 We do not show that the iterates converge to it. Control variates inside Muon's step correct the same bias in federated
-learning \citep{takezawa2025fedmuon} (Appendix~\ref{app:alg}); Figure~\ref{fig:bias}(b) shows the effect. % SRC: P:580-583; numbers in Appendix app:comp (F8)
+learning \citep{takezawa2025fedmuon} (Appendix~\ref{app:alg}); Figure~\ref{fig:bias}(b)--(c) shows the effect. % SRC: P:580-583; numbers in Appendix app:comp (F8)
 
 \begin{proposition}[linear rate of exact polar steps fed by a table; Appendix~\ref{app:schedule}]\label{prop:schedule}
 Let $g_j(W)=\ell_j(Wx_j)$ with convex $C^2$ losses $\ell_j$ whose gradient is $c_\ell$-Lipschitz (a \emph{generalized % SRC: P:643-656; appendix_proofs.tex, restated Proposition prop:schedule (b); appendix_copied.tex app:nfl (GLM: convex C^2 losses)
@@ -68,19 +68,21 @@ held before $t$.
 \noindent\emph{Idea.} As a polar step moves $W$ by at most $\eta_t$ in spectral norm and each example's gradient has % SRC: SCH-4 (verifier's version, full three steps in Appendix G); NL-6
 rank one, the estimator's error is at most $2AL_{\max}\rho^{-A/2}\eta_t$ in nuclear norm: it shrinks with the step and
 acts as an extra curvature $10AL_{\max}$; an induction keeps $D_t\le D_0\rho^t$. The proposition certifies the mechanism, % SRC: P:666-669; SCH-4 verifier (phi(C eta^2)=C rho eta^2, phi(0)<=C rho eta^2 iff LTab>=2 mu); Davis analogy in Appendix G, Part (b)
-not the speed: on the two instances of \finding{M3}, for cyclic, reshuffled or independent % SRC: P:676-678; num-m5_certified_constants.py rerun and general_c.py (1.5e4-9.3e5)
+not the speed: on the two instances of \finding{M3} below, for cyclic, reshuffled or independent % SRC: P:676-678; num-m5_certified_constants.py rerun and general_c.py (1.5e4-9.3e5)
 batches, our proof requires a cooldown $10^4$ to $10^6$ times slower in $\log(1/q)$ than $q=0.8$ (Appendix~\ref{app:exp}).
-Like SAGA's certificate \citep[Proposition~5.9]{bach2024learning}, it rests on curvature bounds valid everywhere: on
-ridge logistic regression with $\kappa\ge10^4$, on our data and on the designs of \citet[Section~5]{na2023hessian}, % SRC: P:385-389 (C1, C2; packet SAGA-9, verifier's version); theory/B3_prop59_tightness.tex:537; numbers (3.2-220) in Appendix app:saga; P:392-394; results/B3_families_summary.json (64-98% of the log gap for kappa >= 1e4)
-the two inequalities using them account for most of the gap between SAGA's certified and measured rates (measured;
+Like SAGA's certified rate \citep[Proposition~5.9]{bach2024learning}, it rests on curvature bounds valid everywhere;
+for SAGA on ridge logistic regression with condition number at least $10^4$, on our data and on data built
+from the designs of \citet[Section~5]{na2023hessian}, % SRC: P:385-389 (C1, C2; packet SAGA-9, verifier's version); theory/B3_prop59_tightness.tex:537; numbers (3.2-220) in Appendix app:saga; P:392-394; results/B3_families_summary.json (64-98% of the log gap for kappa >= 1e4)
+the two inequalities of its proof that use them account for most of the gap between its certified and measured
+rates (measured;
 Appendix~\ref{app:saga}, \finding{C1}--\finding{C2}). For ridge GLMs whose loss curvatures all vanish along a sequence
 of weights (logistic or softmax, nonzero features), no norm, the spectral one included, improves on the Euclidean
 global or per-sample condition numbers (proved; Theorem~\ref{thm:nfl}, Appendix~\ref{app:nfl}).
 
 \subsection{What we measure on synthetic problems}\label{sec:synth}
 \paragraph{Protocol.} Six synthetic instances of our own design (ridge softmax or least squares, $n\le1000$, exact % SRC: P:137-141 (own design; Na et al. only for the C2 repeat, LIT-2); P:355-357
-minimizers; Appendix~\ref{app:exp}): two \emph{memory-limited} ($\kappa=R^2/\mu$ of order $n$), % SRC: appendix_copied.tex app:exp (definition of R^2 and mu)
-four \emph{conditioning-limited} ($\kappa$ from $8.7n$ to $48n$). Costs are passes over the data (factorizations not counted) to a relative squared % SRC: muon/findings.md:42-47 (0.5n, 0.9n; 8.7n-48n)
+minimizers; Appendix~\ref{app:exp}): two \emph{memory-limited} (condition number of order $n$), % SRC: appendix_copied.tex app:exp (definition of R^2 and mu)
+four \emph{conditioning-limited} (from $8.7n$ to $48n$). Costs are passes over the data (factorizations not counted) to a relative squared % SRC: muon/findings.md:42-47 (0.5n, 0.9n; 8.7n-48n)
 distance $\nF{W-W_\ast}^2/\nF{W_\ast}^2$ of $10^{-6}$ ($10^{-9}$ where memory limits). Steps are tuned on five seeds % SRC: P:357-360
 and compared on ten fresh ones; differences below about $10\%$ are not resolved.
 
@@ -104,10 +106,11 @@ Appendix~\ref{app:exp}, \finding{M5}): passes to $10^{-9}$ against $b$, independ
 pass, at the cooldown with the fewest median passes of those where all five seeds reach the target.}
 \label{fig:recipe}
 \end{figure}
+\looseness=-1 % one line shorter if TeX can (page budget, user item 25)
 \finding{M4} \emph{Measured: with minibatches the spectral map saves passes} (Figure~\ref{fig:recipe}(b)). On the four % SRC: P:689-691 (F11); the two instances of panel (b) are named in its caption
 conditioning-limited instances at $b=16$ or $32$, the fastest \emph{spectral} variant (polar factor or ns5, with or
-without momentum) needs $0.58$--$0.93$ of the passes of the fastest control ($0.69$--$0.95$ on a cooldown grid four % SRC: coordinator request (p4/requests.json; Appendix app:exp, M4, new text of the apply pass)
-times finer) and $0.41$--$0.89$ of those of the faster of SAGA and its damped variant B-SAGA
+without momentum) needs $0.58$--$0.93$ of the passes of the fastest control ($0.69$--$0.95$ with five of these eight cases retuned on a finer grid) % SRC: coordinator request (p4/requests.json; Appendix app:exp, M4, new text of the apply pass: five of the eight cells retuned on a cooldown grid four times finer)
+ and $0.41$--$0.89$ of those of the faster of SAGA and its damped variant B-SAGA
 \citep{driggs2019biased}; at batch one it is level with the controls (Appendix~\ref{app:exp}, \finding{M4}). % SRC: P:686; muon/findings.md:533,541 (0.92-1.06: Appendix E, M4)
 Where memory limits, a fresh permutation per pass beats independent batches % SRC: figures_report.md:200-215 (soft-mem, ls-mem, b=1,5,20,50); P:702-703
 (Figure~\ref{fig:recipe}(c); Appendix~\ref{app:exp}, \finding{M5}).

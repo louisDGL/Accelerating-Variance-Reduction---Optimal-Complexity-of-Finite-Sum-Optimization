@@ -29,18 +29,18 @@ skeleton (Figure~\ref{fig:pipeline}). Appendix~\ref{app:repro} covers reproducib
 % Renamed: nu (any norm) -> nuclear norm, o -> polar, K_nu -> sqrt(r), theta -> nu (exponent of the lengths),
 % Q -> \mathcal P (transition operator), U_g, V_g -> R_g, \mathcal P R_g, \hbar -> \bar f, n -> y (state of the chain),
 % Phi_{0,Sigma} -> \mathcal N_Sigma, P_1 -> density p_1, h (in the proof of lem:gauss(4)) -> \ell.
-This section proves Theorem~\ref{thm:beff} in three steps. Section~\ref{app:beff:conv} shows that, with
+This section proves Theorem~\ref{thm:beff} in three steps. Appendix~\ref{app:beff:conv} shows that, with
 exponential-average momentum and polynomially decreasing lengths, the gradient converges almost surely to minus a
 nuclear median of the momentum-filtered noise; this step needs only a finite second moment of the noise.
-Section~\ref{app:beff:cf} shows that, under Cram\'er's condition, every nuclear median of a mean of $b$ samples is
-$-g_\ast/b+o(1/b)$, and Section~\ref{app:beff:mom} writes the filtered noise as a mean of $b$ regrouped samples, which
+Appendix~\ref{app:beff:cf} shows that, under Cram\'er's condition, every nuclear median of a mean of $b$ samples is
+$-g_\ast/b+o(1/b)$, and Appendix~\ref{app:beff:mom} writes the filtered noise as a mean of $b$ regrouped samples, which
 turns $1/b$ into $1/b_{\mathrm{eff}}$. Apart from textbook facts, three published theorems are cited, not reproved: an
-Edgeworth expansion for functions of bounded oscillation \citep[Theorem~20.1]{bhattacharya1976normal}, a perturbation
+Edgeworth expansion for bounded Borel functions \citep[Theorem~20.1]{bhattacharya1976normal}, a perturbation
 bound for the polar factor \citep{li2002perturbation} and the Robbins--Siegmund theorem (Lemma~\ref{app:lem:rs}); every
-other step is proved in full. At $\beta=0$, $N_0$ has the law of $\xi_t$, so the limit set of the first step is
+other step is proved in full. At $\beta=0$, $N_\beta$ has the law of $\xi_t$, so the limit set of the first step is
 $-\Med(\xi_t)$, that of Theorem~\ref{thm:smd}(b): Theorem~\ref{thm:smd} needs no moment of the noise and covers all
 deterministic lengths with $\sum_t\eta_t=\infty$ and $\sum_t\eta_t^2<\infty$, while Theorem~\ref{thm:beff} adds momentum and the size of the offset, under polynomially
-decreasing lengths and finite moments. Section~\ref{app:beff:digits} describes the digits experiment of Figure~\ref{fig:bias}(a).
+decreasing lengths and finite moments. Appendix~\ref{app:beff:digits} describes the digits experiment of Figure~\ref{fig:bias}(a).
 
 \paragraph{Statement and notation.} Theorem~\ref{thm:beff} combines three results proved below for the nuclear norm: % SRC: TM:165-189; ST:142-156 (StmtConv); BLB:120-124
 convergence of the iterates (Proposition~\ref{app:beff:prop:conv}), the Cornish--Fisher law for nuclear medians
@@ -269,7 +269,7 @@ unit normal to $H_j$, which exists since $\dim H_j<d$ and depends only on the ot
 $(2\pi\lmin(\Sigma))^{-1/2}$. Hence $\Prob(\operatorname{dist}(\varrho_j,H_j)\le\sqrt Kt)\le2\sqrt Kt\,(2\pi\lmin(\Sigma))^{-1/2}$,
 and a union bound over $j$ gives the first estimate.
 
-By \citet{li2002perturbation}, $|\polar(A)-\polar(B)|\le2|A-B|/(\sigma_r(A)+\sigma_r(B))$ for $A,B$ of rank $r$. If % NOTE: Li and Sun's theorem read as restated in Xu and Zhang, arXiv:2507.14940v2, Theorem 1.1 (bibliography/bias_law_literature_1.md, Section 10.3); no theorem number in the source.
+By \citet{li2002perturbation}, which we read as restated in \citet[Theorem~1.1]{xu2025sharp}, $|\polar(A)-\polar(B)|\le2|A-B|/(\sigma_r(A)+\sigma_r(B))$ for $A,B$ of rank $r$. If % NOTE: Li and Sun's theorem read as restated in Xu and Zhang, arXiv:2507.14940v2, Theorem 1.1 (bibliography/bias_law_literature_1.md, Section 10.3); no theorem number in the source.
 $\sigma_r(x)>2\varepsilon$, every $A\in B(x,\varepsilon)$ has $\sigma_r(A)\ge\sigma_r(x)-\varepsilon>\sigma_r(x)/2$ (Weyl's
 inequality), hence rank $r$, and the entries of $\polar$ oscillate on $B(x,\varepsilon)$ by at most $4\varepsilon/\sigma_r(x)$;
 since these entries lie in $[-1,1]$, $\mathrm{osc}(\polar;B(x,\varepsilon))\le\min(2,4\varepsilon/\sigma_r(x))$ for every $x$.
@@ -284,7 +284,7 @@ As $b\to\infty$,
 \]
 \end{lemma}
 \begin{proof}
-Let $Q_b$ be the law of $X_b$ and $\mathcal N_\Sigma$ that of $Z_\Sigma$. By \citet[Theorem~20.1]{bhattacharya1976normal} % NOTE: the book could not be opened; statement read as restated in He and Lam, arXiv:2111.06859, Appendix F (p. 46, attributed to Theorem 20.1 on p. 29), and in Wei, Hu and Bai, arXiv:2511.01603, Theorem 1 (experiments/bias_law/two_batch/process/reviews/final6_last_read.md). Not re-verified in the original.
+Let $Q_b$ be the law of $X_b$ and $\mathcal N_\Sigma$ that of $Z_\Sigma$. By \citet[Theorem~20.1]{bhattacharya1976normal}, which we read as restated in \citet[Theorem~1]{wei2025general} for $s\ge3$ and in \citet[Appendix~F]{he2021higher} for $s>3$, % NOTE: the book could not be opened (fixer pass: the two restatements are now printed, verified arXiv entries; He and Lam print s > 3, Wei, Hu and Bai s >= 3, the case used); statement read as restated in He and Lam, arXiv:2111.06859, Appendix F (p. 46, attributed to Theorem 20.1 on p. 29), and in Wei, Hu and Bai, arXiv:2511.01603, Theorem 1 (experiments/bias_law/two_batch/process/reviews/final6_last_read.md). Not re-verified in the original.
 with $s=3$ (i.i.d.\ summands with zero mean, nonsingular covariance, finite third moment and Cram\'er's condition), there
 are $\delta_b=o(b^{-1/2})$ and $c,c'>0$, which do not depend on $f$, such that for every bounded Borel function $f$ on
 $\R^{K\times d}$, with the signed density $p_1=\frac16\inner{K_3}{\mathrm{He}^\Sigma_3}\varphi_\Sigma$,
@@ -324,7 +324,7 @@ $\psi_{\xi_b}(G')\ge\psi_{\xi_b}(G)+\tau\inner{\Phi_{\xi_b}(G)}u>\psi_{\xi_b}(G)
 % SRC: theory/bias_law/shared/statements.tex l.248-258 (StmtBeff); theory/bias_law/proofs/p_cf.tex l.53-62 (proof of thm:beff).
 
 \begin{proposition}[linear filters of batch noise]\label{app:beff:prop:filter}
-Let $\zeta$ be as in Section~\ref{app:beff:cf}, let $N_w=\sum_{k\ge0}w_k\xi_b^{(k)}$ for independent batch means
+Let $\zeta$ be as in Appendix~\ref{app:beff:cf}, let $N_w=\sum_{k\ge0}w_k\xi_b^{(k)}$ for independent batch means
 $\xi_b^{(k)}$, each the mean of $b$ i.i.d.\ copies of $\zeta$, and fixed real weights with $\sum_k|w_k|<\infty$ and $w\ne0$,
 and let $\rho_p=\sum_kw_k^p$. For every $\epsilon>0$ there is $b_0$, depending only on $\epsilon$, $w$ and the law of
 $\zeta$, such that for all $b\ge b_0$ every point of $\arg\min\psi_{N_w}$ lies within $\epsilon/b$ of
@@ -437,7 +437,7 @@ images take $359$\,MiB). Step rule: constant step, or $\mathrm{lr}_0$ and $q$ of
 selected in $\{0.025,0.1,0.25,0.5,0.85,1.25,2,3,5\}$, cooldowns in $\mathrm{lr}_0\in\{0.01,0.04,0.12\}\times q\in\{0.65,0.85,0.95\}$, by the % SRC: MN[tuning]; P:731-734
 median gap after $16$ passes on two seeds. Counted in updates, the three constant-step methods first record a gap below % SRC: MN[protocol.tuning_passes]; MN[protocol.tuning_seeds]
 $10^{-3}$ at the same checkpoint, $6{,}094$ updates; an SVRG update evaluates $b$ gradients at the iterate, $b$ at the % SRC: P:748-750
-snapshot and $n$ at each refresh (every $m$ updates), $3b$ on average; a SAGA update evaluates $b$. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds. % SRC: MN[summaries.*.targets.0.001.median_among_hits.0]=6094; MN[confirmed.L-SVRG[*].steps]
+snapshot and $n$ at each refresh (every $m=\lceil n/b\rceil=469$ updates), $3b$ on average; a SAGA update evaluates $b$. L-SVRG updates range over $9{,}375$--$10{,}513$ across seeds. % SRC: MN[summaries.*.targets.0.001.median_among_hits.0]=6094; MN[confirmed.L-SVRG[*].steps]
 SAGA-Muon reaches the certified error of $F_{\mathrm{ref}}$ after $55$--$56$ passes per seed and ends below it.}% SRC: MN[confirmed.SAGA–Muon[*].points] (first checkpoint below 1.94e-11: 55-56 passes); MN[reference.gap_upper_bound]
 \label{tab:mnist} % SRC: MN[reference.gap_upper_bound]
 \centering

@@ -138,7 +138,7 @@ This section states and proves Theorem~\ref{thm:nfl}, summarized in Section~\ref
 \paragraph{Notation.} For a norm $N$, $\mu_N$ and $L_N$ are the best constants in % CHANGED from P:205-210: copied here, the body omits it
 $\mu_NN(\Delta)^2\le D^2F(W)[\Delta,\Delta]\le L_NN(\Delta)^2$ for all $W,\Delta$, and $\kappa_N=L_N/\mu_N$ (subscripts
 ``op'' and $F$ for the spectral and Frobenius norms). The per-sample ratios $L_N(f_i)/\mu_N(F)$ govern SAGA in a
-fixed quadratic metric, and we compare them for every norm. The models are ridge-regularized generalized linear models, (GLM):
+fixed quadratic metric, and we compare them for every norm. The models are ridge-regularized generalized linear models (GLM):
 $F(W)=\frac1n\sum_i\ell_i(Wx_i)+\frac\lambda2\nF W^2$ with convex $C^2$ losses, $c_i=\sup_z\lmax(\nabla^2\ell_i(z))<\infty$
 and $f_i(W)=\ell_i(Wx_i)+\frac\lambda2\nF W^2$ (softmax regression and multi-output least squares).
 
@@ -261,8 +261,10 @@ Let $\xi_b$ be the mean of $b$ i.i.d.\ centred matrices with i.i.d.\ entries of 
 and third cumulant $\kappa_3$, with a non-lattice law. A one-term Edgeworth expansion gives, for every minimizer
 $G_b^\dagger$ of $\psi_{\xi_b}$,
 \begin{equation}\label{eq:offset}
-G_b^\dagger=\frac{\kappa_3}{6\sigma^2b}\cdot\frac{a_{K,d}}{c_{K,d}}\;\ones\ones^\top+o\Big(\frac1b\Big),\qquad
-a_{K,d}=-\E\big[\polar(Z)_{11}(Z_{11}^3-3Z_{11})\big],\quad c_{K,d}=\frac{\E\nnuc Z}{Kd},
+\begin{gathered}
+G_b^\dagger=\frac{\kappa_3}{6\sigma^2b}\cdot\frac{a_{K,d}}{c_{K,d}}\;\ones\ones^\top+o\Big(\frac1b\Big),\\
+a_{K,d}=-\E\big[\polar(Z)_{11}(Z_{11}^3-3Z_{11})\big],\qquad c_{K,d}=\frac{\E\nnuc Z}{Kd},
+\end{gathered}
 \end{equation}
 with $Z$ a standard Gaussian $K\times d$ matrix: in every entry, the scalar offset $\kappa_3/(6\sigma^2b)$ of the median of
 a mean \cite{cornish1938moments} times $a_{K,d}/c_{K,d}$.

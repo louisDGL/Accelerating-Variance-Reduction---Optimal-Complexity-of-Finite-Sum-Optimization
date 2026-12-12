@@ -20,5 +20,5 @@ the three constant-step methods are close (Table~\ref{tab:mnist}). % SRC: P:752-
 SAGA-Muon reaches a gap of $10^{-6}$ after $23$ passes (SAGA: $58$) and the certified error % SRC: P:759-760; figures_report.md:258,268; MN[selected] (tuned cooldown against tuned constant step: confound stated in the section opening)
 of $F_{\mathrm{ref}}$ after $56$ (Figure~\ref{fig:mnist}). A polar update is slower, so SAGA reaches $10^{-3}$ first % SRC: figures_report.md:269; P:762-763 (us/update 275, 450)
 ($1.7$\,s vs.\ $2.2$\,s), but SAGA-Muon reaches $10^{-6}$ in $4.7$\,s vs.\ $7.3$\,s (Figure~\ref{fig:time}). We % SRC: MN[summaries.*.targets.0.001]; P:762-763; figures_report.md:255,258,265,268
-compare tuned rules on one dataset, $\lambda$ and batch size. The table holds $4.7$\,MiB % SRC: P:763-765
+compare tuned rules on one dataset, $\lambda$ and batch size. SAGA-Muon stores $4.7$\,MiB % SRC: P:763-765
 (SVRG: $0.18$\,MiB). % SRC: MN[memory.SAGA.persistent_bytes]; MN[memory.SVRG.persistent_bytes]; P:755-756

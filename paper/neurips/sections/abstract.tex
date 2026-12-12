@@ -1,14 +1,15 @@
 % words: about 180 (comments excluded, math counted as words; no headline number besides the batch size b)
+\looseness=-1 % one line shorter if TeX can (page budget, user item 25); no effect on the wording
 Muon steps along the polar factor $UV^\top$ of a gradient estimate $U\Sigma V^\top$, with a length set by the learning
 rate alone; this map is nonlinear, so an unbiased stochastic gradient gives a biased step. Without momentum, for a % SRC: P:98-101; thm:smd hypotheses (F4); lengths as a concept, not a name (user item 26)
-smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate and step lengths whose sum is
-infinite and whose sum of squares is finite, we prove that along these steps the gradient converges to minus a nuclear-norm median of the noise, which need not
+smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate and deterministic step lengths whose sum is
+infinite and whose sum of squares is finite, we prove that the gradient converges to minus a nuclear-norm median of the noise, which need not
 be zero. For means of $b$ samples, under Cram\'er's condition, polynomially decreasing lengths and exponential-average % SRC: BLB:120-124 (thm:beff, F5)
-momentum, we prove that this offset is, up to $o(1/b)$, a fixed matrix divided by an effective batch size at least
+momentum, we prove that this offset is, up to $o(1/b)$, a fixed matrix over an effective batch size at least
 $b$. We propose SAGA-Muon: Muon's update fed by SAGA's estimator, whose error vanishes at the minimizer, with a
 learning rate cut by a constant factor per pass. The minimizer is then provably the only fixed point; we prove a % SRC: prop:comp (F6); P:643-656 (prop:schedule hypotheses)
 linear rate for exact polar steps without momentum on generalized linear models with a bounded-age table, but only for % SRC: P:676-678 (3.3e4-9.3e5 in log(1/q), rounded outwards; F3)
 cooldowns much slower than ours. In synthetic experiments, exact polar steps with a table reach the minimizer up to % SRC: P:629-635 (M5: batch one, two instances, q=0.8; F1, F2)
-rounding error where estimators without one stall; with minibatches, SAGA-Muon's fastest variant needs fewer passes % SRC: P:689-691 (b=16, 32, against the faster of SAGA and B-SAGA; F11)
+rounding error where estimators without one stall; with minibatches of $16$ or $32$, SAGA-Muon's fastest variant needs fewer passes % SRC: P:689-691 (b=16, 32, against the faster of SAGA and B-SAGA; F11)
 than SAGA on four ill-conditioned problems. On MNIST, SAGA-Muon reaches small % SRC: P:759-764 (F9); MN[summaries.*.targets] (passes below about 3e-3, time to 1e-4 and below)
 optimality gaps in fewer passes and less time than SAGA, whose step is constant.
