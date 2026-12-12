@@ -22,31 +22,25 @@ momentum, for a smooth strongly convex $F$, additive i.i.d.\ noise independent o
 $\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$, stochastic polar steps converge to where the gradient is minus a
 \emph{nuclear median} of the noise, a matrix analogue of the median (Theorem~\ref{thm:smd}). For means of $b$ samples, % SRC: BLB:120-124 (F5)
 under Cram\'er's condition (excluding finite data sets), polynomially decreasing lengths and exponential-average
-momentum, we prove the bias law \eqref{eq:biaslaw}: up to $o(1/b)$, this limit gradient is a fixed matrix divided by
-an effective batch size $b_{\mathrm{eff}}\ge b$ (Theorem~\ref{thm:beff}); our check on the scikit-learn digits
-\citep{pedregosa2011scikit} lies outside these hypotheses (Figure~\ref{fig:bias}(a)).
+momentum, this limit gradient is, up to $o(1/b)$, a fixed matrix over an effective batch size $b_{\mathrm{eff}}\ge b$:
+the bias law \eqref{eq:biaslaw} (Theorem~\ref{thm:beff}; the digits \citep{pedregosa2011scikit} of
+Figure~\ref{fig:bias}(a) lie outside them).
 \item \textbf{SAGA-Muon (Section~\ref{sec:method}, Algorithm~\ref{alg:sagamuon}).} We keep Muon's update and feed it
-SAGA's estimator, whose table of past per-example gradients makes its error vanish at the minimizer. We shrink the
-learning rate by a factor $q<1$ at every pass over the data (a geometric cooldown); since a polar step has the length
-of the learning rate, the steps shrink geometrically.
+SAGA's estimator, and we shrink the learning rate by a factor $q<1$ at every pass over the data (a geometric
+cooldown); since a polar step has the length of the learning rate, the steps shrink geometrically.
 \item \textbf{What the table guarantees (proved; Section~\ref{sec:theory}).} With a SAGA or SVRG estimator, the minimizer, % SRC: prop:comp (F6); USER 3 corrected by F1-F3
 with the memory evaluated there, is the only state no step moves (Proposition~\ref{prop:comp}: a fixed point, not
 its attraction). Our linear-rate proof (exact polar steps, no momentum, a generalized linear model (GLM), bounded-age table) % SRC: P:676-678 (3.3e4-9.3e5 in log(1/q), rounded outwards; F3)
 needs cooldowns $10^4$ to $10^6$ times slower than ours (Proposition~\ref{prop:schedule}).
 \item \textbf{What SAGA-Muon does (measured; Sections~\ref{sec:synth}--\ref{sec:exp}).} In our % SRC: P:629-635 (M5; F1, F2)
 runs (batch one, two instances, $q=0.8$), the iterates reach the minimizer up to rounding error
-with the exact polar factor; without a table, at the cooldown tuned for Muon, they stall (Figure~\ref{fig:recipe}(a)).
-At batch size $16$ or $32$, on % SRC: P:689-691 (F11); P:759-764 (F9)
+with the exact polar factor; without a table, at Muon's tuned cooldown, they stall (Figure~\ref{fig:recipe}(a)).
+At $b=16$ or $32$ on % SRC: P:689-691 (F11); P:759-764 (F9)
 four ill-conditioned synthetic instances, the fastest polar variant needs fewer passes than SAGA and its damped
-variant B-SAGA \citep{driggs2019biased}. On MNIST, SAGA-Muon reaches an objective gap of $10^{-6}$ in fewer passes and
-less time than SAGA with a constant step, but the schedule changes too.
+variant B-SAGA \citep{driggs2019biased}. On MNIST, SAGA-Muon reaches a gap of $10^{-6}$ in fewer passes and less
+time than SAGA with a constant step, but the schedule changes too.
 \end{itemize}
-Two side results concern SAGA's certificate and the choice of norm: SAGA's certified rate is loose on ridge logistic % SRC: P:385-389 (C1, C2); P:392-394 (designs of Na et al.)
-regression, also on data sets built from the designs of \citet{na2023hessian} (measured), and no norm, the spectral one
-included, improves the condition numbers of ridge logistic or softmax regression (proved; Section~\ref{sec:theory},
-Appendices~\ref{app:saga}--\ref{app:nfl}).
-
-The paper follows one thread. Section~\ref{sec:bias} shows why Muon's step is biased under gradient noise and how large % SRC: USER 6
-the bias is, Section~\ref{sec:fix} presents SAGA-Muon, what we prove about it and what we measure on synthetic problems,
-and Section~\ref{sec:exp} tests it on MNIST. Each section states its findings first, then their justification; proofs,
-further experiments and the side results on SAGA are in the appendix.
+The paper follows one thread. Section~\ref{sec:bias} shows why and how much Muon's step is biased under gradient % SRC: USER 6
+noise, Section~\ref{sec:fix} presents SAGA-Muon with what we prove and measure about it, and Section~\ref{sec:exp}
+tests it on MNIST. Each section states its findings first, then their justification; proofs, further experiments and
+two side results on SAGA's certificate (Appendices~\ref{app:saga}--\ref{app:nfl}) are in the appendix.

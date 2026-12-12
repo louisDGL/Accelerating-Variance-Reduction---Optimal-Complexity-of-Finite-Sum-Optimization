@@ -1,25 +1,21 @@
-% words: about 260 (no semicolons, user item 27)
+% words: about 240 (no semicolons outside comments, user item 27; the lengths of Theorem thm:smd in words, as in the
+% Section 2 opening, not "Robbins--Monro" (user item 26): bodyend.py counts the subscripts of inline sums as extra lines)
 \section{Conclusion and limitations}\label{sec:concl}
 
-Under gradient noise, stochastic polar steps do not reach the minimizer in general. For a smooth strongly convex % SRC: thm:smd (F4); P:490-502 (hypotheses of thm:smd)
-objective, without momentum, with step lengths whose sum is infinite and whose sum of squares is finite, and with
-additive i.i.d.\ noise independent of the iterate, the gradient converges to minus a nuclear median of the noise
-(Theorem~\ref{thm:smd}, proved). For means of $b$ samples, this offset is $g_\ast/b_{\mathrm{eff}}$ to first order, as % SRC: BLB:120-124 (F5)
-the bias law \eqref{eq:biaslaw} states (proved under the hypotheses of Theorem~\ref{thm:beff}). A SAGA table makes
-the minimizer the only fixed point of the polar step (proved). With exact polar steps at batch one, it brings the % SRC: prop:comp (F6)
-iterates to the rounding floor on two instances at $q=0.8$ (measured). % SRC: P:629-631; muon/findings.md:478 (2.8e-29, 2.3e-29 relative squared distance; F1, numbers-back-V1)
-Appendices~\ref{app:saga}--\ref{app:nfl} give two side results, on SAGA's certificate and on norms.
-
-All objectives are strongly convex. The data are synthetic, plus MNIST and, for the bias law only, the digits. The % SRC: P:825-828
-findings on SAGA-Muon rest on two to four instances, and pass counts exclude the cost of the polar factorizations.
-On MNIST, the map and the schedule change together. Theorem~\ref{thm:smd} assumes additive i.i.d.\ noise % SRC: P:762-764 (F9); P:829-830; thm:smd (F4)
-independent of $W$, deterministic lengths with $\sum_t\eta_t=\infty$ and $\sum_t\eta_t^2<\infty$, and no momentum.
-The bias law (Theorem~\ref{thm:beff}) assumes polynomially decreasing lengths and exponential-average momentum, which % SRC: BLB:120-124, TM:356-358 (F5)
-SAGA-Muon and standard Muon do not use. It also assumes noise independent of $W$ and Cram\'er's condition, which the
-digits data do not satisfy, so the digits check is empirical. Without Cram\'er's condition,
-Proposition~\ref{prop:offset} is formal. Proposition~\ref{prop:comp} gives a fixed point, not its attraction. % SRC: packet BL-7 (verifier)
-Proposition~\ref{prop:schedule} covers neither momentum nor Newton--Schulz, which standard Muon uses. Tuned cooldowns % SRC: appendix_proofs remark (4) (SCH-14); P:638-640
-sit near a sharp stability threshold in $q$, which nothing explains. A practical method would need proofs at the
-cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}). It would also need a table that % SRC: P:830-831; P:676-678 (F3); P:805-807
-fits in memory, of size $n\times K$ for a GLM layer and $n\times K\times d$ otherwise, over a fixed dataset revisited % SRC: T:639-640; QA:366-369
-at each pass.
+\looseness=-1 % one line shorter if TeX can (page budget, user item 25); no effect on the wording
+Under gradient noise, stochastic polar steps do not reach the minimizer in general. For a smooth strongly convex $F$, % SRC: thm:smd (F4); P:490-502 (hypotheses of thm:smd)
+the gradient converges to minus a nuclear median of the noise (Theorem~\ref{thm:smd}, proved). For means
+of $b$ samples, this offset is $g_\ast/b_{\mathrm{eff}}$ to first order (bias law \eqref{eq:biaslaw}, % SRC: BLB:120-124 (F5)
+Theorem~\ref{thm:beff}, proved). Both theorems assume additive i.i.d.\ noise independent of $W$. % SRC: P:762-764 (F9); P:829-830; thm:smd (F4)
+Theorem~\ref{thm:smd} also assumes deterministic lengths with infinite sum and finite sum of squares and no
+momentum. Theorem~\ref{thm:beff} assumes polynomially decreasing lengths, exponential-average momentum (unlike % SRC: BLB:120-124, TM:356-358 (F5)
+SAGA-Muon and standard Muon) and Cram\'er's condition, so the digits check is empirical. Without Cram\'er's
+condition, Proposition~\ref{prop:offset} is formal. A SAGA table makes the minimizer the polar step's only fixed % SRC: packet BL-7 (verifier)
+point (proved) and brings exact polar steps at batch one to the rounding floor on two instances at $q=0.8$ % SRC: prop:comp (F6)
+(measured). All objectives are strongly convex, the data synthetic plus MNIST (digits only for the bias law). % SRC: P:629-631; muon/findings.md:478 (2.8e-29, 2.3e-29 relative squared distance; F1, numbers-back-V1); P:825-828
+SAGA-Muon's findings rest on two to four instances, and pass counts exclude the polar factorizations. On MNIST,
+map and schedule change together. Proposition~\ref{prop:comp} gives a fixed point, not its
+attraction. Proposition~\ref{prop:schedule} covers neither momentum nor Newton--Schulz, which standard Muon uses. % SRC: appendix_proofs remark (4) (SCH-14); P:638-640
+Tuned cooldowns sit near a sharp, unexplained stability threshold in $q$. A practical method would need proofs at
+the cooldowns used, not $10^4$ to $10^6$ times slower (Proposition~\ref{prop:schedule}), and a table that fits in % SRC: P:830-831; P:676-678 (F3); P:805-807
+memory ($n\times K$ for a GLM layer, $n\times K\times d$ otherwise) over a fixed dataset revisited each pass. % SRC: T:639-640; QA:366-369

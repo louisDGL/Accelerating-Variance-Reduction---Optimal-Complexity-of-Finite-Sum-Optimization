@@ -1,12 +1,12 @@
-% words: about 560 (body text, inline math counted as one word; caption: about 115)
+% words: about 560 (body text, inline math counted as one word; caption: about 100)
 \section{Muon's bias: an unbiased gradient gives a biased polar step}\label{sec:bias}
 
 We prove that the gradient along stochastic polar steps converges to minus a nuclear median of the noise, in general
-not zero (Theorem~\ref{thm:smd}: smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate, % SRC: P:490-502 (hypotheses of thm:smd)
-step lengths with infinite sum and finite sum of squares, no momentum). For noise that is the mean of $b$ i.i.d.\ samples (a minibatch of size $b$) % SRC: BLB:131-139
-and polar steps along an exponential average of the stochastic gradients with momentum $\beta$, we prove the
-\emph{bias law}: up to $o(1/b)$, the limit $G_\infty$ of the gradient is a fixed matrix $g_\ast$, set by the covariance
-and the third cumulant of one sample, divided by an effective batch size $b_{\mathrm{eff}}$,
+not zero (Theorem~\ref{thm:smd}: smooth strongly convex $F$, additive i.i.d.\ noise independent of the iterate, % SRC: P:490-502 (hypotheses of thm:smd)
+step lengths with infinite sum and finite sum of squares, no momentum). For noise that is a mean of $b$ i.i.d.\ samples and polar steps along an % SRC: BLB:131-139
+exponential average of stochastic gradients with momentum $\beta$, we prove the \emph{bias law}: the limit gradient
+$G_\infty$ is, up to $o(1/b)$, a fixed matrix $g_\ast$, set by the covariance and third cumulant of one sample,
+divided by an effective batch size,
 \begin{equation}\label{eq:biaslaw}
 G_\infty=\frac{g_\ast}{b_{\mathrm{eff}}}+o\Big(\frac1b\Big),\qquad b_{\mathrm{eff}}=b\,\frac{1+\beta+\beta^2}{1-\beta^2}\ (\ge b), % SRC: BLB:123; TM:180-185
 \end{equation}
@@ -29,7 +29,7 @@ $1$-Lipschitz for $\nnuc\cdot$ even without moments of $\xi$; $\Phi_\xi(G)=\nabl
 almost surely (Lemma~\ref{app:lem:smooth}; randomized smoothing \citep{duchi2012randomized,jiang2026adaptive}).
 The \emph{nuclear medians} of $\xi$ \citep{minsker2015geometric}, $\Med(\xi)=\arg\min_C\E\big[\nnuc{\xi-C}-\nnuc\xi\big]$,
 are the usual medians in one dimension. Then $\arg\min\psi_\xi=-\Med(\xi)$, a nonempty, convex, % SRC: P:486-487
-compact set containing every zero of $\Phi_\xi$ (Appendix~\ref{app:smd}).
+compact set containing every zero of $\Phi_\xi$.
 
 \begin{theorem}[stochastic polar steps are stochastic mirror descent]\label{thm:smd}
 Let $F$ be twice continuously differentiable with $\muop\nop\Delta^2\le D^2F(W)[\Delta,\Delta]\le\Lop\nop\Delta^2$ for % SRC: P:491; appendix_proofs.tex app:eq:consts
@@ -45,29 +45,28 @@ $\lim_tF(W_t)-F_\ast\ge\min_{C\in\Med(\xi)}\nnuc C^2/(2\Lop)>0$. % SRC: P:500
 \end{enumerate}
 \end{theorem}
 With $F^\ast$ the convex conjugate of $F$, $W_t=\nabla F^\ast(G_t)$, so the step is stochastic mirror descent on % SRC: P:503-509; appendix_proofs.tex Lemma app:lem:dual(a)
-$\psi_\xi$ in the gradient variable, with mirror map $F^\ast$, along a stochastic subgradient of mean $\Phi_\xi(G_t)$:
-(a) is its one-step inequality and (b) follows by the Robbins--Siegmund lemma (Appendix~\ref{app:smd}).
+$\psi_\xi$ in the gradient variable with mirror map $F^\ast$: (a) is its one-step inequality and (b) follows by the
+Robbins--Siegmund lemma. For $F=\frac12\nF W^2$ and vector parameters, this is the geometric-median algorithm of % SRC: coordinator request (p4/requests.json); appendix_proofs.tex app:smd (Cardot, Cenac and Zitt, eq. (8))
+\citet[eq.~(8)]{cardot2013efficient}, whose almost sure convergence they prove under further assumptions; the nuclear
+norm and a general $F$ were not found in our literature search (Appendix~\ref{app:smd}).
 \begin{figure}[t]
 \centering
-\includegraphics[width=0.80\linewidth]{figN_bias_fix}
+\includegraphics[width=0.72\linewidth]{figN_bias_fix}
 \caption{\textbf{Polar steps stop at an offset without a table, not with a SAGA table.} Grey: no table; orange:
 SAGA. (a) Digits \citep{pedregosa2011scikit}, ridge least squares (Appendix~\ref{app:beff}): excess loss $F-F_\ast$ against % SRC: BLB:171-176; NB:84; NB:89; experiments/bias_law/paper_figures/figC_plot.py stats() (of the run- and tail-averaged iterate: Appendix app:beff)
-$b_{\mathrm{eff}}$, exponential-average momentum $0$ (dots) and $0.9$ (squares); dashed: % SRC: digits_sim.py:23 (EMA buffer)
-the first-order prediction $\inner{g_\ast}{H^{-1}g_\ast}/(2b_{\mathrm{eff}}^2)$ of \eqref{eq:biaslaw}, $H=\nabla^2F$, outside % SRC: BLB:176-179
-the hypotheses of Theorem~\ref{thm:beff}. (b) Skewed least squares
-(Appendix~\ref{app:comp}), batch one: Frobenius distance of the iterate averaged over $32$ runs and $(t/2,t]$ % SRC: P:569-570; muon/theory_checks/make_paper_figures.py:325-327 (norm of the chain- and tail-averaged iterate)
-to $W_{\mathrm{LAD}}$ (weighted least distances, Appendix~\ref{app:comp}, part (d): limit without a table) and to % SRC: P:570-571; appendix_copied.tex app:comp (d)
-$W_{\mathrm{LS}}$ (the minimizer: limit with SAGA, up to Monte Carlo error). (c) Same problem, $b\,\nnuc{G_\infty}$ against $b$ (Appendix~\ref{app:offset}): % SRC: P:572-575; P:582-583
+$b_{\mathrm{eff}}$, exponential-average momentum $0$ (dots) and $0.9$ (squares); dashed: first-order prediction of % SRC: digits_sim.py:23 (EMA buffer)
+\eqref{eq:biaslaw}, outside the hypotheses of Theorem~\ref{thm:beff}. (b) Skewed least squares, batch one % SRC: BLB:176-179 (formula of the dashed line in Appendix app:beff)
+(Appendix~\ref{app:comp}): Frobenius distance of the iterate, averaged over $32$ runs and $(t/2,t]$, to % SRC: P:569-570; muon/theory_checks/make_paper_figures.py:325-327 (norm of the chain- and tail-averaged iterate)
+$W_{\mathrm{LAD}}$ (weighted least distances: limit without a table, part (d)) and to % SRC: P:570-571; appendix_copied.tex app:comp (d)
+$W_{\mathrm{LS}}$ (the minimizer: SAGA's limit, up to Monte Carlo error). (c) Same problem, $b\,\nnuc{G_\infty}$ against $b$ (Appendix~\ref{app:offset}): % SRC: P:572-575; P:582-583
 dashed, zero of the mean field; dots, $64$ runs; squares, SAGA with the length $\eta=\gamma\nnuc\omega$ (zero). % SRC: P:211-212 (nuclear-scaled length); P:574-575 (zero)
-Without a table the offset decays like $1/b$ but does not vanish.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
+Without a table the offset is of order $1/b$.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
 \end{figure}
-The theorem replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: the limit gradient is minus a median of the noise, an
-\emph{offset} that no lengths as in (b) remove when $0\notin\Med(\xi)$. Symmetric noise has $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ (hence % SRC: appendix_copied.tex app:comp (a)
-$W_t\to W_\ast$) if $0$ is moreover in its support; for centred noise,
-$\nnuc C\le\E\nnuc\xi$ for every $C\in\Med(\xi)$ (parts (a)--(b) of the complete statement of Proposition~\ref{prop:comp}, Appendix~\ref{app:comp}).
-
-\paragraph{The bias law.} The next theorem gives the size of the offset for minibatches (i.i.d.\ entries: % SRC: BLB:149-150
-Proposition~\ref{prop:offset} in Appendix~\ref{app:offset}).
+The theorem replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$: when $0\notin\Med(\xi)$, no lengths as in (b) remove the
+\emph{offset}. Symmetric noise has $0\in\Med(\xi)$, and $\Med(\xi)=\{0\}$ (hence % SRC: appendix_copied.tex app:comp (a)
+$W_t\to W_\ast$) if $0$ is also in its support; for centred $\xi$, $\nnuc C\le\E\nnuc\xi$ for every
+$C\in\Med(\xi)$ (Appendix~\ref{app:comp}, parts (a)--(b)). For minibatches, its first-order size is explicit (i.i.d.\ % SRC: BLB:149-150
+entries: Proposition~\ref{prop:offset}, Appendix~\ref{app:offset}):
 \begin{theorem}[bias law; proof in Appendix~\ref{app:beff}]\label{thm:beff}
 Let $F$ be strongly convex with Lipschitz gradient; $\xi_t$ i.i.d., independent of $W$, each the mean of $b$ i.i.d.\ % SRC: TM:142-144; ST:42-45 (ass:N)
 samples $\zeta$ with $\E\zeta=0$, $\E|\zeta|^3<\infty$, covariance $\Sigma\succ0$, third cumulant
@@ -81,7 +80,6 @@ linear in $K_3$ (formula in Appendix~\ref{app:beff}). % SRC: TM:137
 \end{theorem}
 At $\beta=0$, $N_0$ has the law of $\xi$, so the limit set is that of Theorem~\ref{thm:smd}(b): Theorem~\ref{thm:beff} % SRC: ST:150-156 (N_beta = (1-beta) sum_j beta^j xi'_j; the convergence part needs only a finite second moment)
 adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
-Cram\'er's condition, while Theorem~\ref{thm:smd} needs no moment and covers all lengths with
-$\sum_t\eta_t=\infty$ and $\sum_t\eta_t^2<\infty$. Muon's
-Nesterov momentum (Algorithm~\ref{alg:sagamuon}) and the digits data of Figure~\ref{fig:bias}(a), whose noise is % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
-discrete and depends on $W$, lie outside the theorem; the figure is an empirical check (Appendix~\ref{app:beff}).
+Cram\'er's condition, none of which
+Theorem~\ref{thm:smd} needs. Muon's Nesterov momentum and the digits of % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
+Figure~\ref{fig:bias}(a), whose noise is discrete and depends on $W$, lie outside it: the figure is an empirical check.
