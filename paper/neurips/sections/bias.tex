@@ -3,7 +3,7 @@
 
 We prove that the gradient along stochastic polar steps converges to minus a nuclear median of the noise, in general
 not zero (Theorem~\ref{thm:smd}: smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate, % SRC: P:490-502 (hypotheses of thm:smd)
-Robbins--Monro lengths, no momentum). For noise that is the mean of $b$ i.i.d.\ samples (a minibatch of size $b$) % SRC: BLB:131-139
+step lengths with infinite sum and finite sum of squares, no momentum). For noise that is the mean of $b$ i.i.d.\ samples (a minibatch of size $b$) % SRC: BLB:131-139
 and polar steps along an exponential average of the stochastic gradients with momentum $\beta$, we prove the
 \emph{bias law}: up to $o(1/b)$, the limit $G_\infty$ of the gradient is a fixed matrix $g_\ast$, set by the covariance
 and the third cumulant of one sample, divided by an effective batch size $b_{\mathrm{eff}}$,
@@ -81,6 +81,7 @@ linear in $K_3$ (formula in Appendix~\ref{app:beff}). % SRC: TM:137
 \end{theorem}
 At $\beta=0$, $N_0$ has the law of $\xi$, so the limit set is that of Theorem~\ref{thm:smd}(b): Theorem~\ref{thm:beff} % SRC: ST:150-156 (N_beta = (1-beta) sum_j beta^j xi'_j; the convergence part needs only a finite second moment)
 adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
-Cram\'er's condition, while Theorem~\ref{thm:smd} needs no moment and covers all Robbins--Monro lengths. Muon's
+Cram\'er's condition, while Theorem~\ref{thm:smd} needs no moment and covers all lengths with
+$\sum_t\eta_t=\infty$ and $\sum_t\eta_t^2<\infty$. Muon's
 Nesterov momentum (Algorithm~\ref{alg:sagamuon}) and the digits data of Figure~\ref{fig:bias}(a), whose noise is % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
 discrete and depends on $W$, lie outside the theorem; the figure is an empirical check (Appendix~\ref{app:beff}).

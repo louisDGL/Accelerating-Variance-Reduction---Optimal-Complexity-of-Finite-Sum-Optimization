@@ -1,8 +1,8 @@
 % words: about 200 (comments excluded, math counted as words; no headline number besides the batch size b)
 Muon steps along the polar factor $UV^\top$ of a gradient estimate $U\Sigma V^\top$, with a length set by the learning
 rate alone. This map is nonlinear, so an unbiased stochastic gradient gives a biased step. Without momentum, for a % SRC: P:98-101; thm:smd hypotheses (F4)
-smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate and Robbins--Monro lengths,
-we prove that along stochastic polar steps the gradient converges to minus a nuclear-norm median of the noise, which
+smooth strongly convex objective, additive i.i.d.\ noise independent of the iterate and step lengths whose sum is
+infinite and whose sum of squares is finite, we prove that along stochastic polar steps the gradient converges to minus a nuclear-norm median of the noise, which
 need not be zero. For noise averaged over minibatches of size $b$, under Cram\'er's condition, polynomially decreasing % SRC: BLB:120-124 (thm:beff, F5)
 lengths and exponential-average momentum, we prove that this offset is, up to $o(1/b)$, a fixed matrix divided by an
 effective batch size at least $b$. We propose SAGA-Muon: Muon's update fed by SAGA's estimator, whose table of past
