@@ -53,13 +53,12 @@ norm and a general $F$ were not found in our literature search.
 \includegraphics[width=0.72\linewidth]{figN_bias_fix}
 \caption{\textbf{Polar steps stop at an offset without a table, not with a SAGA table.} Grey: no table; orange:
 SAGA. (a) Digits \citep{pedregosa2011scikit}, ridge least squares (Appendix~\ref{app:beff}): excess loss $F-F_\ast$ against % SRC: BLB:171-176; NB:84; NB:89; experiments/bias_law/paper_figures/figC_plot.py stats() (of the run- and tail-averaged iterate: Appendix app:beff)
-$b_{\mathrm{eff}}$, exponential-average momentum $0$ (dots) and $0.9$ (squares); dashed: first-order prediction of % SRC: digits_sim.py:23 (EMA buffer)
-\eqref{eq:biaslaw}, outside the hypotheses of Theorem~\ref{thm:beff}. (b) Skewed least squares, batch one % SRC: BLB:176-179 (formula of the dashed line in Appendix app:beff)
-(Appendix~\ref{app:comp}): Frobenius distance of the iterate, averaged over $32$ runs and $(t/2,t]$, to % SRC: P:569-570; muon/theory_checks/make_paper_figures.py:325-327 (norm of the chain- and tail-averaged iterate)
-$W_{\mathrm{LAD}}$ (weighted least distances: limit without a table, part (d)) and to % SRC: P:570-571; appendix_copied.tex app:comp (d)
-$W_{\mathrm{LS}}$ (the minimizer: SAGA's limit, up to Monte Carlo error). (c) Same problem, $b\,\nnuc{G_\infty}$ against $b$ (Appendix~\ref{app:offset}): % SRC: P:572-575; P:582-583
-SAGA with the length $\eta=\gamma\nnuc\omega$ (zero). % SRC: P:211-212 (nuclear-scaled length); P:574-575 (zero)
-Without a table the offset is of order $1/b$.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
+$b_{\mathrm{eff}}$, momentum $0$ (dots) and $0.9$ (squares); dashed: first-order prediction of % SRC: digits_sim.py:23 (EMA buffer); BLB:176-179 (formula of the dashed line in Appendix app:beff)
+\eqref{eq:biaslaw}, outside Theorem~\ref{thm:beff}. (b) Skewed least squares, batch one
+(Appendix~\ref{app:comp}): distance of the iterate ($32$ runs, $(t/2,t]$) to % SRC: P:569-570; muon/theory_checks/make_paper_figures.py:325-327 (norm of the chain- and tail-averaged iterate)
+$W_{\mathrm{LAD}}$ (limit without a table) and to $W_{\mathrm{LS}}$ (the minimizer, SAGA's limit). % SRC: P:570-571; appendix_copied.tex app:comp (d)
+(c) Same problem, $b\,\nnuc{G_\infty}$ against $b$ (Appendix~\ref{app:offset}): zero with SAGA and the length $\eta=\gamma\nnuc\omega$, % SRC: P:572-575; P:211-212 (nuclear-scaled length); P:574-575 (zero)
+of order $1/b$ without a table.}\label{fig:bias} % FIXED: panel (c) has no momentum (b_eff=b); 'never vanishes' needs g_* != 0 (BLB:240-242)
 \end{figure}
 \looseness=-1 Theorem~\ref{thm:smd} replaces $\E\xi=0$ by $\Med(\xi)=\{0\}$, which holds for symmetric noise with $0$ in its support % SRC: appendix_copied.tex app:comp (a)
 (Appendix~\ref{app:comp}); if $0\notin\Med(\xi)$, no lengths as in (b) remove the \emph{offset}. For minibatches, the first-order offset is explicit (i.i.d.\ % SRC: BLB:149-150
@@ -75,7 +74,4 @@ of $\xi_t$); for fixed $\beta$ and law of $\zeta$, as $b\to\infty$, every point 
 satisfies \eqref{eq:biaslaw} with a deterministic $o(1/b)$ uniform over that set, where $g_\ast=g_\ast(\Sigma,K_3)$ is
 linear in $K_3$ (formula in Appendix~\ref{app:beff}). % SRC: TM:137
 \end{theorem}
-\looseness=-1 Theorem~\ref{thm:beff} adds momentum and the size of the offset, at the price of polynomial lengths, finite moments and, for the size,
-Cram\'er's condition, none of which
-Theorem~\ref{thm:smd} needs. Muon's Nesterov momentum and the digits of % SRC: TM:185 (Nesterov weights: median statement only); TM:356-358; BLB:131-139
-Figure~\ref{fig:bias}(a), whose noise is discrete and depends on $W$, lie outside it: panel (a) is an empirical check.
+\looseness=-1 Theorem~\ref{thm:beff} adds momentum and the offset's size under polynomial lengths, finite moments and Cram\'er's condition; Nesterov momentum and the digits of Figure~\ref{fig:bias}(a) lie outside it (empirical check).

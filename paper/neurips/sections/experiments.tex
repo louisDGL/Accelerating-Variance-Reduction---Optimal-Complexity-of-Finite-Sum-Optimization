@@ -3,7 +3,7 @@
 \section{A real-data benchmark: MNIST}\label{sec:exp}
 
 \looseness=-1 On MNIST, SAGA-Muon needs the fewest passes to reach gaps below about $3\cdot10^{-3}$ and the least time to % SRC: MN[confirmed.*.points] (median first checkpoint below the target: passes to 3e-3, SAGA 10 and SAGA-Muon 9; to 1e-2, 6 and 7.5; all five methods checked)
-reach $10^{-4}$ and below; SAGA is faster to coarser gaps (measured; Appendix~\ref{app:figs}). The gain is not % SRC: MN[summaries.SAGA.targets.0.001]=1.72 s, MN[summaries.SAGA–Muon.targets.0.001]=2.17 s; 1e-4: 3.28 s and 2.85 s
+reach $10^{-4}$ and below. The gain is not % SRC: MN[summaries.SAGA.targets.0.001]=1.72 s, MN[summaries.SAGA–Muon.targets.0.001]=2.17 s; 1e-4: 3.28 s and 2.85 s
 the polar map's alone: SAGA-Muon also uses a tuned cooldown, SAGA a constant step. % SRC: MN[selected]; P:763-765
 
 \paragraph{Setup.}\looseness=-1  We run the convex benchmark of \citet[Figure~2]{johnson2013accelerating}: ridge softmax regression on % SRC: P:723 [added by verifier]

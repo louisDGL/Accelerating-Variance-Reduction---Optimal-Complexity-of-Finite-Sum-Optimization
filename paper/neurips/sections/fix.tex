@@ -66,8 +66,7 @@ held before $t$.
 \noindent\emph{Idea.} A polar step moves $W$ by at most $\eta_t$ in spectral norm, so the error of table entries at most $A$ iterations old % SRC: SCH-4 (verifier's version, full three steps in Appendix G); NL-6; age bound A restored (math-6 of the 5-page check)
 shrinks with the step; as each example's gradient has rank one, it acts as an extra curvature $10AL_{\max}$ (Appendix~\ref{app:schedule}).
 The proposition certifies the mechanism, % SRC: P:666-669; SCH-4 verifier (phi(C eta^2)=C rho eta^2, phi(0)<=C rho eta^2 iff LTab>=2 mu); Davis analogy in Appendix G, Part (b)
-not the speed: on the two instances of \finding{M1} below, for cyclic, reshuffled or independent % SRC: P:676-678; num-m5_certified_constants.py rerun and general_c.py (1.5e4-9.3e5)
-batches, our proof requires a cooldown $10^4$ to $10^6$ times slower in $\log(1/q)$ than $q=0.8$ (Appendix~\ref{app:exp}).
+not the speed (Appendix~\ref{app:exp}).
 
 
 \paragraph{Synthetic protocol.}\label{sec:synth}\looseness=-1  Six synthetic instances of our design (ridge softmax or least squares, $n\le1000$, exact % SRC: P:137-141 (own design; Na et al. only for the C2 repeat, LIT-2); P:355-357
@@ -81,19 +80,18 @@ batch one and $q=0.8$ reach the minimizer up to rounding error on the two non-sq
 the cooldown tuned for standard Muon with one, the minibatch gradient, MARS-M \citep{liu2025marsm} and Muon fed by STORM % SRC: P:634-635; muon/findings.md:479-484 (b=1); Appendix E, M1 (8% to 34%)
 \citep{cutkosky2019momentum} freeze at $8$--$34\%$ of the initial squared distance (Figure~\ref{fig:recipe}(a), \finding{M1}).
 At $b=16$ or $32$ on the four conditioning-limited instances, the fastest spectral variant (polar factor or ns5, with % SRC: P:689-691 (F11); P:686; muon/findings.md:533,541; Appendix E, M2: 0.58-0.93 and 0.69-0.95 against the control (both grids), 0.41-0.89 against SAGA/B-SAGA on both grids, 0.92-1.06 at batch one
-or without momentum) needs $0.58$--$0.93$ of the passes of the fastest control map ($0.69$--$0.95$ with five of the eight cases
-retuned on a finer grid) and $0.41$--$0.89$ of those of the faster of SAGA
+or without momentum) needs $0.58$--$0.93$ of the passes of the fastest control map and $0.41$--$0.89$ of those of the faster of SAGA
 and B-SAGA \citep{driggs2019biased}, but is level with the controls at batch one (Figure~\ref{fig:recipe}(b), \finding{M2}); where memory limits, a fresh permutation per pass beats independent batches (Figure~\ref{fig:recipe}(c), \finding{M3}). % SRC: figures_report.md:200-215 (soft-mem, ls-mem, b=1,5,20,50); P:702-703
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.80\linewidth]{figP4_recipe}
 \caption{\textbf{SAGA-Muon \eqref{eq:recipe}}, medians of five seeds (ten in (b); $k/10$: seeds reaching the target). % SRC: P:616-624; figures_report.md:183-224
-(a) Non-square conditioning-limited least squares, batch one, with a table (orange) or without (grey; Appendix~\ref{app:exp}, \finding{M1});
-\emph{schedule law}: with a table the distance stays roughly proportional to $\mathrm{lr}_t^2$ down to a floor, which $\epsilon$ sets for standard Muon (``Muon's ns5''; dotted: $\epsilon=10^{-30}$). (b) Passes to $10^{-6}$, fastest variant of each kind, two non-square
-conditioning-limited instances. (c) Memory-limited instances and the identical-Hessian model ($n=1000$; % SRC: coordinator request (p4/requests.json; audit AE-9, verifier miss-6: exp_M9_schedule.py:248, 626-629)
-Appendix~\ref{app:exp}, \finding{M3}): passes to $10^{-9}$ against $b$, independent batches or a fresh permutation per
-pass, at the cooldown with the fewest median passes of those where all five seeds reach the target.}
+(a) Non-square conditioning-limited least squares, batch one, with a table (orange) or without (grey; \finding{M1}):
+with a table the distance stays roughly proportional to $\mathrm{lr}_t^2$ down to a floor, set by $\epsilon$ for standard Muon (``Muon's ns5''; dotted: $\epsilon=10^{-30}$). (b) Passes to $10^{-6}$, fastest variant of each kind, two non-square
+conditioning-limited instances. (c) Memory-limited instances and the identical-Hessian model ($n=1000$; \finding{M3}): % SRC: coordinator request (p4/requests.json; audit AE-9, verifier miss-6: exp_M9_schedule.py:248, 626-629)
+passes to $10^{-9}$ against $b$, independent batches or a fresh permutation per
+pass, at the cooldown with the fewest median passes among those reaching the target on all five seeds.}
 \label{fig:recipe}
 \end{figure}
 
