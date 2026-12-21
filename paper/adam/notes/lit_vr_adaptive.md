@@ -1,27 +1,69 @@
 # Literature: variance reduction inside adaptive, sign-type and normalized steps (agent L2)
 
-Status: FIRST VERSION (15:45 CET, 21 Dec 2026), being extended. Scope: novelty of H7 of `paper/adam/process/BRIEF.md`
-and of a "SAGA table inside Adam" algorithm; baselines. "Rendered" = formula or box read on a page image
-(`pdftoppm -r 110`); "text" = located with `pdftotext` only.
+Status: SECOND VERSION (agent L2, resumed 16:28 CET, 21 Dec 2026, after the interruption of the first pass at 15:43;
+the first pass wrote Q1, Q2 and the start of Q3 and Q5, all re-read and kept or corrected below). Scope: novelty of H7
+of `paper/adam/process/BRIEF.md` and of a "SAGA table inside Adam" algorithm; baselines. "Rendered" = formula, box or
+curve read on a page image (`pdftoppm -r 110`, crops at 250 dpi for figures); "text" = located with `pdftotext` only;
+"abstract" = arXiv abstract page only. Nothing here is reviewed by a second agent yet.
 
 ## Q1. Per-sample table (SAGA/SAG) or snapshot (SVRG) inside Adam / RMSProp / AdaGrad / sign
 
-**Verdict: published (heuristic, no theory) for the variant "SAGA estimator feeds both m and v", in Batardiere-Kwon 2023.**
+**Verdict: published, as a heuristic without theory, for the variant "SAGA (or L-SVRG) estimator feeds both m and v"
+(Batardiere-Kwon 2023, "AdamSAGA"); SVRG feeding both m and v with a theory (VRADAM 2022). Not found: v from raw
+per-sample gradients with a SAGA table; any analysis of a table-fed Adam step.**
 
-- Batardiere, Kwon, arXiv:2307.12615 (rendered p. 5 and p. 7). Algorithm 1 (AdaLVR): SAGA estimator
+- Batardiere, Kwon, arXiv:2307.12615 v2 (8 Apr 2024; no journal reference on arXiv). Re-verified on rendered pp. 4, 6, 7
+  (16:30). Algorithm 1 (AdaLVR, p. 5): SAGA estimator
   `g = grad f_i(x) - grad f_i(xtilde_i) + (1/n) sum_j grad f_j(xtilde_j)` (or L-SVRG), `G_t = G_{t-1} + ||g||^2`
-  (AdaGrad-Norm) or `+ diag(g g^T)` (AdaGrad-Diagonal), `x <- Proj_{X,A_t}(x - eta G_t^{-1/2} g)`; theory for smooth
-  convex f on a bounded set. Section IV, eqs. (1)-(2), p. 7: "We suggest replacing g^(t) by SAGA or L-SVRG-type
-  gradient estimator in (1) and (2)", with (2) = Adam: `m = beta1 m + (1-beta1) g`, `G = beta2 G + (1-beta2) diag(g g^T)`,
-  `x <- x - eta G^{-1/2} m` (no eps written, no bias correction), beta1 = 0.9, beta2 = 0.999, RMSProp gamma = 0.9.
-  Named RMSpropSAGA, AdamSAGA, AdamL-SVRG; logistic regression (Covtype, scMARK); constant eta. Conclusion: "convergence
-  guarantees for Adam and RMSprop combined with variance reduction is an interesting line of research"; "the study of
-  the nonconvex and strongly convex cases are of interest". So v is built from the VR estimator; no floor, no schedule,
-  no rate.
-- Wang, Klabjan, arXiv:2210.05607 (rendered pp. 5-6). VRADAM (Algorithm 2): SVRG estimator
-  `g = grad F^B(w) - grad F^B(wtilde) + grad F(wtilde)` feeds both `m` and `v = beta2 v + (1-beta2) g ⊙ g`;
-  `V = diag(vhat + eps)`, `w <- w - alpha_t V^{-1/2} mhat`; option (A) resets m, v at each snapshot; projection of the
-  snapshot onto a ball of radius M'.
+  (AdaGrad-Norm) or `+ diag(g g^T)` (AdaGrad-Diagonal), `x <- Proj_{X,A_t}(x - eta G_t^{-1/2} g)`; theory (Theorem 1,
+  p. 4, p = 1/n): convex smooth `f_i`, bounded domain, a bound in 1/T on `E f(xbar_T) - f(x*)` for the averaged
+  iterate, "a gradient complexity of O(n + (L + sqrt(nL))/T)" (as printed), adaptive to L. Sublinear, convex only.
+  Section IV ("RMSprop and Adam with variance-reduced gradient estimator", p. 7): "We suggest replacing g^(t) by SAGA or
+  L-SVRG-type gradient estimator in (1) and (2)". As printed: RMSprop (1) `G_t = gamma diag(g g^T) + (1-gamma) G_{t-1}`
+  with gamma = 0.9 (so weight 0.9 on the NEWEST square as printed; possibly a typo for the usual convention); Adam (2)
+  `m = beta1 m + (1-beta1) g`, `G = beta2 G + (1-beta2) diag(g g^T)`, `x <- x - eta G^{-1/2} m`, beta1 = 0.9,
+  beta2 = 0.999; no eps and no bias correction written. Named RMSpropSAGA, AdamSAGA, AdamL-SVRG (and RMSpropL-SVRG).
+  **Experiments (p. 4, Fig. 3 p. 6):** "multivariate logistic regression with no regularization" (so convex, not
+  strongly convex) on Covtype (n = 581012, d = 378, minibatch 10) and scMARK (n = 19998, 300 features kept,
+  d = 8400, minibatch 1). Learning rate CONSTANT, one value per plot from the grid L~ in {0.001, 0.01, 0.1, 1, 10, 100}
+  ("each value corresponding to a guess of the value of the smoothness parameter L"; adaptive methods' hyperparameter
+  "chosen on the same grid ... for ease of comparison"; "the learning rate is high (i.e. L~ close to 0)", p. 7). No
+  schedule, no restart. Horizon: 20 passes (x-axis "Number of gradients computed/n", 0 to 20). Metric
+  `log(f_train/f*_train - 1)` (log base not stated). Read on a 250-dpi crop of Fig. 3: on Covtype the best curves
+  (AdamSAGA, AdamL-SVRG at L~ = 1) reach about -6 at 20 passes and are still decreasing, at a slowing, sublinear-looking
+  pace; at L~ = 0.001 every method blows up (about +3), at L~ = 0.01 all hover near 0. On scMARK all curves stay between
+  about +2.6 and -0.2 after 20 passes (far from the optimum). So: no floor is visible (none could be at this accuracy),
+  no linear phase, and the text says nothing about floors, eps, the size of v near the optimum or schedules. Conclusion
+  (p. 7): "We empirically show that Adam and RMSprop benefit from variance reduction even more"; "the study of the
+  nonconvex and strongly convex cases are of interest"; "convergence guarantees for Adam and RMSprop combined with
+  variance reduction is an interesting line of research".
+  **Later papers citing it** (Semantic Scholar citation API, queried 16:30): FedAdaVR (Howlader, Chen, Xie, Liu,
+  arXiv:2601.22204, 2026; abstract only: a federated adaptive optimizer that reuses each client's most recent stored
+  update, a SAG-type table over CLIENTS; nonconvex analysis with AdaGrad; no strongly convex rate), "Variance reduced
+  model based methods: new rates and adaptive step sizes" (no arXiv id in the API, not opened), and one unrelated
+  applied paper. None of them analyses AdamSAGA or RMSpropSAGA.
+- Wang, Klabjan, arXiv:2210.05607 v2 (29 Jan 2026; the PDF read is v2). Re-verified on rendered pp. 4-8 (16:35).
+  VRADAM (Algorithm 2, p. 5): minibatch SVRG estimator `g = grad F^B(w) - grad F^B(wtilde) + grad F(wtilde)` feeds
+  both `m` and `v = beta2 v + (1-beta2) g ⊙ g`; `V = diag(vhat + eps)` (eps added to v BEFORE the square root),
+  `w <- w - alpha_t V^{-1/2} mhat`; option (A) resets m, v to 0 at each snapshot, option (B) carries them over; the new
+  snapshot is projected onto a ball of radius M' when its norm exceeds M. **What diverges (Section 3, p. 4):** plain
+  Adam (Algorithm 1, eps > 0) on OP(delta), a one-dimensional strongly convex population problem with two-point noise:
+  `xi in {1, 2}`, `P(xi = 1) = (1+delta)/(1+delta^4)`, `G(w;1) = w/delta + delta^4`, `G(w;2) = w/delta - 1`,
+  minimizer `w* = -delta^2`. Theorem 3.1: there is `delta* > 2` such that for every `delta > delta*`, every initial
+  point and every `alpha_t` with `sum alpha_t = inf`, `alpha_t <= alpha`, "Adam does not converge in expectation",
+  `E F(w_t) -/-> F*`. Mechanism stated: "assuming the convergence ... implies that the expectation of the Adam update
+  between two consequential iterates is always positive. As a consequence, the iterates keep drifting from the optimal
+  solution"; "the decreasing learning rate of Adam also leads to non-convergence"; "strong convexity and the relaxation
+  of constraints cannot help". Theorems 3.2-3.3: minibatch versions for any fixed b, and for b = N - 1. In our terms this
+  is the skewed-noise bias of H1/H8 (a rare large gradient), not a blow-up. Fig. 1 (p. 7): delta = 10, Adam's error
+  grows (to about 100 from w0 = -100) while VRADAM stays at or converges to w*. **v near the optimum:** not discussed in
+  the main text (text search for "vanish", "near", "scale", "small", eps); the proofs only use `v <= 9G^2`
+  (Lemma B.7, from bounded per-sample gradients on the projected iterates) and eps > 0, which bounds the step from
+  above. **Experiments (p. 7):** logistic regression on CovType, MNIST, NSL-KDD, embedded CIFAR-10 (no
+  regularization mentioned), FFN/CNN, Llama-7B fine-tuning; batch 64, beta1 = 0.9, beta2 = 0.999; learning-rate
+  schedules tuned among `alpha_0`, `alpha_0/t` and the GEOMETRIC `alpha_0 gamma^t`, `gamma in {0.6, 0.8, 0.95}`
+  (which schedule won is not reported, text search); training loss on a LINEAR scale over 15 epochs (Fig. 2, p. 8), so
+  floors and linear phases cannot be read.
 - Dubois-Taine et al., arXiv:2102.09645 (rendered p. 3). AdaSVRG: inside each SVRG inner loop, AdaGrad restarted
   (`G_0 = 0`, `G_t = G_{t-1} + ||g_t||^2`, `A_t = G_t^{1/2}`) on the SVRG estimator; diagonal and full-matrix variants
   in its Appendix C. v from the VR estimator.

@@ -11,9 +11,13 @@ Protocol (as run; see paper/adam/notes/n2_screening.md):
            sits on an edge of the step axis (lr, gamma or c_metric), the axis is extended by two values of ratio 2
            beyond that edge (all values of the other parameters) and the selection is redone (at most 2 rounds).
   confirm  the selected point of every family on 5 fresh seeds (10..14), 300 passes, no stop (floors are measured).
-  h7       (i) adam-vr, eps = 0, constant lr: floor (median rel over the last 100 of 300 passes) at lr1, lr1/2, lr1/4
-           (lr1: best constant lr of the tuning), 3 seeds (10, 11, 12); (ii) adam-rawv at constant lr: the same three
-           learning rates, 300 passes, final distance and rate.
+  h7       (i) adam-vr, eps = 0, constant lr: floor (median rel over the last 100 of 300 passes from W_0 = 0, and over
+           the last 50 of 100 passes from W_* + 0.1 lr G/||G||_F) at lr1, lr1/2, lr1/4 (lr1: best constant lr of the
+           tuning), 3 seeds (10, 11, 12); (ii) adam-rawv at constant lr: the same three learning rates, 300 passes,
+           final distance and rate.
+  families every (beta1, beta2) of BETAS for adam-vr (eps 0 and 1e-8) and adam-rawv; AdamSAGA (Batardiere and Kwon,
+           arXiv:2307.12615) = adam-vr (0.9, 0.999, eps 1e-8) at a constant lr, tuned as its own family; the sign
+           control of the paper is adam-vr b=(0,0) eps=0 (bitwise identical, see validate), not run twice.
   validate own loop vs muon/lab (same indices): SAGA (vr_muon, and algorithms.saga at b = 1), adam-vr with
            beta1 = beta2 = 0 vs vr_muon's sign control (orth='sign', geometric cooldown).
 
@@ -22,7 +26,8 @@ Usage (from the repository root):
   python3 adam/experiments/n2_screen.py merge adam/results/n2_part_a.json adam/results/n2_part_b.json
   python3 adam/experiments/n2_screen.py validate
   python3 adam/experiments/n2_screen.py table           # print the table of adam/results/n2_screen.json
-Options of run: --quick (tiny grids, 12/30 passes: smoke test), --no-confirm, --no-h7.
+Options of run: --quick (tiny grids, 12/30 passes: smoke test), --no-confirm, --no-h7, --validate,
+  --families A,B (only the families whose name contains A or B).
 """
 from __future__ import annotations
 
@@ -53,6 +58,7 @@ STOP_FACTOR = 1e-3
 QS = (0.6, 0.7, 0.8, 0.9, 1.0)
 BETAS = ((0.0, 0.0), (0.9, 0.99), (0.9, 0.999), (0.9, 0.9), (0.0, 0.9))
 EXT_ROUNDS = 2
+ONLY = []                                                     # run --families A,B: only families whose name contains A or B
 
 _PROBS = {}
 
@@ -86,6 +92,14 @@ def families(b, quick=False):
         for eps in (0.0, 1e-8):
             F[f"adam-vr b=({b1:g},{b2:g}) eps={eps:g}"] = dict(
                 method="adam-vr", base=dict(beta1=b1, beta2=b2, eps=eps), grid=dict(q=qs, lr=sgn), axis="lr")
+    # AdamSAGA (Batardiere and Kwon, arXiv:2307.12615): method (A) with the usual (0.9, 0.999, 1e-8) at a CONSTANT
+    # learning rate, tuned on its own (its points are the q = 1 points of 'adam-vr b=(0.9,0.999) eps=1e-08').
+    F["AdamSAGA const lr = adam-vr b=(0.9,0.999) eps=1e-08 q=1"] = dict(
+        method="adam-vr", base=dict(beta1=0.9, beta2=0.999, eps=1e-8), grid=dict(q=[1.0], lr=sgn), axis="lr")
+    # The same as written in the source (its Sec. IV, eq. (2): no eps, no bias correction), second job.
+    F["AdamSAGA as written (no bias corr., eps=0) q=1"] = dict(
+        method="adam-vr", base=dict(beta1=0.9, beta2=0.999, eps=0.0, bc=False), grid=dict(q=[1.0], lr=sgn),
+        axis="lr")
     for (b1, b2) in BETAS:
         F[f"adam-rawv b=({b1:g},{b2:g})"] = dict(
             method="adam-rawv", base=dict(beta1=b1, beta2=b2, eps=1e-8), grid=dict(q=qs, lr=sgn), axis="lr")
@@ -94,8 +108,8 @@ def families(b, quick=False):
             F[f"table-metric p={p:g} {refresh}"] = dict(
                 method="table-metric", base=dict(p=p, refresh=refresh), grid=dict(gamma=gam), axis="gamma",
                 unit="R2")
-    F["sign control (vr_muon)"] = dict(method="lab-recipe", base=dict(orth="sign"), grid=dict(q=qs, lr=sgn),
-                                       axis="lr")
+    # The paper's sign control (vr_muon, orth='sign', geometric cooldown) is not run as a family: it is bitwise
+    # identical to 'adam-vr b=(0,0) eps=0' on the same grid (command validate: 4 cells x q in {0.8, 1}).
     F["SAGA"] = dict(method="lab-saga", base=dict(), grid=dict(gamma=gam), axis="gamma", unit="R2")
     F["B-SAGA"] = dict(method="lab-saga", base=dict(), grid=dict(theta=[0.3, 0.2, 0.1], gamma=bsg), axis="gamma",
                        unit="R2")
@@ -138,7 +152,7 @@ def task_run(task):
         D0 = float(np.vdot(prob.W_star, prob.W_star))         # same normalization as the runs from W_0 = 0
     t0 = time.time()
     res = V.run(prob, method, cfg, seed=seed, passes=passes, stop_rel=stop, W0=W0, D0=D0)
-    out = V.summarize(res, TOL, passes, tail=100.0 if kind != "tune" else 20.0)
+    out = V.summarize(res, TOL, passes, tail={"tune": 20.0, "h7star": 50.0}.get(kind, 100.0))
     out.update(kind=kind, key=key, b=b, family=fname, point=pt, seed=seed, secs=time.time() - t0)
     if kind != "tune":                                         # per-pass trace (record nearest to each pass)
         pas, rel = res["passes"], res["rel"]
@@ -192,6 +206,8 @@ def tune(cells, workers, quick):
     todo = []
     for key, b in cells:
         for fname, fam in families(b, quick).items():
+            if ONLY and not any(s in fname for s in ONLY):
+                continue
             st = state[(key, b, fname)] = dict(fam=fam, runs={})
             for pt in points(fam):
                 for s in seeds:
@@ -217,7 +233,7 @@ def tune(cells, workers, quick):
                 edge.append(ax + "-")
             if math.isfinite(best_s) and best[ax] >= vals[-1] * (1 - 1e-12):
                 edge.append(ax + "+")
-            if "q" in fam["grid"] and best.get("q") == min(fam["grid"]["q"]):
+            if "q" in fam["grid"] and len(fam["grid"]["q"]) > 1 and best.get("q") == min(fam["grid"]["q"]):
                 edge.append("q-")
             sel[(key, b, fname)] = dict(best=best, score=best_s, edge=edge, n_points=len(scored),
                                         top=[dict(point=p, score=s) for s, p in scored[:5]])
@@ -450,8 +466,10 @@ def main():
         for p in parts:
             with open(p) as f:
                 d = json.load(f)
-            for k in ("tune", "confirm", "h7"):
-                data[k].update(d.get(k, {}))
+            for k in ("tune", "confirm"):                      # cell -> family -> ...: merge per family
+                for cell, fams in d.get(k, {}).items():
+                    data[k].setdefault(cell, {}).update(fams)
+            data["h7"].update(d.get("h7", {}))
             data["validate"] += d.get("validate", [])
             data["meta"][os.path.basename(p)] = d.get("meta", {})
         data["table"] = summary_rows(data)
@@ -470,6 +488,8 @@ def main():
             k, b = c.split(":")
             cells.append((k, int(b)))
         out = opt("--out", os.path.join(ROOT, "adam", "results", "n2_part.json"))
+        if opt("--families"):
+            ONLY.extend(opt("--families").split(","))
         t0 = time.time()
         data = dict(meta=dict(cells=cells, workers=workers, quick=quick, host=os.uname()[1].split(".")[0],
                               started=time.strftime("%Y-%m-%d %H:%M:%S")))

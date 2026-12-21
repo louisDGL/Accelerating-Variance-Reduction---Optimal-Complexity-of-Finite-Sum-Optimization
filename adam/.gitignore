@@ -3,5 +3,6 @@ results/logs/
 results/*.pkl
 results/*.npz
 results/tmp_*/
+results/*_part_*
 __pycache__/
 *.pyc

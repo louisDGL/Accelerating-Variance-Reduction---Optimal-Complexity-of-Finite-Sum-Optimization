@@ -38,6 +38,21 @@ from scipy.stats import binom
 SQPI = math.sqrt(math.pi)
 
 
+def _eps_damp(x):
+    """D(x) = 1 - sqrt(pi) x erfcx(x), x = eps sqrt(lam) >= 0.  Since 1/(sqrt(v)+eps) = int_0^inf k(lam) e^{-lam v} dlam
+    with k(lam) = pi^(-1/2) lam^(-1/2) - eps erfcx(eps lam^(1/2)) = pi^(-1/2) lam^(-1/2) D(eps lam^(1/2)) (a standard
+    Laplace pair; k > 0), the eps > 0 field is the eps = 0 integrand multiplied by D.  Asymptotic series for x > 25."""
+    from scipy.special import erfcx
+    x = np.asarray(x, float)
+    out = np.empty(x.shape)
+    big = x > 25.0
+    xs = x[~big]
+    out[~big] = 1.0 - SQPI * xs * erfcx(xs)
+    z = 1.0 / (2.0 * x[big] ** 2)
+    out[big] = z * (1.0 - 3.0 * z * (1.0 - 5.0 * z * (1.0 - 7.0 * z * (1.0 - 9.0 * z))))
+    return out
+
+
 # ----------------------------------------------------------------------------------------------- noise laws
 class WeightedLaw:
     """Law of the noise xi: atoms x_i with weights p_i.
@@ -243,13 +258,14 @@ def bernoulli_noise_law(pi, b):
     frozen at G = p - pi."""
     J = np.arange(b + 1)
     w = binom.pmf(J, b, pi)
-    keep = w > 0
+    keep = w > 1e-24 * w.max()      # dropped mass < 1e-21; |m/sqrt(v)| is bounded when b1^2 < b2
     return WeightedLaw(pi - J[keep] / b, w[keep], name=f"bernoulli(pi={pi},b={b})")
 
 
 # ----------------------------------------------------------------------------------------------- exact evaluator
-def phi_exact(law, G, b1, b2, h0=0.1, tlo=-60.0, thi=6.0, series_cut=1e-9, tail_tol=1e-17, info=False):
-    """Exact stationary mean field E[m/sqrt(v)] at eps = 0 (lead H9); requires 0 < b2 < 1 and b1^2 < b2."""
+def phi_exact(law, G, b1, b2, eps=0.0, h0=0.1, tlo=-60.0, thi=6.0, series_cut=1e-9, tail_tol=1e-17, info=False):
+    """Exact stationary mean field E[m/(sqrt(v)+eps)] (lead H9; eps > 0 through the kernel of _eps_damp);
+    requires 0 < b2 < 1 and b1^2 < b2."""
     if not (0.0 < b2 < 1.0):
         raise ValueError("phi_exact needs 0 < b2 < 1 (use phi_sign for b1 = b2 = 0)")
     mu1, mu2, mu3, mu4 = (law.moment(G, r) for r in (1, 2, 3, 4))
@@ -285,12 +301,14 @@ def phi_exact(law, G, b1, b2, h0=0.1, tlo=-60.0, thi=6.0, series_cut=1e-9, tail_
                 if len(Rr) > 1:
                     T[r + m::m] = lfilter([1 - b1], [1.0, -b1], Rr[1:], zi=[b1 * T0])[0]
         f = np.sqrt(lam) * T * np.exp(P)
+        if eps > 0:
+            f = f * _eps_damp(eps * np.sqrt(lam))
         fmax = np.abs(f).max()
         tail = np.abs(f[-max(3, m):]).max() / fmax if fmax > 0 else 0.0
         if tail < tail_tol or attempt == 11:
             break
         thi += 8.0 if attempt < 4 else 4.0 * attempt
-    val = (2.0 * mu1 * math.sqrt(lam[0]) + h * (f.sum() - 0.5 * f[0])) / SQPI
+    val = (mu1 * (2.0 * math.sqrt(lam[0]) - SQPI * eps * lam[0]) + h * (f.sum() - 0.5 * f[0])) / SQPI
     if info:
         return val, dict(h=h, m=m, N=N, thi=thi, tail=tail, converged=bool(tail < tail_tol))
     return val
@@ -302,7 +320,7 @@ def phi_sign(law, G):
     return float(np.dot(law.p, np.sign(g)))
 
 
-def phi_exact_lags(law, G, w, u, h=0.05, tlo=-60.0, thi=8.0, tail_tol=1e-17):
+def phi_exact_lags(law, G, w, u, eps=0.0, h=0.05, tlo=-60.0, thi=8.0, tail_tol=1e-17):
     """Same formula with finitely many lags (weights w_k, u_k given): for checks against brute force."""
     w, u = np.asarray(w, float), np.asarray(u, float)
     mu1, mu2 = law.moment(G, 1), law.moment(G, 2)
@@ -316,15 +334,17 @@ def phi_exact_lags(law, G, w, u, h=0.05, tlo=-60.0, thi=8.0, tail_tol=1e-17):
             P += Lk
             T += wk * Rk
         f = np.sqrt(lam) * T * np.exp(P)
+        if eps > 0:
+            f = f * _eps_damp(eps * np.sqrt(lam))
         tail = np.abs(f[-3:]).max() / np.abs(f).max()
         if tail < tail_tol:
             break
         thi += 8.0
-    return (2.0 * w.sum() * mu1 * math.sqrt(lam[0]) + h * (f.sum() - 0.5 * f[0])) / SQPI
+    return (w.sum() * mu1 * (2.0 * math.sqrt(lam[0]) - SQPI * eps * lam[0]) + h * (f.sum() - 0.5 * f[0])) / SQPI
 
 
-def phi_bruteforce(law, G, w, u):
-    """E[sum_k w_k g_k / sqrt(sum_k u_k g_k^2)] over all combinations of atoms (finite laws, few lags)."""
+def phi_bruteforce(law, G, w, u, eps=0.0):
+    """E[sum_k w_k g_k / (sqrt(sum_k u_k g_k^2) + eps)] over all combinations of atoms (finite laws, few lags)."""
     K = len(w)
     g = G + law.x
     grids = np.meshgrid(*([g] * K), indexing="ij")
@@ -332,7 +352,7 @@ def phi_bruteforce(law, G, w, u):
     for pk in np.meshgrid(*([law.p] * K), indexing="ij"):
         pr = pr * pk
     num = sum(wk * gk for wk, gk in zip(w, grids))
-    den = np.sqrt(sum(uk * gk**2 for uk, gk in zip(u, grids)))
+    den = np.sqrt(sum(uk * gk**2 for uk, gk in zip(u, grids))) + eps
     val = np.where(den > 0, num / np.where(den > 0, den, 1.0), 0.0)
     return float((pr * val).sum())
 

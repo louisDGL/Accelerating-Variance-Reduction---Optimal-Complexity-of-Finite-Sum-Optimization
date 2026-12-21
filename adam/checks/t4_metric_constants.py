@@ -61,6 +61,11 @@ INSTANCES = {
     "ls-cond": C.spec("ls", 200, 40, 8, 1e4, 2.0),
     "ls-orth": C.spec("ls", 500, 20, 20, 1e5, 2.0, noise=0.1, planted="orthogonal"),
     "soft-sq": C.spec("softmax", 500, 20, 20, 1e4, 2.0),
+    # axis-aligned twins (rotate=False: the feature covariance is diagonal), NOT instances of the paper: they show
+    # where a diagonal metric can help (the paper's instances have Haar-rotated features)
+    "soft-mem-axis": C.spec("softmax", 1000, 50, 10, 1e3, 1.0, rotate=False),
+    "soft-cond-axis": C.spec("softmax", 200, 40, 8, 1e4, 2.0, rotate=False),
+    "ls-cond-axis": C.spec("ls", 200, 40, 8, 1e4, 2.0, rotate=False),
 }
 FLOORS = (0.0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0)        # the floors of the paper (exp_M7_checks.py)
 DAMPS = (0.0, 0.001, 0.01, 0.1, 1.0, 10.0)                       # additive damping, relative to the largest entry
@@ -249,7 +254,8 @@ def sign_constants(inst):
     else:
         mu_inf_glob = 1.0 / float(np.diag(np.linalg.inv(A)).max())
         mu_op_glob = lam + float(np.linalg.eigvalsh(p.Sigma_hat)[0])
-        L_inf = K * d * float(np.linalg.eigvalsh(A)[-1])   # >= max_s sum_k s_k^T A s_k
+        # >= max_s sum_k s_k^T A s_k (s in {-1,1}^(K x d)): both d lambda_max(A) and sum_jl |A_jl| bound sigma^T A sigma
+        L_inf = K * min(d * float(np.linalg.eigvalsh(A)[-1]), float(np.abs(A).sum()))
     mu_inf_loc = 1.0 / float(np.diag(np.linalg.inv(inst.H)).max())
     L_op = p.L_op
 
@@ -260,10 +266,60 @@ def sign_constants(inst):
         return 1.0 / ((n / b) * (-math.log(rho)))
     sp = passes_per_e(mu_inf_glob, L_inf, Lmax_inf)
     pp = passes_per_e(mu_op_glob, L_op, Lmax_op)
-    return {"c_inf1": c_inf1, "Lmax_inf": Lmax_inf, "Lbar_inf": Lbar_inf, "Lmax_op": Lmax_op, "Lbar_op": Lbar_op,
-            "l1_over_l2_sq_at_max": float(l1sq.max() / l2sq.max()), "mean_l1sq_over_l2sq": float((l1sq / l2sq).mean()),
-            "mu_inf_glob": mu_inf_glob, "mu_inf_loc": mu_inf_loc, "mu_op_glob": mu_op_glob, "L_inf_upper": L_inf,
-            "L_op": L_op, "passes_per_e_sign": sp, "passes_per_e_polar": pp, "ratio_sign_over_polar": sp / pp}
+    out = {"c_inf1": c_inf1, "Lmax_inf": Lmax_inf, "Lbar_inf": Lbar_inf, "Lmax_op": Lmax_op, "Lbar_op": Lbar_op,
+           "l1_over_l2_sq_at_max": float(l1sq.max() / l2sq.max()), "mean_l1sq_over_l2sq": float((l1sq / l2sq).mean()),
+           "mu_inf_glob": mu_inf_glob, "mu_inf_loc": mu_inf_loc, "mu_op_glob": mu_op_glob, "L_inf_upper": L_inf,
+           "L_op": L_op, "passes_per_e_sign": sp, "passes_per_e_polar": pp, "ratio_sign_over_polar": sp / pp}
+    # certified schedule of table-fed Adam (note t4, Theorem "Adam on a table"), cyclic order, batch one, theta = 1
+    for b1, b2 in ((0.9, 0.9), (0.9, 0.999)):
+        a = adam_certificate(mu_inf_glob, L_inf, Lmax_inf, Lbar_inf, n, b1, b2)
+        out[f"adam_b1={b1},b2={b2}"] = a
+    return out
+
+
+def adam_weights(b1, b2, kmax):
+    """Sup over t of the bias-corrected constants: B = sup_t (sum_k w_k^2 / u_k)^(1/2) and ubar_k = sup_t u_k^(t)."""
+    k = np.arange(kmax + 1)
+    Bsq = 0.0
+    # B_t^2 = (1-b1)^2 (1-b2^(t+1)) / ((1-b2)(1-b1^(t+1))^2) * sum_{k<=t} (b1^2/b2)^k
+    r = b1 * b1 / b2
+    S = np.cumsum(r ** k)
+    Bt2 = (1 - b1) ** 2 * (1 - b2 ** (k + 1)) / ((1 - b2) * (1 - b1 ** (k + 1)) ** 2) * S
+    Bsq = float(Bt2.max())
+    ubar = (1 - b2) * b2 ** k / (1 - b2 ** (k + 1))
+    return math.sqrt(Bsq), ubar
+
+
+def adam_certificate(mu, L_inf, Lmax, Lbar, n, b1, b2, theta=1.0):
+    """Fastest rho with rho >= 1 - mu / L_eff(rho), L_eff = max(B^2 L_inf + 2 c Gamma(rho), 2 mu) (note t4)."""
+    A = n                                                  # ages of a fixed cyclic order, batch one
+    kmax = int(min(2e6, 60.0 / (1 - b2)))
+    B, ubar = adam_weights(b1, b2, kmax)
+    c = (1 + B) * max(1.0, B)
+    k = np.arange(kmax + 1)
+    su = np.sqrt(ubar)
+
+    def gamma(rho):
+        q = rho ** -0.5
+        # sum_{j=1}^{k} q^j and sum_{j=k+1}^{k+A} q^j, in closed form (q > 1), stable for q near 1
+        if q - 1 < 1e-14:
+            s_var, s_tab = k.astype(float), np.full(k.shape, float(A))
+        else:
+            s_var = q * np.expm1(k * math.log(q)) / (q - 1)
+            s_tab = q ** (k + 1) * np.expm1(A * math.log(q)) / (q - 1)
+        return B * float(np.sum(su * ((theta * Lmax + Lbar) * s_tab + L_inf * s_var)))
+
+    def leff(rho):
+        return max(B * B * L_inf + 2 * c * gamma(rho), 2 * mu)
+    rho = 1.0 - mu / leff(1.0)
+    for _ in range(60):
+        new = 1.0 - mu / leff(rho)
+        if abs(new - rho) < 1e-16:
+            break
+        rho = max(new, b2 + 1e-12)
+    ppe = 1.0 / (n * -math.log(rho))
+    return {"B": B, "c": c, "Gamma_at_1": gamma(1.0), "L_eff_at_1": leff(1.0), "rho": rho, "passes_per_e": ppe,
+            "floor_const_over_eta2": max(leff(1.0) / mu / 8.0, 0.5) * leff(1.0)}
 
 
 # ----------------------------------------------------------------------------------------------

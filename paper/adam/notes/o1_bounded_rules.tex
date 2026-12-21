@@ -130,6 +130,53 @@ The theorem is stated for vector-valued gradients and uses no structure of $E$: 
 whitened matrix steps with truncated memories, with the per-sample gradient matrices as arguments.
 \end{remark}
 
+\section{Two consequences}
+
+\begin{corollary}[an unbiased bounded rule does not move on a noiseless problem]\label{cor:blind}\status{p}
+Under the hypotheses of Theorem~\ref{thm:o1}, $\Psi(y,\dots,y)=0$ for every $y\in E$: when the last $k$ gradients are
+equal, the rule takes no step.
+\end{corollary}
+\begin{proof}
+The point $(y,\dots,y)$ is invariant under permutations, so $\Psi(y,\dots,y)=\Psi_{\mathrm{sym}}(y,\dots,y)=0$.
+\end{proof}
+
+So a rule with finite memory and steps that grow slower than linearly cannot be both exact under every centred noise
+and able to descend a deterministic objective. The next statement makes the price concrete for noise made of rare
+events, the situation of a rare class in a classification problem (hypotheses H8 and H11 of the brief).
+
+\begin{proposition}[rare events: scale-invariant bounded rules have no rest point]\label{prop:rare}\status{p}
+Let $N=M=1$ and let $\Psi:\R^k\to[-B,B]$ satisfy $\Psi(q,\dots,q)\ge\psi_0>0$ for every $q>0$. Let the stochastic
+gradients be independent, equal to $q>0$ with probability $1-\lambda$ (``quiet'' steps) and to an arbitrary value,
+possibly random, with probability $\lambda$ (``events''). Then the expected step satisfies
+\[
+\E\,\Psi(g_0,\dots,g_{k-1})\ \ge\ (1-\lambda)^k\psi_0-\bigl(1-(1-\lambda)^k\bigr)B ,
+\]
+which is positive for every $q>0$, whatever the events, as soon as $(1-\lambda)^k>B/(\psi_0+B)$.
+\end{proposition}
+\begin{proof}
+With probability $(1-\lambda)^k$ the last $k$ gradients are all equal to $q$ and the step is at least $\psi_0$;
+otherwise it is at least $-B$.
+\end{proof}
+
+\begin{remark}[reading]\status{p}
+In the model of H8 the gradient of the logit of a class of frequency $\pi$ under minibatches of size $b$ is
+$p-K/b$ with $K$ binomial: it equals the current model probability $p>0$ whenever the class is absent from the
+minibatch, which has probability $1-\lambda=(1-\pi)^b$. A positive expected step means that the logit decreases. For
+the sign ($k=1$, $\psi_0=B=1$) the proposition says that the logit of a class present in fewer than half of the
+minibatches decreases at every value of $p$: the model probability is driven to zero. According to the draft
+literature note \texttt{lit\_adam\_limit.md} (question Q4, not yet re-verified) this case is a published theorem on
+sign descent in a unigram model; the proposition extends it to every bounded rule with finite memory whose step on a
+constant positive history is bounded below, with the threshold $(1-\lambda)^k>B/(\psi_0+B)$: for sign descent with a
+momentum truncated at $k$ terms, $(1-\lambda)^k>1/2$; for Adam's direction with $\varepsilon=0$ and memories truncated
+at $k$ terms, $\psi_0=\sum_{j<k}w_j/(\sum_{j<k}u_j)^{1/2}$ and $B=(\sum_{j<k}w_j^2/u_j)^{1/2}$. The hypothesis on
+constant histories is scale invariance in its weakest form; a positive $\varepsilon$ in Adam breaks it for
+$q\lesssim\varepsilon$, which is where the decrease stops. With exponential (infinite) memories the proposition does
+not apply as stated: a rest point exists, and lead H11 of the brief estimates how fast it tends to zero with $\lambda$.
+A rule that keeps a rest point at the right place for every such noise must, by Corollary~\ref{cor:blind}, take small
+steps on quiet histories; a finite-sum estimator with a table changes the situation, because the noise itself
+vanishes at the minimizer (note T4).
+\end{remark}
+
 \paragraph{Open points.} (i) A quantitative version: for rules bounded by $1$ with a given linear response at $G=0$ and
 memory $k$, a lower bound on the displacement of the rest point over a class of noise laws with fixed variance and third
 cumulant. (ii) Prior art: the statement is close in spirit to classical facts of robust statistics on location
