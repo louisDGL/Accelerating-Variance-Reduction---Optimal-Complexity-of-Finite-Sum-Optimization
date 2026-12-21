@@ -16,7 +16,8 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
   files written up to 16:41 are saved as they were (unreviewed, possibly incomplete): the literature notes
   `paper/adam/notes/lit_*.md`, the notes `t4_finite_sums.tex`, `n2_screening.md`, `o1_bounded_rules.tex`, the checks
   in `adam/checks/`, `adam/experiments/n2_screen.py` and `n3_mnist.py`, and the result files in `adam/results/`
-  (among them two compute jobs that finished at 16:41, `t2_mc.json` and `n2_part_fb.json`). The bullets below
+  (among them `t2_mc.json`, from a compute job that finished at 16:41; the part file `n2_part_fb.json` and the raw
+  screening output `n2_screen.json` stay local, outside the repository). The bullets below
   describe the state before that interruption.
 
 - Scaffold in place: `adam/` (`lab/`, `checks/`, `experiments/`, `results/`, `tools/cluster.py`) and `paper/adam/`
