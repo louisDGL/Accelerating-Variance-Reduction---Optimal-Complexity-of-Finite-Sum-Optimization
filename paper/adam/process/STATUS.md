@@ -5,10 +5,10 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
 
-- How to continue after the interruption of 15:43 on 2026-12-21 (asked in the conversation the same day). Nothing
-  runs and nothing is relaunched until this is answered.
+None open. The question of 16:10 on 2026-12-21 (how to continue after the interruption of 15:43) was answered by the
+user at 16:17: resume the study in a detached session.
 
-## State (2026-12-21, 16:10 CET)
+## State (2026-12-21, 16:35 CET)
 
 - Scaffold in place: `adam/` (`lab/`, `checks/`, `experiments/`, `results/`, `tools/cluster.py`) and `paper/adam/`
   (`notes/preamble.tex`, `process/BRIEF.md`, this file).
@@ -17,13 +17,22 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
   constant of paper I at `beta2 = 0` to `(1-beta1)(1-beta2)/(2(1-beta1 beta2))` as `beta2 -> 1`.
 - Two leads were added to the brief (H9: exact one-dimensional integral for the mean field; H10: for
   `beta1 = beta2` the mean field is the derivative of a convex potential). Derived on paper, not checked.
-- **Wave 1 was interrupted at 15:43** (ten agents, launched at 15:30). Every process of the study on the host
-  machine was terminated from outside, the orchestrator and its watchdog included. Nothing has been relaunched: the
-  study restarts only on the user's decision (question above). Nothing is proved and nothing is reviewed yet.
-- Partial outputs of the interrupted agents, all unreviewed and possibly incomplete: four literature notes
-  (`paper/adam/notes/lit_*.md`), `paper/adam/notes/o1_bounded_rules.tex`, `adam/checks/t1_monotone.py`,
-  `t2_constants.py`, `t3_lattice.py`, `t4_metric_constants.py`, `adam/lab/meanfield.py`, `adam/lab/vradam.py`,
-  `adam/experiments/n2_screen.py`. No compute job of the study had returned a result.
+- **Wave 1 was interrupted at 15:43** (ten agents, launched at 15:30): every process of the study on the host
+  machine was terminated from outside, the orchestrator and its watchdog included. At the user's request of 16:17 the
+  orchestrator was restarted at 16:23.
+- **Wave 1 was relaunched at 16:30** (ten new agents, same tasks, each told to read, check and complete the partial
+  files of its predecessor; asked to return before 17:50; the host job of the orchestrator ends at 18:23). The
+  interrupted agents could not be continued with their context (their transcripts belong to the previous session).
+- What the partial literature notes already report (unreviewed; summarized in `BRIEF.md`, end of Section 4): the
+  characterization of Adam's limit as a zero of its mean field is published for `eps > 0` (Dereich and coauthors,
+  2024-2026), with a non-explicit bound `O((1-beta2)/M)` on the bias; the underestimation of rare tokens by adaptive
+  methods is published for RMSProp with periodic arrivals (Kar, 2026); "AdamSAGA" is published as a heuristic
+  (Batardiere and Kwon, 2023); the analogy Shampoo : Muon :: Adam : Signum is published. Still not found: an explicit
+  leading term of the bias, `eps = 0`, lattice noise, a structure for `beta1 = beta2`, any analysis of table-fed Adam.
+- Two notes of the orchestrator, unreviewed: `paper/adam/notes/o1_bounded_rules.tex` (a bounded update rule with
+  finite memory is biased for some centred noise law, or blind: three-page proof) and the lead H11 of the brief
+  (rare events with random arrivals: the equilibrium probability collapses faster than in the periodic case).
+- Nothing is proved by a reviewed proof and no number is reviewed yet.
 
 ## Plan
 
@@ -63,13 +72,16 @@ findings with status tags and hypotheses, limitations, where each number comes f
 
 ## Next step
 
-1. Collect wave 1. For each label of the table above: the output file exists and the agent returned a summary (record
-   it in the section "Results" below, with its status "unreviewed"). **If the orchestrator was restarted while wave 1
-   was running**, the agents died with it: look at which output files exist (`ls paper/adam/notes adam/lab adam/checks
-   adam/experiments adam/results`), keep what is there as partial drafts, and relaunch only the labels whose output is
-   missing or visibly unfinished, with the same task (table above; a prompt must tell the agent to read the existing
-   draft first).
-2. Commit, relay if less than 60 minutes are left on the host job, then launch Phase 2 (contradiction).
+1. Collect wave 1 (relaunched at 16:30). For each label of the table above: the output file exists and the agent
+   returned a summary (record it in a section "Results of wave 1" below, with its status "unreviewed"). **If the
+   orchestrator was restarted while the wave was running**, the agents died with it: look at which output files exist
+   (`ls paper/adam/notes adam/lab adam/checks adam/experiments adam/results`), and relaunch only the labels whose
+   output is missing or visibly unfinished (prompts: `process/ops/wave1/<label>.prompt.txt`, local, plus the
+   instruction to read, check and complete the existing files and the brief's paragraph on prior art).
+2. Commit; relay if less than 60 minutes are left on the host job; then launch Phase 2 (contradiction): one refuter
+   per theory note (T1-T4, O1) and per numerical result (N1, N2), one novelty verifier per result claimed new, and
+   two explorations that wave 1 did not cover: a theory note on the rare-event regime (H11, against Kar's periodic
+   formula and N1's numbers) and a first design panel for the algorithm (Phase 3) informed by the prior art.
 
 ## Compute jobs
 
@@ -79,3 +91,5 @@ None.
 
 - 2026-12-21 15:30. Scaffold, brief, plan; scout script saved. Orchestrator launched in a detached session.
 - 2026-12-21 15:30. Wave 1 launched (L1-L4, T1-T4, N1, N2). Leads H9 and H10 added to the brief.
+- 2026-12-21 15:43. Interrupted (all processes of the study terminated from outside); partial outputs saved.
+- 2026-12-21 16:23. Orchestrator restarted at the user's request. 16:30: wave 1 relaunched on the partial files; prior art and lead H11 added to the brief.

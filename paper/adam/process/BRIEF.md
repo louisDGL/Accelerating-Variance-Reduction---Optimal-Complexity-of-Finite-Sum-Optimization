@@ -117,6 +117,46 @@ So the zero follows a `1/b` law whose constant interpolates between the sign-des
   unbounded otherwise; the monotonicity of `phi` is then not automatic (compare the published conditions of the type
   `beta1 < sqrt(beta2)` for the convergence of Adam).
 
+**Prior art found by the first, interrupted pass of wave 1 (2026-12-21; partial, NOT reviewed; details and
+locations in `paper/adam/notes/lit_*.md`; never cite these from this paragraph, open the note and the source).**
+
+- H1 as a characterization is published: Dereich, Jentzen, Kassing (arXiv:2511.04622), Dereich, Do, Jentzen, von
+  Wurstemberger (arXiv:2511.06675), Dereich, Jentzen (arXiv:2407.21078) define the "Adam vector field" (our mean field
+  `phi`, with `eps > 0` and `beta1^2 < beta2`), show that Adam follows its flow and that a limit must be a zero of it,
+  that on a two-point quadratic model Adam converges to the minimizer if and only if the data are symmetric, and a
+  bound of the form `O((1-beta2)/M)` on the bias for minibatch size `M` large, with non-explicit constants that blow
+  up as `eps -> 0`. They also say that the field has no gradient-like structure in general, so that Adam may fail to
+  converge. Not found there: any explicit constant (our H2, H3), `eps = 0`, lattice noise (H4), a structure for
+  `beta1 = beta2` (H10), the reading as a Student statistic.
+- H8 is partly published: Kar (arXiv:2609.37535) studies the bias vector of a unigram softmax model under minibatches:
+  sign descent drives down the logit of every token that appears in fewer than half of the minibatches; for RMSProp
+  (`beta1 = 0`, `eps = 0`) with PERIODIC arrivals (once every `N` steps) the fixed point satisfies
+  `p*/q -> kappa/(2(exp(kappa/2)-1))`, `kappa = (1-beta2)/(q B)`; SGD and AMSGrad are unbiased. Random arrivals and
+  `beta1 > 0` are not covered by its theorems.
+- H7: a SAGA or L-SVRG estimator feeding both `m` and `v` of Adam or RMSProp is published as a heuristic without
+  theory (Batardiere, Kwon, arXiv:2307.12615: "AdamSAGA", constant learning rate); SVRG inside Adam (Wang, Klabjan,
+  arXiv:2210.05607), AdaGrad on an SVRG estimator (arXiv:2102.09645), MARS; `v` from raw stochastic gradients with a
+  STORM estimator (SUPER-ADAM, arXiv:2106.08208); diagonal Hessian preconditioners in SARAH and L-SVRG with a linear
+  rate (Sadiev et al., arXiv:2206.00285). Not found so far: a linear rate or a scale-invariance analysis for the
+  table-fed Adam step, the lr^2 floor, the geometric cooldown, a raw-`v` SAGA variant.
+- H6: the analogy "Shampoo : Muon :: Adam : Signum" is published (Eschenhagen et al., arXiv:2602.09314; Bernstein,
+  Newhouse, arXiv:2409.20325), without any analysis of the bias or of limit points.
+- Tools: for Student's statistic the one-term Edgeworth expansion of the distribution function holds if and only if
+  the law is non-lattice (Bloznelis, Putter 2002); for a three-point lattice law the self-normalized sum has an atom
+  of order `N^(-1/2)` at zero and sawtooth terms of that order (Götze, van Zwet, arXiv:2103.12018). This concerns
+  distribution functions of equally weighted sums, not the mean of the geometrically weighted statistic of H4.
+
+- **H11 (lead of the orchestrator, derived on paper, checked only against its own crude closed form; rare events
+  with RANDOM arrivals).** Model of H8: `g = p - K/b`, `K ~ Bin(b, pi)`, `lambda = b pi << 1`, `a = b p`. When
+  `lambda << (1-beta2)/2` and `lambda << 1-beta1`, only the most recent occurrence matters in `m` and `v`; its lag `J`
+  is geometric, and (`eps = 0`) `phi(a) ~ sum_j lambda (1-lambda)^j (a - w_j) / (a^2 + u_j (1-2a))^(1/2)`. Its zero
+  collapses faster than in the periodic case: `p_eq/pi ~ (sqrt(1-beta2)/lambda) (lambda S)^theta` with
+  `theta = ln(1/beta2)/(2 lambda)` and `S = sum_j w_j/sqrt(u_j) = (1-beta1)/(sqrt(1-beta2)(1-beta1/sqrt(beta2)))`
+  (crude; within a factor of about 5 of the numerical zero of the sum for `theta >= 2.5`). The up-push of one
+  occurrence is bounded by `S` steps while an unbiased rule needs about `1/lambda` of them: this is the rare-event
+  face of note O1 (`paper/adam/notes/o1_bounded_rules.tex`: a bounded rule with finite memory is biased for some
+  centred noise law). With `eps > 0` the collapse should stop near `p ~ eps b S pi` (not checked).
+
 ## 5. Rules (they are part of the task)
 
 **Rigor.** Give every claim a status: *proved* (complete proof written, hypotheses listed), *derived* (formal
