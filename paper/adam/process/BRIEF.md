@@ -144,8 +144,9 @@ orchestrator commits). Write in English. Do not delete files you did not create.
 All agents share the six cores of the orchestrator's host job: run locally only light checks (at most 2 processes, a
 few minutes, `OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 nice -n 19`). Anything heavier goes to the cluster through
 `python3 adam/tools/cluster.py` (read its docstring): `run` for blocking jobs of a few minutes, `submit` + `wait` for
-longer ones (2 h limit per job). The helper caps the number of simultaneous jobs of the whole study (four compute
-nodes by day, more in the evening): if it reports that the cap is reached, wait or shrink the job, do not bypass it.
+longer ones (2 h limit per job). The helper caps the number of simultaneous jobs of the whole study (24 compute
+nodes, by day as by night during the holidays; idle nodes only): if it reports that the cap is reached, wait or shrink
+the job, do not bypass it.
 One node per job, a worker pool inside the job sized with `len(os.sched_getaffinity(0))`. A job must write few files: one JSON (or NPZ) per experiment under `adam/results/`,
 no per-task part files left behind. Scripts must be rerunnable from the repository root and print the numbers they
 produce. Foreground `sleep` is not available: use `python3 adam/tools/cluster.py wait <id>`.

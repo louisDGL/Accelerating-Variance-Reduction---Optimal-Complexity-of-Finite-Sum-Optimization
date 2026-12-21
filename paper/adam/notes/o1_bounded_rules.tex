@@ -1,0 +1,138 @@
+% Note O1 of the Adam study (orchestrator, 2026-12-21). Status: derived by hand, NOT reviewed.
+% Build from this folder: pdflatex -output-directory=<build folder outside the repository> o1_bounded_rules.tex
+\input{preamble}
+\begin{document}
+\begin{center}
+{\large\bfseries O1. A bounded update rule with finite memory cannot be unbiased for every noise law}\\[2pt]
+{\small Adam study, note of the orchestrator, 21 December 2026. Not reviewed: to be attacked in the contradiction
+phase.}
+\end{center}
+
+\paragraph{What the note says.} Sign descent, clipped steps, normalized steps, Muon's polar factor and Adam all take
+steps whose size does not grow with the size of the stochastic gradient. Papers I and II of the project show that the
+first ones settle at a point where the true gradient is not zero (a ``bias''), and the Adam study finds the same for
+Adam. This note shows that this is not an accident of each rule: \emph{any} rule that looks at finitely many past
+stochastic gradients and whose step grows slower than linearly in each of them either ignores the true gradient
+altogether on average, or is biased for some centred noise law. Unbiased rules (plain stochastic gradient steps; rules
+that divide the newest gradient by a scale computed from the \emph{other} gradients) are necessarily unbounded in the
+newest gradient. The statement is elementary; whether it is in the literature in this form has not been searched.
+
+\section{Setting}
+
+Let $E=\R^N$ be the space of gradients (vectors, or matrices read as vectors) and $k\ge1$ an integer. A
+\emph{finite-memory rule} is a map $\Psi:E^k\to\R^M$: the step taken when the $k$ most recent stochastic gradients are
+$y_0,\dots,y_{k-1}$ ($y_0$ the newest). When each stochastic gradient is the mean of a batch of $b$ samples, $\Psi$ is
+read as a function of the $kb$ per-sample gradients, so that batches are covered with $kb$ in place of $k$.
+
+A \emph{noise law} is a probability measure $\mu$ on $E$ with finite support and mean zero; $\mathcal M_0$ denotes the
+set of these laws. At a frozen true gradient $G\in E$ the stochastic gradients are $G+\xi_j$ with $\xi_0,\xi_1,\dots$
+independent of law $\mu$, and the \emph{mean field} of the rule is
+\[
+\phi_\mu(G)=\E\,\Psi(G+\xi_0,\dots,G+\xi_{k-1})=\int\Psi(G+x_0,\dots,G+x_{k-1})\,d\mu^{\otimes k}(x).
+\]
+With decreasing step sizes the iterates of such a rule can only settle where the mean field vanishes (this is the
+content of the convergence theorems of paper I for sign-type rules; for Adam it is the object of note T1). The rule is
+\emph{unbiased at stationarity} for $\mu$ if $\phi_\mu(0)=0$: the minimizer, where $G=0$, is a rest point.
+
+We say that $\Psi$ is \emph{sublinear in each argument} if for every $j$ and every fixed value of the other arguments,
+$\abs{\Psi(y_0,\dots,y_{k-1})}/\abs{y_j}\to0$ as $\abs{y_j}\to\infty$. Bounded rules are sublinear in each argument.
+
+\section{The statement}
+
+\begin{theorem}[bounded rules are biased or blind]\label{thm:o1}\status{p}
+Let $\Psi:E^k\to\R^M$ be sublinear in each argument. Assume that $\phi_\mu(0)=0$ for every $\mu\in\mathcal M_0$. Then
+the symmetrization $\Psi_{\mathrm{sym}}(y)=\frac1{k!}\sum_{\pi}\Psi(y_{\pi(0)},\dots,y_{\pi(k-1)})$ (sum over the
+permutations of the $k$ arguments) vanishes identically, and consequently $\phi_\mu(G)=0$ for every $G\in E$ and every
+$\mu\in\mathcal M_0$ (and for every Borel probability $\mu$ if $\Psi$ is bounded and measurable): the mean field carries
+no information on the true gradient.
+\end{theorem}
+
+Equivalently: if a rule that is sublinear in each argument has a mean field that is not identically zero for some noise
+law, then there is a centred noise law with finite support for which the minimizer is not a rest point.
+
+\begin{lemma}[one argument]\label{lem:one}\status{p}
+Let $h:E\to\R^M$ satisfy $\abs{h(y)}/\abs y\to0$ as $\abs y\to\infty$ and $\int h\,d\mu=0$ for every
+$\mu\in\mathcal M_0$. Then $h\equiv0$.
+\end{lemma}
+\begin{proof}
+The law $\delta_0$ gives $h(0)=0$. Let $a\ne0$ and $t>0$. The law $\frac t{1+t}\delta_a+\frac1{1+t}\delta_{-ta}$ has mean
+zero, hence $t\,h(a)+h(-ta)=0$, that is $\abs{h(-ta)}/\abs{ta}=\abs{h(a)}/\abs a$ for every $t>0$. The left-hand side tends to
+$0$ as $t\to\infty$, so $h(a)=0$.
+\end{proof}
+
+\begin{lemma}[several arguments, product laws]\label{lem:prod}\status{p}
+Let $\Psi:E^k\to\R^M$ be sublinear in each argument and assume that $\int\Psi\,d(\mu_0\otimes\dots\otimes\mu_{k-1})=0$
+for all $\mu_0,\dots,\mu_{k-1}\in\mathcal M_0$. Then $\Psi\equiv0$.
+\end{lemma}
+\begin{proof}
+By induction on $k$; the case $k=1$ is Lemma~\ref{lem:one}. Let $k\ge2$ and fix $\mu_1,\dots,\mu_{k-1}\in\mathcal M_0$.
+The function $h(y_0)=\int\Psi(y_0,x_1,\dots,x_{k-1})\,d(\mu_1\otimes\dots\otimes\mu_{k-1})(x)$ is a finite combination of
+functions $y_0\mapsto\Psi(y_0,a_1,\dots,a_{k-1})$, hence $\abs{h(y_0)}/\abs{y_0}\to0$, and $\int h\,d\mu_0=0$ for every
+$\mu_0\in\mathcal M_0$: by Lemma~\ref{lem:one}, $h\equiv0$. So, for each fixed $y_0$, the function
+$\Psi(y_0,\cdot):E^{k-1}\to\R^M$ is sublinear in each argument and integrates to zero against every product of laws of
+$\mathcal M_0$; by the induction hypothesis it vanishes.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:o1}]
+Let $\mathcal C$ be the set of nonnegative measures on $E$ with finite support and first moment zero; it is stable under
+addition, and each nonzero element is a positive multiple of a law of $\mathcal M_0$. For
+$m_1,\dots,m_k\in\mathcal C$ let $B(m_1,\dots,m_k)=\int\Psi_{\mathrm{sym}}\,d(m_1\otimes\dots\otimes m_k)$: it is symmetric
+and additive in each argument. Since $m^{\otimes k}$ is invariant under permutations of the arguments,
+$P(m):=B(m,\dots,m)=\int\Psi\,dm^{\otimes k}$, and for $m=t\mu$ with $t\ge0$, $\mu\in\mathcal M_0$ this is
+$t^k\phi_\mu(0)=0$. So $P$ vanishes on $\mathcal C$. The polarization identity for symmetric multi-additive maps on a
+commutative semigroup,
+\[
+k!\,B(m_1,\dots,m_k)=\sum_{\emptyset\ne S\subseteq\{1,\dots,k\}}(-1)^{k-\abs S}\,P\Bigl(\sum_{i\in S}m_i\Bigr),
+\]
+(expand each $P$ by additivity; a term $B(m_{f(1)},\dots,m_{f(k)})$, $f:\{1,\dots,k\}\to\{1,\dots,k\}$, receives the
+coefficient $\sum_{S\supseteq f(\{1,\dots,k\})}(-1)^{k-\abs S}$, which is $1$ if $f$ is onto and $0$ otherwise) only
+involves sums of elements of $\mathcal C$. Hence $B$ vanishes on $\mathcal C^k$, in particular on products of laws of
+$\mathcal M_0$. The map $\Psi_{\mathrm{sym}}$ is sublinear in each argument, so Lemma~\ref{lem:prod} gives
+$\Psi_{\mathrm{sym}}\equiv0$. Finally, for any $G$ and any probability $\mu$ for which the integral is defined, the law of $(G+\xi_0,\dots,G+\xi_{k-1})$ is
+invariant under permutations, so $\phi_\mu(G)=\int\Psi_{\mathrm{sym}}(G+x_0,\dots,G+x_{k-1})\,d\mu^{\otimes k}(x)=0$.
+\end{proof}
+
+\section{Remarks}
+
+\begin{remark}[what the theorem covers]\status{p}
+The coordinatewise sign, coordinatewise or global clipping, the normalized gradient $y/\norm y$, the polar factor of a
+matrix, each applied to one stochastic gradient ($k=1$) or to a combination of the last $k$ of them (momentum truncated
+at $k$ terms), are bounded. So is Adam's direction with $\varepsilon=0$ and both memories truncated at $k$ terms,
+$\Psi(y)=\sum_{j<k}w_jy_j\big/(\sum_{j<k}u_jy_j^2)^{1/2}$ with positive weights (value $0$ at $y=0$), since by the
+Cauchy--Schwarz inequality $\abs{\Psi(y)}\le(\sum_{j<k}w_j^2/u_j)^{1/2}$. Each of them has a mean field that is not
+identically zero (for the noise law $\delta_0$ the mean field is $\Psi(G,\dots,G)$, the direction of $G$). By the theorem each of them is
+biased for some centred noise law with finite support. For odd rules, $\Psi(-y)=-\Psi(y)$, the mean field vanishes at
+$G=0$ whenever the noise law is symmetric: the obstruction is the asymmetry of the noise, which is what the
+third-cumulant laws of papers I and II and of note T2 measure.
+\end{remark}
+
+\begin{remark}[unbiased rules]\status{p}
+A rule of the form $\Psi(y)=\sum_jA_j(y_{-j})\,y_j$, where the linear map $A_j$ depends only on the arguments other than
+$y_j$, satisfies $\phi_\mu(0)=\sum_j\E[A_j]\,\E[\xi_j]=0$ for every centred law for which the expectations exist. Plain
+stochastic gradient steps and fixed preconditioners are of this form, and so is the division of the newest gradient by
+a scale computed from earlier gradients only. Such rules are linear, hence unbounded, in each $y_j$ on which they
+depend: by the theorem this cannot be avoided, and any clipping added to them brings a bias back. Whether every unbiased
+rule has this form is not examined here.
+\end{remark}
+
+\begin{remark}[the memory must be finite]\status{p}
+The theorem fails for rules that see infinitely many past gradients: the bounded rule ``clip the limit of the averages
+of the past gradients'' has mean field $G\mapsto\operatorname{clip}(G)$ for every noise law with a mean, by the strong
+law of large numbers. With a long but finite memory the bias is therefore not excluded from being small: the question
+becomes how the bias decreases with the length of the memory. For sign descent with momentum the first-order bias is
+divided by the effective batch size $b(1+\beta+\beta^2)/(1-\beta^2)$ (paper I); for Adam the scout of this study and
+note T2 find a bias proportional to $(1-\beta_1)(1-\beta_2)/(1-\beta_1\beta_2)$ as $\beta_2\to1$. Adam with exponential
+memories is not covered by the theorem as stated; that it is biased for skewed noise is the content of note T2.
+\end{remark}
+
+\begin{remark}[matrix rules]\status{p}
+The theorem is stated for vector-valued gradients and uses no structure of $E$: it applies to Muon's polar factor and to
+whitened matrix steps with truncated memories, with the per-sample gradient matrices as arguments.
+\end{remark}
+
+\paragraph{Open points.} (i) A quantitative version: for rules bounded by $1$ with a given linear response at $G=0$ and
+memory $k$, a lower bound on the displacement of the rest point over a class of noise laws with fixed variance and third
+cumulant. (ii) Prior art: the statement is close in spirit to classical facts of robust statistics on location
+functionals with a bounded influence function under asymmetric laws, and to the known bias of clipped stochastic
+gradient steps under asymmetric noise; no source has been opened for this note.
+\end{document}

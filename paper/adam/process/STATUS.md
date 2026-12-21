@@ -5,9 +5,10 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
 
-None yet.
+- How to continue after the interruption of 15:43 on 2026-12-21 (asked in the conversation the same day). Nothing
+  runs and nothing is relaunched until this is answered.
 
-## State (2026-12-21, 15:40 CET)
+## State (2026-12-21, 16:10 CET)
 
 - Scaffold in place: `adam/` (`lab/`, `checks/`, `experiments/`, `results/`, `tools/cluster.py`) and `paper/adam/`
   (`notes/preamble.tex`, `process/BRIEF.md`, this file).
@@ -16,8 +17,13 @@ None yet.
   constant of paper I at `beta2 = 0` to `(1-beta1)(1-beta2)/(2(1-beta1 beta2))` as `beta2 -> 1`.
 - Two leads were added to the brief (H9: exact one-dimensional integral for the mean field; H10: for
   `beta1 = beta2` the mean field is the derivative of a convex potential). Derived on paper, not checked.
-- **Wave 1 is running** (ten agents, launched at 15:30, asked to return before 16:55; the host job of the
-  orchestrator ends at 17:24). Nothing is proved and nothing is reviewed yet.
+- **Wave 1 was interrupted at 15:43** (ten agents, launched at 15:30). Every process of the study on the host
+  machine was terminated from outside, the orchestrator and its watchdog included. Nothing has been relaunched: the
+  study restarts only on the user's decision (question above). Nothing is proved and nothing is reviewed yet.
+- Partial outputs of the interrupted agents, all unreviewed and possibly incomplete: four literature notes
+  (`paper/adam/notes/lit_*.md`), `paper/adam/notes/o1_bounded_rules.tex`, `adam/checks/t1_monotone.py`,
+  `t2_constants.py`, `t3_lattice.py`, `t4_metric_constants.py`, `adam/lab/meanfield.py`, `adam/lab/vradam.py`,
+  `adam/experiments/n2_screen.py`. No compute job of the study had returned a result.
 
 ## Plan
 

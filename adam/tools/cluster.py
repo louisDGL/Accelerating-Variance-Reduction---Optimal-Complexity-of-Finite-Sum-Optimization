@@ -4,7 +4,8 @@
 The nodes are shared workstations of unequal size that other people use, with or without Slurm. This helper
   * reads the live state of every node (cores, load, free memory) and keeps the idle, unloaded ones;
   * gives a job the smallest class of node that fits its core request, so that large nodes stay free for large jobs;
-  * caps the number of jobs of this account that run at the same time (few by day, more in the evening and at night);
+  * caps the number of jobs of this account that run at the same time (the same cap by day and by night during
+    the school holidays, a lower one by day otherwise);
   * always passes a memory request, runs the command under `nice -n 19` with single-threaded BLAS, and never asks for
     more than one node per job.
 
@@ -24,9 +25,9 @@ import argparse, datetime, math, os, random, shlex, socket, subprocess, sys, tim
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOGDIR = os.path.join(ROOT, "adam", "results", "logs")
-DAY_CAP, NIGHT_CAP = 6, 26            # simultaneous jobs of the account (orchestrator and watchdog included):
-#                                       6 from 05:00 to 19:00 local time (jobs last at most 2 h, so the night's
-#                                       jobs are over when the day starts), 26 from 19:00 to 05:00
+NIGHT_CAP = 26                        # simultaneous jobs of the account (orchestrator and watchdog included)
+DAY_CAP = NIGHT_CAP                   # holidays (user, 2026-12-21): as many nodes by day as by night. On teaching
+#                                       days set DAY_CAP = 6 (four compute nodes) from 05:00 to 19:00 local time.
 MAX_LOAD = 0.6                        # a node with a higher 1-minute load is considered in use
 ENV = "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONUNBUFFERED=1"
 

@@ -1,0 +1,446 @@
+"""T4 of the Adam study (hypothesis H7, note paper/adam/notes/t4_finite_sums.tex).
+
+(A) Per-sample condition numbers of SAGA in a FIXED metric P at the optimum of the six instances of
+    paper/paper_saga_to_muon.tex (Section 2.3; constructors muon/experiments/common.py, muon/lab/problems.py; optimum
+    muon/lab/optimum.py). For a metric P (a positive definite operator on K x d matrices, M = P^-1):
+      R_P^2  = max_i sup_z lambda_max(M^1/2 [loss Hessian of sample i at z] M^1/2) + lam lambda_max(M)   (certified,
+               the convention of the paper: loss part + regularizer part). For the metrics used here A_i M A_i^T is
+               diagonal, diag(q_i1..q_iK) with q_ik = sum_j M_(kj,kj) x_ij^2 (entrywise metrics) or x_i^T C x_i (right
+               metrics), and the supremum is exact: max_k q_ik (least squares) and (q_i(1) + q_i(2)) / 4, the two
+               largest q_ik (softmax; Popoviciu's inequality, note t4 Lemma 3).
+      R_P^2 local = the same with the loss Hessians AT the optimum (max_i lambda_max(D_i^1/2 S_i D_i^1/2)).
+      mu_P global: least squares, lambda_min(M^1/2 H M^1/2); softmax, lam / lambda_max(B^T P B) on the gauge subspace
+               S = {1^T W = 0} (B = Q kron I_d), where the steps are projected (Theorem nfl: the infimum is attained in
+               the limit W = t W_1, t -> infinity).
+      mu_P local: smallest generalized eigenvalue of (B^T H_* B, B^T P B) (softmax, on S), = global (least squares).
+      Also, for entrywise metrics on softmax, the local mu over the whole space (steps NOT projected on S).
+    Metrics: identity; feature covariance of the paper, M = I_K kron (max(c Sigma_hat + lam I, f h_1))^-1;
+    entrywise diagonal P = base, floored (max(base, f max base)) or damped (base + delta max base), for
+      fisher^(1/2), fisher^1 : base = V^(1/2), V, with V = (R_*.R_*)^T (X.X) / n the raw second moment of the stored
+                               per-sample loss gradients r_i x_i^T at the optimum (empirical Fisher diagonal);
+      hessian^(1/2), hessian^1: base = h^(1/2), h, with h the diagonal of the Hessian of F at the optimum.
+    The best floor / damping is chosen separately for the global and for the local ratio (as the paper does).
+(B) (l1, l_inf) constants of sign steps fed by a table (note t4, Propositions 4-5): L_i^inf = c_inf1 ||x_i||_1^2 with
+    c_inf1 = sup_z ||hess l(z)||_{inf->1} (K for least squares, 1 for softmax), mu_inf (global and at the optimum) and
+    the certified passes per factor e of the closed form of Proposition 5 (cyclic order, batch one), against the
+    spectral ones of Proposition schedule (b).
+(C) Numerical checks of lemmas of the note: (C1) the Adam direction inequality a m/sqrt(v) >= |a| - c Delta (Lemma 6);
+    (C2) the (l1, l_inf) staleness bound (Lemma 4) and its tightness for least squares; (C3) the softmax supremum
+    (Lemma 3); (C4) the scale covariance of table-fed Adam with eps = 0 on least squares (Proposition 8).
+
+Usage (from the repository root): OPENBLAS_NUM_THREADS=1 python3 adam/checks/t4_metric_constants.py
+Output: adam/results/t4_metric_constants.json and tables on stdout.
+"""
+from __future__ import annotations
+
+import json
+import math
+import os
+import sys
+import time
+
+import numpy as np
+import scipy.linalg as sla
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
+for _p in (os.path.join(ROOT, "muon", "experiments"), os.path.join(ROOT, "muon"), ROOT):
+    if _p not in sys.path:
+        sys.path.insert(0, _p)
+
+import common as C                      # noqa: E402  (muon/experiments/common.py)
+from lab import maps, problems, optimum  # noqa: E402
+
+OUT = os.path.join(ROOT, "adam", "results", "t4_metric_constants.json")
+
+# the six instances of the paper (muon/experiments/exp_M1_headtohead.py, INSTANCES), copied to avoid its imports
+INSTANCES = {
+    "soft-mem": C.spec("softmax", 1000, 50, 10, 1e3, 1.0),
+    "ls-mem": C.spec("ls", 1000, 50, 10, 1e3, 1.0),
+    "soft-cond": C.spec("softmax", 200, 40, 8, 1e4, 2.0),
+    "ls-cond": C.spec("ls", 200, 40, 8, 1e4, 2.0),
+    "ls-orth": C.spec("ls", 500, 20, 20, 1e5, 2.0, noise=0.1, planted="orthogonal"),
+    "soft-sq": C.spec("softmax", 500, 20, 20, 1e4, 2.0),
+}
+FLOORS = (0.0, 0.001, 0.003, 0.01, 0.03, 0.1, 0.3, 1.0)        # the floors of the paper (exp_M7_checks.py)
+DAMPS = (0.0, 0.001, 0.01, 0.1, 1.0, 10.0)                       # additive damping, relative to the largest entry
+
+
+# ----------------------------------------------------------------------------------------------
+# (A) metric constants
+# ----------------------------------------------------------------------------------------------
+def softmax_rows(Z):
+    E = np.exp(Z - Z.max(axis=1, keepdims=True))
+    return E / E.sum(axis=1, keepdims=True)
+
+
+class Instance:
+    def __init__(self, prob):
+        self.prob = p = prob
+        self.K, self.d, self.n, self.lam = p.K, p.d, p.n, p.lam
+        self.soft = p.loss == "softmax"
+        self.X = p.X
+        self.X2 = p.X ** 2
+        self.H = p.hessian(p.W_star)                                     # (K d) x (K d), row-major vec
+        Zs = p.X @ p.W_star.T
+        self.Pstar = softmax_rows(Zs) if self.soft else None
+        self.Rstar = p.R_star                                            # n x K loss residuals at W_*
+        if self.soft:
+            Q = maps.gauge_basis(p)
+            self.B = np.kron(Q, np.eye(self.d))                          # basis of S = {1^T W = 0}
+            self.HS = self.B.T @ self.H @ self.B
+        else:
+            self.B = None
+
+    # --- per-sample q_ik = (A_i M A_i^T)_kk for an entrywise inverse metric Ment (K x d) or a right one C (d x d)
+    def q_entry(self, Ment):
+        return self.X2 @ Ment.T                                          # n x K
+
+    def q_right(self, Cm):
+        q = np.einsum("id,de,ie->i", self.X, Cm, self.X)
+        return np.repeat(q[:, None], self.K, axis=1)
+
+    def r2_loss_cert(self, q):
+        if self.soft:
+            qs = np.sort(q, axis=1)
+            return float(((qs[:, -1] + qs[:, -2]) / 4.0).max())
+        return float(q.max())
+
+    def r2_loss_local(self, q):
+        if not self.soft:
+            return float(q.max())
+        best = 0.0
+        P = self.Pstar
+        for i in range(self.n):
+            s = np.sqrt(q[i])
+            S = np.diag(P[i]) - np.outer(P[i], P[i])
+            best = max(best, float(np.linalg.eigvalsh(s[:, None] * S * s[None, :])[-1]))
+        return best
+
+    def constants(self, kind, arr):
+        """kind 'entry': arr = P as a K x d array (entrywise metric); kind 'right': arr = C (d x d), M = I kron C."""
+        lam = self.lam
+        if kind == "entry":
+            Ment = 1.0 / arr
+            q = self.q_entry(Ment)
+            mvec = Ment.ravel()
+            lmaxM, pvec = float(mvec.max()), 1.0 / mvec
+            Tdiag = np.sqrt(mvec)
+            THT = Tdiag[:, None] * self.H * Tdiag[None, :]
+        else:
+            Cm = arr
+            q = self.q_right(Cm)
+            w, U = np.linalg.eigh(Cm)
+            lmaxM = float(w.max())
+            Ch = (U * np.sqrt(w)) @ U.T
+            T = np.kron(np.eye(self.K), Ch)
+            THT = T @ self.H @ T
+        R2 = self.r2_loss_cert(q) + lam * lmaxM
+        R2loc = self.r2_loss_local(q) + lam * lmaxM
+        out = {"R2P": R2, "R2P_local": R2loc}
+        if not self.soft:
+            mu = float(np.linalg.eigvalsh(THT)[0])
+            out.update(mu_glob=mu, mu_loc=mu)
+        else:
+            if kind == "entry":
+                BPB = self.B.T @ (pvec[:, None] * self.B)
+            else:
+                Pm = np.kron(np.eye(self.K), np.linalg.inv(Cm))
+                BPB = self.B.T @ Pm @ self.B
+            BPB = 0.5 * (BPB + BPB.T)
+            mu_glob = lam / float(np.linalg.eigvalsh(BPB)[-1])
+            mu_loc = float(sla.eigh(self.HS, BPB, eigvals_only=True)[0])
+            out.update(mu_glob=mu_glob, mu_loc=mu_loc)
+            if kind == "entry":
+                out["mu_loc_fullspace"] = float(np.linalg.eigvalsh(THT)[0])
+        out["kappa_glob"] = out["R2P"] / out["mu_glob"]
+        out["kappa_loc"] = out["R2P"] / out["mu_loc"]
+        out["kappa_loc_local_R2"] = out["R2P_local"] / out["mu_loc"]
+        if "mu_loc_fullspace" in out:
+            out["kappa_loc_fullspace"] = out["R2P"] / out["mu_loc_fullspace"]
+        return out
+
+
+def bases(inst):
+    p = inst.prob
+    V = (inst.Rstar ** 2).T @ inst.X2 / inst.n                           # K x d empirical Fisher diagonal at W_*
+    if inst.soft:
+        S = inst.Pstar * (1.0 - inst.Pstar)                              # n x K, diag of the softmax Hessians
+        h = S.T @ inst.X2 / inst.n + inst.lam
+    else:
+        h = np.repeat((np.einsum("ij,ij->j", inst.X, inst.X) / inst.n)[None, :], inst.K, axis=0) + inst.lam
+    return {"fisher^1/2": np.sqrt(V), "fisher^1": V, "hessian^1/2": np.sqrt(h), "hessian^1": h}, V, h
+
+
+def best_of(rows, key):
+    ok = [r for r in rows if np.isfinite(r[key])]
+    return min(ok, key=lambda r: r[key]) if ok else None
+
+
+def metric_table(name, s):
+    prob = C.problem(s)
+    inst = Instance(prob)
+    res = {"loss": prob.loss, "n": inst.n, "d": inst.d, "K": inst.K, "lam": inst.lam}
+    ident = inst.constants("entry", np.ones((inst.K, inst.d)))
+    res["identity"] = ident
+    # paper's covariance metric
+    hcov, Vcov = np.linalg.eigh(prob.c_loss * prob.Sigma_hat + prob.lam * np.eye(inst.d))
+    rows = []
+    for f in FLOORS:
+        g = np.maximum(hcov, f * hcov.max())
+        Cm = (Vcov / g) @ Vcov.T
+        r = inst.constants("right", Cm)
+        r["floor"] = f
+        rows.append(r)
+    res["covariance"] = {"rows": rows}
+    bs, V, h = bases(inst)
+    res["fisher_diag_stats"] = {"min_over_max": float(V.min() / V.max()),
+                                "row_spread": float((V.mean(axis=1).max() / V.mean(axis=1).min())),
+                                "col_spread": float((V.mean(axis=0).max() / V.mean(axis=0).min()))}
+    res["hessian_diag_stats"] = {"min_over_max": float(h.min() / h.max())}
+    # correlation between the Fisher diagonal and the Hessian diagonal minus lam (power-1 heuristic)
+    hl = h - inst.lam
+    res["fisher_vs_hessian"] = {"corr_log": float(np.corrcoef(np.log(V.ravel()), np.log(hl.ravel()))[0, 1]),
+                                "ratio_spread": float((V / hl).max() / (V / hl).min())}
+    for key, base in bs.items():
+        rows = []
+        for f in FLOORS:
+            r = inst.constants("entry", np.maximum(base, f * base.max()))
+            r.update(mode="floor", param=f)
+            rows.append(r)
+        for dl in DAMPS:
+            r = inst.constants("entry", base + dl * base.max())
+            r.update(mode="damp", param=dl)
+            rows.append(r)
+        res[key] = {"rows": rows}
+    # summaries
+    summ = {"identity": {"kappa_glob": ident["kappa_glob"], "kappa_loc": ident["kappa_loc"],
+                         "kappa_loc_local_R2": ident["kappa_loc_local_R2"]}}
+    for key in ["covariance"] + list(bs):
+        rr = res[key]["rows"]
+        bg, bl, bll = best_of(rr, "kappa_glob"), best_of(rr, "kappa_loc"), best_of(rr, "kappa_loc_local_R2")
+        tag = (lambda r: f"{r.get('mode', 'floor')}={r.get('param', r.get('floor'))}")
+        summ[key] = {"kappa_glob": bg["kappa_glob"], "at_glob": tag(bg), "kappa_loc": bl["kappa_loc"],
+                     "at_loc": tag(bl), "kappa_loc_local_R2": bll["kappa_loc_local_R2"], "at_loc_local_R2": tag(bll)}
+        if inst.soft and key != "covariance":
+            bf = best_of(rr, "kappa_loc_fullspace")
+            summ[key]["kappa_loc_fullspace"] = bf["kappa_loc_fullspace"]
+    res["summary"] = summ
+    res["sign"] = sign_constants(inst)
+    return res
+
+
+# ----------------------------------------------------------------------------------------------
+# (B) (l1, l_inf) constants of sign steps
+# ----------------------------------------------------------------------------------------------
+def sign_constants(inst):
+    p = inst.prob
+    K, d, n, lam = inst.K, inst.d, inst.n, inst.lam
+    c_inf1 = 1.0 if inst.soft else float(K)
+    l1sq = np.abs(inst.X).sum(axis=1) ** 2
+    l2sq = (inst.X ** 2).sum(axis=1)
+    Lmax_inf, Lbar_inf = c_inf1 * float(l1sq.max()), c_inf1 * float(l1sq.mean())
+    Lmax_op, Lbar_op = p.c_loss * float(l2sq.max()), p.c_loss * float(l2sq.mean())
+    A = p.c_loss * p.Sigma_hat + lam * np.eye(d)
+    if inst.soft:
+        mu_inf_glob = lam                                   # Theorem nfl, c_N = 1 for the entrywise max norm
+        mu_op_glob = lam
+        L_inf = min(Lbar_inf, p.c_loss * K * d * float(np.linalg.eigvalsh(p.Sigma_hat)[-1])) + lam * K * d
+    else:
+        mu_inf_glob = 1.0 / float(np.diag(np.linalg.inv(A)).max())
+        mu_op_glob = lam + float(np.linalg.eigvalsh(p.Sigma_hat)[0])
+        L_inf = K * d * float(np.linalg.eigvalsh(A)[-1])   # >= max_s sum_k s_k^T A s_k
+    mu_inf_loc = 1.0 / float(np.diag(np.linalg.inv(inst.H)).max())
+    L_op = p.L_op
+
+    def passes_per_e(mu, Lsm, Lmax, b=1):
+        A_age = n / b
+        Leff = Lsm + 10.0 * A_age * Lmax
+        rho = 1.0 - mu / Leff
+        return 1.0 / ((n / b) * (-math.log(rho)))
+    sp = passes_per_e(mu_inf_glob, L_inf, Lmax_inf)
+    pp = passes_per_e(mu_op_glob, L_op, Lmax_op)
+    return {"c_inf1": c_inf1, "Lmax_inf": Lmax_inf, "Lbar_inf": Lbar_inf, "Lmax_op": Lmax_op, "Lbar_op": Lbar_op,
+            "l1_over_l2_sq_at_max": float(l1sq.max() / l2sq.max()), "mean_l1sq_over_l2sq": float((l1sq / l2sq).mean()),
+            "mu_inf_glob": mu_inf_glob, "mu_inf_loc": mu_inf_loc, "mu_op_glob": mu_op_glob, "L_inf_upper": L_inf,
+            "L_op": L_op, "passes_per_e_sign": sp, "passes_per_e_polar": pp, "ratio_sign_over_polar": sp / pp}
+
+
+# ----------------------------------------------------------------------------------------------
+# (C) numerical checks of the lemmas
+# ----------------------------------------------------------------------------------------------
+def check_adam_direction(rng, trials=200000):
+    """Lemma 6: for weights w (first moment) and u (second moment) and scalars g_k = a + delta_k,
+    O = sum w g / sqrt(sum u g^2) satisfies a O >= |a| - c Delta_u, Delta_u = sqrt(sum u delta^2), with c = 2 when
+    w = u (normalized) and c = (1 + B) max(1, B) in general, B^2 = sum w^2 / u; and |O| <= B."""
+    out = {}
+    for b1, b2 in ((0.9, 0.9), (0.99, 0.99), (0.9, 0.999), (0.0, 0.9), (0.5, 0.9)):
+        T = 60
+        k = np.arange(T)
+        w = (1 - b1) * b1 ** k
+        u = (1 - b2) * b2 ** k
+        w, u = w / w.sum(), u / u.sum()                     # normalized (bias-corrected) weights
+        B = math.sqrt(float((w ** 2 / u).sum()))
+        c = 2.0 if b1 == b2 else (1 + B) * max(1.0, B)
+        a = rng.standard_normal(trials) * np.exp(rng.uniform(-3, 3, trials))
+        scale = np.exp(rng.uniform(-4, 4, trials))[:, None]
+        delta = rng.standard_normal((trials, T)) * scale
+        mode = rng.integers(0, 3, trials)                   # also adversarial-looking: constant and sign-flipping
+        delta[mode == 1] = (rng.standard_normal((trials, 1)) * scale)[mode == 1]
+        delta[mode == 2] = (-a[:, None] * (1 + rng.uniform(0, 2, (trials, 1))) * (k % 2 == 0))[mode == 2]
+        g = a[:, None] + delta
+        O = (g * w).sum(1) / np.sqrt((g * g * u).sum(1))
+        Du = np.sqrt((delta ** 2 * u).sum(1))
+        slack = a * O - (np.abs(a) - c * Du)
+        out[f"b1={b1},b2={b2}"] = {"B": B, "c": c, "min_slack_over_scale": float((slack / (np.abs(a) + Du)).min()),
+                                   "max_absO_over_B": float(np.abs(O).max() / B)}
+    return out
+
+
+def check_staleness(rng):
+    """Lemma 4 on two small instances: ||omega - grad F||_1 <= (theta Lmax + Lbar) max_i ||W - phi_i||_inf with
+    L_i = c_inf1 ||x_i||_1^2; ratio of the two sides (random states, random batches), and the tight case for LS."""
+    out = {}
+    for loss in ("softmax", "ls"):
+        mk = problems.make_softmax if loss == "softmax" else problems.make_matrix_ls
+        prob = mk(n=30, d=6, K=4, kappa=50.0, alpha=1.0, seed=3)
+        c1 = 1.0 if loss == "softmax" else float(prob.K)
+        L = c1 * np.abs(prob.X).sum(1) ** 2
+        worst = 0.0
+        for _ in range(3000):
+            W = rng.standard_normal((prob.K, prob.d)) * rng.uniform(0.1, 5)
+            Phi = W[None] + rng.standard_normal((prob.n, prob.K, prob.d)) * rng.uniform(0.01, 3) \
+                * (rng.random(prob.n) < 0.7)[:, None, None]
+            Z = np.stack([prob.grad_i(Phi[i], i) - prob.lam * Phi[i] for i in range(prob.n)])   # loss parts
+            zbar = Z.mean(0)
+            b = int(rng.integers(1, 5))
+            Bt = rng.choice(prob.n, b, replace=False)
+            theta = float(rng.uniform(0, 1))
+            gW = np.stack([prob.grad_i(W, j) - prob.lam * W for j in Bt])
+            omega = zbar + prob.lam * W + theta / b * (gW - Z[Bt]).sum(0)
+            err = np.abs(omega - prob.grad(W)).sum()
+            stale = np.abs(Phi - W[None]).max()
+            bound = (theta * L.max() + L.mean()) * stale
+            worst = max(worst, err / bound)
+        out[loss] = {"max_ratio_lhs_over_rhs": worst}
+    # tight case for least squares, one sample: Delta_kj = sign(x_j)
+    x = rng.standard_normal(7)
+    K = 5
+    Dl = np.repeat(np.sign(x)[None, :], K, axis=0)
+    c = np.outer(Dl @ x, x)
+    out["ls_tight_case_ratio"] = float(np.abs(c).sum() / (K * np.abs(x).sum() ** 2 * np.abs(Dl).max()))
+    return out
+
+
+def check_softmax_sup(rng, trials=20000):
+    """Lemma 3: sup_p lambda_max(D^1/2 (diag p - p p^T) D^1/2) = (q_(1) + q_(2)) / 4, and the inf->1 norm sup = 1."""
+    worst, best_attain, worst_inf1 = 0.0, 0.0, 0.0
+    for _ in range(trials):
+        K = int(rng.integers(2, 7))
+        q = np.exp(rng.uniform(-3, 3, K))
+        p = rng.dirichlet(np.ones(K) * rng.uniform(0.05, 2))
+        S = np.diag(p) - np.outer(p, p)
+        val = np.linalg.eigvalsh(np.sqrt(q)[:, None] * S * np.sqrt(q)[None, :])[-1]
+        qs = np.sort(q)
+        bound = (qs[-1] + qs[-2]) / 4
+        worst = max(worst, val / bound)
+        k, l = np.argsort(q)[-2:]
+        p2 = np.zeros(K)
+        p2[[k, l]] = 0.5
+        S2 = np.diag(p2) - np.outer(p2, p2)
+        best_attain = max(best_attain, np.linalg.eigvalsh(np.sqrt(q)[:, None] * S2 * np.sqrt(q)[None, :])[-1] / bound)
+        if K <= 6:
+            sgn = np.array(np.meshgrid(*[[-1.0, 1.0]] * K)).reshape(K, -1)
+            worst_inf1 = max(worst_inf1, float(np.einsum("ks,kl,ls->s", sgn, S, sgn).max()))
+    return {"max_value_over_formula": float(worst), "two_point_attains": float(best_attain),
+            "max_inf_to_1_norm": worst_inf1}
+
+
+def adam_table_run(prob, W0, eta_sched, idx, b1, b2, eps, scale=1.0):
+    """Table-fed Adam on least squares in the state u = (E, table errors, m, sqrt v), started from a scaled state."""
+    n, K, d = prob.n, prob.K, prob.d
+    Ws = prob.W_star
+    E = scale * (W0 - Ws)
+    Rerr = scale * ((W0 - Ws) @ prob.X.T).T              # n x K stored residual errors (table at W0)
+    m = np.zeros((K, d))
+    v = np.zeros((K, d))
+    for t, i in enumerate(idx):
+        eta = scale * eta_sched[t]
+        zbar_err = Rerr.T @ prob.X / n                     # (1/n) sum_i e_i x_i^T
+        ri = E @ prob.X[i]
+        omega = zbar_err + prob.lam * E + np.outer(ri - Rerr[i], prob.X[i])
+        m = b1 * m + (1 - b1) * omega
+        v = b2 * v + (1 - b2) * omega ** 2
+        sv = np.sqrt(v)
+        step = np.where(sv > 0, m / np.where(sv > 0, sv + eps, 1.0), 0.0)
+        Rerr[i] = ri                                       # refresh at W_t (before the step)
+        E = E - eta * step
+    return E, Rerr, m, np.sqrt(v)
+
+
+def check_scale_covariance(rng):
+    prob = problems.make_matrix_ls(n=40, d=6, K=3, kappa=100.0, alpha=1.0, seed=5)
+    optimum.solve_optimum(prob)
+    W0 = rng.standard_normal((prob.K, prob.d))
+    T = 200
+    idx = rng.integers(0, prob.n, T)
+    eta = 0.05 * 0.99 ** np.arange(T)
+    out = {}
+    for eps in (0.0, 1e-8):
+        for nsteps in (1, 30, 200):
+            a = adam_table_run(prob, W0, eta, idx[:nsteps], 0.9, 0.99, eps, 1.0)
+            s = 1e-3
+            bb = adam_table_run(prob, W0, eta, idx[:nsteps], 0.9, 0.99, eps, s)
+            rel = max(float(np.linalg.norm(bb[0] / s - a[0]) / np.linalg.norm(a[0])),
+                      float(np.linalg.norm(bb[1] / s - a[1]) / np.linalg.norm(a[1])))
+            out[f"eps={eps:g},steps={nsteps}"] = rel
+    return out
+
+
+def main():
+    t0 = time.perf_counter()
+    rng = np.random.default_rng(20261221)
+    res = {"instances": {}, "floors": list(FLOORS), "damps": list(DAMPS)}
+    print("(C) checks of the lemmas", flush=True)
+    res["check_adam_direction"] = ca = check_adam_direction(rng)
+    for k, v in ca.items():
+        print(f"  Lemma 6 {k}: B = {v['B']:.3f}, c = {v['c']:.2f}, min slack/(|a|+Delta) = "
+              f"{v['min_slack_over_scale']:.3e} (>= 0 expected), max |O|/B = {v['max_absO_over_B']:.4f}", flush=True)
+    res["check_staleness"] = cs = check_staleness(rng)
+    print(f"  Lemma 4: max lhs/rhs softmax {cs['softmax']['max_ratio_lhs_over_rhs']:.3f}, "
+          f"ls {cs['ls']['max_ratio_lhs_over_rhs']:.3f}; tight LS case ratio {cs['ls_tight_case_ratio']:.6f}", flush=True)
+    res["check_softmax_sup"] = cm = check_softmax_sup(rng)
+    print(f"  Lemma 3: max value/formula {cm['max_value_over_formula']:.6f} (<= 1), two-point attains "
+          f"{cm['two_point_attains']:.6f}, max inf->1 norm of softmax Hessians {cm['max_inf_to_1_norm']:.6f} (<= 1)",
+          flush=True)
+    res["check_scale_covariance"] = cc = check_scale_covariance(rng)
+    print("  Proposition 8 (scale covariance, s = 1e-3): " + ", ".join(f"{k}: {v:.2e}" for k, v in cc.items()),
+          flush=True)
+    for name, s in INSTANCES.items():
+        r = metric_table(name, s)
+        res["instances"][name] = r
+        sm = r["summary"]
+        print(f"\n(A) {name} ({r['loss']}, n={r['n']}, K x d = {r['K']} x {r['d']}); R_P^2/mu_P: global | local "
+              f"(certified R_P^2) | local (R_P^2 at W_*)  [best floor/damping]", flush=True)
+        for key, v in sm.items():
+            extra = f"  fullspace-local {v['kappa_loc_fullspace']:.0f}" if "kappa_loc_fullspace" in v else ""
+            print(f"  {key:12s} {v['kappa_glob']:10.0f} {v.get('at_glob', ''):12s} | {v['kappa_loc']:9.0f} "
+                  f"{v.get('at_loc', ''):12s} | {v['kappa_loc_local_R2']:9.0f} {v.get('at_loc_local_R2', '')}{extra}",
+                  flush=True)
+        fs, fh = r["fisher_diag_stats"], r["fisher_vs_hessian"]
+        print(f"  Fisher diagonal: min/max {fs['min_over_max']:.3e}, class spread {fs['row_spread']:.2f}, feature "
+              f"spread {fs['col_spread']:.2f}; corr(log F, log (h - lam)) = {fh['corr_log']:.3f}", flush=True)
+        sg = r["sign"]
+        print(f"  (B) sign: c_inf1 = {sg['c_inf1']:g}, Lmax_inf = {sg['Lmax_inf']:.3g} (Lmax_op = {sg['Lmax_op']:.3g},"
+              f" ratio {sg['Lmax_inf'] / sg['Lmax_op']:.1f}), mu_inf glob/loc = {sg['mu_inf_glob']:.3g}/"
+              f"{sg['mu_inf_loc']:.3g}, mu_op glob = {sg['mu_op_glob']:.3g}; certified passes per e: sign "
+              f"{sg['passes_per_e_sign']:.3g}, polar {sg['passes_per_e_polar']:.3g}, ratio "
+              f"{sg['ratio_sign_over_polar']:.1f}", flush=True)
+    res["seconds"] = time.perf_counter() - t0
+    with open(OUT, "w") as fh:
+        json.dump(res, fh, indent=1)
+    print(f"\nwrote {os.path.relpath(OUT, ROOT)} in {res['seconds']:.0f} s")
+
+
+if __name__ == "__main__":
+    main()
