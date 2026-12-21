@@ -1,0 +1,158 @@
+#!/usr/bin/env python3
+"""Run a command on a lightly loaded node of the Slurm cluster, one node per job, at low priority.
+
+The nodes are shared workstations of unequal size that other people use, with or without Slurm. This helper
+  * reads the live state of every node (cores, load, free memory) and keeps the idle, unloaded ones;
+  * gives a job the smallest class of node that fits its core request, so that large nodes stay free for large jobs;
+  * caps the number of jobs of this account that run at the same time (few by day, more in the evening and at night);
+  * always passes a memory request, runs the command under `nice -n 19` with single-threaded BLAS, and never asks for
+    more than one node per job.
+
+Usage (from the repository root):
+  python3 adam/tools/cluster.py nodes                         # table of usable nodes right now
+  python3 adam/tools/cluster.py status                        # jobs of this account
+  python3 adam/tools/cluster.py run    -c 16 -t 8  -- python3 adam/checks/x.py --workers 16
+        blocking (srun): the output of the command comes back on stdout; use for jobs of at most ~9 minutes
+  python3 adam/tools/cluster.py submit -c 24 -t 90 -n NAME -- python3 adam/experiments/y.py --workers 24
+        detached (sbatch): prints the job id; log in adam/results/logs/NAME.log (overwritten by a job of the same name)
+  python3 adam/tools/cluster.py wait JOBID [JOBID ...]         # block until these jobs have left the queue
+
+Inside a job, size a worker pool with len(os.sched_getaffinity(0)).
+Environment: ADAM_CLUSTER_CAP overrides the cap on simultaneous jobs.
+"""
+import argparse, datetime, math, os, random, shlex, socket, subprocess, sys, time
+
+ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+LOGDIR = os.path.join(ROOT, "adam", "results", "logs")
+DAY_CAP, NIGHT_CAP = 6, 26            # simultaneous jobs of the account (orchestrator and watchdog included):
+#                                       6 from 05:00 to 19:00 local time (jobs last at most 2 h, so the night's
+#                                       jobs are over when the day starts), 26 from 19:00 to 05:00
+MAX_LOAD = 0.6                        # a node with a higher 1-minute load is considered in use
+ENV = "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONUNBUFFERED=1"
+
+
+def sh(cmd):
+    return subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
+
+
+def cap():
+    if os.environ.get("ADAM_CLUSTER_CAP"):
+        return int(os.environ["ADAM_CLUSTER_CAP"])
+    h = datetime.datetime.now().hour
+    return DAY_CAP if 5 <= h < 19 else NIGHT_CAP
+
+
+def my_jobs():
+    out = sh(f"squeue -h -u {os.getuid()} -o '%i|%j|%T|%M|%l|%C|%N'")
+    return [l.split("|") for l in out.splitlines() if l.strip()]
+
+
+def nodes():
+    """All nodes as dicts; `ok` marks the idle, responding, unloaded ones that are not this machine."""
+    here = socket.gethostname().split(".")[0]
+    mine = {j[6] for j in my_jobs()}
+    res = []
+    for l in sh("sinfo -h -N -o '%N|%c|%O|%e|%T'").splitlines():
+        p = l.split("|")
+        if len(p) != 5:
+            continue
+        name, state = p[0], p[4]
+        try:
+            cpus, load, free = int(p[1]), float(p[2]), float(p[3])
+        except ValueError:
+            cpus, load, free = int(p[1]) if p[1].isdigit() else 0, 99.0, 0.0
+        ok = state == "idle" and load <= MAX_LOAD and name != here and name not in mine and free >= 8000
+        res.append(dict(name=name, cpus=cpus, load=load, free_mb=free, state=state, ok=ok))
+    return res
+
+
+def choose(c, mem_mb):
+    """Names to exclude so that Slurm places the job on the smallest suitable class of unloaded idle nodes."""
+    alln = nodes()
+    fit = [n for n in alln if n["ok"] and n["cpus"] >= c and n["free_mb"] >= mem_mb]
+    if not fit:
+        return None, alln
+    classes = sorted({n["cpus"] for n in fit})
+    pool = []
+    for k in classes:                      # smallest class first; widen until a few candidates exist
+        pool += [n for n in fit if n["cpus"] == k]
+        if len(pool) >= 4:
+            break
+    keep = {n["name"] for n in pool}
+    return [n["name"] for n in alln if n["name"] not in keep], alln
+
+
+def wait_for_slot(max_wait_min):
+    t0 = time.time()
+    while len(my_jobs()) >= cap():
+        if time.time() - t0 > 60 * max_wait_min:
+            sys.exit(f"cluster.py: {len(my_jobs())} jobs of this account are queued or running (cap {cap()}); "
+                     f"waited {max_wait_min} min. Retry later or run a smaller check locally.")
+        time.sleep(15 + 10 * random.random())
+
+
+def build(args, kind):
+    c = max(1, args.cpus)
+    mem_gb = args.mem_gb if args.mem_gb else min(48, max(4, 2 * c))
+    wait_for_slot(args.max_wait)
+    excl, alln = choose(c, 1000 * mem_gb)
+    if excl is None:
+        sys.exit(f"cluster.py: no idle unloaded node with {c} cores and {mem_gb} GB free; lower -c or retry later")
+    cmd = " ".join(shlex.quote(a) for a in args.cmd)
+    inner = f"cd {shlex.quote(ROOT)} && {ENV} nice -n 19 {cmd}"
+    name = "adam-" + (args.name or "job")
+    opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {min(120, args.minutes)} --job-name={shlex.quote(name)} "
+            f"--exclude={','.join(excl)}")
+    if kind == "run":
+        return f"srun --quiet {opts} bash -c {shlex.quote(inner)}"
+    os.makedirs(LOGDIR, exist_ok=True)
+    log = os.path.join(LOGDIR, (args.name or "job") + ".log")
+    return f"sbatch --parsable {opts} -o {shlex.quote(log)} --open-mode=truncate --wrap {shlex.quote(inner)}"
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="what", required=True)
+    sub.add_parser("nodes"); sub.add_parser("status")
+    w = sub.add_parser("wait"); w.add_argument("ids", nargs="+"); w.add_argument("--max-min", type=float, default=115)
+    for k in ("run", "submit"):
+        p = sub.add_parser(k)
+        p.add_argument("-c", "--cpus", type=int, default=8)
+        p.add_argument("-t", "--minutes", type=int, default=10 if k == "run" else 60)
+        p.add_argument("-n", "--name", default=None)
+        p.add_argument("--mem-gb", type=int, default=0)
+        p.add_argument("--max-wait", type=float, default=30, help="minutes to wait for a free slot under the cap")
+        p.add_argument("cmd", nargs=argparse.REMAINDER)
+    a = ap.parse_args()
+    if a.what == "nodes":
+        ns = nodes(); ok = [n for n in ns if n["ok"]]
+        print(f"{len(ok)} usable nodes of {len(ns)} (idle, load <= {MAX_LOAD}); cap on simultaneous jobs now: {cap()}")
+        by = {}
+        for n in ok:
+            by.setdefault(n["cpus"], []).append(n)
+        for k in sorted(by):
+            print(f"  {k:2d} cores: {len(by[k]):3d} nodes, median free memory {sorted(x['free_mb'] for x in by[k])[len(by[k])//2]/1000:.0f} GB")
+        return
+    if a.what == "status":
+        js = my_jobs(); print(f"{len(js)} jobs (cap {cap()})")
+        for j in js:
+            print("  " + " ".join(j))
+        return
+    if a.what == "wait":
+        t0 = time.time(); ids = set(a.ids)
+        while ids & {j[0].split('_')[0] for j in my_jobs()} | (ids & {j[0] for j in my_jobs()}):
+            if time.time() - t0 > 60 * a.max_min:
+                sys.exit("cluster.py wait: time out")
+            time.sleep(20)
+        return
+    if a.cmd and a.cmd[0] == "--":
+        a.cmd = a.cmd[1:]
+    if not a.cmd:
+        sys.exit("cluster.py: no command given after --")
+    line = build(a, a.what)
+    r = subprocess.run(line, shell=True)
+    sys.exit(r.returncode)
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,32 @@
+% Shared preamble of the notes of the Adam study (paper/adam/notes/). Each note starts with \input{preamble} and
+% contains its own \begin{document} ... \end{document}. Build from this folder:
+%   pdflatex -output-directory=<a build folder outside the repository> <note>.tex
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx,booktabs,enumitem,xcolor}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\setlength{\emergencystretch}{2em}
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\newtheorem{assumption}{Assumption}
+\renewcommand{\theassumption}{\Alph{assumption}}
+\theoremstyle{remark}
+\newtheorem{remark}[theorem]{Remark}
+\input{../../../theory/bias_law/shared/macros}
+\providecommand{\norm}[1]{\left\|#1\right\|}
+\providecommand{\abs}[1]{\left|#1\right|}
+\providecommand{\sign}{\operatorname{sign}}
+\providecommand{\diag}{\operatorname{diag}}
+\providecommand{\Var}{\operatorname{Var}}
+\providecommand{\bo}{\beta_1}
+\providecommand{\bt}{\beta_2}
+% status tags, as in the paper of the project: [p] proved, [d] derived (formal), [n] numerical, [h] heuristic, [o] open
+\providecommand{\status}[1]{\textsc{[#1]}}

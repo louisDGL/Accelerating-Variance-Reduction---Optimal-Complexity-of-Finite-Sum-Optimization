@@ -1,0 +1,7 @@
+# logs of cluster jobs and bulky caches stay local; JSON summaries are versioned
+results/logs/
+results/*.pkl
+results/*.npz
+results/tmp_*/
+__pycache__/
+*.pyc

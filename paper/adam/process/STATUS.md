@@ -1,0 +1,65 @@
+# Adam study: status
+
+Kept current by the orchestrator. The request, the notation, the working hypotheses H1-H8 and the rules common to all
+agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
+
+## Questions for the user
+
+None yet.
+
+## State (2026-12-21, 15:30 CET)
+
+- Scaffold in place: `adam/` (`lab/`, `checks/`, `experiments/`, `results/`, `tools/cluster.py`) and `paper/adam/`
+  (`notes/preamble.tex`, `process/BRIEF.md`, this file).
+- One scout has run (`adam/checks/scout_meanfield_1d.py`, Monte Carlo, dimension one, unreviewed; table in `BRIEF.md`,
+  Section 4): the zero of Adam's stationary mean field follows a `1/b` law whose constant goes from the sign-descent
+  constant of paper I at `beta2 = 0` to `(1-beta1)(1-beta2)/(2(1-beta1 beta2))` as `beta2 -> 1`.
+- No agent has run yet. No compute job has run. Nothing is proved.
+
+## Plan
+
+Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
+report only after a second agent, briefed to refute it, has failed to do so; its status (proved, derived, numerical,
+heuristic, open, refuted) is recorded here.
+
+**Phase 1: state of the art, formalization, first numerics (wave 1, ten agents).**
+
+| Label | Task | Output |
+|---|---|---|
+| L1 | Literature: where Adam, RMSProp and sign-type steps with memory converge; bias and limit points; non-convergence and conditions on `beta2`; decorrelation fixes (delayed or independent second moment); stationary analyses; Adam as sign descent with variance adaptation; heavy-tailed class imbalance. Verdict on the novelty of H1-H3, H8. | `paper/adam/notes/lit_adam_limit.md` |
+| L2 | Literature: variance reduction inside adaptive, sign and normalized steps (SVRG/SAGA with Adam or AdaGrad, momentum-based variance reduction, preconditioned SVRG/SAGA), linear rates, geometric step decay. Verdict on the novelty of H7 and of table-based Adam variants. | `paper/adam/notes/lit_vr_adaptive.md` |
+| L3 | Literature: Edgeworth and Cornish-Fisher expansions for self-normalized sums and Student's statistic, lattice summands, expansions of smooth functionals without Cramér's condition, weighted sums. Tools for H2-H4, with exact statements. | `paper/adam/notes/lit_selfnormalized.md` |
+| L4 | Literature: Muon, Shampoo, SOAP and whitening as one family; theory of Muon near optima published since the papers; the strongest published methods for strongly convex finite sums (what a new algorithm must beat, and on which benchmarks). | `paper/adam/notes/lit_matrix_family_sota.md` |
+| T1 | Theory (session model): H1 and H5. Statement and proof that Adam with fixed `beta1, beta2` and decreasing steps converges to the zero of its mean field; monotonicity of the scalar mean field (prove it or find a counterexample); the chain `(m, v)`; `eps >= 0`. | `paper/adam/notes/t1_convergence.tex` |
+| T2 | Theory: H2 and H3. The constant `C(beta1, beta2)` as an explicit Gaussian functional, its expansion as `beta2 -> 1` with a remainder, its limit at `beta2 = 0` (consistency with `b_eff` of paper I), a table of values; the law in `1 - beta2` at any batch size. | `paper/adam/notes/t2_first_order_law.tex` |
+| T3 | Theory (session model): H4. Discrete noise: for `beta2` in `(0,1)` the `1/b` law for bounded lattice noise, with rates; failure at `beta2 = 0`; the crossover in `b beta2`. | `paper/adam/notes/t3_discrete.tex` |
+| T4 | Theory: H7 and the transfer of the SAGA-to-Muon paper. Which statements hold for sign and Adam steps (no-free-lunch theorem, mirror-descent theorem, fixed point with a table, staleness bound, linear rate with bounded ages, scale-invariant Markov chain with `(m, v)`), with proofs, and what fails. | `paper/adam/notes/t4_finite_sums.tex` |
+| N1 | Numerics: an accurate solver of the stationary mean field in dimension one (simulation with common random numbers; exact enumeration for lattice noise and short memories); tests of H2, H3, H4, H8 on the cluster. | `adam/lab/meanfield.py`, `adam/checks/`, `adam/results/` |
+| N2 | Numerics: SAGA and L-SVRG estimators inside Adam-type steps on the instances of the SAGA-to-Muon paper (reusing `muon/lab`): table feeding `m` and `v`, `v` from raw gradients, frozen table-based diagonal metric, cooldown against constant steps; baselines SAGA, the SAGA-Muon recipe, Adam, the sign control. First screening on the cluster. | `adam/lab/vradam.py`, `adam/experiments/`, `adam/results/` |
+
+**Phase 2: contradiction (wave 2).** One refuter per theory note (numerical attack and audit of the proof), one
+novelty verifier per result claimed new (opens the sources, looks for closer prior art), one reviewer per numerics
+script (bugs, statistics, fairness of comparisons). Notes are corrected or their claims downgraded.
+
+**Phase 3: the algorithm (waves 3 and 4).** A panel of three independent designs (from the bias law: a normalization
+whose mean field has no bias; from the finite-sum recipe: table, scale-invariant steps, schedule or automatic length;
+from the matrix family H6: whitened matrix steps with memory), two judges, implementation, then a fair benchmark on
+the cluster (protocol of Section 2.3 of the SAGA-to-Muon paper: same tuning budget for every method, tuning seeds
+separate from confirmation seeds, step grids of ratio `2^(1/4)`; the paper's instances and MNIST softmax), and an
+adversarial review of the protocol. A negative outcome is reported as such.
+
+**Phase 4: the report.** `paper/adam/report_adam.tex` in the style of `paper/paper_saga_to_muon.tex`: overview first,
+findings with status tags and hypotheses, limitations, where each number comes from; figures drawn by scripts of
+`adam/experiments/`; two reviewers of the text against its sources and one verifier; final message for the user.
+
+## Next step
+
+Phase 1, wave 1: launch L1-L4, T1-T4, N1, N2.
+
+## Compute jobs
+
+None.
+
+## Log
+
+- 2026-12-21 15:30. Scaffold, brief, plan; scout script saved. Orchestrator launched in a detached session.

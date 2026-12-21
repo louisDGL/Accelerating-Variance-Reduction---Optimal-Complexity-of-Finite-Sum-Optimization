@@ -1,0 +1,9 @@
+*.aux
+*.log
+*.out
+*.toc
+*.bbl
+*.blg
+*.synctex.gz
+# machine-specific operation files of the detached orchestrator: kept local
+process/ops/
