@@ -1,0 +1,402 @@
+% Note T4 of the Adam study (hypothesis H7): SAGA tables inside sign and Adam steps. Agent T4, 2026-12-21.
+% Status: written by one agent, NOT reviewed. Build from this folder:
+%   pdflatex -output-directory=<build folder outside the repository> t4_finite_sums.tex
+% Numbers: adam/checks/t4_metric_constants.py -> adam/results/t4_metric_constants.json.
+\input{preamble}
+\providecommand{\nmax}[1]{\|#1\|_{\max}}
+\providecommand{\none}[1]{\|#1\|_{1}}
+\providecommand{\Lb}{\bar L^{\infty}}
+\providecommand{\Lm}{L^{\infty}_{\max}}
+\providecommand{\Leff}{L_{\mathrm{eff}}}
+\begin{document}
+\begin{center}
+{\large\bfseries T4. SAGA tables inside sign and Adam steps: what transfers from the polar case (H7)}\\[2pt]
+{\small Adam study, agent T4, 21 December 2026. One agent, not reviewed: to be attacked in the contradiction phase.}
+\end{center}
+
+\paragraph{Summary.} We transfer the finite-sum statements of \texttt{paper/paper\_saga\_to\_muon.tex} (Theorem nfl,
+Proposition comp (c), Proposition schedule; proofs F12--F16 of \texttt{muon/notes\_theory.md}) from polar steps to sign
+steps and to Adam's step fed by a SAGA table, for ridge generalized linear models. Status tags: \status{p} proved here
+with a complete proof, \status{d} derived (formal), \status{n} numerical, \status{h} heuristic, \status{o} open.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item \status{p} No free lunch in the $\ell_\infty$ geometry and in every fixed diagonal metric (Corollary~\ref{cor:nfl}):
+on ridge softmax/logistic models $\mu_\infty(F)=\lambda$ and $L_\infty(f_i)=c^{(i)}_{\infty\to1}\norm{x_i}_1^2+\lambda Kd$
+exactly; a frozen Adam preconditioner never improves the worst-case per-sample condition number. Nothing is said for a
+metric that moves along the trajectory.
+\item \status{p} Table-fed Adam ($m$ and $v$ from the SAGA estimator) has exactly one fixed point, $(W_\ast$, table at
+$W_\ast$, $m=0$, $v=0)$, for $\epsilon>0$ and for $\epsilon=0$ with the convention ``no step where $v=0$''
+(Proposition~\ref{prop:fixed}).
+\item \status{p} Staleness in the pair ($\ell_1$ error, $\ell_\infty$ path):
+$\none{\omega-\nabla F(W)}\le(\vartheta\Lm+\Lb)\max_i\nmax{W-\phi_i}$ with $L_i^\infty=c^{(i)}_{\infty\to1}\norm{x_i}_1^2$;
+$c_{\infty\to1}=K$ for least squares (a factor $K$, attained), $1$ for softmax (Lemma~\ref{lem:stale}).
+\item \status{p} Sign steps fed by a table on a geometric schedule converge linearly with the constants
+$(\mu_\infty,L_\infty,\Lm,\Lb)$ in place of the spectral ones (Proposition~\ref{prop:sign}); the certificate is $33$ to
+$238$ times slower than the spectral one on the six instances of the paper \status{n}.
+\item \status{p} Adam's direction obeys $\inner{\nabla F}{\hat m/\sqrt{\hat v}}\ge\none{\nabla F}-c\,\Xi$, with $\Xi$ the
+windowed error of the inputs, $c=2$ if $\bo=\bt$ (Lemma~\ref{lem:dir}). Consequence \status{p}: for $\bo^2<\bt<1$,
+$\epsilon=0$ and bounded ages, table-fed Adam has an objective floor at most $C\eta^2$ at a constant learning rate and
+converges linearly on a slow enough geometric schedule (Theorem~\ref{thm:adam}). \status{p} On least squares with
+$\epsilon=0$ the rescaled state is a time-homogeneous Markov chain (Proposition~\ref{prop:scale}): the floor of a
+constant learning rate is \emph{exactly} proportional to $\eta^2$ in law (its constant is that of a stationary law whose
+existence is \status{o}), and a geometric cooldown converges iff the rescaled chain is stable \status{o}.
+\item \status{p} With $v$ replaced by the raw per-sample second moments stored in the table,
+$V=(R\circ R)^\top(X\circ X)/n$, the metric tends to a positive diagonal limit (empirical Fisher diagonal at $W_\ast$)
+when the problem does not interpolate; frozen, the method is SAGA in a fixed metric (Proposition~\ref{prop:raw}).
+\status{d} The power $1$, not Adam's $1/2$, mimics the Hessian diagonal (Bartlett identity).
+\item \status{n} On the six instances of the paper no diagonal metric (Fisher or Hessian diagonal, power $1/2$ or $1$,
+best floor or damping) improves the per-sample condition number by more than $5\%$; the feature-covariance metric
+improves it up to $162$-fold. The instances have Haar-rotated features; on axis-aligned twins the diagonal metrics do
+help (Table~\ref{tab:kappa}).
+\end{enumerate}
+
+\section{Setting and constants}\label{sec:setting}
+
+(GLM) $F(W)=\frac1n\sum_{i=1}^n\ell_i(Wx_i)+\frac\lambda2\nF W^2$, $W\in\R^{K\times d}$, $\ell_i$ convex and $C^2$,
+$x_i\ne0$; $\rho_i(W)=\nabla\ell_i(Wx_i)\in\R^K$, $g_i(W)=\rho_i(W)x_i^\top$ (loss part of the per-sample gradient),
+$f_i(W)=\ell_i(Wx_i)+\frac\lambda2\nF W^2$, $D(W)=F(W)-F_\ast$, $W_\ast$ the minimizer. A SAGA table stores
+$z_i=g_i(\phi_i)$, $\phi_i$ the iterate at which entry $i$ was last replaced (all entries filled at $W_0$); at iteration
+$t$ a batch $B_t$ of $b$ distinct indices is chosen by any rule,
+\[
+\omega_t=\bar z+\lambda W_t+\frac\vartheta b\sum_{j\in B_t}\big(g_j(W_t)-z_j\big),\qquad\vartheta\in[0,1],
+\]
+and the entries of $B_t$ are then replaced by $g_j(W_t)$ (the SAGA estimator for $\vartheta=1$; with every $\phi_i$
+equal to a reference point it is the L-SVRG estimator, and every statement below holds for it). The \emph{age} of entry
+$i$ at iteration $t$ is $t-t_i$, $\phi_i=W_{t_i}$.
+
+\paragraph{Entrywise norms.} $\none A=\sum_{k,j}\abs{A_{kj}}$ and $\nmax A=\max_{k,j}\abs{A_{kj}}$ are dual. For a
+symmetric $K\times K$ matrix $S$, $\norm{S}_{\infty\to1}=\max_{s,t\in\{\pm1\}^K}s^\top St$, which equals
+$\max_s s^\top Ss$ when $S\succeq0$ (Cauchy--Schwarz for the semi-inner product of $S$), and
+$\norm S_{\infty\to\infty}$ is the largest row $\ell_1$ norm. Let
+$c^{(i)}_{\infty\to1}=\sup_z\norm{\nabla^2\ell_i(z)}_{\infty\to1}$, $L_i^\infty=c^{(i)}_{\infty\to1}\norm{x_i}_1^2$,
+$\Lm=\max_iL_i^\infty$, $\Lb=\frac1n\sum_iL_i^\infty$. $\mu_\infty$ and $L_\infty$ are the best constants in
+$\mu_\infty\nmax\Delta^2\le D^2F(W)[\Delta,\Delta]\le L_\infty\nmax\Delta^2$; $L_\infty=\sup_W\norm{\nabla^2F(W)}_{\infty\to1}$,
+and $\mu_\infty$-strong convexity gives the dual Polyak--\L{}ojasiewicz inequality $\none{\nabla F(W)}^2\ge2\mu_\infty D(W)$
+(minimize $F(W)+\inner{\nabla F(W)}{\Delta}+\frac{\mu_\infty}2\nmax\Delta^2$ over $\Delta$) and
+$D(W)\ge\frac{\mu_\infty}2\nmax{W-W_\ast}^2$. The spectral constants $\mu_{\rm op},L_{\rm op}$ and $L_i=c_\ell\norm{x_i}^2$
+are those of Proposition schedule of the paper ($c_\ell=\frac12$ softmax, $1$ least squares).
+
+\begin{lemma}[constants of the two losses]\label{lem:losses}\status{p}
+(a) Least squares, $\ell_i(z)=\frac12\norm{z-y_i}^2$: $\nabla^2\ell_i=I_K$, $c_{\infty\to1}=K$, $c_{\infty\to\infty}=1$.
+(b) Softmax, $\nabla^2\ell_i=S_p=\diag(p)-pp^\top$, $p$ in the open simplex: $s^\top S_ps=1-(p^\top s)^2$ for
+$s\in\{\pm1\}^K$, so $c_{\infty\to1}=1$ (approached for $p\to(\frac12,\frac12,0,\dots)$); $\norm{S_p}_{\infty\to\infty}=\max_k2p_k(1-p_k)\le\frac12$.
+(c) For $q\in\R_+^K$ with two largest entries $q_{(1)}\ge q_{(2)}$ and $Q=\diag(q)$:
+$\sup_p\lambda_{\max}(Q^{1/2}S_pQ^{1/2})=(q_{(1)}+q_{(2)})/4$.
+\end{lemma}
+\begin{proof}
+(a) is immediate. (b) $s^\top S_ps=\sum_kp_ks_k^2-(\sum_kp_ks_k)^2=1-(p^\top s)^2$; row $k$ of $S_p$ has $\ell_1$ norm
+$p_k(1-p_k)+p_k\sum_{l\ne k}p_l=2p_k(1-p_k)$. (c) For a unit vector $v$, $v^\top Q^{1/2}S_pQ^{1/2}v$ is the variance of
+the random variable equal to $a_k=\sqrt{q_k}v_k$ with probability $p_k$; by Popoviciu's inequality it is at most
+$(\max_ka_k-\min_ka_k)^2/4\le(\sqrt{q_{k_1}}\abs{v_{k_1}}+\sqrt{q_{k_2}}\abs{v_{k_2}})^2/4\le(q_{k_1}+q_{k_2})/4$ (two distinct
+indices; Cauchy--Schwarz), hence at most $(q_{(1)}+q_{(2)})/4$. For $p$ uniform on the indices of $q_{(1)},q_{(2)}$ the
+restricted matrix is $\frac14\big(\begin{smallmatrix}q_{(1)}&-\sqrt{q_{(1)}q_{(2)}}\\-\sqrt{q_{(1)}q_{(2)}}&q_{(2)}\end{smallmatrix}\big)$,
+with eigenvalue $(q_{(1)}+q_{(2)})/4$; the supremum over the open simplex is approached.
+\end{proof}
+Checked numerically on $20{,}000$ random $(q,p)$, $K\le6$ (\texttt{check\_softmax\_sup}: ratio to the formula at most
+$1.000000$, attained by the two-point law) \status{n}.
+
+\section{No free lunch for sign descent and for a frozen Adam metric (item 1)}\label{sec:nfl}
+
+Theorem nfl of the paper (quoted): \emph{``Consider (GLM) and assume that there is a sequence $W_t$ with
+$\max_i\|\nabla^2\ell_i(W_tx_i)\|_{\rm op}\to0$ (logistic and softmax losses with nonzero $x_i$: $W_t=tW_1$ for almost
+every $W_1$). Let $N$ be any norm on $\R^{K\times d}$ and $c_N=\max_{\|\Delta\|_F=1}N(\Delta)$. Then
+$\mu_N(F)=\lambda/c_N^2$ and $L_N(g)\ge L_F(g)/c_N^2$ for every convex $C^2$ function $g$. Consequently
+$\kappa_N(F)\ge\kappa_F(F)$ and $L_N(f_i)/\mu_N(F)\ge L_F(f_i)/\mu_F(F)=(c_i\|x_i\|^2+\lambda)/\lambda$ for every $i$.''}
+
+\begin{corollary}\label{cor:nfl}\status{p} Under the hypothesis of Theorem nfl:
+(a) for the entrywise max norm, $c_N=1$, $\mu_\infty(F)=\lambda$ ($=\mu_F=\mu_{\rm op}$) and
+$L_\infty(f_i)=c^{(i)}_{\infty\to1}\norm{x_i}_1^2+\lambda Kd$, so the per-sample condition number of the $\ell_\infty$
+geometry is $(c^{(i)}_{\infty\to1}\norm{x_i}_1^2+\lambda Kd)/\lambda$: its loss part exceeds the Euclidean one by
+$c^{(i)}_{\infty\to1}\norm{x_i}_1^2/(c_i\norm{x_i}_2^2)\in[2,2d]$ for softmax, its regularizer part by $Kd$;
+(b) for a diagonal metric $N_P(\Delta)=(\sum_{kj}P_{kj}\Delta_{kj}^2)^{1/2}$, $P>0$ (Adam's preconditioner frozen at any
+value), $c_N^2=\max P$, $\mu_P(F)=\lambda/\max P$ and $L_P(f_i)/\mu_P(F)\ge(c_i\norm{x_i}^2+\lambda)/\lambda$ for every $i$.
+\end{corollary}
+\begin{proof}
+(a) $\nmax\Delta\le\nF\Delta$ with equality for one nonzero entry, so $c_N=1$. For fixed $W$,
+$\Delta\mapsto(\Delta x_i)^\top\nabla^2\ell_i(Wx_i)(\Delta x_i)+\lambda\nF\Delta^2$ is convex, so its maximum on the cube
+$\nmax\Delta\le1$ is attained at a vertex $\Delta\in\{\pm1\}^{K\times d}$, where $\lambda\nF\Delta^2=\lambda Kd$; the first
+term is at most $\norm{\nabla^2\ell_i}_{\infty\to1}\norm{\Delta x_i}_\infty^2\le\norm{\nabla^2\ell_i}_{\infty\to1}\norm{x_i}_1^2$,
+with equality at the vertex $\Delta=s\,\sign(x_i)^\top$, $s$ maximizing $s^\top\nabla^2\ell_i s$. Take the supremum over
+$W$ ($Wx_i$ ranges over $\R^K$). The ratio bound uses $\norm{x}_1^2\in[\norm x_2^2,d\norm x_2^2]$ and Lemma~\ref{lem:losses}.
+(b) $\max_{\nF\Delta=1}\sum P_{kj}\Delta_{kj}^2=\max P$; apply the theorem.
+\end{proof}
+
+\paragraph{What it does not say.} (i) The infimum $\mu_N(F)=\lambda/c_N^2$ is approached only along $W=tW_1$,
+$t\to\infty$; it says nothing about local constants at $W_\ast$, which govern the end of a run of any method whose
+metric converges (Section~\ref{sec:raw}). (ii) Adam's step $\eta\,m/\sqrt v$ uses a metric that depends on the
+trajectory: it is not steepest descent for any fixed norm, and no global constant of a fixed norm controls it; any gain
+of such a method over Euclidean SAGA on ridge softmax is a property of the trajectory, as for the polar metrics of the
+paper (finding M4). (iii) For least squares the hypothesis fails and a fixed metric can improve the certified constant
+(Table~\ref{tab:kappa}: covariance metric $45$ against $7297$ on ls-cond).
+
+\section{Fixed points of table-fed Adam (item 2)}\label{sec:fixed}
+
+\emph{Table-fed Adam}: with $\omega_t$ as above, $m_t=\bo m_{t-1}+(1-\bo)\omega_t$, $v_t=\bt v_{t-1}+(1-\bt)\omega_t^2$,
+$W_{t+1}=W_t-\eta_t\,m_t/(\sqrt{v_t}+\epsilon)$ coordinatewise (with or without the bias corrections, which multiply
+the step by the positive factor $\kappa_t=\sqrt{1-\bt^{t+1}}/(1-\bo^{t+1})$); the entries of $B_t$ are refreshed at
+$W_t$. For $\epsilon=0$ we take the convention that coordinate $c$ does not move when $v_{t,c}=0$.
+
+\begin{proposition}[fixed points]\label{prop:fixed}\status{p} Let $\bo,\bt\in[0,1)$, $\eta>0$, and call a state
+$(W,(z_i),m,v)$ fixed if no batch of the support of the batch rule changes it, the support covering every index.
+For $\epsilon>0$, and for $\epsilon=0$ with the convention above, the only fixed state is
+$W=W_\ast$, $z_i=g_i(W_\ast)$ for all $i$, $m=0$, $v=0$.
+\end{proposition}
+\begin{proof}
+If no batch changes the table, $z_j=g_j(W)$ for every $j$, so $\omega=\nabla F(W)$ for every batch. If $m$ does not
+change, $(1-\bo)(\omega-m)=0$, so $m=\nabla F(W)$; if $v$ does not change, $v=\nabla F(W)^2$. If $W$ does not change the
+step vanishes. For $\epsilon>0$ this forces $m=0$, hence $\nabla F(W)=0$, $W=W_\ast$, $v=0$. For $\epsilon=0$ the step is
+$\sign(\nabla F(W))$ on the coordinates where $\nabla F(W)\ne0$ ($m_c/\sqrt{v_c}=g/\abs g$) and $0$ elsewhere, so it vanishes
+iff $\nabla F(W)=0$. Conversely, at the stated state every $\omega_j=\nabla F(W_\ast)+g_j(W_\ast)-z_j=0$, so $m,v$ stay
+at $0$, the step is $0$ and the refresh writes the same entries.
+\end{proof}
+The fixed point is the only one, as in Proposition comp (c) of the paper, but it is \emph{not attracting} at a constant
+learning rate when $\epsilon=0$: near it the step keeps the length scale $\eta$ (Section~\ref{sec:adam}). For
+$\epsilon>0$, once $\sqrt{v}\ll\epsilon$ the step is $(\eta/\epsilon)\,m$: SAGA with heavy-ball momentum at the
+Euclidean step $\eta/\epsilon$ \status{d}, attracting only if $\eta/\epsilon$ is below its stability threshold
+\status{h} (tested in Section~\ref{sec:num}).
+
+\section{Staleness in the pair ($\ell_1$, $\ell_\infty$) (item 3)}\label{sec:stale}
+
+\begin{lemma}[staleness]\label{lem:stale}\status{p} For every $W$, every batch $B$ of $b$ distinct indices and every
+$\vartheta\ge0$, with $c_i=g_i(W)-z_i$,
+\[
+\none{\omega-\nabla F(W)}\le\sum_i\Big|\frac{\vartheta\,\mathbf 1[i\in B]}b-\frac1n\Big|\none{c_i}
+\le\frac\vartheta b\sum_{j\in B}L_j^\infty\nmax{W-\phi_j}+\frac1n\sum_iL_i^\infty\nmax{W-\phi_i}
+\le(\vartheta\Lm+\Lb)\max_i\nmax{W-\phi_i}.
+\]
+The factor $c_{\infty\to1}$ cannot be lowered: for least squares and $W-\phi_i=\delta\,\ones\,\sign(x_i)^\top$,
+$\none{c_i}=K\delta\norm{x_i}_1^2=L_i^\infty\nmax{W-\phi_i}$.
+\end{lemma}
+\begin{proof}
+$\nabla F(W)=\bar z+\lambda W+\frac1n\sum_ic_i$, so $\omega-\nabla F(W)=\sum_iw_ic_i$ with
+$w_i=\vartheta\mathbf 1[i\in B]/b-1/n$, $\abs{w_i}\le\vartheta\mathbf 1[i\in B]/b+1/n$. The $\ell_1$ norm of a rank-one matrix
+is $\none{ax^\top}=\norm a_1\norm x_1$, so $\none{c_i}=\norm{\rho_i(W)-\rho_i(\phi_i)}_1\norm{x_i}_1$, and
+$\rho_i(W)-\rho_i(\phi_i)=\int_0^1\nabla^2\ell_i(z_s)(W-\phi_i)x_i\,ds$ gives
+$\norm{\rho_i(W)-\rho_i(\phi_i)}_1\le c^{(i)}_{\infty\to1}\norm{(W-\phi_i)x_i}_\infty\le c^{(i)}_{\infty\to1}\norm{x_i}_1\nmax{W-\phi_i}$.
+Tight case: $(W-\phi_i)x_i=\delta\norm{x_i}_1\ones$, whose $\ell_1$ norm is $K\delta\norm{x_i}_1$.
+\end{proof}
+So, against F12 ($L_i=c_\ell\norm{x_i}_2^2$, spectral path), the constant is multiplied by
+$(c_{\infty\to1}/c_\ell)\norm{x_i}_1^2/\norm{x_i}_2^2$: between $K$ and $Kd$ for least squares (a factor $K$ is there),
+between $2$ and $2d$ for softmax. On the instances $\Lm/L_{\max}=70$ (soft-mem), $352$ (ls-mem), $51$ (soft-cond), $203$
+(ls-cond), $329$ (ls-orth), $33$ (soft-sq) \status{n}. Numerically (random states and batches on two small instances,
+$3000$ draws each) the ratio of the two sides is at most $0.10$ (softmax) and $0.12$ (least squares), and the tight
+case gives $1.000000$ \status{n}.
+
+\section{Sign steps fed by a table (item 4)}\label{sec:sign}
+
+\begin{proposition}[sign steps on a geometric schedule]\label{prop:sign}\status{p} Setting of Lemma~\ref{lem:stale},
+$W_{t+1}=W_t-\eta_t\sign(\omega_t)$, $\mu_\infty>0$, all ages at most $A$.
+(a) $D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+\frac{\Leff_{,t}}2\eta_t^2$ with
+$\Leff_{,t}=L_\infty+4(\vartheta\Lm+\Lb)\sigma_t$, $\sigma_t=\eta_t^{-1}\sum_{s=\max(t-A,0)}^{t-1}\eta_s$.
+(b) For $\eta_t=\eta$: $\limsup_tD_t\le\max(\kappa_{\rm eff}/8,1/2)\Leff\eta^2$ with $\Leff=L_\infty+4(\vartheta\Lm+\Lb)A$,
+$\kappa_{\rm eff}=\Leff/\mu_\infty$; and $\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$ whenever $\omega_t\ne0$.
+(c) For $\eta_t=\eta_0\rho^{t/2}$, every statement of F13 (c) holds with $(\mu_{\rm op},L_{\rm op},L_{\max},\bar L)$ replaced by
+$(\mu_\infty,L_\infty,\Lm,\Lb)$; in particular, if $\mu_\infty\le\Lm$, $\Leff=L_\infty+10A\Lm$, $\rho=1-\mu_\infty/\Leff$
+and $\eta_0=(2\mu_\infty D_0)^{1/2}/\Leff$ give $D_t\le D_0\rho^t$ for all $t$. The age bounds of F13 (d) ($A=n/b$ cyclic,
+$2n/b-1$ reshuffled, high probability for independent batches) are unchanged.
+\end{proposition}
+\begin{proof}
+$\inner{\nabla F}{\sign\omega}=\none\omega-\inner{\omega-\nabla F}{\sign\omega}\ge\none{\nabla F}-2\none{\omega-\nabla F}$
+(H\"older in the dual pair, twice), and $\nmax{\sign\omega}\le1$, so smoothness for $\nmax\cdot$ gives
+$D_{t+1}\le D_t-\eta_t\none{\nabla F(W_t)}+2\eta_t\none{\omega_t-\nabla F(W_t)}+\frac{L_\infty}2\eta_t^2$. Every sign step
+moves every entry by at most $\eta_s$, so $\nmax{W_t-\phi_i}\le\sigma_t\eta_t$; Lemma~\ref{lem:stale} and the dual
+Polyak--\L{}ojasiewicz inequality give (a). The rest of the proof of F13 (b)--(c) uses only the scalar recursion (a)
+and $\mu_\infty\le\Lm$ for the closed form; it applies verbatim. Lower bound: if $\omega_t\ne0$ some entry moves by
+exactly $\eta$, so $\eta\le\nmax{W_t-W_\ast}+\nmax{W_{t+1}-W_\ast}$, and $D\ge\frac{\mu_\infty}2\nmax{W-W_\ast}^2$.
+\end{proof}
+
+\paragraph{Comparison with the spectral certificate.} With the closed forms, a cyclic order and $b=1$, the certified
+passes per factor $e$ of $D$ are $1/(n\log(1/\rho))\approx(L_\infty+10n\Lm)/(n\mu_\infty)$ for sign steps and the same
+with spectral constants for polar steps. For softmax $\mu_\infty=\mu_{\rm op}=\lambda$ (global), so the ratio is
+$\Lm/L_{\max}$, the factor $2\norm{x}_1^2/\norm x_2^2$ of the features; for least squares $\mu_\infty$ is bounded below by
+$1/\max_j(A^{-1})_{jj}$, $A=\hat\Sigma+\lambda I$, which partly compensates the factor $K$. Ratios sign/polar on the six
+instances: Table~\ref{tab:sign} \status{n}. The certificate, like the spectral one, certifies the mechanism and not
+the speed (the paper's runs with a coordinatewise sign map fed by the table converge as fast as the polar ones at
+batch one, finding M6).
+
+\section{Adam's direction fed by a table (item 5)}\label{sec:adam}
+
+\subsection{A descent inequality for $\hat m/\sqrt{\hat v}$}
+
+\begin{lemma}[direction]\label{lem:dir}\status{p} Let $w,u\in\R^T_+$ with $\sum_kw_k=\sum_ku_k=1$, $u_k>0$, and
+$B^2=\sum_kw_k^2/u_k$. For reals $g_k=a+\delta_k$ let $M=\sum_kw_kg_k$, $N=(\sum_ku_kg_k^2)^{1/2}$, $O=M/N$ ($O=0$ if
+$N=0$) and $\Delta=(\sum_ku_k\delta_k^2)^{1/2}$. Then $\abs O\le B$ and
+\[
+a\,O\ \ge\ \abs a-c\,\Delta,\qquad c=(1+B)\max(1,B);\qquad c=2\ \text{when }w=u\ (B=1).
+\]
+\end{lemma}
+\begin{proof}
+$\abs M=\abs{\sum_k(w_k/\sqrt{u_k})(\sqrt{u_k}g_k)}\le BN$ (Cauchy--Schwarz), so $\abs O\le B$; likewise
+$\abs{\sum_kw_k\delta_k}\le B\Delta$, hence $aM=a^2+a\sum_kw_k\delta_k\ge a^2-B\abs a\Delta$, and $N\le\abs a+\Delta$
+(Minkowski in $L^2(u)$, $\sum u=1$). If $aM\ge0$: $aO\ge aM/(\abs a+\Delta)\ge\abs a(\abs a-B\Delta)/(\abs a+\Delta)$, and
+$\abs a(\abs a-B\Delta)\ge(\abs a-c\Delta)(\abs a+\Delta)$ is $(c-1-B)\abs a\Delta+c\Delta^2\ge0$, true for $c\ge1+B$. If
+$aM<0$: then $\abs a<B\Delta$ and $aO\ge-B\abs a\ge\abs a-c\Delta$ because $(1+B)\abs a<(1+B)B\Delta\le c\Delta$. If $N=0$,
+$g\equiv0$, $\Delta=\abs a$ and $aO=0\ge\abs a-c\abs a$. For $w=u$, $B=1$ by Cauchy--Schwarz and $c=2$.
+\end{proof}
+Checked on $2\cdot10^5$ random and adversarial histories for five pairs $(\bo,\bt)$ (\texttt{check\_adam\_direction}:
+minimal slack $\ge0$, $\max\abs O/B=1.0000$ for $\bo=\bt$) \status{n}.
+
+\paragraph{Weights of Adam.} With bias corrections, at iteration $t$ the inputs are $\omega_{t-k}$, $k=0,\dots,t$, with
+weights $\tilde w_k=(1-\bo)\bo^k/(1-\bo^{t+1})$ and $\tilde u_k=(1-\bt)\bt^k/(1-\bt^{t+1})$, both summing to one;
+$B_t^2=\frac{(1-\bo)^2(1-\bt^{t+1})}{(1-\bt)(1-\bo^{t+1})^2}\sum_{k\le t}(\bo^2/\bt)^k$, $B_t\ge1$, and
+$B=\sup_tB_t<\infty$ iff $\bo^2<\bt$ ($B=1$ if $\bo=\bt$; $B=1.76$ for $(0.9,0.999)$, script). Also
+$\tilde u_k\le\bar u_k=(1-\bt)\bt^k/(1-\bt^{k+1})$ for every $t\ge k$.
+
+\subsection{Floor and linear rate with bounded ages}
+
+\begin{theorem}[table-fed Adam, $\epsilon=0$]\label{thm:adam}\status{p} Setting of Lemma~\ref{lem:stale} (any batch rule,
+$\vartheta\in[0,1]$), Adam with bias corrections and $\epsilon=0$ fed by $\omega_t$,
+$O_t=\hat m_t/\sqrt{\hat v_t}$, $W_{t+1}=W_t-\eta_tO_t$. Assume $\mu_\infty>0$, $\bo^2<\bt<1$, all ages at most $A$, and
+let $c=(1+B)\max(1,B)$. Write $\Xi_t=\sum_c(\sum_k\tilde u_k(\omega_{t-k,c}-\partial_cF(W_t))^2)^{1/2}$.
+\begin{enumerate}[label=(\alph*),itemsep=0pt,topsep=2pt]
+\item $D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+c\,\eta_t\Xi_t+\frac{B^2L_\infty}2\eta_t^2$, and
+$\Xi_t\le\sum_{k=0}^t\sqrt{\bar u_k}\Big[(\vartheta\Lm+\Lb)B\sum_{s=t-k-A}^{t-k-1}\eta_s+L_\infty B\sum_{s=t-k}^{t-1}\eta_s\Big]$
+(sums over $s\ge0$).
+\item Constant $\eta$: $\Xi_t\le\Gamma(1)\eta$ with $\Gamma(1)=B\sum_k\sqrt{\bar u_k}\,[(\vartheta\Lm+\Lb)A+L_\infty k]<\infty$,
+and $\limsup_tD_t\le\max(\kappa_{\rm eff}/8,1/2)\Leff\eta^2$, $\Leff=B^2L_\infty+2c\Gamma(1)$, $\kappa_{\rm eff}=\Leff/\mu_\infty$.
+\item Geometric $\eta_t=\eta_0\rho^{t/2}$, $\bt<\rho<1$: $\Xi_t\le\Gamma(\rho)\eta_t$ with
+$\Gamma(\rho)=B\sum_k\sqrt{\bar u_k}\,[(\vartheta\Lm+\Lb)\sum_{j=k+1}^{k+A}\rho^{-j/2}+L_\infty\sum_{j=1}^k\rho^{-j/2}]<\infty$.
+With $\Leff(\rho)=\max\{B^2L_\infty+2c\Gamma(\rho),2\mu_\infty\}$, if $\rho\ge1-\mu_\infty/\Leff(\rho)$ and
+$D_0\le C\eta_0^2$ with $C\in[C_-,C_+]$ (the interval of F13 (c) for $(\mu_\infty,\Leff(\rho))$), then
+$D_t\le C\eta_0^2\rho^t$ for all $t$. The admissible $\rho$ form an interval $[\rho_\ast,1)$, $\rho_\ast<1$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) Apply Lemma~\ref{lem:dir} in each coordinate $c$ with $a=\partial_cF(W_t)$, $g_k=\omega_{t-k,c}$ and the weights
+$\tilde w,\tilde u$: $\inner{\nabla F(W_t)}{O_t}\ge\none{\nabla F(W_t)}-c\,\Xi_t$, and $\nmax{O_t}\le B$. Smoothness for
+$\nmax\cdot$ and the dual Polyak--\L{}ojasiewicz inequality give the first inequality. For $\Xi_t$: in each coordinate
+$(\sum_k\tilde u_k\delta_{k,c}^2)^{1/2}\le\sum_k\sqrt{\tilde u_k}\abs{\delta_{k,c}}$ ($\ell_2\le\ell_1$); sum over $c$ and use
+$\tilde u_k\le\bar u_k$: $\Xi_t\le\sum_k\sqrt{\bar u_k}\none{\delta_k}$ with
+$\delta_k=(\omega_{t-k}-\nabla F(W_{t-k}))+(\nabla F(W_{t-k})-\nabla F(W_t))$. The first term is bounded by
+Lemma~\ref{lem:stale} at iteration $t-k$, whose staleness is at most the max-norm path of the $A$ steps before $t-k$,
+each of length at most $B\eta_s$; the second by $L_\infty\nmax{W_{t-k}-W_t}$ (mean value theorem and
+$\norm{H}_{\infty\to1}=\max_ss^\top Hs\le L_\infty$ for $H=\nabla^2F\succeq0$) and the path of the last $k$ steps.
+(b), (c) For constant steps the two path sums are at most $A\eta$ and $k\eta$; for geometric ones they equal
+$\eta_t\sum_{j=k+1}^{k+A}\rho^{-j/2}$ and $\eta_t\sum_{j=1}^k\rho^{-j/2}$. The series converge since
+$\sqrt{\bar u_k}\rho^{-k/2}\le C'(\bt/\rho)^{k/2}$ with $\bt/\rho<1$. Hence
+$D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+\frac{\Leff}2\eta_t^2$, the recursion of F13 (a), and the inductions of F13
+(b), (c) apply verbatim. $\Gamma$ is non-increasing and continuous on $(\bt,1]$, so $\rho\mapsto1-\mu_\infty/\Leff(\rho)$ is
+non-increasing and is $<1$ at $\rho=1$: if $\rho_0$ is admissible every $\rho\in[\rho_0,1)$ is, and some $\rho_0<1$ is.
+\end{proof}
+
+\paragraph{What the theorem gives and what it does not.} It proves, for the published constant-rate heuristic
+``AdamSAGA'' with $\epsilon=0$, a floor of the objective gap at most $C\eta^2$ (with bounded ages: cyclic or reshuffled
+orders surely, independent draws with high probability up to a horizon), and a linear rate along a slow enough
+geometric cooldown, for every $\bo^2<\bt<1$. The obstacles beyond it are exact:
+(i) the constant $\Gamma$ carries the memory of $v$: $\sum_k\sqrt{\bar u_k}\,k\approx(1-\bt)^{-3/2}$ up to a constant, so
+the certificate is astronomically slow (Table~\ref{tab:sign}); like F13 it is pathwise, uses neither unbiasedness nor
+the average over the sampled index, and certifies the mechanism, not the speed;
+(ii) for $\bo^2\ge\bt$ the direction is unbounded ($B=\infty$) and the lemma fails: open \status{o};
+(iii) for $\epsilon>0$ the lower bound of Lemma~\ref{lem:dir} fails when $\abs a\lesssim\epsilon$ (the step is then
+$a/\epsilon$-like and the descent quadratic in the gradient);
+(iv) no lower bound on the floor is proved for $\bo>0$ (for $\bo=\bt=0$, sign steps, Proposition~\ref{prop:sign} (b) gives
+$\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$); the scale invariance below shows that the floor is exactly of order $\eta^2$ in
+law on least squares, but its constant could in principle be zero;
+(v) on ridge softmax $\mu_\infty=\lambda$ (Corollary~\ref{cor:nfl}), so the certified constant is that of the $\ell_\infty$
+geometry, worse than the Euclidean one by the dimension factors of Section~\ref{sec:nfl}.
+
+\subsection{Scale invariance: a time-homogeneous Markov chain}
+
+\begin{proposition}[rescaled chain]\label{prop:scale}\status{p} Least squares, $\epsilon=0$, batches $B_t$ i.i.d.\ and
+independent of the past, Adam without bias correction. Let $x_t=(E_t,(e_{i})_t,m_t,v_t)$ with $E=W-W_\ast$ and
+$e_i=z_i-g_i(W_\ast)$, and $S_s(x)=(sE,se,sm,s^2v)$ for $s>0$. One iteration is $x_{t+1}=T_{\eta_t}(x_t;B_t)$ for maps
+with $T_\eta(S_sx;B)=S_s\,T_{\eta/s}(x;B)$. Hence $y_t=S_{1/\eta_t}x_t$ satisfies
+$y_{t+1}=S_{\eta_t/\eta_{t+1}}T_1(y_t;B_t)$: for $\eta_t=\eta_0r^t$ it is a time-homogeneous Markov chain with kernel
+$y\mapsto S_{1/r}T_1(y;B)$, and for a constant $\eta$ the chain $S_{1/\eta}x_t$ has the kernel $T_1$, the same for every
+$\eta$. With bias corrections the same holds with $\eta_t$ replaced by $\eta_t\kappa_t$, $\kappa_t\to1$.
+\end{proposition}
+\begin{proof}
+Since $\nabla F(W_\ast)=0$ and $g_j(W)-g_j(W_\ast)=Ex_jx_j^\top$,
+$\omega=\bar e+\lambda E+\frac\vartheta b\sum_{j\in B}(Ex_jx_j^\top-e_j)$ is linear in $(E,e)$; so are
+$m'=\bo m+(1-\bo)\omega$ and the refresh $e_j\leftarrow Ex_jx_j^\top$, while $v'=\bt v+(1-\bt)\omega^2$ is multiplied by
+$s^2$ when $(E,e,m,v)$ is replaced by $S_s(E,e,m,v)$, and $m'/\sqrt{v'}$ (with the convention on $v'_c=0$, which is
+preserved) is unchanged. Thus $T_\eta(S_sx;B)=(sE-\eta m'/\sqrt{v'},se',sm',s^2v')=S_sT_{\eta/s}(x;B)$, and
+$y_{t+1}=S_{1/\eta_{t+1}}T_{\eta_t}(S_{\eta_t}y_t;B_t)=S_{\eta_t/\eta_{t+1}}T_1(y_t;B_t)$.
+\end{proof}
+Checked: runs from $x_0$ and from $S_{10^{-3}}x_0$ with the scaled learning rates agree to $1.2\cdot10^{-15}$ (relative)
+after $200$ steps for $\epsilon=0$, and differ by $8\cdot10^{-4}$ to $2\cdot10^{-3}$ for $\epsilon=10^{-8}$ \status{n}.
+
+\begin{corollary}[laws at constant and geometric learning rates]\label{cor:laws}
+(a) \status{p} At a constant $\eta$, $(W_t-W_\ast)/\eta$ has the law at time $t$ of the chain with kernel $T_1$ started at
+$S_{1/\eta}x_0$. \status{o} If this chain has a unique stationary law $\pi$ attracting from every start (Harris
+recurrence: not proved), then $\E\nF{W_t-W_\ast}^2\to\eta^2\int\nF E^2d\pi$: a floor exactly proportional to $\eta^2$, with
+a constant independent of $\eta$ and of the start. Theorem~\ref{thm:adam} (b) bounds it above under bounded ages.
+(b) \status{p} Along $\eta_t=\eta_0r^t$, $\E\nF{W_t-W_\ast}^2=\eta_t^2\,\E\nF{E(y_t)}^2$: the error follows $C\eta_t^2$ iff the
+rescaled chain has bounded second moments; Theorem~\ref{thm:adam} (c) gives this pathwise for $r^2\ge\rho_\ast$ under
+bounded ages. \status{o} A critical $r$ below which the rescaled chain is transient (the cooldown outruns the table and the
+iterate freezes) is expected, as for the polar recipe (finding M5), but is not characterized.
+(c) \status{d} For other smooth losses (softmax) the identity holds for the linearization at $W_\ast$, hence
+asymptotically; $\epsilon>0$ breaks it at the scale $\sqrt v\sim\epsilon$, like the constant of ns5 in finding M5.
+\end{corollary}
+
+\section{Raw second moments from the table (item 6)}\label{sec:raw}
+
+\emph{Design.} Keep $m$ (or the plain step) on the SAGA estimator, and take the diagonal metric from the raw
+per-sample gradients \emph{stored in the table}: $V_t=\frac1n\sum_ig_i(\phi_i)\circ g_i(\phi_i)$, which for (GLM) is
+$V_t=\frac1n(R_t\circ R_t)^\top(X\circ X)$ with $R_t$ the $n\times K$ array of stored residuals $\rho_i(\phi_i)$ (the
+table of a GLM already stores them). When entry $j$ is refreshed, $V\leftarrow V+\frac1n(\rho_j^{\rm new}\circ\rho_j^{\rm new}-\rho_j^{\rm old}\circ\rho_j^{\rm old})(x_j\circ x_j)^\top$:
+$O(Kd)$ operations, the cost of the SAGA update itself. Step: $W\leftarrow W-\gamma\,\omega\oslash P_t$ with
+$P_t=(V_t+\delta)^p$ (or $\max(V_t,f\max V_t)^p$), $p\in\{\frac12,1\}$.
+
+\begin{proposition}[the raw metric converges to a positive limit]\label{prop:raw}\status{p}
+(a) Let $V_\ast=\frac1n\sum_i(\rho_i(W_\ast)\circ\rho_i(W_\ast))(x_i\circ x_i)^\top$ (the diagonal of the empirical Fisher
+matrix of the loss at $W_\ast$). $V_{\ast,kj}>0$ iff some $i$ has $\rho_{ik}(W_\ast)\ne0$ and $x_{ij}\ne0$. For softmax,
+$\rho_i=p_i-e_{y_i}$ has no zero entry, so $V_\ast>0$ iff every feature is nonzero for some sample; for least squares
+$V_{\ast,kj}=0$ only if every sample with $x_{ij}\ne0$ is fitted exactly in output $k$ (interpolation).
+(b) $\abs{V_t-V_\ast}_{kj}\le\frac1n\sum_ic^{(i)}_{\infty\to\infty}\norm{x_i}_1\nmax{\phi_i-W_\ast}
+(\abs{\rho_{ik}(\phi_i)}+\abs{\rho_{ik}(W_\ast)})x_{ij}^2$, so $V_t\to V_\ast$ whenever the table converges to $W_\ast$.
+(c) If $P$ is frozen (computed from the table at some iteration and kept), the method is SAGA in the fixed metric $P$,
+to which the paper applies Proposition~5.9 of Bach's book in the wording of its finding C5: ``Proposition~5.9 holds in
+any fixed metric $P$ with $R_P^2,\mu_P$'' (citing Dragomir et al.\ 2021; not re-opened here): contraction by
+$1-\min\{1/(3n),3\mu_P/(16R_P^2)\}$ per iteration, $R_P^2=\max_i\sup_W\lambda_{\max}(P^{-1/2}\nabla^2g_i(W)P^{-1/2})+\lambda\norm{P^{-1}}_{\rm op}$.
+\end{proposition}
+\begin{proof}
+(a) $V_{\ast,kj}=\frac1n\sum_i\rho_{ik}(W_\ast)^2x_{ij}^2$ is a sum of nonnegative terms. (b)
+$\abs{\rho_{ik}(\phi)^2-\rho_{ik}(W_\ast)^2}=\abs{\rho_{ik}(\phi)-\rho_{ik}(W_\ast)}(\abs{\rho_{ik}(\phi)}+\abs{\rho_{ik}(W_\ast)})$ and
+$\norm{\rho_i(\phi)-\rho_i(W_\ast)}_\infty\le c^{(i)}_{\infty\to\infty}\norm{(\phi-W_\ast)x_i}_\infty\le c^{(i)}_{\infty\to\infty}\norm{x_i}_1\nmax{\phi-W_\ast}$.
+(c) is the quoted statement; $R_P^2$ is the smoothness constant of $f_i$ in the norm $\nF{\cdot}_P$ (loss part plus
+regularizer part, the convention of the paper), computed exactly for diagonal metrics by Lemma~\ref{lem:losses} (c):
+$\max_i\max_kq_{ik}$ (least squares) or $\max_i(q_{i(1)}+q_{i(2)})/4$ (softmax), $q_{ik}=\sum_jx_{ij}^2/P_{kj}$.
+\end{proof}
+\status{d} For a metric recomputed along the run, $P_t\to P_\ast=(V_\ast+\delta)^p$ and the Lyapunov function of
+Proposition 5.9 in the metric $P_t$ changes by a factor that tends to one; the asymptotic rate is then that of SAGA in
+$P_\ast$ (variable-metric argument, not written in full). For softmax, an entrywise metric that is not constant across
+classes moves the iterate off the gauge subspace $\{\ones^\top W=0\}$, where the only curvature is $\lambda$; the step
+should be centred ($\ones^\top$-projected) to keep the local constants of Table~\ref{tab:kappa}.
+
+\paragraph{Which power?} \status{d} For a well-specified model at the true parameter, the Bartlett identity gives
+$\E[\rho_i\rho_i^\top\mid x_i]=\nabla^2\ell_i$ for softmax ($y\sim{\rm Cat}(p)$:
+$\E(p-e_y)(p-e_y)^\top=\diag p-pp^\top$) and $\sigma^2\nabla^2\ell_i$ for least squares with noise variance $\sigma^2$, so
+$\E V=\diag(\nabla^2F)-\lambda$ (up to $\sigma^2$): the power $1$ of $V$ approximates the Jacobi (diagonal Newton)
+metric, and Adam's power $\frac12$ is the geometric mean of it and the identity. On the six instances the correlation of
+$\log V_\ast$ and $\log(\diag\nabla^2F(W_\ast)-\lambda)$ is $0.93$ to $0.99$ \status{n}.
+
+\section{Numbers on the instances of the paper (item 7)}\label{sec:num}
+
+\input{t4_tables_placeholder}
+
+\section{Prior art and what is new}\label{sec:prior}
+
+Not re-opened by T4; reported by the draft literature note \texttt{paper/adam/notes/lit\_vr\_adaptive.md} (unreviewed),
+to be verified before any citation: a SAGA or L-SVRG estimator feeding both $m$ and $v$ of Adam/RMSProp is proposed as
+a heuristic without theory, at a constant learning rate (Batardiere and Kwon, arXiv:2307.12615, ``AdamSAGA''); SVRG
+inside Adam with a polynomial rate and $\epsilon>0$ (Wang and Klabjan, arXiv:2210.05607); sign steps with a fixed step
+size cannot converge linearly on $x^2/2$ (Chzhen and Schechtman, arXiv:2305.13187, Section 4.2); diagonal Hessian
+preconditioners inside SARAH and L-SVRG converge linearly under the Polyak--\L{}ojasiewicz condition (Sadiev et al.,
+arXiv:2206.00285); $v$ from raw stochastic gradients with a STORM estimator (SUPER-ADAM, arXiv:2106.08208). Not found
+by that note: an analysis of the table-fed Adam step. What this note adds, if the search holds: Proposition~\ref{prop:fixed},
+Lemma~\ref{lem:dir}, Theorem~\ref{thm:adam} (floor $O(\eta^2)$ and linear rate on a geometric cooldown),
+Proposition~\ref{prop:scale}, and the raw-moment table design with its incremental $O(Kd)$ update.
+
+\section{Algorithmic consequences}\label{sec:algo}
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item A constant-rate AdamSAGA cannot converge with $\epsilon=0$ (floor $\propto\eta^2$) and, with $\epsilon>0$, can only
+converge in the regime $\sqrt v\ll\epsilon$ where it is Euclidean SAGA with momentum at step $\eta/\epsilon$: its
+preconditioning is then gone. The recipe that keeps Adam's step and converges is the one of the paper for Muon: a
+geometric cooldown of $\eta$ with the table (Theorem~\ref{thm:adam}, Proposition~\ref{prop:scale}).
+\item A diagonal metric can only pay where the ill-conditioning is axis-aligned (feature scales), which the paper's
+instances do not have (Table~\ref{tab:kappa}). Where it is, the raw-moment table metric at power $1$ is a cheap
+($O(Kd)$ per step, no extra memory for a GLM) substitute for the covariance metric ($O(d^2)$ memory, $O(d^3)$ setup).
+\end{enumerate}
+
+\end{document}

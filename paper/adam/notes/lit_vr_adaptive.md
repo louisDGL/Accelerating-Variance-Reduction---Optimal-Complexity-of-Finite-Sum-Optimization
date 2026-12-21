@@ -87,8 +87,12 @@ per-sample gradients with a SAGA table; any analysis of a table-fed Adam step.**
 
 ## Q2. Linear rate to the exact minimizer for Adam/sign-type steps with VR, strongly convex finite sums
 
-**Verdict (provisional): not found for Adam-type m/sqrt(v) with v from the VR estimator; partially published for a
-bounded diagonal metric (Sadiev et al. 2022, Hessian-diagonal, power 1).**
+**Verdict: partially published. A linear rate (under PL, constant step) is published for L-SVRG and SARAH in Adam's
+diagonal metric built from RAW per-sample squared gradients, truncated below by alpha, without momentum (Sadiev et al.,
+arXiv:2206.00285 v2, Appendix C and Table 3; see Q4), and for SVRG with an online-learned bounded diagonal step
+(OSGM-SVRG, 2026). Not found: any linear rate, or any rate at all in the strongly convex case beyond Wang-Klabjan's
+`T^{-C}` with eps > 0, for an Adam/RMSProp step whose v is built from the VR estimator (the scale-invariant variant
+H7(i)), with a constant or a geometric learning rate; not found for SAGA tables in any adaptive diagonal step.**
 
 - Wang-Klabjan Theorem 5.3 (rendered p. 6): c-strongly convex F, bounded per-sample gradients on the projected
   iterates, `alpha_t = alpha/t`, `C_2 = 2c(1-beta1)/sqrt(9G^2+eps) < 1/(alpha m)`: `F(wtilde_T) - F* <= O(T^{-C_2 m alpha})`
@@ -107,17 +111,127 @@ bounded diagonal metric (Sadiev et al. 2022, Hessian-diagonal, power 1).**
 
 ## Q3. Scale invariance when the VR estimator feeds m and v; floor at constant lr; geometric lr
 
-(being written)
+**Verdict: partially published, for EXACT gradients only. The floor of a constant learning rate for Adam/RMSProp with
+eps = 0 is published in the deterministic case (2-cycles of amplitude proportional to the learning rate on
+quadratics; spikes; sign-GD stagnation), and so is the eps mechanism (eps > 0 turns Adam into momentum GD with step
+lr/eps near a minimizer, locally linear under a condition on lr/eps). Not found: any statement for a VR estimator
+(table or snapshot) feeding m and v, the lr^2 floor in that setting, a geometric learning rate for Adam-type steps
+fed by a VR estimator, the rescaled Markov chain of H7(i). How published VR-Adam variants handle v near the optimum:
+none discusses it; all keep eps > 0 or a floor lambda/alpha, or use 1/t or tuned schedules.**
 
+Deterministic (full-batch) Adam, the limit of a perfect VR estimator:
+- Bock, Weiss, "Non-convergence and limit cycles in the Adam optimizer", arXiv:2210.02070 (2022), rendered p. 5:
+  for `f(w) = c w^2/2`, eps = 0, Adam without bias correction has the 2-cycle (eq. (4))
+  `m~ = (1/2) c (beta1-1)^2 alpha/(beta1+1)^2`, `v~ = (1/4) alpha^2 (beta1^2 - 2 beta1 + 1) c^2/(beta1+1)^2`,
+  `w~ = (1/2) alpha (beta1-1)/(beta1+1)`, and `(-m~, v~, -w~)`: amplitude `alpha (1-beta1)/(2(1+beta1))`,
+  proportional to the learning rate and independent of `c` and `beta2` (objective floor `c w~^2/2`, of order
+  `alpha^2`). The eigenvalues of the Jacobian of the squared map "do not depend on alpha or c ... So the stability of
+  the limit cycle depends on beta1 and beta2 only"; "For typical beta1, beta2 the limit cycle will not turn up in
+  numerical simulations as it is unstable"; it is often attractive for small beta1, beta2 (their Fig. 1); "If the limit
+  cycle is unstable there are still chances that the Adam algorithm converges". Step 3: the cycle persists for small
+  eps > 0 (implicit function theorem). Abstract: 2-limit-cycles exist "for all choices of the hyperparameters" with
+  bias correction.
+- Ma, Wu, E, "A qualitative study of the dynamic behavior for adaptive gradient algorithms", MSML 2021 (PMLR 145),
+  arXiv:2009.06125, rendered p. 10: "For low dimensional strongly convex objective functions, RMSprop can converge to a
+  2-periodic solution. For example, if the objective function is f(x) = x^2/2, then the 2-periodic solution is an
+  oscillation between x = eta/2 and x = -eta/2" (Fig. 6, eta = 0.01); Adam: spike, oscillation and divergence regimes;
+  "when a and b are sufficiently large compared to eta, Adam behaves like signGD" (Section 4, same page).
+- Bai, Zhao, Zhou, Xu, Zhang, "Towards understanding Adam convergence on highly degenerate polynomials",
+  arXiv:2603.09581 v2 (25 May 2026), rendered p. 3: "When beta1 = beta2 = 0 and eps -> 0, Adam reduces to SignGD ...
+  which cannot converge with constant stepsize and stagnates at O(L(eta))"; "We take eps = 0 since non-zero eps
+  eventually dominates sqrt(v_t) as gradients vanish, reducing Adam to momentum-GD"; "Fig. 2(a) shows that for k = 2
+  [L = x^2/2], Adam fails with loss spikes ..., while for k > 2, it achieves stable exponential convergence" (constant
+  step, eps = 0, beta1 = 0.9, beta2 = 0.99 in their Fig. 1).
+- Bock, Weiss, "Local convergence of adaptive gradient descent optimizers", arXiv:2102.09804 (2021; IJCNN 2019 version
+  "A proof of local convergence for the Adam optimizer"), Corollary III.4 (text p. 4; the Jacobian at `(0, 0, w*)` on
+  the same page shows the step `alpha (1-beta1)/eps` times the Hessian): with denominator `sqrt(v + eps^2)`, if
+  `(alpha/eps) max_i mu_i (1-beta1) < 2 beta1 + 2` (`mu_i` Hessian eigenvalues at a strict minimizer), "Algorithm 1
+  converges locally with exponential rate of convergence". So with eps > 0 the floor disappears inside the
+  eps-dominated region, at the price of a GD step `alpha/eps` (a VR-fed Adam with eps > 0 ends as SAGA/SVRG with heavy
+  ball and step `alpha/eps`, if that step is stable; my reading, not stated with VR anywhere).
+- Sign GD: Chzhen-Schechtman Example 2 (Q2); Li, Lin, Li, Hong, Chen, "On faster convergence of scaled sign gradient
+  descent", arXiv:2109.01806 (2021; abstract only): scaled signGD (magnitude restored) converges linearly on strongly
+  convex and PL objectives.
+
+Geometric schedules for fixed-length steps (exact gradients, or stochastic on sharp functions): Goffin 1977, Davis et
+al. 2018 (both cited and checked in `paper/paper_saga_to_muon.tex`); Davis, Drusvyatskiy, Charisopoulos,
+arXiv:1907.09547 (stochastic subgradient, proximal point and prox-linear methods with geometric step decay converge
+linearly on sharp problems; abstract only); Kim, "Revisiting the geometrically decaying step size: linear convergence
+for smooth or non-smooth functions", arXiv:2508.13569 (NeurIPS 2025; abstract only: linear convergence of subgradient
+descent with geometric steps under a positive inverse condition number); for Muon with exact gradients Ma, Huang, Chi,
+Chen arXiv:2601.13474 (cited in the project paper). With variance reduction and a fixed-length step: the project's own
+Proposition "fixed lengths fed by a table" (`paper/paper_saga_to_muon.tex`, Prop. schedule: SAGA table, polar step,
+`eta_t = eta_0 rho^{t/2}`, linear rate for tables of bounded age; part (c): on least squares, for a scale-invariant
+map `o(sM) = o(M)`, `u_t/eta_t` is a time-homogeneous Markov chain), whose Section 4.2 records as not found elsewhere.
+SignSVRG uses `gamma = alpha/sqrt(dT)` (Corollary 2, rendered p. 9), no geometric schedule. Not found: step decay or
+restarts combined with VR inside sign, normalized or Adam steps with a linear rate (queries below).
+
+How the VR-Adam family treats v and eps near the optimum (all re-read on rendered pages unless stated):
+- VRADAM (Wang-Klabjan): v from the SVRG estimator, `V = diag(vhat + eps)`, eps > 0 required, theory with
+  `alpha_t = alpha/t`; proofs only use `v <= 9G^2`; experiments tune constant, `1/t` and geometric `gamma^t` schedules.
+- AdamSAGA / RMSpropSAGA (Batardiere-Kwon): v from the SAGA estimator, no eps printed, constant lr, 20 passes,
+  unregularized logistic regression: the regime where v vanishes is never reached.
 - MARS (Yuan et al., arXiv:2411.10438, rendered p. 6), Algorithm 2 MARS-AdamW: `c_t = grad f(x_t, xi_t) +
   gamma_t beta1/(1-beta1) (grad f(x_t, xi_t) - grad f(x_{t-1}, xi_t))`, clipped to unit l2 norm if larger, `m` and
   `v = beta2 v + (1-beta2) ctilde^2` both from the corrected estimator, `x <- x - eta_t(mhat/(sqrt(vhat)+eps) + lambda x)`.
   Remark 3.2: "our algorithm defines the second-order momentum v_t as the exponential moving average of the square
-  norm of c_t rather than the square norm of the stochastic gradient" (contrast with SUPER-ADAM).
+  norm of c_t rather than the square norm of the stochastic gradient" (contrast with SUPER-ADAM). STORM-type
+  (one-sample) correction, not a finite-sum table; eps > 0; LLM training, never near an optimum.
+- alpha-SVRG with AdamW (Yin et al., ICLR 2025, rendered p. 24): v from the damped SVRG estimator, eps > 0, and the
+  coefficient alpha_t decreases linearly to 0, so the method ends as AdamW.
+- SUPER-ADAM: v from RAW stochastic gradients and `H_t = diag(sqrt(v_t) + lambda)`, `lambda > 0`, `H_t >= rho I`: the
+  metric cannot vanish.
+- Sadiev et al. "Adam preconditioning": v from RAW per-sample gradients, truncated at alpha.
+- AdaSVRG (Dubois-Taine et al., rendered p. 3): AdaGrad-Norm restarted with `G_0 = 0` in every inner loop on the
+  SVRG estimator, so the first inner step is the normalized step `eta g/||g||` (scale invariant) and the effective
+  step then decreases; inner loops lengthen as `4 rho^2/(f(w_k) - f*)` in the theory (text p. 5).
+- AdaLVR (Batardiere-Kwon): AdaGrad accumulation of VR estimates, so the effective step tends to a positive constant
+  if the estimates are square summable (not scale invariant).
 
 ## Q4. SAGA/SVRG in a diagonal metric from per-sample second moments (empirical Fisher diagonal)
 
-(being written)
+**Verdict: published for L-SVRG and SARAH (Sadiev et al., v2 of January 2024, "Adam preconditioning", power 1 of the
+root of an EMA of minibatch-averaged squared RAW per-sample gradients, truncated below by alpha; linear rate under
+PL). Not found: the same metric fed by a SAGA table, a metric computed from the table entries themselves, the version
+with a first moment m, and any statement that this is the eps-free fixed point of H7(ii).**
+
+- Sadiev, Beznosikov, Almansoori, Kamzolov, Tappenden, Takac, "Stochastic gradient methods with preconditioned
+  updates", arXiv:2206.00285 **v2** (14 Jan 2024; v1 of 1 Jun 2022 only compares with Adam experimentally). Rendered
+  p. 29, Appendix C "Lemma 1 for Adam": "The rules for calculating the D^-matrix for Adam method are as follows:
+  `D_t^2 = beta_t D_{t-1}^2 + (1-beta_t) H_{J_t}^2`, `D_0^2 = (1/|J_0|) sum_{j in J_0} diag(grad f_j(w_0) ⊙ grad f_j(w_0))`,
+  `beta_t = (beta - beta^{t+1})/(1 - beta^{t+1})`, `H_{J_t}^2 = (1/|J_t|) sum_{j in J_t} diag(grad f_j(w_t) ⊙ grad f_j(w_t))`,
+  `(D^_t)_{ii} = max{alpha, |D_t|_{ii}}`"; Lemma 2: `alpha I <= D^_t <= Gamma I`, `Gamma = M` (bounded per-sample
+  gradients `||grad f_j(w)|| <= M`). The step is `w <- w - eta D^_t^{-1} v_t` with `v_t` the L-SVRG or SARAH estimator
+  (rendered p. 5; no first moment). So the metric is `max(alpha, sqrt(EMA of a minibatch estimate of the empirical
+  Fisher diagonal))`, power 1 on the root = power 1/2 on the second moment, exactly Adam's power; built from RAW
+  per-sample gradients at the current iterate, which do not vanish at the minimizer. Table 3 (rendered p. 11), finite
+  sum, Polyak-Lojasiewicz column: "Scaled L-SVRG with Adam preconditioner (ours)" `O([n + (M/alpha) n^{2/3} L/mu] log(1/eps))`,
+  "Scaled SARAH with Adam preconditioner (ours)" `O([n + (M/alpha) sqrt(n) L/mu] log(1/eps))` (Hutchinson versions:
+  `sqrt(d) L/alpha` in place of `M/alpha`). The authors' own caveat (text, Section 5): "our estimates are inferior to the
+  bounds of the unscaled methods". This is H7(ii) for L-SVRG/SARAH, without momentum and with the truncation alpha.
+  The main text (Section 2, rendered pp. 4-5) uses the Hutchinson Hessian diagonal
+  `D_t = beta D_{t-1} + (1-beta) diag(z_t ⊙ Hess P_{J_t}(w_t) z_t)` (power 1, curvature not gradients) and Theorem 2
+  (rendered p. 7) gives the linear rate under PL with `eta <= alpha/(L(1+sqrt((1-p)/p)))`.
+- Huang, Li, Huang, SUPER-ADAM (arXiv:2106.08208, rendered p. 4): `H_t = diag(sqrt(v_t) + lambda)`,
+  `v_t = beta v_{t-1} + (1-beta) grad f(x_t; xi_t)^2` from the RAW stochastic gradient, STORM estimator, `lambda > 0`;
+  nonconvex stationarity only. Same power 1/2, a STORM estimator instead of a table.
+- Batardiere-Kwon AdaLVR-Diagonal (rendered p. 5): `G_t = G_{t-1} + diag(g g^T)` accumulates the squares of the VR
+  ESTIMATOR, power 1/2. If the estimator is square summable, `G_t` converges to a finite positive diagonal, so the
+  method ends as SAGA in a fixed data-dependent metric (my remark, not in the paper; the strongly convex case is
+  listed as open by the authors).
+- Zhang, Gao, Ye, Udell, "Stochastic gradient methods with online scaling" (SOSGM), arXiv:2609.11751 v3 (8 Dec 2026),
+  rendered pp. 8-9: OSGM-SVRG (Algorithm 3) learns a scalar, diagonal or matrix step `P_k` by online gradient descent
+  on a hypergradient or ratio feedback evaluated at the snapshot, `x <- x - c P_k g_t + beta_k (x - x_prev)` with the
+  SVRG estimator `g_t`; text p. 9: "OSGM-SVRG converges linearly as long as the stepsize P is bounded" (decay factor
+  `c < 1` or projection), epoch length `m = O(kappa^2)` (Remark 4.5, text). Diagonal metric of power 1, learned, not
+  from second moments; "memory and per-iteration cost comparable to Adam" (abstract, text).
+- Fixed metrics, power 1: Liu, Feng, Yin, arXiv:1905.09734 (iPreSVRG / iPreKatX, a fixed preconditioner `M`, e.g. a
+  Hessian approximation, applied inexactly; text); PROMISE (Q5; subsampled-Hessian or Nystrom preconditioner updated
+  lazily); Dragomir, Even, Hendrikx 2021 (Bregman SAGA in a fixed metric; cited in `paper/paper_saga_to_muon.tex`, not
+  reopened here).
+- The table-based empirical Fisher: for a GLM, `f_i(w) = l_i(<x_i, w>)`, a SAGA table stores the scalars
+  `s_i = l_i'(<x_i, phi_i>)`, so `(1/n) sum_i s_i^2 x_i ⊙ x_i` (a stale empirical Fisher diagonal at the table points)
+  can be maintained at O(d) per replaced entry. Not found in any source above (queries in the list at the end).
 
 ## Q5. Strongest baselines on strongly convex finite sums
 

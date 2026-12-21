@@ -59,6 +59,14 @@ QS = (0.6, 0.7, 0.8, 0.9, 1.0)
 BETAS = ((0.0, 0.0), (0.9, 0.99), (0.9, 0.999), (0.9, 0.9), (0.0, 0.9))
 EXT_ROUNDS = 2
 ONLY = []                                                     # run --families A,B: only families whose name contains A or B
+FINE = {}                                                     # run --fine: tune section of the coarse n2_screen.json
+QF = (0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0)
+FINE_TUNE_SEEDS, FINE_CONFIRM_SEEDS = (0, 1, 2, 3, 4), tuple(range(20, 30))
+ADAMSAGA = "AdamSAGA const lr = adam-vr b=(0.9,0.999) eps=1e-08 q=1"
+FINE_KEEP = ([f"adam-vr b=({b1:g},{b2:g}) eps=0" for b1, b2 in BETAS]
+             + [f"adam-rawv b=({b1:g},{b2:g})" for b1, b2 in BETAS if (b1, b2) != (0.0, 0.0)]
+             + [ADAMSAGA, "AdamSAGA as written (no bias corr., eps=0) q=1", "table-metric p=0.5 pass", "SAGA",
+                "B-SAGA", "SAGA-Muon recipe (polar, vr_muon)", "cov-metric SAGA"])
 
 _PROBS = {}
 
@@ -119,6 +127,32 @@ def families(b, quick=False):
                                                        grid=dict(q=qs, lr=sgn), axis="lr")
     F["cov-metric SAGA"] = dict(method="lab-cov", base=dict(), grid=dict(metric_floor=[0.0, 0.01], c_metric=cmt),
                                 axis="c_metric")
+    return F
+
+
+def fine_families(key, b):
+    """Second, refined pass (command run --fine): the families of FINE_KEEP, centred on the coarse selection of
+    adam/results/n2_screen.json. Cooled families: q in QF (step 0.05), lr_0 of ratio 2^(1/2), 11 values around the
+    best coarse point with q < 1; constant-step families: ratio 2^(1/4), 17 values around the coarse selection."""
+    coarse = FINE[f"{key}|b={b}"]
+    defs = families(b)
+    F = {}
+    for fname in FINE_KEEP:
+        fam = dict(defs[fname])
+        grid = dict(fam["grid"])
+        src = coarse.get(fname) or coarse[ADAMSAGA]
+        ax = fam["axis"]
+        pts = [p for p in src["points"] if math.isfinite(_num(p["score"]))]
+        if "q" in grid and len(grid["q"]) > 1:
+            cool = [p for p in pts if p["point"]["q"] < 1.0] or pts
+            c = float(min(cool, key=lambda p: _num(p["score"]))["point"][ax])
+            grid["q"] = list(QF)
+            grid[ax] = [c * 2.0 ** (k / 2.0) for k in range(-5, 6)]
+        else:
+            c = float(src["selection"]["best"][ax])
+            grid[ax] = [c * 2.0 ** (k / 4.0) for k in range(-8, 9)]
+        fam["grid"] = grid
+        F[fname] = fam
     return F
 
 
@@ -204,8 +238,10 @@ def tune(cells, workers, quick):
     seeds = TUNE_SEEDS[:2] if quick else TUNE_SEEDS
     state = {}                                                 # (key, b, fname) -> dict(fam, runs{pkey: [runs]})
     todo = []
+    if FINE:
+        seeds = FINE_TUNE_SEEDS
     for key, b in cells:
-        for fname, fam in families(b, quick).items():
+        for fname, fam in (fine_families(key, b) if FINE else families(b, quick)).items():
             if ONLY and not any(s in fname for s in ONLY):
                 continue
             st = state[(key, b, fname)] = dict(fam=fam, runs={})
@@ -269,7 +305,7 @@ def tune(cells, workers, quick):
 
 def confirm(tuned, workers, quick):
     passes = 30.0 if quick else CONFIRM_PASSES
-    seeds = CONFIRM_SEEDS[:2] if quick else CONFIRM_SEEDS
+    seeds = CONFIRM_SEEDS[:2] if quick else (FINE_CONFIRM_SEEDS if FINE else CONFIRM_SEEDS)
     todo = []
     for cell, fams in tuned.items():
         key, b = cell.split("|b=")
@@ -394,6 +430,8 @@ def _clean(o):
         return [_clean(v) for v in o]
     if isinstance(o, float) and not math.isfinite(o):
         return "inf" if o > 0 else ("-inf" if o < 0 else "nan")
+    if isinstance(o, float):
+        return float(f"{o:.6g}")
     if isinstance(o, (np.floating,)):
         return _clean(float(o))
     if isinstance(o, (np.integer,)):
@@ -404,7 +442,7 @@ def _clean(o):
 def save(path, obj):
     tmp = path + ".tmp"
     with open(tmp, "w") as f:
-        json.dump(_clean(obj), f, indent=1)
+        json.dump(_clean(obj), f, separators=(",", ":"))
     os.replace(tmp, path)
 
 
@@ -460,6 +498,27 @@ def main():
         with open(opt("--in", os.path.join(ROOT, "adam", "results", "n2_screen.json"))) as f:
             print_table(json.load(f))
         return
+    if cmd == "merge-fine":                                   # add the refined pass to n2_screen.json as data["fine"]
+        out = os.path.join(ROOT, "adam", "results", "n2_screen.json")
+        with open(out) as f:
+            data = json.load(f)
+        parts = [a for a in args[1:] if a.endswith(".json")]
+        fine = dict(tune={}, confirm={}, h7={}, meta={})
+        for p in parts:
+            with open(p) as f:
+                d = json.load(f)
+            for k in ("tune", "confirm"):
+                for cell, fams in d.get(k, {}).items():
+                    fine[k].setdefault(cell, {}).update(fams)
+            fine["h7"].update(d.get("h7", {}))
+            fine["meta"][os.path.basename(p)] = d.get("meta", {})
+        fine["table"] = summary_rows(fine)
+        data["fine"] = fine
+        save(out, data)
+        print_table(fine)
+        for p in parts:
+            os.remove(p)
+        return
     if cmd == "merge":
         parts = [a for a in args[1:] if a.endswith(".json")]
         data = dict(tune={}, confirm={}, h7={}, validate=[], meta={})
@@ -490,6 +549,9 @@ def main():
         out = opt("--out", os.path.join(ROOT, "adam", "results", "n2_part.json"))
         if opt("--families"):
             ONLY.extend(opt("--families").split(","))
+        if "--fine" in args:
+            with open(os.path.join(ROOT, "adam", "results", "n2_screen.json")) as f:
+                FINE.update(json.load(f)["tune"])
         t0 = time.time()
         data = dict(meta=dict(cells=cells, workers=workers, quick=quick, host=os.uname()[1].split(".")[0],
                               started=time.strftime("%Y-%m-%d %H:%M:%S")))

@@ -5,10 +5,19 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
 
-None open. The question of 16:10 on 2026-12-21 (how to continue after the interruption of 15:43) was answered by the
-user at 16:17: resume the study in a detached session.
+- The study was interrupted a second time on 2026-12-21 at 16:40, seventeen minutes after its restart, in the same
+  way as at 15:43. It has not been relaunched and nothing runs. Where and how to continue is the user's decision
+  (asked in the conversation at 17:15).
 
-## State (2026-12-21, 16:35 CET)
+## State (2026-12-21, 17:15 CET)
+
+- **Stopped since 16:40.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
+  on the host machine was terminated from outside, before any agent had returned. Nothing has been relaunched. The
+  files written up to 16:41 are saved as they were (unreviewed, possibly incomplete): the literature notes
+  `paper/adam/notes/lit_*.md`, the notes `t4_finite_sums.tex`, `n2_screening.md`, `o1_bounded_rules.tex`, the checks
+  in `adam/checks/`, `adam/experiments/n2_screen.py` and `n3_mnist.py`, and the result files in `adam/results/`
+  (among them two compute jobs that finished at 16:41, `t2_mc.json` and `n2_part_fb.json`). The bullets below
+  describe the state before that interruption.
 
 - Scaffold in place: `adam/` (`lab/`, `checks/`, `experiments/`, `results/`, `tools/cluster.py`) and `paper/adam/`
   (`notes/preamble.tex`, `process/BRIEF.md`, this file).

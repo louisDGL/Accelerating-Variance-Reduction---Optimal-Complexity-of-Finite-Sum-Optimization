@@ -453,10 +453,92 @@ def check_scale_covariance(rng):
     return out
 
 
+def adam_table_fast(prob, W0, eta_fn, T, b1, b2, eps, rng, bias_corr=True, record=()):
+    """Table-fed Adam (SAGA estimator in m and v, batch one, independent uniform indices) on least squares, in the
+    error coordinates; returns ||W_t - W_*||_F^2 at the steps in `record` and at the end."""
+    n, K, d = prob.n, prob.K, prob.d
+    X = prob.X
+    E = W0 - prob.W_star
+    Rerr = (E @ X.T).T.copy()                              # n x K residual errors of the table (table at W0)
+    ebar = Rerr.T @ X / n                                  # mean table error (K x d)
+    m = np.zeros((K, d))
+    v = np.zeros((K, d))
+    rec = {}
+    idx = rng.integers(0, n, T)
+    for t in range(T):
+        i = idx[t]
+        xi = X[i]
+        ri = E @ xi
+        omega = ebar + prob.lam * E + np.outer(ri - Rerr[i], xi)
+        m = b1 * m + (1 - b1) * omega
+        v = b2 * v + (1 - b2) * omega * omega
+        if bias_corr:
+            mh, vh = m / (1 - b1 ** (t + 1)), v / (1 - b2 ** (t + 1))
+        else:
+            mh, vh = m, v
+        sv = np.sqrt(vh)
+        den = sv + eps
+        step = np.divide(mh, den, out=np.zeros_like(mh), where=den > 0)
+        ebar += np.outer(ri - Rerr[i], xi) / n
+        Rerr[i] = ri
+        E = E - eta_fn(t) * step
+        if t in record:
+            rec[t] = float((E * E).sum())
+    rec[T] = float((E * E).sum())
+    return rec
+
+
+def check_floor_and_schedule(rng):
+    """(C5) floors at a constant learning rate (eps = 0: D/eta^2 should not depend on eta) and the departure for eps > 0;
+    (C6) geometric schedules lr_t = lr0 q^(t/n): ||W_t - W_*||^2 / lr_t^2 bounded or not."""
+    prob = problems.make_matrix_ls(n=40, d=6, K=3, kappa=100.0, alpha=1.0, seed=5)
+    optimum.solve_optimum(prob)
+    W0 = prob.W_star + rng.standard_normal((prob.K, prob.d))
+    out = {"problem": "matrix_ls n=40 d=6 K=3 kappa=100 alpha=1 seed=5, W0 = W_* + N(0,1)"}
+    T = 60000
+    late = tuple(range(T // 2, T, 500))
+    for b1, b2 in ((0.9, 0.9), (0.9, 0.99), (0.0, 0.0)):
+        for eta in (1e-2, 1e-3):
+            for eps in (0.0,):
+                r = adam_table_fast(prob, W0, lambda t: eta, T, b1, b2, eps, np.random.default_rng(1), record=late)
+                vals = np.array([r[t] for t in late]) / eta ** 2
+                out[f"const b1={b1},b2={b2},eta={eta:g},eps={eps:g}"] = {
+                    "mean_D_over_eta2_late": float(vals.mean()), "median": float(np.median(vals)),
+                    "q10": float(np.quantile(vals, 0.1)), "q90": float(np.quantile(vals, 0.9))}
+    for eps in (1e-8, 1e-4, 1e-2):
+        eta = 1e-3
+        r = adam_table_fast(prob, W0, lambda t: eta, T, 0.9, 0.99, eps, np.random.default_rng(1), record=late)
+        vals = np.array([r[t] for t in late])
+        out[f"const b1=0.9,b2=0.99,eta=0.001,eps={eps:g}"] = {"median_D_late": float(np.median(vals)),
+                                                            "D_end": r[T], "median_D_over_eta2": float(
+                                                                np.median(vals) / eta ** 2)}
+    n = prob.n
+    lr0 = 0.05
+    # start far (W0 = W_* + N(0,1)) and at the scale of lr0 (W_* + lr0 N(0,1)): the second isolates the stability of
+    # the rescaled chain from the finite total path sum_t lr_t = lr0 / (1 - q^(1/n)) of a geometric schedule
+    W0near = prob.W_star + lr0 * np.random.default_rng(7).standard_normal((prob.K, prob.d))
+    for start, Wst in (("far", W0), ("near", W0near)):
+      for q in (0.9, 0.7, 0.5, 0.3, 0.1):
+        Tg = 400 * n
+        rec_t = tuple(range(0, Tg, 20 * n))
+        r = adam_table_fast(prob, Wst, lambda t: lr0 * q ** (t / n), Tg, 0.9, 0.99, 0.0, np.random.default_rng(2),
+                            record=rec_t)
+        ratios = [r[t] / (lr0 * q ** (t / n)) ** 2 for t in rec_t if (lr0 * q ** (t / n)) ** 2 > 1e-24]
+        out[f"geom {start} b1=0.9,b2=0.99,q={q:g}/pass"] = {"total_path_sum_lr": lr0 / (1 - q ** (1.0 / n)),
+            "D_end": r[Tg], "passes": Tg / n,
+            "D_over_lr2_max_over_passes_20_to_end": float(max(ratios[1:])) if len(ratios) > 1 else None,
+            "D_over_lr2_first_last": [float(ratios[0]), float(ratios[-1])] if ratios else None}
+    return out
+
+
 def main():
     t0 = time.perf_counter()
     rng = np.random.default_rng(20261221)
     res = {"instances": {}, "floors": list(FLOORS), "damps": list(DAMPS)}
+    print("(C5-C6) floors and geometric schedules of table-fed Adam on least squares", flush=True)
+    res["check_floor_schedule"] = cf = check_floor_and_schedule(rng)
+    for k, v in cf.items():
+        print(f"  {k}: {v}", flush=True)
     print("(C) checks of the lemmas", flush=True)
     res["check_adam_direction"] = ca = check_adam_direction(rng)
     for k, v in ca.items():
@@ -492,6 +574,11 @@ def main():
               f"{sg['mu_inf_loc']:.3g}, mu_op glob = {sg['mu_op_glob']:.3g}; certified passes per e: sign "
               f"{sg['passes_per_e_sign']:.3g}, polar {sg['passes_per_e_polar']:.3g}, ratio "
               f"{sg['ratio_sign_over_polar']:.1f}", flush=True)
+        for key in ("adam_b1=0.9,b2=0.9", "adam_b1=0.9,b2=0.999"):
+            a = sg[key]
+            print(f"  (B) {key}: B = {a['B']:.3f}, c = {a['c']:.2f}, L_eff(1)/mu_inf = {a['L_eff_at_1'] / sg['mu_inf_glob']:.3g}, "
+                  f"certified passes per e {a['passes_per_e']:.3g} (polar {sg['passes_per_e_polar']:.3g}); "
+                  f"floor bound D <= {a['floor_const_over_eta2']:.3g} eta^2", flush=True)
     res["seconds"] = time.perf_counter() - t0
     with open(OUT, "w") as fh:
         json.dump(res, fh, indent=1)

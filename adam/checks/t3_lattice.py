@@ -22,7 +22,10 @@ first-order law predicts b G*_b -> C(beta1, beta2), the Gaussian constant comput
 
 Usage (from the repository root):
     python3 adam/checks/t3_lattice.py check    # brute-force validation of the formula (2 and 3 lags), prints
-    python3 adam/checks/t3_lattice.py run      # tables by residue class + crossover scan -> adam/results/t3_lattice.json
+    python3 adam/checks/t3_lattice.py run      # residue classes, crossover, truncated memory, beta2 -> 1 at b = 1
+                                               #   -> adam/results/t3_lattice.json (about 10 minutes, 2 processes)
+    python3 adam/checks/t3_lattice.py wor      # sampling without replacement (appends to the same JSON; run after `run`)
+    python3 adam/checks/t3_lattice.py report   # prints the tables from the JSON
 """
 import json
 import math
@@ -32,7 +35,10 @@ import itertools
 from multiprocessing import Pool
 
 import numpy as np
-from scipy.stats import binom
+from scipy.integrate import quad
+from scipy.signal import lfilter
+from scipy.special import k1
+from scipy.stats import binom, hypergeom
 
 LOG_LO = math.log(1e-36)     # lower end of the log(mu) grid
 LOG_HI = math.log(1e45)      # upper end
@@ -64,11 +70,11 @@ def _lag_sums(r, logC, n, beta1, r_low, lags=None):
     R = r.reshape(ng // n, n)
     LC = logC.reshape(ng // n, n)
     if lags is None:
-        S = np.empty_like(R)
-        prev = np.full(n, r_low / (1.0 - beta1))
-        for q in range(R.shape[0]):
-            prev = R[q] + beta1 * prev
-            S[q] = prev
+        if beta1 == 0.0:
+            S = R.copy()
+        else:                              # S[q] = R[q] + beta1 S[q-1], S[-1] = r_low / (1 - beta1)
+            zi = np.full((1, n), beta1 * r_low / (1.0 - beta1))
+            S, _ = lfilter([1.0], [1.0, -beta1], R, axis=0, zi=zi)
         logP = np.cumsum(LC, axis=0)
     else:
         S = np.zeros_like(R)
@@ -84,14 +90,21 @@ def _lag_sums(r, logC, n, beta1, r_low, lags=None):
     return S.reshape(ng), logP.reshape(ng)
 
 
-def phi_exact(G, atoms, probs, beta1, beta2, lags=None, refine=1):
-    """Mean field E[m / sqrt(v)] at frozen gradient G for a noise with finitely many atoms (H9 formula)."""
+def phi_exact(G, atoms, probs, beta1, beta2, lags=None, refine=1, smooth=0.0):
+    """Mean field E[m / sqrt(v)] at frozen gradient G (H9 formula) for a noise with finitely many atoms, or, if
+    smooth > 0, for the same atoms convolved with N(0, smooth^2) (a law with a density, same third moment)."""
     y = G + atoms
     n, d, logmu = _grid(beta2, refine)
     mu = np.exp(logmu)
-    E = np.exp(-np.outer(mu, y * y))
-    C = E @ probs
-    A = E @ (probs * y)
+    if smooth > 0.0:
+        den = 1.0 + 2.0 * mu * smooth * smooth
+        E = np.exp(-np.outer(mu / den, y * y))
+        C = (E @ probs) / np.sqrt(den)
+        A = (E @ (probs * y)) / den ** 1.5
+    else:
+        E = np.exp(-np.outer(mu, y * y))
+        C = E @ probs
+        A = E @ (probs * y)
     ok = C > 1e-290
     r = np.where(ok, A / np.where(ok, C, 1.0), 0.0)
     logC = np.where(ok, np.log(np.where(ok, C, 1.0)), -np.inf)
@@ -155,10 +168,10 @@ def sign_zero(b):
     return float(b - 3 * k), unique
 
 
-def find_zero(b, beta1, beta2, lags=None, refine=1, lo=-2.6, hi=2.6, nscan=53):
+def find_zero(b, beta1, beta2, lags=None, refine=1, lo=-2.6, hi=2.6, nscan=53, smooth=0.0):
     """Sign changes of s -> phi(s / b) on [lo, hi]; returns the list of zeros of b G (bisection, 1e-11)."""
     atoms, probs = atoms_lattice(b)
-    f = lambda s: phi_exact(s / b, atoms, probs, beta1, beta2, lags, refine)[0]
+    f = lambda s: phi_exact(s / b, atoms, probs, beta1, beta2, lags, refine, smooth)[0]
     ss = np.linspace(lo, hi, nscan)
     ff = np.array([f(s) for s in ss])
     zeros = []
@@ -178,10 +191,36 @@ def find_zero(b, beta1, beta2, lags=None, refine=1, lo=-2.6, hi=2.6, nscan=53):
     return zeros, float(ff[0]), float(ff[-1])
 
 
+def kappa_damping(a):
+    """E[a |N| K_1(a |N|)], N standard Gaussian: damping of a lattice harmonic by the random smoothing width
+    (equal to 1 at a = 0, equivalent to sqrt(pi/2)/a as a -> infinity)."""
+    if a <= 0.0:
+        return 1.0
+    c0 = math.sqrt(2.0 / math.pi)
+    f = lambda x: c0 * math.exp(-0.5 * x * x) * (a * x * k1(a * x) if a * x > 1e-12 else 1.0)
+    return quad(f, 0.0, 12.0, limit=400, points=[min(1.0 / a, 6.0)])[0]
+
+
+def lattice_term_heuristic(b, beta2, gstar, h=3.0, sigma=math.sqrt(2.0), a0=-1.0, nmax=300):
+    """Heuristic lattice term of b G*_b for beta1 = 0 (two-lag approximation, Poisson summation; note, Section 4):
+    -sum_n (h/(pi n)) kappa(2 pi n sigma sqrt(b beta2)/h) sin(2 pi n (gstar + b a0)/h)."""
+    tot = 0.0
+    for n in range(1, nmax + 1):
+        kap = kappa_damping(2.0 * math.pi * n * sigma * math.sqrt(b * beta2) / h)
+        tot -= h / (math.pi * n) * kap * math.sin(2.0 * math.pi * n * (gstar + b * a0) / h)
+    return tot
+
+
 def _task(args):
-    b, beta1, beta2, tag = args
-    zeros, f_lo, f_hi = find_zero(b, beta1, beta2)
-    return dict(tag=tag, b=b, beta1=beta1, beta2=beta2, residue=b % 3, zeros=zeros, phi_at_scan_ends=[f_lo, f_hi])
+    b, beta1, beta2, tag = args[:4]
+    lags = args[4] if len(args) > 4 else None
+    smooth = args[5] if len(args) > 5 else 0.0
+    if tag == "beta2to1":                      # scan in G itself (b = 1)
+        zeros, f_lo, f_hi = find_zero(b, beta1, beta2, lags, lo=-0.9, hi=0.9, nscan=37, smooth=smooth)
+    else:
+        zeros, f_lo, f_hi = find_zero(b, beta1, beta2, lags, smooth=smooth)
+    return dict(tag=tag, b=b, beta1=beta1, beta2=beta2, residue=b % 3, zeros=zeros, phi_at_scan_ends=[f_lo, f_hi],
+                lags=lags, smooth=smooth)
 
 
 def run_check():
@@ -227,33 +266,58 @@ def run_all(out_path):
     checks = run_check()
     bs_main = [b0 + r for b0 in (9, 30, 99, 300, 999, 3000) for r in (0, 1, 2)]
     tasks = []
-    for beta2 in (0.01, 0.1, 0.5, 0.9):
+    for beta2 in (0.01, 0.1, 0.5, 0.9):                     # (c): residue classes, infinite memory
         for beta1 in (0.0, beta2):
             for b in bs_main:
                 tasks.append((b, beta1, beta2, "main"))
-    bs_cross = [b0 + r for b0 in (9, 30, 99, 300, 999, 3000) for r in (0, 1, 2)]
-    for beta2 in (1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 3e-2, 0.3):
-        for b in bs_cross:
+    for beta2 in (1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 3e-2, 0.3):  # (b): crossover in b * beta2
+        for b in bs_main:
             tasks.append((b, 0.0, beta2, "cross"))
+    for lags in (2, 3):                                     # Theorem A: truncated memory, exponent (min(k,3)-1)/2
+        for beta1 in (0.0, 0.5):
+            for b in bs_main:
+                tasks.append((b, beta1, 0.5, "trunc", lags))
+    b2_list = (0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995, 0.999)
+    for smooth in (0.0, 0.5):                               # Theorem B: b = 1, beta2 -> 1, lattice law / density
+        for beta1 in (0.0, 0.9):
+            for beta2 in b2_list:
+                if beta1 * beta1 < beta2:
+                    tasks.append((1, beta1, beta2, "beta2to1", None, smooth))
     with Pool(2) as pool:
-        rows = pool.map(_task, tasks, chunksize=4)
+        rows = pool.map(_task, tasks, chunksize=2)
     consts = {}
     for row in rows:
-        key = "%g,%g" % (row["beta1"], row["beta2"])
+        key = "%g,%g,%s" % (row["beta1"], row["beta2"], row["lags"])
         if key not in consts:
-            consts[key] = gauss_constant(row["beta1"], row["beta2"])[0]
+            consts[key] = gauss_constant(row["beta1"], row["beta2"], row["lags"])[0]
         row["C_gauss"] = consts[key]
+        if row["tag"] == "cross":
+            row["lattice_term_heuristic"] = lattice_term_heuristic(row["b"], row["beta2"], row["C_gauss"])
+        if row["tag"] == "beta2to1":
+            b1, b2 = row["beta1"], row["beta2"]
+            c = (1 - b1) * (1 - b2) / (1 - b1 * b2)
+            m2 = 2.0 + row["smooth"] ** 2
+            row["c"] = c
+            row["law_H3"] = c * 2.0 / (2.0 * m2)           # c E[xi^3] / (2 E[xi^2]), E[xi^3] = 2
     sign_rows = [dict(b=b, residue=b % 3, bG=sign_zero(b)[0], unique=sign_zero(b)[1]) for b in bs_main]
     out = dict(
-        noise="samples in {-1,2} w.p. 2/3,1/3: sigma^2=2, kappa_3=2, span h=3; batch mean -1+3 Bin(b,1/3)/b",
-        prediction="b G*_b -> C(beta1,beta2) kappa_3/sigma^2 = C_gauss",
+        noise="samples in {-1,2} w.p. 2/3,1/3: sigma^2=2, kappa_3=2, span h=3; batch mean -1+3 Bin(b,1/3)/b; "
+              "'smooth' = standard deviation of a Gaussian convolved with the sample law (0: lattice)",
+        prediction="b G*_b -> C(beta1,beta2) kappa_3/sigma^2 = C_gauss (tags main, cross, trunc); "
+                   "G* ~ c E[xi^3]/(2 E[xi^2]) as beta2 -> 1 at b = 1 (tag beta2to1)",
         method="H9 one-dimensional integral, strided recursions over lags, trapezoid in log(lambda); zeros by scan "
-               "of b G on [-2.6,2.6] (53 points) and bisection to 1e-11",
+               "of b G on [-2.6,2.6] (53 points; tag beta2to1: G on [-0.9,0.9], 37 points) and bisection to 1e-11",
         checks=checks, sign_descent=sign_rows, rows=rows, gauss_constants=consts)
     os.makedirs(os.path.dirname(out_path), exist_ok=True)
     with open(out_path, "w") as fh:
-        json.dump(out, fh, indent=1)
+        json.dump(out, fh, indent=0)
     report(out)
+
+
+def _near(row, target):
+    """Zero closest to the target (nan if the scan found none)."""
+    z = row["zeros"]
+    return min(z, key=lambda t: abs(t - target)) if z else float("nan")
 
 
 def report(out):
@@ -262,20 +326,68 @@ def report(out):
         print("b=%5d  res=%d  bG*=%+.0f  unique=%s" % (r["b"], r["residue"], r["bG"], r["unique"]))
     groups = {}
     for row in out["rows"]:
-        groups.setdefault((row["tag"], row["beta1"], row["beta2"]), []).append(row)
-    for (tag, beta1, beta2), rows in sorted(groups.items()):
+        if row["tag"] != "beta2to1":
+            groups.setdefault((row["tag"], row["beta1"], row["beta2"], row["lags"]), []).append(row)
+    for (tag, beta1, beta2, lags), rows in sorted(groups.items(), key=lambda kv: (kv[0][0], kv[0][1], kv[0][2],
+                                                                                  kv[0][3] or 0)):
         C = rows[0]["C_gauss"]
-        print("\n== %s  beta1=%g beta2=%g  C_gauss=%.8f ==" % (tag, beta1, beta2, C))
+        print("\n== %s  beta1=%g beta2=%g  lags=%s  C_gauss=%.8f ==" % (tag, beta1, beta2, lags, C))
         rows = sorted(rows, key=lambda r: r["b"])
         for i in range(0, len(rows), 3):
             tri = rows[i:i + 3]
-            vals = [t["zeros"][0] if len(t["zeros"]) == 1 else float("nan") for t in tri]
+            vals = [_near(t, C) for t in tri]
             nz = [len(t["zeros"]) for t in tri]
             spread = max(vals) - min(vals)
-            print("b=%5d..%5d (res %s)  bG* = %s  #zeros=%s  spread=%.3e  b*beta2=%.3g  b*(bG*-C)= %s" % (
-                tri[0]["b"], tri[-1]["b"], [t["residue"] for t in tri],
-                " ".join("%+.7f" % v for v in vals), nz, spread, tri[0]["b"] * beta2,
-                " ".join("%+.3f" % (t["b"] * (v - C)) for t, v in zip(tri, vals))))
+            line = "b=%5d..%5d  bG* = %s  #zeros=%s  spread=%.3e  b*beta2=%.3g  bG*-C = %s" % (
+                tri[0]["b"], tri[-1]["b"], " ".join("%+.7f" % v for v in vals), nz, spread, tri[0]["b"] * beta2,
+                " ".join("%+.2e" % (v - C) for v in vals))
+            if tag == "cross":
+                line += "  heuristic lattice term = %s" % " ".join(
+                    "%+.2e" % t["lattice_term_heuristic"] for t in tri)
+            print(line)
+    print("\n== beta2 -> 1 at batch size one: G* / (c E[xi^3] / (2 E[xi^2])) ==")
+    rows = sorted([r for r in out["rows"] if r["tag"] == "beta2to1"],
+                  key=lambda r: (r["beta1"], r["smooth"], r["beta2"]))
+    for r in rows:
+        g = _near(r, r["law_H3"])
+        ratio = g / r["law_H3"]
+        print("beta1=%.1f  %-8s beta2=%.3f  G*=%.9f  law=%.9f  ratio=%.6f  (ratio-1)/(1-beta2)=%+.4f  #zeros=%d" % (
+            r["beta1"], "lattice" if r["smooth"] == 0 else "density", r["beta2"], g, r["law_H3"], ratio,
+            (ratio - 1) / (1 - r["beta2"]), len(r["zeros"])))
+
+
+def run_wor(out_path, n=300):
+    """Sampling without replacement from a population of n values (n/3 equal to 2, the others to -1): the batch mean
+    is -1 + 3 K / b with K hypergeometric. Prediction (note, Section 6): b G* ~ C(beta1,beta2) (n - 2b)/(n - 2), and
+    exactly G*(b) = -((n - b)/b) G*(n - b), G*(n/2) = 0."""
+    rows = []
+    for beta1, beta2 in ((0.0, 0.5), (0.5, 0.5), (0.9, 0.99)):
+        C = gauss_constant(beta1, beta2)[0]
+        for b in (30, 60, 100, 150, 200, 240, 270):
+            K = np.arange(max(0, b - (n - n // 3)), min(b, n // 3) + 1)
+            pr = hypergeom.pmf(K, n, n // 3, b)
+            keep = pr > 1e-22
+            atoms, probs = -1.0 + 3.0 * K[keep] / b, pr[keep]
+            f = lambda s: phi_exact(s / b, atoms, probs, beta1, beta2)[0]
+            lo, hi = -2.0, 2.0
+            flo, fhi = f(lo), f(hi)
+            assert flo < 0 < fhi
+            for _ in range(50):
+                mid = 0.5 * (lo + hi)
+                if f(mid) > 0:
+                    hi = mid
+                else:
+                    lo = mid
+            z = 0.5 * (lo + hi)
+            rows.append(dict(n=n, b=b, beta1=beta1, beta2=beta2, bG=z, C_gauss=C,
+                             law=C * (n - 2.0 * b) / (n - 2.0)))
+            print("wor n=%d b=%3d beta1=%g beta2=%g  bG*=%+.6f  C (n-2b)/(n-2)=%+.6f  with replacement C=%+.6f" % (
+                n, b, beta1, beta2, z, rows[-1]["law"], C))
+    with open(out_path) as fh:
+        out = json.load(fh)
+    out["wor"] = rows
+    with open(out_path, "w") as fh:
+        json.dump(out, fh, indent=0)
 
 
 if __name__ == "__main__":
@@ -284,6 +396,8 @@ if __name__ == "__main__":
         run_check()
     elif mode == "run":
         run_all(os.path.join("adam", "results", "t3_lattice.json"))
+    elif mode == "wor":
+        run_wor(os.path.join("adam", "results", "t3_lattice.json"))
     elif mode == "report":
         with open(os.path.join("adam", "results", "t3_lattice.json")) as fh:
             report(json.load(fh))

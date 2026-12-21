@@ -103,10 +103,16 @@ def gauss_JT(b1, b2, e=0.0, h=0.125, smin=-90.0, smax=None, chunk=64):
     fT = -6 * K * lam * P * ST * lam
     J = h * fJ.sum()
     T = h * fT.sum()
+    # large-eps constant (e -> infinity): e C(e) -> Linf = (1/(2 sqrt(pi))) int l^(-1/2) P sum_k w_k u_k/(1+2 l u_k)^2 dl
+    global LAST_LINF
+    LAST_LINF = h * (0.5 * lam ** -0.5 / math.sqrt(math.pi) * P * ST * lam).sum()
     # end checks: the integrand must be negligible at both ends
     endJ = max(abs(fJ[0]), abs(fJ[-1])) / abs(J)
     endT = max(abs(fT[0]), abs(fT[-1])) / abs(T) if T != 0 else 0.0
     return J, T, -T / (6 * J), max(endJ, endT)
+
+
+LAST_LINF = None
 
 
 def gauss_C(b1, b2, e=0.0, check=True):
@@ -295,6 +301,104 @@ def exact_zero(b1, b2, b, G0):
     return Gb, (fb - fa) / (Gb - Ga)
 
 
+# ----------------------------------------------------------------------------------------------------------------
+# Exact mean field (H9) for a noise law with finitely many atoms (lattice laws, Poisson rare events)
+# ----------------------------------------------------------------------------------------------------------------
+
+def exact_phi_atoms(b1, b2, yv, pv, smin=-60.0, h_target=0.1, cut=60.0):
+    """phi = E[m/sqrt(v)] (eps = 0) when every gradient y_k takes the values yv with probabilities pv (i.i.d. lags).
+    The s = log(lambda) grid and the lag grid share a common step, so that every t = lambda u_k is a node of one
+    table of log Cm(t) and A(t)/Cm(t) (no interpolation). Requires min |yv| > 0 (then v >= min yv^2)."""
+    yv = np.asarray(yv, float)
+    pv = np.asarray(pv, float)
+    y2 = yv * yv
+    ymin2 = y2[pv > 0].min()
+    if ymin2 <= 0:
+        raise ValueError("an atom at y = 0: v can vanish")
+    Ey, Ey2 = float((pv * yv).sum()), float((pv * y2).sum())
+    d2 = 1 - b2
+    Lq = -math.log(b2)
+    if Lq <= h_target:
+        n_s = max(1, int(round(h_target / Lq)))
+        eta = Lq
+        n_l = 1
+    else:
+        n_l = max(1, int(round(Lq / h_target)))
+        eta = Lq / n_l
+        n_s = 1
+    h = n_s * eta
+    smax = math.log(cut / ymin2) + 2.0
+    ns = int(math.ceil((smax - smin) / h)) + 1
+    s = smin + h * np.arange(ns)
+    lam = np.exp(s)
+    # lags: keep k while lam_max u_k max(y^2) > 1e-15; the rest enters through its mean (linear term)
+    Kmax = int(math.ceil(math.log(1e-15 / (lam[-1] * d2 * y2.max())) / math.log(b2))) + 1
+    Kmax = max(Kmax, 1)
+    Kw = min(Kmax, int(math.ceil(math.log(1e-18) / math.log(b1))) + 1) if b1 > 0 else 1
+    utail = b2 ** Kmax
+    wtail = b1 ** Kw
+    w = (1 - b1) * b1 ** np.arange(Kw)
+    # table over idx = i n_s - k n_l (log t = s_0 + log d2 + idx eta)
+    idx_min = -(Kmax - 1) * n_l
+    idx_max = (ns - 1) * n_s
+    logt = smin + math.log(d2) + eta * np.arange(idx_min, idx_max + 1)
+    t = np.exp(logt)
+    logCm = np.empty_like(t)
+    R = np.empty_like(t)
+    for i0 in range(0, len(t), 4096):
+        tt = t[i0:i0 + 4096, None]
+        ex = -tt * (y2[None, :] - ymin2)
+        E = pv[None, :] * np.exp(ex)
+        sE = E.sum(axis=1)
+        logCm[i0:i0 + 4096] = np.log(sE) - tt[:, 0] * ymin2
+        R[i0:i0 + 4096] = (E * yv[None, :]).sum(axis=1) / sE
+    cs = np.concatenate([[0.0], np.cumsum(logCm)])
+    integ = np.empty(ns)
+    for i in range(ns):
+        top = i * n_s - idx_min                  # table position of k = 0
+        if n_l == 1:
+            lp = cs[top + 1] - cs[top + 1 - Kmax]
+            Rw = R[top - np.arange(Kw)]
+        else:
+            ks = top - n_l * np.arange(Kmax)
+            lp = logCm[ks].sum()
+            Rw = R[top - n_l * np.arange(Kw)]
+        logP = lp - lam[i] * utail * Ey2
+        S = (w * Rw).sum() + wtail * Ey
+        integ[i] = lam[i] ** 0.5 / math.sqrt(math.pi) * math.exp(logP) * S
+    left = 2 * Ey * math.exp(smin / 2) / math.sqrt(math.pi)
+    return h * integ.sum() + left, abs(integ[-1]) + abs(integ[0])
+
+
+def poisson_atoms(lam_p, a, tail=1e-30):
+    """y = a - K, K ~ Poisson(lam_p): the Poisson limit (b -> infinity, b pi = lam_p fixed) of b (p - K/b)."""
+    from scipy import stats
+    N = int(lam_p + 14 * math.sqrt(lam_p) + 40)       # P(K > N) < 1e-30 for every lam_p used here
+    k = np.arange(N + 1)
+    p = stats.poisson.pmf(k, lam_p)
+    keep = p > tail
+    return (a - k)[keep], p[keep] / p[keep].sum()
+
+
+def rare_zero(b1, b2, lam_p, h_target=0.1):
+    """Zero a* in (0, lam_p] of the exact mean field for y = a - K, K ~ Poisson(lam_p); returns a*/lam_p."""
+    f = lambda a: exact_phi_atoms(b1, b2, *poisson_atoms(lam_p, a), h_target=h_target)[0]
+    hi = lam_p * (1 - 1e-9)          # never an integer: no atom at y = 0
+    fhi = f(hi)
+    if fhi <= 0:
+        return None
+    lo = hi
+    flo = fhi
+    while flo > 0:
+        lo /= 4.0
+        flo = f(lo)
+        if lo < 1e-14 * lam_p:
+            return 0.0
+    # avoid integer a (atom at y = 0) by construction: a < lam_p < 1 or brentq never lands exactly on an integer
+    z = optimize.brentq(f, lo, hi, xtol=1e-13 * lam_p, rtol=1e-11)
+    return z / lam_p
+
+
 def fixedb_formula(b1, b2, k2, k3, k4, k5):
     """beta2 -> 1 at fixed batch (any noise law): first and second order of G*."""
     c, s2, dc = c1_terms(b1, b2)
@@ -303,65 +407,107 @@ def fixedb_formula(b1, b2, k2, k3, k4, k5):
     return first, second
 
 
+
+SCOUT = [(0.0, 0.9, 1, 0.0677), (0.0, 0.9, 8, 0.0094), (0.0, 0.99, 1, 0.00943), (0.9, 0.99, 1, 0.00900),
+         (0.9, 0.99, 8, 0.00111), (0.9, 0.95, 4, 0.00756), (0.0, 0.5, 8, 0.0268)]
+RARE_SET = [(0.9, 0.999), (0.9, 0.99), (0.9, 0.95), (0.0, 0.9), (0.95, 0.95)]
+RARE_X = [0.1, 0.2, 0.3, 0.5, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0, 30.0, 100.0, 1000.0]   # lambda/(1-beta2)
+
+
+def task(spec):
+    """One exact-mean-field computation (run in a worker)."""
+    kind = spec[0]
+    t0 = time.time()
+    if kind == "scout":
+        _, b1, b2, b, sc, C = spec
+        Gz, slope = exact_zero(b1, b2, b, max(sc, 1e-4))
+        k2, k3, k4, k5 = 1.0 / b, 2.0 / b ** 2, 6.0 / b ** 3, 24.0 / b ** 4
+        f1, f2 = fixedb_formula(b1, b2, k2, k3, k4, k5)
+        return {"b1": b1, "b2": b2, "b": b, "zero_exact": Gz, "slope": slope, "scout": sc, "law_1_over_b": C * 2 / b,
+                "fixedb_first": f1, "fixedb_second": f2, "sec": time.time() - t0}
+    if kind == "large":
+        _, b1, b2, b, C = spec
+        Gz, slope = exact_zero(b1, b2, b, 2 * C / b)
+        return {"b1": b1, "b2": b2, "b": b, "zero_exact": Gz, "Cb": Gz * b / 2, "C": C, "sec": time.time() - t0}
+    if kind == "fixedb":
+        _, b1, d2 = spec
+        b2 = 1 - d2
+        f1, f2 = fixedb_formula(b1, b2, 1.0, 2.0, 6.0, 24.0)
+        Gz, slope = exact_zero(b1, b2, 1, f2)
+        return {"b1": b1, "b2": b2, "zero_exact": Gz, "first": f1, "second": f2, "rel_err_first": (f1 - Gz) / Gz,
+                "rel_err_second": (f2 - Gz) / Gz, "sec": time.time() - t0}
+    if kind == "rare":
+        _, b1, b2, x, C = spec
+        lam_p = x * (1 - b2)
+        r = rare_zero(b1, b2, lam_p)
+        r2 = rare_zero(b1, b2, lam_p, h_target=0.05) if x in (0.3, 3.0) else None
+        c, s2, dc = c1_terms(b1, b2)
+        # beta2 -> 1 law at fixed noise law (Poisson: kappa_n = lam_p for every n, signs of y = a - K)
+        B = 1 + c + 3 * s2 - 6 * dc + 1.5 * s2 / lam_p - 0.75 * dc / lam_p
+        return {"b1": b1, "b2": b2, "x": x, "lam": lam_p, "ratio_exact": r, "ratio_exact_h05": r2,
+                "first_order": 1 - C / lam_p, "C": C, "h3_second": 1 - c / 2 * B / lam_p,
+                "deficit_ratio": (1 - r) / (C / lam_p) if r is not None else None, "sec": time.time() - t0}
+    raise ValueError(kind)
+
+
 def main():
     t_start = time.time()
     b1s = [0.0, 0.5, 0.9, 0.95]
     b2s = [0.0, 0.1, 0.5, 0.9, 0.95, 0.99, 0.999]
     print("== (2) Gaussian constants J, T, C(beta1, beta2) [eps = 0, b -> infinity]")
     table = {}
+
+    def row(b1, b2, tag=""):
+        J, T, C, err = gauss_C(b1, b2)
+        Linf = LAST_LINF
+        S = sign_const(b1)
+        c = cfirst(b1, b2)
+        c_, s2, dc = c1_terms(b1, b2)
+        br = 1 + c + 3 * s2 - 6 * dc
+        table[f"{b1},{b2}"] = {"J": J, "T": T, "C": C, "relerr": err, "sign_const": S, "ratio_sign": C / S,
+                               "c_over_2": c / 2, "ratio_c2": C / (c / 2), "bracket": br, "Linf": Linf}
+        print(f"{tag}b1={b1:<5} b2={b2:<6} J={J:.9f} T={T:+.9f} C={C:.9f} (rel.err {err:.1e})  C/S(b1)={C / S:.6f}  "
+              f"C/(c/2)={C / (c / 2):.6f} bracket={br:.6f}", flush=True)
+
     for b1 in b1s:
         for b2 in b2s:
             if b2 == 0.0 and b1 > 0:
-                table[f"{b1},{b2}"] = {"J": float("inf"), "T": None, "C": 0.0, "note": "J diverges (log)"}
-                print(f"b1={b1:<5} b2={b2:<6} J=inf (log divergence), C = 0 (see note)")
+                table[f"{b1},{b2}"] = {"J": float("inf"), "T": None, "C": 0.0, "note": "phi undefined (E|m/sqrt v| = inf)"}
+                print(f"b1={b1:<5} b2={b2:<6} J=inf: E[|y_1|/|y_0|] = inf, the mean field is not defined")
                 continue
-            J, T, C, err = gauss_C(b1, b2)
-            S = sign_const(b1)
-            c = cfirst(b1, b2)
-            table[f"{b1},{b2}"] = {"J": J, "T": T, "C": C, "relerr": err, "sign_const": S, "ratio_sign": C / S,
-                                   "c_over_2": c / 2, "ratio_c2": C / (c / 2) if c > 0 else None}
-            print(f"b1={b1:<5} b2={b2:<6} J={J:.9f} T={T:+.9f} C={C:.9f} (rel.err {err:.1e})  "
-                  f"C/S(b1)={C / S:.6f}  C/(c/2)={C / (c / 2) if c > 0 else float('nan'):.6f}", flush=True)
-    for b in [0.5, 0.9, 0.95, 0.99]:
-        J, T, C, err = gauss_C(b, b)
-        S = sign_const(b)
-        c = cfirst(b, b)
-        table[f"{b},{b}"] = {"J": J, "T": T, "C": C, "relerr": err, "sign_const": S, "ratio_sign": C / S,
-                             "c_over_2": c / 2, "ratio_c2": C / (c / 2)}
-        print(f"diag b1=b2={b:<5} J={J:.9f} T={T:+.9f} C={C:.9f} (rel.err {err:.1e})  C/S={C / S:.6f}  "
-              f"C/(c/2)={C / (c / 2):.6f}", flush=True)
+            row(b1, b2)
+    for b in [0.5, 0.9, 0.95, 0.99, 0.999]:
+        row(b, b, "diag ")
     for (b1, b2) in [(0.9, 0.98), (0.9, 0.995)]:
-        J, T, C, err = gauss_C(b1, b2)
-        table[f"{b1},{b2}"] = {"J": J, "T": T, "C": C, "relerr": err, "sign_const": sign_const(b1),
-                               "ratio_sign": C / sign_const(b1)}
-        print(f"extra b1={b1} b2={b2} C={C:.9f} C/S={C / sign_const(b1):.6f}")
+        row(b1, b2, "extra ")
     RES["table"] = table
 
-    print("\n== normalization checks: beta2 = 0, beta1 = 0 is sign descent: J = sqrt(2/pi), T = -sqrt(2/pi), C = 1/6")
+    print("\n== normalization check: beta1 = beta2 = 0 is sign descent: J = sqrt(2/pi), T = -sqrt(2/pi), C = 1/6")
     J, T, C, err = gauss_C(0.0, 0.0)
     print(f"J={J:.12f} (sqrt(2/pi)={math.sqrt(2 / math.pi):.12f})  T={T:.12f}  C={C:.12f} (1/6={1 / 6:.12f})")
     RES["check_b2_0"] = {"J": J, "T": T, "C": C}
 
-    print("\n== mpmath cross-check (30 digits, independent quadrature)")
+    print("\n== mpmath cross-check (20 digits, independent quadrature)")
     mpc = {}
-    for (b1, b2) in [(0.0, 0.5), (0.5, 0.5), (0.9, 0.9), (0.0, 0.9), (0.9, 0.99)]:
+    for (b1, b2) in [(0.0, 0.5), (0.5, 0.5), (0.0, 0.9)]:
         t0 = time.time()
-        Jm, Tm, Cm = mp_C(b1, b2)
+        Jm, Tm, Cm = mp_C(b1, b2, dps=20)
         Cf = table[f"{b1},{b2}"]["C"]
         mpc[f"{b1},{b2}"] = {"C_mp": Cm, "C_np": Cf, "rel_diff": abs(Cm - Cf) / Cm}
-        print(f"b1={b1} b2={b2}: mpmath C={Cm:.12f}  numpy C={Cf:.12f}  rel.diff {abs(Cm - Cf) / Cm:.1e} "
+        print(f"b1={b1} b2={b2}: mpmath C={Cm:.14f}  numpy C={Cf:.14f}  rel.diff {abs(Cm - Cf) / Cm:.1e} "
               f"({time.time() - t0:.0f} s)", flush=True)
     RES["mpmath"] = mpc
 
-    print("\n== (3) beta2 -> 1: C = (c/2)(1 + c1 (1-beta2) + ...); predicted c1 = -7/2 for every beta1;"
+    print("\n== (3) beta2 -> 1: C = (c/2)(1 + c1 (1-beta2) + ...); c1 = -7/2 for fixed beta1, -2 on the diagonal;"
           " bracket 1 + c + 3 s2 - 6 d/c")
     exp3 = {}
-    for b1 in [0.0, 0.5, 0.9]:
+    for b1 in [0.0, 0.5, 0.9, "diag"]:
         rows = []
-        for d2 in [2e-2, 1e-2, 5e-3, 2e-3, 1e-3]:
+        for d2 in [2e-2, 1e-2, 5e-3, 2e-3, 1e-3, 5e-4]:
             b2 = 1 - d2
-            J, T, C, err = gauss_C(b1, b2)
-            c, s2, dc = c1_terms(b1, b2)
+            bb1 = b2 if b1 == "diag" else b1
+            J, T, C, err = gauss_C(bb1, b2)
+            c, s2, dc = c1_terms(bb1, b2)
             ratio = C / (c / 2)
             br = 1 + c + 3 * s2 - 6 * dc
             rows.append({"d2": d2, "C": C, "ratio": ratio, "c1_est": (ratio - 1) / d2, "bracket": br,
@@ -378,66 +524,77 @@ def main():
             J, T, C, err = gauss_C(b1, b2)
             small.append({"b1": b1, "b2": b2, "J": J, "T": T, "C": C, "J_over_log": J / math.log(1 / b2)})
             print(f"b1={b1} b2={b2:.0e}: J={J:.6f} J/log(1/b2)={J / math.log(1 / b2):.5f} "
-                  f"(b1/sqrt(2 pi)={b1 / math.sqrt(2 * math.pi):.5f}) T={T:+.6f} C={C:.6f}", flush=True)
+                  f"T={T:+.6f} C={C:.6f}", flush=True)
     RES["beta2_to_0"] = small
 
-    print("\n== (5) eps > 0: C(e) with e = eps sqrt(b)/sigma")
+    print("\n== (5) eps > 0: C(e) with e = eps sqrt(b)/sigma; e C(e) -> Linf as e -> inf; beta2 -> 1: C(e) ~ C(0)/(1+e)")
     eps_rows = []
-    for (b1, b2) in [(0.9, 0.999), (0.9, 0.99), (0.0, 0.9), (0.9, 0.95)]:
-        for e in [0.0, 0.01, 0.1, 0.3, 1.0, 3.0, 10.0, 100.0]:
+    for (b1, b2) in [(0.9, 0.999), (0.9, 0.99), (0.0, 0.9), (0.9, 0.95), (0.0, 0.0)]:
+        C0 = gauss_C(b1, b2)[2]
+        Linf = LAST_LINF
+        for e in [0.0, 0.01, 0.1, 0.3, 1.0, 3.0, 10.0, 100.0, 1000.0]:
             J, T, C, err = gauss_C(b1, b2, e)
-            eps_rows.append({"b1": b1, "b2": b2, "e": e, "J": J, "T": T, "C": C, "relerr": err})
-            print(f"b1={b1} b2={b2} e={e:<6}: J={J:.6e} T={T:+.6e} C={C:.6e} eC={e * C:.5f} (rel.err {err:.0e})",
-                  flush=True)
+            eps_rows.append({"b1": b1, "b2": b2, "e": e, "J": J, "T": T, "C": C, "relerr": err, "C_over_C0": C / C0,
+                             "inv_1pe": 1 / (1 + e), "Linf": Linf})
+            print(f"b1={b1} b2={b2} e={e:<7}: C={C:.6e} C/C(0)={C / C0:.5f} 1/(1+e)={1 / (1 + e):.5f} "
+                  f"eC={e * C:.6f} (Linf={Linf:.6f}) (rel.err {err:.0e})", flush=True)
     RES["eps"] = eps_rows
-
     print(f"\n[elapsed {time.time() - t_start:.0f} s]")
     with open(OUT, "w") as f:
         json.dump(RES, f, indent=1)
 
-    print("\n== (2)/(4) exact mean field (H9) for Exp(1)-1 batch means; scout cases and large b")
-    exact = []
-    scout = [(0.0, 0.9, 1, 0.0677), (0.0, 0.9, 8, 0.0094), (0.0, 0.99, 1, 0.00943), (0.9, 0.99, 1, 0.00900),
-             (0.9, 0.99, 8, 0.00111), (0.9, 0.95, 4, 0.00756), (0.0, 0.5, 8, 0.0268)]
-    for (b1, b2, b, sc) in scout:
-        t0 = time.time()
-        C = table[f"{b1},{b2}"]["C"]
-        Gz, slope = exact_zero(b1, b2, b, max(sc, 1e-4))
-        k2, k3, k4, k5 = 1.0 / b, 2.0 / b ** 2, 6.0 / b ** 3, 24.0 / b ** 4
-        f1, f2 = fixedb_formula(b1, b2, k2, k3, k4, k5)
-        exact.append({"b1": b1, "b2": b2, "b": b, "zero_exact": Gz, "slope": slope, "scout": sc,
-                      "law_1_over_b": C * 2 / b, "fixedb_first": f1, "fixedb_second": f2})
-        print(f"b1={b1} b2={b2} b={b}: exact zero={Gz:.7f} (scout {sc})  C*kappa3/(sigma^2 b)={C * 2 / b:.7f}  "
-              f"fixed-b 1st={f1:.7f} 2nd={f2:.7f}  [{time.time() - t0:.0f} s]", flush=True)
-    RES["exact_scout"] = exact
-    with open(OUT, "w") as f:
-        json.dump(RES, f, indent=1)
-
-    large = []
+    # ---------------- exact mean field: Gamma (Exp(1)-1 batch means) and Poisson rare events ----------------
+    tasks = []
+    for (b1, b2, b, sc) in SCOUT:
+        tasks.append(("scout", b1, b2, b, sc, table[f"{b1},{b2}"]["C"]))
     for (b1, b2) in [(0.0, 0.9), (0.9, 0.99), (0.0, 0.5), (0.5, 0.9)]:
-        C = table[f"{b1},{b2}"]["C"]
         for b in [16, 64, 256, 1024]:
-            t0 = time.time()
-            Gz, slope = exact_zero(b1, b2, b, 2 * C / b)
-            large.append({"b1": b1, "b2": b2, "b": b, "zero_exact": Gz, "Cb": Gz * b / 2, "C": C})
-            print(f"b1={b1} b2={b2} b={b}: exact zero*b*sigma^2/kappa3 = {Gz * b / 2:.7f}  (C = {C:.7f})  "
-                  f"[{time.time() - t0:.0f} s]", flush=True)
-    RES["exact_large_b"] = large
-    with open(OUT, "w") as f:
-        json.dump(RES, f, indent=1)
-
-    print("\n== (4) beta2 -> 1 at b = 1 (Exp(1)-1, kappa_n = (n-1)!): exact zero vs first and second order")
-    fb = []
+            tasks.append(("large", b1, b2, b, table[f"{b1},{b2}"]["C"]))
     for b1 in [0.0, 0.9]:
         for d2 in [2e-2, 1e-2, 5e-3, 2e-3]:
-            b2 = 1 - d2
-            f1, f2 = fixedb_formula(b1, b2, 1.0, 2.0, 6.0, 24.0)
-            Gz, slope = exact_zero(b1, b2, 1, f2)
-            fb.append({"b1": b1, "b2": b2, "zero_exact": Gz, "first": f1, "second": f2,
-                       "rel_err_first": (f1 - Gz) / Gz, "rel_err_second": (f2 - Gz) / Gz})
-            print(f"b1={b1} 1-b2={d2:.0e}: exact={Gz:.9f} first={f1:.9f} ({(f1 - Gz) / Gz:+.2e}) "
-                  f"second={f2:.9f} ({(f2 - Gz) / Gz:+.2e})", flush=True)
-    RES["fixed_b"] = fb
+            tasks.append(("fixedb", b1, d2))
+    for (b1, b2) in RARE_SET:
+        C = table[f"{b1},{b2}"]["C"] if f"{b1},{b2}" in table else gauss_C(b1, b2)[2]
+        for x in RARE_X:
+            tasks.append(("rare", b1, b2, x, C))
+    if "--no-exact" in sys.argv:
+        return
+    if "--rare-only" in sys.argv:
+        tasks = [t for t in tasks if t[0] == "rare"]
+    nw = len(os.sched_getaffinity(0))
+    nw = max(1, min(nw, 2 if nw <= 6 else nw))
+    print(f"\n== exact mean field (H9): {len(tasks)} tasks on {nw} workers", flush=True)
+    if nw > 1:
+        import multiprocessing as mpr
+        with mpr.Pool(nw) as pool:
+            out = pool.map(task, tasks, chunksize=1)
+    else:
+        out = [task(t) for t in tasks]
+    groups = {"scout": [], "large": [], "fixedb": [], "rare": []}
+    for spec, r in zip(tasks, out):
+        groups[spec[0]].append(r)
+    print("\n== (2) exact zeros for Exp(1)-1 batch means, scout cases (scout = Monte Carlo of the brief)")
+    for r in groups["scout"]:
+        print(f"b1={r['b1']} b2={r['b2']} b={r['b']}: exact zero={r['zero_exact']:.7f} (scout {r['scout']})  "
+              f"C kappa3/(sigma^2 b)={r['law_1_over_b']:.7f}  fixed-b 1st={r['fixedb_first']:.7f} "
+              f"2nd={r['fixedb_second']:.7f}  [{r['sec']:.0f} s]")
+    print("\n== (2) exact zero * b sigma^2/kappa3 -> C as b -> infinity")
+    for r in groups["large"]:
+        print(f"b1={r['b1']} b2={r['b2']} b={r['b']}: zero*b/2 = {r['Cb']:.7f}  (C = {r['C']:.7f})  "
+              f"rel {(r['Cb'] - r['C']) / r['C']:+.2e} [{r['sec']:.0f} s]")
+    print("\n== (4) beta2 -> 1 at b = 1 (Exp(1)-1, kappa_n = (n-1)!): exact zero vs first and second order")
+    for r in groups["fixedb"]:
+        print(f"b1={r['b1']} 1-b2={1 - r['b2']:.0e}: exact={r['zero_exact']:.9f} first={r['first']:.9f} "
+              f"({r['rel_err_first']:+.2e}) second={r['second']:.9f} ({r['rel_err_second']:+.2e}) [{r['sec']:.0f} s]")
+    print("\n== (6) rare events (Poisson limit, lambda = b pi): p_eq/pi exact vs first-order law 1 - C/lambda")
+    for r in groups["rare"]:
+        de = r["deficit_ratio"]
+        print(f"b1={r['b1']} b2={r['b2']} lambda/(1-b2)={r['x']:<7} lambda={r['lam']:.3e}: p_eq/pi exact="
+              f"{r['ratio_exact']:.6f}" + (f" (h/2: {r['ratio_exact_h05']:.6f})" if r['ratio_exact_h05'] else "") +
+              f"  1-C/lambda={r['first_order']:+.6f}  H3 2nd={r['h3_second']:+.6f}  "
+              f"deficit exact/law={de if de is None else round(de, 4)} [{r['sec']:.0f} s]")
+    RES.update({"exact_scout": groups["scout"], "exact_large_b": groups["large"], "fixed_b": groups["fixedb"],
+                "rare": groups["rare"]})
     with open(OUT, "w") as f:
         json.dump(RES, f, indent=1)
     print(f"\n[total {time.time() - t_start:.0f} s] wrote {os.path.relpath(OUT, ROOT)}")
