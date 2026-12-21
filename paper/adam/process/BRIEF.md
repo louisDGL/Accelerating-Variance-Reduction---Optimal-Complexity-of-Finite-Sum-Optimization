@@ -98,6 +98,25 @@ So the zero follows a `1/b` law whose constant interpolates between the sign-des
   Adam's fixed point underestimates the class probability by a relative amount about `c/(2 b pi)` when this is small,
   and sign-type steps drive it to zero when the class appears in fewer than about `ln 2` batches out of one.
 
+**Leads added by the orchestrator (2026-12-21, derived on paper, NOT checked; same rule: derive or kill).** Write
+`g_k = G + xi_k` for the gradient `k` steps ago, `w_k = (1-beta1) beta1^k`, `u_k = (1-beta2) beta2^k`, so that
+`m = sum_k w_k g_k` and `v = sum_k u_k g_k^2`.
+
+- **H9 (exact evaluation, eps = 0).** Since `1/sqrt(v) = pi^(-1/2) int_0^inf lambda^(-1/2) exp(-lambda v) dlambda` and
+  the lags are independent, `phi(G) = pi^(-1/2) int_0^inf lambda^(-1/2) [sum_j w_j a_j(lambda)/c_j(lambda)]
+  prod_k c_k(lambda) dlambda`, with `c_k(lambda) = E exp(-lambda u_k (G+xi)^2)` and
+  `a_j(lambda) = E[(G+xi) exp(-lambda u_j (G+xi)^2)]`: a one-dimensional integral of one-dimensional expectations, for
+  any noise law, lattice laws included (for Gaussian noise the product is of the q-Pochhammer type).
+- **H10 (a potential when beta1 = beta2).** Let `y = (g_0, g_1, ...)` and `nu_u(y) = (sum_k u_k y_k^2)^(1/2)`, a
+  weighted Euclidean norm. If `w = u` then `m/sqrt(v) = <grad nu_u(y), 1>`, so
+  `phi(G) = d/dG E nu_u(G 1 + X)` with `X = (xi_0, xi_1, ...)`: the mean field is the derivative of a convex function
+  of `G`, and the Student location is `argmin_G E nu_u(G 1 + X)`, a weighted geometric median along the diagonal. The
+  map `y -> m/sqrt(v)` is singular only at `y = 0` (a point: codimension equal to the number of lags), which points to
+  Mechanism I of paper II, and `X` is a sum over the `b` samples of i.i.d. vectors with independent coordinates. For
+  `beta1 != beta2`, `|m|/sqrt(v) <= ((1-beta1)^2 / ((1-beta2)(1-beta1^2/beta2)))^(1/2)` when `beta1^2 < beta2` and is
+  unbounded otherwise; the monotonicity of `phi` is then not automatic (compare the published conditions of the type
+  `beta1 < sqrt(beta2)` for the convergence of Adam).
+
 ## 5. Rules (they are part of the task)
 
 **Rigor.** Give every claim a status: *proved* (complete proof written, hypotheses listed), *derived* (formal

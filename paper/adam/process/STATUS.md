@@ -1,20 +1,23 @@
 # Adam study: status
 
-Kept current by the orchestrator. The request, the notation, the working hypotheses H1-H8 and the rules common to all
+Kept current by the orchestrator. The request, the notation, the working hypotheses H1-H10 and the rules common to all
 agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
 
 None yet.
 
-## State (2026-12-21, 15:30 CET)
+## State (2026-12-21, 15:40 CET)
 
 - Scaffold in place: `adam/` (`lab/`, `checks/`, `experiments/`, `results/`, `tools/cluster.py`) and `paper/adam/`
   (`notes/preamble.tex`, `process/BRIEF.md`, this file).
 - One scout has run (`adam/checks/scout_meanfield_1d.py`, Monte Carlo, dimension one, unreviewed; table in `BRIEF.md`,
   Section 4): the zero of Adam's stationary mean field follows a `1/b` law whose constant goes from the sign-descent
   constant of paper I at `beta2 = 0` to `(1-beta1)(1-beta2)/(2(1-beta1 beta2))` as `beta2 -> 1`.
-- No agent has run yet. No compute job has run. Nothing is proved.
+- Two leads were added to the brief (H9: exact one-dimensional integral for the mean field; H10: for
+  `beta1 = beta2` the mean field is the derivative of a convex potential). Derived on paper, not checked.
+- **Wave 1 is running** (ten agents, launched at 15:30, asked to return before 16:55; the host job of the
+  orchestrator ends at 17:24). Nothing is proved and nothing is reviewed yet.
 
 ## Plan
 
@@ -54,7 +57,13 @@ findings with status tags and hypotheses, limitations, where each number comes f
 
 ## Next step
 
-Phase 1, wave 1: launch L1-L4, T1-T4, N1, N2.
+1. Collect wave 1. For each label of the table above: the output file exists and the agent returned a summary (record
+   it in the section "Results" below, with its status "unreviewed"). **If the orchestrator was restarted while wave 1
+   was running**, the agents died with it: look at which output files exist (`ls paper/adam/notes adam/lab adam/checks
+   adam/experiments adam/results`), keep what is there as partial drafts, and relaunch only the labels whose output is
+   missing or visibly unfinished, with the same task (table above; a prompt must tell the agent to read the existing
+   draft first).
+2. Commit, relay if less than 60 minutes are left on the host job, then launch Phase 2 (contradiction).
 
 ## Compute jobs
 
@@ -63,3 +72,4 @@ None.
 ## Log
 
 - 2026-12-21 15:30. Scaffold, brief, plan; scout script saved. Orchestrator launched in a detached session.
+- 2026-12-21 15:30. Wave 1 launched (L1-L4, T1-T4, N1, N2). Leads H9 and H10 added to the brief.
