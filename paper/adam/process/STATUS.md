@@ -546,6 +546,77 @@ of note T2; d = 1 - beta2.
 - **Still unreviewed.** The proofs of the three results of paper II; the heuristic lattice equation and its 168
   comparisons (recomputed by nobody); the rough count of constants for beta1 > 0; external sources not opened.
 
+### T1, where Adam converges (`paper/adam/notes/t1_convergence.tex`, 18 pages) — reviewed 2026-12-22
+
+Review: proof audit (7 findings), numerical attack (2), prior art (15 verdicts, 8 corrections), editor (one more
+finding of its own), last checker. All 18 points valid (one partly) and repaired; no proof was found wrong (the audit
+read every proof line by line, the last checker reread Lemmas lag, noise, nm and Theorems A to D). Setting: additive
+i.i.d. centred square-integrable noise whose law does not depend on the iterate; F strongly convex with a Lipschitz
+gradient; nonincreasing steps with sum eta = infinity and sum eta^(1+alpha) finite; Adam without bias correction.
+
+- **Proposition pot (proved, high).** For beta1 = beta2 = beta and eps >= 0 the mean field is the derivative of a
+  convex potential, E h_eps(nu(g 1 + X)), nu being the weighted Euclidean norm of the history. The zero is unique if
+  beta > 0 or eps > 0. For eps = 0 it is minus the weighted geometric median of the noise history along the diagonal
+  (for beta = 0: minus the medians, as in paper I). Not found in print for beta > 0 (the literature on spatial
+  medians was searched by titles only).
+- **Theorem A (proved, high).** For beta1 = beta2, any eps >= 0 and any noise law (lattice laws included), Adam
+  converges almost surely to the point whose gradient coordinates minimize that potential. Boundedness of the
+  iterates is proved. No regularity of Adam's map near small histories is needed: the proof uses only the
+  subgradient inequality, and the convention 0/0 = 0 is the zero subgradient.
+- **Proposition lyap (proved, high).** With eps > 0 the mean flow has a coercive Lyapunov function, Psi o grad F,
+  for any field; under the sign condition (SC) a Bregman-type function decreases strictly.
+- **Theorem B (proved, high).** beta1^2 < beta2, eps > 0, (SC): almost sure convergence to the unique zero, without
+  assuming bounded iterates.
+- **Theorem C (proved, high).** beta1^2 < beta2, eps > 0, Lipschitz Hessian, no condition on the field: the
+  iterates are bounded, the mean step tends to zero, and the iterates converge to one zero when each coordinate
+  field has finitely many zeros. With an interval of zeros only the distance to the zero set is controlled. Parts
+  (a)-(b) follow the argument of Bertsekas and Tsitsiklis (2000).
+- **Theorem D (proved, high).** eps = 0, beta1^2 < beta2, (SC), atomless noise with concentration function at most
+  K r^gamma, gamma > 1/theta - 1, steps eta_0 (t + t0)^-theta: almost sure convergence.
+- **Lemma sym and Corollary sym (proved; added by the editor, proof reread by the last checker).** For
+  beta1 = 0 < beta2, eps >= 0 and symmetric noise the field is odd and positive on the positive half-line, so (SC)
+  holds with zero at 0 and Adam converges almost surely to the minimizer of F (eps > 0; or eps = 0 with atomless
+  noise). With momentum, 0 < beta1 < sqrt(beta2), eps > 0 and bounded symmetric noise, the same follows from
+  Theorem B and Prop. 4.8 of arXiv:2511.06675 (medium: that proposition's proof was not checked).
+- **Proposition over (proved, high).** For eps = 0 and bounded noise (|xi| <= R),
+  |phi(G) - 1 + sigma^2 D/G^2| <= 23 R^3/G^3 for G >= 6R, with D = 1/2 + c - (3/2)(1-beta2)/(1+beta2). So the mean
+  step exceeds 1 for large gradients, and the field is not monotone, when beta2 < 1/2 and beta1 is above an explicit
+  threshold; that region meets beta1^2 < beta2 if and only if beta2 < 0.2168. For beta1 <= beta2,
+  D >= beta2/(1+beta2) > 0.
+- **Several zeros (numerical, high).** Example B (samples in {-1.1, -1, 3.37917} with probabilities 0.51, 0.25,
+  0.24; beta2 = 1e-6, beta1 = 0.95e-3): zeros 1.002546, 1.013304, 1.066301 (root finder; four evaluators agree to
+  1e-9 on the field). With small steps the start decides the limit (24 of 24 runs each way); with large steps every
+  run ends at the third zero. Example B' (found by the attack, beta2 = 1e-4, beta1 = 0.0099): three zeros, which
+  persist at eps = 1e-5 and 1e-4 (inside the scope of Theorem C) and merge into one at eps = 1e-3; no dynamics run.
+  Redone targeted search inside beta1^2 < beta2: three zeros in 16 of 874 draws at beta2 = 1e-6, 4 of 885 at 1e-5,
+  0 of 5344 at beta2 >= 1e-4; this search misses Example B', so no upper limit on beta2 is established (the
+  attack's optimizer found none at beta2 = 3e-4, 1e-3, 1e-2, 0.1). All these beta2 are far below practical values.
+- **Refuted or withdrawn.** "Three zeros only for beta2 <= 1e-5" (refuted by Example B'). "Boundedness is assumed
+  in the literature and proved here" (refuted: arXiv:2603.18899 Cor. 2.7, arXiv:2407.21078 Thm 1.1). "The proof of
+  paper I carries over line by line" (now: its Steps 2 to 6 carry over; Step 1 and the step condition are new). The
+  first targeted search (its five-lag evaluator was invalid for beta2 >= 10^-2.5, its second evaluator was off near
+  atoms for beta2 <= 1e-4, and its coded criterion was narrower than the stated one).
+- **Conjecture (open, medium).** For eps = 0 and beta1 <= beta2 the mean field is nondecreasing for every centred
+  law with finite variance. Support: no negative increment in 8758 cases of the random search and 3074 of the
+  attack, all lattice laws with 2 to 6 atoms.
+- **Novelty.** Published: almost sure convergence of Adam to a zero of its field under additive noise for eps > 0
+  and bounded data, with rates (arXiv:2407.21078 Thm 1.1: quadratic loss, large batch, no boundedness assumption;
+  arXiv:2511.06675 Thm 2.10: strongly convex losses, large batch, bounded iterates assumed); a priori bounds
+  (arXiv:2603.18899); the sign condition for bounded symmetric noise (arXiv:2511.06675 Prop. 4.8); the bound
+  |m| <= S sqrt(v); for RMSprop with eps in [0, 1], a rate in expectation up to a neighbourhood of order (1-beta)^2
+  (arXiv:2608.30382); the recommendation to tie beta1 = beta2 (Orvieto and Gower, arXiv:2505.21829, and others).
+  Not found in the sources read: the convex potential and the diagonal geometric median for beta > 0; almost sure
+  convergence at eps = 0 (Theorem A at eps = 0, Theorem D, Corollary sym at eps = 0); convergence for every batch
+  size with two-moment noise and a general F (Theorems B, C); Proposition over; the several-zero examples. So what
+  is new about beta1 = beta2 is the guarantee, not the recommendation.
+- **Applied after the final check (by the orchestrator).** arXiv:2608.30382 added to the prior-art section, whose
+  item "every statement at eps = 0" became "the almost sure convergence statements at eps = 0"; one wording on
+  the range of the several-zero examples.
+- **Still unreviewed.** The remark on initialization and bias correction (derived); Theorem C at eps = 0 (derived,
+  low: no written proof); the random search of 13,813 cases (not rerun; 7 of its 55 cells recomputed by the
+  attack); Barakat and Bianchi, Gadat and Gavra, Défossez et al. (opened by nobody); Theorems B and D have
+  numerical checks only in the referees' reports (dynamic runs within 1 to 1.6 standard errors).
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -629,3 +700,5 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:57. Phase 3b part 1 launched (workflow of 7 agents): one harness `adam/bench/` derived from the reviewed MNIST script, the published baselines implemented from their sources (SAG with line search, loopless SVRG and Katyusha, SVRG-BB, covariance-metric SAGA, AdamSAGA, the scaled method of Sadiev et al., SketchySAGA of the PROMISE suite, L-BFGS, Newton-CG, scikit-learn), then two independent checkers.
 - 2026-12-22 20:57. Orchestrator's scout on MNIST (`adam/experiments/scout_order_metric.py`, one seed, unreviewed): a fresh permutation per pass does not help covariance-metric SAGA at a constant step (21 passes against 20) and saves 2 to 3 passes of 21 to 23 for the cooled normalized steps (SAGA-Muon recipe 18 against 21, table-fed Adam 21 against 23); a fixed cyclic order fails with the unbiased SAGA estimator; the covariance metric with a small damping is much worse than with delta = 1.6 because the softmax curvature weights p(1-p) are small and uneven at the solution (class means 0.006 to 0.025).
 - 2026-12-22 21:11. Contradiction of T3 ended: no statement tagged proved was refuted; Theorem A (first-order law of Adam's rest point under lattice noise, eps = 0) stands, conditional on three results of paper II, and its core was not found in print; Theorem B restated for beta1 <= beta2; three over-statements on the visibility of the lattice and on sampling without replacement withdrawn.
+- 2026-12-22 21:18. Contradiction of T1 ended: no proof found wrong (Proposition pot, Theorems A to D); a lemma and a corollary added for symmetric noise; the scope of the several-zero examples corrected (an example at beta2 = 1e-4 found by the attack; first targeted search invalid and redone); prior art rescoped (convergence for eps > 0 and bounded data is published; the potential at beta1 = beta2 and the eps = 0 convergence theorems were not found in print).
+- 2026-12-22 21:18. Machine names: one result file committed in four earlier commits of this branch carried workstation names in a field "host". Since this commit every such field holds a pseudonym (`adam/tools/hostlabel.py`), the commit script checks every machine name known to the scheduler, and the harness and the prototype write pseudonyms. The earlier commits are unchanged (rewriting them needs a forced push, which is the user's decision).

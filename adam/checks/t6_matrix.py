@@ -18,6 +18,9 @@ Computations.
           --nocv2 switches off the second control variate (first-order delta-method term, used for beta2 >= 0.9).
   lag   : same as sim with L, R built from the older gradients only (lagged preconditioner; momentum before the
           whitening), batch size 8.
+  b1    : (contradiction phase) batch size one, z = delta x^T with two-point entries (1.5 w.p. 4/13, -2/3 w.p. 9/13),
+          isotropic (2x3) or anisotropic columns (2x4, scales 1, .2, .2, .2); rules S, OL = L^{-1/2} M, OR = M R^{-1/2};
+          zero of the simulated field against the leading law in 1 - beta2 for a general covariance (exact enumeration).
   report: (default) prints every number of the note from adam/results/t6_matrix.json and from closed forms
           (--latex also prints the rows of the three tables of the note).
 
@@ -56,6 +59,8 @@ PROVENANCE = [
     "kind sim_nocv2_a: --job sim --size 2x2 --betas 0:0.9,0.9:0.99 --rules S --nocv2 --scale 1.2 --seed 5151 "
     "(16 cores); merged with --tag _a",
     "kind sim_nocv2  : --job sim --size 2x2 --betas 0.9:0.99 --rules S --nocv2 --scale 2.5 --seed 6161   (16 cores)",
+    "kind b1         : --job b1 --workers 2 --seed 424200   (local, 2 processes; contradiction phase, editor; batch size "
+    "one, rank-one two-point laws, per-configuration seeds)",
 ]
 
 USE_CV2 = True                              # --nocv2 switches the second control variate off (check of its exact mean)
@@ -775,10 +780,84 @@ def report(latex=False):
         print("%% LaTeX rows, consequences table")
         for row in crow:
             print(row)
+    report_review(rec, closed)
     data["closed"] = closed
     data["provenance"] = PROVENANCE
     if rec:
         json.dump(data, open(OUT, "w"), indent=1)
+
+
+def report_review(rec, closed):
+    """Numbers added in the contradiction phase (editor): every figure of the note's review paragraphs."""
+    print("== [review] bound on the direction: sum_k w_k u_k^(-1/2) (earlier version) against kappa^(1/2), kappa = sum_k w_k^2/u_k")
+    for (b1, b2) in [(0.9, 0.9), (0.9, 0.99), (0.9, 0.999)]:
+        print(f"  ({b1},{b2}): {(1 - b1) / (math.sqrt(1 - b2) * (1 - b1 / math.sqrt(b2))):.2f} against "
+              f"{math.sqrt((1 - b1) ** 2 / ((1 - b2) * (1 - b1 ** 2 / b2))):.2f}")
+    print("== [review] shared random numbers: normalized deviations (a2 sim - a2 law)/se of (S) and (O), same size, betas, b")
+    xs = []; ys = []; bs = []
+    for (m, n) in SIZES:
+        for (b1, b2) in BETAS[1:]:
+            for b in BATCHES:
+                dev = []
+                for rule in "SO":
+                    g = rec.get(rkey("gauss", m, n, rule, b1, b2)); r = rec.get(rkey("sim", m, n, rule, b1, b2, b))
+                    if g and r:
+                        dev.append((r["a2"] - g["a2"]) / r["a2_se"])
+                if len(dev) == 2:
+                    xs.append(dev[0]); ys.append(dev[1]); bs.append(b)
+    if xs:
+        xs = np.array(xs); ys = np.array(ys); bs = np.array(bs)
+        d32 = np.concatenate([xs[bs == 32], ys[bs == 32]])
+        print(f"  correlation between (S) and (O): {np.corrcoef(xs, ys)[0, 1]:.2f} over {len(xs)} pairs; at b = 32: "
+              f"{np.corrcoef(xs[bs == 32], ys[bs == 32])[0, 1]:.2f} over {(bs == 32).sum()} pairs; at b = 32, {(d32 < 0).sum()} of {len(d32)} "
+              f"deviations are negative, mean {d32.mean():+.2f} se")
+    print("== [review] (S) against Muon(beta1) depends on the law: coefficient pairs (a1, a2) and ratios of the limit gradients, 2x2")
+    cl = closed.get("paper1_2x2")
+    if cl:
+        for (b1, b2) in [(0.9, 0.9), (0.9, 0.99)]:
+            g = rec.get(rkey("gauss", 2, 2, "S", b1, b2))
+            if not g:
+                continue
+            mu = (muon_factor(b1) * cl["a1"], muon_factor(b1) * cl["a2"])
+            laws = {"A = 0": (0.0, 1.0), "A = B": (1.0, 1.0), "B = A/2": (1.0, 0.5)}
+            txt = "; ".join(f"{k}: (S)/Muon = {(g['a1'] * wa + g['a2'] * wb) / (mu[0] * wa + mu[1] * wb):.2f}" for k, (wa, wb) in laws.items())
+            print(f"  ({b1},{b2}): Muon ({mu[0]:+.6f}, {mu[1]:.6f}); (S) ({g['a1']:+.7f}, {g['a2']:.7f}); {txt}")
+    print("== [review] batch size one, rank-one two-point laws (job b1): zero of the simulated field against the leading law in 1 - beta2")
+    b1r = {r["rule"]: r for r in rec.values() if r["kind"] == "b1"}
+    for k in sorted(b1r):
+        r = b1r[k]
+        print(f"  {r['m']}x{r['n']} {k} ({r['beta1']},{r['beta2']}): |law| = {r['pred_norm']:.4e}  |zero| = {r['zero_norm']:.4e} +- {r['zero_norm_se']:.1e}"
+              f"  <zero, law>/|law|^2 = {r['ratio']:.4f} +- {r['ratio_se']:.4f}  orthogonal part/|law| = {r['orth']:.4f}  last step {r['last_step_rel']:.0e}"
+              f"  ({r['chain_steps']:.1e} chain steps x {r['evals']})")
+    for law in ("iso", "aniso"):
+        a, b_, s_ = b1r.get(law + ":OL"), b1r.get(law + ":OR"), b1r.get(law + ":S")
+        if a and b_:
+            rat = b_["zero_norm"] / a["zero_norm"]
+            rse = rat * math.hypot(a["zero_norm_se"] / a["zero_norm"], b_["zero_norm_se"] / b_["zero_norm"])
+            print(f"  {law}: |zero| right-sided / left-sided = {rat:.3f} +- {rse:.3f} (leading law {b_['pred_norm'] / a['pred_norm']:.3f}; "
+                  f"isotropic rule n/m = {a['n'] / a['m']:.2f})" + (f"; two-sided / left-sided = {s_['zero_norm'] / a['zero_norm']:.3f} "
+                  f"(leading law {s_['pred_norm'] / a['pred_norm']:.3f})" if s_ else ""))
+    att = os.path.join("adam", "results", "t6_attack.json")
+    if os.path.exists(att):
+        A = json.load(open(att))
+        print("== [review] numbers quoted from the attack referee's file adam/results/t6_attack.json (script adam/checks/t6_attack.py)")
+        for k, r in A.get("sim", {}).items():
+            if k.startswith("b1|") and "lead" in r:
+                a = [x for x in r["a"] if x == x]; e = [x for x in r["se"] if x == x]
+                tot = sum(a) if k.startswith("b1|rank1") else a[-1]
+                print(f"  {k}: (a1 + a2 if rank1, else a2)/leading = {tot / r['lead']:.4f} +- {e[-1] / r['lead']:.4f}" +
+                      (f"   a1/leading = {a[0] / r['lead']:+.4f} +- {e[0] / r['lead']:.4f}" if len(a) == 2 else ""))
+        for k, r in A.get("sim", {}).items():
+            if k[:2] in ("b8", "b3", "b1") and not k.startswith("b1|"):
+                kk = k.split("|"); m_, n_ = (int(x) for x in kk[2].split("x"))
+                g = rec.get(rkey("gauss", m_, n_, kk[3], float(kk[4]), float(kk[5])))
+                if g:
+                    print(f"  {k}: a2/law - 1 = {100 * (r['a'][1] / g['a2'] - 1):+.1f}% +- {100 * r['se'][1] / g['a2']:.1f}")
+        for k, r in A.get("lag", {}).items():
+            if isinstance(r, dict):
+                print(f"  lag {k}: a2 = {fmt(r['a'][1], r['se'][1])}  a1 = {fmt(r['a'][0], r['se'][0])}")
+            else:
+                print(f"  lag {k}: {r[0]:.4f} +- {r[1]:.4f}")
 
 
 if __name__ == "__main__":

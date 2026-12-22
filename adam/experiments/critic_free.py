@@ -22,7 +22,10 @@ Subcommands (repository root). Heavy ones through the cluster helper, e.g.
              extended below the designer's lower edge, and CS-SAGA with the norm-only law (ablation).
   extra    : digits lam 1e-4, designer's selected configurations on seeds 10-14 and 20 fresh seeds 20-39; digits
              lam 1e-5 with a q grid extended to slow cooldowns for SAGA-Muon and CS-SAGA-Muon.
-Results of the run of 22 Dec 2026 (21:00-21:20 CET) are quoted in the critic's return to the orchestrator.
+  one      : one method at given configurations, batch size and seeds, e.g. cov-Adam at b = 32, or the covtype
+             law ablation: one --problem covtype --method iscov --cfgs '[{"lr": 0.031254, "delta": 4.8833e-05,
+             "alpha": 0.5, "law": "static"}]' --seeds 10,11,12,13,14 --passes 40 --workers 2
+Results of the run of 22 Dec 2026 (21:00-21:25 CET) are quoted in the critic's return to the orchestrator.
 Every subcommand prints its numbers; --out FILE writes them as JSON (keep FILE outside the repository).
 """
 import argparse

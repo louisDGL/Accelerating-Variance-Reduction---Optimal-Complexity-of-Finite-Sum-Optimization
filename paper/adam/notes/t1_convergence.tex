@@ -1019,9 +1019,19 @@ Section~\ref{sec:conv} as devices. What was not found in these sources (the quer
 \begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=1pt,topsep=2pt]
 \item the convex potential for $\bo=\bt$ and $\beta>0$ and the reading of the limit as a geometric median along the
 diagonal (Proposition~\ref{prop:pot}, Remark~\ref{rem:reading});
-\item every statement at $\varepsilon=0$: Theorem~\ref{thm:A} ($\bo=\bt$, lattice noise allowed) and
-Theorem~\ref{thm:D}, with boundedness of the iterates proved there (the constants of the published a priori bounds
-degenerate as $\varepsilon\to0$ \textup{[R]});
+\item the almost sure convergence statements at $\varepsilon=0$: Theorem~\ref{thm:A} ($\bo=\bt$, lattice noise
+allowed), Theorem~\ref{thm:D} and Corollary~\ref{cor:sym}(b), with boundedness of the iterates proved there (the
+constants of the published a priori bounds degenerate as $\varepsilon\to0$ \textup{[R]}). One published result does
+cover $\varepsilon=0$, and it was missing from the first repair (found by the last checker; statement as re-read on
+the rendered p.~4 by the editor of note T2, not by the editor of this note): Dereich and Jentzen, \emph{Convergence
+rates for the RMSprop optimizer with full control of the hyperparameters}, arXiv:2608.30382, Theorem~1.1. For RMSprop
+($\bo=0$) with $\beta\in[\frac12,1)$, $\varepsilon\in[0,1]$, bounded innovations that are regular in the sense of its
+Definition~4.1 (atoms allowed according to the referee of T2) and an objective with a Lipschitz gradient and a
+Polyak--\L{}ojasiewicz inequality, it bounds $\E[F(\theta_n)\mathbf 1_{\{\tau\ge n\}}]$ by an initialization term plus
+$C_0\gamma_n+C_1(1-\beta)^2$. That is a rate in expectation up to a stopping time, with a neighbourhood of size
+$(1-\beta)^2$ in the objective; it is not an almost sure convergence to the zero of the field, and it does not locate
+that zero. So for $\bo=0$ the statements here at $\varepsilon=0$ are of another kind (the limit is identified, no
+rate), not the first results at $\varepsilon=0$; for $\bo>0$ no published statement at $\varepsilon=0$ was found;
 \item for $\varepsilon>0$: convergence for every batch size and for unbounded noise with two moments, for a general
 strongly convex $F$ with coupled coordinates, under \textup{(SC)} (Theorem~\ref{thm:B}) or with no condition on the
 field (Theorem~\ref{thm:C}); the explicit Lyapunov function $\Psi\circ\nabla F$ under additive noise
@@ -1030,8 +1040,8 @@ event of bounded iterates only when the values of $V$ on the equilibria have emp
 $\phi_i$ has at most countably many zeros and is not clear otherwise (a sum over coordinates of null sets can
 contain an interval); Theorem~\ref{thm:C}(a)--(b) needs neither that hypothesis nor bounded iterates;
 \item the mean field is not monotone for every bounded law in an explicit region of $(\bo,\bt)$
-(Proposition~\ref{prop:over}), and it can have several zeros, with a limit that depends on the start
-(Section~\ref{sec:multi}, numerical, $\bt\le10^{-4}$). The published papers allow several attracting zeros in
+(Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical, found for
+$\bt\le10^{-4}$), in which case the limit depends on the start (runs at $\bt=10^{-6}$ only). The published papers allow several attracting zeros in
 principle; no example was found in them \textup{[R]}. That ``under additive noise the failure mode is not
 \emph{no convergence} but \emph{a limit that depends on the start}'' is an interpretation: it is supported by
 Theorem~\ref{thm:C} for $\varepsilon>0$ and by runs at $\bt=10^{-6}$ only.
@@ -1184,4 +1194,9 @@ stored with this note).
 \paragraph{Final check (22 December 2026).} Tag of the paragraph \emph{Mechanism} of Section~\ref{sec:multi} lowered
 from \status{d} to \status{h} (heuristic): the two-lag approximation drops lags without a controlled remainder, and
 its predicted bump height is an order of magnitude only (audit; the editor's own list of statements says heuristic).
+The last checker also found one source missing from Section~\ref{sec:lit}, which it was not allowed to add:
+arXiv:2608.30382 (RMSprop with $\varepsilon\in[0,1]$). The orchestrator added it to item (2) of ``What this note adds'',
+with the statement recorded in note T2, and rescoped that item (``every statement at $\varepsilon=0$'' became ``the
+almost sure convergence statements at $\varepsilon=0$''); it also separated, in item (4), the range where several zeros
+were found ($\bt\le10^{-4}$) from the range where the dependence on the start was run ($\bt=10^{-6}$).
 \end{document}

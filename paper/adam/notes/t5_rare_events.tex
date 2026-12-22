@@ -458,28 +458,65 @@ $1.6\times10^{-4}$ $(0.9,0.999)$ \status{n}; it changes $\rho$ by more than ten 
 zero is below about $10^{-2}$ (Table~\ref{tab:lm}: $(0.9,0.95)$, $\lambda=0.01$: $4.2\times10^{-3}\to5.0\times10^{-3}$;
 $(0.9,0.99)$, $\lambda=0.002$: $9.0\times10^{-4}\to2.8\times10^{-3}$): $\varepsilon$ stops the collapse only after the
 class has lost two to five orders of magnitude, and does nothing in the regime $\rho\ge0.1$. In Table~\ref{tab:lm}
-($b=512$, $\varepsilon=10^{-8}$) it changes $\rho$ by ten percent or more only for $\lambda\le0.2(1-\bt)$ and by
+($b=512$, $\varepsilon=10^{-8}$) it changes $\rho$ by about ten percent or more only for $\lambda\le0.2(1-\bt)$ and by
 nothing visible at $\lambda\ge0.4(1-\bt)$. The attack referee confirms the limit at eight settings
 ($\rho/(b\varepsilon S_\varepsilon)=1.002$--$1.004$ at $\lambda=10^{-5}$) and the audit referee in the iteration
 ($2.47\times10^{-4}$ against $2.44\times10^{-4}$ at $(0.9,0.95)$, $\lambda=0.005$, $\eta=10^{-3}$; his run, not
 reproduced here).
 
-\section{Remedies (item 5)}
+\section{Remedies (item 6)}\label{sec:remedies}
 
-\begin{proposition}[second moment without the newest gradient]\label{prop:delayed}\status{p}
+Two levels must be kept apart. The \emph{frozen-$p$ mean field} of a rule and its zero (what the first version
+computed), and the \emph{iteration} of the rule on a moving logit, simulated in part~M (Table~\ref{tab:iter}). For
+Adam the two agree when $\eta\lesssim0.1\lambda$; for the rules whose step is linear in the newest gradient they
+agree only when $\eta\ll\lambda\rho$. Bias corrections are ignored throughout.
+
+\begin{proposition}[second moment without the newest gradient: frozen-$p$ mean fields]\label{prop:delayed}\status{p}
+At frozen $p$, $\varepsilon=0$, with $v$ stationary:
 (a) ADOPT order, $m_t=\bo m_{t-1}+(1-\bo)g_t/\sqrt{v_{t-1}}$: the mean field is $(a-\lambda)\E v^{-1/2}$, zero exactly
 at $p=\pi$, for every $\bo$ (each normalized gradient is linear in $g_t$ and independent of its denominator).
 (b) Delayed denominator, step $m_t/\sqrt{v_{t-1}}$: since $m_t=(1-\bo)g_t+\bo m_{t-1}$ and $v_{t-1}$ has the
 stationary law of $v$, $\phi_{\rm del}(a)=(1-\bo)(a-\lambda)\E v^{-1/2}+\bo\,\phi(a)$. Hence $\phi_{\rm del}=0$ at
-$p=\pi$ when $\bo=0$; for $\bo>0$ its zero lies between Adam's and $\pi$. At first order \status{d} the bias is $\bo$
-times Adam's ($\bo C/\lambda$); in the rare regime \status{d} $\E v^{-1/2}=D(a)/a\approx1/a$ near $a=\lambda$, so
-$\rho_{\rm del}\to1-\bo$: no collapse, but a fixed loss of a factor $1-\bo$.
+$p=\pi$ when $\bo=0$; for $\bo>0$, if Adam's field has a zero $a_{\rm A}<\lambda<1$ and $\phi(\lambda)>0$, then
+$\phi_{\rm del}(a_{\rm A})<0<\phi_{\rm del}(\lambda)$ and $\phi_{\rm del}$ has a zero between Adam's and $\pi$.
 \end{proposition}
+\noindent Both facts are published in qualitative form (novelty referee, rendered page 6 of ADOPT, Taniguchi et al.,
+arXiv:2411.02853, Sections 3.1--3.2: $v_{t-1}$ ``does not have information about $g_t$'', and with the momentum of
+Adam and $v_{t-1}$ ``the second moment estimate always correlates with $m_t$''; AdaShift, arXiv:1810.00143, is the
+delayed rule with $\bo=0$). What this note adds is the explicit field for this noise family and the following.
+At first order \status{d} the bias of the delayed rule is $\bo$ times Adam's ($\bo C/\lambda$); in the rare regime
+\status{d} $\E v^{-1/2}=D(a)/a\approx1/a$ near $a=\lambda$, so $\rho_{\rm del}\to1-\bo$: no collapse at frozen $p$,
+but a fixed loss of a factor $1-\bo$ (\status{n}, part~F).
 
-\paragraph{AMSGrad \status{d}.} With $\hat v_t=\max(\hat v_{t-1},v_t)$, $\hat v_t$ converges a.s.\ to the essential
-supremum of the stationary $v$ (binomial counts: $(b-a)^2$, approached as rarer and rarer records occur), after which
-the step is $m_t/\sqrt{\hat v_\infty}$, linear in the gradients: unbiased for every $\bo$, at the price of a step
-divided by $\sqrt{\hat v_\infty}$ (no adaptivity). Kar's Proposition~5(b) (rendered page 4: ``For AMSGrad with
+\paragraph{The iteration of these two rules \status{n}.} The rest points of Proposition~\ref{prop:delayed} are
+reached only for a learning rate small against $\lambda\rho$: after a long absence $v_{t-1}\approx p^2$, so one
+occurrence moves the logit by about $\eta/(\lambda\rho)$ (in $a$-units the normalized gradient is $K/a$); at $p=\pi$
+the rule pushes down by about $1$ at each quiet step and up by about $1/\lambda$ at each occurrence (mean zero, second
+moment $\approx1/\lambda$ \status{d}). Measured (Table~\ref{tab:iter}; $(0.9,0.95)$, $\lambda=0.01$, start $p=\pi$):
+the ADOPT order over-predicts by $+0.006\pm0.002$, $+0.045\pm0.003$ in $\ln p$ at $\eta/\lambda=0.01,0.1$ (about
+$0.5\,\eta/\lambda$; the attack referee fits an exponent $1.05$ in $\eta$) and at $\eta=\lambda$ it throws the class
+to $p$ of order one (mean of $\ln(p/\pi)=+2.2\pm0.1$, arithmetic mean of $p/\pi$ about $6\times10^3$): far worse
+than Adam's under-prediction. The delayed denominator behaves in the same way ($-2.020$, $-1.970$ at
+$\eta/\lambda=0.01,0.1$ against its frozen-$p$ zero $-2.029$; arithmetic mean $3\times10^3$ at $\eta=\lambda$). The
+audit referee finds the same at two other settings and at $\lambda=0.001$ (his runs). The first version carried this
+condition in one clause only; main result 6 and the table now carry it. A clipped normalized gradient brings a
+bias back; its size is not established here \status{o} (the audit referee measured $p/\pi=0.20$ to $0.57$ with a
+clip level that he quotes from memory, unverified).
+
+\paragraph{AMSGrad \status{h}+\status{n}.} With $\hat v_t=\max(\hat v_{t-1},v_t)$ the denominator is the running
+maximum of $v$ \emph{along the trajectory}, set by the largest gradients seen so far; once it has stopped moving the
+rule is plain SGD with step $\eta/\sqrt{\hat v}$: linear in the gradients, hence unbiased at its rest point for
+every $\bo$, with no adaptivity. (An earlier version said that $\hat v_t$ converges to the essential supremum of the
+stationary $v$; withdrawn after the audit: at frozen $p$ that supremum is not approached on any horizon for binomial
+counts and is infinite for Poisson counts, and in the iteration it is not the relevant quantity.) Iteration
+\status{n} (part~M): started at $p=\pi$, $\ln(p/\pi)=-0.008\pm0.004$, $-0.005\pm0.003$, $-0.001\pm0.002$ at
+$\eta=10^{-2},10^{-3},10^{-4}$: unbiased at every learning rate tested, including $\eta=\lambda$. Started far above
+$\pi$ (the usual situation of a rare class at initialization) $\hat v\approx p_0^2$ and $p\approx p_0/(\eta t)$, so
+reaching $\pi$ takes about $p_0/(\eta\pi)$ steps \status{h}: from $p_0=0.5$ at $(0.9,0.99)$, $\lambda=0.005$,
+$\eta=10^{-3}$ ($p_0/(\eta\pi)=5\times10^7$), $\ln(p/\pi)=+7.9,+5.3,+2.9$ after $2.1\times10^4$, $2.5\times10^5$,
+$3\times10^6$ steps (still $18$ times too high), where Adam and the ADOPT order are at their rest points
+($-1.65$, zero $-1.68$; $+0.08$) from $2.5\times10^5$ steps. This over-prediction is the opposite of Adam's
+failure. Kar's Proposition~5(b) (rendered page 4: ``For AMSGrad with
 $\beta_1=0$, the running maximum $\hat v_t$ converges to some $\hat v_\infty>0$ [\dots] the fixed point is again
 $p=q_i$'') is the periodic, $\bo=0$ case. The rule is bounded in the newest gradient but has infinite memory, which is
 how it escapes note O1 (whose theorem is for finite memory).
@@ -488,12 +525,25 @@ how it escapes note O1 (whose theorem is for finite memory).
 keeping it below $\delta$ needs a second-moment memory $1/(1-\bt)\ge1/(2\delta\lambda)$ steps, i.e.\ $1/(2\delta)$
 mean inter-arrival times; the cost is a slower adaptation of $v$ (half-life $\ln2/(1-\bt)$ steps).
 
-\paragraph{Centred second moment (AdaBelief style) \status{d}.} With $s_t=\bt s_{t-1}+(1-\bt)(g_t-m_t)^2$ and step
-$m_t/\sqrt{s_t}$: first order, the bias is $\frac{(1+\bo)c_{AB}}{2\bo^2c}$ times Adam's, with
-$c_{AB}=\bo^2c+c\,(1-\bo)^2\bo^3/(1-\bo^3)$ ($0.98$ at $\bo=0.9$: no gain; simulated ratio to Adam $0.99$ and
-$1.04$, part I). Rare regime: during a long gap
-$g_t-m_t\to0$, so $s$ has no floor $a^2$ and decays like $\bt^J$; $\E[a/\sqrt s]=\infty$ when $\lambda<\ell/2$: the
-mean field pushes the logit down at every $p>0$ (worse than Adam, rescued only by $\varepsilon$).
+\paragraph{Centred second moment, $\varepsilon$-free variant \status{d} (frozen $p$), \status{n} (iteration).} With
+$s_t=\bt s_{t-1}+(1-\bt)(g_t-m_t)^2$ and step $m_t/\sqrt{s_t}$ (this is \emph{not} AdaBelief as published, see below):
+at first order in $1/\lambda$ and in $1-\bt$, the bias is $\frac{(1+\bo)c_{AB}}{2\bo^2c}$ times Adam's, with
+$c_{AB}=\bo^2c+c\,(1-\bo)^2\bo^3/(1-\bo^3)$ ($0.98$ at $\bo=0.9$: no gain; simulated ratio to Adam $0.99$ at
+$\bt=0.99$ and $1.04$ at $\bt=0.95$, part I). Rare regime, frozen $p$, $\bo>0$: during a long gap
+$g_t-m_t\to0$, so $s$ has no floor $a^2$ and decays like $\bt^J$; $\E[a/\sqrt s]=\infty$ when $\lambda_P\le\ell/2$: the
+frozen-$p$ field is $+\infty$ at every $p>0$. In the iteration this is the limit $\eta\to0$: when the step grows $p$
+moves, $g_t-m_t$ no longer vanishes and $s$ is refilled, so the iteration settles at a finite level that depends on
+$\eta$ and falls as $\eta$ decreases: $\ln(p/\pi)=-7.4\pm0.1$, $-9.2\pm0.2$, $-11.3\pm0.1$ at
+$\eta=10^{-2},10^{-3},10^{-4}$, against Adam's $-5.6,-5.5,-5.5$ (part~M; the attack referee: $-7.33$, $-9.19$): worse
+than Adam, as claimed, but ``no rest point'' is a frozen-$p$ statement. The rule is bounded in the newest gradient
+only, not on quiet histories. \emph{AdaBelief as published} (Zhuang et al., arXiv:2010.07468, Algorithm~2, rendered
+page 2, read by the novelty referee) adds $\varepsilon$ inside $s_t$ at every step, $s_t=\bt s_{t-1}+(1-\bt)(g_t-m_t)^2+
+\varepsilon$, and divides by $\sqrt{s_t}+\varepsilon$: the denominator has the floor $\sqrt{\varepsilon/(1-\bt)}$
+($4.5\times10^{-4}$ in gradient units at $\varepsilon=10^{-8}$, $\bt=0.95$), far above the quiet gradient
+$p\approx2\times10^{-5}$ of this example, so the step is nearly linear. Iteration \status{n}: $p/\pi=0.82$
+($\ln=-0.207\pm0.004$, $-0.201\pm0.003$, $-0.196\pm0.002$ at the three learning rates): an $18$ percent
+under-prediction where Adam has $4\times10^{-3}$. This is an effect of $\varepsilon$ and of the scale of the
+gradients ($b=512$, $\pi=2\times10^{-5}$), not of the centring; one setting only.
 
 \paragraph{$\bo=\bt$ (H10) \status{d}.} The potential structure of H10 (a lead of the brief; see note T1 for its
 status) would make $\phi$ monotone (unique zero) but does not move the zero: $C(0.95,0.95)/(c/2)=0.91$ and the rare-regime law holds with $r=\sqrt{\bt}$; N1's $(0.95,0.95)$ column
@@ -501,34 +551,63 @@ collapses like the others.
 
 \paragraph{Offset from the law itself \status{d}.} Feeding Adam $\tilde g=g-C(1-2p)/b$ (a deterministic, bounded
 correction for this noise family) moves the zero by $+C(1-2\pi)/b$: $\rho=1+O(\lambda^{-2})$ in the frequent regime,
-no variance cost; but in the rare regime it gives $\rho\approx C/\lambda\approx\kappa/2\gg1$ (overshoot). It is
-bounded, hence (O1) biased for other noise laws.
+no variance cost; but in the rare regime it gives $\rho\approx C/\lambda\gg1$ (overshoot; $C/\lambda=\kappa/2$ only
+for $\bo=0$ or $\bt\to1$: in general $C\approx c/2$, i.e.\ $C/\lambda\approx\kappa(1-\bo)/(2(1-\bo\bt))$, $0.31\kappa$
+at $(0.9,0.95)$). The offset is tuned to the ratio $\kappa_3/\sigma^2$ of this noise family, so by the first-order
+law it is biased for other noise laws (an earlier version invoked note O1 here, whose theorem is for finite memory
+and does not apply). The audit referee's iteration gives $p/\pi=1.60$ where the frozen-$p$ value is $1.551$ (his
+run).
 
-\paragraph{Ranking \status{d} (for the rare-class problem; numerics in Section~\ref{sec:num}).}
-\begin{center}\footnotesize
-\begin{tabular}{p{2.3cm}p{2.6cm}p{3.1cm}p{2.3cm}p{3.9cm}}
+\paragraph{Remedies not analysed here.} Kar (page 7, as quoted by the novelty referee) lists, besides a larger
+$\bt$, a larger batch and AMSGrad: ``sharing the second moment across the vocabulary as in Coupled Adam, or using SGD
+for the output bias''. In the one-logit mean field any step that is linear in the gradients is unbiased; these two
+rules were neither analysed nor simulated here, and the ranking below is incomplete without them.
+
+\begin{table}[ht]\centering\footnotesize
+\caption{Iteration of one logistic logit, $b=512$, $(\bo,\bt)=(0.9,0.95)$, $\lambda=0.01$, $\varepsilon=0$ (except the last row), start $p=\pi$: time average of $\ln(p/\pi)$ over the second half, $\pm$ standard error over $8$ chains; in brackets the time average of $p/\pi$ \status{n} (part~M). Frozen-$p$ zeros: Adam $-5.470$ ($4.21\times10^{-3}$), delayed $-2.029$ ($0.1314$), ADOPT order $0$.}\label{tab:iter}
+\begin{tabular}{lccc}
 \toprule
-rule & frequent regime ($1-\rho$) & rare regime ($\rho$) & bounded in $g_t$? & cost\\
+rule & $\eta=10^{-2}=\lambda$ & $\eta=10^{-3}$ & $\eta=10^{-4}$\\
 \midrule
-Adam & $C(1-2\pi)/\lambda\approx\kappa/2$ & super-exponential collapse & yes ($B$) & --\\
-ADOPT order & $0$ (exact) & $1$ (exact) & no (linear) & step variance $\approx1/\lambda$ at $p=\pi$ (Adam: $\le B^2$)\\
-AMSGrad & $0$ (after $\hat v$ freezes) & $1$ & yes, infinite memory & step $/\sqrt{\hat v_\infty}$, no adaptivity\\
-$\bt\to1$ & $(1-\bt)/(2\lambda)$ & collapse below $\lambda_P=\ell/2$ & yes & slow adaptation\\
-delayed $m_t/\sqrt{v_{t-1}}$ & $\bo C/\lambda$ & $1-\bo$ & no (linear in $g_t$) & as ADOPT, smaller\\
+Adam & $-5.62\pm0.05$ $(8.2\times10^{-3})$ & $-5.51\pm0.04$ $(4.5\times10^{-3})$ & $-5.46\pm0.02$ $(4.3\times10^{-3})$\\
+ADOPT order & $+2.2\pm0.1$ $(6\times10^{3})$ & $+0.045\pm0.003$ $(1.064)$ & $+0.006\pm0.002$ $(1.008)$\\
+delayed $m_t/\sqrt{v_{t-1}}$ & $-0.3\pm0.1$ $(3\times10^{3})$ & $-1.970\pm0.005$ $(0.142)$ & $-2.020\pm0.004$ $(0.133)$\\
+AMSGrad & $-0.008\pm0.004$ $(0.996)$ & $-0.005\pm0.003$ $(0.995)$ & $-0.001\pm0.002$ $(0.999)$\\
+centred $s$, $\varepsilon$-free & $-7.4\pm0.1$ $(4.0\times10^{-3})$ & $-9.2\pm0.2$ $(2.4\times10^{-4})$ & $-11.3\pm0.1$ $(1.9\times10^{-5})$\\
+AdaBelief as published, $\varepsilon=10^{-8}$ & $-0.207\pm0.004$ $(0.820)$ & $-0.201\pm0.003$ $(0.819)$ & $-0.196\pm0.002$ $(0.822)$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Summary table and ranking.} Frozen-$p$ columns \status{d} (\status{p} for the ADOPT order); iteration
+column \status{n}, from Table~\ref{tab:iter} and the far-start runs.
+\begin{center}\footnotesize
+\begin{tabular}{p{2.2cm}p{2.5cm}p{2.6cm}p{2.0cm}p{5.0cm}}
+\toprule
+rule & frozen $p$, frequent regime ($1-\rho$) & frozen $p$, rare regime ($\rho$) & bounded in $g_t$? & iteration, cost\\
+\midrule
+Adam & $C(1-2\pi)/\lambda$ & super-exponential collapse & yes ($B$) & agrees with the frozen-$p$ zero in $\ln p$ for $\eta\lesssim0.1\lambda$\\
+ADOPT order & $0$ (exact) & $1$ (exact) & no (linear) & $+0.5\,\eta/\lambda$ in $\ln p$ for $\eta\le0.1\lambda$; $p$ of order one for $\eta\ge\lambda$\\
+AMSGrad & $0$ (rest point of SGD) & $1$ & yes, infinite memory & unbiased from a start near $\pi$; about $p_0/(\eta\pi)$ steps from $p_0\gg\pi$, over-predicting meanwhile\\
+$\bt\to1$ & $(1-\bt)/(2\lambda)$ & collapse far below $\lambda_P=\ell/2$ & yes & slow adaptation (not simulated)\\
+delayed $m_t/\sqrt{v_{t-1}}$ & $\bo C/\lambda$ & $1-\bo$ & no (linear in $g_t$) & as the ADOPT order: needs $\eta\ll\lambda$\\
 offset $-C(1-2p)/b$ & $O(\lambda^{-2})$ & $\approx C/\lambda\gg1$ (overshoot) & yes & needs $C$ and the noise family\\
-$\bo=\bt$ & $C(\bt,\bt)/\lambda$ & collapse & yes & --\\
-centred $v$ (AdaBelief) & $\approx$ Adam ($0.99$--$1.04\times$, \status{n}) & no zero ($\phi=+\infty$) & yes & worse\\
+$\bo=\bt$ & $C(\bt,\bt)/\lambda$ & collapse & yes & not simulated\\
+centred $s$, $\varepsilon$-free & $\approx$ Adam ($0.99$--$1.04\times$, \status{n}) & field $+\infty$ (for $\bo>0$) & in $g_t$ only & $\eta$-dependent level below Adam's\\
 \bottomrule
 \end{tabular}
 \end{center}
-So the only rules that are exact in both regimes are those whose step is linear in the newest gradient (ADOPT order)
+\emph{At frozen $p$} (equivalently, as $\eta/\lambda\to0$ with a start near $\pi$) the order of the first version
+stands: ADOPT order, AMSGrad, $\bt\to1$, delayed denominator, offset, $\bo=\bt$, centred second moment. The only
+rules that are exact in both regimes are those whose step is linear in the newest gradient (ADOPT order)
 or whose denominator stops depending on the recent gradients (AMSGrad): this is note O1's dichotomy (bounded and
-finite-memory implies biased) seen on this noise family. The price of the ADOPT order is visible here: after a long
-absence, $v_{t-1}\approx a^2$ and an occurrence produces a step of order $K/a=1/(\lambda\rho)$: at $p=\pi$ the rule
-pushes down by about $1$ at each quiet step and up by about $1/\lambda$ at each occurrence (mean zero, second moment
-$\approx1/\lambda$) \status{d}; the mean-field description then needs a learning rate small against $\lambda$. A practical compromise suggested by the law (not tested):
-a per-coordinate $\bt$ with $1-\beta_{2,i}\le2\delta\lambda_i$ for the output coordinates of rare classes, or the ADOPT
-order with a clipped normalized gradient (which brings a bias back, of a size not computed here \status{o}).
+finite-memory implies biased) seen on this noise family. \emph{In the iteration} this order does not hold as a
+ranking for practice \status{n}: at $\eta=10^{-3}$, $\lambda=0.01$ and a start at $\pi$, AMSGrad ($0.995$) comes
+before the ADOPT order ($1.064$), AdaBelief as published ($0.82$), the delayed denominator ($0.14$), Adam
+($4\times10^{-3}$) and the $\varepsilon$-free centred rule ($2\times10^{-4}$); at $\eta=\lambda$ the ADOPT order and
+the delayed denominator are the worst rules of the table; from a start far above $\pi$ AMSGrad is the slowest by
+orders of magnitude. No rule is first in every respect. A practical compromise suggested by the law (not tested):
+a per-coordinate $\bt$ with $1-\beta_{2,i}\le2\delta\lambda_i$ for the output coordinates of rare classes.
 
 \section{Consequences for language models (item 7) \status{h}}\label{sec:lm}
 
@@ -791,26 +870,120 @@ $\frac\ell2\ln\lambda$); H11's closed form is right at leading logarithmic order
 (e) the limit is proved (Proposition~\ref{prop:eps}); the approach law is heuristic and confirmed (part E). (f) not
 re-examined here.
 
-\section{What this note establishes, and what a verifier should attack}
+\section{Prior art, and what is new}\label{sec:prior}
+
+Sources and how they were read. Kar (arXiv:2609.37535, ``Why Adaptive Optimizers Underestimate Rare Tokens'', 2026):
+pages 3--5 and 7 read on rendered pages by the author of the note and again by the novelty referee, who confirms
+every quotation of this note. ADOPT (Taniguchi et al., arXiv:2411.02853), page 6; AdaBelief (Zhuang et al.,
+arXiv:2010.07468), page 2; Iksanov and Jurek (arXiv:math/0111069), pages 4--5; Bhattacharjee and Goldstein
+(arXiv:1706.08192), page 2: read on rendered pages by the novelty referee only. Reddi, Kale and Kumar
+(arXiv:1904.09237) and AdaShift (Zhou et al., arXiv:1810.00143): statements taken from the study's literature note
+\texttt{lit\_adam\_limit.md} by the audit referee, PDFs not reopened. Coupled Adam (Stollenwerk and Stollenwerk,
+arXiv:2502.08441): abstract only. The editor checked identifier, title and authors of all eight through the arXiv
+API and did not reopen any PDF: the page references below are the referees'. Vervaat (1979), Le Cam (1960) and a
+renewal-theory text were opened by nobody (unverified).
+
+\emph{Not new.} (1) The periodic scaling law $\kappa/(2(e^{\kappa/2}-1))$, the sign-descent threshold, the fixed
+points of SGD and AMSGrad for periodic arrivals, the rule of thumb ``the bias is large once $\kappa>1$'', the
+qualitative effect of $\varepsilon$, the numerical observation that random arrivals fall far below the periodic law
+for $\kappa\ge2$ with the mechanism ``geometric gaps sometimes extend far beyond their mean'', and a list of
+remedies (larger $\bt$, larger batch, AMSGrad, Coupled Adam, SGD on the output bias): Kar (Theorems 3 and 4,
+Proposition 5, Sections 5.2 and 7). (2) That the expected Adam step has the wrong sign for rare large gradients
+with random (i.i.d.) arrivals when $\bo<\sqrt\bt$, and AMSGrad as the remedy: Reddi et al.\ (Theorem 3 and
+Appendix C, per the literature note); in this note's variables their example is Bernoulli arrivals at a fixed
+$\rho$. The bound $\abs m/\sqrt v\le B$ is there too. (3) The identity of Proposition~\ref{prop:linear}, the Laplace
+transform of $V$ and the criterion $\kappa<2$: properties of the generalized Dickman law (Section~\ref{sec:frequent}).
+(4) The factor $(1+\mathrm{CV}_T^2)/2$: the mean stationary age of a renewal process (inspection paradox).
+(5) Removing the correlation between the second moment and the newest gradient, the exactness that results, and the
+fact that $m_t/\sqrt{v_{t-1}}$ remains biased when $\bo>0$ because $m_t$ contains the past gradients: ADOPT
+(Sections 3.1--3.2) and AdaShift; Proposition~\ref{prop:delayed} is the frozen-$p$ reading of these statements for
+this noise family. (6) The total-variation bound $d_{TV}(\mathrm{Bin}(b,\pi),\mathrm{Poi}(\lambda))\le b\pi^2$ is
+Le Cam's classical inequality (re-proved in Proposition~\ref{prop:poisson}).
+
+\emph{New, as far as the referees' searches go} (queries listed in the novelty referee's report; none found on
+arXiv for the rest point of Adam with random arrivals besides Kar): the scaling function $(1-\kappa/2)_+$ as a
+statement about Adam with random arrivals, with $\bo$ dropping out, and the renewal scaling function
+$(\kappa/2)/(\E e^{\kappa T/2}-1)$ that contains Kar's law (both \status{d} as limits of the chain); the discrete
+integrability criterion $\Prob(K=0)<\sqrt\bt$ (\status{p}); the super-exponential law of the rare regime with
+two-sided bounds (\status{p}) and its constant (\status{d}); the limit $b\varepsilon S_\varepsilon$ (\status{p});
+the law ``fraction $\bo$ of the bias'' and the limit $1-\bo$ of the delayed denominator; the offset correction; the
+random-arrival thresholds of Table~\ref{tab:thr}; the condition $\eta\ll\lambda\rho$ for the ADOPT order in this
+problem (\status{n}); the softmax condition $\phi_i(p_i)=c$ as the explanation of positive biases (\status{d}+\status{n};
+the drift of the mean bias itself is Kar's Proposition 2). Kunstner et al.\ (arXiv:2402.19449) and the lazy or sparse
+variants of Adam concern speed and which moments are updated, not rest points (novelty referee; the editor did not
+search further).
+
+\section{What this note establishes}
 
 \begin{itemize}[leftmargin=1.5em,itemsep=1pt]
 \item \status{p} $\phi=D-U$ (Lemma~\ref{lem:DU}); the Poisson limit with an explicit bound
-(Proposition~\ref{prop:poisson}); the collapse threshold $\lambda_P=\ell/2$ with an exact formula for
-$\E v_0^{-1/2}$ (Proposition~\ref{prop:threshold}); the two-sided bound and the leading logarithmic law of the rare
-regime (Theorem~\ref{thm:rare}); the $\varepsilon$ floor (Proposition~\ref{prop:eps}); the identity behind
-$\rho_{\rm rand}=1-\kappa/2$ (Proposition~\ref{prop:linear}); the exact mean fields of the ADOPT order and of the delayed
-denominator (Proposition~\ref{prop:delayed}).
-\item \status{d} the scaling limit itself; the constant $K_\infty=\frac12e^{\ell T/2}$; the renewal formula
-$\frac\kappa4(1+\mathrm{CV}_T^2)$; the first-order laws of the remedies; AdaBelief and AMSGrad statements; the case
-$\bo\ge\sqrt\bt$.
-\item \status{n} Parts A--L of the numerics (K only collects quoted numbers). \status{h} Section~\ref{sec:lm}.
+(Proposition~\ref{prop:poisson}); the identity behind $\rho_{\rm rand}=1-\kappa/2$ (Proposition~\ref{prop:linear};
+known); the clumped-count rule (Remark~\ref{rem:clump}); the integrability threshold $\lambda_P=\ell/2$ with an exact
+formula for $\E v_0^{-1/2}$ (Proposition~\ref{prop:threshold}); the two-sided bound of the rare regime, the existence
+and localization of the zeros and the leading logarithmic law with $\lambda_P$ in the exponent
+(Theorem~\ref{thm:rare}, Lemma~\ref{lem:exist}); the $\varepsilon$ floor for Poisson counts
+(Proposition~\ref{prop:eps}); the frozen-$p$ mean fields of the ADOPT order and of the delayed denominator
+(Proposition~\ref{prop:delayed}).
+\item \status{d} the first-order law of the frequent regime; the scaling limit itself; the renewal scaling function;
+the constant $K_\infty=\frac12e^{\ell T/2}$; the first-order laws of the remedies; the frozen-$p$ statement on the
+centred second moment; the case $\bo\ge\sqrt\bt$; the softmax condition $\phi_i(p_i)=c$.
+\item \status{n} Parts A--O of the numerics (K only collects quoted numbers). \status{h} Section~\ref{sec:lm}, the
+rates of approach to the scaling limit, AMSGrad's relaxation time.
+\item \status{o} uniqueness of the zero; the convergence of the chain's zeros to the scaling functions and its rate
+near $\kappa=2$; the zero when $\bo\ge\sqrt\bt$; a proof of anything about the iteration (all iteration statements
+are numerical); the bias of a clipped ADOPT order; random clump sizes; the softmax system for a Zipf vocabulary.
 \end{itemize}
-Attack first: (1) the constant $K_\infty$ (Euler--Maclaurin term $-\lambda/2$, the second-occurrence term $T$) at
-smaller $\lambda$ and other $(\bo,\bt)$, and its binomial version; (2) the interchange of limits behind
-$\rho_{\rm rand}=(1-\kappa/2)_+$ (the identity is exact; the convergence of the discrete zeros to it is only observed,
-slowly near $\kappa=2$); (3) the Jensen steps of Theorem~\ref{thm:rare}; (4) the renewal generalization (derived; checked
-for three gap laws, with a next-order miss of $7$ percent for bursty gaps at $\kappa=0.2$ that halves with $\kappa$) and the AdaBelief claims (first order checked at $\lambda=1$
-only; the rare-regime claim has no check); (5) whether the mean-field rest point of the ADOPT order is
-reached at practical learning rates, given its step variance $\approx1/\lambda$.
+
+\section{Review log (contradiction phase)}\label{sec:review}
+
+Three referees reported (audit, attack, novelty); none is missing. The editor re-checked each finding with the
+script of the note (parts M, N, O, added for this purpose), by reading the cited notes, or by redoing the algebra.
+\begin{description}[leftmargin=1.2em,itemsep=0pt,font=\normalfont\itshape]
+\item[A1, N1] (ADOPT order and delayed denominator need $\eta\ll\lambda\rho$): valid; reproduced (part~M).
+Proposition~\ref{prop:delayed} kept as a frozen-$p$ statement; main result 6, the table and the ranking rewritten;
+Table~\ref{tab:iter} added.
+\item[A2, N3] (AMSGrad: essential supremum; slow from a far start): valid; reproduced (part~M, far start). The
+essential-supremum sentence is withdrawn; paragraph rewritten, tag \status{d}$\to$\status{h}+\status{n}.
+\item[A3] (softmax: $\phi_i(p_i)=c$): valid; reproduced (part~O). Item (v) became Proposition~\ref{prop:softmax}
+(\status{d}+\status{n}); the tables are presented as the case $c=0$; Kar's positive bias: supported, not reproduced.
+\item[A4] (the limit $1-\kappa/2$ is slow and non-uniform near $\kappa=2$): valid; reproduced (part~N). ``Exactly''
+restricted to the scaling function; rates given as \status{h}; ``collapse at $\kappa=2$'' withdrawn.
+\item[A5] (existence and exclusion of zeros not written): valid; Lemma~\ref{lem:exist} added with a complete proof.
+\item[A6] (exponent $\ell/(2\lambda_P)$ for binomial counts): valid; display corrected, numbers in part~N.
+\item[A7] (sign-descent parenthesis; name ``collapse threshold''; empty case): valid; parenthesis removed (trace
+kept), proposition renamed, example added (part~N).
+\item[A8] (centred second moment in the iteration; $c_{AB}$ first order in $1-\bt$; ``bounded''): valid;
+paragraph and table rewritten (part~M); see also the novelty item on AdaBelief.
+\item[A9] (T2's large-batch law excludes lattice laws; $\bo\le\bt$): valid (checked in notes T2 and T3); paragraph
+rewritten.
+\item[A10] (prior art: Reddi et al., AdaShift, ADOPT): valid as far as the literature note goes;
+Section~\ref{sec:prior} added; PDFs not reopened by the editor.
+\item[A11] (33 points, $0.02$, $3.2$; $O(\pi)$ next to \status{p}): valid; recomputed from the result file and
+corrected.
+\item[A12, N5] ($C/\lambda\ne\kappa/2$ in general; O1 does not apply): valid; corrected.
+\item[A13] (clumped occurrences; infinite-variance gaps): partly valid. The fixed-clump case is proved by scale
+invariance (Remark~\ref{rem:clump}); the referee's marked identity for random clump sizes does not by itself give
+the zero (the up-push is $\E[M(M^2+V)^{-1/2}]$) and is left open; the finite-variance condition is added.
+\item[N2] ($K_\infty$ not reached at $(0.3,0.1)$): valid (his numbers, in \texttt{t5\_attack.json}); scope added.
+\item[N4] (arithmetic against geometric mean): valid; reproduced (part~M); paragraph ``Which mean'' added.
+\item[Novelty: identity] (Dickman law, perpetuity equation): valid; the equation was re-derived, a one-line proof
+added, and the identity is presented as known.
+\item[Novelty: renewal] (exact scaling function $(\kappa/2)/(\E e^{\kappa T/2}-1)$): valid; re-derived and checked
+against part~J; replaces the first-order formula; tagged \status{d}.
+\item[Novelty: AdaBelief] ($\varepsilon$ inside $s_t$ in the published rule): valid in direction; simulated
+(part~M): the published placement gives $p/\pi=0.82$, not ``nearly unbiased'' but far from the collapse of the
+$\varepsilon$-free variant. The variant is renamed.
+\item[Novelty: citations] (Kar's grid; missing ADOPT, AdaShift, Coupled Adam, SGD on the bias, Le Cam): valid;
+corrected or added, with their reading status.
+\end{description}
+\noindent\emph{Still unreviewed or unchecked.} Everything the editor added (Lemma~\ref{lem:exist}, the short proof of
+Proposition~\ref{prop:linear}, Proposition~\ref{prop:factor2} in its new form, Remark~\ref{rem:clump},
+Proposition~\ref{prop:softmax}, parts M, N, O of the script) has been read by nobody else. The simulations of parts
+B, I and the bursty law of part~J were not re-run by any referee. The PDFs of Reddi et al., AdaShift, Kunstner et
+al.\ and Coupled Adam were not reopened in this phase; ADOPT, AdaBelief, Iksanov--Jurek and Bhattacharjee--Goldstein
+were read by one referee only. The clip level of the public ADOPT code (the audit referee quotes $t^{1/4}$ from
+memory) is unverified and no clipped variant is claimed here. The iteration was simulated at one batch size
+($b=512$), three settings at most per rule, and one softmax design; weight decay, schedules, bias corrections and
+shared parameters were not tried. Proofs of notes T2 and T3 and the values of $C$ are taken as given.
 
 \end{document}
