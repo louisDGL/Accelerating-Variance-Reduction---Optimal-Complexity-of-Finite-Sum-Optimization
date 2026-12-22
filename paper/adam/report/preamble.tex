@@ -1,0 +1,75 @@
+% Shared preamble of the report of the Adam study (paper/adam/report_adam.tex) and of its sections
+% (paper/adam/report/sec_*.tex). Same style as paper/paper_saga_to_muon.tex. No \begin{document} here.
+\documentclass[10pt]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{multicol}
+\usepackage{etoolbox}
+\usepackage[margin=1in]{geometry}
+\usepackage[colorlinks=true,linkcolor=blue!55!black,citecolor=blue!55!black,urlcolor=blue!55!black]{hyperref}
+\usepackage{xcolor}
+\setlength{\emergencystretch}{2em}
+\clubpenalty=10000 \widowpenalty=10000
+\setlength{\textfloatsep}{10pt plus 2pt minus 2pt}
+\setlength{\abovecaptionskip}{4pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.08}
+\renewcommand{\floatpagefraction}{0.8}
+\setcounter{topnumber}{2}
+\setcounter{totalnumber}{3}
+\makeatletter
+\renewcommand\section{\@startsection{section}{1}{\z@}{-2.4ex \@plus -0.6ex \@minus -.2ex}{1.2ex \@plus .2ex}{\normalfont\large\bfseries}}
+\renewcommand\subsection{\@startsection{subsection}{2}{\z@}{-1.8ex\@plus -0.5ex \@minus -.2ex}{0.8ex \@plus .2ex}{\normalfont\normalsize\bfseries}}
+\makeatother
+
+% one counter for all numbered statements of the report
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}[theorem]{Proposition}
+\newtheorem{lemma}[theorem]{Lemma}
+\newtheorem{corollary}[theorem]{Corollary}
+\newtheorem{conjecture}[theorem]{Conjecture}
+\theoremstyle{definition}
+\newtheorem{definition}[theorem]{Definition}
+\theoremstyle{remark}
+\newtheorem*{remark}{Remark}
+
+% notation (see GUIDE.md for the meaning of each symbol; do not redefine these in a section)
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\Z}{\mathbb{Z}}
+\newcommand{\E}{\mathbb{E}}
+\newcommand{\Prob}{\mathbb{P}}
+\newcommand{\Var}{\operatorname{Var}}
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\norm}[1]{\left\|#1\right\|}
+\newcommand{\nF}[1]{\left\|#1\right\|_{F}}
+\newcommand{\nop}[1]{\left\|#1\right\|_{\mathrm{op}}}
+\newcommand{\nnuc}[1]{\left\|#1\right\|_{*}}
+\newcommand{\abs}[1]{\left|#1\right|}
+\newcommand{\inner}[2]{\left\langle #1, #2 \right\rangle}
+\newcommand{\tr}{\operatorname{tr}}
+\newcommand{\diag}{\operatorname{diag}}
+\newcommand{\sign}{\operatorname{sign}}
+\newcommand{\polar}{\operatorname{polar}}
+\newcommand{\Med}{\operatorname{Med}}
+\newcommand{\argmin}{\operatorname*{arg\,min}}
+\newcommand{\ones}{\mathbf{1}}
+\newcommand{\bo}{\beta_1}
+\newcommand{\bt}{\beta_2}
+\newcommand{\Gs}{G_\ast}
+\newcommand{\finding}[1]{\textbf{(#1)}}
+% status tags: [p] proved, [d] derived (formal computation, remainder not controlled), [n] numerical,
+% [h] heuristic, [o] open, [r] refuted during the study
+\newcommand{\nat}[1]{\textsc{[#1]}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+
+% compact two-column bibliography (the heading is set by the multicols environment)
+\patchcmd{\thebibliography}{\section*{\refname}}{}{}{\typeout{PATCH OF THEBIBLIOGRAPHY FAILED}}
+\let\oldthebibliography\thebibliography
+\renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}}

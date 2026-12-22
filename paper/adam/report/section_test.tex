@@ -1,0 +1,14 @@
+% Builds one section of the report alone, to check that it compiles and to count its pages:
+%   cd paper/adam/report
+%   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{sec_f1}\def\seckey{f1}\input{section_test}"
+% (then bibtex on the .aux in the build folder with BIBINPUTS=. and pdflatex twice, if citations are to be resolved)
+\input{preamble}
+\graphicspath{{figs/}}
+\begin{document}
+\input{\secfile}
+\begin{multicols}{2}[\section*{References}]
+\footnotesize
+\bibliographystyle{abbrv}
+\bibliography{refs_\seckey}
+\end{multicols}
+\end{document}

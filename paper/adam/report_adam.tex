@@ -1,0 +1,49 @@
+% Report of the Adam study: how far the results of the three papers of the project (the bias law of sign descent,
+% its discrete-noise version, and the SAGA-to-Muon paper) carry over to Adam, and the algorithm tested as a result.
+% Sections live in report/ (see report/GUIDE.md). Build: bash paper/adam/report/build.sh
+\input{report/preamble}
+\graphicspath{{report/figs/}}
+\newcommand{\sectionfile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Section file #1 not written yet.]}\par}}
+
+\title{\vspace{-2.2em}PLACEHOLDER TITLE}
+\author{Project ``Accelerating Variance Reduction'': the Adam study\\ Statistical Learning Theory, UC Berkeley}
+\date{\vspace{-0.4em}December 2026}
+
+\begin{document}
+\maketitle
+
+\sectionfile{abstract}
+
+\section{Introduction}\label{sec:intro}
+\sectionfile{sec_intro}
+
+\section{Methodology}\label{sec:method}
+\sectionfile{sec_method}
+
+\section{Results}\label{sec:results}
+\sectionfile{sec_f1}
+\sectionfile{sec_f2}
+\sectionfile{sec_f3}
+\sectionfile{sec_f4}
+\sectionfile{sec_f5}
+\sectionfile{sec_f6}
+
+\section{Discussion}\label{sec:discussion}
+\sectionfile{sec_discussion}
+
+\begin{multicols}{2}[\section*{References}]
+\footnotesize
+\bibliographystyle{abbrv}
+\bibliography{refs}
+\end{multicols}
+
+\appendix
+\section{Secondary results and proof ideas}\label{app:details}
+\sectionfile{app_f1}
+\sectionfile{app_f2}
+\sectionfile{app_f3}
+\sectionfile{app_f4}
+\sectionfile{app_f5}
+\sectionfile{app_f6}
+\sectionfile{app_process}
+\end{document}
