@@ -901,8 +901,9 @@ def merge(args):
                     key(old.get("oracle", {})) == key(fr.get("oracle", {}))
                 out["merge_notes"].append(f"group {g} re-tuned {nm} without confirming it; selection "
                                           + ("unchanged (earlier confirmation kept)" if same else "CHANGED"))
-        for book in (out["summary"], out["confirm"]):
-            for lab in [lab for lab, v in book.items() if v.get("family") in confirmed]:
+        for book in (out["summary"], out["confirm"]):       # the paper-rule validation rows are always kept
+            for lab in [lab for lab, v in book.items() if v.get("family") in confirmed
+                        and not lab.endswith("[paper rule]")]:
                 del book[lab]
         out["families"].update(d["families"])
         for lab, v in d["confirm"].items():

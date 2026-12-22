@@ -386,7 +386,8 @@ $\sum_jw_ju_j^2\le\delta^2$. By independence and centring: $\E\Delta^2\le H^2\de
 $\E\Delta^4\le4H^4\delta^2$; $\E[m\Delta]=c\,\E[g\eta]=c(s_3+2G)$;
 $\E[\mu\Delta^2]=\sum_jw_ju_j^2\E[\xi\eta^2]$, of modulus $\le MH^2\delta^2$;
 $\E[\mu\Delta^3]=\sum_jw_ju_j^3\E[\xi\eta^3]+3\sum_{i\ne k}w_iu_iu_k^2\E[\xi\eta]\E[\eta^2]$, of modulus $\le4MH^3\delta^2$.
-\emph{Lower tail.} For independent $X_j\ge0$, $\E e^{-\lambda X}\le\exp(-\lambda\E X+\lambda^2\E X^2/2)$, hence
+\emph{Lower tail.} For independent $X_j\ge0$ and $X=\sum_jX_j$, $\E e^{-\lambda X}\le\exp(-\lambda\E X+\frac{\lambda^2}2\sum_j\E X_j^2)$
+(from $e^{-x}\le1-x+\frac{x^2}2$, $x\ge0$), hence
 $\Prob(\Delta\le-\bar v/2)\le\exp(-\bar v^2/(8\sum_ju_j^2\E g_j^4))\le\exp(-1/(8H^2\delta))$ (as $\E g^4\le H^2$). \emph{Expansion.} For $t\ge-\frac12$,
 $(1+t)^{-1/2}=P_3(t)+R_4(t)$, $P_3(t)=1-\frac t2+\frac{3t^2}8-\frac{5t^3}{16}$, $|R_4(t)|\le7t^4$. On
 $\Omega=\{\Delta\ge-\bar v/2\}$, $v^{-1/2}=\bar v^{-1/2}(P_3+R_4)(\Delta/\bar v)$. Therefore
@@ -465,10 +466,14 @@ $b\equiv0,1,2$ modulo 3 (exact, \status{n}, all $b$ of the grid from 9 to 30002)
 
 \begin{remark}[the constants of Theorem~\ref{thm:A} cannot be uniform as $\bt\to0$]\label{rem:nonunif}\status{p}
 Let $\bo=0$ and fix $b$ and $G$. Since $v'\le(|G|+M)^2$, Proposition~\ref{prop:dither} below and dominated convergence
-give $\sqrt{1-\bt}\,\phi_b(G)\to\E\,\sign(G+\xi^{(0)})$ as $\bt\to0$ (with $\sign0=0$). For the two-point law and
-$b\equiv1$ modulo 3, the field of sign descent is negative for $b\,G<1$ (its unique zero is $b\,G=1$). So for every such
+give $\sqrt{1-\bt}\,\phi_b(G)\to\E\,\sign(G+\xi^{(0)})$ as $\bt\to0$ (with $\sign0=0$). For the two-point law
+($a=-1$, $h=3$, $\kappa_3/(6\sigma^2)=\frac16$) and $b\equiv1$ modulo 3, $b\ge b_1$, Theorem ``sign''(b) of paper~II
+(with the lattice point $\ell=1$, $|\ell-\frac16|<\frac h2$) says that $b\,G=1$ is the unique minimizer of the convex
+function $G\mapsto\E|G+\xi|$; so its derivative, the field of sign descent, is negative for $b\,G<1$ (checked exactly,
+\status{n}, for the $b$ of the grid). So for every such
 $b$ and every $G$ with $b\,G<1$, $\phi_b(G)<0$ as soon as $\bt$ is small enough, whereas Theorem~\ref{thm:A} asserts
-$\phi_b(G)>0$ at $b\,G=0.9$ when $b\ge b_0$ and $C_A\sigma\log^3(eb)/b<\frac12$: no choice of $b_0,C_A$ is valid for all
+$\phi_b(G)>0$ at $b\,G=0.9$ when $b\ge b_0$ and $C_A\sigma\log^3(eb)/b<\frac12$ (the centre of the window is
+$C(0,\bt)\to\frac16$ as $\bt\to0$, by dominated convergence in \eqref{eq:JT}): no choice of $b_0,C_A$ is valid for all
 small $\bt$.
 \end{remark}
 

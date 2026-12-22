@@ -27,10 +27,12 @@ square-integrable noise law, lattice laws included (Theorem~\ref{thm:A}; the pro
 carries over line by line);
 \item for $\bo\ne\bt$ the scalar mean field is \emph{not} monotone in general, even when $\bo^2<\bt$
 (Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical, found only for
-extremely small $\bt$); nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, Adam converges almost surely to a zero of
-the field, without any assumption of bounded iterates (Theorems~\ref{thm:B} and~\ref{thm:C}), and the same holds for
-$\varepsilon=0$ when the zero is unique and the noise law has no atoms (Theorem~\ref{thm:D}); when the zero is not
-unique the limit depends on the starting point and on the noise;
+extremely small $\bt$); nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, and without any assumption of bounded
+iterates, Adam converges almost surely to the zero of the field when the field has the signs of a field with a
+single zero (Theorem~\ref{thm:B}); when $F$ has a Lipschitz Hessian, the mean step at the iterate tends to zero
+whatever the field, and Adam converges to one of its zeros if they are finitely many (Theorem~\ref{thm:C}); the
+first statement extends to $\varepsilon=0$ for noise laws without atoms and steps $t^{-\theta}$
+(Theorem~\ref{thm:D}); in the examples with three zeros the limit depends on the starting point (numerical);
 \item numerically, no noise law with a non-monotone field was found for $\bo\le\bt$
 (Conjecture~\ref{conj:mono}).
 \end{itemize}

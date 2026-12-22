@@ -248,16 +248,14 @@ findings with status tags and hypotheses, limitations, where each number comes f
 
 ## Next step
 
-1. Collect wave 1 (relaunched at 16:30). For each label of the table above: the output file exists and the agent
-   returned a summary (record it in a section "Results of wave 1" below, with its status "unreviewed"). **If the
-   orchestrator was restarted while the wave was running**, the agents died with it: look at which output files exist
-   (`ls paper/adam/notes adam/lab adam/checks adam/experiments adam/results`), and relaunch only the labels whose
-   output is missing or visibly unfinished (prompts: `process/ops/wave1/<label>.prompt.txt`, local, plus the
-   instruction to read, check and complete the existing files and the brief's paragraph on prior art).
-2. Commit; relay if less than 60 minutes are left on the host job; then launch Phase 2 (contradiction): one refuter
-   per theory note (T1-T4, O1) and per numerical result (N1, N2), one novelty verifier per result claimed new, and
-   two explorations that wave 1 did not cover: a theory note on the rare-event regime (H11, against Kar's periodic
-   formula and N1's numbers) and a first design panel for the algorithm (Phase 3) informed by the prior art.
+1. Collect the last agents of wave 1 (T1, T3, N3) and the two explorations (T5, T6); launch the contradiction of
+   each note as it returns (same pipeline as for T2, T4, N2, O1: independent referees, an editor who adjudicates and
+   repairs the note, a final checker). Record the final status of every statement in a section "Reviewed results".
+2. Phase 3a, running: a design panel (four independent designers, each with a prototype measured against the
+   strongest baselines; one critic per design; two judges). Its outputs are `paper/adam/notes/design_<key>.md`,
+   `adam/experiments/proto_<key>.py`, `adam/results/proto_<key>.json` for `<key>` in coord, matrix, stream, free.
+   Then the orchestrator fixes the finalists and the protocol (`paper/adam/process/BENCH_PROTOCOL.md`).
+3. Phase 3b: the full benchmark of the finalists on the cluster and its adversarial review. Phase 4: the report.
 
 ## Compute jobs
 
@@ -279,3 +277,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:47. T4 returned; contradiction of T4 launched (five agents).
 - 2026-12-22 19:50. N2 returned (negative for table-fed Adam on rotated features); its review is launched.
 - 2026-12-22 19:56. T2 returned; its contradiction is launched (five agents).
+- 2026-12-22 19:57. Design panel launched (Phase 3a: four designers, four critics, two judges).

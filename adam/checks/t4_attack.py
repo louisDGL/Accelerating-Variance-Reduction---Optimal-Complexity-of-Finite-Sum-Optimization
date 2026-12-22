@@ -84,12 +84,14 @@ def part_A(rng):
             M, N = w @ g, math.sqrt(u @ (g * g))
             O = M / N if N > 0 else 0.0
             Dl = math.sqrt(u @ (dl * dl))
-            return (1.0 - O) / Dl if Dl > 0 else -np.inf, abs(O)
+            # Delta < 1e-6: 1 - O is dominated by rounding (a first search found a spurious ratio 4.5e3 at
+            # Delta = 2e-20; in 60-digit arithmetic it is 0.02), so such histories are skipped
+            return (1.0 - O) / Dl if Dl > 1e-6 else -np.inf, abs(O)
 
         best, maxO = -np.inf, 0.0
         cand = []
         for s in np.geomspace(1e-3, 1e3, 25):          # structured candidates: delta = -s * (w/u scaled), spikes
-            for base in (w / u, -w / u, np.ones(T + 1), (w / u) - (w / u).mean()):
+            for base in (w / u, -w / u, np.ones(T + 1), (w / u) - (w / u).mean() + 1e-3):
                 cand.append(-s * base / np.abs(base).max())
         for _ in range(3000):
             sc = 10 ** rng.uniform(-2, 2)
@@ -230,13 +232,19 @@ def part_C(rng, quick=False):
              (40, 0.9, 0.9, [0.54, 0.58, 0.62, 0.66, 0.70, 0.74], "perm"),
              (40, 0.0, 0.0, [0.54, 0.58, 0.62, 0.66, 0.70, 0.74, 0.78], "iid"),
              (40, 0.0, 0.0, [0.54, 0.58, 0.62, 0.66, 0.70, 0.74, 0.78], "perm")]
-    if quick:
-        cases = cases[:1]
-    for n, b1, b2, qs, order in cases:
+    if quick == "long":          # part L: the same near the threshold q* = b2^(n/2), with 4 times the horizon
+        cases = [(40, 0.9, 0.99, [0.79, 0.80, 0.81, 0.82, 0.83], "iid", 600),
+                 (20, 0.9, 0.99, [0.88, 0.89, 0.90, 0.91, 0.92], "iid", 600),
+                 (40, 0.9, 0.995, [0.87, 0.88, 0.89, 0.90, 0.91, 0.92], "iid", 600),
+                 (40, 0.9, 0.9, [0.66, 0.70, 0.74], "iid", 600),
+                 (40, 0.9, 0.9, [0.66, 0.70, 0.74], "perm", 600)]
+    else:
+        cases = [c + (150,) for c in cases]
+    for n, b1, b2, qs, order, passes in cases:
         t0 = time.time()
-        res = scan(n, b1, b2, qs, order)
+        res = scan(n, b1, b2, qs, order, passes)
         qstar = b2 ** (n / 2) if b2 > 0 else float("nan")
-        key = f"n={n},b1={b1},b2={b2},{order}"
+        key = f"n={n},b1={b1},b2={b2},{order},passes={passes}"
         out[key] = {"q_star_b2^(n/2)": qstar, "by_q": res}
         print(f"  {key} (q* = b2^(n/2) = {qstar:.3f}): " +
               ", ".join(f"q={q}: {res[q]['n_on']}/{C}" for q in res) + f"  ({time.time() - t0:.0f} s)", flush=True)
@@ -301,14 +309,18 @@ def part_D(rng):
         # direct optimization of a column metric p_j (the same for every output: A is shared by the K outputs)
         from scipy.optimize import minimize
 
-        def f(lp):
-            P = np.repeat(np.exp(lp)[None, :], K, axis=0)
-            return math.log(kappa_entry_ls(X, lam, P))
+        X2 = X ** 2
+
+        def f(lp):                                         # same metric p_j for every output (A is shared)
+            ip = np.exp(-lp)
+            R2 = (X2 @ ip).max() + lam * ip.max()
+            mu = np.linalg.eigvalsh(A * np.sqrt(np.outer(ip, ip)))[0]
+            return math.log(R2 / mu)
         best = np.inf
-        for start in (np.zeros(d), np.log(np.diag(A)), 0.5 * np.log(np.diag(A))):
-            r1 = minimize(f, start, method="Powell", options={"maxiter": 20000, "xtol": 1e-4, "ftol": 1e-7})
-            r2 = minimize(f, r1.x, method="Nelder-Mead", options={"maxiter": 20000, "xatol": 1e-5, "fatol": 1e-9})
-            best = min(best, math.exp(r1.fun), math.exp(r2.fun))
+        for start in (np.zeros(d), np.log(np.diag(A))):
+            r1 = minimize(f, start, method="Powell", options={"maxfev": 15000, "xtol": 1e-3, "ftol": 1e-6})
+            best = min(best, math.exp(r1.fun))
+        assert abs(math.exp(f(np.zeros(d))) - res["identity"]) < 1e-6 * res["identity"]
         res["optimized_diag"] = best
         out[name] = res
         print(f"  {name}: " + ", ".join(f"{k} {v:.0f}" for k, v in res.items()) +
@@ -412,9 +424,13 @@ def main():
             res = json.load(fh)
     t0 = time.time()
     for P in parts:
-        f = {"A": part_A, "B": part_B, "C": part_C, "D": part_D, "E": part_E}[P]
-        res[P] = f(np.random.default_rng(20261222 + ord(P))) if P != "C" else part_C(
-            np.random.default_rng(20261222 + ord(P)), a.quick)
+        g = np.random.default_rng(20261222 + ord(P))
+        if P == "C":
+            res[P] = part_C(g, False)
+        elif P == "L":
+            res[P] = part_C(g, "long")
+        else:
+            res[P] = {"A": part_A, "B": part_B, "D": part_D, "E": part_E}[P](g)
     res["seconds_last_run"] = time.time() - t0
     with open(OUT, "w") as fh:
         json.dump(res, fh, indent=1)
