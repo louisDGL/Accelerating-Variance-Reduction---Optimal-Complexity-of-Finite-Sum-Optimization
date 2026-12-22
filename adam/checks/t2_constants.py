@@ -232,14 +232,13 @@ def gauss_proxy_smax(b2, m2, cut=110.0):
     return 80.0
 
 
-def exact_phi(b1, b2, b, G, smin=-60.0, nz=None):
+def exact_phi(b1, b2, b, G, smin=-60.0, nz=None, target=0.2):
     """Exact stationary mean field phi(G) = E[m/sqrt(v)] (eps = 0) for Exp(1)-1 batch means, via H9."""
     if nz is None:
         nz = GammaNoise(b, G)
     t0 = 2e-3 * max(1.0, b)
     d2 = 1 - b2
     Lq = -math.log(b2)
-    target = 0.2
     if Lq <= target:
         h = max(1, int(round(target / Lq))) * Lq
         eta = Lq
@@ -287,14 +286,14 @@ def exact_phi(b1, b2, b, G, smin=-60.0, nz=None):
     return h * phi_int.sum() + left, end
 
 
-def exact_zero(b1, b2, b, G0):
-    """Zero of the exact mean field by the secant method started at G0 and 1.1 G0."""
+def exact_zero(b1, b2, b, G0, target=0.2):
+    """Zero of the exact mean field by the secant method started at G0 and 1.1 G0 (target = s-step of the grid)."""
     Ga, Gb = G0, 1.1 * G0
-    fa = exact_phi(b1, b2, b, Ga)[0]
-    fb = exact_phi(b1, b2, b, Gb)[0]
+    fa = exact_phi(b1, b2, b, Ga, target=target)[0]
+    fb = exact_phi(b1, b2, b, Gb, target=target)[0]
     for _ in range(8):
         Gc = Gb - fb * (Gb - Ga) / (fb - fa)
-        fc = exact_phi(b1, b2, b, Gc)[0]
+        fc = exact_phi(b1, b2, b, Gc, target=target)[0]
         Ga, fa, Gb, fb = Gb, fb, Gc, fc
         if abs(Gb - Ga) < 1e-11 * abs(Gb):
             break
@@ -380,9 +379,22 @@ def poisson_atoms(lam_p, a, tail=1e-30):
     return (a - k)[keep], p[keep] / p[keep].sum()
 
 
-def rare_zero(b1, b2, lam_p, h_target=0.1):
-    """Zero a* in (0, lam_p] of the exact mean field for y = a - K, K ~ Poisson(lam_p); returns a*/lam_p."""
-    f = lambda a: exact_phi_atoms(b1, b2, *poisson_atoms(lam_p, a), h_target=h_target)[0]
+def binom_atoms(lam_p, a, b, tail=1e-30):
+    """y = a - K, K ~ Bin(b, lam_p / b): b times the gradient p - K/b of the rare-class model at finite batch b."""
+    from scipy import stats
+    k = np.arange(b + 1)
+    p = stats.binom.pmf(k, b, lam_p / b)
+    keep = p > tail
+    return (a - k)[keep], p[keep] / p[keep].sum()
+
+
+def rare_zero(b1, b2, lam_p, h_target=0.1, b=None):
+    """Zero a* in (0, lam_p] of the exact mean field for y = a - K, K ~ Poisson(lam_p) (or Bin(b, lam_p/b) if b is
+    given); returns a*/lam_p = p_eq/pi."""
+    if b is None:
+        f = lambda a: exact_phi_atoms(b1, b2, *poisson_atoms(lam_p, a), h_target=h_target)[0]
+    else:
+        f = lambda a: exact_phi_atoms(b1, b2, *binom_atoms(lam_p, a, b), h_target=h_target)[0]
     hi = lam_p * (1 - 1e-9)          # never an integer: no atom at y = 0
     fhi = f(hi)
     if fhi <= 0:
@@ -447,6 +459,48 @@ def task(spec):
         return {"b1": b1, "b2": b2, "x": x, "lam": lam_p, "ratio_exact": r, "ratio_exact_h05": r2,
                 "first_order": 1 - C / lam_p, "C": C, "h3_second": 1 - c / 2 * B / lam_p,
                 "deficit_ratio": (1 - r) / (C / lam_p) if r is not None else None, "sec": time.time() - t0}
+    if kind == "rarescan":
+        # thresholds of accuracy of the first-order law 1 - C/lambda (Poisson limit): x = lambda/(1-beta2)
+        _, b1, b2, C = spec
+        d2 = 1 - b2
+        xs = list(np.exp(np.linspace(math.log(0.3), math.log(10.0), 30)))
+
+        def errs(x):
+            lam_p = x * d2
+            r = rare_zero(b1, b2, lam_p)
+            law = 1 - C / lam_p
+            return r, abs(law - r) / r, abs(C / lam_p - (1 - r)) / (1 - r)
+
+        vals = [errs(x) for x in xs]
+        out = {"b1": b1, "b2": b2, "C": C, "x": xs, "ratio": [v[0] for v in vals], "err_peq": [v[1] for v in vals],
+               "err_deficit": [v[2] for v in vals]}
+        for key, idx in (("x10_peq", 1), ("x10_deficit", 2)):
+            bad = [i for i, v in enumerate(vals) if v[idx] > 0.1]
+            if not bad:
+                out[key] = None
+                continue
+            i = bad[-1]
+            if i == len(xs) - 1:
+                out[key] = float("inf")
+                continue
+            lo, hi = xs[i], xs[i + 1]
+            for _ in range(14):
+                mid = math.sqrt(lo * hi)
+                if errs(mid)[idx] > 0.1:
+                    lo = mid
+                else:
+                    hi = mid
+            out[key] = hi
+        out["sec"] = time.time() - t0
+        return out
+    if kind == "binom":
+        _, b1, b2, b, x, C = spec
+        lam_p = x * (1 - b2)
+        rb = rare_zero(b1, b2, lam_p, b=b)
+        rp = rare_zero(b1, b2, lam_p)
+        pi = lam_p / b
+        return {"b1": b1, "b2": b2, "b": b, "x": x, "lam": lam_p, "ratio_binom": rb, "ratio_poisson": rp,
+                "law_binom": 1 - C * (1 - 2 * pi) / lam_p, "law": 1 - C / lam_p, "sec": time.time() - t0}
     raise ValueError(kind)
 
 
@@ -510,8 +564,14 @@ def main():
             c, s2, dc = c1_terms(bb1, b2)
             ratio = C / (c / 2)
             br = 1 + c + 3 * s2 - 6 * dc
+            Dsum = (1 - bb1) * d2 ** 2 / (1 - bb1 * b2 ** 2)
+            Jexp = 1 - c + 0.75 * s2
+            Texp = -3 * c + 18 * Dsum - 11.25 * c * s2
             rows.append({"d2": d2, "C": C, "ratio": ratio, "c1_est": (ratio - 1) / d2, "bracket": br,
-                         "resid_over_d2sq": (ratio - br) / d2 ** 2})
+                         "resid_over_d2sq": (ratio - br) / d2 ** 2, "J": J, "T": T, "J_exp": Jexp, "T_exp": Texp,
+                         "J_resid_over_d2sq": (J - Jexp) / d2 ** 2, "T_relresid_over_d2sq": (T - Texp) / T / d2 ** 2})
+            print(f"      J={J:.10f} 1-c+3s2/4={Jexp:.10f} ((J-exp)/d^2={(J - Jexp) / d2 ** 2:+.3f})  T={T:.10e} "
+                  f"-3c+18D-45cs2/4={Texp:.10e} ((T-exp)/(T d^2)={(T - Texp) / T / d2 ** 2:+.3f})")
             print(f"b1={b1} 1-b2={d2:.0e}: C={C:.10e} C/(c/2)={ratio:.9f} (ratio-1)/(1-b2)={(ratio - 1) / d2:+.5f} "
                   f"bracket={br:.9f} (ratio-bracket)/(1-b2)^2={(ratio - br) / d2 ** 2:+.4f}", flush=True)
         exp3[str(b1)] = rows
@@ -525,6 +585,14 @@ def main():
             small.append({"b1": b1, "b2": b2, "J": J, "T": T, "C": C, "J_over_log": J / math.log(1 / b2)})
             print(f"b1={b1} b2={b2:.0e}: J={J:.6f} J/log(1/b2)={J / math.log(1 / b2):.5f} "
                   f"T={T:+.6f} C={C:.6f}", flush=True)
+    for b1 in [0.5, 0.9]:
+        r6 = [r for r in small if r["b1"] == b1 and r["b2"] == 1e-6][0]
+        r8 = [r for r in small if r["b1"] == b1 and r["b2"] == 1e-8][0]
+        slope = (r8["J"] - r6["J"]) / (math.log(1e8) - math.log(1e6))
+        print(f"b1={b1}: dJ/dlog(1/b2) between 1e-6 and 1e-8 = {slope:.5f} (predicted b1/sqrt(2 pi) = "
+              f"{b1 / math.sqrt(2 * math.pi):.5f}); T(1e-8) = {r8['T']:.6f} (limit -sqrt(2/pi)(1-b1^2) = "
+              f"{-math.sqrt(2 / math.pi) * (1 - b1 ** 2):.6f}); C(1e-8) = {r8['C']:.6f} vs (1-b1^2)/(3 b1 log(1/b2)) = "
+              f"{(1 - b1 ** 2) / (3 * b1 * math.log(1e8)):.6f}")
     RES["beta2_to_0"] = small
 
     print("\n== (5) eps > 0: C(e) with e = eps sqrt(b)/sigma; e C(e) -> Linf as e -> inf; beta2 -> 1: C(e) ~ C(0)/(1+e)")
@@ -538,6 +606,11 @@ def main():
                              "inv_1pe": 1 / (1 + e), "Linf": Linf})
             print(f"b1={b1} b2={b2} e={e:<7}: C={C:.6e} C/C(0)={C / C0:.5f} 1/(1+e)={1 / (1 + e):.5f} "
                   f"eC={e * C:.6f} (Linf={Linf:.6f}) (rel.err {err:.0e})", flush=True)
+    for (b1, b2) in [(0.9, 0.999), (0.9, 0.99), (0.0, 0.9), (0.9, 0.95), (0.0, 0.0)]:
+        rs = [r for r in eps_rows if r["b1"] == b1 and r["b2"] == b2]
+        q = [(1 + r["e"]) * r["C_over_C0"] for r in rs]
+        print(f"b1={b1} b2={b2}: (1+e) C(e)/C(0) in [{min(q):.5f}, {max(q):.5f}] over the e grid; "
+              f"Linf/C(0) = {rs[0]['Linf'] / rs[0]['C']:.5f}")
     RES["eps"] = eps_rows
     print(f"\n[elapsed {time.time() - t_start:.0f} s]")
     with open(OUT, "w") as f:
@@ -557,6 +630,13 @@ def main():
         C = table[f"{b1},{b2}"]["C"] if f"{b1},{b2}" in table else gauss_C(b1, b2)[2]
         for x in RARE_X:
             tasks.append(("rare", b1, b2, x, C))
+    for (b1, b2) in RARE_SET:
+        C = table[f"{b1},{b2}"]["C"] if f"{b1},{b2}" in table else gauss_C(b1, b2)[2]
+        tasks.append(("rarescan", b1, b2, C))
+    for (b1, b2) in [(0.9, 0.99), (0.9, 0.95)]:
+        for b in [16, 64, 256]:
+            for x in [0.5, 1.0, 3.0]:
+                tasks.append(("binom", b1, b2, b, x, table[f"{b1},{b2}"]["C"]))
     if "--no-exact" in sys.argv:
         return
     if "--rare-only" in sys.argv:
@@ -570,7 +650,7 @@ def main():
             out = pool.map(task, tasks, chunksize=1)
     else:
         out = [task(t) for t in tasks]
-    groups = {"scout": [], "large": [], "fixedb": [], "rare": []}
+    groups = {"scout": [], "large": [], "fixedb": [], "rare": [], "rarescan": [], "binom": []}
     for spec, r in zip(tasks, out):
         groups[spec[0]].append(r)
     print("\n== (2) exact zeros for Exp(1)-1 batch means, scout cases (scout = Monte Carlo of the brief)")
@@ -593,6 +673,18 @@ def main():
               f"{r['ratio_exact']:.6f}" + (f" (h/2: {r['ratio_exact_h05']:.6f})" if r['ratio_exact_h05'] else "") +
               f"  1-C/lambda={r['first_order']:+.6f}  H3 2nd={r['h3_second']:+.6f}  "
               f"deficit exact/law={de if de is None else round(de, 4)} [{r['sec']:.0f} s]")
+    print("\n== (6) accuracy thresholds of 1 - C/lambda, x = lambda/(1-beta2) (fine log grid 0.3..10 + bisection):"
+          " smallest x beyond which the relative error is <= 10%")
+    for r in groups["rarescan"]:
+        print(f"b1={r['b1']} b2={r['b2']}: in p_eq/pi: x >= {r['x10_peq']:.4f} (b pi >= {r['x10_peq'] * (1 - r['b2']):.3e});"
+              f" in the deficit 1 - p_eq/pi: x >= {r['x10_deficit']:.4f}; max error on the grid beyond: "
+              f"{max(e for x, e in zip(r['x'], r['err_peq']) if x >= r['x10_peq']):.3f} / "
+              f"{max(e for x, e in zip(r['x'], r['err_deficit']) if x >= r['x10_deficit']):.3f} [{r['sec']:.0f} s]")
+    print("\n== (6) finite batch: K ~ Bin(b, lambda/b) against the Poisson limit")
+    for r in groups["binom"]:
+        print(f"b1={r['b1']} b2={r['b2']} b={r['b']} x={r['x']}: p_eq/pi binomial={r['ratio_binom']:.6f} "
+              f"Poisson={r['ratio_poisson']:.6f}  law 1-C(1-2pi)/lambda={r['law_binom']:+.6f}  1-C/lambda={r['law']:+.6f}")
+    RES.update({"rare_thresholds": groups["rarescan"], "rare_binomial": groups["binom"]})
     RES.update({"exact_scout": groups["scout"], "exact_large_b": groups["large"], "fixed_b": groups["fixedb"],
                 "rare": groups["rare"]})
     with open(OUT, "w") as f:

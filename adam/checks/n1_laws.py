@@ -11,7 +11,8 @@ Parts (--part):
       (twopoint: b in three residue classes mod 3);
   h3  batch size 1, 1-beta2 in {0.1, 0.03, 0.01, 0.003, 0.001}, beta1 in {0, 0.9}: G* / (c E[xi^3]/(2 E[xi^2]));
   h1  Adam with decreasing steps lr_t = lr0 / t^0.6 on f(x) = x^2/2 with additive noise (gradient x + xi), 1000
-      chains: final gradient against the predicted zero G*; phi scanned for several zeros.
+      chains: final gradient against the predicted zero G*; phi scanned for several zeros;
+  h1long  (added 2026-12-22) the twopoint (0, 0.5) setting of h1 again (new seeds; 2e5 and 8e5 steps).
 Run from the repository root, e.g.  python3 adam/checks/n1_laws.py --part all --workers 2
 Writes adam/results/n1_laws.json (parts merged into the existing file).
 """
@@ -100,18 +101,22 @@ def part_h3(pool):
     return out
 
 
-def part_h1():
+def part_h1(long=False):
     settings = [("gaussmix", 0.0, 0.9, 0.0), ("gaussmix", 0.9, 0.99, 0.0), ("gaussmix", 0.9, 0.99, 1e-8),
                 ("gaussmix", 0.9, 0.99, 10.0), ("twopoint", 0.0, 0.5, 0.0), ("twopoint", 0.5, 0.9, 0.0)]
+    TS = [(200000, 11)] * len(settings)
+    if long:   # the setting with z = -2.1 in part h1, with a new seed and 1x / 4x the horizon
+        settings = [("twopoint", 0.0, 0.5, 0.0)] * 3
+        TS = [(200000, 12), (800000, 12), (800000, 13)]
     out = []
-    for (name, b1, b2, eps) in settings:
+    for (name, b1, b2, eps), (T, seed) in zip(settings, TS):
         law = make_law(name, 1)
         fun = lambda G: mf.phi_exact(law, G, b1, b2, eps=eps)  # noqa: E731
         zs, xs, fs, mono = mf.find_zeros(fun, -1.0, 1.0, n=40)
         Gs = zs[0] if len(zs) == 1 else float("nan")
         # Adam with decreasing steps on x^2/2 + noise
-        rng = np.random.default_rng(11)
-        nch, T, lr0 = 1000, 200000, 0.05 if eps < 1 else 0.5
+        rng = np.random.default_rng(seed)
+        nch, lr0 = 1000, 0.05 if eps < 1 else 0.5
         draw = law.sampler()
         x = np.zeros(nch)
         m = np.zeros(nch)
@@ -129,7 +134,7 @@ def part_h1():
         per = acc / nacc
         mean, se = float(per.mean()), float(per.std(ddof=1) / math.sqrt(nch))
         r = dict(law=name, b1=b1, b2=b2, eps=eps, zeros=zs, monotone_on_grid=mono, Gstar=Gs, sim_mean_x=mean,
-                 sim_se=se, nchains=nch, T=T, lr="%g/t^0.6" % lr0, sec=time.time() - t0)
+                 sim_se=se, nchains=nch, T=T, seed=seed, lr="%g/t^0.6" % lr0, sec=time.time() - t0)
         out.append(r)
         print(f"H1 {name:9s} b1={b1} b2={b2} eps={eps:g}: zeros of phi on [-1,1]: {['%.6f' % z for z in zs]} "
               f"(monotone on the 41-point grid: {mono}); Adam lr={lr0}/t^0.6, {T} steps, {nch} chains, gradient x "
@@ -154,6 +159,9 @@ def main():
             json.dump(res, open(OUT, "w"), indent=1)
     if "h1" in parts:
         res["h1"] = part_h1()
+        json.dump(res, open(OUT, "w"), indent=1)
+    if "h1long" in parts:
+        res["h1long"] = part_h1(long=True)
         json.dump(res, open(OUT, "w"), indent=1)
     print(f"wrote {OUT} ({time.time() - t0:.0f} s)")
 

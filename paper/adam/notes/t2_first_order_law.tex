@@ -1,0 +1,489 @@
+% Note T2 of the Adam study (2026-12-21/22). Status: written by agent T2, NOT reviewed.
+% Numbers: adam/checks/t2_constants.py -> adam/results/t2_constants.json; Monte Carlo: adam/checks/t2_mc.py ->
+% adam/results/t2_mc.json. Build from this folder:
+%   pdflatex -output-directory=<build folder outside the repository> t2_first_order_law.tex
+\input{preamble}
+\providecommand{\erfcx}{\operatorname{erfcx}}
+\begin{document}
+\begin{center}
+{\large\bfseries T2. The first-order law of the zero of Adam's stationary mean field (dimension one)}\\[2pt]
+{\small Adam study, agent T2, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
+\end{center}
+
+\paragraph{What the note says.} At a frozen true gradient $G$ Adam's buffers have a stationary law, and the iterates
+can only settle where the \emph{mean field} $\phi(G)=\E[m/(\sqrt v+\varepsilon)]$ vanishes (brief, H1). This note
+computes the zero $G^\ast$ of $\phi$ in one coordinate, for skewed noise, in the two regimes where it is small: large
+batches at fixed $(\bo,\bt)$, and $\bt\to1$ at a fixed noise law. Status tags: \status{p} proved here with a complete
+proof, \status{d} derived (formal computation, remainder not controlled), \status{n} numerical (with the method and
+the error), \status{h} heuristic, \status{o} open.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item \status{p} \emph{Exact representation} (Proposition~\ref{prop:exact}): for i.i.d.\ gradients and any noise law,
+$\phi$ is a one-dimensional integral over $\lambda$ of products of one-dimensional expectations (lead H9), also for
+$\varepsilon>0$ with an explicit positive kernel. It gives the zero to 7--9 digits at the cost of a quadrature.
+\item \status{d} \emph{Large batches} (Section~\ref{sec:largeb}): $G^\ast=C(\bo,\bt)\,\kappa_3/(\sigma^2b)+o(1/b)$,
+$C=-T/(6J)$, with $J,T$ two explicit $\lambda$-integrals of the $q$-Pochhammer product
+$\prod_k(1+2\lambda(1-\bt)\bt^k)^{-1/2}$ (formula~\eqref{eq:JT}). \status{n} Table~\ref{tab:C}; checked against the
+exact zero for $\mathrm{Exp}(1)-1$ batch means up to $b=1024$ (relative gap $\approx0.03/b$ to $0.12/b$).
+\item \status{p} \emph{Correction to H2 at $\bt=0$}: for $\bo>0$, Adam with $\bt=0$ is $m/\abs{g_0}$, not the sign of
+$m$; its mean field is not defined for noise with a density positive at $0$, and \status{d} $C(\bo,\bt)\sim
+(1-\bo^2)/(3\bo\log(1/\bt))\to0$ as $\bt\to0$. The signum constant $(1-\bo^2)/(6(1+\bo+\bo^2))$ of paper I is the
+value at $\bt=0$ only for $\bo=0$.
+\item \status{d} \emph{$\bt\to1$, Gaussian constant}: $C=\frac c2\,(1+c+3s_2-6D/c+O((1-\bt)^2))$ with
+$c=\sum_kw_ku_k$, $s_2=\sum_ku_k^2$, $D=\sum_kw_ku_k^2$; hence $c_1=-7/2$ at fixed $\bo$ and $c_1=-2$ on the diagonal
+$\bo=\bt$. \status{n} The remainder divided by $(1-\bt)^2$ tends to about $17$ (fixed $\bo$) and $6.2$ (diagonal).
+\item \status{p} \emph{$\bt\to1$ at a fixed noise law} (Theorem~\ref{thm:fixedb}, lead H3): if $\E\xi^{16}<\infty$
+and $\bo\le\bt$, every zero in $[-r,r]$ satisfies $\abs{G^\ast-c\kappa_3/(2\sigma^2)}\le K(1-\bt)^2$ and one exists;
+also for $\varepsilon>0$ with $\sigma^2$ replaced by $\sigma(\sigma+\varepsilon)$. \status{d} Next term:
+$G^\ast=\frac{c\kappa_3}{2\sigma^2}\big[1+c+3s_2-6\tfrac Dc+\tfrac32s_2\tfrac{\kappa_4}{\sigma^4}
+-\tfrac34\tfrac Dc\tfrac{\kappa_5}{\sigma^2\kappa_3}\big]+O((1-\bt)^3)$ (fifth cumulant, no $\kappa_3^2$). \status{n}
+Exact zeros: relative error of the first order $1.5\%$, of the second $8\times10^{-4}$ at $1-\bt=2\times10^{-3}$.
+\item \status{n}/\status{d} \emph{$\varepsilon>0$}: with $e=\varepsilon\sqrt b/\sigma$,
+$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ (within $0.7\%$ up to $e=1000$), and $eC(e)\to L_\infty$ (formula
+\eqref{eq:Linf}) as $e\to\infty$: the bias decays like $1/\varepsilon$ (linear step, no bias, in the limit).
+\item \emph{Consequences}: Adam's bias relative to signum with the same $\bo$ is $0.042$, $0.38$, $1.32$, $2.05$ for
+$(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n}; Adam sees only the own third cumulants
+$\E\xi_i^3$ \status{p}; the law is consistent with the published order $(1-\bt)/M$ and gives its leading constant;
+rare events: the law $p_{eq}/\pi=1-C/(b\pi)$ is accurate to $10\%$ for $b\pi\gtrsim0.7(1-\bt)$ to $1.5(1-\bt)$ and
+fails below $b\pi\approx(1-\bt)/2$, where the exact zero collapses \status{n}.
+\end{enumerate}
+
+\section{Setting and notation}\label{sec:setting}
+
+One coordinate. The gradient $k$ steps ago is $g_k=G+\xi_k$ ($k=0$ newest), with $\xi_0,\xi_1,\dots$ i.i.d., $\E\xi=0$,
+$\sigma^2=\E\xi^2>0$, cumulants $\kappa_n$. Weights $w_k=(1-\bo)\bo^k$, $u_k=(1-\bt)\bt^k$ ($\sum_kw_k=\sum_ku_k=1$);
+stationary buffers $m=\sum_kw_kg_k$, $v=\sum_ku_kg_k^2$ (bias corrections ignored, as in the brief), and
+\[
+\phi_\varepsilon(G)=\E\Big[\frac m{\sqrt v+\varepsilon}\Big],\qquad\phi=\phi_0 .
+\]
+We write $d=1-\bt$ and
+\[
+c=\sum_kw_ku_k=\frac{(1-\bo)(1-\bt)}{1-\bo\bt},\qquad s_2=\sum_ku_k^2=\frac{1-\bt}{1+\bt},
+\]
+\[
+D=\sum_kw_ku_k^2=\frac{(1-\bo)(1-\bt)^2}{1-\bo\bt^2},\qquad
+S=\sum_k\frac{w_k}{\sqrt{u_k}}=\frac{1-\bo}{\sqrt{1-\bt}\,(1-\bo/\sqrt{\bt})}
+\]
+($S$ when $\bo^2<\bt$). The batch-mean case is $\xi=$ mean of $b$ i.i.d.\ samples of variance $\sigma_1^2$ and third
+cumulant $\kappa_{3,1}$, so that $\sigma^2=\sigma_1^2/b$, $\kappa_3=\kappa_{3,1}/b^2$, and
+$\kappa_3/\sigma^2=\kappa_{3,1}/(\sigma_1^2b)$; in Sections~\ref{sec:largeb} and~\ref{sec:consequences} $\sigma^2,\kappa_3$
+denote the per-sample quantities when the law is written $C\kappa_3/(\sigma^2b)$.
+
+\begin{lemma}[well-posedness]\label{lem:wp}\status{p}
+(a) If $\Prob(\xi=-G)<1$ then $v>0$ almost surely. (b) If $\bo^2<\bt$ then $\abs m/\sqrt v\le S$, so $\phi_\varepsilon(G)$
+is defined for every $\varepsilon\ge0$ and $\abs{\phi_\varepsilon}\le S$. (c) If $\bt=0<\bo$ and the law of $g=G+\xi$
+has a density bounded below by $\rho>0$ on a neighbourhood of $0$, then $\E\abs m/\sqrt v=\infty$: the mean field of Adam
+with $\bt=0$ is not defined as a Lebesgue integral. Adam with $\bt=0$ and $\varepsilon=0$ is the step $m/\abs{g_0}$,
+which is the sign of $m$ only when $\bo=0$.
+\end{lemma}
+\begin{proof}
+(a) $v=0$ forces $g_k=0$ for all $k$, an event of probability $\prod_k\Prob(\xi=-G)=0$. (b) $u_kg_k^2\le v$ gives
+$\abs{g_k}\le\sqrt{v/u_k}$, hence $\abs m\le\sum_kw_k\abs{g_k}\le S\sqrt v$, and $S<\infty$ iff $\bo<\sqrt{\bt}$.
+(c) With $\bt=0$, $u_0=1$ and $u_k=0$ for $k\ge1$, so $v=g_0^2$. If $\E\abs m/\abs{g_0}<\infty$ then, $g_0$ being
+independent of $m_1=\sum_{k\ge1}w_kg_k$, $\E\abs{m_1}/\abs{g_0}\le w_0+\E\abs m/\abs{g_0}<\infty$, while
+$\E\abs{m_1}/\abs{g_0}=\E\abs{m_1}\cdot\E\abs{g_0}^{-1}$ with $\E\abs{m_1}>0$ ($\sigma>0$, $\bo>0$) and
+$\E\abs{g_0}^{-1}\ge\rho\int_{-a}^a\abs x^{-1}dx=\infty$.
+\end{proof}
+
+\section{Exact representation of the mean field}\label{sec:exact}
+
+\begin{proposition}[lead H9]\label{prop:exact}\status{p}
+Let $\varepsilon\ge0$, $c(t)=\E e^{-tg^2}$, $a(t)=\E[g\,e^{-tg^2}]$ ($g=G+\xi$), and
+\[
+K_\varepsilon(\lambda)=(\pi\lambda)^{-1/2}-\varepsilon\,\erfcx(\varepsilon\sqrt\lambda)>0,\qquad
+\erfcx(z)=e^{z^2}\operatorname{erfc}(z).
+\]
+If $v>0$ a.s.\ and $\sum_jw_j\E[\abs{g_j}/(\sqrt v+\varepsilon)]<\infty$ (true when $\bo^2<\bt$, Lemma~\ref{lem:wp}),
+then
+\begin{equation}\label{eq:exact}
+\phi_\varepsilon(G)=\int_0^\infty K_\varepsilon(\lambda)\Big[\sum_jw_j\frac{a(\lambda u_j)}{c(\lambda u_j)}\Big]
+\prod_kc(\lambda u_k)\,d\lambda .
+\end{equation}
+\end{proposition}
+\begin{proof}
+For $v>0$: $\int_0^\infty(\pi\lambda)^{-1/2}e^{-\lambda v}d\lambda=\Gamma(\frac12)\pi^{-1/2}v^{-1/2}=v^{-1/2}$. For
+$\varepsilon>0$, $\frac1{\sqrt v+\varepsilon}=\int_0^\infty e^{-\varepsilon t}e^{-t\sqrt v}dt$ and, by the classical
+integral $\int_0^\infty e^{-px^2-q/x^2}dx=\frac12\sqrt{\pi/p}\,e^{-2\sqrt{pq}}$ (substitute $x=1/\sqrt\lambda$),
+$e^{-t\sqrt v}=\int_0^\infty\frac t{2\sqrt\pi}\lambda^{-3/2}e^{-t^2/(4\lambda)}e^{-\lambda v}d\lambda$. Tonelli
+(everything is positive) gives $\frac1{\sqrt v+\varepsilon}=\int_0^\infty K_\varepsilon(\lambda)e^{-\lambda v}d\lambda$
+with $K_\varepsilon(\lambda)=\frac{\lambda^{-3/2}}{2\sqrt\pi}\int_0^\infty te^{-\varepsilon t-t^2/(4\lambda)}dt>0$; an
+integration by parts and $\int_0^\infty e^{-\varepsilon t-t^2/(4\lambda)}dt=\sqrt{\pi\lambda}\,\erfcx(\varepsilon
+\sqrt\lambda)$ (complete the square) give the closed form. Then $g_j/(\sqrt v+\varepsilon)=\int K_\varepsilon
+(\lambda)g_je^{-\lambda v}d\lambda$; the integrability assumption and Fubini allow taking expectations inside the
+integral and the sum over $j$, and independence of the lags factorizes
+$\E[g_je^{-\lambda v}]=a(\lambda u_j)\prod_{k\ne j}c(\lambda u_k)$.
+\end{proof}
+
+For Gaussian $g=\gamma+X$, $X\sim N(0,1)$: $c(t)=(1+2t)^{-1/2}e^{-t\gamma^2/(1+2t)}$ and
+$a(t)=\gamma(1+2t)^{-3/2}e^{-t\gamma^2/(1+2t)}$ (complete the square), so $\prod_kc(\lambda u_k)$ is, at $\gamma=0$,
+\[
+P(\lambda)=\prod_{k\ge0}\big(1+2\lambda(1-\bt)\bt^k\big)^{-1/2}=\big(-2\lambda(1-\bt);\bt\big)_\infty^{-1/2}.
+\]
+For lattice or Poisson noise $c$ and $a$ are finite sums, so \eqref{eq:exact} is exact for them too (lattice laws are
+not excluded; only an atom at $g=0$ needs care). \emph{Numerics} \status{n}: trapezoidal rule in $s=\log\lambda$, lags
+truncated when $\lambda u_k<10^{-18}$ (the rest enters exactly to first order), every value recomputed with half the
+step; the relative change is below $10^{-12}$ for the Gaussian constants and below $10^{-6}$ for the zeros below (script
+\texttt{adam/checks/t2\_constants.py}).
+
+\section{Large batches: the Gaussian constant \texorpdfstring{$C(\bo,\bt)$}{C}}\label{sec:largeb}
+
+\paragraph{Derivation \status{d}.} For $\varepsilon=0$, $F(y)=m(y)/\sqrt{v(y)}$ is homogeneous of degree $0$, so with
+$\xi_k=(\sigma/\sqrt b)Z_k$ and $\gamma=\sqrt bG/\sigma$, $\phi(G)=\E F(\gamma\mathbf1+Z)$. The standardized batch mean
+$Z_k$ has skewness $s=\kappa_3/(\sigma^3\sqrt b)$ and the one-term Edgeworth density
+$\varphi(z)(1+\frac s6\He_3(z))$. Expanding each lag independently and using $\E[f(X)\He_3(X)]=\E f'''(X)$,
+\[
+\phi(G)=J\gamma+\frac s6T+O(\gamma^2)+o(b^{-1/2}),\qquad J=\frac d{d\gamma}\E F(\gamma\mathbf1+X)\Big|_0,\quad
+T=\sum_k\E\,\partial_k^3F(X),
+\]
+$X$ a standard Gaussian sequence ($\E F(X)=0$ by symmetry). The zero is $\gamma^\ast=-sT/(6J)$, i.e.
+\[
+G^\ast=C(\bo,\bt)\,\frac{\kappa_3}{\sigma^2b}+o\Big(\frac1b\Big),\qquad C=-\frac T{6J}.
+\]
+This is the one-dimensional, Adam analogue of paper I's $\gs=-\frac16J^{-1}T[K_3]$ (Theorem cf of paper I,
+file \path{paper/bias_law/icml/twomoment.tex}). It is formal: the remainder of the Edgeworth expansion of the
+infinite-lag functional is not controlled (paper I does it for sign-type maps, whose singular set is different).
+
+\paragraph{The two integrals \status{d}.} Insert the Gaussian $c,a$ in \eqref{eq:exact}: to first order in $\gamma$,
+$a(t)/c(t)=\gamma/(1+2t)$. For the Edgeworth law, $\E[X\He_3(X)e^{-tX^2}]=3(1+2t)^{-5/2}-3(1+2t)^{-3/2}=
+-6t(1+2t)^{-5/2}$ and $\E[\He_3(X)e^{-tX^2}]=0$, so $a(t)=-st(1+2t)^{-5/2}$ and $c$ is unchanged to first order in
+$s$. Hence
+\begin{equation}\label{eq:JT}
+J=\frac1{\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_j}{1+2\lambda u_j}\,d\lambda,\qquad
+T=-\frac6{\sqrt\pi}\int_0^\infty\lambda^{1/2}P(\lambda)\sum_j\frac{w_ju_j}{(1+2\lambda u_j)^2}\,d\lambda,
+\end{equation}
+two one-dimensional integrals of $P(\lambda)$ times rational $q$-series over the lags. With $\varepsilon>0$ and
+$e=\varepsilon\sqrt b/\sigma$ (the scale-free parameter), replace $(\pi\lambda)^{-1/2}$ by $K_e(\lambda)$ in both
+($\pi^{-1/2}\lambda^{1/2}=\lambda(\pi\lambda)^{-1/2}$ in $T$) and $C(e)=-T_e/(6J_e)$.
+
+\paragraph{Checks.} \status{p} At $\bo=\bt=0$: $P=(1+2\lambda)^{-1/2}$, $J=\pi^{-1/2}\int\lambda^{-1/2}(1+2\lambda)^{-3/2}
+d\lambda=\sqrt{2/\pi}$, $T=-6\pi^{-1/2}\int\lambda^{1/2}(1+2\lambda)^{-5/2}d\lambda=-\sqrt{2/\pi}$ (Beta integrals),
+$C=1/6$: the median of a mean, paper I's normalization ($J=\sqrt{2/\pi}\sigma^{-1}$,
+$T[\kappa_3]=-\sqrt{2/\pi}\sigma^{-3}\kappa_3$). \status{n} An independent mpmath quadrature (20 digits) agrees to
+$10^{-16}$ at $(0,0.5)$, $(0.5,0.5)$, $(0,0.9)$. \status{n} The exact zero of \eqref{eq:exact} for $\mathrm{Exp}(1)-1$
+batch means (no Edgeworth expansion involved) satisfies $G^\ast b\sigma^2/\kappa_3\to C$:
+
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+$(\bo,\bt)$ & $b=16$ & $64$ & $256$ & $1024$\\
+\midrule
+$(0,0.9)$, $C=0.0380745$ & $-7.31\times10^{-3}$ & $-1.83\times10^{-3}$ & $-4.59\times10^{-4}$ & $-1.15\times10^{-4}$\\
+$(0.9,0.99)$, $C=0.00444979$ & $-1.98\times10^{-3}$ & $-4.97\times10^{-4}$ & $-1.24\times10^{-4}$ & $-3.11\times10^{-5}$\\
+$(0,0.5)$, $C=0.109622$ & $-5.66\times10^{-3}$ & $-1.40\times10^{-3}$ & $-3.48\times10^{-4}$ & $-8.70\times10^{-5}$\\
+$(0.5,0.9)$, $C=0.0354588$ & $-6.75\times10^{-3}$ & $-1.70\times10^{-3}$ & $-4.24\times10^{-4}$ & $-1.06\times10^{-4}$\\
+\bottomrule
+\end{tabular}\\[2pt]
+Relative gap $(G^\ast b\sigma^2/\kappa_3-C)/C$; it decays like $1/b$ (next term of order $1/b^2$ in $G^\ast$).
+\end{center}
+
+\begin{table}[t]\centering\small
+\begin{tabular}{l|ccccccc}
+\toprule
+$\bo\backslash\bt$ & $0$ & $0.1$ & $0.5$ & $0.9$ & $0.95$ & $0.99$ & $0.999$\\
+\midrule
+$0$    & $0.166667$ & $0.151129$ & $0.109622$ & $0.0380745$ & $0.0214756$ & $0.00483335$ & $0.000498259$\\
+$0.5$  & undefined  & $0.0804141$ & $0.0838324$ & $0.0354588$ & $0.0206214$ & $0.00478766$ & $0.000497764$\\
+$0.9$  & undefined  & $0.0159006$ & $0.0253987$ & $0.0220660$ & $0.0154646$ & $0.00444979$ & $0.000493836$\\
+$0.95$ & undefined  & $0.00791788$ & $0.0134048$ & $0.0147526$ & $0.0116801$ & $0.00408709$ & $0.000489013$\\
+\midrule
+$C/S(\bo)$, $\bo=0.9$ & -- & $1.361$ & $2.174$ & $1.888$ & $1.323$ & $0.3808$ & $0.04226$\\
+$C/(c/2)$, $\bo=0.9$ & -- & $0.3215$ & $0.5588$ & $0.8385$ & $0.8969$ & $0.9701$ & $0.9966$\\
+\bottomrule
+\end{tabular}\\[3pt]
+Diagonal $\bo=\bt$: $C=0.0838324$ ($0.5$), $0.0220660$ ($0.9$), $0.0116801$ ($0.95$), $0.00246358$ ($0.99$),
+$0.000249626$ ($0.999$); $C/S(\bo)=1.174$, $1.888$, $2.050$, $2.206$, $2.246$.
+\caption{\status{n} $C(\bo,\bt)$ ($\varepsilon=0$, $b\to\infty$; $G^\ast\approx C\kappa_3/(\sigma^2b)$, per-sample
+$\sigma^2,\kappa_3$), from \eqref{eq:JT}, relative quadrature error $<10^{-12}$. $S(\bo)=(1-\bo^2)/(6(1+\bo+\bo^2))$ is
+the signum constant of paper I ($S=0.166667$, $0.0714286$, $0.0116851$, $0.00569676$ for $\bo=0,0.5,0.9,0.95$);
+$c/2=(1-\bo)(1-\bt)/(2(1-\bo\bt))$. ``Undefined'': $J=\infty$ (Lemma~\ref{lem:wp}(c)).}\label{tab:C}
+\end{table}
+
+\paragraph{$\bt\to0$ with $\bo>0$ \status{d}, \status{n}.} In \eqref{eq:JT} the lags $k\ge1$ have $u_k\to0$ but are
+reached at $\lambda\sim1/u_k$, where $(1+2\lambda u_0)^{-1/2}\approx(2\lambda)^{-1/2}$. This gives
+$T\to-\sqrt{2/\pi}\,(w_0+w_1)=-\sqrt{2/\pi}\,(1-\bo^2)$ and $J=\frac{\bo}{\sqrt{2\pi}}\log\frac1{\bt}+O(1)$ (the
+$1/\abs{x_0}$ singularity of Lemma~\ref{lem:wp}(c) cut at $\abs{x_0}\approx\sqrt{\bt}\abs{x_1}$), hence
+$C\sim(1-\bo^2)/(3\bo\log(1/\bt))\to0$. Numerically ($\bt=10^{-8}$): $T=-0.598433$ and $-0.151611$ for $\bo=0.5,0.9$
+(limits $-0.598413$, $-0.151598$); the slope of $J$ in $\log(1/\bt)$ between $10^{-6}$ and $10^{-8}$ is $0.19953$ and
+$0.35918$ (predicted $0.19947$, $0.35904$). So $C(\bo,\cdot)$ is not continuous at $\bt=0$ towards the signum value: the
+constant of H2 at $\bt=0$ is right only for $\bo=0$.
+
+\paragraph{$\bt\to1$: the coefficient $c_1$ \status{d}, \status{n}.} Applying the expansion of
+Section~\ref{sec:fixedb} to Gaussian inputs (with $\gamma$ for $J$ and to the Edgeworth law for $T$; all moments are
+polynomial identities) gives
+\[
+J=1-c+\tfrac34s_2+O(d^2),\qquad T=-3c+18D-\tfrac{45}4cs_2+O(d^3),\qquad
+\frac C{c/2}=1+c+3s_2-6\frac Dc+O(d^2).
+\]
+At fixed $\bo<1$: $c/d\to1$, $s_2/d\to\frac12$, $D/(cd)\to1$, so $c_1=1+\frac32-6=-\frac72$. On the diagonal
+$\bo=\bt$: $c/d\to\frac12$, $s_2/d\to\frac12$, $D/(cd)\to\frac23$, so $c_1=\frac12+\frac32-4=-2$. Numerically,
+$(C/(c/2)-1)/d=-3.491$, $-3.489$, $-3.469$ for $\bo=0,0.5,0.9$ and $-1.997$ on the diagonal at $d=5\times10^{-4}$;
+$(C/(c/2)-[1+c+3s_2-6D/c])/d^2$ is $+16.9$, $+16.9$, $+16.7$, $+6.24$ there (stable over $d\in[5\times10^{-4},
+10^{-2}]$ to within $25\%$), consistent with an $O(d^2)$ remainder. Example: $J=0.994673$ at $(0.9,0.99)$ against
+$1-c+\frac34s_2=0.994595$.
+
+\section{Fixed noise law, \texorpdfstring{$\bt\to1$}{beta2 -> 1} (lead H3)}\label{sec:fixedb}
+
+\begin{lemma}[lower tail of a positive sum]\label{lem:tail}\status{p}
+Let $Z_k\ge0$ be independent, $a_k\ge0$, $V=\sum_ka_k^2\E Z_k^2<\infty$, $\mu=\sum_ka_k\E Z_k$. Then
+$\Prob(\sum_ka_kZ_k\le\mu-t)\le e^{-t^2/(2V)}$ for $t\ge0$.
+\end{lemma}
+\begin{proof}
+For $x\ge0$, $e^{-x}\le1-x+x^2/2$, so for $\theta>0$, $\E e^{-\theta a_kZ_k}\le1-\theta a_k\E Z_k+\frac{\theta^2}2a_k^2
+\E Z_k^2\le\exp(-\theta a_k\E Z_k+\frac{\theta^2}2a_k^2\E Z_k^2)$. By Markov's inequality and independence,
+$\Prob(\sum a_kZ_k\le\mu-t)\le e^{\theta(\mu-t)}\prod_k\E e^{-\theta a_kZ_k}\le e^{-\theta t+\theta^2V/2}$; take
+$\theta=t/V$.
+\end{proof}
+
+\begin{theorem}[skewness bias at fixed batch]\label{thm:fixedb}\status{p}
+Assume the $\xi_k$ i.i.d.\ with $\E\xi=0$, $\sigma^2=\E\xi^2>0$, $\E\xi^{16}<\infty$; $\varepsilon=0$; $0\le\bo\le\bt<1$.
+Fix $r>0$. There are $d_0>0$ and $K<\infty$, depending only on $r$ and the law of $\xi$, such that if $d=1-\bt\le d_0$:
+$\phi$ has a zero in $[-r,r]$, and every zero $G^\ast\in[-r,r]$ of $\phi$ satisfies
+\[
+\Big|G^\ast-\frac{c\,\kappa_3}{2\sigma^2}\Big|\le Kd^2,\qquad c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}.
+\]
+\end{theorem}
+\begin{proof}
+Fix $G\in[-r,r]$; $A$ denotes constants that depend only on $r$ and on the moments of $\xi$ up to order $16$ (all
+moments below are polynomials in $G$ and these moments). Put $\mu_p=\E g^p$, $X_k=\xi_k$, $Y_k=(g_k^2-\mu_2)/\mu_2$,
+$M=\sum_kw_kX_k$, $\delta=\sum_ku_kY_k=v/\mu_2-1$; $(X_k,Y_k)$ are i.i.d.\ centred pairs and $\mu_2\ge\sigma^2$.
+
+\emph{Weights.} $u_k\le d$, so $\sum_ku_k^n\le d^{n-1}$ and $\sum_kw_ku_k^n\le d^n$; $0\le c\le d$. Since $\bo\le\bt$,
+$1-\bo/\sqrt{\bt}\ge1-\sqrt{\bt}\ge d/2$, so $S\le2d^{-3/2}$.
+
+\emph{Moments of $\delta$.} $\kappa_n(\delta)=\sum_ku_k^n\kappa_n(Y)$, so $\abs{\kappa_n(\delta)}\le d^{n-1}
+\abs{\kappa_n(Y)}$. In the moment--cumulant formula $\E\delta^p=\sum_\pi\prod_{B\in\pi}\kappa_{\abs B}(\delta)$ (partitions
+of $\{1..p\}$ without singletons) a partition with $q\le p/2$ blocks contributes at most $d^{p-q}\prod\abs{\kappa}$.
+Hence $\E\delta^2\le Ad$, $\abs{\E\delta^3}\le Ad^2$, $\E\delta^8\le Ad^4$ (this uses $\E Y^8<\infty$, i.e.\
+$\E\xi^{16}<\infty$).
+
+\emph{Mixed moments.} Expanding and keeping the index patterns with no isolated index,
+$\E[M\delta]=c\,\E[XY]$, $\E[M\delta^2]=\sum_kw_ku_k^2\E[XY^2]$ and
+$\E[M\delta^3]=\sum_kw_ku_k^3\E[XY^3]+3\sum_{k\ne j}w_ku_ku_j^2\E[XY]\E[Y^2]$, so $\abs{\E[M\delta^2]}\le Ad^2$ and
+$\abs{\E[M\delta^3]}\le Ad^3+3cs_2A\le Ad^2$. Also $\E[XY]=\E[\xi(2G\xi+\xi^2)]/\mu_2=(\kappa_3+2G\sigma^2)/\mu_2$.
+
+\emph{Taylor.} Let $P_3(\delta)=1-\frac\delta2+\frac38\delta^2-\frac5{16}\delta^3$ and $R=(1+\delta)^{-1/2}-P_3$. On
+$\{\delta\ge-\frac12\}$, $\abs R\le C_4\delta^4$ with $C_4=\frac1{24}\cdot\frac{105}{16}\cdot2^{9/2}<7$. Since
+$m(1+\delta)^{-1/2}=\mu_2^{1/2}m/\sqrt v$ is bounded by $\mu_2^{1/2}S$ and the polynomial terms are integrable,
+\[
+\mu_2^{1/2}\phi(G)=\E m-\tfrac12\E[m\delta]+\tfrac38\E[m\delta^2]-\tfrac5{16}\E[m\delta^3]+\E[mR].
+\]
+With $m=G+M$ and $\E\delta=0$: $\E m=G$, $\E[m\delta]=c(\kappa_3+2G\sigma^2)/\mu_2$, $\E[m\delta^p]=G\E\delta^p+
+\E[M\delta^p]$. Therefore
+\begin{equation}\label{eq:h}
+\mu_2^{1/2}\phi(G)=G-\frac{c(\kappa_3+2G\sigma^2)}{2\mu_2}+Ge_1(G)+e_2(G),\quad
+e_1=\tfrac38\E\delta^2-\tfrac5{16}\E\delta^3,\quad e_2=\tfrac38\E[M\delta^2]-\tfrac5{16}\E[M\delta^3]+\E[mR],
+\end{equation}
+with $\abs{e_1}\le Ad$. For $e_2$: on $\{\delta\ge-\frac12\}$, $\abs{\E[mR;\delta\ge-\frac12]}\le C_4(\E m^2)^{1/2}
+(\E\delta^8)^{1/2}\le Ad^2$. On the complement, $\abs{mR}\le\mu_2^{1/2}S+\abs{mP_3(\delta)}$, so
+$\abs{\E[mR;\delta<-\frac12]}\le A(d^{-3/2}\pi_d+\pi_d^{1/2})$ with $\pi_d=\Prob(v<\mu_2/2)$. Lemma~\ref{lem:tail}
+($Z_k=g_k^2$, $a_k=u_k$, $t=\mu_2/2$, $V=s_2\mu_4\le d\mu_4$) gives $\pi_d\le\exp(-\mu_2^2/(8d\mu_4))\le e^{-a/d}$ with
+$a=\min_{\abs G\le r}\mu_2^2/(8\mu_4)>0$. Hence $\abs{e_2}\le Ad^2$ for $d\le d_0$, uniformly on $[-r,r]$.
+
+\emph{Localization.} If $\phi(G)=0$ with $\abs G\le r$, \eqref{eq:h} gives $\abs G(1-Ad)\le d(\abs{\kappa_3}/(2\sigma^2)+
+r)+Ad^2$, so $\abs G\le A_1d$ for $d$ small. Then $\frac{c\kappa_3}{2\mu_2}=\frac{c\kappa_3}{2\sigma^2}+O(d\,G^2)$ and
+$\frac{cG\sigma^2}{\mu_2}=O(dG)$, so $G(1+O(d))=\frac{c\kappa_3}{2\sigma^2}+O(d^2)$, which is the claim.
+\emph{Existence.} For each $G_0$, $m/\sqrt v$ is a.s.\ continuous in $G$ at $G_0$ (the series defining $m$, $v$ converge
+locally uniformly in $G$ and $v(G_0)>0$ a.s.) and bounded by $S$, so $\phi$ is continuous. By \eqref{eq:h},
+$\phi(\pm2A_1d)$ has the sign of $\pm1$ for $d$ small; the intermediate value theorem gives a zero.
+\end{proof}
+
+\begin{remark}[what the proof covers]
+(i) The moment condition is used only for $\E\delta^8=O(d^4)$; it is sufficient, not necessary.
+(ii) $\bo\le\bt$ is used only for $S\le2d^{-3/2}$; any $\bo^2<\bt$ with $S$ polynomial in $1/d$ works. It covers
+$(0.9,0.999)$, $(0.9,0.99)$, $(0.9,0.95)$ and the diagonal. (iii) The small values of $v$ are handled by the bound
+$\abs m/\sqrt v\le S$ and the exponential lower tail of Lemma~\ref{lem:tail}, which needs only $\E g^4<\infty$; no
+truncation and no $\varepsilon$ is needed. (iv) \emph{$\varepsilon>0$} \status{p}: the same proof with
+$f(\delta)=(\sqrt{\mu_2(1+\delta)}+\varepsilon)^{-1}$ in place of $(1+\delta)^{-1/2}$ (its derivatives on $\delta\ge-\frac12$
+are bounded uniformly in $\varepsilon\ge0$, and $\abs m/(\sqrt v+\varepsilon)\le S$) gives
+$G^\ast=\frac{c\kappa_3}{2\sigma(\sigma+\varepsilon)}+O(d^2)$: $f'(0)/f(0)=-\frac{\sqrt{\mu_2}}{2(\sqrt{\mu_2}+\varepsilon)}$
+replaces $-\frac12$. (v) The constant $K$ is not explicit.
+\end{remark}
+
+\paragraph{Second order \status{d}.} Pushing the same expansion one order further (with $G=O(d)$, keeping all terms
+of order $d^2$; $\E[M\delta^4]$, $G\E\delta^3$ and the $G^2$ corrections are $O(d^3)$) and using
+$\E[XY^2]\to(\kappa_5+8\sigma^2\kappa_3)/\sigma^4$, $\E Y^2\to2+\kappa_4/\sigma^4$:
+\[
+0=G-\frac{c\kappa_3}{2\sigma^2}-cG+\frac38Gs_2\Big(2+\frac{\kappa_4}{\sigma^4}\Big)+\frac38D\,
+\frac{\kappa_5+8\sigma^2\kappa_3}{\sigma^4}-\frac{15}{16}cs_2\frac{\kappa_3}{\sigma^2}\Big(2+\frac{\kappa_4}{\sigma^4}\Big)
++O(d^3),
+\]
+\begin{equation}\label{eq:second}
+G^\ast=\frac{c\kappa_3}{2\sigma^2}\Big[1+c+3s_2-6\frac Dc+\frac32s_2\frac{\kappa_4}{\sigma^4}
+-\frac34\frac Dc\frac{\kappa_5}{\sigma^2\kappa_3}\Big]+O(d^3).
+\end{equation}
+The correction involves $\kappa_4$ and $\kappa_5/\kappa_3$, not $\kappa_3^2$ (the guess of the brief): the $\kappa_3^2$
+terms enter through $G^2=O(d^2)$ multiplied by $c$, i.e.\ at order $d^3$. A proof would repeat
+Theorem~\ref{thm:fixedb} with Taylor order $5$ and $\E\xi^{24}<\infty$ (not written: status \status{d}). In the Gaussian
+limit ($\kappa_4/\sigma^4,\kappa_5/(\sigma^2\kappa_3)=O(1/b)$) the bracket becomes the one of $c_1$ above.
+
+\paragraph{Numerical check \status{n}.} Exact zeros from \eqref{eq:exact} for $\xi=\mathrm{Exp}(1)-1$ ($b=1$,
+$\kappa_n=(n-1)!$, $\sigma=1$, $\kappa_3=2$), against $c\kappa_3/(2\sigma^2)=c$ and \eqref{eq:second}:
+
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+$1-\bt$ & \multicolumn{3}{c}{$\bo=0$} & \multicolumn{3}{c}{$\bo=0.9$}\\
+& exact $G^\ast$ & first & second & exact $G^\ast$ & first & second\\
+\midrule
+$2\times10^{-2}$ & $0.0177408$ & $+12.7\%$ & $-5.2\%$ & $0.0153793$ & $+10.2\%$ & $-3.3\%$\\
+$10^{-2}$ & $0.00935011$ & $+6.95\%$ & $-1.57\%$ & $0.00864526$ & $+6.12\%$ & $-1.22\%$\\
+$5\times10^{-3}$ & $0.00482218$ & $+3.69\%$ & $-0.452\%$ & $0.00462559$ & $+3.44\%$ & $-0.394\%$\\
+$2\times10^{-3}$ & $0.00196962$ & $+1.54\%$ & $-0.081\%$ & $0.00193565$ & $+1.50\%$ & $-0.076\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The first-order error is $\approx8d$ (the bracket of \eqref{eq:second} is $1-8d+O(d^2)$ for this law at $\bo=0$), and
+the second-order error decreases like $d^{1.8}$--$d^{1.9}$ over this range, consistent with $O(d^2)$.
+
+\section{The effect of \texorpdfstring{$\varepsilon$}{epsilon}}\label{sec:eps}
+
+With $e=\varepsilon\sqrt b/\sigma$ ($\varepsilon$ against the standard deviation of the batch noise), $C(e)$ from
+\eqref{eq:JT} with $K_e$ \status{n}:
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+$(\bo,\bt)$ & $C(0)$ & $C(0.1)/C(0)$ & $C(1)/C(0)$ & $C(10)/C(0)$ & $C(1000)/C(0)$ & $L_\infty$\\
+\midrule
+$(0.9,0.999)$ & $4.93836\times10^{-4}$ & $0.90921$ & $0.50040$ & $0.09106$ & $0.00100$ & $4.94746\times10^{-4}$\\
+$(0.9,0.99)$ & $4.44979\times10^{-3}$ & $0.91003$ & $0.50337$ & $0.09220$ & $0.00102$ & $4.52151\times10^{-3}$\\
+$(0.9,0.95)$ & $1.54646\times10^{-2}$ & $0.91175$ & $0.51068$ & $0.09538$ & $0.00106$ & $1.63425\times10^{-2}$\\
+$(0,0.9)$ & $3.80745\times10^{-2}$ & $0.91666$ & $0.52860$ & $0.10267$ & $0.00115$ & $4.37694\times10^{-2}$\\
+$(0,0)$ & $1/6$ & $0.90560$ & $0.55660$ & $0.13195$ & $0.00159$ & $0.265962$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\status{d} As $e\to\infty$, $\frac1{\sqrt v+\varepsilon}=\frac1\varepsilon-\frac{\sqrt v}{\varepsilon^2}+\dots$, so
+$J_e\approx1/e$ and $T_e\approx-6s^{-1}\frac d{ds}\E[M\sqrt v]/e^2$; with
+$\sqrt v=\frac1{2\sqrt\pi}\int_0^\infty\lambda^{-3/2}(1-e^{-\lambda v})d\lambda$ this gives $eC(e)\to L_\infty$,
+\begin{equation}\label{eq:Linf}
+L_\infty=\frac1{2\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_ju_j}{(1+2\lambda u_j)^2}d\lambda
+\qquad(=\tfrac2{3\sqrt{2\pi}}\text{ at }\bo=\bt=0),
+\end{equation}
+matched by the table ($eC(e)$ at $e=1000$ within $0.2\%$ of $L_\infty$). The bias of a linear step is zero; large
+$\varepsilon$ interpolates towards it like $1/\varepsilon$. \status{p} As $\bt\to1$ at a fixed law, Remark (iv) gives
+$G^\ast=c\kappa_3/(2\sigma(\sigma+\varepsilon))+O(d^2)$, i.e.\ $C(e)\approx C(0)/(1+e)$ in the batch scaling, observed
+within $0.7\%$ at $\bt=0.999$ and within $2.6\%$ at $(0.9,0.99)$ over the whole range of $e$; for $\bt\le0.95$ the
+curve lies above $1/(1+e)$ (by up to $16\%$ of $C(0)$ at $(0,0.9)$, $e=10$). In practice ($\varepsilon=10^{-8}$) $e$
+is negligible unless the per-coordinate gradient noise is below about $10^{-7}$.
+
+\section{Consequences}\label{sec:consequences}
+
+\paragraph{Adam against signum \status{n} (under the hypotheses of both laws).} For the usual settings, $G^\ast\approx
+C\kappa_3/(\sigma^2b)$ per coordinate with
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+$(\bo,\bt)$ & $(0.9,0.999)$ & $(0.9,0.99)$ & $(0.9,0.95)$ & $(0.95,0.95)$\\
+\midrule
+$C$ & $4.93836\times10^{-4}$ & $4.44979\times10^{-3}$ & $1.54646\times10^{-2}$ & $1.16801\times10^{-2}$\\
+$C/(c/2)$ & $0.99656$ & $0.97005$ & $0.89695$ & $0.91105$\\
+$C/S(\bo)$ (bias vs signum) & $0.0423$ & $0.381$ & $1.323$ & $2.050$\\
+excess loss vs signum, $(C/S)^2$ & $0.0018$ & $0.145$ & $1.75$ & $4.20$\\
+\bottomrule
+\end{tabular}
+\end{center}
+So Adam is much less biased than signum with the same momentum for $\bt\ge0.99$, but \emph{more} biased for
+$\bt=0.95$: signum averages the noise over $\approx1/(1-\bo)$ steps before taking the sign ($\beff$ of paper I),
+while Adam with a short second-moment memory normalizes by a noisy $v$. The excess loss is, as in paper I,
+$F(W^\ast)-F^\ast\approx\frac12\inner{G^\ast}{H^{-1}G^\ast}$ with $G^\ast_i=C\kappa_{3,i}/(\sigma_i^2b)$, i.e.
+$\frac{C^2}{2b^2}\sum_{ij}(H^{-1})_{ij}\frac{\kappa_{3,i}\kappa_{3,j}}{\sigma_i^2\sigma_j^2}$ \status{d} (first order in
+$G^\ast$).
+
+\paragraph{Which cumulants Adam sees \status{p}.} Coordinate $i$ of the mean field is a functional of the sequence
+$(\xi_{i,k})_k$ only, which is i.i.d.\ with the marginal law of $\xi_i$; so $G^\ast_i$ depends on the marginal law only,
+and at first order on $\E\xi_i^3/\E\xi_i^2$ only. Cross-cumulants $\E[\xi_i\xi_j^2]$ never enter, as for sign descent
+and unlike Muon (two-moment theorem of paper I).
+
+\paragraph{Comparison with the published order \status{n} (source read on rendered pages).} Dereich, Do, Jentzen,
+von Wurstemberger, \emph{Adam symmetry theorem: characterization of the convergence of the stochastic Adam optimizer},
+arXiv:2511.06675 (v1 10 Nov 2025, v2 22 Jun 2026), Theorem 1.2 (p.~8): for bounded i.i.d.\ data, $L\in C^2$,
+$\varepsilon>0$, strongly convex objective, there are constants with $(\E\|\Theta_n-\vartheta\|^p)^{1/p}\le c_0M^{-1}
+(1-\bt\mathbb 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$ for $(\bo,\bt)\in(0,1)\times[p^{-1},1)$, $\bo^2<\bt$;
+Lemma 2.7 (p.~30) gives a zero within $\rho\mathcal M/M$ of the minimizer with an explicit
+$\mathcal M\propto(1-\bt)\varepsilon^{-3}$ (as $\varepsilon\to0$), valid above an $M$-threshold growing like
+$\varepsilon^{-6}$. These are upper bounds, with no third moment, positive for symmetric data, and empty as
+$\varepsilon\to0$. (Checked on the rendered PDF, v2, by a citation sub-agent of T2; not re-read by the author of this
+note.) Our law is \emph{consistent} with the order $(1-\bt)/M$: at $\varepsilon=0$, fixed $(\bo,\bt)$ and $M=b\to\infty$,
+$G^\ast\approx C\kappa_3/(\sigma^2b)$ with $C\le\frac c2(1+O(d))\le\frac{1-\bt}2(1+O(d))$ (Table~\ref{tab:C}:
+$C/(c/2)\le1$ on the whole grid with $\bt\ge0.5$). It adds the leading constant, its sign (that of $\kappa_3$), the
+fact that it vanishes for symmetric noise, the case $\varepsilon=0$, and the regime $\bt\to1$ at fixed batch, where the
+bias is $c\kappa_3/(2\sigma^2)$ for any $M$, including $M=1$ (Theorem~\ref{thm:fixedb}).
+
+\paragraph{Rare events (H8, H11) \status{n}.} Model: $g=p-K/b$, $K\sim\mathrm{Bin}(b,\pi)$, in the Poisson limit
+$b\to\infty$ at fixed $\lambda=b\pi$, so that $bg=a-K$, $K\sim\mathrm{Poisson}(\lambda)$, $a=bp$; \eqref{eq:exact} is
+exact (finitely many atoms up to $10^{-30}$). The per-sample noise has $\kappa_3/\sigma^2=-(1-2\pi)$, so the
+first-order law reads $p_{eq}/\pi=1-C(1-2\pi)/(b\pi)\approx1-C/\lambda$; its $\bt\to1$ version is $1-c/(2\lambda)$.
+With $x=\lambda/(1-\bt)$ (exact $p_{eq}/\pi$ against $1-C/\lambda$):
+\begin{center}\small
+\begin{tabular}{lcccccccc}
+\toprule
+$x=b\pi/(1-\bt)$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.7$ & $1$ & $1.5$ & $3$\\
+\midrule
+$(0.9,0.999)$ exact & $<10^{-6}$ & $1.5\times10^{-4}$ & $0.0106$ & $0.145$ & $0.321$ & $0.507$ & $0.669$ & $0.835$\\
+\quad law & $-3.94$ & $-1.47$ & $-0.65$ & $0.012$ & $0.295$ & $0.506$ & $0.671$ & $0.835$\\
+$(0.9,0.99)$ exact & $<10^{-6}$ & $9.0\times10^{-4}$ & $0.0244$ & $0.186$ & $0.357$ & $0.532$ & $0.687$ & $0.847$\\
+\quad law & $-3.45$ & $-1.22$ & $-0.48$ & $0.110$ & $0.364$ & $0.555$ & $0.703$ & $0.852$\\
+$(0.9,0.95)$ exact & $<10^{-6}$ & $0.0042$ & $0.0547$ & $0.264$ & $0.445$ & $0.616$ & $0.756$ & $0.888$\\
+\quad law & $-2.09$ & $-0.55$ & $-0.03$ & $0.381$ & $0.558$ & $0.691$ & $0.794$ & $0.897$\\
+$(0.95,0.95)$ exact & $1\times10^{-6}$ & $0.0087$ & $0.0840$ & $0.334$ & $0.523$ & $0.685$ & $0.808$ & $0.915$\\
+\quad law & $-1.34$ & $-0.17$ & $0.22$ & $0.533$ & $0.666$ & $0.766$ & $0.844$ & $0.922$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The law is accurate to $10\%$ in $p_{eq}/\pi$ for $x\ge0.7$ at $(0.9,0.999)$ and $(0.9,0.99)$ (error $8.3\%$ and
+$2.0\%$ at $x=0.7$) and for $x\ge1.5$ at $(0.9,0.95)$, $(0.95,0.95)$ and $(0,0.9)$ (errors $\le6.0\%$ at $x=1.5$, above
+$10\%$ at $x=1$). For the deficit $1-p_{eq}/\pi$ it is within $10\%$ for $x\ge0.7$ at $\bt\ge0.99$ and for $x\ge3$ at
+$\bt\le0.95$ (ratio exact/law $1.087$, $1.097$, $1.098$ at $x=3$; up to $1.43$ near $x=0.6$ at $(0.95,0.95)$). It fails
+when $b\pi$ is of the order of $1-\bt$: the law crosses zero at $\lambda=C\approx(1-\bt)/2$ ($x\approx0.49$ at
+$(0.9,0.999)$), while the exact $p_{eq}/\pi$ stays positive and collapses faster than any power below $x\approx0.3$
+($1.5\times10^{-4}$ at $x=0.2$, $<10^{-6}$ at $x=0.1$), the collapse of lead H11. In the batch picture the first-order
+law needs both $b$ large and $b\pi\gg1-\bt$; for $b\pi\gg1$ the Gaussian constant applies, for
+$1-\bt\ll b\pi\lesssim1$ only the $\bt\to1$ law does, and both agree to leading order.
+
+\paragraph{Algorithmic reading \status{h}.} The bias is a third-cumulant effect of size $\approx\frac{1-\bt}2
+\frac{\kappa_3}{\sigma^2b}$ for $\bt\ge0.99$: halving $1-\bt$ halves it at any batch size, while a larger batch acts
+only through $\kappa_3/(\sigma^2b)$. A debiased step could subtract an estimate of $c\,\widehat{\E\xi^3}/(2\widehat{\E
+\xi^2})$ per coordinate (both are exponential averages Adam could keep); this is not tested here.
+
+\section{Monte Carlo confirmation of the exact mean field \status{n}}\label{sec:mc}
+
+Script \texttt{adam/checks/t2\_mc.py} (cluster, 8 seeds $\times$ 4000 chains $\times$ 150\,000 steps after a burn-in of
+$40/(1-\bt)$ steps, i.e.\ $4.8\times10^9$ samples per case): $\E[m/\sqrt v]$ at the exact zero, standard error over
+seeds, converted into a shift of the zero through the exact slope.
+\begin{center}\small
+\begin{tabular}{lccc}
+\toprule
+case & exact zero & $\phi_{MC}$ (SE units) & implied shift of the zero\\
+\midrule
+$\mathrm{Exp}(1)-1$, $b=1$, $(0,0.9)$ & $0.0682628$ & $+1.2$ & $(+0.03\pm0.03)\%$\\
+$\mathrm{Exp}(1)-1$, $b=1$, $(0.9,0.99)$ & $0.0086453$ & $+0.6$ & $(+0.11\pm0.18)\%$\\
+$\mathrm{Exp}(1)-1$, $b=8$, $(0.9,0.99)$ & $0.0011081$ & $-2.2$ & $(-0.77\pm0.35)\%$\\
+Poisson $\lambda=0.01$, $(0.9,0.99)$ & $0.00532303$ & $-0.8$ & $(-0.03\pm0.03)\%$\\
+Poisson $\lambda=0.003$, $(0.9,0.99)$ & $7.32931\times10^{-5}$ & $+2.4$ & $(+0.55\pm0.23)\%$\\
+Poisson $\lambda=0.001$, $(0.9,0.999)$ & $5.07242\times10^{-4}$ & $-0.5$ & $(-0.09\pm0.16)\%$\\
+\bottomrule
+\end{tabular}
+\end{center}
+All within $2.4$ standard errors (estimated from 8 seeds only). The scout of the brief (2000 chains $\times$ 4500
+steps) agrees with the exact zeros within $1.1\%$ except at $(0.9,0.99)$, $b=1$ ($0.0090$ against $0.0086453$, $+4.1\%$).
+
+\section{What is open, and what a verifier should attack}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \status{o} A proof of the large-batch law (Section~\ref{sec:largeb}): an Edgeworth expansion of the
+infinite-lag functional $m/\sqrt v$, whose only singularity is $y=0$, uniform in $G$ at scale $b^{-1/2}$.
+\item \status{o} The second-order formula \eqref{eq:second} is derived, not proved (the proof of
+Theorem~\ref{thm:fixedb} extends with more moments; not written).
+\item \status{o} Uniqueness of the zero and the monotonicity of $\phi$ away from the regimes above (lead H5, note T1).
+\item To attack first: (1) the claim that the mean field is undefined at $\bt=0<\bo$ and that $C\to0$ as $\bt\to0$;
+(2) the moment bookkeeping in the proof of Theorem~\ref{thm:fixedb} (patterns of indices in $\E[M\delta^3]$, the bound
+$S\le2d^{-3/2}$); (3) the Edgeworth signed-law computation of $T$ in \eqref{eq:JT}; (4) the two Monte Carlo cases at
+$2.2$--$2.4$ standard errors.
+\end{itemize}
+
+\paragraph{Reproduction.} \texttt{python3 adam/checks/t2\_constants.py} (prints every number of the note; the exact
+part uses a worker pool, run it on the cluster) writes \texttt{adam/results/t2\_constants.json}; keys \texttt{table},
+\texttt{beta2\_to\_1}, \texttt{beta2\_to\_0}, \texttt{eps}, \texttt{exact\_scout}, \texttt{exact\_large\_b},
+\texttt{fixed\_b}, \texttt{rare}. Monte Carlo: \texttt{python3 adam/tools/cluster.py run -c 28 -t 9 -- python3
+adam/checks/t2\_mc.py}.
+
+\end{document}

@@ -23,9 +23,13 @@ first-order law predicts b G*_b -> C(beta1, beta2), the Gaussian constant comput
 Usage (from the repository root):
     python3 adam/checks/t3_lattice.py check    # brute-force validation of the formula (2 and 3 lags), prints
     python3 adam/checks/t3_lattice.py run      # residue classes, crossover, truncated memory, beta2 -> 1 at b = 1
-                                               #   -> adam/results/t3_lattice.json (about 10 minutes, 2 processes)
+                                               #   -> adam/results/t3_lattice.json
     python3 adam/checks/t3_lattice.py wor      # sampling without replacement (appends to the same JSON; run after `run`)
+    python3 adam/checks/t3_lattice.py all      # run, then wor
     python3 adam/checks/t3_lattice.py report   # prints the tables from the JSON
+Option `--workers N` (default 2) sets the size of the process pool of `run` and `all` (about 40 core-minutes in
+total; on the cluster: python3 adam/tools/cluster.py submit -c 16 -t 40 -n t3_lattice -- python3
+adam/checks/t3_lattice.py all --workers 16).
 """
 import json
 import math
@@ -201,7 +205,7 @@ def kappa_damping(a):
     return quad(f, 0.0, 12.0, limit=400, points=[min(1.0 / a, 6.0)])[0]
 
 
-def lattice_term_heuristic(b, beta2, gstar, h=3.0, sigma=math.sqrt(2.0), a0=-1.0, nmax=300):
+def lattice_term_heuristic(b, beta2, gstar, h=3.0, sigma=math.sqrt(2.0), a0=-1.0, nmax=60):
     """Heuristic lattice term of b G*_b for beta1 = 0 (two-lag approximation, Poisson summation; note, Section 4):
     -sum_n (h/(pi n)) kappa(2 pi n sigma sqrt(b beta2)/h) sin(2 pi n (gstar + b a0)/h)."""
     tot = 0.0
@@ -247,6 +251,16 @@ def run_check():
                 e2, t2 = phi_exact(s / b, atoms, probs, beta1, beta2, refine=2)
                 worst2 = max(worst2, abs(e1 - e2))
     print("largest |phi(step) - phi(step/2)|: %.3e" % worst2)
+    print("== check 2b: infinite memory (recursion) against a truncation at 400 lags ==")
+    worst3 = 0.0
+    for b in (10, 100):
+        atoms, probs = atoms_lattice(b)
+        for beta1, beta2 in ((0.0, 0.9), (0.9, 0.9), (0.5, 0.5), (0.0, 0.1), (0.9, 0.95)):
+            for s in (0.07, -0.4):
+                e1, _ = phi_exact(s / b, atoms, probs, beta1, beta2)
+                e2, _ = phi_exact(s / b, atoms, probs, beta1, beta2, lags=400)
+                worst3 = max(worst3, abs(e1 - e2))
+    print("largest |phi(infinite) - phi(400 lags)|: %.3e" % worst3)
     print("== check 3: Gaussian constant ==")
     for beta1 in (0.0, 0.5, 0.9):
         c, J, T = gauss_constant(beta1, 1e-9)
@@ -259,12 +273,13 @@ def run_check():
                   % (beta1, beta2, c, (1 - beta1) * (1 - beta2) / (2 * (1 - beta1 * beta2))))
     c1, _, _ = gauss_constant(0.0, 0.5, lags=1)
     print("one lag: C=%.10f (sign descent, 1/6=%.10f)" % (c1, 1 / 6))
-    return dict(max_abs_err_formula_vs_enumeration=worst, max_abs_change_step_halving=worst2)
+    return dict(max_abs_err_formula_vs_enumeration=worst, max_abs_change_step_halving=worst2,
+                max_abs_infinite_vs_400_lags=worst3)
 
 
-def run_all(out_path):
+def run_all(out_path, workers=2):
     checks = run_check()
-    bs_main = [b0 + r for b0 in (9, 30, 99, 300, 999, 3000) for r in (0, 1, 2)]
+    bs_main = [b0 + r for b0 in (9, 30, 99, 300, 999, 3000, 9999, 30000) for r in (0, 1, 2)]
     tasks = []
     for beta2 in (0.01, 0.1, 0.5, 0.9):                     # (c): residue classes, infinite memory
         for beta1 in (0.0, beta2):
@@ -273,18 +288,22 @@ def run_all(out_path):
     for beta2 in (1e-5, 1e-4, 3e-4, 1e-3, 3e-3, 3e-2, 0.3):  # (b): crossover in b * beta2
         for b in bs_main:
             tasks.append((b, 0.0, beta2, "cross"))
-    for lags in (2, 3):                                     # Theorem A: truncated memory, exponent (min(k,3)-1)/2
+    for lags in (2, 3, 4, 6):                               # truncated memory: remainder b^(-(min(k,3)-1)/2) ?
         for beta1 in (0.0, 0.5):
             for b in bs_main:
                 tasks.append((b, beta1, 0.5, "trunc", lags))
+    for beta1, beta2 in ((0.9, 0.5), (0.9, 0.999), (0.5, 0.1)):   # beta1^2 >= beta2 (statistic unbounded) and Adam's
+        for b in bs_main:                                         # default (0.9, 0.999): b <= 302 (grid of 2e5 points)
+            if beta2 < 0.99 or b <= 302:
+                tasks.append((b, beta1, beta2, "other"))
     b2_list = (0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995, 0.999)
     for smooth in (0.0, 0.5):                               # Theorem B: b = 1, beta2 -> 1, lattice law / density
         for beta1 in (0.0, 0.9):
             for beta2 in b2_list:
                 if beta1 * beta1 < beta2:
                     tasks.append((1, beta1, beta2, "beta2to1", None, smooth))
-    with Pool(2) as pool:
-        rows = pool.map(_task, tasks, chunksize=2)
+    with Pool(workers) as pool:
+        rows = pool.map(_task, tasks, chunksize=1)
     consts = {}
     for row in rows:
         key = "%g,%g,%s" % (row["beta1"], row["beta2"], row["lags"])
@@ -392,10 +411,14 @@ def run_wor(out_path, n=300):
 
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
+    workers = int(sys.argv[sys.argv.index("--workers") + 1]) if "--workers" in sys.argv else 2
     if mode == "check":
         run_check()
     elif mode == "run":
-        run_all(os.path.join("adam", "results", "t3_lattice.json"))
+        run_all(os.path.join("adam", "results", "t3_lattice.json"), workers)
+    elif mode == "all":
+        run_all(os.path.join("adam", "results", "t3_lattice.json"), workers)
+        run_wor(os.path.join("adam", "results", "t3_lattice.json"))
     elif mode == "wor":
         run_wor(os.path.join("adam", "results", "t3_lattice.json"))
     elif mode == "report":

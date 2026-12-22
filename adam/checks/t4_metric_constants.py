@@ -348,7 +348,9 @@ def check_adam_direction(rng, trials=200000):
         O = (g * w).sum(1) / np.sqrt((g * g * u).sum(1))
         Du = np.sqrt((delta ** 2 * u).sum(1))
         slack = a * O - (np.abs(a) - c * Du)
-        out[f"b1={b1},b2={b2}"] = {"B": B, "c": c, "min_slack_over_scale": float((slack / (np.abs(a) + Du)).min()),
+        Binf = math.sqrt((1 - b1) ** 2 / ((1 - b2) * (1 - b1 * b1 / b2)))   # untruncated, unnormalized weights
+        out[f"b1={b1},b2={b2}"] = {"B_truncated_T60": B, "c": c, "B_infinite_horizon": Binf,
+                                   "min_slack_over_scale": float((slack / (np.abs(a) + Du)).min()),
                                    "max_absO_over_B": float(np.abs(O).max() / B)}
     return out
 
@@ -453,9 +455,13 @@ def check_scale_covariance(rng):
     return out
 
 
-def adam_table_fast(prob, W0, eta_fn, T, b1, b2, eps, rng, bias_corr=True, record=()):
+def adam_table_fast(prob, W0, eta_fn, T, b1, b2, eps, rng, bias_corr=True, record=(), exact_mean=True):
     """Table-fed Adam (SAGA estimator in m and v, batch one, independent uniform indices) on least squares, in the
-    error coordinates; returns ||W_t - W_*||_F^2 at the steps in `record` and at the end."""
+    error coordinates; returns ||W_t - W_*||_F^2 at the steps in `record` and at the end.
+    exact_mean=True recomputes the mean table error at every step. With the incremental update (exact_mean=False) the
+    mean carries rounding errors of the order of the unit roundoff times its initial size, which do not scale down:
+    they put a floor at ||W - W_*||^2 ~ 1e-32 (start at distance 0.1) that breaks the scale invariance and made fast
+    geometric cooldowns look unstable in the first runs of this script (note t4, Section 8)."""
     n, K, d = prob.n, prob.K, prob.d
     X = prob.X
     E = W0 - prob.W_star
@@ -469,6 +475,8 @@ def adam_table_fast(prob, W0, eta_fn, T, b1, b2, eps, rng, bias_corr=True, recor
         i = idx[t]
         xi = X[i]
         ri = E @ xi
+        if exact_mean:
+            ebar = Rerr.T @ X / n
         omega = ebar + prob.lam * E + np.outer(ri - Rerr[i], xi)
         m = b1 * m + (1 - b1) * omega
         v = b2 * v + (1 - b2) * omega * omega
@@ -479,7 +487,8 @@ def adam_table_fast(prob, W0, eta_fn, T, b1, b2, eps, rng, bias_corr=True, recor
         sv = np.sqrt(vh)
         den = sv + eps
         step = np.divide(mh, den, out=np.zeros_like(mh), where=den > 0)
-        ebar += np.outer(ri - Rerr[i], xi) / n
+        if not exact_mean:
+            ebar += np.outer(ri - Rerr[i], xi) / n
         Rerr[i] = ri
         E = E - eta_fn(t) * step
         if t in record:
@@ -514,20 +523,67 @@ def check_floor_and_schedule(rng):
                                                                 np.median(vals) / eta ** 2)}
     n = prob.n
     lr0 = 0.05
-    # start far (W0 = W_* + N(0,1)) and at the scale of lr0 (W_* + lr0 N(0,1)): the second isolates the stability of
-    # the rescaled chain from the finite total path sum_t lr_t = lr0 / (1 - q^(1/n)) of a geometric schedule
-    W0near = prob.W_star + lr0 * np.random.default_rng(7).standard_normal((prob.K, prob.d))
-    for start, Wst in (("far", W0), ("near", W0near)):
-      for q in (0.9, 0.7, 0.5, 0.3, 0.1):
-        Tg = 400 * n
-        rec_t = tuple(range(0, Tg, 20 * n))
-        r = adam_table_fast(prob, Wst, lambda t: lr0 * q ** (t / n), Tg, 0.9, 0.99, 0.0, np.random.default_rng(2),
-                            record=rec_t)
-        ratios = [r[t] / (lr0 * q ** (t / n)) ** 2 for t in rec_t if (lr0 * q ** (t / n)) ** 2 > 1e-24]
-        out[f"geom {start} b1=0.9,b2=0.99,q={q:g}/pass"] = {"total_path_sum_lr": lr0 / (1 - q ** (1.0 / n)),
-            "D_end": r[Tg], "passes": Tg / n,
-            "D_over_lr2_max_over_passes_20_to_end": float(max(ratios[1:])) if len(ratios) > 1 else None,
-            "D_over_lr2_first_last": [float(ratios[0]), float(ratios[-1])] if ratios else None}
+    # Geometric schedules lr_t = lr0 q^(t/n) (q per pass, independent uniform indices, bias corrections on, eps = 0).
+    # Start "near" (W_* + lr0 N(0,1), table filled there: rescaled state of order one) isolates the stability of the
+    # rescaled chain; start "far" (W_* + N(0,1)) adds the finite total path B lr0 / (1 - q^(1/n)) of the schedule
+    # (note t4, Proposition "transient region"). Verdict "on schedule" if D / lr^2 at the end is below 1e3 (stable runs
+    # sit at 10-100, unstable ones grow without bound).
+    Tg = 150 * n
+    rec_t = tuple(range(0, Tg, 10 * n))
+    for b1, b2 in ((0.9, 0.99), (0.9, 0.9), (0.0, 0.0)):
+        Binf = math.sqrt((1 - b1) ** 2 / ((1 - b2) * (1 - b1 * b1 / b2))) if b2 > 0 else 1.0
+        for start in ("near", "far"):
+            for q in (0.95, 0.9, 0.85, 0.8, 0.7, 0.6):
+                runs = []
+                for seed in ((11, 12, 13) if start == "near" else (11,)):
+                    g = np.random.default_rng(seed)
+                    Wst = prob.W_star + (lr0 if start == "near" else 1.0) * g.standard_normal((prob.K, prob.d))
+                    r = adam_table_fast(prob, Wst, lambda t: lr0 * q ** (t / n), Tg, b1, b2, 0.0,
+                                        np.random.default_rng(seed + 100), record=rec_t)
+                    lr_end = lr0 * q ** (Tg / n)
+                    ratios = [r[t] / (lr0 * q ** (t / n)) ** 2 for t in rec_t]
+                    runs.append({"seed": seed, "D_end": r[Tg], "D_over_lr2_end": r[Tg] / lr_end ** 2,
+                                 "D_over_lr2_max_after_pass_10": float(max(ratios[1:])),
+                                 "maxabs_E0": float(np.abs(Wst - prob.W_star).max())})
+                out[f"geom {start} b1={b1},b2={b2},q={q:g}/pass"] = {
+                    "passes": Tg / n, "B_inf": Binf, "total_max_path_B_lr0_over_1_minus_r": Binf * lr0 / (1 - q ** (1.0 / n)),
+                    "on_schedule": [bool(x["D_over_lr2_end"] < 1e3) for x in runs], "runs": runs}
+    return out
+
+
+def check_cooldown_scan():
+    """(C7) Critical cooldown per pass, finer grid, two sizes n = 40 and n = 160 (same d, K, kappa, seed): near start
+    W_* + lr0 N(0,1), lr_t = lr0 q^(t/n), 150 passes, independent uniform indices, eps = 0, bias corrections on.
+    Verdict 'on schedule' if ||W_T - W_*||^2 / lr_T^2 < 1e3 at the end."""
+    out = {}
+    lr0 = 0.05
+    for n in (40, 160):
+        prob = problems.make_matrix_ls(n=n, d=6, K=3, kappa=100.0, alpha=1.0, seed=5)
+        optimum.solve_optimum(prob)
+        Tg = 150 * n
+        for b1, b2 in ((0.9, 0.99), (0.9, 0.9), (0.0, 0.0)):
+            for q in (0.58, 0.62, 0.66, 0.70, 0.74, 0.78, 0.82):
+                ratios, dend = [], []
+                for seed in (21, 22, 23):
+                    g = np.random.default_rng(seed)
+                    Wst = prob.W_star + lr0 * g.standard_normal((prob.K, prob.d))
+                    r = adam_table_fast(prob, Wst, lambda t: lr0 * q ** (t / n), Tg, b1, b2, 0.0,
+                                        np.random.default_rng(seed + 100))
+                    ratios.append(r[Tg] / (lr0 * q ** (Tg / n)) ** 2)
+                    dend.append(r[Tg])
+                out[f"n={n} b1={b1},b2={b2},q={q:g}"] = {"D_over_lr2_end": ratios, "D_end": dend,
+                                                        "on_schedule": [bool(x < 1e3) for x in ratios]}
+    # the arithmetic artifact, for the record: incremental mean, q = 0.7, (0.9, 0.9), n = 40
+    prob = problems.make_matrix_ls(n=40, d=6, K=3, kappa=100.0, alpha=1.0, seed=5)
+    optimum.solve_optimum(prob)
+    for exact in (False, True):
+        g = np.random.default_rng(21)
+        Wst = prob.W_star + lr0 * g.standard_normal((prob.K, prob.d))
+        rec_t = tuple(range(0, 150 * 40, 25 * 40))
+        r = adam_table_fast(prob, Wst, lambda t: lr0 * 0.7 ** (t / 40), 150 * 40, 0.9, 0.9, 0.0,
+                            np.random.default_rng(121), record=rec_t, exact_mean=exact)
+        out[f"rounding floor demo n=40 b1=0.9,b2=0.9,q=0.7 exact_mean={exact}"] = {
+            "D_every_25_passes": [r[t] for t in rec_t if t in r] + [r[150 * 40]]}
     return out
 
 
@@ -535,6 +591,14 @@ def main():
     t0 = time.perf_counter()
     rng = np.random.default_rng(20261221)
     res = {"instances": {}, "floors": list(FLOORS), "damps": list(DAMPS)}
+    print("(C7) critical cooldown scan", flush=True)
+    res["check_cooldown_scan"] = cs7 = check_cooldown_scan()
+    for k, v in cs7.items():
+        if "on_schedule" not in v:
+            print(f"  {k}: " + ", ".join(f"{x:.2g}" for x in v["D_every_25_passes"]), flush=True)
+            continue
+        print(f"  {k}: on schedule {v['on_schedule']}, D/lr^2 at end " + ", ".join(f"{x:.3g}" for x in v["D_over_lr2_end"])
+              + "; D at end " + ", ".join(f"{x:.2g}" for x in v["D_end"]), flush=True)
     print("(C5-C6) floors and geometric schedules of table-fed Adam on least squares", flush=True)
     res["check_floor_schedule"] = cf = check_floor_and_schedule(rng)
     for k, v in cf.items():
@@ -542,7 +606,8 @@ def main():
     print("(C) checks of the lemmas", flush=True)
     res["check_adam_direction"] = ca = check_adam_direction(rng)
     for k, v in ca.items():
-        print(f"  Lemma 6 {k}: B = {v['B']:.3f}, c = {v['c']:.2f}, min slack/(|a|+Delta) = "
+        print(f"  Lemma 6 {k}: B (60 lags, normalized) = {v['B_truncated_T60']:.3f} (infinite horizon "
+              f"{v['B_infinite_horizon']:.3f}), c = {v['c']:.2f}, min slack/(|a|+Delta) = "
               f"{v['min_slack_over_scale']:.3e} (>= 0 expected), max |O|/B = {v['max_absO_over_B']:.4f}", flush=True)
     res["check_staleness"] = cs = check_staleness(rng)
     print(f"  Lemma 4: max lhs/rhs softmax {cs['softmax']['max_ratio_lhs_over_rhs']:.3f}, "

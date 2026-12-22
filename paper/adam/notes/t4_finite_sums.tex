@@ -1,4 +1,4 @@
-% Note T4 of the Adam study (hypothesis H7): SAGA tables inside sign and Adam steps. Agent T4, 2026-12-21.
+% Note T4 of the Adam study (hypothesis H7): SAGA tables inside sign and Adam steps. Agent T4, 2026-12-21 and 2026-12-22.
 % Status: written by one agent, NOT reviewed. Build from this folder:
 %   pdflatex -output-directory=<build folder outside the repository> t4_finite_sums.tex
 % Numbers: adam/checks/t4_metric_constants.py -> adam/results/t4_metric_constants.json.
@@ -11,7 +11,7 @@
 \begin{document}
 \begin{center}
 {\large\bfseries T4. SAGA tables inside sign and Adam steps: what transfers from the polar case (H7)}\\[2pt]
-{\small Adam study, agent T4, 21 December 2026. One agent, not reviewed: to be attacked in the contradiction phase.}
+{\small Adam study, agent T4, 21--22 December 2026. One agent, not reviewed: to be attacked in the contradiction phase.}
 \end{center}
 
 \paragraph{Summary.} We transfer the finite-sum statements of \texttt{paper/paper\_saga\_to\_muon.tex} (Theorem nfl,
@@ -37,16 +37,29 @@ windowed error of the inputs, $c=2$ if $\bo=\bt$ (Lemma~\ref{lem:dir}). Conseque
 $\epsilon=0$ and bounded ages, table-fed Adam has an objective floor at most $C\eta^2$ at a constant learning rate and
 converges linearly on a slow enough geometric schedule (Theorem~\ref{thm:adam}). \status{p} On least squares with
 $\epsilon=0$ the rescaled state is a time-homogeneous Markov chain (Proposition~\ref{prop:scale}): the floor of a
-constant learning rate is \emph{exactly} proportional to $\eta^2$ in law (its constant is that of a stationary law whose
-existence is \status{o}), and a geometric cooldown converges iff the rescaled chain is stable \status{o}.
+constant learning rate is \emph{exactly} proportional to $\eta^2$ in law if that chain has an attracting stationary law
+(existence \status{o}), and along a geometric cooldown the error follows $C\eta_t^2$ iff the rescaled chain has bounded
+second moments, which Theorem~\ref{thm:adam}~(c) proves for slow cooldowns and permutation orders; a critical cooldown
+is \status{o}.
 \item \status{p} With $v$ replaced by the raw per-sample second moments stored in the table,
 $V=(R\circ R)^\top(X\circ X)/n$, the metric tends to a positive diagonal limit (empirical Fisher diagonal at $W_\ast$)
 when the problem does not interpolate; frozen, the method is SAGA in a fixed metric (Proposition~\ref{prop:raw}).
 \status{d} The power $1$, not Adam's $1/2$, mimics the Hessian diagonal (Bartlett identity).
 \item \status{n} On the six instances of the paper no diagonal metric (Fisher or Hessian diagonal, power $1/2$ or $1$,
-best floor or damping) improves the per-sample condition number by more than $5\%$; the feature-covariance metric
-improves it up to $162$-fold. The instances have Haar-rotated features; on axis-aligned twins the diagonal metrics do
-help (Table~\ref{tab:kappa}).
+best floor or damping) improves the per-sample condition number by a factor above $1.09$ ($1.06$ on least squares);
+the feature-covariance metric improves it by up to $162$. The instances have Haar-rotated features; on axis-aligned
+twins the diagonal metrics of power $1$ come within a factor $2.5$ of the covariance metric (ls-cond: $88$--$111$
+against $45$, identity $7297$), the Hessian diagonal of power $1$ even beats it locally on the softmax twins ($339$ against
+$416$, $643$ against $651$), and the power $\frac12$ is up to $4.5$ times worse than the power $1$
+(Table~\ref{tab:kappa}).
+\item \status{n} Constant learning rate, $\epsilon=0$: the floor of $\nF{W-W_\ast}^2$ is $30$--$37\,\eta^2$ (medians,
+$\eta=10^{-2},10^{-3}$; sign steps $89$--$100\,\eta^2$) on a small least-squares instance ($n=40$). Geometric cooldowns
+$\eta_t=\eta_0q^{t/n}$ under independent sampling stay on schedule ($\nF{W_t-W_\ast}^2\le10^3\eta_t^2$ after 150 passes) for
+every tested $q\ge0.58$ per pass at $n=160$, and at $n=40$ for $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign steps) and $q\ge0.82$
+($(0.9,0.99)$); the last threshold sits at the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c), $q>\bt^{n/2}=0.818$
+(Table~\ref{tab:floor}). An incremental update of the table mean has a rounding floor ($\approx10^{-32}$ here) that mimics a
+critical cooldown; the runs recompute the mean. \status{p} A geometric schedule cannot reach $W_\ast$ from a start
+farther than $B\eta_0/(1-r)$ in max norm (Proposition~\ref{prop:transient}).
 \end{enumerate}
 
 \section{Setting and constants}\label{sec:setting}
@@ -158,11 +171,11 @@ Euclidean step $\eta/\epsilon$ \status{d}, attracting only if $\eta/\epsilon$ is
 
 \begin{lemma}[staleness]\label{lem:stale}\status{p} For every $W$, every batch $B$ of $b$ distinct indices and every
 $\vartheta\ge0$, with $c_i=g_i(W)-z_i$,
-\[
-\none{\omega-\nabla F(W)}\le\sum_i\Big|\frac{\vartheta\,\mathbf 1[i\in B]}b-\frac1n\Big|\none{c_i}
-\le\frac\vartheta b\sum_{j\in B}L_j^\infty\nmax{W-\phi_j}+\frac1n\sum_iL_i^\infty\nmax{W-\phi_i}
-\le(\vartheta\Lm+\Lb)\max_i\nmax{W-\phi_i}.
-\]
+\begin{align*}
+\none{\omega-\nabla F(W)}&\le\sum_i\Big|\frac{\vartheta\,\mathbf 1[i\in B]}b-\frac1n\Big|\none{c_i}
+\le\frac\vartheta b\sum_{j\in B}L_j^\infty\nmax{W-\phi_j}+\frac1n\sum_iL_i^\infty\nmax{W-\phi_i}\\
+&\le(\vartheta\Lm+\Lb)\max_i\nmax{W-\phi_i}.
+\end{align*}
 The factor $c_{\infty\to1}$ cannot be lowered: for least squares and $W-\phi_i=\delta\,\ones\,\sign(x_i)^\top$,
 $\none{c_i}=K\delta\norm{x_i}_1^2=L_i^\infty\nmax{W-\phi_i}$.
 \end{lemma}
@@ -185,8 +198,8 @@ case gives $1.000000$ \status{n}.
 
 \begin{proposition}[sign steps on a geometric schedule]\label{prop:sign}\status{p} Setting of Lemma~\ref{lem:stale},
 $W_{t+1}=W_t-\eta_t\sign(\omega_t)$, $\mu_\infty>0$, all ages at most $A$.
-(a) $D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+\frac{\Leff_{,t}}2\eta_t^2$ with
-$\Leff_{,t}=L_\infty+4(\vartheta\Lm+\Lb)\sigma_t$, $\sigma_t=\eta_t^{-1}\sum_{s=\max(t-A,0)}^{t-1}\eta_s$.
+(a) $D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+\frac{L_{\mathrm{eff},t}}2\eta_t^2$ with
+$L_{\mathrm{eff},t}=L_\infty+4(\vartheta\Lm+\Lb)\sigma_t$, $\sigma_t=\eta_t^{-1}\sum_{s=\max(t-A,0)}^{t-1}\eta_s$.
 (b) For $\eta_t=\eta$: $\limsup_tD_t\le\max(\kappa_{\rm eff}/8,1/2)\Leff\eta^2$ with $\Leff=L_\infty+4(\vartheta\Lm+\Lb)A$,
 $\kappa_{\rm eff}=\Leff/\mu_\infty$; and $\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$ whenever $\omega_t\ne0$.
 (c) For $\eta_t=\eta_0\rho^{t/2}$, every statement of F13 (c) holds with $(\mu_{\rm op},L_{\rm op},L_{\max},\bar L)$ replaced by
@@ -238,15 +251,18 @@ minimal slack $\ge0$, $\max\abs O/B=1.0000$ for $\bo=\bt$) \status{n}.
 \paragraph{Weights of Adam.} With bias corrections, at iteration $t$ the inputs are $\omega_{t-k}$, $k=0,\dots,t$, with
 weights $\tilde w_k=(1-\bo)\bo^k/(1-\bo^{t+1})$ and $\tilde u_k=(1-\bt)\bt^k/(1-\bt^{t+1})$, both summing to one;
 $B_t^2=\frac{(1-\bo)^2(1-\bt^{t+1})}{(1-\bt)(1-\bo^{t+1})^2}\sum_{k\le t}(\bo^2/\bt)^k$, $B_t\ge1$, and
-$B=\sup_tB_t<\infty$ iff $\bo^2<\bt$ ($B=1$ if $\bo=\bt$; $B=1.76$ for $(0.9,0.999)$, script). Also
-$\tilde u_k\le\bar u_k=(1-\bt)\bt^k/(1-\bt^{k+1})$ for every $t\ge k$.
+$B=\sup_tB_t<\infty$ iff $\bo^2<\bt$, and then $B^2=\lim_tB_t^2=(1-\bo)^2/((1-\bt)(1-\bo^2/\bt))$ (the bound of
+lead H10; the script finds the supremum at the largest $t$ computed): $B=1$ if $\bo=\bt$, $B=7.27$ for the default
+$(0.9,0.999)$, $B=2.35$ for $(0.9,0.99)$. Also $\tilde u_k\le\bar u_k=(1-\bt)\bt^k/(1-\bt^{k+1})$ for every $t\ge k$.
+(The values $B=1.76$, $3.16$, $1.86$ printed by \texttt{check\_adam\_direction} are those of the 60-lag normalized
+weights used in that check, not of Adam's weights.)
 
 \subsection{Floor and linear rate with bounded ages}
 
 \begin{theorem}[table-fed Adam, $\epsilon=0$]\label{thm:adam}\status{p} Setting of Lemma~\ref{lem:stale} (any batch rule,
 $\vartheta\in[0,1]$), Adam with bias corrections and $\epsilon=0$ fed by $\omega_t$,
 $O_t=\hat m_t/\sqrt{\hat v_t}$, $W_{t+1}=W_t-\eta_tO_t$. Assume $\mu_\infty>0$, $\bo^2<\bt<1$, all ages at most $A$, and
-let $c=(1+B)\max(1,B)$. Write $\Xi_t=\sum_c(\sum_k\tilde u_k(\omega_{t-k,c}-\partial_cF(W_t))^2)^{1/2}$.
+let $c=(1+B)\max(1,B)$. Write $\Xi_t=\sum_\iota(\sum_k\tilde u_k(\omega_{t-k,\iota}-\partial_\iota F(W_t))^2)^{1/2}$, the sum over the $Kd$ coordinates $\iota$.
 \begin{enumerate}[label=(\alph*),itemsep=0pt,topsep=2pt]
 \item $D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+c\,\eta_t\Xi_t+\frac{B^2L_\infty}2\eta_t^2$, and
 $\Xi_t\le\sum_{k=0}^t\sqrt{\bar u_k}\Big[(\vartheta\Lm+\Lb)B\sum_{s=t-k-A}^{t-k-1}\eta_s+L_\infty B\sum_{s=t-k}^{t-1}\eta_s\Big]$
@@ -261,10 +277,10 @@ $D_t\le C\eta_0^2\rho^t$ for all $t$. The admissible $\rho$ form an interval $[\
 \end{enumerate}
 \end{theorem}
 \begin{proof}
-(a) Apply Lemma~\ref{lem:dir} in each coordinate $c$ with $a=\partial_cF(W_t)$, $g_k=\omega_{t-k,c}$ and the weights
+(a) Apply Lemma~\ref{lem:dir} in each coordinate $\iota$ with $a=\partial_\iota F(W_t)$, $g_k=\omega_{t-k,\iota}$ and the weights
 $\tilde w,\tilde u$: $\inner{\nabla F(W_t)}{O_t}\ge\none{\nabla F(W_t)}-c\,\Xi_t$, and $\nmax{O_t}\le B$. Smoothness for
 $\nmax\cdot$ and the dual Polyak--\L{}ojasiewicz inequality give the first inequality. For $\Xi_t$: in each coordinate
-$(\sum_k\tilde u_k\delta_{k,c}^2)^{1/2}\le\sum_k\sqrt{\tilde u_k}\abs{\delta_{k,c}}$ ($\ell_2\le\ell_1$); sum over $c$ and use
+$(\sum_k\tilde u_k\delta_{k,\iota}^2)^{1/2}\le\sum_k\sqrt{\tilde u_k}\abs{\delta_{k,\iota}}$ ($\ell_2\le\ell_1$); sum over $\iota$ and use
 $\tilde u_k\le\bar u_k$: $\Xi_t\le\sum_k\sqrt{\bar u_k}\none{\delta_k}$ with
 $\delta_k=(\omega_{t-k}-\nabla F(W_{t-k}))+(\nabla F(W_{t-k})-\nabla F(W_t))$. The first term is bounded by
 Lemma~\ref{lem:stale} at iteration $t-k$, whose staleness is at most the max-norm path of the $A$ steps before $t-k$,
@@ -290,9 +306,13 @@ the average over the sampled index, and certifies the mechanism, not the speed;
 $a/\epsilon$-like and the descent quadratic in the gradient);
 (iv) no lower bound on the floor is proved for $\bo>0$ (for $\bo=\bt=0$, sign steps, Proposition~\ref{prop:sign} (b) gives
 $\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$); the scale invariance below shows that the floor is exactly of order $\eta^2$ in
-law on least squares, but its constant could in principle be zero;
+law on least squares, but its constant could in principle be zero (numerically it is $30$--$37$ in squared distance,
+Table~\ref{tab:floor});
 (v) on ridge softmax $\mu_\infty=\lambda$ (Corollary~\ref{cor:nfl}), so the certified constant is that of the $\ell_\infty$
 geometry, worse than the Euclidean one by the dimension factors of Section~\ref{sec:nfl}.
+Without bias corrections (as AdamSAGA is printed) the step is $f_t\,\eta_t\hat m_t/\sqrt{\hat v_t}$ with
+$f_t=(1-\bo^{t+1})/(1-\bt^{t+1})^{1/2}\to1$: \status{d} (b) holds with the same bound (the factor tends to one) and (c)
+after a finite transient with modified constants (not written in full).
 
 \subsection{Scale invariance: a time-homogeneous Markov chain}
 
@@ -315,18 +335,61 @@ $y_{t+1}=S_{1/\eta_{t+1}}T_{\eta_t}(S_{\eta_t}y_t;B_t)=S_{\eta_t/\eta_{t+1}}T_1(
 Checked: runs from $x_0$ and from $S_{10^{-3}}x_0$ with the scaled learning rates agree to $1.2\cdot10^{-15}$ (relative)
 after $200$ steps for $\epsilon=0$, and differ by $8\cdot10^{-4}$ to $2\cdot10^{-3}$ for $\epsilon=10^{-8}$ \status{n}.
 
+The identity $T_\eta(S_sx;B)=S_sT_{\eta/s}(x;B)$ holds for every batch $B$, so the independence of the batches is used
+only for the Markov property: for a fixed cyclic order $(y_t,t\bmod n/b)$, and for a fresh permutation per pass
+$(y_t,\text{permutation},\text{position})$, are time-homogeneous Markov chains as well.
+
 \begin{corollary}[laws at constant and geometric learning rates]\label{cor:laws}
 (a) \status{p} At a constant $\eta$, $(W_t-W_\ast)/\eta$ has the law at time $t$ of the chain with kernel $T_1$ started at
 $S_{1/\eta}x_0$. \status{o} If this chain has a unique stationary law $\pi$ attracting from every start (Harris
-recurrence: not proved), then $\E\nF{W_t-W_\ast}^2\to\eta^2\int\nF E^2d\pi$: a floor exactly proportional to $\eta^2$, with
-a constant independent of $\eta$ and of the start. Theorem~\ref{thm:adam} (b) bounds it above under bounded ages.
+recurrence: not proved) and $\nF{E}^2$ is uniformly integrable along it, then
+$\E\nF{W_t-W_\ast}^2\to\eta^2\int\nF E^2d\pi$: a floor exactly proportional to $\eta^2$, with a constant independent of
+$\eta$ and of the start. For the permutation orders Theorem~\ref{thm:adam} (b) bounds it above surely.
 (b) \status{p} Along $\eta_t=\eta_0r^t$, $\E\nF{W_t-W_\ast}^2=\eta_t^2\,\E\nF{E(y_t)}^2$: the error follows $C\eta_t^2$ iff the
-rescaled chain has bounded second moments; Theorem~\ref{thm:adam} (c) gives this pathwise for $r^2\ge\rho_\ast$ under
-bounded ages. \status{o} A critical $r$ below which the rescaled chain is transient (the cooldown outruns the table and the
-iterate freezes) is expected, as for the polar recipe (finding M5), but is not characterized.
+rescaled chain has bounded second moments. For the permutation orders, Theorem~\ref{thm:adam} (c) proves it surely
+when $r^2\ge\rho_\ast$ and $D_0\le C\eta_0^2$ (the rescaled chain then stays in $\{D(W_\ast+E)\le C\}$ forever); for
+independent batches only with high probability up to a finite horizon (ages, F13 (d)).
+\status{o} A critical $r$ below which the rescaled chain is transient from every start is not characterized.
+Numerically (Table~\ref{tab:floor}, exact arithmetic for the table mean) no run falls off at $n=160$ down to $q=0.58$ per
+pass; at $n=40$ the runs fall off below $q\approx0.66$--$0.74$ ($(0.9,0.9)$ and sign steps, at random times) and below
+$q=0.82$ for $(0.9,0.99)$ \status{n}, while the certified ratio is $q=\rho_\ast^{n/2}\ge1-3\cdot10^{-5}$ per pass. Only the
+deterministic part is proved: Proposition~\ref{prop:transient}.
 (c) \status{d} For other smooth losses (softmax) the identity holds for the linearization at $W_\ast$, hence
 asymptotically; $\epsilon>0$ breaks it at the scale $\sqrt v\sim\epsilon$, like the constant of ns5 in finding M5.
 \end{corollary}
+
+\begin{proposition}[transient region of a geometric schedule]\label{prop:transient}\status{p} Any losses, any batch
+rule and estimator, $\bo^2<\bt<1$, $\epsilon\ge0$, Adam with or without bias corrections ($B$ as above; without them
+$\abs{m_t}/\sqrt{v_t}\le B_\infty=\lim_tB_t$ by the same Cauchy--Schwarz argument), $\eta_t=\eta_0r^t$ with $0<r<1$. Then
+$\nmax{W_t-W_0}\le B\eta_0(1-r^t)/(1-r)$ for all $t$, so $\nmax{W_t-W_\ast}\ge\nmax{W_0-W_\ast}-B\eta_0/(1-r)$. In the
+rescaled variable $e_t=\nmax{W_t-W_\ast}/\eta_t$, $e_{t+1}\ge(e_t-B)/r$: the set $\{e>e_\ast\}$, $e_\ast=B/(1-r)$, is
+absorbing and $e_t-e_\ast$ is multiplied by at least $1/r$ per step there. In particular a geometric schedule can reach
+$W_\ast$ only if $\eta_0\ge(1-r)\nmax{W_0-W_\ast}/B$.
+\end{proposition}
+\begin{proof}
+$\nmax{\eta_t\hat m_t/(\sqrt{\hat v_t}+\epsilon)}\le\eta_t\nmax{\hat m_t/\sqrt{\hat v_t}}\le B\eta_t$ (Lemma~\ref{lem:dir}, with
+the convention $0$ where $v=0$); sum the lengths and use the triangle inequality. Then
+$e_{t+1}\ge(\nmax{W_t-W_\ast}-B\eta_t)/(r\eta_t)=(e_t-B)/r$, and $(e_t-B)/r-e_\ast=(e_t-e_\ast)/r$ since $B=(1-r)e_\ast$.
+\end{proof}
+This is the trivial half of the critical cooldown (the same argument holds for polar steps, of length exactly
+$\eta_t$): a lack of path. The falls of Table~\ref{tab:floor} happen with a total path $B\eta_0/(1-r)$ that is $2$ to $12$
+times the initial distance $\nmax{W_0-W_\ast}=1.8$ (far start) and $26$ to $143$ times it (near start), so they are not
+of this kind.
+
+\paragraph{Two mechanisms beyond the proof.} \status{h} (i) \emph{Memory of $v$.} Along $\eta_t=\eta_0\rho^{t/2}$, in
+rescaled units, $v_t/\eta_t^2=\sum_k(1-\bt)(\bt/\rho)^k(\omega_{t-k}/\eta_{t-k})^2$ (no bias correction): for $\rho\le\bt$
+the series is dominated by old estimates, computed when the scale was larger, so the normalized step shrinks and the
+iterate lags behind the schedule. Theorem~\ref{thm:adam}~(c) needs $\rho>\bt$ for the same reason (convergence of
+$\Gamma(\rho)$). Per pass of $n/b$ iterations the condition reads $q>\bt^{n/(2b)}$: $0.818$ for $\bt=0.99$, $n/b=40$;
+$0.45$ for $n/b=160$; $0.61$ for $\bt=0.999$, $n/b=1000$; $0.95$ for $\bt=0.999$, $n/b=100$. The runs of
+Table~\ref{tab:floor} with $(0.9,0.99)$ fall off just below $0.818$ at $n=40$ and never at $n=160$, where the condition is
+far below the tested range. Design rule: the cooldown must take more than $2/\ln(1/\bt)\approx2/(1-\bt)$ iterations
+(twice the memory of $v$) to shrink $\eta$ by a factor $e$. (ii) \emph{Unbounded ages.} Under independent sampling the
+ages are unbounded, a stale entry of age $a$ carries the factor $q^{-a/n}$ in rescaled units, and the region of
+Proposition~\ref{prop:transient} is absorbing: a long excursion of the ages can throw the iterate off the schedule for
+good. The falls of $(0.9,0.9)$ and of sign steps at $n=40$, $q\le0.66$, happen at seed-dependent times, as this mechanism
+suggests. Whether every geometric schedule eventually falls off almost surely under independent sampling is open
+\status{o}; under permutation orders the ages are bounded and Theorem~\ref{thm:adam}~(c) excludes it for slow cooldowns.
 
 \section{Raw second moments from the table (item 6)}\label{sec:raw}
 
@@ -347,21 +410,24 @@ $V_{\ast,kj}=0$ only if every sample with $x_{ij}\ne0$ is fitted exactly in outp
 (c) If $P$ is frozen (computed from the table at some iteration and kept), the method is SAGA in the fixed metric $P$,
 to which the paper applies Proposition~5.9 of Bach's book in the wording of its finding C5: ``Proposition~5.9 holds in
 any fixed metric $P$ with $R_P^2,\mu_P$'' (citing Dragomir et al.\ 2021; not re-opened here): contraction by
-$1-\min\{1/(3n),3\mu_P/(16R_P^2)\}$ per iteration, $R_P^2=\max_i\sup_W\lambda_{\max}(P^{-1/2}\nabla^2g_i(W)P^{-1/2})+\lambda\norm{P^{-1}}_{\rm op}$.
+$1-\min\{1/(3n),3\mu_P/(16R_P^2)\}$ per iteration (step $1/(4R_P^2)$ in the metric), with $R_P^2=\max_i\sup_W\lambda_{\max}(P^{-1/2}\,\nabla^2_W[\ell_i(Wx_i)]\,P^{-1/2})+\lambda\norm{P^{-1}}_{\rm op}$ and $\mu_P$ the strong convexity constant of $F$ for $\norm{\Delta}_P^2=\sum_{kj}P_{kj}\Delta_{kj}^2$.
 \end{proposition}
 \begin{proof}
 (a) $V_{\ast,kj}=\frac1n\sum_i\rho_{ik}(W_\ast)^2x_{ij}^2$ is a sum of nonnegative terms. (b)
 $\abs{\rho_{ik}(\phi)^2-\rho_{ik}(W_\ast)^2}=\abs{\rho_{ik}(\phi)-\rho_{ik}(W_\ast)}(\abs{\rho_{ik}(\phi)}+\abs{\rho_{ik}(W_\ast)})$ and
 $\norm{\rho_i(\phi)-\rho_i(W_\ast)}_\infty\le c^{(i)}_{\infty\to\infty}\norm{(\phi-W_\ast)x_i}_\infty\le c^{(i)}_{\infty\to\infty}\norm{x_i}_1\nmax{\phi-W_\ast}$.
-(c) is the quoted statement; $R_P^2$ is the smoothness constant of $f_i$ in the norm $\nF{\cdot}_P$ (loss part plus
+(c) is the quoted statement; $R_P^2$ is the smoothness constant of $f_i$ in the norm $\norm{\cdot}_P$ (loss part plus
 regularizer part, the convention of the paper), computed exactly for diagonal metrics by Lemma~\ref{lem:losses} (c):
 $\max_i\max_kq_{ik}$ (least squares) or $\max_i(q_{i(1)}+q_{i(2)})/4$ (softmax), $q_{ik}=\sum_jx_{ij}^2/P_{kj}$.
 \end{proof}
 \status{d} For a metric recomputed along the run, $P_t\to P_\ast=(V_\ast+\delta)^p$ and the Lyapunov function of
 Proposition 5.9 in the metric $P_t$ changes by a factor that tends to one; the asymptotic rate is then that of SAGA in
 $P_\ast$ (variable-metric argument, not written in full). For softmax, an entrywise metric that is not constant across
-classes moves the iterate off the gauge subspace $\{\ones^\top W=0\}$, where the only curvature is $\lambda$; the step
-should be centred ($\ones^\top$-projected) to keep the local constants of Table~\ref{tab:kappa}.
+classes moves the iterate off the gauge subspace $S=\{\ones^\top W=0\}$ ($\omega\in S$ when $W\in S$, but
+$\omega\oslash P\notin S$), and off $S$ the only curvature is $\lambda$. The local constants of Table~\ref{tab:kappa} are
+those of SAGA on $S$ in the metric $P$ restricted to $S$, whose step is the $P$-orthogonal projection of $\omega\oslash P$
+on $S$, column by column: $\Delta_{\cdot j}=\omega_{\cdot j}\oslash P_{\cdot j}-(P_{\cdot j}^{-1})\,
+\frac{\sum_k\omega_{kj}/P_{kj}}{\sum_k1/P_{kj}}$ ($O(Kd)$ operations; $P_{\cdot j}^{-1}$ the column of inverses).
 
 \paragraph{Which power?} \status{d} For a well-specified model at the true parameter, the Bartlett identity gives
 $\E[\rho_i\rho_i^\top\mid x_i]=\nabla^2\ell_i$ for softmax ($y\sim{\rm Cat}(p)$:
@@ -372,31 +438,199 @@ $\log V_\ast$ and $\log(\diag\nabla^2F(W_\ast)-\lambda)$ is $0.93$ to $0.99$ \st
 
 \section{Numbers on the instances of the paper (item 7)}\label{sec:num}
 
-\input{t4_tables_placeholder}
+All numbers come from \texttt{adam/checks/t4\_metric\_constants.py} (one run, 52 s on one core of a cluster node,
+2026-12-22; output \texttt{adam/results/t4\_metric\_constants.json}). The constants are deterministic functions of the
+instances (no error bar); the runs of Table~\ref{tab:floor} are single trajectories (seeds in the script).
+
+\paragraph{Metrics (item 7).} Table~\ref{tab:kappa}. Definitions: $R_P^2$ as in Proposition~\ref{prop:raw}~(c), exact
+for the diagonal and right metrics used here by Lemma~\ref{lem:losses}~(c); $\mu_P$ the smallest eigenvalue of
+$P^{-1/2}\nabla^2F(W_\ast)P^{-1/2}$ (least squares: global) or of the pencil $(B^\top\nabla^2F(W_\ast)B,B^\top PB)$ with
+$B$ a basis of $\{\ones^\top W=0\}$ (softmax, local). On the six instances of the paper the best diagonal metric
+improves the per-sample condition number by a factor of at most $1.06$ on least squares (ls-mem, $476\to450$) and at
+most $1.09$ on softmax (soft-sq with $R_P^2$ at $W_\ast$, $7929\to7288$; at most $1.004$ with the certified $R_P^2$),
+while the covariance metric improves it by factors $7.7$ (ls-mem) to $162$ (ls-cond) on least squares and $2.4$ to
+$17.5$ locally on softmax (certified $R_P^2$). The reason is visible in the data: the instances have Haar-rotated features, so the
+ill-conditioning is not axis-aligned (the column means of the Fisher diagonal $V_\ast$ vary by factors $4$ to $30$
+across features, $46$ to $1700$ on the twins, against condition numbers of $476$ to $10^4$). On the axis-aligned twins the diagonal metrics do act: on ls-cond
+(axis) the power $1$ gives $88$ (Hessian diagonal) and $111$ (Fisher diagonal) against $7297$ for the identity and $45$
+for the covariance metric, and the power $\frac12$ only $395$ and $345$; on soft-cond (axis) the power $1$ gives $643$
+(H) and $865$ (F) against $9726$ and $651$ (covariance), the power $\frac12$ $1338$ and $1194$; on soft-mem (axis) both
+powers give $339$ to $398$ against $864$ and $416$. So where a diagonal metric helps, the power $1$ is at least as
+good as Adam's power $\frac12$ (better by factors $3.1$ to $4.5$ on ls-cond (axis), $1.4$ to $2.1$ on soft-cond (axis),
+$0.997$ to $1.17$ on soft-mem (axis)), as the Bartlett heuristic of Section~\ref{sec:raw} predicts; the correlation of
+$\log V_\ast$ with $\log(\diag\nabla^2F(W_\ast)-\lambda)$ is $0.931$ to $0.988$ on the six instances and $0.989$ to
+$0.996$ on the twins. The best floors and dampings are recorded in the JSON file; for the power $1$ on the twins the
+best damping is $\delta=10^{-3}$ to $10^{-1}$ of the largest entry.
+
+\begin{table}[t]\centering\small
+\caption{Per-sample condition number $R_P^2/\mu_P$ of SAGA in a fixed metric $P$ (best floor $f$ or damping $\delta$, relative to the largest entry, chosen per entry; \texttt{adam/results/t4\_metric\_constants.json}) \status{n}. Least squares: global $=$ local. Softmax: $\mu_P$ at $W_\ast$ on $\{\ones^\top W=0\}$ with the certified $R_P^2$ (upper line) or with $R_P^2$ at $W_\ast$ (lower line, in parentheses); the global value is $1000$ (soft-mem) or $10^4$ (others) for every metric (Theorem nfl; the script finds it for every metric and floor), and so is the local one for entrywise metrics if the step is not projected on $\{\ones^\top W=0\}$. F: empirical Fisher diagonal $V_\ast$ of the stored per-sample gradients; H: Hessian diagonal; exponent $\frac12$ or $1$. Rows ``axis'' are axis-aligned twins (features not rotated), not instances of the paper.}\label{tab:kappa}
+\begin{tabular}{lrrrrrr}\toprule
+instance & identity & covariance & F$^{1/2}$ & F$^{1}$ & H$^{1/2}$ & H$^{1}$\\\midrule
+ls-mem & 476 & 62 & 470 & 474 & 451 & 450\\
+ls-cond & 7297 & 45 & 7286 & 7293 & 6918 & 6958\\
+ls-orth & 4364 & 39 & 4350 & 4355 & 4176 & 4231\\
+ls-cond (axis) & 7297 & 45 & 345 & 111 & 395 & 88\\
+\midrule
+soft-mem & 863 & 362 & 859 & 858 & 860 & 859\\
+ & (639) & (246) & (624) & (625) & (614) & (619)\\
+soft-cond & 9659 & 551 & 9659 & 9659 & 9644 & 9652\\
+ & (4077) & (432) & (4052) & (4051) & (4047) & (4044)\\
+soft-sq & 9214 & 1166 & 9205 & 9206 & 9177 & 9193\\
+ & (7929) & (956) & (7451) & (7645) & (7288) & (7524)\\
+soft-mem (axis) & 864 & 416 & 354 & 355 & 398 & 339\\
+ & (656) & (261) & (211) & (205) & (272) & (203)\\
+soft-cond (axis) & 9726 & 651 & 1194 & 865 & 1338 & 643\\
+ & (6111) & (446) & (543) & (494) & (673) & (355)\\
+\bottomrule\end{tabular}\end{table}
+
+\paragraph{Certificates (items 3--5).} Table~\ref{tab:sign}. The $(\ell_1,\ell_\infty)$ staleness constant is $33$ to
+$352$ times the spectral one on the six instances ($7$ to $29$ on the twins), and the sign certificate is $33$ to $238$
+times slower than the polar one. The Adam certificate of Theorem~\ref{thm:adam} adds the memory of $v$: $4\cdot10^{5}$ to
+$3\cdot10^{6}$ times slower than the polar certificate at $(0.9,0.999)$; its floor constant for $(0.9,0.9)$ is
+$1.0\cdot10^{14}$ to $1.4\cdot10^{16}$ on the six instances.
+On the small least-squares instance of Table~\ref{tab:floor} (nominal ages $A=n=40$) the certified floor constants of
+the squared objective gap are $C=2.3\cdot10^{9}$ for $(0.9,0.9)$ and $5.2\cdot10^{12}$ for $(0.9,0.99)$, while the
+measured squared distance at the floor is $30$ to $40$ times $\eta^2$ (medians; the objective gap is at most
+$(1+\lambda)/2$ times the squared distance there, $\max_i\norm{x_i}=1$): like F13, the theorem certifies the order
+$\eta^2$ and the mechanism, not the constant.
+
+\begin{table}[t]\centering\small
+\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $30$--$40\,\eta^2$). The certificates prove the mechanism, not the speed.}\label{tab:sign}
+\begin{tabular}{lrrrrrr}\toprule
+instance & $\Lm/L_{\max}$ & polar & sign & Adam $(0.9,0.9)$ & Adam $(0.9,0.999)$ & $C$, $(0.9,0.9)$\\\midrule
+ls-mem & 352 & $4.8\cdot10^{3}$ & $1.1\cdot10^{6}$ & $4.9\cdot10^{6}$ & $1.4\cdot10^{10}$ & $9.3\cdot10^{15}$\\
+ls-cond & 203 & $7.3\cdot10^{4}$ & $9.0\cdot10^{6}$ & $3.6\cdot10^{7}$ & $1.5\cdot10^{11}$ & $1.4\cdot10^{15}$\\
+ls-orth & 329 & $4.4\cdot10^{4}$ & $9.4\cdot10^{6}$ & $3.5\cdot10^{7}$ & $1.1\cdot10^{11}$ & $1.4\cdot10^{16}$\\
+ls-cond (axis) & 29 & $7.3\cdot10^{4}$ & $2.0\cdot10^{6}$ & $8.9\cdot10^{6}$ & $3.1\cdot10^{10}$ & $5.8\cdot10^{13}$\\
+\midrule
+soft-mem & 70 & $1.0\cdot10^{4}$ & $7.0\cdot10^{5}$ & $3.0\cdot10^{6}$ & $1.0\cdot10^{10}$ & $5.8\cdot10^{14}$\\
+soft-cond & 51 & $1.0\cdot10^{5}$ & $5.1\cdot10^{6}$ & $2.0\cdot10^{7}$ & $1.0\cdot10^{11}$ & $1.0\cdot10^{14}$\\
+soft-sq & 33 & $1.0\cdot10^{5}$ & $3.3\cdot10^{6}$ & $1.2\cdot10^{7}$ & $4.0\cdot10^{10}$ & $2.4\cdot10^{14}$\\
+soft-mem (axis) & 28 & $1.0\cdot10^{4}$ & $2.8\cdot10^{5}$ & $1.4\cdot10^{6}$ & $5.4\cdot10^{9}$ & $1.3\cdot10^{14}$\\
+soft-cond (axis) & 7 & $1.0\cdot10^{5}$ & $7.2\cdot10^{5}$ & $3.3\cdot10^{6}$ & $2.3\cdot10^{10}$ & $2.8\cdot10^{12}$\\
+\bottomrule\end{tabular}\end{table}
+
+\paragraph{Floors and cooldowns of table-fed Adam (items 2 and 5).} Table~\ref{tab:floor}, least squares
+\texttt{make\_matrix\_ls(n, d=6, K=3, kappa=100, alpha=1, seed=5)} with $n=40$ (and $n=160$ for the cooldown scan), batch
+one, independent uniform indices, bias corrections on, SAGA estimator ($\vartheta=1$) in $m$ and $v$, mean of the table
+recomputed at every iteration; the quantity is the squared \emph{distance} $\nF{W_t-W_\ast}^2$ (not the objective gap).
+At a constant learning rate and $\epsilon=0$ the floor divided by $\eta^2$ does not depend on $\eta$ (ratios of the
+medians $0.88$ to $1.12$ between $\eta=10^{-2}$ and $10^{-3}$, as Corollary~\ref{cor:laws}~(a) predicts), and it is $2$ to
+$3$ times smaller with momentum and a second moment than for sign steps (medians $29$--$43$ against $89$--$100$). With
+$\epsilon>0$ the floor is unchanged while $\epsilon\ll\sqrt v$ ($\epsilon=10^{-8}$), lowered at $\epsilon=10^{-4}$
+($\eta/\epsilon=10$), and gone at $\epsilon=10^{-2}$ ($\eta/\epsilon=0.1$: $4\cdot10^{-138}$ after $1500$ passes, the
+Euclidean SAGA-with-momentum regime of Section~\ref{sec:fixed}). Along geometric schedules $\eta_t=0.05\,q^{t/n}$ the runs
+follow $\nF{W_t-W_\ast}^2\approx C\eta_t^2$ with $C$ between $10^{-6}$ and $7\cdot10^2$ (down to $10^{-72}$ in 150 passes), or
+fall off and freeze far above it; at $n=40$ every run with $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign) and $q\ge0.82$
+($(0.9,0.99)$) stays on schedule, and at $n=160$ every run with $q\ge0.58$, for the three pairs. The falls of $(0.9,0.99)$
+at $n=40$ start just below the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c), $q>0.99^{20}=0.818$ (mechanism (i) of
+Section~\ref{sec:adam}); those of $(0.9,0.9)$ and sign steps at $q\le0.66$ occur for some seeds and not others (mechanism
+(ii)). From the far start the pair $(0.9,0.99)$ already falls at $q=0.8$, with a total path $B\eta_0/(1-q^{1/n})=21$ far
+longer than $\nmax{W_0-W_\ast}=1.8$ (Proposition~\ref{prop:transient} does not apply).
+
+\emph{An arithmetic artefact, for implementers.} With the incremental update of the mean table entry
+($\bar z\leftarrow\bar z+(z_j^{\rm new}-z_j^{\rm old})/n$, the usual implementation) the mean carries rounding errors of
+the order of the unit roundoff times its initial size; they do not scale down with the iterate, break the scale
+invariance and stop every run at $\nF{W-W_\ast}^2\approx10^{-32}$ (near start). In a first version of these runs this
+floor made all cooldowns with $q\le0.78$ look unstable after 150 passes (for instance $(0.9,0.9)$, $q=0.7$: frozen at
+$1.6\cdot10^{-32}$ after pass 100 with the incremental mean, $1.7\cdot10^{-47}$ at pass 150 with the recomputed one; both
+runs in the JSON file). Runs meant to go below the rounding level of the initial gradients must recompute the mean, for
+instance once per pass.
+
+\begin{table}[t]\centering\small
+\caption{Table-fed Adam on a small least-squares instance (Section~\ref{sec:num}) \status{n}. Top: constant learning
+rate, $\epsilon=0$, $60{,}000$ iterations ($1500$ passes) from $W_\ast+N(0,1)$; $\nF{W_t-W_\ast}^2/\eta^2$ over the second
+half (60 samples): median [10\%, 90\% quantiles]. Middle: $\epsilon>0$ at $\eta=10^{-3}$, $(\bo,\bt)=(0.9,0.99)$, median of
+the same ratio. Bottom: geometric schedules $\eta_t=0.05\,q^{t/n}$, 150 passes from $W_\ast+0.05\,N(0,1)$; number of seeds
+(out of 3) with $\nF{W_T-W_\ast}^2\le10^3\eta_T^2$ at the end. The runs that fail end frozen at $10^{-30}$ to $6\cdot10^{-4}$,
+those that pass at $10^{-27}$ to $10^{-72}$. The certified floor constants of Theorem~\ref{thm:adam}~(b) on this instance are
+$10^{9}$ to $10^{13}$ (text).}\label{tab:floor}
+\begin{tabular}{llll}\toprule
+$(\bo,\bt)$ & $(0.9,0.9)$ & $(0.9,0.99)$ & $(0,0)$ (sign)\\\midrule
+$\eta=10^{-2}$ & $38$ [$17$, $81$] & $29$ [$13$, $69$] & $100$ [$62$, $147$]\\
+$\eta=10^{-3}$ & $43$ [$18$, $92$] & $31$ [$10$, $85$] & $89$ [$66$, $146$]\\\midrule
+$\epsilon=10^{-8}$; $10^{-4}$; $10^{-2}$ & & $29$; $18$; $3\cdot10^{-95}$ (converged) & \\\midrule
+$q=0.58,0.62,0.66,0.70,0.74,0.78,0.82$ &&&\\
+\quad $n=40$ & 0, 0, 2, 3, 3, 3, 3 & 0, 0, 0, 0, 0, 0, 3 & 0, 0, 0, 2, 3, 3, 3\\
+\quad $n=160$ & 3, 3, 3, 3, 3, 3, 3 & 3, 3, 3, 3, 3, 3, 3 & 3, 3, 3, 3, 3, 3, 3\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{Lemma checks.} Lemma~\ref{lem:losses}~(c) on $20{,}000$ random $(q,p)$, $K\le6$: largest ratio to the
+formula $0.99999999$, the two-point law attains it ($1.000000$). Lemma~\ref{lem:stale}: largest ratio of the two sides
+$0.11$ (softmax) and $0.12$ (least squares) over $3000$ random states and batches each; tight case $1.000000$.
+Lemma~\ref{lem:dir}: $2\cdot10^5$ random and adversarial histories for five pairs, smallest slack $\ge0$. Proposition
+\ref{prop:scale}: two runs from $x_0$ and $S_{10^{-3}}x_0$ with scaled learning rates agree to $1.2\cdot10^{-15}$ after
+$200$ steps for $\epsilon=0$ and differ by $8\cdot10^{-4}$ to $2\cdot10^{-3}$ for $\epsilon=10^{-8}$.
 
 \section{Prior art and what is new}\label{sec:prior}
 
-Not re-opened by T4; reported by the draft literature note \texttt{paper/adam/notes/lit\_vr\_adaptive.md} (unreviewed),
-to be verified before any citation: a SAGA or L-SVRG estimator feeding both $m$ and $v$ of Adam/RMSProp is proposed as
-a heuristic without theory, at a constant learning rate (Batardiere and Kwon, arXiv:2307.12615, ``AdamSAGA''); SVRG
-inside Adam with a polynomial rate and $\epsilon>0$ (Wang and Klabjan, arXiv:2210.05607); sign steps with a fixed step
-size cannot converge linearly on $x^2/2$ (Chzhen and Schechtman, arXiv:2305.13187, Section 4.2); diagonal Hessian
-preconditioners inside SARAH and L-SVRG converge linearly under the Polyak--\L{}ojasiewicz condition (Sadiev et al.,
-arXiv:2206.00285); $v$ from raw stochastic gradients with a STORM estimator (SUPER-ADAM, arXiv:2106.08208). Not found
-by that note: an analysis of the table-fed Adam step. What this note adds, if the search holds: Proposition~\ref{prop:fixed},
-Lemma~\ref{lem:dir}, Theorem~\ref{thm:adam} (floor $O(\eta^2)$ and linear rate on a geometric cooldown),
-Proposition~\ref{prop:scale}, and the raw-moment table design with its incremental $O(Kd)$ update.
+\emph{Not re-opened by T4.} Everything in this paragraph is reported by the draft literature note
+\texttt{lit\_vr\_adaptive.md} of this folder (agent L2, unreviewed; it states which pages it read rendered) and must be
+verified before any citation.
+(i) \emph{Table or snapshot estimators in both $m$ and $v$.} Batardiere and Kwon (arXiv:2307.12615, Section IV) suggest
+RMSpropSAGA, AdamSAGA and AdamL-SVRG (the estimator replaces the stochastic gradient in $m$ and $v$; no $\epsilon$ and no
+bias correction written), test them at a constant learning rate for 20 passes on unregularized logistic regression, and
+give no theory for them (their theorem concerns AdaGrad-type accumulations). Wang and Klabjan (arXiv:2210.05607, VRADAM)
+feed an SVRG estimator to $m$ and $v$ with $\epsilon>0$ and prove $F-F_\ast=O(T^{-C})$ under strong convexity with
+$\eta_t=\eta/t$, $C$ depending on $\epsilon$. Also $\alpha$-SVRG with AdamW (arXiv:2311.05589) and MARS
+(arXiv:2411.10438), both with $\epsilon>0$.
+(ii) \emph{Raw second moments with variance reduction.} Sadiev et al.\ (arXiv:2206.00285 v2, Appendix C and Table 3):
+L-SVRG and SARAH in the diagonal metric $\max(\alpha,(\text{EMA of minibatch averages of raw squared per-sample
+gradients at the current iterate})^{1/2})$, no first moment, linear rate under the Polyak--\L{}ojasiewicz condition
+with a constant step (their own remark: the bounds are worse than those of the unscaled methods). SUPER-ADAM
+(arXiv:2106.08208): $v$ from raw stochastic gradients with a STORM estimator, $H_t\succeq\lambda I$, nonconvex rates.
+(iii) \emph{Floors of normalized steps with exact gradients.} Bock and Weiss (arXiv:2210.02070): for $cw^2/2$, $\epsilon=0$
+and no bias correction, Adam has a 2-cycle of amplitude $\eta(1-\bo)/(2(1+\bo))$, whose stability depends on $(\bo,\bt)$
+only; Bock and Weiss (arXiv:2102.09804, Corollary III.4): with the denominator $\sqrt{v+\epsilon^2}$, local exponential
+convergence if $(\eta/\epsilon)\max_i\mu_i(1-\bo)<2\bo+2$; Ma, Wu and E (arXiv:2009.06125): RMSprop oscillates between
+$\pm\eta/2$ on $x^2/2$; Chzhen and Schechtman (arXiv:2305.13187, Section 4.2): sign descent with a fixed step does not
+converge linearly on $x^2/2$. Geometric schedules for steps of fixed length: Goffin (1977) and Davis et al.\
+(arXiv:1803.02461), as cited and checked in the paper; with a SAGA table and a polar step, the paper's own
+Proposition schedule.
+
+\emph{What this note adds, if the search holds.} (1) The transfer of the table analysis to the dual pair
+$(\ell_1,\ell_\infty)$ with exact constants (Lemmas~\ref{lem:losses}, \ref{lem:stale}, Corollary~\ref{cor:nfl}) and a linear
+rate for sign steps fed by a SAGA table on a geometric schedule (Proposition~\ref{prop:sign}; consistent with the absence
+of linear rates at a fixed step noted for SignSVRG). (2) A descent inequality for the Adam direction with windowed input
+errors (Lemma~\ref{lem:dir}) and, from it, the first analysis of the table-fed Adam step: a floor $O(\eta^2)$ at a
+constant learning rate and a linear rate along slow geometric cooldowns, for $\epsilon=0$ and every $\bo^2<\bt<1$
+(Theorem~\ref{thm:adam}). With exact gradients ($n=1$) it specializes to full-batch Adam with $\epsilon=0$, where the
+2-cycle of Bock and Weiss shows that the order $\eta^2$ of the floor is attained for some $(\bo,\bt)$; whether the
+full-batch special case of Theorem~\ref{thm:adam} is published was not searched. (3) The rescaled Markov chain of
+table-fed Adam on least squares (Proposition~\ref{prop:scale}; a direct extension of the paper's Proposition schedule (c)
+and F14 to Adam: $m$ is linear and $v$ quadratic in the state), the exact proportionality of the floor to $\eta^2$ in law,
+and the transient region of a geometric schedule (Proposition~\ref{prop:transient}, elementary). (4) The metric read off
+the SAGA table itself, $V_t=\frac1n(R_t\circ R_t)^\top(X\circ X)$, with its $O(Kd)$ incremental update, its positive limit
+(Proposition~\ref{prop:raw}), the $P$-orthogonal step for softmax, and the numbers of Table~\ref{tab:kappa} (power $1$ at
+least as good as Adam's $\frac12$; no gain on rotated features). The version of (ii) with fresh minibatch gradients and
+L-SVRG/SARAH is Sadiev et al.'s.
 
 \section{Algorithmic consequences}\label{sec:algo}
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
-\item A constant-rate AdamSAGA cannot converge with $\epsilon=0$ (floor $\propto\eta^2$) and, with $\epsilon>0$, can only
-converge in the regime $\sqrt v\ll\epsilon$ where it is Euclidean SAGA with momentum at step $\eta/\epsilon$: its
-preconditioning is then gone. The recipe that keeps Adam's step and converges is the one of the paper for Muon: a
-geometric cooldown of $\eta$ with the table (Theorem~\ref{thm:adam}, Proposition~\ref{prop:scale}).
-\item A diagonal metric can only pay where the ill-conditioning is axis-aligned (feature scales), which the paper's
-instances do not have (Table~\ref{tab:kappa}). Where it is, the raw-moment table metric at power $1$ is a cheap
-($O(Kd)$ per step, no extra memory for a GLM) substitute for the covariance metric ($O(d^2)$ memory, $O(d^3)$ setup).
+\item \emph{What a constant-rate AdamSAGA can reach.} With $\epsilon=0$ it stops at a floor of order $\eta^2$
+(Theorem~\ref{thm:adam} (b) for permutation orders; exactly $\propto\eta^2$ in law on least squares,
+Corollary~\ref{cor:laws}; $30$--$37\,\eta^2$ in squared distance on the test instance, three times below sign steps). With
+$\epsilon>0$ it converges only once $\sqrt v\ll\epsilon$, where it is Euclidean SAGA with heavy-ball momentum at the step
+$\eta/\epsilon$, and only if that step is stable (Table~\ref{tab:floor}: converged at $\eta/\epsilon=0.1$, floor at
+$\eta/\epsilon=10$); its preconditioning is then gone. The 20-pass runs of AdamSAGA reported in (i) cannot distinguish
+these regimes.
+\item \emph{The recipe that keeps Adam's step and converges} is the paper's recipe for Muon: the table and a geometric
+cooldown of $\eta$ (Theorem~\ref{thm:adam} (c), Proposition~\ref{prop:scale}), with $\eta_0\ge(1-r)\nmax{W_0-W_\ast}/B$
+(Proposition~\ref{prop:transient}). On the test instance the cooldown tolerates $q=0.8$ per pass and fails at $q=0.7$ for
+sign steps, $(0.9,0.9)$ and $(0.9,0.99)$ alike: the momentum and the second moment lower the floor but do not buy a faster
+cooldown there.
+\item \emph{A diagonal metric pays only where the ill-conditioning is axis-aligned} (feature scales), which the paper's
+instances do not have (Table~\ref{tab:kappa}: at most a factor $1.09$). Where it is, the metric read off the table at
+power $1$ ($O(Kd)$ per step, no extra memory for a GLM; damping $10^{-3}$ to $10^{-1}$ of the largest entry; the
+$P$-orthogonal step on $\{\ones^\top W=0\}$ for softmax) comes within a factor $2.5$ of the covariance metric
+($O(d^2)$ memory, $O(d^3)$ set-up) and beats Adam's power $\frac12$ by up to $4.5$.
+\item \emph{Worth benchmarking} (recommendation): SAGA in the table's Fisher-diagonal metric at power $1$, frozen after a
+few passes or refreshed (Proposition~\ref{prop:raw}), on problems with unnormalized features, against SAGA, SAGA in the
+covariance metric and the scaled L-SVRG of Sadiev et al.; and table-fed Adam on a geometric cooldown against a
+constant-rate AdamSAGA with $\epsilon>0$, to measure floors and passes to $10^{-6}$. On rotated features no diagonal
+design is expected to beat the covariance metric, by the numbers of Table~\ref{tab:kappa}.
 \end{enumerate}
 
 \end{document}

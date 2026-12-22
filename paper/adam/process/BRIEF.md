@@ -123,9 +123,10 @@ locations in `paper/adam/notes/lit_*.md`; never cite these from this paragraph, 
 - H1 as a characterization is published: Dereich, Jentzen, Kassing (arXiv:2511.04622), Dereich, Do, Jentzen, von
   Wurstemberger (arXiv:2511.06675), Dereich, Jentzen (arXiv:2407.21078) define the "Adam vector field" (our mean field
   `phi`, with `eps > 0` and `beta1^2 < beta2`), show that Adam follows its flow and that a limit must be a zero of it,
-  that on a two-point quadratic model Adam converges to the minimizer if and only if the data are symmetric, and a
-  bound of the form `O((1-beta2)/M)` on the bias for minibatch size `M` large, with non-explicit constants that blow
-  up as `eps -> 0`. They also say that the field has no gradient-like structure in general, so that Adam may fail to
+  that on a two-point quadratic model Adam converges to the minimizer if and only if the data are symmetric
+  (arXiv:2511.06675, Thm 1.1), and a bound of the form `c0/M (1 - beta2)` on the error for minibatch size `M` large
+  (arXiv:2511.06675, Thm 1.2, as located by agent L4 on 2026-12-22), with non-explicit constants that blow up as
+  `eps -> 0`. They also say that the field has no gradient-like structure in general, so that Adam may fail to
   converge. Not found there: any explicit constant (our H2, H3), `eps = 0`, lattice noise (H4), a structure for
   `beta1 = beta2` (H10), the reading as a Student statistic.
 - H8 is partly published: Kar (arXiv:2609.37535) studies the bias vector of a unigram softmax model under minibatches:

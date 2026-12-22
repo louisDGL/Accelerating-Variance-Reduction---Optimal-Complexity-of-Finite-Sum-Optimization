@@ -1,6 +1,6 @@
 # Adam study: status
 
-Kept current by the orchestrator. The request, the notation, the working hypotheses H1-H10 and the rules common to all
+Kept current by the orchestrator. The request, the notation, the working hypotheses H1-H11 and the rules common to all
 agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
@@ -8,14 +8,16 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 None open. For information: the cluster limits jobs during teaching hours; the exact hours were not given, so the
 study assumes that its jobs may run from 18:45 to 07:00. Say so if the real window differs.
 
-## State (2026-12-22, 19:15 CET)
+## State (2026-12-22, 19:40 CET)
 
-- **Resumed on 2026-12-22 at 19:25, at the user's request, inside the user's interactive session** (no detached
+- **Resumed on 2026-12-22 at 19:06, at the user's request, inside the user's interactive session** (no detached
   orchestrator for now: the study advances only while that session stays open). The two stops of 2026-12-21 are
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
-  agents, asked to return before 20:45), from the partial outputs listed below. Nothing is proved and nothing is
-  reviewed.
+  agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
+  before 20:45), from the partial outputs listed below. Returned so far: L4 (see "Results of wave 1"). Nothing is
+  reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
+  claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
   on the host machine was terminated from outside, before any agent had returned. Nothing has been relaunched. The
   files written up to 16:41 are saved as they were (unreviewed, possibly incomplete): the literature notes
@@ -49,6 +51,38 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
   (rare events with random arrivals: the equilibrium probability collapses faster than in the periodic case).
 - Nothing is proved by a reviewed proof and no number is reviewed yet.
 
+## Results of wave 1 (third launch, 2026-12-22)
+
+Status of every entry until Phase 2: **unreviewed** (the author's own tags and checks only).
+
+- **L4, literature on the matrix family and on the finite-sum state of the art**
+  (`paper/adam/notes/lit_matrix_family_sota.md`, version 3; its citations were read on rendered pages by the agent or
+  by two verifier sub-agents of its own; returned 19:28).
+  - A bias law with two matrix moments and memory-dependent coefficients for whitened matrix steps (H6): **not found**
+    in print (queries listed in the note). Closest: a decomposition of the mean step into a "coupling" covariance term
+    that an independent preconditioner removes, without any formula in noise moments and assumed away at stationary
+    points (Nayak et al., arXiv:2605.20756, Thm 1 and Assumption 1); a radius bound for the one-sided whitened step
+    that degenerates at the optimum (Jiang, Xiao, arXiv:2609.36600, Thm 5.1).
+  - A location law for a member of the family other than sign descent: **partially published**. Adam: a limit is a
+    zero of the Adam vector field (arXiv:2511.04622, Cor. 1.10); the bound `c0/M (1 - beta2 ...)` with non-explicit
+    constants is Thm 1.2 of arXiv:2511.06675 (the brief attributed it to the group of papers); RMSProp with periodic
+    arrivals has an explicit fixed point (Kar, arXiv:2609.37535, Thm 4); a one-dimensional Muon with a regularised
+    Newton-Schulz map has a mean field of exact order `M^(-3/2)` at the minimizer when the noise is skewed
+    (arXiv:2608.04607, Prop. 6.13). No explicit law in the third cumulant or in the two matrix moments was found for
+    any member.
+  - Muon's bias law or its two-moment structure in a newer paper: **not found** (12 new queries on 22 December, newest
+    entry of 20 December). The order `M^(-3/2)` above is attributed by the agent to the regularisation of the map
+    (heuristic of the agent, not checked in the proofs of that paper), so it does not contradict the `1/b` law of
+    paper I.
+  - What a new finite-sum method must beat, ranked by the agent: (1) SAGA with a fixed preconditioner (the covariance
+    metric of the project, not yet run on MNIST; SketchySAGA of the PROMISE paper, arXiv:2309.02014), "the method most
+    likely to beat" the 23 passes of SAGA-Muon on MNIST; (2) SVRN (arXiv:2206.02702; its gain factor `log2(n/p)` is
+    about 3 on MNIST softmax); (3) SLBFGS; (4) L-Katyusha, Point-SAGA, Catalyst; (5) full-batch references measured by
+    the agent on MNIST softmax, one run each (numerical): passes to a gap of 1e-6: L-BFGS 304, Newton-CG 239,
+    subsampled Newton-CG 177, against 58 (SAGA) and 23 (SAGA-Muon) in the paper.
+  - Consequence for Phase 3: no gain may be claimed before SAGA with a fixed preconditioner has been tuned on the same
+    benchmark with the same budget.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -69,6 +103,7 @@ heuristic, open, refuted) is recorded here.
 | T4 | Theory: H7 and the transfer of the SAGA-to-Muon paper. Which statements hold for sign and Adam steps (no-free-lunch theorem, mirror-descent theorem, fixed point with a table, staleness bound, linear rate with bounded ages, scale-invariant Markov chain with `(m, v)`), with proofs, and what fails. | `paper/adam/notes/t4_finite_sums.tex` |
 | N1 | Numerics: an accurate solver of the stationary mean field in dimension one (simulation with common random numbers; exact enumeration for lattice noise and short memories); tests of H2, H3, H4, H8 on the cluster. | `adam/lab/meanfield.py`, `adam/checks/`, `adam/results/` |
 | N2 | Numerics: SAGA and L-SVRG estimators inside Adam-type steps on the instances of the SAGA-to-Muon paper (reusing `muon/lab`): table feeding `m` and `v`, `v` from raw gradients, frozen table-based diagonal metric, cooldown against constant steps; baselines SAGA, the SAGA-Muon recipe, Adam, the sign control. First screening on the cluster. | `adam/lab/vradam.py`, `adam/experiments/`, `adam/results/` |
+| N3 | Numerics (added at the second launch): MNIST ridge softmax of the SAGA-to-Muon paper (same objective, `b = 128`, passes to a gap of 1e-6) with table-fed coordinatewise steps (sign, Adam with the table in `m` and `v`, raw `v`), against SAGA and the SAGA-Muon recipe, same tuning budget. | `adam/experiments/n3_mnist.py`, `adam/results/n3_mnist_*.json`, `paper/adam/notes/n3_mnist.md` |
 
 **Phase 2: contradiction (wave 2).** One refuter per theory note (numerical attack and audit of the proof), one
 novelty verifier per result claimed new (opens the sources, looks for closer prior art), one reviewer per numerics
@@ -100,7 +135,8 @@ findings with status tags and hypotheses, limitations, where each number comes f
 
 ## Compute jobs
 
-None.
+Submitted by the agents through `adam/tools/cluster.py` (job names `adam-<name>`; cap of the helper: 26 nodes; none
+may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of N3, one of T1).
 
 ## Log
 
@@ -108,3 +144,6 @@ None.
 - 2026-12-21 15:30. Wave 1 launched (L1-L4, T1-T4, N1, N2). Leads H9 and H10 added to the brief.
 - 2026-12-21 15:43. Interrupted (all processes of the study terminated from outside); partial outputs saved.
 - 2026-12-21 16:23. Orchestrator restarted at the user's request. 16:30: wave 1 relaunched on the partial files; prior art and lead H11 added to the brief.
+- 2026-12-21 16:40. Interrupted a second time; outputs saved; nothing relaunched.
+- 2026-12-22 19:06. Resumed in the interactive session (the cluster limits jobs during teaching hours: compute between 18:45 and 07:00 only). Wave 1 launched for the third time (eleven agents).
+- 2026-12-22 19:28. L4 returned.

@@ -1,0 +1,608 @@
+% Note T1 of the Adam study (agent T1, 2026-12-22). Status: NOT reviewed.
+% Build from this folder: pdflatex -output-directory=<build folder outside the repository> t1_convergence.tex
+\input{preamble}
+\providecommand{\cF}{\mathcal F}
+\providecommand{\Oe}{O_\varepsilon}
+\begin{document}
+\begin{center}
+{\large\bfseries T1. Where does Adam converge? Structure of the mean field and three convergence theorems under
+additive noise}\\[2pt]
+{\small Adam study, note of agent T1, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
+\end{center}
+
+\paragraph{What the note says.} Adam with fixed $\bo,\bt$ and decreasing step sizes does not settle at the minimizer when
+the gradient noise is skewed: it can only settle where the average Adam step vanishes. That characterization is
+published for $\varepsilon>0$ and $\bo^2<\bt$, together with the warning that Adam ``may fail to converge'' because the
+field of average steps has no gradient-like structure in general (Section~\ref{sec:lit}; quoted from the literature
+note, to be re-verified). This note studies the case of \emph{additive} noise (a noise law that does not depend on the
+iterate, as in Theorem~conv of paper~I) and finds that the picture is then much more rigid:
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
+\item the average step is a separable function of the gradient, hence the gradient of a separable potential $\Psi$,
+and $\Psi\circ\nabla F$ decreases along the mean flow whatever the shape of the field: with additive noise the mean
+flow \emph{is} gradient-like (Proposition~\ref{prop:lyap});
+\item for $\bo=\bt$ the potential is convex: it is the mean of a weighted Euclidean norm of the gradient history, so
+that the limit is a \emph{geometric median along the diagonal} of the noise history
+(Proposition~\ref{prop:pot}), and Adam converges to it almost surely for every $\varepsilon\ge0$ and every
+square-integrable noise law, lattice laws included (Theorem~\ref{thm:A}; the proof of Theorem~conv of paper~I
+carries over line by line);
+\item for $\bo\ne\bt$ the scalar mean field is \emph{not} monotone in general, even when $\bo^2<\bt$
+(Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical); nevertheless, for
+$\varepsilon>0$ and $\bo^2<\bt$, Adam converges almost surely to a zero of the field, without any assumption of bounded
+iterates (Theorems~\ref{thm:B} and~\ref{thm:C}); when the zero is not unique the limit depends on the starting point
+and on the noise.
+\end{itemize}
+
+\paragraph{Status of the statements} (\status{p} proved in this note with a complete proof; \status{d} derived, not
+proved; \status{n} numerical; \status{o} open).
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.2\textwidth}p{0.6\textwidth}p{0.12\textwidth}@{}}
+\toprule
+Statement & Content, hypotheses in short & Status\\
+\midrule
+Prop.~\ref{prop:pot} & $\bo=\bt$, $\varepsilon\ge0$: mean field $=$ derivative of a convex potential; unique zero &
+\status{p}\\
+Prop.~\ref{prop:over} & $\varepsilon=0$, bounded noise: $\phi(G)=1-\sigma^2D/G^2+O(G^{-3})$; not monotone when $D<0$ &
+\status{p}\\
+Section~\ref{sec:multi} & explicit laws and $(\bo,\bt)$ with three zeros; search over laws & \status{n}\\
+Prop.~\ref{prop:lyap} & two Lyapunov functions of the mean flow (additive noise) & \status{p}\\
+Theorem~\ref{thm:A} & $\bo=\bt$, any $\varepsilon\ge0$, any centred square-integrable noise: a.s.\ convergence &
+\status{p}\\
+Theorem~\ref{thm:B} & $\bo^2<\bt$, $\varepsilon>0$, sign condition (SC): a.s.\ convergence to the unique zero &
+\status{p}\\
+Theorem~\ref{thm:C} & $\bo^2<\bt$, $\varepsilon>0$, Lipschitz Hessian, no condition on the field: a.s.\ convergence
+to the zero set & \status{p}\\
+Section~\ref{sec:eps0} & $\varepsilon=0$ with $\bo\ne\bt$ & \status{d}/\status{o}\\
+Section~\ref{sec:limit} & identification of the limit (median, diagonal geometric median, mean) &
+\status{p}/\status{d}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\section{Setting and notation}\label{sec:setting}
+
+\paragraph{Problem.} $F:\R^N\to\R$ is $\mu$-strongly convex ($\mu>0$) with an $L$-Lipschitz gradient;
+$G_t=\nabla F(W_t)$. The stochastic gradient is $g_t=G_t+\xi_t$ with $(\xi_t)_{t\ge1}$ i.i.d.\ in $\R^N$,
+$\E\xi_1=0$, $\E\abs{\xi_1}^2<\infty$, $\xi_t$ independent of $(\xi_s)_{s<t}$; $W_1$ is deterministic. The coordinates of
+$\xi_1$ may be dependent; $\sigma_i^2=\E\xi_{1,i}^2$. Norms $\abs\cdot$ on $\R^N$ are Euclidean.
+
+\paragraph{Adam} (no bias correction, $m_0=v_0=0$; see Remark~\ref{rem:init}), coordinate by coordinate:
+\[
+m_t=\bo m_{t-1}+(1-\bo)g_t,\qquad v_t=\bt v_{t-1}+(1-\bt)g_t^2,\qquad W_{t+1}=W_t-\eta_tO_t,\qquad
+O_t=\frac{m_t}{\sqrt{v_t}+\varepsilon},
+\]
+with the convention $0/0=0$. \emph{Parameters:} $\varepsilon\ge0$ and
+\[
+\text{(P)}\qquad\text{either }\bo=\bt=\beta\in[0,1),\qquad\text{or }0\le\bo<\sqrt{\bt}<1 .
+\]
+\emph{Step sizes:}
+\[
+\text{(S)}\qquad\eta_t>0\text{ nonincreasing},\qquad\sum_t\eta_t=\infty,\qquad\sum_t\eta_t^{1+\alpha}<\infty\text{ for
+some }\alpha\in(0,1).
+\]
+(S) holds for $\eta_t=\eta_0(t+t_0)^{-\theta}$ with $\frac12<\theta\le1$ (take $\alpha\in(\frac1\theta-1,1)$), and
+implies $\sum_t\eta_t^2<\infty$.
+
+\paragraph{Histories as sequences.} Let $u_k=(1-\bt)\bt^k$ and $w_k=(1-\bo)\bo^k$, $k\ge0$ (with $0^0=1$), and
+\[
+H=\Big\{y\in\R^{\mathbb N}:\ \sum_ku_ky_k^2<\infty\Big\},\qquad\nu(y)=\Big(\sum_ku_ky_k^2\Big)^{1/2},\qquad
+\inner yz_u=\sum_ku_ky_kz_k,\qquad\inner wy=\sum_kw_ky_k .
+\]
+$\nu$ is a Hilbert norm on $H$ (a seminorm, $\nu(y)=\abs{y_0}$, if $\bt=0$), $\ones=(1,1,\dots)$ has $\nu(\ones)=1$,
+and for the shift $(z_1,\dots,z_j,y)$ (prepend $j$ entries) one has
+$\nu\big((z_1,\dots,z_j,y)-(z_1,\dots,z_j,y')\big)=\bt^{j/2}\nu(y-y')$. Under (P), by the Cauchy--Schwarz inequality,
+\begin{equation}\label{eq:S}
+\abs{\inner wy}\le S\,\nu(y),\qquad S=\Big(\sum_k\frac{w_k^2}{u_k}\Big)^{1/2}=
+\frac{1-\bo}{\sqrt{(1-\bt)(1-\bo^2/\bt)}}\ \ (\bo^2<\bt),\qquad S=1\ \ (\bo=\bt).
+\end{equation}
+The \emph{Adam map} is $\Oe(y)=\inner wy/(\nu(y)+\varepsilon)$ for $y\in H$ ($\Oe(y)=0$ if $\nu(y)=0$). For
+$y,y'\in H$,
+\begin{equation}\label{eq:lipO}
+\abs{\Oe(y)}\le S,\qquad\abs{\Oe(y)-\Oe(y')}\le\frac{2S\,\nu(y-y')}{\nu(y)+\varepsilon} .
+\end{equation}
+Indeed $\Oe(y)-\Oe(y')=\frac{\inner w{y-y'}}{\nu(y)+\varepsilon}+\frac{\inner w{y'}}{\nu(y')+\varepsilon}\cdot
+\frac{\nu(y')-\nu(y)}{\nu(y)+\varepsilon}$, and both terms are at most $S\nu(y-y')/(\nu(y)+\varepsilon)$ by
+\eqref{eq:S}. With $m_0=v_0=0$, coordinate $i$ of Adam is
+\[
+m_{t,i}=\inner w{Y_t^{(i)}},\quad v_{t,i}=\nu(Y_t^{(i)})^2,\quad O_{t,i}=\Oe(Y_t^{(i)}),\qquad
+Y_t^{(i)}=(g_{t,i},g_{t-1,i},\dots,g_{1,i},0,0,\dots)\in H .
+\]
+Consequently, under (P),
+\begin{equation}\label{eq:steps}
+\abs{O_{t,i}}\le S,\qquad\abs{W_{t+1}-W_t}\le S\sqrt N\,\eta_t,\qquad\abs{G_{t+1}-G_t}\le LS\sqrt N\,\eta_t .
+\end{equation}
+
+\paragraph{Noise histories and the mean field.} Extend $(\xi_t)$ to an i.i.d.\ family indexed by $\Z$, let
+$\cF_t=\sigma(\xi_s,s\le t)$ and $X_t^{(i)}=(\xi_{t-k,i})_{k\ge0}$. Then $\E\nu(X_t^{(i)})^2=\sigma_i^2$, so
+$X_t^{(i)}\in H$ almost surely; $(X_t^{(i)})_t$ is a stationary Markov chain, $X_t^{(i)}=(\xi_{t,i},X_{t-1}^{(i)})$;
+$W_t$ and $G_t$ are $\cF_{t-1}$-measurable. The \emph{mean field} of coordinate $i$ is
+\[
+\phi_i(g)=\E\,\Oe\big(g\ones+X_0^{(i)}\big)=\E\Big[\frac m{\sqrt v+\varepsilon}\Big],\qquad g\in\R,
+\]
+the mean of Adam's step under the stationary law of $(m,v)$ at the frozen gradient $g$ (the ``Adam vector field'' of
+the literature, Section~\ref{sec:lit}); it depends only on the law of $\xi_{1,i}$. We write
+$\phi(G)=(\phi_i(G_i))_{i\le N}$; the \emph{mean flow} is $\dot W=-\phi(\nabla F(W))$. Under (P), $\abs{\phi_i}\le S$;
+if moreover $\varepsilon>0$, then $\phi_i$ is $(2S/\varepsilon)$-Lipschitz by \eqref{eq:lipO}, and
+$\phi_i(g)\to\pm1$ as $g\to\pm\infty$ (dominated convergence: $\Oe(g\ones+x)\to\pm1$ for every $x\in H$). In
+particular the zero set $Z_i=\{\phi_i=0\}$ is nonempty and compact.
+
+\section{$\bo=\bt$: the mean field is the derivative of a convex potential}\label{sec:pot}
+
+For $\varepsilon\ge0$ let $h_\varepsilon(r)=r-\varepsilon\ln(1+r/\varepsilon)$ for $r\ge0$ ($h_0(r)=r$): $h_\varepsilon$
+is convex and increasing, $h_\varepsilon'(r)=r/(r+\varepsilon)\in[0,1]$. Let $\rho_\varepsilon=h_\varepsilon\circ\nu$ on
+$H$.
+
+\begin{proposition}[potential]\label{prop:pot}\status{p}
+Let $\bo=\bt=\beta\in[0,1)$, $\varepsilon\ge0$, and let $\xi$ be a real random variable with $\E\xi=0$,
+$0<\E\xi^2=\sigma^2<\infty$, $X=(\xi_{-k})_{k\ge0}$ a sequence of independent copies. Let
+$\Psi_\varepsilon(g)=\E\,\rho_\varepsilon(g\ones+X)$, $g\in\R$.
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item $\Psi_\varepsilon$ is finite, convex, $1$-Lipschitz, and $\Psi_\varepsilon(g)\ge h_\varepsilon(\abs g)$; its set
+of minimizers is a nonempty compact interval.
+\item If $\beta>0$ or $\varepsilon>0$, then $\Psi_\varepsilon$ is strictly convex and continuously differentiable,
+$\Psi_\varepsilon'=\phi$, so that the mean field $\phi$ is continuous, strictly increasing, with limits $\pm1$ at
+$\pm\infty$ and a unique zero $G_\st=\argmin\Psi_\varepsilon$.
+\item If $\beta=\varepsilon=0$, then $\Psi_0(g)=\E\abs{g+\xi}$ and $\argmin\Psi_0=\{-c:\ c\text{ a median of }\xi\}$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $\rho_\varepsilon$ is convex on $H$ (a convex nondecreasing function of a seminorm) and $1$-Lipschitz for $\nu$,
+because $0\le h_\varepsilon'\le1$. Hence $\Psi_\varepsilon$ is convex and $1$-Lipschitz, and it is finite because
+$\rho_\varepsilon\le\nu$ and $\E\nu(g\ones+X)\le\abs g+\sigma$. By Jensen's inequality and
+$\nu(y)\ge\abs{\inner y\ones_u}$, $\Psi_\varepsilon(g)\ge h_\varepsilon(\E\nu(g\ones+X))\ge
+h_\varepsilon(\abs{\E\inner{g\ones+X}\ones_u})=h_\varepsilon(\abs g)$, which tends to infinity.
+
+(ii) For $x\in H$ write $\nu(s\ones+x)^2=(s+\inner x\ones_u)^2+d(x)^2$ with $d(x)^2=\nu(x)^2-\inner x\ones_u^2\ge0$, and
+$d(x)>0$ unless $x\in\R\ones$ (equality case of Cauchy--Schwarz, all $u_k$ being positive when $\beta>0$). If
+$\beta>0$, then $\Prob(X\in\R\ones)=\lim_n\Prob(\xi_0=\dots=\xi_{-n})=0$ because $\xi$ is not almost surely constant;
+for $x\notin\R\ones$ the function $s\mapsto\nu(s\ones+x)$ is positive, smooth and strictly convex, and so is
+$s\mapsto\rho_\varepsilon(s\ones+x)$ ($h_\varepsilon$ is convex and strictly increasing), with derivative
+$h_\varepsilon'(\nu)\,(s+\inner x\ones_u)/\nu=\inner{s\ones+x}\ones_u/(\nu(s\ones+x)+\varepsilon)=\Oe(s\ones+x)$
+(here $w=u$). If $\beta=0$ and $\varepsilon>0$, $s\mapsto\rho_\varepsilon(s\ones+x)=h_\varepsilon(\abs{s+x_0})$ is
+strictly convex and $C^1$ with derivative $(s+x_0)/(\abs{s+x_0}+\varepsilon)=\Oe(s\ones+x)$. In both cases
+$\Psi_\varepsilon$ is an average of strictly convex functions, hence strictly convex; the difference quotients are
+bounded by $1$, so that by dominated convergence $\Psi_\varepsilon'(g)=\E\,\Oe(g\ones+X)=\phi(g)$, which is continuous
+by dominated convergence again. The limits $\pm1$ follow from $\Oe(g\ones+x)\to\pm1$ as $g\to\pm\infty$ and
+$\abs{\Oe}\le1$. (iii) is the classical characterization of medians.
+\end{proof}
+
+\begin{remark}[reading]\label{rem:reading}
+For $\varepsilon=0$ and $\bo=\bt$, $m/\sqrt v=\inner{\nabla\nu(y)}\ones$ at the history $y$: Adam's step is the
+derivative, along the diagonal $\R\ones$, of the weighted Euclidean norm of the history. The zero of the mean field is
+$G_\st=\argmin_g\E\,\nu(g\ones+X)$: $-G_\st\ones$ is the point of the diagonal that is closest on average, in the norm
+$\nu$, to the noise history $X$, a \emph{geometric median along the diagonal} (lead H10, proved). For
+$\varepsilon>0$ the norm is replaced by $h_\varepsilon\circ\nu$, which is quadratic, $\nu^2/(2\varepsilon)$, at scale
+$\nu\ll\varepsilon$ (least squares: the mean) and equal to $\nu-\varepsilon\ln(\nu/\varepsilon)+O(\varepsilon)$ at
+scale $\nu\gg\varepsilon$. Whether this potential is in the literature: the literature note reports ``not found''
+(its question Q3).
+\end{remark}
+
+\section{$\bo\ne\bt$: the mean field is not monotone in general}\label{sec:nonmono}
+
+Here $\varepsilon=0$. For a history $y$ write $m=\inner wy$, $\tilde m=\inner y\ones_u$, $v=\nu(y)^2$. Formally
+$\phi'(g)=\E[(v-m\tilde m)/v^{3/2}]$; for $w=u$ the integrand is $(v-m^2)/v^{3/2}\ge0$, for $w\ne u$ it is negative on
+a nonempty open cone, so that monotonicity, if true, is a property of the law of the history and not a pointwise
+one. It fails in the following explicit region.
+
+\begin{proposition}[overshoot at infinity]\label{prop:over}\status{p}
+Let $\bo,\bt\in[0,1)$ (no other restriction), $\varepsilon=0$, and let $\xi$ be real with $\abs\xi\le R$ almost surely,
+$\E\xi=0$, $\E\xi^2=\sigma^2>0$. Put
+\[
+c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt},\qquad D=\frac12+c-\frac32\cdot\frac{1-\bt}{1+\bt}.
+\]
+Then for every $G\ge6R$,
+\[
+\Big|\phi(G)-1+\frac{\sigma^2D}{G^2}\Big|\le\frac{23R^3}{G^3},\qquad\text{and}\qquad\phi(-G)\text{ satisfies the same
+bound with }-1\text{ and }-\sigma^2D/G^2 .
+\]
+Consequently, if $D<0$ then $\phi(G)>1$ for $G>\max(6R,23R^3/(\sigma^2\abs D))$ while $\phi(G)\to1$ as $G\to\infty$:
+$\phi$ is not monotone on $(R,\infty)$. One has $D<0$ if and only if
+\[
+\bt<\tfrac12\quad\text{and}\quad\bo>\tau(\bt):=\frac{\bt(2-\bt)}{1-\bt+\bt^2},
+\]
+and $\bt<\tau(\bt)$ for $\bt\in(0,1)$; $\tau(\bt)<\sqrt{\bt}$ if and only if $\bt<\beta_2^\ast\approx0.2168$ (the
+square of the root $s^\ast\approx0.4656$ of $1-2s-s^2+s^3+s^4$ in $(0,1)$). So the set
+$\{\tau(\bt)<\bo<\sqrt{\bt}\}$, where Adam's step is bounded and the mean field is not monotone for \emph{every}
+bounded centred noise law, is nonempty: it contains $(\bo,\bt)=(0.25,0.1)$ and $(0.3,0.1)$. For $\bo\le\bt$ one has
+$D\ge\bt/(1+\bt)>0$.
+\end{proposition}
+\begin{proof}
+Let $a=\inner wX$, $b=\inner X\ones_u$, $q=\nu(X)^2$: $\abs a,\abs b\le R$, $0\le q\le R^2$, $\E a=\E b=0$,
+$\E q=\sigma^2$, $\E b^2=\sigma^2\sum_ku_k^2=\sigma^2\frac{1-\bt}{1+\bt}$, $\E ab=\sigma^2\sum_kw_ku_k=\sigma^2c$. For
+$G\ge6R$ all the gradients $G+\xi_{-k}$ are positive, $m=G+a$, $v=G^2(1+x)$ with $x=2b/G+q/G^2$,
+$\abs x\le\frac{13}6\frac RG\le\frac{13}{36}$. Taylor's formula gives $(1+x)^{-1/2}=1-\frac x2+\frac38x^2+r(x)$ with
+$\abs{r(x)}\le\frac5{16}\abs x^3(1-\frac{13}{36})^{-7/2}\le1.6\abs x^3\le16.3\,R^3/G^3$. Expanding,
+\[
+\frac m{\sqrt v}=\Big(1+\frac aG\Big)\Big(1-\frac x2+\frac38x^2+r\Big)
+=1+\frac{a-b}G+\frac{\frac32b^2-\frac12q-ab}{G^2}+\mathrm{rem},
+\]
+\[
+\mathrm{rem}=\frac aG\Big(-\frac q{2G^2}+\frac38x^2+r\Big)+\frac{3bq}{2G^3}+\frac{3q^2}{8G^4}+r,\qquad
+\abs{\mathrm{rem}}\le\Big(\frac12+1.77+2.72+1.57+16.3\Big)\frac{R^3}{G^3}\le\frac{23R^3}{G^3},
+\]
+using $\frac38x^2\le1.77R^2/G^2$ and $R/G\le\frac16$. Taking expectations,
+$\phi(G)=1+\sigma^2\big(\frac32\frac{1-\bt}{1+\bt}-\frac12-c\big)/G^2+\E\,\mathrm{rem}$. The case of $-G$ follows by
+applying the result to $-\xi$. The inequality $D<0$ reads $c<(1-2\bt)/(1+\bt)$, which requires $\bt<\frac12$ and,
+$c$ being decreasing in $\bo$, is equivalent to $\bo(1-\bt+\bt^2)>\bt(2-\bt)$. With $s=\sqrt{\bt}$,
+$\tau(\bt)<\sqrt{\bt}$ reads $1-2s-s^2+s^3+s^4>0$. For $\bo\le\bt$, $c\ge(1-\bt)/(1+\bt)$ and
+$D\ge\frac12-\frac12\frac{1-\bt}{1+\bt}=\frac{\bt}{1+\bt}$.
+\end{proof}
+
+\begin{remark}\label{rem:overeps}
+\status{d} With $\varepsilon>0$ the same expansion gives $\phi(G)=1-\varepsilon/G-\sigma^2D/G^2+\dots$: the overshoot
+above $1$ disappears for $G\gtrsim\sigma^2\abs D/\varepsilon$, but $\phi$ remains non-monotone (decreasing for
+$R\ll G<2\sigma^2\abs D/\varepsilon$) when $D<0$ and $\varepsilon\ll\sigma^2\abs D/R$.
+\end{remark}
+
+The overshoot of Proposition~\ref{prop:over} sits far from the zero of the field and does not create new zeros. Near
+the zero the mechanism is different and needs atoms or near-atoms of the noise law: see Section~\ref{sec:multi}.
+
+\subsection{Several zeros}\label{sec:multi}
+
+\emph{(Numerical; filled from \texttt{adam/checks/t1\_monotone.py}, see the end of this section.)}
+
+\paragraph{Mechanism} \status{d}. Let the noise have an atom $a$ of mass $p$, and let $G$ be close to $-a$, so that the
+newest gradient $g_0=G+\xi_0$ is close to zero with probability $p$. When $\bt$ is small, $v\approx g_0^2+\bt g_1^2$
+and $m\approx g_0+\bo g_1$: on the event $\{\xi_0=a\}$, with $z=g_0/(\sqrt{\bt}\abs{g_1})$ and $r=\bo/\sqrt{\bt}$,
+$m/\sqrt v\approx(z+r\,\sign g_1)/\sqrt{1+z^2}$, which is not monotone in $z$: it overshoots $\sign(g_1)$ up to
+$\pm\sqrt{1+r^2}$ at $z=\sign(g_1)/r$. Around $G=-a$, in a window of width of order $\sqrt{\bt}$, the mean field of
+sign descent (a jump of $2p$) is therefore replaced by a smooth transition with a bump of relative height up to
+$p\,\Prob(\xi>a)(\sqrt{1+r^2}-1)$ on the right and a dip of depth up to $p\,\Prob(\xi<a)(\sqrt{1+r^2}-1)$ on the left.
+If the level reached after the jump is slightly negative, the bump crosses zero twice more.
+
+\section{Additive noise makes the mean flow gradient-like}\label{sec:lyap}
+
+\begin{proposition}[two Lyapunov functions]\label{prop:lyap}\status{p}
+Assume \textup{(P)} and $\varepsilon>0$ (so that $\phi$ is bounded and Lipschitz and the mean flow
+$\dot W=-\phi(\nabla F(W))$ has unique global solutions).
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item (no condition on the field) Assume in addition that $F$ is $C^2$. Let $\Psi(G)=\sum_i\Psi_i(G_i)$,
+$\Psi_i(g)=\int_0^g\phi_i$, and $V=\Psi\circ\nabla F$. Along every solution, with $G=\nabla F(W)$,
+\[
+\frac d{dt}V(W)=-\inner{\phi(G)}{\nabla^2F(W)\,\phi(G)}\le-\mu\abs{\phi(G)}^2 ,
+\]
+$V$ is bounded below and $V(W)\to\infty$ as $\abs W\to\infty$. Hence every solution is bounded and converges to the
+set of equilibria $(\nabla F)^{-1}(Z)$, $Z=\prod_iZ_i$.
+\item (sign condition) Assume that for every $i$
+\[
+\text{\textup{(SC)}}\qquad\text{there is }G_{\st,i}\text{ with }\phi_i(x)\,(x-G_{\st,i})>0\text{ for all }x\ne
+G_{\st,i}.
+\]
+Let $W_\st=(\nabla F)^{-1}(G_\st)$ and $B(W)=F(W)-F(W_\st)-\inner{G_\st}{W-W_\st}$. Then
+$\frac\mu2\abs{W-W_\st}^2\le B(W)\le\frac L2\abs{W-W_\st}^2$ and along every solution
+\[
+\frac d{dt}B(W)=-\sum_i\phi_i(G_i)\,(G_i-G_{\st,i})<0\qquad\text{unless }W=W_\st .
+\]
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(i) $\nabla\Psi=\phi$ because $\phi$ is separable, so $\nabla V(W)=\nabla^2F(W)\phi(\nabla F(W))$ and
+$\frac d{dt}V=\inner{\nabla V}{\dot W}=-\inner{\phi}{\nabla^2F\,\phi}$, with $\nabla^2F\succeq\mu$. Each $\Psi_i$ is
+continuous with $\Psi_i'=\phi_i\to\pm1$ at $\pm\infty$, hence bounded below and coercive; $\abs{\nabla F(W)}\ge
+\mu\abs{W-W'}-\abs{\nabla F(W')}$ gives the coercivity of $V$. LaSalle's invariance principle concludes. (ii) The
+bounds on $B$ are strong convexity and smoothness of $F$; $\nabla B(W)=\nabla F(W)-G_\st$, so
+$\frac d{dt}B=-\inner{G-G_\st}{\phi(G)}$, a sum of nonpositive terms that all vanish only if $G=G_\st$.
+\end{proof}
+
+In the gradient variable the mean flow is $\dot G=-\nabla^2F(W)\,\nabla\Psi(G)$: the gradient flow of the
+\emph{separable} potential $\Psi$ for the metric $(\nabla^2F)^{-1}=\nabla^2F^\ast(G)$ (mirror descent in the gradient
+variable, as in paper~I). The separability of $\phi$ is what additive noise buys: if the law of the noise depends
+on $W$, the field is no longer a function of $\nabla F(W)$ and (i) is lost; this is the situation of the published
+remark quoted in Section~\ref{sec:lit}. (SC) holds when $\bo=\bt$ (Proposition~\ref{prop:pot}); it is weaker than
+monotonicity and is compatible with the overshoot of Proposition~\ref{prop:over}; it fails for the laws of
+Section~\ref{sec:multi}.
+
+\section{Convergence theorems}\label{sec:conv}
+
+Two lemmas carry the probabilistic part; they are the Steps 1 and 3--4 of the proof of Theorem~conv of paper~I
+(\texttt{theory/bias\_law/proofs/p\_conv.tex}), with the filtered noise $N_t\in E$ replaced by the noise history
+$X_t\in H$ and the contraction factor $\beta$ by $\sqrt{\bt}$.
+
+\begin{lemma}[the history lags behind by $O(\eta_t)$]\label{lem:lag}\status{p}
+Assume \textup{(P)}, $\varepsilon\ge0$ and that $(\eta_t)$ is nonincreasing with $\sum_t\eta_t^2<\infty$. For each
+coordinate $i$ let $e_t^{(i)}=G_{t,i}\ones+X_t^{(i)}-Y_t^{(i)}\in H$. Then $\sum_t\eta_t\,\nu(e_t^{(i)})<\infty$ almost
+surely.
+\end{lemma}
+\begin{proof}
+The entries of $e_t=e_t^{(i)}$ are $G_{t,i}-G_{t-k,i}$ for $k<t$ and $G_{t,i}+\xi_{t-k,i}$ for $k\ge t$. By the triangle
+inequality for $\nu$, $\sum_{k\ge t}u_k\xi_{t-k,i}^2=\bt^t\nu(X_0^{(i)})^2$ and \eqref{eq:steps},
+\[
+\nu(e_t)\le LS\sqrt N\sum_{k=1}^{t-1}\sqrt{u_k}\sum_{s=t-k}^{t-1}\eta_s+\bt^{t/2}\big(\abs{G_{t,i}}+\nu(X_0^{(i)})\big).
+\]
+As $\eta_t\le\eta_s$ for $s\le t$,
+$\sum_t\eta_t\sum_{k=1}^{t-1}\sqrt{u_k}\sum_{s=t-k}^{t-1}\eta_s\le\sum_s\eta_s^2\sum_{t>s}\sum_{k\ge t-s}\sqrt{u_k}
+=\sum_s\eta_s^2\sum_{k\ge1}k\sqrt{u_k}<\infty$. By \eqref{eq:steps}, $\abs{G_{t,i}}\le\abs{G_1}+LS\sqrt N\eta_1t$, so
+that $\sum_t\eta_t\bt^{t/2}(\abs{G_{t,i}}+\nu(X_0^{(i)}))<\infty$ (if $\bt=0$ these terms vanish).
+\end{proof}
+
+\begin{lemma}[noise sums]\label{lem:noise}\status{p}
+Assume \textup{(S)} and $\bt\in[0,1)$. Fix a coordinate $i$ and write $X_t=X_t^{(i)}$. Let $(f_g)_{g\in\R}$ be functions
+$H\to\R$ and $K$ a constant with
+\[
+\abs{f_g(x)-f_{g'}(x')}\le K\big(\nu(x-x')+\abs{g-g'}\big)\qquad(g,g'\in\R,\ x,x'\in H),
+\]
+and let $\hbar(g)=\E f_g(X_0)$. Let $(\gamma_t)_{t\ge1}$ and $(a_t)_{t\ge1}$ be real sequences such that $\gamma_t$ and
+$a_t$ are $\cF_{t-1}$-measurable and, for all $t$,
+\[
+\abs{\gamma_{t+1}-\gamma_t}\le K\eta_t,\qquad\abs{a_t}\le K\eta_t,\qquad\abs{a_{t+1}-a_t}\le K(\eta_t-\eta_{t+1}+\eta_t^2).
+\]
+Then $\sum_ta_t\big(f_{\gamma_t}(X_t)-\hbar(\gamma_t)\big)$ converges almost surely.
+\end{lemma}
+\begin{proof}
+Let $Q$ be the transition operator of the chain $(X_t)$: $Q^jf(x)=\E f(\xi_1',\dots,\xi_j',x)$ with
+$\xi'_1,\dots,\xi'_j$ independent copies of $\xi_{1,i}$. Let $X'$ be an independent copy of $X_0$ and
+$m_1=\E\nu(X')\le\sigma_i$. Since $(\xi'_1,\dots,\xi'_j,X')$ has the law of $X_0$,
+$\hbar(g)=\E f_g(\xi_1',\dots,\xi_j',X')$, and by the hypothesis on $f$ and the shift identity of
+Section~\ref{sec:setting},
+\[
+\abs{Q^jf_g(x)-\hbar(g)}\le K\bt^{j/2}(\nu(x)+m_1),\qquad
+\big|[Q^jf_g(x)-\hbar(g)]-[Q^jf_{g'}(x)-\hbar(g')]\big|\le2K\abs{g-g'} .
+\]
+Define $U_g=\sum_{j\ge0}(Q^jf_g-\hbar(g))$ and $V_g=\sum_{j\ge1}(Q^jf_g-\hbar(g))$. The series converge absolutely,
+$U_g-V_g=f_g-\hbar(g)$, $V_g=QU_g$ (dominated convergence), and, using $\min(a,b)\le a^\alpha b^{1-\alpha}$ termwise,
+\begin{equation}\label{eq:UV}
+\abs{U_g(x)}+\abs{V_g(x)}\le C(1+\nu(x)),\qquad\abs{V_g(x)-V_{g'}(x)}\le C\abs{g-g'}^\alpha(1+\nu(x))^{1-\alpha},
+\end{equation}
+with $C$ depending only on $K,\bt,m_1,\alpha$. Write
+\[
+f_{\gamma_t}(X_t)-\hbar(\gamma_t)=\big[U_{\gamma_t}(X_t)-V_{\gamma_t}(X_{t-1})\big]+\big[V_{\gamma_t}(X_{t-1})-
+V_{\gamma_t}(X_t)\big].
+\]
+\emph{First brackets.} $\gamma_t$, $a_t$ and $X_{t-1}$ are $\cF_{t-1}$-measurable, $X_t=(\xi_{t,i},X_{t-1})$ and $\xi_t$
+is independent of $\cF_{t-1}$, so $\E[U_{\gamma_t}(X_t)\mid\cF_{t-1}]=(QU_{\gamma_t})(X_{t-1})=V_{\gamma_t}(X_{t-1})$:
+the terms $a_t[U_{\gamma_t}(X_t)-V_{\gamma_t}(X_{t-1})]$ are martingale differences, with second moments at most
+$4C^2K^2\eta_t^2\,\E(1+\nu(X_0))^2$ by \eqref{eq:UV}. As $\sum\eta_t^2<\infty$, their sum converges almost surely.
+
+\emph{Second brackets.} Summation by parts:
+\[
+\sum_{t=1}^Ta_t\big[V_{\gamma_t}(X_{t-1})-V_{\gamma_t}(X_t)\big]=a_1V_{\gamma_1}(X_0)-a_TV_{\gamma_T}(X_T)
++\sum_{t=1}^{T-1}\big[a_{t+1}V_{\gamma_{t+1}}(X_t)-a_tV_{\gamma_t}(X_t)\big].
+\]
+The boundary term $a_TV_{\gamma_T}(X_T)$ tends to $0$ almost surely because
+$\sum_T\E[a_T^2V_{\gamma_T}(X_T)^2]\le C^2K^2\sum_T\eta_T^2\,\E(1+\nu(X_0))^2<\infty$. By \eqref{eq:UV}, the $t$-th
+internal difference is at most
+\[
+\abs{a_{t+1}-a_t}\,C(1+\nu(X_t))+\abs{a_t}\,C\abs{\gamma_{t+1}-\gamma_t}^\alpha(1+\nu(X_t))^{1-\alpha}
+\le C'\big(\eta_t-\eta_{t+1}+\eta_t^2+\eta_t^{1+\alpha}\big)(1+\nu(X_t)),
+\]
+whose expectations are summable by \textup{(S)}. Hence the series of internal differences converges absolutely,
+almost surely.
+\end{proof}
+
+\begin{theorem}[$\bo=\bt$: convergence for every $\varepsilon\ge0$ and every noise law]\label{thm:A}\status{p}
+Let $\bo=\bt=\beta\in[0,1)$ and $\varepsilon\ge0$. Under the hypotheses of Section~\ref{sec:setting} on $F$ and on the
+noise (strong convexity, Lipschitz gradient, i.i.d.\ additive noise with mean zero and finite variance; no other
+condition on its law) and under \textup{(S)}, the iterates $W_t$ of Adam converge almost surely to a point $W_\infty$
+such that, for every coordinate $i$,
+\[
+\partial_iF(W_\infty)\in\argmin_{g\in\R}\ \E\,h_\varepsilon\Big(\Big(\sum_{k\ge0}(1-\beta)\beta^k(g+\xi_{-k,i})^2
+\Big)^{1/2}\Big).
+\]
+If $\beta>0$ or $\varepsilon>0$, each of these sets is a single point $G_{\st,i}$ (the zero of $\phi_i$; $G_{\st,i}=0$
+if $\sigma_i=0$) and $W_\infty=(\nabla F)^{-1}(G_\st)$ is deterministic.
+\end{theorem}
+\begin{proof}
+Here $w=u$, $S=1$, and by the computation in the proof of Proposition~\ref{prop:pot}, for $y\ne0$ or $\varepsilon>0$
+the convex function $\rho_\varepsilon$ is differentiable at $y$ along every $z\in H$ with
+$D\rho_\varepsilon(y)[z]=\inner yz_u/(\nu(y)+\varepsilon)$; in particular $D\rho_\varepsilon(y)[\ones]=\Oe(y)$ and
+$\abs{D\rho_\varepsilon(y)[z]}\le\nu(z)$. Convexity gives, for all $y,y'\in H$ (trivially if $y=0$, $\varepsilon=0$,
+with the linear form $0$),
+\begin{equation}\label{eq:subg}
+\rho_\varepsilon(y')\ge\rho_\varepsilon(y)+D\rho_\varepsilon(y)[y'-y].
+\end{equation}
+Let $\Psi_i(g)=\E\rho_\varepsilon(g\ones+X_0^{(i)})$ (Proposition~\ref{prop:pot}(i) holds also when $\sigma_i=0$),
+$\mathcal A=\prod_i\argmin\Psi_i$, a nonempty compact convex set, and fix $a\in\mathcal A$.
+
+\emph{Step 1 (pathwise inequality).} Apply \eqref{eq:subg} to $y=Y_t^{(i)}$ and $y'=a_i\ones+X_t^{(i)}$. Since
+$y'-y=(a_i-G_{t,i})\ones+e_t^{(i)}$,
+\[
+O_{t,i}\,(G_{t,i}-a_i)\ \ge\ \rho_\varepsilon(Y_t^{(i)})-\rho_\varepsilon(a_i\ones+X_t^{(i)})-\nu(e_t^{(i)})
+\ \ge\ f^{(i)}_{G_{t,i}}(X_t^{(i)})-2\nu(e_t^{(i)}),
+\]
+where $f^{(i)}_g(x)=\rho_\varepsilon(g\ones+x)-\rho_\varepsilon(a_i\ones+x)$ and the second inequality uses that
+$\rho_\varepsilon$ is $1$-Lipschitz for $\nu$ and $Y_t^{(i)}=G_{t,i}\ones+X_t^{(i)}-e_t^{(i)}$. No regularity of the law
+of the noise enters. Note that $\hbar_i(g):=\E f_g^{(i)}(X_0^{(i)})=\Psi_i(g)-\min\Psi_i\ge0$ does not depend on $a$.
+
+\emph{Step 2 (noise).} $f^{(i)}$ satisfies the hypothesis of Lemma~\ref{lem:noise} with $K=2$; take $\gamma_t=G_{t,i}$
+and $a_t=\eta_t$ (the constant $K$ of the lemma being enlarged to $\max(2,LS\sqrt N,1)$). Hence
+$\sum_t\eta_t\big(f^{(i)}_{G_{t,i}}(X_t^{(i)})-\hbar_i(G_{t,i})\big)$ converges almost surely, for every $i$.
+
+\emph{Step 3 (Lyapunov function).} Let $W^a=(\nabla F)^{-1}(a)$ and
+$B_t(a)=F(W_t)-F(W^a)-\inner a{W_t-W^a}\ge\frac\mu2\abs{W_t-W^a}^2$. Smoothness of $F$, \eqref{eq:steps} and Step~1
+give
+\[
+B_{t+1}(a)\le B_t(a)-\eta_t\inner{O_t}{G_t-a}+\tfrac L2N\eta_t^2\le B_t(a)-\eta_t\hbar(G_t)
+-\eta_t\sum_i\big(f^{(i)}_{G_{t,i}}(X_t^{(i)})-\hbar_i(G_{t,i})\big)+2\eta_t\sum_i\nu(e_t^{(i)})+\tfrac L2N\eta_t^2,
+\]
+with $\hbar(G)=\sum_i\hbar_i(G_i)\ge0$. By Step~2 and Lemma~\ref{lem:lag}, the series of the last three terms
+converges almost surely; subtracting its partial sums from $B_t(a)+\sum_{s<t}\eta_s\hbar(G_s)$ gives a nonincreasing
+sequence that is bounded below. Hence, almost surely, $B_t(a)$ converges and $\sum_t\eta_t\hbar(G_t)<\infty$. In
+particular $(W_t)$ and $(G_t)$ are bounded and, as $\sum_t\eta_t=\infty$ and $\hbar$ is continuous, $(G_t)$ has a
+cluster point $\widehat G$ with $\hbar(\widehat G)=0$, that is $\widehat G\in\mathcal A$.
+
+\emph{Step 4 (a single limit).} Almost surely Step~3 holds simultaneously for all $a$ in a countable dense subset of
+$\mathcal A$; the maps $a\mapsto F(W)-F(W^a)-\inner a{W-W^a}$, $a\in\mathcal A$, are equicontinuous on bounded sets of
+$W$, so $B_t(a)$ converges for every $a\in\mathcal A$, in particular for $a=\widehat G$. Along the subsequence that
+defines $\widehat G$, $W_t\to W^{\widehat G}$ and $B_t(\widehat G)\to0$; hence $B_t(\widehat G)\to0$ along the whole
+sequence and $W_t\to W^{\widehat G}$. Uniqueness when $\beta>0$ or $\varepsilon>0$ is Proposition~\ref{prop:pot}(ii)
+if $\sigma_i>0$, and is clear if $\sigma_i=0$ ($\Psi_i=h_\varepsilon(\abs\cdot)$).
+\end{proof}
+
+\begin{theorem}[$\bo^2<\bt$, $\varepsilon>0$, sign condition]\label{thm:B}\status{p}
+Let $0\le\bo<\sqrt{\bt}<1$ and $\varepsilon>0$. Under the hypotheses of Section~\ref{sec:setting} on $F$ and on the
+noise, under \textup{(S)} and under the sign condition \textup{(SC)} of Proposition~\ref{prop:lyap} for every
+coordinate, $W_t\to W_\st=(\nabla F)^{-1}(G_\st)$ almost surely. No boundedness of the iterates is assumed.
+\end{theorem}
+\begin{proof}
+Let $B_t=B(W_t)$ with $B$ as in Proposition~\ref{prop:lyap}(ii), $\Lambda_t=(1+B_t)^{1/2}$ and
+$q_t=(G_t-G_\st)/(2\Lambda_t)\in\R^N$. Smoothness of $F$ and \eqref{eq:steps} give
+$B_{t+1}\le B_t-\eta_t\inner{O_t}{G_t-G_\st}+\frac L2NS^2\eta_t^2$, and the concavity of the square root gives
+$\Lambda_{t+1}\le\Lambda_t+(B_{t+1}-B_t)/(2\Lambda_t)$, hence, as $\Lambda_t\ge1$,
+\begin{equation}\label{eq:Lam}
+\Lambda_{t+1}\le\Lambda_t-\eta_t\inner{O_t}{q_t}+\tfrac L4NS^2\eta_t^2 .
+\end{equation}
+\emph{The multiplier $q_t$ is bounded and slowly varying.} From $\abs{G_t-G_\st}\le L\abs{W_t-W_\st}$ and
+$\Lambda_t\ge(\mu/2)^{1/2}\abs{W_t-W_\st}$, $\abs{q_t}\le c_q:=L/\sqrt{2\mu}$. The function $\Lambda=(1+B)^{1/2}$ is
+Lipschitz on $\R^N$ with constant $L\sqrt{2/\mu}$: on a segment $[W,W']$, $\abs{\nabla B}\le
+L\max(\abs{W-W_\st},\abs{W'-W_\st})$, so $\abs{\Lambda(W)-\Lambda(W')}=\abs{B(W)-B(W')}/(\Lambda(W)+\Lambda(W'))\le
+L\sqrt{2/\mu}\abs{W-W'}$. Therefore $q=(\nabla F-G_\st)/(2\Lambda)$ is Lipschitz with constant
+$c_q'=\frac L2+c_qL\sqrt{2/\mu}$, and $\abs{q_{t+1}-q_t}\le c_q'S\sqrt N\eta_t$ by \eqref{eq:steps}. Moreover $q_t$ is
+$\cF_{t-1}$-measurable.
+
+\emph{Decomposition of the step.} With $e_t^{(i)}$ as in Lemma~\ref{lem:lag} and
+$f_g(x)=\Oe(g\ones+x)$, $\hbar=\phi_i$,
+\[
+O_{t,i}=\phi_i(G_{t,i})+\big[f_{G_{t,i}}(X_t^{(i)})-\phi_i(G_{t,i})\big]+r_{t,i},\qquad
+\abs{r_{t,i}}=\abs{\Oe(Y_t^{(i)})-\Oe(G_{t,i}\ones+X_t^{(i)})}\le\tfrac{2S}\varepsilon\nu(e_t^{(i)})
+\]
+by \eqref{eq:lipO}. By \textup{(SC)}, $D_t:=\inner{\phi(G_t)}{q_t}=\sum_i\phi_i(G_{t,i})(G_{t,i}-G_{\st,i})/(2\Lambda_t)
+\ge0$. By \eqref{eq:lipO}, $f$ satisfies the hypothesis of Lemma~\ref{lem:noise} with $K=2S/\varepsilon$; the lemma
+applies with $\gamma_t=G_{t,i}$ and $a_t=\eta_tq_{t,i}$, since
+$\abs{a_{t+1}-a_t}\le c_q(\eta_t-\eta_{t+1})+c_q'S\sqrt N\eta_t^2$. Hence, almost surely, the series
+\[
+\sum_t\eta_t\sum_iq_{t,i}\big[f_{G_{t,i}}(X_t^{(i)})-\phi_i(G_{t,i})\big]\quad\text{and}\quad
+\sum_t\eta_t\abs{\inner{r_t}{q_t}}\le\tfrac{2Sc_q}\varepsilon\sum_t\eta_t\sum_i\nu(e_t^{(i)})
+\]
+converge (Lemmas~\ref{lem:noise} and~\ref{lem:lag}).
+
+\emph{Conclusion.} By \eqref{eq:Lam}, $\Lambda_t+\sum_{s<t}\eta_sD_s$ minus the partial sums of an almost surely
+convergent series is nonincreasing; it is bounded below because $\Lambda_t\ge1$ and $D_s\ge0$. Hence $\Lambda_t$
+converges, $(W_t)$ is bounded and $\sum_t\eta_tD_t<\infty$; with $\bar\Lambda=\sup_t\Lambda_t<\infty$,
+$\sum_t\eta_t\inner{\phi(G_t)}{G_t-G_\st}\le2\bar\Lambda\sum_t\eta_tD_t<\infty$. As $\sum_t\eta_t=\infty$, there is a
+subsequence along which $\inner{\phi(G_t)}{G_t-G_\st}\to0$ and $G_t\to\widehat G$; $\phi$ being continuous,
+$\sum_i\phi_i(\widehat G_i)(\widehat G_i-G_{\st,i})=0$ and \textup{(SC)} forces $\widehat G=G_\st$. Along this
+subsequence $W_t\to W_\st$ and $\Lambda_t\to1$; since $\Lambda_t$ converges, $\Lambda_t\to1$, $B_t\to0$ and
+$W_t\to W_\st$.
+\end{proof}
+
+\begin{theorem}[$\bo^2<\bt$, $\varepsilon>0$: convergence without any condition on the field]\label{thm:C}\status{p}
+Let $0\le\bo<\sqrt{\bt}<1$ and $\varepsilon>0$. In addition to the hypotheses of Section~\ref{sec:setting}, assume
+that $F$ is $C^2$ with an $L_2$-Lipschitz Hessian (for instance $F$ quadratic), and \textup{(S)}. Then, almost
+surely: \textup{(a)} $(W_t)$ is bounded and $V(W_t)$ converges ($V$ as in Proposition~\ref{prop:lyap}(i));
+\textup{(b)} $\phi(\nabla F(W_t))\to0$, i.e.\ $\dist(\nabla F(W_t),Z)\to0$; \textup{(c)} if every $\phi_i$ has
+finitely many zeros, $W_t$ converges to a point of the finite set $(\nabla F)^{-1}(Z)$ (a random one in general);
+\textup{(d)} if every $\phi_i$ has a single zero, $W_t\to(\nabla F)^{-1}(G_\st)$.
+\end{theorem}
+\begin{proof}
+$\nabla V(W)=\nabla^2F(W)\phi(\nabla F(W))$ is bounded by $LS\sqrt N$ and Lipschitz with constant
+$L_V=L_2S\sqrt N+2SL^2/\varepsilon$ ($\phi$ is $(2S/\varepsilon)$-Lipschitz). Let $p_t=\nabla V(W_t)$, which is
+$\cF_{t-1}$-measurable with $\abs{p_{t+1}-p_t}\le L_VS\sqrt N\eta_t$. Then, by \eqref{eq:steps},
+\[
+V(W_{t+1})\le V(W_t)-\eta_t\inner{p_t}{O_t}+\tfrac{L_V}2NS^2\eta_t^2 ,
+\]
+and with the decomposition of $O_t$ used for Theorem~\ref{thm:B},
+$\inner{p_t}{O_t}=\inner{p_t}{\phi(G_t)}+\sum_ip_{t,i}[f_{G_{t,i}}(X_t^{(i)})-\phi_i(G_{t,i})]+\inner{p_t}{r_t}$, where
+$\inner{p_t}{\phi(G_t)}=\inner{\phi(G_t)}{\nabla^2F(W_t)\phi(G_t)}\ge\mu\abs{\phi(G_t)}^2$. Lemma~\ref{lem:noise}
+applies with $a_t=\eta_tp_{t,i}$ and Lemma~\ref{lem:lag} to $\inner{p_t}{r_t}$, exactly as before. Hence
+$V(W_t)+\mu\sum_{s<t}\eta_s\abs{\phi(G_s)}^2$ minus the partial sums of an almost surely convergent series is
+nonincreasing, and bounded below because $V$ is. So $V(W_t)$ converges, $\sum_t\eta_t\abs{\phi(G_t)}^2<\infty$, and
+$(W_t)$ is bounded because $V$ is coercive: (a).
+
+(b) Let $\alpha_t=\abs{\phi(G_t)}$: $\abs{\alpha_{t+1}-\alpha_t}\le K'\eta_t$ with $K'=2LS^2\sqrt N/\varepsilon$. If
+$\alpha_t\not\to0$, there is $\delta>0$ with $\alpha_t>2\delta$ infinitely often, while $\alpha_t<\delta$ infinitely
+often (because $\sum\eta_t=\infty$ and $\sum\eta_t\alpha_t^2<\infty$). This gives infinitely many disjoint blocks of
+indices $s_j<t\le t_j$ with $\alpha_{s_j}<\delta$, $\alpha_{t_j}>2\delta$ and $\alpha_t\ge\delta$ on the block; then
+$\delta<K'\sum_{s=s_j}^{t_j-1}\eta_s$, so $\sum_{s_j<s<t_j}\eta_s\ge\delta/(2K')$ for $j$ large and each block
+contributes at least $\delta^3/(2K')$ to $\sum\eta_t\alpha_t^2$: a contradiction. As $(G_t)$ is bounded and $\phi$
+continuous, every cluster point of $(G_t)$ lies in $Z$. (c) The set of cluster points of a bounded sequence with
+$\abs{G_{t+1}-G_t}\to0$ is connected; if $Z$ is finite it is a single point, and $W_t=(\nabla F)^{-1}(G_t)$ converges.
+(d) is the case $Z=\{G_\st\}$.
+\end{proof}
+
+\begin{remark}[initialization, bias correction]\label{rem:init}\status{d}
+(Checked by hand, not written in full.) For $\varepsilon>0$ and arbitrary $m_0$, $v_0\ge0$, or with the bias
+corrections $(1-\bo^t)^{-1}$, $(1-\bt^t)^{-1}$, the step differs from the one analysed here by a deterministic
+$O(\bo^t+\bt^{t/2})$, which adds a convergent series to the three proofs ($\abs{G_t}$ grows at most linearly). For
+$\varepsilon=0$ and $\bo=\bt$, an initialization with $m_0^2\le v_0$ is the history $(g_t,\dots,g_1,z)$ for a fixed
+$z\in H$ with $\inner z\ones_u=m_0$, $\nu(z)^2=v_0$, and the proof of Theorem~\ref{thm:A} is unchanged.
+\end{remark}
+
+\section{What is published, and what the theorems add}\label{sec:lit}
+
+\emph{As reported by the literature note \texttt{paper/adam/notes/lit\_adam\_limit.md}, question Q1 (unreviewed
+draft; I did not open the sources: every item of this paragraph is to be re-verified).} Dereich, Jentzen, Kassing
+(arXiv:2511.04622) define the Adam vector field (their Def.~1.3, eq.~(8): our $\phi$, with $\varepsilon>0$ and
+the standing assumption $\bo<\sqrt{\bt}$) and prove (their Thm~1.5, Cor.~1.9) that, for $\varepsilon>0$,
+$\bo\in[0,1)$, $\bt\in(\bo^2,1)$, non-summable decreasing steps satisfying their condition (10), a ``locally
+$p$-regular'' innovation and $\sum_n\gamma_n^{1+p/3}<\infty$, the interpolated iterates are almost surely an
+asymptotic pseudo-trajectory of the flow of the field \emph{on the event that the iterates are bounded}; their
+Cor.~1.10: a limit in probability is a zero of the field; convergence is obtained only under extra structure
+(Cor.~1.11--1.13: a Lyapunov function, or noise that vanishes at the minima, Thm~2.1), and their p.~3 states that
+``the Adam vector field need not possess a gradient-like structure. Consequently, the Adam algorithm may fail to
+converge.'' Dereich, Do, Jentzen, von Wurstemberger (arXiv:2511.06675, Thm~3.2, Thm~1.1): a limit in probability is a
+zero of the field; for two-point data and a quadratic loss, Adam converges to the minimizer if and only if the data
+are symmetric.
+
+\paragraph{What this note adds} (to the extent that the report above is accurate):
+\begin{enumerate}[label=(\arabic*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item a gradient-like structure under additive noise: the Lyapunov functions of Proposition~\ref{prop:lyap}, which
+are what Cor.~1.12--1.13 of the first paper need as an input; with them and their Cor.~1.9 one gets convergence on
+the event of bounded iterates under \emph{their} hypotheses (their class of noise is more general than i.i.d.\
+additive noise, but then the Lyapunov functions are not available);
+\item boundedness of the iterates, which is assumed there and proved here (Theorems~\ref{thm:A}--\ref{thm:C}), and
+self-contained proofs that need only two moments of the noise;
+\item the case $\varepsilon=0$, with lattice noise allowed, when $\bo=\bt$ (Theorem~\ref{thm:A}), and the
+identification of the limit as a geometric median along the diagonal;
+\item the fact that the scalar mean field need not be monotone when $\bo\ne\bt$ (Proposition~\ref{prop:over}) and
+can have several zeros (Section~\ref{sec:multi}): under additive noise the failure mode is not ``no convergence''
+but ``a limit that depends on the start'' (Theorem~\ref{thm:C}(c)).
+\end{enumerate}
+
+\section{The limit}\label{sec:limit}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
+\item $\bo=\bt=0$, $\varepsilon=0$ (sign descent): $G_{\st,i}\in-\Med(\xi_i)$ \status{p} (Theorem~\ref{thm:A},
+Proposition~\ref{prop:pot}(iii); this is Theorem~conv of paper~I for the norm $\abs\cdot_\infty$ dual pairing, without
+momentum). \emph{Warning:} for $\bt=0<\bo$ Adam's step is $m_t/\abs{g_t}$, which is unbounded and is \emph{not} the
+sign of the momentum; it is outside (P) and outside this note.
+\item $\bo=\bt=\beta\in(0,1)$, any $\varepsilon\ge0$: $G_{\st,i}=\argmin_g\E\,h_\varepsilon(\nu(g\ones+X^{(i)}))$
+\status{p}; for $\varepsilon=0$, minus the geometric median of the noise history along the diagonal
+(Remark~\ref{rem:reading}).
+\item $\bo=\bt=\beta\to1$, $\varepsilon\ge0$ fixed, $\E\xi_i^4<\infty$: $G_{\st,i}(\beta)\to0$ \status{p}. Indeed
+$v=\nu(g\ones+X)^2$ has mean $g^2+\sigma_i^2$ and variance at most $\frac{1-\beta}{1+\beta}\E(g+\xi_i)^4\to0$, so
+$\Psi_\varepsilon(g)\to h_\varepsilon(\sqrt{g^2+\sigma_i^2})$ for every $g$ ($h_\varepsilon\circ\sqrt{\cdot}$ is
+uniformly continuous); the limit is strictly convex with its minimum at $0$, and minimizers of convex functions that
+converge pointwise converge to the minimizer of the limit when it is unique.
+\item General $(\bo,\bt)$, $\bt\to1$: $G_{\st,i}=c\,\E\xi_i^3/(2\sigma_i^2)\,(1+o(1))$ with
+$c=(1-\bo)(1-\bt)/(1-\bo\bt)$ \status{d} (formal expansion of $\phi$ around $v=g^2+\sigma^2$:
+$\phi(g)\approx g/s-\E[m(v-s^2)]/(2s^3)$ with $s^2=g^2+\sigma^2$ and $\E[m(v-s^2)]=c\,(2g\sigma^2+\E\xi^3)$; remainder
+not controlled here; this is lead H3, the object of note T2).
+\item $\varepsilon\to\infty$ with $(\bo,\bt)$ in (P) fixed: $\abs{\varepsilon\phi_i(g)-g}\le
+S(g^2+\sigma_i^2)/\varepsilon$ \status{p} (from $\frac m{\sqrt v+\varepsilon}=\frac m\varepsilon-
+\frac{m\sqrt v}{\varepsilon(\sqrt v+\varepsilon)}$, $\abs m\le S\sqrt v$ and $\E v=g^2+\sigma_i^2$): on every bounded
+set the zeros of $\phi_i$ are within $S(g^2+\sigma_i^2)/\varepsilon$ of $0$; Adam is asymptotically unbiased when
+$\varepsilon$ dominates the gradient scale (the regime of the published bounds, Section~\ref{sec:lit}).
+\end{itemize}
+
+\section{$\varepsilon=0$ with $\bo\ne\bt$, and other open points}\label{sec:eps0}
+
+\paragraph{Where $\varepsilon>0$ is used in Theorems~\ref{thm:B}--\ref{thm:C}.} Only through the Lipschitz bound
+\eqref{eq:lipO}, in three places: the lag term $r_t$, the hypothesis of Lemma~\ref{lem:noise}, and the regularity of
+$\phi$ (continuity for Theorem~\ref{thm:B}, Lipschitz continuity for $\nabla V$ in Theorem~\ref{thm:C}). For
+$\varepsilon=0$, \eqref{eq:lipO} reads $\abs{O_0(y)-O_0(y')}\le2S\min(1,\nu(y-y')/\nu(y))$: one needs to control how
+often $\sqrt v=\nu$ is small.
+
+\paragraph{Derived, not proved} \status{d}. Assume $0\le\bo<\sqrt{\bt}<1$, $\varepsilon=0$, \textup{(SC)}, and that
+the concentration function $Q_i(r)=\sup_x\Prob(\abs{\xi_i-x}\le r)$ of each noise coordinate satisfies
+$Q_i(r)\le Kr^\gamma$ for some $\gamma>0$ (bounded densities: $\gamma=1$). Because $\nu(Y_t)\le r$ forces the $j$ most
+recent stochastic gradients to be at most $r/\sqrt{u_{j-1}}$ in absolute value, and each of them has a conditional
+concentration function at most $Q_i$ given the past, $\Prob(\nu(Y_t)\le r)\le\prod_{k<j}Q_i(r/\sqrt{u_k})$ for
+$j\le t$: negative moments $\E\nu(Y_t)^{-\alpha'}$ of every order $\alpha'<j\gamma$ are bounded uniformly in $t\ge j$.
+With $\min(1,x)\le x^{\alpha'}$ this should give the three ingredients above in H\"older form, which is all that
+Lemma~\ref{lem:noise} uses, and the conclusion of Theorem~\ref{thm:B}. I have not written this proof; the points to
+check are the Poisson equation with a kernel that is only H\"older in $x$ on average, and the first $j$ steps.
+
+\paragraph{Open} \status{o}. (1) $\varepsilon=0$, $\bo\ne\bt$ and a noise law with atoms: with an atom of mass $p$,
+$\nu(Y_t)$ can be of order $\bt^{j/2}$ with probability $p^j$, so negative moments of order $\alpha'$ exist only for
+$p<\bt^{\alpha'/2}$; the argument above would need $p_{\max}<\bt^{(1-\theta)/(2\theta)}$ for steps
+$\eta_t\propto t^{-\theta}$. Theorem~\ref{thm:A} shows that the difficulty is absent when $\bo=\bt$ (convexity
+replaces regularity). (2) $\bo^2\ge\bt$ (unbounded steps). (3) A condition on $(\bo,\bt)$ that implies \textup{(SC)}
+for all noise laws when $\bo\ne\bt$; the numerical search of Section~\ref{sec:multi} suggests one for $\bo\le\bt$.
+(4) Non-additive noise (the law of $\xi_t$ depending on $W_t$), where Proposition~\ref{prop:lyap} fails. (5) Rates.
+
+\paragraph{What a verifier should attack first.} (i) Lemma~\ref{lem:noise}: the martingale property
+$\E[U_{\gamma_t}(X_t)\mid\cF_{t-1}]=V_{\gamma_t}(X_{t-1})$ with an infinite-dimensional chain, and the measurability
+of $(g,x)\mapsto U_g(x)$. (ii) Theorem~\ref{thm:B}: the passage to $\Lambda=\sqrt{1+B}$ and the Lipschitz constant of
+$q$. (iii) Theorem~\ref{thm:A}, Step~1 at histories with $\nu(Y_t)=0$ when $\varepsilon=0$. (iv) The constant $23$
+and the threshold $6R$ of Proposition~\ref{prop:over}. (v) The numerical examples of Section~\ref{sec:multi}.
+\end{document}

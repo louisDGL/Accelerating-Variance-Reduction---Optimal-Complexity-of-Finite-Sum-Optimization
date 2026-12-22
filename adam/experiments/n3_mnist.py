@@ -12,17 +12,22 @@ a seed gives the paper's batches; gaps F - F_ref are recorded at the first updat
 Every method uses the same table and the same SAGA estimator omega = mean + lam W + (R_new - R_old)^T X_B / b and differs
 only in the step S (W <- W - S). Coordinatewise steps are projected on the gauge subspace 1^T S = 0 (softmax is invariant
 to W + 1 v^T; the polar factor of SAGA-Muon and the 'sign' control of muon/lab are in that subspace by construction).
-Cooldown: lr_t = lr_0 q^(t b / n) (t = number of updates already made), the paper's geometric schedule.
+Cooldown: lr_t = lr_0 q^(t b / n) (t = number of updates already made), the paper's geometric schedule. Adam-type
+ratios use the usual bias corrections 1/(1 - beta^t).
 
 Selection protocol (the paper's): median gap over the tuning seeds (0, 1) after 16 passes, i.e. after the 7031 updates
 that a 16-pass run makes; the selected configuration is run on the seeds 10..14 for 65 passes. Cooled methods are also
 given the configuration that minimises the median over the tuning seeds of the passes to 1e-6 within 65 passes
 ("oracle-tuned at 65 passes"; tuning runs of cooled methods are 65-pass runs, stopped early once they have reached
-1e-6 after the 16-pass mark, or when they stall: gap above 1e-6 that fell by less than 1 % over the last 5 passes).
+1e-6 after the 16-pass mark, or when they stall: gap above 1e-6 and best gap of the last 10 passes not 1 % below the
+best gap before). Grids: fixed for SAGA and SAGA-Muon (around the paper's selections); for the other methods a coarse
+scan (lr ratio 4, 9 values, 4 passes, seed 0, q = 0.85 for cooled methods) centres a ratio-2 grid of 6 lr x 5 q
+(cooled) or 8 lr per delta (constant step); the lr axis is extended by two ratio-2 values while the selected or the
+oracle value sits at an edge (at most two rounds).
 
 Usage (repository root, one BLAS thread):
-  python3 adam/experiments/n3_mnist.py ref                     # L-BFGS reference (cache adam/results/n3_mnist_ref.npz)
-  python3 adam/experiments/n3_mnist.py smoke                   # short runs of every family, timing
+  python3 adam/experiments/n3_mnist.py ref                     # L-BFGS reference (temporary cache, see REF)
+  python3 adam/experiments/n3_mnist.py smoke                   # short runs, comparison with the paper's checkpoints
   python3 adam/experiments/n3_mnist.py job --group A --workers N
   python3 adam/experiments/n3_mnist.py merge                   # group files -> adam/results/n3_mnist.json
   python3 adam/experiments/n3_mnist.py report                  # print the table of adam/results/n3_mnist.json
@@ -33,7 +38,6 @@ import os
 import platform
 import sys
 import time
-from itertools import product
 from pathlib import Path
 
 import numpy as np
@@ -42,14 +46,22 @@ from scipy.optimize import minimize
 
 ROOT = Path(__file__).resolve().parents[2]
 DATA = ROOT / "_scratch" / "neurips_review" / "repro" / "data" / "mnist.npz"
-REF = ROOT / "adam" / "results" / "n3_mnist_ref.npz"
-OUT = ROOT / "adam" / "results" / "n3_mnist.json"
+RES = ROOT / "adam" / "results"
+TINY = bool(os.environ.get("N3_TINY"))                       # test of the pipeline on a tiny protocol
+if TINY:
+    RES = Path("/tmp/adam-study/N3/tiny")
+    RES.mkdir(parents=True, exist_ok=True)
+REF = ROOT / "adam" / "results" / "n3_mnist_ref.npz"          # temporary cache, deleted by `merge --clean`
+OUT = RES / "n3_mnist.json"
+PAPER_JSON = ROOT / "muon" / "results" / "SVRG_mnist.json"
 LAM, B, K = 1e-4, 128, 10
 TUNE_PASSES, PASSES = 16, 65
 TUNE_SEEDS, SEEDS = (0, 1), (10, 11, 12, 13, 14)
 TARGETS = (1e-3, 1e-4, 1e-6)
 PAPER_FREF = 0.2672176806699085
 QS = (0.5, 0.65, 0.75, 0.85, 0.95)
+if TINY:
+    TUNE_PASSES, PASSES, TUNE_SEEDS, SEEDS, QS = 2, 3, (0,), (10, 11), (0.85, 0.95)
 
 G = {}                                    # data shared with the workers (fork)
 
@@ -100,18 +112,23 @@ def value_and_grad(flat):
     return float(loss + 0.5 * LAM * np.vdot(flat, flat)), g.ravel()
 
 
-def reference():
+def reference(compute=True):
+    """F_ref from L-BFGS-B with the paper's options (cached in REF); None if not cached and compute is False."""
     if REF.exists():
         with np.load(REF) as c:
             W, its, secs = c["W"], int(c["iterations"]), float(c["seconds"])
-    else:
+    elif compute:
         t0 = time.perf_counter()
         sol = minimize(value_and_grad, np.zeros(K * 784), method="L-BFGS-B", jac=True,
                        options={"ftol": 1e-15, "gtol": 1e-9, "maxiter": 2500, "maxcor": 12})
         W = sol.x.reshape(K, 784)
         W = W - W.mean(axis=0, keepdims=True)
         its, secs = int(sol.nit), time.perf_counter() - t0
-        np.savez(REF, W=W, iterations=its, seconds=secs)
+        tmp = REF.with_name(REF.stem + f"_{os.getpid()}.npz")
+        np.savez(tmp, W=W, iterations=its, seconds=secs)
+        os.replace(tmp, REF)
+    else:
+        return None
     v, g = value_and_grad(W.ravel())
     gn = float(np.linalg.norm(g))
     return {"objective": v, "iterations": its, "seconds": secs, "gradient_frobenius": gn,
@@ -133,7 +150,8 @@ def lbfgs_trace(fref, evals=65):
     vals = vals[:evals]
     best = np.minimum.accumulate(vals).tolist()
     hits = {str(t): next((i + 1 for i, v in enumerate(best) if v <= t), None) for t in TARGETS}
-    return {"gap_per_evaluation": vals, "best_so_far": best, "evaluations_to_target": hits}
+    return {"gap_per_evaluation": [float(f"{v:.6g}") for v in vals], "best_so_far": [float(f"{v:.6g}") for v in best],
+            "evaluations_to_target": hits}
 
 
 # ------------------------------------------------------------------ steps
@@ -143,17 +161,19 @@ def gauge(S):
 
 
 def polar_gauge(M):
+    """Polar factor on the gauge subspace, as maps.sharp(M, basis=gauge_basis) of muon/lab (rtol 1e-15)."""
     Q = G["Q"]
     U, s, Vt = np.linalg.svd(Q.T @ M, full_matrices=False)
     k = int(np.count_nonzero(s > 1e-15 * s[0]))
     return Q @ (U[:, :k] @ Vt[:k])
 
 
-def adam_ratio(st, omega, t1, b1, b2, eps, vsrc=None):
+def adam_ratio(st, g, t1, b1, b2, eps, vsrc=None):
+    """Bias-corrected m / (sqrt(v) + eps) after feeding g to m and g (or vsrc) to v; eps = 0 guards 0/0 as 0."""
     m, v = st["m"], st["v"]
     m *= b1
-    m += (1 - b1) * omega
-    g2 = omega if vsrc is None else vsrc
+    m += (1 - b1) * g
+    g2 = g if vsrc is None else vsrc
     v *= b2
     v += (1 - b2) * g2 * g2
     mh = m / (1 - b1 ** t1)
@@ -166,7 +186,7 @@ def adam_ratio(st, omega, t1, b1, b2, eps, vsrc=None):
     return r
 
 
-# Families: kind -> how the step is built. cfg keys: lr (or eta), q (cooled), b1, b2, eps, p, delta, D ('hess'|'sq').
+# Families: kind -> how the step is built. cfg keys: lr, q (cooled), delta (metrics).
 FAMILIES = {
     # paper's methods
     "SAGA":            dict(kind="saga", cooled=False),
@@ -181,6 +201,10 @@ FAMILIES = {
     "AdamSAGA":        dict(kind="adam", cooled=False, b1=0.9, b2=0.999, eps=1e-8),
     "Adam-rawv-cool":  dict(kind="rawv", cooled=True, b1=0.9, b2=0.999, eps=1e-8),
     "Adam-rawv-const": dict(kind="rawv", cooled=False, b1=0.9, b2=0.999, eps=1e-8),
+    # (3') the same with m_0 = full gradient at W_0 and v_0 = E[g_B^2] at W_0 from the initial table (no bias
+    # corrections): without it v = 0 on the pixels absent from the first batches while m != 0 (rawv diverges)
+    "Adam-rawv0-cool":  dict(kind="rawv0", cooled=True, b1=0.9, b2=0.999, eps=1e-8),
+    "Adam-rawv0-const": dict(kind="rawv0", cooled=False, b1=0.9, b2=0.999, eps=1e-8),
     # (4) SAGA in a diagonal metric (constant step), (5) feature-covariance metric
     "diagH-SAGA-p0.5": dict(kind="diag", cooled=False, D="hess", p=0.5),
     "diagH-SAGA-p1":   dict(kind="diag", cooled=False, D="hess", p=1.0),
@@ -191,9 +215,10 @@ FAMILIES = {
     "diagH-sign":      dict(kind="dsign", cooled=True, D="hess"),
     "diagH-Adam(0.9,0.99)": dict(kind="dadam", cooled=True, D="hess", b1=0.9, b2=0.99, eps=0.0),
     "cov-sign":        dict(kind="csign", cooled=True),
+    "cov-Adam(0.9,0.99)": dict(kind="cadam", cooled=True, b1=0.9, b2=0.99, eps=0.0),
 }
 DELTAS_DIAG = (1e-4, 1e-3, 1e-2)
-DELTAS_COV = (1e-4, 1e-3, 1e-2, 1e-1)
+DELTAS_COV = (2e-4, 1e-3, 5e-3, 2.5e-2)       # 2e-4: the paper's metric (Sigma/2 + lam I) up to the factor 2
 
 
 def cov_factor(delta, power):
@@ -214,23 +239,26 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
     R = residual_rows(X @ W.T, y)
     mean = (R.T @ X) / n
     st = {}
-    if kind in ("adam", "rawv", "dadam"):
+    if kind in ("adam", "rawv", "dadam", "cadam"):
         st["m"], st["v"] = np.zeros((K, d)), np.zeros((K, d))
+    if kind == "rawv0":                                # E[g_B^2] at W_0, sampling with replacement (n >> b)
+        second = (R * R).T @ G["X2"] / n
+        st["m"], st["v"] = mean.copy(), mean * mean + (second - mean * mean) / B
     needD = kind in ("diag", "dsign", "dadam")
     if needD:
-        X2mean = None
-        if fam["D"] == "hess":
-            P = R + np.eye(K)[y]
-            Dsum = ((P * (1 - P)).T @ (X * X))
-        else:
-            Dsum = ((R * R).T @ (X * X))
-        Dstep = Dsum / n + (LAM if fam["D"] == "hess" else 0.0)
         onehot = np.eye(K)
+        X2 = G["X2"]
+        if fam["D"] == "hess":
+            P = R + onehot[y]
+            Dsum = (P * (1 - P)).T @ X2
+        else:
+            Dsum = (R * R).T @ X2
+        Dstep = Dsum / n + (LAM if fam["D"] == "hess" else 0.0)
     if kind == "cov":
         M = cov_factor(cfg["delta"], -1.0)
-    if kind == "csign":
+    if kind in ("csign", "cadam"):
         Mh = cov_factor(cfg["delta"], -0.5)
-    lr0 = cfg.get("lr", cfg.get("eta"))
+    lr0 = cfg["lr"]
     q = cfg.get("q", 1.0)
     b1, b2, eps = fam.get("b1"), fam.get("b2"), fam.get("eps")
     grads, steps = n, 0
@@ -259,6 +287,13 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
         elif kind == "rawv":
             raw = cur.T @ Xb / B + LAM * W
             S = gauge(lr * adam_ratio(st, omega, steps + 1, b1, b2, eps, vsrc=raw))
+        elif kind == "rawv0":
+            raw = cur.T @ Xb / B + LAM * W
+            st["m"] *= b1
+            st["m"] += (1 - b1) * omega
+            st["v"] *= b2
+            st["v"] += (1 - b2) * raw * raw
+            S = gauge(lr * st["m"] / (np.sqrt(st["v"]) + eps))
         elif kind == "diag":
             S = gauge(lr * omega / (Dstep + cfg["delta"]) ** fam["p"])
         elif kind == "dsign":
@@ -269,10 +304,12 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
             S = lr * (omega @ M)
         elif kind == "csign":
             S = lr * (gauge(np.sign(omega @ Mh)) @ Mh)
+        elif kind == "cadam":
+            S = lr * (gauge(adam_ratio(st, omega @ Mh, steps + 1, b1, b2, eps)) @ Mh)
         else:
             raise ValueError(kind)
         if needD:
-            Xb2 = Xb * Xb
+            Xb2 = X2[idx]
             if fam["D"] == "hess":
                 Pc, Po = cur + onehot[y[idx]], old + onehot[y[idx]]
                 Dsum += (Pc * (1 - Pc) - Po * (1 - Po)).T @ Xb2
@@ -283,7 +320,7 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
         W -= S
         steps += 1
         grads += B
-        if needD and steps % period == 0:
+        if needD and steps % period == 0:              # metric refreshed once per pass from the table
             Dstep = Dsum / n + (LAM if fam["D"] == "hess" else 0.0)
         if steps == u16 or grads >= checkpoint:
             elapsed += time.perf_counter() - t0
@@ -303,14 +340,15 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
                     if hit6 is not None:
                         status = "stopped: reached 1e-6"
                         break
-                    past = [p for p in points if p[1] <= grads / n - 5 + 1e-9]
-                    if past and gap > 1e-6 and gap > 0.99 * past[-1][3]:
+                    old_pts = [p[3] for p in points if p[1] <= grads / n - 10 + 1e-9]
+                    if old_pts and gap > 1e-6 and min(p[3] for p in points) > 0.99 * min(old_pts):
                         status = "stopped: stalled"
                         break
             t0 = time.perf_counter()
-    elapsed += time.perf_counter() - t0 if status == "complete" else 0.0
-    if status == "complete" and points[-1][0] != steps:
-        points.append([steps, grads / n, elapsed, objective(W) - fref])
+    if status == "complete":
+        elapsed += time.perf_counter() - t0
+        if points[-1][0] != steps:
+            points.append([steps, grads / n, elapsed, objective(W) - fref])
     if gap_mark is None and status == "diverged":
         gap_mark = float("inf")
     return {"name": name, "cfg": cfg, "seed": seed, "points": points, "gap_at_16": gap_mark, "status": status,
@@ -323,13 +361,13 @@ def pass_to(points, target):
 
 
 def coarse_grid(name, delta=None):
-    """Coarse scan (ratio 4) used to centre the ratio-2 grids of the new methods."""
+    """Coarse scan (ratio 4, 9 values) used to centre the ratio-2 grids of the new methods."""
     kind = FAMILIES[name]["kind"]
-    base = {"sign": 1e-3, "adam": 1e-3, "rawv": 1e-3, "dsign": 1e-4, "dadam": 1e-4, "csign": 1e-3,
-            "diag": 1e-2, "cov": 1e-3}[kind]
+    base = {"sign": 1e-3, "adam": 1e-3, "rawv": 1e-3, "rawv0": 1e-3, "dsign": 1e-4, "dadam": 1e-4, "csign": 1e-4, "cadam": 1e-4,
+            "diag": 1e-2, "cov": 1e-2}[kind]
     out = []
-    for k in range(-4, 5):
-        c = {"lr": base * 4.0 ** k}
+    for k in (range(-1, 2) if TINY else range(-4, 5)):
+        c = {"lr": float(base * 4.0 ** k)}
         if FAMILIES[name]["cooled"]:
             c["q"] = 0.85
         if delta is not None:
@@ -340,6 +378,8 @@ def coarse_grid(name, delta=None):
 
 def fine_grid(name, centre, delta=None, lo=-3, hi=2):
     out = []
+    if TINY:
+        lo, hi = -1, 0
     qs = QS if FAMILIES[name]["cooled"] else (1.0,)
     for k in range(lo, hi + 1):
         for q in qs:
@@ -353,10 +393,16 @@ def fine_grid(name, centre, delta=None, lo=-3, hi=2):
 
 
 def fixed_grids():
-    return {
+    out = {
         "SAGA": [{"lr": v} for v in (0.5, 0.6, 0.7, 0.85, 1.0, 1.25, 1.5, 1.75, 2.0, 2.4)],
         "SAGA-Muon": [{"lr": v, "q": q} for v in (0.005, 0.01, 0.02, 0.04, 0.08, 0.16) for q in QS],
     }
+    if TINY:
+        out = {k: v[:2] for k, v in out.items()}
+    return out
+
+
+VALIDATE = [("SAGA", {"lr": 1.25}), ("SAGA-Muon", {"lr": 0.04, "q": 0.85})]     # the paper's selected rules
 
 
 def key(c):
@@ -365,6 +411,7 @@ def key(c):
 
 def _work(task):
     name, cfg, seed, passes, early = task
+    np.seterr(all="ignore")
     try:
         return run(name, cfg, seed, passes, early=early)
     except Exception as e:                      # keep the pool alive; report the failure
@@ -386,104 +433,158 @@ class Tuner:
     def __init__(self, pool, log):
         self.pool, self.log, self.res = pool, log, {}
 
-    def ensure(self, name, cfgs, passes, early):
-        todo = [(name, c, s, passes, early) for c in cfgs for s in TUNE_SEEDS
-                if (name, key(c), s) not in self.res]
-        for r in self.pool.imap_unordered(_work, todo):
+    def run_tasks(self, tasks):
+        todo = [t for t in tasks if (t[0], key(t[1]), t[2]) not in self.res]
+        todo.sort(key=lambda t: -t[3])                 # long runs first: shorter tail
+        t0 = time.time()
+        for r in self.pool.imap_unordered(_work, todo, chunksize=1):
             self.res[(r["name"], key(r["cfg"]), r["seed"])] = r
-        self.log(f"  {name}: {len(todo)} runs")
+        self.log(f"  {len(todo)} tuning runs in {time.time() - t0:.0f} s")
 
     def runs(self, name, c):
         return [self.res[(name, key(c), s)] for s in TUNE_SEEDS]
 
 
-def tune_family(T, name, cfgs, log, extend=True, coarse_seed_only=False):
-    """Run the grid on the tuning seeds, extend the lr axis by two values (ratio 2) while the selection sits at an edge
-    (at most twice), select by the 16-pass score and (cooled) by the oracle score."""
-    fam = FAMILIES[name]
-    cooled = fam["cooled"]
-    passes = PASSES if cooled else TUNE_PASSES
-    grid = list(cfgs)
-    rounds = 0
-    while True:
-        T.ensure(name, grid, passes, early=cooled)
-        sc = {key(c): score16(T.runs(name, c)) for c in grid}
-        best = min(grid, key=lambda c: sc[key(c)])
-        chosen = [best]
-        if cooled:
-            so = {key(c): (score_oracle(T.runs(name, c)), sc[key(c)]) for c in grid}
-            chosen.append(min(grid, key=lambda c: so[key(c)]))
-        lrs = sorted({c["lr"] for c in grid if c.get("delta") == best.get("delta")})
-        ratio = lrs[1] / lrs[0] if len(lrs) > 1 else 2.0
-        add = []
-        for c in chosen:
-            same = sorted({g["lr"] for g in grid if g.get("delta") == c.get("delta")})
-            for edge, direction in ((same[0], -1), (same[-1], 1)):
-                if c["lr"] == edge and extend:
-                    for k in (1, 2):
-                        for g in grid:
-                            if g["lr"] == edge and g.get("delta") == c.get("delta"):
-                                h = dict(g)
-                                h["lr"] = float(edge * min(ratio, 2.0) ** (direction * k))
-                                if all(key(h) != key(x) for x in grid + add):
-                                    add.append(h)
-        if not add or rounds >= 2:
-            break
-        grid += add
-        rounds += 1
-        log(f"  {name}: extending the lr axis by {len(add)} configurations")
-    out = {"grid": grid, "scores16": {key(c): sc[key(c)] for c in grid}, "selected": best,
-           "extensions": rounds}
-    lr_axis = sorted({c["lr"] for c in grid if c.get("delta") == best.get("delta")})
-    out["selected_at_lr_edge"] = best["lr"] in (lr_axis[0], lr_axis[-1])
-    if cooled:
-        out["selected_at_q_edge"] = best["q"] in (QS[0], QS[-1])
+def _choices(T, name, grid):
+    sc = {key(c): score16(T.runs(name, c)) for c in grid}
+    best = min(grid, key=lambda c: sc[key(c)])
+    out = {"best": best, "sc": sc}
+    if FAMILIES[name]["cooled"]:
         so = {key(c): score_oracle(T.runs(name, c)) for c in grid}
-        orc = min(grid, key=lambda c: (so[key(c)], sc[key(c)]))
-        out["oracle"] = orc
-        out["oracle_passes_1e-6"] = {key(c): so[key(c)] for c in grid}
-        out["oracle_at_lr_edge"] = orc["lr"] in (lr_axis[0], lr_axis[-1]) if orc.get("delta") == best.get("delta") \
-            else None
-        out["oracle_at_q_edge"] = orc["q"] in (QS[0], QS[-1])
-    if "delta" in best:
-        deltas = sorted({c["delta"] for c in grid})
-        out["selected_at_delta_edge"] = best["delta"] in (deltas[0], deltas[-1])
-    out["tuning_runs"] = [{"cfg": c, "seed": s, "gap_at_16": T.res[(name, key(c), s)]["gap_at_16"],
-                           "status": T.res[(name, key(c), s)]["status"],
-                           "passes_to": {str(t): pass_to(T.res[(name, key(c), s)]["points"], t) for t in TARGETS},
-                           "last": T.res[(name, key(c), s)]["points"][-1] if T.res[(name, key(c), s)]["points"]
-                           else None}
-                          for c in grid for s in TUNE_SEEDS]
-    log(f"  {name}: selected {best} (16-pass median gap {sc[key(best)]:.3g})"
-        + (f"; oracle {out['oracle']} ({out['oracle_passes_1e-6'][key(out['oracle'])]} passes)" if cooled else ""))
+        out["oracle"] = min(grid, key=lambda c: (so[key(c)], sc[key(c)]))
+        out["so"] = so
     return out
 
 
-def centre_from_coarse(T, name, delta, log):
-    cg = coarse_grid(name, delta)
-    todo = [(name, c, 0, 4, False) for c in cg]
-    res = list(T.pool.imap(_work, todo))
-    gaps = [r["points"][-1][3] if r["status"] == "complete" and r["points"] else np.inf for r in res]
-    i = int(np.argmin(gaps))
-    log(f"  coarse {name} delta={delta}: " + ", ".join(f"{c['lr']:.2g}:{g:.2g}" for c, g in zip(cg, gaps)))
-    return cg[i]["lr"], [{"cfg": c, "gap_at_4": g} for c, g in zip(cg, gaps)]
+def _lr_axis(grid, delta):
+    return sorted({c["lr"] for c in grid if c.get("delta") == delta})
+
+
+def edge_extension(T, name, grid):
+    ch = _choices(T, name, grid)
+    add = []
+    for c in [ch["best"]] + ([ch["oracle"]] if "oracle" in ch else []):
+        same = _lr_axis(grid, c.get("delta"))
+        if len(same) < 2:
+            continue
+        for edge, direction, ratio in ((same[0], -1, same[1] / same[0]), (same[-1], 1, same[-1] / same[-2])):
+            if c["lr"] != edge:
+                continue
+            for k in (1, 2):
+                for g in grid:
+                    if g["lr"] == edge and g.get("delta") == c.get("delta"):
+                        h = dict(g)
+                        h["lr"] = float(edge * min(ratio, 2.0) ** (direction * k))
+                        if all(key(h) != key(x) for x in grid + add):
+                            add.append(h)
+    return add
+
+
+def analyze(T, name, grid, rounds):
+    cooled = FAMILIES[name]["cooled"]
+    ch = _choices(T, name, grid)
+    best, sc = ch["best"], ch["sc"]
+    out = {"grid_size": len(grid), "scores16": {key(c): sc[key(c)] for c in grid}, "selected": best,
+           "extensions": rounds}
+    axis = _lr_axis(grid, best.get("delta"))
+    out["selected_at_lr_edge"] = best["lr"] in (axis[0], axis[-1])
+    if cooled:
+        orc, so = ch["oracle"], ch["so"]
+        out["selected_at_q_edge"] = best["q"] in (QS[0], QS[-1])
+        out["oracle"] = orc
+        out["oracle_passes_1e-6"] = {key(c): so[key(c)] for c in grid}
+        oaxis = _lr_axis(grid, orc.get("delta"))
+        out["oracle_at_lr_edge"] = orc["lr"] in (oaxis[0], oaxis[-1])
+        out["oracle_at_q_edge"] = orc["q"] in (QS[0], QS[-1])
+    if "delta" in best:
+        deltas = sorted({c["delta"] for c in grid})
+        out["selected_at_delta_edge"] = len(deltas) > 1 and best["delta"] in (deltas[0], deltas[-1])
+    out["tuning_runs"] = []
+    for c in grid:
+        for s in TUNE_SEEDS:
+            r = T.res[(name, key(c), s)]
+            out["tuning_runs"].append({
+                "cfg": c, "seed": s, "gap_at_16": r["gap_at_16"], "status": r["status"],
+                "passes_to": {str(t): pass_to(r["points"], t) for t in TARGETS},
+                "last": r["points"][-1] if r["points"] else None, "error": r.get("error")})
+    T.log(f"  {name}: selected {best} (16-pass median gap {sc[key(best)]:.3g})"
+          + (f"; oracle {out['oracle']} ({out['oracle_passes_1e-6'][key(out['oracle'])]} passes to 1e-6)"
+             if cooled else ""))
+    return out
+
+
+def tune_group(T, grids, log):
+    """Run every grid on the tuning seeds in one pool pass; then extend the lr axis of the families whose selected or
+    oracle value sits at an edge (two values per round, at most two rounds), all families together."""
+    rounds = {nm: 0 for nm in grids}
+    while True:
+        tasks = []
+        for nm, grid in grids.items():
+            cooled = FAMILIES[nm]["cooled"]
+            tasks += [(nm, c, s, PASSES if cooled else TUNE_PASSES, cooled) for c in grid for s in TUNE_SEEDS]
+        T.run_tasks(tasks)
+        more = False
+        for nm, grid in grids.items():
+            add = edge_extension(T, nm, grid)
+            if add and rounds[nm] < 2:
+                grid += add
+                rounds[nm] += 1
+                more = True
+                log(f"  {nm}: extending the lr axis by {len(add)} configurations")
+        if not more:
+            break
+    return {nm: analyze(T, nm, grid, rounds[nm]) for nm, grid in grids.items()}
+
+
+def family_deltas(name, data, grp=None):
+    kind = FAMILIES[name]["kind"]
+    grp = grp or {}
+    if name in grp.get("deltas", {}):
+        return list(grp["deltas"][name])
+    if kind == "diag":
+        return list(grp.get("deltas_diag", DELTAS_DIAG))
+    if kind == "cov":
+        return list(grp.get("deltas_cov", DELTAS_COV))
+    if kind in ("dsign", "dadam"):
+        return [data["families"].get("diagH-SAGA-p0.5", {}).get("selected", {}).get("delta", 1e-3)]
+    if kind in ("csign", "cadam"):
+        return [data["families"].get("cov-SAGA", {}).get("selected", {}).get("delta", 1e-3)]
+    return [None]
 
 
 GROUPS = {
-    "A": dict(stage1=["SAGA", "SAGA-Muon", "SAGA-sign", "Adam(0,0.9)", "Adam(0.9,0.9)", "Adam(0.9,0.99)",
-                      "diagH-SAGA-p0.5", "diagH-SAGA-p1"],
+    "A": dict(stage1=["SAGA", "SAGA-Muon", "SAGA-sign", "Adam(0,0.9)"], stage2=[], validate=True),
+    "B": dict(stage1=["Adam(0.9,0.9)", "Adam(0.9,0.99)", "Adam(0.9,0.999)", "Adam(0.5,0.5)"], stage2=[]),
+    "C": dict(stage1=["cov-SAGA"], stage2=["cov-sign", "cov-Adam(0.9,0.99)"]),
+    "D": dict(stage1=["diagH-SAGA-p0.5", "diagH-SAGA-p1", "diagG-SAGA-p0.5", "diagG-SAGA-p1"],
               stage2=["diagH-sign", "diagH-Adam(0.9,0.99)"]),
-    "B": dict(stage1=["Adam(0.9,0.999)", "Adam(0.5,0.5)", "AdamSAGA", "Adam-rawv-cool", "Adam-rawv-const",
-                      "diagG-SAGA-p0.5", "diagG-SAGA-p1", "cov-SAGA"],
-              stage2=["cov-sign"]),
+    "E": dict(stage1=["AdamSAGA", "Adam-rawv-cool", "Adam-rawv-const"], stage2=[]),
+    # added while A-E ran: cov-SAGA selected the largest delta of DELTAS_COV in group C, so C2 reruns it with the delta
+    # axis extended (C2 replaces C in `merge`); the initialised raw-v Adam (3') after E's coarse scan showed that rawv
+    # diverges for every lr >= 2.5e-4
+    "C2": dict(stage1=["cov-SAGA", "Adam-rawv0-cool", "Adam-rawv0-const"], stage2=["cov-sign", "cov-Adam(0.9,0.99)"],
+               deltas_cov=(2e-4, 1e-3, 5e-3, 2.5e-2, 0.1, 0.4, 1.6)),
+    # C2 selected delta = 1.6, again the largest: C3 reruns cov-SAGA and stage 2 with the delta axis extended further
+    "C3": dict(stage1=["cov-SAGA"], stage2=["cov-sign", "cov-Adam(0.9,0.99)"],
+               deltas_cov=(2e-4, 1e-3, 5e-3, 2.5e-2, 0.1, 0.4, 1.6, 6.4, 25.6, 102.4)),
+    # D selected delta = 1e-4 (lowest) for p = 1/2 and 1e-2 (highest) for p = 1: D2 reruns the four diagonal families
+    # with the delta axis extended on the side of the edge (D2 replaces D in `merge`)
+    "D2": dict(stage1=["diagH-SAGA-p0.5", "diagH-SAGA-p1", "diagG-SAGA-p0.5", "diagG-SAGA-p1"],
+               stage2=["diagH-sign", "diagH-Adam(0.9,0.99)"],
+               deltas={"diagH-SAGA-p0.5": (1e-6, 1e-5, 1e-4, 1e-3), "diagG-SAGA-p0.5": (1e-6, 1e-5, 1e-4, 1e-3),
+                       "diagH-SAGA-p1": (1e-3, 1e-2, 3e-2, 0.1, 0.3), "diagG-SAGA-p1": (1e-3, 1e-2, 3e-2, 0.1, 0.3)}),
 }
+
+
+def compact_points(points):
+    return [[int(p[0]), round(float(p[1]), 5), round(float(p[2]), 3), float(f"{p[3]:.6g}")] for p in points]
 
 
 def job(args):
     from multiprocessing import Pool
     t_start = time.time()
     setup()
-    out_path = ROOT / "adam" / "results" / f"n3_mnist_{args.group}.json"
+    out_path = RES / f"n3_mnist_{args.group}.json"
     logs = []
 
     def log(s):
@@ -491,67 +592,79 @@ def job(args):
         print(line, flush=True)
         logs.append(line)
 
-    data = {"group": args.group, "reference": G["ref"], "families": {}, "coarse": {}, "confirm": {},
-            "platform": platform.platform(), "numpy": np.__version__, "scipy": scipy.__version__,
-            "workers": args.workers, "node": platform.node()}
+    data = {"group": args.group, "reference": G["ref"], "fref_used": G["fref"], "families": {}, "coarse": {},
+            "confirm": {}, "platform": platform.platform(), "numpy": np.__version__, "scipy": scipy.__version__,
+            "workers": args.workers}
+    log(f"group {args.group}: F_ref used {G['fref']!r} ({'own L-BFGS' if G['ref'] else 'paper value'})")
 
     def save():
         data["log"] = logs
-        out_path.write_text(json.dumps(data, indent=1, allow_nan=True) + "\n")
+        out_path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=True) + "\n")
 
-    deadline = t_start + 60 * args.minutes
     grp = GROUPS[args.group]
+    fixed = fixed_grids()
     with Pool(args.workers) as pool:
         T = Tuner(pool, log)
-        fixed = fixed_grids()
         for stage in ("stage1", "stage2"):
-            for name in grp[stage]:
-                if time.time() > deadline - 360:
-                    log(f"skip {name}: too close to the deadline")
+            names = grp[stage]
+            if not names:
+                continue
+            deltas = {nm: family_deltas(nm, data, grp) for nm in names}
+            coarse_tasks = [(nm, c, 0, 4, False) for nm in names if nm not in fixed
+                            for dl in deltas[nm] for c in coarse_grid(nm, dl)]
+            cres = {}
+            for r in pool.imap_unordered(_work, coarse_tasks, chunksize=1):
+                cres[(r["name"], key(r["cfg"]))] = r
+            grids = {}
+            for nm in names:
+                if nm in fixed:
+                    grids[nm] = list(fixed[nm])
                     continue
-                fam = FAMILIES[name]
-                deltas = [None]
-                if fam["kind"] == "diag":
-                    deltas = list(DELTAS_DIAG)
-                elif fam["kind"] == "cov":
-                    deltas = list(DELTAS_COV)
-                elif fam["kind"] in ("dsign", "dadam"):
-                    deltas = [data["families"].get("diagH-SAGA-p0.5", {}).get("selected", {}).get("delta", 1e-3)]
-                elif fam["kind"] == "csign":
-                    deltas = [data["families"].get("cov-SAGA", {}).get("selected", {}).get("delta", 1e-2)]
-                if name in fixed:
-                    grid = fixed[name]
-                else:
-                    grid = []
-                    for dl in deltas:
-                        centre, coarse = centre_from_coarse(T, name, dl, log)
-                        data["coarse"][f"{name}|{dl}"] = coarse
-                        if fam["cooled"]:
-                            grid += fine_grid(name, centre, dl, lo=-3, hi=2)
-                        else:
-                            grid += fine_grid(name, centre, dl, lo=-4, hi=3)
-                data["families"][name] = tune_family(T, name, grid, log)
-                save()
-        # confirmation: selected (and oracle) configurations on the fresh seeds, 65 passes
+                grids[nm] = []
+                for dl in deltas[nm]:
+                    cg = coarse_grid(nm, dl)
+                    gaps = []
+                    for c in cg:
+                        r = cres[(nm, key(c))]
+                        gaps.append(r["points"][-1][3] if r["status"] == "complete" and r["points"] else np.inf)
+                    i = int(np.argmin(gaps))
+                    data["coarse"][f"{nm}|{dl}"] = [{"cfg": c, "gap_at_4": g} for c, g in zip(cg, gaps)]
+                    log(f"  coarse {nm} delta={dl}: " + ", ".join(f"{c['lr']:.2g}:{g:.2g}" for c, g in zip(cg, gaps)))
+                    if FAMILIES[nm]["cooled"]:
+                        grids[nm] += fine_grid(nm, cg[i]["lr"], dl, lo=-3, hi=2)
+                    else:
+                        grids[nm] += fine_grid(nm, cg[i]["lr"], dl, lo=-4, hi=3)
+            data["families"].update(tune_group(T, grids, log))
+            save()
+        # confirmation: selected (and oracle) configurations, and the paper's rules, on the fresh seeds, 65 passes
         todo = []
         for name, fr in data["families"].items():
-            for label in ("selected", "oracle"):
-                if label in fr and not (label == "oracle" and key(fr["oracle"]) == key(fr["selected"])):
-                    todo += [(name + ("" if label == "selected" else " [oracle]"), name, fr[label], s)
-                             for s in SEEDS]
-        log(f"confirmation: {len(todo)} runs")
-        res = list(pool.imap_unordered(_work, [(nm, c, s, PASSES, False) for (_, nm, c, s) in todo]))
+            todo.append((name, name, fr["selected"]))
+            if "oracle" in fr and key(fr["oracle"]) != key(fr["selected"]):
+                todo.append((name + " [oracle]", name, fr["oracle"]))
+        if grp.get("validate"):
+            for name, cfg in VALIDATE:
+                todo.append((name + " [paper rule]", name, cfg))
+        tasks = []
+        for lab, nm, c in todo:
+            if not any(nm == nm2 and key(c) == key(c2) for (_, nm2, c2, _) in tasks):
+                tasks += [(lab, nm, c, s) for s in SEEDS]
+        log(f"confirmation: {len(tasks)} runs")
+        res = list(pool.imap_unordered(_work, [(nm, c, s, PASSES, False) for (_, nm, c, s) in tasks], chunksize=1))
         bykey = {}
-        for (lab, nm, c, s) in todo:
+        for (lab, nm, c, s) in tasks:
             bykey.setdefault(lab, {"family": nm, "cfg": c, "runs": []})
         for r in res:
-            for (lab, nm, c, s) in todo:
-                if nm == r["name"] and key(c) == key(r["cfg"]) and s == r["seed"]:
-                    bykey[lab]["runs"].append(r)
-                    break
+            lab = next(lab for (lab, nm, c, s) in tasks if nm == r["name"] and key(c) == key(r["cfg"]))
+            rr = dict(r)
+            rr["points"] = compact_points(r["points"])
+            bykey[lab]["runs"].append(rr)
+        aliases = {lab: lab2 for lab, nm, c in todo for (lab2, nm2, c2, _) in tasks
+                   if nm == nm2 and key(c) == key(c2) and lab != lab2}
         data["confirm"] = bykey
+        data["confirm_aliases"] = aliases
         save()
-    # timing on one process (the pool is closed): 2 passes of each confirmed configuration, seed 10
+    # timing on one process (the pool is closed): 3 passes of each confirmed configuration, seed 10
     log("timing")
     timing = {}
     for lab, v in data["confirm"].items():
@@ -563,11 +676,12 @@ def job(args):
     log("done")
 
 
-def setup():
+def setup(compute_ref=False):
     X, y = load()
     G["X"], G["y"] = X, y
-    G["ref"] = reference()
-    G["fref"] = G["ref"]["objective"]
+    G["X2"] = X * X
+    G["ref"] = reference(compute=compute_ref)
+    G["fref"] = G["ref"]["objective"] if G["ref"] else PAPER_FREF
     C = np.eye(K) - np.full((K, K), 1.0 / K)
     G["Q"] = np.linalg.qr(C[:, :K - 1])[0]
     S = (X.T @ X) / X.shape[0]
@@ -576,14 +690,16 @@ def setup():
 
 
 # ------------------------------------------------------------------ summaries
-def summarize(runs):
+def summarize(runs, shift=0.0):
+    runs = sorted(runs, key=lambda r: r["seed"])
+    pts = [[[p[0], p[1], p[2], p[3] + shift] for p in r["points"]] for r in runs]
     out = {"seeds": [r["seed"] for r in runs], "status": [r["status"] for r in runs]}
     for t in TARGETS:
-        p = [pass_to(r["points"], t) for r in runs]
+        p = [pass_to(q, t) for q in pts]
         hit = [x for x in p if x is not None]
         out[f"passes_to_{t:g}"] = {"median": float(np.median(hit)) if hit else None, "reached": len(hit),
                                    "per_seed": p}
-    fin = [r["points"][-1][3] for r in runs if r["points"]]
+    fin = [q[-1][3] for q in pts if q]
     out["final_gap_median"] = float(np.median(fin)) if fin else None
     out["final_gap_range"] = [float(min(fin)), float(max(fin))] if fin else None
     out["seconds_per_update_in_pool"] = float(np.median([r["seconds_per_update"] for r in runs]))
@@ -591,42 +707,74 @@ def summarize(runs):
 
 
 def merge(args):
-    parts = [ROOT / "adam" / "results" / f"n3_mnist_{g}.json" for g in ("A", "B")]
+    parts = [RES / f"n3_mnist_{g}.json" for g in sorted(GROUPS)]       # later groups (C2) replace earlier ones
     datas = [json.loads(p.read_text()) for p in parts if p.exists()]
-    setup_data = {}
-    if REF.exists():
-        G["X"], G["y"] = load()
-        setup_data = reference()
-        G["fref"] = setup_data["objective"]
-        setup_data["lbfgs"] = lbfgs_trace(G["fref"])
+    G["X"], G["y"] = load()
+    ref = reference(compute=True)
+    fref = ref["objective"]
+    t0 = time.perf_counter()
+    ref["lbfgs"] = lbfgs_trace(fref)
+    ref["lbfgs"]["seconds_65_evaluations"] = time.perf_counter() - t0
+    X = G["X"]
+    t0 = time.perf_counter()
+    Sig = (X.T @ X) / X.shape[0]
+    t1 = time.perf_counter()
+    h, V = np.linalg.eigh(Sig)
+    t2 = time.perf_counter()
+    P = softmax_rows(X @ np.zeros((784, K)))
+    t3 = time.perf_counter()
+    _ = (P.T @ X) / X.shape[0]
+    t4 = time.perf_counter()
+    setup_cost = {"sigma_seconds": t1 - t0, "eigh_seconds": t2 - t1, "full_gradient_seconds": t4 - t2,
+                  "note": "one process, one BLAS thread, on the node that ran `merge`",
+                  "sigma_top_eigenvalues": [float(v) for v in h[::-1][:5]],
+                  "sigma_eigenvalues_below_1e-10": int((h < 1e-10).sum()), "trace_sigma": float(h.sum())}
     out = {"description": "N3, Adam study: table-fed coordinatewise steps vs SAGA and SAGA-Muon, ridge softmax MNIST",
+           "command": "python3 adam/experiments/n3_mnist.py job --group G (G = A, B, C, C2, C3, D, D2, E; one node each), then merge",
            "protocol": {"batch": B, "lambda": LAM, "tuning_passes": TUNE_PASSES, "passes": PASSES,
                         "tuning_seeds": TUNE_SEEDS, "confirmation_seeds": SEEDS, "q_grid": QS,
-                        "deltas_diag": DELTAS_DIAG, "deltas_cov": DELTAS_COV,
+                        "deltas_diag": DELTAS_DIAG, "deltas_cov": DELTAS_COV, "groups": GROUPS,
                         "checkpoint_columns": ["steps", "passes", "loop_seconds", "F_minus_F_ref"]},
-           "reference": setup_data, "groups": {}, "summary": {}}
+           "reference": ref, "setup_cost": setup_cost, "groups": {}, "families": {}, "confirm": {}, "summary": {}}
     for d in datas:
         g = d["group"]
-        out["groups"][g] = {k: d[k] for k in ("platform", "numpy", "scipy", "workers", "node", "log",
-                                              "wall_seconds", "timing_one_process", "coarse") if k in d}
-        for name, fr in d["families"].items():
-            out.setdefault("families", {})[name] = fr
+        shift = d["fref_used"] - fref
+        out["groups"][g] = {k: d[k] for k in ("platform", "numpy", "scipy", "workers", "log", "wall_seconds",
+                                              "timing_one_process", "coarse", "fref_used", "confirm_aliases")
+                            if k in d}
+        out["groups"][g]["gap_shift_applied_to_confirmation"] = shift
+        replaced = set(d["families"])                  # a later group (C2, D2) replaces every entry of its families
+        for book in (out["summary"], out["confirm"]):
+            for lab in [lab for lab, v in book.items() if v.get("family") in replaced]:
+                del book[lab]
+        out["families"].update(d["families"])
         for lab, v in d["confirm"].items():
-            out.setdefault("confirm", {})[lab] = v
-            s = summarize(v["runs"])
-            s["cfg"] = v["cfg"]
-            s["family"] = v["family"]
+            out["confirm"][lab] = v
+            s = summarize(v["runs"], shift)
+            s["cfg"], s["family"], s["group"] = v["cfg"], v["family"], g
             s["seconds_per_update_one_process"] = d.get("timing_one_process", {}).get(lab)
-            fr = d["families"][v["family"]]
+            fr = d["families"].get(v["family"], {})
             if lab.endswith("[oracle]"):
                 s["at_lr_edge"], s["at_q_edge"] = fr.get("oracle_at_lr_edge"), fr.get("oracle_at_q_edge")
+            elif lab.endswith("[paper rule]"):
+                pass
             else:
                 s["at_lr_edge"] = fr.get("selected_at_lr_edge")
                 s["at_q_edge"] = fr.get("selected_at_q_edge")
                 s["at_delta_edge"] = fr.get("selected_at_delta_edge")
+                s["grid_size"] = fr.get("grid_size")
             out["summary"][lab] = s
-    OUT.write_text(json.dumps(out, indent=1, allow_nan=True) + "\n")
-    print(f"wrote {OUT.relative_to(ROOT)}")
+        for lab, lab2 in d.get("confirm_aliases", {}).items():
+            out["summary"][lab] = dict(out["summary"].get(lab2, {}), alias_of=lab2)
+    OUT.write_text(json.dumps(out, separators=(",", ":"), allow_nan=True) + "\n")
+    print(f"wrote {OUT.name} ({OUT.stat().st_size / 1e6:.2f} MB)")
+    if args.clean and not TINY:
+        for p in parts:
+            if p.exists():
+                p.unlink()
+        if REF.exists():
+            REF.unlink()
+        print("removed the group files and the reference cache")
     report(args)
 
 
@@ -634,35 +782,49 @@ def report(args):
     d = json.loads(OUT.read_text())
     ref = d["reference"]
     print(f"F_ref = {ref.get('objective')!r}, certificate {ref.get('gap_upper_bound'):.3g}, "
-          f"paper difference {ref.get('difference_to_paper'):.3g}")
+          f"difference to the paper's F_ref {ref.get('difference_to_paper'):.3g}")
     if "lbfgs" in ref:
         print("L-BFGS evaluations to targets:", ref["lbfgs"]["evaluations_to_target"],
               "best gap after 65:", f"{ref['lbfgs']['best_so_far'][-1]:.3g}")
-    fmt = "{:<30} {:<44} {:>13} {:>13} {:>13} {:>10} {:>8} {:>6}"
+    fmt = "{:<34} {:<46} {:>11} {:>11} {:>11} {:>9} {:>7} {:>8}"
     print(fmt.format("method", "configuration", "1e-3", "1e-4", "1e-6", "final", "us/upd", "edge"))
     for lab, s in d["summary"].items():
+        if "cfg" not in s:
+            continue
         cells = []
         for t in TARGETS:
             p = s[f"passes_to_{t:g}"]
-            cells.append(f"{p['median']:.1f} ({p['reached']}/5)" if p["median"] is not None else f"- (0/5)")
+            cells.append(f"{p['median']:.1f} ({p['reached']}/5)" if p["median"] is not None else "- (0/5)")
         us = s.get("seconds_per_update_one_process")
-        edge = ",".join(k[3:] for k in ("at_lr_edge", "at_q_edge", "at_delta_edge") if s.get(k))
+        edge = ",".join(k[3:-5] for k in ("at_lr_edge", "at_q_edge", "at_delta_edge") if s.get(k))
         print(fmt.format(lab, json.dumps(s["cfg"]), *cells, f"{s['final_gap_median']:.2g}",
                          f"{1e6 * us:.0f}" if us else "-", edge or "-"))
 
 
 def smoke(args):
     setup()
-    print(f"F_ref {G['fref']!r} certificate {G['ref']['gap_upper_bound']:.3g}", flush=True)
-    tests = [("SAGA", {"lr": 1.25}), ("SAGA-Muon", {"lr": 0.04, "q": 0.85}), ("SAGA-sign", {"lr": 1e-3, "q": 0.85}),
-             ("Adam(0.9,0.99)", {"lr": 1e-3, "q": 0.85}), ("AdamSAGA", {"lr": 1e-3}),
-             ("Adam-rawv-cool", {"lr": 1e-3, "q": 0.85}), ("diagH-SAGA-p0.5", {"lr": 0.05, "delta": 1e-3}),
-             ("diagG-SAGA-p1", {"lr": 0.01, "delta": 1e-3}), ("cov-SAGA", {"lr": 1e-3, "delta": 1e-2}),
-             ("diagH-sign", {"lr": 1e-4, "q": 0.85, "delta": 1e-3}), ("cov-sign", {"lr": 1e-3, "q": 0.85,
-                                                                                  "delta": 1e-2})]
+    print(f"F_ref {G['fref']!r} ({'own' if G['ref'] else 'paper'})", flush=True)
+    if args.compare:
+        paper = json.loads(PAPER_JSON.read_text())
+        for name, pname, cfg in (("SAGA", "SAGA", {"lr": 1.25}), ("SAGA-Muon", "SAGA\u2013Muon", {"lr": 0.04, "q": 0.85})):
+            r = run(name, cfg, 10, args.passes)
+            pr = next(x for x in paper["confirmed"][pname] if x["seed"] == 10)
+            for a, b in zip(r["points"], pr["points"]):
+                gp = b[3] + PAPER_FREF - G["fref"]
+                print(f"{name:<10} step {a[0]:>5} vs {b[0]:>5}: gap {a[3]:.12e} paper {gp:.12e} rel {abs(a[3] / gp - 1):.1e}",
+                      flush=True)
+            print(f"{name}: {1e6 * r['seconds_per_update']:.0f} us/update", flush=True)
+        return
+    tests = [("Adam-rawv0-const", {"lr": 1e-3}), ("SAGA-sign", {"lr": 1e-3, "q": 0.85}), ("Adam(0.9,0.99)", {"lr": 1e-3, "q": 0.85}),
+             ("AdamSAGA", {"lr": 1e-3}), ("Adam-rawv-cool", {"lr": 1e-3, "q": 0.85}),
+             ("diagH-SAGA-p0.5", {"lr": 0.05, "delta": 1e-3}), ("diagG-SAGA-p1", {"lr": 0.01, "delta": 1e-3}),
+             ("cov-SAGA", {"lr": 0.1, "delta": 1e-3}), ("diagH-sign", {"lr": 1e-4, "q": 0.85, "delta": 1e-3}),
+             ("diagH-Adam(0.9,0.99)", {"lr": 1e-4, "q": 0.85, "delta": 1e-3}),
+             ("cov-sign", {"lr": 1e-4, "q": 0.85, "delta": 1e-3}),
+             ("cov-Adam(0.9,0.99)", {"lr": 1e-4, "q": 0.85, "delta": 1e-3})]
     for name, cfg in tests[: args.n]:
         r = run(name, cfg, 0, args.passes)
-        print(f"{name:<18} {cfg}: gap {r['points'][-1][3]:.3e} after {r['points'][-1][1]:.2f} passes, "
+        print(f"{name:<22} {cfg}: gap {r['points'][-1][3]:.3e} after {r['points'][-1][1]:.2f} passes, "
               f"{1e6 * r['seconds_per_update']:.0f} us/update, {r['status']}", flush=True)
 
 
@@ -671,18 +833,20 @@ def main():
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("ref")
     s = sub.add_parser("smoke")
-    s.add_argument("--passes", type=int, default=3)
+    s.add_argument("--passes", type=int, default=2)
     s.add_argument("-n", type=int, default=99)
+    s.add_argument("--compare", action="store_true", help="compare SAGA and SAGA-Muon with the paper's checkpoints")
     j = sub.add_parser("job")
     j.add_argument("--group", choices=sorted(GROUPS), required=True)
     j.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
-    j.add_argument("--minutes", type=float, default=50)
-    sub.add_parser("merge")
+    m = sub.add_parser("merge")
+    m.add_argument("--clean", action="store_true", help="delete the group files and the reference cache afterwards")
     sub.add_parser("report")
     a = ap.parse_args()
+    np.seterr(all="ignore")
     if a.what == "ref":
         G["X"], G["y"] = load()
-        r = reference()
+        r = reference(compute=True)
         print(json.dumps(r, indent=1))
     elif a.what == "smoke":
         smoke(a)

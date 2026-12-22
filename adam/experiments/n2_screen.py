@@ -21,13 +21,26 @@ Protocol (as run; see paper/adam/notes/n2_screening.md):
   validate own loop vs muon/lab (same indices): SAGA (vr_muon, and algorithms.saga at b = 1), adam-vr with
            beta1 = beta2 = 0 vs vr_muon's sign control (orth='sign', geometric cooldown).
 
-Usage (from the repository root):
+  axis     control added on 22 Dec 2026: instances soft-axis and ls-axis (same generators, rotate=False: axis-aligned
+           feature covariance), coarse protocol (--skip-redundant) then refined protocol (--fine --fine-from axis).
+  fine     refined pass (run --fine): see fine_families; 5 tuning seeds (0-4), 10 confirmation seeds (20-29).
+
+Usage (from the repository root; heavy runs through python3 adam/tools/cluster.py submit -c 28 -t 15 -n NAME -- ...):
   python3 adam/experiments/n2_screen.py run --cells soft-cond:1 --out adam/results/n2_part_a.json [--workers N]
-  python3 adam/experiments/n2_screen.py merge adam/results/n2_part_a.json adam/results/n2_part_b.json
+  python3 adam/experiments/n2_screen.py merge PART.json ...         # coarse pass -> n2_screen.json (rewrites it)
+  python3 adam/experiments/n2_screen.py merge-fine PART.json ...    # refined pass -> key 'fine'
+  python3 adam/experiments/n2_screen.py merge-axis PART.json ...    # axis control, coarse -> key 'axis'
+  python3 adam/experiments/n2_screen.py merge-axisfine PART.json ...  # axis control, refined -> key 'axisfine'
+  python3 adam/experiments/n2_screen.py add-stay SECTION PART.json ...  # last-passage metric from full-form parts
+  python3 adam/experiments/n2_screen.py compact                     # rewrite n2_screen.json in the compact form
   python3 adam/experiments/n2_screen.py validate
-  python3 adam/experiments/n2_screen.py table           # print the table of adam/results/n2_screen.json
+  python3 adam/experiments/n2_screen.py table [--section fine|axis|axisfine] [--md | --h7]
 Options of run: --quick (tiny grids, 12/30 passes: smoke test), --no-confirm, --no-h7, --validate,
-  --families A,B (only the families whose name contains A or B).
+  --families A,B (only the families whose name contains A or B), --skip-redundant (drop the eps = 1e-8 copies of
+  adam-vr and the 'inc' refreshes), --fine [--fine-from axis] (refined pass centred on the coarse selection).
+The merges delete the part files and write the compact form (see compact): tuning points keep their score and the
+number of tuning seeds that reached 1e-6 or diverged; confirmation runs keep their summary and log10(rel) every 10
+passes.
 """
 from __future__ import annotations
 
@@ -50,6 +63,13 @@ import vradam as V  # noqa: E402
 SPECS = {
     "soft-cond": dict(loss="softmax", n=200, d=40, K=8, kappa=1e4, alpha=2.0, seed=0),
     "ls-cond": dict(loss="ls", n=200, d=40, K=8, kappa=1e4, alpha=2.0, seed=0),
+    # Control added on 2026-12-22 (key 'axis' of n2_screen.json): the same generators without the Haar rotation of the
+    # features (muon/lab/problems.make_features, rotate=False), so that the feature covariance diag(j^-alpha) is
+    # axis-aligned and a diagonal (Adam-type) metric can match it; the paper's instances are rotated, which no
+    # coordinatewise method can undo. The random draws after the features differ (no QR draw), so the planted model and
+    # the labels are other draws of the same laws.
+    "soft-axis": dict(loss="softmax", n=200, d=40, K=8, kappa=1e4, alpha=2.0, seed=0, rotate=False),
+    "ls-axis": dict(loss="ls", n=200, d=40, K=8, kappa=1e4, alpha=2.0, seed=0, rotate=False),
 }
 TOL = 1e-6
 TUNE_PASSES, CONFIRM_PASSES = 60.0, 300.0
@@ -59,6 +79,10 @@ QS = (0.6, 0.7, 0.8, 0.9, 1.0)
 BETAS = ((0.0, 0.0), (0.9, 0.99), (0.9, 0.999), (0.9, 0.9), (0.0, 0.9))
 EXT_ROUNDS = 2
 ONLY = []                                                     # run --families A,B: only families whose name contains A or B
+SKIP = []                                                     # run --skip-redundant: exact family names left out
+REDUNDANT = ([f"adam-vr b=({b1:g},{b2:g}) eps=1e-08" for b1, b2 in ((0.0, 0.0), (0.9, 0.99), (0.9, 0.999), (0.9, 0.9),
+                                                                    (0.0, 0.9))]
+             + ["table-metric p=0.5 inc", "table-metric p=1 inc"])
 FINE = {}                                                     # run --fine: tune section of the coarse n2_screen.json
 QF = (0.5, 0.55, 0.6, 0.65, 0.7, 0.75, 0.8, 0.85, 0.9, 0.95, 1.0)
 FINE_TUNE_SEEDS, FINE_CONFIRM_SEEDS = (0, 1, 2, 3, 4), tuple(range(20, 30))
@@ -74,8 +98,7 @@ _PROBS = {}
 def problem(key):
     if key not in _PROBS:
         import common as C                         # muon/experiments/common.py (read-only): problem + optimum
-        s = SPECS[key]
-        _PROBS[key] = C.problem(C.spec(s["loss"], s["n"], s["d"], s["K"], s["kappa"], s["alpha"], seed=s["seed"]))
+        _PROBS[key] = C.problem(C.spec(**SPECS[key]))
     return _PROBS[key]
 
 
@@ -142,7 +165,7 @@ def fine_families(key, b):
         grid = dict(fam["grid"])
         src = coarse.get(fname) or coarse[ADAMSAGA]
         ax = fam["axis"]
-        pts = [p for p in src["points"] if math.isfinite(_num(p["score"]))]
+        pts = [p for p in _points(src) if math.isfinite(_num(p["score"]))]
         if "q" in grid and len(grid["q"]) > 1:
             cool = [p for p in pts if p["point"]["q"] < 1.0] or pts
             c = float(min(cool, key=lambda p: _num(p["score"]))["point"][ax])
@@ -196,6 +219,7 @@ def task_run(task):
         out["passes_to_1e-3"] = V.passes_to(res, 1e-3)
         out["passes_to_1e-9"] = V.passes_to(res, 1e-9)
         out["passes_to_1e-12"] = V.passes_to(res, 1e-12)
+        out["passes_stay_1e-6"] = stay_from_trace(out["trace"])
     return out
 
 
@@ -242,7 +266,7 @@ def tune(cells, workers, quick):
         seeds = FINE_TUNE_SEEDS
     for key, b in cells:
         for fname, fam in (fine_families(key, b) if FINE else families(b, quick)).items():
-            if ONLY and not any(s in fname for s in ONLY):
+            if ONLY and not any(s in fname for s in ONLY) or fname in SKIP:
                 continue
             st = state[(key, b, fname)] = dict(fam=fam, runs={})
             for pt in points(fam):
@@ -447,9 +471,112 @@ def save(path, obj):
 
 
 def _num(v):
+    if v is None:
+        return float("nan")
     if isinstance(v, str):
-        return float(v)
+        return float(v) if v not in ("div",) else float("inf")
     return float(v)
+
+
+def _sig(x, k):
+    x = _num(x)
+    if not math.isfinite(x):
+        return "inf" if x > 0 else ("-inf" if x < 0 else "nan")
+    return float(f"{x:.{k}g}")
+
+
+def _points(entry):
+    """Tuning points of one family as [dict(point, score)], from the full or the compact form."""
+    P = entry["points"]
+    if isinstance(P, list):
+        return [dict(point=p["point"], score=_num(p["score"])) for p in P]
+    nk = len(P["keys"])
+    return [dict(point=dict(zip(P["keys"], r[:nk])), score=_num(r[nk])) for r in P["rows"]]
+
+
+RUN_KEYS = ("seed", "status", "passes_to", "passes_stay_1e-6", "passes_to_1e-3", "passes_to_1e-9", "passes_to_1e-12",
+            "floor_min", "final", "tail_median", "end_passes")
+
+
+def stay_from_trace(tr):
+    """First whole pass k such that the per-pass trace stays <= TOL from k to the end of the run (inf if it ends above):
+    the 'last passage' companion of the first-passage metric passes_to (a run with a floor can dip below TOL and come
+    back)."""
+    x = np.array([_num(v) for v in tr], dtype=float)
+    above = np.nonzero(~(x <= TOL))[0]
+    if len(above) == 0:
+        return 0.0
+    k = int(above[-1]) + 1
+    return float(k) if k < len(x) else float("inf")
+
+
+LEAN_COLS = ["score", "tuning seeds reaching 1e-6 within the tuning budget", "tuning seeds diverged"]
+
+
+def _lean(P):
+    """Tuning rows reduced to (point, score, seeds reaching 1e-6, seeds diverged): the score is what the selection used;
+    the per-seed details of all ~1400 points per cell do not fit in the 2 MB of the versioned file."""
+    if P.get("cols", [None])[len(P["keys"]):] == LEAN_COLS:
+        return P
+    nk = len(P["keys"])
+    rows = []
+    for r in P["rows"]:
+        pas = r[nk + 1]
+        rows.append(r[:nk + 1] + [sum(not isinstance(x, str) for x in pas), sum(x == "div" for x in pas)])
+    return dict(keys=P["keys"], cols=P["keys"] + LEAN_COLS, rows=rows)
+
+
+def compact(data):
+    """Compact form of a result tree for the versioned file (< 2 MB): tuning points as rows (point, score, number of
+    tuning seeds that reached 1e-6, number that diverged), confirmation runs without their per-run copies of the
+    configuration and with the per-pass trace replaced by log10(rel) every 10 passes (2 decimals); machine names
+    dropped from 'meta'."""
+    if isinstance(data, dict):
+        out = {}
+        for k, v in data.items():
+            if k == "host":
+                continue
+            if k == "points" and isinstance(v, dict) and "rows" in v:
+                out[k] = _lean(v)
+            elif k == "points" and isinstance(v, list) and v and isinstance(v[0], dict) and "point" in v[0]:
+                keys = sorted(v[0]["point"])
+                rows = []
+                for p in v:
+                    st = p.get("status") or []
+                    pas, flo, miss = [], [], False
+                    for i, x in enumerate(p["passes"]):
+                        s = st[i] if i < len(st) else "ok"
+                        x = _num(x)
+                        if s == "diverged":
+                            pas.append("div"); flo.append(None); miss = True
+                        elif math.isfinite(x):
+                            pas.append(_sig(x, 4)); flo.append(None)
+                        else:
+                            pas.append("inf"); flo.append(_sig(p["floor"][i], 2)); miss = True
+                    row = [p["point"][kk] for kk in keys] + [_sig(p["score"], 4), pas]
+                    rows.append(row + [flo] if miss else row)
+                out[k] = _lean(dict(keys=keys, cols=keys + ["score", "passes to 1e-6 per tuning seed",
+                                                            "lowest rel per seed (only if a seed missed)"], rows=rows))
+            elif k == "confirm" and isinstance(v, dict):
+                out[k] = {cell: {fn: [_compact_run(r) for r in runs] for fn, runs in fams.items()}
+                          for cell, fams in v.items()}
+            else:
+                out[k] = compact(v)
+        return out
+    if isinstance(data, list):
+        return [compact(x) for x in data]
+    return data
+
+
+def _compact_run(r):
+    if "trace_log10_every10" in r:
+        return r
+    out = {k: r[k] for k in RUN_KEYS if k in r}
+    tr = r.get("trace")
+    if tr is not None:
+        out["trace_log10_every10"] = [round(math.log10(_num(x)), 2) if math.isfinite(_num(x)) and _num(x) > 0 else None
+                                     for x in tr[::10]]
+    return out
 
 
 def summary_rows(data):
@@ -482,6 +609,97 @@ def print_table(data):
                                         f"{_num(x['ratio']):.3g}" for x in e["floors"]))
 
 
+CELLS = ("soft-cond|b=1", "ls-cond|b=1", "soft-cond|b=16", "ls-cond|b=16")
+
+
+def print_md(D):
+    """Markdown tables of one pass (the coarse pass = top level of n2_screen.json, the refined pass = its key 'fine')."""
+    def fp(x):
+        return "—" if not math.isfinite(x) else f"{x:.1f}"
+    conf = D.get("confirm", {})
+    order = [c.replace("cond", k) for k in ("cond", "axis") for c in CELLS]
+    for cell in [c for c in order if c in conf] + sorted(c for c in conf if c not in order):
+        print(f"\n#### {cell}\n")
+        stay = all("passes_stay_1e-6" in r for runs in conf[cell].values() for r in runs)
+        print("| method | passes to 1e-6: median [min, max] | seeds | " + ("stays below 1e-6 from pass: median "
+              "[min, max] (seeds) | " if stay else "") + "passes to 1e-3 / 1e-9 / 1e-12 (median) | lowest rel: median "
+              "(max) | final rel: median | selected point | edge |")
+        print("|---|---|---|" + ("---|" if stay else "") + "---|---|---|---|---|")
+        rows = []
+        for fname, runs in D["confirm"][cell].items():
+            p = [_num(r["passes_to"]) for r in runs]
+            med = float(np.median(p))
+            p3, p9, p12 = (float(np.median([_num(r[f"passes_to_{t}"]) for r in runs])) for t in ("1e-3", "1e-9", "1e-12"))
+            fm = [_num(r["floor_min"]) for r in runs]
+            sel = D["tune"][cell][fname]["selection"]
+            bs = ", ".join(f"{k}={v:.4g}" if isinstance(v, float) else f"{k}={v}" for k, v in sel["best"].items())
+            key = med if math.isfinite(med) else 1e9 + float(np.median(fm))
+            st = ""
+            if stay:
+                s = [_num(r["passes_stay_1e-6"]) for r in runs]
+                st = (f"{fp(float(np.median(s)))} [{fp(min(s))}, {fp(max(s))}] ({sum(math.isfinite(x) for x in s)}/"
+                      f"{len(runs)}) | ")
+            rows.append((key, f"| {fname} | {fp(med)} [{fp(min(p))}, {fp(max(p))}] | "
+                              f"{sum(math.isfinite(x) for x in p)}/{len(runs)} | {st}{fp(p3)} / {fp(p9)} / {fp(p12)} | "
+                              f"{np.median(fm):.1e} ({max(fm):.1e}) | "
+                              f"{float(np.median([_num(r['final']) for r in runs])):.1e} | {bs} | "
+                              f"{' '.join(sel['edge']) or '-'} |"))
+        for _, r in sorted(rows):
+            print(r)
+    if D.get("h7"):
+        print("\n#### H7: tail level (median over 3 seeds of the median rel over the tail) / lr^2 at lr1, lr1/2, lr1/4\n")
+        print("| cell, family, start | lr1 | tail/lr^2 at lr1, lr1/2, lr1/4 (tail levels) | max/min |")
+        print("|---|---|---|---|")
+        for k, e in D["h7"].items():
+            r = [_num(x["ratio"]) for x in e["floors"]]
+            tl = [_num(x["tail_median"]) for x in e["floors"]]
+            ok = all(math.isfinite(x) for x in r) and min(r) > 0
+            print(f"| {k} | {e['lr1']:.4g} | " + ", ".join(f"{x:.3g}" for x in r) + " (" +
+                  ", ".join(f"{t:.1e}" for t in tl) + f") | {max(r) / min(r):.2f} |" if ok else
+                  f"| {k} | {e['lr1']:.4g} | " + ", ".join(f"{x:.3g}" for x in r) + " (" +
+                  ", ".join(f"{t:.1e}" for t in tl) + ") | - |")
+
+
+def print_h7(D):
+    """H7 tables of one pass, arranged by cell: (i) C = level / lr^2 of adam-vr (eps = 0) from both starts; (ii) linear
+    rate of adam-rawv at a constant lr (nats of rel per pass between its first passages below 1e-2 and 1e-8)."""
+    H = D["h7"]
+    order = [c.replace("cond", k) for k in ("cond", "axis") for c in CELLS]
+    vr = [f"adam-vr b=({b1:g},{b2:g}) eps=0" for b1, b2 in ((0.0, 0.0), (0.0, 0.9), (0.9, 0.9), (0.9, 0.99), (0.9, 0.999))]
+    vr.append("AdamSAGA as written (no bias corr., eps=0) q=1")
+    print("| cell | (beta1, beta2) | lr1 | C = level/lr^2 from W_0 = 0 at lr1, lr1/2, lr1/4 | max/min | "
+          "C from W_* + 0.1 lr G | max/min |\n|---|---|---|---|---|---|---|")
+    for cell in order:
+        for fam in vr:
+            k = f"{cell}|{fam}"
+            if k not in H or k + "|star" not in H:
+                continue
+            r0 = [_num(x["ratio"]) for x in H[k]["floors"]]
+            rs = [_num(x["ratio"]) for x in H[k + "|star"]["floors"]]
+            lab = "AdamSAGA as written (0.9,0.999)" if fam.startswith("AdamSAGA") else fam[10:-6]
+            mm = [f"{max(r) / min(r):.2f}" if all(math.isfinite(x) and x > 0 for x in r) else "-" for r in (r0, rs)]
+            print(f"| {cell} | {lab} | {H[k]['lr1']:.3g} | " + ", ".join(f"{x:.3g}" for x in r0) + f" | {mm[0]} | "
+                  + ", ".join(f"{x:.3g}" for x in rs) + f" | {mm[1]} |")
+    print("\n| cell | (beta1, beta2) | lr1 | rate (nats/pass, median of 3 seeds) at lr1, lr1/2, lr1/4 | rate/lr | "
+          "level at lr1, lr1/2, lr1/4 |\n|---|---|---|---|---|---|")
+    for cell in order:
+        for fam in [f"adam-rawv b=({b1:g},{b2:g})" for b1, b2 in ((0.0, 0.9), (0.9, 0.9), (0.9, 0.99), (0.9, 0.999),
+                                                                     (0.0, 0.0))]:
+            k = f"{cell}|{fam}"
+            if k not in H:
+                continue
+            rates, lrs = [], []
+            for x in H[k]["floors"]:
+                v = [_num(t) for t in x["rate_nats_per_pass"] if math.isfinite(_num(t))]
+                rates.append(float(np.median(v)) if v else float("nan"))
+                lrs.append(_num(x["lr"]))
+            rl = [r / l for r, l in zip(rates, lrs) if math.isfinite(r)]
+            print(f"| {cell} | {fam[12:]} | {H[k]['lr1']:.3g} | "
+                  + ", ".join("—" if not math.isfinite(r) else f"{r:.3f}" for r in rates) + " | "
+                  + (", ".join(f"{x:.2f}" for x in rl) or "—") + " | "
+                  + ", ".join(f"{_num(x['tail_median']):.1e}" for x in H[k]["floors"]) + " |")
+
+
 def main():
     args = sys.argv[1:]
     if not args:
@@ -494,16 +712,47 @@ def main():
     if cmd == "validate":
         validate()
         return
-    if cmd == "table":
+    if cmd == "table":                                        # table [--in FILE] [--section fine] [--md]
         with open(opt("--in", os.path.join(ROOT, "adam", "results", "n2_screen.json"))) as f:
-            print_table(json.load(f))
+            data = json.load(f)
+        if opt("--section"):
+            data = data[opt("--section")]
+        (print_h7 if "--h7" in args else print_md if "--md" in args else print_table)(data)
         return
-    if cmd == "merge-fine":                                   # add the refined pass to n2_screen.json as data["fine"]
+    if cmd == "add-stay":                                     # add-stay SECTION PART.json ...: passes_stay_1e-6 of the
+        out = os.path.join(ROOT, "adam", "results", "n2_screen.json")   # confirmation runs, from the per-pass traces
+        with open(out) as f:                                  # of full-form part files (SECTION 'top' = coarse pass)
+            data = json.load(f)
+        D = data if args[1] == "top" else data[args[1]]
+        n = 0
+        for p in args[2:]:
+            with open(p) as f:
+                d = json.load(f)
+            for cell, fams in d.get("confirm", {}).items():
+                for fname, runs in fams.items():
+                    tgt = {r["seed"]: r for r in D["confirm"][cell][fname]}
+                    for r in runs:
+                        tgt[r["seed"]]["passes_stay_1e-6"] = stay_from_trace(r["trace"])
+                        n += 1
+        save(out, compact(data))
+        print(f"{n} runs updated; {out}: {os.path.getsize(out) / 1e6:.2f} MB")
+        return
+    if cmd == "compact":                                      # rewrite n2_screen.json in the compact form
+        out = os.path.join(ROOT, "adam", "results", "n2_screen.json")
+        with open(out) as f:
+            data = json.load(f)
+        for sec in [data] + [v for v in data.values() if isinstance(v, dict) and "confirm" in v]:
+            sec.pop("table", None)                            # summary rows: recomputed by the command table
+        save(out, compact(data))
+        print(f"{out}: {os.path.getsize(out) / 1e6:.2f} MB")
+        return
+    if cmd in ("merge-fine", "merge-axis", "merge-axisfine"):  # add a pass to n2_screen.json as data["fine"] etc.
         out = os.path.join(ROOT, "adam", "results", "n2_screen.json")
         with open(out) as f:
             data = json.load(f)
         parts = [a for a in args[1:] if a.endswith(".json")]
-        fine = dict(tune={}, confirm={}, h7={}, meta={})
+        sec = cmd.split("-")[1]
+        fine = data.get(sec) or dict(tune={}, confirm={}, h7={}, meta={})     # parts may be merged in several calls
         for p in parts:
             with open(p) as f:
                 d = json.load(f)
@@ -512,10 +761,12 @@ def main():
                     fine[k].setdefault(cell, {}).update(fams)
             fine["h7"].update(d.get("h7", {}))
             fine["meta"][os.path.basename(p)] = d.get("meta", {})
-        fine["table"] = summary_rows(fine)
-        data["fine"] = fine
-        save(out, data)
+        fine.pop("table", None)                                # summary rows: recomputed by the command table
+        data.pop("table", None)
+        data[sec] = fine
+        save(out, compact(data))
         print_table(fine)
+        print(f"{out}: {os.path.getsize(out) / 1e6:.2f} MB")
         for p in parts:
             os.remove(p)
         return
@@ -533,7 +784,7 @@ def main():
             data["meta"][os.path.basename(p)] = d.get("meta", {})
         data["table"] = summary_rows(data)
         out = os.path.join(ROOT, "adam", "results", "n2_screen.json")
-        save(out, data)
+        save(out, compact(data))
         print_table(data)
         for p in parts:
             if os.path.abspath(p) != os.path.abspath(out):
@@ -549,11 +800,14 @@ def main():
         out = opt("--out", os.path.join(ROOT, "adam", "results", "n2_part.json"))
         if opt("--families"):
             ONLY.extend(opt("--families").split(","))
-        if "--fine" in args:
+        if "--skip-redundant" in args:                         # axis control: drop the near-duplicates of the coarse
+            SKIP.extend(REDUNDANT)                             # pass (eps = 1e-8 copies of adam-vr, 'inc' refreshes)
+        if "--fine" in args:                                   # --fine-from axis: centre on the axis-control pass
             with open(os.path.join(ROOT, "adam", "results", "n2_screen.json")) as f:
-                FINE.update(json.load(f)["tune"])
+                src = json.load(f)
+            FINE.update((src[opt("--fine-from")] if opt("--fine-from") else src)["tune"])
         t0 = time.time()
-        data = dict(meta=dict(cells=cells, workers=workers, quick=quick, host=os.uname()[1].split(".")[0],
+        data = dict(meta=dict(cells=cells, workers=workers, quick=quick, fine="--fine" in args,
                               started=time.strftime("%Y-%m-%d %H:%M:%S")))
         if "--validate" in args:
             data["validate"] = validate()
