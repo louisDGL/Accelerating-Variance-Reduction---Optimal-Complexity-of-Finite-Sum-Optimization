@@ -3,6 +3,8 @@
 Prints every number of paper/adam/notes/t2_first_order_law.tex and writes adam/results/t2_constants.json.
 Run from the repository root (a few minutes, one core):
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 nice -n 19 python3 adam/checks/t2_constants.py
+Contradiction phase (2026-12-22): the option --review computes only the editor's checks (see review() below) and
+merges them into the key "review" of the same result file.
 
 Notation: w_k = (1-b1) b1^k, u_k = (1-b2) b2^k, m = sum_k w_k y_k, v = sum_k u_k y_k^2, P(l) = prod_k (1+2 l u_k)^(-1/2).
 Gaussian constants (eps = 0), with K(l) = pi^(-1/2) l^(-1/2):

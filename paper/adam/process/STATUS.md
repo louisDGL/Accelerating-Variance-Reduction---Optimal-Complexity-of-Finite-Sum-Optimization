@@ -411,6 +411,40 @@ over 5 seeds.
   second moment diverges as specified (the second moment is zero on pixels absent from the first batches).
 - Full-batch L-BFGS is far behind every table method (gap 6.6e-3 after 65 evaluations).
 
+### T4, finite sums inside Adam (`paper/adam/notes/t4_finite_sums.tex`, 16 pages) — reviewed 2026-12-22
+
+Review: proof audit (11 findings), numerical attack (7), prior art (14 verdicts, 7 citation corrections), editor,
+last checker. All 25 points valid and repaired; no statement tagged proved was refuted.
+
+- **Proved (high confidence unless stated).** Exact constants of the two losses in the pair (l1, l-infinity);
+  Corollary nfl (no free lunch: mu_inf = lambda, and a frozen diagonal metric never improves the worst-case
+  per-sample condition number); Proposition fixed (table-fed Adam has a single fixed state, the minimizer, for
+  eps > 0 and for eps = 0); Lemma stale (staleness bound of the table estimator in l1); Lemma dir (Adam's direction is
+  bounded by B and a . m/sqrt(v) >= |a| - c Delta); Theorem adam (medium: with bias corrections, eps = 0,
+  beta1^2 < beta2, ages bounded at every iteration: floor of the gap <= C eta^2 at a constant rate, and a linear rate
+  along a slow enough geometric cooldown from a matched start; the constants C, 1e9 to 1e16, certify the mechanism,
+  not the speed); the floor bound also holds without bias corrections (AdamSAGA as printed); Proposition scale
+  (rescaled Markov chain on least squares); Proposition transient; Proposition raw (a, b), and (c) for a metric
+  frozen at the start with Bach's table convention.
+- **Novelty: transfers of published mechanisms.** Per item: partially published (Balles et al. for the sign
+  geometry; Qin et al. for sign steps with variance reduction; Reddi et al. for the bound B; Zhang et al. for the
+  eps = 0 descent inequality; Auger and Hansen for the rescaled chain; Sadiev et al. for scaled variance-reduced
+  methods) or folklore. Not found in print: the floor O(eta^2) and the linear rate along a cooldown for an
+  epsilon-free Adam step fed by a table; the empirical Fisher diagonal read off the table entries at O(Kd) cost.
+- **Conditional or derived.** "The floor is exactly proportional to eta^2 in law" needs an attracting stationary law
+  (open); the convergence of the refreshed table metric is derived; the linear rate without bias corrections is
+  derived.
+- **Withdrawn.** The design rule "cool down slower than the memory of v" as an accuracy recipe (refuted: faster
+  cooldowns end far lower); it stays as a heuristic condition to remain on the schedule forever. The explanation of
+  the falls of (0.9, 0.9) by unbounded ages (refuted by permutation runs).
+- **Numerical (high).** Tested diagonal metrics gain at most 1.09 on rotated features (an optimized diagonal 1.14 to
+  1.22), the covariance metric 7.7 to 162 on least squares; constant-rate floors of 36 to 42 eta^2 for Adam steps and
+  91 for sign steps (48 chains; momentum with a second moment lowers the floor 2.1 to 2.6 times); on the
+  axis-aligned twin the table metric beats tuned SAGA by many orders of magnitude, which is the known effect of
+  feature scaling: nothing algorithmic until it beats SAGA on standardized features.
+- **Open.** The critical cooldown, the stationary law, beta1^2 >= beta2, eps > 0 near the minimizer, the cause of the
+  falls of (0.9, 0.9).
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -488,3 +522,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:28. T5 returned (rare events with random arrivals: exact scaling law 1 - kappa/2, collapse threshold, remedies). Its contradiction is launched (five agents).
 - 2026-12-22 20:35. Review of N3 ended: harness correct, ranking confirmed under equal local budgets (whitened Adam 18, covariance-metric SAGA 19, SAGA-Muon 21, SAGA 58); no whitened method beats SAGA-Muon in time; the "stall near 1e-9" was the cooldown.
 - 2026-12-22 20:38. T6 returned (bias law of whitened matrix steps with memory; H6 true according to the author). Its contradiction is launched (five agents).
+- 2026-12-22 20:48. Contradiction of T4 ended: nothing proved was refuted; the cooldown design rule is withdrawn; novelty rescoped to transfers of published mechanisms (two items not found in print).

@@ -101,13 +101,17 @@ Protocol. B1 = the paper's MNIST benchmark as in `n3_mnist.py` (pixels/255, lam 
 gradient of the table is pass 1, F_ref = 0.26721768066989693 from N3, target gap 1e-6). B2 = soft-cond (rotated
 features) and its axis-aligned twin soft-axis of `n2_screen.py` (n = 200, d = 40, K = 8, kappa = 1e4; b = 16; target
 relative squared distance 1e-6 to the exact minimizer). B3 = sklearn digits (pixels/16, lam = 1e-4, b = 16, target gap
-1e-6, reference by L-BFGS-B + Newton). No LIBSVM/OpenML dataset was tried (time). All methods in the eigenbasis of A
+1e-6) and LIBSVM covtype.binary (downloaded at the first attempt; 54 unnormalized features, K = 2; a fixed random
+subsample of 50,000 rows, lam = 1e-4, b = 128, target gap 1e-6; run locally on two cores, data kept outside the
+repository); references of the small problems and covtype by damped Newton with the exact Hessian (gradient norms
+1e-13 or below; the digits and B2 runs used an L-BFGS-B start, same values to rounding). All methods in the eigenbasis of A
 except std-SAGA and cov-Adam (pixel coordinates). Tuning (same for every method): a coarse scan (7 lr of ratio 4,
 4 passes on MNIST, seed 0, per value of the second parameter), then 5 lr of ratio 2 x 2 values of the second parameter
 (10 lr for one-parameter methods), edge extension by 2 lr (at most twice), sqrt(2) refinement (2): 12-14
 configurations + 7 or 14 coarse runs per method. Second parameter: q in {0.65, 0.75} (MNIST) or {0.85, 0.95} (others)
-for cooled methods; delta in {0.4, 1.6} (MNIST) or {0.1, 10} x mean eigenvalue of A (others) for metric methods;
-cov-Adam = N3's whitened Adam(0.9, 0.99), eps = 0, delta fixed (1.6 on MNIST, N3's selection). Selection: MNIST median
+for cooled methods; delta in {0.4, 1.6} (MNIST) or {0.1, 10} x mean eigenvalue of A (others; covtype: x median
+eigenvalue, its spectrum spans 2e7 to 0) for metric methods; cov-Adam = N3's whitened Adam(0.9, 0.99), eps = 0, delta
+fixed (1.6 on MNIST, N3's selection; 1 x mean, or median, eigenvalue elsewhere). Selection: MNIST median
 gap after 16 passes over seeds {0, 1} (floored at 1e-11, ties by passes to 1e-6); others: median passes to the target
 over the tuning seeds (misses penalized as in N2). Confirmation: seeds 10-14, budget 65 (MNIST), 150 (digits), 300
 (B2) passes; checkpoints every half pass to 20 passes, then every pass. alpha = 0.5 for all IS methods was fixed after
@@ -149,7 +153,7 @@ pass gain is eaten by the sampler (+140 us per update): CS-SAGA-Muon ties SAGA-M
   softmax curvature Sbar, est(W) = mean_g + Sbar (W A - mean_z) + lam W (mean_z = (1/n) sum_i z_i x_i^T of the stored
   logits; exact for least squares, O(K d) per update in the eigenbasis of A; W* is a fixed point: derived). It stalls:
   2.9e-3 to 3.0e-3 at 20 passes for lr 8 or 16 and delta 0.4 or 1.6 (diverges at lr 32); damped by 0.5 or 0.25:
-  5.9e-4, 2.2e-3; curvature of the recent batches: 1.1e-2; the unbiased SAGA form (XSAGA): 3.4e-5; plain SAG in the
+  about 6e-4, 2.2e-3; curvature of the recent batches: 1.1e-2; the unbiased SAGA form (XSAGA): 3.4e-5; plain SAG in the
   cov metric diverges at lr 8 and stays at 1.2 at lr 4; the Euclidean XSAG diverges at lr 1. Heuristic reading: Sbar
   overstates the curvature of the 52 % of samples with c < 0.05, so the extrapolated model pins W to stale points. On
   least squares (S_i = I) the extrapolated table is the exact gradient, i.e. the method degenerates into full-batch

@@ -160,6 +160,17 @@ def load(bench):
         P.cost["reference"] = {"objective": P.fref, "gap_certificate": cert, "lbfgs_iterations": its}
         P.floor = 2 * cert
         return P
+    if bench == "usps":
+        # LIBSVM "usps" (training part, 7291 x 256, features in [-1, 1] as distributed, no preprocessing). The file
+        # adam/data/usps.npz was fetched by another agent of the study (its field "source" holds the URL); it is
+        # read as plain arrays. Batch 16 = about the same number of updates per pass as MNIST at 128 (set a priori).
+        with np.load(ROOT / "adam" / "data" / "usps.npz", allow_pickle=False) as dd:
+            X, y = dd["X"].astype(np.float64), dd["y"].astype(np.int64)
+        P = Prob("usps", X, y, 10, 1e-4, "softmax", 16, 65)
+        P.fref, cert, its = lbfgs_ref(P, maxiter=30000)
+        P.cost["reference"] = {"objective": P.fref, "gap_certificate": cert, "lbfgs_iterations": its}
+        P.floor = 2 * cert
+        return P
     sys.path[:0] = [str(ROOT / "muon"), str(ROOT / "muon" / "experiments")]
     import common as C                              # muon/experiments/common.py (read only)
     loss = "softmax" if bench.startswith("soft") else "ls"
@@ -455,9 +466,12 @@ GROUPS = {
     "D3": ["blk16-SAGA"],
     "H": ["cov32-hyper@1", "cov-hyper@1", "Muon-hyper"],
     "SH": ["cov-SAGA", "cov-hyper", "cov8-SAGA", "cov8-hyper", "Muon-hyper"],
+    "C16": ["cov32-SAGA", "cov32-Muon", "cov32-auto"],       # MNIST at another batch size (--b 16)
     "E1": ["cov32-Muon@0.1", "cov32-Muon@0.01", "cov32-auto@1", "cov32-auto@0.1"],
     "E2": ["cov128-SAGA", "cov128-Muon", "cov-Muon@0.1"],
     "T": ["SAGA", "cov-SAGA", "cov-Muon"],                 # test of the pipeline
+    "U": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon", "cov-auto",
+          "cov32-SAGA", "cov32-Muon", "cov32-auto"],                                   # USPS
     "S": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon", "tab-SAGA", "tab8-SAGA",
           "cov8-SAGA", "cov8-Muon", "cov8-auto", "cov-auto", "Muon-auto"],
 }
@@ -472,7 +486,7 @@ def second(fam):
         return "gamma", GAMMAS
     if f["metric"] == "id":
         return None, (None,)
-    tab = DELTAS if G["P"].name in ("mnist", "digits") else DELTAS_SMALL   # instances of the paper: lam = 5e-5
+    tab = DELTAS if G["P"].name in ("mnist", "digits", "usps") else DELTAS_SMALL   # paper instances: lam = 5e-5
     return "delta", tab.get(f["metric"], tab["cov"])
 
 
@@ -671,6 +685,14 @@ def merge(_):
             r["group"] = part["group"]
             bb["families"][f] = r
         os.remove(path)
+    for bench, bb in data["benchmarks"].items():            # size limit: full tuning tables and traces for MNIST only
+        for f, r in bb["families"].items():
+            if bench != "mnist":
+                r["confirm"].pop("trace", None)
+                r["tuning"] = sorted(r["tuning"], key=lambda t: (t[2] is None, t[2]))[:3]
+                r["tuning_note"] = "the 3 best of n_configs configurations"
+            elif "@" in f or f.startswith(("tab", "cov8", "cov128", "Muon-auto")):
+                r["confirm"]["trace"] = [p for p in r["confirm"].get("trace", []) if abs(p[0] - round(p[0])) < 0.01]
     data["protocol"] = {"tuning_seeds": TUNE_SEEDS, "seeds": SEEDS, "mark_passes": MARK, "target": TARGET}
     with open(OUT, "w") as fh:
         json.dump(data, fh, separators=(",", ":"))
@@ -695,6 +717,7 @@ def report(_):
                   f"{c['us_per_update']:7.0f} {c['setup_s']:8.3f} {c['refresh_s']:9.3f}  "
                   + json.dumps({k: float(f"{v:.4g}") for k, v in r["selected"].items()}))
     checks(data)
+    polar_bench()
 
 
 def checks(data):
@@ -725,11 +748,35 @@ def checks(data):
             meas = (tr[18] / tr[12]) ** (1 / 6)
             print(f"ridge-direction rate, {f}: predicted gap factor per pass exp(-2 (n/b) lr lam/delta) = {pred:.3f}; "
                   f"measured between passes 12 and 18 (median trace): {meas:.3f}")
-    for f in ("cov-SAGA/perm", "cov-Muon/perm", "cov-auto/perm", "cov32-auto@1/perm", "cov32-Muon/perm"):
+    for f in ("cov-SAGA/perm", "cov-Muon/perm", "cov-auto/perm", "cov32-auto@1/perm", "cov32-Muon/perm", "cov8-auto/perm"):
         if f in fams:
             sc = [t[2] for t in fams[f]["tuning"] if t[2] is not None]
             print(f"tuning width, {f}: {sum(v <= 1e-6 for v in sc)} of {len(fams[f]['tuning'])} configurations below 1e-6 "
                   f"after 16 passes, {sum(v <= 1e-5 for v in sc)} below 1e-5; best {min(sc):.2e}")
+
+
+def polar_bench(K=10, d=784, reps=1000):
+    """Micro-benchmark quoted in the note: polar factor of a (K-1) x d matrix by SVD and from its Gram matrix."""
+    rng = np.random.default_rng(0)
+    Q = np.linalg.qr(np.eye(K) - 1.0 / K)[0][:, :K - 1]
+    A = rng.standard_normal((K, d)) * np.logspace(0, -3, d)
+
+    def p_svd(M):
+        U, _, Vt = np.linalg.svd(Q.T @ M, full_matrices=False)
+        return Q @ (U @ Vt)
+
+    def p_gram(M):
+        Bm = Q.T @ M
+        h, E = np.linalg.eigh(Bm @ Bm.T)
+        return Q @ ((E / np.sqrt(h)) @ (E.T @ Bm))
+    ts = []
+    for fn in (p_svd, p_gram):
+        t0 = time.perf_counter()
+        for _ in range(reps):
+            fn(A)
+        ts.append((time.perf_counter() - t0) / reps * 1e6)
+    print(f"\npolar factor of a {K - 1} x {d} matrix on this machine: SVD {ts[0]:.0f} us, Gram form {ts[1]:.0f} us "
+          f"(ratio {ts[0] / ts[1]:.1f}); largest entry difference {np.abs(p_svd(A) - p_gram(A)).max():.1e}")
 
 
 def timing(args):

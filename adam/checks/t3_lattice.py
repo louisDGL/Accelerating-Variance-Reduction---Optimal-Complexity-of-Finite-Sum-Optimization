@@ -581,8 +581,8 @@ def run_review(out_path, n=300):
           " beta1 = 0, infinite memory ==")
     for tag, beta2 in (("main", 0.5), ("cross", 0.3), ("main", 0.1), ("cross", 0.03), ("main", 0.01)):
         for t in triples((tag, 0.0, beta2, None)):
-            print("beta2=%-5g b=%5d  spread=%.3e  mean=%+.3e  spread/|mean|=%9.3g  spread/C=%.3e" % (
-                beta2, t["b"], t["det"], t["mean"], t["det"] / abs(t["mean"]), t["det"] / t["C"]))
+            print("beta2=%-5g b=%5d  spread=%.3e  b*spread=%8.3g  mean=%+.3e  spread/|mean|=%9.3g  spread/C=%.3e" % (
+                beta2, t["b"], t["det"], t["b"] * t["det"], t["mean"], t["det"] / abs(t["mean"]), t["det"] / t["C"]))
 
     print("\n== review 3: raw residue spread relative to C in the crossover, beta1 = 0 ==")
     for tag, beta2 in (("cross", 1e-3), ("cross", 3e-3), ("main", 0.01), ("cross", 0.03)):

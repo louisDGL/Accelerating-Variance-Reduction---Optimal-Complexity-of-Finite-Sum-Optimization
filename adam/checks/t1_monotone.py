@@ -22,8 +22,15 @@ Parts:
   6. explicit examples with three zeros: zeros on a fine grid, the three evaluators between the zeros, and Adam runs
      on F(w) = w^2/2 from two starting points (large and small step sizes, eps = 0 and eps > 0).
 
+  7. review of the contradiction phase (function review, key 'review' of the output): zeros of the examples refined
+     with a root finder, a three-zero law at b2 = 1e-4, the error of the five-lag enumeration on the grid of the
+     targeted search, the search at b2 >= 10^-2.5 redone with phi_laplace, and the Adam runs classified by the
+     nearest of the three refined zeros with independent seeds for the two starts.
+
 Run from the repository root (about 6 minutes on 16 cores; T1_PROCS sets the number of worker processes):
     python3 adam/tools/cluster.py run -c 16 -t 9 -- python3 adam/checks/t1_monotone.py
+Part 7 alone, on the stored results of parts 1-6 (a few minutes on 16 cores):
+    python3 adam/tools/cluster.py run -c 16 -t 9 -- python3 adam/checks/t1_monotone.py review
 Writes adam/results/t1_monotone.json.
 """
 import itertools
@@ -292,8 +299,14 @@ def targeted(args):
     """Three-point laws -(1+gap) (p1 above 1/2), -1 (p2), a3 > 0; b1 = r sqrt(b2); returns, for each (log10 b2, r),
     the best case with a bump above zero followed by a dip below zero to the right of G = 1 (margin = min(bump, -dip)),
     and the numbers of draws evaluated and of draws with such a bump and dip (three zeros).
-    K > 0: enumeration with K lags (small b1, b2 only); K = 0: phi_laplace."""
-    seed, ndraw, K, lb2s, rs, p1max = args
+    K > 0: enumeration with K lags (small b1, b2 only); K = 0: phi_laplace.
+    Criterion: by default the one of the first version of the search (parts 5 and 5b): the bump is the largest value
+    on the left half of the window (the first 120 grid points) and the dip the smallest value after it; it MISSES the
+    laws whose third zero lies in the left half of the window (found in the contradiction phase). With a seventh
+    argument "any" the criterion is the one stated in the note: some positive value followed, further right, by a
+    negative one; margin = max over such pairs of min(positive value, -negative value)."""
+    seed, ndraw, K, lb2s, rs, p1max = args[:6]
+    crit = args[6] if len(args) > 6 else "left-half"
     rng = np.random.default_rng(seed)
     best = {}
     stats = {}  # (log10 b2, r) -> [draws evaluated, draws with three zeros]
@@ -316,6 +329,17 @@ def targeted(args):
         key = (lb2, r)
         st = stats.setdefault(key, [0, 0])
         st[0] += 1
+        if crit == "any":
+            runmax = np.maximum.accumulate(ph)
+            marg = np.minimum(runmax[:-1], -ph[1:])
+            j = int(np.argmax(marg))
+            if not marg[j] > 0:
+                continue
+            st[1] += 1
+            if key not in best or marg[j] > best[key]["margin"]:
+                best[key] = dict(log10_b2=lb2, r=r, b1=b1, b2=b2, margin=float(marg[j]), bump=float(runmax[j]),
+                                 dip=float(ph[j + 1]), atoms=atoms.tolist(), probs=probs.tolist())
+            continue
         i = int(np.argmax(ph[:120]))
         if ph[i] <= 0:
             continue
@@ -399,6 +423,207 @@ def study_example(name, atoms, probs, b1, b2, pool, K_enum, eps_run):
                       f"  (max distance of a tail mean to its zero {dist:.2e})")
     out["adam_runs"] = runs
     return out
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# review of the contradiction phase (2026-12-22): python3 adam/checks/t1_monotone.py review
+# ----------------------------------------------------------------------------------------------------------------
+EX_1E4 = dict(atoms=[-1.98887, -1.0, None], probs=[0.5091, 0.19409, 0.29681], b1=0.0099, b2=1e-4)  # found by the
+# attacking referee (adam/checks/t1_attack.py, section ex1e4); third atom fixed by the mean; r = b1/sqrt(b2) = 0.99
+
+
+def _root(f, a, b):
+    from scipy.optimize import brentq
+    return float(brentq(f, a, b, xtol=1e-13, rtol=1e-14))
+
+
+def refined_zeros(atoms, probs, b1, b2, eps=0.0, K=0):
+    """Zeros of phi on the fine grid, each sign change refined with a root finder (brentq); evaluator phi_laplace
+    (K = 0, eps = 0 only) or phi_enum with K lags. Returns [(zero, 'up' | 'down')]."""
+    atoms = np.asarray(atoms, float)
+    probs = np.asarray(probs, float)
+    if K > 0:
+        def f(G):
+            return float(phi_enum([G], atoms, probs, b1, b2, K, eps=eps)[0])
+    else:
+        assert eps == 0.0
+
+        def f(G):
+            return float(phi_laplace([G], atoms, probs, [b1], b2)[0, 0])
+    Gs = fine_grid(atoms, -atoms.max() + 1e-3, -atoms.min() - 1e-3)
+    ph = phi_enum(Gs, atoms, probs, b1, b2, K, eps=eps) if K > 0 else phi_laplace(Gs, atoms, probs, [b1], b2)[0]
+    out = []
+    for i in range(len(Gs) - 1):
+        if ph[i] * ph[i + 1] < 0:
+            out.append((_root(f, Gs[i], Gs[i + 1]), "up" if ph[i + 1] > ph[i] else "down"))
+    return out
+
+
+def trunc_task(args):
+    """Error of the five-lag enumeration used by the targeted search, against phi_laplace, on draws of the family of
+    the targeted search (same sampling law and same 240-point grid); returns one record per draw."""
+    seed, lb2, ndraw, rs, p1max = args
+    rng = np.random.default_rng(seed)
+    b2 = 10.0 ** lb2
+    out = []
+    while len(out) < ndraw:
+        r = float(rng.choice(rs))
+        gap = math.exp(rng.uniform(math.log(0.01), math.log(2.0)))
+        p1 = rng.uniform(0.5, p1max)
+        p2 = rng.uniform(0.08, 0.45)
+        p3 = 1 - p1 - p2
+        if p3 < 0.03 or p1 * r >= 0.98:
+            continue
+        atoms = np.array([-(1 + gap), -1.0, ((1 + gap) * p1 + p2) / p3])
+        probs = np.array([p1, p2, p3])
+        b1 = r * math.sqrt(b2)
+        Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
+        e5 = phi_enum(Gs, atoms, probs, b1, b2, 5)
+        la = phi_laplace(Gs, atoms, probs, [b1], b2)[0]
+        out.append(dict(err=float(np.abs(e5 - la).max()), wrong_sign=bool(np.any(e5 * la < 0))))
+    return out
+
+
+def review(pool, res):
+    """Checks asked by the referees of the contradiction phase; returns the dictionary stored under the key 'review'."""
+    rev = {}
+    # (a) zeros of the examples, refined with a root finder (findings A4, N2)
+    print("== R1. zeros of the examples refined with a root finder (evaluators L and E agree) ==")
+    kenum = {"B": 5, "B2": 6, "C": 11}
+    rz = {}
+    for e in res["examples"]:
+        tag = e["name"].split(":")[0]
+        z0 = refined_zeros(e["atoms"], e["probs"], e["b1"], e["b2"])
+        zE = refined_zeros(e["atoms"], e["probs"], e["b1"], e["b2"], K=kenum[tag])
+        eps = e["zeros_eps"]["eps"]
+        ze = refined_zeros(e["atoms"], e["probs"], e["b1"], e["b2"], eps=eps, K=kenum[tag])
+        old = [q[0] for q in e["zeros"]]
+        rz[tag] = dict(zeros=z0, zeros_enum=zE, eps=eps, zeros_eps=ze,
+                       shift_vs_interpolated=[a[0] - b for a, b in zip(z0, old)],
+                       max_L_minus_E=max(abs(a[0] - b[0]) for a, b in zip(z0, zE)),
+                       max_shift_eps=max(abs(a[0] - b[0]) for a, b in zip(z0, ze)))
+        print(f"   [{tag}] eps=0 (L): {[round(q[0], 6) for q in z0]}  (interpolated before: {[round(q, 6) for q in old]});"
+              f" |L - E| <= {rz[tag]['max_L_minus_E']:.1e}")
+        print(f"        eps={eps:g} (E, K={kenum[tag]}): {[round(q[0], 6) for q in ze]}  (largest shift from eps=0: "
+              f"{rz[tag]['max_shift_eps']:.2e})")
+    rev["refined_zeros"] = rz
+
+    # (b) a law of the targeted family with three zeros at b2 = 1e-4 (finding N1)
+    print("== R2. three zeros at b2 = 1e-4, b1 = 0.0099 (law found by the attacking referee) ==")
+    pr = np.array(EX_1E4["probs"])
+    at = np.array([EX_1E4["atoms"][0], EX_1E4["atoms"][1], 0.0])
+    at[2] = -(pr[0] * at[0] + pr[1] * at[1]) / pr[2]
+    b1, b2 = EX_1E4["b1"], EX_1E4["b2"]
+    ex = dict(atoms=at.tolist(), probs=pr.tolist(), b1=b1, b2=b2, r=b1 / math.sqrt(b2))
+    z0 = refined_zeros(at, pr, b1, b2)
+    ex["zeros"] = z0
+    ex["zeros_enum_K6"] = refined_zeros(at, pr, b1, b2, K=6)
+    mids = [0.5 * (z0[0][0] + z0[1][0]), 0.5 * (z0[1][0] + z0[2][0])] if len(z0) == 3 else []
+    ex["mid"] = mids
+    ex["mid_laplace"] = phi_laplace(mids, at, pr, [b1], b2)[0].tolist() if mids else []
+    ex["mid_enum_K6"] = phi_enum(mids, at, pr, b1, b2, 6).tolist() if mids else []
+    gap = -at[0] - 1.0
+    Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
+    ph = phi_laplace(Gs, at, pr, [b1], b2)[0]
+    i = int(np.argmax(ph[:120]))
+    ex["margin_240pt_first_version"] = float(min(ph[i], -ph[i:].min()))  # negative: missed by the first criterion
+    runmax = np.maximum.accumulate(ph)
+    ex["margin_240pt"] = float(np.minimum(runmax[:-1], -ph[1:]).max())
+    ex["eps"] = {}
+    for eps in (1e-5, 1e-4, 1e-3):
+        ex["eps"][f"{eps:g}"] = refined_zeros(at, pr, b1, b2, eps=eps, K=6)
+    print(f"   atoms {np.round(at, 6).tolist()} probs {pr.tolist()}  zeros (L): {[(round(a, 6), k) for a, k in z0]}")
+    print(f"   zeros (E, K=6): {[round(a, 6) for a, k in ex['zeros_enum_K6']]}; phi at the two mid-points: L "
+          f"{[f'{x:+.3e}' for x in ex['mid_laplace']]}, E {[f'{x:+.3e}' for x in ex['mid_enum_K6']]}; margin on the "
+          f"240-point grid of the search {ex['margin_240pt']:.2e} (criterion 'any'; with the criterion of the first version "
+          f"{ex['margin_240pt_first_version']:.2e}: not detected)")
+    for k, v in ex["eps"].items():
+        print(f"   eps={k}: {len(v)} zero(s) {[round(a, 6) for a, kk in v]}")
+    rev["example_b2_1e-4"] = ex
+
+    # (c) validity of the five-lag enumeration on the grid of the targeted search (finding A1)
+    print("== R3. five-lag enumeration against phi_laplace on draws of the targeted family (max over the 240 grid points) ==")
+    nd = int(os.environ.get("T1_REV_TRUNC", "24"))
+    parts = pool.map(trunc_task, [(900 + i, lb2, nd, R_IN, 0.62) for i, lb2 in enumerate(LB2_IN)], chunksize=1)
+    tr = []
+    for lb2, recs in zip(LB2_IN, parts):
+        errs = np.array([q["err"] for q in recs])
+        tr.append(dict(log10_b2=lb2, draws=len(recs), err_median=float(np.median(errs)), err_max=float(errs.max()),
+                       draws_with_wrong_sign=int(sum(q["wrong_sign"] for q in recs))))
+        print(f"   log10 b2 = {lb2:g}: {len(recs)} draws, |E(K=5) - L| median {tr[-1]['err_median']:.1e} max "
+              f"{tr[-1]['err_max']:.1e}; draws with a wrong sign at some grid point: {tr[-1]['draws_with_wrong_sign']}")
+    rev["truncation_K5"] = tr
+
+    # (d) the targeted search again with the criterion stated in the note ("any") and phi_laplace at every b2
+    #     (findings A1, N1, and the blind spot of the first criterion), inside and outside b1^2 < b2
+    def again(label, lb, rs, p1max, nd):
+        parts = pool.map(targeted, [(500 + i, nd, 0, lb, rs, p1max, "any") for i in range(16)], chunksize=1)
+        cells, best = {}, {}
+        for b, st in parts:
+            for k, v in st.items():
+                c = cells.setdefault(k, [0, 0])
+                c[0] += v[0]
+                c[1] += v[1]
+            for k, v in b.items():
+                if k not in best or v["margin"] > best[k]["margin"]:
+                    best[k] = v
+        cl = [dict(log10_b2=a, r=b, evaluated=cells.get((a, b), [0, 0])[0], three_zeros=cells.get((a, b), [0, 0])[1])
+              for a in lb for b in rs]
+        by_b2 = [dict(log10_b2=a, evaluated=sum(c["evaluated"] for c in cl if c["log10_b2"] == a),
+                      three_zeros=sum(c["three_zeros"] for c in cl if c["log10_b2"] == a),
+                      best_margin=max([v["margin"] for k, v in best.items() if k[0] == a], default=None))
+                 for a in lb]
+        print(f"   [{label}] {16 * nd} draws, {sum(c['evaluated'] for c in cl)} evaluated; (log10 b2, r): three zeros / evaluated")
+        for a in lb:
+            print("     " + "  ".join(f"({a:g}, {c['r']}): {c['three_zeros']}/{c['evaluated']}" for c in cl if c["log10_b2"] == a))
+        for q in by_b2:
+            print(f"     log10 b2 = {q['log10_b2']:g}: {q['three_zeros']} of {q['evaluated']}, best margin {q['best_margin']}")
+        return dict(draws=16 * nd, evaluated=sum(c["evaluated"] for c in cl), cells=cl, by_b2=by_b2,
+                    best=[best[k] for k in sorted(best)])
+
+    print("== R4. targeted search again: criterion 'a positive value followed by a negative one', phi_laplace ==")
+    rev["targeted_again_inside"] = again("b1^2 < b2", LB2_IN, R_IN, 0.62, int(os.environ.get("T1_REV_NDRAW", "750")))
+    rev["targeted_again_outside"] = again("b1^2 > b2", LB2_OUT, R_OUT, 0.75, int(os.environ.get("T1_REV_NDRAW_OUT", "300")))
+
+    # (e) Adam runs of the examples again: distances to the refined zeros, three bins (all zeros), and different
+    #     seeds for the two starts (findings A4, A7, N2); same schedules and starts as the stored runs
+    print("== R5. Adam runs of the examples: nearest of the three refined zeros, independent seeds for the two starts ==")
+    dyn = []
+    for e in res["examples"]:
+        tag = e["name"].split(":")[0]
+        zs = np.array([q[0] for q in rz[tag]["zeros"]])
+        for run in e.get("adam_runs", []):
+            t0 = 50.0 if run["schedule"] == "large" else 1e6
+            eta0 = run["first_step"] * (1 + t0) ** 0.75
+            off = 0 if run["start"] == "left" else 1000
+            out = pool.map(adam_task, [(run["w0"], e["atoms"], e["probs"], e["b1"], e["b2"], run["eps"], eta0, t0, 0.75,
+                                        run["T"], off + sd) for sd in range(run["seeds"])])
+            tails = np.array([q[1] for q in out])
+            d = np.abs(tails[:, None] - zs[None, :])
+            near = d.argmin(1)
+            dyn.append(dict(example=tag, schedule=run["schedule"], eps=run["eps"], start=run["start"], w0=run["w0"],
+                            first_step=run["first_step"], T=run["T"], seeds=run["seeds"], seed_offset=off,
+                            zeros=zs.tolist(), counts=[int((near == j).sum()) for j in range(len(zs))],
+                            max_dist=[float(d[near == j, j].max()) if (near == j).any() else None for j in range(len(zs))],
+                            tail_min=float(tails.min()), tail_max=float(tails.max())))
+            print(f"   [{tag}] {run['schedule']} steps, eps={run['eps']:g}, start {run['start']}: counts at the three zeros "
+                  f"{dyn[-1]['counts']}, largest distances {[None if x is None else float(f'{x:.2e}') for x in dyn[-1]['max_dist']]}")
+    rev["adam_runs_refined"] = dyn
+    return rev
+
+
+def main_review():
+    t_start = time.time()
+    nproc = int(os.environ.get("T1_PROCS", "0")) or min(len(os.sched_getaffinity(0)), 24)
+    with open("adam/results/t1_monotone.json") as fh:
+        res = json.load(fh)
+    pool = Pool(nproc)
+    res["review"] = review(pool, res)
+    res["review"]["seconds"] = time.time() - t_start
+    pool.close()
+    with open("adam/results/t1_monotone.json", "w") as fh:
+        json.dump(res, fh, indent=1)
+    print(f"wrote the key 'review' of adam/results/t1_monotone.json ({res['review']['seconds']:.0f} s)")
 
 
 def main():
@@ -602,6 +827,7 @@ def main():
         ex.append(study_example("D: from the search", mm["atoms"], mm["probs"], mm["b1"], mm["b2"], pool, K_enum=11,
                                 eps_run=1e-4))
     res["examples"] = ex
+    res["review"] = review(pool, res)
     res["seconds"] = time.time() - t_start
     pool.close()
     os.makedirs("adam/results", exist_ok=True)
@@ -611,4 +837,8 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import sys
+    if len(sys.argv) > 1 and sys.argv[1] == "review":
+        main_review()
+    else:
+        main()

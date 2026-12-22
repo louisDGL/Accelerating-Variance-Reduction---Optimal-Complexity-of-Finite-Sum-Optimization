@@ -72,8 +72,9 @@ transfer to the constant $C(e)$ of the limit $b\to\infty$ exchanges two limits a
 \status{n} $eC(e)\to L_\infty$ (formula
 \eqref{eq:Linf}) as $e\to\infty$: the bias decays like $1/\varepsilon$ (linear step, no bias, in the limit).
 \item \emph{Consequences}: Adam's bias relative to signum with the same $\bo$ is $0.042$, $0.38$, $1.32$, $2.05$ for
-$(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n} (under the hypotheses of both laws); Adam sees
-only the own third cumulants $\E\xi_i^3$ \status{p} (elementary); the published upper bound of order $(1-\bt)/M$
+$(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n} (under the hypotheses of both laws); Adam's
+zero in coordinate $i$ depends only on the marginal law of $\xi_i$ \status{p} (elementary), and at first order only on
+its own $\E\xi_i^3/\E\xi_i^2$ (\status{p} as $\bt\to1$ at a fixed law, \status{d} for large batches); the published upper bound of order $(1-\bt)/M$
 (arXiv:2511.06675) holds at a fixed $\varepsilon>0$, where our law predicts the smaller order
 $\varepsilon^{-1}M^{-3/2}$ \status{d}; $C$ is the leading constant only when $\varepsilon\sqrt M/\sigma\to0$, outside
 that theorem, and relating it to the iterates needs H1 (not addressed here);
@@ -395,8 +396,10 @@ range $\delta>-1$.
 $\E\delta=0$: $\E m=G$, $\E[m\delta]=c(\kappa_3+2G\sigma^2)/\mu_2$, $\E[m\delta^p]=G\E\delta^p+\E[M\delta^p]$.
 Therefore
 \begin{equation}\label{eq:h}
-(\sqrt{\mu_2}+\varepsilon)\,\phi_\varepsilon(G)=G+h_1\frac{c(\kappa_3+2G\sigma^2)}{\mu_2}+Ge_1(G)+e_2(G),\quad
-e_1=h_2\E\delta^2+h_3\E\delta^3,\quad e_2=h_2\E[M\delta^2]+h_3\E[M\delta^3]+\E[mR],
+\begin{aligned}
+(\sqrt{\mu_2}+\varepsilon)\,\phi_\varepsilon(G)&=G+h_1\frac{c(\kappa_3+2G\sigma^2)}{\mu_2}+Ge_1(G)+e_2(G),\\
+e_1&=h_2\E\delta^2+h_3\E\delta^3,\qquad e_2=h_2\E[M\delta^2]+h_3\E[M\delta^3]+\E[mR],
+\end{aligned}
 \end{equation}
 with $\abs{e_1}\le Ad$ and $\abs{h_2\E[M\delta^2]+h_3\E[M\delta^3]}\le Ad^2$. On $\{\delta\ge-\frac12\}$,
 $\abs{\E[mR;\delta\ge-\frac12]}\le C_h(\E m^2)^{1/2}(\E\delta^8)^{1/2}\le A\sqrt{\mu_2}\,d^2$. On the complement
@@ -446,8 +449,8 @@ $[\hat G-Kd^2,\hat G+Kd^2]$.
 \emph{hypothesis} $\bo\le\bt$ holds at $(0.9,0.999)$, $(0.9,0.99)$, $(0.9,0.95)$ and on the diagonal, but the theorem
 is asymptotic and says nothing at a given $d$: $d_0$ is not quantified, and with the bounds of the proof it is very
 small. For $\mathrm{Exp}(1)-1$ at $G=0$ ($\mu_2=1$, $\mu_4=9$, $a=1/72$) the bad-event bound $2d^{-3/2}e^{-a/d}$
-equals $0.059$ at $d=10^{-3}$, sixty times the leading term $c\approx10^{-3}$, and falls below $d^2$ only for
-$d\le5\times10^{-4}$. At $\bt\in\{0.95,0.99,0.999\}$ the law is supported by the exact zeros of the tables below, not
+equals $0.059$ at $d=10^{-3}$, sixty times the leading term $c\approx10^{-3}$, and falls below $d^2$ only
+below $d\approx5\times10^{-4}$. At $\bt\in\{0.95,0.99,0.999\}$ the law is supported by the exact zeros of the tables below, not
 by the theorem. \status{n} In these tables the asymptotic regime sets in later when $\bo$ is close to $1$ (attack
 referee, key \texttt{second\_small\_d} of \path{adam/results/t2_attack.json}: for the two-point law below and
 $\bo=0.99$ the second-order error still changes sign between $d=10^{-3}$ and $5\times10^{-4}$).
@@ -661,7 +664,9 @@ in $G^\ast$, $H$ the Hessian at the minimizer).
 
 \paragraph{Which cumulants Adam sees \status{p}.} Coordinate $i$ of the mean field is a functional of the sequence
 $(\xi_{i,k})_k$ only, which is i.i.d.\ with the marginal law of $\xi_i$; so $G^\ast_i$ depends on the marginal law only,
-and at first order on $\E\xi_i^3/\E\xi_i^2$ only. Cross-cumulants $\E[\xi_i\xi_j^2]$ never enter, as for sign descent
+and at first order on $\E\xi_i^3/\E\xi_i^2$ only (this first-order clause has the status of each regime:
+\status{p} as $\bt\to1$ at a fixed law, Theorem~\ref{thm:fixedb}; \status{d} for large batches,
+Section~\ref{sec:largeb}). Cross-cumulants $\E[\xi_i\xi_j^2]$ never enter, as for sign descent
 and unlike Muon (two-moment theorem of paper I).
 
 \paragraph{Comparison with the published order \status{d} (source read on rendered pages: by a helper of the
@@ -837,27 +842,189 @@ $3\times10^{-4}$ against $G^\ast=2.781\times10^{-3}$ (two-point law), $7.87\time
 ($\pm4.2\times10^{-5}$) against $8.645\times10^{-3}$ ($\mathrm{Exp}(1)-1$); the values increase towards $G^\ast$ as
 the learning rate decreases. Two runs: an illustration of H1, not a test of it.
 
-\section{What is open, and what a verifier should attack}
+\section{Prior art: what is classical, what is new}\label{sec:prior}
+
+Added in the contradiction phase, from the report of the novelty referee (27 arXiv API queries, 9 web searches and
+one citation search, listed in its report; the searches themselves are unreviewed, so ``not found'' below means: not
+found by these searches). Reading status: \emph{editor} $=$ rendered page re-read by the editor on 22 December 2026;
+\emph{referee} $=$ rendered page read by the novelty referee only; \emph{unverified} $=$ opened by nobody. Title,
+authors and date of the six arXiv items below were checked by the editor through the arXiv API.
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt]
+\item \emph{Proposition~\ref{prop:exact}: a classical device.} Negative moments by a Laplace transform:
+Sch\"urger (2002, Theorem 1.1), $\E X^r=\Gamma(-r)^{-1}\int_0^\infty t^{-r-1}M_X(-t)\,dt$ for $X>0$ and $r<0$, as
+quoted by Hansen and Tong, \emph{Moments by integrating the moment-generating function}, arXiv:2410.23587, supplement,
+p.~S.10 (editor; Sch\"urger's paper itself unverified); the $\lambda$-integral of $v^{-1/2}$ is the case $r=-\frac12$.
+Moments of ratios from the joint moment-generating function: Meng (2005), as described by Hansen and Tong, p.~3
+(referee; original unverified). The kernel $K_\varepsilon$ is the tabulated inverse Laplace transform of
+$1/(\sqrt p+a)$ (EqWorld table of inverse Laplace transforms, expressions with square roots, entry 10; referee); it is
+proved directly in Proposition~\ref{prop:exact}. Dereich and Jentzen (arXiv:2608.30382, Proposition 4.2, p.~12;
+referee) bound the Laplace transform of the second-moment buffer of RMSprop by a product over lags. Not found: an
+exact formula for $\E[m/\sqrt v]$. New here: the use of the device as an exact evaluator of Adam's mean field
+(product over lags, finite sums for lattice and Poisson laws).
+\item \emph{Lemma~\ref{lem:wp}.} (b): the sharp constant is published, Reddi, Kale, Kumar (2018), arXiv:1904.09237,
+p.~15 (editor): $m_{t-1}\le(1-\bo)\sqrt{\bt/((1-\bt)(\bt-\bo^2))}\,\sqrt{v_{t-1}}$. Part (c) and the remark on the
+cumulants Adam sees are elementary; not results to present as new.
+\item \emph{Lemma~\ref{lem:tail}} is a known inequality: according to the novelty referee it is the main inequality of
+Maurer (2003), \emph{A bound on the deviation probability for sums of non-negative random variables}, J.\ Inequal.\
+Pure Appl.\ Math.\ 4(1), Art.~15, with the same proof (unverified: search snippets only). The proof given here is
+complete, so nothing rests on the citation.
+\item \emph{Theorem~\ref{thm:fixedb}.} (1) \emph{Equal weights: the skewness bias of Student's statistic.} Gerlovina
+and Hubbard, \emph{General order adjusted Edgeworth expansions for generalized $t$-tests}, arXiv:2105.07406
+(16 May 2021), Section 5.1, p.~9 (editor): for the one-sample $t$-statistic the mean is $n^{-1/2}k_{1,2}+n^{-3/2}
+k_{1,3}+\dots$ with $k_{1,2}=-B\mu_3/(2A^{3/2})$ (a formal cumulant expansion; the definitions of $A$ and $B$ were not
+re-read), i.e.\ a mean $-\gamma/(2\sqrt n)$ and a zero-mean location $\kappa_3/(2\sigma^2n)$: the present law with
+$c=1/n$. (2) \emph{RMSprop.} Dereich and Jentzen, \emph{Convergence rates for the RMSprop optimizer with full control
+of the hyperparameters}, arXiv:2608.30382 (31 Aug 2026), Theorem 1.1 (p.~4, editor): for RMSprop ($\bo=0$) with
+$\beta\in[\frac12,1)$, $\varepsilon\in[0,1]$ (so $\varepsilon=0$ is allowed), bounded innovations that are
+$(c,q)$-regular in the sense of its Definition 4.1 (not read by the editor; atoms are allowed according to the
+referee), an objective $F\ge0$ with Lipschitz gradient and $F\le C_{\rm Loj}\abs{\nabla F}^2$, and conditions on the
+step sizes, $\E[F(\theta_n)\mathbf 1_{\{\tau\ge n\}}]\le(\text{initialization term})+C_0\gamma_n+C_1(1-\beta)^2$. This
+is an upper bound of order $(1-\beta)^2$ in the objective, hence of order $1-\beta$ in the gradient, at a fixed noise
+law. The same page says that for Adam ``numerical simulations and analytical considerations suggest that the power two
+in the error term $C_1(1-\beta)^2$ can also not be improved'' (it cites its reference [7], which is arXiv:2511.06675
+according to the referee). Its Proposition 3.1 (p.~10, referee) bounds the covariance of $1/(\sqrt v+\varepsilon)$
+with the current gradient by a third-moment constant times $1-\beta$: the mechanism of Theorem~\ref{thm:fixedb}, as an
+upper bound. (3) arXiv:2511.06675, Section 5.3.2, Fig.~8 (p.~78, referee): the numerical zero of the Adam field at
+$M\in\{1,2\}$ for skew-normal data scales like $1-\bt$. Not found: the exact leading term
+$c\kappa_3/(2\sigma(\sigma+\varepsilon))$ for Adam with momentum and two different exponential weights, a two-sided
+localization with remainder $O(d^2)$ uniform in $\bo\le\bt$, existence, unbounded noise. Internal: Theorem B of note
+T3 (Remark~\ref{rem:covers}(vii)).
+\item \emph{Theorem~\ref{thm:second}.} Equal-weight analogue: Gerlovina and Hubbard, same page (editor), give
+$k_{1,3}$ for Student's $t$ (formal; linear in $\mu_3$, with $\mu_5$ and $\mu_3\mu_4$ and no $\mu_3^3$: the same
+cumulant structure). Their statistic is normalized by a variance estimator, so $k_{1,3}$ is not the coefficient of the
+self-normalized sum $W_N=\sum_iX_i/(\sum_iX_i^2)^{1/2}$. For $W_N$, the note
+\path{paper/adam/notes/lit_selfnormalized.md} (S2', internal, unreviewed) derives $\E W_N=-\gamma/(2\sqrt N)+a_2
+N^{-3/2}+\dots$ with $a_2=\frac38\sigma^{-5}(\E X^5-2\sigma^2\E X^3)-\frac{15}{16}\sigma^{-7}\E X^3(\E X^4-\sigma^4)$.
+\status{d} Consistency: the expansion of the field in the proof of Theorem~\ref{thm:second} at $G=0$, written
+formally with $w_k=u_k=1/N$ for $k<N$ ($c=s_2=1/N$, $D=1/N^2$), is
+$\sigma\phi(0)=-\frac{\kappa_3}{2\sigma^2N}+\frac{3(\kappa_5+8\sigma^2\kappa_3)}{8\sigma^4N^2}
+-\frac{15\kappa_3(2\sigma^4+\kappa_4)}{16\sigma^6N^2}$, and $\sqrt N\phi(0)$ is exactly $-\gamma/(2\sqrt N)+a_2N^{-3/2}$,
+because $\E X^5-2\sigma^2\E X^3=\kappa_5+8\sigma^2\kappa_3$ and $\E X^4-\sigma^4=\kappa_4+2\sigma^4$ (by hand, editor;
+by computer algebra, audit referee). Not found: the two-weight geometric version (coefficients $s_2$, $D/c$) and a
+controlled remainder.
+\item \emph{The large-batch constant} $C(\bo,\bt)$, its two integrals, Table~\ref{tab:C}, the asymptotics as
+$\bt\to0$ and $\bt\to1$, the law $C(0)/(1+e)$ with $L_\infty$, and the comparison with signum: not found in print. The
+structure ``third cumulant times a Gaussian functional, divided by a slope'' is the method of paper I. Published
+around it: the order $(1-\bt)/M$ as an upper bound for $\varepsilon>0$ (Section~\ref{sec:consequences}), and
+numerical zeros of the Adam field against the skewness of the data (arXiv:2511.06675, Section 5.3; referee).
+\item \emph{Symmetric noise.} That the bias vanishes for a symmetric law is immediate (the field is odd), and
+arXiv:2511.06675, Theorem 1.1 (p.~6; referee, and the brief) proves for two-point data and $\varepsilon>0$ that Adam
+converges to the minimizer for all $M$ if and only if the data are symmetric.
+\item \emph{Rare events}: Kar, arXiv:2609.37535, Theorem 4 (quoted in Section~\ref{sec:consequences}; editor).
+\emph{Oracle correction}: Johnson (1978) is an unverified lead.
+\end{itemize}
+The brief (its Section 4) and \path{paper/adam/notes/lit_adam_limit.md} say that $\varepsilon>0$ appears in every
+published limit theorem; arXiv:2608.30382 covers $\varepsilon=0$ for RMSprop. These two files are not the editor's to
+change.
+
+\section{What is open}
 
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
-\item \status{o} A proof of the large-batch law (Section~\ref{sec:largeb}): an Edgeworth expansion of the
-infinite-lag functional $m/\sqrt v$, whose only singularity is $y=0$, uniform in $G$ at scale $b^{-1/2}$.
-\item \status{o} Sharper moment conditions for Theorems~\ref{thm:fixedb} and~\ref{thm:second} (16 and 24 moments
-are what the Cauchy--Schwarz step needs, not what the result needs); an explicit constant $K$.
-\item \status{o} Uniqueness of the zero and the monotonicity of $\phi$ away from the regimes above (lead H5, note T1).
-\item To attack first: (1) the claim that the mean field is undefined at $\bt=0<\bo$ and that $C\to0$ as $\bt\to0$;
-(2) the moment bookkeeping in the proofs of Theorems~\ref{thm:fixedb} and~\ref{thm:second} (Lemma~\ref{lem:orders},
-the patterns of indices in $\E[M\delta^3]$, the bound $S\le2d^{-3/2}$); (3) the Edgeworth signed-law computation of $T$ in \eqref{eq:JT} (checked only indirectly, through the
-convergence of exact zeros to $C$ as $b\to\infty$); (4) whether the zero of $\phi$ is the limit of Adam at all (H1,
-H5: not addressed here).
+\item \status{o} A proof of the large-batch law in the setting of Section~\ref{sec:largeb} (unbounded noise, or
+$\bo^2\ge\bt$). For bounded noise and $\bo^2<\bt$ note T3 states one (its Theorem A, under separate review).
+\item \status{o} The joint regime $b\to\infty$, $1-\bt\to0$: a constant $K$ in Theorem~\ref{thm:fixedb} that is small
+against the skewness uniformly in $b$. It would prove the coefficient $c_1$ of Section~\ref{sec:largeb} and
+$C(e)\approx C(0)/(1+e)$, both \status{d} today.
+\item \status{o} Theorem~\ref{thm:fixedb} for $\bo>\bt$ (observed numerically, Remark~\ref{rem:covers}(iii)), sharper
+moment conditions for Theorems~\ref{thm:fixedb} and~\ref{thm:second} (16 and 24 moments are what the Cauchy--Schwarz
+step needs; a referee notes that H\"older's inequality would need slightly more than 8 for the first, not done), and
+explicit constants $K$, $d_0$.
+\item \status{o} Uniqueness of the zero. Theorem~\ref{thm:fixedb} confines all zeros to a window of width $2Kd^2$
+for $\bo\le\bt$ and $d\le d_0$, and Corollary~\ref{cor:diag} shows that they form an interval when $\bo=\bt$; the
+monotonicity of $\phi$ for $\bo\ne\bt$ and away from these regimes is open (lead H5, note T1).
+\item \status{o} Whether the zero of $\phi$ is the limit of Adam at all (H1, H5): not addressed here.
+\item \status{h} The oracle correction as an algorithm: not tested on any optimization problem.
 \end{itemize}
 
-\paragraph{Reproduction.} The script \path{adam/checks/t2_constants.py} prints every number of the note (the exact
-part uses a worker pool: run it on the cluster, about one minute on 28 cores) and writes
+\paragraph{Reproduction.} The script \path{adam/checks/t2_constants.py} prints every number of the author's tables
+(the exact part uses a worker pool: run it on the cluster, about one minute on 28 cores) and writes
 \path{adam/results/t2_constants.json}, keys \texttt{table}, \texttt{beta2\_to\_1}, \texttt{beta2\_to\_0},
 \texttt{eps}, \texttt{exact\_scout}, \texttt{exact\_large\_b}, \texttt{fixed\_b}, \texttt{rare},
 \texttt{rare\_thresholds}, \texttt{rare\_binomial}, \texttt{rare\_h11}, \texttt{lattice\_two\_point},
-\texttt{oracle\_correction}; log of the last run in \path{adam/results/logs/t2_constants.log}.
+\texttt{oracle\_correction}; log of the last full run in \path{adam/results/logs/t2_constants.log}. The editor's
+checks (seven rare-event values, the oracle correction at $(0,0.9)$) are produced by the same script with the option
+\texttt{--review} (one core, under a minute), which merges the key \texttt{review} into the same file.
 Monte Carlo: \path{adam/checks/t2_mc.py} (command in its docstring), results in \path{adam/results/t2_mc.json}.
+Numbers attributed to the attack referee: \path{adam/checks/t2_attack.py}, results in
+\path{adam/results/t2_attack.json} (keys named in the text). The one number of Remark~\ref{rem:covers}(ii) is
+arithmetic on the bound of the proof ($2d^{-3/2}e^{-1/(72d)}$ at $d=10^{-3}$ and $5\times10^{-4}$).
+
+\section{Review log (contradiction phase)}\label{sec:review}
+
+Three referees reported on 22 December 2026 (audit, attack, novelty); none is missing. The editor did not write the
+note; each finding was checked before the change (recomputation with the script of the note, hand derivation, or the
+rendered page of the source). Verdicts: V $=$ valid, PV $=$ partly valid.
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \textbf{A1} (audit; $\varepsilon>0$ tagged proved on a sketch). V. The proof is now written: Theorem~\ref{thm:fixedb}
+covers $\varepsilon\ge0$ with $K$ uniform in $\varepsilon$; the consequence $C(e)\approx C(0)/(1+e)$ is retagged
+\status{d} (summary item 6, Section~\ref{sec:eps}).
+\item \textbf{A2} (six table entries with $\bo^2\ge\bt$; ``any noise law''). V. Caption of Table~\ref{tab:C}, summary
+items 1 and 2, hypothesis line of Proposition~\ref{prop:exact} and the remark on lattice laws after it.
+\item \textbf{A3} (the theorem holds on the whole line). V. Theorem~\ref{thm:fixedb} restated with the sign of
+$\phi_\varepsilon$ for every real $G$; proof rewritten with bounds uniform in $G$; Corollary~\ref{cor:diag} added with
+its proof.
+\item \textbf{A4} (``it covers''; $d_0$, $K$; rare-event range). V; arithmetic redone ($0.059$ at $d=10^{-3}$).
+Remark~\ref{rem:covers}(ii), (vi); the rare-event paragraph says that its range is numerical; the cancellation remark
+is included as \status{d}.
+\item \textbf{A5} (two hypotheses of Theorem 1.2 omitted; ``adds the leading constant''). V; page 8 re-read. Hypotheses
+added, paragraph retagged \status{d}, sentence withdrawn (see W1).
+\item \textbf{A6} (no prior art cited). V, with one precision: the published $k_{1,3}$ of Gerlovina and Hubbard is for
+Student's $t$, not for the self-normalized sum, so the second-order consistency check is against the internal
+derivation of \path{paper/adam/notes/lit_selfnormalized.md}. Section~\ref{sec:prior}.
+\item \textbf{A7} (T3's remark on the range of $\bo$). V: $\sqrt{1-2d}<1-d$. Remark~\ref{rem:covers}(vii) states the two
+hypothesis sets; the sentence in note T3 is not the editor's to change.
+\item \textbf{A8} (oracle factor without scope). V; value at $(0,0.9)$ computed with the script of the note ($-0.04190$
+against $0.06826$). Summary item 7 and the algorithmic paragraph.
+\item \textbf{A9} (``faster than any power''; Poisson limit). V. Reworded, reading tagged \status{h}; ``Poisson limit''
+in the summary.
+\item \textbf{N1} (attack; rare-event threshold $0.69(1-\bt)$ false outside $\bo=0.9$). V; seven values recomputed with
+the evaluator of the note, all equal to the referee's. The earlier summary is kept as a one-line trace in the
+rare-event paragraph and replaced by the bound $1.25(1-\bt)$ on the ten settings tested.
+\item \textbf{N2} (law observed for $\bo>\bt$). V (numbers read in the referee's result file, not recomputed).
+Remark~\ref{rem:covers}(iii); hypothesis kept.
+\item \textbf{N3} (asymptotic theorem, regime sets in late for $\bo$ near $1$). V. Remark~\ref{rem:covers}(ii).
+\item \textbf{N4} (large-batch derivation assumes a non-lattice law). V. Summary item 2, Section~\ref{sec:largeb}
+(hypothesis stated, the referee's binomial and mixture numbers cited, pointer to T3).
+\item \textbf{W1} (novelty; regime mismatch with Theorem 1.2). V: at fixed $\varepsilon>0$ the note's own
+$\varepsilon$-law gives the order $\varepsilon^{-1}M^{-3/2}$. Claim withdrawn, trace kept in
+Section~\ref{sec:consequences}.
+\item \textbf{W2} (three ``additions'' partly published). V; arXiv:2608.30382 Theorem 1.1 re-read (p.~4), the other
+two items on the referee's reading. Section~\ref{sec:consequences}(d), Section~\ref{sec:prior}.
+\item \textbf{W3} (boundedness hypothesis of Theorem 1.2). V (same as A5).
+\item \textbf{W4} (Lemma~\ref{lem:wp}(b) is published). V; p.~15 of arXiv:1904.09237 re-read. Citation added.
+\item \textbf{W5} (Lemma~\ref{lem:tail} is Maurer's inequality). PV: plausible, but the source was opened by nobody;
+cited as unverified, proof kept.
+\item \textbf{W6} (Proposition~\ref{prop:exact} is a classical device). V; Sch\"urger's formula re-read in Hansen and
+Tong, the two other attributions on the referee's reading. Summary item 1, Section~\ref{sec:prior}.
+\item \textbf{W7} (Kar's Theorem 4 not cited). V; p.~4 re-read. Rare-event paragraph.
+\item \textbf{W8} (Student skewness bias not cited). V; p.~9 of arXiv:2105.07406 re-read. Section~\ref{sec:prior}.
+\item \textbf{Final check} (22 December, after the repair). The rewritten proof of Theorem~\ref{thm:fixedb} (whole
+line, $\varepsilon\ge0$) and Corollary~\ref{cor:diag} were read line by line: no gap found. One tag narrowed: the
+clause ``at first order only on $\E\xi_i^3/\E\xi_i^2$'' (summary item 7, paragraph on the cumulants Adam sees) was
+under \status{p} as a whole; it is \status{p} only as $\bt\to1$ and \status{d} for large batches (audit referee's
+comment). Recomputed independently: $C$ at six pairs, $C/S$, and $(1+e)C(e)/C(0)$ at $(0.9,0.99)$, all digits printed
+agree; the bound $1.25(1-\bt)$ checked against the ten grids in the result files.
+\item The novelty referee's verdicts ``new'' (large-batch constant, $c_1$, $\varepsilon$-law, comparison with
+signum) are reported in Section~\ref{sec:prior} as ``not found by these searches''.
+\end{itemize}
+Points on which the referees found nothing to change, after recomputation with their own codes: formulas
+\eqref{eq:JT} and Table~\ref{tab:C} (11 and 13 entries), the signum constant and $\beff$ of paper I, the limits
+$\bt\to0$ and $\bt\to1$, Lemma~\ref{lem:wp}(c), the index counting of Lemma~\ref{lem:orders}, the coefficients of
+Theorem~\ref{thm:second} (computer algebra, audit referee; fitted exponents $3.0$ on three lattice laws, attack
+referee), atoms at $-G$ or $0$, the sign convention (direct simulation, both referees), the $\varepsilon$ table.
+
+\emph{Still unreviewed.} (1) The exact zeros for $\mathrm{Exp}(1)-1$ batch means with $b\ge4$ (two rows of the scout
+table and the table up to $b=1024$), recomputed by no referee. (2) In the rare-event paragraph: the thresholds of the
+author's table at $(0.9,0.95)$, $(0.95,0.95)$, $(0,0.9)$, the deficit thresholds, the binomial finite-batch check
+and the comparison with H11. (3) The 20-digit mpmath comparison and the $6.7\times10^{10}$-sample Monte Carlo (not
+rerun; its table was compared with the result file). (4) The new parts written by the editor: the rewritten proof of
+Theorem~\ref{thm:fixedb} (uniformity in $G$ and in $\varepsilon$), Corollary~\ref{cor:diag}, and
+Section~\ref{sec:prior}; they follow the referees' indications but no referee has read them. (5) The independent
+evaluator of agent N1 (\path{adam/lab/meanfield.py}) was not compared systematically (one value, $C(0,0.9)$, agrees).
+(6) The proofs of paper I behind the signum constant (only the statements were read) and the proof of Theorem A of
+note T3. (7) Sources opened by nobody: Sch\"urger (2002), Meng (2005), Maurer (2003), Johnson (1978); Setting 2.2 of
+arXiv:2511.06675 and Definition 4.1 of arXiv:2608.30382. (8) Noise laws near the moment boundary ($\E\xi^{16}<\infty$,
+$\E\abs\xi^{17}=\infty$): no numerical test. (9) H1.
 
 \end{document}

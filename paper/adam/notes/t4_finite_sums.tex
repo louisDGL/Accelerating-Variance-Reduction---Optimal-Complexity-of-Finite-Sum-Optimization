@@ -44,14 +44,14 @@ $W_\ast$, $m=0$, $v=0)$, for $\epsilon>0$ and for $\epsilon=0$ with the conventi
 \item \status{p} Staleness in the pair ($\ell_1$ error, $\ell_\infty$ path):
 $\none{\omega-\nabla F(W)}\le(\vartheta\Lm+\Lb)\max_i\nmax{W-\phi_i}$ with $L_i^\infty=c^{(i)}_{\infty\to1}\norm{x_i}_1^2$;
 $c_{\infty\to1}=K$ for least squares (a factor $K$, attained), $1$ for softmax (Lemma~\ref{lem:stale}).
-\item \status{p} Sign steps fed by a table on a geometric schedule converge linearly with the constants
+\item \status{p} Sign steps fed by a table on a geometric schedule (ages at most $A$, $\eta_0$ matched to $D_0$) converge linearly with the constants
 $(\mu_\infty,L_\infty,\Lm,\Lb)$ in place of the spectral ones (Proposition~\ref{prop:sign}); the certificate is $32$ to
 $238$ times slower than the spectral one on the six instances of the paper \status{n}.
 \item \status{p} Adam's direction obeys $\inner{\nabla F}{\hat m/\sqrt{\hat v}}\ge\none{\nabla F}-c\,\Xi$, with $\Xi$ the
 windowed error of the inputs, $c=(1+B)B$, $c=2$ if $\bo=\bt$ (Lemma~\ref{lem:dir}). Consequence \status{p}: for $\bo^2<\bt<1$,
 $\epsilon=0$, bias corrections and ages at most $A$ at every iteration (any batch rule), table-fed Adam has an objective floor
 at most $C\eta^2$ at a constant learning rate (also without bias corrections) and
-converges linearly on a slow enough geometric schedule (Theorem~\ref{thm:adam}); $C$ is $10^{9}$ to $10^{16}$ on the
+converges linearly on a slow enough geometric schedule started with $D_0\le C\eta_0^2$, $C\in[C_-,C_+]$ (Theorem~\ref{thm:adam}; proved with bias corrections); $C$ is $10^{9}$ to $10^{16}$ on the
 test instances, so the theorem certifies the mechanism, not the speed. \status{p} On least squares with
 $\epsilon=0$ and no bias correction the rescaled state is a time-homogeneous Markov chain (Proposition~\ref{prop:scale}).
 \status{o} The floor of a
@@ -83,7 +83,7 @@ features the table metric loses to tuned SAGA.
 \item \status{n} Constant learning rate, $\epsilon=0$, small least-squares instance ($n=40$): the floor of $\nF{W-W_\ast}^2$ is
 $36\,\eta^2$ for $(0.9,0.99)$, $42\,\eta^2$ for $(0.9,0.9)$ and $91\,\eta^2$ for sign steps (pooled medians over $48$ chains,
 $95\%$ intervals within $\pm2.2$; the same at $\eta=10^{-2}$ and $10^{-3}$), so momentum and a second moment lower it by
-$2.2$ to $2.5$. Geometric cooldowns $\eta_t=\eta_0q^{t/n}$, independent sampling, $24$ chains, $600$ passes, $\bo=0.9$: in the
+$2.1$ to $2.6$. Geometric cooldowns $\eta_t=\eta_0q^{t/n}$, independent sampling, $24$ chains, $600$ passes, $\bo=0.9$: in the
 three settings $(\bt,n)=(0.99,40),(0.99,20),(0.995,40)$ every chain stays on schedule for $q\ge q_\ast-0.005$ and every chain
 falls off for $q\le q_\ast-0.01$, with $q_\ast=\bt^{n/2}$ (``memory of $v$'', heuristic \status{h}); for $(0.9,0.9)$ and sign
 steps the boundary lies between $q=0.66$ and $0.78$ and is not explained (a fresh permutation per pass lowers it below
@@ -690,7 +690,7 @@ $41.9$ [$41.0$, $43.0$] and $42.1$ [$40.9$, $43.3$] for $(0.9,0.9)$ at $\eta=10^
 $45$, $47$; $40$, $33$; $96$, $90$). The single-run value $28.6$ of $(0.9,0.99)$ lies below the $5$--$95\%$ range $[30.7,42.8]$ of
 the single-run medians. The ratios of pooled medians between $\eta=10^{-2}$ and $10^{-3}$ are $0.996$, $1.007$, $0.992$, consistent
 with an attracting stationary law (Corollary~\ref{cor:laws}~(a); not a proof of it, the starts are not scaled with $\eta$),
-and momentum with a second moment lowers the floor by $2.2$ to $2.5$ (ratios of pooled medians; an earlier version gave
+and momentum with a second moment lowers the floor by $2.1$ to $2.6$ (ratios of pooled medians; an earlier version gave
 $2.0$ to $3.6$ from single runs). With
 $\epsilon>0$ the floor is unchanged while $\epsilon\ll\sqrt v$ ($\epsilon=10^{-8}$), lowered at $\epsilon=10^{-4}$
 ($\eta/\epsilon=10$), and gone at $\epsilon=10^{-2}$ ($\eta/\epsilon=0.1$: $4\cdot10^{-138}$ after $1500$ passes, the
@@ -813,7 +813,7 @@ version of (ii) with fresh minibatch gradients and L-SVRG/SARAH is Sadiev et al.
 \item \emph{What a constant-rate AdamSAGA can reach.} With $\epsilon=0$ its floor is at most of order $\eta^2$
 (\status{p} Theorem~\ref{thm:adam} (b), with or without bias corrections, for bounded ages, e.g.\ permutation orders), exactly proportional to $\eta^2$ in law on least squares
 if the rescaled chain has an attracting stationary law (Corollary~\ref{cor:laws}~(a), \status{o}), and
-\status{n} $36$--$42\,\eta^2$ in squared distance on the test instance ($48$ chains), $2.2$ to $2.5$ times below sign steps. With
+\status{n} $36$--$42\,\eta^2$ in squared distance on the test instance ($48$ chains), $2.1$ to $2.6$ times below sign steps. With
 $\epsilon>0$ \status{d} it can converge only where $\sqrt v\ll\epsilon$, where it is Euclidean SAGA with heavy-ball
 momentum at the step $\eta/\epsilon$ (linearization at the unique fixed point of Proposition~\ref{prop:fixed}), and only if
 that step is stable (\status{n} Table~\ref{tab:floor}: converged at $\eta/\epsilon=0.1$, floor at $\eta/\epsilon=10$); its
@@ -827,7 +827,7 @@ Section~\ref{sec:adam}; boundary within $0.01$ of it in three settings, $24$ cha
 not the target: at a fixed budget a faster cooldown that falls off can end far lower (R1), so the cooldown should be chosen by
 passes to a target accuracy, which was not measured here. Permutation orders make the age hypothesis of
 Theorem~\ref{thm:adam}~(c) hold surely, but numerically they lowered the critical $q$ only for sign steps, not for
-$(0.9,0.9)$ or $(0.9,0.99)$ at $n=40$. The momentum and the second moment lower the floor ($2.2$--$2.5$ times).
+$(0.9,0.9)$ or $(0.9,0.99)$ at $n=40$. The momentum and the second moment lower the floor ($2.1$--$2.6$ times).
 \item \emph{A diagonal metric pays only where the ill-conditioning is axis-aligned} (feature scales), which the paper's
 instances do not have (Table~\ref{tab:kappa}: at most a factor $1.09$ for the tested families, $1.22$ for a directly optimized
 diagonal, against $7.7$--$162$ for the covariance metric). Where it is, the metric read off the table at
@@ -877,7 +877,7 @@ the six instances added.
 explanation kept as a one-line trace, the recommendation of permutation orders rescoped.
 \item N2 (thresholds of $(0.9,0.9)$ and sign steps rest on 3 seeds and a cut at $10^3$) -- valid; $24$-chain fractions reported,
 machine dependence of near-cut verdicts stated; the 3-seed rows of Table~\ref{tab:floor} kept as a record, marked superseded.
-\item N3 (single-run floors) -- valid; $48$-chain pooled medians with intervals, ratio $2.2$--$2.5$ instead of $2.0$--$3.6$.
+\item N3 (single-run floors) -- valid; $48$-chain pooled medians with intervals, ratio $2.2$--$2.5$ instead of $2.0$--$3.6$ (exact range $2.16$--$2.54$; written $2.1$ to $2.6$, rounded outwards, after the final check).
 \item N6 (runs ahead of the schedule near $q_\ast$) -- valid; ``follows $C\eta_t^2$'' replaced by an upper bound.
 \item Novelty: Goffin 1977 never opened -- valid; citation corrected. Reddi et al.\ for $B$ -- valid; cited. Bach's
 Proposition~5.9 prefactor and hypotheses -- valid; stated in Proposition~\ref{prop:raw}~(c). Bartlett/power $1$ published --
@@ -895,6 +895,9 @@ compute $\lambda W$ exactly, which differs by $\lambda(\bar\phi-\phi_j)$, so the
 method with Bach's. Proved for Bach's convention; \status{d} for the estimator of the runs.
 \item Corollary~\ref{cor:laws}~(b): hypothesis added. Theorem~\ref{thm:adam}~(c) is proved with bias corrections, while
 Proposition~\ref{prop:scale} has none; for the step without bias corrections, (c) is \status{d}.
+\item Summary items 4 and 5: the initial conditions of Proposition~\ref{prop:sign}~(c) and Theorem~\ref{thm:adam}~(c)
+($\eta_0$ matched to $D_0$; $D_0\le C\eta_0^2$ with $C\in[C_-,C_+]$), the age bound of item 4, and ``with bias corrections''
+for the linear rate of item 5 added; they were in the statements but not in the summary.
 \end{itemize}
 \emph{Still unreviewed or open.} Not re-executed by anyone: the softmax rows of Table~\ref{tab:kappa} beyond the note's script,
 the polar-side certificates of Table~\ref{tab:sign} and the F13 inductions behind Proposition~\ref{prop:sign}~(c) and

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Design "coord" of the Adam study: SAGA-Rprop, a SAGA table that drives per-coordinate multiplicative step sizes.
+"""Design "coord" of the Adam study: a SAGA table driving multiplicative step sizes ("SAGA-Rprop"). NEGATIVE result;
+see paper/adam/notes/design_coord.md.
 
 Self-contained (numpy/scipy; sklearn only to load `digits`). Functions copied from adam/experiments/n3_mnist.py
 (softmax_rows, residual_rows, polar_gauge, adam_ratio, the SAGA loop) and from muon/lab/problems.py (make_features,
@@ -12,23 +13,38 @@ Costs are passes of component gradients. Sampling: 'iid' (independent batches, t
 SeedSequence(seed).spawn(2)[0], Generator.choice(n, b, replace=False, shuffle=False)) or 'perm' (a fresh permutation
 per pass cut into consecutive batches, the last one shorter).
 
+Steps S (kind): saga (lr omega); polar (SAGA-Muon: lr_t polar factor on the gauge subspace); adam (lr_t m/sqrt(v),
+eps = 0, bias-corrected, here beta1 = beta2 = 0.7); cov (lr omega (Sigma + delta lmax I)^-1, Sigma = X^T X / n, lmax its
+top eigenvalue); diag with D = std (lr omega / (s_j^2 + delta mean(s^2)), s_j^2 = mean_i x_ij^2: SAGA on standardized
+features) or D = G (lr omega / (D_G + delta mean(D_G at W_0))^(1/2), D_G = mean of the squared per-sample gradients at
+the table, refreshed once per pass); rprop (design A: per-coordinate or global multiplicative control on the sign
+agreement of successive estimators); pprop (design B: control at the pass level on the signs of the table mean).
+Cooldown: lr_t = lr_0 q^(passes of gradients since the first). Coordinatewise steps are centred over the K rows.
+
 Problems (B1) mnist: 60000 x 784, K = 10, lam = 1e-4, b = 128, metric = objective gap, target 1e-6 (benchmark of
-paper/paper_saga_to_muon.tex, harness of n3_mnist.py). (B2) soft-cond / soft-axis: the softmax instance of the paper
-(n = 200, 8 x 40, kappa = 1e4, alpha = 2, seed 0) with rotated features and its axis-aligned twin, b = 16, metric =
-relative squared distance to the minimizer. (B3) digits: sklearn load_digits, raw pixel values 0..16, lam = 1e-4,
-b = 16, objective gap; a9a (optional, file given by --a9a, parsed as text): 32561 x 123, K = 2, b = 16.
+paper/paper_saga_to_muon.tex, harness of n3_mnist.py, its L-BFGS reference value). (B2) soft-cond / soft-axis: the
+softmax instance of the paper (n = 200, 8 x 40, kappa = 1e4, alpha = 2, seed 0) with rotated features and its
+axis-aligned twin, b = 16, metric = relative squared distance to the minimizer (Newton reference). (B3) digits:
+sklearn load_digits, raw pixel values 0..16, lam = 1e-4, b = 16, objective gap; a9a (optional, LIBSVM text file given
+by --a9a): 32561 x 123, K = 2, lam = 1e-4, b = 16.
 
-Protocol (same for every method): coarse scan of the step parameter (9 values of ratio 4, 4 passes, seed 0), then a
-ratio-2 grid of 12 configurations around the best coarse value, one extension of the step axis by two values when
-the selection sits on its edge (at most 2 rounds), then one refinement by sqrt(2) (2 configurations); selection =
-median over the tuning seeds (0, 1) of the metric after 16 passes; the selected configuration is run on the seeds
-10..14. SAGA-Rprop has no step parameter: its grid is 4 gains x 3 agreement targets (12) + the sqrt(2) refinement of
-the gain, no coarse scan; its DEFAULT configuration (no tuning at all) is reported as a separate row.
+Protocol of `bench`. Baselines: coarse scan of the step (9 values of ratio 4, 4 passes, seed 0), then a ratio-2 grid
+of 12 configurations around the best coarse value (4 steps x 3 values of q or of the damping; SAGA: 14 steps of ratio
+sqrt 2), two more step values when the selection sits on the edge of the step axis (at most twice), then the two
+sqrt(2) neighbours; selection = median over the tuning seeds (0, 1) of the metric after --tune-passes passes (16 for
+mnist, 60 for the others as run); the selected configuration is run on the seeds 10..14 for --passes passes. Designs A
+and B: fixed grids of 12 (families()) + the sqrt(2) neighbours, no coarse scan; their DEFAULT configurations (no
+tuning) are reported as separate rows.
 
-Usage (repository root; heavy runs through adam/tools/cluster.py):
-  python3 adam/experiments/proto_coord.py explore --problem mnist --workers N --out PART.json
-  python3 adam/experiments/proto_coord.py bench --problem mnist --workers N --out PART.json [--methods A,B]
-  python3 adam/experiments/proto_coord.py merge PART.json ...      # -> adam/results/proto_coord.json
+Usage (repository root; heavy runs through adam/tools/cluster.py, part files under adam/results/ then merged):
+  python3 adam/experiments/proto_coord.py explore --problem mnist --preset r1|r2|r3 --passes 40 --out PART.json
+  python3 adam/experiments/proto_coord.py bench --problem mnist --passes 65 --out PART.json [--methods A+B]
+  python3 adam/experiments/proto_coord.py bench --problem soft-cond --passes 300 --tune-passes 60 --out PART.json
+  python3 adam/experiments/proto_coord.py bench --problem digits --passes 200 --tune-passes 60 --out PART.json
+  python3 adam/experiments/proto_coord.py merge PART.json ... [--fresh]   # -> adam/results/proto_coord.json
+  python3 adam/experiments/proto_coord.py agreement --problem mnist --out PART.json   # after merge: diagnostics, timing
+  python3 adam/experiments/proto_coord.py traces --out PART.json                       # three diagnostic runs
+  python3 adam/experiments/proto_coord.py validate --out PART.json     # this harness against N3's stored runs
   python3 adam/experiments/proto_coord.py report                   # prints every number of the design note
 """
 import argparse
@@ -297,7 +313,10 @@ def run(task):
         s2 = G["s2"]
         inv = np.zeros(d)
         np.divide(1.0, np.sqrt(s2), out=inv, where=s2 > 0)
+        if cfg.get("scale", "std") == "none":           # uniform steps (in units of the median feature scale)
+            inv = np.where(s2 > 0, 1.0 / G["smed"], 0.0)
         d0 = cfg.get("d0", d ** -0.5)
+        d0 = 1.0 / d if d0 == "1/d" else d0
         dmax = cfg.get("dmax", d ** -0.5)
         Delta = np.broadcast_to(d0 * inv[None, :], (K, d)).copy()
         Dmax = dmax * inv[None, :]
@@ -461,6 +480,7 @@ def pass_to(points, target):
 # ------------------------------------------------------------------ method families and grids
 RPROP_DEFAULT = dict(kind="rprop", scope="coord", dir="sign", a=0.0125, pstar=0.53)     # after rounds 1-2 on MNIST
 PPROP_DEFAULT = dict(kind="pprop", scope="global", dir="adam", beta=0.7, up=1.2, down=0.5, T=0.25)   # after round 3
+PPROPU_DEFAULT = dict(PPROP_DEFAULT, scale="none", d0="1/d")       # after round 4: uniform steps, small start
 
 
 def families():
@@ -480,6 +500,8 @@ def families():
                            steps_axis=[0.0125, 0.05, 0.2], default=RPROP_DEFAULT),
         "SAGA-Rprop-pass": dict(cfg=dict(PPROP_DEFAULT), axis="T", base=None, sec=("down", (0.35, 0.5, 0.7)),
                                 steps_axis=[0.125, 0.25, 0.5, 1.0], default=PPROP_DEFAULT),
+        "SAGA-Rprop-pass-u": dict(cfg=dict(PPROPU_DEFAULT), axis="T", base=None, sec=("down", (0.35, 0.5, 0.7)),
+                                  steps_axis=[0.125, 0.25, 0.5, 1.0], default=PPROPU_DEFAULT),
     }
     return F
 
@@ -586,7 +608,7 @@ def bench(args):
     with make_pool(args.workers) as pool:
         sel = {}
         for sp in samplings:
-            for name in names:
+            for name in ([] if args.defaults_only else names):
                 best, rec = tune(pool, name, F[name], sp, args.tune_passes)
                 sel[(name, sp)] = best
                 res["tuning"][f"{name}|{sp}"] = rec
@@ -666,7 +688,10 @@ for _sc in ("coord", "global"):
 for _d0 in (1.0 / 784, 0.01, 0.1):
     EXPLORE3.append(dict(kind="pprop", scope="coord", dir="adam", beta=0.7, up=1.2, down=0.5, T=1.0, d0=_d0,
                          dmax=max(_d0, 784 ** -0.5)))
-PRESETS = {"r1": EXPLORE, "r2": EXPLORE2, "r3": EXPLORE3}
+# round 4 (after the benchmark): is design B behind the tuned cooldown because of its start or of its steady state?
+EXPLORE4 = [dict(PPROP_DEFAULT, scale=_s, d0=_d0) for _s in ("std", "none")
+            for _d0 in (784 ** -0.5, 784 ** -0.75, 1.0 / 784)]
+PRESETS = {"r1": EXPLORE, "r2": EXPLORE2, "r3": EXPLORE3, "r4": EXPLORE4}
 
 
 def explore(args):
@@ -734,6 +759,31 @@ def traces(args):
     save(args.out, {"traces": out})
 
 
+def validate(args):
+    """Cross-check of this harness against the stored runs of adam/results/n3_mnist.json (read only): same seed, same
+    configuration, first 6 passes; largest relative difference of the gap at the common checkpoints (N3 stores 6
+    significant digits)."""
+    n3 = json.loads((ROOT / "adam" / "results" / "n3_mnist.json").read_text())["confirm"]
+    setup("mnist")
+    out = {}
+    for lab, kind, extra in (("SAGA", "saga", {}), ("SAGA-Muon [paper rule]", "polar", {}),
+                             ("Adam(0.7,0.7)", "adam", {"b1": 0.7, "b2": 0.7}), ("cov-SAGA", "cov", {})):
+        if lab not in n3:
+            continue
+        ref = n3[lab]["runs"][0]
+        cfg = dict(kind=kind, **{k: v for k, v in ref["cfg"].items() if k != "delta"}, **extra)
+        if kind == "cov":
+            cfg["delta"] = ref["cfg"]["delta"] / G["lmax"]
+        r = run((cfg, ref["seed"], 6, "iid", True))
+        mine = {round(p_[0], 3): p_[1] for p_ in r["points"]}
+        diffs = [abs(mine[round(q_[1], 3)] - q_[3]) / abs(q_[3]) for q_ in ref["points"][1:] if round(q_[1], 3) in mine]
+        out[lab] = {"cfg": ref["cfg"], "seed": ref["seed"], "checkpoints": len(diffs),
+                    "max_relative_difference": float(max(diffs)) if diffs else None}
+        print(f"{lab:24s} seed {ref['seed']} {json.dumps(ref['cfg'])}: {len(diffs)} common checkpoints, largest "
+              f"relative difference of the gap {out[lab]['max_relative_difference']}", flush=True)
+    save(args.out, {"validation": out})
+
+
 def save(path, obj):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -748,7 +798,9 @@ def merge(args):
     data = json.loads(OUT.read_text()) if OUT.exists() and not args.fresh else {"bench": {}, "explore": {}}
     for p in args.parts:
         part = json.loads(Path(p).read_text())
-        if "traces" in part:
+        if "validation" in part:
+            data["validation"] = part["validation"]
+        elif "traces" in part:
             data["traces"] = part["traces"]
         elif "agreement" in part:
             data.setdefault("agreement", {})[part["problem"]] = dict(rows=part["agreement"], host=part["host"])
@@ -812,6 +864,11 @@ def report(args):
         for name, r in A["rows"].items():
             print(f"{name:26s} " + "  ".join(f"{k}: {'-' if v is None else format(v, '.3f')}"
                                              for k, v in r["agreement"].items()))
+    if data.get("validation"):
+        print("\n== cross-check against the stored runs of n3_mnist.json (same seed and configuration, 6 passes)")
+        for lab, v in data["validation"].items():
+            print(f"{lab:24s} seed {v['seed']} {json.dumps(v['cfg'])}: {v['checkpoints']} checkpoints, largest relative "
+                  f"difference of the gap {v['max_relative_difference']:.1e}")
     for lab, rows in data.get("traces", {}).items():
         print(f"\n== trace: {lab}: passes, metric, agreement rate since the previous row's checkpoint, step sizes "
               f"(times s_j: 5 %, 50 %, 95 % quantiles, or the scalar)")
@@ -828,7 +885,7 @@ def report(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("explore", "bench", "merge", "report", "agreement", "traces"))
+    ap.add_argument("cmd", choices=("explore", "bench", "merge", "report", "agreement", "traces", "validate"))
     ap.add_argument("parts", nargs="*")
     ap.add_argument("--problem", default="mnist")
     ap.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
@@ -842,9 +899,10 @@ def main():
     ap.add_argument("--preset", default="r1")
     ap.add_argument("--tune-passes", type=float, default=TUNE_PASSES)
     ap.add_argument("--fresh", action="store_true")
+    ap.add_argument("--defaults-only", action="store_true")
     args = ap.parse_args()
     {"explore": explore, "bench": bench, "merge": merge, "report": report, "agreement": agreement,
-     "traces": traces}[args.cmd](args)
+     "traces": traces, "validate": validate}[args.cmd](args)
 
 
 if __name__ == "__main__":

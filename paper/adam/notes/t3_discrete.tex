@@ -1,14 +1,34 @@
-% Note T3 of the Adam study (agent T3, 2026-12-22). Status: NOT reviewed by the study (one internal referee pass).
+% Note T3 of the Adam study (agent T3, 2026-12-22). Status: contradiction phase done on 2026-12-22 (three referees,
+% one editor who did not write the note); see the status paragraph and the review log at the end.
 % Build from this folder: pdflatex -output-directory=<build folder outside the repository> t3_discrete.tex
 \input{preamble}
 \begin{document}
 \begin{center}
 {\large\bfseries T3. Adam's first-order law under discrete (lattice) minibatch noise}\\[2pt]
-{\small Adam study, note of agent T3, 22 December 2026. Not reviewed by the study: to be attacked in the
-contradiction phase.\\ One referee pass by a sub-agent of the author (statements tagged \status{p} only): no
-error found, four minor remarks applied; then one re-reading of these proofs by the author.\\
-Numbers: \texttt{adam/checks/t3\_lattice.py} $\to$ \texttt{adam/results/t3\_lattice.json}.}
+{\small Adam study, note of agent T3, 22 December 2026; revised the same day by the editor of the contradiction
+phase (who did not write the note).\\
+Numbers: \texttt{adam/checks/t3\_lattice.py} $\to$ \texttt{adam/results/t3\_lattice.json}; referees' numbers:
+\texttt{adam/checks/t3\_attack.py} $\to$ \texttt{adam/results/t3\_attack.json}.}
 \end{center}
+
+\paragraph{Status after the contradiction phase (22 December 2026).} Three independent referees attacked the note
+(audit of the proofs, numerical attack, prior art); all three answered. The editor checked each of their 13 findings
+and the prior-art report (Section~\ref{sec:log}). \emph{No statement tagged \status{p} was found false.} The proofs of
+Theorem~\ref{thm:A} and of its seven lemmas, of Proposition~\ref{prop:finite}, Theorem~\ref{thm:B},
+Proposition~\ref{prop:dither}, Remark~\ref{rem:nonunif} and of the duality without replacement were re-read line by
+line by two referees and, for the steps listed in the review log, by the editor; they are \emph{conditional on three
+results of paper~II of the project} (Lemma ``test'', Lemma ``ball''(i), Proposition ``sums''), whose statements were
+compared with their source files by two referees and the editor and whose proofs were not re-proved. About 150 zeros
+were recomputed by the referees with independent evaluators (direct enumeration for 2 and 3 lags, a separate
+quadrature) and agree with the stored ones to the printed digits. What changed: Theorem~\ref{thm:B} is now stated
+for $0\le\bo\le\bt$ (a weaker hypothesis than before); the constant of Lemma~\ref{lem:block} is improved; two
+unwritten steps are written (Lemma~\ref{lem:gauss}(i), Proposition~\ref{prop:finite}); the wording of
+Proposition~\ref{prop:dither} says that the added noise depends on $G$; four over-statements outside the proved
+statements are withdrawn, each with a one-line trace (the lattice ``visible if and only if $b\bt\lesssim(h/2\pi\sigma)^2$'';
+``faster than any power''; the factor $\frac{n-2b}{n-2}$ ``fits better''; the proved constants ``far from the $1/\bt$
+suggested by the numerics''); citations are corrected and a section on prior art is added
+(Section~\ref{sec:prior}). Before this phase: one referee pass by a sub-agent of the author on the statements
+tagged \status{p} (four minor remarks applied) and one re-reading by the author.
 
 \paragraph{Status tags.} \status{p} proved here (complete proof, hypotheses listed; proofs lean on three lemmas of
 paper~II of the project, quoted in Section~\ref{sec:tools}); \status{d} derived (formal computation or proof with a
@@ -25,22 +45,36 @@ covered. Constants are finite for each admissible pair; their dependence on $(\b
 (Remark~\ref{rem:const}, \status{d}: for $\bo=0$, $\bt\le\frac12$, $C_A\le C\bt^{-6}$ and $b_0\le C\bt^{-9}\log^5(e/\bt)$). They
 cannot be uniform as $\bt\to0$ (Remark~\ref{rem:nonunif}, \status{p}), and they degenerate as $\bo^2\to\bt$ and as
 $\max(\bo,\bt)\to1$ (the proof uses $\approx\log b/\log(1/\max(\bo,\bt))$ blocks and $C_A$ grows like the cube of this number).
+Prior art (Section~\ref{sec:prior}): an upper bound of order $(1-\bt)/b$ on the zero is published for $\epsilon>0$ fixed
+and bounded data, lattice laws included; no first-order law at $\epsilon=0$, and no explicit constant, was found in print.
 \item \textbf{Proposition~\ref{prop:finite}} \status{p} (memory truncated at $k\ge2$ lags, every $\bo\in[0,1)$): same
 statement with remainder $b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$. Exact numerics \status{n} (two-point law, $\bt=0.5$,
-$\bo\in\{0,0.5\}$, $b\le30002$): the residue-dependent part of $b\,G_b^\st$ decays like $b^{-(k-1)/2}$ for $k=2,3,4,6$; so the
-exponent is attained for $k=2,3$.
-\item \textbf{Theorem~\ref{thm:B}} \status{p} ($\bt\to1$, any fixed bounded noise law, batch size one included): every zero is
+$\bo\in\{0,0.5\}$, $b\le30002$): the residue-dependent part of $b\,G_b^\st$ decays like $b^{-(k-1)/2}$ for $k=2,3,4,6$
+(local exponents between $b\approx9999$ and $30000$: $0.503$, $1.000$, $1.500$, and $2.498$ once the drift of the
+regular term is removed); so the exponent is attained for $k=2,3$.
+\item \textbf{Theorem~\ref{thm:B}} \status{p} ($\bt\to1$, any fixed bounded noise law, batch size one included,
+$0\le\bo\le\bt$): every zero is
 $c\,\E\xi^3/(2\E\xi^2)+O((1-\bt)^2)$ with $c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}$: relative error $O(1-\bt)$, for lattice laws as
-well. The proof uses moments only. Same law as Theorem ``fixedb'' of note T2 (written in parallel under
-moment hypotheses, zeros in a window); here bounded noise and the sign of $\phi$ on the whole line.
-\item \textbf{$\bt\to0$} (Section~\ref{sec:cross}): for $\bo=0$ Adam's mean field is \emph{exactly} that of sign descent
-on the noise $\xi+\tau W$, with $W$ a rescaled Student $t_2$ variable and $\tau^2=\bt v'/(1-\bt)$ \status{p}. The
-lattice is visible when $b\bt\lesssim(h/2\pi\sigma)^2$ and its trace decays like $(b\bt)^{-1/2}$ until
-$b\bt^2\approx(h/2\pi\sigma)^2$, then faster than any power \status{h}. The explicit equation \eqref{eq:heur} for the
+well. The proof uses no condition on the characteristic function: bounded noise, moments, and an exponentially small
+event. Same law, same range of $(\bo,\bt)$, same remainder and same conclusion (sign on the whole line) as Theorem
+``fixedb'' of note T2, written in parallel for unbounded noise with 16 moments; the only addition here is that the
+constants depend on $M_\xi/\sqrt{\E\xi^2}$ alone. The equal-weight analogue is the classical skewness bias of
+Student's $t$ (Section~\ref{sec:prior}).
+\item \textbf{$\bt\to0$} (Section~\ref{sec:cross}): for $\bo=0$ and each $G$, Adam's mean field at $G$ is
+\emph{exactly} $(1-\bt)^{-1/2}$ times the mean sign of $G+\xi+\tau W$, with $W$ a rescaled Student $t_2$ variable
+independent of the noise and $\tau^2=\bt v'/(1-\bt)$ \status{p}. The law of $\tau$ depends on $G$ (through $v'$): the
+added noise is state dependent, this is \emph{not} sign descent on one noise law. The lock-in of sign descent is lost
+when $b\bt$ passes $(h/2\pi\sigma)^2$ (two-point law: half of it at $b\bt\approx0.35$ \status{n}); the residue-dependent
+part of $b\,G^\st_b$ then decays like $(b\bt)^{-1/2}$ (two-point law: spread $\approx0.632/\sqrt{b\bt}$, i.e.\
+$3.8/\sqrt{b\bt}$ relative to $C$; \status{n}: the spread is still $1.1\,C$ at $b\bt=10$ and $0.25\,C$ at $b\bt=90$ for
+$\bt=3\cdot10^{-3}$) until $b\bt^2\approx(h/2\pi\sigma)^2$, then through the successive powers $(b\bt)^{-k/2}$,
+$k=2,3,\dots$, one more for each factor $1/\bt$ in $b$: eventually, not immediately, faster than any power \status{h}.
+The explicit equation \eqref{eq:heur} for the
 residue-dependent zero, which has no fitted parameter, reproduces the exact zeros within $0.021$ over
 $\bt\in[10^{-5},0.03]$, $9\le b\le30002$, and within $3\%$ of the lattice term at $b=30000$ \status{n}.
 \item Sampling without replacement: the factor $\frac{n-2b}{n-2}$ carries over when the batches of different steps are
-drawn independently \status{d} (exact duality \status{p}, numerics \status{n}); not settled for reshuffling \status{o}.
+drawn independently \status{d} (exact duality \status{p}; numerics \status{n} consistent with the factor at first
+order, unable to tell $\frac{n-2b}{n-2}$ from $\frac{n-2b}n$); not settled for reshuffling \status{o}.
 \end{itemize}
 
 \section{Setting and elementary facts}\label{sec:setting}
@@ -190,17 +224,20 @@ $CK_f(\varepsilon^3R^k+\varepsilon^k+\varepsilon^{k+1}R^k)$.
 \begin{lemma}[the function of one block]\label{lem:block}\status{p}
 Let $\bo^2<\bt$, $i\ge0$, $\omega=(1,\bo,\bo^2)$, $q(y)=y_0^2+\bt y_1^2+\bt^2y_2^2$, and real numbers $A$, $B\ge0$ with
 $|A|\le\kappa\sqrt B$. The function $f(y)=(A+w_{3i}\inner\omega y)\,(B+u_{3i}q(y))^{-1/2}$ on $\R^3\setminus\{0\}$
-satisfies $|D^mf(y)|\le K_\ast|y|^{-m}$ for $0\le m\le4$, with $K_\ast=C_0\,\kappa\,\bt^{-5}$, $C_0$ absolute.
+satisfies $|D^mf(y)|\le K_\ast|y|^{-m}$ for $0\le m\le4$, with $K_\ast=C_0\,\kappa\,\bt^{-4}$, $C_0$ absolute.
 \end{lemma}
 \begin{proof}
 Write $w=w_{3i}$, $u=u_{3i}$, $Q=B+uq$, $g=Q^{-1/2}$. Then $|DQ|\le2\sqrt u\,Q^{1/2}$ (since
 $|DQ|^2=4u^2(y_0^2+\bt^2y_1^2+\bt^4y_2^2)\le4u\cdot uq$) and $|D^2Q|\le2u$, $D^3Q=0$. By the chain rule $D^mg$ is a
 sum of at most $c_m$ terms $h^{(a+c)}(Q)\,(DQ)^{\otimes a}\otimes(D^2Q)^{\otimes c}$, $a+2c=m$, $h(t)=t^{-1/2}$; each is
 bounded by $c_mQ^{-1/2-a-c}(\sqrt uQ^{1/2})^a u^c=c_mu^{m/2}Q^{-(m+1)/2}$. Next $w\le\kappa\sqrt u$ (because
-$w_j^2/u_j\le w_0^2/u_0\le\kappa^2$ when $\bo^2\le\bt$) and $|y|\le\bt^{-1}q(y)^{1/2}$, so
-$|A+w\inner\omega y|\le\kappa\sqrt B+\sqrt3\,\kappa\bt^{-1}\sqrt{uq}\le3\kappa\bt^{-1}Q^{1/2}$. From
+$w_j^2/u_j\le w_0^2/u_0\le\kappa^2$ when $\bo^2\le\bt$), $|\omega|\le\sqrt3$ and
+$|\inner\omega y|\le|y_0|+\sqrt{\bt}\,|y_1|+\bt|y_2|\le\sqrt3\,q(y)^{1/2}$ (because $\bo\le\sqrt{\bt}$), so
+$|A+w\inner\omega y|\le\kappa\sqrt B+\sqrt3\,\kappa\sqrt{uq}\le2\kappa Q^{1/2}$ (Cauchy--Schwarz). From
 $D^mf=(A+w\inner\omega y)D^mg+m\,w\,\omega\otimes D^{m-1}g$ (symmetrized),
-$|D^mf|\le C\kappa\bt^{-1}u^{m/2}Q^{-m/2}\le C\kappa\bt^{-1}q(y)^{-m/2}\le C\kappa\bt^{-1-m}|y|^{-m}$.
+$|D^mf|\le C\kappa u^{m/2}Q^{-m/2}\le C\kappa q(y)^{-m/2}\le C\kappa\bt^{-m}|y|^{-m}$, as $q(y)\ge\bt^2|y|^2$.
+(An earlier version had $K_\ast=C_0\kappa\bt^{-5}$, from the cruder bound $|\inner\omega y|\le\sqrt3\,\bt^{-1}q(y)^{1/2}$;
+improved after the audit referee's finding A8. Nothing else depends on this power.)
 \end{proof}
 
 \begin{lemma}[truncation of the memory]\label{lem:trunc}\status{p}
@@ -269,7 +306,8 @@ bound; the second is \eqref{eq:der} with $r=0$ summed over $(S,S')\ne(\emptyset,
 
 \begin{lemma}[Gaussian side]\label{lem:gauss}\status{p}
 \textup{(i)} For every $S\ge1$ there is $c_0>0$, depending on $\bo,\bt,S$ only, such that for all $K\ge2$ (also
-$K=\infty$) and $0\le s\le S$: $\Phi^{(K)}(s)\ge c_0\,s$; in particular $J^{(K)}\ge c_0$, and $J\ge c_0$.
+$K=\infty$) and $0\le s\le S$: $\Phi^{(K)}(s)\ge c_0\,s$; in particular $J^{(K)}=\Phi^{(K)\prime}(0)\ge c_0$ for finite
+$K$ (this derivative is computed in the proof of Lemma~\ref{lem:expand}), and $J=\lim_KJ^{(K)}\ge c_0$ by \textup{(ii)}.
 \textup{(ii)} For $K\ge6$ (every $\bo\in[0,1)$, $\bt\in(0,1)$): $|J^{(K)}-J|+|T^{(K)}-T|\le C(\bo^K+\bt^K)$.
 \end{lemma}
 \begin{proof}
@@ -319,9 +357,10 @@ $b\,G-C\kappa_3=\sqrt b\,(s-\hat s)$ and $\sqrt b\,\rho\le C_A\,b^{-1}\log^3(eb)
 Lemma~\ref{lem:elem}(ii).
 \end{proof}
 
-\begin{remark}[how the constants of the proof depend on $\bt$; rough count, not checked by the referee pass]\label{rem:const}\status{d}
+\begin{remark}[how the constants of the proof depend on $\bt$; rough count, retraced and found consistent by two
+referees of the contradiction phase, which does not make it a proof]\label{rem:const}\status{d}
 Take $\bo=0$ and $\bt\le\frac12$ (so $\kappa\le\sqrt2$, $S_0\le6.3$, $I\le C\Le$), and let $C,c$ depend on $M/\sigma$ only.
-The powers of $\bt$ come from four places: $u_2^{-3/2}\le3\bt^{-3}$ in Lemma~\ref{lem:trunc}; $K_\ast\le C\bt^{-5}$ in
+The powers of $\bt$ come from four places: $u_2^{-3/2}\le3\bt^{-3}$ in Lemma~\ref{lem:trunc}; $K_\ast\le C\bt^{-4}$ in
 Lemma~\ref{lem:hybrid}; $u_4^{-3/2}\le3\bt^{-6}$ in Lemma~\ref{lem:gauss}(ii); and $c_0\ge c\,\bt$ in
 Lemma~\ref{lem:gauss}(i) (because $\vartheta\propto u_1$; the other factors are bounded below uniformly, since
 $\bar R\le\sum_{i\ge1}2^{-i}(S+|N_i|)^2$). Moreover $J\ge\frac1{13}$: on $\{|N_0|\ge1,\ \sum_{j\ge1}\bt^jN_j^2\le4\}$, an event of
@@ -331,10 +370,12 @@ soon as $\varepsilon\Le^{5/2}\le c\,\bt^{9/2}$. So Theorem~\ref{thm:A} holds for
 \[
 C_A\le C\,\bt^{-6},\qquad b_0\le C\,\bt^{-9}\log^5(e/\bt):
 \]
-polynomial in $1/\bt$, far from optimal (the constant $C$ is astronomically large, because $c_0$ contains
-$\Prob(|N_1|\ge2S_0)$), and to be compared with the necessary condition $b_0\gtrsim(h/2\pi\sigma)^2/\bt$ read on the exact
-numerics of Section~\ref{sec:cross}. For $\bo>0$ the same count holds with extra powers of $\kappa$, which blows up as
-$\bo^2\to\bt$; not written.
+polynomial in $1/\bt$, with a constant $C$ that is astronomically large (because $c_0$ contains
+$\Prob(|N_1|\ge2S_0)$). Whether the powers $6$ and $9$ are far from optimal is not known: the exact numerics give only
+the two weak necessary conditions stated at the end of Section~\ref{sec:cross} (an earlier version called the proved
+bounds ``far from the $1/\bt$ suggested by the numerics''; withdrawn after the audit referee's finding A4: $1/\bt$ is the
+scale at which the lock-in is lost, not a benchmark for a window of order $\log^3b/b$). For $\bo>0$ the same count holds
+with extra powers of $\kappa$, which blows up as $\bo^2\to\bt$; not written.
 \end{remark}
 
 \begin{proposition}[finite memory]\label{prop:finite}\status{p}
@@ -346,7 +387,11 @@ $|bG-C_k\kappa_3/\sigma^2|>C\sigma\,b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$.
 \begin{proof}
 Same proof with one block of dimension $k$ and no truncation: $\Psi_k$ is bounded by $\kappa_k$, smooth off the origin
 and $0$-homogeneous, so $|D^m\Psi_k(y)|\le C_m|y|^{-m}$; Lemma~\ref{lem:point} gives the error
-$(\varepsilon^k+\varepsilon^3)\Le^{k/2}$, Lemma~\ref{lem:expand} with $I=1$ the expansion with error $C(\varepsilon+|s|)^3$,
+$(\varepsilon^k+\varepsilon^3)\Le^{k/2}$; the proof of Lemma~\ref{lem:expand}, repeated with one block of dimension $k$ in
+place of $I$ blocks of dimension $3$ (comparison density $\varphi_k(1+\varepsilon a+\varepsilon^2\varrho)$ of $\R^k$ from
+Proposition ``sums'' with $N=k$, $a=\frac{\kappa_3}{6\sigma^3}\sum_{j<k}\He_3(z_j)$ odd, $\varrho$ even; three terms, of orders
+$0,1,2$ in $\varepsilon$, the same parity argument and the same bound on derivatives, $\kappa_k$ in place of $\kappa$), gives
+the expansion with error $C(\varepsilon+|s|)^3$, $C$ depending on $k$;
 Lemma~\ref{lem:gauss}(i) and Lemma~\ref{lem:far} (with $\kappa_k$; $\sum_{j<k}w_j=1-\bo^k$ in place of $1$ changes the
 constants only) the signs. $\phi_{b,k}$ may jump across $0$ (Lemma~\ref{lem:elem}(v)): the statement is about signs.
 \end{proof}
@@ -362,16 +407,27 @@ memory & $b\,G^\st_b-C_k$ at $b\approx3000$ & at $b\approx30000$ & reading\\
 $k=2$ & $(-2.05,\,+0.95,\,-0.55)\cdot10^{-2}$ & $(-6.4,\,+3.0,\,-1.7)\cdot10^{-3}$ & $\propto b^{-1/2}$, depends on the residue\\
 $k=3$ & $(-3.24,\,+2.28,\,-1.33)\cdot10^{-4}$ & $(-3.24,\,+2.28,\,-1.33)\cdot10^{-5}$ & $\propto b^{-1}$, depends on the residue\\
 $k=4$ & $(0.32,\,1.75,\,0.42)\cdot10^{-5}$ & $(0.76,\,1.22,\,0.79)\cdot10^{-6}$ & spread $\propto b^{-3/2}$, mean $\propto b^{-1}$\\
-$k=6$ & $(9.65,\,9.69,\,9.62)\cdot10^{-6}$ & $(9.66,\,9.66,\,9.65)\cdot10^{-7}$ & spread $\propto b^{-5/2}$, mean $\propto b^{-1}$\\
+$k=6$ & $(9.65,\,9.69,\,9.62)\cdot10^{-6}$ & $(9.66,\,9.66,\,9.65)\cdot10^{-7}$ & detrended spread $\propto b^{-5/2}$, mean $\propto b^{-1}$\\
 $k=\infty$ & $(9.67,\,9.66,\,9.66)\cdot10^{-6}$ & $(9.67,\,9.66,\,9.66)\cdot10^{-7}$ & $0.0290/b$, no residue effect\\
 \bottomrule
 \end{tabular}
 \end{center}
+The raw spread ($\max-\min$ of $b\,G^\st_b-C_k$ over $b,b+1,b+2$) contains the variation $2c_2/b^2$ of the regular term
+$c_2/b$ (for $k=6$ at $b=30000$: $6.4\cdot10^{-11}$, against a raw spread of $2.33\cdot10^{-10}$ and a detrended one of
+$2.01\cdot10^{-10}$); the \emph{detrended} spread is the spread
+of $b\,(b\,G^\st_b-C_k)$ over the three residues, divided by $b$. Local exponents (minus the slope in $\log b$ between
+consecutive $b\in\{999,3000,9999,30000\}$; mode \texttt{review} of the script, from the stored zeros), detrended:
+$0.510,0.506,0.503$ ($k=2$); $0.999,1.000,1.000$ ($k=3$); $1.498,1.499,1.500$ ($k=4$); $2.484,2.495,2.498$ ($k=6$; raw:
+$2.465,2.462,2.443$, a drift caused by the regular term); for $\bo=0.5$ the same within $0.001$. Both referees
+confirmed the exponents with their own evaluators (direct enumeration, $b$ up to $10^5$: least-squares slopes $0.5035$
+for $k=2$, $0.9999$ for $k=3$, $1.4997$ and $2.4972$ for $k=4,6$ after detrending; \texttt{adam/checks/t3\_attack.py fit}).
 So the residue-dependent (lattice) part of $b\,G_b^\st$ is of order $b^{-(k-1)/2}$ with $k$ lags: the remainder of
 Proposition~\ref{prop:finite} is attained for $k=2$ and $k=3$ (without the logarithm), and for $k\ge4$ the remainder
-$b^{-1}$ is the regular second-order term. With infinite memory the spread over three consecutive $b$ at
-$b=30000$ is $6.4\cdot10^{-11}$, which is the variation of $0.0290/b$ itself: no lattice effect is visible, and the
-logarithm of Theorem~\ref{thm:A} is not seen. Other pairs, infinite memory, $b\,(b\,G^\st_b-C)$ at $b=30000$:
+$b^{-1}$ is the regular second-order term. With infinite memory the detrended spread has no power law: its local
+exponents are $2.05,2.78,3.50,4.23,4.96$ between $b=9,30,99,300,999,3000$, and beyond $b=3000$ (where it is
+$3.4\cdot10^{-11}$) it is below the tolerance $10^{-11}$ of the bisection; the raw spread $6.4\cdot10^{-11}$ at $b=30000$ is
+the variation of $0.0290/b$ itself. No lattice effect is visible there, and the logarithm of Theorem~\ref{thm:A} is not
+seen (for $\bt=0.5$; for small $\bt$ see Section~\ref{sec:cross}). Other pairs, infinite memory, $b\,(b\,G^\st_b-C)$ at $b=30000$:
 $7.6\cdot10^{-3}$ for $(\bo,\bt)=(0,0.9)$, $1.9\cdot10^{-2}$ for $(0.5,0.5)$, $3.1\cdot10^{-3}$ for $(0.9,0.9)$; at $b=300$,
 $2.2\cdot10^{-6}$ for $(0.9,0.999)$.
 
@@ -389,7 +445,7 @@ Here the noise of a lag is any real random variable $\xi$ (the mean of a batch o
 \begin{theorem}\label{thm:B}\status{p}
 Let $|\xi|\le M_\xi$, $\E\xi=0$, $s_2=\E\xi^2>0$, $s_3=\E\xi^3$, the noises of the lags being i.i.d.\ copies of $\xi$,
 $\bo\in[0,1)$, $\delta=1-\bt$, $c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}$ and $\hat G=c\,s_3/(2s_2)$. There are $\delta_0>0$ and
-$C_B$ depending only on $M_\xi/\sqrt{s_2}$ such that if $\delta\le\min(\delta_0,\frac{1-\bo^2}2)$, then for all $G$
+$C_B$ depending only on $M_\xi/\sqrt{s_2}$ such that if $0\le\bo\le\bt$ and $\delta\le\delta_0$, then for all $G$
 \[
 |G-\hat G|>C_B\sqrt{s_2}\,\delta^2\quad\Longrightarrow\quad\sign\phi(G)=\sign(G-\hat G).
 \]
@@ -397,6 +453,9 @@ In particular $\phi$ (continuous) vanishes, and every zero is $c\,\E\xi^3/(2\E\x
 $c\ge\delta/2$ in this range, the relative error is at most $4C_B\,s_2^{3/2}\delta/|s_3|$ when $s_3\ne0$ (not uniform as
 the skewness tends to $0$). Lattice laws are included.
 \end{theorem}
+(An earlier version assumed $\delta\le\frac{1-\bo^2}2$ instead of $\bo\le\bt$. That condition reads $\bt\ge\frac{1+\bo^2}2\ge\bo$:
+it implies $\bo\le\bt$ and excludes the diagonal $\bo=\bt$, so the present hypothesis is strictly weaker; findings A1
+and N1 of the referees. The proof is unchanged except for the two lines that use the hypothesis.)
 \begin{proof}
 Scale to $s_2=1$, $M=M_\xi$. If $G>M$ all $g_j>0$ and $\phi>0$; if $G<-M$, $\phi<0$; and $|\hat G|\le\delta M/2<M$. Let
 $|G|\le M+1$, $\bar v=\E v=G^2+1\ge1$, $\eta_j=g_j^2-\bar v$ ($|\eta_j|\le H:=(2M+1)^2$), $\Delta=v-\bar v=\sum_ju_j\eta_j$,
@@ -414,8 +473,9 @@ $\Omega=\{\Delta\ge-\bar v/2\}$, $v^{-1/2}=\bar v^{-1/2}(P_3+R_4)(\Delta/\bar v)
 \bar v^{1/2}\phi(G)=\E\big[mP_3(\Delta/\bar v)\big]+\E\big[mR_4(\Delta/\bar v);\Omega\big]
 +\E\big[\bar v^{1/2}mv^{-1/2}-mP_3(\Delta/\bar v);\Omega^c\big].
 \]
-The second term is at most $7(2M+1)\E\Delta^4\le C\delta^2$. In the third, $|mv^{-1/2}|\le\kappa\le\sqrt{2/\delta}$ (because
-$\delta\le\frac{1-\bo^2}2$), $|m|\le2M+1$, $|\Delta|\le H$: it is at most $C\delta^{-1/2}e^{-1/(8H^2\delta)}\le C\delta^2$ for
+The second term is at most $7(2M+1)\E\Delta^4\le C\delta^2$. In the third, $|mv^{-1/2}|\le\kappa\le\delta^{-1/2}$ (because
+$\bo\le\bt$ gives $1-\bo^2/\bt\ge1-\bo$, hence $\kappa^2=(1-\bo)^2/(\delta(1-\bo^2/\bt))\le(1-\bo)/\delta$), $|m|\le2M+1$,
+$|\Delta|\le H$: it is at most $C\delta^{-1/2}e^{-1/(8H^2\delta)}\le C\delta^2$ for
 $\delta\le\delta_0$. With the moments above,
 \[
 \bar v^{1/2}\phi(G)=G\,(1+\theta(G))-\frac{c\,s_3}{2\bar v}+\varrho(G),\qquad\theta=-\frac c{\bar v}+\frac{3\E\Delta^2}{8\bar v^2},\quad
@@ -425,15 +485,25 @@ $\delta\le\delta_0$. With the moments above,
 $\frac{G^2}{1+G^2}\le|G|$, $|\hat G|\le M\delta/2$: the right-hand side is at most
 $(C_6\delta+|\hat G|)|G-\hat G|+C_6\delta|\hat G|+\hat G^2+C_5\delta^2\le\frac12|G-\hat G|+C_7\delta^2$ for
 $\delta\le\delta_0$. So $\sign\phi(G)=\sign(G-\hat G)$ when $|G-\hat G|>2C_7\delta^2$. Continuity:
-Lemma~\ref{lem:elem}(ii).
+Lemma~\ref{lem:elem}(ii), which applies because $\bo^2\le\bo\bt<\bt$. Finally $c/\delta=(1-\bo)/(1-\bo+\bo\delta)\ge\frac12$,
+because $\bo\delta\le\delta\le1-\bo$.
 \end{proof}
 
 \begin{remark}[overlap with note T2]\label{rem:T2}
-Theorem ``fixedb'' of note T2 (\texttt{t2\_first\_order\_law.tex}, tagged \status{p} there; I read its statement after
-writing the proof above) gives the same law and the same remainder $O(\delta^2)$ under $\E\xi^{16}<\infty$ and
-$\bo\le\bt$, for the zeros in a fixed window $[-r,r]$, lattice laws included. What Theorem~\ref{thm:B} adds: the sign
-of $\phi$ on the whole line (so there is no zero elsewhere), constants depending on $M_\xi/\sqrt{s_2}$ only, any
-$\bo$ with $\delta\le\frac{1-\bo^2}2$; what it lacks: unbounded noise. Theorem ``second'' of note T2 gives the next term;
+Theorem ``fixedb'' of note T2 (\texttt{t2\_first\_order\_law.tex}, tagged \status{p} there; statement re-read by the
+editor on 2026-12-22, after that note had been revised) gives the same law and the same remainder $O(\delta^2)$ under
+$\E\xi^{16}<\infty$ and $0\le\bo\le\bt<1$, also for $\epsilon\ge0$, with the sign of the field for every $G\in\R$ and
+constants depending on the law of $\xi$; lattice laws are included. So the two theorems have the same range of
+$(\bo,\bt)$ and the same conclusion, and their proofs do not disagree on any hypothesis: the 16 moments of T2 pay for
+unbounded noise (Cauchy--Schwarz on the Taylor remainder), whereas here the bounds $|m|\le2M+1$, $|\Delta|\le H$ and
+$\E\Delta^4$ suffice. ``Moments only'' in an earlier version of the Summary meant ``no arithmetic condition'': the
+hypothesis of Theorem~\ref{thm:B} is boundedness. What Theorem~\ref{thm:B} adds is only that $\delta_0$ and $C_B$
+depend on $M_\xi/\sqrt{s_2}$ alone; what it lacks: unbounded noise and $\epsilon>0$. (An earlier version also listed as
+additions ``any $\bo$ with $\delta\le\frac{1-\bo^2}2$'', which is a strict subset of $\bo\le\bt$, and the sign on the whole
+line, which the revised statement of T2 has too.) Outside $\bo\le\bt$ nothing is proved; \status{n}, attack referee
+(\texttt{adam/checks/t3\_attack.py beta2to1}, batch size one, two-point law; not recomputed by the editor): at
+$\bo=\sqrt{1-\delta/2}$, where $\bo^2>\bt$, $(G^\st-\hat G)/\delta^2$ stays between $0.0367$ and $0.0373$ for
+$\delta\in[0.0025,0.02]$. Theorem ``second'' of note T2 gives the next term;
 for $\bo$ fixed and $\delta\to0$ its bracket reads
 $1+\delta\,[-\frac72+\frac34\kappa_4/\sigma^4-\frac34\kappa_5/(\sigma^2\kappa_3)]+o(\delta)$ (my specialization:
 $c\simeq\delta$, $\sum_ku_k^2\simeq\delta/2$, $\sum_kw_ku_k^2\simeq\delta^2$).
@@ -467,15 +537,32 @@ are marked as read on rendered pages): (a) Bloznelis and Putter, \emph{Second or
 Student's $t$ statistic}, Teor.\ Veroyatn.\ Primen.\ 47(2), 2002, Theorem~1.1: for $\E|X_1|^3<\infty$ and a
 non-lattice law, the one-term Edgeworth expansion of the \emph{distribution function} of $t$ holds with error
 $o(N^{-1/2})$ (sufficiency only is proved there); (b) G\"otze and van Zwet, \emph{An expansion for a discrete
-non-lattice distribution}, arXiv:2103.12018, Theorem~1.1: for the three-point law on $\{-1,0,1\}$, $S_N/V_N$ has an
-atom of order $N^{-1/2}$ at $0$ and its distribution function has an oscillating term of order $N^{-1/2}$.
+non-lattice distribution}, in \emph{Frontiers in Statistics}, Imperial College Press, London, 2006, pp.~257--274
+(arXiv:2103.12018; journal reference read on the arXiv record by the editor), for the three-point law on
+$\{-1,0,1\}$ and $W_N=S_N/V_N$. Theorem~1.1: $W_N$ has an atom of order $N^{-1/2}$ at $0$, and its distribution function is
+$\Phi+N^{-1/2}\Lambda_N+O(1/N)$ with an explicit oscillating function $\Lambda_N$. Theorem~1.2 ($N$ divisible by 3): the
+oscillating term really is of order $N^{-1/2}$, so there is no expansion $\Phi+o(N^{-1/2})$. (An earlier version
+attributed both facts to Theorem~1.1 and cited the arXiv number only.)
 Their setting is the regime of Section~\ref{sec:B} with $b=1$: the lags are the summands and
 $1/(1-\bt)$ plays the role of $N$. Adam's object is the \emph{mean} of the statistic, and Theorem~\ref{thm:B} shows
 that for the mean the first-order law holds for lattice laws, with the same relative error $O(1-\bt)$ as for a law
 with a density. (The law of (b) is symmetric, so there $\phi$ is odd and the zero is exactly $0$.) The regime of
 Section~\ref{sec:A} is different: the summands are the $b$ samples inside each lag, $\bt$ is fixed, and the statistic
 is a function of infinitely many independent normalized sums that is singular at one point; there the lattice enters
-the remainder $b^{-(k-1)/2}$ with $k$ lags and is not seen with infinite memory.
+the remainder $b^{-(k-1)/2}$ with $k$ lags and is not seen with infinite memory (at $\bt=0.5$).
+
+\emph{Precedents for the mechanism of Section~\ref{sec:A}} (same literature note, where the statements are marked as
+read on rendered pages; pp.~71--73 of the first source were also read by the novelty referee; not re-opened by the
+author or the editor). G\"otze and Hipp, \emph{Asymptotic expansions in the central limit theorem under moment
+conditions}, Z.\ Wahrsch.\ verw.\ Gebiete 42 (1978), 67--87: Theorems~3.6 and~3.17 give the Edgeworth expansion of
+$\E f(S_n)$ for smooth $f$ without Cram\'er's condition, lattice laws included, with a remainder $o(\cdot)$ for a fixed
+$f$ in a fixed dimension; Theorem~3.20 shows that the point singularity of $\|x\|^r$ in dimension $k$ costs
+$n^{-(r+k)/2}$. Barbour, \emph{Asymptotic expansions based on smooth functions in the central limit theorem}, Probab.\
+Theory Related Fields 72 (1986), 289--303: an explicit remainder for H\"older test functions of real sums.
+Lemma~\ref{lem:point} and Proposition~\ref{prop:finite} are of this type (a point singularity in dimension $k$ costs
+$\varepsilon^k$), in a case that none of these statements covers: a bounded $0$-homogeneous map, discontinuous at the
+point, with a quantitative remainder uniform over a family of maps, and then infinitely many lags. As mathematics
+Lemma~\ref{lem:point} is Proposition ``field'' of paper~II re-proved for a scalar map.
 
 \section{$\bt\to0$: the link with sign descent and the crossover}\label{sec:cross}
 
@@ -497,11 +584,20 @@ $C(0,\bt)\to\frac16$ as $\bt\to0$, by dominated convergence in \eqref{eq:JT}): n
 small $\bt$.
 \end{remark}
 
-\begin{proposition}[Adam with $\bo=0$ is sign descent with an added independent noise]\label{prop:dither}\status{p}
-Let $\bo=0$, $\bt\in(0,1)$, $v'=\sum_{j\ge0}u_jg_{j+1}^2$ (a copy of $v$ independent of $g_0$),
-$\tau=(\bt v'/(1-\bt))^{1/2}$, and $W$ independent of everything with density $\frac12(1+w^2)^{-3/2}$ (a Student $t_2$
-variable divided by $\sqrt2$). Then $\sqrt{1-\bt}\;\phi_b(G)=\E\,\sign\big(G+\xi^{(0)}+\tau W\big)$.
+\begin{proposition}[Adam with $\bo=0$: at each $G$, the mean sign after an added independent noise whose scale
+depends on $G$]\label{prop:dither}\status{p}
+Let $\bo=0$, $\bt\in(0,1)$, $G\in\R$, $v'=\sum_{j\ge0}u_jg_{j+1}^2$ (a copy of $v$ independent of $g_0$; recall
+$g_j=G+\xi^{(j)}$), $\tau=\tau_G=(\bt v'/(1-\bt))^{1/2}$, and $W$ independent of everything with density
+$\frac12(1+w^2)^{-3/2}$ (a Student $t_2$ variable divided by $\sqrt2$). Then
+$\sqrt{1-\bt}\;\phi_b(G)=\E\,\sign\big(G+\xi^{(0)}+\tau_GW\big)$.
 \end{proposition}
+The three variables $\xi^{(0)}$, $\tau_G$, $W$ are independent, but the law of $\tau_G$ depends on $G$ through $v'$: the
+dither is state dependent. So $\phi_b$ is not the field of sign descent for one noise law: it is not the derivative of
+$G\mapsto\E|G+\xi+\tau W|$ for a fixed law of $\tau$, the identity gives neither a convex potential nor the monotonicity of
+$\phi_b$, and a zero $G^\st$ is a self-consistent median ($-G^\st$ is a median of $\xi^{(0)}+\tau_{G^\st}W$). (An earlier
+version of the title and of the Summary said ``sign descent on the noise $\xi+\tau W$'' without this qualifier; findings A2
+and N5. Remark~\ref{rem:nonunif} uses the identity at a fixed $G$ only and is not affected.) The identity
+$\E\,\sign(y+\tau W)=y(y^2+\tau^2)^{-1/2}$ is the closed form of the distribution function of $t_2$, which is classical.
 \begin{proof}
 $\Psi=g_0(u_0g_0^2+\bt v')^{-1/2}=u_0^{-1/2}g_0(g_0^2+\tau^2)^{-1/2}$, and
 $\E\,\sign(y+\tau W)=1-2\Prob(W\le-y/\tau)=y(y^2+\tau^2)^{-1/2}$ because $\Prob(W\le x)=\frac12(1+x(1+x^2)^{-1/2})$.
@@ -510,7 +606,9 @@ $\E\,\sign(y+\tau W)=1-2\Prob(W\le-y/\tau)=y(y^2+\tau^2)^{-1/2}$ because $\Prob(
 \paragraph{Heuristic consequence \status{h}.} Given $\tau$, the characteristic function of $\tau W$ is
 $|t\tau|K_1(|t\tau|)$ ($K_1$ the Macdonald function). The lattice of $b\,\xi$ has span $h$, its harmonics are
 $t_n=2\pi n/h$, and for $b$ large $b\,\tau\approx\sigma\sqrt{b\bt}\,R$ with $R^2=\sum_{j\ge0}\bt^jN_j^2$. Convolving
-Esseen's lattice expansion (as used in the proof of Theorem ``sign'') with the law of $b\tau W$ multiplies the
+Esseen's lattice expansion (in the form quoted in the proof of Theorem ``sign'' of paper~II, \texttt{p\_sign.tex},
+which cites it from Gnedenko and Kolmogorov, \S43; that source was not opened for this note: unverified
+citation) with the law of $b\tau W$ multiplies the
 $n$-th harmonic of the sawtooth by
 \[
 D(n\alpha),\qquad\alpha=\frac{2\pi\sigma\sqrt{b\bt}}h,\qquad D(x)=\E\big[xR\,K_1(xR)\big]=\int_0^\infty e^{-t}\prod_{j\ge0}\Big(1+\frac{x^2\bt^j}{2t}\Big)^{-1/2}dt,
@@ -525,11 +623,22 @@ $1\ll x\ll\bt^{-1/2}$ (only the newest past lag smooths: density of $R$ positive
 $\bt^{-(k-1)/2}\ll x\ll\bt^{-k/2}$, $D(x)\asymp x^{-k}\bt^{-k(k-1)/4}$ ($k$ past lags smooth:
 $\Prob(R\le r)\asymp r^k\bt^{-k(k-1)/4}$). With a memory truncated at $k$ lags there are $k-1$ smoothing lags, $R^2$ has
 $k-1$ terms, $D(x)\asymp x^{-(k-1)}$ and the lattice term of \eqref{eq:heur} is of order $(b\bt)^{-(k-1)/2}$: this is the
-exponent $b^{-(k-1)/2}$ observed in Section~\ref{sec:A}. With infinite memory $D$ decays faster than any power. \emph{Crossover scale:} the lattice is visible if and only if $\alpha\lesssim1$, i.e.
+exponent $b^{-(k-1)/2}$ observed in Section~\ref{sec:A}. With infinite memory $D$ goes through these successive powers:
+for fixed $\bt$ the lattice term of \eqref{eq:heur} has the local exponent $k/2$ in $b$ on the range
+$\bt^{-k}\lesssim b\lesssim\bt^{-(k+1)}$, so it is eventually, not immediately, smaller than any power of $b$ (an earlier
+version of the Summary said ``then faster than any power'' right after $b\bt^2\approx(h/2\pi\sigma)^2$; corrected after
+findings A3 and N3. \status{n}, attack referee, \texttt{adam/checks/t3\_attack.py small}, values read by the editor
+in \texttt{adam/results/t3\_attack.json}: for $\bt=0.01$, $b\times$spread $=217,289,278,238,172$ at
+$b=3\cdot10^3,3\cdot10^4,10^5,3\cdot10^5,10^6$, i.e.\ a decay close to $1/b$ over more than a decade beyond $b\bt^2\approx0.1$; the
+first two values equal those of this note's script). \emph{Crossover scale:} the lock-in of sign descent survives
+only while $\alpha\lesssim1$, i.e.
 \[
-b\,\bt\ \lesssim\ \Big(\frac h{2\pi\sigma}\Big)^2\qquad(\text{the guess of the brief up to the factor }(2\pi)^{-2}),
+b\,\bt\ \lesssim\ \Big(\frac h{2\pi\sigma}\Big)^2\qquad(\text{the guess of the brief up to the factor }(2\pi)^{-2}).
 \]
-and in the range $(h/2\pi\sigma)^2\ll b\bt$, $b\bt^2\ll(h/2\pi\sigma)^2$ the lattice term of \eqref{eq:heur} is
+This scale marks the loss of the lock-in, not the end of the lattice effect (an earlier version said ``the lattice is
+visible if and only if $\alpha\lesssim1$''; refuted by the table of spreads below, where the spread is still $1.1\,C$ at
+$b\bt=10$ and $0.25\,C$ at $b\bt=90$; finding A3). In the range $(h/2\pi\sigma)^2\ll b\bt$, $b\bt^2\ll(h/2\pi\sigma)^2$ the
+lattice term of \eqref{eq:heur} is
 $-\frac{h^2}{2\sqrt2\,\pi^{3/2}\sigma\sqrt{b\bt}}\,\mathrm{Cl}_2\big(2\pi(g_\beta+ba)/h\big)$, with
 $\mathrm{Cl}_2(x)=\sum_n\sin(nx)/n^2$.
 
@@ -580,10 +689,31 @@ agrees within $3\%$ with $0.632/\sqrt{b\bt}$, the value given by the $\mathrm{Cl
 three residues ($0.404\,(\mathrm{Cl}_2(0.348)+\mathrm{Cl}_2(1.747))=0.404\,(0.716+0.848)$); it then falls below it, by
 $8$ to $11\%$ at $b\bt\approx10$, $15$ to $22\%$ at $30$ and $37\%$ at $90$: the second smoothing lag dominates when
 $\alpha\sqrt{\bt}\gtrsim1$, i.e.\ $b\bt^2\gtrsim0.1$, and is felt before. For fixed $\bt$ this means that
-the residue effect on $b\,G^\st_b$, relative to $C$, is still $3.7\%$ at $b=30000$ for $\bt=0.01$
-($b\,G^\st_b-C=(-2.9,+6.0,-3.6)\cdot10^{-3}$, $C=0.164$), $6\cdot10^{-5}$ for $\bt=0.1$, and below $10^{-9}$ for
-$\bt\ge0.5$. The constants of Theorem~\ref{thm:A} must therefore blow up as $\bt\to0$, at least like the threshold
-$b_0\gtrsim(h/2\pi\sigma)^2/\bt$.
+the largest residue-dependent deviation of $b\,G^\st_b$, relative to $C$, is still $3.7\%$ at $b=30000$ for $\bt=0.01$
+($b\,G^\st_b-C=(-2.9,+6.0,-3.6)\cdot10^{-3}$, $C=0.164$; spread $5.9\%$ of $C$), $6\cdot10^{-5}$ for $\bt=0.1$, and below
+$10^{-9}$ for $\bt\ge0.5$.
+
+\paragraph{What this says about the first-order law at small $\bt$ \status{n}.} (Mode \texttt{review} of the script,
+from the stored zeros; same law.) Relative to $C$, the spread is $6.3$ at $b\bt=0.3$, $3.8$ to $4.0$ at $b\bt\approx1$,
+$2.1$ to $2.2$ at $3$, $1.1$ at $10$, $0.54$ to $0.59$ at $30$ and $0.25$ at $90$ for $\bt\le3\cdot10^{-3}$; for $\bt=0.01$ it
+is $0.16$ at $b\bt=100$ and $0.059$ at $300$; for $\bt=0.03$, $0.11$ at $90$, $0.029$ at $300$ and $0.007$ at $900$. So the
+scale $b\bt\approx(h/2\pi\sigma)^2=0.114$ is where the lock-in is lost, and nothing more: with one smoothing lag the
+spread is $3.8\,C/\sqrt{b\bt}$, and the first-order law within $10\%$ needs $b\bt$ of order $10^2$ to $10^3$ when
+$\bt\le0.01$ (less for larger $\bt$, where more lags smooth). Two necessary conditions on the constants of
+Theorem~\ref{thm:A} follow. (1) With $C_A$ bounded, $b_0\gtrsim(h/2\pi\sigma)^2/\bt$ up to logarithms, because inside the
+lock-in $|b\,G^\st_b-C|$ is of order one. (2) For every $b\ge b_0$, $b\,|b\,G^\st_b-C|\le C_A\sigma\log^3(eb)$. The largest
+value of $b\times$(detrended spread) over the grid of $b$ is $0.18$ for $\bt=0.5$ (at $b=9$), $7.9$ for $\bt=0.1$ (at
+$b=99$), $53$ for $\bt=0.03$ (at $b=3000$) and $289$ for $\bt=0.01$ (at $b=30000$; $278$ at $b=10^5$ with the referee's
+script): roughly like $\bt^{-3/2}$ for $\bt\le0.1$ (a reading on three values, not a law), while $\log^3(eb)$ goes from
+$30$ to $1500$ on this grid. So $C_A$ or $b_0$ must grow at least like a power of $1/\bt$, and the residue-dependent
+part stays above the regular term of order $1/b$ for a long time: it falls below it between $b=30$ and $99$ for
+$\bt=0.5$, between $300$ and $999$ for $\bt=0.3$, and is still $11$ times larger at $b=30000$ for $\bt=0.1$. These
+conditions are far weaker than the bounds of Remark~\ref{rem:const} and neither confirm nor refute their exponents.
+\emph{Scope: one lattice law.} For samples in $\{-1,99\}$ with $\Prob(99)=0.01$ the attack referee finds
+(\texttt{adam/checks/t3\_attack.py skew}, five values of $b$ from $30000$ to $30100$; read by the editor in the result
+file, not recomputed) that $b\,G^\st_b$ ranges over $0.8\%$ of the predicted value at $\bt=0.1$ and $30\%$ at $\bt=0.01$,
+against $9\cdot10^{-5}$ and $5.9\%$ for the two-point law above; at $\bt=0.5$ only a drift of relative size $4.5\cdot10^{-7}$ is
+seen. The size of the lattice effect at small $\bt$ depends strongly on the law.
 
 \section{Sampling without replacement; momentum and batch together}\label{sec:wor}
 
@@ -603,9 +733,21 @@ $O(1/n)$). Gap: the verification that the product is in the class with the state
 $b/n$, are not written out. \status{n} ($n=300$, one third of the population equal to $2$, the others to $-1$):
 $b\,G^\st$ against $C\frac{n-2b}{n-2}$: $0.08822$ / $0.08829$ ($b=30$), $0.03680$ / $0.03679$ ($b=100$), $0$ / $0$
 ($b=150$), $-0.08822$ / $-0.08829$ ($b=270$) for $(\bo,\bt)=(0,0.5)$; $0.003587$ / $0.003584$ ($b=30$) for $(0.9,0.99)$.
-The form $\frac{n-2b}{n-2}$ (the one that matches the exact cumulants of the batch sum, as noted in paper~II) fits better
-than $\frac{n-2b}n$: at $b=30$, $(0,0.5)$, the latter gives $0.08770$. In all 642 exact computations of this note
-(with and without replacement apart) the scan found exactly one sign change of the mean field.
+These batch sizes are multiples of 3, except $b=100$ and $200$. Over all residues of $b$ (mode \texttt{review} of the
+script, $(\bo,\bt)=(0,0.5)$, $n=300$): $b\,G^\st-C\frac{n-2b}{n-2}=(-0.7,+19.7,-8.9,-0.6,+15.5,-7.5,-0.7)\cdot10^{-4}$ for
+$b=27,\dots,33$ and $(-1.4,+2.1,-3.3)\cdot10^{-4}$ for $b=60,61,62$; against $C\frac{n-2b}n$ (the form of the first-order law
+above): $(+5.4,+25.7,-3.0,+5.3,+21.4,-1.7,+5.1)\cdot10^{-4}$ and $(+3.1,+6.5,+1.0)\cdot10^{-4}$. The two candidate factors
+differ by $5.9\cdot10^{-4}$ at $b=30$: less than the residue-dependent part (up to $2.0\cdot10^{-3}$) and than the regular
+second-order term (with replacement the mean of $b\,G^\st_b-C$ over three residues is $9.4\cdot10^{-4}$ at $b=30$).
+Averaged over three consecutive $b$, the deviation from $C\frac{n-2b}{n-2}$ and from $C\frac{n-2b}n$ is $+2.5$ and
+$+8.3$ ($b=30..32$), $-0.9$ and $+3.5$ ($b=60..62$), $-1.0$ and $+1.4$ ($b=100..102$), in units of $10^{-4}$. So the
+numerics are consistent with the factor at first order and do not discriminate between the two forms
+($\frac{n-2b}{n-2}$ is the one that matches the exact cumulants of the batch sum, as noted in paper~II). An earlier
+version claimed that $\frac{n-2b}{n-2}$ ``fits better'', from $b=30$ alone ($0.08822$ against $0.08829$ and $0.08770$):
+withdrawn, that agreement is the best residue class (finding N2 of the attack referee, whose values for $b=27..33$
+and $60..62$ are reproduced by this note's script to the printed digits). In all 642 exact computations of this note
+(those without replacement apart) the scan found exactly one sign change of the mean field; the attack referee's
+54 finer scans (step $0.004$ in $b\,G$, $b\le32$, nine pairs $(\bo,\bt)$) also found exactly one.
 
 \paragraph{Reshuffling (disjoint batches inside an epoch) \status{o}.} Then the lags are not independent (for $n=2b$
 two consecutive noises are opposite), the vector of lags is not a product, and nothing above applies. For $n=2b$ the
@@ -623,7 +765,13 @@ sign of the sign-descent field used in Remark~\ref{rem:nonunif}; seconds; the la
 \texttt{checks} entry of the JSON file, written before it was added);
 \texttt{all} (all exact zeros and the sampling without replacement; about 40 core-minutes, run on one cluster node with
 \texttt{--workers 16}); then \texttt{heur} (equation \eqref{eq:heur} against the exact zeros); \texttt{report} prints
-every number quoted in this note from \texttt{adam/results/t3\_lattice.json}. Zeros are found by a scan of $b\,G$ on
+every number quoted in this note from \texttt{adam/results/t3\_lattice.json}, except those of the contradiction phase,
+which \texttt{review} prints (detrended spreads and local exponents, spread against the regular term and against $C$,
+all from the stored zeros, and 20 new zeros without replacement over all residues of $b$, stored under the key
+\texttt{wor\_residues}; seconds). The editor reran \texttt{check}, \texttt{report} and \texttt{review} on 2026-12-22;
+\texttt{all} and \texttt{heur} were not rerun (the referees recomputed about 150 of the 663 stored zeros with
+independent evaluators). Numbers attributed to the attack referee come from \texttt{adam/checks/t3\_attack.py <mode>}
+and \texttt{adam/results/t3\_attack.json}. Zeros are found by a scan of $b\,G$ on
 $[-2.6,2.6]$ with step $0.1$ and bisection; a single sign change was found in every case (close pairs of zeros
 inside one scan step would be missed).
 
@@ -635,12 +783,127 @@ constant $K_\ast$ of Lemma~\ref{lem:block}.
 \item Lemma~\ref{lem:expand}: the parity bookkeeping and the count of $L^1$ norms \eqref{eq:der} (powers of
 $I\approx\log b$ only affect the logarithm).
 \item The dependence of $C_A,b_0$ on $(\bo,\bt)$ is only roughly counted, for $\bo=0$ (Remark~\ref{rem:const},
-\status{d}): the bounds $\bt^{-6}$, $\bt^{-9}$ are far from the $1/\bt$ suggested by the numerics, and nothing explicit is
-written for $\bo>0$ or $\max(\bo,\bt)\to1$.
-\item Open: $\bo^2\ge\bt$; the sharp remainder with infinite memory (numerics: $c_2/b$ without logarithm, lattice
-part beyond all powers); a proof of \eqref{eq:heur} (numerically right within $3\%$ for $\bt\le0.03$) and its
+\status{d}): whether the bounds $\bt^{-6}$, $\bt^{-9}$ are far from optimal is not known (the numerics give only the weak
+necessary conditions of Section~\ref{sec:cross}), and nothing explicit is written for $\bo>0$ or $\max(\bo,\bt)\to1$.
+\item Open: $\bo^2\ge\bt$ in Theorem~\ref{thm:A} and $\bo>\bt$ in Theorem~\ref{thm:B}; the sharp remainder with infinite
+memory (numerics at $\bt=0.5$: $c_2/b$ without logarithm, lattice part beyond all powers); a proof of \eqref{eq:heur} (numerically right within $3\%$ for $\bt\le0.03$) and its
 extension to $\bo>0$; uniformity in $b$ of Theorem~\ref{thm:B}; reshuffling.
 \item Not done: dimension $>1$ is immediate (coordinatewise) only for the mean field at a frozen gradient; $\epsilon>0$
 is not treated (it removes the singularity when $\epsilon\gg\sigma/\sqrt b$ and changes $C$).
 \end{enumerate}
+
+\section{Prior art and what remains new}\label{sec:prior}
+
+This section records the report of the novelty referee of the contradiction phase. \emph{How read:} the referee
+read the pages named below on rendered images, unless an item says ``abstract only''; the editor checked the title,
+the authors and the year of arXiv:2511.06675, arXiv:2105.07406 and arXiv:2103.12018 on the arXiv records (API,
+2026-12-22) and re-read \texttt{lit\_selfnormalized.md}, and opened no other source. Every statement attributed to a
+source below is therefore second-hand for the editor, and the items marked ``abstract only'' are unverified. The
+referee's queries (arXiv API and web search, about forty, with their hit counts) are listed in its report, kept by
+the orchestrator; ``not found'' below refers to these queries.
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{Theorem~\ref{thm:A}.} Dereich, Do, Jentzen and von Wurstemberger, \emph{Adam symmetry theorem:
+characterization of the convergence of the stochastic Adam optimizer}, arXiv:2511.06675 (2025), Lemma~2.7 (p.~30) and
+Theorem~1.2 (p.~8): for $\epsilon>0$ fixed, $\bo^2<\bt$ and bounded data, lattice laws included, the minibatch Adam field
+has a zero within a distance of order $(1-\bt)/M$ of the minimizer ($M$ the batch size), with non-explicit constants
+that grow as $\epsilon\to0$. So an upper bound of order $1/b$ under lattice noise is in print for $\epsilon>0$, where the map is
+smooth at the scale of the noise; \emph{a paper built on this note must not claim the first such bound}. Not found in
+print: the case $\epsilon=0$, where the map is singular at one point; the centre $C(\bo,\bt)\kappa_3/\sigma^2$ with the
+explicit constant $C=-T/(6J)$; a quantitative remainder for lattice laws; $\bo\ne\bt$ without a potential; infinite
+memory.
+\item \textbf{Lemma~\ref{lem:point}, Proposition~\ref{prop:finite}.} The mechanism is published: G\"otze and Hipp
+(1978), Theorem~3.20 (Section~\ref{sec:B}, last paragraph); the referee also names Lyness, Math.\ Comp.\ 30 (1976),
+1--23, on lattice-rule errors for integrands singular at a point (abstract only). Internal: Proposition ``field'' of
+paper~II. What remains: the statement for Adam's finite-memory field, the sign conclusion despite the jumps, and
+the measured exponents $b^{-(k-1)/2}$.
+\item \textbf{Lemma~\ref{lem:hybrid}.} A Lindeberg replacement scheme (the referee names Chatterjee, Ann.\ Probab.\ 34
+(2006), 2061--2076; abstract only) with signed comparison densities: a technical step, not a result.
+\item \textbf{Theorem~\ref{thm:B}.} Its equal-weight analogue is the classical skewness bias of Student's $t$:
+$\E t=-\mu_3/(2\sigma^3\sqrt n)+\dots$, e.g.\ Gerlovina and Hubbard, \emph{General order adjusted Edgeworth expansions
+for generalized $t$-tests}, arXiv:2105.07406 (2021), Section~5.1, p.~9 (a formal cumulant expansion); it gives the zero
+$\mu_3/(2\sigma^2n)$, which is the law of Theorem~\ref{thm:B} with $c=1/n$. What remains: exponential weights with
+$\bo\ne\bt$ and the factor $c$; $\epsilon=0$; a proved remainder $O(\delta^2)$ with the sign on the whole line; batch size one
+(shared with Theorem ``fixedb'' of note T2). ``Lattice laws included'' is not a selling point there: a moment
+expansion never uses the characteristic function.
+\item \textbf{Proposition~\ref{prop:dither}.} The identity behind it is the closed-form distribution function of
+$t_2$ (classical; the referee names Jones, The Statistician 51 (2002), 41--49, from its record only). Writing the
+mean field of RMSProp as a mean sign with an independent random-scale $t_2$ dither was not found.
+\item \textbf{$\bt=0$.} The values $0,+1,-1$ are medians of a binomial law (classical; the referee names Kaas and
+Buhrman, Statistica Neerlandica 34 (1980), 13--18, from a search summary only); internal: Theorem ``sign'' of paper~II.
+Remark~\ref{rem:nonunif} is new for Adam and elementary.
+\item \textbf{Equation \eqref{eq:heur}.} The mechanism is classical: the lattice sawtooth, each harmonic damped by the
+characteristic function of an independent smoothing component (the referee names Janson, Ann.\ Probab.\ 34 (2006),
+1807--1826, and Babu and Singh, J.\ Multivariate Anal.\ 30 (1989), 27--33; abstracts only). What remains: the damping
+function $D$ of Adam's memory, the scale $b\bt$, and the agreement with the exact zeros; status \status{h} and \status{n}.
+\item \textbf{Sampling without replacement.} The duality is elementary; the factor $n-2b$ in the skewness of a
+mean without replacement is classical and already in paper~II (the referee names Babu and Singh, J.\ Multivariate
+Anal.\ 17 (1985), 261--278; abstract only). Only the transfer to Adam's field is specific, and it is \status{d}.
+\item \textbf{Exact evaluation (lead H9).} Negative moments from the Laplace transform are a classical device;
+nothing new as mathematics.
+\item \textbf{The constant $C(\bo,\bt)$.} No source found; internal: note T2 (same table) and paper~I.
+\end{itemize}
+
+\section{Review log (contradiction phase)}\label{sec:log}
+
+Referees: audit (findings A1--A8), attack (N1--N5), prior art (P1--P5, numbered by the editor). All three reports
+were received; no referee is missing. Verdicts of the editor, who did not write the note:
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item \textbf{A1} (Theorem~\ref{thm:B}: the hypothesis $\delta\le\frac{1-\bo^2}2$ implies $\bo\le\bt$ and excludes the diagonal;
+Remark~\ref{rem:T2} wrong on what is added): \emph{valid} (algebra redone; statement of T2 re-read). Theorem restated
+for $0\le\bo\le\bt$; two lines of the proof changed; Remark~\ref{rem:T2} rewritten.
+\item \textbf{A2} (Proposition~\ref{prop:dither}: the law of $\tau$ depends on $G$): \emph{valid}. Title, statement,
+Summary qualified; the identity itself is unchanged and stays \status{p}.
+\item \textbf{A3} (``lattice visible if and only if $b\bt\lesssim(h/2\pi\sigma)^2$'' contradicted by the table of spreads;
+``faster than any power''): \emph{valid} (numbers recomputed from the stored zeros, mode \texttt{review}). Both
+sentences replaced, each kept as a one-line trace; a paragraph with the spread relative to $C$ added.
+\item \textbf{A4} (the comparison of the proved constants with ``$1/\bt$''): \emph{partly valid}. The comparison is
+withdrawn and two necessary conditions are stated with their numbers. Not adopted: the referee's threshold
+``$b_0\gtrsim\bt^{-5}$ to $\bt^{-6}$'', which is its own heuristic and overlooks the factor $\log^3(eb)$ of the window (the
+numerics only require $C_A\sigma\log^3(eb)\ge b\,|b\,G^\st_b-C|$, at most $289$ on the grid).
+\item \textbf{A5} (row $k=6$ of the table of exponents uses a raw spread): \emph{valid}. Detrended spreads and local
+exponents added (mode \texttt{review}); the description of the infinite-memory row corrected.
+\item \textbf{A6} (two unwritten steps): \emph{valid}. ``$J\ge c_0$ by (ii)'' written in Lemma~\ref{lem:gauss}; the
+$k$-dimensional form of Lemma~\ref{lem:expand} written in the proof of Proposition~\ref{prop:finite}.
+\item \textbf{A7} (G\"otze--van Zwet, Theorems 1.1 and 1.2; G\"otze--Hipp and Barbour not cited): \emph{valid}
+(checked against the literature note and the arXiv record). Citation corrected; a paragraph on precedents added.
+\item \textbf{A8} ($K_\ast$ is of order $\bt^{-4}$, not $\bt^{-5}$): \emph{valid} (bound redone by hand). Lemma~\ref{lem:block},
+its proof and Remark~\ref{rem:const} updated; no effect on Theorem~\ref{thm:A} nor on $C_A\le C\bt^{-6}$.
+\item \textbf{N1} (same as A1, plus numerics outside the hypothesis): \emph{valid}. The referee's hypothesis
+``$\bo\le\bt$ or $\delta\le\frac{1-\bo^2}2$'' reduces to $\bo\le\bt$; its numerics for $\bo^2>\bt$ are quoted as \status{n} in
+Remark~\ref{rem:T2}, not recomputed.
+\item \textbf{N2} (without replacement: the agreement $0.08822$ / $0.08829$ is the best residue class): \emph{valid}
+(20 zeros computed by the editor with this note's script; they reproduce the referee's). ``Fits better'' withdrawn;
+all residues reported.
+\item \textbf{N3} (``then faster than any power''): \emph{valid}. Same change as A3; the referee's zeros up to
+$b=10^6$ are quoted (read in its result file, not recomputed beyond $b=30002$).
+\item \textbf{N4} (drift of the regular term in the spread for $k\ge4$): \emph{valid}; same change as A5.
+\item \textbf{N5} (wording of Proposition~\ref{prop:dither} in the Summary): \emph{valid}; same change as A2.
+\item \textbf{P1} (G\"otze--van Zwet cited by arXiv number only, Theorem~1.1 credited with the content of
+Theorem~1.2): \emph{valid}; corrected (journal reference read on the arXiv record).
+\item \textbf{P2} (Esseen's lattice expansion used without a reference): \emph{valid}. The reference of paper~II
+(Gnedenko and Kolmogorov, \S43) is now named and marked as not opened; the paragraph is \status{h} anyway.
+\item \textbf{P3} (no section on prior art; Dereich et al., G\"otze--Hipp, the mean of Student's $t$, Babu--Singh
+omitted): \emph{valid}. Section~\ref{sec:prior} added, second-hand for the editor as stated there.
+\item \textbf{P4} (``the proof uses moments only'' although the noise is bounded): \emph{valid}; reworded in the
+Summary and in Remark~\ref{rem:T2}.
+\item \textbf{P5} (verdicts on novelty: Theorem~\ref{thm:A} new at $\epsilon=0$ with a published $O(1/b)$ bound for
+$\epsilon>0$; Lemma~\ref{lem:point} and Theorem~\ref{thm:B} partially published; Proposition~\ref{prop:dither} new as a
+reading, its identity classical; the rest folklore or internal): \emph{accepted as recorded} in
+Section~\ref{sec:prior}; not checked independently by the editor.
+\end{itemize}
+\emph{Checks made by the editor.} Reran \texttt{check}, \texttt{report} (all tables of the note agree with it) and the
+new mode \texttt{review}. Re-derived by hand: the algebra of A1 and A8; the constants of steps (a)--(c) of the proof of
+Theorem~\ref{thm:A}; the bounds of Lemma~\ref{lem:trunc}; the lower bound of Lemma~\ref{lem:gauss}(i) and its uniformity
+in $K$; the counts of Lemma~\ref{lem:expand} (orders 1 and 2); the $L^1$ norms in Lemma~\ref{lem:point}; the frozen-block
+argument of Lemma~\ref{lem:hybrid}. Compared Lemma ``test'' and Lemma ``ball''(i) with \texttt{p\_fourier.tex}.
+
+\emph{Still unreviewed.} (1) The proofs of the three results of paper~II (read once by two referees, not re-proved):
+Theorem~\ref{thm:A} and Proposition~\ref{prop:finite} are conditional on them. (2) The modes \texttt{all} and
+\texttt{heur} were not rerun in full; the solver of \eqref{eq:heur} and its 168 comparisons were recomputed by nobody.
+(3) Remark~\ref{rem:const} for $\bo>0$, and the size of its constants. (4) The \status{d} claim without replacement
+(product of three lags in the class, uniformity in $b/n$). (5) External sources: none was opened by the editor
+beyond three arXiv records; the items of Section~\ref{sec:prior} marked ``abstract only'', Esseen's expansion,
+Bloznelis--Putter and Barbour are second-hand. (6) Lattice laws other than $\{-1,2\}$ and $\{-1,99\}$ (no three-point
+law); Theorem~\ref{thm:B} with unbounded noise; $\epsilon>0$; dimension $>1$; Adam's dynamics (only the mean field is
+studied). (7) The proof of Theorem ``second'' of note T2, used for the limits $1.000$ and $0.6111$.
 \end{document}

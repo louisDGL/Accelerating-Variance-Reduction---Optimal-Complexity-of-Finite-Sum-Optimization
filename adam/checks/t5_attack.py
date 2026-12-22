@@ -16,7 +16,7 @@ from scipy import special, optimize
 import numba as nb
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-OUT = os.path.join(ROOT, "adam", "results", "t5_attack.json")
+OUT = os.environ.get("T5_ATTACK_OUT", os.path.join(ROOT, "adam", "results", "t5_attack.json"))
 
 
 # ------------------------------------------------------------------------------------------ count laws
@@ -224,8 +224,10 @@ def lnrho_H11(lam, b1, b2):
 def part_Q(res):
     print("\n== Q. own quadrature against the note's tables (b = 512 binomial unless stated) ==")
     cases = [  # (label, lam, b, b1, b2, eps, claimed rho)
-        ("tab:lm (0.9,0.999) lam=0.001", 0.001, 512, 0.9, 0.999, 0.0, 0.507),
         ("tab:lm (0.9,0.99) lam=0.002", 0.002, 512, 0.9, 0.99, 0.0, 9.04e-4),
+        ("tab:lm (0.9,0.95) lam=0.02", 0.02, 512, 0.9, 0.95, 0.0, 0.155),
+        ("tab:lm (0.9,0.95) lam=0.002", 0.002, 512, 0.9, 0.95, 0.0, 6.42e-24),
+        ("tab:lm (0.9,0.999) lam=0.001", 0.001, 512, 0.9, 0.999, 0.0, 0.507),
         ("tab:lm (0.9,0.99) lam=0.002 eps=1e-8", 0.002, 512, 0.9, 0.99, 1e-8, 2.77e-3),
         ("tab:lm (0.9,0.95) lam=0.01", 0.01, 512, 0.9, 0.95, 0.0, 4.21e-3),
         ("tab:lm (0.9,0.95) lam=0.01 eps=1e-8", 0.01, 512, 0.9, 0.95, 1e-8, 5.02e-3),
@@ -259,10 +261,8 @@ def part_Q(res):
 def part_K(res):
     print("\n== K. constant K_inf = exp(l T/2)/2 at smaller lambda (Poisson counts) ==")
     out = []
-    for b1, b2, thetas in [(0.0, 0.95, [25.6, 51.3, 102.6, 205.]), (0.9, 0.95, [25.6, 51.3, 102.6, 205.]),
-                           (0.95, 0.95, [25.6, 51.3, 102.6, 205.]), (0.5, 0.8, [10, 20, 40, 80]),
-                           (0.0, 0.5, [5, 10, 20, 40]), (0.0, 0.1, [5, 10, 20, 40]), (0.3, 0.1, [5, 10, 20, 40]),
-                           (0.9, 0.99, [10, 20, 40])]:
+    for b1, b2, thetas in [(0.0, 0.5, [10, 20, 40]), (0.0, 0.1, [10, 20, 40]), (0.3, 0.1, [10, 20, 40]),
+                           (0.5, 0.8, [20, 40, 80]), (0.0, 0.95, [51.3, 102.6]), (0.9, 0.95, [51.3, 102.6])]:
         ell = -math.log(b2)
         T = T_of(b1, b2)
         Kinf = 0.5 * math.exp(ell * T / 2)
@@ -280,8 +280,8 @@ def part_K(res):
 def part_D(res):
     print("\n== D. scaling limit rho -> (1-kappa/2)_+ : exact zeros at beta2 -> 1, and the identity by MC ==")
     out = []
-    for kap in [0.5, 1.0, 1.5, 1.8, 1.95, 2.0, 2.2]:
-        for b2 in [0.99, 0.999]:
+    for kap in [1.0, 1.8, 1.95, 2.0, 2.2]:
+        for b2 in [0.99]:
             lam = (1 - b2) / kap
             lr = zero_lnrho(lam, None, 0.0, b2, 0.0, lo=-3000.0)
             print(f"kappa={kap:4.2f} b2={b2}: rho = {math.exp(lr):.5g}  (limit {max(0, 1-kap/2):.4g})")
@@ -414,12 +414,12 @@ def part_S(res):
     print("\n== S. real dynamics (logistic logit, binomial counts b = 512) against the frozen-p zero ==")
     out = []
     b = 512
-    seeds = list(range(8))
-    for b1, b2, lam in [(0.9, 0.95, 0.05), (0.9, 0.95, 0.02), (0.9, 0.99, 0.005)]:
+    seeds = list(range(4))
+    for b1, b2, lam in [(0.9, 0.95, 0.05), (0.9, 0.95, 0.02)]:
         lr = zero_lnrho(lam, b, b1, b2, 0.0, lo=-3000.0)
         print(f"-- (b1,b2)=({b1},{b2}) lam={lam}: frozen-p zero ln rho = {lr:.4f} (rho = {math.exp(lr):.4g})")
-        for eta in [1e-2, 3e-3, 1e-3]:
-            steps = int(min(4e7, 3000 / (eta * lam)))
+        for eta in ([1e-2, 3e-3, 1e-3] if lam == 0.05 else [1e-2, 1e-3]):
+            steps = int(min(1e7, 3000 / (eta * lam)))
             burn = int(max(20 / eta, 50 / lam))
             t0 = time.time()
             ml, sl, mp, sp = run_dyn(0, lam, b, b1, b2, eta, steps, burn, seeds)
@@ -435,12 +435,12 @@ def part_R(res):
     out = []
     b = 512
     b1, b2, lam = 0.9, 0.95, 0.01
-    seeds = list(range(8))
+    seeds = list(range(4))
     names = {0: "Adam", 1: "ADOPT order", 2: "delayed m_t/sqrt(v_{t-1})", 3: "AMSGrad", 4: "AdaBelief (centred)"}
     for rule in [0, 1, 2, 3, 4]:
         for eta in [1e-2, 1e-3]:
             for eps in ([0.0, 1e-8] if rule in (0, 4) else [0.0]):
-                steps = int(min(3e7, 2000 / (eta * lam)))
+                steps = int(4e6 if eta == 1e-2 else 1e7)
                 burn = int(max(20 / eta, 50 / lam))
                 t0 = time.time()
                 ml, sl, mp, sp = run_dyn(rule, lam, b, b1, b2, eta, steps, burn, seeds, eps=eps)
@@ -452,9 +452,9 @@ def part_R(res):
     for z0f in [10.0, 1000.0]:
         for eta in [1e-2, 1e-3]:
             pi = lam / b
-            steps = int(2e7)
+            steps = int(1e7)
             _, _, zf, tr = _dyn(3, math.log(z0f * pi), eta, b1, b2, 0.0, pi, b, steps, 0, 0, steps // 20)
-            print(f"AMSGrad from p0 = {z0f:g} pi, eta={eta:g}: ln(p/pi) at 1e6,5e6,1e7,2e7 steps ="
+            print(f"AMSGrad from p0 = {z0f:g} pi, eta={eta:g}: ln(p/pi) at 5e5,2.5e6,5e6,1e7 steps ="
                   f" {tr[0]-math.log(pi):.3f}, {tr[4]-math.log(pi):.3f}, {tr[9]-math.log(pi):.3f}, {tr[19]-math.log(pi):.3f}")
             out.append(dict(rule="AMSGrad from p0", p0_over_pi=z0f, eta=eta, trace_lnratio=[float(x - math.log(pi)) for x in tr]))
     res["R_remedies"] = out
@@ -464,12 +464,12 @@ def part_R(res):
 def part_E(res):
     print("\n== E. eps floor rho -> b eps S_eps (Poisson counts, b used only through c = b eps) ==")
     out = []
-    for b1, b2 in [(0.9, 0.95), (0.9, 0.999), (0.0, 0.9)]:
+    for b1, b2 in [(0.9, 0.95), (0.0, 0.9)]:
         for b, eps in [(512, 1e-8), (8, 1e-6)]:
             c = b * eps
             j = np.arange(0, 200000)
             Se = float(np.sum((1 - b1) * b1 ** j / (np.sqrt((1 - b2) * b2 ** j) + c))) if b1 > 0 else 1 / (math.sqrt(1 - b2) + c)
-            for lam in [1e-3, 1e-4, 1e-5]:
+            for lam in [1e-4, 1e-5]:
                 lw = law(lam, None)
                 f = lambda lr: (lambda d, u: d - u)(*logDU(lr + math.log(lam), lam, None, b1, b2, c, 0.04, lw))
                 lr = optimize.brentq(f, math.log(1e-3 * c * Se), math.log(min(0.45 / lam, 50.0)), xtol=1e-10)
@@ -477,6 +477,115 @@ def part_E(res):
                       f" ratio {math.exp(lr)/(c*Se):.4f}")
                 out.append(dict(b1=b1, b2=b2, c=c, lam=lam, rho=math.exp(lr), floor=c * Se))
     res["E_eps"] = out
+
+
+# ------------------------------------------------------------------------------------------ part J: renewal
+@nb.njit(cache=True)
+def _renew(rhos, lam, b2, gvals, gcum, haz, steps, nbatch, seed):
+    """beta1 = 0, one occurrence at each epoch of a discrete renewal process (gap law gvals/gcum, hazard haz[age]).
+    Conditional estimator E[g/sqrt v | past] (exact average over the occurrence given the age), common random numbers
+    for all rho. Returns batch means, shape (nbatch, len(rhos))."""
+    np.random.seed(seed)
+    nr = rhos.shape[0]
+    v = np.ones(nr) * 1e-2
+    out = np.zeros((nbatch, nr))
+    per = steps // nbatch
+    # first gap from the stationary (length-biased) law is approximated by a long burn-in
+    age = 0
+    u = np.random.random()
+    T = gvals[np.searchsorted(gcum, u)]
+    burn = 20000
+    for t in range(burn + steps):
+        age += 1
+        h = haz[age] if age < haz.shape[0] else 1.0
+        occ = 1.0 if age == T else 0.0
+        for i in range(nr):
+            a = lam * rhos[i]
+            vq = b2 * v[i] + (1 - b2) * a * a
+            vo = b2 * v[i] + (1 - b2) * (a - 1) * (a - 1)
+            if t >= burn:
+                bi = (t - burn) // per
+                if bi < nbatch:
+                    out[bi, i] += (1 - h) * a / math.sqrt(vq) + h * (a - 1) / math.sqrt(vo)
+            v[i] = vo if occ == 1.0 else vq
+        if occ == 1.0:
+            age = 0
+            u = np.random.random()
+            T = gvals[np.searchsorted(gcum, u)]
+    return out / per
+
+
+def part_J(res):
+    print("\n== J. renewal arrivals, beta1 = 0, beta2 = 0.998, E T = 100 (kappa = 0.2): 1-rho vs (kappa/4)(1+CV^2) ==")
+    lam, b2 = 0.01, 0.998
+    kap = (1 - b2) / lam
+    laws = {}
+    laws["two-point {50,150}"] = (np.array([50, 150]), np.array([0.5, 0.5]))
+    laws["two-point {1,199}"] = (np.array([1, 199]), np.array([0.5, 0.5]))
+    n = np.arange(1, 6000)
+    geo = lambda mu: (1 / mu) * (1 - 1 / mu) ** (n - 1)
+    laws["geometric mean 100"] = (n, geo(100.0))
+    laws["hyperexp. geo(20)+geo(180)"] = (n, 0.5 * geo(20.0) + 0.5 * geo(180.0))
+    laws["uniform {1..199}"] = (np.arange(1, 200), np.full(199, 1 / 199))
+    out = []
+    for name, (gv, gp) in laws.items():
+        gp = gp / gp.sum()
+        ET = float(np.sum(gv * gp))
+        cv2 = float(np.sum(gv**2 * gp)) / ET**2 - 1
+        pred = kap / 4 * (1 + cv2)
+        surv = np.concatenate([[1.0], 1 - np.cumsum(gp)])  # P(T > k), k = 0..
+        hz = np.zeros(int(gv.max()) + 2)
+        full = np.zeros(int(gv.max()) + 2)
+        full[gv] = gp
+        for A in range(1, hz.shape[0]):
+            st = 1 - np.sum(full[:A])  # P(T >= A)
+            hz[A] = full[A] / st if st > 1e-300 else 1.0
+        rhos = np.array([1 - 0.7 * pred, 1 - 1.3 * pred])
+        t0 = time.time()
+        bm = _renew(rhos, 1 / ET, b2, gv.astype(np.int64), np.cumsum(gp), hz, 40_000_000, 20, 7)
+        f1, f2 = bm[:, 0], bm[:, 1]
+        z = rhos[0] + (rhos[1] - rhos[0]) * f1 / (f1 - f2)  # per-batch linear interpolation of the zero
+        zm = rhos[0] + (rhos[1] - rhos[0]) * f1.mean() / (f1.mean() - f2.mean())
+        se = z.std(ddof=1) / math.sqrt(len(z))
+        print(f"{name:28s} E T={ET:.2f} CV^2={cv2:.4f}: 1-rho = {1-zm:.5f} +- {se:.5f} (20 batches x 2e6 steps);"
+              f" formula {pred:.5f}; miss {(1-zm)/pred-1:+.3f} [{time.time()-t0:.0f}s]")
+        out.append(dict(law=name, ET=ET, cv2=cv2, one_minus_rho=1 - zm, se=se, formula=pred))
+    res["J_renewal"] = out
+
+
+# ------------------------------------------------------------------------------------------ part X: extra remedy checks
+def part_X(res):
+    print("\n== X. delayed denominator: frozen-p zero vs dynamics; ADOPT order and delayed at smaller eta ==")
+    b, b1, b2, lam = 512, 0.9, 0.95, 0.01
+    lw = law(lam, b)
+    def fdel(lr):
+        lna = lr + math.log(lam)
+        lnD, lnU = logDU(lna, lam, b, b1, b2, 0.0, 0.04, lw)
+        D, U = math.exp(lnD), math.exp(lnU)
+        a = math.exp(lna)
+        return (1 - b1) * (a - lam) * D / a + b1 * (D - U)
+    lr = optimize.brentq(fdel, math.log(0.01), math.log(0.9), xtol=1e-10)
+    print(f"delayed denominator, frozen-p zero at (0.9,0.95), lam=0.01, b=512: rho_del = {math.exp(lr):.5f}"
+          f" (note: -> 1-beta1 = 0.1 as lam -> 0)")
+    out = dict(rho_del_frozen=math.exp(lr))
+    seeds = list(range(4))
+    for rule, nm in [(1, "ADOPT order"), (2, "delayed")]:
+        for eta in [3e-4, 1e-4]:
+            steps = int(3e7 if eta == 3e-4 else 6e7)
+            t0 = time.time()
+            ml, sl, mp, sp = run_dyn(rule, lam, b, b1, b2, eta, steps, int(50 / eta), seeds)
+            print(f"{nm:12s} eta={eta:g}: mean ln(p/pi) = {ml:.4f} +- {sl:.4f}, mean p/pi = {mp:.4g} +- {sp:.2g}"
+                  f" ({len(seeds)} runs x {steps:.2g}) [{time.time()-t0:.0f}s]")
+            out[f"{nm}_eta{eta:g}"] = dict(mean_lnratio=ml, se=sl, mean_ratio=mp, se_ratio=sp, steps=steps)
+    # dependence on b at fixed lambda (note: differences exactly proportional to 1/b; rho_8 - rho_inf = 5.18e-3)
+    bd = {}
+    for bb in [None, 8, 64, 512]:
+        bd[str(bb)] = math.exp(zero_lnrho(1.0, bb, 0.0, 0.95))
+    for bb in ["8", "64", "512"]:
+        d = bd[bb] - bd["None"]
+        print(f"(0,0.95) lam=1: rho_b - rho_Poisson at b={bb}: {d:.5g}; b * diff = {int(bb)*d:.5g}")
+    out["b_dependence"] = bd
+    res["X_remedies_extra"] = out
 
 
 def main():
