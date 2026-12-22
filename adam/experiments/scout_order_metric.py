@@ -59,7 +59,9 @@ def run(cfg, seed, passes):
     X, y, fref = G["X"], G["y"], G["fref"]
     n, d = X.shape
     rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[0])
-    order, lr, metric = cfg["order"], cfg["lr"], cfg["metric"]
+    order, lr, metric = cfg["order"], cfg["lr"], cfg.get("metric", "none")
+    step, q = cfg.get("step", "metric"), cfg.get("q", 1.0)
+    st = {"m": np.zeros((K, d)), "v": np.zeros((K, d))} if step == "adam" else None
     tau = cfg.get("tau", 0.0)
     refresh = list(cfg.get("refresh", []))
     sub = cfg.get("sub", n)
@@ -77,7 +79,7 @@ def run(cfg, seed, passes):
     elif metric == "hess-table":
         M = blocks_from_probs(R + onehot[y], sub_idx, tau)
         extra += sub / n
-    else:
+    elif metric != "none":
         raise ValueError(metric)
     grads, steps = n, 0
     g0 = N.objective(W) - fref
@@ -99,9 +101,17 @@ def run(cfg, seed, passes):
         cur = N.residual_rows(Xb @ W.T, y[idx])
         delta = (cur - R[idx]).T @ Xb
         omega = mean + LAM * W + delta / len(idx)
-        S = lr * apply_metric(omega, M)
-        if M.ndim == 3:                          # class blocks differ: project the step on the gauge subspace
-            S -= S.mean(axis=0, keepdims=True)
+        lr_t = lr * q ** (grads / n - 1.0) if q != 1.0 else lr     # geometric cooldown per pass, as in the paper
+        if step == "metric":
+            S = lr_t * apply_metric(omega, M)
+            if M.ndim == 3:                      # class blocks differ: project the step on the gauge subspace
+                S -= S.mean(axis=0, keepdims=True)
+        elif step == "polar":                    # the SAGA-Muon recipe
+            S = lr_t * N.polar_gauge(omega)
+        elif step == "adam":                     # table-fed Adam, eps = 0
+            S = N.gauge(lr_t * N.adam_ratio(st, omega, steps + 1, cfg["b1"], cfg["b2"], 0.0))
+        else:
+            raise ValueError(step)
         W -= S
         mean += delta / n
         R[idx] = cur
@@ -174,6 +184,13 @@ def stage_configs(stage):
                 for lr in (0.015625, 0.03125, 0.0625, 0.125, 0.25):
                     out.append({"order": order, "metric": "hess-table", "tau": 1e-3, "refresh": [2, 3, 5], "sub": sub,
                                 "lr": lr})
+    elif stage == 3:
+        for order in ("iid", "rr"):
+            for q in (0.35, 0.45, 0.55, 0.65, 0.75):
+                for lr in (0.16, 0.226, 0.32, 0.45, 0.64, 0.9, 1.28):
+                    out.append({"order": order, "step": "polar", "q": q, "lr": lr})
+                for lr in (0.011, 0.016, 0.0226, 0.032, 0.045, 0.064, 0.09):
+                    out.append({"order": order, "step": "adam", "b1": 0.7, "b2": 0.7, "q": q, "lr": lr})
     else:
         raise ValueError(stage)
     return out
@@ -189,7 +206,7 @@ def main():
     a = ap.parse_args()
     N.setup()
     cfgs = stage_configs(a.stage)
-    if any(c["metric"] == "hess-opt" for c in cfgs):
+    if any(c.get("metric") == "hess-opt" for c in cfgs):
         # reference point: a long run of the covariance-metric SAGA selected in N3 (gap about 1e-13)
         X, y = G["X"], G["y"]
         n, d = X.shape
@@ -228,11 +245,15 @@ def main():
     with open(a.out, "w") as f:
         json.dump({"stage": a.stage, "passes": a.passes, "seeds": a.seeds, "seconds": time.perf_counter() - t0,
                    "rows": rows}, f)
-    key = lambda r: (r["cfg"]["metric"], r["cfg"].get("delta", r["cfg"].get("tau")), str(r["cfg"].get("refresh")),
-                     r["cfg"].get("sub", 0), r["cfg"]["order"], r["cfg"]["lr"])
+    key = lambda r: (r["cfg"].get("step", ""), r["cfg"].get("metric", ""),
+                     r["cfg"].get("delta", r["cfg"].get("tau", 0)), str(r["cfg"].get("refresh")),
+                     r["cfg"].get("sub", 0), r["cfg"]["order"], r["cfg"].get("q", 1.0), r["cfg"]["lr"])
     for r in sorted(rows, key=key):
         c = r["cfg"]
-        tag = f"{c['metric']:10s} {'delta' if 'delta' in c else 'tau'}={c.get('delta', c.get('tau')):<7g}"
+        if "metric" in c:
+            tag = f"{c['metric']:10s} {'delta' if 'delta' in c else 'tau'}={c.get('delta', c.get('tau')):<7g}"
+        else:
+            tag = f"{c['step']:6s} q={c['q']:<5g}"
         if "refresh" in c:
             tag += f" refresh={c['refresh']} sub={c.get('sub', 'n')}"
         pt = r["passes_to"]

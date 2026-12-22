@@ -671,11 +671,17 @@ def merge(args):
             data[prob]["methods"].update(part["methods"])
         else:
             data[prob] = part
+    def small(points):                                           # passes to 2 decimals, errors to 3 digits
+        return [[round(p[0], 2), float("%.3g" % p[1])] for p in points]
     for prob in data.values():                                   # keep the file small: tuning traces are dropped
         for rec in prob.get("methods", {}).values():
             for c in rec["configs"]:
                 c.pop("per_seed", None)
-    OUT.write_text(json.dumps(data, indent=0, separators=(",", ":")))
+            for c in rec["confirm"]:
+                c["points"] = small(c["points"])
+        for r in prob.get("screen", []):
+            r["points"] = small(r["points"])
+    OUT.write_text(json.dumps(data, separators=(",", ":")))
     print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} kB)")
 
 

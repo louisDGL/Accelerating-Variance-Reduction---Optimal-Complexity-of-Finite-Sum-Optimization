@@ -5,23 +5,23 @@ Agent design-stream, Adam study, 22 December 2026 (19:57 to 21:20). Written by o
 S1/S2 tables, the parts print the mean-field tables as they run);
 results `adam/results/proto_stream.json`. Statuses: proved / derived / numerical / heuristic / open.
 
-## 0. Verdict (narrow)
+## 0. Verdict (negative for the state of the art; one exact identity and one design rule are the gains)
 
-The design ("skew-capped Adam", SkewCap) adds to Adam an offset built from running second and third central moments
-of each gradient coordinate: the first-order bias law of note T2, CAPPED at the event mass sigma^4/|kappa_3|. The cap
-comes from an exact identity derived here: in the scaling limit of note T5, Adam's equilibrium probability of a rare
-class is exactly `p_eq/pi = max(0, 1 - kappa/2)`, `kappa = (1-beta2)/(b pi)`. Measured, at equal tuning (lr only):
-- it repairs short-memory Adam: at the same `(beta1, beta2)`, KL to the truth on the unigram model (S1) is cut by
-  54 to 78 percent where Adam collapses ((0.9, 0.95) and (0.95, 0.95) at b = 64 and 512, (0.9, 0.99) at b = 64), by
-  96-97 percent from a start at the truth, and the excess loss of S2 by 3 to 53 percent; it is 3.1 percent worse
-  where Adam does not collapse ((0.9, 0.99), b = 512);
-- against the STRONGEST tuned baseline it wins only on one of four streaming benchmarks: imbalanced logistic
-  regression at b = 256 (S2), 3.9 to 5.1 percent lower excess loss than AMSGrad (paired over 5 seeds, t = 6 to 9 on 4
-  dof; best of 9 design variants); it ties at S2 b = 32 (+0.7 +- 0.5 percent) and loses on S1 (+2.2 percent at
-  b = 512, +21 percent at b = 64 against ADOPT with beta2 = 0.999).
-No streaming candidate of this note beats long-memory baselines (Adam (0.9, 0.999), AMSGrad, ADOPT (0.999), SGD with
-momentum) in a way that would matter for the state of the art. The useful outcomes are the identity of Section 2, the
-mean-field design rule (cap at the event mass), and four negative results (Section 5).
+The design ("skew-capped Adam", SkewCap) feeds Adam `g + delta`, `delta` = the first-order bias offset of note T2
+built from running second and third central moments of each coordinate, CAPPED at the event mass sigma^4/|kappa_3|.
+The cap comes from an identity derived here: in the scaling limit of note T5, Adam's equilibrium probability of a rare
+class is exactly `p_eq/pi = max(0, 1 - kappa/2)`, `kappa = (1-beta2)/(b pi)`. Measured at equal tuning (lr only):
+- mean field (exact evaluator, oracle moments): `p_eq/pi` in [0.866, 1.178] for kappa up to 25, where Adam falls to
+  1e-16 and the uncapped offset overshoots to 8.6;
+- it repairs short-memory Adam on count noise: at the same `(beta1, beta2)`, KL on the unigram model (S1) -54 to
+  -78 % where Adam collapses, -96 % from a start at the truth; excess loss of synthetic imbalanced logistic
+  regression (S2) -3 to -53 %;
+- against the strongest tuned baseline: S2 at b >= 128, -2 to -5 % (two instances, one pre-registered, met); S2
+  b = 32 tie; S1 +2 % (b = 512) and +21 % (b = 64, vs ADOPT 0.999); **MNIST with Zipf-subsampled classes
+  (pre-registered): +45 % and +208 %, and worse than plain Adam at the same setting.**
+So no streaming candidate of this note improves on long-memory baselines (Adam (0.9, 0.999), AMSGrad, ADOPT (0.999),
+SGD with momentum) on a real-data benchmark. The negative results of Section 5 (Richardson, uncapped offset, ADOPT
+with error feedback, ADOPT's clipping) are part of the outcome.
 
 ## 1. The algorithm
 
@@ -205,7 +205,14 @@ Second pre-registered test (registered at 20:34, before the run; job ds-s3): rid
 classes subsampled to a Zipf profile (part s3: class of rank k keeps round(6000 k^-2) images, n = 9141, rarest class
 0.66 %; intercept added; lambda = 1e-4; T = 5000; b = 32 and 128; metric F - F*, F* by L-BFGS to |grad| = 1.7e-8).
 Variants SkewCap-fast (0.95, 0.95) and (0.9, 0.99); a gain is claimed only if one of them has a lower mean than every
-baseline at both b. Result: S3_PLACEHOLDER
+baseline at both b. **Result: failed, clearly** (part s3). Best baselines: b = 32 AMSGrad 0.008802 +- 3.7e-4 (SGD
+0.009105, Adam (0.9, 0.999) 0.009214); b = 128 SGD 0.001507 +- 5.7e-5 (Adam (0.9, 0.999) 0.001912, AMSGrad
+0.001962). SkewCap-fast (0.9, 0.99): 0.012724 (+45 %) and 0.004650 (+208 %); (0.95, 0.95): 0.035226 and 0.011341.
+It is worse than plain Adam at the SAME setting: (0.9, 0.99) +2 % (b = 32, t = 1.1) and +107 % (b = 128, t = 12);
+(0.95, 0.95) +27 % and +96 %. Heuristic reading: on pixel features the skewness of every weight coordinate comes
+from sparse features, not from rare classes, and the estimation noise of the offsets is amplified by the
+ill-conditioning (ridge 1e-4) in parameter space. Exploratory follow-up (NOT pre-registered): offset on the
+intercept coordinates only (`skewcapb_*`): BIASONLY_PLACEHOLDER
 
 ## 6. Risks
 

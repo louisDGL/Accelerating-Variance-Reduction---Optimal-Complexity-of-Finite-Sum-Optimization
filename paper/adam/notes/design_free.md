@@ -36,7 +36,8 @@ differ), O(b log n) for the draws, O(b log b) to remove duplicates, O(n/m) = O(2
 SAGA's n x K table plus 3 n floats (a, s, the cumulative law); CS-SAGA also stores X V (n x d). Measured loop time per
 update on one core (one BLAS thread, MNIST, 4 passes x 3 repetitions, same node): SAGA 241 us, cov-SAGA 245, SAGA-Muon
 341, IS-SAGA 378, CS-SAGA 382, CS-SAGA-Muon 483, cov-Adam 1240. Not counted in passes: A, its eigenbasis and X V
-(set-up of the cov methods; 5.1 s including data loading on the node, not separated).
+(set-up of the cov methods; 5.1 s including data loading on the node, not separated). CS-SAGA-Muon needs no set-up:
+the polar step is equivariant under W -> W V, it ran in the eigenbasis only to share code.
 
 Special cases: alpha = 1 gives SAGA with uniform sampling with replacement (cov-SAGA, SAGA-Muon); K = 2 gives a sampling
 weight ||x_i||^2 phi''(z_i), the local smoothness of a logistic loss at the table point; delta -> infinity with lr/delta

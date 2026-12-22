@@ -47,10 +47,7 @@ def _lse_C(lnx, a, lna, ks, lps):
     for i in range(n):
         K = ks[i]
         if K == 0.0:
-            if lna < -300.0:
-                e = 0.0
-            else:
-                e = math.exp(lnx + 2.0 * lna)
+            e = math.exp(min(lnx + 2.0 * lna, 700.0))
             tc[i] = lps[i] - e
             tb[i] = -1e300
         else:

@@ -329,18 +329,31 @@ $\theta=t/V$.
 \end{proof}
 
 \begin{theorem}[skewness bias at fixed batch]\label{thm:fixedb}\status{p}
-Assume the $\xi_k$ i.i.d.\ with $\E\xi=0$, $\sigma^2=\E\xi^2>0$, $\E\xi^{16}<\infty$; $\varepsilon=0$; $0\le\bo\le\bt<1$.
-Fix $r>0$. There are $d_0>0$ and $K<\infty$, depending only on $r$ and the law of $\xi$ (not on $\bo\in[0,\bt]$), such
-that if $d=1-\bt\le d_0$:
-$\phi$ has a zero in $[-r,r]$, and every zero $G^\ast\in[-r,r]$ of $\phi$ satisfies
+Assume the $\xi_k$ i.i.d.\ with $\E\xi=0$, $\sigma^2=\E\xi^2>0$, $\E\xi^{16}<\infty$; $\varepsilon\ge0$;
+$0\le\bo\le\bt<1$. Let
 \[
-\Big|G^\ast-\frac{c\,\kappa_3}{2\sigma^2}\Big|\le Kd^2,\qquad c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}.
+\hat G=\frac{c\,\kappa_3}{2\sigma(\sigma+\varepsilon)},\qquad c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}
+\qquad\Big(\hat G=\frac{c\,\kappa_3}{2\sigma^2}\text{ for }\varepsilon=0\Big).
 \]
+There are $d_0>0$ and $K<\infty$, depending only on the law of $\xi$ (not on $\bo\in[0,\bt]$, not on
+$\varepsilon\ge0$), such that if $d=1-\bt\le d_0$, then for every $G\in\R$
+\[
+\abs{G-\hat G}>Kd^2\quad\Longrightarrow\quad\sign\phi_\varepsilon(G)=\sign(G-\hat G).
+\]
+In particular $\phi_\varepsilon$, which is continuous, has a zero, and every zero $G^\ast$ of $\phi_\varepsilon$ on
+the real line satisfies $\abs{G^\ast-\hat G}\le Kd^2$.
 \end{theorem}
 \begin{proof}
-Fix $G\in[-r,r]$; $A$ denotes constants that depend only on $r$ and on the moments of $\xi$ up to order $16$ (all
-moments below are polynomials in $G$ and these moments). Put $\mu_p=\E g^p$, $X_k=\xi_k$, $Y_k=(g_k^2-\mu_2)/\mu_2$,
-$M=\sum_kw_kX_k$, $\delta=\sum_ku_kY_k=v/\mu_2-1$; $(X_k,Y_k)$ are i.i.d.\ centred pairs and $\mu_2\ge\sigma^2$.
+Fix $G\in\R$. $A$ denotes constants that depend only on the law of $\xi$ (through $\sigma$ and its absolute moments
+up to order $16$), not on $G$, $\bo$, $\varepsilon$. Put $\mu_p=\E g^p$ (so $\mu_2=\sigma^2+G^2$), $X_k=\xi_k$,
+$Y_k=(g_k^2-\mu_2)/\mu_2$,
+$M=\sum_kw_kX_k$, $\delta=\sum_ku_kY_k=v/\mu_2-1$; the $(X_k,Y_k)$ are i.i.d.\ centred pairs. Since
+$g^2-\mu_2=2G\xi+\xi^2-\sigma^2$, $2\abs G\sigma\le\mu_2$ and $\mu_2\ge\sigma^2$,
+\[
+\abs Y\le1+\abs\xi/\sigma+\xi^2/\sigma^2\qquad\text{for every }G\in\R,
+\]
+so the moments of $Y$ up to order $8$ and $\E\abs{XY^n}$, $n\le3$, are bounded by constants $A$, uniformly in $G$.
+Also $\E m^2=G^2+\sigma^2\sum_kw_k^2\le\mu_2$.
 
 \emph{Weights.} $u_k\le d$, so $\sum_ku_k^n\le d^{n-1}$ and $\sum_kw_ku_k^n\le d^n$; $0\le c\le d$. Since $\bo\le\bt$,
 $1-\bo/\sqrt{\bt}\ge1-\sqrt{\bt}\ge d/2$, so $S\le2d^{-3/2}$.
@@ -357,46 +370,121 @@ $\E[M\delta]=c\,\E[XY]$, $\E[M\delta^2]=\sum_kw_ku_k^2\E[XY^2]$ and
 $\E[M\delta^3]=\sum_kw_ku_k^3\E[XY^3]+3\sum_{k\ne j}w_ku_ku_j^2\E[XY]\E[Y^2]$, so $\abs{\E[M\delta^2]}\le Ad^2$ and
 $\abs{\E[M\delta^3]}\le Ad^3+3cs_2A\le Ad^2$. Also $\E[XY]=\E[\xi(2G\xi+\xi^2)]/\mu_2=(\kappa_3+2G\sigma^2)/\mu_2$.
 
-\emph{Taylor.} Let $P_3(\delta)=1-\frac\delta2+\frac38\delta^2-\frac5{16}\delta^3$ and $R=(1+\delta)^{-1/2}-P_3$. On
-$\{\delta\ge-\frac12\}$, $\abs R\le C_4\delta^4$ with $C_4=\frac1{24}\cdot\frac{105}{16}\cdot2^{9/2}<7$. Since
-$m(1+\delta)^{-1/2}=\mu_2^{1/2}m/\sqrt v$ is bounded by $\mu_2^{1/2}S$ and the polynomial terms are integrable,
+\emph{The kernel.} Let $\rho=\varepsilon/\sqrt{\mu_2}\ge0$ and $h(\delta)=(1+\rho)/(\sqrt{1+\delta}+\rho)$ for
+$\delta>-1$, so that
 \[
-\mu_2^{1/2}\phi(G)=\E m-\tfrac12\E[m\delta]+\tfrac38\E[m\delta^2]-\tfrac5{16}\E[m\delta^3]+\E[mR].
+\frac m{\sqrt v+\varepsilon}=\frac{m\,h(\delta)}{\sqrt{\mu_2}+\varepsilon}\qquad(h(\delta)=(1+\delta)^{-1/2}
+\text{ when }\varepsilon=0).
 \]
-With $m=G+M$ and $\E\delta=0$: $\E m=G$, $\E[m\delta]=c(\kappa_3+2G\sigma^2)/\mu_2$, $\E[m\delta^p]=G\E\delta^p+
-\E[M\delta^p]$. Therefore
-\begin{equation}\label{eq:h}
-\mu_2^{1/2}\phi(G)=G-\frac{c(\kappa_3+2G\sigma^2)}{2\mu_2}+Ge_1(G)+e_2(G),\quad
-e_1=\tfrac38\E\delta^2-\tfrac5{16}\E\delta^3,\quad e_2=\tfrac38\E[M\delta^2]-\tfrac5{16}\E[M\delta^3]+\E[mR],
-\end{equation}
-with $\abs{e_1}\le Ad$. For $e_2$: on $\{\delta\ge-\frac12\}$, $\abs{\E[mR;\delta\ge-\frac12]}\le C_4(\E m^2)^{1/2}
-(\E\delta^8)^{1/2}\le Ad^2$. On the complement, $\abs{mR}\le\mu_2^{1/2}S+\abs{mP_3(\delta)}$, so
-$\abs{\E[mR;\delta<-\frac12]}\le A(d^{-3/2}\pi_d+\pi_d^{1/2})$ with $\pi_d=\Prob(v<\mu_2/2)$. Lemma~\ref{lem:tail}
-($Z_k=g_k^2$, $a_k=u_k$, $t=\mu_2/2$, $V=s_2\mu_4\le d\mu_4$) gives $\pi_d\le\exp(-\mu_2^2/(8d\mu_4))\le e^{-a/d}$ with
-$a=\min_{\abs G\le r}\mu_2^2/(8\mu_4)>0$. Hence $\abs{e_2}\le Ad^2$ for $d\le d_0$, uniformly on $[-r,r]$.
+Two facts hold uniformly in $\rho\ge0$. (1) $h(\delta)\le\max(1,(1+\delta)^{-1/2})$: for $s=\sqrt{1+\delta}<1$,
+$s(1+\rho)\le s+\rho$. Hence $\abs m\,h(\delta)\le\abs m+\sqrt{\mu_2}\,\abs m/\sqrt v\le\abs m+\sqrt{\mu_2}\,S$.
+(2) As a function of $s=\sqrt{1+\delta}\ge2^{-1/2}$, $\partial_s^n\frac{1+\rho}{s+\rho}=(-1)^nn!\,\frac{1+\rho}
+{(s+\rho)^{n+1}}$ has modulus at most $n!\,2^{(n+1)/2}$ (because $\frac{1+\rho}{s+\rho}\le\max(1,\frac1s)$ and
+$\frac1{s+\rho}\le\frac1s$), and the derivatives of $s$ in $\delta$ are bounded on $\{\delta\ge-\frac12\}$. By the
+chain rule and Taylor's formula there is an absolute constant $C_h$ such that
+\[
+h(\delta)=1+h_1\delta+h_2\delta^2+h_3\delta^3+R(\delta),\qquad\abs{h_2},\abs{h_3}\le C_h,\qquad
+\abs{R(\delta)}\le C_h\delta^4\ \text{ on }\{\delta\ge-\tfrac12\},
+\]
+with $h_1=h'(0)=-\frac1{2(1+\rho)}=-\frac{\sqrt{\mu_2}}{2(\sqrt{\mu_2}+\varepsilon)}$. (For $\varepsilon=0$:
+$h_1=-\frac12$, $h_2=\frac38$, $h_3=-\frac5{16}$, and $\abs R\le C_4\delta^4$ with
+$C_4=\frac1{24}\cdot\frac{105}{16}\cdot2^{9/2}<7$.) We let $R=h-1-h_1\delta-h_2\delta^2-h_3\delta^3$ on the whole
+range $\delta>-1$.
 
-\emph{Localization.} If $\phi(G)=0$ with $\abs G\le r$, \eqref{eq:h} gives $\abs G(1-Ad)\le d(\abs{\kappa_3}/(2\sigma^2)+
-r)+Ad^2$, so $\abs G\le A_1d$ for $d$ small, with $A_1=2(\abs{\kappa_3}/(2\sigma^2)+r)$. Then $\frac{c\kappa_3}{2\mu_2}=\frac{c\kappa_3}{2\sigma^2}+O(d\,G^2)$ and
-$\frac{cG\sigma^2}{\mu_2}=O(dG)$, so $G(1+O(d))=\frac{c\kappa_3}{2\sigma^2}+O(d^2)$, which is the claim.
-\emph{Existence.} For each $G_0$, $m/\sqrt v$ is a.s.\ continuous in $G$ at $G_0$ (the series defining $m$, $v$ converge
-locally uniformly in $G$ and $v(G_0)>0$ a.s.) and bounded by $S$, so $\phi$ is continuous. By \eqref{eq:h},
-$\phi(\pm2A_1d)$ has the sign of $\pm1$ for $d$ small; the intermediate value theorem gives a zero.
+\emph{Expansion.} By (1) $m\,h(\delta)$ is integrable, and so are the polynomial terms. With $m=G+M$ and
+$\E\delta=0$: $\E m=G$, $\E[m\delta]=c(\kappa_3+2G\sigma^2)/\mu_2$, $\E[m\delta^p]=G\E\delta^p+\E[M\delta^p]$.
+Therefore
+\begin{equation}\label{eq:h}
+(\sqrt{\mu_2}+\varepsilon)\,\phi_\varepsilon(G)=G+h_1\frac{c(\kappa_3+2G\sigma^2)}{\mu_2}+Ge_1(G)+e_2(G),\quad
+e_1=h_2\E\delta^2+h_3\E\delta^3,\quad e_2=h_2\E[M\delta^2]+h_3\E[M\delta^3]+\E[mR],
+\end{equation}
+with $\abs{e_1}\le Ad$ and $\abs{h_2\E[M\delta^2]+h_3\E[M\delta^3]}\le Ad^2$. On $\{\delta\ge-\frac12\}$,
+$\abs{\E[mR;\delta\ge-\frac12]}\le C_h(\E m^2)^{1/2}(\E\delta^8)^{1/2}\le A\sqrt{\mu_2}\,d^2$. On the complement
+$\abs\delta<1$, so by (1) $\abs{mR}\le\sqrt{\mu_2}\,S+(3+2C_h)\abs m$, and
+$\abs{\E[mR;\delta<-\frac12]}\le\sqrt{\mu_2}\,\big(2d^{-3/2}\pi_d+(3+2C_h)\pi_d^{1/2}\big)$ with
+$\pi_d=\Prob(v<\mu_2/2)$. Lemma~\ref{lem:tail}
+($Z_k=g_k^2$, $a_k=u_k$, $t=\mu_2/2$, $V=s_2\mu_4\le d\mu_4$) gives $\pi_d\le\exp(-\mu_2^2/(8d\mu_4))\le e^{-a/d}$ with
+$a=\inf_{G\in\R}\mu_2^2/(8\mu_4)>0$ (the ratio $\mu_2^2/\mu_4$ is continuous and positive in $G$ and tends to $1$ as
+$\abs G\to\infty$). Hence, since $\mu_2\ge\sigma^2$, $\abs{e_2}\le A\sqrt{\mu_2}\,d^2$ for $d\le d_0$, uniformly in
+$G\in\R$, $\bo\in[0,\bt]$ and $\varepsilon\ge0$.
+
+\emph{Far from the origin.} Let $A_1=\sqrt2\,(\abs{\kappa_3}/\sigma^2+2\sigma)$, take $d_0$ so small that
+$A_1d_0\le\sigma$, and let $\abs G\ge A_1d$. Divide \eqref{eq:h} by $\sqrt{\mu_2}$ and use $\abs{h_1}\le\frac12$,
+$c\le d$, $\mu_2\ge\sigma^2$ (so that $\abs{h_1}c\abs{\kappa_3+2G\sigma^2}\mu_2^{-3/2}\le
+d\abs{\kappa_3}/(2\sigma^3)+d\abs G/\sqrt{\mu_2}$):
+\[
+\Big|(1+\rho)\,\phi_\varepsilon(G)-\frac G{\sqrt{\mu_2}}\Big|\le\frac{\abs G}{\sqrt{\mu_2}}(A+1)d
++\frac{d\abs{\kappa_3}}{2\sigma^3}+Ad^2 .
+\]
+Since $\abs G/\sqrt{\sigma^2+G^2}$ increases with $\abs G$, it is at least $A_1d/(\sqrt2\,\sigma)=
+d(\abs{\kappa_3}/\sigma^3+2)$. So when $(A+1)d\le\frac12$ and $Ad<1$ the right-hand side is smaller than
+$\abs G/\sqrt{\mu_2}$, and $\sign\phi_\varepsilon(G)=\sign G=\sign(G-\hat G)$; the last equality because
+$\abs{\hat G}\le d\abs{\kappa_3}/(2\sigma^2)<A_1d$.
+
+\emph{Near the origin.} Let $\abs G\le A_1d$. Then $\sigma\le\sqrt{\mu_2}\le\sigma+Ad^2$; the function
+$x\mapsto1/(x(x+\varepsilon))$ has a logarithmic derivative of modulus at most $2/\sigma$ on $x\ge\sigma$, uniformly
+in $\varepsilon\ge0$, so $-h_1c\kappa_3/\mu_2=\frac{c\kappa_3}{2\sqrt{\mu_2}(\sqrt{\mu_2}+\varepsilon)}=\hat G+O(d^3)$.
+With $\eta=e_1+2h_1c\sigma^2/\mu_2$, $\abs\eta\le(A+1)d$, \eqref{eq:h} reads
+\[
+(\sqrt{\mu_2}+\varepsilon)\,\phi_\varepsilon(G)=G(1+\eta)-\hat G+e_3=(G-\hat G)(1+\eta)+\eta\hat G+e_3,\qquad
+\abs{\eta\hat G+e_3}\le Ad^2 ,
+\]
+where $e_3=e_2+O(d^3)$. So if $\abs\eta\le\frac12$ and $\abs{G-\hat G}>Kd^2$ with $K=2A$ (this last constant $A$),
+$\phi_\varepsilon(G)$ has the sign of $G-\hat G$. Together with the previous step this is the sign statement for every
+real $G$.
+
+\emph{Zeros.} $m$ and $v$ are polynomials in $G$ with almost surely finite coefficients, and $v>0$ a.s.\ at each $G$
+(Lemma~\ref{lem:wp}(a)), so $m/(\sqrt v+\varepsilon)$ is a.s.\ continuous at each $G$; it is bounded by $S$
+($\bo^2<\bt$ because $\bo\le\bt<1$ and $\bt>0$), so $\phi_\varepsilon$ is continuous by dominated convergence. It is
+negative at $\hat G-2Kd^2$ and positive at $\hat G+2Kd^2$: it has a zero, and every zero lies in
+$[\hat G-Kd^2,\hat G+Kd^2]$.
 \end{proof}
 
-\begin{remark}[what the proof covers]
+\begin{remark}[what the proof covers, and what it does not]\label{rem:covers}
 (i) The moment condition is used only for $\E\delta^8=O(d^4)$; it is sufficient, not necessary.
-(ii) $\bo\le\bt$ is used only for $S\le2d^{-3/2}$; any $\bo^2<\bt$ with $S$ polynomial in $1/d$ works. It covers
-$(0.9,0.999)$, $(0.9,0.99)$, $(0.9,0.95)$ and the diagonal. (iii) The small values of $v$ are handled by the bound
+(ii) $\bo\le\bt$ is used only for $S\le2d^{-3/2}$; any $\bo^2<\bt$ with $S$ polynomial in $1/d$ works. The
+\emph{hypothesis} $\bo\le\bt$ holds at $(0.9,0.999)$, $(0.9,0.99)$, $(0.9,0.95)$ and on the diagonal, but the theorem
+is asymptotic and says nothing at a given $d$: $d_0$ is not quantified, and with the bounds of the proof it is very
+small. For $\mathrm{Exp}(1)-1$ at $G=0$ ($\mu_2=1$, $\mu_4=9$, $a=1/72$) the bad-event bound $2d^{-3/2}e^{-a/d}$
+equals $0.059$ at $d=10^{-3}$, sixty times the leading term $c\approx10^{-3}$, and falls below $d^2$ only for
+$d\le5\times10^{-4}$. At $\bt\in\{0.95,0.99,0.999\}$ the law is supported by the exact zeros of the tables below, not
+by the theorem. \status{n} In these tables the asymptotic regime sets in later when $\bo$ is close to $1$ (attack
+referee, key \texttt{second\_small\_d} of \path{adam/results/t2_attack.json}: for the two-point law below and
+$\bo=0.99$ the second-order error still changes sign between $d=10^{-3}$ and $5\times10^{-4}$).
+(iii) \status{n}, \status{o} \emph{Outside $\bo\le\bt$} the law is observed all the same, on lattice laws without an
+atom at $g=0$ (attack referee, key \texttt{lattice} of the same file): with $\bo=1-d/10>\bt$ and
+$d\in\{8,4,2\}\times10^{-3}$, $\abs{G^\ast-c\kappa_3/(2\sigma^2)}/d^2=0.0247$, $0.0246$, $0.0245$ for the two-point law
+with $q=0.2$ and $0.106$, $0.105$, $0.105$ for a three-point law on $\{-0.875,0.125,3.125\}$ (fitted exponents $2.01$
+and $2.00$); for the two-point law with $q=0.01$ the same ratio is $3.25$, $2.37$, $1.88$, not yet stable. No proof:
+$S$ is infinite there.
+(iv) The small values of $v$ are handled by the bound
 $\abs m/\sqrt v\le S$ and the exponential lower tail of Lemma~\ref{lem:tail}, which needs only $\E g^4<\infty$; no
-truncation and no $\varepsilon$ is needed. (iv) \emph{$\varepsilon>0$} \status{p}: the same proof with
-$f(\delta)=(\sqrt{\mu_2(1+\delta)}+\varepsilon)^{-1}$ in place of $(1+\delta)^{-1/2}$ (its derivatives on $\delta\ge-\frac12$
-are bounded uniformly in $\varepsilon\ge0$, and $\abs m/(\sqrt v+\varepsilon)\le S$) gives
-$G^\ast=\frac{c\kappa_3}{2\sigma(\sigma+\varepsilon)}+O(d^2)$: $f'(0)/f(0)=-\frac{\sqrt{\mu_2}}{2(\sqrt{\mu_2}+\varepsilon)}$
-replaces $-\frac12$. (v) The constant $K$ is not explicit.
+truncation and no $\varepsilon$ is needed. An atom of the noise at $-G$ or at $0$ is allowed: $v>0$ a.s.\ and the
+event $\{v<\mu_2/2\}$ is exponentially rare whatever the atoms.
+(v) \emph{$\varepsilon>0$.} An earlier version of this note stated the case $\varepsilon>0$ as a three-line remark
+tagged \status{p}; the proof above now contains it, with $K$ uniform in $\varepsilon\ge0$ (through fact (1) on $h$;
+bounding by $S$ and dividing by $f(0)=1/(\sqrt{\mu_2}+\varepsilon)$ afterwards would make $K$ grow like
+$1+\varepsilon/\sigma$). For a fixed $\varepsilon>0$ the bound $\abs m/(\sqrt v+\varepsilon)\le\abs m/\varepsilon$
+should remove the hypothesis $\bo\le\bt$, with constants depending on $\varepsilon/\sigma$ \status{d} (not written).
+\status{n} Check by the attack referee ($\mathrm{Exp}(1)-1$, $b=1$, $\bo=0.9$, key \texttt{exp\_b1\_part2}):
+$(G^\ast-\hat G)/d^2=-4.09$, $-4.73$, $-5.14$, $-5.37$ at $\varepsilon=0.3$ for $d=8,4,2,1\times10^{-3}$, and between
+$-0.95$ and $-1.20$ at $\varepsilon=3$.
+(vi) The constants $K$ and $d_0$ are not explicit. $K$ depends on the standardized moments of $\xi$ up to order
+$16$, and the statement is informative only when $Kd^2\ll c\abs{\kappa_3}/(2\sigma(\sigma+\varepsilon))$: not for
+nearly symmetric laws, and for batch means of $b$ samples (standardized skewness of order $b^{-1/2}$) only when
+$d\ll b^{-1/2}$. The joint regime $b\to\infty$, $d\to0$ is proved neither here nor in note T3.
+(vii) \emph{Comparison with Theorem B of note T3} (\texttt{t3\_discrete.tex}, another proof, as read on 22 December;
+under separate review). Same law, same remainder $O(d^2)$, same sign statement on the whole line. T3 assumes bounded
+noise, $\varepsilon=0$ and $d\le(1-\bo^2)/2$, i.e.\ $\bo\le\sqrt{1-2d}$, which is strictly smaller than $\bt=1-d$:
+its range of $\bo$ is contained in the present one and excludes the diagonal $\bo=\bt$; its constants depend on
+$\sup\abs\xi/\sigma$ only. The present theorem has unbounded noise with $16$ moments, $\bo\le\bt$ and
+$\varepsilon\ge0$. (The remark of T3 that its Theorem B covers more values of $\bo$ and, alone, the whole line, is to
+be corrected there.)
 \end{remark}
 
 \begin{lemma}[orders of the mixed moments]\label{lem:orders}\status{p}
-Under the hypotheses of Theorem~\ref{thm:fixedb} with $\E\abs\xi^{2j+1}<\infty$, uniformly for $\abs G\le r$:
+Fix $r>0$. Under the hypotheses of Theorem~\ref{thm:fixedb} with $\E\abs\xi^{2j+1}<\infty$, uniformly for
+$\abs G\le r$ ($A$ depending on $r$, $j$ and the law of $\xi$):
 $\abs{\E\delta^j}\le Ad^{\lceil j/2\rceil}$ and $\abs{\E[M\delta^j]}\le Ad^{\lceil(j+1)/2\rceil}$ for $j\ge1$.
 \end{lemma}
 \begin{proof}
@@ -408,8 +496,8 @@ $X$-block gives $j-q\ge j/2$. The moments involved are finite by assumption.
 \end{proof}
 
 \begin{theorem}[second order at fixed batch]\label{thm:second}\status{p}
-Under the hypotheses of Theorem~\ref{thm:fixedb} and $\E\xi^{24}<\infty$, every zero $G^\ast\in[-r,r]$ of $\phi$
-satisfies, for $d\le d_0$,
+Under the hypotheses of Theorem~\ref{thm:fixedb} with $\varepsilon=0$ and $\E\xi^{24}<\infty$, every zero $G^\ast$
+of $\phi$ satisfies, for $d\le d_0$,
 \begin{equation}\label{eq:second}
 G^\ast=\frac{c\kappa_3}{2\sigma^2}\Big[1+c+3s_2-6\frac Dc+\frac32s_2\frac{\kappa_4}{\sigma^4}\Big]
 -\frac38D\frac{\kappa_5}{\sigma^4}+O(d^3)
@@ -417,10 +505,12 @@ G^\ast=\frac{c\kappa_3}{2\sigma^2}\Big[1+c+3s_2-6\frac Dc+\frac32s_2\frac{\kappa
 -\frac34\frac Dc\frac{\kappa_5}{\sigma^2\kappa_3}\Big]+O(d^3)
 \end{equation}
 (the second form when $\kappa_3\ne0$), with $s_2=\sum_ku_k^2$, $D=\sum_kw_ku_k^2$ and the constant in $O(d^3)$
-depending only on $r$ and the law of $\xi$.
+depending only on the law of $\xi$.
 \end{theorem}
 \begin{proof}
-By Theorem~\ref{thm:fixedb} every such zero satisfies $\abs{G^\ast}\le A_1d$; take $\abs G\le A_1d$ below. Expand
+By Theorem~\ref{thm:fixedb} every zero satisfies $\abs{G^\ast}\le\abs{\hat G}+Kd^2\le A_1d$ for $d$ small; take
+$\abs G\le A_1d$ below (Lemma~\ref{lem:orders} with $r=\sigma$, the moments of $(X,Y)$ being those of the proof of
+Theorem~\ref{thm:fixedb} with $\varepsilon=0$, $h=(1+\delta)^{-1/2}$). Expand
 $(1+\delta)^{-1/2}=\sum_{j=0}^5a_j\delta^j+R_6$, $a_j=\binom{-1/2}j$ ($a_4=\frac{35}{128}$, $a_5=-\frac{63}{256}$), with
 $\abs{R_6}\le C_6\delta^6$ on $\{\delta\ge-\frac12\}$. As in the proof of Theorem~\ref{thm:fixedb},
 $\abs{\E[mR_6]}\le C_6(\E m^2)^{1/2}(\E\delta^{12})^{1/2}+A(d^{-3/2}\pi_d+\pi_d^{1/2})\le Ad^3$, since $\E\delta^{12}\le
@@ -445,6 +535,22 @@ Divide by the factor of $G$, which is $1+O(d)$, and expand to order $d^2$ (the t
 are $O(d^2)$): $G^\ast=\frac{c\kappa_3}{2\sigma^2}\big[1+c-\frac38s_2(2+\frac{\kappa_4}{\sigma^4})+\frac{15}8s_2(2+
 \frac{\kappa_4}{\sigma^4})-6\frac Dc\big]-\frac38D\frac{\kappa_5}{\sigma^4}+O(d^3)$, which is \eqref{eq:second}.
 \end{proof}
+
+\begin{corollary}[the diagonal $\bo=\bt$; lead H10]\label{cor:diag}\status{p}
+If $\bo=\bt\in(0,1)$ and $\varepsilon=0$, then $\phi$ is nondecreasing on $\R$. Hence, under the hypotheses of
+Theorem~\ref{thm:fixedb} and for $d\le d_0$, the set of zeros of $\phi$ is a non-empty closed interval of length at
+most $2Kd^2$ contained in $[\hat G-Kd^2,\hat G+Kd^2]$.
+\end{corollary}
+\begin{proof}
+With $w=u$, $v$ is almost surely a polynomial of degree two in $G$ with $\partial_Gv=2\sum_ku_kg_k=2m$, so
+$m/\sqrt v=\partial_G\sqrt v$ wherever $v>0$. The function $G\mapsto\sqrt{v(G)}=(\sum_ku_k(G+\xi_k)^2)^{1/2}$ is convex
+(a weighted $\ell^2$ norm of an affine function of $G$), so its derivative is nondecreasing on $\{v>0\}$. For
+$G_1<G_2$, almost surely $v(G_1)>0$ and $v(G_2)>0$ (Lemma~\ref{lem:wp}(a)), hence $m/\sqrt v$ at $G_1$ is at most its
+value at $G_2$; both are bounded by $1$ (Cauchy--Schwarz), and taking expectations gives $\phi(G_1)\le\phi(G_2)$. The
+zero set of a continuous nondecreasing function is a closed interval; Theorem~\ref{thm:fixedb} locates it.
+\end{proof}
+This is weaker than uniqueness, which stays open; for $\bo\ne\bt$ the monotonicity of $\phi$ is not known
+(note T1).
 
 The correction involves $\kappa_4$ and $\kappa_5$, not $\kappa_3^2$ (the guess of the brief): $\kappa_3^2$ terms enter
 through $G^2=O(d^2)$ multiplied by $c$, i.e.\ at order $d^3$. In the Gaussian limit ($\kappa_4/\sigma^4$ and
@@ -490,7 +596,8 @@ $2\times10^{-3}$ & $0.000601200$ & $-0.20\%$ & $+2.8\times10^{-6}$ & $0.00059058
 For the same law sign descent ($\bo=\bt=0$) settles at the median, $G^\ast=0.2$, more than $300$ times Adam's value at
 $\bt=0.998$: at fixed batch the second-moment memory replaces the median by a smooth location statistic (compare
 Theorem sign of paper II, where lattice noise breaks the first-order law of sign descent). Whether the large-batch law
-of Section~\ref{sec:largeb} holds for lattice noise at fixed $\bt<1$ (lead H4) is not addressed here.
+of Section~\ref{sec:largeb} holds for lattice noise at fixed $\bt<1$ (lead H4) is the subject of note T3
+(Theorem A there); here there is only the referee's binomial check of Section~\ref{sec:largeb} \status{n}.
 
 \section{The effect of \texorpdfstring{$\varepsilon$}{epsilon}}\label{sec:eps}
 
@@ -518,8 +625,11 @@ L_\infty=\frac1{2\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_ju_
 \qquad(=\tfrac2{3\sqrt{2\pi}}\text{ at }\bo=\bt=0),
 \end{equation}
 matched by the table ($eC(e)$ at $e=1000$ within $0.2\%$ of $L_\infty$). The bias of a linear step is zero; large
-$\varepsilon$ interpolates towards it like $1/\varepsilon$. \status{p} As $\bt\to1$ at a fixed law, Remark (iv) gives
-$G^\ast=c\kappa_3/(2\sigma(\sigma+\varepsilon))+O(d^2)$, i.e.\ $C(e)\approx C(0)/(1+e)$ in the batch scaling.
+$\varepsilon$ interpolates towards it like $1/\varepsilon$. \status{p} As $\bt\to1$ at a fixed law, Theorem~\ref{thm:fixedb} gives
+$G^\ast=c\kappa_3/(2\sigma(\sigma+\varepsilon))+O(d^2)$. \status{d} In the batch scaling this suggests
+$C(e)\approx C(0)/(1+e)$ at first order in $d$; it is not a consequence of the theorem, whose remainder $Kd^2$ is
+not small against the leading term uniformly in $b$ (Remark~\ref{rem:covers}(vi)), so that the limits $b\to\infty$
+and $d\to0$ are not exchanged (an earlier version tagged this sentence \status{p}).
 \status{n} Over the grid $e\in\{0,0.01,0.1,0.3,1,3,10,100,1000\}$ the ratio $(1+e)C(e)/C(0)$ stays in $[1,1.0019]$ at
 $(0.9,0.999)$, $[1,1.0161]$ at $(0.9,0.99)$, $[1,1.0567]$ at $(0.9,0.95)$, $[1,1.1494]$ at $(0,0.9)$, increasing towards
 $L_\infty/C(0)=1.0018$, $1.0161$, $1.0568$, $1.1496$; at $\bo=\bt=0$ (sign descent with $\varepsilon$) it lies in
@@ -554,22 +664,46 @@ $(\xi_{i,k})_k$ only, which is i.i.d.\ with the marginal law of $\xi_i$; so $G^\
 and at first order on $\E\xi_i^3/\E\xi_i^2$ only. Cross-cumulants $\E[\xi_i\xi_j^2]$ never enter, as for sign descent
 and unlike Muon (two-moment theorem of paper I).
 
-\paragraph{Comparison with the published order \status{n} (source read on rendered pages).} Dereich, Do, Jentzen,
+\paragraph{Comparison with the published order \status{d} (source read on rendered pages: by a helper of the
+author, by two referees, and Theorem 1.2 by the editor).} Dereich, Do, Jentzen,
 von Wurstemberger, \emph{Adam symmetry theorem: characterization of the convergence of the stochastic Adam optimizer},
-arXiv:2511.06675 (v1 10 Nov 2025, v2 22 Jun 2026), Theorem 1.2 (p.~8): for bounded i.i.d.\ data, $L\in C^2$,
-$\varepsilon>0$, strongly convex objective, there are constants with $(\E\|\Theta_n-\vartheta\|^p)^{1/p}\le c_0M^{-1}
-(1-\bt\mathbf 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$ for $(\bo,\bt)\in(0,1)\times[p^{-1},1)$, $\bo^2<\bt$
-($c_0$ independent of $\beta$; no leading term, existence of constants only);
-Lemma 2.7 (p.~30) gives a zero within $\rho\mathcal M/M$ of the minimizer with an explicit
+arXiv:2511.06675 (v1 10 Nov 2025, v2 22 Jun 2026), Theorem 1.2 (p.~8 of v2): for bounded i.i.d.\ data, $L\in C^2$,
+$\varepsilon\in(0,\infty)$, non-increasing step sizes with
+$\limsup_n\big((\gamma_n)^{-2}(\gamma_n-\gamma_{n+1})+\sum_{m\ge n}(\gamma_m)^p\big)=0$, the Adam recursion with its
+bias corrections and a strongly convex objective with minimizer $\vartheta$, there are constants such that for all
+$M,n$ and all $(\bo,\bt)\in(0,1)\times[p^{-1},1)$ with $\bo^2<\bt$ \emph{and}
+$\inf_{N,m}\Prob(\|\Theta_m^{0,N,\beta}\|\le p)=1$ (the Adam process is assumed to stay in a ball),
+$(\E\|\Theta_n-\vartheta\|^p)^{1/p}\le c_0M^{-1}
+(1-\bt\mathbf 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$
+($c_0$ independent of $\beta$; no leading term, existence of constants only). The step-size condition and the
+boundedness assumption were missing from the earlier version of this paragraph.
+Lemma 2.7 (p.~30; read by the two referees, not by the editor) gives a zero within $\rho\mathcal M/M$ of the minimizer
+with an explicit
 $\mathcal M\propto(1-\bt)\varepsilon^{-3}$ (as $\varepsilon\to0$), valid above an $M$-threshold growing like
-$\varepsilon^{-6}$. These are upper bounds with no third moment (they do not vanish for symmetric data); both
+$\varepsilon^{-6}$ (scalings read off its formula (102), assuming that the constants of its Setting 2.2, which nobody
+here read, do not depend on $\varepsilon$). These are upper bounds with no third moment (they do not vanish for
+symmetric data); both
 require $\varepsilon>0$, Lemma 2.7 becomes empty as $\varepsilon\to0$, and the dependence of $c_0$ on $\varepsilon$ in
-Theorem 1.2 is not stated. (Checked on the rendered PDF, v2, by a citation sub-agent of T2; not re-read by the author of this
-note.) Our law is \emph{consistent} with the order $(1-\bt)/M$: at $\varepsilon=0$, fixed $(\bo,\bt)$ and $M=b\to\infty$,
-$G^\ast\approx C\kappa_3/(\sigma^2b)$ with $C\le\frac c2(1+O(d))\le\frac{1-\bt}2(1+O(d))$ (Table~\ref{tab:C}:
-$C/(c/2)<1$ at every entry of the grid). It adds the leading constant, its sign (that of $\kappa_3$), the
-fact that it vanishes for symmetric noise, the case $\varepsilon=0$, and the regime $\bt\to1$ at fixed batch, where the
-bias is $c\kappa_3/(2\sigma^2)$ for any $M$, including $M=1$ (Theorem~\ref{thm:fixedb}).
+Theorem 1.2 is not stated.
+
+\emph{How the laws of this note relate to it.} (a) \emph{Regime.} Theorem 1.2 holds at a fixed $\varepsilon>0$ as
+$M\to\infty$. There $e=\varepsilon\sqrt M/\sigma\to\infty$ and Section~\ref{sec:eps} gives \status{d}
+$G^\ast\approx L_\infty\kappa_3/(\sigma\,\varepsilon\,M^{3/2})$ (per-sample $\sigma,\kappa_3$), of smaller order than
+the published bound: in its own regime the $M^{-1}$ term of that bound has no non-zero leading constant coming from
+our law. An earlier version of this note said that the law ``gives the leading constant'' of the published order;
+this mixed two regimes and is withdrawn. The term $C\kappa_3/(\sigma^2M)$ leads when $\varepsilon\sqrt M/\sigma\to0$
+($\varepsilon=0$, or $\varepsilon\ll\sigma/\sqrt M$), outside the hypotheses of Theorem 1.2; there it is
+\emph{consistent} with an order $(1-\bt)/M$, since $C\le\frac c2(1+O(d))\le\frac{1-\bt}2(1+O(d))$
+(Table~\ref{tab:C}: $C/(c/2)<1$ at every entry of the grid). (b) \emph{Objects.} The published bound is on the
+distance of the iterates to the minimizer; this note computes the zero of a frozen-gradient mean field, in gradient
+space. Passing from one to the other needs H1 (that the limit is the zero of the field; not addressed here; for
+$\varepsilon>0$ see the brief and \path{paper/adam/notes/lit_adam_limit.md}), the map $G^\ast\mapsto H^{-1}G^\ast$,
+and the large-batch law, which is only derived here. (c) \emph{What this note adds}: the explicit constants
+$C(\bo,\bt)$ and $c/2$ with their sign (that of $\kappa_3$), and, as $\bt\to1$ at a fixed batch ($M=1$ included),
+the two-sided localization with $\bo>0$ (Theorem~\ref{thm:fixedb}) and the second-order term. (d) \emph{Not new}
+(Section~\ref{sec:prior}): that the bias vanishes for symmetric noise, the case $\varepsilon=0$ and the order
+$1-\bt$ at a fixed noise law for RMSprop, and the order $1-\bt$ for Adam at $M=1$ as a numerical observation. An
+earlier version listed these three among the additions.
 
 \paragraph{Rare events (H8, H11) \status{n}.} Model: $g=p-K/b$, $K\sim\mathrm{Bin}(b,\pi)$, in the Poisson limit
 $b\to\infty$ at fixed $\lambda=b\pi$, so that $bg=a-K$, $K\sim\mathrm{Poisson}(\lambda)$, $a=bp$; \eqref{eq:exact} is
@@ -607,17 +741,45 @@ deficit $1-p_{eq}/\pi$ accurate for $x\ge$ & $0.564$ & $0.493$ & $2.421$ & $2.69
 \end{tabular}
 \end{center}
 (thresholds rounded upwards; largest error beyond them on the grid: $8.4\%$, $4.5\%$, $9.3\%$, $8.8\%$, $9.7\%$ in
-$p_{eq}/\pi$). The law fails when $b\pi$ is of the order of $1-\bt$: it crosses zero at $\lambda=C\approx(1-\bt)/2$
-($x=0.494$ at $(0.9,0.999)$), while the exact $p_{eq}/\pi$ stays positive and collapses faster than any power below
-$x\approx0.3$ ($1.5\times10^{-4}$ at $x=0.2$, $3.6\times10^{-11}$ at $x=0.1$, at $(0.9,0.999)$): this is the collapse of
-lead H11, whose crude closed form $p_{eq}/\pi\approx(\sqrt{1-\bt}/\lambda)(\lambda S)^{\theta}$,
+$p_{eq}/\pi$). \emph{These thresholds depend on $\bo$} \status{n} (attack referee, key \texttt{rare\_threshold} of
+\path{adam/results/t2_attack.json}; the values marked $\dagger$ were recomputed by the editor with the evaluator of
+this note, key \texttt{review} of \path{adam/results/t2_constants.json}). Relative error of the law $1-C/\lambda$:
+at $(0.99,0.99)$, $+37.3\%^\dagger$ at $x=0.69$, $+14.8\%$ at $x=1$, $+11.2\%^\dagger$ at $x=1.12$, $+8.5\%^\dagger$
+at $x=1.25$; at $(0,0.99)$, $-11.3\%^\dagger$ at $x=0.69$ and $-4.1\%^\dagger$ at $x=0.8$; at $(0,0.999)$, $-11.0\%$
+at $x=0.69$; at $(0.5,0.99)$, $-9.7\%$ at $x=0.69$; at $(0.9,0.9)$, $+10.7\%^\dagger$ at $x=1$ and $+8.1\%^\dagger$ at
+$x=1.12$. An earlier version of this note summarized the table above as ``accurate to $10\%$ for
+$b\pi\ge0.69(1-\bt)$ when $\bt\ge0.99$''; this holds at $\bo=0.9$ only and is refuted at $\bo=0$ and on the diagonal.
+On the ten settings with a grid in $x$ (the five above and $(0.99,0.99)$, $(0,0.99)$, $(0.5,0.99)$, $(0.9,0.9)$,
+$(0,0.95)$) the law is accurate to $10\%$ at every grid point $x\ge1.25$.
+
+The law fails when $b\pi$ is of the order of $1-\bt$: it crosses zero at $\lambda=C\approx(1-\bt)/2$
+($x=0.494$ at $(0.9,0.999)$), while the exact $p_{eq}/\pi$ stays positive and drops by more than six orders of
+magnitude between $x=0.2$ and $x=0.1$ ($1.5\times10^{-4}$ at $x=0.2$, $3.6\times10^{-11}$ at $x=0.1$, at
+$(0.9,0.999)$). \status{h} Reading: a collapse faster than any power of $x$, as in lead H11 (two grid points and a
+crude closed form do not establish it; an earlier version tagged it \status{n}). The crude closed form of H11,
+$p_{eq}/\pi\approx(\sqrt{1-\bt}/\lambda)(\lambda S)^{\theta}$,
 $\theta=\log(1/\bt)/(2\lambda)$, is above the exact value by a factor $2.7$--$5.1$ for $x\in\{0.1,0.2\}$
 ($\theta\approx2.5$--$5.3$) and $3.7$--$5.6$ at $x=0.3$, on the five settings \status{n}. \emph{Finite batches}
 \status{n}: with $K\sim\mathrm{Bin}(b,\lambda/b)$ instead of the Poisson limit, $p_{eq}/\pi$ changes by at most
-$0.0016$ for $b\in\{16,64,256\}$, $x\in\{0.5,1,3\}$, $(\bo,\bt)\in\{(0.9,0.99),(0.9,0.95)\}$. In the batch picture the
+$0.0016$ for $b\in\{16,64,256\}$, $x\in\{0.5,1,3\}$, $(\bo,\bt)\in\{(0.9,0.99),(0.9,0.95)\}$; everything else in
+this paragraph is in the Poisson limit. In the batch picture the
 first-order law needs both $b$ large and $b\pi\gg1-\bt$; for $b\pi\gg1$ the Gaussian constant applies, for
-$1-\bt\ll b\pi\lesssim1$ the $\bt\to1$ law of Theorem~\ref{thm:fixedb} (with the Poisson cumulants, all equal to
-$\lambda$), and both agree to leading order.
+$1-\bt\ll b\pi\lesssim1$ the expression $1-c/(2\lambda)$ (the law of Theorem~\ref{thm:fixedb} with the Poisson
+cumulants $\kappa_n(\xi)=(-1)^n\lambda$), and both agree to leading order. The range of validity in $x$ is numerical
+only: Theorem~\ref{thm:fixedb} does not give it, because the standardized moments of the Poisson law blow up as
+$\lambda\to0$. \status{d} A reason for the good range (remark of a referee, algebra checked by the editor): in
+\eqref{eq:second} with these cumulants the two terms in $1/\lambda$ combine into $\frac3{2\lambda}(s_2-\frac D{2c})$,
+and $s_2-\frac D{2c}=d^2\big(\frac14+\frac{\bo\bt}{2(1-\bo\bt^2)}\big)+O(d^3)$, so that the relative correction in
+$1/\lambda$ is of order $d/x$ and not $1/x$ (formal: \eqref{eq:second} is used outside the uniformity proved for it).
+
+\emph{Prior art.} Kar, \emph{Why adaptive optimizers underestimate rare tokens}, arXiv:2609.37535 (29 Sep 2026),
+Theorem 4 (p.~4, rendered page read by the novelty referee and by the editor): for RMSProp ($\bo=0$,
+$\varepsilon=0$) and a token that arrives exactly once every $N$ steps, the fixed point satisfies
+$p^\star/q\to\kappa/(2(e^{\kappa/2}-1))=1-\kappa/4+O(\kappa^2)$ when $N\to\infty$ with $\bt=1-\kappa/N$, where
+$\kappa=(1-\bt)/(qB)$; the paper says that this theorem ``does not address $\beta_1>0$, random arrivals''. For random
+(Poisson) arrivals the first-order deficit found here is $C/\lambda\approx\kappa/2$ as $\bt\to1$, twice the periodic
+value $\kappa/4$. What this note adds to it: the random-arrival law with $\bo\ge0$, its range of validity and the
+numerics of the collapse.
 
 \paragraph{Algorithmic reading \status{h}.} The bias is a third-cumulant effect of size $\approx\frac{1-\bt}2
 \frac{\kappa_3}{\sigma^2b}$ for $\bt\ge0.99$: halving $1-\bt$ halves it at any batch size, while a larger batch acts
@@ -630,7 +792,12 @@ $\E[(m+c\kappa_3/(2\sigma^2))/\sqrt v]$ computed from \eqref{eq:exact} is $-6.14
 $8.65\times10^{-3}$ at $(0.9,0.99)$, $-7.50\times10^{-4}$ against $9.35\times10^{-3}$ at $(0,0.99)$, and
 $-8.58\times10^{-6}$ against $9.83\times10^{-4}$ at $(0.9,0.999)$: the bias drops by a factor $12$--$14$ at
 $1-\bt=10^{-2}$ and $115$ at $10^{-3}$, and changes sign, consistent with the residual of order $(1-\bt)^2$ left by
-Theorem~\ref{thm:second}. Compare the two-batch correction of
+Theorem~\ref{thm:second}. \emph{Scope}: one noise law, batch size one, $\bt\ge0.99$. The factor behaves like
+$1/(\text{const}\cdot d)$ with a constant that depends on the law, so it disappears at short memories: at $(0,0.9)$ the
+corrected zero is $-0.0419$ against $0.0683$, a factor $1.6$ only (asked by a referee; computed by the editor,
+key \texttt{review} of the result file). A possible classical analogue for Student's statistic, Johnson (1978),
+\emph{Modified $t$ tests and confidence intervals for asymmetrical populations}, JASA 73, is an unverified lead of
+the novelty referee (not opened by anybody). Compare the two-batch correction of
 Muon's bias in \path{theory/bias_law/notes/two_batch_correction.tex}. Not tested on an optimization problem.
 
 \section{Monte Carlo confirmation of the exact mean field \status{n}}\label{sec:mc}
@@ -658,6 +825,17 @@ Run 2 agrees with \eqref{eq:exact} within $1.6$ standard errors in every case ($
 run-1 deviations of $2.2$ and $2.4$ SE did not persist with $3$--$4$ times smaller errors. The largest implied
 discrepancy of the zero is $(+0.20\pm0.12)\%$. The scout of the brief (2000 chains $\times$ 4500 steps) agrees with the
 exact zeros within $1.1\%$ except at $(0.9,0.99)$, $b=1$ ($0.0090$ against $0.0086453$, $+4.1\%$).
+
+\emph{Independent simulation by a referee} \status{n} (attack referee, own code, key \texttt{mc} of
+\path{adam/results/t2_attack.json}; $7.87\times10^8$ samples per value of $G$, $(\bo,\bt)=(0.9,0.99)$): zero of the
+simulated field $2.7823\times10^{-3}\pm8.4\times10^{-6}$ for the two-point law with $q=0.2$ (exact
+$2.78127\times10^{-3}$, $+0.1$ SE) and $8.696\times10^{-3}\pm3.3\times10^{-5}$ for $\mathrm{Exp}(1)-1$, $b=1$ (exact
+$8.64526\times10^{-3}$, $+1.5$ SE). \emph{Sign convention}: Adam run on $F(w)=w^2/2$ with a constant learning rate
+settles at a positive mean gradient for these two laws with $\kappa_3>0$, as for sign descent in paper I:
+$2.319\times10^{-3}$ and $2.657\times10^{-3}$ ($\pm2.3\times10^{-5}$) at learning rates $10^{-3}$ and
+$3\times10^{-4}$ against $G^\ast=2.781\times10^{-3}$ (two-point law), $7.87\times10^{-3}$ and $8.36\times10^{-3}$
+($\pm4.2\times10^{-5}$) against $8.645\times10^{-3}$ ($\mathrm{Exp}(1)-1$); the values increase towards $G^\ast$ as
+the learning rate decreases. Two runs: an illustration of H1, not a test of it.
 
 \section{What is open, and what a verifier should attack}
 

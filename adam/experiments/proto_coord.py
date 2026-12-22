@@ -717,6 +717,23 @@ def agreement(args):
     save(args.out, {"problem": args.problem, "agreement": rows, "host": os.uname().nodename.split(".")[0]})
 
 
+def traces(args):
+    """Three diagnostic runs quoted in the design note (agreement rate and step sizes along the run)."""
+    out = {}
+    fmt = lambda rows, k: [[round(t[0], 1)] + [float(f"{v:.3g}") for v in t[1:]] for t in rows[::k]]
+    setup("digits")
+    r = run((dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.65, trace=1), 0, 40, "iid", True))
+    out["digits | A with a=0.1, p*=0.65 | seed 0 | iid"] = fmt(r["trace"], 4)
+    r = run((dict(kind="rprop", scope="global", dir="sign", a=0.4, pstar=0.65, trace=1), 0, 40, "iid", True))
+    out["digits | step-level global control, sign steps, a=0.4, p*=0.65 | seed 0 | iid"] = fmt(r["trace"], 4)
+    setup("soft-axis")
+    r = run((dict(PPROP_DEFAULT, trace=1), 10, 100, "perm", True))
+    out["soft-axis | B default | seed 10 | perm"] = fmt(r["trace"], 8)
+    r = run((dict(PPROP_DEFAULT, scope="coord", trace=1), 10, 100, "perm", True))
+    out["soft-axis | B per coordinate, same factors | seed 10 | perm"] = fmt(r["trace"], 8)
+    save(args.out, {"traces": out})
+
+
 def save(path, obj):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -731,7 +748,9 @@ def merge(args):
     data = json.loads(OUT.read_text()) if OUT.exists() and not args.fresh else {"bench": {}, "explore": {}}
     for p in args.parts:
         part = json.loads(Path(p).read_text())
-        if "agreement" in part:
+        if "traces" in part:
+            data["traces"] = part["traces"]
+        elif "agreement" in part:
             data.setdefault("agreement", {})[part["problem"]] = dict(rows=part["agreement"], host=part["host"])
         elif "explore" in part:
             data["explore"].setdefault(part["problem"], []).extend(part["explore"])
@@ -793,6 +812,11 @@ def report(args):
         for name, r in A["rows"].items():
             print(f"{name:26s} " + "  ".join(f"{k}: {'-' if v is None else format(v, '.3f')}"
                                              for k, v in r["agreement"].items()))
+    for lab, rows in data.get("traces", {}).items():
+        print(f"\n== trace: {lab}: passes, metric, agreement rate since the previous row's checkpoint, step sizes "
+              f"(times s_j: 5 %, 50 %, 95 % quantiles, or the scalar)")
+        for t in rows:
+            print("   " + "  ".join(f"{v:9.3g}" for v in t))
     for prob, rows in data.get("explore", {}).items():
         print(f"\n== exploration on {prob} (tuning seeds {TUNE_SEEDS}, 40 passes): gap after 16 passes, passes to 1e-6 "
               f"per seed, gap after 40 passes")
@@ -804,7 +828,7 @@ def report(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("explore", "bench", "merge", "report", "agreement"))
+    ap.add_argument("cmd", choices=("explore", "bench", "merge", "report", "agreement", "traces"))
     ap.add_argument("parts", nargs="*")
     ap.add_argument("--problem", default="mnist")
     ap.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
@@ -819,7 +843,8 @@ def main():
     ap.add_argument("--tune-passes", type=float, default=TUNE_PASSES)
     ap.add_argument("--fresh", action="store_true")
     args = ap.parse_args()
-    {"explore": explore, "bench": bench, "merge": merge, "report": report, "agreement": agreement}[args.cmd](args)
+    {"explore": explore, "bench": bench, "merge": merge, "report": report, "agreement": agreement,
+     "traces": traces}[args.cmd](args)
 
 
 if __name__ == "__main__":

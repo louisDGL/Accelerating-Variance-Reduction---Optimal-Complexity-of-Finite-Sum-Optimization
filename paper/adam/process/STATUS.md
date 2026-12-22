@@ -288,6 +288,27 @@ mean step vanishes, and kappa = (1 - beta2)/lambda.
 - Checks: 13 zeros of N1 reproduced to 2e-4 with an independent evaluator; 12 direct simulations within 1.8 standard
   errors.
 
+### T6, matrix family (`paper/adam/notes/t6_matrix_family.tex`) — returned 2026-12-22, under attack
+
+Author's statuses, not yet reviewed. Steps L^(-1/4) M R^(-1/4) (two-sided, Shampoo type) and L^(-1/2) M (one-sided),
+with exponential memories beta1 on M and beta2 on L and R: they are to Muon's polar factor what Adam is to sign
+descent. m x n matrices, per-sample noise z, batch size b.
+
+- Derived (formal): first-order law G* = -(1/(6b)) J^(-1) T[K_3] + o(1/b). Proved: the direction is bounded when
+  beta1^2 < beta2; the Gaussian quantities reduce lag by lag to expectations without the momentum buffer.
+- Two-moment structure (structure proved, law derived): for isotropic covariance,
+  G* = (a_1 E[z |z|_F^2] + a_2 E[z z^T z])/(sigma^2 b), with a_1, a_2 explicit in three Gaussian expectations; at
+  beta1 = beta2 = 0 they equal paper I's constants (proved); the 1 x 1 case reproduces T2's constant within 2e-4.
+- beta2 -> 1 (derived): a_2 ~ c (p/n + q/m) with c = (1-beta1)(1-beta2)/(1-beta1 beta2): c (m+n)/(4mn) two-sided,
+  c/(2n) one-sided; a_1 = O(c (1-beta2)), negative, in closed form. **Verdict on H6: true**: the two-moment
+  structure of paper I persists, only E[z z^T z] survives at leading order.
+- Numerical: 54 zeros of the simulated mean field (2x2, 2x3, 3x5; b = 8 and 32); largest gap to the law 3.9 % at
+  b = 8, within errors after extrapolation in 1/b. One noise law only.
+- Consequences (derived): one-sided on the smaller Gram matrix has the smallest bias, then two-sided, then Adam; no
+  admissible exponent cancels the bias. Proved: a preconditioner that excludes the current gradient has exactly zero
+  bias when beta1 = 0, and for every beta1 if the momentum is applied after the whitening; with momentum before, the
+  lag only multiplies the bias by beta1.
+
 ## Reviewed results
 
 Each entry is written after the contradiction of a note has ended: the referees' findings were adjudicated by an
@@ -466,3 +487,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:21. Review of N2 ended: negative verdict on table-fed Adam steps confirmed on the paper's instances; the "unexplained stall" was a horizon effect; ratios and scopes corrected.
 - 2026-12-22 20:28. T5 returned (rare events with random arrivals: exact scaling law 1 - kappa/2, collapse threshold, remedies). Its contradiction is launched (five agents).
 - 2026-12-22 20:35. Review of N3 ended: harness correct, ranking confirmed under equal local budgets (whitened Adam 18, covariance-metric SAGA 19, SAGA-Muon 21, SAGA 58); no whitened method beats SAGA-Muon in time; the "stall near 1e-9" was the cooldown.
+- 2026-12-22 20:38. T6 returned (bias law of whitened matrix steps with memory; H6 true according to the author). Its contradiction is launched (five agents).

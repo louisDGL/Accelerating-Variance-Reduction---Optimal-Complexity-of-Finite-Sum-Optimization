@@ -323,8 +323,9 @@ class AdamSkew(Rule):
                limit of note T5 Adam's equilibrium is exactly rho = max(0, 1 - kappa/2), so the capped offset is exact
                for count noise at every kappa and equal to the first-order offset of T2 when kappa < 2)."""
 
-    def __init__(self, shape, b1=0.9, b2=0.99, eps=1e-8, bs=0.999, cap=False, center="slow", bf=0.9):
+    def __init__(self, shape, b1=0.9, b2=0.99, eps=1e-8, bs=0.999, cap=False, center="slow", bf=0.9, mask=None):
         super().__init__(shape, b1=b1, b2=b2, eps=eps, bs=bs, cap=cap, center=center, bf=bf)
+        self.mask = None if mask is None else np.asarray(mask, float)[None, :]   # offset only where mask = 1
         self.adam = Adam(shape, b1, b2, eps)
         self.c = cfo(b1, b2)
         self.bs = bs
@@ -360,6 +361,8 @@ class AdamSkew(Rule):
         if self.cap:
             mass = s2 * s2 / np.maximum(np.abs(s3), 1e-300)
             off = np.sign(off) * np.minimum(np.abs(off), mass)
+        if self.mask is not None:
+            off = off * self.mask
         return self.adam.direction(g + off, t)
 
 
@@ -390,6 +393,9 @@ METHODS = {
     "skewcapf_0.9_0.99": (AdamSkew, dict(b1=0.9, b2=0.99, bs=0.9999, cap=True, center="fast"), "ada"),
     "skewcapf_0.9_0.999": (AdamSkew, dict(b1=0.9, b2=0.999, bs=0.9999, cap=True, center="fast"), "ada"),
     "skewcapf_0.95_0.95": (AdamSkew, dict(b1=0.95, b2=0.95, bs=0.9999, cap=True, center="fast"), "ada"),
+    # exploratory (after the failed pre-registered MNIST test): offset on the intercept (logit-bias) coordinates only
+    "skewcapb_0.9_0.99": (AdamSkew, dict(b1=0.9, b2=0.99, bs=0.9999, cap=True, center="fast", bias_only=True), "ada"),
+    "skewcapb_0.95_0.95": (AdamSkew, dict(b1=0.95, b2=0.95, bs=0.9999, cap=True, center="fast", bias_only=True), "ada"),
 }
 
 
@@ -417,6 +423,7 @@ class Unigram:
         self.cdf[-1] = 1.0
         self.rare = np.arange(V - V // 10, V)       # rarest decile
         self.head = np.arange(0, V // 10)
+        self.bias_mask = np.ones(V, bool)          # every coordinate is a logit
 
     def init(self, R):
         if self.init_mode == "truth":
@@ -482,6 +489,7 @@ class ImbalancedLogistic:
         self.post = np.exp(self.logpost)
         self.rare = np.arange(K - K // 10, K)
         self.P = K * (d + 1)
+        self.bias_mask = np.arange(self.P) >= K * d
 
     def init(self, R):
         return np.zeros((R, self.P))
@@ -559,6 +567,7 @@ class MnistZipf:
         self.freq = np.bincount(self.y, minlength=10) / self.n
         self.rare = np.array([9])
         self.Fstar = Fstar
+        self.bias_mask = (np.arange(self.P) % self.p) == self.p - 1
 
     def init(self, R):
         return np.zeros((R, self.P))
@@ -610,6 +619,9 @@ class MnistZipf:
 def run(problem, method, lrs, seeds, checkpoints=()):
     """Runs len(lrs) x len(seeds) copies at once (rows); common random numbers across methods and lrs."""
     cls, hp, _ = METHODS[method]
+    hp = dict(hp)
+    if hp.pop("bias_only", False):
+        hp["mask"] = problem.bias_mask
     R = len(lrs) * len(seeds)
     lr = np.repeat(np.asarray(lrs, float), len(seeds))[:, None]
     row_seed = np.tile(np.arange(len(seeds)), len(lrs))

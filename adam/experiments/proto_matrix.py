@@ -615,7 +615,7 @@ def tune(fams, pool, log, preset=None):
             "trace": [[runs[0]["pts"][i][0], float(f"{np.median([r['pts'][i][1] for r in runs]):.4g}")]
                       for i in range(L)]}
         tr = rec[f]["confirm"]["trace"]
-        rec[f]["confirm"]["trace"] = [p for p in tr if p[0] <= 8 or abs(p[0] - round(p[0])) < 1e-9 or p is tr[-1]]
+        rec[f]["confirm"]["trace"] = [p for p in tr if p[0] <= 8 or abs(p[0] - round(p[0])) < 0.01 or p is tr[-1]]
         rec[f]["scan"] = len(rec[f]["scan"])
         name = second(f)[0]
         rec[f]["tuning_columns"] = ["lr", name, "median value after 16 passes (tuning seeds)" if RULE[0] == "mark"
@@ -631,6 +631,8 @@ def job(args):
     RULE[0] = args.rule
     P = load(args.bench)
     G["P"] = P
+    if args.b:
+        P.b = args.b
     preset = {l: c for l, (_, c) in FIXED.items()} if args.group == "FIX" else None
     names = list(preset) if preset else [f"{f}/{o}" for f in GROUPS[args.group] for o in args.orders.split(",")]
     if P.loss != "softmax":
@@ -650,8 +652,8 @@ def job(args):
     log(f"{len(names)} families, {workers} workers, n={P.n} d={P.d} K={P.K} b={P.b} lam={P.lam:g}")
     with Pool(workers) as pool:
         rec = tune(names, pool, log, preset)
-    tag = "" if RULE[0] == "mark" else " [target rule]"
-    part = RES / f"proto_matrix_part_{args.bench}_{args.group}_{RULE[0]}.json"
+    tag = (f" [b={args.b}]" if args.b else "") + ("" if RULE[0] == "mark" else " [target rule]")
+    part = RES / f"proto_matrix_part_{args.bench}_{args.group}_{RULE[0]}_{args.b}.json"
     with open(part, "w") as fh:
         json.dump({"bench": args.bench + tag, "group": args.group, "cost": P.cost, "families": rec,
                    "problem": {"n": P.n, "d": P.d, "K": P.K, "b": P.b, "lam": P.lam, "loss": P.loss,
@@ -682,7 +684,8 @@ def report(_):
         print(f"\n== {bench}: n={pr['n']} d={pr['d']} K={pr['K']} b={pr['b']} lam={pr['lam']:g} "
               f"budget {pr['budget_passes']} passes; cost {json.dumps(bb['cost'])}")
         print(f"{'family':28s} {'configs':>7s} {'score@16':>9s} {'passes to 1e-6 (seeds 10-14)':>32s} {'median':>7s} "
-              f"{'final':>9s} {'us/upd':>7s} {'setup s':>8s} {'refresh s':>9s}  selected")
+              f"{'final':>9s} {'us/upd*':>7s} {'setup s':>8s} {'refresh s':>9s}  selected   (*: on a fully loaded node; "
+              f"clean timings below)")
         for f, r in sorted(bb["families"].items(), key=lambda kv: (kv[0].split("/")[1][:4], kv[1]["confirm"]["median_passes"] or 1e9)):
             c = r["confirm"]
             hits = " ".join("-" if h is None else f"{h:g}" for h in c["passes_to_target"])
@@ -691,6 +694,42 @@ def report(_):
             print(f"{f:28s} {r['n_configs']:7d} {sc:>9s} {hits:>32s} {med:>7s} {c['final_median']:9.1e} "
                   f"{c['us_per_update']:7.0f} {c['setup_s']:8.3f} {c['refresh_s']:9.3f}  "
                   + json.dumps({k: float(f"{v:.4g}") for k, v in r["selected"].items()}))
+    checks(data)
+
+
+def checks(data):
+    """Derived numbers of the note (MNIST): time to the target on one thread, the ridge-direction rate, tuning width."""
+    bb = data["benchmarks"].get("mnist")
+    if not bb:
+        return
+    pr, fams, tm = bb["problem"], bb["families"], bb.get("timing")
+    upd = int(np.ceil(pr["n"] / pr["b"]))
+    if tm:
+        print(f"\n== mnist, one process and one BLAS thread ({tm['node_note']}): X^T X / n {tm['sigma_s']:.3f} s, eigh "
+              f"{tm['eigh_s']:.3f} s, one full gradient {tm['full_gradient_s']:.3f} s")
+        print(f"{'family':24s} {'us/update':>9s} {'setup s':>8s} {'refresh s/pass':>14s} {'passes':>7s} {'seconds to 1e-6':>16s}")
+        for f, t in tm["families"].items():
+            med = fams[f]["confirm"]["median_passes"]
+            dense = FAMILIES[f]["metric"] == "cov"
+            setup = t["setup_s"] + (tm["sigma_s"] + tm["eigh_s"] if dense else 0.0)
+            tot = (None if med is None else tm["full_gradient_s"] + setup + (med - 1) * upd * t["us_per_update"] * 1e-6
+                   + (med - 1) * t["refresh_s"])
+            print(f"{f:24s} {t['us_per_update']:9.0f} {setup:8.3f} {t['refresh_s']:14.3f} "
+                  f"{'-' if med is None else format(med, '7.1f'):>7s} {'-' if tot is None else format(tot, '16.2f'):>16s}")
+    for f in ("cov-SAGA/iid", "cov-SAGA/perm", "cov32-SAGA/perm"):
+        if f in fams:
+            c, tr = fams[f]["selected"], dict((round(p[0]), p[1]) for p in fams[f]["confirm"]["trace"])
+            pred = np.exp(-2 * upd * c["lr"] * pr["lam"] / c["delta"])
+            if 12 not in tr or 18 not in tr:
+                continue                        # (traces of 'iid' runs were stored up to 8 passes only)
+            meas = (tr[18] / tr[12]) ** (1 / 6)
+            print(f"ridge-direction rate, {f}: predicted gap factor per pass exp(-2 (n/b) lr lam/delta) = {pred:.3f}; "
+                  f"measured between passes 12 and 18 (median trace): {meas:.3f}")
+    for f in ("cov-SAGA/perm", "cov-Muon/perm", "cov-auto/perm", "cov32-auto@1/perm", "cov32-Muon/perm"):
+        if f in fams:
+            sc = [t[2] for t in fams[f]["tuning"] if t[2] is not None]
+            print(f"tuning width, {f}: {sum(v <= 1e-6 for v in sc)} of {len(fams[f]['tuning'])} configurations below 1e-6 "
+                  f"after 16 passes, {sum(v <= 1e-5 for v in sc)} below 1e-5; best {min(sc):.2e}")
 
 
 def timing(args):
@@ -743,6 +782,7 @@ def main():
     j.add_argument("--orders", default="iid,perm")
     j.add_argument("--workers", type=int, default=0)
     j.add_argument("--rule", default="mark", choices=("mark", "target"))
+    j.add_argument("--b", type=int, default=0, help="override the batch size (stored as '<bench> [b=..]')")
     for name in ("merge", "report", "ref"):
         sub.add_parser(name)
     tm = sub.add_parser("timing")
