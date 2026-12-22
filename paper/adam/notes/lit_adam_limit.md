@@ -406,3 +406,13 @@ Fabian 1960, Aved'yan 1967; the helper discarded 2512.23178, 2502.07923, 2605.07
   t-test, self-normalized sum, signal-to-noise (4 queries); sign descent and the median; Adam symmetry theorem;
   rare-token fixed points; coupled Adam; beta1 = beta2 potential; heavy-tailed sign bias; stationary distribution of
   Adam under skewed noise; Edgeworth expansion of the sign bias; biased limit point and skewness (17 in all).
+
+## Addendum of the contradiction phase (22 Dec 2026, orchestrator)
+
+Found by the prior-art referee of note T2 and read on the rendered page 4 by its editor, not by the author of this
+note: Dereich and Jentzen, "Convergence rates for the RMSprop optimizer with full control of the hyperparameters",
+arXiv:2608.30382 v1 (August 2026), Theorem 1.1: RMSprop (beta1 = 0) with eps in [0, 1] (eps = 0 included), beta in
+[1/2, 1), bounded regular innovations (atoms allowed) and a Polyak-Lojasiewicz objective, with a remainder of order
+(1 - beta)^2. So the sentence of this note that eps > 0 appears in every published limit theorem holds for Adam with
+momentum only. The explicit leading term of the displacement (note T2) was not found in this source either.
+

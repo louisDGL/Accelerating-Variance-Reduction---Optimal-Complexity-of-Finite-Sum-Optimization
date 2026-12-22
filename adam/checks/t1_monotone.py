@@ -120,6 +120,17 @@ def phi_enum(Gs, atoms, probs, b1, b2, K, eps=0.0, psi=False):
     return out
 
 
+def phi_hybrid(Gs, atoms, probs, b1, b2):
+    """Evaluator of the review for grids that come within 1e-7 of the opposite of an atom: both truncations (lags
+    >= K replaced by their means) are valid only if b2^(K/2) is far below the distance to that point on the event
+    'the K newest gradients are all near zero', of probability p^K. Enumeration with 9 lags for b2 <= 10^-2.5
+    (b2^(9/2) <= 6e-12); phi_laplace for larger b2 (it keeps ceil(34/ln(1/b2)) >= 8 lags: b2^(K/2) <= 4e-8 on an event
+    of probability at most 0.45^8 for the atom approached within 1e-7)."""
+    if b2 <= 10.0 ** -2.4:
+        return phi_enum(Gs, atoms, probs, b1, b2, 9)
+    return phi_laplace(Gs, atoms, probs, [b1], b2)[0]
+
+
 def phi_mc(G, atoms, probs, b1, b2, nchains=4000, T=3000, burn=500, seed=0, eps=0.0):
     rng = np.random.default_rng(seed)
     atoms = np.asarray(atoms, float)
@@ -299,7 +310,7 @@ def targeted(args):
     """Three-point laws -(1+gap) (p1 above 1/2), -1 (p2), a3 > 0; b1 = r sqrt(b2); returns, for each (log10 b2, r),
     the best case with a bump above zero followed by a dip below zero to the right of G = 1 (margin = min(bump, -dip)),
     and the numbers of draws evaluated and of draws with such a bump and dip (three zeros).
-    K > 0: enumeration with K lags (small b1, b2 only); K = 0: phi_laplace.
+    K > 0: enumeration with K lags (small b1, b2 only); K = 0: phi_laplace; K < 0: phi_hybrid.
     Criterion: by default the one of the first version of the search (parts 5 and 5b): the bump is the largest value
     on the left half of the window (the first 120 grid points) and the dip the smallest value after it; it MISSES the
     laws whose third zero lies in the left half of the window (found in the contradiction phase). With a seventh
@@ -325,7 +336,10 @@ def targeted(args):
         probs = np.array([p1, p2, p3])
         b1 = r * math.sqrt(b2)
         Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
-        ph = phi_enum(Gs, atoms, probs, b1, b2, K) if K > 0 else phi_laplace(Gs, atoms, probs, [b1], b2)[0]
+        if K < 0:  # hybrid of the review: nine-lag enumeration for b2 <= 10^-2.5, phi_laplace above
+            ph = phi_hybrid(Gs, atoms, probs, b1, b2)
+        else:
+            ph = phi_enum(Gs, atoms, probs, b1, b2, K) if K > 0 else phi_laplace(Gs, atoms, probs, [b1], b2)[0]
         key = (lb2, r)
         st = stats.setdefault(key, [0, 0])
         st[0] += 1
@@ -460,8 +474,9 @@ def refined_zeros(atoms, probs, b1, b2, eps=0.0, K=0):
 
 
 def trunc_task(args):
-    """Error of the five-lag enumeration used by the targeted search, against phi_laplace, on draws of the family of
-    the targeted search (same sampling law and same 240-point grid); returns one record per draw."""
+    """Errors of the five-lag enumeration used by the first targeted search and of phi_laplace, against phi_hybrid, on
+    draws of the family of the targeted search (same sampling law and same 240-point grid), and the difference between
+    the nine-lag enumeration and phi_laplace for b2 <= 1e-2; returns one record per draw."""
     seed, lb2, ndraw, rs, p1max = args
     rng = np.random.default_rng(seed)
     b2 = 10.0 ** lb2
@@ -480,7 +495,11 @@ def trunc_task(args):
         Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
         e5 = phi_enum(Gs, atoms, probs, b1, b2, 5)
         la = phi_laplace(Gs, atoms, probs, [b1], b2)[0]
-        out.append(dict(err=float(np.abs(e5 - la).max()), wrong_sign=bool(np.any(e5 * la < 0))))
+        ref = phi_hybrid(Gs, atoms, probs, b1, b2)
+        e9 = phi_enum(Gs, atoms, probs, b1, b2, 9) if lb2 <= -1.9 else None
+        out.append(dict(err=float(np.abs(e5 - ref).max()), wrong_sign=bool(np.any(e5 * ref < 0)),
+                        err_laplace=float(np.abs(la - ref).max()),
+                        e9_minus_laplace=None if e9 is None else float(np.abs(e9 - la).max())))
     return out
 
 
@@ -524,7 +543,7 @@ def review(pool, res):
     ex["mid_enum_K6"] = phi_enum(mids, at, pr, b1, b2, 6).tolist() if mids else []
     gap = -at[0] - 1.0
     Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
-    ph = phi_laplace(Gs, at, pr, [b1], b2)[0]
+    ph = phi_hybrid(Gs, at, pr, b1, b2)
     i = int(np.argmax(ph[:120]))
     ex["margin_240pt_first_version"] = float(min(ph[i], -ph[i:].min()))  # negative: missed by the first criterion
     runmax = np.maximum.accumulate(ph)
@@ -542,22 +561,28 @@ def review(pool, res):
     rev["example_b2_1e-4"] = ex
 
     # (c) validity of the five-lag enumeration on the grid of the targeted search (finding A1)
-    print("== R3. five-lag enumeration against phi_laplace on draws of the targeted family (max over the 240 grid points) ==")
+    print("== R3. five-lag enumeration (E, K=5) and phi_laplace (L) against phi_hybrid (H) on draws of the targeted family (max over the 240 grid points) ==")
     nd = int(os.environ.get("T1_REV_TRUNC", "24"))
     parts = pool.map(trunc_task, [(900 + i, lb2, nd, R_IN, 0.62) for i, lb2 in enumerate(LB2_IN)], chunksize=1)
     tr = []
     for lb2, recs in zip(LB2_IN, parts):
         errs = np.array([q["err"] for q in recs])
+        el = np.array([q["err_laplace"] for q in recs])
+        x9 = [q["e9_minus_laplace"] for q in recs if q["e9_minus_laplace"] is not None]
         tr.append(dict(log10_b2=lb2, draws=len(recs), err_median=float(np.median(errs)), err_max=float(errs.max()),
-                       draws_with_wrong_sign=int(sum(q["wrong_sign"] for q in recs))))
-        print(f"   log10 b2 = {lb2:g}: {len(recs)} draws, |E(K=5) - L| median {tr[-1]['err_median']:.1e} max "
-              f"{tr[-1]['err_max']:.1e}; draws with a wrong sign at some grid point: {tr[-1]['draws_with_wrong_sign']}")
+                       draws_with_wrong_sign=int(sum(q["wrong_sign"] for q in recs)),
+                       laplace_err_median=float(np.median(el)), laplace_err_max=float(el.max()),
+                       e9_minus_laplace_max=max(x9) if x9 else None))
+        print(f"   log10 b2 = {lb2:g}: {len(recs)} draws, |E(K=5) - H| median {tr[-1]['err_median']:.1e} max "
+              f"{tr[-1]['err_max']:.1e}, draws with a wrong sign at some grid point: {tr[-1]['draws_with_wrong_sign']}; "
+              f"|L - H| median {tr[-1]['laplace_err_median']:.1e} max {tr[-1]['laplace_err_max']:.1e}; "
+              f"max |E(K=9) - L| {tr[-1]['e9_minus_laplace_max']}")
     rev["truncation_K5"] = tr
 
-    # (d) the targeted search again with the criterion stated in the note ("any") and phi_laplace at every b2
-    #     (findings A1, N1, and the blind spot of the first criterion), inside and outside b1^2 < b2
+    # (d) the targeted search again with the criterion stated in the note ("any")
+    #     with phi_hybrid (findings A1, N1, and the blind spot of the first criterion), inside and outside b1^2 < b2
     def again(label, lb, rs, p1max, nd):
-        parts = pool.map(targeted, [(500 + i, nd, 0, lb, rs, p1max, "any") for i in range(16)], chunksize=1)
+        parts = pool.map(targeted, [(500 + i, nd, -1, lb, rs, p1max, "any") for i in range(16)], chunksize=1)
         cells, best = {}, {}
         for b, st in parts:
             for k, v in st.items():
@@ -581,7 +606,7 @@ def review(pool, res):
         return dict(draws=16 * nd, evaluated=sum(c["evaluated"] for c in cl), cells=cl, by_b2=by_b2,
                     best=[best[k] for k in sorted(best)])
 
-    print("== R4. targeted search again: criterion 'a positive value followed by a negative one', phi_laplace ==")
+    print("== R4. targeted search again: criterion 'a positive value followed by a negative one', phi_hybrid ==")
     rev["targeted_again_inside"] = again("b1^2 < b2", LB2_IN, R_IN, 0.62, int(os.environ.get("T1_REV_NDRAW", "750")))
     rev["targeted_again_outside"] = again("b1^2 > b2", LB2_OUT, R_OUT, 0.75, int(os.environ.get("T1_REV_NDRAW_OUT", "300")))
 

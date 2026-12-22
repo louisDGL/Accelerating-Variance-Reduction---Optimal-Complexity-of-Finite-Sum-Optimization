@@ -1,4 +1,5 @@
-% Note T1 of the Adam study (agent T1, 2026-12-22). Status: NOT reviewed.
+% Note T1 of the Adam study (agent T1, 2026-12-22). Status: revised by the editor of the contradiction phase
+% (2026-12-22, three referee reports: audit, attack, novelty); see the last section, Review log.
 % Build from this folder: pdflatex -output-directory=<build folder outside the repository> t1_convergence.tex
 \input{preamble}
 \providecommand{\cF}{\mathcal F}
@@ -7,16 +8,18 @@
 \begin{center}
 {\large\bfseries T1. Where does Adam converge? Structure of the mean field and four convergence theorems under
 additive noise}\\[2pt]
-{\small Adam study, note of agent T1, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.
-(One independent reading of the proofs of Sections~\ref{sec:setting} and~\ref{sec:conv} by a second agent found no
-error and led to three clarifications; it does not replace that phase.)}
+{\small Adam study, note of agent T1, 22 December 2026; revised the same day by the editor of the contradiction
+phase after three referee reports (audit of the proofs, numerical attack, prior art). What changed and what is still
+unreviewed: Section~\ref{sec:log}.}
 \end{center}
 
 \paragraph{What the note says.} Adam with fixed $\bo,\bt$ and decreasing step sizes does not settle at the minimizer when
 the gradient noise is skewed: it can only settle where the average Adam step vanishes. That characterization is
 published for $\varepsilon>0$ and $\bo^2<\bt$, together with the warning that Adam ``may fail to converge'' because the
-field of average steps has no gradient-like structure in general (Section~\ref{sec:lit}; quoted from the literature
-note, to be re-verified). This note studies the case of \emph{additive} noise (a noise law that does not depend on the
+field of average steps has no gradient-like structure in general (Section~\ref{sec:lit}). Almost sure convergence to
+a zero of that field is also published in special cases of the setting of this note (quadratic loss or large
+batches, bounded data, $\varepsilon>0$; Section~\ref{sec:lit}), so the convergence theorems below are new only in
+part. This note studies the case of \emph{additive} noise (a noise law that does not depend on the
 iterate, as in Theorem~conv of paper~I) and finds that the picture is then much more rigid:
 \begin{itemize}[leftmargin=1.5em,itemsep=1pt,topsep=2pt]
 \item the average step is a separable function of the gradient, hence the gradient of a separable potential $\Psi$,
@@ -25,16 +28,18 @@ flow \emph{is} gradient-like (Proposition~\ref{prop:lyap});
 \item for $\bo=\bt$ the potential is convex: it is the mean of a weighted Euclidean norm of the gradient history, so
 that the limit is a \emph{geometric median along the diagonal} of the noise history
 (Proposition~\ref{prop:pot}), and Adam converges to it almost surely for every $\varepsilon\ge0$ and every
-square-integrable noise law, lattice laws included (Theorem~\ref{thm:A}; the proof of Theorem~conv of paper~I
-carries over line by line);
+square-integrable noise law, lattice laws included (Theorem~\ref{thm:A}; Steps 2--6 of the proof of Theorem~conv of
+paper~I carry over, its Step~1 is replaced by Lemma~\ref{lem:lag} and its step sizes $t^{-\theta}$ by condition (S));
 \item for $\bo\ne\bt$ the scalar mean field is \emph{not} monotone in general, even when $\bo^2<\bt$
-(Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical, found only for
-extremely small $\bt$); nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, and without any assumption of bounded
+(Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical: found for
+$\bt\le10^{-4}$, not found for $\bt\ge10^{-3}$ in the family searched); nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, and without any assumption of bounded
 iterates, Adam converges almost surely to the zero of the field when the field has the signs of a field with a
 single zero (Theorem~\ref{thm:B}); when $F$ has a Lipschitz Hessian, the mean step at the iterate tends to zero
 whatever the field, and Adam converges to one of its zeros if they are finitely many (Theorem~\ref{thm:C}); the
 first statement extends to $\varepsilon=0$ for noise laws without atoms and steps $t^{-\theta}$
-(Theorem~\ref{thm:D}); in the examples with three zeros the limit depends on the starting point (numerical);
+(Theorem~\ref{thm:D}); the sign condition is proved for $\bo=\bt$ (every law), for $\bo=0$ and symmetric noise
+(Lemma~\ref{lem:sym}), and is published for bounded symmetric noise and $\varepsilon>0$
+(Corollary~\ref{cor:sym}); in the examples with three zeros the limit depends on the starting point (numerical);
 \item numerically, no noise law with a non-monotone field was found for $\bo\le\bt$
 (Conjecture~\ref{conj:mono}).
 \end{itemize}
@@ -51,22 +56,29 @@ Prop.~\ref{prop:pot} & $\bo=\bt$, $\varepsilon\ge0$: mean field $=$ derivative o
 \status{p}\\
 Prop.~\ref{prop:over} & $\varepsilon=0$, bounded noise: $\phi(G)=1-\sigma^2D/G^2+O(G^{-3})$; not monotone when $D<0$ &
 \status{p}\\
-Section~\ref{sec:multi} & explicit laws and $(\bo,\bt)$ with three zeros; search over laws & \status{n}\\
+Section~\ref{sec:multi} & explicit laws and $(\bo,\bt)$ with three zeros ($\bt\le10^{-4}$); search over laws
+(redone in the review with a valid evaluator and criterion) & \status{n}\\
 Conjecture~\ref{conj:mono} & $\bo\le\bt$: the mean field is nondecreasing for every noise law & \status{o}, with
 \status{n} support\\
 Prop.~\ref{prop:lyap} & two Lyapunov functions of the mean flow (additive noise) & \status{p}\\
+Lemma~\ref{lem:sym} & $\bo=0<\bt$, $\varepsilon\ge0$, symmetric noise: (SC) holds with $G_\st=0$ & \status{p}\\
+Corollary~\ref{cor:sym} & symmetric noise: convergence to the minimizer of $F$ ($\bo=0$; or bounded noise,
+$\varepsilon>0$, $0<\bo<\sqrt{\bt}$, through a published proposition) & \status{p}, the second case given the cited
+statement\\
 Theorem~\ref{thm:A} & $\bo=\bt$, any $\varepsilon\ge0$, any centred square-integrable noise: a.s.\ convergence &
 \status{p}\\
 Theorem~\ref{thm:B} & $\bo^2<\bt$, $\varepsilon>0$, sign condition (SC): a.s.\ convergence to the unique zero &
 \status{p}\\
-Theorem~\ref{thm:C} & $\bo^2<\bt$, $\varepsilon>0$, Lipschitz Hessian, no condition on the field: a.s.\ convergence
-to the zero set & \status{p}\\
+Theorem~\ref{thm:C} & $\bo^2<\bt$, $\varepsilon>0$, Lipschitz Hessian, no condition on the field: the mean step at
+the iterate tends to $0$ (distance to the zero set); a single limit when the zeros are finitely many & \status{p}\\
 Theorem~\ref{thm:D} & $\bo^2<\bt$, $\varepsilon=0$, (SC), noise without atoms (H\"older concentration function),
 steps $t^{-\theta}$: a.s.\ convergence & \status{p}\\
 Section~\ref{sec:eps0} & $\varepsilon=0$, $\bo\ne\bt$, noise with atoms; Theorem~\ref{thm:C} at $\varepsilon=0$ &
 \status{o} / \status{d}\\
 Section~\ref{sec:limit} & identification of the limit (median, diagonal geometric median, mean) &
 \status{p}/\status{d}\\
+Section~\ref{sec:lit} & prior art: which parts of the theorems are published & checked in part
+(Section~\ref{sec:log})\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -107,6 +119,9 @@ $\nu\big((z_1,\dots,z_j,y)-(z_1,\dots,z_j,y')\big)=\bt^{j/2}\nu(y-y')$. Under (P
 \abs{\inner wy}\le S\,\nu(y),\qquad S=\Big(\sum_k\frac{w_k^2}{u_k}\Big)^{1/2}=
 \frac{1-\bo}{\sqrt{(1-\bt)(1-\bo^2/\bt)}}\ \ (\bo^2<\bt),\qquad S=1\ \ (\bo=\bt).
 \end{equation}
+The bound \eqref{eq:S}, its sharpness and ``$S\le1$ for all histories if and only if $\bo=\bt$'' are published
+(Zhou et al., arXiv:2609.35392, Appendix~B, eqs.~(23)--(26), text layer read by the editor; also Dereich and Jentzen,
+arXiv:2407.21078, eq.~(223), as reported by the novelty referee): they are not a contribution of this note.
 The \emph{Adam map} is $\Oe(y)=\inner wy/(\nu(y)+\varepsilon)$ for $y\in H$ ($\Oe(y)=0$ if $\nu(y)=0$). For
 $y,y'\in H$, the second inequality being claimed only when $\nu(y)+\varepsilon>0$,
 \begin{equation}\label{eq:lipO}
@@ -186,14 +201,24 @@ $G_\st=\argmin_g\E\,\nu(g\ones+X)$: $-G_\st\ones$ is the point of the diagonal t
 $\nu$, to the noise history $X$, a \emph{geometric median along the diagonal} (lead H10, proved). For
 $\varepsilon>0$ the norm is replaced by $h_\varepsilon\circ\nu$, which is quadratic, $\nu^2/(2\varepsilon)$, at scale
 $\nu\ll\varepsilon$ (least squares: the mean) and equal to $\nu-\varepsilon\ln(\nu/\varepsilon)+O(\varepsilon)$ at
-scale $\nu\gg\varepsilon$. Whether this potential is in the literature: the literature note reports ``not found''
-(its question Q3).
+scale $\nu\gg\varepsilon$. \emph{Prior art} (novelty referee of the contradiction phase; queries and pages in
+Section~\ref{sec:log}): the potential $\E\,h_\varepsilon(\nu(g\ones+X))$ for $\beta>0$ and the reading as a geometric
+median along the diagonal were not found in the papers of Dereich and coauthors, in Orvieto and Gower
+(arXiv:2505.21829) or in Zhou et al.\ (arXiv:2609.35392); the literature on spatial medians was searched by titles
+and abstracts only. What is in print: the decomposition $v=m^2+(v-m^2)$ for $\bo=\bt$ (the last two papers); for
+$\beta=0$ the limit is the median ($\varepsilon=0$, classical) and, for $\varepsilon>0$, the location M-estimate with
+$\psi(s)=s/(\abs s+\varepsilon)$, known in robust statistics as the ``Fair'' estimator (reported by the referee from
+a software documentation page; the original papers were not opened: unverified); and the strict monotonicity of
+$\phi$ for $\bo=\bt$, $\varepsilon>0$ follows in two lines from the derivative formula (220) and the bound (224) of
+arXiv:2407.21078 (referee's remark; not drawn there). Tying $\bo=\bt$ is already recommended in print (the last two
+papers): what is new here is the guarantee, not the recommendation.
 \end{remark}
 
 \section{$\bo\ne\bt$: the mean field is not monotone in general}\label{sec:nonmono}
 
 Here $\varepsilon=0$. For a history $y$ write $m=\inner wy$, $\tilde m=\inner y\ones_u$, $v=\nu(y)^2$. Formally
-$\phi'(g)=\E[(v-m\tilde m)/v^{3/2}]$; for $w=u$ the integrand is $(v-m^2)/v^{3/2}\ge0$, for $w\ne u$ it is negative on
+$\phi'(g)=\E[(v-m\tilde m)/v^{3/2}]$ (the case $\varepsilon=0$ of the derivative formula (220) of arXiv:2407.21078, as
+reported by the novelty referee); for $w=u$ the integrand is $(v-m^2)/v^{3/2}\ge0$, for $w\ne u$ it is negative on
 a nonempty open cone, so that monotonicity, if true, is a property of the law of the history and not a pointwise
 one. It fails in the following explicit region.
 
@@ -243,9 +268,12 @@ $D\ge\frac12-\frac12\frac{1-\bt}{1+\bt}=\frac{\bt}{1+\bt}$.
 \end{proof}
 
 \begin{remark}\label{rem:overeps}
-\status{d} With $\varepsilon>0$ the same expansion gives $\phi(G)=1-\varepsilon/G-\sigma^2D/G^2+\dots$: the overshoot
-above $1$ disappears for $G\gtrsim\sigma^2\abs D/\varepsilon$, but $\phi$ remains non-monotone (decreasing for
-$R\ll G<2\sigma^2\abs D/\varepsilon$) when $D<0$ and $\varepsilon\ll\sigma^2\abs D/R$.
+\status{d} With $\varepsilon>0$ the same expansion, applied to $(1+a/G)/(\sqrt{1+x}+\varepsilon/G)$, gives
+$\phi(G)=1-\varepsilon/G-(\sigma^2D-\varepsilon^2)/G^2+O(G^{-3})$ (an earlier version omitted the term
+$\varepsilon^2/G^2$; found by the audit): when $D<0$ the overshoot above $1$ disappears for
+$G\gtrsim\sigma^2\abs D/\varepsilon+\varepsilon$, but $\phi$ remains non-monotone (decreasing for
+$R\ll G<2(\sigma^2\abs D+\varepsilon^2)/\varepsilon$) when $\varepsilon\ll\sigma^2\abs D/R$. The remainder is not
+controlled here.
 \end{remark}
 
 The overshoot of Proposition~\ref{prop:over} sits far from the zero of the field and does not create new zeros. Near

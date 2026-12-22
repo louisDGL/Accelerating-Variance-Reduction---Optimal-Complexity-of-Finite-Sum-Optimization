@@ -170,6 +170,12 @@ locations in `paper/adam/notes/lit_*.md`; never cite these from this paragraph, 
 - Note O1 is close to a theorem of Hoeffding (1977, incomplete and boundedly complete families of distributions),
   not yet read in full by any agent.
 - In H8 the constant is `C(beta1, beta2)`, not `c/2` (`C/(c/2)` between 0.86 and 0.997 in N1's settings).
+- "Every published limit theorem needs `eps > 0`" is too strong: Dereich and Jentzen (arXiv:2608.30382, Theorem 1.1,
+  read on the rendered page 4 by the editor of note T2) cover RMSprop (`beta1 = 0`) with `eps` in `[0, 1]`, bounded
+  innovations and a remainder of order `(1 - beta2)^2`. No published result gives the explicit leading constant.
+- Results of the contradiction phase are recorded in `STATUS.md`, section "Reviewed results"; where they differ from
+  this brief, they prevail (O1 is a corollary of Hoeffding's Theorem 2A; the bound `|m|/sqrt(v) <= B` is in Reddi,
+  Kale and Kumar, arXiv:1904.09237, p. 15).
 - New agents of 2026-12-22: T5 (rare events, `paper/adam/notes/t5_rare_events.tex`), T6 (matrix family,
   `paper/adam/notes/t6_matrix_family.tex`), N3 (MNIST, `paper/adam/notes/n3_mnist.md`).
 

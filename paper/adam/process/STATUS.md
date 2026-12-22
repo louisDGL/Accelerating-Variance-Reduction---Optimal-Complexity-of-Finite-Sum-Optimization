@@ -445,6 +445,46 @@ last checker. All 25 points valid and repaired; no statement tagged proved was r
 - **Open.** The critical cooldown, the stationary law, beta1^2 >= beta2, eps > 0 near the minimizer, the cause of the
   falls of (0.9, 0.9).
 
+### T2, first-order law of Adam's rest point (`paper/adam/notes/t2_first_order_law.tex`, 16 pages) — reviewed 2026-12-22
+
+Review: proof audit (9 findings), numerical attack (4), prior art (15 verdicts, 8 corrections), editor, last checker.
+All 21 points valid (one partly) and repaired; no theorem was refuted. One dimension, i.i.d. noise xi with variance
+sigma^2 and third cumulant kappa_3; d = 1 - beta2; c = (1-beta1)(1-beta2)/(1-beta1 beta2).
+
+- **Theorem 4 (proved, high; strengthened by the editor, reread by the last checker).** If E xi^16 is finite,
+  eps >= 0 and beta1 <= beta2, then for d small enough the mean field has the sign of G - Ghat for every real G
+  outside |G - Ghat| <= K d^2, with Ghat = c kappa_3/(2 sigma (sigma + eps)); K depends on the noise law only. So a
+  zero exists and every zero is within K d^2 of Ghat. Lattice laws, atoms and batch size one are included. Limits:
+  asymptotic only (the threshold on d is not explicit), informative only when K d^2 is small against the leading term.
+- **Theorem 7 (proved, high).** The next term, with kappa_4 and kappa_5 and no kappa_3^2 term, remainder O(d^3)
+  (E xi^24 finite, eps = 0). Checked with computer algebra by the audit.
+- **Corollary 8 (proved, new in the repair).** On the diagonal beta1 = beta2 (eps = 0) the mean field is
+  nondecreasing, so its zeros form an interval of length at most 2 K d^2.
+- **Proposition 2 (proved).** Exact one-dimensional integral for the mean field, valid for lattice laws; the device
+  (moments of a ratio through a Laplace transform) is classical, its use as an exact evaluator of Adam's field is new.
+- **Large-batch law (derived, high).** G* = C kappa_3/(sigma^2 b) + o(1/b) for non-lattice laws, C = -T/(6J) in
+  closed integral form. Positive skewness moves the zero to the positive side, as in paper I. The remainder is not
+  controlled (note T3 claims a proof for bounded noise).
+- **Constants (numerical, high; recomputed independently).** C = 4.938e-4 at (0.9, 0.999), 4.450e-3 at (0.9, 0.99),
+  1.546e-2 at (0.9, 0.95), 1.168e-2 at (0.95, 0.95): 0.042, 0.38, 1.32 and 2.05 times the constant of signum with the
+  same beta1. Adam is less biased than signum when beta2 >= 0.99 and more biased at beta2 = 0.95.
+- **Epsilon (derived).** C(e) ~ C(0)/(1+e) with e = eps sqrt(b)/sigma; numerically (1+e) C(e)/C(0) stays in
+  [1, 1.017] for beta2 >= 0.99.
+- **Rare events (numerical).** p_eq/pi = 1 - C/(b pi) is accurate to 10 % when b pi >= 1.25 (1-beta2) on the ten
+  settings tested; the deficit is twice that of periodic arrivals (Kar).
+- **Novelty.** Not found in print: the constant C(beta1, beta2), the law kappa_3/(sigma^2 b) for Adam, the leading
+  term as beta2 -> 1 with momentum, the role of eps through e. Published or classical: the bound |m|/sqrt(v) <= B
+  (Reddi et al.), the skewness bias of Student's statistic for equal weights (Gerlovina and Hubbard), a remainder
+  bound of order (1-beta2)^2 for RMSprop with eps = 0 (Dereich and Jentzen, arXiv:2608.30382), periodic rare arrivals
+  (Kar). The explicit constants are "not found by the referee's searches", which nobody reviewed.
+- **Withdrawn.** "The law gives the leading constant of the published (1-beta2)/M bound" (at fixed eps > 0 the law
+  predicts the smaller order 1/(eps M^(3/2))); the rare-event threshold 0.69 (1-beta2) (valid at beta1 = 0.9 only).
+- **Heuristic.** The "oracle correction" of m by the leading term divides the bias by 12 to 115 at beta2 >= 0.99 for
+  one law, by 1.6 only at (0, 0.9); untested as an algorithm. A classical analogue in statistics (Johnson 1978,
+  modified t test) was located but not read.
+- **Open.** The joint regime b -> infinity and beta2 -> 1; beta1 > beta2; explicit K; uniqueness of the zero off the
+  diagonal; whether the iterates converge to the zero (H1, note T1).
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -523,3 +563,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:35. Review of N3 ended: harness correct, ranking confirmed under equal local budgets (whitened Adam 18, covariance-metric SAGA 19, SAGA-Muon 21, SAGA 58); no whitened method beats SAGA-Muon in time; the "stall near 1e-9" was the cooldown.
 - 2026-12-22 20:38. T6 returned (bias law of whitened matrix steps with memory; H6 true according to the author). Its contradiction is launched (five agents).
 - 2026-12-22 20:48. Contradiction of T4 ended: nothing proved was refuted; the cooldown design rule is withdrawn; novelty rescoped to transfers of published mechanisms (two items not found in print).
+- 2026-12-22 20:51. Contradiction of T2 ended: no theorem refuted; Theorem 4 strengthened (eps >= 0, whole line) and a monotonicity corollary added on the diagonal; the constant C and the law in kappa_3/(sigma^2 b) were not found in print; two claims withdrawn.

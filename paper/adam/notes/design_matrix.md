@@ -10,8 +10,9 @@ Every number below is printed by `python3 adam/experiments/proto_matrix.py repor
 1. On the MNIST benchmark of the paper (b = 128, gap 1e-6, seeds 10-14) the design needs **13.0 passes** (dense metric,
    automatic cooldown), **13.5** (rank 32, automatic) and **14.5** (rank 32 or dense, geometric cooldown), against
    **19.0** for covariance-metric SAGA (18.5 with permutations) at the same tuning budget: 24 to 32 % fewer passes.
-2. The three ingredients are needed together: metric + polar step with independent batches 21.0; polar step +
-   permutation without metric 19.0 (19.5 with the automatic rule); metric + permutation with the linear step 18.5.
+2. The three ingredients are needed together: metric + polar step with independent batches 21.0 (17.5 with the
+   automatic rule); polar step + permutation without metric 19.0 (19.5 automatic); metric + permutation with the
+   linear step 18.5.
 3. In time on one thread the design does NOT win: rank-32 SAGA with permutations (18.5 passes) takes 3.2 s to 1e-6, the
    design 3.9 s (rank 32, automatic), SAGA-Muon 4.4 s, SAGA 6.8 s, dense covariance-metric SAGA 7.2 s (Section 3).
 4. The automatic cooldown is wide in its two parameters on MNIST (27 of 33 tuning configurations below 1e-6 after
@@ -56,12 +57,13 @@ Defaults used in the runs: r = 32, m = 4000, one power step. Tuned: delta, lr_0 
 | rank-32 covariance SAGA, permutation | + 2 K d r | + d r | sketch 0.036 s | 370 | 18.5 | 3.2 |
 | design, rank 32, geometric | + 4 K d r + SVD | + d r + K d | sketch 0.035 s | 641 | 14.5 | 4.2 |
 | design, rank 32, automatic | same + K d | same | same | 646 | 13.5 | 3.9 |
-| design, dense metric, automatic | + 2 K d^2 + SVD | + d^2 | 0.69 s | 1638 | 13.0 | 10.0 |
+| design, dense metric, automatic | + 2 K d^2 + SVD | + d^2 | 0.72 s | 1638 | 13.0 | 10.0 |
 
-One full gradient takes 0.107 s on the same thread. The SVD of the (K-1) x d matrix is about 170 to 270 us of the 646;
-a polar factor from the (K-1) x (K-1) Gram matrix is 2.8 times cheaper in a micro-benchmark and agrees to 5e-16 on a
-well-conditioned matrix (not used in the runs, not validated near convergence): with it the design would tie with
-rank-32 SAGA in time (derived, not measured). The dense variant is not comparable to SAGA in time.
+One full gradient takes 0.107 s on the same thread; the parenthesis (4.4) is derived (20 passes x 452 us). The SVD
+of the (K-1) x d matrix is about 170 us of the 646 (452 - 279); a polar factor from the (K-1) x (K-1) Gram matrix is
+2.5 times cheaper in the micro-benchmark of `report` (loaded host) and agrees to 5e-16 on a well-conditioned matrix
+(not used in the runs, not validated near convergence): with it the design would need about 3.3 s (derived, not
+measured), still not less than rank-32 SAGA. The dense variant is not competitive in time.
 
 ## 4. Special cases
 
@@ -129,7 +131,7 @@ The loop reproduces N3 and the paper: SAGA at 1.25: 58.0; SAGA-Muon at (0.04, 0.
 | polar step in the covariance metric, automatic: dense / rank 32 | 17.5 / - | **13.0 / 13.5** |
 | polar step in the rank-32 table metric: geometric / automatic | 17.5 / 18.0 | 16.0 / 15.5 |
 
-Per-seed spread at most 1 pass in every row (design: 13.0 on five seeds; 13.5 on five seeds). The rank-32 automatic
+Per-seed spread at most 1.5 passes in every row (design: 13.0 on five seeds; 13.5 on five seeds). The rank-32 automatic
 row was run with delta fixed at 1.0, the value its parent family selected (group E1, same grid otherwise). Post hoc,
 not equal budget: smaller dampings for the polar step are worse (rank 32, delta = 0.1: 20.5; 0.01: never).
 Rank 8 with permutations (group D2): linear step 21.5, polar geometric 15.5, polar automatic **13.5**; the automatic
