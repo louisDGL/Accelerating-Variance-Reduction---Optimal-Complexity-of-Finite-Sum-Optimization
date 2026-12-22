@@ -57,7 +57,7 @@ its case $\varepsilon>0$ had been tagged \nat{p} on a sketch). Withdrawn:
 ``the law gives the leading constant of the published bound''; a threshold $0.69\,(1-\bt)$ for rare events. The
 law in $\varepsilon$ was retagged \nat{d}; one tag was narrowed at the final check. &
 The large-batch law stays \nat{d}. Open: $b\to\infty$ jointly with $\bt\to1$; $\bo>\bt$; explicit constants;
-uniqueness of the zero. The editor's proofs were read by the final checker only. \\\addlinespace[1.5pt]
+uniqueness of the zero off the diagonal. The editor's proofs were read by the final checker only. \\\addlinespace[1.5pt]
 \textbf{T3}, \S\ref{sec:f2}; 8/5/5. Discrete noise: for $\bt>0$ the memory of $v$ restores the law that fails
 for sign descent. &
 No statement tagged \nat{p} refuted, no tag lowered at the final check. Theorem~B restated for $\bo\le\bt$ (its
@@ -72,7 +72,7 @@ No \nat{p} statement refuted. Withdrawn: ``cool down slower than the memory of $
 accuracy; the falls of $(0.9,0.9)$ explained by unbounded ages. Now conditional: the floor exactly proportional
 to $\eta^2$ in law. Now \nat{d}: convergence of the refreshed table metric; linear rate without bias corrections.
 Novelty: transfers of published mechanisms. &
-The critical cooldown; the stationary law of the rescaled chain; $\bo^2\ge\bt$; $\varepsilon>0$. The induction
+The critical cooldown; the stationary law of the rescaled chain; $\bo^2\ge\bt$; $\varepsilon>0$ near the minimizer. The induction
 taken from the theory notes of paper~S was not re-executed. \\\addlinespace[1.5pt]
 \textbf{T5}, \S\ref{sec:f3}; 13/5/17. Rare classes: thresholds, the scaling law for random arrivals, the collapse
 law, remedies. &
@@ -98,24 +98,32 @@ covariance. The rows of the simulation table share random numbers and were not r
 the finders eleven hypotheses. Brackets name the reviewed entry behind each fate; [brief]: its dated corrections.
 \begin{description}[leftmargin=2.2em,labelwidth=1.9em,labelsep=0.3em,itemsep=0pt,topsep=2pt,parsep=0pt,font=\normalfont\bfseries]
 \item[H1] (Adam converges to the zero of its mean field.) Confirmed with changes: \nat{p} for $\bo=\bt$ and, under
-conditions, for $\bo^2<\bt$; the zero need not be unique; published for $\varepsilon>0$ and bounded data [T1].
+conditions, for $\bo^2<\bt$; the zero need not be unique; published for $\varepsilon>0$ and bounded data [T1]. Its
+median end at $\bt=0$ holds only for $\bo=0$ [T2; brief].
 \item[H2] (A law in $1/b$ with a constant $C(\bo,\bt)$.) Confirmed with changes: \nat{d} for non-lattice laws [T2];
 \nat{p} for bounded noise, $\varepsilon=0$ and $\bo^2<\bt$, conditionally on paper~II [T3]. Refuted in part: at
 $\bt=0$ with $\bo>0$ the constant is not that of sign descent with momentum [brief].
 \item[H3] (A law in $1-\bt$ at any batch size.) Confirmed, restricted: \nat{p} for $\bo\le\bt$, $16$ moments,
 $\varepsilon\ge0$ [T2].
 \item[H4] (The memory of $v$ replaces Cram\'er's condition for $\bt>0$.) Confirmed with changes: \nat{p} for
-$\bo<\sqrt{\bt}$, conditionally on three results of paper~II; its first crossover in $b\bt$ was withdrawn [T3].
+$\varepsilon=0$ and $\bo<\sqrt{\bt}$, conditionally on three results of paper~II; its first crossover in $b\bt$ was
+withdrawn [T3].
 \item[H5] (A separable potential; the proof of paper~I extends.) Confirmed with changes: the potential is convex
-only when $\bo=\bt$; ``line by line'' was refuted, and Steps~2 to~6 of that proof carry over [T1].
+when $\bo=\bt$ \nat{p}, not convex for some $\bo>\bt$ ($\varepsilon=0$, bounded noise, $\bt<\frac12$) \nat{p}, and
+convex for $\bo<\bt$ by an open conjecture; ``line by line'' was refuted, and Steps~2 to~6 of that proof carry over
+[T1].
 \item[H6] (Two-moment structure for whitened matrix steps.) Confirmed with changes: true for isotropic covariance;
 the structure is \nat{p}, the law \nat{d}; $\bt=0$ gives the polar step only if $\bo=0$ [T6].
 \item[H7] (A SAGA table inside Adam.) (i) Confirmed with changes: a floor of order $\eta^2$ and a linear rate
 along a slow cooldown are \nat{p} under the conditions of \S\ref{sec:f5}; exact proportionality open [T4].
-(ii) Raw-gradient second moment: \nat{n} only, confirmed on N2's instances for $\bt>0$, divergent on MNIST
-[N2,~N3].
+(ii) Second moment of raw gradients. Read off the table, it tends to the empirical Fisher diagonal once the table
+converges, and frozen at the start it makes the step SAGA in a fixed metric with a linear rate: \nat{p} with
+Bach's table convention, \nat{d} otherwise [T4]. Built from raw minibatch gradients: \nat{n} only, linear
+convergence for $\bt>0$ on N2's instances, divergence on MNIST [N2,~N3].
 \item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}: the constant is
-$C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps was not examined as such.
+$C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps holds at a frozen probability: sign descent
+pushes down a class present in fewer than half of the batches, \nat{p} and published by Kar; that the probability
+is driven to zero along the iterates is \nat{h} [O1].
 \item[H9] (An exact integral in one variable for $\phi$, lattice laws too.) Confirmed as stated, \nat{p}; classical
 device [T2].
 \item[H10] (A potential when $\bo=\bt$.) Confirmed as stated, \nat{p} [T1]; its bound on $\abs m/\sqrt v$ is
@@ -127,7 +135,7 @@ two-sided bounds and the exponent $\ell/(2\nu_P)$ of \S\ref{sec:f3}; the constan
 \paragraph{Limits of the process.} Such a review cannot certify four things. First, authors, referees, editors and
 checkers are AI agents of the same model family: an error that these models make consistently can pass every
 stage. Second, no human referee and no proof assistant has read a proof. ``Reviewed'' covers what the review logs
-list, and each log ends with what stayed unreviewed: the statements added by an editor, the cited results that
+list, and each log lists what stayed unreviewed: the statements added by an editor, the cited results that
 nobody re-proved, the scripts of some referees that are not in the repository. Third, a numerical statement holds
 for the design that its note lists: the laws, the parameter values and the seeds that were run, one draw of each
 synthetic instance, one real dataset in Findings~1 to~5. Fourth, the sources were read by agents. The reading

@@ -510,3 +510,60 @@ benchmark, so that `drive.py stale` lists only real differences. `drive.py` afte
 `51508a99db5993b20d0484e1efac4776f2e5d0323b897e8250d75b478fc39c6e`. (d) *Placement of the jobs.* Four jobs submitted within seconds at 23:49 had received the same single
 candidate node and queued on it; they were cancelled before starting and resubmitted elsewhere, and the cluster
 helper now avoids the nodes that a pending job of the study targets. No result is affected.
+
+### Amendment 3 — 2026-12-23, 00:24 CET
+
+Written AFTER the first results of the candidate on held-out data were seen (Stage A at lam = 1/n: the candidate and
+its arms on the ten dense held-out datasets, from 00:10; the study baselines from 00:14). It follows the reports of
+the three independent readers of the orchestrator's own files (`paper/adam/notes/bench_check_variants.md`,
+`bench_check_citations.md`, `bench_check_driver.md`), which arrived between 23:58 and 00:20. Every change below goes
+against the candidate or changes no number. Nothing above this section is edited.
+
+**A3.1 scikit-learn counts in passes (finding F4 of the reader of the citations).** Section 6, item 11, registers
+scikit-learn's `LogisticRegression` among the methods to beat "in seconds and epochs" and marks only its time
+comparison as indicative. A2.9 (e) kept it outside every denominator and gave "compiled code" as the reason: that
+reason holds for seconds, not for epochs, and the reference had been run on two datasets only, on a coarse grid, with
+one seed. Decision: (a) the solvers `sag` and `saga` (one sample per update; one epoch is n component gradients, one
+pass, with no table-fill pass) are run on every dataset of Stages A and B with ten seeds (`random_state` 10 to 19),
+budget 100 epochs, and the rule of A1.5 (reaches when at least 6 of 10 seeds do; median with a failure counted as
+infinite); epochs to a target are the first value of `max_iter` whose final iterate is at or below the target, each
+fit from zero. (b) Two denominators are ADDED: "(i+sk)" = the published methods and these two solvers; "(ii+sk)" =
+the published methods, the study baselines and these two solvers. (i) and (ii) stay as registered and are printed
+first. (c) The criteria of Section 7 are printed for the four denominators and a claim needs the thresholds against
+all of them. (d) The solvers have no tuned parameter here: the same figures serve both tracks. (e) scikit-learn's
+`lbfgs` and `newton-cg` are printed and never counted (their iterations are not passes); seconds of scikit-learn
+stay indicative and outside every denominator in seconds. To be read with this: these two solvers take one sample
+per update where every method of the benchmark takes 128, so at equal passes they make 128 times more updates; the
+additional denominators compare across batch sizes, which is the reading least favourable to the candidate, and they
+are printed separately for that reason. The implementation (`adam/bench/sklearn_ref.py epochs`, the two denominators
+in `adam/bench/headline.py`) is written by one agent and checked by another; its record is
+`paper/adam/notes/bench_check_sklearn.md`.
+
+**A3.2 One more study baseline (finding F2).** `cov32_nus` takes Euclidean Lipschitz weights in the rank-32 metric
+(disclosed in A2.10); the reader points out that the design judges asked for the constants of the geometry in use.
+`cov32_nus_m2` (the same file with the engine's law `lip_m2`, the projection of the rows charged; SHA-256 begins
+`9c8d016873169f93`) was added at 00:18, after the candidate's results on six held-out datasets had been seen. It enters
+denominators (ii) and (ii+sk) only, and can only lower the passes to beat. It is read by the same checker as A3.1.
+
+**A3.3 What counts as a stored cell (findings D1, D2, D4, D5, D6, D14 of the reader of the driver).** Since 00:05 a
+cell without a stamp is not done and a stamp covers the method files that a method file loads (A2.12 c). Being
+added, by one agent and checked by another (record `paper/adam/notes/bench_check_driver_fix.md`): a stamp also holds
+the hash of the result it vouches for; a result must name the cell of its path, carry the reporting seeds 10 to 19,
+no diagnostic override and the stall rule of the tuning; its reference value must be the stored one; the driver
+refuses to run with a redirected output folder. `adam/bench/headline.py` then counts a cell only if the driver
+verifies it. No stored number changes; a cell that fails a condition is rerun. The headline is computed only when
+`drive.py stale` lists nothing for the stage.
+
+**A3.4 Statements of provenance corrected without editing the frozen files** (README of the harness, section
+"Corrections from the reader of the citations"): the sampling law of `cov32_srg` is built from stored-gradient
+norms in the spirit of SRG (arXiv:2103.12293), which clips its law instead of mixing it with the uniform one and
+takes plain importance-sampled steps without a control variate; the experiments of the loopless-Katyusha paper that
+use mu = lam are on its pages 7 and 8; "a practice of accelerated methods" in the source string of `lkatyusha_mu` has
+no source and is withdrawn; "delta = 2 lam" in the source string of `cov_saga` is not in the cited appendix (delta
+is tuned); the figure "23.2 instead of 34.4 median passes" quoted in a docstring comes from a checker whose record
+was not stored and is to be read as that checker's estimate; the venues quoted for two papers were not checked
+against the proceedings. None of these changes a number.
+
+**A3.5 One cell of the development gate (finding X1).** The gate cell that repeats the damping ablation with the
+stratified polar form at multiplier 40 was run across the change of `run.py` of 23:33: its tuned runs carry the
+multiplier, its default runs do not. Its default track is ignored; the decision of rule G3 did not use this cell.

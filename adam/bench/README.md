@@ -660,3 +660,37 @@ of `core.py` and of `run.py`, one stamp file per cell (`adam/results/bench/_stam
 written only when the job ended normally with unchanged code; the stamps travel in the bundles of
 `adam/results/bench_bundles/`); `drive.py stale --stage S` lists the cells produced by another version of the code
 than the present one, and those without a stamp.
+
+## 12b. Corrections from the reader of the citations (23 Dec 2026, 00:24)
+
+An agent other than the authors read the sources of two study baselines, the formulas restated by the variants of
+Section 12 and the scikit-learn reference on rendered pages (record: `paper/adam/notes/bench_check_citations.md`,
+findings F1 to F16). The method files are frozen with their cells, so the corrections are made here and not in the
+docstrings.
+
+- `cov32_srg`: its docstring says "a stored-gradient-norm law of the SRG type (arXiv:2103.12293)". What is common
+  with SRG is a sampling law built from the norms of stored gradients. SRG (Algorithm 1, page 3 of the paper)
+  clips its law instead of mixing it half and half with the uniform one, recomputes it at every step, and takes
+  plain importance-sampled gradient steps without a control variate. The file uses the law inside a SAGA estimator
+  in the rank-32 metric, where this law is not the variance-minimizing one. Read "in the spirit of SRG".
+- `cov32_nus`: the weights are the Euclidean squared norms of the rows although the step is taken in the rank-32
+  metric. `cov32_nus_m2` (added on 23 Dec at 00:18, after the first held-out results of the candidate) is the same
+  file with the norms in the metric (law `lip_m2` of the engine, projection charged). Both are study baselines.
+- `lkatyusha`, `lsvrg` and the files that restate them: "the experiments use these values (page 7)" is on pages 7
+  and 8 of arXiv:1901.08689. The venue "ALT 2020" quoted in these files, and "AISTATS 2015" quoted in Section 11 of
+  this README for arXiv:1504.04406, were not checked against the proceedings.
+- `lkatyusha_mu`: "a practice of accelerated methods" in its source string has no source and is withdrawn. What the
+  source supports (its page 2) is that lam is a lower bound of the strong convexity constant.
+- `cov_saga` (restated by `cov_saga_box2`): "there with delta = 2 lam" is not in the cited appendix; in the script
+  the string points to, delta was tuned.
+- `lkatyusha_cov_sr` and Section 12: the figure "23.2 instead of 34.4 median passes" is the estimate of the checker
+  of the added baselines, whose record was not stored; the measured figures are those of the benchmark tables.
+- `lsvrg_sr`, `lkatyusha_sr`, `lkatyusha_cov_sr`: "not a form printed in the source" is confirmed by the reader. The
+  stored-residual forms use the memory of a SAGA table, the regime the source positions itself against.
+- `cs_saga`, `wp_saga_muon` (arms): the attributions to Xu et al. (curvature weights) and to Mousse (whitened polar
+  step) are to be read as "in the spirit of"; the report states the differences.
+- `check_wcs.py`: test T3 does not cover the law `lip_x2`, and T4 runs `cov32_nus` only with `lip_m2` at rank 8 and
+  never `cov32_srg`; for these two files the checks are those of the reader's record (law, mixture, unbiased weights
+  by exact enumeration, refresh period, charges).
+- scikit-learn: see Section 14 (one epoch of `sag`/`saga` is exactly one pass: scikit-learn does no table-fill pass,
+  contrary to an earlier sentence of the docstring of `sklearn_ref.py`).

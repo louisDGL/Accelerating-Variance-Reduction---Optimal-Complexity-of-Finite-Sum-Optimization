@@ -1,6 +1,6 @@
 # Independent check of the driver and of the bundling tool (`adam/bench/drive.py`, `adam/bench/bundle.py`)
 
-Reviewer: independent agent (key "driver"), 22 Dec 2026 23:30 to 23 Dec 2026 00:10 CET, while the Stage A jobs were
+Reviewer: independent agent (key "driver"), 22 Dec 2026 23:30 to 23 Dec 2026 00:20 CET, while the Stage A jobs were
 running. Nobody had read these two files before. I did not write any of them.
 
 Versions read and tested (SHA-256, first 16 hex; the full values are in the scratch outputs):
@@ -12,6 +12,11 @@ Versions read and tested (SHA-256, first 16 hex; the full values are in the scra
 | `adam/tools/cluster.py` (read as far as `drive.py` calls it) | `6735a3d0f6169183` | 23:38 |
 | `adam/tools/hostlabel.py` (read as far as `bundle.py` calls it) | `0030274e13e5c856` | 21:15 |
 | `adam/bench/run.py`, `adam/bench/core.py` (read where the two tools depend on them) | `3add3142f95ff980`, `37b9636f77b3b96a` | 23:33, 22:33 |
+| `adam/bench/drive.py`, later version, checked in the Addendum | `51508a99db5993b2` | 23 Dec 00:04 |
+| `adam/tools/cluster.py`, later version (placement of jobs; the calls of `drive.py` re-read) | `435875d8d2b27581` | 23 Dec 00:07 |
+
+Line numbers in sections D1 to D15 refer to the version `a40d65f8` of `drive.py` and to the version `6735a3d0` of
+`cluster.py`, unless stated; the Addendum gives those of the later versions.
 
 Rules kept: nothing under `adam/` was edited or written; no git command that changes anything (only `git log`,
 `git show`, `git diff` on branch `adam-generalization`); no cluster job (no `sbatch`, `srun`, `cluster.py submit`).
@@ -22,8 +27,8 @@ for `drive.py`) and `bund/repo/` (copy of the tools plus a snapshot of `adam/res
 one BLAS thread, development data only (scikit-learn digits). Computing: three digits tunes (54 s, 45 s, 12 s) and a
 few packs (about 50 s each, mostly waiting for the scheduler query): well under 10 minutes. On the real tree I ran only
 read-only commands: `PYTHONDONTWRITEBYTECODE=1 python3 adam/bench/drive.py stale --stage A` and `... plan --stage A
---roles published` (bytecode disabled so that not even `__pycache__` was written under `adam/bench/`), and reads of
-result files, stamps, claims and job logs.
+--roles published` at 23:55, `... plan --stage A` at 00:13 (bytecode disabled so that not even `__pycache__` was
+written under `adam/bench/`), and reads of result files, stamps, claims and job logs.
 
 ## Verdict
 
@@ -33,7 +38,7 @@ submit jobs; bundles are deterministic and round-trip every result file to equal
 which stored cells count is weaker than the README says**, in five ways that can let a wrong cell count and never be
 rerun: (D1) a result without a stamp counts as done, so precisely the cells the driver refused to stamp (code changed
 during the run) are kept, which happened live at 23:33-23:36 on three MNIST cells; (D2) a method file that loads
-another method file (eight of them, among them the new `lkatyusha_sr1`) is not re-checked when that file changes;
+another method file (twelve of them, among them the new `lkatyusha_sr1`) is not re-checked when that file changes;
 (D4) a stamp is not tied to the result it vouches for; (D5) the content of the result is not checked (an ablation or a
 `--no-stall` diagnostic counts); (D6) `drive.py` ignores `ADAM_BENCH_OUT` while `run.py` honours it. `headline.py`
 reads no stamp at all, so whatever `done()` keeps enters the headline.
@@ -44,16 +49,23 @@ hash of the present file; for the 288 stamped cells no imported sibling file is 
 by two lines that apply `--override` to the default track (development gate only; `git diff f7d7459 2fb38c6 --
 adam/bench/run.py`). The five holes are latent, and cheap to close before the freeze.
 
+**Update, 23 Dec 00:20.** After reading a draft of this record the orchestrator replaced `drive.py` at 00:04:57
+(`51508a99`). Checked on a fresh scratch copy (Addendum): D1 and D2 are fixed (a cell without a readable stamp is no
+longer done; the method files a method loads are hashed under `dep:` keys), D3 is narrowed (the `run.py` of before
+23:33 is declared equivalent, and that is right: two added lines; the MNIST `lsvrg_sr` cell rerun at 00:12:57 equals
+the unstamped one of 23:36 in every number except seconds). The 139 stamps completed by the new `backfill` command
+pass an independent recomputation. D4, D5 and D6 remain open, and so do the notes.
+
 ## Findings
 
 | id | kind | one line |
 |---|---|---|
-| D1 | error | a result without a (readable) stamp counts as done: the cells the driver refused to stamp are never rerun (live: 3 MNIST cells) |
-| D2 | error | files a method loads from `methods/` other than `_*.py` are not hashed (8 methods); their edits are invisible to `done` and `stale` |
+| D1 | error | a result without a (readable) stamp counts as done: the cells the driver refused to stamp are never rerun (live: 3 MNIST cells); fixed in `51508a99` |
+| D2 | error | files a method loads from `methods/` other than `_*.py` are not hashed (12 methods); their edits are invisible to `done` and `stale`; fixed in `51508a99` |
 | D4 | error | the stamp is not tied to the result: a result rewritten after its stamp inherits it |
 | D5 | error | `done()` reads only the number of reporting seeds: an ablation, a `--no-stall` run, or another cell's content counts |
 | D6 | error | `drive.py` ignores `ADAM_BENCH_OUT`: results go to the redirect, stamps to the real tree; jobs inherit the variable |
-| D3 | doc | `core.py`/`run.py` hashes are recorded and not compared; stated only in a docstring; `stale` now lists 270 of 294 cells for a 2-line gate change |
+| D3 | doc | `core.py`/`run.py` hashes are recorded and not compared; stated only in a docstring; `stale` lists 270 of 294 cells for a 2-line gate change (this last point fixed in `51508a99`) |
 | B3 | note | a dataset that fails the privacy check keeps its old bundle in place while `pack` exits 0 |
 | B5 | note | the machine-name word check silently disappears when `sinfo` is not on `PATH` |
 | B6 | note | `unpack` breaks result/stamp pairs; `--force` overwrites newer files without warning |
@@ -64,7 +76,8 @@ adam/bench/run.py`). The five holes are latent, and cheap to close before the fr
 | D12 | note | `work`: failure, timeout and kill paths; `run.py` writes result, timing and reference files non-atomically |
 | D13 | note | `freeze` omits the data loader, the data, the reference values, `sklearn_ref.py`, `bundle.py`/`hostlabel.py`, the per-method dependency closure, and the boxes and constants |
 | D14 | note | reference values and data are in no stamp: a recomputed `F_ref` leaves every cell "done" and "current" |
-| D15 | note | the hashed versions are recoverable only through commits of `adam-generalization` (`lkatyusha_sr1.py` not committed when checked) |
+| D15 | note | the hashed versions are recoverable only through commits of `adam-generalization` (`lkatyusha_sr1.py` not committed when first checked; committed in `6f3078d` at 00:09) |
+| D16 | note | `backfill` (version `51508a99`) trusts modification times |
 | B1 | note | round trip JSON-equal, not byte-identical; dates lost, which makes `headline.py`'s timing-date warning fire on every dataset |
 | B4 | note | the scrub never changes a number, but rewrites any string field named host/node/machine and corrupts a value with an escaped quote |
 | B7 | note | `pack` crashes on a truncated result file (loud, not silent) |
@@ -112,17 +125,18 @@ result file); `work` prints "will be rerun" and, if time is left, reruns the cel
 ### D2 (error). Files loaded from other method files are not hashed
 
 `code_hashes` (`drive.py:83-92`) hashes the method file, the files `methods/_*.py` whose stem occurs in its source,
-`core.py` and `run.py`. Eight method files load other (non-underscore) method files, which are therefore not in their
-stamp (closures found by a static scan of `"<name>.py"`, `import <name>` and `_load("<name>")`):
-`cov_saga_box2` -> `cov_saga`; `lkatyusha_mu`, `lkatyusha_sr` -> `lkatyusha` -> `saga`; `lsvrg_sr` -> `lsvrg` ->
-`saga`; `nus_saga` -> `saga`; `lbfgs`, `newton_cg_sub` -> `newton_cg`; `sketchysaga_nys` -> `sketchysaga_ssn`;
-`lkatyusha_cov_sr` -> `lkatyusha_cov`; `lkatyusha_sr1` -> `lkatyusha_sr`, `lkatyusha`, `saga`. The new
-`lkatyusha_sr1.py` (23:35:57, run on Stage A since 23:39 per STATUS) is a wrapper whose whole algorithm lives in the
-files it loads.
+`core.py` and `run.py`. Twelve method files load other (non-underscore) method files when they run, which are
+therefore not in their stamp (closures found by a static scan of `"<name>.py"`, `import <name>` and
+`_load("<name>")`): `cov_saga_box2` -> `cov_saga`; `lkatyusha_mu`, `lkatyusha_sr` -> `lkatyusha` -> `saga`;
+`lsvrg_sr` -> `lsvrg` -> `saga`; `nus_saga` -> `saga`; `lbfgs`, `newton_cg_sub` -> `newton_cg`; `sketchysaga_nys` ->
+`sketchysaga_ssn`; `lkatyusha_cov_sr` -> `lkatyusha_cov`; `lkatyusha_sr1` -> `lkatyusha_sr`, `lkatyusha`, `saga`
+(that is, with `lkatyusha` and `lsvrg` themselves, twelve methods). A thirteenth, `lkatyusha_cov`, loads
+`lkatyusha.py` in its self-test only (`lkatyusha_cov.py:138-140`). The new `lkatyusha_sr1.py` (23:35:57, run on
+Stage A since 23:39 per STATUS) is a wrapper whose whole algorithm lives in the files it loads.
 
-Test (scratch, phase 2 of `scripts/t_done_stale.py`): with a stamped result for each of the eight methods, a line
-changing `SPEC["fixed"]` appended to each loaded file: `done()` = True for all eight and `stale --stage A` lists none
-of them ("counted as produced by the present code"). Today no stamped cell is affected (for the 288 stamped cells, no
+Test (scratch, phase 2 of `scripts/t_done_stale.py`, eight of the twelve methods): with a stamped result for each, a
+line changing `SPEC["fixed"]` appended to each loaded file: `done()` = True for all eight and `stale --stage A` lists
+none of them ("counted as produced by the present code"). Today no stamped cell is affected (for the 288 stamped cells, no
 loaded file is newer than the start of the run, `mtime - wall_seconds`). Proposed fix: hash the closure (static scan
 as above, recursive), or let `run.py` record the SHA-256 of every file of `adam/bench/` it loaded and compare those.
 
@@ -283,9 +297,10 @@ data file) to the stamp, or compare `fref` and `cert` in `done()`.
 `adam/` is untracked in the main checkout; the hashed versions exist only in the commits of branch
 `adam-generalization`. Every hash recorded in the 288 stamps has a committed version (`git show` of each version of
 `core.py`, `run.py` and the method files on that branch), except `lkatyusha_sr1.py` (`12909ec2`, 13 stamps; the
-file was not yet committed when checked). Nothing in `drive.py` ensures this. Proposed fix: when stamping, store a copy
-of each hashed file under a content address (for instance `_stamps/_code/<sha256>.py`, small), or refuse to stamp a
-version that is not committed.
+file was not yet committed when checked; it is in commit `6f3078d` of 00:09, and at 00:20 each of the 40 distinct
+(file, hash) pairs recorded in the stamps had a committed version). Nothing in `drive.py` ensures this. Proposed
+fix: when stamping, store a copy of each hashed file under a content address (for instance
+`_stamps/_code/<sha256>.py`, small), or refuse to stamp a version that is not committed.
 
 ### B1 (note). Round trip pack, unpack
 
@@ -359,6 +374,52 @@ runs do not (`{"lr": 0.4267, "q": 0.7}`), so its default track is the main confi
 ablation. The seven other gate cells with an override and a default track were written after 23:33 and carry it.
 Nothing stamps the gate cells.
 
+## Addendum (23 Dec, 00:10 to 00:20): the version of `drive.py` of 00:04:57
+
+At 00:04:57 the orchestrator replaced `drive.py` (`51508a99db5993b2`, recorded in A2.12 (c) of
+`paper/adam/process/BENCH_PROTOCOL.md`) after reading a draft of this record; `cluster.py` changed at 00:07:02
+(`435875d8d2b27581`: nodes targeted by a pending job of the study are avoided). I copied the present `adam/bench` and
+`adam/tools` to a fresh scratch tree (`repo2/`, same stub `cluster.py`, no results) and reran the constructed cases.
+
+- **D1 fixed.** `done()` returns False when the stamp is absent or unreadable (new `drive.py:194-195`). Rerun of
+  `scripts/t_done_stale.py` on `repo2/` (output `t_done_stale_v2.out`): C1 (no stamp), C11 (corrupt stamp) and C12
+  (stamp for b = 16 only) now give False; C2 to C10 unchanged. Live: the read-only `drive.py plan --stage A` at 00:13
+  lists `nus_saga`, `saga`, `sketchysaga_nys`, `table_adam_white`, `lkatyusha_cov` as missing on MNIST, and `lsvrg_sr`
+  was rerun and stamped at 00:12:57. That rerun equals the unstamped result of 23:36 (kept in my snapshot of 23:47)
+  in every passes, gap, matrix and update entry of the 20 runs and in the selected `lr`: of 11185 leaves, the 2097
+  that differ are seconds, the node and `wall_seconds` (2059 differing point entries, all in the seconds column). This
+  confirms, for one cell, that the three cells of 23:35 were right.
+- **D2 fixed.** `deps_of` (new `drive.py:88-122`, an AST scan, recursive) gives, for each of the 36 method files, the
+  same closure as my independent scan, and the same engines as the old substring rule (thirteen files get `dep:`
+  keys, `lkatyusha_cov` through its self-test: an extra key, conservative). Phase 2 of the test: all eight cases now
+  give `done()` = False and `stale` lists them, e.g. "lsvrg_sr differs: dep:lsvrg, dep:saga". `work` compares the same
+  hashes before and after the run, so an edit of a loaded file during a run now leaves the cell unstamped, hence
+  rerun.
+- **`backfill` (D16)** (new command, already run on the real tree: 139 stamps carry a `backfilled` note) adds the missing
+  `dep:` keys of a stamp only if every newly hashed file was last modified at least 120 s before the cell began
+  (modification time of the result minus its `wall_seconds`). The rule holds because `wall_seconds` is counted from
+  before the data and the method file are loaded (`run.py:348-350`). Independent recomputation on the real tree
+  (read-only, 00:11, 315 stamps): 139 backfilled stamps, none whose added hash differs from the present file or whose
+  file is newer than the start minus 120 s; no stamp lacking a `dep:` or `engine:` key that `deps_of` asks for; no
+  result without `wall_seconds`. (Two stamps of 00:11:45 and 00:11:48 had no result at the moment of my scan; both
+  results exist, written 0.02 to 0.03 s before their stamps, seconds before the scan: a race of my scan with two
+  jobs on other nodes, not a defect of the driver.) Limitation: the rule trusts
+  modification times, which a copy preserving an older time (`cp -p`, `tar`, `rsync -t`) would falsify; this matters
+  only for a repeat of the repair.
+- **D3 narrowed.** `EQUIVALENT_RUN` accepts the `run.py` hash `ee8dccb5`, which is that of commit `f7d7459`;
+  `git diff --stat f7d7459 2fb38c6 -- adam/bench/run.py` prints "1 file changed, 2 insertions(+)". The real stamps
+  carry only `ee8dccb5` (270) and `3add3142` (45) and a single `core` hash, so `stale` no longer lists them. Still
+  true: `done()` ignores `core.py` and `run.py`, and README Section 12 does not say so.
+- **Unchanged.** D4 (C9 still True), D5 (C7 and C8 still True), D6 (`RES` fixed at new `drive.py:45`; the `ENV` prefix
+  of `cluster.py:38` does not clear `ADAM_BENCH_OUT`), D8 (C6 and C10 still counted as produced by the present code),
+  D9 (a) to (c) at new lines 28, 26 and 13; the message of `work` (new `drive.py:275-276`) still says only "(it will
+  be listed by `stale`)", now incomplete rather than misleading, since the cell is also rerun. D10 (`cluster.py:41-42`
+  unchanged; `--open-mode=truncate` now at `:172`), D12 (the limit is cut at `cluster.py:154`, now with a warning on
+  standard error, while `work` still plans with `--minutes`), D7, D11, D13, D14. D15: the versions stamped so far
+  are all committed (`6f3078d`, 00:09, holds `lkatyusha_sr1.py` `12909ec2`, `drive.py` `51508a99`, `cluster.py`
+  `435875d8`, `bundle.py` `8d4553f4`), but nothing in the driver ensures it. `bundle.py` is unchanged (`8d4553f4`),
+  so B1 to B7 stand.
+
 ## Privacy (task item 6)
 
 `drive.py` writes no login, home path or machine name into a versioned file: stamps hold hashes and a date, claims are
@@ -386,7 +447,11 @@ not the stamp files it also packs (they hold only hashes and dates today), and i
   never changed a number; machine-name words, home path and login refused (with `sinfo`); `unpack` never overwrites
   without `--force`.
 - All 295 stored cells agree with their reference files; all 343 `node` fields are pseudonyms; every stamped code
-  version except `lkatyusha_sr1.py` has a commit.
+  version except `lkatyusha_sr1.py` had a commit at 23:55, and every one (40 pairs) at 00:20.
+- Version `51508a99` (Addendum): no stamp, a corrupt stamp, a stamp of another b, and an edited loaded file all give
+  "not done"; `deps_of` equals my independent closure on all 36 files; the 139 backfilled stamps pass a recomputation;
+  the `run.py` declared equivalent differs by two added lines; the rerun MNIST `lsvrg_sr` equals the unstamped one
+  except in seconds.
 
 ## Not checked
 
@@ -404,4 +469,7 @@ repository): `scripts/t_done_stale.py` (cases C1-C12 and the eight loaded-file c
 `scripts/t_submit.py` (dry runs 1-7 of `submit` against the stub; `t_submit.out`), `scripts/t_orphan.py`,
 `scripts/t_bundle_scrub.py` (`t_bundle_scrub.out`, machine name masked), `scripts/t_nosinfo.py`; the `work` tests are
 the shell commands quoted in D1, D6 and D12 (log `work1.log`); `real_stale.out` and `real_plan.out` are the read-only
-outputs of `stale` and `plan` on the real tree at 23:55.
+outputs of `stale` and `plan` on the real tree at 23:55. Addendum: `repo2/` (copy of the version of 00:04:57),
+`t_done_stale_v2.out` (the same script run there), `real_plan_v2.out` (read-only `plan --stage A` on the real tree at
+00:13); the comparison of the two MNIST `lsvrg_sr` results and the recomputation of the backfilled stamps were
+inline scripts that only read files.
