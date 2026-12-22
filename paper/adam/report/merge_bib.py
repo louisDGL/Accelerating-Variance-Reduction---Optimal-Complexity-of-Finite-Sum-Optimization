@@ -2,7 +2,9 @@
 
 Sections are written by different authors, each with its own refs_<key>.bib. Keys follow one convention (GUIDE.md),
 so the same source has the same key everywhere; when two files hold the same key the first one is kept and a
-difference between the two entries is reported.
+difference between the two entries is reported. The file refs_00shared.bib sorts first: it holds, for the keys cited
+by several sections, one entry whose note field merges the reading statuses of the sections; a section's entry that
+differs from it is expected and is not reported.
 
   python3 paper/adam/report/merge_bib.py        (writes paper/adam/report/refs.bib)
 """
@@ -11,6 +13,7 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+SHARED = "refs_00shared.bib"         # entries merged by hand for the keys shared by several sections
 
 
 def entries(text):
@@ -34,7 +37,7 @@ def main():
         for key, body in entries(f.read_text()):
             norm = re.sub(r"\s+", " ", body)
             if key in seen:
-                if seen[key][1] != norm:
+                if seen[key][1] != norm and seen[key][0] != SHARED:
                     clash += 1
                     print(f"merge_bib: key {key} differs between {seen[key][0]} and {f.name}; kept {seen[key][0]}")
                 continue

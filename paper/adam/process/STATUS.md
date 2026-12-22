@@ -850,8 +850,23 @@ findings with status tags and hypotheses, limitations, where each number comes f
    held-out dataset; (iii) the two finalists and the merged design as plugins of the harness, with a gate on
    development data only; the frozen form is recorded as an amendment; (iv) the full benchmark on the cluster in
    the night window; (v) its adversarial review.
-3. Phase 4: the report (four findings sections are being written; the sections on matrix steps and on the
-   algorithm, the introduction and the discussion follow).
+3. Phase 4: the report (state at 23:33 on 2026-12-22). Written and verified: the five findings sections on the
+   mathematics (`sec_f1` to `sec_f5` with their appendix parts). Being written: the Methodology section and the
+   process appendix. To write after the benchmark: the section on the algorithm (`sec_f6`), the introduction, the
+   discussion, the abstract, the title. Then an assembly pass, with an independent check of every change:
+   - the per-section limit of 2.5 pages made the verifiers leave out or move text; in the assembled report these
+     are restored where a hypothesis or a scope is concerned: "a general strongly convex F with coupled
+     coordinates" and the hypotheses of the published Theorem 2.10 in `sec_f1`; the gloss of "mean flow" in the
+     caption of its figure; the cuts listed by the verifiers of `sec_f2` (Theorem B and the without-replacement
+     sentence moved to the appendix, the sentence on Theorem "sign" of paper II, three numbers of the appendix),
+     of `sec_f4` (its item F18) and of `sec_f5` (the displacement statement moved to the appendix, the Link
+     paragraph); originals of `sec_f2` are under the verifier's scratch folder only;
+   - notation of `sec_f5` against the common notation (phi_i for the table points, C and C+-, M and L); letters
+     reused in `sec_f4` (n, q, K), defined locally;
+   - the heading "Link with the three papers" of `sec_f3` (it discusses paper I and note O1 only), and the eleven
+     settings of its iteration check, whose figures are recorded in this file only (no note, no stored file);
+   - figures: fonts below 8 pt in `fig_f2`, heights between 1.3 and 2.2 in;
+   - bibliography: the six keys cited by several sections now have one merged entry (`refs_00shared.bib`).
 
 ## Compute jobs
 

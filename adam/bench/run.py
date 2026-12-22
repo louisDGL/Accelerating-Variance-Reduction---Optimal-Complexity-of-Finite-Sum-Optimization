@@ -115,6 +115,8 @@ def execute(prob, mod, cfg, seed, budget=core.BUDGET, stop_gap=None, stall=False
         prob.grads, prob.matrix = 0, 0.0
         t0 = time.perf_counter()
         cfg = mod.SPEC["default"](prob)
+        if G.get("override"):                     # tune --override (development gate): also on the default track
+            cfg = dict(cfg, **G["override"])
         setup_s, setup_g, setup_m = time.perf_counter() - t0, prob.grads, prob.matrix
     if stop_gap is None:
         ts = allowed_targets(prob, mod.SPEC)

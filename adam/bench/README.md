@@ -607,7 +607,7 @@ than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/process/B
   the residuals of the reference point kept (n K floats, the memory of a SAGA table) instead of recomputed at every
   update, so that an update is charged b gradients instead of 2b. The registered cost model charges "the second
   gradient of an SVRG-type step" and the published forms follow it; the checker of the added baselines pointed out
-  that for a linear model this second gradient can be read in a table (his estimate for `lkatyusha_cov` on MNIST:
+  that for a linear model this second gradient can be read in a table (that checker's estimate for `lkatyusha_cov` on MNIST:
   23.2 instead of 34.4 median passes to 1e-6, derived from stored iterates). Both forms are run and each counts as a
   method to beat. `lkatyusha_sr` also tunes `mu` (as `lkatyusha_mu`). Check (digits, b = 16, seed 10, 12 passes, the
   parent and the variant at the same constants): the iterates agree over the first 300 updates to a relative
@@ -623,5 +623,7 @@ step for SAGA with the mixed law); the shared random stream of the sketch and of
 (extra noise in ablations of the metric only).
 
 Traceability: `adam/bench/drive.py work` records, next to each result, the SHA-256 of the method file, of its engine,
-of `core.py` and of `run.py` (`<dataset>/_drive.json`); `drive.py stale --stage S` lists the cells produced by
-another version of the code than the present one.
+of `core.py` and of `run.py`, one stamp file per cell (`adam/results/bench/_stamps/<track>/<lam>/<dataset>/<method>.json`,
+written only when the job ended normally with unchanged code; the stamps travel in the bundles of
+`adam/results/bench_bundles/`); `drive.py stale --stage S` lists the cells produced by another version of the code
+than the present one, and those without a stamp.
