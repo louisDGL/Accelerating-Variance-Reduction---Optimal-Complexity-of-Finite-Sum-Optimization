@@ -15,7 +15,7 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T3 (wave 1), T5, T6 (new); T2, T4, N2, N3 and O1 are under attack; the design panel is running. Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1 (wave 1), T5, T6 (new); T2, T3, T4, N2, N3 and O1 are under attack; the design panel is running. Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -227,6 +227,23 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
     with independent batches (a fraction `e^-1` of stale entries per pass); the methods differ little once the
     conditioning is repaired, so a real gain must come from the sampling order or from the estimator.
 
+- **T3, Adam's law under discrete (lattice) noise** (`paper/adam/notes/t3_discrete.tex`, 10 pages, compiles;
+  `adam/checks/t3_lattice.py`; returned 20:07). **Under attack since 20:07** (proof audit by the session model, numerical
+  attack, prior art, then repair and recheck); the statuses below are the author's.
+  - Proved according to the author (dimension one, `eps = 0`, bounded samples, lattice laws included): for
+    `0 < beta2 < 1` and `beta1 < sqrt(beta2)`, every zero of the mean field satisfies
+    `b G* = C(beta1, beta2) kappa_3/sigma^2 + O(log^3 b / b)` (the proof does not use Theorem codim of paper II,
+    which does not apply; it reuses three of its lemmas); with a memory of `k >= 2` lags the remainder is
+    `b^(-(min(k,3)-1)/2)` up to logarithms; as `beta2 -> 1` at a fixed noise law every zero is
+    `c E[xi^3]/(2 E[xi^2]) + O((1-beta2)^2)`, batch size one included; for `beta1 = 0` Adam's mean field is exactly
+    that of sign descent on the noise plus an independent heavy-tailed term, so the constants cannot be uniform as
+    `beta2 -> 0`; an exact duality `b <-> n - b` without replacement.
+  - Exact numerics (samples in {-1, 2}): at `beta2 = 0` the zero locks onto the lattice (`b G*` = 0, +1, -1 by
+    residue of `b` mod 3, as in paper II); at `beta2 = 0.5` the spread between residues is 6e-11 at `b` about 30000;
+    at `beta2 = 0.01` it is 3.7 percent of `C`; half of the lock-in is lost at `b beta2 = 0.35`.
+  - Not proved according to the author: `beta1^2 >= beta2`, a sharp remainder, uniformity in `b` of the law as
+    `beta2 -> 1`, reshuffling, `eps > 0`.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -297,3 +314,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:56. T2 returned; its contradiction is launched (five agents).
 - 2026-12-22 19:57. Design panel launched (Phase 3a: four designers, four critics, two judges).
 - 2026-12-22 20:01. N3 returned (MNIST); its review is launched.
+- 2026-12-22 20:07. T3 returned (discrete noise); its contradiction is launched (five agents).

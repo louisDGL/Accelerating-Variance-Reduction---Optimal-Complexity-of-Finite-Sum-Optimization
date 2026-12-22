@@ -197,7 +197,7 @@ def part_C(rng, quick=False):
     lr0 = 0.05
     C = 24
     print(f"C. geometric cooldowns eta_t = 0.05 q^(t/n), 150 passes, {C} chains per q (CRN across q); on schedule if "
-          "D_T/eta_T^2 < 1e3")
+          "D_T/eta_T^2 < 1e3 (in parentheses: number with D_T/eta_T^2 < 1e6, i.e. not fallen off)")
 
     def scan(n, b1, b2, qs, order="iid", passes=150, seed=0):
         X, Y, lam, Ws = ls_data(n)
@@ -221,6 +221,7 @@ def part_C(rng, quick=False):
         for j, q in enumerate(qs):
             rr = ratio[j * C:(j + 1) * C]
             res[f"{q:g}"] = {"frac_on": float(np.mean(rr < 1e3)), "n_on": int(np.sum(rr < 1e3)),
+                             "n_below_1e6": int(np.sum(rr < 1e6)),
                              "median_ratio": float(np.median(rr)), "max_ratio": float(rr.max())}
         return res
 
@@ -247,7 +248,7 @@ def part_C(rng, quick=False):
         key = f"n={n},b1={b1},b2={b2},{order},passes={passes}"
         out[key] = {"q_star_b2^(n/2)": qstar, "by_q": res}
         print(f"  {key} (q* = b2^(n/2) = {qstar:.3f}): " +
-              ", ".join(f"q={q}: {res[q]['n_on']}/{C}" for q in res) + f"  ({time.time() - t0:.0f} s)", flush=True)
+              ", ".join(f"q={q}: {res[q]['n_on']}/{C} ({res[q]['n_below_1e6']})" for q in res) + f"  ({time.time() - t0:.0f} s)", flush=True)
     return out
 
 

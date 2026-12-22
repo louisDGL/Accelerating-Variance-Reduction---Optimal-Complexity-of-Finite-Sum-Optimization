@@ -329,25 +329,60 @@ def run_job(job, sizes, scale, workers, seed0, betas, rules):
     pool.close()
 
 
-def merge(files):
+def merge(files, tag=""):
     recs = []
     for f in files:
         for line in open(f):
             if line.startswith("T6JSON "):
-                recs.append(json.loads(line[7:]))
+                r = json.loads(line[7:])
+                r["kind"] = r["kind"] + tag
+                recs.append(r)
     old = json.load(open(OUT)) if os.path.exists(OUT) else {}
-    key = lambda r: "|".join(str(r[k]) for k in ("kind", "m", "n", "rule", "beta1", "beta2") if k in r) + \
-        ("|b%d" % r["b"] if "b" in r else "")
     table = old.get("records", {})
     for r in recs:
-        table[key(r)] = r
-    out = dict(note="paper/adam/notes/t6_matrix_family.tex", script="adam/checks/t6_matrix.py", records=table,
-               closed=old.get("closed", {}))
+        table[rkey(r["kind"], r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], r.get("b"))] = r
+    out = dict(note="paper/adam/notes/t6_matrix_family.tex", script="adam/checks/t6_matrix.py",
+               conventions="G* = (a1 E[z |z|_F^2] + a2 E[z z^T z])/(sigma^2 b); records keyed kind|m|n|rule|beta1|beta2[|b]; "
+                           "kind gauss = Gaussian constants, sim = zero of the simulated mean field, lag = same with L, R "
+                           "excluding the current gradient, suffix _r1 = first, smaller, independent round",
+               records=table, closed=old.get("closed", {}))
     json.dump(out, open(OUT, "w"), indent=1)
     print(f"merged {len(recs)} records, {len(table)} in {OUT}")
 
 
-def report():
+def rkey(kind, m, n, rule, b1, b2, b=None):
+    return "|".join(str(x) for x in (kind, m, n, rule, b1, b2)) + ("" if b is None else "|b%d" % b)
+
+
+def second_order(rule, m, n, b1, b2):
+    """(j, a1, a2) from the expansion (eq. second of the note) in 1 - beta2, relative order 1 - beta2 included."""
+    p, q = (0.25, 0.25) if rule == "S" else (0.5, 0.0)
+    c = cmix(b1, b2); s2 = (1 - b2) / (1 + b2); d2 = (1 - b1) * (1 - b2) ** 2 / (1 - b1 * b2 ** 2)
+    jn = 1 - c * (p * (m + 1) / n + q * (n + 1) / m) + s2 * (p * (p + 1) * (m + 1) / (2 * n) + q * (q + 1) * (n + 1) / (2 * m)
+                                                              + 2 * p * q / (m * n))
+    A2 = (c * (p / n + q / m)
+          - d2 * (p * (p + 1) * (m + 2) / n ** 2 + q * (q + 1) * (n + 2) / m ** 2 + p * q * (m + n + 4) / (m * n))
+          + c * s2 * (p * (p + 1) * (p + 2) * (2 * m + 3) / (6 * n ** 2) + q * (q + 1) * (q + 2) * (2 * n + 3) / (6 * m ** 2)
+                      + p * (p + 1) * q * (n * (m + 1) + 4) / (2 * n ** 2 * m) + p * q * (q + 1) * (m * (n + 1) + 4) / (2 * n * m ** 2)))
+    A1 = (-d2 * (p * (p + 1) / n ** 2 + q * (q + 1) / m ** 2 + 2 * p * q / (m * n))
+          + c * s2 * (p * (p + 1) * (p + 2) / (6 * n ** 2) + q * (q + 1) * (q + 2) / (6 * m ** 2)))
+    return jn * n ** (-p) * m ** (-q), A1 / jn, A2 / jn
+
+
+def muon_factor(b1):
+    return (1 - b1 ** 2) / (1 + b1 + b1 ** 2)
+
+
+def fmt(x, se):
+    """value(error on the last digits), two significant digits of the error."""
+    if not (se > 0):
+        return f"{x:.6g}"
+    e = int(math.floor(math.log10(se))) - 1
+    d = max(0, -e)
+    return f"{x:.{d}f}({int(round(se / 10 ** e))})"
+
+
+def report(latex=False):
     data = json.load(open(OUT)) if os.path.exists(OUT) else dict(records={}, closed={})
     rec = data.get("records", {})
     closed = {}
@@ -356,49 +391,129 @@ def report():
         q = (3 * math.sqrt(2) - 2) / 7 if (m, n) == (2, 2) else q_mc(m, n)
         a1, a2 = paper1(m, n, q)
         closed[f"paper1_{m}x{n}"] = dict(q=q, a1=a1, a2=a2, q_exact=(m, n) == (2, 2))
-        print(f"  {m}x{n}: q = {q:.5f}{' (exact)' if (m, n) == (2, 2) else ' (MC, 2e6 samples)'}  a1 = {a1:+.5f}  a2 = {a2:+.5f}  a1+a2 = {a1 + a2:.5f}")
-    print("== beta2 -> 1: a_2 ~ c * alpha_2(m,n), a_1 = O((1-beta2)^2); c = (1-b1)(1-b2)/(1-b1 b2)")
+        g = rec.get(rkey("gauss", m, n, "S", 0.0, 0.0))
+        extra = f"   chain MC: a1 = {fmt(g['a1'], g['a1_se'])}, a2 = {fmt(g['a2'], g['a2_se'])}" if g else ""
+        print(f"  {m}x{n}: q = {q:.5f}{' (exact)' if (m, n) == (2, 2) else ' (MC of singular values, 2e6 samples)'}  a1 = {a1:+.5f}  a2 = {a2:+.5f}"
+              f"  a1+a2 = {a1 + a2:.5f}{extra}")
+    print("== beta2 -> 1: a_2 ~ c * alpha_2(m,n), a_1 = O(c (1-beta2)); c = (1-b1)(1-b2)/(1-b1 b2)")
     for (m, n) in [(1, 1)] + SIZES:
         print(f"  {m}x{n}: alpha_2(S) = (m+n)/(4mn) = {limit_coeffs('S', m, n):.5f}   alpha_2(O) = 1/(2n) = {limit_coeffs('O', m, n):.5f}")
-    for (b1, b2) in BETAS:
-        print(f"  c({b1},{b2}) = {cmix(b1, b2):.6f}")
-    print("== Gaussian constants (chain Monte Carlo), value +- standard error")
+    allb = sorted({(r["beta1"], r["beta2"]) for r in rec.values()} | set(BETAS))
+    for (b1, b2) in allb:
+        print(f"  c({b1},{b2}) = {cmix(b1, b2):.6f}   s2 = {(1 - b2) / (1 + b2):.6f}   d2 = {(1 - b1) * (1 - b2) ** 2 / (1 - b1 * b2 ** 2):.6g}")
+    print("== 1 x 1 (Adam): a1 + a2 from the chain against the constant C of note T2")
+    for (b1, b2) in allb:
+        r = rec.get(rkey("gauss", 1, 1, "S", b1, b2))
+        if r and (b1, b2) in T2_C:
+            t2 = T2_C[(b1, b2)]
+            print(f"  ({b1},{b2}): a1+a2 = {fmt(r['a1'], r['a1_se'])}   T2: C = {t2:.6g}   ratio - 1 = {r['a1'] / t2 - 1:+.2e}"
+                  f"  ({(r['a1'] - t2) / r['a1_se']:+.1f} se)   j = {fmt(r['j'], r['j_se'])}")
+    print("== Gaussian constants (chain Monte Carlo), value(standard error), and the expansion in 1 - beta2")
+    rows = []
+    for (m, n) in SIZES:
+        for (b1, b2) in allb:
+            for rule in ("S", "O"):
+                r = rec.get(rkey("gauss", m, n, rule, b1, b2))
+                if not r:
+                    continue
+                c = cmix(b1, b2)
+                lead = c * limit_coeffs(rule, m, n)
+                txt = (f"  {m}x{n} {rule if (b1, b2) != (0.0, 0.0) else 'polar'} ({b1},{b2}): j = {fmt(r['j'], r['j_se'])}  a1 = {fmt(r['a1'], r['a1_se'])}"
+                       f"  a2 = {fmt(r['a2'], r['a2_se'])}  a1+a2 = {r['a1'] + r['a2']:.6f}")
+                row = [f"${m}\\times{n}$", rule if (b1, b2) != (0.0, 0.0) else "polar", f"$({b1:g},{b2:g})$", fmt(r['j'], r['j_se']),
+                       fmt(r['a1'], r['a1_se']), fmt(r['a2'], r['a2_se'])]
+                if b2 > 0:
+                    j2, a12, a22 = second_order(rule, m, n, b1, b2)
+                    txt += (f"  | leading c alpha_2 = {lead:.6f} (a2/lead = {r['a2'] / lead:.4f});  2nd order: j = {j2:.5f}, a1 = {a12:+.6f},"
+                            f" a2 = {a22:.6f} (a2/2nd = {r['a2'] / a22:.4f})")
+                    row += [f"{lead:.5f}", f"{a12:+.6f}", f"{a22:.6f}"]
+                else:
+                    row += ["--", "--", "--"]
+                rows.append(row)
+                print(txt)
+    if latex:
+        print("%% LaTeX rows, Gaussian table")
+        for row in rows:
+            print(" & ".join(row) + r"\\")
+    print("== direct simulation: fitted (a1, a2) at finite b against the Gaussian constants (first-order law)")
+    worst = {}
+    rows = []
+    chi = []
+    for (m, n) in SIZES:
+        for (b1, b2) in allb:
+            for rule in ("S", "O"):
+                g = rec.get(rkey("gauss", m, n, rule, b1, b2))
+                row = [f"${m}\\times{n}$", rule if (b1, b2) != (0.0, 0.0) else "polar", f"$({b1:g},{b2:g})$"]
+                if g:
+                    row += [f"{g['a1']:+.5f}", f"{g['a2']:.5f}"]
+                have = False
+                for b in BATCHES:
+                    r = rec.get(rkey("sim", m, n, rule, b1, b2, b)) or rec.get(rkey("sim_r1", m, n, rule, b1, b2, b))
+                    if not r or not g:
+                        continue
+                    have = True
+                    Q = Qmatrix(m, n)[0]
+                    pred = (2 * g["a1"] * Q + 2 * g["a2"] * Q @ Q.T @ Q) / math.sqrt(b)
+                    gs = np.array(r["gamma_star"]); se = np.array(r["gamma_se"])
+                    rel = np.linalg.norm(gs - pred) / np.linalg.norm(pred)
+                    relse = np.linalg.norm(se) / np.linalg.norm(pred)
+                    d2 = (r["a2"] - g["a2"]) / g["a2"]
+                    d2se = math.hypot(r["a2_se"], g["a2_se"]) / g["a2"]
+                    print(f"  {m}x{n} {rule} ({b1},{b2}) b={b:2d}: a1 = {fmt(r['a1'], r['a1_se'])}  a2 = {fmt(r['a2'], r['a2_se'])}  off = {r['offres']:.3f}"
+                          f"  last step {r['last_step_rel']:.0e} | law: a1 = {g['a1']:+.6f}, a2 = {g['a2']:.6f} | a2 sim/law - 1 = {d2:+.4f} +- {d2se:.4f}"
+                          f" | |zero - law|/|law| = {rel:.4f} +- {relse:.4f} | chain steps {r['chain_steps']:.1e} x {r['evals']}")
+                    row += [fmt(r['a1'], r['a1_se']), fmt(r['a2'], r['a2_se']), f"${100 * rel:.1f}\\pm{100 * relse:.1f}$"]
+                    if b not in worst or rel > worst[b][0]:
+                        worst[b] = (rel, relse, f"{m}x{n} {rule} ({b1},{b2})", d2, d2se)
+                    r1 = rec.get(rkey("sim_r1", m, n, rule, b1, b2, b))
+                    if r1 and r1 is not r:
+                        chi.append(((r1["a2"] - r["a2"]) / math.hypot(r1["a2_se"], r["a2_se"])) ** 2)
+                        chi.append(((r1["a1"] - r["a1"]) / math.hypot(r1["a1_se"], r["a1_se"])) ** 2)
+                if have:
+                    rows.append(row)
+    for b in sorted(worst):
+        w = worst[b]
+        print(f"== b = {b}: largest |zero - law|/|law| = {w[0]:.4f} +- {w[1]:.4f} at {w[2]} (a2 sim/law - 1 = {w[3]:+.4f} +- {w[4]:.4f})")
+    if chi:
+        print(f"== two independent rounds of the simulation: mean squared normalized difference of (a1, a2) = {np.mean(chi):.2f} over {len(chi)} numbers (expected 1)")
+    if latex:
+        print("%% LaTeX rows, simulation table")
+        for row in rows:
+            print(" & ".join(row) + r"\\")
+    print("== lagged preconditioner (L, R exclude the current gradient; momentum before the whitening), b = 8")
     for k in sorted(rec):
         r = rec[k]
-        if r["kind"] != "gauss":
+        if r["kind"] != "lag":
             continue
-        c = cmix(r["beta1"], r["beta2"])
-        lim = c * limit_coeffs(r["rule"], r["m"], r["n"])
-        extra = ""
-        if r["m"] == 1:
-            t2 = T2_C[(r["beta1"], r["beta2"])]
-            extra = f"  [T2: C = {t2:.6g}, ratio {r['a1'] / t2:.4f}]"
-            print(f"  1x1 {r['rule']} ({r['beta1']},{r['beta2']}): j = {r['j']:.5f}  a1+a2 = {r['a1']:.6f} +- {r['a1_se']:.1e}{extra}")
-            continue
-        print(f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}): j = {r['j']:.5f} +- {r['j_se']:.1e}  a1 = {r['a1']:+.6f} +- {r['a1_se']:.1e}"
-              f"  a2 = {r['a2']:+.6f} +- {r['a2_se']:.1e}  [c alpha_2 = {lim:.6f}, a2/(c alpha_2) = {r['a2'] / lim:.4f}]")
-    print("== direct simulation: fitted (a1, a2) at finite b against the Gaussian constants")
-    worst = None
-    for k in sorted(rec):
-        r = rec[k]
-        if r["kind"] != "sim":
-            continue
-        gk = "|".join(str(x) for x in ("gauss", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"]))
-        g = rec.get(gk)
-        line = (f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}) b={r['b']:2d}: a1 = {r['a1']:+.6f} +- {r['a1_se']:.1e}"
-                f"  a2 = {r['a2']:+.6f} +- {r['a2_se']:.1e}  offres = {r['offres']:.3f}  last step {r['last_step_rel']:.1e}")
-        if g:
-            Q = Qmatrix(r["m"], r["n"])[0]
-            pred = (2 * g["a1"] * Q + 2 * g["a2"] * Q @ Q.T @ Q) / math.sqrt(r["b"])
-            gs = np.array(r["gamma_star"]); se = np.array(r["gamma_se"])
-            rel = np.linalg.norm(gs - pred) / np.linalg.norm(pred)
-            relse = np.linalg.norm(se) / np.linalg.norm(pred)
-            line += f"  | theory a1 = {g['a1']:+.6f}, a2 = {g['a2']:+.6f}; |zero - law|/|law| = {rel:.4f} +- {relse:.4f}"
-            if worst is None or rel > worst[0]:
-                worst = (rel, relse, k)
-        print(line)
-    if worst:
-        print(f"== largest relative discrepancy between the simulated zero and the first-order law: {worst[0]:.4f} +- {worst[1]:.4f} at {worst[2]}")
+        g = rec.get(rkey("gauss", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"]))
+        s8 = rec.get(rkey("sim", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], 8))
+        txt = f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}): a1 = {fmt(r['a1'], r['a1_se'])}  a2 = {fmt(r['a2'], r['a2_se'])}"
+        if s8:
+            txt += f"   same-time rule at b = 8: a2 = {s8['a2']:.6f};  ratio lagged/same-time = {r['a2'] / s8['a2']:.4f} +- {r['a2_se'] / s8['a2']:.4f} (beta1 = {r['beta1']})"
+        print(txt)
+    print("== consequences: coefficient a1 + a2 (rank-one or independent-entry noise), per rule")
+    crow = []
+    for (m, n) in SIZES:
+        cl = closed[f"paper1_{m}x{n}"]
+        for (b1, b2) in allb:
+            if (b1, b2) == (0.0, 0.0):
+                continue
+            gS = rec.get(rkey("gauss", m, n, "S", b1, b2)); gO = rec.get(rkey("gauss", m, n, "O", b1, b2))
+            if not gS or not gO:
+                continue
+            mu = (cl["a1"] + cl["a2"]) * muon_factor(b1)
+            t2 = T2_C.get((b1, b2), float("nan"))
+            sg = muon_factor(b1) / 6
+            print(f"  {m}x{n} ({b1},{b2}): (S) {gS['a1'] + gS['a2']:.6f}  (O) {gO['a1'] + gO['a2']:.6f}  Muon(beta1) {mu:.6f}  Adam C {t2:.6f}  signum(beta1) {sg:.6f}"
+                  f"  | (S)/Muon = {(gS['a1'] + gS['a2']) / mu:.3f}  (O)/(S) = {(gO['a1'] + gO['a2']) / (gS['a1'] + gS['a2']):.3f}  (S)/Adam = {(gS['a1'] + gS['a2']) / t2:.3f}"
+                  f"  [limits: (O)/(S) -> {2 * m / (m + n):.3f}, (S)/Adam -> {(m + n) / (2 * m * n):.3f}]")
+            crow.append(" & ".join([f"${m}\\times{n}$", f"$({b1:g},{b2:g})$", f"{gS['a1'] + gS['a2']:.5f}", f"{gO['a1'] + gO['a2']:.5f}",
+                                    f"{mu:.5f}", f"{t2:.5f}", f"{sg:.5f}", f"{(gS['a1'] + gS['a2']) / mu:.2f}",
+                                    f"{(gO['a1'] + gO['a2']) / (gS['a1'] + gS['a2']):.3f}", f"{(gS['a1'] + gS['a2']) / t2:.3f}"]) + r"\\")
+    if latex:
+        print("%% LaTeX rows, consequences table")
+        for row in crow:
+            print(row)
     data["closed"] = closed
     if rec:
         json.dump(data, open(OUT, "w"), indent=1)
@@ -414,9 +529,11 @@ if __name__ == "__main__":
     ap.add_argument("--betas", default="all")
     ap.add_argument("--rules", default="S,O")
     ap.add_argument("--merge", nargs="+")
+    ap.add_argument("--tag", default="", help="suffix added to the kind of merged records (e.g. _r1)")
+    ap.add_argument("--latex", action="store_true")
     a = ap.parse_args()
     if a.merge:
-        merge(a.merge)
+        merge(a.merge, a.tag)
     elif a.job:
         if a.size == "all":
             sizes = ([(1, 1)] if a.job == "gauss" else []) + SIZES
@@ -425,4 +542,4 @@ if __name__ == "__main__":
         betas = BETAS if a.betas == "all" else [tuple(float(x) for x in s.split(":")) for s in a.betas.split(",")]
         run_job(a.job, sizes, a.scale, a.workers, a.seed, betas, a.rules.split(","))
     else:
-        report()
+        report(a.latex)

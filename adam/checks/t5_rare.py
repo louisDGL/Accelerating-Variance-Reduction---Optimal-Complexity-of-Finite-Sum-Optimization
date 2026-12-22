@@ -453,11 +453,59 @@ def part_H(res):
     res["H_b_dependence"] = rows
 
 
+def simulate_adabelief(a, lam, b1, b2, chains=4000, steps=20000, burn=None, seed=0):
+    """Direct simulation of the AdaBelief-type chain at frozen a (Poisson counts, eps = 0):
+    m_t = b1 m + (1-b1) g_t, s_t = b2 s + (1-b2) (g_t - m_t)^2, step m_t/sqrt(s_t); conditional estimator over K_t."""
+    rng = np.random.default_rng(seed)
+    k, P = count_law(lam, None)
+    yv = a - k
+    if burn is None:
+        burn = int(30 / (1 - b2) + 30 / lam)
+    m = np.full(chains, a - lam)
+    s = np.full(chains, lam * b1 * b1)
+    acc = np.zeros(chains)
+    cnt = 0
+    for t in range(burn + steps):
+        if t >= burn:
+            mm = b1 * m[:, None] + (1 - b1) * yv[None, :]
+            ss = b2 * s[:, None] + (1 - b2) * (yv[None, :] - mm) ** 2
+            acc += (mm / np.sqrt(ss)) @ P
+            cnt += 1
+        g = a - rng.poisson(lam, size=chains)
+        m = b1 * m + (1 - b1) * g
+        s = b2 * s + (1 - b2) * (g - m) ** 2
+    per = acc / cnt
+    return float(per.mean()), float(per.std(ddof=1) / math.sqrt(chains))
+
+
+def part_I(res):
+    print("\n== I. AdaBelief-type centred second moment, frequent regime (Poisson, lambda = 1): zero by interpolation ==")
+    rows = []
+    for b1, b2, seed in [(0.9, 0.99, 31), (0.9, 0.95, 32)]:
+        lam = 1.0
+        ra, _ = zero_rho(lam, None, b1, b2)
+        c = (1 - b1) * (1 - b2) / (1 - b1 * b2)
+        cab = b1**2 * c + c * (1 - b1) ** 2 * b1**3 / (1 - b1**3)
+        pred_ratio = cab * (1 + b1) / (2 * b1**2 * c)
+        pts = []
+        for rho in (1.0, 1.0 - 4 * (1 - ra)):
+            mc, se = simulate_adabelief(lam * rho, lam, b1, b2, seed=seed + int(rho * 1000))
+            pts.append((rho, mc, se))
+        (r1, f1, e1), (r2, f2, e2) = pts
+        rz = r1 - f1 * (r1 - r2) / (f1 - f2)
+        dz = abs((r1 - r2) / (f1 - f2)) * e1
+        rows.append(dict(b1=b1, b2=b2, lam=lam, rho_adam=ra, rho_adabelief=rz, se_rho=dz, pts=pts,
+                         pred_ratio_firstorder=pred_ratio, measured_ratio=(1 - rz) / (1 - ra)))
+        print(f"({b1},{b2}) lam=1: Adam 1-rho={1-ra:.5f}; AdaBelief 1-rho={1-rz:.5f} +- {dz:.5f} "
+              f"(ratio {(1-rz)/(1-ra):.3f}; first-order prediction vs the c-law {pred_ratio:.3f}); points {pts}")
+    res["I_adabelief"] = rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     args = ap.parse_args()
-    parts = "ABCDEFGH" if args.part == "all" else args.part.upper().replace(",", "")
+    parts = "ABCDEFGHI" if args.part == "all" else args.part.upper().replace(",", "")
     res = {}
     if os.path.exists(OUT):
         try:

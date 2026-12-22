@@ -206,9 +206,12 @@ In particular
 a_2=c\Big(\frac pn+\frac qm\Big)\big(1+O(1-\bt)\big),\qquad a_1=O\big(c\,(1-\bt)\big),\qquad
 \text{(S): }a_2\simeq c\,\frac{m+n}{4mn},\qquad\text{(O): }a_2\simeq\frac c{2n},
 \]
-and at fixed $\bo$ (where $d_2/c\to1-\bt$, $s_2\simeq\frac{1-\bt}2$) the leading coefficient of $a_1$ is negative:
-$a_1\simeq-c\,(1-\bt)\,\frac{19}{32n^2}$ for (O), and $a_1\simeq-c\,(1-\bt)\,\frac{27}{256}\big(\frac1{m^2}+\frac1{n^2}+\frac{32}{27mn}\cdot\frac{27}{32}\cdot\frac{32}{27}\big)$-type
-for (S) (evaluate \eqref{eq:second}; e.g.\ $-0.158\,c\,(1-\bt)$ for $2\times2$).
+and at fixed $\bo$ (where $d_2/c\simeq1-\bt$, $s_2\simeq\frac{1-\bt}2$) the leading coefficient of $a_1$ is negative:
+\[
+\text{(S): }a_1\simeq-c\,(1-\bt)\Big[\frac{65}{256}\Big(\frac1{m^2}+\frac1{n^2}\Big)+\frac1{8mn}\Big],\qquad
+\text{(O): }a_1\simeq-c\,(1-\bt)\,\frac{19}{32\,n^2},
+\]
+so that $a_1<0<a_2$, as in paper~I, and $a_1/a_2=O(1-\bt)$.
 For $m=n=1$, $p+q=\frac12$, \eqref{eq:second} gives $a_1+a_2=\frac c2\,(1+c+3s_2-6d_2/c)+O((1-\bt)^3)$, which is
 the expansion of note T2 (found there by a different route).
 \end{theorem}
@@ -242,31 +245,173 @@ for every $b\ge1$ (matrix analogue of H3; for $m=n=1$ it is $c\kappa_3/(2\sigma^
 For a general covariance the same computation gives
 $G^\ast\simeq-c\,\bar L^{p}\big(\E\big[\partial(L^{-p})_{\bar L}[\xi\xi^\top]\,\xi\big]\bar R^{-q}+\bar L^{-p}\E\big[\xi\,\partial(R^{-q})_{\bar
 R}[\xi^\top\xi]\big]\big)\bar R^{q}$, a contraction of $K_3/b^2$ with the Fr\'echet derivatives of the two matrix powers
-(for $p=1$, $q=0$: $c\,\E[zz^\top z]\,(\E[zz^\top])^{-1}\cdot\frac1b$ up to the order of the factors). Why only
+Why only
 $\E[zz^\top z]$: the coupling between the preconditioner and the momentum is $\E[(\xi\xi^\top)\xi]$ and
 $\E[\xi(\xi^\top\xi)]$, which are the same matrix moment; $\E[\xi\nF\xi^2]$ would need a preconditioner that depends on
 $\tr(gg^\top)$, and appears only through the fluctuations of $L,R$ at second order.
 
 \section{Monte Carlo confirmation}\label{sec:num}
 
-\paragraph{Gaussian constants \status{n}.} $j,t_\cA,t_\cB$ of \eqref{eq:jt} by stationary chains of standard Gaussian
-matrices (the tensors $\sum_kw_kX_k\otimes Y_k$ are exponential averages), with the exact control variate
-$\cP_{L,R}\to\cP_{L,R}-n^{-p}m^{-q}\Id$ in $t_\cA,t_\cB$; standard errors from independent groups of chains.
-\textsc{[Table~\ref{tab:gauss}: see below.]}
+\paragraph{Gaussian constants \status{n}.} $j,t_\cA,t_\cB$ of \eqref{eq:jt} are computed by stationary chains of
+standard Gaussian matrices (the tensors $\sum_kw_kX_k\otimes Y_k$ are exponential averages), with the exact control
+variate $\cP_{L,R}\to\cP_{L,R}-n^{-p}m^{-q}\Id$ in $t_\cA,t_\cB$ (its mean is zero by orthogonality of $\He_1$ and
+$\He_3$); standard errors from independent groups of chains ($64$ groups, $16$ worker processes of $1024$ chains).
+Table~\ref{tab:gauss}. Findings: (i) at $(0,0)$ the chain reproduces paper~I's closed form to $4$ digits; (ii) for
+$m=n=1$ it reproduces T2's $C$ (Theorem~\ref{thm:two}(d)); (iii) $a_1<0<a_2$ and $a_1+a_2>0$ in every case;
+(iv) the leading law $a_2\simeq c\,\alpha_2$ is $2\%$ off at $(0.9,0.99)$ and $10$ to $14\%$ off at $\bt=0.9$, and the
+second-order formula \eqref{eq:second} brings this down to at most $0.2\%$ at $\bt=0.99$ and $5\%$ at $\bt=0.9$
+(numbers in the table); (v) $a_1$ is $1$ to $3\%$ of $a_2$ at $\bt=0.9$ and about $0.5\%$ at $\bt=0.99$, with the
+sign and size of \eqref{eq:second}.
+
+\begin{table}[ht]\centering\footnotesize
+\begin{tabular}{lll|lll|lll}
+\toprule
+size & rule & $(\bo,\bt)$ & $j$ & $a_1$ & $a_2$ & $c\,\alpha_2$ & $a_1$, \eqref{eq:second} & $a_2$, \eqref{eq:second}\\
+\midrule
+% BEGIN GAUSS ROWS
+% END GAUSS ROWS
+\bottomrule
+\end{tabular}
+\caption{\status{n} Gaussian constants of Theorem~\ref{thm:two} (normalization \eqref{eq:a12}); value(standard error
+on the last digits). $c\,\alpha_2$: leading term of Theorem~\ref{thm:lim}; last two columns: expansion
+\eqref{eq:second}. ``polar'': $\bo=\bt=0$, both rules. Paper~I at $(0,0)$: see the text.}\label{tab:gauss}
+\end{table}
 
 \paragraph{Zeros of the simulated mean field \status{n}.} Per-sample law $z=(e-1)Q+(N-\inner NQQ)$, $e\sim\mathrm{Exp}(1)$,
 $N$ a standard Gaussian matrix, $Q$ a fixed generic matrix with $\nF Q=1$ and singular values proportional to
-$(0.9,0.436)$ for $m=2$ and $(0.8,0.5,0.33)$ for $m=3$ (random singular vectors). It has a density, covariance $I$,
+$(0.9,0.436)$ for $m=2$ and $(0.8,0.5,0.33)$ for $m=3$ (random singular vectors). It has a density, covariance $I$ and
 third cumulant $2\,Q^{\otimes3}$, hence $\E[z\nF z^2]=2Q$ and $\E[zz^\top z]=2QQ^\top Q$, which are not proportional. Batch
 means are sampled exactly ($\sum e_i\sim\Gamma(b)$). The stationary chains of $(M,L,R)$ are run at a frozen $G$ with
-common random numbers across $G$; the zero is found by a secant iteration with a scalar Jacobian (four evaluations;
-the last step moves the zero by less than $10^{-4}$ relative in every case); two control variates with exactly known
-means are used, $n^{-p}m^{-q}(M-G)$ and, for $\bt\ge0.9$, the first-order term of the delta method. The fitted
-$(a_1,a_2)$ are the least-squares coefficients of the zero on $2Q/b$ and $2QQ^\top Q/b$ in the singular basis of $Q$;
-``off'' is the relative norm of the part of the zero that the two moments do not explain. Standard errors from
-independent groups of chains. \textsc{[Table~\ref{tab:sim}: see below.]}
+common random numbers across $G$; the zero is found by a secant iteration with a scalar Jacobian started at $G=0$
+(four evaluations of the field; the last step moves the zero by less than $10^{-4}$ relative in every case); two
+control variates with exactly known means are used, $n^{-p}m^{-q}(M-G)$ and, for $\bt\ge0.9$, the first-order term
+of the delta method. The fitted $(a_1,a_2)$ are the least-squares coefficients of $b\,G^\ast$ on $2Q$ and $2QQ^\top Q$ in the
+singular basis of $Q$ (exactly determined for $m=2$, one degree of freedom left for $m=3$, plus all off-diagonal
+entries, which must vanish). Standard errors from independent groups of chains. The column ``gap'' is
+$\nF{G^\ast_{\rm sim}-G^\ast_{\rm law}}/\nF{G^\ast_{\rm law}}$ in percent, $G^\ast_{\rm law}$ from the Gaussian constants of
+Table~\ref{tab:gauss}, $\pm$ the same norm of the standard errors of the entries.
+
+\begin{table}[ht]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{tabular}{lll|ll|lll|lll}
+\toprule
+ & & & \multicolumn{2}{c|}{law (Table~\ref{tab:gauss})} & \multicolumn{3}{c|}{simulation, $b=8$} & \multicolumn{3}{c}{simulation, $b=32$}\\
+size & rule & $(\bo,\bt)$ & $a_1$ & $a_2$ & $a_1$ & $a_2$ & gap (\%) & $a_1$ & $a_2$ & gap (\%)\\
+\midrule
+% BEGIN SIM ROWS
+% END SIM ROWS
+\bottomrule
+\end{tabular}
+\caption{\status{n} Zero of the simulated stationary mean field against the first-order law; value(standard error on
+the last digits).}\label{tab:sim}
+\end{table}
+
+% BEGIN SIM TEXT
+% END SIM TEXT
 
 \section{Consequences}\label{sec:cons}
-\textsc{[to be completed]}
 
+\paragraph{Ranking of the rules \status{d} (given the laws), \status{n} (constants).} For isotropic covariance, write
+$\cA=\E[z\nF z^2]$, $\cB=\E[zz^\top z]$, $\mathsf C_{ij}=\E[z_{ij}^3]$. To first order the limit gradient is
+$\rho(\bo)(a_1^{\mathrm I}\cA+a_2^{\mathrm I}\cB)/(6\sigma^2b)$ for Muon with momentum, $\rho=(1-\bo^2)/(1+\bo+\bo^2)$ (paper~I),
+$(a_1\cA+a_2\cB)/(\sigma^2b)$ for (S) and (O), $C(\bo,\bt)\mathsf C/(\sigma^2b)$ for Adam applied entrywise (note T2) and
+$\rho(\bo)\mathsf C/(6\sigma^2b)$ for signum. When the two matrix moments coincide (rank-one per-sample gradients, the
+case of a linear layer; or independent, identically skewed entries, for which also $\mathsf C=\cA=\cB$) every rule
+is described by one number, $a_1+a_2$ or $C$, and the three metrics (norm of the limit gradient, distance
+$H^{-1}G^\ast$ to the minimizer, excess loss $\frac12\inner{G^\ast}{H^{-1}G^\ast}$) rank the rules in the same order.
+Table~\ref{tab:cons}.
+
+\begin{table}[ht]\centering\footnotesize
+\begin{tabular}{ll|ccccc|ccc}
+\toprule
+size & $(\bo,\bt)$ & (S) & (O) & Muon($\bo$) & Adam & signum($\bo$) & (S)/Muon & (O)/(S) & (S)/Adam\\
+\midrule
+% BEGIN CONS ROWS
+% END CONS ROWS
+\bottomrule
+\end{tabular}
+\caption{Coefficient of $\cA/(\sigma^2b)$ in the first-order limit gradient when $\cA=\cB$: $a_1+a_2$ for (S), (O)
+(Table~\ref{tab:gauss}), $\rho(\bo)(a_1^{\mathrm I}+a_2^{\mathrm I})/6$ for Muon with momentum $\bo$ (paper~I), $C(\bo,\bt)$
+for Adam (note T2, unreviewed) and $\rho(\bo)/6$ for signum, the last two for independent entries only. Limits as $\bt\to1$:
+(O)/(S)$\,\to2m/(m+n)$, (S)/Adam$\,\to(m+n)/(2mn)$.}\label{tab:cons}
+\end{table}
+
+\begin{itemize}[leftmargin=1.4em,itemsep=1pt]
+\item \emph{Memory on the second moment trades the median for the mean.} At fixed $\bo$ the bias of (S), (O) goes
+from Muon's ($\bt=0$) to $0$ like $c\simeq(1-\bt)$ times $\frac pn+\frac qm$ ($\bt\to1$). It is not monotone in
+between when $\bo>0$: at $(0.9,0.9)$ the two-sided rule has a \emph{larger} first-order bias than Muon with the same
+momentum (ratio in Table~\ref{tab:cons}), as Adam has against signum (note T2); at $(0.9,0.99)$ it is three to four
+times smaller.
+\item \emph{Matrix rules against Adam.} For independent entries the matrix rules divide Adam's bias per entry by a
+dimension factor, which tends to $2mn/(m+n)$ for (S) and to $n$ for (O) as $\bt\to1$: the same ``large matrix''
+mechanism as in paper~I (Corollary \emph{dim}), with other constants. Adam sees only the own cumulants
+$\E z_{ij}^3$; (S) and (O) see $\cA$ and $\cB$, and almost only $\cB$ when $\bt$ is close to $1$; neither dominates for
+all noise laws (the examples of Corollary \emph{compare} of paper~I apply).
+\item \emph{Excess loss \status{d}.} If the noise does not depend on the parameter and the method converges to the
+zero of its mean field, $W_b-W_\ast=H^{-1}G^\ast+o(1/b)$ and
+$F(W_b)-F(W_\ast)=\frac1{2b^2\sigma^4}\inner{g}{H^{-1}g}+o(b^{-2})$ with $g=a_1\cA+a_2\cB$, exactly as in paper~I
+(Theorem \emph{state}); for $\bt\to1$ this is $\frac{c^2}{2b^2\sigma^4}(\frac pn+\frac qm)^2\inner{\cB}{H^{-1}\cB}$:
+quadratic in $1-\bt$.
+\end{itemize}
+
+\paragraph{Can an exponent cancel the bias? \status{d}} Not at leading order in $1-\bt$ with nonnegative exponents:
+the coefficient $c(\frac pn+\frac qm)$ vanishes only for $p=q=0$ (momentum SGD). Among the scale-invariant rules
+$p+q=\frac12$ it is linear in $p$ and minimal at the vertex that puts all the whitening on the Gram matrix of the
+\emph{smaller} dimension ($p=\frac12$, $L=\sum u_kg_kg_k^\top\in\R^{m\times m}$ when $m\le n$): $a_2\simeq c/(2\max(m,n))$,
+against $c\,(m+n)/(4mn)$ for (S) and $c/(2\min(m,n))$ for the one-sided rule on the wrong side. So the one-sided
+rule on the small side, which is also the cheapest, has the smallest first-order bias of the family; for $m=n$ the
+three coincide at leading order (at $\bt\le0.9$, (S) is lower than (O) by about $1\%$ for $2\times2$,
+Table~\ref{tab:cons}). Full Kronecker whitening $p=q=\frac12$ doubles the coefficient of (S). A negative exponent on one
+side ($q<0$, e.g.\ $L^{-1}MR^{1/2}$ for $n=2m$) cancels the leading term only, and is not a sensible rule. In the
+grid of Table~\ref{tab:gauss} no pair $(\bo,\bt)$ cancels the bias ($a_1+a_2>0$ and $a_2>0>a_1$ throughout)
+\status{n}.
+
+\begin{proposition}[lagged preconditioner]\label{prop:lag}\status{p}
+Let $L',R'$ be built from the gradients of lags $k\ge1$ only ($L_{t-1},R_{t-1}$ in place of $L_t,R_t$), positive
+definite with $\E[\|L'^{-p}\|\,\|R'^{-q}\|\,\nF{g}]<\infty$, $p,q\ge0$.
+\textup{(a)} If $\bo=0$, the mean field is $\Phi_{\rm lag}(G)=\E[L'^{-p}\,G\,R'^{-q}]$, and
+$\inner G{\Phi_{\rm lag}(G)}=\E\nF{L'^{-p/2}GR'^{-q/2}}^2>0$ for $G\ne0$: the only zero is $G=0$, for every noise law,
+every batch size and every $\bt$. The bias is exactly zero, not only to first order.
+\textup{(b)} The same holds for every $\bo$ if the momentum is applied after the whitening,
+$D_t=\bo D_{t-1}+(1-\bo)L_{t-1}^{-p}g_tR_{t-1}^{-q}$ (the order of operations of ADOPT in the scalar case).
+\end{proposition}
+\begin{proof}
+$g_0=G+\xi_0$ is independent of $(L',R')$, which are functions of the older gradients, and $\E g_0=G$; the stationary
+mean of an exponential average is the mean of its input.
+\end{proof}
+\noindent\emph{With the momentum applied before the whitening} \status{d}: $D_t=L_{t-1}^{-p}M_tR_{t-1}^{-q}$ keeps the
+coupling of the lags $k\ge1$, $\sum_{k\ge1}w_ku_{k-1}=\bo\,c$: the leading bias is only multiplied by $\bo$ (by
+$\bo^{\ell}$ for a lag $\ell$). \status{n} Simulation, $2\times3$, $b=8$ (script, job \texttt{lag}): see
+Section~\ref{sec:num} text below. For a root recomputed every $f$ steps from statistics that include the gradient
+of the refresh step (stale roots, as in distributed implementations of Shampoo), the same count gives the average
+factor $(1-\bo^f)/(f(1-\bo))$ on the leading bias \status{h}: $1/f$ without momentum, but only $0.2$ for $\bo=0.9$,
+$f=50$.
+% BEGIN LAG TEXT
+% END LAG TEXT
+
+\paragraph{What this suggests for an algorithm \status{h}.} (1) \emph{Whiten with the previous preconditioner, then
+average}: $D_t=\mathrm{EMA}_{\bo}\big(L_{t-1}^{-p}G_tR_{t-1}^{-q}\big)$ has no bias in the frozen-gradient model
+(Proposition~\ref{prop:lag}), at no cost; it is the matrix form of ADOPT and of the cross-fitted preconditioner of
+Nayak et al.\ (arXiv:2605.20756, as read by the literature agent, note \path{lit_matrix_family_sota.md}, Part A; not
+re-opened here), which treats the coupling term without a formula. The price is that the direction is no longer
+bounded (Lemma~\ref{lem:bound} uses that $g_t$ is inside $L_t,R_t$), so heavy-tailed noise needs clipping, and
+$\bt=0$ (Muon) is excluded. (2) With the usual order, the bias is proportional to $c$: take $1-\bt\ll1-\bo$, and
+prefer the one-sided rule on the small side. (3) The lag alone does not help when $\bo$ is close to one. None of
+this has been tested on a training problem here.
+
+\section{What is open, and what a verifier should attack}
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item \status{o} The law \eqref{eq:law} is formal: no control of the Edgeworth remainder for a functional of
+infinitely many lags, no proof that the zero is unique (the field is not a gradient for $\bt>0$ as far as we know),
+no convergence theorem for the iteration. The numerical evidence is for one noise law with a density.
+\item The expansion \eqref{eq:second} is a long hand computation. Its checks: the scalar reduction to T2's
+formula (which also tests the mixed terms, since $(p,q)=(\frac14,\frac14)$ and $(\frac12,0)$ must agree for
+$m=n=1$, and do), and Table~\ref{tab:gauss}. The split between $\cA$ and $\cB$ at second order rests on the three Hermite
+projections of degree five and on $\E[WAW]$; attack these first.
+\item The simulation shows gaps of a few percent at $b=8$ that shrink at $b=32$; with two batch sizes the $1/b$ decay
+of the gap is plausible, not established.
+\item Lattice noise (paper~II's question) is not addressed: for $\bt>0$ the map is smooth at the scale of the noise
+(H4), which suggests that the law holds for discrete noise in every size, including $1\times1$; open.
+\item Non-isotropic covariance: the law \eqref{eq:law} and the leading term \eqref{eq:fixedb} are written, no closed
+form; the Kronecker-factored case is the natural next step.
+\end{enumerate}
 \end{document}

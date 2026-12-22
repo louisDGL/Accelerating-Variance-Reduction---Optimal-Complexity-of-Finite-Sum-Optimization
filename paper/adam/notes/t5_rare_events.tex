@@ -9,9 +9,31 @@
 {\small Adam study, agent T5, 22 December 2026. Version 1 (analytic part; numbers being added). Not reviewed.}
 \end{center}
 
-\paragraph{Status of this version.} Analytic statements written; the numerical sections are being filled by
-\texttt{adam/checks/t5\_rare.py}. Status tags: \status{p} proved here (complete argument, hypotheses listed),
-\status{d} derived (formal), \status{n} numerical, \status{h} heuristic, \status{o} open.
+\paragraph{Main results.} Status tags: \status{p} proved here (complete argument, hypotheses listed),
+\status{d} derived (formal), \status{n} numerical, \status{h} heuristic, \status{o} open. Model: one logit, gradient
+$p-K/b$, $K\sim\mathrm{Bin}(b,\pi)$, $\lambda=b\pi$, $\varepsilon=0$ unless stated, $\bo^2<\bt$.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item \status{p} The mean field depends on $p$ through $a=bp$ only and converges, as $b\to\infty$ at fixed
+$\lambda$, to that of Poisson counts (explicit bound); the corrections are $O(\pi)$ (\status{n}: exactly $\propto1/b$).
+\item \status{p}+\status{d} In the scaling limit $\lambda\to0$, $\bt\to1$, $\kappa=(1-\bt)/\lambda$ fixed, random
+arrivals give $p_{\rm eq}/\pi=(1-\kappa/2)_+$ \emph{exactly} (the identity $\E(1+V)^{-1/2}=(1-\frac\kappa2)\E V^{-1/2}$ for
+Poisson shot noise is proved; the limit is derived), against Kar's periodic $\kappa/(2(e^{\kappa/2}-1))=1-\kappa/4+\dots$
+The factor two is the excess of second moment an occurring step sees over a quiet one: one full occurrence for
+memoryless arrivals, half of one for periodic arrivals; renewal arrivals give $1-\rho\approx\frac\kappa4(1+\mathrm{CV}_T^2)$
+\status{d}.
+\item \status{p} Collapse threshold: $\E v_0^{-1/2}<\infty$ iff $\Prob(K=0)<\sqrt{\bt}$, i.e.\
+$\lambda_P:=-\ln\Prob(K=0)>\ell/2$, $\ell=\ln(1/\bt)$ (in the scaling limit $\kappa=2$).
+\item \status{p} Rare regime ($\lambda_P<\ell/2$): explicit two-sided bounds; $\ln(p_{\rm eq}/\pi)=\frac{\ell}{2\lambda}
+\ln(\lambda S)+\ln\frac{\sqrt{1-\bt}}{\lambda}+O(1)$ for $\bo<\sqrt\bt$ (H11's leading order, proved).
+\status{d} constant: $p_{\rm eq}/\pi\sim\frac12e^{\ell T/2}\,\frac{\sqrt{1-\bt}}\lambda(\lambda S)^{\ell/(2\lambda)}$,
+confirmed to $0.1$ percent \status{n}; H11's closed form is too high by $2e^{-\ell T/2}=2.41$--$4.31$.
+\item \status{p} $\varepsilon>0$: $p_{\rm eq}/\pi\to b\varepsilon S_\varepsilon$ as $\lambda\to0$.
+\item Remedies: the ADOPT order is exactly unbiased \status{p}; the delayed denominator $m_t/\sqrt{v_{t-1}}$ keeps a
+fraction $\bo$ of the bias and $\rho\to1-\bo$ in the rare regime (\status{p} formula, \status{d}+\status{n} values);
+AMSGrad unbiased once $\hat v$ freezes \status{d}; AdaBelief-type centring does not help and has no rest point in the
+rare regime \status{d}; an offset $-C(1-2p)/b$ removes the first-order bias and overshoots in the rare regime
+\status{d}+\status{n}.
+\end{enumerate}
 
 \section{Model and an exact decomposition}
 
@@ -106,7 +128,10 @@ $V=e^{-\kappa U}/(1-e^{-\kappa})$, and $V'=e^{-\kappa}/(1-e^{-\kappa})$; then $\
 \kappa/(2(e^{\kappa/2}-1))$, which is exactly Theorem~4(iv) of Kar (read on the rendered page 4 of arXiv:2609.37535:
 ``If $N\to\infty$ with $\beta_2=1-\kappa/N$ for a fixed $\kappa>0$, then $p^\star/q_i\to\rho(\kappa):=
 \kappa/(2(e^{\kappa/2}-1))$'', under his assumptions (A1) one occurrence exactly every $N$ steps, (A2) small step,
-$\beta_1=0$, $\epsilon=0$). \emph{Random (Bernoulli or Poisson) arrivals}: the past is independent of the present,
+$\beta_1=0$, $\epsilon=0$). Kar's own scope, as stated on the same page: Theorem~4 assumes periodic arrivals, $\beta_1=0$, $\epsilon=0$ and (A2),
+and ``Theorem~4 does not address $\beta_1>0$, random arrivals, or the rows of $W$''; his Theorem~3 (rendered page 3) is
+the sign-descent statement $\E[b_{t+1,i}-b_{t,i}\mid\mathcal F_t]\le-\eta(1-2\pi_i)$, $\pi_i=1-(1-q_i)^B$.
+\emph{Random (Bernoulli or Poisson) arrivals}: the past is independent of the present,
 so $V'\overset d=V$, where $V=\sum_ie^{-\kappa\tau_i}$ over a unit Poisson process on $(0,\infty)$.
 
 \begin{proposition}[the scaling function of random arrivals is exactly linear]\label{prop:linear}
@@ -163,8 +188,8 @@ $v_0=(1-\bt)\bt^jW$ with $W=K_*^2+\sum_{i\ge1}\bt^iK_{j+i}^2$, $K_*$ distributed
 $W$ does not depend on $j$ (independent lags). Hence, exactly,
 $\E v_0^{-1/2}=q\,\E[W^{-1/2}]\,(1-\bt)^{-1/2}\sum_{j\ge0}\rho_2^{\,j}$ with $\rho_2=e^{-\lambda_P}\bt^{-1/2}$ and
 $0<\E W^{-1/2}\le1$: finite iff $\rho_2<1$. For $a\in(0,1/2)$, $v\ge(1-2a)v_0$, so $D(a)\le a\E[v_0^{-1/2}]/
-\sqrt{1-2a}$, and $D=U\ge U_{\rm low}$ at a zero gives the bound. If $\rho_2\ge1$, $v\downarrow v_0$ as $a\downarrow0$
-and Fatou's lemma gives $D(a)/a=\E v^{-1/2}\to\infty$.
+\sqrt{1-2a}$, and $D=U\ge U_{\rm low}$ at a zero gives the bound. If $\rho_2\ge1$, $v\to v_0>0$ pointwise as $a\to0$ and
+Fatou's lemma gives $\liminf D(a)/a=\liminf\E v^{-1/2}\ge\E v_0^{-1/2}=\infty$.
 \end{proof}
 
 The threshold $\lambda_P=\ell/2$ reads $\Prob(\text{class absent from a minibatch})=\sqrt{\bt}$ (sign descent,
@@ -183,13 +208,16 @@ Then, with $U_{\rm low}(a)=q\sum_jw_je^{-\lambda_Pj}\big(a^2+(1-\bt)\bt^j+\bt^{j
 \sqrt{1-\bt}\,\Bigg[\frac{e^{-\lambda_P}\,U_{\rm low}(a)}{1+\frac{q}{(\rho_2-1)\sqrt{1-2a}}}\Bigg]^{\theta}
 \ \le\ a\ \le\ \sqrt{1-\bt}\,\Big[e^{\lambda_P}\Big(1+\frac{\mu_2}{1-\bt}\Big)^{1/2}\frac{qS}{\sqrt{1-2a}}\Big]^{\theta}
 \]
-(the upper bound needs $r<1$, i.e.\ $\bo<\sqrt\bt$; the lower bound does not). As $\lambda\to0$ at fixed
+(with $\bo^2<\bt$ throughout, so that $\phi$ is defined; the upper bound needs $r<1$, i.e.\ $\bo<\sqrt\bt$; the
+lower bound does not; uniqueness of the zero is not proved here). As $\lambda\to0$ at fixed
 $(\bo,\bt)$ with $\bo<\sqrt\bt$, both brackets are $\lambda S(1+O(s))$, hence
 \[
 \ln\frac{p_{\rm eq}}\pi=\frac{\ell}{2\lambda}\ln(\lambda S)+\ln\frac{\sqrt{1-\bt}}{\lambda}+O(1),
 \]
-with the $O(1)$ explicit: asymptotically $-\frac54-\frac\ell2\frac{1+r}{1-r}+O(\ell)\le\ln(\rho/\rho_{\rm H11})\le
-\frac14+O(\ell)$ for $\bt\to1$, $\rho_{\rm H11}=(\sqrt{1-\bt}/\lambda)(\lambda S)^\theta$.
+with the $O(1)$ explicit: as $\lambda\to0$,
+$-\frac54-\frac{3\ell}4-\frac\ell2\frac{r}{1-r}+o(1)\le\ln(\rho/\rho_{\rm H11})\le\frac\ell4+\frac{\ell}{4(1-\bt)}+o(1)$,
+$\rho_{\rm H11}=(\sqrt{1-\bt}/\lambda)(\lambda S)^\theta$ (so $[-\frac54,\frac14]$ up to $O(\ell/(1-r))$ when
+$\bt\to1$).
 \end{theorem}
 \begin{proof}
 \emph{$D$ from below.} On the event ``no occurrence at lags $<n$'' (probability $e^{-\lambda_Pn}$, independent of the
@@ -307,8 +335,8 @@ no variance cost; but in the rare regime it gives $\rho\approx C/\lambda\approx\
 bounded, hence (O1) biased for other noise laws.
 
 \paragraph{Ranking \status{d} (for the rare-class problem; numerics in Section~\ref{sec:num}).}
-\begin{center}\small
-\begin{tabular}{lllll}
+\begin{center}\footnotesize
+\begin{tabular}{p{2.3cm}p{2.6cm}p{3.1cm}p{2.3cm}p{4.2cm}}
 \toprule
 rule & frequent regime ($1-\rho$) & rare regime ($\rho$) & bounded in $g_t$? & cost\\
 \midrule
@@ -329,7 +357,7 @@ finite-memory implies biased) seen on this noise family. The price of the ADOPT 
 absence, $v_{t-1}\approx a^2$ and an occurrence produces a step of order $K/a=1/(\lambda\rho)$: at $p=\pi$ the rule
 pushes down by about $1$ at each quiet step and up by about $1/\lambda$ at each occurrence (mean zero, second moment
 $\approx1/\lambda$) \status{d}; the mean-field description then needs a learning rate small against $\lambda$. A practical compromise suggested by the law (not tested):
-a per-coordinate $\bt$ with $1-\bt_i\le2\delta\lambda_i$ for the output coordinates of rare classes, or the ADOPT
+a per-coordinate $\bt$ with $1-\beta_{2,i}\le2\delta\lambda_i$ for the output coordinates of rare classes, or the ADOPT
 order with a clipped normalized gradient (which brings a bias back, of a size not computed here \status{o}).
 
 \section{Consequences for language models (item 6) \status{h}}\label{sec:lm}
@@ -340,10 +368,11 @@ frequency, $\lambda=b\pi$ its expected number of occurrences per batch. Under th
 learning rate, training long enough, the other logits frozen, no weight decay) Table~\ref{tab:lm} gives
 $p_{\rm eq}/\pi$ \status{n}, and Table~\ref{tab:thr} the values of $\lambda$ below which the underestimate exceeds
 $10$, $50$ and $90$ percent. In the scaling limit these thresholds are $\lambda=5(1-\bt)$, $(1-\bt)$ and
-$\frac59(1-\bt)$ exactly (Proposition~\ref{prop:linear}, $\rho=1-\kappa/2$). Example: with $\bt=0.95$ and $b=10^6$
-tokens per batch, a token of frequency below about $5\times10^{-8}$ loses half of its probability at Adam's rest point,
-and below about $2.5\times10^{-8}$ it collapses; with $\bt=0.999$ the same happens a thousand times further down the
-frequency scale. What the model leaves out: (i) shared parameters (embeddings, hidden layers) couple the logits;
+$\frac59(1-\bt)$ exactly (Proposition~\ref{prop:linear}, $\rho=1-\kappa/2$); at finite $\bt$ they are
+$2.6$--$5.0$, $0.67$--$0.99$ and $0.31$--$0.45$ times $1-\bt$ (Table~\ref{tab:thr}). Example: with
+$(\bo,\bt)=(0.9,0.95)$ and $b=10^6$ tokens per batch, a token of frequency below $3.9\times10^{-8}$ loses half of its
+probability at Adam's rest point and below $1.7\times10^{-8}$ ninety percent of it; with $\bt=0.999$ the same happens
+at $9.8\times10^{-10}$ and $4.5\times10^{-10}$. What the model leaves out: (i) shared parameters (embeddings, hidden layers) couple the logits;
 (ii) a contextual logit sees a context-dependent $p$, so the relevant $\lambda$ is that of the contexts where the token
 is plausible, not its global frequency (Kar's caveat on ``the rows of $W$'', rendered page 4); (iii) time: during a
 long absence the logit falls by about one learning rate per step ($D\approx1$), so $\ln\rho=-L$ needs about $L/\eta$
@@ -352,6 +381,139 @@ in a finite run, and the practical floor is set by the training length or by $\v
 schedules and bias corrections are not modelled.
 
 \section{Numerics}\label{sec:num}
-(being added)
+
+All numbers come from \texttt{adam/checks/t5\_rare.py} (parts A--H; about five minutes on one core), stored in
+\texttt{adam/results/t5\_rare.json}.
+
+\paragraph{Instrument \status{n}.} An evaluator of $\phi$ written for this note, which does not import N1's library:
+the Laplace representation (H9; Proposition ``exact'' of note T2) on a grid in $y=\ln t$ whose step divides $\ell$, so
+that the factor of lag $k$ is the factor of lag $0$ shifted by $k$ grid blocks; the products over the infinitely many
+lags become strided cumulative sums and the momentum sums a first-order recursion, with the lags below the grid summed
+analytically; $\varepsilon>0$ through the kernel $(\pi t)^{-1/2}(1-\sqrt\pi x\,\mathrm{erfcx}(x))$, $x=b\varepsilon
+\sqrt t$; counts with probability below $e^{-92}$ dropped; zeros by Brent's method in $\ln\rho$ (tolerance $10^{-10}$).
+
+\paragraph{A. Against N1 \status{n}.} Thirteen zeros of N1's tables (Section 2.1 of
+\texttt{paper/adam/notes/n1\_numerics.md}), from $\rho=0.9956$ down to $\rho=5.08\times10^{-59}$, $b=8$ and $512$,
+six $(\bo,\bt)$: ratio T5/N1 between $0.99982$ and $1.00023$, i.e.\ agreement to the four or five digits printed by
+N1. Deepest: $(0,0.95)$, $\lambda=10^{-3}$, $b=8$: $5.083000\times10^{-59}$ (N1: $5.083\times10^{-59}$); $b=512$:
+$5.032021\times10^{-59}$ (N1: $5.032\times10^{-59}$).
+
+\paragraph{B. Direct simulation \status{n}.} The $(m,v)$ chain simulated at frozen $p$, $4000$ chains, $12000$ steps
+after a burn-in of $30/(1-\bt)+30/\lambda$ steps, conditional estimator (exact average over the current count given
+the past), standard error over chains; four settings ($(0,0.95)$ with $\lambda=0.05,0.02$; $(0.9,0.95)$, $\lambda=0.02$;
+$(0.9,0.99)$, $\lambda=0.05$; $b=8$) at $p/p_{\rm eq}=0.5,1,2$: twelve comparisons with the quadrature, $\max\abs z=1.77$;
+at the zero the simulated field is $-1.5\times10^{-5}$ to $2.5\times10^{-4}$ ($\pm1.0$ to $3.3\times10^{-4}$), against
+$\abs\phi=0.03$--$0.2$ at $p/p_{\rm eq}=0.5,2$. Together with A this reproduces N1's collapse with two methods that
+share no code with N1.
+
+\paragraph{C. Rare regime \status{n}.} Poisson counts, exact zeros against the three closed forms
+(ratio closed form/exact):
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+$(\bo,\bt)$ & $1/K_\infty$ & $\theta$ & H11 crude & $K_\infty\rho_{\rm H11}$ & $\rho_{\rm ref}$\\
+\midrule
+$(0,0.95)$ & $2.405$ & $2.56/8.55/25.6/51.3$ & $3.25/2.59/2.46/2.43$ & $1.35/1.08/1.02/1.01$ & $0.98/0.995/0.998/0.999$\\
+$(0.9,0.95)$ & $2.734$ & $2.56/8.55/25.6/51.3$ & $3.64/2.93/2.80/2.76$ & $1.33/1.07/1.02/1.01$ & $0.95/0.99/0.995/0.998$\\
+$(0.95,0.95)$ & $4.305$ & $2.56/8.55/25.6/51.3$ & $5.08/4.43/4.34/4.32$ & $1.18/1.03/1.01/1.00$ & $0.74/0.92/0.97/0.985$\\
+$(0,0.99)$ & $2.412$ & $2.51/5.03/10.1$ & $3.30/2.76/2.57$ & $1.37/1.14/1.07$ & $0.98/0.99/0.996$\\
+$(0.9,0.99)$ & $2.449$ & $2.51/5.03/10.1$ & $3.35/2.80/2.61$ & $1.37/1.14/1.07$ & $0.98/0.99/0.995$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Richardson extrapolation in $1/\theta$ of the column $K_\infty\rho_{\rm H11}$ from $\theta=25.6,51.3$ gives
+$1.000$, $1.000$, $0.999$ for the three $\bt=0.95$ rows: the constant, including the Euler--Maclaurin term
+$e^{\ell/4}$ ($1.3$ percent), is confirmed to about $0.1$ percent. The crude form of H11 tends to $1/K_\infty$ times
+the exact zero (N1's ``factor $2.5$ to $5$'' is $1/K_\infty$ plus an
+$O(1/\theta)$ excess); $K_\infty\rho_{\rm H11}$ is within $1$--$2$ percent at $\theta\approx25$ and the refined form
+within $5$ percent from $\theta\approx2.5$ and $1.5$ percent from $\theta\approx5$ (except $(0.95,0.95)$, where
+$r=0.975$ makes the expansion of $U$ slow). The proved bounds of Theorem~\ref{thm:rare} hold at all $33$ points tested,
+with lower/exact in $[0.45,0.74]$ and upper/exact in $[3.2,6.6]$ for $\theta\ge2.5$; at $\theta=1$--$1.3$ the lower
+bound falls to $0.02$--$0.49$ of the exact zero ($\rho_2\to1$).
+
+\paragraph{D. Factor two \status{n}.} The quadrature of $\rho_{\rm rand}(\kappa)$ returns $1-\kappa/2$ to five digits
+for $\kappa\in[0.05,1.95]$ (a check of the quadrature; the identity is proved), against
+$\rho_{\rm per}=0.9752,0.7708,0.5905$ at $\kappa=0.1,1,1.95$. Thresholds of the scaling functions: $\rho=0.9,0.5,0.1$
+at $\kappa=0.2,1,1.8$ (random) and $0.414,2.513,7.23$ (periodic).
+
+\paragraph{E. $\varepsilon>0$ \status{n}.} $\rho/(b\varepsilon S_\varepsilon)=1.0023$--$1.0195$ at $\lambda=10^{-5}$
+(nine cases: $(\bo,\bt)\in\{(0.9,0.95),(0.9,0.99),(0,0.95)\}$, $(b,\varepsilon)\in\{(512,10^{-8}),(8,10^{-6}),
+(512,10^{-6})\}$); N1's renewal law $b\varepsilon S_\varepsilon e^{\lambda J_\varepsilon}$ is within $0.991$--$1.000$ for
+$\lambda J_\varepsilon\le0.42$ and $0.92$--$0.94$ for $\lambda J_\varepsilon\approx1$--$2$.
+
+\paragraph{F. Remedies \status{n}.} Delayed denominator, Poisson counts: $(1-\rho_{\rm del})/(1-\rho_{\rm Adam})=
+0.890$--$0.900$ for $\kappa\le1$ ($\bo=0.9$, three values of $\bt$; first-order prediction $\bo=0.9$), and in the rare regime
+$\rho_{\rm del}=0.1007$ ($(0.9,0.95)$, $\lambda=10^{-3}$, where Adam has $4.1\times10^{-56}$) and $0.1031$
+($(0.9,0.99)$, $\lambda=10^{-3}$; Adam $4.0\times10^{-9}$): the predicted limit $1-\bo$. Offset correction with T2's
+constants $C$: the residual $1-\rho$ falls like $\lambda^{-2}$ (e.g.\ $(0.9,0.999)$: $7.7\times10^{-9},3.1\times10^{-8},
+1.9\times10^{-7}$ at $\lambda=1,0.5,0.2$, against Adam's $4.9\times10^{-4},9.9\times10^{-4},2.5\times10^{-3}$).
+In the rare regime the offset overshoots as predicted: $\rho=1.551$ at $(0.9,0.95)$, $\lambda=0.01$
+(where $C/\lambda=1.546$) and $1.177$ at $(0.95,0.95)$ ($C/\lambda=1.168$); at $\kappa=1$ it leaves $1-\rho=0.075$ and
+$0.081$, against Adam's $0.38$ and $0.31$.
+
+\paragraph{H. Dependence on $b$ \status{n}.} At fixed $\lambda$ every difference between $b=8,64,512,4096$ and the
+Poisson limit scales exactly like $1/b$. Frequent regime ($\lambda=1$): $\rho_b-\rho_\infty=5.18\times10^{-3}$ at $b=8$
+for $(0,0.95)$, against the prediction $2C/b\approx2\lambda(1-\rho_\infty)/b=5.42\times10^{-3}$ (ratio $0.96$; $0.99$
+for $(0.9,0.99)$). Rare regime ($\lambda=10^{-3}$): $\ln\rho_b-\ln\rho_\infty=+1.02\times10^{-2}$ at $b=8$, of which
+the shift $\lambda\to\lambda_P$ in $\theta$ predicts $8.7\times10^{-3}$ ($85$ percent; the rest is the binomial
+correction to $U$). This is lead (a): $p_{\rm eq}/\pi$ depends on $\lambda$ alone up to $O(\pi)$, with small constants.
+
+\paragraph{G. Tables of item (6) \status{n}.} Tables~\ref{tab:lm} and~\ref{tab:thr}; $\varepsilon=10^{-8}$ changes nothing
+at $\bt=0.999$ down to $\lambda=10^{-3}$, and elsewhere it only stops the collapse at $\rho\approx10^{-4}$.
+\begin{table}[ht]\centering\scriptsize\setlength{\tabcolsep}{2.2pt}
+\caption{$p_{\rm eq}/\pi$ at Adam's rest point, one logit, $b=512$ (binomial counts), $\varepsilon=0$ and $\varepsilon=10^{-8}$ in gradient units \status{n}. Columns: $\lambda=b\pi$.}\label{tab:lm}
+\begin{tabular}{lccccccccccccc}
+\toprule
+$(\beta_1,\beta_2)$, $\varepsilon$ & $10$ & $5$ & $2$ & $1$ & $0.5$ & $0.2$ & $0.1$ & $0.05$ & $0.02$ & $0.01$ & $0.005$ & $0.002$ & $0.001$\\
+\midrule
+$(0.9,0.999)$, $0$ & $1.0000$ & $0.9999$ & $0.9998$ & $0.9995$ & $0.999$ & $0.998$ & $0.995$ & $0.990$ & $0.975$ & $0.951$ & $0.901$ & $0.752$ & $0.507$\\
+$(0.9,0.999)$, $10^{-8}$ & $1.0000$ & $0.9999$ & $0.9998$ & $0.9995$ & $0.999$ & $0.998$ & $0.995$ & $0.990$ & $0.975$ & $0.951$ & $0.901$ & $0.752$ & $0.507$\\
+$(0.9,0.99)$, $0$ & $0.9996$ & $0.999$ & $0.998$ & $0.996$ & $0.991$ & $0.978$ & $0.955$ & $0.909$ & $0.767$ & $0.532$ & $0.186$ & $9.04\mathrm{e}{-4}$ & $4.02\mathrm{e}{-9}$\\
+$(0.9,0.99)$, $10^{-8}$ & $0.9996$ & $0.999$ & $0.998$ & $0.996$ & $0.991$ & $0.978$ & $0.955$ & $0.909$ & $0.767$ & $0.532$ & $0.186$ & $2.77\mathrm{e}{-3}$ & $3.60\mathrm{e}{-4}$\\
+$(0.9,0.95)$, $0$ & $0.999$ & $0.997$ & $0.992$ & $0.984$ & $0.968$ & $0.918$ & $0.824$ & $0.616$ & $0.155$ & $4.21\mathrm{e}{-3}$ & $1.94\mathrm{e}{-7}$ & $6.42\mathrm{e}{-24}$ & $4.10\mathrm{e}{-56}$\\
+$(0.9,0.95)$, $10^{-8}$ & $0.999$ & $0.997$ & $0.992$ & $0.984$ & $0.968$ & $0.918$ & $0.824$ & $0.616$ & $0.155$ & $5.02\mathrm{e}{-3}$ & $2.44\mathrm{e}{-4}$ & $6.78\mathrm{e}{-5}$ & $4.50\mathrm{e}{-5}$\\
+$(0.95,0.95)$, $0$ & $0.999$ & $0.998$ & $0.994$ & $0.988$ & $0.976$ & $0.938$ & $0.864$ & $0.685$ & $0.210$ & $8.71\mathrm{e}{-3}$ & $1.10\mathrm{e}{-6}$ & $8.49\mathrm{e}{-22}$ & $1.08\mathrm{e}{-51}$\\
+$(0.95,0.95)$, $10^{-8}$ & $0.999$ & $0.998$ & $0.994$ & $0.988$ & $0.976$ & $0.938$ & $0.864$ & $0.685$ & $0.210$ & $9.57\mathrm{e}{-3}$ & $3.65\mathrm{e}{-4}$ & $1.00\mathrm{e}{-4}$ & $6.72\mathrm{e}{-5}$\\
+\bottomrule\end{tabular}\end{table}
+
+\begin{table}[ht]\centering\small
+\caption{Values of $\lambda$ below which Adam's rest point underestimates the class probability by more than $10$, $50$, $90$ percent ($b=512$, $\varepsilon=0$; in brackets: as a multiple of $1-\beta_2$) \status{n}. Scaling limit (Proposition~\ref{prop:linear}): $5$, $1$, $0.556$.}\label{tab:thr}
+\begin{tabular}{lccc}\toprule
+$(\beta_1,\beta_2)$ & $\rho<0.9$ & $\rho<0.5$ & $\rho<0.1$\\\midrule
+$(0.9,0.999)$ & $0.004952$ $(4.952)$ & $0.0009848$ $(0.985)$ & $0.0004498$ $(0.450)$\\
+$(0.9,0.99)$ & $0.04553$ $(4.553)$ & $0.009317$ $(0.932)$ & $0.004072$ $(0.407)$\\
+$(0.9,0.95)$ & $0.1664$ $(3.328)$ & $0.03893$ $(0.779)$ & $0.01743$ $(0.349)$\\
+$(0.95,0.95)$ & $0.1303$ $(2.606)$ & $0.03351$ $(0.670)$ & $0.0157$ $(0.314)$\\
+\bottomrule\end{tabular}\end{table}
+
+\paragraph{N1's leads (a)--(f).} (a) explained and proved (Proposition~\ref{prop:poisson}; part H). (b) explained:
+in the scaling limit the first-order law is exact up to $\kappa=2$ (Proposition~\ref{prop:linear}); at finite $\bt$ it
+degrades near $\kappa=2$, where the transition is smoothed, and $C<c/2$. (c) explained (Proposition~\ref{prop:factor2}).
+(d) the half point is $\kappa=1$ in the limit ($1.03$--$1.48$ at $\bt=0.95$--$0.99$, consistent); the collapse threshold
+is $\kappa=2$, and the super-exponential decay is proved (Theorem~\ref{thm:rare}: $\lambda\ln\rho\to-\infty$ like
+$\frac\ell2\ln\lambda$); H11's closed form is right at leading logarithmic order and off by the constant $1/K_\infty$.
+(e) the limit is proved (Proposition~\ref{prop:eps}); the approach law is heuristic and confirmed (part E). (f) not
+re-examined here.
+
+\section{What this note establishes, and what a verifier should attack}
+
+\begin{itemize}[leftmargin=1.5em,itemsep=1pt]
+\item \status{p} $\phi=D-U$ (Lemma~\ref{lem:DU}); the Poisson limit with an explicit bound
+(Proposition~\ref{prop:poisson}); the collapse threshold $\lambda_P=\ell/2$ with an exact formula for
+$\E v_0^{-1/2}$ (Proposition~\ref{prop:threshold}); the two-sided bound and the leading logarithmic law of the rare
+regime (Theorem~\ref{thm:rare}); the $\varepsilon$ floor (Proposition~\ref{prop:eps}); the identity behind
+$\rho_{\rm rand}=1-\kappa/2$ (Proposition~\ref{prop:linear}); the exact mean fields of the ADOPT order and of the delayed
+denominator (Proposition~\ref{prop:delayed}).
+\item \status{d} the scaling limit itself; the constant $K_\infty=\frac12e^{\ell T/2}$; the renewal formula
+$\frac\kappa4(1+\mathrm{CV}_T^2)$; the first-order laws of the remedies; AdaBelief and AMSGrad statements; the case
+$\bo\ge\sqrt\bt$.
+\item \status{n} Sections A--H. \status{h} Section~\ref{sec:lm}.
+\end{itemize}
+Attack first: (1) the constant $K_\infty$ (Euler--Maclaurin term $-\lambda/2$, the second-occurrence term $T$) at
+smaller $\lambda$ and other $(\bo,\bt)$, and its binomial version; (2) the interchange of limits behind
+$\rho_{\rm rand}=(1-\kappa/2)_+$ (the identity is exact; the convergence of the discrete zeros to it is only observed,
+slowly near $\kappa=2$); (3) the Jensen steps of Theorem~\ref{thm:rare}; (4) the renewal generalization and the
+AdaBelief claims, which have no numerical check here; (5) whether the mean-field rest point of the ADOPT order is
+reached at practical learning rates, given its step variance $\approx1/\lambda$.
 
 \end{document}

@@ -1,0 +1,533 @@
+#!/usr/bin/env python3
+"""proto_free (Adam study, designer 'free'): a SAG table whose stale entries are extrapolated in logit space with the
+table-averaged softmax curvature ("XSAG"), stepped in the feature-covariance metric, against SAGA, the SAGA-Muon recipe,
+covariance-metric SAGA, SAGA on standardized features and covariance-whitened Adam (the best table method of N3).
+
+Problem: ridge softmax regression F(W) = (1/n) sum_i CE(W x_i, y_i) + (lam/2)||W||_F^2, W in R^{K x d}, W_0 = 0.
+Table: residuals r_i = softmax(z_i) - e_{y_i} and logits z_i = W_{tau_i} x_i at the point where entry i was last
+refreshed; running means mean_g = (1/n) sum_i r_i x_i^T, mean_z = (1/n) sum_i z_i x_i^T, Sbar = (1/n) sum_i S_i with
+S_i = diag(p_i) - p_i p_i^T. The first-order expansion of entry i around its table point in LOGIT space with S_i
+replaced by Sbar gives, summed over the table (A = X^T X / n),
+    est(W) = mean_g + Sbar (W A - mean_z) + lam W,
+exact for least squares (S_i = I), and equal to the SAG estimator plus a correction that vanishes when every table point
+equals W. All methods run in the eigenbasis of A (X~ = X V, W~ = W V), where A is diagonal: the correction costs O(K d)
+and the covariance metric (A + delta I)^(-1) is a column scaling. Methods that are not equivariant under W -> W V
+(standardized features, ZCA-whitened Adam) run in pixel coordinates.
+
+Batches, counting of passes (the full gradient that fills the table is the first pass), targets and the reference value
+follow adam/experiments/n3_mnist.py (functions copied, nothing imported from it).
+
+Usage (repository root; heavy runs through python3 adam/tools/cluster.py):
+  python3 adam/experiments/proto_free.py quick --problem mnist --method xsag --lr 8 --delta 1.6 --passes 10
+  python3 adam/experiments/proto_free.py bench --problem mnist --workers 28 --part /tmp/adam-study/design-free/p.json
+  python3 adam/experiments/proto_free.py merge PART.json ...      # -> adam/results/proto_free.json
+  python3 adam/experiments/proto_free.py report                   # prints every number of the design note
+"""
+import argparse
+import json
+import os
+import sys
+import time
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+MNIST = ROOT / "_scratch" / "neurips_review" / "repro" / "data" / "mnist.npz"
+OUT = ROOT / "adam" / "results" / "proto_free.json"
+FREF_MNIST = 0.26721768066989693          # N3's L-BFGS-B reference (paper: 0.2672176806699085, difference -1.2e-14)
+P = {}                                    # the problem, shared with forked workers
+
+
+# ------------------------------------------------------------------ problems
+def softmax_rows(Z):
+    E = Z - Z.max(axis=1, keepdims=True)
+    np.exp(E, out=E)
+    E /= E.sum(axis=1, keepdims=True)
+    return E
+
+
+def make_features(n, d, alpha, rng, rotate):
+    """Copy of muon/lab/problems.make_features (spectrum 'power', R = 1)."""
+    ev = np.arange(1, d + 1, dtype=np.float64) ** (-float(alpha))
+    G = rng.standard_normal((n, d))
+    X = G * np.sqrt(ev)[None, :]
+    if rotate:
+        Q, _ = np.linalg.qr(rng.standard_normal((d, d)))
+        X = X @ Q.T
+    X *= 1.0 / np.sqrt(np.einsum("ij,ij->i", X, X).max())
+    return X
+
+
+def make_softmax(n, d, K, kappa, alpha, seed, rotate, snr=2.0):
+    """Copy of muon/lab/problems.make_softmax (same draws, same lam convention)."""
+    rng = np.random.default_rng(seed)
+    X = make_features(n, d, alpha, rng, rotate)
+    W0 = rng.standard_normal((K, d))
+    W0 *= snr / (X @ W0.T).std()
+    Pr = softmax_rows(X @ W0.T)
+    u = rng.random(n)
+    y = np.minimum((np.cumsum(Pr, axis=1) < u[:, None]).sum(axis=1), K - 1)
+    lam = 0.5 * float(np.einsum("ij,ij->i", X, X).max()) / (kappa - 1.0)
+    return X, y, lam
+
+
+def value_grad(W, X, y, lam):
+    Z = X @ W.T
+    off = Z.max(axis=1)
+    E = np.exp(Z - off[:, None])
+    s = E.sum(axis=1)
+    rows = np.arange(len(y))
+    loss = (np.log(s) + off - Z[rows, y]).mean() + 0.5 * lam * np.vdot(W, W)
+    E /= s[:, None]
+    E[rows, y] -= 1.0
+    return float(loss), (E.T @ X) / len(y) + lam * W
+
+
+def solve_ref(X, y, K, lam):
+    """Minimizer by L-BFGS-B then Newton-CG polishing (gauge-centred); returns W*, F*."""
+    from scipy.optimize import minimize
+    d = X.shape[1]
+
+    def f(flat):
+        v, g = value_grad(flat.reshape(K, d), X, y, lam)
+        return v, g.ravel()
+    sol = minimize(f, np.zeros(K * d), method="L-BFGS-B", jac=True,
+                   options={"ftol": 1e-16, "gtol": 1e-12, "maxiter": 20000, "maxcor": 30})
+    W = sol.x.reshape(K, d)
+    for _ in range(30):                                      # Newton steps with exact Hessian (small problems only)
+        v, g = value_grad(W, X, y, lam)
+        if np.linalg.norm(g) < 1e-14:
+            break
+        Pr = softmax_rows(X @ W.T)
+        H = np.zeros((K * d, K * d))
+        for i in range(X.shape[0]):
+            S = np.diag(Pr[i]) - np.outer(Pr[i], Pr[i])
+            H += np.kron(S, np.outer(X[i], X[i]))
+        H = H / X.shape[0] + lam * np.eye(K * d)
+        W = W - np.linalg.solve(H, g.ravel()).reshape(K, d)
+    W -= W.mean(axis=0, keepdims=True)
+    v, g = value_grad(W, X, y, lam)
+    return W, v, float(np.linalg.norm(g))
+
+
+def setup(name):
+    t0 = time.perf_counter()
+    if name == "mnist":
+        with np.load(MNIST) as dd:
+            y = dd["y_train"].astype(np.int64)
+            X = dd["x_train"].reshape(len(y), -1).astype(np.float64) / 255.0
+        K, lam, b, metric = 10, 1e-4, 128, "gap"
+        Wstar, fref, gnorm = None, FREF_MNIST, None
+    elif name == "digits":
+        from sklearn.datasets import load_digits
+        dg = load_digits()
+        X, y = dg.data.astype(np.float64) / 16.0, dg.target.astype(np.int64)
+        K, lam, b, metric = 10, 1e-4, 16, "gap"
+        Wstar, fref, gnorm = None, None, None
+    elif name in ("soft-cond", "soft-axis"):
+        X, y, lam = make_softmax(200, 40, 8, 1e4, 2.0, 0, rotate=(name == "soft-cond"))
+        K, b, metric = 8, 16, "dist"
+        Wstar, fref, gnorm = None, None, None
+    else:
+        raise ValueError(name)
+    n, d = X.shape
+    P.update(name=name, X=X, y=y, K=K, lam=lam, b=b, n=n, d=d, metric=metric)
+    P["Y"] = np.eye(K)[y]
+    A = X.T @ X / n
+    h, V = np.linalg.eigh(A)
+    h = np.maximum(h, 0.0)
+    P["h"], P["V"], P["Adiag"] = h, V, np.diag(A).copy()
+    P["Xt"] = X @ V
+    C = np.eye(K) - np.full((K, K), 1.0 / K)
+    P["Q"] = np.linalg.qr(C[:, :K - 1])[0]
+    P["setup_seconds_metric"] = time.perf_counter() - t0
+    if fref is None:
+        Wstar, fref, gnorm = solve_ref(X, y, K, lam)
+    P["fref"], P["Wstar"], P["ref_gradnorm"] = fref, Wstar, gnorm
+    if Wstar is not None:
+        P["Wstar_t"] = Wstar @ V
+        P["Wstar_sq"] = float(np.vdot(Wstar, Wstar))
+
+
+# ------------------------------------------------------------------ methods
+# basis 'eig': X~ = X V (equivariant methods and the XSAG family); 'pix': pixel coordinates.
+METHODS = {
+    "SAGA": dict(kind="saga", basis="eig", second=None, c0=1.0),
+    "SAGA-Muon": dict(kind="polar", basis="eig", second=("q", (0.65, 0.75)), c0=0.2),
+    "cov-SAGA": dict(kind="cov", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
+    "std-SAGA": dict(kind="std", basis="pix", second=("delta", (1e-3, 1e-2)), c0=0.25),
+    "cov-Adam(0.9,0.99)": dict(kind="cadam", basis="pix", second=("q", (0.65, 0.75)), c0=0.016, delta=1.6),
+    "XSAG": dict(kind="xsag", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
+    "XSAGA": dict(kind="xsaga", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
+    "SAG-cov": dict(kind="sag", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
+    "XSAG-euc": dict(kind="xsag_euc", basis="eig", second=None, c0=1.0),
+}
+
+
+def polar_gauge(M):
+    Q = P["Q"]
+    U, s, Vt = np.linalg.svd(Q.T @ M, full_matrices=False)
+    k = int(np.count_nonzero(s > 1e-15 * s[0]))
+    return Q @ (U[:, :k] @ Vt[:k])
+
+
+def adam_ratio(st, g, t1, b1, b2):
+    m, v = st["m"], st["v"]
+    m *= b1
+    m += (1 - b1) * g
+    v *= b2
+    v += (1 - b2) * g * g
+    mh, vh = m / (1 - b1 ** t1), v / (1 - b2 ** t1)
+    den = np.sqrt(vh)
+    r = np.zeros_like(mh)
+    np.divide(mh, den, out=r, where=den > 0)
+    return r
+
+
+def error_of(W, basis):
+    X = P["Xt"] if basis == "eig" else P["X"]
+    if P["metric"] == "gap":
+        return value_grad(W, X, P["y"], P["lam"])[0] - P["fref"]
+    Ws = P["Wstar_t"] if basis == "eig" else P["Wstar"]
+    return float(np.vdot(W - Ws, W - Ws)) / P["Wstar_sq"]
+
+
+def checkpoints_upto(passes):
+    c, out = 1.5, []
+    while c <= passes + 1e-9:
+        out.append(c)
+        c += 0.5 if c < 20 else 1.0
+    return out
+
+
+def run(method, cfg, seed, passes, mark=None, stop_below=None):
+    """One run. Returns checkpoints [passes, error], the error at `mark` passes, status, seconds per update."""
+    fam = METHODS[method]
+    kind, basis = fam["kind"], fam["basis"]
+    X = P["Xt"] if basis == "eig" else P["X"]
+    y, Y, K, lam, b, n, d = P["y"], P["Y"], P["K"], P["lam"], P["b"], P["n"], P["d"]
+    h = P["h"]
+    draw = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[0])
+    W = np.zeros((K, d))
+    Pt = np.full((n, K), 1.0 / K)
+    R = Pt - Y
+    mean_g = R.T @ X / n
+    lr0, q = cfg["lr"], cfg.get("q", 1.0)
+    delta = cfg.get("delta", fam.get("delta"))
+    if kind in ("xsag", "xsaga", "xsag_euc"):
+        Zt = np.zeros((n, K))
+        mean_z = np.zeros((K, d))
+        Sbar = np.diag(Pt.sum(0)) / n - Pt.T @ Pt / n
+    if kind in ("cov", "xsag", "xsaga", "sag"):
+        inv = 1.0 / (h + delta)
+    if kind == "std":
+        inv = 1.0 / (P["Adiag"] + delta)
+    if kind == "cadam":
+        V = P["V"]
+        Mh = (V * (h + delta) ** -0.5) @ V.T
+        st = {"m": np.zeros((K, d)), "v": np.zeros((K, d))}
+    e0 = error_of(W, basis)
+    pts = [[1.0, e0]]
+    cps = checkpoints_upto(passes)
+    ci = 0
+    grads, steps, elapsed, status, at_mark = n, 0, 0.0, "complete", None
+    t0 = time.perf_counter()
+    while grads + b <= passes * n:
+        idx = draw.choice(n, b, replace=False, shuffle=False)
+        Xb = X[idx]
+        Zb = Xb @ W.T
+        Pb = softmax_rows(Zb)
+        Rb = Pb - Y[idx]
+        dR = Rb - R[idx]
+        lr = lr0 * q ** (steps * b / n) if q != 1.0 else lr0
+        if kind in ("xsag", "xsaga", "xsag_euc"):
+            dZ = Zb - Zt[idx]
+            if kind == "xsaga":                                  # unbiased: old extrapolated table + correction
+                omega = mean_g + Sbar @ (W * h - mean_z) + lam * W + ((dR - dZ @ Sbar).T @ Xb) / b
+            Pold = R[idx] + Y[idx]
+            Sbar += (np.diag(Pb.sum(0) - Pold.sum(0)) - (Pb.T @ Pb - Pold.T @ Pold)) / n
+            upd = np.vstack([dR.T, dZ.T]) @ Xb / n
+            mean_g += upd[:K]
+            mean_z += upd[K:]
+            Zt[idx] = Zb
+            R[idx] = Rb
+            if kind != "xsaga":                                  # extrapolated SAG: refreshed table, full average
+                omega = mean_g + Sbar @ (W * h - mean_z) + lam * W
+            S = lr * omega * inv if kind != "xsag_euc" else lr * omega
+        elif kind == "sag":
+            mean_g += (dR.T @ Xb) / n
+            R[idx] = Rb
+            S = lr * (mean_g + lam * W) * inv
+        else:
+            dg = (dR.T @ Xb)
+            omega = mean_g + lam * W + dg / b
+            mean_g += dg / n
+            R[idx] = Rb
+            if kind == "saga":
+                S = lr * omega
+            elif kind == "polar":
+                S = lr * polar_gauge(omega)
+            elif kind in ("cov", "std"):
+                S = lr * omega * inv
+            elif kind == "cadam":
+                u = adam_ratio(st, omega @ Mh, steps + 1, 0.9, 0.99)
+                u -= u.mean(axis=0, keepdims=True)
+                S = lr * (u @ Mh)
+            else:
+                raise ValueError(kind)
+        W -= S
+        steps += 1
+        grads += b
+        if ci < len(cps) and grads >= cps[ci] * n:
+            elapsed += time.perf_counter() - t0
+            err = error_of(W, basis)
+            pts.append([round(grads / n, 4), err])
+            while ci < len(cps) and grads >= cps[ci] * n:
+                ci += 1
+            if mark is not None and at_mark is None and grads / n >= mark - 1e-9:
+                at_mark = err
+            if not np.isfinite(err) or err > 10 * e0:
+                status = "diverged"
+                break
+            if stop_below is not None and err <= stop_below:
+                status = "stopped below %g" % stop_below
+                break
+            t0 = time.perf_counter()
+    if status == "complete":
+        elapsed += time.perf_counter() - t0
+    if status == "diverged":
+        at_mark = float("inf")
+    return {"method": method, "cfg": cfg, "seed": seed, "points": pts, "at_mark": at_mark, "status": status,
+            "steps": steps, "us_per_update": 1e6 * elapsed / max(steps, 1)}
+
+
+def passes_to(points, target):
+    return next((p[0] for p in points if p[1] <= target), None)
+
+
+# ------------------------------------------------------------------ protocol
+PROTO = {   # per problem: target, tuning passes and mark, confirmation budget, tuning/confirmation seeds, score rule
+    "mnist": dict(target=1e-6, tune_passes=16, mark=16, budget=65, tune=(0, 1), confirm=(10, 11, 12, 13, 14),
+                  score="gap", floor=1e-11, coarse_passes=4),
+    "digits": dict(target=1e-6, tune_passes=40, mark=40, budget=150, tune=(0, 1), confirm=(10, 11, 12, 13, 14),
+                   score="passes", floor=1e-12, coarse_passes=8),
+    "soft-cond": dict(target=1e-6, tune_passes=100, mark=100, budget=300, tune=(0, 1, 2),
+                      confirm=(10, 11, 12, 13, 14), score="passes", floor=1e-13, coarse_passes=20),
+    "soft-axis": dict(target=1e-6, tune_passes=100, mark=100, budget=300, tune=(0, 1, 2),
+                      confirm=(10, 11, 12, 13, 14), score="passes", floor=1e-13, coarse_passes=20),
+}
+
+
+def run_score(r, pr):
+    """Tuning score of one run (lower is better). 'gap': error after `mark` passes, floored at the resolution of the
+    reference, ties broken by the passes to the target; 'passes': passes to the target, a miss counting as
+    tune_passes (1 + log10(final / target)) (N2's rule), a divergence as infinity."""
+    if r["status"] == "diverged":
+        return (float("inf"), float("inf"))
+    p = passes_to(r["points"], pr["target"])
+    if pr["score"] == "gap":
+        return (max(r["at_mark"], pr["floor"]), p if p is not None else 1e9)
+    if p is not None:
+        return (p, 0.0)
+    last = max(r["points"][-1][1], pr["target"])
+    return (pr["tune_passes"] * (1 + np.log10(last / pr["target"])), 0.0)
+
+
+def median_score(runs, pr):
+    sc = sorted(run_score(r, pr) for r in runs)
+    m = len(sc)
+    if m % 2:
+        return sc[m // 2]
+    a, c = sc[m // 2 - 1], sc[m // 2]
+    return tuple((x + z) / 2 for x, z in zip(a, c))
+
+
+def _task(t):
+    method, cfg, seed, passes, mark, stop = t
+    return run(method, cfg, seed, passes, mark=mark, stop_below=stop)
+
+
+def pool_map(tasks, workers):
+    if workers <= 1:
+        return [_task(t) for t in tasks]
+    import multiprocessing as mp
+    with mp.get_context("fork").Pool(workers) as pool:
+        return pool.map(_task, tasks, chunksize=1)
+
+
+def tune_method(method, pr, workers, log):
+    """Coarse scan (7 lr of ratio 4, short, first tuning seed, per value of the second parameter), then a ratio-2 grid
+    of 5 lr x the 2 values of the second parameter (10 configurations; SAGA and XSAG-euc: 10 lr), then sqrt(2)
+    refinement around the best (2 configurations), with an extension by 2 lr while the best sits at an lr edge
+    (at most 2 rounds). Tuning runs: tuning seeds, tune_passes passes."""
+    fam = METHODS[method]
+    sec = fam["second"]
+    svals = sec[1] if sec else (None,)
+    rec = {"coarse": [], "configs": []}
+
+    def mk(lr, s):
+        c = {"lr": float(lr)}
+        if sec:
+            c[sec[0]] = s
+        return c
+    tasks = [(method, mk(fam["c0"] * 4.0 ** k, s), pr["tune"][0], pr["coarse_passes"], pr["coarse_passes"], None)
+             for s in svals for k in range(-3, 4)]
+    res = pool_map(tasks, workers)
+    centre = {}
+    for s in svals:
+        rs = [r for r in res if (r["cfg"].get(sec[0]) if sec else None) == s]
+        best = min(rs, key=lambda r: (float("inf") if r["status"] == "diverged" else r["at_mark"] or float("inf")))
+        centre[s] = best["cfg"]["lr"]
+        rec["coarse"] += [[r["cfg"], r["at_mark"]] for r in rs]
+    evaluated = {}
+
+    def evaluate(cfgs):
+        new = [c for c in cfgs if json.dumps(c, sort_keys=True) not in evaluated]
+        tasks = [(method, c, s, pr["tune_passes"], pr["mark"], None) for c in new for s in pr["tune"]]
+        out = pool_map(tasks, workers)
+        for c in new:
+            runs = [r for r in out if r["cfg"] == c]
+            evaluated[json.dumps(c, sort_keys=True)] = dict(cfg=c, score=median_score(runs, pr),
+                                                            per_seed=[run_score(r, pr) for r in runs])
+    ks = range(-5, 5) if not sec else range(-2, 3)
+    evaluate([mk(centre[s] * 2.0 ** k, s) for s in svals for k in ks])
+    for _ in range(2):                                           # edge extension
+        best = min(evaluated.values(), key=lambda e: e["score"])["cfg"]
+        s = best.get(sec[0]) if sec else None
+        lrs = sorted(e["cfg"]["lr"] for e in evaluated.values() if (e["cfg"].get(sec[0]) if sec else None) == s)
+        if best["lr"] == lrs[-1]:
+            evaluate([mk(best["lr"] * 2.0 ** k, s) for k in (1, 2)])
+        elif best["lr"] == lrs[0]:
+            evaluate([mk(best["lr"] * 2.0 ** -k, s) for k in (1, 2)])
+        else:
+            break
+    best = min(evaluated.values(), key=lambda e: e["score"])["cfg"]
+    s = best.get(sec[0]) if sec else None
+    evaluate([mk(best["lr"] * 2.0 ** k, s) for k in (-0.5, 0.5)])
+    best = min(evaluated.values(), key=lambda e: e["score"])
+    rec["configs"] = list(evaluated.values())
+    rec["n_configs"] = len(evaluated)
+    rec["n_coarse"] = len(rec["coarse"])
+    rec["selected"] = best["cfg"]
+    rec["selected_score"] = best["score"]
+    log(f"  {method}: {len(evaluated)} configs (+{len(rec['coarse'])} coarse), selected {best['cfg']} "
+        f"score {best['score']}")
+    return rec
+
+
+def compact_points(points):
+    return [[p[0], float("%.4g" % p[1])] for p in points]
+
+
+def bench(args):
+    setup(args.problem)
+    pr = PROTO[args.problem]
+    methods = args.methods.split(",") if args.methods else list(METHODS)
+    t0 = time.time()
+
+    def log(s):
+        print(f"[{time.time() - t0:7.1f}s] {s}", flush=True)
+    log(f"problem {args.problem}: n={P['n']} d={P['d']} K={P['K']} lam={P['lam']:.3g} b={P['b']} "
+        f"fref={P['fref']!r} setup(metric) {P['setup_seconds_metric']:.2f}s")
+    out = {"problem": args.problem, "protocol": {k: (list(v) if isinstance(v, tuple) else v) for k, v in pr.items()},
+           "n": P["n"], "d": P["d"], "K": P["K"], "lam": P["lam"], "b": P["b"], "fref": P["fref"],
+           "ref_gradnorm": P["ref_gradnorm"], "setup_seconds_metric": P["setup_seconds_metric"],
+           "eig_top": [float(x) for x in P["h"][::-1][:8]], "methods": {}}
+    for m in methods:
+        rec = tune_method(m, pr, args.workers, log)
+        tasks = [(m, rec["selected"], s, pr["budget"], None, pr["target"] * 1e-3) for s in pr["confirm"]]
+        runs = pool_map(tasks, args.workers)
+        hits = [passes_to(r["points"], pr["target"]) for r in runs]
+        rec["confirm"] = [dict(seed=r["seed"], status=r["status"], passes_to={str(t): passes_to(r["points"], t)
+                                                                              for t in (1e-3, 1e-4, pr["target"])},
+                               us_per_update=r["us_per_update"], points=compact_points(r["points"])) for r in runs]
+        ok = [x for x in hits if x is not None]
+        rec["median_passes_to_target"] = float(np.median(ok)) if len(ok) == len(hits) else None
+        rec["hits"] = f"{len(ok)}/{len(hits)}"
+        log(f"  {m}: confirm passes to {pr['target']:g}: {hits} (median {rec['median_passes_to_target']}), "
+            f"us/upd {np.median([r['us_per_update'] for r in runs]):.0f}")
+        out["methods"][m] = rec
+        if args.part:
+            Path(args.part).write_text(json.dumps(out))
+    log("done")
+
+
+def quick(args):
+    setup(args.problem)
+    cfg = {"lr": args.lr}
+    if args.delta is not None:
+        cfg["delta"] = args.delta
+    if args.q is not None:
+        cfg["q"] = args.q
+    seeds = [int(s) for s in args.seeds.split(",")]
+    tasks = [(args.method, cfg, s, args.passes, None, None) for s in seeds]
+    for r in pool_map(tasks, args.workers):
+        tr = " ".join(f"{p[0]:g}:{p[1]:.1e}" for p in r["points"] if float(p[0]).is_integer() or p[0] < 8)
+        print(f"{args.method} {cfg} seed {r['seed']} {r['status']} us/upd {r['us_per_update']:.0f}\n  {tr}", flush=True)
+
+
+def merge(args):
+    data = json.loads(OUT.read_text()) if OUT.exists() else {}
+    for f in args.parts:
+        part = json.loads(Path(f).read_text())
+        prob = part["problem"]
+        if prob in data:
+            data[prob]["methods"].update(part["methods"])
+        else:
+            data[prob] = part
+    for prob in data.values():                                   # keep the file small: tuning traces are dropped
+        for rec in prob["methods"].values():
+            for c in rec["configs"]:
+                c.pop("per_seed", None)
+    OUT.write_text(json.dumps(data, indent=0, separators=(",", ":")))
+    print(f"wrote {OUT.relative_to(ROOT)} ({OUT.stat().st_size / 1024:.0f} kB)")
+
+
+def report(args):
+    data = json.loads(OUT.read_text())
+    for prob, D in data.items():
+        tgt = D["protocol"]["target"]
+        print(f"\n== {prob}: n={D['n']} d={D['d']} K={D['K']} lam={D['lam']:.3g} b={D['b']} metric target {tgt:g}; "
+              f"set-up of A and its eigenbasis {D['setup_seconds_metric']:.2f}s (not counted in passes)")
+        print(f"{'method':22s} {'selected':42s} {'cfgs':>4s} {'1e-3':>6s} {'1e-4':>6s} {'target':>7s} {'per seed':24s}"
+              f" {'us/upd':>7s}")
+        for m, rec in D["methods"].items():
+            c = rec["confirm"]
+            med = {}
+            for t in ("0.001", "0.0001", str(tgt)):
+                v = [x["passes_to"].get(t) for x in c]
+                med[t] = (f"{np.median(v):g}" if all(x is not None for x in v)
+                          else f"-({sum(x is not None for x in v)}/{len(v)})")
+            per = [x["passes_to"][str(tgt)] for x in c]
+            us = np.median([x["us_per_update"] for x in c])
+            print(f"{m:22s} {json.dumps(rec['selected']):42s} {rec['n_configs']:4d} {med['0.001']:>6s} "
+                  f"{med['0.0001']:>6s} {med[str(tgt)]:>7s} {str(per):24s} {us:7.0f}")
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sp = ap.add_subparsers(dest="cmd", required=True)
+    a = sp.add_parser("quick")
+    a.add_argument("--problem", default="mnist")
+    a.add_argument("--method", default="XSAG")
+    a.add_argument("--lr", type=float, default=8.0)
+    a.add_argument("--delta", type=float, default=None)
+    a.add_argument("--q", type=float, default=None)
+    a.add_argument("--passes", type=float, default=10)
+    a.add_argument("--seeds", default="0")
+    a.add_argument("--workers", type=int, default=1)
+    a = sp.add_parser("bench")
+    a.add_argument("--problem", default="mnist")
+    a.add_argument("--methods", default="")
+    a.add_argument("--workers", type=int, default=max(1, len(os.sched_getaffinity(0))))
+    a.add_argument("--part", default="")
+    a = sp.add_parser("merge")
+    a.add_argument("parts", nargs="+")
+    a = sp.add_parser("report")
+    args = ap.parse_args()
+    {"quick": quick, "bench": bench, "merge": merge, "report": report}[args.cmd](args)
+
+
+if __name__ == "__main__":
+    main()

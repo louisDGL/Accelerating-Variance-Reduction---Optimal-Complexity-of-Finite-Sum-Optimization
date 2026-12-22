@@ -399,6 +399,29 @@ def sec_rare():
     RES["rare"] = out
 
 
+def sec_rare2():
+    """Scope of the threshold 'p_eq/pi accurate to 10% for b pi >= 0.69 (1-b2) when b2 >= 0.99' (shown in the note
+    for b1 = 0.9 only): other b1 at b2 in {0.99, 0.999}; relative error of 1 - C/lambda at x = b pi/(1-b2)."""
+    print("== rare events: scope of the 0.69 (1-b2) threshold for other beta1")
+    out = {}
+    for b1, b2 in ((0.0, 0.99), (0.5, 0.99), (0.99, 0.99), (0.0, 0.999), (0.999, 0.999)):
+        C = gaussC(b1, b2)["C"]
+        row = {}
+        for x in (0.69, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0):
+            lam = x * (1 - b2)
+            kk = np.arange(13)
+            pk = np.exp(-lam + kk * math.log(lam) - special.gammaln(kk + 1))
+            law = Discrete(-kk.astype(float), pk / pk.sum())
+            z = zero(law, b1, b2, max(1 - C / lam, 0.05) * lam)
+            pe = z / lam
+            row[str(x)] = dict(p_over_pi=pe, law=1 - C / lam, relerr=(1 - C / lam - pe) / pe)
+        worst = max(abs(r["relerr"]) for r in row.values())
+        out["%g,%g" % (b1, b2)] = dict(rows=row, worst_relerr_x_ge_0p69=worst)
+        print("  (%g,%g): rel. error of 1-C/lambda at x=0.69,0.8,1,1.5,2,3,5,10: %s  worst=%.3f"
+              % (b1, b2, " ".join("%+.3f" % row[str(x)]["relerr"] for x in (0.69, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0)), worst))
+    RES["rare_scope"] = out
+
+
 def sec_mc():
     """Direct simulation (numba): Adam's buffers at frozen G, two-point lattice law q = 0.2, b = 1, (0.9, 0.99) and
     Exp(1)-1 at (0.9, 0.99); phi at G* +- h with common random numbers; and Adam on f(w) = w^2/2 (sign check)."""
@@ -488,7 +511,7 @@ def main():
         globals()["sec_" + s]()
         DONE.update(set(RES) - before | {"gauss_table", "beta2_to_0", "beta2_to_1"} if s == "gauss" else set(RES) - before)
         DONE.update({"gauss": ["gauss_table", "beta2_to_0", "beta2_to_1"], "eps": ["eps_gauss"], "lattice": ["lattice"],
-                     "exp": ["exp_b1"], "rare": ["rare"], "mc": ["mc"]}[s])
+                     "exp": ["exp_b1"], "rare": ["rare"], "rare2": ["rare_scope"], "mc": ["mc"]}[s])
         print("  [%s done, %.0f s]" % (s, time.time() - t0))
         cur = {}
         if os.path.exists(OUT):  # merge with what another run wrote meanwhile

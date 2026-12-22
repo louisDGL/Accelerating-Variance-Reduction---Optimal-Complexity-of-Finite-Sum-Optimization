@@ -1,4 +1,4 @@
-% Note T3 of the Adam study (agent T3, 2026-12-22). Status: written in one pass, NOT reviewed.
+% Note T3 of the Adam study (agent T3, 2026-12-22). Status: NOT reviewed by the study (one internal referee pass).
 % Build from this folder: pdflatex -output-directory=<build folder outside the repository> t3_discrete.tex
 \input{preamble}
 \begin{document}
@@ -428,7 +428,7 @@ $\delta\le\delta_0$. So $\sign\phi(G)=\sign(G-\hat G)$ when $|G-\hat G|>2C_7\del
 Lemma~\ref{lem:elem}(ii).
 \end{proof}
 
-\begin{remark}[overlap with note T2]
+\begin{remark}[overlap with note T2]\label{rem:T2}
 Theorem ``fixedb'' of note T2 (\texttt{t2\_first\_order\_law.tex}, tagged \status{p} there; I read its statement after
 writing the proof above) gives the same law and the same remainder $O(\delta^2)$ under $\E\xi^{16}<\infty$ and
 $\bo\le\bt$, for the zeros in a fixed window $[-r,r]$, lattice laws included. What Theorem~\ref{thm:B} adds: the sign
@@ -439,7 +439,7 @@ $1+\delta\,[-\frac72+\frac34\kappa_4/\sigma^4-\frac34\kappa_5/(\sigma^2\kappa_3)
 $c\simeq\delta$, $\sum_ku_k^2\simeq\delta/2$, $\sum_kw_ku_k^2\simeq\delta^2$).
 \end{remark}
 
-\begin{remark}[batch size $b$ in Theorem~\ref{thm:B}]\status{d}
+\begin{remark}[batch size $b$ in Theorem~\ref{thm:B}]\label{rem:batchB}\status{d}
 For the mean of $b$ samples, $s_2=\sigma^2/b$, $s_3=\kappa_3/b^2$ and $\hat G=c\kappa_3/(2\sigma^2b)$, in agreement with
 $C(\bo,\bt)\sim c/2$ as $\bt\to1$ in Theorem~\ref{thm:A} (expand $V^{-1/2}$ in \eqref{eq:JT}: $J\to1$, $T\simeq-3c$).
 But $M_\xi/\sqrt{s_2}=M\sqrt b/\sigma$: as written, $C_B$ and $\delta_0$ are not uniform in $b$. Replacing ``bounded''
@@ -455,7 +455,7 @@ all orders in $\delta$. \status{n}, batch size one, the two-point law of Section
 ($\sigma^2=2$, $\kappa_3=2$, $\kappa_4=-6$, $\kappa_5=-30$) and the same law convolved with $N(0,\frac14)$ (a density;
 $\sigma^2=2.25$, same $\kappa_3,\kappa_4,\kappa_5$): $(G^\st/\hat G-1)/\delta$ equals $1.0081,1.0041,1.0008$ (lattice) and
 $0.6135,0.6123,0.6114$ (density) at $\bt=0.99,0.995,0.999$, $\bo=0$; and $0.954,0.976,0.995$ against
-$0.607,0.611,0.611$ for $\bo=0.9$. The second-order formula of note T2 quoted in the previous remark predicts the limits
+$0.607,0.611,0.611$ for $\bo=0.9$. The second-order formula of note T2 quoted in Remark~\ref{rem:T2} predicts the limits
 $-\frac72-\frac98+\frac{45}8=1.000$ and $-\frac72-\frac89+5=0.6111$: the lattice law follows the moment expansion at
 second order too, to the four digits available.
 \end{remark}
@@ -572,11 +572,14 @@ $0.632/\sqrt{b\bt}$ (from \eqref{eq:heur}, one smoothing lag) & & & & & 0.632 & 
 \bottomrule
 \end{tabular}
 \end{center}
-(the entries at $b\bt=0.1,1,10$ are at $b\bt=0.09$ or $0.0999$, $0.9$ or $0.999$, $9$ or $10$). Half of the lock-in is
-lost at $b\bt\approx0.35$; beyond $b\bt\approx1$ the spread follows $0.632/\sqrt{b\bt}$, the value given by the last
-display with $\mathrm{Cl}_2$ evaluated at the three residues
-($0.404\,(\mathrm{Cl}_2(0.348)+\mathrm{Cl}_2(1.747))=0.404\,(0.716+0.848)$), until the second smoothing lag acts
-($\alpha\sqrt{\bt}\gtrsim1$, i.e.\ $b\bt^2\gtrsim0.1$), after which it falls faster. For fixed $\bt$ this means that
+(the column labels are rounded: $b$ runs over $\{9,30,99,300,999,3000,9999,30000\}$, so for $\bt=3\cdot10^{-3}$ the
+entries are at $b\bt=0.027,0.09,0.297,0.9,2.997,9,29.997,90$, and for $\bt=10^{-4},10^{-3}$ the columns $0.1$, $1$, $10$ are at
+$0.0999$ or $0.099$, $0.9999$ or $0.999$, $9.999$). Half of the lock-in is
+lost at $b\bt\approx0.35$ (interpolation between the columns $0.3$ and $1$). For $1\lesssim b\bt\lesssim3$ the spread
+agrees within $3\%$ with $0.632/\sqrt{b\bt}$, the value given by the $\mathrm{Cl}_2$ formula at the end of the heuristic paragraph, evaluated at the
+three residues ($0.404\,(\mathrm{Cl}_2(0.348)+\mathrm{Cl}_2(1.747))=0.404\,(0.716+0.848)$); it then falls below it, by
+$8$ to $11\%$ at $b\bt\approx10$, $15$ to $22\%$ at $30$ and $37\%$ at $90$: the second smoothing lag dominates when
+$\alpha\sqrt{\bt}\gtrsim1$, i.e.\ $b\bt^2\gtrsim0.1$, and is felt before. For fixed $\bt$ this means that
 the residue effect on $b\,G^\st_b$, relative to $C$, is still $3.7\%$ at $b=30000$ for $\bt=0.01$
 ($b\,G^\st_b-C=(-2.9,+6.0,-3.6)\cdot10^{-3}$, $C=0.164$), $6\cdot10^{-5}$ for $\bt=0.1$, and below $10^{-9}$ for
 $\bt\ge0.5$. The constants of Theorem~\ref{thm:A} must therefore blow up as $\bt\to0$, at least like the threshold
@@ -612,8 +615,7 @@ there \status{p}; the general case is open.
 \paragraph{Momentum and batch together.} In Theorem~\ref{thm:A} the small parameter is $b^{-1/2}$ for fixed
 $(\bo,\bt)$; in Theorem~\ref{thm:B} it is $1-\bt$ for a fixed batch law. Unlike Corollary ``momentum'' of paper~II
 (error small as soon as $(1-\beta^2)/b$ is small), no statement uniform in both is proved here; $\bo\to1$ alone does
-not help, because $v$ keeps a point singularity whatever $\bo$ (\status{o}; see also the first remark of
-Section~\ref{sec:B}).
+not help, because $v$ keeps a point singularity whatever $\bo$ (\status{o}; see also Remark~\ref{rem:batchB}).
 
 \section{Reproduction}
 From the repository root: \texttt{python3 adam/checks/t3\_lattice.py check} (validation of the quadrature, and the

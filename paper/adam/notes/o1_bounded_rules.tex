@@ -1,21 +1,32 @@
-% Note O1 of the Adam study (orchestrator, 2026-12-21). Status: derived by hand, NOT reviewed.
+% Note O1 of the Adam study (orchestrator, 2026-12-21; repaired by the editor of the contradiction phase, 2026-12-22).
 % Build from this folder: pdflatex -output-directory=<build folder outside the repository> o1_bounded_rules.tex
 \input{preamble}
 \begin{document}
 \begin{center}
 {\large\bfseries O1. A bounded update rule with finite memory cannot be unbiased for every noise law}\\[2pt]
-{\small Adam study, note of the orchestrator, 21 December 2026. Not reviewed: to be attacked in the contradiction
-phase.}
+{\small Adam study, note of the orchestrator, 21 December 2026; repaired after two referee reports, 22 December 2026.}
 \end{center}
+
+\paragraph{Status (contradiction phase, 22 December 2026).} Two referees (an audit and a prior-art search) attacked
+the note; the editor checked each finding (review log at the end). The theorem, its lemmas and Corollary~\ref{cor:blind}
+survive unchanged. For bounded measurable rules the theorem is a classical result of unbiased estimation (Hoeffding
+1977, Theorem~2A, Remark~\ref{rem:prior}); the note keeps it for its self-contained proof, its extension to sublinear
+and non-measurable rules, and its reading for update rules. Repairs: two false sentences on unbiased rules removed;
+the claim that iterates settle only at zeros of the mean field restricted (false for discontinuous rules under noise
+with atoms) and replaced by a robust two-point statement (Proposition~\ref{prop:robust}, new, proved); the bound on
+whitened matrix steps now proved (Remark~\ref{rem:matrix}); the dynamic claims of the rare-event reading downgraded to
+heuristic; a displacement bound at fixed variance added (Corollary~\ref{cor:disp}, proved); hypotheses of the cited
+paper~I law added; citations added after reading the sources. No numerical result of the note depends on a script.
 
 \paragraph{What the note says.} Sign descent, clipped steps, normalized steps, Muon's polar factor and Adam all take
 steps whose size does not grow with the size of the stochastic gradient. Papers I and II of the project show that the
 first ones settle at a point where the true gradient is not zero (a ``bias''), and the Adam study finds the same for
 Adam. This note shows that this is not an accident of each rule: \emph{any} rule that looks at finitely many past
 stochastic gradients and whose step grows slower than linearly in each of them either ignores the true gradient
-altogether on average, or is biased for some centred noise law. Unbiased rules (plain stochastic gradient steps; rules
-that divide the newest gradient by a scale computed from the \emph{other} gradients) are necessarily unbounded in the
-newest gradient. The statement is elementary; whether it is in the literature in this form has not been searched.
+altogether on average, or is biased for some centred noise law. Unbiased rules that are not blind (plain stochastic
+gradient steps; rules that divide the newest gradient by a scale computed from the \emph{other} gradients) must
+therefore grow at least linearly in one of their arguments. For bounded measurable rules the statement is Hoeffding's
+theorem of 1977 on bounded symmetric unbiased estimators of zero, read for update rules.
 
 \section{Setting}
 
@@ -30,9 +41,18 @@ independent of law $\mu$, and the \emph{mean field} of the rule is
 \[
 \phi_\mu(G)=\E\,\Psi(G+\xi_0,\dots,G+\xi_{k-1})=\int\Psi(G+x_0,\dots,G+x_{k-1})\,d\mu^{\otimes k}(x).
 \]
-With decreasing step sizes the iterates of such a rule can only settle where the mean field vanishes (this is the
-content of the convergence theorems of paper I for sign-type rules; for Adam it is the object of note T1). The rule is
-\emph{unbiased at stationarity} for $\mu$ if $\phi_\mu(0)=0$: the minimizer, where $G=0$, is a rest point.
+For $\mu\in\mathcal M_0$ this is a finite sum, so no measurability or continuity of $\Psi$ is needed. The rule is
+called \emph{unbiased at stationarity} for $\mu$ if $\phi_\mu(0)=0$: the minimizer, where $G=0$, is a zero of the mean
+field. This is the notion the theorem controls; it is \emph{not} equivalent to the minimizer being a limit of the
+iterates. When the mean field is continuous, stochastic-approximation arguments make the limits of iterates with
+decreasing steps zeros of $\phi_\mu$ (no such theorem is applied in this note). For discontinuous rules under noise
+with atoms (sign, normalized step, polar factor under the laws of $\mathcal M_0$) a zero of $\phi_\mu$ is neither
+necessary nor sufficient: paper~I (Theorem conv) puts the limit of sign descent at a minimizer of the convex potential
+$\psi_\mu(G)=\E[\norm{G+\xi}_1-\norm{\xi}_1]$, that is, where the gradient is minus a coordinatewise median of the noise,
+and $\phi_\mu$ is only a selection of the subdifferential $\partial\psi_\mu$. Example from paper~II (entries $-1,2$ with probabilities $\frac23,\frac13$, batch $b=3$): the batch
+mean $\xi_3$ takes the values $-1,0,1,2$ with probabilities $\frac8{27},\frac{12}{27},\frac6{27},\frac1{27}$, so
+$\E\sign(\xi_3)=-\frac1{27}\ne0$, while $0$ is the unique median of $\xi_3$ and sign descent converges to the minimizer.
+Proposition~\ref{prop:robust} gives a form of bias that excludes the minimizer as a rest point in both senses.
 
 We say that $\Psi$ is \emph{sublinear in each argument} if for every $j$ and every fixed value of the other arguments,
 $\abs{\Psi(y_0,\dots,y_{k-1})}/\abs{y_j}\to0$ as $\abs{y_j}\to\infty$. Bounded rules are sublinear in each argument.
@@ -48,7 +68,7 @@ no information on the true gradient.
 \end{theorem}
 
 Equivalently: if a rule that is sublinear in each argument has a mean field that is not identically zero for some noise
-law, then there is a centred noise law with finite support for which the minimizer is not a rest point.
+law, then there is a centred noise law with finite support at which the mean field does not vanish at the minimizer.
 
 \begin{lemma}[one argument]\label{lem:one}\status{p}
 Let $h:E\to\R^M$ satisfy $\abs{h(y)}/\abs y\to0$ as $\abs y\to\infty$ and $\int h\,d\mu=0$ for every
@@ -92,42 +112,153 @@ $\Psi_{\mathrm{sym}}\equiv0$. Finally, for any $G$ and any probability $\mu$ for
 invariant under permutations, so $\phi_\mu(G)=\int\Psi_{\mathrm{sym}}(G+x_0,\dots,G+x_{k-1})\,d\mu^{\otimes k}(x)=0$.
 \end{proof}
 
+\begin{remark}[prior art]\label{rem:prior}
+W.~Hoeffding, \emph{Some incomplete and boundedly complete families of distributions}, Ann.\ Statist.\ 5(2):278--291
+(1977), p.~279 (read on the rendered reprint, Collected Works of W.~Hoeffding, Springer 1994, p.~569). For a family
+$\mathcal P$ of laws with $\int u_i\,dP=c_i$, $i=1,\dots,k$, \emph{Theorem 1A}: ``Let $\mathcal A$ contain the one-point
+sets and let $\mathcal P$ be a convex family of distributions on $(\mathcal X,\mathcal A)$ which satisfy conditions
+(1.1), and such that $\mathcal P_0\subset\mathcal P$. If $g$ is a symmetric $\mathcal A^{(n)}$-measurable function such
+that $\int g\,dP^n=0$ for all $P\in\mathcal P$ then there exist $k$ symmetric $\mathcal A^{(n-1)}$-measurable functions
+$h_1,\dots,h_k$ which are $P^{n-1}$-integrable for all $P\in\mathcal P$, such that (1.2) is satisfied for all
+$(x_1,\dots,x_n)\in\mathcal X^n$'', with (1.2) $g(x_1,\dots,x_n)=\sum_{i=1}^k\sum_{j=1}^n\{u_i(x_j)-c_i\}
+h_i(x_1,\dots,x_{j-1},x_{j+1},\dots,x_n)$ and $\mathcal P_0$ the family of all laws concentrated on finite subsets
+which satisfy (1.1). \emph{Theorem 2A}: ``If the conditions of Theorem 1A are satisfied and if $g$ is bounded while
+every nontrivial linear combination of $u_1,\dots,u_k$ is unbounded then $g(x_1,\dots,x_n)=0$ for all
+$(x_1,\dots,x_n)\in\mathcal X^n$.'' With $\mathcal X=E$, $u_i(x)=x_i$, $c_i=0$, $n=k$, $\mathcal P=\mathcal P_0=\mathcal
+M_0$ (convex) and $g$ a component of $\Psi_{\mathrm{sym}}$, Theorem~2A is Theorem~\ref{thm:o1} for bounded Borel
+measurable rules. Hoeffding attributes the case without moment conditions to Halmos (1946), Fraser (1954) and Bell,
+Blackwell and Breiman (1960) (same page; these sources were not opened). What the note adds: sublinear instead of
+bounded rules, no measurability, an elementary self-contained proof, and the reading for update rules (the
+``biased or blind'' alternative, Corollary~\ref{cor:blind}, Propositions~\ref{prop:robust} and \ref{prop:rare},
+Corollary~\ref{cor:disp}). Whether a growth-condition version is in the statistics literature (later papers citing
+Hoeffding) was not checked. In optimization the referees found only rule-by-rule counterexamples with skewed two-point
+noise (Remark~\ref{rem:covers}) and no general statement; their queries are listed in their reports.
+\end{remark}
+
+\begin{remark}[what the proof uses; scope]\label{rem:scope}\status{p}
+(i) The proof uses only centred laws with at most $2k$ atoms: Lemmas~\ref{lem:one} and \ref{lem:prod} use $\delta_0$
+and two-point laws, and the polarization identity uses sums of at most $k$ of them. So $\mathcal M_0$ can be replaced
+by the centred laws with at most $2k$ atoms. Two-point laws alone do not suffice when $k\ge2$, $N\ge2$: the bounded
+symmetric rule $\Psi(y_0,y_1)=1$ if $y_0,y_1$ are linearly independent, $0$ otherwise, has $\phi_\mu(0)=0$ for every
+centred law with at most two atoms (their atoms are collinear), but $\phi_\mu(0)=\frac23$ for the uniform law on
+$\{e_1,e_2,-e_1-e_2\}$.
+(ii) The bias needs atoms at every scale: Lemma~\ref{lem:one} sends the atom $-ta$ to infinity. A rule that is linear
+on a ball is exactly unbiased at $G=0$ for every centred law supported in that ball; for instance
+$\operatorname{clip}_C(\xi)=\xi$ when $\abs\xi\le C$. For $0$-homogeneous rules ($\Psi(sy)=\Psi(y)$ for $s>0$: sign,
+normalized step, polar factor, Adam's direction with $\varepsilon=0$) the set of laws with $\phi_\mu(0)\ne0$ is
+invariant under $\xi\mapsto s\xi$, so a bound on the scale of the noise does not remove the bias.
+(iii) Classes of laws on which a bounded rule can be exactly unbiased at $G=0$: symmetric laws for odd rules
+($\Psi(-y)=-\Psi(y)$); laws supported in a known ball for rules linear on that ball. Classes defined by finitely many
+moment equalities do not help: for a bounded Borel measurable $\Psi$, the conclusion of Theorem~\ref{thm:o1} persists
+when $\mathcal M_0$ is replaced by the finitely supported centred laws with prescribed moments of orders $2,\dots,r$
+(for instance a fixed covariance and zero third moments), provided this class is not empty. Proof: apply Hoeffding's
+Theorem~2A (Remark~\ref{rem:prior}) to each component of $\Psi_{\mathrm{sym}}$, with the $u_i$ the monomials of degrees
+$1,\dots,r$ in the coordinates and $\mathcal P=\mathcal P_0$ (convex); a nontrivial linear combination of these
+monomials is a nonconstant polynomial, hence unbounded on $E$; then conclude as in the last line of the proof of
+Theorem~\ref{thm:o1}.
+\end{remark}
+
+\section{A robust form of the bias for bounded rules}
+
+\begin{proposition}[two-point laws displace the rest point]\label{prop:robust}\status{p}
+Let $\Psi:E^k\to\R^M$ with $\abs{\Psi}\le B$, and let $D(y)=\Psi(y,\dots,y)$. For $a\in E$ and $t>0$ let
+$\mu_{a,t}=\frac t{1+t}\delta_a+\frac1{1+t}\delta_{-ta}\in\mathcal M_0$. Then for every $G\in E$,
+\[
+\bigl|\phi_{\mu_{a,t}}(G)-D(G+a)\bigr|\le2B\Bigl(1-\bigl(\tfrac t{1+t}\bigr)^k\Bigr)\le\frac{2Bk}{1+t}.
+\]
+Consequently: (a) $\sup_{\mu\in\mathcal M_0}\abs{\phi_\mu(0)}\ge\sup_{y\in E}\abs{D(y)}$, with equality when $k=1$.
+(b) If $e$ is a unit vector, $c>0$, $r>0$ and $\langle e,D(y)\rangle\ge c$ whenever $\abs{y-a}\le r$, then for
+$t\ge4Bk/c$ one has $\langle e,\phi_{\mu_{a,t}}(G)\rangle\ge c/2$ for every $\abs G\le r$: in the ball $\abs G<r$ the mean
+field has no zero, and neither has its convexification $G\mapsto\bigcap_{\delta>0}\overline{\mathrm{conv}}\,
+\phi_{\mu_{a,t}}(B(G,\delta))$, so the minimizer is not a rest point in either sense. (c) The hypothesis of (b) holds as
+soon as $D$ is continuous at $a$ and $D(a)\ne0$ (take $e=D(a)/\abs{D(a)}$, $c=\abs{D(a)}/2$).
+\end{proposition}
+\begin{proof}
+With probability $(t/(1+t))^k$ all $k$ noises equal $a$ and the step is $D(G+a)$; otherwise the step and $D(G+a)$ both
+lie in the ball of radius $B$. This gives the bound, and $1-s^k\le k(1-s)$ for $s\in[0,1]$ gives the second
+inequality. (a): at $G=0$ let $t\to\infty$; for $k=1$, $\abs{\phi_\mu(0)}\le\sup\abs\Psi=\sup\abs D$. (b): for $\abs
+G\le r$, $\langle e,\phi\rangle\ge c-2Bk/(1+t)\ge c/2$, and a closed convex hull of vectors with $\langle
+e,\cdot\rangle\ge c/2$ does not contain $0$. (c) is immediate.
+\end{proof}
+
+Part (a) gives Corollary~\ref{cor:blind} for bounded rules without the polarization argument. For sign descent ($k=1$,
+no momentum) on a strongly convex $F$ with Lipschitz gradient and steps $\eta_s=\eta_0(s+s_0)^{-\theta}$,
+$\frac12<\theta\le1$ (iteration index $s$), paper~I's Theorem conv (with the $\ell^1$ norm, whose median is the
+coordinatewise median) applies to the bounded noise $\mu_{a,t}$ with $t>1$, whose coordinatewise median is $a$ (the atom
+$a$ has mass $t/(1+t)>\frac12$): almost surely $\nabla F(W_s)\to-a$ as $s\to\infty$.
+
 \section{Remarks}
 
-\begin{remark}[what the theorem covers]\status{p}
+\begin{remark}[what the theorem covers]\label{rem:covers}\status{p}
 The coordinatewise sign, coordinatewise or global clipping, the normalized gradient $y/\norm y$, the polar factor of a
-matrix, each applied to one stochastic gradient ($k=1$) or to a combination of the last $k$ of them (momentum truncated
-at $k$ terms), are bounded. So is Adam's direction with $\varepsilon=0$ and both memories truncated at $k$ terms,
-$\Psi(y)=\sum_{j<k}w_jy_j\big/(\sum_{j<k}u_jy_j^2)^{1/2}$ with positive weights (value $0$ at $y=0$), since by the
-Cauchy--Schwarz inequality $\abs{\Psi(y)}\le(\sum_{j<k}w_j^2/u_j)^{1/2}$. Each of them has a mean field that is not
-identically zero (for the noise law $\delta_0$ the mean field is $\Psi(G,\dots,G)$, the direction of $G$). By the theorem each of them is
-biased for some centred noise law with finite support. For odd rules, $\Psi(-y)=-\Psi(y)$, the mean field vanishes at
-$G=0$ whenever the noise law is symmetric: the obstruction is the asymmetry of the noise, which is what the
-third-cumulant laws of papers I and II and of note T2 measure.
+matrix, each applied to one stochastic gradient ($k=1$) or to a combination of the last $k$ of them with positive
+weights (momentum truncated at $k$ terms), are bounded. So is Adam's direction with $\varepsilon=0$ and both memories
+truncated at $k$ terms, $\Psi(y)=\sum_{j<k}w_jy_j\big/(\sum_{j<k}u_jy_j^2)^{1/2}$ (coordinatewise, value $0$ at $y=0$)
+with $w_j\ge0$ and $u_j>0$ (so $\beta_2>0$), since by the Cauchy--Schwarz inequality $\abs{\Psi(y)}\le(\sum_{j<k}
+w_j^2/u_j)^{1/2}$, with equality at $y_j\propto w_j/u_j$. (With $\beta_2=0<\beta_1$ the direction is
+$\sum_jw_jy_j/\abs{y_0}$, linear in $y_1,\dots,y_{k-1}$: not covered.) For each of them $D(y)=\Psi(y,\dots,y)$ points
+in the direction of $y$, coordinatewise for the coordinatewise rules ($\sign y$; the clipping of $(\sum_jw_j)y$;
+$y/\norm y$; the polar factor of $y$; $\psi_0\sign y$ with $\psi_0=\sum_{j<k}w_j/(\sum_{j<k}u_j)^{1/2}$ for Adam), is not
+identically zero, and is continuous at some $a$ with
+$D(a)\ne0$ (all coordinates of $a$ nonzero; for the polar factor, $a$ of full rank). By the theorem each of them is
+biased for some centred law with finite support, and by Proposition~\ref{prop:robust} even in the robust sense, with a
+two-point law. Published instances for single rules: clipping, Chen, Wu, Hong (arXiv:2006.15429, NeurIPS 2020),
+Example~1, p.~2 (per-example gradients $4,4,-8$ at the optimum, expected clipped gradient $\frac13$), and Koloskova,
+Hendrikx, Stich (arXiv:2305.01588, ICML 2023), Theorems~3.1--3.2, p.~6 (skewed two-point noise; for every threshold
+$c\le2\sigma$ some $f$ of a class with variance at most $\sigma^2$ has all fixed points of clipped SGD at
+$\norm{\nabla f}\ge\sigma/12$); sign descent on rare tokens, Kar
+(arXiv:2609.37535, 2026, preprint), Theorem~3, p.~3 (see Remark~\ref{rem:reading}). For odd rules,
+$\Psi(-y)=-\Psi(y)$, the mean field vanishes at $G=0$ whenever the noise law is symmetric. The third-cumulant laws of
+papers I and II and of note T2 give the \emph{leading order} of the bias in $1/b$ under their smoothness assumptions;
+they do not mean that a zero third moment restores exactness: by Remark~\ref{rem:scope}(iii) a bounded measurable rule
+that is not blind is biased for some finitely supported centred law with zero third moment.
 \end{remark}
 
 \begin{remark}[unbiased rules]\status{p}
 A rule of the form $\Psi(y)=\sum_jA_j(y_{-j})\,y_j$, where the linear map $A_j$ depends only on the arguments other than
 $y_j$, satisfies $\phi_\mu(0)=\sum_j\E[A_j]\,\E[\xi_j]=0$ for every centred law for which the expectations exist. Plain
 stochastic gradient steps and fixed preconditioners are of this form, and so is the division of the newest gradient by
-a scale computed from earlier gradients only. Such rules are linear, hence unbounded, in each $y_j$ on which they
-depend: by the theorem this cannot be avoided, and any clipping added to them brings a bias back. Whether every unbiased
-rule has this form is not examined here.
+a scale computed from earlier gradients only. By Theorem~\ref{thm:o1}, a rule that is unbiased for every law of
+$\mathcal M_0$ and not blind is not sublinear in at least one argument (for some values of the others); it need not be
+unbounded in the newest gradient, nor in every argument on which it depends: $\Psi(y_0,y_1)=y_1/(1+\abs{y_0}^2)^{1/2}$
+($N=1$) is of the above form, hence unbiased, not blind ($D(y)=y/(1+y^2)^{1/2}$), and bounded in $y_0$; likewise the
+division of $y_0$ by a scale computed from the other gradients is linear in $y_0$ and may be bounded in the others. A
+clipping that makes a non-blind
+rule sublinear in every argument brings a bias back. Conversely, for a Borel measurable rule unbiased for every law of
+$\mathcal M_0$, Hoeffding's Theorem~1A (Remark~\ref{rem:prior}), applied to each component $m$ of $\Psi_{\mathrm{sym}}$,
+gives the form of the symmetrization: $\Psi_{\mathrm{sym},m}(y)=\sum_{j}\langle y_j,h_m(y_{-j})\rangle$ with $h_m:E^{k-1}
+\to\R^N$ symmetric. The rule itself need not have this form ($\sign y_0-\sign y_1$ is unbiased and blind).
 \end{remark}
 
 \begin{remark}[the memory must be finite]\status{p}
 The theorem fails for rules that see infinitely many past gradients: the bounded rule ``clip the limit of the averages
 of the past gradients'' has mean field $G\mapsto\operatorname{clip}(G)$ for every noise law with a mean, by the strong
 law of large numbers. With a long but finite memory the bias is therefore not excluded from being small: the question
-becomes how the bias decreases with the length of the memory. For sign descent with momentum the first-order bias is
-divided by the effective batch size $b(1+\beta+\beta^2)/(1-\beta^2)$ (paper I); for Adam the scout of this study and
-note T2 find a bias proportional to $(1-\beta_1)(1-\beta_2)/(1-\beta_1\beta_2)$ as $\beta_2\to1$. Adam with exponential
-memories is not covered by the theorem as stated; that it is biased for skewed noise is the content of note T2.
+becomes how the bias decreases with the length of the memory. Under paper~I's smooth-noise assumption (Assumption~N,
+which includes Cram\'er's condition and so excludes every law of $\mathcal M_0$), the first-order bias of sign descent
+with momentum is divided by the effective batch size $b(1+\beta+\beta^2)/(1-\beta^2)$ (paper~I, Theorem beff); for
+sign descent with lattice noise this law fails (paper~II, Theorem sign). For Adam the scout of this study and note T2
+(unreviewed) find a bias proportional to $(1-\beta_1)(1-\beta_2)/(1-\beta_1\beta_2)$ as $\beta_2\to1$. Adam with
+exponential memories is not covered by the theorem as stated; that it is biased for skewed noise is the content of
+note T2.
 \end{remark}
 
-\begin{remark}[matrix rules]\status{p}
-The theorem is stated for vector-valued gradients and uses no structure of $E$: it applies to Muon's polar factor and to
-whitened matrix steps with truncated memories, with the per-sample gradient matrices as arguments.
+\begin{remark}[matrix rules]\label{rem:matrix}\status{p}
+The theorem uses no structure of $E$: it applies to any rule on matrices that is sublinear in each per-sample
+gradient. Muon's polar factor has operator norm at most $1$. For whitened steps with truncated memories, let
+$G_0,\dots,G_{k-1}\in\R^{m\times n}$, $w_j\ge0$, $u_j>0$, $M=\sum_jw_jG_j$, $L=\sum_ju_jG_jG_j^\top$,
+$R=\sum_ju_jG_j^\top G_j$, and let $L^{-1/4},R^{-1/4}$ denote the powers on the ranges (pseudo-inverse convention, the
+usual inverse powers when $L,R\succ0$; the step is $0$ when all $G_j=0$). Then
+$\norm{L^{-1/4}MR^{-1/4}}_{\mathrm{op}}\le\sum_jw_ju_j^{-1/2}$, so the step is bounded and the theorem applies.
+\emph{Proof.} The square root is operator monotone: if $A\succeq C\succeq0$ and $A\succ0$, an eigenpair $(\lambda,x)$
+of the symmetric matrix $A^{1/2}-C^{1/2}$ satisfies, by $A-C=(A^{1/2}-C^{1/2})A^{1/2}+C^{1/2}(A^{1/2}-C^{1/2})$,
+$0\le x^\top(A-C)x=\lambda\,x^\top(A^{1/2}+C^{1/2})x$, so $\lambda\ge0$; for singular $A$ apply this to $A+\varepsilon I$
+and let $\varepsilon\to0$. Fix $j$, let $H=u_j^{1/2}G_j=U\Sigma V^\top$ (compact singular value decomposition). Since
+$L\succeq HH^\top$, $L^{1/2}\succeq(HH^\top)^{1/2}=U\Sigma U^\top$, hence $L^{-1/4}U\Sigma U^\top L^{-1/4}\preceq
+L^{-1/4}L^{1/2}L^{-1/4}\preceq I$; likewise $R^{-1/4}V\Sigma V^\top R^{-1/4}\preceq I$. For unit vectors $x,y$,
+by the Cauchy--Schwarz inequality, $\abs{x^\top L^{-1/4}HR^{-1/4}y}=\abs{\langle\Sigma^{1/2}U^\top L^{-1/4}x,
+\Sigma^{1/2}V^\top R^{-1/4}y\rangle}\le1$. So $\norm{L^{-1/4}G_jR^{-1/4}}_{\mathrm{op}}\le u_j^{-1/2}$; conclude by the
+triangle inequality.
 \end{remark}
 
 \section{Two consequences}
@@ -145,9 +276,9 @@ and able to descend a deterministic objective. The next statement makes the pric
 events, the situation of a rare class in a classification problem (hypotheses H8 and H11 of the brief).
 
 \begin{proposition}[rare events: scale-invariant bounded rules have no rest point]\label{prop:rare}\status{p}
-Let $N=M=1$ and let $\Psi:\R^k\to[-B,B]$ satisfy $\Psi(q,\dots,q)\ge\psi_0>0$ for every $q>0$. Let the stochastic
-gradients be independent, equal to $q>0$ with probability $1-\lambda$ (``quiet'' steps) and to an arbitrary value,
-possibly random, with probability $\lambda$ (``events''). Then the expected step satisfies
+Let $N=M=1$ and let $\Psi:\R^k\to[-B,B]$ be Borel measurable with $\Psi(q,\dots,q)\ge\psi_0>0$ for every $q>0$. Let the
+stochastic gradients be independent, equal to $q>0$ with probability $1-\lambda$ (``quiet'' steps) and to an arbitrary
+value, possibly random, with probability $\lambda$ (``events''). Then the expected step satisfies
 \[
 \E\,\Psi(g_0,\dots,g_{k-1})\ \ge\ (1-\lambda)^k\psi_0-\bigl(1-(1-\lambda)^k\bigr)B ,
 \]
@@ -158,28 +289,84 @@ With probability $(1-\lambda)^k$ the last $k$ gradients are all equal to $q$ and
 otherwise it is at least $-B$.
 \end{proof}
 
-\begin{remark}[reading]\status{p}
-In the model of H8 the gradient of the logit of a class of frequency $\pi$ under minibatches of size $b$ is
-$p-K/b$ with $K$ binomial: it equals the current model probability $p>0$ whenever the class is absent from the
-minibatch, which has probability $1-\lambda=(1-\pi)^b$. A positive expected step means that the logit decreases. For
-the sign ($k=1$, $\psi_0=B=1$) the proposition says that the logit of a class present in fewer than half of the
-minibatches decreases at every value of $p$: the model probability is driven to zero. According to the draft
-literature note \texttt{lit\_adam\_limit.md} (question Q4, not yet re-verified) this case is a published theorem on
-sign descent in a unigram model; the proposition extends it to every bounded rule with finite memory whose step on a
-constant positive history is bounded below, with the threshold $(1-\lambda)^k>B/(\psi_0+B)$: for sign descent with a
-momentum truncated at $k$ terms, $(1-\lambda)^k>1/2$; for Adam's direction with $\varepsilon=0$ and memories truncated
-at $k$ terms, $\psi_0=\sum_{j<k}w_j/(\sum_{j<k}u_j)^{1/2}$ and $B=(\sum_{j<k}w_j^2/u_j)^{1/2}$. The hypothesis on
-constant histories is scale invariance in its weakest form; a positive $\varepsilon$ in Adam breaks it for
-$q\lesssim\varepsilon$, which is where the decrease stops. With exponential (infinite) memories the proposition does
-not apply as stated: a rest point exists, and lead H11 of the brief estimates how fast it tends to zero with $\lambda$.
-A rule that keeps a rest point at the right place for every such noise must, by Corollary~\ref{cor:blind}, take small
-steps on quiet histories; a finite-sum estimator with a table changes the situation, because the noise itself
-vanishes at the minimizer (note T4).
+\begin{corollary}[displacement at fixed variance]\label{cor:disp}\status{p}
+Under the hypotheses of Proposition~\ref{prop:rare} on $\Psi$, let $\lambda\in(0,1)$ with $(1-\lambda)^k>B/(\psi_0+B)$,
+$\sigma>0$, $a=\sigma(\lambda/(1-\lambda))^{1/2}$, and let the noise be $\xi=a$ with probability $1-\lambda$ and
+$\xi=-a(1-\lambda)/\lambda$ with probability $\lambda$ (mean $0$, variance $\sigma^2$). Then
+$\phi(G)\ge(1-\lambda)^k\psi_0-(1-(1-\lambda)^k)B>0$ for every $G>-a$: the mean field and its convexification have no
+zero on $(-a,\infty)$, so every rest point satisfies $G^\ast\le-a$. Letting $\lambda$ increase to
+$\lambda^\ast=1-(B/(\psi_0+B))^{1/k}$, the displacement over centred laws of variance $\sigma^2$ is at least
+$\sigma(\lambda^\ast/(1-\lambda^\ast))^{1/2}\ge\sigma(s/(1+s))^{1/2}$ with $s=\ln(1+\psi_0/B)/k$ (as a supremum).
+\end{corollary}
+\begin{proof}
+For $G>-a$ the quiet gradient $G+a$ is positive: apply Proposition~\ref{prop:rare}. The bound is uniform in $G$, which
+excludes zeros of the convexification. Finally $\lambda/(1-\lambda)\ge\lambda$ and $\lambda^\ast=1-e^{-s}\ge s/(1+s)$
+since $e^s\ge1+s$.
+\end{proof}
+
+\begin{remark}[reading]\label{rem:reading}
+\status{p} for the formulas, \status{h} for the dynamics. In the model of H8 the gradient of the logit of a class of
+frequency $\pi$ under minibatches of size $b$ is $p-K/b$ with $K$ binomial: it equals the current model probability
+$p>0$ whenever the class is absent from the minibatch, which has probability $1-\lambda=(1-\pi)^b$. A positive expected
+step means that the logit decreases. For the sign ($k=1$, $\psi_0=B=1$) the proposition says that, at every frozen
+value of $p$, the expected change of the logit of a class present in fewer than half of the minibatches is negative.
+This case is published for the logits of a unigram softmax model: Kar (arXiv:2609.37535, 2026, preprint), Theorem~3,
+p.~3: with $b_{t+1}=b_t-\eta\sign(g_t)$, $\sign(0)=0$, ``$\E[b_{t+1,i}-b_{t,i}\mid\mathcal F_t]\le-\eta(1-2\pi_i)$'' with
+$\pi_i=1-(1-q_i)^B$ (part of that decrease is a common shift of the logits). The proposition extends the frozen-$p$
+statement to every bounded rule with finite memory whose step on a constant positive history is bounded below, with
+the threshold $(1-\lambda)^k>B/(\psi_0+B)$: for sign descent with a momentum truncated at $k$ terms, $(1-\lambda)^k>1/2$;
+for Adam's direction with $\varepsilon=0$ and memories truncated at $k$ terms, $\psi_0=\sum_{j<k}w_j/(\sum_{j<k}
+u_j)^{1/2}$ and $B=(\sum_{j<k}w_j^2/u_j)^{1/2}$ (and $\psi_0\le B$ by Cauchy--Schwarz, so the threshold is at least
+$\frac12$). Heuristic, not proved here: that along the iterates the model probability is driven to zero (along the
+iterates the $k$ most recent quiet gradients differ, so the hypothesis on constant histories does not apply as stated;
+for truncated Adam the infimum of $\Psi$ over positive histories is only $\min_jw_j/u_j^{1/2}$, which gives a stricter
+threshold; a stochastic-approximation argument is also missing; in a softmax with several classes a falling logit does
+not by itself send $p$ to zero); that a positive $\varepsilon$ in Adam, which breaks the hypothesis for
+$q\lesssim\varepsilon$, is where the decrease stops; and that with exponential (infinite) memories a rest point exists
+(lead H11 of the brief estimates how fast it tends to zero with $\lambda$; note N1, unreviewed, finds zeros
+numerically). A rule that keeps a rest point at the right place for every such noise must, by
+Corollary~\ref{cor:blind}, take small steps on quiet histories; a finite-sum estimator with a table changes the
+situation, because the noise itself vanishes at the minimizer (note T4).
 \end{remark}
 
-\paragraph{Open points.} (i) A quantitative version: for rules bounded by $1$ with a given linear response at $G=0$ and
-memory $k$, a lower bound on the displacement of the rest point over a class of noise laws with fixed variance and third
-cumulant. (ii) Prior art: the statement is close in spirit to classical facts of robust statistics on location
-functionals with a bounded influence function under asymmetric laws, and to the known bias of clipped stochastic
-gradient steps under asymmetric noise; no source has been opened for this note.
+\paragraph{Open points.} (i) A quantitative version for rules with a given linear response at $G=0$ over laws with
+fixed variance \emph{and} third cumulant (Corollary~\ref{cor:disp} fixes the variance only; its third cumulant is tied
+to $\lambda$). (ii) A theorem on the iterates (not only the mean field) for rules with memory $k\ge2$ and for Adam's
+truncated direction under the laws of Proposition~\ref{prop:robust}. (iii) Whether the sublinear extension appears in
+the statistics literature after Hoeffding (1977).
+
+\section{Review log (contradiction phase)}
+
+Referees: an audit report (lens ``audit'') and a prior-art report (lens ``novelty''); both answered, none is missing.
+Verdicts of the editor, who rechecked each finding (Hoeffding's p.~279 and the pages of Kar, Koloskova et al.\ and Chen
+et al.\ cited above were read on rendered images; the arXiv metadata of the three preprints was checked; the
+whitened-step bound and the two-point bound were also checked numerically in a temporary script, which is not part of
+the note's claims).
+\begin{itemize}[leftmargin=1.5em,itemsep=0pt]
+\item A1 (false sentences on unbiased rules), valid: both sentences removed; the remark now states what the theorem
+gives (non-sublinearity in at least one argument) with the counterexample $y_1/(1+\abs{y_0}^2)^{1/2}$.
+\item A2 (zero of the mean field vs limit point), valid: Setting rewritten with paper~II's example ($\E\sign\xi_3=-1/27$,
+median $0$); Proposition~\ref{prop:robust} added (proved), with the consequence for sign descent through paper~I's
+Theorem conv.
+\item A3 (whitened steps), valid: bound $\sum_jw_ju_j^{-1/2}$ proved in Remark~\ref{rem:matrix}, pseudo-inverse
+convention stated (the referee's interpolation route was not needed).
+\item A4 (dynamic claims of the reading), valid: frozen-$p$ statement kept \status{p}; dynamics, $\varepsilon$ and
+exponential memories tagged \status{h}; infimum over positive histories noted.
+\item A5 (paper~I law without Cram\'er), valid: hypothesis and the lattice failure (paper~II) added; the
+third-cumulant sentence rephrased.
+\item A6 (prior art), valid: Hoeffding 1977, Theorems 1A, 2A quoted (Remark~\ref{rem:prior}); Halmos cited only through
+Hoeffding (not opened); novelty claims restricted.
+\item A7 (scope), valid: Remark~\ref{rem:scope} (at most $2k$ atoms, two-point laws insufficient, atoms at every scale,
+clipping exact inside its threshold, scale-invariant rules, natural classes).
+\item A8 (quantitative), valid: Proposition~\ref{prop:robust}(a) and Corollary~\ref{cor:disp} added (proved). The
+referee's numerical example ($k=10$) is not reproduced in the note (no repository script).
+\item Novelty report, valid after checking Hoeffding's p.~279: Theorem~\ref{thm:o1} for bounded measurable rules is
+Hoeffding's Theorem 2A; the form of unbiased symmetrizations is Theorem 1A; the moment-constrained strengthening is
+Remark~\ref{rem:scope}(iii); Kar's Theorem 3 cited from its page; clipping instances added. Not used (not opened by the
+editor): Lei--Wooldridge, P\"otscher--Preinerstorfer, Mandelbaum--R\"uschendorf, AdaShift, ADOPT, U-Clip,
+Karimireddy et al., Dereich et al., Halmos.
+\end{itemize}
+Still unreviewed: Proposition~\ref{prop:robust}, Remark~\ref{rem:matrix}'s proof, Corollary~\ref{cor:disp} and
+Remark~\ref{rem:scope}(i)--(iii) (written by the editor, not refereed); the references to notes T1, T2, T4 and N1
+(unreviewed notes); the statistics literature after Hoeffding (1977).
 \end{document}

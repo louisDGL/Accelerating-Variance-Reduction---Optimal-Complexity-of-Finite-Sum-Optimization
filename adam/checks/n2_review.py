@@ -4,7 +4,7 @@ Rerunnable from the repository root; prints everything it measures and writes no
   python3 adam/checks/n2_review.py headline              # headline numbers, tuning reach and budgets from the JSON
   python3 adam/checks/n2_review.py exponent              # least-squares exponent of level ~ lr^k from the h7 data
   python3 adam/checks/n2_review.py rerun   [--workers N] [--which b1|b16|all]   # stored configurations, same seeds
-  python3 adam/checks/n2_review.py horizon [--workers N] [--cell ls-cond:16] [--families A,B]
+  python3 adam/checks/n2_review.py horizon [--workers N] [--cell ls-cond:16] [--families "A;B"]
         retune the refined-pass families of one cell on THEIR OWN refined grids and tuning seeds (0-4) with the
         same score rule but a 300-pass tuning horizon (instead of 60), then confirm the selection on seeds 20-29
   python3 adam/checks/n2_review.py qstar   [--workers N] [--which b16|b1]
@@ -182,8 +182,8 @@ def horizon():
     key, b = opt("--cell", "ls-cond:16").split(":")
     b = int(b)
     cell = f"{key}|b={b}"
-    only = opt("--families")
-    only = only.split(",") if only else None
+    only = opt("--families")                           # substrings separated by ';' (family names contain commas)
+    only = only.split(";") if only else None
     budget = 300.0
     fams = {fn: f for fn, f in D["fine"]["tune"][cell].items() if not only or any(s in fn for s in only)}
     tasks = []

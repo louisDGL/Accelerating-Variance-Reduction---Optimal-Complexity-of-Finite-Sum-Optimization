@@ -7,7 +7,9 @@
 \begin{center}
 {\large\bfseries T1. Where does Adam converge? Structure of the mean field and four convergence theorems under
 additive noise}\\[2pt]
-{\small Adam study, note of agent T1, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
+{\small Adam study, note of agent T1, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.
+(One independent reading of the proofs of Sections~\ref{sec:setting} and~\ref{sec:conv} by a second agent found no
+error and led to three clarifications; it does not replace that phase.)}
 \end{center}
 
 \paragraph{What the note says.} Adam with fixed $\bo,\bt$ and decreasing step sizes does not settle at the minimizer when
@@ -476,7 +478,9 @@ $m_1=\E\nu(X')\le\sigma_i$. Then $\abs{f_g(x)-\hbar(g)}\le\E\abs{f_g(x)-f_g(X')}
 $\abs{Q^jf_g(x)-Q^jf_g(x')}\le K_0\bt^{j/2}\nu(x-x')$ by the shift identity of Section~\ref{sec:setting}; and
 \textup{(N3)} is immediate.
 
-\emph{Poisson equation.} Since $(\xi'_1,\dots,\xi'_j,X')$ has the law of $X_0$, $\hbar(g)=\E\,Q^jf_g(X')$ for every
+\emph{Poisson equation.} By \textup{(N1)}, $\abs{f_g(y)}\le\abs{\hbar(g)}+K(1+\nu(y))$, and
+$\E\,\nu\big((\xi'_1,\dots,\xi'_j,x)\big)\le\sigma_i+\nu(x)$: $Q^jf_g(x)$ is finite for every $x\in H$ and $j\ge0$.
+Since $(\xi'_1,\dots,\xi'_j,X')$ has the law of $X_0$, $\hbar(g)=\E\,Q^jf_g(X')$ for every
 $j$. For $j\ge1$, by \textup{(N2)} and Jensen's inequality ($z\mapsto z^a$ is concave),
 \begin{equation}\label{eq:decay}
 \abs{Q^jf_g(x)-\hbar(g)}\le K\bt^{aj/2}\,\E\,\nu(x-X')^a\le K\bt^{aj/2}(\nu(x)+m_1)^a\le K\bt^{aj/2}(1+m_1)(1+\nu(x)),
@@ -676,10 +680,12 @@ noise coordinate satisfies
 \[
 \text{\textup{(AC)}}\qquad\sup_{x\in\R}\Prob\big(\abs{\xi_{1,i}-x}\le r\big)\le K_0r^\gamma\qquad\text{for all }r>0
 \]
-(a coordinate with a bounded density has $\gamma=1$, and then every $\theta\in(\frac12,1]$ is allowed). Then each
-$\phi_i$ is well defined, bounded by $S$ and continuous. Under the hypotheses of Section~\ref{sec:setting} on $F$ and
-on the noise and under the sign condition \textup{(SC)} for every coordinate, $W_t\to W_\st=(\nabla F)^{-1}(G_\st)$
-almost surely.
+(a coordinate with a bounded density has $\gamma=1$, and then every $\theta\in(\frac12,1]$ is allowed;
+\textup{(AC)} excludes a coordinate without noise, $\sigma_i=0$, which Theorems~\ref{thm:A}--\ref{thm:C} allow). Then
+each $\phi_i$ is well defined, bounded by $S$ and continuous. Under the hypotheses of Section~\ref{sec:setting} on
+$F$ and on the noise and under the sign condition \textup{(SC)} for every coordinate (a condition on the functions
+$\phi_i$ alone, read here with $\varepsilon=0$; the function $B$ of Proposition~\ref{prop:lyap}(ii) and its two
+bounds do not involve $\varepsilon$), $W_t\to W_\st=(\nabla F)^{-1}(G_\st)$ almost surely.
 \end{theorem}
 \begin{proof}
 Fix $a\in(\frac1\theta-1,\gamma)$ and $\alpha\in(\frac1\theta-1,a)$; \textup{(S)} holds with this $\alpha$. By
