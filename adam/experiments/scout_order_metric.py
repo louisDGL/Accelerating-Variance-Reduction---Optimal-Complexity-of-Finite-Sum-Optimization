@@ -93,6 +93,27 @@ def run(cfg, seed, passes):
         extra += sub / n
     elif metric != "none":
         raise ValueError(metric)
+    alpha = cfg.get("alpha")                      # None: uniform batches; else mixing weight of the uniform law
+    Cq = qlaw = stat = None
+    law_every = max(1, (n // B) // 4)             # the law is recomputed four times per pass from the table
+
+    def static_scores():
+        """x_i^T M x_i for every sample (shared metric) or its class-weighted form (class blocks): n d^2 flops."""
+        if M.ndim == 2:
+            return np.einsum("ij,ij->i", X @ M, X)
+        return np.stack([np.einsum("ij,ij->i", X @ M[k], X) for k in range(K)], axis=1)
+
+    def law():
+        P = R + onehot[y]
+        a = P * (1.0 - P)
+        lev = a.sum(axis=1) * stat if stat.ndim == 1 else (a * stat).sum(axis=1)
+        lev = np.maximum(lev, 0.0)
+        ql = (1.0 - alpha) * lev / lev.sum() + alpha / n
+        return ql, np.cumsum(ql)
+
+    if alpha is not None:
+        stat = static_scores()
+        qlaw, Cq = law()
     grads, steps = n, 0
     g0 = N.objective(W) - fref
     points = [[1.0, g0]]
@@ -100,7 +121,11 @@ def run(cfg, seed, passes):
     perm, pos = (fixed_perm if order == "cyc" else None), 0
     status = "complete"
     while grads < passes * n:
-        if order == "iid":
+        if alpha is not None:
+            if steps % law_every == 0 and steps > 0:
+                qlaw, Cq = law()
+            idx = np.minimum(np.searchsorted(Cq, rng.random(B) * Cq[-1]), n - 1)
+        elif order == "iid":
             idx = rng.choice(n, B, replace=False, shuffle=False)
         else:
             if perm is None or pos >= n:
@@ -111,8 +136,16 @@ def run(cfg, seed, passes):
             pos += B
         Xb = X[idx]
         cur = N.residual_rows(Xb @ W.T, y[idx])
-        delta = (cur - R[idx]).T @ Xb
-        omega = mean + LAM * W + delta / len(idx)
+        if alpha is not None:                     # unbiased for the law sampled; duplicates allowed in the batch
+            dR = cur - R[idx]
+            omega = mean + LAM * W + ((dR / (n * qlaw[idx])[:, None]).T @ Xb) / len(idx)
+            uniq, first = np.unique(idx, return_index=True)
+            delta = dR[first].T @ Xb[first]
+            idx, cur = uniq, cur[first]
+        else:
+            delta = (cur - R[idx]).T @ Xb
+            omega = mean + LAM * W + delta / len(idx)
+        nb = B if alpha is not None else len(idx)
         lr_t = lr * q ** (grads / n - 1.0) if q != 1.0 else lr     # geometric cooldown per pass, as in the paper
         if step == "metric":
             S = lr_t * apply_metric(omega, M)
@@ -128,12 +161,16 @@ def run(cfg, seed, passes):
         mean += delta / n
         R[idx] = cur
         steps += 1
-        grads += len(idx)
+        grads += nb
         if metric in ("hess-table", "hess-shared") and refresh and grads >= refresh[0] * n:
             while refresh and grads >= refresh[0] * n:
                 refresh.pop(0)
             M = build(R + onehot[y], sub_idx, tau)
             extra += sub / n
+            if alpha is not None:
+                stat = static_scores()
+                qlaw, Cq = law()
+                extra += 1.0
         if grads >= checkpoint:
             gap = N.objective(W) - fref
             points.append([grads / n, gap])
@@ -215,6 +252,18 @@ def stage_configs(stage):
                         out.append({"order": order, "metric": metric, "tau": tau, "refresh": list(every),
                                     "sub": 6000, "lr": lr})
             out.append({"order": order, "metric": "cov", "delta": 1.6, "lr": 8.192})
+    elif stage == 5:
+        # Weak damping (tau near lam) needs steps below b / (largest leverage score) with uniform batches; sampling
+        # proportionally to the leverage scores a_i x_i^T M x_i (mixed half and half with uniform) should lift that.
+        lazy = [1.5, 2, 3, 4, 6, 8, 12, 16]
+        for alpha in (0.5, 1.0):
+            for tau in (1e-4, 3e-4, 1e-3):
+                for lr in (0.03125, 0.0625, 0.125, 0.25):
+                    out.append({"order": "iid", "metric": "hess-shared", "tau": tau, "refresh": list(lazy),
+                                "sub": 60000, "lr": lr, "alpha": alpha})
+        for lr in (0.0625, 0.125, 0.25):
+            out.append({"order": "iid", "metric": "hess-table", "tau": 3e-4, "refresh": list(lazy), "sub": 20000,
+                        "lr": lr, "alpha": 0.5})
     else:
         raise ValueError(stage)
     return out

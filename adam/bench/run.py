@@ -105,8 +105,12 @@ def execute(prob, mod, cfg, seed, budget=core.BUDGET, stop_gap=None, stall=False
     try:
         with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
             mod.run(prob, cfg, seed, rec)
-    except (FloatingPointError, np.linalg.LinAlgError, ValueError, ZeroDivisionError, OverflowError) as e:
-        error = f"{type(e).__name__}: {e}"          # e.g. an SVD fed with non-finite numbers: counted as divergence
+    except (FloatingPointError, np.linalg.LinAlgError, ValueError, OverflowError) as e:
+        # an SVD or a factorization fed with non-finite numbers is a divergence; any other error is a bug: raised
+        msg = str(e).lower()
+        if isinstance(e, ValueError) and not any(w in msg for w in ("nan", "inf", "finite")):
+            raise
+        error = f"{type(e).__name__}: {e}"
     rec.finish()
     status = rec.status if error is None else "diverged (" + error[:120] + ")"
     pts = [[round(p[0], 5), sig(p[1]), sig(p[2]), sig(p[3]), int(p[4])] for p in rec.points]
@@ -287,7 +291,8 @@ def cmd_one(args):
           f"{r['seconds']} s, memory {r['memory_floats']} floats")
     print_points(r)
     ts = allowed_targets(prob, mod.SPEC)
-    print("  passes to " + ", ".join(f"{t:g}: {core.passes_to(r['_rec'].points, t, args.passes)}" for t in ts))
+    hits = [(t, core.passes_to(r["_rec"].points, t, args.passes)) for t in ts]
+    print("  passes to " + ", ".join(f"{t:g}: {'not reached' if p is None else round(p, 3)}" for t, p in hits))
 
 
 def cmd_tune(args):

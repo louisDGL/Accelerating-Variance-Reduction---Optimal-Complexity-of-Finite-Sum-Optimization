@@ -1,0 +1,144 @@
+% Appendix part of section f1 of the report of the Adam study. Source: note T1 (paper/adam/notes/t1_convergence.tex),
+% whose statements are numbered as in its PDF (one counter), and its reviewed entry in paper/adam/process/STATUS.md.
+\subsection{Details for Finding 1 (where Adam converges)}\label{sec:f1-app}
+
+Pointers are to note~T1 (\texttt{paper/adam/notes/t1\_convergence.tex}, numbers of its PDF). ``Proved'' means that
+a complete proof is written there and was read line by line by an agent that did not write it (the audit referee;
+the last checker reread Lemmas~9, 10, 15 and Theorems~11, 12, 13, 16). No human has read these proofs. In the
+setting of Section~\ref{sec:f1}, the noise coordinates may be dependent, and at $\varepsilon=10^{-5}$ the zeros of
+Example~B differ from those at $\varepsilon=0$ by at most $2.3\cdot10^{-4}$.
+
+\paragraph{Precise hypotheses.} $F:\R^N\to\R$ is $\mu$-strongly convex, $\mu>0$, with an $L$-Lipschitz gradient;
+$W_1$ is deterministic. The noise $(\xi_t)_{t\ge1}$ is i.i.d.\ in $\R^N$ with $\E\xi_1=0$,
+$\E\abs{\xi_1}^2<\infty$, and $\xi_t$ independent of $(\xi_s)_{s<t}$; a coordinate without noise is allowed except in
+Theorem~\ref{thm:f1-D}. Adam has no bias correction and $m_0=v_0=0$. The steps satisfy (S), which implies
+$\sum_t\eta_t^2<\infty$. Under (P), $\abs{m_t}/(\sqrt{v_t}+\varepsilon)\le S$ with
+$S=(1-\bo)/\sqrt{(1-\bt)(1-\bo^2/\bt)}$ if $\bo^2<\bt$ and $S=1$ if $\bo=\bt$ (a published bound
+\cite{ax2609_35392}). Unbounded steps ($\bo^2\ge\bt$, $\bo\ne\bt$) are outside every convergence theorem here.
+
+\begin{proposition}[two Lyapunov functions of the mean flow; \nat{p}]\label{prop:f1-lyap}
+Assume \textup{(P)} and $\varepsilon>0$; the mean flow $\dot W=-\phi(\nabla F(W))$ then has unique global solutions.
+Write $G=\nabla F(W)$.
+\textup{(i)} \textup{(}No condition on the field.\textup{)} Assume that $F$ is $C^2$ and let
+$V=\Psi\circ\nabla F$ with $\Psi(G)=\sum_i\int_0^{G_i}\phi_i$. Along every solution,
+$\frac d{dt}V(W)=-\inner{\phi(G)}{\nabla^2F(W)\,\phi(G)}\le-\mu\abs{\phi(G)}^2$; $V$ is bounded below and tends to
+infinity with $\abs W$. Hence every solution is bounded and converges to the set of equilibria $(\nabla F)^{-1}(Z)$.
+\textup{(ii)} Under \textup{(SC)} for every coordinate, let $W_\ast=(\nabla F)^{-1}(\Gs)$ and
+$B(W)=F(W)-F(W_\ast)-\inner{\Gs}{W-W_\ast}$. Then $\frac\mu2\abs{W-W_\ast}^2\le B(W)\le\frac L2\abs{W-W_\ast}^2$ and,
+along every solution, $\frac d{dt}B(W)=-\sum_i\phi_i(G_i)(G_i-G_{\ast,i})<0$ unless $W=W_\ast$.
+\end{proposition}
+
+Note~T1, Proposition~6. \emph{Idea.} With additive noise the field is a function of the gradient alone, coordinate by
+coordinate, hence the gradient of the separable $\Psi$, and $\nabla V=\nabla^2F\,\phi(\nabla F)$; for (ii),
+$\nabla B=\nabla F-\Gs$. If the noise law depended on $W$, (i) would be lost. In full, Theorem~\ref{thm:f1-BC}(C)(a)
+reads: $(W_t)$ is bounded and $V(W_t)$ converges.
+
+\begin{theorem}[$\varepsilon=0$, $\bo^2<\bt$, noise without atoms; \nat{p}]\label{thm:f1-D}
+Let $0\le\bo<\sqrt{\bt}<1$, $\varepsilon=0$ and $\eta_t=\eta_0(t+t_0)^{-\theta}$ with $\eta_0>0$, $t_0\ge0$,
+$\frac12<\theta\le1$. Assume that there are $K_0$ and $\gamma\in(0,1]$ with $\gamma>\frac1\theta-1$ such that every
+noise coordinate satisfies \textup{(AC)}: $\sup_{x\in\R}\Prob\big(\abs{\xi_{1,i}-x}\le r\big)\le K_0\,r^\gamma$ for all
+$r>0$. Then each $\phi_i$ is well defined, bounded by $S$ and continuous. Under the hypotheses above on $F$ and on the
+noise and under \textup{(SC)} for every coordinate \textup{(}read with $\varepsilon=0$\textup{)},
+$W_t\to(\nabla F)^{-1}(\Gs)$ almost surely.
+\end{theorem}
+
+A coordinate with a bounded density has $\gamma=1$, and then every $\theta\in(\frac12,1]$ is allowed; (AC) excludes
+atoms and a coordinate without noise. The case $\gamma\le\frac1\theta-1$ is open.
+
+\begin{corollary}[symmetric noise: Adam converges to the minimizer; \nat{p}, case (c) conditional on a cited
+statement]\label{cor:f1-sym}
+Let $\xi$ be real with the same law as $-\xi$ and $0<\E\xi^2<\infty$. If $\bo=0<\bt<1$ and $\varepsilon\ge0$, its mean
+field $\phi$ is odd and $\phi(g)>0$ for every $g>0$: \textup{(SC)} holds with $\Gs=0$. Consequently, in the setting of
+Section~\ref{sec:f1}, if every noise coordinate $\xi_{1,i}$ has the same law as $-\xi_{1,i}$, then $W_t\to\argmin F$
+almost surely in each of these cases: \textup{(a)} $\bo=0<\bt<1$, $\varepsilon>0$, steps \textup{(S)}; \textup{(b)}
+$\bo=0<\bt<1$, $\varepsilon=0$, with the steps and the condition \textup{(AC)} of Theorem~\ref{thm:f1-D};
+\textup{(c)} $0<\bo<\sqrt{\bt}<1$, $\varepsilon>0$, bounded noise coordinates, steps \textup{(S)}, given
+Proposition~4.8 of \cite{ax2511_06675}, whose proof was not checked in this study.
+\end{corollary}
+
+\paragraph{Proof ideas and pointers.}
+\emph{Proposition~\ref{prop:f1-pot}} (note~T1, Proposition~1 and the remark after it). $h_\varepsilon$ of a seminorm
+is convex and $1$-Lipschitz, and so is its mean; Jensen's inequality gives $\Psi_\varepsilon(g)\ge h_\varepsilon(\abs
+g)$. The squared norm of the history shifted by $s$ is $(s+a)^2+d^2$, with $d>0$ unless the history is constant (an
+event of probability zero when $\beta>0$); each term is then strictly convex in $s$, and its derivative is exactly
+Adam's step because the two weight sequences coincide when $\bo=\bt$.
+\emph{Theorem~\ref{thm:f1-A}} (Theorem~11, with Lemmas~9 and~10). Fix a minimizer $a$ of the potential. The
+subgradient inequality of the convex function at the actual history, tested against the stationary history shifted
+by $a$, bounds $\frac{m_t}{\sqrt{v_t}+\varepsilon}(G_{t,i}-a_i)$ below by a difference of values of the potential's
+integrand, minus twice the lag between the actual history and the stationary one at the current gradient. That lag
+is summable against $\eta_t$ (Lemma~9); the difference of values minus its mean is summable by a Poisson equation
+for the chain of noise histories, which contracts at rate $\sqrt{\bt}$ (Lemma~10). The Bregman function
+$F(W_t)-F(W^a)-\inner a{W_t-W^a}$, $W^a=(\nabla F)^{-1}(a)$, then converges; this bounds the iterates, and a countable
+dense set of $a$ gives a single limit.
+\emph{Theorem~\ref{thm:f1-BC}(B)} (Theorem~12). For $\Lambda=(1+B)^{1/2}$, with $B$ as in
+Proposition~\ref{prop:f1-lyap}(ii), the multiplier $(G_t-\Gs)/(2\Lambda_t)$ is bounded and slowly varying; this
+replaces an assumption of bounded iterates. The step splits into the mean field, a noise term (Lemma~10; Adam's map
+is Lipschitz with constant $2S/\varepsilon$) and a lag term (Lemma~9); (SC) makes the drift nonnegative.
+\emph{Theorem~\ref{thm:f1-BC}(C)} (Theorem~13 and the remark after it). The same splitting with $V$ of
+Proposition~\ref{prop:f1-lyap}(i), whose gradient is Lipschitz when the Hessian is, gives the convergence of $V(W_t)$
+and $\sum_t\eta_t\abs{\phi(G_t)}^2<\infty$; (b) follows because $\phi(G_t)$ varies by $O(\eta_t)$ per step, and (c)
+because the cluster points of a bounded sequence with vanishing increments form a connected set.
+\emph{Theorem~\ref{thm:f1-D}} (Theorem~16, with Lemma~15). At $\varepsilon=0$ the Lipschitz bound degenerates when
+$v_t$ is small. It is replaced by a H\"older bound of exponent $a<\gamma$ times a negative moment of the newest
+stochastic gradient, finite under (AC); $\gamma>\frac1\theta-1$ leaves room for $a$ with
+$\sum_t\eta_t^{1+a}<\infty$, and the proof of Theorem~12 applies.
+\emph{Corollary~\ref{cor:f1-sym}} (Lemma~7 and Corollary~8; written by the editor of the review, proof reread by the
+last checker). For $\bo=0$ the step is an odd increasing function of the newest gradient, given the older ones;
+pairing $\xi_0$ with $-\xi_0$ gives the sign. Then Theorem~\ref{thm:f1-BC}(B) or Theorem~\ref{thm:f1-D} applies with
+$\Gs=0$. Case (c) extends, without a rate, a published result with a rate for the loss $\norm{\theta-x}^2$
+(Proposition~4.10 of \cite{ax2511_06675}).
+\emph{Proposition~\ref{prop:f1-over}} (Proposition~3). For $G\ge6R$ all stochastic gradients are positive; a
+second-order Taylor expansion of $v^{-1/2}$ with an explicit remainder gives $D$ and the constant $23$; $\phi(-G)$
+obeys the same bound with $-1$ and $-\sigma^2D/G^2$. With $\varepsilon>0$ a formal expansion (\nat{d}) gives
+$\phi(G)=1-\varepsilon/G-(\sigma^2D-\varepsilon^2)/G^2+O(G^{-3})$: the overshoot above $1$ disappears for large $G$.
+
+\paragraph{Numerical details \nat{n}.} Script \texttt{adam/checks/t1\_monotone.py}, results
+\texttt{adam/results/t1\_monotone.json} (key \texttt{review} for the runs of the contradiction phase); finitely
+supported laws, $\varepsilon=0$ unless stated. \emph{Mechanism} \nat{h}: when $\bt$ is small and the gradient is near
+the opposite of an atom, the newest stochastic gradient is close to zero with positive probability and $m/\sqrt v$
+overshoots $\pm1$; the jump of the field of sign descent becomes a smooth transition with a bump, which can cross
+zero twice more. \emph{Example~B} has $S=3.2$; with $\varepsilon=10^{-5}$ its zeros are $1.002687$, $1.013087$,
+$1.066073$. A run is classified by the nearest of the three zeros (at $\varepsilon=0$) to the mean of its last tenth
+of iterates; none is nearest to the middle zero. Between the zeros, $\phi(1.005393)=+0.005794$ and
+$\phi(1.037746)=-0.005487$; Monte Carlo ($8000$ chains of $4500$ steps): $+0.005664\pm0.000172$ and
+$-0.005345\pm0.000168$. \emph{Example~B$'$}: noise in $\{-1.98887,-1,4.065307\}$ with probabilities
+$0.5091,0.19409,0.29681$; zeros $1.091164$, $1.164583$, $1.312580$; at the midpoints of the two gaps the field is
+$+3.43\cdot10^{-4}$ and $-3.91\cdot10^{-4}$, about seventeen times smaller than in Example~B; with $\varepsilon=10^{-3}$ a
+single zero remains ($1.30946$).
+
+\begin{table}[h]
+\centering\small
+\caption{Targeted search for three zeros, redone in the review: three-point laws with atoms $-(1+\delta)$, $-1$,
+$a_3>0$, and $\bo=r\sqrt{\bt}$. A draw counts if, on 240 points between $1$ and $1+\delta$, the field takes a positive
+value followed, further right, by a negative one (margin: the largest value of the smaller of the two). Inside:
+$r\in\{0.8,0.9,0.95,0.99\}$, 7103 draws evaluated; outside: $r\in\{1.2,1.5,1.9\}$, 1713.}\label{tab:f1}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+$\bt$ & $10^{-6}$ & $10^{-5}$ & $10^{-4}$ & $10^{-3}$ & $10^{-2.5}$ & $10^{-2}$ & $10^{-1.5}$ & $10^{-1}$\\
+\midrule
+inside $\bo^2<\bt$: three zeros & 16 of 874 & 4 of 885 & 0 of 883 & 0 of 880 & 0 of 903 & 0 of 904 & 0 of 902 & 0 of 872\\
+\quad best margin & 0.0056 & 0.0006 & -- & -- & -- & -- & -- & --\\
+outside, $\bo^2>\bt$: three zeros & 6 of 199 & 4 of 202 & 0 of 233 & 0 of 224 & 0 of 224 & 0 of 216 & 0 of 207 & 0 of 208\\
+\quad best margin & 0.0132 & 0.0020 & -- & -- & -- & -- & -- & --\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The search of Table~\ref{tab:f1} finds nothing at $\bt=10^{-4}$ in 883 draws, where Example~B$'$ exists (margin
+$3.8\cdot10^{-4}$ by the same criterion): it has little power against thin sets of laws. The referee's local optimizer
+(key \texttt{opt3c} of \texttt{adam/results/t1\_attack.json}, not rerun by the editor) found three zeros at
+$\bt=10^{-4}$ for $r=0.99$, $0.999$, $0.9999$, none for $r=0.9$, and none at $\bt=3\cdot10^{-4}$, $10^{-3}$, $10^{-2}$,
+$10^{-1}$. A random search over 302 laws with two to four atoms and 55 pairs $(\bo,\bt)$ with $\bt\ge0.02$ ($13\,813$
+cases) found no field with more than one zero; its 8758 cases with $\bo\le\bt$ show no decrease of the field
+(Conjecture~\ref{conj:f1-mono}, whose full form adds: strictly increasing if $\bt>0$ and the noise is not
+degenerate). For $\bo=\bt=0.5$, $\varepsilon=0$ and noise in $\{-0.25,0.75\}$ (probabilities $0.75,0.25$), Adam on
+$F(w)=w^2/2$ ends at $0.11949$ (mean over 8 seeds, standard deviation $5\cdot10^{-4}$) for a zero at $0.11953$.
+
+\paragraph{Unreviewed, or reviewed by one reader only.} The remark on initialization and bias correction (note~T1,
+Remark~17, \nat{d}: for $\varepsilon>0$ a summable perturbation; checked by hand, not written in full).
+Theorem~\ref{thm:f1-BC}(C) at $\varepsilon=0$ under (AC) (\nat{d}: no written proof). The random search of $13\,813$
+cases was not rerun (7 of its 55 cells were recomputed by the attacking referee). The dynamics of Example~B$'$ were
+not run. Theorems~\ref{thm:f1-BC}(B) and~\ref{thm:f1-D} have numerical checks only in the referees' reports (runs
+within 1 to 1.6 standard errors). No proof of a cited statement was read. Prior art: Barakat and Bianchi, Gadat and
+Gavra, and D\'efossez et al.\ were opened by nobody; several formulas of \cite{ax2407_21078} and the literature on
+spatial medians rest on the prior-art referee's reading or on titles only.

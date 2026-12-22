@@ -1,0 +1,27 @@
+{
+ "dataset": "rcv1",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 4.940223298093074e-07,
+ "n": 20242,
+ "d": 47236,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.01540224250593399,
+ "cert": 2.0066753292303443e-31,
+ "cert_relative": 2.960811975950792e-31,
+ "grad_norm": 4.45273493780448e-19,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 32.79,
+ "lbfgs_iterations": 104,
+ "lbfgs_seconds": 8.14,
+ "newton_steps": 4,
+ "cg_products": 536,
+ "iterate": "rcv1__scaled__ill.npz (not versioned)",
+ "node": "node-066058",
+ "command": "python3 adam/bench/run.py ref --dataset rcv1 --lam ill --track scaled"
+}

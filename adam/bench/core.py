@@ -394,7 +394,7 @@ def saga_run(prob, cfg, seed, rec, step, b=128, order="iid", remean=True):
     then S = step(state, W, omega, t, info) and W -= S. `state` is a dict owned by the step (empty at t = 0);
     t is the number of updates already made; info = {"idx", "new", "old" (residuals of the batch, new and from the
     table), "passes" (component gradients / n before this update, as a float: (n + t b)/n for full batches),
-    "mean" (the table mean, read only), "R" (the table, read only), "b", "cfg", "prob"}.
+    "mean" (the table mean, read only), "R" (the table, read only), "b", "cfg", "prob", "rec"}.
     remean: the table mean is recomputed from the table every REMEAN_PASSES passes (every round(n/b) updates for
     one pass; not charged in passes, its time is counted); remean=False is the exact arithmetic of n3_mnist.py
     (incremental mean only). Measured on MNIST, 65 passes: the incremental mean is off by 9e-16 in Frobenius norm
@@ -408,7 +408,7 @@ def saga_run(prob, cfg, seed, rec, step, b=128, order="iid", remean=True):
     period = max(1, round(n / b)) * REMEAN_PASSES
     state, t = {}, 0
     stream = batches(prob, seed, b, order)
-    info = {"mean": mean, "R": R, "b": b, "cfg": cfg, "prob": prob}
+    info = {"mean": mean, "R": R, "b": b, "cfg": cfg, "prob": prob, "rec": rec}
     while not rec.stop and rec.room(b):
         idx = next(stream)
         info["passes"] = prob.grads / n

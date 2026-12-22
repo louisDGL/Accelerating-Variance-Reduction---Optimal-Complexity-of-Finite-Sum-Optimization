@@ -42,6 +42,11 @@ SETS = {
     "pendigits": ("multiclass/pendigits", "pen digits, 10 classes"),
     "satimage": ("multiclass/satimage.scale", "satellite image, 6 classes"),
     "usps": ("multiclass/usps.bz2", "USPS digits, 10 classes"),
+    # added on 2026-12-22 as replacements for datasets that designers had used (see BENCH_PROTOCOL.md, Amendments)
+    "connect4": ("multiclass/connect-4", "connect-4 positions, 3 classes, 126 binary features"),
+    "protein": ("multiclass/protein.bz2", "protein secondary structure, 3 classes, 357 features"),
+    "seismic": ("multiclass/vehicle/seismic.bz2", "SensIT vehicle, seismic part, 3 classes, 50 features"),
+    "codrna": ("binary/cod-rna", "non-coding RNA detection, binary, 8 features, RAW feature scales"),
     # sparse text data (rows of unit norm as distributed), kept sparse
     "rcv1": ("binary/rcv1_train.binary.bz2", "Reuters RCV1, binary, 47,236 features, sparse"),
     "realsim": ("binary/real-sim.bz2", "real-sim, binary, 20,958 features, sparse"),
@@ -61,7 +66,11 @@ def fetch(name):
         raw = r.read()
     if rel.endswith(".bz2"):
         raw = bz2.decompress(raw)
-    X, y = load_svmlight_file(io.BytesIO(raw))
+    try:
+        X, y = load_svmlight_file(io.BytesIO(raw))
+    except ValueError:                       # some files put spaces between "index:" and the value
+        import re
+        X, y = load_svmlight_file(io.BytesIO(re.sub(rb":[ \t]+", b":", raw)))
     labels = np.unique(y)
     yi = np.searchsorted(labels, y).astype(np.int64)
     os.makedirs(DATA, exist_ok=True)

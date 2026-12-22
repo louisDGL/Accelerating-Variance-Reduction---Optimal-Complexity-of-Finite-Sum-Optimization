@@ -1,0 +1,27 @@
+{
+ "dataset": "a9a",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 3.071158748195694e-05,
+ "n": 32561,
+ "d": 123,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.32265594135101106,
+ "cert": 1.858871537724084e-29,
+ "cert_relative": 5.017315771603967e-29,
+ "grad_norm": 3.379020445292778e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 22.13,
+ "lbfgs_iterations": 255,
+ "lbfgs_seconds": 10.21,
+ "newton_steps": 4,
+ "cg_products": 440,
+ "iterate": "a9a__scaled__main.npz (not versioned)",
+ "node": "node-066058",
+ "command": "python3 adam/bench/run.py ref --dataset a9a --lam main --track scaled"
+}

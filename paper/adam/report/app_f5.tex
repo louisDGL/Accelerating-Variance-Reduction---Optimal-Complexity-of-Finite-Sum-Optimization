@@ -1,0 +1,172 @@
+% Appendix part of section "f5" of the report of the Adam study (see sec_f5.tex for the macros added).
+\providecommand{\nmax}[1]{\|#1\|_{\max}}
+\providecommand{\none}[1]{\|#1\|_{1}}
+\providecommand{\fvref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
+\subsection{Details for Finding 5: finite sums and the table of gradients}\label{app:f5}
+
+\paragraph{Bounded rules: full statements (note O1, \texttt{paper/adam/notes/o1\_bounded\_rules.tex}).} Under the
+hypotheses of Theorem~\fvref{thm:f5-o1}{``bounded rules are biased or blind''} the symmetrization
+$\Psi_{\mathrm{sym}}(y)=\frac1{k!}\sum_\pi\Psi(y_{\pi(0)},\dots,y_{\pi(k-1)})$ vanishes identically (note, Theorem o1);
+the conclusion $\phi_\mu(G)=0$ extends to every Borel probability $\mu$ if $\Psi$ is bounded and measurable; centred
+laws with at most $2k$ atoms suffice as test laws, and two-point laws alone do not when $k\ge2$, $N\ge2$ (Remark
+scope). With batches of $b$ samples, $\Psi$ is read as a function of the $kb$ per-sample gradients. Hoeffding's
+Theorem~2A \cite{hoeffding1977some} reads: ``If the conditions of Theorem~1A are satisfied and if $g$ is bounded while
+every nontrivial linear combination of $u_1,\dots,u_k$ is unbounded then $g(x_1,\dots,x_n)=0$ for all
+$(x_1,\dots,x_n)\in\mathcal X^n$''; with $\mathcal X=E$, the constraints $\int x\,dP=0$, $n=k$ and $g$ a component of
+$\Psi_{\mathrm{sym}}$, it is our theorem for bounded Borel measurable rules (his $k$ counts the constraints). His
+Theorem~1A gives the form of the unbiased measurable rules: each component of $\Psi_{\mathrm{sym}}$ is
+$\sum_j\inner{y_j}{h(y_{-j})}$, linear in one argument with a coefficient that depends on the others. With prescribed
+moments of orders $2$ to $r$ the conclusion persists for bounded measurable rules (this rests on Hoeffding's
+statement). In optimization the referees found only rule-by-rule counterexamples with skewed two-point noise, for
+clipping \cite{ax2006_15429,ax2305_01588}. Not checked: the statistics literature after 1977.
+
+\begin{proposition}[two-point laws displace the rest point; \nat{p}]\label{prop:f5-robust}
+Let $\Psi:E^k\to\R^M$ with $\abs\Psi\le B$, $D(y)=\Psi(y,\dots,y)$, and for $a\in E$, $t>0$ let
+$\mu_{a,t}=\frac t{1+t}\delta_a+\frac1{1+t}\delta_{-ta}$ (centred). Then for every $G\in E$,
+$\abs{\phi_{\mu_{a,t}}(G)-D(G+a)}\le2B\,(1-(\frac t{1+t})^k)\le2Bk/(1+t)$. Consequently: (a)
+$\sup_\mu\abs{\phi_\mu(0)}\ge\sup_y\abs{D(y)}$ over centred laws with finite support, with equality when $k=1$. (b) If
+$e$ is a unit vector, $c>0$, $r>0$ and $\inner{e}{D(y)}\ge c$ whenever $\abs{y-a}\le r$, then for $t\ge4Bk/c$,
+$\inner{e}{\phi_{\mu_{a,t}}(G)}\ge c/2$ for every $\abs G\le r$: in the ball $\abs G<r$ neither the mean field nor its
+convexification has a zero. (c) The hypothesis of (b) holds as soon as $D$ is continuous at $a$ and $D(a)\ne0$.
+\end{proposition}
+
+\emph{Matrix rules} (note, Remark matrix; \nat{p}). The theorem uses no structure of $E$. Muon's polar factor has
+operator norm at most $1$. For whitened steps with truncated memories, let $G_0,\dots,G_{k-1}\in\R^{m\times n}$,
+$w_j\ge0$, $u_j>0$, $M=\sum_jw_jG_j$, $L=\sum_ju_jG_jG_j^\top$, $R=\sum_ju_jG_j^\top G_j$, with the inverse powers
+taken on the ranges; then $\nop{L^{-1/4}MR^{-1/4}}\le\sum_jw_ju_j^{-1/2}$, so the theorem covers them.
+\emph{Proof ideas.} Theorem: for one argument, the centred law $\frac t{1+t}\delta_a+\frac1{1+t}\delta_{-ta}$ gives
+$t\,h(a)+h(-ta)=0$, so $\abs{h(-ta)}/\abs{ta}=\abs{h(a)}/\abs a$ for all $t$, and sublinearity forces $h(a)=0$; an
+induction on $k$ treats products of different laws; the passage from one law to products is the polarization
+identity for the symmetric multi-additive map $m\mapsto\int\Psi_{\mathrm{sym}}\,dm^{\otimes k}$ on finitely supported
+measures with zero first moment. Proposition~\ref{prop:f5-robust} and Corollary~\fvref{cor:f5-disp}{``displacement''}:
+with probability $(t/(1+t))^k$, respectively $(1-\pi)^k$, the $k$ noises are equal and the step is that of a
+noiseless history; otherwise it is bounded by $B$. Matrix bound: operator monotonicity of the square root and the
+Cauchy--Schwarz inequality.
+
+\paragraph{Table-fed Adam: full statement (note T4, \texttt{paper/adam/notes/t4\_finite\_sums.tex}, Theorem adam).}
+With bias corrections the inputs $\omega_{t-k}$ have weights
+$\tilde u_k=(1-\bt)\bt^k/(1-\bt^{t+1})\le\bar u_k=(1-\bt)\bt^k/(1-\bt^{k+1})$ in $\hat v_t$. Let
+$\Xi_t=\sum_\iota(\sum_k\tilde u_k(\omega_{t-k,\iota}-\partial_\iota F(W_t))^2)^{1/2}$, the sum over the $Kd$ coordinates.
+Part (a): $D_{t+1}\le D_t-\eta_t(2\mu_\infty D_t)^{1/2}+c\,\eta_t\Xi_t+\frac{B^2L_\infty}2\eta_t^2$ and
+$\Xi_t\le\sum_{k=0}^t\sqrt{\bar u_k}\,[(\vartheta L^\infty_{\max}+\bar L^\infty)B\sum_{s=t-k-A}^{t-k-1}\eta_s+L_\infty
+B\sum_{s=t-k}^{t-1}\eta_s]$ (sums over $s\ge0$). The constants of (b) and (c) are
+$\Gamma(1)=B\sum_k\sqrt{\bar u_k}\,[(\vartheta L^\infty_{\max}+\bar L^\infty)A+L_\infty k]$ and
+$\Gamma(\rho)=B\sum_k\sqrt{\bar u_k}\,[(\vartheta L^\infty_{\max}+\bar L^\infty)\sum_{j=k+1}^{k+A}\rho^{-j/2}+L_\infty
+\sum_{j=1}^k\rho^{-j/2}]$, finite for $\rho>\bt$. The interval of (c) is that of the theory notes of paper~S (F13 (c))
+for $(\mu_\infty,L_{\mathrm{eff}}(\rho))$: $C_-=\max(x_-^2,L_{\mathrm{eff}}/(2\rho))$, $C_+=x_+^2$,
+$x_\pm=[(2\mu_\infty)^{1/2}\pm(2\mu_\infty-2(1-\rho)L_{\mathrm{eff}})^{1/2}]/(2(1-\rho))$. Values: $B=1$ if $\bo=\bt$,
+$2.35$ for $(0.9,0.99)$, $7.27$ for $(0.9,0.999)$.
+\emph{Proof idea.} A lemma on Adam's direction (note, Lemma dir; \nat{p}): for inputs $g_k=a+\delta_k$ and weights
+$w,u$ summing to one, $O=\sum_kw_kg_k/(\sum_ku_kg_k^2)^{1/2}$ satisfies $\abs O\le B$ and
+$a\,O\ge\abs a-c\,(\sum_ku_k\delta_k^2)^{1/2}$ (Cauchy--Schwarz and Minkowski). Applied in each coordinate with
+$a=\partial_\iota F(W_t)$ it gives $\inner{\nabla F(W_t)}{\hat m_t/\sqrt{\hat v_t}}\ge\none{\nabla F(W_t)}-c\,\Xi_t$;
+smoothness for the max norm (a step has max norm at most $B\eta_t$) and the inequality
+$\none{\nabla F}^2\ge2\mu_\infty D$ give (a). Each input error splits into the error of the estimator at its own
+iteration (Lemma~\fvref{lem:f5-stale}{``staleness''}, with the path of at most $A$ bounded steps) and the drift of the
+gradient since then; the result is the scalar recursion of Proposition schedule of paper~S, whose induction is
+reused. Without bias corrections the direction is multiplied by a factor that tends to $1$, which leaves (b)
+unchanged.
+\emph{Other statements.} Corollary~\fvref{cor:f5-nfl}{``no free lunch''}: the constant $c_N$ of the theorem of
+paper~S is $1$ for the max norm and $c_N^2=\max P$ for $N_P$; $L_\infty$ is the maximum of a convex function at a
+vertex of the cube (note, Corollary nfl). Proposition~\fvref{prop:f5-fixed}{``one fixed state''}: a table that no batch
+changes has $z_j=g_j(W)$, so $\omega=\nabla F(W)$; constant $m,v$ then equal $\nabla F(W)$ and its square, and a zero
+step forces $\nabla F(W)=0$. Lemma~\fvref{lem:f5-stale}{``staleness''}: $\omega-\nabla F(W)$ is a combination of
+rank-one matrices, whose $\ell_1$ norm factorizes. Proposition~\fvref{prop:f5-scale}{``rescaled chain''}: on least
+squares $\omega$ and $m$ are linear in the state, $v$ is quadratic, and $m/\sqrt v$ is invariant.
+Proposition~\fvref{prop:f5-raw}{``second moments''}~(c): the change of variables $\Theta=P^{1/2}\circ W$ and
+\cite[Proposition~5.9]{bach2024learning}.
+\emph{Floors} \nat{n} (least squares, $n=40$, $K\times d=3\times6$, batch one, independent uniform indices, bias
+corrections, $\varepsilon=0$, $48$ chains; pooled medians of $\nF{W_t-W_\ast}^2/\eta^2$ with $95\%$ intervals, at
+$\eta=10^{-2}$ and $10^{-3}$): $41.9$ [$41.0$, $43.0$] and $42.1$ [$40.9$, $43.3$] for $(0.9,0.9)$; $36.2$ [$35.2$,
+$37.3$] and $35.9$ [$34.9$, $37.1$] for $(0.9,0.99)$; $90.6$ [$88.4$, $92.4$] and $91.3$ [$89.8$, $93.1$] for sign
+steps. Along cooldowns, with $\bo=0.9$, $24$ chains and $600$ passes, the boundary between chains that stay on the
+schedule and chains that leave it lies within $0.01$ below $q=\bt^{n/2}$ in three settings \nat{n}; why
+$(0.9,0.9)$ leaves it near $q=0.66$ to $0.70$ is open.
+
+\begin{table}[t]
+\caption{Screening on the two rotated instances of paper~S (note N2; \texttt{adam/results/n2\_screen.json}, refined
+pass) \nat{n}: median over ten seeds ($20$ to $29$) of the passes until the relative squared distance first goes
+below $10^{-6}$ ($300$ passes at most; in brackets the seeds that reach it when fewer than ten; pairs are
+$(\bo,\bt)$). One draw per instance; tuning on five other seeds over $60$ passes.}\label{tab:f5-n2}
+\centering\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+method & softmax, $b=1$ & least sq., $b=1$ & softmax, $b=16$ & least sq., $b=16$\\
+\midrule
+covariance-metric SAGA & $18.1$ & $16.4$ & $18.1$ & $15.1$\\
+SAGA-Muon recipe, exact polar factor & $27.8$ & $32.8$ [$9$] & $21.3$ & $25.3$\\
+damped SAGA (B-SAGA) & $27.5$ & $32.1$ & $32.2$ & $52.0$\\
+SAGA & $50.2$ & $84.0$ & $69.8$ & $232.5$\\
+\midrule
+sign control of paper~S, $(0,0)$, cooled & $26.2$ [$8$] & $30.5$ [$9$] & $62.2$ & none [$0$]\\
+best other table-fed Adam step, $\varepsilon=0$, cooled & $29.9$, $(0,0.9)$ & $58.8$, $(0,0.9)$ & $45.2$, $(0.9,0.9)$ & $75.7$, $(0.9,0.9)$\\
+\quad its ratio to the recipe (seed $20$ alone) & $1.07$ ($1.12$) & $1.79$ ($1.78$) & $2.12$ ($2.32$) & $2.99$ ($2.98$)\\
+best step with a raw second moment, constant rate & $44.7$ & $91.1$ & $57.6$ [$9$] & $84.9$\\
+SAGA in the diagonal table metric & $60.5$ & $93.5$ & $82.4$ & $261.0$\\
+AdamSAGA as printed: seeds that stay below $10^{-6}$ & $0$ & $0$ & $0$ & $0$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Screening: protocol and limits (note N2, \texttt{paper/adam/notes/n2\_screening.md}).}
+Table~\ref{tab:f5-n2}. Cooled families are tuned over $q\in\{0.5,0.55,\dots,1\}$ and eleven values of
+$\mathrm{lr}_0$ of ratio $2^{1/2}$, constant-step families over $17$ steps of ratio $2^{1/4}$. Limits kept from the
+note: $36$ selections were tuned with no tuning seed reaching the target within $60$ passes; the damping of B-SAGA
+sits at the edge of its grid in four cells, so its order with the recipe on least squares at $b=1$ is not settled;
+the softmax cells were not re-tuned over $300$ passes; costs are counted in passes only; the Newton--Schulz recipe
+of paper~S, faster than the exact-polar one, was not run, so the verdict can only get stronger. AdamSAGA first
+passes below $10^{-6}$ on $10$ and $7$ of $10$ seeds at $b=16$ and comes back above it; with $\varepsilon=10^{-8}$ and
+bias corrections it stays below on $0$ of $10$ seeds as well. The fitted exponents of the constant-rate level
+exclude the sign step on least squares at $b=16$ ($1.81$). Further results \nat{n}, medium confidence: the
+cooldown threshold $q^\ast$ is about $0.02$ wide at a fixed $\mathrm{lr}_0$, moves by $0$ to $0.04$ when
+$\mathrm{lr}_0$ grows fourfold and depends on the seed at the edge; with the second moment built from raw minibatch
+gradients and $\bt>0$ the method converges linearly at a small enough constant rate, and with $\bt=0$ nothing
+converges; on an axis-aligned control, diagonal table steps are level with covariance-metric SAGA ($16\%$ fewer to
+$32\%$ more passes) and need $1.2$ to $1.8$ times fewer passes than the exact-polar recipe, the fixed table metric
+doing as well as the Adam steps: the gain is diagonal preconditioning, not Adam's dynamics.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\textwidth]{fig_f5}
+\caption{MNIST benchmark of Table~\fvref{tab:f5}{of the section}: gap $F(W)-F_{\mathrm{ref}}$ of four table-fed
+methods, median and range over five seeds, (a) against passes and (b) against seconds, computed as updates times the
+time per update of one timing (the whitened method starts after its $0.67$\,s of set-up). Gaps below the certified
+error of the reference ($1.3\cdot10^{-11}$, lower dotted line) are not resolved. With the cooldown selected for
+$10^{-6}$, Adam$(0.7,0.7)$ in pixel coordinates freezes near $10^{-9}$; this is the schedule, not a floor of the
+method.}\label{fig:f5}
+\end{figure}
+
+\paragraph{MNIST: protocol and caveats (note N3, \texttt{paper/adam/notes/n3\_mnist.md}).} The reference value comes
+from L-BFGS and is certified to $1.34\cdot10^{-11}$. Each method is tuned by the rule of paper~S, the median gap
+after $16$ passes over the seeds $0$ and $1$; cooled methods are also tuned by the passes to $10^{-6}$ over $65$
+passes, and the two rules agree for the rows of Table~\fvref{tab:f5}{of the section} except the whitened polar step
+($19$ [$19$, $20$] passes and $14.0$\,s with the second rule). Grids have ratio $2$, are extended at their edges and
+refined by $2^{1/2}$ for the leading families. Caveats: tuning budgets are unequal ($10$ configurations for SAGA,
+$30$ to $50$ for cooled families, $114$ for whitened SAGA), and the equal-budget check is local, around the
+configurations found first; the damping $\delta=1.6$ is inherited from whitened SAGA and not re-tuned for the other
+whitened steps; differences of one pass are at the resolution of the checkpoints and of the grids; each time comes
+from one timing (a re-measurement by the referee on a loaded machine changes the per-update ratios by up to $15\%$,
+not their order); a cheaper low-rank whitening was not implemented. Other results \nat{n}: SAGA in a diagonal metric
+from the table needs $37$ to $41$ passes, which the correlation of the pixels explains \nat{h} (diagonal scaling
+lowers the condition number of the damped covariance from $3.8\cdot10^{5}$ to $1.2\cdot10^{4}$ only); AdamSAGA at the
+constant rate $0.002$ fluctuates between $4.3\cdot10^{-4}$ and $6.2\cdot10^{-4}$ (other rates were not run to $65$
+passes); Adam with a second moment from raw minibatch gradients diverges as specified, this moment being zero on
+pixels absent from the first batches; full-batch L-BFGS is at $6.6\cdot10^{-3}$ after $65$ evaluations
+(Figure~\ref{fig:f5}).
+
+\paragraph{Refuted or withdrawn, and unreviewed.} \emph{Refuted} \nat{r}, besides the two items of the section:
+``an unbiased rule is unbounded in the newest gradient and linear in each argument'' (counterexample
+$y_1/(1+y_0^2)^{1/2}$); ``the iterates settle only where the mean field vanishes'' (false for discontinuous rules
+under finitely supported noise: in an example of paper~II with $b=3$, $\E\,\sign=-1/27$ while the median is $0$ and
+sign descent converges to the minimizer); the explanation of the falls of $(0.9,0.9)$ off the schedule by unbounded
+ages (permutation runs); an ``unexplained stall'' of the raw-second-moment variant (a horizon effect); ``Adam$(\beta,
+\beta)$ stalls near $10^{-9}$ on MNIST'' (with a slower cooldown it reaches $1.5\cdot10^{-12}$, one seed).
+\emph{Not reviewed by a referee:} Proposition~\ref{prop:f5-robust}, Corollary~\fvref{cor:f5-disp}{``displacement''},
+the proof of the matrix bound and the remarks on scope were added by the editor of note O1 and read line by line by
+its last checker only. \emph{Not re-executed by anyone:} the induction of the theory notes of paper~S behind parts
+(b), (c) of Theorem~\fvref{thm:f5-adam}{``table-fed Adam''} (interval $[C_-,C_+]$, value of $\rho_\ast$); batches
+$b>1$ for the certificates; the L-BFGS reference of MNIST. The statements of the external sources were read by the
+prior-art referees, not by the editors. Notes N2 and N3 had one referee each. \emph{Open} \nat{o}: an attracting
+stationary law of the rescaled chain; the critical cooldown; $\bo^2\ge\bt$; $\varepsilon>0$ near the minimizer; a
+lower bound on the floor for $\bo>0$; the convergence of the refreshed table metric; a theorem on the iterates for
+memory $k\ge2$ in Theorem~\fvref{thm:f5-o1}{``bounded rules''}.

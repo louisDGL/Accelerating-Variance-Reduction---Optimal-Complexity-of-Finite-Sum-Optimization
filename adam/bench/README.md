@@ -74,7 +74,7 @@ its resolution is half a pass below 8 passes and one pass above.
   `omega = mean + lam W + (R_new - R_old)^T X_B/|B|`, `S = step(state, W, omega, t, info)`, table and mean updated,
   `W -= S`, `rec.after_update(W)`. `state` is a dict owned by the step (empty at `t = 0`), `t` the number of updates
   already made, `info = {"idx", "new", "old", "passes" (gradients/n before this update), "mean", "R" (read only),
-  "b", "cfg", "prob"}`. The step must not modify `W`, `omega` may be overwritten. The mean is recomputed from the
+  "b", "cfg", "prob", "rec"}`. The step must not modify `W`, `omega` may be overwritten. The mean is recomputed from the
   table every `round(n/b)` updates (`remean=False`: the incremental mean of `n3_mnist.py`, used by `check`). Memory
   noted: `nK + Kd`; a step that stores more calls `rec.note_memory` itself with the total.
 - `core.gauge(S)` (in place: subtract the mean over the classes) and `core.polar_gauge(M)` (polar factor on the gauge
@@ -137,10 +137,7 @@ def step(state, W, omega, t, info):
 
 
 def run(prob, cfg, seed, rec):
-    def step_with_rec(state, W, omega, t, info):
-        info["rec"] = rec
-        return step(state, W, omega, t, info)
-    return core.saga_run(prob, cfg, seed, rec, step_with_rec, b=prob.b, order=SPEC["fixed"]["order"])
+    return core.saga_run(prob, cfg, seed, rec, step, b=prob.b, order=SPEC["fixed"]["order"])
 ```
 
 A method without a table writes its own loop on the primitives:
@@ -216,10 +213,59 @@ not halve the gradient norm. Stored: `fref` = `F` at the iterate of smallest gra
 lam)` (upper bound of `fref - min F` by strong convexity), `f0`, the seconds, and the iterate in a `.npz` next to
 the JSON (not versioned: `adam/.gitignore`). A target `t` is reportable when `100 cert <= t (f0 - fref)`.
 
-## 7. Validation
+## 7. Validation (22 Dec 2026)
 
-See the section "Validation numbers" at the end of this file (filled from the output of `run.py check` and of the
-commands quoted there).
+1. **Reproduction of `adam/experiments/n3_mnist.py`** (MNIST, seed 10, 65 passes, SAGA `lr = 1.25` and SAGA-Muon
+   `(lr_0, q) = (0.04, 0.85)`; n3 stores `F - F_ref(n3)` with 6 significant digits, so the stored runs cannot test an
+   agreement finer than 5e-6; the harness values are converted to the same quantity from the full-precision `F`).
+   Command: `python3 adam/bench/run.py check --what n3` (through the cluster helper).
+   - With the arithmetic of n3 (`remean=False`), on a 28-core node (the class of node of the stored runs): SAGA 72 of
+     72 checkpoints identical to the 6 stored digits (largest relative difference 4.60e-06 = the rounding of the
+     stored value; final gap 3.82323e-07 both); SAGA-Muon 72 of 72 identical (largest relative difference 4.88e-06,
+     largest absolute difference below 1e-9: 4.1e-16; final gap 6.70852e-13 both).
+   - Same process, same machine, `n3_mnist.run` against the harness (throwaway script, n3 imported only there): the
+     objective values at the 72 checkpoints are **bit-identical** for SAGA and for SAGA-Muon (relative difference 0).
+   - On a node of another processor class, SAGA still agrees at 72 of 72 checkpoints; SAGA-Muon agrees to the 6
+     stored digits at the first 32 checkpoints (up to about 26 passes, gap about 1e-7) and then separates (final
+     gap 1.0e-12 against 6.7e-13 stored): the polar step amplifies the rounding differences of another BLAS kernel.
+     A bit-exact replay of a SAGA-Muon run therefore needs the same processor class. The passes to the paper's
+     absolute gap 1e-6 are unchanged where they were compared (default (0.04, 0.85), seeds 10 to 14, on a third
+     node and with the recomputed mean: 23 on every seed, as stored by n3).
+   - With the table mean recomputed every pass (the default of the harness): SAGA 72 of 72 checkpoints identical to
+     the stored digits; SAGA-Muon the first 32, then separation at the same level as above (final gap 6.68e-13
+     against 6.71e-13 stored on the 28-core node). Cost of the recomputation: loop time 8.2 s -> 11.3 s (SAGA, +38 %)
+     and 11.8 s -> 14.9 s (SAGA-Muon, +26 %). Measured drift of the incremental mean after 30,000 updates: 8.9e-16
+     (SAGA) and 9.7e-16 (SAGA-Muon) in Frobenius norm, for a mean of norm 2.0e-3 (implied error of the gap below
+     1e-26). See Section 8.
+2. **Finite differences** (`python3 adam/bench/run.py check --what fd`, random `W` and direction `V`, step 1e-5,
+   central differences). pendigits (dense, scaled): directional derivative of `F` against `<gradient, V>` from
+   `residuals`/`backproject`: relative error 8.5e-10; `hess_vec_residuals` against differences of the gradient:
+   2.7e-11 on 257 rows (charged 257), 2.4e-11 on all rows; `weighted_gram` 1.1e-13, squared backprojection 5.7e-13
+   (absolute). rcv1 (sparse): 1.3e-08; 4.5e-09 (257 rows) and 3.9e-08 (all rows). Indexed and full primitives give
+   the same gradient to the last bit on both.
+3. **Reference values** (`run.py ref`, main `lam`, scaled track; certificate `|grad|^2/(2 lam)` computed from the
+   floating-point gradient, i.e. at its rounding level):
+
+   | dataset | `F_ref` | certificate | `F(0)` | seconds | L-BFGS iterations, Newton steps, CG products |
+   |---|---|---|---|---|---|
+   | mnist | 0.2672176806698593 | 7.7e-30 | 2.302585092994046 | 385.1 | 693, 4, 1613 |
+   | phishing | 0.1421243382202096 | 3.4e-29 | 0.6931471805599453 | 3.0 | 81, 4, 196 |
+   | pendigits | 0.2465720820394237 | 1.1e-29 | 2.302585092994046 | 5.4 | 355, 4, 628 |
+   | rcv1 | 0.1570120336477978 | 1.0e-32 | 0.6931471805599453 | 1.8 | 32, 5, 182 |
+
+   The L-BFGS stage on MNIST stops at 0.2672176806698969 (certificate 1.3e-11), the value used by n3; the Newton
+   stage lowers it by 3.8e-14. The three targets are reportable on the four cells.
+4. **One tuned cell end to end** (`python3 adam/tools/cluster.py submit -c 16 -t 20 -n bench-tune-phishing-saga --
+   python3 adam/bench/run.py tune --dataset phishing --method saga`, 4 s on 16 workers): centre 0.009644, coarse best
+   0.3086 (not at an edge, no extension), 24 configurations, selected `lr = 0.6731` (tuning seeds: 50.5 passes to
+   1e-6); seeds 10 to 14: 1e-3 in 7.0 [6.5, 7.0] passes (5/5), 1e-6 in 48.0 [19.0, 49.0] passes (5/5), 1e-9 reached by
+   1 seed of 5. Default `lr = 1/(3 L_b) = 0.02121` (`L_b = 15.72`, `L = 15.01`, `L_max = 106.96`, mean of the `L_i`
+   34.00): 1e-3 in 89 passes (5/5), 1e-6 not reached. Rerun on another node: same numbers. Also stored: `saga_muon` on
+   phishing (30 configurations, 6 of extension; selected (0.5382, 0.811): 1e-6 in 32.0 [31.0, 41.0] passes; default
+   (0.04, 0.85): 45.0 [44.0, 46.0]) and both methods on MNIST (SAGA: selected `lr = 1.237`, 28 configurations, 1e-6
+   in 54 passes and the paper's absolute 1e-6 in 59 [59, 59], against 58 to 59 in n3 with `lr = 1.25`; SAGA-Muon:
+   selected (0.7611, 0.7), 34 configurations, 1e-6 in 20 passes, 1e-9 in 34 [34, 35]; default (0.04, 0.85): absolute
+   1e-6 in 23 [23, 23]). Table: `python3 adam/bench/run.py report`.
 
 ## 8. Deviations from the orchestrator's specification, and limits
 
@@ -231,10 +277,19 @@ commands quoted there).
 - Added primitives and arguments: `gram_matvec`, `probabilities`, `squared=` in the two backprojections, `idx=None`
   and `R=` in `hess_vec_residuals`, `idx=None`/`w=None` in `weighted_gram`; `rec.room`, `rec.passes`.
 - `prob.b` carries the batch size of the cell (sensitivity runs: `--b 16`, `--b 1024`).
-- `saga_run` returns the iterate and has the extra argument `remean`.
+- `saga_run` returns the iterate and has the extra argument `remean`. The table mean is recomputed every
+  `core.REMEAN_PASSES = 1` pass, as specified; on MNIST this costs 26 to 38 % of the loop time of every table method
+  for a drift measured at 1e-15 (Section 7): the orchestrator may want to raise this constant (one line) before the
+  timed runs. Passes are not affected beyond rounding.
+- The first checkpoint of a run is `[passes already charged by the default rule (0 otherwise), ..., gap 1]`; n3
+  put it at "pass 1".
+- Machine names are never written: result files carry the pseudonym of `adam/tools/hostlabel.py` (added to
+  `run.py` by the orchestrator's tooling).
 - Hyperparameter kind `log1m` and the optional keys `ratio`, `role` in `SPEC`.
 - Extra command `check`.
-- Limits: passes-to-target has the resolution of the checkpoints; the loop seconds stored by `tune` are measured in
+- Limits: one result file per (track, lam, dataset, method), i.e. several hundred small files for the full
+  benchmark (the account is close to its file quota: a merge step may be needed); the certificate of `F_ref` is
+  computed in floating point; gaps below about 1e-13 are rounding noise of `F`; passes-to-target has the resolution of the checkpoints; the loop seconds stored by `tune` are measured in
   a pool (indicative), the seconds of the protocol are those of `time`; `report` prints the tables as text (no
   performance profiles yet); the recomputation of the table mean once per pass is not charged in passes but its
   time is counted.

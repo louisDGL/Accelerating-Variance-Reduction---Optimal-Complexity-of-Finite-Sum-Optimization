@@ -295,7 +295,7 @@ mean step vanishes, and kappa = (1 - beta2)/lambda.
 - Checks: 13 zeros of N1 reproduced to 2e-4 with an independent evaluator; 12 direct simulations within 1.8 standard
   errors.
 
-### T6, matrix family (`paper/adam/notes/t6_matrix_family.tex`) — returned 2026-12-22, under attack
+### T6, matrix family (`paper/adam/notes/t6_matrix_family.tex`) — returned 2026-12-22, superseded by the reviewed entry below
 
 Author's statuses, not yet reviewed. Steps L^(-1/4) M R^(-1/4) (two-sided, Shampoo type) and L^(-1/2) M (one-sided),
 with exponential memories beta1 on M and beta2 on L and R: they are to Muon's polar factor what Adam is to sign
@@ -689,6 +689,116 @@ kappa = (1-beta2)/lambda; rho = p_eq/pi, where p_eq is the zero of the mean fiel
   scaling function, the clumped-count remark, Proposition softmax); the iteration was simulated at one batch size
   and at most three settings per rule; no weight decay, schedule, bias correction or shared parameters.
 
+### T6, matrix family (`paper/adam/notes/t6_matrix_family.tex`, 14 pages) — reviewed 2026-12-22
+
+Review: proof audit (9 findings), numerical attack (2), prior art (11 verdicts, 7 corrections), editor, last
+checker. All findings valid (two partly) and repaired; no formula and no number of the first version failed beyond
+its error bar. Setting: matrices m x n; per-sample noise z, batch size b; step D = L^(-p) M R^(-q) with M the
+momentum buffer and L, R the exponential averages of g g^T and g^T g (pseudo-inverse powers); (p, q) = (1/4, 1/4)
+is the two-sided rule "S" (Shampoo type), (1/2, 0) the one-sided rule "O"; G* is the zero of the mean field at a
+frozen gradient; c = (1-beta1)(1-beta2)/(1-beta1 beta2).
+
+- **What it says in plain terms (derived).** Whitened matrix steps with memory settle at a point displaced from the
+  minimizer by a term of order 1/b which is a combination of two third moments of the noise, E[z |z|^2] and
+  E[z z^T z]: the two-moment structure of paper I persists with memory. As beta2 -> 1 only E[z z^T z] survives, with
+  coefficient c (p/n + q/m); E[z |z|^2] returns at relative order 1 - beta2 with a negative coefficient. Hypothesis
+  H6 is true for isotropic covariance.
+- **Proved (high).** Lemma bound: ||D||_op <= kappa^(1/2), kappa = sum_k w_k^2/u_k
+  = (1-beta1)^2/((1-beta2)(1-beta1^2/beta2)), for p + q = 1/2 and beta1^2 < beta2 (now with the sharp constant;
+  published for this family by Li, Dong and Lin, arXiv:2601.07326: nothing in it is new; largest ratio found in 2e4
+  sequences 0.999995). Proposition red: the momentum buffer drops out of the Gaussian quantities lag by lag.
+  Theorem two (a): the structure with two tensors for isotropic covariance and m, n >= 2 (the invariant-theory step
+  is paper I's; checked by brute force and by exact quadrature); (c): at beta1 = beta2 = 0 the constants are paper
+  I's divided by 6, exactly, with the same sign convention; (d): for m = n = 1 the formula is identically note T2's
+  constant C(beta1, beta2) (was "numerical agreement", now proved by a Laplace transform). Proposition lag: a
+  preconditioner built from past gradients only has exactly zero bias when beta1 = 0, and for every beta1 when the
+  momentum is applied after the whitening, under an integrability hypothesis that fails in identified cases
+  (beta2 = 0 for square matrices whose law has a density near the singular matrices; bounded discrete noise at small
+  beta2). The mechanism is published (AdaShift, ADOPT, cross-fitting for Shampoo by Nayak et al., stochastic Newton
+  methods); the proposition is not claimed as new.
+- **Derived (formal: the Edgeworth remainder over infinitely many lags is not controlled).** First-order law
+  G* = -(1/(6b)) J^(-1) T[K_3] + o(1/b); explicit coefficients a_1, a_2 in three Gaussian expectations; limit
+  beta2 -> 1 with second-order coefficients (every coefficient reproduced to 1e-13 by the audit's exact Gaussian
+  computation, which is outside the repository, and to 1.7e-13 by the note's own check); at fixed batch size,
+  G* = c (p/n + q/m) E[z z^T z]/(sigma^2 b) + O(c (1-beta2)), the remainder being additive with a constant that
+  depends on the noise law.
+- **Numerical.** 54 simulated zeros for one law with a density (2x2, 2x3, 3x5; b = 8 and 32): gap to the first-order
+  law at most 3.9 +- 0.3 % at b = 8 and 2.6 +- 2.6 % at b = 32. For a lattice law (attack referee) the law holds for
+  2x2 and 2x3 at beta2 in {0.5, 0.9, 0.99}, with a finite-batch gap up to +6.2 +- 0.7 % at b = 8; for a rank-one
+  two-point law (audit) the gap is 4 to 11 % at b = 8 and 1 to 2.4 % at b = 32. So "at most 3.9 % at b = 8" is a
+  statement about one law. At b = 1 and beta2 = 0.99 the simulated zero lies 1 to 18 % of the leading term below
+  it, depending on the law (remainder about 1 to 18 times 1 - beta2 over three discrete laws).
+- **Restricted or withdrawn.** (1) "The one-sided rule on the side of the smaller Gram matrix minimizes the bias"
+  holds for isotropic covariance only: in an anisotropic 2x4 example the larger side has 41 % less bias (formula
+  ratio 0.593, simulated 0.586 +- 0.004, where the isotropic rule says 2). (2) "The bias goes from Muon's at
+  beta2 = 0" is false for beta1 > 0 (the step at beta2 = 0 is then not the polar step) and is removed. (3) The
+  factors against Muon with momentum 0.9 (the two-sided rule has 1.36 to 1.48 times its bias at (0.9, 0.9), and 3.5
+  to 3.9 times less at (0.9, 0.99)) hold for laws with E[z |z|^2] = E[z z^T z]; over three 2x2 laws they range from
+  0.95 to 3.58 and from 1.41 to 5.66: neither rule dominates. The comparison is between rest points and does not
+  depend on the step size. (4) The remark "matrix form of H10" was inexact and is removed.
+- **Rankings (derived; isotropic covariance and laws with equal moments only).** Bias (O) < (S) < Adam for m < n; no
+  nonnegative exponent pair cancels the bias; p = q = 1/2 doubles the coefficient of (S). The novelty referee notes
+  that the published empirical preference for two-sided rules and exponent 1/2 goes the other way: the first-order
+  bias does not explain those rankings.
+- **Lag (derived, simulated).** With the momentum applied before a lagged whitening the bias is multiplied by beta1
+  (simulated 0.895 to 0.898 for beta1 = 0.9). Roots refreshed every f steps: factor (1 - beta1^f)/(f (1 - beta1))
+  (heuristic).
+- **Prior art (novelty referee, formulas read on rendered pages).** Not found in print: a law in terms of the third
+  cumulant for where Shampoo-type or one-sided whitened steps with memory settle (first-order law, two-moment
+  structure with memory, second-order coefficients). Published: the bound (Li, Dong, Lin); the leading term as a
+  delta-method effect (mean shift of the multivariate t statistic, Wakaki, Yanagihara and Fujikoshi 2002, Thm A.2;
+  its scalar case is the skewness bias of Student's statistic); the order (1-beta2)^2 of the excess loss for RMSprop
+  (Dereich and Jentzen, arXiv:2608.30382); the lag mechanism. What is specific to the note in the leading term: the
+  constant c (p/n + q/m) and the fact that only E[z z^T z] survives.
+- **Algorithm suggestions (heuristic, tested on no training problem).** Whiten with the previous preconditioner and
+  average afterwards (ADOPT's order with a matrix preconditioner: no bias, but an unbounded direction); take
+  1 - beta2 much smaller than 1 - beta1; choose the side to whiten from the general-covariance formula on measured
+  moments.
+- **Applied after the final check (by the orchestrator).** Five points of wording or scope listed by the last
+  checker (see the note's review log).
+- **Still unreviewed or open.** The Edgeworth remainder, the uniqueness of the zero and the convergence of the
+  iteration; a closed form for non-isotropic covariance; the rows of the simulation table share random numbers and
+  were not rerun with independent seeds; the audit's exact check is not reproducible from the repository; sources
+  never opened: the Loewner-Heinz inequality (needed only for exponent pairs other than the three main ones), Kano
+  (1995), the full text of Fujikoshi (1997).
+
+## Design panel (Phase 3a) — returned 2026-12-22, 21:42
+
+Ten agents: four designers, each with a prototype measured against the strongest baselines; one critic per design,
+who reran it; two judges. Every number below is **numerical, unreviewed beyond its critic, in passes, on development
+data** (MNIST ridge softmax of the SAGA-to-Muon paper, lam = 1e-4, start at 0, target: objective gap 1e-6; medians
+over 5 seeds) unless stated. The four critics' verdicts are all "narrow". Both judges: no design deserves to be
+called a new algorithm with an important impact on the state of the art.
+
+| Design | What it is | Verdict of its critic |
+|---|---|---|
+| matrix: WP-SAGA-Muon (`design_matrix.md`) | Polar step in a damped rank-32 feature-covariance metric, fed by a SAGA table, one fresh permutation per pass, geometric or cosine-driven cooldown | Narrow. 14.5 passes (geometric) and 13.5 (cosine-driven) against 18.0 for covariance-metric SAGA tuned on a finer grid, at b = 128: 19 % and 25 % fewer; reproduced on seeds 10-14 and 20-24. Holds at b = 32 and 64, on letter (7.5 against 9.5) and satimage (16.0 against 18.5, but it freezes at 4.7e-7). Loses at b = 16 (30.5 against 19.0), on digits at b = 4 (51.0 against 43.5) and on USPS; ties the permuted SAGA-Muon recipe on pendigits (9.5). Loop time: a tie (2.57 s against 2.63 s). The cosine-driven cooldown fails in 9 of the designer's 10 other settings. The step form is published (Mousse, arXiv:2603.09697; FISMO, arXiv:2601.21750). |
+| free: CS-SAGA (`design_free.md`) | Curvature-weighted sampling of the table (half uniform, half proportional to a closed-form weight read from the stored softmax outputs), covariance metric, constant step | Narrow. 16 to 17 passes against 18 to 21 at b = 32, 128, 512; 28 to 29 against 34 to 36 to a gap of 1e-10. No gain on digits at lam = 1e-3 nor on the synthetic instances; a transient gain on a covtype subsample. Loop time behind (2.87 s against 2.07 s). The scheme is the non-uniform SAGA of Schmidt et al. (arXiv:1504.04406) with the weight of Xu et al. (arXiv:1607.00559). Its polar variant (15 passes) is dropped: at its selected cooldown 0 of 15 seeds reach 1e-10. |
+| coord: SAGA-Rprop-pass (`design_coord.md`) | Rprop's sign-agreement rule on the table mean | Negative. Parity with a tuned cooldown on MNIST in the pixel basis only (24 / 22 passes), 5 passes behind covariance-metric SAGA, no convergence with rotated features (gap 0.84 after 65 passes). |
+| stream: SkewCap (`design_stream.md`) | A capped skewness offset fed to Adam, derived from the study's first-order law | Negative. Its pre-registered test failed: 45 % (b = 32) and 208 % (b = 128) worse than the best tuned baseline on Zipf-subsampled MNIST. |
+
+- **Finalists (both judges agree).** F1 = WP-SAGA-Muon with the geometric cooldown (rank 32); F2 = CS-SAGA with a
+  constant step in the same rank-32 metric. Both are table methods in a feature-covariance metric, not Adam-type
+  steps: the two designs derived from the Adam theory are the negative ones.
+- **Merged design (untested when proposed).** One algorithm with two switches, step in {linear, polar} and order in
+  {permutation, curvature-weighted draws, curvature-weighted systematic order or half permutation and half
+  curvature draws}; the finalists and the strongest baselines are its corners. It enters the benchmark only through
+  a gate on development data (next step).
+- **What the judges allow to be said.** On dense ridge softmax at batch sizes of at least 32, two modifications of
+  table methods in the feature-covariance metric each cut the passes to 1e-6 by about 10 to 25 % (one judge: 10 to
+  33 %) against tuned covariance-metric SAGA on the datasets above; neither is a gain in time; every ingredient is
+  published. Not allowed: "new algorithm with an important impact", "faster" without "in passes", "needs no
+  tuning", "robust to the batch size", any rate or convergence theorem, "the Adam theory led to the algorithm".
+- **Forecast of one judge.** Neither finalist is likely to meet the registered criteria in seconds or the cap of
+  1.25 on the worst dataset.
+- **Integrity finding.** Designers and critics ran seven of the sixteen datasets registered as held-out before they
+  knew of the protocol (a9a; usps; letter, pendigits, satimage; covtype and a subsample of covtype_bin). See the
+  amendments of `paper/adam/process/BENCH_PROTOCOL.md`.
+- **Orchestrator's scouts (one seed, unreviewed), stage 5.** A weakly damped curvature (Newton-type) metric read in
+  the table with leverage-score sampling diverges at steps of 0.0625 and above for dampings 1e-4 and 3e-4 (0.125 and
+  above for 1e-3); its best cells reach only 2.6e-6 to 3.1e-6 after 20 passes; with uniform sampling it is worse.
+  This lead is closed: negative.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -731,11 +841,13 @@ findings with status tags and hypotheses, limitations, where each number comes f
 1. Collect the last agents of wave 1 (T1, T3, N3) and the two explorations (T5, T6); launch the contradiction of
    each note as it returns (same pipeline as for T2, T4, N2, O1: independent referees, an editor who adjudicates and
    repairs the note, a final checker). Record the final status of every statement in a section "Reviewed results".
-2. Phase 3a, running: a design panel (four independent designers, each with a prototype measured against the
-   strongest baselines; one critic per design; two judges). Its outputs are `paper/adam/notes/design_<key>.md`,
-   `adam/experiments/proto_<key>.py`, `adam/results/proto_<key>.json` for `<key>` in coord, matrix, stream, free.
-   Then the orchestrator fixes the finalists and the protocol (`paper/adam/process/BENCH_PROTOCOL.md`).
-3. Phase 3b: the full benchmark of the finalists on the cluster and its adversarial review. Phase 4: the report.
+2. Phase 3a is finished (section "Design panel" above). Phase 3b, in order: (i) the harness and the published
+   methods (running, `adam/bench/`); (ii) the amendments of the protocol, written before any candidate touches a
+   held-out dataset; (iii) the two finalists and the merged design as plugins of the harness, with a gate on
+   development data only; the frozen form is recorded as an amendment; (iv) the full benchmark on the cluster in
+   the night window; (v) its adversarial review.
+3. Phase 4: the report (four findings sections are being written; the sections on matrix steps and on the
+   algorithm, the introduction and the discussion follow).
 
 ## Compute jobs
 
@@ -777,3 +889,6 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 21:29. Contradiction of T5 ended: no proved statement wrong; the rare-regime law, the threshold and the scaling function stand; the remedies are rescoped (the unbiased order of ADOPT needs a step small against the class frequency; AMSGrad is slow from a far start); with all logits trained the rest point solves phi_i = c, which lifts every class (the one-logit tables are the case c = 0).
 - 2026-12-22 21:29. Orchestrator's scout, stage 4 (MNIST, one seed, 20 passes, unreviewed; stage 2 did not finish within its time limit and is replaced by this lighter stage): a curvature metric read in the table (class blocks p(1-p) x x^T on 6000 samples, rebuilt at every pass) reaches 1e-6 in 18 passes with independent batches and 16 with a permutation per pass, against 20 for the covariance metric, and only at the largest damping and the smallest step of the grid (tau = 1e-2, step 0.0625); with tau = 1e-3 every step stalls or diverges; one shared block for all classes gives 20. So the exact curvature is not the lever on this problem: the noise in the weak directions is. The designs of the panel (low-rank metric, curvature sampling) go another way.
 - 2026-12-22 21:34. Phase 4 part 1 launched (workflow of 8 agents): the findings sections of the final report whose notes are reviewed (convergence, first-order law and discrete noise, rare classes, finite sums), one author and one independent verifier per section. Scaffold of the report: `paper/adam/report_adam.tex`, `paper/adam/report/` (preamble, authors' guide, build script). The sections on matrix steps, on the algorithm and its benchmark, the introduction and the discussion come after the corresponding results.
+- 2026-12-22 21:42. Design panel returned (ten agents): four designs, all judged "narrow" or negative by their critics; two finalists, both table methods in a feature-covariance metric (a polar step with a permutation per pass, 14.5 passes against 18.0 on MNIST; curvature-weighted sampling, 16 to 17 against 18 to 21); no gain in time; every ingredient published; the two designs derived from the Adam theory are negative. Seven of the sixteen held-out datasets were run during the design.
+- 2026-12-22 21:46. Orchestrator's scout, stage 5 (27 runs, one seed, unreviewed): a weakly damped curvature metric with leverage-score sampling diverges or stays above 2.6e-6 after 20 passes on MNIST. Lead closed.
+- 2026-12-22 21:55. Contradiction of T6 ended: no formula and no number refuted; the bound is published (credited); the rule "whiten on the side of the smaller Gram matrix" holds for isotropic covariance only (reversed in an anisotropic example); the comparison with Muon depends on the noise law; the zero-bias property of a lagged preconditioner is a published mechanism. All nine notes are now reviewed.

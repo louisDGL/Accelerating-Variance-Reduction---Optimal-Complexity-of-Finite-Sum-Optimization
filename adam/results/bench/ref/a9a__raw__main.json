@@ -1,0 +1,27 @@
+{
+ "dataset": "a9a",
+ "track": "raw",
+ "lam_name": "main",
+ "lam": 3.071158748195694e-05,
+ "n": 32561,
+ "d": 123,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.3230599257074231,
+ "cert": 7.908895955904944e-30,
+ "cert_relative": 2.1370354834447345e-29,
+ "grad_norm": 2.204063293263014e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 56.91,
+ "lbfgs_iterations": 555,
+ "lbfgs_seconds": 26.37,
+ "newton_steps": 4,
+ "cg_products": 1027,
+ "iterate": "a9a__raw__main.npz (not versioned)",
+ "node": "node-066058",
+ "command": "python3 adam/bench/run.py ref --dataset a9a --lam main --track raw"
+}
