@@ -33,6 +33,11 @@ A_HI = math.sqrt((1 - PI_HI) / PI_HI)        # 3
 A_LO = math.sqrt(PI_HI / (1 - PI_HI))        # 1/3
 KAPPA = PI_HI * A_HI ** 3 - (1 - PI_HI) * A_LO ** 3   # 8/3
 REC = {}
+POOL = None
+
+
+def POOL_MAP(f, tasks):
+    return POOL.map(f, tasks) if POOL is not None else [f(t) for t in tasks]
 
 
 def cmix(b1, b2):
@@ -269,6 +274,16 @@ def gauss_mc(m, n, rule, b1, b2, C, T, seed, ngroups=20):
     return est, se, C * T
 
 
+def gauss_task(args):
+    k, ref, scale = args
+    m, n, rule, b1, b2 = k
+    C = 20000 if m * n <= 6 else 8000
+    T = int(scale * (600 if b1 == 0 else 300))
+    t0 = time.time()
+    est, se, ns = gauss_mc(m, n, rule, b1, b2, C, T, seed=31337 + 7 * m + n + int(100 * b2) + int(10 * b1))
+    return k, ref, est.tolist(), se.tolist(), ns, time.time() - t0
+
+
 def sec_gauss(scale):
     print("== gauss: own Monte Carlo of (j, a1, a2), Table tab:gauss ==")
     table = {  # note's values (j, a1, a2) with standard errors
@@ -281,17 +296,14 @@ def sec_gauss(scale):
         (2, 2, 'S', 0.9, 0.9): ((0.698226, 17e-6), (-0.0004378, 4.2e-6), (0.0121492, 4.3e-6)),
     }
     out = {}
-    for k, ref in table.items():
+    tasks = [(k, ref, scale) for k, ref in table.items()]
+    for k, ref, est, se, ns, dt in POOL_MAP(gauss_task, tasks):
         m, n, rule, b1, b2 = k
-        C = 20000 if m * n <= 6 else 8000
-        T = int(scale * (600 if b1 == 0 else 300))
-        t0 = time.time()
-        est, se, ns = gauss_mc(m, n, rule, b1, b2, C, T, seed=31337 + 7 * m + n + int(100 * b2) + int(10 * b1))
         zs = [(est[i] - ref[i][0]) / math.hypot(se[i], ref[i][1]) for i in range(3)]
         print("  %dx%d %s (%.1f,%.2f): j %.6f(%.0f) [note %.6f]  a1 %.6f(%.0f) [note %.6f]  a2 %.6f(%.0f) [note %.6f]  z = %+.1f %+.1f %+.1f  (%d samples, %.0f s)"
               % (m, n, rule, b1, b2, est[0], se[0] * 1e6, ref[0][0], est[1], se[1] * 1e6, ref[1][0], est[2], se[2] * 1e6, ref[2][0],
-                 zs[0], zs[1], zs[2], ns, time.time() - t0))
-        out["%dx%d|%s|%g|%g" % k] = dict(est=est.tolist(), se=se.tolist(), note=[r[0] for r in ref], z=zs, samples=ns)
+                 zs[0], zs[1], zs[2], ns, dt))
+        out["%dx%d|%s|%g|%g" % k] = dict(est=list(est), se=list(se), note=[r[0] for r in ref], z=zs, samples=ns)
     REC["gauss"] = out
 
 
@@ -416,6 +428,33 @@ NOTE_GAUSS = {  # (a1, a2) of Table tab:gauss, for the comparisons at b = 8, 32
     (2, 3, 'O', 0.9, 0.99): (-0.00000609, 0.00151600), (2, 3, 'S', 0.0, 0.5): (-0.011375, 0.069699)}
 
 
+def simb1_task(args):
+    (law, m, n, rule, b1, b2), scale = args
+    p, q = expo(rule)
+    lead = cmix(b1, b2) * (p / n + q / m)
+    Q = Qmat(m, n)
+    A3, B3 = third(law, m, n, 1, Q)
+    T = int(scale * (1500 if b2 < 0.999 else 1200))
+    C = 3200 if m * n <= 6 else 1600
+    t0 = time.time()
+    r = find_zero(m, n, rule, b1, b2, 1, law, C, T, seed=9000 + int(1000 * b2) + 3 * m + n + (rule == "O"), g1=lead * B3)
+    r.update(lead=lead, chains=C, steps=T)
+    return (law, m, n, rule, b1, b2), r, time.time() - t0
+
+
+def simb8_task(args):
+    key, b, scale = args
+    m, n, rule, b1, b2 = key
+    a1n, a2n = NOTE_GAUSS[key]
+    Q = Qmat(m, n)
+    A3, B3 = third("disc", m, n, b, Q)
+    T = int(scale * 1500); C = 3200
+    t0 = time.time()
+    r = find_zero(m, n, rule, b1, b2, b, "disc", C, T, seed=7700 + b + 3 * m + n + int(100 * b2), g1=(a1n * A3 + a2n * B3) / math.sqrt(b))
+    r.update(chains=C, steps=T)
+    return key, b, r, time.time() - t0
+
+
 def sec_sim(scale, which):
     out = {}
     if "b1" in which:
@@ -426,15 +465,10 @@ def sec_sim(scale, which):
                 cases.append(("disc", 2, 3, rule, 0.0, b2))
         cases += [("disc", 2, 3, "S", 0.9, 0.99), ("rank1", 2, 3, "S", 0.0, 0.99), ("rank1", 2, 3, "S", 0.0, 0.999),
                   ("rank1", 2, 3, "O", 0.0, 0.99), ("disc", 3, 5, "S", 0.0, 0.99)]
-        for (law, m, n, rule, b1, b2) in cases:
+        for (law, m, n, rule, b1, b2), r, dt in POOL_MAP(simb1_task, [(cs, scale) for cs in cases]):
             p, q = expo(rule)
             lead = cmix(b1, b2) * (p / n + q / m)
-            Q = Qmat(m, n)
-            A3, B3 = third(law, m, n, 1, Q)
-            T = int(scale * (1500 if b2 < 0.999 else 1200))
-            C = 3200 if m * n <= 6 else 1600
-            t0 = time.time()
-            r = find_zero(m, n, rule, b1, b2, 1, law, C, T, seed=9000 + int(1000 * b2) + 3 * m + n + (rule == "O"), g1=lead * B3)
+            C, T = r["chains"], r["steps"]
             j2, a1s, a2s = second_order_note(rule, m, n, b1, b2)
             if law == "rank1":
                 msg = "a1+a2 = %.6f(%.0f)  lead %.6f  ratio %.4f +- %.4f  [Gaussian 2nd order a1+a2 %.6f]" % (
@@ -444,45 +478,48 @@ def sec_sim(scale, which):
                     r["a"][0], r["se"][0] * 1e6, r["a"][1], r["se"][1] * 1e6, lead, r["a"][1] / lead, r["se"][1] / lead,
                     r["a"][0] / lead, r["se"][0] / lead, a1s, a2s)
             print("  %s %dx%d %s (%.1f,%.3f) b=1: %s | step %.1e offspan %.3f (noise %.3f) lmin %.1e  [%d chains x %d steps x 3 evals, %.0f s]"
-                  % (law, m, n, rule, b1, b2, msg, r["step"], r["offspan"], r["offspan_noise"], r["lmin"], C, T, time.time() - t0))
-            r.update(lead=lead, chains=C, steps=T)
+                  % (law, m, n, rule, b1, b2, msg, r["step"], r["offspan"], r["offspan_noise"], r["lmin"], C, T, dt))
             out["b1|%s|%dx%d|%s|%g|%g" % (law, m, n, rule, b1, b2)] = r
     if "b8" in which:
         print("== sim (b): discrete law 'disc', b = 8 and 32, against the first-order law with the note's Gaussian constants ==")
-        for key in [(2, 3, 'S', 0.0, 0.9), (2, 2, 'S', 0.0, 0.9), (2, 3, 'S', 0.0, 0.5), (2, 3, 'O', 0.9, 0.99)]:
+        keys = [(2, 3, 'S', 0.0, 0.9), (2, 2, 'S', 0.0, 0.9), (2, 3, 'S', 0.0, 0.5), (2, 3, 'O', 0.9, 0.99)]
+        got = {}
+        for key, b, r, dt in POOL_MAP(simb8_task, [(k, b, scale) for k in keys for b in (8, 32)]):
+            got[(key, b)] = r
             m, n, rule, b1, b2 = key
             a1n, a2n = NOTE_GAUSS[key]
-            Q = Qmat(m, n)
-            res = {}
-            for b in (8, 32):
-                A3, B3 = third("disc", m, n, b, Q)
-                T = int(scale * 1500); C = 3200
-                t0 = time.time()
-                r = find_zero(m, n, rule, b1, b2, b, "disc", C, T, seed=7700 + b + 3 * m + n + int(100 * b2), g1=(a1n * A3 + a2n * B3) / math.sqrt(b))
-                res[b] = r
-                gap = math.hypot(r["a"][0] - a1n, r["a"][1] - a2n)
-                print("  %dx%d %s (%.1f,%.2f) b=%d: a1 = %.6f(%.0f) [law %.6f]  a2 = %.6f(%.0f) [law %.6f]  a2/law-1 = %+.4f +- %.4f | offspan %.3f (noise %.3f) [%.0f s]"
-                      % (m, n, rule, b1, b2, b, r["a"][0], r["se"][0] * 1e6, a1n, r["a"][1], r["se"][1] * 1e6, a2n,
-                         r["a"][1] / a2n - 1, r["se"][1] / a2n, r["offspan"], r["offspan_noise"], time.time() - t0))
-                out["b%d|disc|%dx%d|%s|%g|%g" % ((b,) + key)] = r
+            print("  %dx%d %s (%.1f,%.2f) b=%d: a1 = %.6f(%.0f) [law %.6f]  a2 = %.6f(%.0f) [law %.6f]  a2/law-1 = %+.4f +- %.4f | offspan %.3f (noise %.3f) [%.0f s]"
+                  % (m, n, rule, b1, b2, b, r["a"][0], r["se"][0] * 1e6, a1n, r["a"][1], r["se"][1] * 1e6, a2n,
+                     r["a"][1] / a2n - 1, r["se"][1] / a2n, r["offspan"], r["offspan_noise"], dt))
+            out["b%d|disc|%dx%d|%s|%g|%g" % ((b,) + key)] = r
+        for key in keys:
+            a1n, a2n = NOTE_GAUSS[key]
+            res = {b: got[(key, b)] for b in (8, 32)}
             ex1 = (4 * res[32]["a"][0] - res[8]["a"][0]) / 3; ex2 = (4 * res[32]["a"][1] - res[8]["a"][1]) / 3
             se1 = math.hypot(4 * res[32]["se"][0], res[8]["se"][0]) / 3; se2 = math.hypot(4 * res[32]["se"][1], res[8]["se"][1]) / 3
-            print("     extrapolation (4 a(32) - a(8))/3: a1 %.6f +- %.6f (law %.6f, %+.1f se)  a2 %.6f +- %.6f (law %.6f, %+.1f se)"
-                  % (ex1, se1, a1n, (ex1 - a1n) / se1, ex2, se2, a2n, (ex2 - a2n) / se2))
+            print("     %s extrapolation (4 a(32) - a(8))/3: a1 %.6f +- %.6f (law %.6f, %+.1f se)  a2 %.6f +- %.6f (law %.6f, %+.1f se)"
+                  % (key, ex1, se1, a1n, (ex1 - a1n) / se1, ex2, se2, a2n, (ex2 - a2n) / se2))
+            out["extrap|%dx%d|%s|%g|%g" % key] = dict(a1=ex1, a1_se=se1, a2=ex2, a2_se=se2)
     REC.setdefault("sim", {}).update(out)
+
+
+def lag_task(args):
+    (rule, b1, b2, mode), scale = args
+    T = int(scale * 1500); C = 3200
+    t0 = time.time()
+    r = find_zero(2, 3, rule, b1, b2, 1, "disc", C, T, seed=5500 + int(100 * b2) + int(10 * b1) + (rule == "O"), mode=mode)
+    return (rule, b1, b2, mode), r, time.time() - t0
 
 
 def sec_lag(scale):
     print("== lag: Proposition lag, discrete law 'disc', b = 1, 2x3 (S) ==")
     out = {}
     m, n = 2, 3
-    for (rule, b1, b2, mode) in [("S", 0.0, 0.9, "before"), ("S", 0.9, 0.9, "after"), ("O", 0.9, 0.9, "after"),
-                                 ("S", 0.9, 0.9, "before"), ("S", 0.9, 0.9, "same"), ("S", 0.9, 0.99, "before"), ("S", 0.9, 0.99, "same")]:
-        T = int(scale * 1500); C = 3200
-        t0 = time.time()
-        r = find_zero(m, n, rule, b1, b2, 1, "disc", C, T, seed=5500 + int(100 * b2) + int(10 * b1) + (rule == "O"), mode=mode)
+    cases = [("S", 0.0, 0.9, "before"), ("S", 0.9, 0.9, "after"), ("O", 0.9, 0.9, "after"),
+             ("S", 0.9, 0.9, "before"), ("S", 0.9, 0.9, "same"), ("S", 0.9, 0.99, "before"), ("S", 0.9, 0.99, "same")]
+    for (rule, b1, b2, mode), r, dt in POOL_MAP(lag_task, [(cs, scale) for cs in cases]):
         print("  %s (%.1f,%.2f) %-6s: a1 = %+.6f(%.0f)  a2 = %+.6f(%.0f)  | step %.1e lmin %.1e [%.0f s]"
-              % (rule, b1, b2, mode, r["a"][0], r["se"][0] * 1e6, r["a"][1], r["se"][1] * 1e6, r["step"], r["lmin"], time.time() - t0))
+              % (rule, b1, b2, mode, r["a"][0], r["se"][0] * 1e6, r["a"][1], r["se"][1] * 1e6, r["step"], r["lmin"], dt))
         out["%s|%g|%g|%s" % (rule, b1, b2, mode)] = r
     for b2 in (0.9, 0.99):
         a = out["S|0.9|%g|before" % b2]; s = out["S|0.9|%g|same" % b2]
@@ -499,7 +536,11 @@ if __name__ == "__main__":
     ap.add_argument("--quick", action="store_true")
     ap.add_argument("--simwhich", default="b1,b8")
     ap.add_argument("--out", default="")
+    ap.add_argument("--workers", type=int, default=1)
     a = ap.parse_args()
+    if a.workers > 1:
+        import multiprocessing as mp
+        POOL = mp.Pool(a.workers)
     scale = 0.25 if a.quick else 1.0
     t0 = time.time()
     for s in a.sec.split(","):

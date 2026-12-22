@@ -2,14 +2,15 @@
 
 Status: NUMERICAL + DERIVED, unreviewed (22 Dec 2026, 19:57-21:20 CET). Every number below is printed by
 `python3 adam/experiments/proto_free.py report` from `adam/results/proto_free.json` (written by `bench`, `screen`,
-`timing`, `stats` of the same script; job logs were deleted after the merge).
+`timing`, `stats` of the same script; job logs and part files were deleted after the merge).
 
-**Result in four lines.** Sampling the entries of a SAGA table with probability proportional to the softmax curvature
+**Result in five lines.** Sampling the entries of a SAGA table with probability proportional to the softmax curvature
 stored in the table (mixed half-and-half with uniform) lets the SAGA-Muon recipe of the paper run a faster cooldown:
 on the MNIST benchmark of the paper it reaches 1e-6 in 15 passes (per seed 15-17) against 18 for the strongest baseline
 (covariance-whitened Adam), 19 for covariance-metric SAGA, 21 for SAGA-Muon, 52 for SAGA (same protocol, 12-14
-configurations each). The gain is in passes only: with my numpy sampler it is level with SAGA-Muon in loop time and
-behind covariance-metric SAGA; it vanishes on the synthetic instances, whose curvature is homogeneous. Verdict: narrow.
+configurations each); on covtype (unnormalized features) the same sampling in the covariance metric (CS-SAGA) needs
+6.5 passes against 8.5 for covariance-metric SAGA. The gain is in passes only: timed on MNIST with my numpy sampler, it is level with
+SAGA-Muon in loop time and behind covariance-metric SAGA; it vanishes on the synthetic instances. Verdict: narrow.
 
 ## 1. Algorithm
 
@@ -53,9 +54,10 @@ fixed gives Euclidean SAGA with curvature sampling (IS-SAGA below).
   ||S_i||_2 <= tr S_i = c_i, ||D_i||_M <= ||x_i||_M sup_seg c_i ||(W - W_i) x_i||, so a_i is a proxy of the optimal law
   with the curvature read at the table point instead of along the segment (heuristic step).
 - T-c (numerical, `stats`). Largest variance gain of the ideal law at the optimum, E[a^2]/E[a]^2 for a = ||x||^2 c:
-  MNIST 3.13 (near-optimal point: cov-SAGA after 25 passes, gap 2.8e-8), digits 5.05, soft-axis 1.75, soft-cond 1.49
-  (exact minimizers); fraction of samples with c < 0.01: 27.1 %, 51.7 %, 0.5 %, 0.5 %; training accuracy 93.3 %,
-  99.7 %, 65.5 %, 59.0 %. The three other proxies separate real from synthetic data in the same way (2.8-3.1, 4.8-4.9, 1.1-2.0, 1.1-1.6).
+  MNIST 3.13 (near-optimal point: cov-SAGA after 25 passes, gap 2.8e-8), digits 5.05, soft-axis 1.75, soft-cond 1.49,
+  covtype 1.59 (exact minimizers); fraction of samples with c < 0.01: 27.1 %, 51.7 %, 0.5 %, 0.5 %, 0.3 %; training
+  accuracy 93.3 %, 99.7 %, 65.5 %, 59.0 %, 75.6 %. The three other proxies give
+  2.8-3.1 (MNIST), 4.8-4.9 (digits), 1.1-2.0 (soft-axis), 1.1-1.6 (soft-cond), 1.2-1.6 (covtype).
 - T-d (derived). Fixed point: if the iterates and the table converge and every entry is refreshed infinitely often
   (guaranteed a.s. by q >= alpha/n), the limit is W* (constant step: omega -> grad F(W_inf) = 0). For the polar recipe
   the argument of Prop. comp (c) of the paper (a table estimator makes the minimizer the only fixed point) is unchanged
@@ -63,10 +65,11 @@ fixed gives Euclidean SAGA with curvature sampling (IS-SAGA below).
 - T-e (heuristic, with a numerical control). Why the recipe tolerates a faster cooldown: the paper's schedule (Prop.
   schedule) and T4's Theorem adam (c) need the cooldown to be slower than the decay of the table's error; N2 measured a
   threshold q* below which the iterate freezes. Curvature sampling refreshes the entries that carry the error
-  n q_i times per pass instead of once, so the error decays faster and q* moves down. Control: at the selected (lr_0, q) = (0.2, 0.65), alpha = 1 (uniform) freezes on all five MNIST
-  seeds and on all five digits seeds, alpha = 0.5 reaches 1e-6 in 15 and 15.5 passes.
-- Open: a linear rate for SAGA with an adaptive law bounded below (published analyses of non-uniform SAGA use fixed
-  laws; abstract of Qian-Qu-Richtarik below); the value of q* as a function of alpha and of the curvature spread.
+  n q_i times per pass instead of once, so the error decays faster and q* moves down. Control: at the selected
+  (lr_0, q) = (0.2, 0.65), alpha = 1 (uniform) freezes on all five MNIST seeds and on all five digits seeds, alpha = 0.5
+  reaches 1e-6 in 15 and 15.5 passes. The shift of q* itself was not measured.
+- Open: a linear rate for this adaptive law (Shen et al. 2016 analyze their own adaptive probabilities for SAGA and
+  Qian-Qu-Richtarik fixed laws, abstracts only, see below); q* as a function of alpha and of the curvature spread.
 
 Support from the notes of the study (all unreviewed): N3-5 of `n3_mnist.md` (numerical): the covariance metric carries
 the gain of every table method in pixel coordinates (CS-SAGA keeps it; CS-SAGA-Muon reaches 15 passes without it);
@@ -118,16 +121,18 @@ over the tuning seeds (misses penalized as in N2). Confirmation: seeds 10-14, bu
 a seed-0 screen on MNIST (`screen`: alpha in {0.1, 0.3, 0.5, 0.7} at lr 8, plus three unsaved runs): extra tuning of
 my methods. Passes to 1e-6, median [per seed], selected configuration:
 
-| method | MNIST | digits | soft-cond | soft-axis |
-|---|---|---|---|---|
-| SAGA | 52 [52 x5] lr 1.41 | 95 [93-95] | 91 [91 x5] | 126 [126 x5] |
-| SAGA-Muon (paper's recipe) | 21 [21-22] (0.28, 0.75) | 35 [33-39] | 29 [28-44] | 28 [27-28] |
-| cov-SAGA | 19 [19-20] (8, 1.6) | 63 [61-82] (delta at grid edge) | 18.0 [16.5-19] | 20.0 [19.6-28] |
-| std-SAGA (standardized features) | 55 [55-56] | 91 [89-92] | 72 [72 x5] | 21 [21-28] |
-| cov-Adam(0.9,0.99) (best of N3) | 18 [18-19] (0.0113, 0.75) | 39 [37-42] | 23 [21-24] | 20.0 [19.6-22] |
-| IS-SAGA (Euclidean, alpha 0.5) | 52 [52 x5] | 83 [74-126] | 65 [64-65] | 89 [89-90] |
-| **CS-SAGA** (cov metric, alpha 0.5) | **17** [16-17.5] (11.3, 1.6) | 36 [35-38] | 17.6 [17-18] | 23 [22-23] |
-| **CS-SAGA-Muon** (alpha 0.5) | **15** [15-17] (0.2, 0.65) | **15.5** [14.5-18.5] (0.2, 0.65) | 22 [22-24] | 22 [21-23] |
+| method | MNIST | digits | soft-cond | soft-axis | covtype |
+|---|---|---|---|---|---|
+| SAGA | 52 [52 x5] lr 1.41 | 95 [93-95] | 91 [91 x5] | 126 [126 x5] | miss 5/5 |
+| SAGA-Muon (paper's recipe) | 21 [21-22] (0.28, 0.75) | 35 [33-39] | 29 [28-44] | 28 [27-28] | miss 5/5 |
+| cov-SAGA | 19 [19-20] (8, 1.6) | 63 [61-82] (delta edge) | 18.0 [16.5-19] | 20.0 [19.6-28] | 8.5 [8.5-9.5] |
+| std-SAGA (standardized features) | 55 [55-56] | 91 [89-92] | 72 [72 x5] | 21 [21-28] | miss 5/5 |
+| cov-Adam(0.9,0.99) (best of N3) | 18 [18-19] (0.0113, 0.75) | 39 [37-42] | 23 [21-24] | 20.0 [19.6-22] | 9.5 [9.5-10.5] |
+| IS-SAGA (Euclidean, alpha 0.5) | 52 [52 x5] | 83 [74-126] | 65 [64-65] | 89 [89-90] | not run |
+| **CS-SAGA** (cov metric, alpha 0.5) | **17** [16-17.5] (11.3, 1.6) | 36 [35-38] | 17.6 [17-18] | 23 [22-23] | **6.5** [6-7] |
+| **CS-SAGA-Muon** (alpha 0.5) | **15** [15-17] (0.2, 0.65) | **15.5** [14.5-18.5] (0.2, 0.65) | 22 [22-24] | 22 [21-23] | miss 5/5 |
+
+("miss 5/5": no confirmation seed reaches the target within the budget, 100 passes on covtype.)
 
 MNIST at 1e-3 / 1e-4 (median passes): CS-SAGA-Muon 6.0 / 8.5, CS-SAGA 7.0 / 10.0, cov-Adam 8.0 / 11.5, cov-SAGA
 9.0 / 12.0, SAGA-Muon 11.0 / 14.0, SAGA 14.5 / 26.0. Loop time to 1e-6 on MNIST ((passes - 1) n/b updates x time per
@@ -136,16 +141,21 @@ update): cov-SAGA 2.1 s, CS-SAGA 2.9 s, CS-SAGA-Muon 3.2 s, SAGA-Muon 3.2 s, SAG
 Controls (same selected lr and q or delta, confirmation seeds, alpha changed; not used for selection):
 MNIST CS-SAGA-Muon: alpha 0.3 -> 17.5, 0.7 -> 16 [16 x5], 1.0 -> never (freezes); CS-SAGA: 0.3 -> 24, 0.7 -> 15
 [14-15.5], 1.0 -> 24 [23-25]. Digits CS-SAGA-Muon: 0.3 and 0.7 miss 1e-6 on 2 and 3 seeds, 1.0 on all; CS-SAGA:
-0.7 -> 35, 0.3 and 1.0 miss on 2 and 5 seeds. soft-cond and soft-axis: alpha = 1 gives 22-25 for CS-SAGA-Muon and
+0.7 -> 35, 0.3 and 1.0 miss on 2 and 5 seeds. covtype CS-SAGA: 0.3 -> 7.0, 0.7 -> 7.0, 1.0 -> 8.5 [8-8.5]. soft-cond and soft-axis: alpha = 1 gives 22-25 for CS-SAGA-Muon and
 18-23 for CS-SAGA, i.e. about the same as alpha = 0.5: there the gap to SAGA-Muon (29, 28) comes from the selected
 configuration, not from the sampling.
 
-Reading. (1) On the two real datasets the sampling is what makes the selected configurations work (alpha = 1 freezes
-or slows down), and the gain follows the curvature spread of T-c (3.1 and 5.1 against 1.5-1.75 on the synthetic
-instances, where no gain is seen). (2) Against the strongest baseline: MNIST 15 vs 18 passes (-17 %; per-seed ranges do
-not overlap), digits 15.5 vs 35 (SAGA-Muon; the cov baselines sit at an edge of their delta grid there, so this margin
-is an upper bound), synthetic instances 22 vs 18 and 22 vs 20 (worse). (3) In loop time with this implementation the
-pass gain is eaten by the sampler (+140 us per update): CS-SAGA-Muon ties SAGA-Muon and loses to cov-SAGA.
+Reading. (1) On MNIST and digits the sampling is what makes the selected configurations work (alpha = 1 freezes or
+slows down), and there the curvature spread of T-c is large (3.1, 5.1) while it is small on the synthetic instances
+(1.5-1.75), where no gain is seen. covtype breaks this simple story: its curvature spread is 1.59 (0.3 % of samples
+with c < 0.01, training accuracy 75.6 %), yet CS-SAGA gains 2 passes over cov-SAGA (6.5 vs 8.5; alpha = 1 at the same
+step: 8-8.5); there the law is driven by the norm factor ||x_i|| ||x_i||_M of unnormalized features (classical
+Lipschitz-type sampling), not by the curvature; no ablation separating the two factors was run. (2) Against the
+strongest baseline: MNIST 15 vs 18 passes (-17 %; per-seed ranges do not overlap), digits 15.5 vs 35 (SAGA-Muon; the cov
+baselines sit at an edge of their delta grid there, so this margin is an upper bound), covtype 6.5 vs 8.5 (CS-SAGA vs
+cov-SAGA, -24 %), synthetic instances 22 vs 18 and 22 vs 20 (worse). CS-SAGA-Muon has no metric and fails on covtype
+like every Euclidean method. (3) In loop time with this implementation the pass gain is eaten by the sampler (+140 us
+per update on MNIST): CS-SAGA-Muon ties SAGA-Muon and loses to cov-SAGA.
 
 ## 5. What failed (MNIST, seed 0, `screen`; gap after 20 passes; cov-SAGA (8, 1.6) for reference: 5.1e-7)
 
@@ -167,7 +177,8 @@ pass gain is eaten by the sampler (+140 us per update): CS-SAGA-Muon ties SAGA-M
 
 ## 6. Risks and next steps
 
-Risks: two real datasets, one lam and one b each; the gain is in passes, not in time (a compiled sampler, O(b log n),
+Risks: three real datasets (covtype subsampled), one lam and one b each; the covtype gain may come from the norm
+factor rather than the curvature (no ablation); the gain is in passes, not in time (a compiled sampler, O(b log n),
 was not written); alpha was fixed by a short screen and is not robust on digits (alpha = 0.3 or 0.7 fails on 2-3 seeds
 at the selected configuration: the configuration sits near the freezing threshold); CS-SAGA-Muon selected the lower
 edge of the MNIST q axis {0.65, 0.75}, which was not extended; IS draws with replacement while the baselines draw

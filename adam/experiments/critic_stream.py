@@ -13,6 +13,7 @@ Parts (run from the repository root; one RESULT line of JSON per task on stdout,
   python3 adam/experiments/critic_stream.py --part head  --workers 16  # S2 instance 777, b = 128, 256 (headline)
   python3 adam/experiments/critic_stream.py --part inst  --workers 24  # fresh S2 instances 101, 202, 303
   python3 adam/experiments/critic_stream.py --part hard  --workers 20  # rotated anisotropic features, T = 3e4, b = 1024
+  python3 adam/experiments/critic_stream.py --part s1    --workers 14  # unigram S1: SkewCap vs published repairs
   python3 adam/experiments/critic_stream.py --part show  --out FILE    # tables from collected RESULT lines
 Default --out: /tmp/adam-study/critic-stream/critic_stream.jsonl (outside the repository; on a cluster node this is
 the node's local disk, so collect the RESULT lines from stdout).
@@ -41,7 +42,29 @@ class AdamSkewNeg(ps.AdamSkew):
         self.c = -self.c
 
 
+class CoupledAdam(ps.Rule):
+    """Adam whose second moment is shared across the coordinates of a row (the vocabulary of the unigram model): the
+    remedy "sharing the second moment across the vocabulary as in Coupled Adam" listed by Kar (arXiv:2609.37535,
+    Sec. 7, read on the rendered page 7).  My implementation of that sentence; the original Coupled Adam paper
+    (Stollenwerk and Stollenwerk 2025) was NOT opened."""
+
+    def __init__(self, shape, b1=0.9, b2=0.95, eps=1e-8):
+        super().__init__(shape, b1=b1, b2=b2, eps=eps)
+        self.b1, self.b2, self.eps = b1, b2, eps
+        self.m, self.v = np.zeros(shape), np.zeros(shape)
+
+    def direction(self, g, t):
+        self.m *= self.b1
+        self.m += (1 - self.b1) * g
+        self.v *= self.b2
+        self.v += (1 - self.b2) * g * g
+        vbar = self.v.mean(axis=1, keepdims=True)
+        return (self.m / (1 - self.b1 ** t)) / (np.sqrt(vbar / (1 - self.b2 ** t)) + self.eps)
+
+
 ps.METHODS.update({
+    "amsgrad_0.9_0.95": (ps.Adam, dict(b1=0.9, b2=0.95, amsgrad=True), "ada"),
+    "coupled_0.9_0.95": (CoupledAdam, dict(b1=0.9, b2=0.95), "ada"),
     "adam_0.95_0.99": (ps.Adam, dict(b1=0.95, b2=0.99), "ada"),
     "adam_0.9_0.995": (ps.Adam, dict(b1=0.9, b2=0.995), "ada"),
     "adam_0.9_0.98": (ps.Adam, dict(b1=0.9, b2=0.98), "ada"),
@@ -71,6 +94,8 @@ def make_problem(cfg):
     kind = cfg.pop("kind", "s2")
     if kind == "aniso":
         return AnisoLogistic(**cfg)
+    if kind == "s1":
+        return ps.Unigram(**cfg)
     return ps.ImbalancedLogistic(**cfg)
 
 
@@ -120,7 +145,7 @@ def _task(args):
     cfg, method = args
     np.seterr(all="ignore")
     t0 = time.time()
-    res = tune_fine(make_problem(cfg), method)
+    res = tune_fine(make_problem(cfg), method, "kl" if cfg.get("kind") == "s1" else "excess")
     res["cfg"] = cfg
     res["secs"] = time.time() - t0
     return res
@@ -143,6 +168,10 @@ def tasks_for(part):
         t += [(dict(base, b=b, inst=777, kind="aniso"), m) for b in (256, 128) for m in CORE[:4]]
         t += [(dict(base, b=256, inst=777, s=0.8), m) for m in CORE[:4]]
         return t
+    if part == "s1":                                 # rare-token repair against the PUBLISHED repairs at beta2 = 0.95
+        ms = ["skewcap_0.9_0.95", "skewcap_0.95_0.95", "adam_0.9_0.95", "amsgrad_0.9_0.95", "coupled_0.9_0.95",
+              "adopt_0.999", "sgdm"]
+        return [(dict(kind="s1", V=5000, s=1.0, b=b, T=10000), m) for b in (64, 512) for m in ms]
     raise SystemExit("unknown part")
 
 

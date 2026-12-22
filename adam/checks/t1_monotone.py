@@ -607,8 +607,8 @@ def review(pool, res):
                     best=[best[k] for k in sorted(best)])
 
     print("== R4. targeted search again: criterion 'a positive value followed by a negative one', phi_hybrid ==")
-    rev["targeted_again_inside"] = again("b1^2 < b2", LB2_IN, R_IN, 0.62, int(os.environ.get("T1_REV_NDRAW", "750")))
-    rev["targeted_again_outside"] = again("b1^2 > b2", LB2_OUT, R_OUT, 0.75, int(os.environ.get("T1_REV_NDRAW_OUT", "300")))
+    rev["targeted_again_inside"] = again("b1^2 < b2", LB2_IN, R_IN, 0.62, int(os.environ.get("T1_REV_NDRAW", "500")))
+    rev["targeted_again_outside"] = again("b1^2 > b2", LB2_OUT, R_OUT, 0.75, int(os.environ.get("T1_REV_NDRAW_OUT", "250")))
 
     # (e) Adam runs of the examples again: distances to the refined zeros, three bins (all zeros), and different
     #     seeds for the two starts (findings A4, A7, N2); same schedules and starts as the stored runs

@@ -718,8 +718,13 @@ def report(args):
                           else f"-({sum(x is not None for x in v)}/{len(v)})")
             per = [x["passes_to"][str(tgt)] for x in c]
             us = D.get("timing", {}).get(m, float("nan"))
+            if all(x is not None for x in per) and us == us:      # loop time to the target: (passes - 1) n/b updates
+                loop = (np.median(per) - 1) * D["n"] / D["b"] * us * 1e-6
+                us_txt = f"{us:7.0f}  loop to target {loop:.2f} s"
+            else:
+                us_txt = f"{us:7.0f}"
             print(f"{m:22s} {json.dumps(rec['selected']):42s} {rec['n_configs']:4d} {med['0.001']:>6s} "
-                  f"{med['0.0001']:>6s} {med[str(tgt)]:>7s} {str([round(x, 1) if x else x for x in per]):24s} {us:7.0f}")
+                  f"{med['0.0001']:>6s} {med[str(tgt)]:>7s} {str([round(x, 1) if x else x for x in per]):24s} {us_txt}")
             if "alpha_sensitivity" in rec:
                 print(f"{'':22s} alpha sensitivity (selected lr, delta/q; passes to target per seed): "
                       + "; ".join(f"alpha {a}: {[round(x, 1) if x else x for x in v]}"

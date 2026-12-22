@@ -10,7 +10,9 @@ Source: the LIBSVM dataset collection (Chang and Lin),
 https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/ . The files are text in the svmlight format; they are
 parsed as data (sklearn.datasets.load_svmlight_file), never executed. Output: adam/data/<name>.npz with arrays
 `X` (float64, dense, n x d, features exactly as distributed: NOT rescaled, no intercept column added), `y`
-(int64 labels 0..K-1 in the sorted order of the original labels) and `source` (the URL). The folder adam/data/ is
+(int64 labels 0..K-1 in the sorted order of the original labels) and `source` (the URL). The three text datasets
+(rcv1, realsim, news20: 20,000 to 62,000 features) are kept sparse: arrays `X_data`, `X_indices`, `X_indptr`,
+`X_shape` of a scipy CSR matrix instead of `X`. `load(name)` returns (X, y) for both kinds. The folder adam/data/ is
 not versioned (see adam/.gitignore); rerun this script to rebuild it. MNIST is not fetched here: the study uses the
 copy of the SAGA-to-Muon paper (_scratch/neurips_review/repro/data/mnist.npz).
 """
@@ -40,7 +42,12 @@ SETS = {
     "pendigits": ("multiclass/pendigits", "pen digits, 10 classes"),
     "satimage": ("multiclass/satimage.scale", "satellite image, 6 classes"),
     "usps": ("multiclass/usps.bz2", "USPS digits, 10 classes"),
+    # sparse text data (rows of unit norm as distributed), kept sparse
+    "rcv1": ("binary/rcv1_train.binary.bz2", "Reuters RCV1, binary, 47,236 features, sparse"),
+    "realsim": ("binary/real-sim.bz2", "real-sim, binary, 20,958 features, sparse"),
+    "news20": ("multiclass/news20.bz2", "20 newsgroups, 20 classes, 62,061 features, sparse"),
 }
+SPARSE = {"rcv1", "realsim", "news20"}
 HERE = os.path.dirname(os.path.abspath(__file__))
 DATA = os.path.join(os.path.dirname(HERE), "data")
 
@@ -55,29 +62,45 @@ def fetch(name):
     if rel.endswith(".bz2"):
         raw = bz2.decompress(raw)
     X, y = load_svmlight_file(io.BytesIO(raw))
-    X = np.asarray(X.todense(), dtype=np.float64)
     labels = np.unique(y)
     yi = np.searchsorted(labels, y).astype(np.int64)
     os.makedirs(DATA, exist_ok=True)
-    np.savez_compressed(os.path.join(DATA, name + ".npz"), X=X, y=yi, source=np.array(url))
+    out = os.path.join(DATA, name + ".npz")
+    if name in SPARSE:
+        X = X.tocsr().astype(np.float64)
+        X.sort_indices()
+        np.savez_compressed(out, X_data=X.data, X_indices=X.indices, X_indptr=X.indptr,
+                            X_shape=np.array(X.shape), y=yi, source=np.array(url))
+    else:
+        np.savez_compressed(out, X=np.asarray(X.todense(), dtype=np.float64), y=yi, source=np.array(url))
     return describe(name)
+
+
+def load(name):
+    """(X, y): X a dense float64 array, or a scipy.sparse CSR matrix for the datasets of SPARSE."""
+    z = np.load(os.path.join(DATA, name + ".npz"))
+    if "X" in z.files:
+        return z["X"], z["y"]
+    import scipy.sparse as sp
+    X = sp.csr_matrix((z["X_data"], z["X_indices"], z["X_indptr"]), shape=tuple(z["X_shape"]))
+    return X, z["y"]
 
 
 def describe(name):
     f = os.path.join(DATA, name + ".npz")
     if not os.path.exists(f):
         return "%-12s missing" % name
-    z = np.load(f)
-    X, y = z["X"], z["y"]
+    X, y = load(name)
     n, d = X.shape
     K = int(y.max()) + 1
-    rms = np.sqrt((X ** 2).mean(axis=0))
+    sq = X.multiply(X) if name in SPARSE else X ** 2
+    rms = np.sqrt(np.asarray(sq.mean(axis=0)).ravel())
     live = rms[rms > 0]
     counts = np.bincount(y, minlength=K)
-    return ("%-12s n = %7d  d = %4d  K = %2d  column RMS max/min = %9.3g (%d empty columns)  "
-            "rarest class = %.4f of the data  mean ||x||^2 = %.4g" % (
+    return ("%-12s n = %7d  d = %5d  K = %2d  column RMS max/min = %9.3g (%d empty columns)  "
+            "rarest class = %.4f of the data  mean ||x||^2 = %.4g%s" % (
                 name, n, d, K, live.max() / live.min(), int((rms == 0).sum()), counts.min() / n,
-                float((X ** 2).sum(axis=1).mean())))
+                float(sq.sum()) / n, "  sparse, density %.2g" % (X.nnz / (n * d)) if name in SPARSE else ""))
 
 
 def main():
