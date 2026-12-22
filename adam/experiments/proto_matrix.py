@@ -26,7 +26,7 @@ paper through muon/experiments/common.py, read only; b = 1, relative squared dis
 Protocol (every family the same): scan (lr = base 4^k, k = -4..4, 4 passes, seed 0, per value of the second
 parameter) -> grid of ratio 2 (5 lr around the scan's best, per value of the second parameter), tuning seeds 0 and 1,
 score = median value after 16 passes -> up to 2 extensions if the best sits at an edge -> refinement (lr x 2^(+-1/2);
-second parameter one half-step each side: delta x 10^(+-1/2), q +- 0.05, gamma x 3^(+-1/2)) -> the selected configuration on seeds 10..14 for the full budget.
+second parameter one half-step each side: delta x 10^(+-1/2), q +- 0.075, gamma x 3^(+-1/2)) -> the selected configuration on seeds 10..14 for the full budget.
 
 Usage (repository root):
   python3 adam/experiments/proto_matrix.py job --bench mnist --group A --workers N   # part file in adam/results/
@@ -76,6 +76,7 @@ class Prob:
         else:
             self.Y = np.asarray(y, dtype=float)
         self.fref, self.wstar = fref, wstar
+        self.floor = 0.0                                  # resolution of the reference (scores are clamped to it)
         self.cost = {}
 
     def resid(self, Z, idx=None):
@@ -141,13 +142,16 @@ def load(bench):
             y = dd["y_train"].astype(np.int64)
             X = dd["x_train"].reshape(len(y), -1).astype(np.float64)
         X /= 255.0
-        return Prob("mnist", X, y, 10, 1e-4, "softmax", 128, 65, fref=MNIST_FREF, fine=False)
+        P = Prob("mnist", X, y, 10, 1e-4, "softmax", 128, 65, fref=MNIST_FREF, fine=os.environ.get("PM_FINE", "1") == "1")
+        P.floor = 2.7e-11                                 # twice the certificate of F_ref
+        return P
     if bench == "digits":
         from sklearn.datasets import load_digits
         dg = load_digits()
         P = Prob("digits", dg.data.astype(float) / 16.0, dg.target, 10, 1e-4, "softmax", 4, 65)
         P.fref, cert, its = lbfgs_ref(P)
         P.cost["reference"] = {"objective": P.fref, "gap_certificate": cert, "lbfgs_iterations": its}
+        P.floor = 2 * cert
         return P
     sys.path[:0] = [str(ROOT / "muon"), str(ROOT / "muon" / "experiments")]
     import common as C                              # muon/experiments/common.py (read only)
@@ -380,9 +384,11 @@ def _fam(metric, step, order, **kw):
     return d
 
 
-DELTAS = {"std": (1e-3, 1e-2, 1e-1, 1.0), "diagG": (1e-8, 1e-6, 1e-4, 1e-2), "cov": (1e-2, 1e-1, 1.0, 10.0)}
-DELTAS_SMALL = {"std": (1e-6, 1e-5, 1e-4, 1e-3), "diagG": (1e-8, 1e-6, 1e-4, 1e-2), "cov": (1e-5, 1e-4, 1e-3, 1e-2)}
-QS, GAMMAS = (0.5, 0.65, 0.75, 0.85, 0.95), (0.01, 0.03, 0.1, 0.3)
+DELTAS = {"std": (1e-4, 1e-3, 1e-2, 1e-1, 1.0), "diagG": (1e-10, 1e-8, 1e-6, 1e-4, 1e-2),
+          "cov": (1e-3, 1e-2, 1e-1, 1.0, 10.0)}
+DELTAS_SMALL = {"std": (1e-7, 1e-6, 1e-5, 1e-4, 1e-3), "diagG": (1e-10, 1e-8, 1e-6, 1e-4, 1e-2),
+                "cov": (1e-6, 1e-5, 1e-4, 1e-3, 1e-2)}
+QS, GAMMAS = (0.3, 0.45, 0.6, 0.75, 0.9), (0.01, 0.03, 0.1, 0.3, 1.0)   # five values of every second parameter
 FAMILIES = {}
 for _o in ("iid", "perm"):
     FAMILIES[f"SAGA/{_o}"] = _fam("id", "lin", _o)
@@ -394,6 +400,7 @@ for _o in ("iid", "perm"):
     FAMILIES[f"tab-SAGA/{_o}"] = _fam("tab", "lin", _o, m=4000)
     for _r in (8, 32):
         FAMILIES[f"cov{_r}-SAGA/{_o}"] = _fam("covr", "lin", _o, r=_r, m=4000)
+        FAMILIES[f"cov{_r}-Muon/{_o}"] = _fam("covr", "polar", _o, r=_r, m=4000, parent=f"cov{_r}-SAGA/{_o}")
         FAMILIES[f"tab{_r}-SAGA/{_o}"] = _fam("tabr", "lin", _o, r=_r, m=4000)
     FAMILIES[f"blk16-SAGA/{_o}"] = _fam("blkr", "lin", _o, r=16, m=2000)
     FAMILIES[f"tab32-Muon/{_o}"] = _fam("tabr", "polar", _o, r=32, m=4000, parent=f"tab32-SAGA/{_o}")
@@ -401,13 +408,13 @@ for _o in ("iid", "perm"):
     FAMILIES[f"cov-auto/{_o}"] = _fam("cov", "auto", _o, parent=f"cov-SAGA/{_o}")
     FAMILIES[f"Muon-auto/{_o}"] = _fam("id", "auto", _o)
 GROUPS = {
-    "A": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon"],
-    "B": ["tab-SAGA", "tab32-SAGA", "tab8-SAGA", "cov32-SAGA", "cov8-SAGA"],
-    "C": ["blk16-SAGA", "tab32-SAGA", "tab32-Muon", "tab32-auto", "Muon-auto"],
-    "D": ["cov-SAGA", "cov-auto"],
+    "A": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5"],
+    "B": ["cov-SAGA", "cov-Muon", "cov-auto"],
+    "C": ["tab32-SAGA", "tab32-Muon", "cov32-SAGA", "cov32-Muon", "tab32-auto"],
+    "D": ["tab-SAGA", "blk16-SAGA", "tab8-SAGA", "cov8-SAGA", "cov8-Muon", "Muon-auto"],
     "T": ["SAGA", "cov-SAGA", "cov-Muon"],                 # test of the pipeline
     "S": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon", "tab-SAGA", "tab8-SAGA",
-          "cov8-SAGA", "cov-auto", "Muon-auto"],
+          "cov8-SAGA", "cov8-Muon", "cov-auto", "Muon-auto"],
 }
 
 
@@ -435,7 +442,7 @@ def mk(fam, lr, val, inherited):
 
 def half_steps(name, v):
     if name == "q":
-        return [x for x in (round(v - 0.05, 3), round(v + 0.05, 3)) if 0.3 < x < 0.999]
+        return [x for x in (round(v - 0.075, 3), round(v + 0.075, 3)) if 0.1 < x < 0.999]
     return [v / 10 ** 0.5, v * 10 ** 0.5] if name == "delta" else [v / 3 ** 0.5, v * 3 ** 0.5]
 
 
@@ -484,7 +491,7 @@ def tune(fams, pool, log):
             for f, c in cfgs:
                 vals = [v if v is not None and np.isfinite(v) else float("inf") for v in
                         res[(f, json.dumps(c, sort_keys=True))]]
-                rec[f]["tuning"].append([c, float(np.median(vals))])
+                rec[f]["tuning"].append([c, max(float(np.median(vals)), P.floor)])
 
         def best(f):
             return min(rec[f]["tuning"], key=lambda t: t[1])[0]

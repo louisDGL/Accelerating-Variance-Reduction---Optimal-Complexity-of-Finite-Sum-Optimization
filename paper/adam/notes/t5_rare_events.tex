@@ -102,10 +102,11 @@ differences reported by N1 (lead (a)).
 
 \section{Frequent regime and the factor two (item 2)}\label{sec:frequent}
 
-\paragraph{First-order law \status{d}.} In $a$-units the noise $\lambda-K$ of a Poisson count is a sum of $n$
-i.i.d.\ centred Poisson$(\lambda/n)$ variables, each with $\kappa_3/\sigma^2=-1$. Because $\phi$ is scale invariant, the
-law H2 of note T2 (Section ``Large batches'', status \status{d} there) applied with batch size $\lambda$ gives
-$a_{\rm eq}-\lambda=-C(\bo,\bt)+o(1)$ as $\lambda\to\infty$, i.e.
+\paragraph{First-order law \status{d}.} In $a$-units, for an integer $\lambda$, the noise $\lambda-K$ of a Poisson
+count is the sum of $\lambda$ i.i.d.\ copies of $1-\mathrm{Poisson}(1)$ (a fixed law with $\kappa_3/\sigma^2=-1$).
+Because $\phi$ is scale invariant (a sum instead of a mean changes nothing), the law H2 of note T2 (Section ``Large
+batches'', status \status{d} there) applied with batch size $\lambda$ gives $a_{\rm eq}-\lambda=-C(\bo,\bt)+o(1)$ as
+$\lambda\to\infty$, i.e.
 \[
 \frac{p_{\rm eq}}\pi=1-\frac{C(\bo,\bt)(1-2\pi)}\lambda+o(\lambda^{-1})
 \]
@@ -208,8 +209,8 @@ Then, with $U_{\rm low}(a)=q\sum_jw_je^{-\lambda_Pj}\big(a^2+(1-\bt)\bt^j+\bt^{j
 \sqrt{1-\bt}\,\Bigg[\frac{e^{-\lambda_P}\,U_{\rm low}(a)}{1+\frac{q}{(\rho_2-1)\sqrt{1-2a}}}\Bigg]^{\theta}
 \ \le\ a\ \le\ \sqrt{1-\bt}\,\Big[e^{\lambda_P}\Big(1+\frac{\mu_2}{1-\bt}\Big)^{1/2}\frac{qS}{\sqrt{1-2a}}\Big]^{\theta}
 \]
-(with $\bo^2<\bt$ throughout, so that $\phi$ is defined; the upper bound needs $r<1$, i.e.\ $\bo<\sqrt\bt$; the
-lower bound does not; uniqueness of the zero is not proved here). As $\lambda\to0$ at fixed
+(here $\bo<\sqrt\bt$, i.e.\ $r<1$, equivalently $\bo^2<\bt$, so that $S$ and $B$ are finite; the lower bound
+holds without it, $\phi$ being finite on $(0,1/2)$ because $v\ge a^2$; uniqueness of the zero is not proved here). As $\lambda\to0$ at fixed
 $(\bo,\bt)$ with $\bo<\sqrt\bt$, both brackets are $\lambda S(1+O(s))$, hence
 \[
 \ln\frac{p_{\rm eq}}\pi=\frac{\ell}{2\lambda}\ln(\lambda S)+\ln\frac{\sqrt{1-\bt}}{\lambda}+O(1),
@@ -255,7 +256,8 @@ The factor $\frac12$ comes from $\Gamma(\frac12-s)/\Gamma(\frac12)=e^{s(\gamma+2
 $1/(2s)$; $e^{\ell T/2}$ from the second occurrence in $U$. For $\bo=0$ and $\bt\to1$, $\ell T\to-2\ln\frac{1+\sqrt2}{2}$,
 so $K_\infty\to\frac12\cdot\frac{2}{1+\sqrt2}=0.414$: H11's closed form is too high by a factor $1+\sqrt2=2.41$.
 
-\paragraph{When $\bo\ge\sqrt\bt$ \status{d}.} Then $S=\infty$: the up-push of one occurrence at lag $j$,
+\paragraph{When $\bo\ge\sqrt\bt$ \status{d}.} Then $S=B=\infty$ (but $\phi(a)$ is still finite for $a\in(0,1/2)$,
+since $v\ge a^2$): the up-push of one occurrence at lag $j$,
 $w_j/\sqrt{u_j}\propto r^j$, does not decay. If $r e^{-\lambda_P}>1$, $U(a)$ grows like $(re^{-\lambda_P})^{\ln((1-\bt)
 /a^2)/\ell}$ as $a\to0$ while $D\le1$: $\phi<0$ near $a=0$, the rare logit is pushed \emph{up} when $p$ is small and
 there is no collapse (the zero leaves the rare-event regime; its location is open \status{o}). At $r=1$,
@@ -291,9 +293,13 @@ on $(0,R]$.
 S_\varepsilon e^{\lambda J_\varepsilon}$, $J_\varepsilon=\ln((1-\bt)/(b\varepsilon)^2)/\ell$, follows from the same
 decomposition: the down-push is $\approx(a/b\varepsilon)\Prob(\text{no occurrence in the last }J_\varepsilon\text{
 steps})$. The floor matters only where it exceeds the $\varepsilon=0$ zero. In probability units the floor is
-$p_{\rm eq}\approx\varepsilon\lambda S_\varepsilon$: with $\varepsilon=10^{-8}$ and $S=O(10)$ it sits at
-$p_{\rm eq}/\pi\approx b\varepsilon S$, i.e.\ $10^{-6}$--$10^{-4}$ for $b=8$--$512$: $\varepsilon$ stops the collapse
-only after the class has lost four to six orders of magnitude.
+$p_{\rm eq}\approx\varepsilon\lambda S_\varepsilon$ (the gradient of the logit is of size $p$ during an absence, and
+$\varepsilon$ takes over when $\sqrt v\approx p$ falls below it). With the usual $\varepsilon=10^{-8}$ and $b=512$ it
+sits at $\rho\approx b\varepsilon S_\varepsilon=3.0\times10^{-5}$ $(0.9,0.95)$, $5.4\times10^{-5}$ $(0.9,0.99)$,
+$1.6\times10^{-4}$ $(0.9,0.999)$ \status{n}; it changes $\rho$ by more than ten percent only once the $\varepsilon=0$
+zero is below about $10^{-2}$ (Table~\ref{tab:lm}: $(0.9,0.95)$, $\lambda=0.01$: $4.2\times10^{-3}\to5.0\times10^{-3}$;
+$(0.9,0.99)$, $\lambda=0.002$: $9.0\times10^{-4}\to2.8\times10^{-3}$): $\varepsilon$ stops the collapse only after the
+class has lost two to five orders of magnitude, and does nothing in the regime $\rho\ge0.1$.
 
 \section{Remedies (item 5)}
 
@@ -321,12 +327,13 @@ mean inter-arrival times; the cost is a slower adaptation of $v$ (half-life $\ln
 
 \paragraph{Centred second moment (AdaBelief style) \status{d}.} With $s_t=\bt s_{t-1}+(1-\bt)(g_t-m_t)^2$ and step
 $m_t/\sqrt{s_t}$: first order, the bias is $\frac{(1+\bo)c_{AB}}{2\bo^2c}$ times Adam's, with
-$c_{AB}=\bo^2c+c\,(1-\bo)^2\bo^3/(1-\bo^3)$ ($0.98$ at $(0.9,0.999)$: no gain). Rare regime: during a long gap
+$c_{AB}=\bo^2c+c\,(1-\bo)^2\bo^3/(1-\bo^3)$ ($0.98$ at $\bo=0.9$: no gain; simulated ratio to Adam $0.99$ and
+$1.04$, part I). Rare regime: during a long gap
 $g_t-m_t\to0$, so $s$ has no floor $a^2$ and decays like $\bt^J$; $\E[a/\sqrt s]=\infty$ when $\lambda<\ell/2$: the
 mean field pushes the logit down at every $p>0$ (worse than Adam, rescued only by $\varepsilon$).
 
-\paragraph{$\bo=\bt$ (H10) \status{d}.} The potential structure makes $\phi$ monotone (unique zero) but does not move
-the zero: $C(0.95,0.95)/(c/2)=0.91$ and the rare-regime law holds with $r=\sqrt{\bt}$; N1's $(0.95,0.95)$ column
+\paragraph{$\bo=\bt$ (H10) \status{d}.} The potential structure of H10 (a lead of the brief; see note T1 for its
+status) would make $\phi$ monotone (unique zero) but does not move the zero: $C(0.95,0.95)/(c/2)=0.91$ and the rare-regime law holds with $r=\sqrt{\bt}$; N1's $(0.95,0.95)$ column
 collapses like the others.
 
 \paragraph{Offset from the law itself \status{d}.} Feeding Adam $\tilde g=g-C(1-2p)/b$ (a deterministic, bounded
@@ -347,7 +354,7 @@ $\bt\to1$ & $(1-\bt)/(2\lambda)$ & collapse below $\lambda_P=\ell/2$ & yes & slo
 delayed $m_t/\sqrt{v_{t-1}}$ & $\bo C/\lambda$ & $1-\bo$ & no (linear in $g_t$) & as ADOPT, smaller\\
 offset $-C(1-2p)/b$ & $O(\lambda^{-2})$ & $\approx C/\lambda\gg1$ (overshoot) & yes & needs $C$ and the noise family\\
 $\bo=\bt$ & $C(\bt,\bt)/\lambda$ & collapse & yes & --\\
-centred $v$ (AdaBelief) & $\approx0.98\times$ Adam & no zero ($\phi=+\infty$) & yes & worse\\
+centred $v$ (AdaBelief) & $\approx$ Adam ($0.99$--$1.04\times$, \status{n}) & no zero ($\phi=+\infty$) & yes & worse\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -378,7 +385,21 @@ is plausible, not its global frequency (Kar's caveat on ``the rows of $W$'', ren
 long absence the logit falls by about one learning rate per step ($D\approx1$), so $\ln\rho=-L$ needs about $L/\eta$
 steps: the $10$--$50$ percent regime is reached quickly, the deepest entries of the table ($10^{-56}$) are not reached
 in a finite run, and the practical floor is set by the training length or by $\varepsilon$; (iv) weight decay,
-schedules and bias corrections are not modelled.
+schedules and bias corrections are not modelled; (v) in a softmax whose logits are all trained, the rest point of $p$
+is not $\phi_i(p_i)=0$ for every $i$: by shift invariance these $V$ equations in $V-1$ free directions are
+overdetermined, and stationarity of $p$ only requires $\phi_i(p_i)=c$ for a common $c$, the drift speed of the mean
+logit \status{d} (Kar's Table~1, rendered page 5, shows that Adam moves the mean bias). Since $\phi_i$ increases in
+$p_i$ and the rare classes lose mass, $c>0$ and every class sits somewhat above its one-logit rest point.
+
+\paragraph{Comparison with Kar's simulations \status{h}.} Kar (rendered page 5, Section 5.2) simulates random
+arrivals with $\bt=0.99$: ``for $\kappa<1$ the results remain close to the periodic prediction (mean deviation
+$-0.078$), whereas for $\kappa\ge2$ the logit [\dots] lies well below it (mean deviation $-5.88$)''. Both match this
+note: the collapse threshold is $\kappa=2$ (Proposition~\ref{prop:threshold}), and below $\kappa=1$ the difference
+$\ln(1-\kappa/2)-\ln\rho_{\rm per}(\kappa)$, averaged over $30$ log-spaced $N\in[3,1000]$ ($\kappa=N/100<1$; his grid is
+not given, this one is a guess), is $-0.093$. His unigram run, however, reports a bias that is ``slightly positive''
+for $0.2\lesssim\kappa\lesssim1$, which the one-logit model does not produce; the common drift $c$ of item (v) (with
+his Zipf$(1.2)$ vocabulary of $5000$ tokens, the tokens with $\kappa>2$ carry $7$ percent of the mass for
+$(\bt,B)=(0.95,500)$ and $(0.99,100)$) is a candidate explanation, not checked \status{o}.
 
 \section{Numerics}\label{sec:num}
 
@@ -450,6 +471,12 @@ constants $C$: the residual $1-\rho$ falls like $\lambda^{-2}$ (e.g.\ $(0.9,0.99
 In the rare regime the offset overshoots as predicted: $\rho=1.551$ at $(0.9,0.95)$, $\lambda=0.01$
 (where $C/\lambda=1.546$) and $1.177$ at $(0.95,0.95)$ ($C/\lambda=1.168$); at $\kappa=1$ it leaves $1-\rho=0.075$ and
 $0.081$, against Adam's $0.38$ and $0.31$.
+
+\paragraph{I. Centred second moment \status{n}.} Direct simulation of the AdaBelief-type chain ($4000$ chains,
+$20000$ steps, conditional estimator, Poisson counts, $\lambda=1$), zero by linear interpolation between $\rho=1$ and
+$\rho=1-4(1-\rho_{\rm Adam})$: $1-\rho=0.00442\pm0.00010$ at $(0.9,0.99)$ (Adam: $0.00445$) and $0.01627\pm0.00010$ at
+$(0.9,0.95)$ (Adam: $0.01562$): the centring changes the first-order bias by $-1$ and $+4$ percent (first-order
+prediction against the $c$-law: $0.98$). Its rare-regime claim (no rest point) is not simulated.
 
 \paragraph{H. Dependence on $b$ \status{n}.} At fixed $\lambda$ every difference between $b=8,64,512,4096$ and the
 Poisson limit scales exactly like $1/b$. Frequent regime ($\lambda=1$): $\rho_b-\rho_\infty=5.18\times10^{-3}$ at $b=8$

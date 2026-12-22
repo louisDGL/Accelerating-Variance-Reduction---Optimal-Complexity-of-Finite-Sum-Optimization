@@ -213,6 +213,56 @@ def zero(law, b1, b2, G0, eps=0.0, width=2.0, shift=0.0, G1=None, xtol=1e-12):
     raise RuntimeError("secant failed")
 
 
+class Mixture:
+    """Gaussian mixture sum_i p_i N(mu_i, s_i^2) (closed-form c, a): a smooth, non-lattice near-Gaussian family."""
+
+    def __init__(self, p, mu, s2):
+        self.p = np.asarray(p, float); self.mu = np.asarray(mu, float); self.s2 = np.asarray(s2, float)
+        self.lp = np.log(self.p)
+
+    def moments(self, G):
+        out = []
+        for n in range(26):
+            tot = 0.0
+            for pi, mi, si in zip(self.p, self.mu, self.s2):
+                tot += pi * sum(math.comb(n, k) * (G + mi) ** (n - k) * (si ** (k // 2)) * (float(np.prod(np.arange(k - 1, 0, -2))) if k > 0 else 1.0)
+                                for k in range(0, n + 1, 2))
+            out.append(tot)
+        return out
+
+    def logc_ratio(self, t, G):
+        tt = t.reshape(-1, 1)
+        den = 1 + 2 * tt * self.s2[None, :]
+        z = self.lp[None, :] - 0.5 * np.log(den) - tt * (G + self.mu[None, :]) ** 2 / den
+        zm = z.max(1, keepdims=True)
+        e = np.exp(z - zm)
+        se = e.sum(1)
+        logc = zm[:, 0] + np.log(se)
+        r = (e * (G + self.mu[None, :]) / den).sum(1) / se
+        return logc.reshape(t.shape), r.reshape(t.shape)
+
+
+def sec_mixture():
+    """Independent test of C = -T/(6J) (the Edgeworth formula for T) through a smooth family of laws that tends to
+    the Gaussian: mixture 0.2 N(0.8a, s^2) + 0.8 N(-0.2a, s^2), s^2 = 1 - 0.16 a^2 (variance 1, kappa_3 = 0.096 a^3,
+    kappa_4 = 0.0064 a^4); the exact zero divided by kappa_3 must tend to C as a -> 0, with a relative gap O(a^2)."""
+    print("== Gaussian-mixture family: exact zero / kappa_3 -> C ?")
+    out = {}
+    for b1, b2 in ((0.9, 0.99), (0.0, 0.9), (0.9, 0.5), (0.95, 0.1), (0.95, 0.95)):
+        C = gaussC(b1, b2)["C"]
+        row = {}
+        for a in (0.4, 0.2, 0.1):
+            law = Mixture([0.2, 0.8], [0.8 * a, -0.2 * a], [1 - 0.16 * a * a] * 2)
+            k3 = 0.096 * a ** 3
+            z = zero(law, b1, b2, C * k3)
+            row[str(a)] = dict(zero=z, ratio=z / (C * k3))
+        out["%g,%g" % (b1, b2)] = dict(C=C, rows=row)
+        print("  (%g,%g) C=%.6e  zero/(C kappa3) at a=0.4,0.2,0.1: %s  (gap/a^2: %s)" % (b1, b2, C,
+              " ".join("%.8f" % row[str(a)]["ratio"] for a in (0.4, 0.2, 0.1)),
+              " ".join("%.4f" % ((row[str(a)]["ratio"] - 1) / a ** 2) for a in (0.4, 0.2, 0.1))))
+    RES["mixture"] = out
+
+
 def cumulants_discrete(x, p):
     x = np.asarray(x, float); p = np.asarray(p, float)
     m = [float((p * x ** n).sum()) for n in range(6)]
@@ -320,7 +370,7 @@ def sec_lattice():
     laws = {
         "two-point q=0.2": ([0.8, -0.2], [0.2, 0.8]),
         "two-point q=0.01": ([0.99, -0.01], [0.01, 0.99]),
-        "three-point {-1,0,3} atom at 0": ([-1.0, 0.0, 3.0], [0.5, 0.375, 0.125]),
+        "three-point {-0.875,0.125,3.125}": ([-1.0, 0.0, 3.0], [0.5, 0.375, 0.125]),
     }
     ds = [8e-3, 4e-3, 2e-3]
     rates = {}
@@ -431,6 +481,79 @@ def sec_rare2():
     RES["rare_scope"] = out
 
 
+def _rare_task(args):
+    b1, b2, x, C = args
+    lam = x * (1 - b2)
+    kk = np.arange(8)
+    pk = np.exp(-lam + kk * math.log(lam) - special.gammaln(kk + 1))
+    law = Discrete(-kk.astype(float), pk / pk.sum())
+    z = zero(law, b1, b2, max(1 - C / lam, 0.05) * lam)
+    return b1, b2, x, z / lam, 1 - C / lam
+
+
+def sec_rare3():
+    """Threshold x* = b pi/(1-b2) above which 1 - C/(b pi) is within 10% of the exact p_eq/pi, for settings the note
+    did not test (worker pool; run on the cluster)."""
+    import multiprocessing as mpc
+    print("== rare events: 10% threshold x* for untested (beta1, beta2)")
+    xs = [0.5, 0.6, 0.69, 0.8, 0.9, 1.0, 1.12, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 5.0, 10.0]
+    sets = [(0.99, 0.99), (0.0, 0.99), (0.5, 0.99), (0.9, 0.9), (0.0, 0.95), (0.9, 0.99), (0.9, 0.999)]
+    Cs = {st: gaussC(*st)["C"] for st in sets}
+    tasks = [(b1, b2, x, Cs[(b1, b2)]) for (b1, b2) in sets for x in xs]
+    with mpc.Pool(min(len(tasks), len(os.sched_getaffinity(0)))) as pool:
+        res = pool.map(_rare_task, tasks, chunksize=1)
+    out = {}
+    for st in sets:
+        rows = sorted([r for r in res if (r[0], r[1]) == st], key=lambda r: r[2])
+        rel = [(r[4] - r[3]) / r[3] for r in rows]
+        thr = None
+        for i in range(len(rows)):
+            if all(abs(e) <= 0.10 for e in rel[i:]):
+                thr = rows[i][2]
+                break
+        out["%g,%g" % st] = dict(x=[r[2] for r in rows], p_over_pi=[r[3] for r in rows], law=[r[4] for r in rows], relerr=rel, threshold_grid=thr)
+        print("  (%g,%g): relerr %s  -> 10%% threshold on this grid x* = %s" % (st[0], st[1], " ".join("%+.3f" % e for e in rel), thr))
+    RES["rare_threshold"] = out
+
+
+def _second_task(args):
+    name, x, p, b1tag, d = args
+    x = np.asarray(x, float); p = np.asarray(p, float); x = x - (p * x).sum()
+    law = Discrete(x, p)
+    k2, k3, k4, k5 = cumulants_discrete(x, p)
+    b2 = 1 - d
+    b1 = {"b1=0": 0.0, "b1=0.5": 0.5, "b1=0.9": 0.9, "b1=0.99": 0.99, "b1=b2": b2}[b1tag]
+    f, sc = laws_fixed(b1, b2, k2, k3, k4, k5)
+    z = zero(law, b1, b2, sc, G1=f)
+    return name, b1tag, d, z, f, sc
+
+
+def sec_second():
+    """Rate of the second-order law of Theorem 'second' at small d (cluster: worker pool)."""
+    import multiprocessing as mpc
+    print("== second-order law, small d: |zero - second|/d^3 and fitted exponents")
+    laws = {"two-point q=0.2": ([0.8, -0.2], [0.2, 0.8]),
+            "{-1,0,3} p=(.6,.2,.2)": ([-1.0, 0.0, 3.0], [0.6, 0.2, 0.2]),
+            "{-1,0,9} p=(.09,.9,.01)": ([-1.0, 0.0, 9.0], [0.09, 0.9, 0.01])}
+    ds = [4e-3, 2e-3, 1e-3, 5e-4, 2.5e-4]
+    tasks = [(n, x, p, bt, d) for n, (x, p) in laws.items() for bt in ("b1=0", "b1=0.5", "b1=0.9", "b1=0.99", "b1=b2") for d in ds]
+    nw = min(len(tasks), len(os.sched_getaffinity(0)))
+    with mpc.Pool(nw) as pool:
+        res = pool.map(_second_task, tasks, chunksize=1)
+    out = {}
+    for n in laws:
+        for bt in ("b1=0", "b1=0.5", "b1=0.9", "b1=0.99", "b1=b2"):
+            rows = [r for r in res if r[0] == n and r[1] == bt]
+            rows.sort(key=lambda r: -r[2])
+            dd = [r[2] for r in rows]; e2 = [r[3] - r[5] for r in rows]; e1 = [r[3] - r[4] for r in rows]
+            pe = [float(np.log(abs(e2[i] / e2[i + 1])) / np.log(dd[i] / dd[i + 1])) for i in range(len(dd) - 1)]
+            out["%s | %s" % (n, bt)] = dict(d=dd, zeros=[r[3] for r in rows], err1=e1, err2=e2, local_exp2=pe,
+                                            err2_over_d3=[e / x ** 3 for e, x in zip(e2, dd)], err1_over_d2=[e / x ** 2 for e, x in zip(e1, dd)])
+            print("  %-22s %-7s err2/d^3=%s  local exponents=%s  err1/d^2=%s" % (n, bt, " ".join("%+.3g" % (e / x ** 3) for e, x in zip(e2, dd)),
+                  " ".join("%.2f" % v for v in pe), " ".join("%+.3g" % (e / x ** 2) for e, x in zip(e1, dd))))
+    RES["second_small_d"] = out
+
+
 def sec_mc():
     """Direct simulation (numba): Adam's buffers at frozen G, two-point lattice law q = 0.2, b = 1, (0.9, 0.99) and
     Exp(1)-1 at (0.9, 0.99); phi at G* +- h with common random numbers; and Adam on f(w) = w^2/2 (sign check)."""
@@ -520,7 +643,7 @@ def main():
         globals()["sec_" + s]()
         DONE.update(set(RES) - before | {"gauss_table", "beta2_to_0", "beta2_to_1"} if s == "gauss" else set(RES) - before)
         DONE.update({"gauss": ["gauss_table", "beta2_to_0", "beta2_to_1"], "eps": ["eps_gauss"], "lattice": ["lattice"],
-                     "exp": ["exp_b1"], "rare": ["rare"], "rare2": ["rare_scope"], "mc": ["mc"]}[s])
+                     "exp": ["exp_b1"], "rare": ["rare"], "rare2": ["rare_scope"], "second": ["second_small_d"], "mixture": ["mixture"], "rare3": ["rare_threshold"], "mc": ["mc"]}[s])
         print("  [%s done, %.0f s]" % (s, time.time() - t0))
         cur = {}
         if os.path.exists(OUT):  # merge with what another run wrote meanwhile

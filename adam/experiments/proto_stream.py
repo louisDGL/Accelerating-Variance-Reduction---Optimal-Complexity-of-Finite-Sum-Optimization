@@ -161,6 +161,35 @@ def part_mf(args):
     return dict(b=b, rows=rows, note="p_eq/pi; eps = 0; Richardson: alpha*phi(b2)+(1-alpha)*phi(b2'), 1-b2'=2(1-b2)")
 
 
+def part_mfcap(args):
+    """Collapse regime: p_eq/pi of Adam, of Adam fed the oracle first-order offset delta1 = c kappa_3/(2 sigma^2),
+    and of Adam fed the CAPPED oracle offset sign(delta1) min(|delta1|, sigma^4/|kappa_3|) (the design), b = 512.
+    Also the scaling-limit law rho = max(0, 1 - kappa/2) (T5's formula; identity derived in design_stream.md)."""
+    b = 512
+    cases = [((0.9, 0.95), [0.05, 0.03, 0.02, 0.01, 0.005, 0.002]), ((0.9, 0.99), [0.01, 0.005, 0.003, 0.002, 0.001]),
+             ((0.0, 0.99), [0.01, 0.005, 0.002]), ((0.95, 0.95), [0.03, 0.01, 0.005])]
+    rows = []
+    for (b1, b2), lams in cases:
+        c = cfo(b1, b2)
+        for lam in lams:
+            pi = lam / b
+            law = bernoulli_noise_law(pi, b)
+            sig2 = pi * (1 - pi) / b
+            k3 = -pi * (1 - pi) * (1 - 2 * pi) / b ** 2
+            d1 = c * k3 / (2 * sig2)
+            dcap = math.copysign(min(abs(d1), sig2 ** 2 / abs(k3)), d1)
+            r_adam = zero_rho(lambda r: phi_exact(law, pi * r - pi, b1, b2))
+            r_off = zero_rho(lambda r: phi_exact(law, pi * r - pi + d1, b1, b2))
+            r_cap = zero_rho(lambda r: phi_exact(law, pi * r - pi + dcap, b1, b2))
+            kap = (1 - b2) / lam
+            row = dict(b1=b1, b2=b2, lam=lam, kappa=kap, c_over_lam=c / lam, rho_adam=r_adam, rho_offset=r_off,
+                       rho_capped=r_cap, capped=bool(abs(dcap) < abs(d1)), rho_scaling=max(0.0, 1 - kap / 2))
+            rows.append(row)
+            print(f"({b1},{b2}) lam={lam:<6} kappa={kap:7.3f} c/lam={c/lam:7.3f}  Adam {r_adam:.4e}  offset {r_off:.4e}  "
+                  f"capped {r_cap:.4e} (cap active: {row['capped']})  scaling law {row['rho_scaling']:.3f}", flush=True)
+    return dict(b=b, rows=rows)
+
+
 # ================================================================================================ rules
 class Rule:
     """Coordinatewise rule acting on an array of shape (R, P); direction(g, t) with t = 1, 2, ..."""
@@ -269,14 +298,20 @@ class AdamRichardson(Rule):
 
 
 class AdamSkew(Rule):
-    """Adam fed g + c k3/(2 s2): mu, s2, s3 = running (bias-corrected, memory bs) mean, second and third central
-    moments of g; c = (1-b1)(1-b2)/(1-b1 b2) (first-order law of note T2 as b2 -> 1)."""
+    """Adam fed g + delta: mu, s2, s3 = running (bias-corrected, memory bs) mean, second and third central moments of
+    g; c = (1-b1)(1-b2)/(1-b1 b2) (first-order law of note T2 as b2 -> 1).
+    cap=False: delta = c s3/(2 s2)                                   (first-order offset, seed S6);
+    cap=True:  delta = sign(s3) min(c |s3|/(2 s2), s2^2/|s3|)        (THE DESIGN: offset capped at the event mass
+               s2^2/|s3| = sigma^4/|kappa_3|, which is the class probability pi for Poisson-type counts; in the scaling
+               limit of note T5 Adam's equilibrium is exactly rho = max(0, 1 - kappa/2), so the capped offset is exact
+               for count noise at every kappa and equal to the first-order offset of T2 when kappa < 2)."""
 
-    def __init__(self, shape, b1=0.9, b2=0.99, eps=1e-8, bs=0.999):
-        super().__init__(shape, b1=b1, b2=b2, eps=eps, bs=bs)
+    def __init__(self, shape, b1=0.9, b2=0.99, eps=1e-8, bs=0.999, cap=False):
+        super().__init__(shape, b1=b1, b2=b2, eps=eps, bs=bs, cap=cap)
         self.adam = Adam(shape, b1, b2, eps)
         self.c = cfo(b1, b2)
         self.bs = bs
+        self.cap = cap
         self.mu, self.s2, self.s3 = np.zeros(shape), np.zeros(shape), np.zeros(shape)
 
     def direction(self, g, t):
@@ -293,6 +328,9 @@ class AdamSkew(Rule):
         s2 = self.s2 / corr
         s3 = self.s3 / corr
         off = np.where(s2 > 0, self.c * s3 / (2 * np.maximum(s2, 1e-300)), 0.0)
+        if self.cap:
+            mass = s2 * s2 / np.maximum(np.abs(s3), 1e-300)
+            off = np.sign(off) * np.minimum(np.abs(off), mass)
         return self.adam.direction(g + off, t)
 
 
@@ -314,6 +352,11 @@ METHODS = {
     "rich_0.9_0.999": (AdamRichardson, dict(b1=0.9, b2=0.999), "ada"),
     "skew_0.9_0.99": (AdamSkew, dict(b1=0.9, b2=0.99), "ada"),
     "skew_0.9_0.999": (AdamSkew, dict(b1=0.9, b2=0.999), "ada"),
+    "skewcap_0.9_0.95": (AdamSkew, dict(b1=0.9, b2=0.95, bs=0.9999, cap=True), "ada"),
+    "skewcap_0.9_0.99": (AdamSkew, dict(b1=0.9, b2=0.99, bs=0.9999, cap=True), "ada"),
+    "skewcap_0.9_0.999": (AdamSkew, dict(b1=0.9, b2=0.999, bs=0.9999, cap=True), "ada"),
+    "skewcap_0.95_0.95": (AdamSkew, dict(b1=0.95, b2=0.95, bs=0.9999, cap=True), "ada"),
+    "skewcap_0.9_0.95_bs999": (AdamSkew, dict(b1=0.9, b2=0.95, bs=0.999, cap=True), "ada"),
 }
 
 
@@ -331,8 +374,10 @@ class Unigram:
     """Unigram softmax model: logits z in R^V, p = softmax(z), true frequencies pi (Zipf, exponent s).  Minibatch of b
     tokens drawn i.i.d. from pi; gradient of the mean cross-entropy: g = p - counts/b.  z_0 = 0."""
 
-    def __init__(self, V=10000, s=1.0, b=256, T=20000):
-        self.V, self.s, self.b, self.T = V, s, b, T
+    LAM_EDGES = [0.0, 1e-3, 1e-2, 1e-1, 1.0, 10.0, np.inf]
+
+    def __init__(self, V=10000, s=1.0, b=256, T=20000, init="uniform"):
+        self.V, self.s, self.b, self.T, self.init_mode = V, s, b, T, init
         w = 1.0 / np.arange(1, V + 1) ** s
         self.pi = w / w.sum()
         self.cdf = np.cumsum(self.pi)
@@ -341,10 +386,12 @@ class Unigram:
         self.head = np.arange(0, V // 10)
 
     def init(self, R):
+        if self.init_mode == "truth":
+            return np.tile(np.log(self.pi), (R, 1))
         return np.zeros((R, self.V))
 
     def stream(self, seeds):
-        rngs = [np.random.default_rng([int(sd), self.b, 101]) for sd in seeds]
+        rngs = [np.random.default_rng([int(sd), self.b, 101 if self.init_mode == "uniform" else 303]) for sd in seeds]
         V, b = self.V, self.b
         off = (V * np.arange(len(seeds)))[:, None]
         while True:
@@ -367,7 +414,15 @@ class Unigram:
         rm = p[:, self.rare].sum(axis=1) / self.pi[self.rare].sum() - 1.0
         mal = np.abs(logp[:, self.rare] - lpi[None, self.rare]).mean(axis=1)
         hm = np.abs(logp[:, self.head] - lpi[None, self.head]).mean(axis=1)
-        return dict(kl=kl, rare_relmass=rm, rare_mean_abs_log=mal, head_mean_abs_log=hm)
+        out = dict(kl=kl, rare_relmass=rm, rare_mean_abs_log=mal, head_mean_abs_log=hm)
+        lam = self.b * self.pi
+        lr_ = logp - lpi[None, :]
+        for lo, hi in zip(self.LAM_EDGES[:-1], self.LAM_EDGES[1:]):
+            sel = (lam >= lo) & (lam < hi)
+            if sel.any():
+                out[f"bias_lam[{lo:g},{hi:g})"] = lr_[:, sel].mean(axis=1)       # mean signed log(p/pi)
+                out[f"abslog_lam[{lo:g},{hi:g})"] = np.abs(lr_[:, sel]).mean(axis=1)
+        return out
 
 
 # ================================================================================================ problem S2
@@ -549,6 +604,35 @@ def oracle_s1(cfg, seeds=(10, 11, 12, 13, 14)):
     return {k: [float(x) for x in v] for k, v in met.items()}
 
 
+def _truth_task(args):
+    cfg, method, lr = args
+    np.seterr(all="ignore")
+    t0 = time.time()
+    prob = Unigram(init="truth", **cfg)
+    met, ck, div, _, _ = run(prob, method, [lr], (10, 11, 12, 13, 14), checkpoints=(cfg["T"] // 10, cfg["T"] // 2))
+    return dict(method=method, cfg=cfg, lr=lr, report={k: [float(x) for x in v] for k, v in met.items()},
+                checkpoints={str(t): {k: [float(x) for x in v] for k, v in m.items()} for t, m in ck.items()},
+                diverged_report=int(div.sum()), n_configs=0, secs=time.time() - t0)
+
+
+def part_s1truth(args, data):
+    """Start AT the truth (z0 = log pi) and run each method at the rate selected in the uniform-start tuning (parts
+    s1, s1_b): the final distance to the truth is the stationary bias plus the noise left by the schedule."""
+    tasks = []
+    for key in ("s1", "s1_b"):
+        for r in data.get(key, {}).get("results", []):
+            if args.methods and r["method"] not in args.methods:
+                continue
+            tasks.append((dict(r["cfg"]), r["method"], r["lr"]))
+    out = []
+    from multiprocessing import Pool
+    with Pool(max(1, args.workers)) as pool:
+        for res in pool.imap_unordered(_truth_task, tasks):
+            out.append(res)
+            print_res(res, "s1")
+    return dict(results=out)
+
+
 def summarize(res, key):
     v = np.array(res["report"][key])
     return float(v.mean()), float(v.std(ddof=1) / math.sqrt(len(v)))
@@ -591,11 +675,13 @@ def print_res(res, part):
 
 
 def show(data):
-    for part in ("s1", "s2"):
-        if part not in data:
+    for part0 in ("s1", "s1_b", "s1truth", "s2", "s2_b"):
+        if part0 not in data:
             continue
+        part = part0[:2]
         key = "kl" if part == "s1" else "excess"
-        res = data[part]["results"]
+        res = data[part0]["results"]
+        print(f"\n######## {part0}")
         for b in sorted({r["cfg"]["b"] for r in res}):
             print(f"\n== {part}, b = {b} ({key}: mean +- s.e. over seeds 10-14; tuned on seeds 0-1) ==")
             rows = sorted([r for r in res if r["cfg"]["b"] == b], key=lambda r: summarize(r, key)[0])
@@ -608,6 +694,9 @@ def show(data):
                     extra = f" rare|log|={ml:.4f}+-{mse:.2g}"
                     k10 = np.mean(r["checkpoints"][str(r["cfg"]["T"] // 10)]["kl"])
                     extra += f" kl@T/10={k10:.4g}"
+                    bl = [(k, np.mean(v)) for k, v in r["report"].items() if k.startswith("bias_lam")]
+                    if bl:
+                        extra += " | bias by lam: " + " ".join(f"{k[8:]}:{v:+.3f}" for k, v in bl)
                 print(f"  {r['method']:<18} lr={r['lr']:<9.4g} n={r['n_configs']:<2} {key}={mu:.5g} +- {se:.2g}  "
                       f"rare_relmass={rm:+.4f} +- {rse:.2g}{extra}")
             if part == "s1" and "oracle" in data[part]:
@@ -632,14 +721,29 @@ def main():
     ap.add_argument("--methods", nargs="*", default=None)
     ap.add_argument("--tag", default="")
     ap.add_argument("--nosave", action="store_true")
+    ap.add_argument("--partfile", action="store_true", help="write adam/results/proto_stream_<part><tag>.json instead")
     args = ap.parse_args()
     data = json.load(open(OUT)) if os.path.exists(OUT) else {}
     if args.part == "show":
         show(data)
         return
+    if args.part == "merge":                          # fold the part files of cluster jobs into OUT, then delete them
+        import glob
+        for f in sorted(glob.glob(os.path.join(ROOT, "adam", "results", "proto_stream_*.json"))):
+            data.update(json.load(open(f)))
+            os.remove(f)
+            print("merged", os.path.basename(f))
+        with open(OUT + ".tmp", "w") as fh:
+            json.dump(data, fh, separators=(",", ":"))
+        os.replace(OUT + ".tmp", OUT)
+        return
     t0 = time.time()
     if args.part == "mf":
         res = part_mf(args)
+    elif args.part == "mfcap":
+        res = part_mfcap(args)
+    elif args.part == "s1truth":
+        res = part_s1truth(args, data)
     elif args.part in ("s1", "s2"):
         if args.bs is None:
             args.bs = [64, 512] if args.part == "s1" else [32, 256]
@@ -650,12 +754,16 @@ def main():
         raise SystemExit("unknown part")
     res["secs"] = time.time() - t0
     if not args.nosave:
-        data = json.load(open(OUT)) if os.path.exists(OUT) else {}
+        out = OUT
+        if args.partfile:
+            out = os.path.join(ROOT, "adam", "results", f"proto_stream_{args.part}{args.tag}.json")
+            data = {}
+        else:
+            data = json.load(open(OUT)) if os.path.exists(OUT) else {}
         data[args.part + args.tag] = res
-        tmp = OUT + ".tmp"
-        with open(tmp, "w") as f:
+        with open(out + ".tmp", "w") as f:
             json.dump(data, f, separators=(",", ":"))
-        os.replace(tmp, OUT)
+        os.replace(out + ".tmp", out)
     print(f"done in {time.time() - t0:.0f}s")
 
 

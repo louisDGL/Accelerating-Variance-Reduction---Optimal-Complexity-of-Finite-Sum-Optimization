@@ -28,8 +28,12 @@
     (C2) the (l1, l_inf) staleness bound (Lemma 4) and its tightness for least squares; (C3) the softmax supremum
     (Lemma 3); (C4) the scale covariance of table-fed Adam with eps = 0 on least squares (Proposition 8).
 
+(R) Checks of the contradiction phase (editor, 2026-12-22; function check_review): cooldowns at two horizons, n = 160,
+    and a step sweep of SAGA with and without the table metric.
+
 Usage (from the repository root): OPENBLAS_NUM_THREADS=1 python3 adam/checks/t4_metric_constants.py
 Output: adam/results/t4_metric_constants.json and tables on stdout.
+With --review only check_review runs (about 2 min on one core) and its key is added to the existing JSON.
 """
 from __future__ import annotations
 
@@ -551,13 +555,14 @@ def check_floor_and_schedule(rng):
     return out
 
 
-def raw_metric_saga(prob, mode, power, delta, passes, rng):
+def raw_metric_saga(prob, mode, power, delta, passes, rng, mult=1.0):
     """(C8) SAGA (batch one, independent uniform indices) on least squares with an entrywise metric P (step
-    W <- W - gamma omega / P, gamma = 1 / (4 R_P^2), R_P^2 = max_ik q_ik + lam max(1/P), q_ik = sum_j x_ij^2 / P_kj: the
-    step of Proposition 5.9 in the metric, note t4 Proposition 'raw metric' (c)). mode: 'identity'; 'frozen' (P from
-    the raw second moments of the table at W0); 'refresh' (P recomputed from the table, and gamma with it, once per
-    pass); 'oracle' (P from the residuals at W_*). P = (V + delta max V)^power, V = (R.R)^T (X.X) / n. Start W0 = 0,
-    table filled there. Returns the relative squared distance every 10 passes."""
+    W <- W - gamma omega / P, gamma = mult / (4 R_P^2), R_P^2 = max_ik q_ik + lam max(1/P), q_ik = sum_j x_ij^2 / P_kj:
+    for mult = 1 the step of Proposition 5.9 in the metric, note t4 Proposition 'raw metric' (c)). mode: 'identity';
+    'frozen' (P from the raw second moments of the table at W0); 'refresh' (P recomputed from the table, and gamma with
+    it, once per pass); 'oracle' (P from the residuals at W_*). P = (V + delta max V)^power, V = (R.R)^T (X.X) / n.
+    Start W0 = 0, table filled there. Returns the relative squared distance every 10 passes. mult > 1 (step sweep of
+    the contradiction phase, check_review) multiplies the certified step."""
     n, K, d, lam = prob.n, prob.K, prob.d, prob.lam
     X, X2, Ws = prob.X, prob.X ** 2, prob.W_star
     Y = prob.Y                                       # n x K targets (least squares: residual z - y_i)
@@ -571,7 +576,7 @@ def raw_metric_saga(prob, mode, power, delta, passes, rng):
         return (V + delta * V.max()) ** power
     def gamma_of(P):
         q = X2 @ (1.0 / P).T
-        return 1.0 / (4.0 * (q.max() + lam * (1.0 / P).max()))
+        return mult / (4.0 * (q.max() + lam * (1.0 / P).max()))
     P = metric(prob.R_star if mode == "oracle" else R)
     gam = gamma_of(P)
     D0 = float(((W - Ws) ** 2).sum())
@@ -641,7 +646,76 @@ def check_cooldown_scan():
     return out
 
 
+def check_review():
+    """(R) Checks added by the editor of the contradiction phase (2026-12-22), same code as above.
+    R1: (0.9, 0.999), n = 40, cooldowns q per pass around the memory-of-v threshold 0.999^20 = 0.980: is the slower
+        cooldown more accurate at a fixed budget? D = ||W - W_*||^2 at 150 and 400 passes, seeds 21-23.
+    R2: (0.9, 0.99), n = 40, q = 0.80, 0.81, 0.82 (threshold 0.818): verdicts at 150 and at 400 passes.
+    R3: n = 160, q = 0.45, 0.50, 0.55, the three pairs (threshold 0.99^80 = 0.448 for (0.9, 0.99)), 150 passes.
+    R4: step sweep (multiples 1, 2, 4, 8, 16 of the certified step 1/(4 R_P^2)) of plain SAGA and of SAGA in the
+        table metric on ls-cond (axis) and ls-cond, seeds 5, 6, 7, relative squared distance at 80 and 100 passes."""
+    out = {}
+    lr0 = 0.05
+
+    def cool(prob, n, b1, b2, q, seeds, passes):
+        res = []
+        for seed in seeds:
+            g = np.random.default_rng(seed)
+            Wst = prob.W_star + lr0 * g.standard_normal((prob.K, prob.d))
+            T150 = 150 * n
+            r = adam_table_fast(prob, Wst, lambda t: lr0 * q ** (t / n), passes * n, b1, b2, 0.0,
+                                np.random.default_rng(seed + 100), record=(T150 - 1,))
+            row = {"D_150": r.get(T150 - 1, r[passes * n]) if passes > 150 else r[passes * n]}
+            row["ratio_150"] = row["D_150"] / (lr0 * q ** 150) ** 2
+            if passes > 150:
+                row["D_end"] = r[passes * n]
+                row["ratio_end"] = row["D_end"] / (lr0 * q ** passes) ** 2
+            res.append(row)
+        return res
+
+    prob40 = problems.make_matrix_ls(n=40, d=6, K=3, kappa=100.0, alpha=1.0, seed=5)
+    optimum.solve_optimum(prob40)
+    for q in (0.90, 0.95, 0.97, 0.98, 0.99):
+        out[f"R1 n=40 b1=0.9,b2=0.999,q={q:g},passes=400"] = cool(prob40, 40, 0.9, 0.999, q, (21, 22, 23), 400)
+    for q in (0.80, 0.81, 0.82):
+        out[f"R2 n=40 b1=0.9,b2=0.99,q={q:g},passes=400"] = cool(prob40, 40, 0.9, 0.99, q, (21, 22, 23), 400)
+    prob160 = problems.make_matrix_ls(n=160, d=6, K=3, kappa=100.0, alpha=1.0, seed=5)
+    optimum.solve_optimum(prob160)
+    for b1, b2 in ((0.9, 0.99), (0.9, 0.9), (0.0, 0.0)):
+        for q in (0.45, 0.50, 0.55):
+            out[f"R3 n=160 b1={b1},b2={b2},q={q:g},passes=150"] = cool(prob160, 160, b1, b2, q, (21, 22, 23), 150)
+    for name in ("ls-cond-axis", "ls-cond"):
+        prob = C.problem(INSTANCES[name])
+        for mode, power in (("identity", 1.0), ("frozen", 0.5), ("frozen", 1.0), ("refresh", 1.0)):
+            delta = 0.0 if mode == "identity" else 1e-3
+            for mult in (1, 2, 4, 8, 16):
+                vals = []
+                for seed in (5, 6, 7):
+                    with np.errstate(all="ignore"):
+                        h = raw_metric_saga(prob, mode, power, delta, 100, np.random.default_rng(seed), mult=mult)
+                    vals.append({"pass80": h[8], "pass100": h[10]})
+                out[f"R4 {name} {mode} p={power:g} delta={delta:g} mult={mult}"] = vals
+    return out
+
+
+def review_main():
+    """Adds the key 'review_contradiction_phase' (check_review) to the existing JSON without rerunning the rest."""
+    t0 = time.perf_counter()
+    with open(OUT) as fh:
+        res = json.load(fh)
+    res["review_contradiction_phase"] = rv = check_review()
+    for k, v in rv.items():
+        print(f"  {k}: " + "; ".join(", ".join(f"{a}={b:.2g}" for a, b in row.items()) for row in v), flush=True)
+    res["review_seconds"] = time.perf_counter() - t0
+    with open(OUT, "w") as fh:
+        json.dump(res, fh, indent=1)
+    print(f"\nupdated {os.path.relpath(OUT, ROOT)} in {res['review_seconds']:.0f} s")
+
+
 def main():
+    if "--review" in sys.argv:
+        review_main()
+        return
     t0 = time.perf_counter()
     rng = np.random.default_rng(20261221)
     res = {"instances": {}, "floors": list(FLOORS), "damps": list(DAMPS)}

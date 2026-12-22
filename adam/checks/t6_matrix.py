@@ -276,14 +276,19 @@ def paper1(m, n, q):
     return a1 / 6, a2 / 6
 
 
-def q_mc(m, n, samples=2_000_000, seed=7):
+def q_mc(m, n, samples=4_000_000, seed=7):
+    """q_{m,n} = E sum_{i != j} s_i s_j/(s_i + s_j) / E sum_i s_i for a standard Gaussian m x n matrix (paper I), with its
+    standard error from 40 batches."""
     rng = np.random.default_rng(seed)
-    m1 = m3 = 0.0; done = 0
-    while done < samples:
-        k = min(200_000, samples - done)
+    nb = 40; k = samples // nb
+    num = np.zeros(nb); den = np.zeros(nb)
+    for i in range(nb):
         s = np.linalg.svd(rng.standard_normal((k, m, n)), compute_uv=False)
-        m1 += s.sum(); m3 += (s ** 3).sum(); done += k
-    return m + n - m3 / m1
+        pr = s[:, :, None] * s[:, None, :] / (s[:, :, None] + s[:, None, :])
+        num[i] = pr.sum() - np.einsum('kii->k', pr).sum(); den[i] = s.sum()
+    q = num.sum() / den.sum()
+    qb = num / den
+    return q, qb.std(ddof=1) / math.sqrt(nb)
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -419,13 +424,16 @@ def report(latex=False):
     closed = {}
     print("== beta1 = beta2 = 0: constants of paper I divided by 6 (a_i of this note)")
     for (m, n) in SIZES:
-        q = (3 * math.sqrt(2) - 2) / 7 if (m, n) == (2, 2) else q_mc(m, n)
+        qm, qse = q_mc(m, n)
+        q = (3 * math.sqrt(2) - 2) / 7 if (m, n) == (2, 2) else qm
         a1, a2 = paper1(m, n, q)
-        closed[f"paper1_{m}x{n}"] = dict(q=q, a1=a1, a2=a2, q_exact=(m, n) == (2, 2))
+        a1p, a2p = paper1(m, n, q + qse)
+        closed[f"paper1_{m}x{n}"] = dict(q=q, q_mc=qm, q_mc_se=qse, a1=a1, a2=a2, q_exact=(m, n) == (2, 2))
         g = rec.get(rkey("gauss", m, n, "S", 0.0, 0.0))
         extra = f"   chain MC: a1 = {fmt(g['a1'], g['a1_se'])}, a2 = {fmt(g['a2'], g['a2_se'])}" if g else ""
-        print(f"  {m}x{n}: q = {q:.5f}{' (exact)' if (m, n) == (2, 2) else ' (MC of singular values, 2e6 samples)'}  a1 = {a1:+.5f}  a2 = {a2:+.5f}"
-              f"  a1+a2 = {a1 + a2:.5f}{extra}")
+        src = f" (exact (3 sqrt 2 - 2)/7; MC of singular values {fmt(qm, qse)})" if (m, n) == (2, 2) else \
+            f" +- {qse:.5f} (MC of singular values, 4e6 samples; moves a1 by {abs(a1p - a1):.1e}, a2 by {abs(a2p - a2):.1e})"
+        print(f"  {m}x{n}: q = {q:.5f}{src}  a1 = {a1:+.6f}  a2 = {a2:+.6f}  a1+a2 = {a1 + a2:.6f}{extra}")
     print(f"== exact check of the Gaussian identities of the expansion (Hermite component of degree five, E[WAW], E[WHV]): "
           f"largest error {check_identities():.1e}")
     print("== scalar reduction of the expansion: (a1+a2)/(c/2) against T2's 1 + c + 3 s2 - 6 d2/c, both exponent splits")
@@ -541,10 +549,12 @@ def report(latex=False):
         if r["kind"] != "lag":
             continue
         g = rec.get(rkey("gauss", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"]))
-        s8 = rec.get(rkey("sim", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], 8))
+        s8 = rec.get(rkey("sim", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], 8)) or \
+            rec.get(rkey("sim_r1", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], 8))
         txt = f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}): a1 = {fmt(r['a1'], r['a1_se'])}  a2 = {fmt(r['a2'], r['a2_se'])}"
         if s8:
-            txt += f"   same-time rule at b = 8: a2 = {s8['a2']:.6f};  ratio lagged/same-time = {r['a2'] / s8['a2']:.4f} +- {r['a2_se'] / s8['a2']:.4f} (beta1 = {r['beta1']})"
+            txt += (f"   same-time rule at b = 8: a2 = {fmt(s8['a2'], s8['a2_se'])};  ratio lagged/same-time = {r['a2'] / s8['a2']:.4f} +- "
+                    f"{math.hypot(r['a2_se'] / s8['a2'], r['a2'] * s8['a2_se'] / s8['a2'] ** 2):.4f} (predicted, leading order: beta1 = {r['beta1']})")
         print(txt)
     print("== consequences: coefficient a1 + a2 (rank-one or independent-entry noise), per rule")
     crow = []

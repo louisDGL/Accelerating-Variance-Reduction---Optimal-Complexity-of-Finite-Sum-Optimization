@@ -1,8 +1,13 @@
 # N2: screening of SAGA-table estimators inside Adam-type steps (hypothesis H7)
 
-Status: NUMERICAL, unreviewed (agent N2; coarse pass 21 Dec 2026; refined pass, axis-aligned control and this record
-completed 22 Dec 2026). Every statement below is a measurement on two synthetic instances (plus their axis-aligned
-variants), with one instance draw each; nothing here is proved.
+Status: NUMERICAL, reviewed once (agent N2; coarse pass 21 Dec 2026; refined pass, axis-aligned control and this record
+completed 22 Dec 2026; contradiction phase 22 Dec 2026: one referee report, 7 findings, all valid or partly valid, see
+the review log at the end). Every statement below is a measurement on two synthetic instances (plus their axis-aligned
+variants), with one instance draw each; nothing here is proved. Changes of the contradiction phase: the "unexplained
+stall" of H7 (ii) is resolved (horizon and stability, no exception left); the 60-pass tuning horizon is disclosed and
+its effect measured (ranking unchanged; several per-family entries change); the bounds of the lr^2 law are corrected
+and fitted exponents added; q* is now stated with its lr_0 dependence; B-SAGA's theta edge is disclosed; the AdamSAGA
+source is verified. Numbers of the review reruns come from `adam/checks/n2_review.py` (subcommands named where used).
 
 Files: library `adam/lab/vradam.py`, script `adam/experiments/n2_screen.py`, results `adam/results/n2_screen.json`
 (compact form, 1.8-2 MB; top level: coarse pass on the paper's instances; key `fine`: refined pass on them; key
@@ -19,13 +24,19 @@ the SAGA estimator, constant learning rate) stays below 1e-6 from some pass on 0
 seeds in one cell; as written, 10/10 and 7/10 seeds at b = 16) are followed by a return above 1e-6: its constant-lr
 level is the lr^2 floor of H7 (i) (on the axis-aligned control at b = 16 the form as written stays below 1e-6 within
 300 passes, through a transient of its stale second moment, Section 6). (3) H7 (i) is confirmed where the runs are
-stationary (level / lr^2 constant within 12 % over a factor 4 in lr; exact on least squares by scale invariance); a
-geometric cooldown lr_0 q^t converges linearly down to rounding error for q above a sharp threshold q* (0.7 to 0.95 at
-the tuned lr_0, above 0.95 in 6 of 40 cases) and freezes below it; the 60-pass tuning picked q below q*, or q = 1, in
-13 of the 20 cases on the paper's instances. H7 (ii) is confirmed for beta2 > 0 (raw-v variant: linear convergence at
-a constant lr with a rate proportional to lr; at the largest lr tested, 1e-23 to 2e-31 after 300 passes on softmax and
-on the axis-aligned control (except (0,0.9) on soft b = 16: 2.3e-12), 7.6e-16 to 1.6e-7 and still decreasing on the
-rotated least squares instance), with one unexplained stall ((0,0.9) on ls b = 16). (4) On the axis-aligned control
+stationary (fitted exponent of level against lr between 1.87 and 2.07 in the refined passes, sign step on ls b = 16
+excluded; level / lr^2 constant within 13 % over a factor 4 in lr; exact on least squares by scale invariance); a
+geometric cooldown lr_0 q^t converges linearly down to rounding error for q above a threshold q* and freezes below
+it; at fixed lr_0 the transition is about 0.02 wide in q, q* moves with lr_0 (a larger lr_0 allows a faster cooldown)
+and is seed-dependent at the edge (0.7 to 0.95 on the 0.05 grid at the tuned lr_0, above 0.95 in 6 of 40 cases); the
+60-pass tuning picked q below q*, or q = 1, in 13 of the 20 cases on the paper's instances, which costs rounding-error
+reach but hardly changes the passes to 1e-6. The threshold phenomenon itself is already reported for the polar recipe
+in `paper/paper_saga_to_muon.tex` ((M5), (M7)); N2 measures it for table-fed Adam-type steps. H7 (ii) is confirmed
+for every beta2 > 0 pair tested (raw-v variant: linear convergence at a constant lr below its stability limit, with a
+rate proportional to lr; at the largest lr tested, 1e-23 to 2e-31 after 300 passes on softmax and on the axis-aligned
+control (except (0,0.9) on soft b = 16: 2.3e-12), 7.6e-16 to 1.6e-7 and still decreasing on the rotated least squares
+instance; the case (0,0.9) on ls b = 16, reported as an unexplained stall in an earlier version, converges linearly at
+lr1/2 and lr1/4 when run to 1000 passes, and lr1 is above its stability limit). (4) On the axis-aligned control
 (same generators without the feature rotation) the picture flips: table-fed Adam-type steps and the fixed table metric
 are level with the covariance-metric SAGA (16 % fewer to 31 % more passes) and need 1.2-1.7x fewer passes than the
 SAGA-Muon recipe (Section 6). The gain comes from diagonal preconditioning on coordinate-aligned conditioning, not
@@ -85,7 +96,16 @@ Coarse pass (the saved prompt's protocol; 2 cluster jobs of 28 cores, 67 s and 1
 - tuning: 3 seeds (0, 1, 2), 60 passes, a run stops at 1e-9 or on divergence; score = geometric mean over seeds of the
   passes to 1e-6, a miss counting 60 (1 + log10(lowest rel / 1e-6)), a divergence infinity; when the selected point is
   on an edge of the step axis, two values of ratio 2 are added beyond it (at most 2 rounds); in the end no selection
-  sits on an edge of its step axis;
+  sits on an edge of its step axis (but other axes are not extended: B-SAGA's damping theta sits at the edge 0.1 of
+  its grid {0.3, 0.2, 0.1} on ls-cond b = 1 (coarse and refined) and on soft-axis b = 1 and ls-axis b = 1 (refined);
+  extending that axis can only lower the tuning score of that baseline; not run);
+- tuning horizon (added in the contradiction phase): a tuning run lasts 60 passes, shorter than the confirmed passes
+  to 1e-6 of many selections. 36 refined selections (32 on the paper's instances, key `fine`, 7 of them AdamSAGA; 4 on
+  the control, key `axisfine`, all SAGA) were chosen with 0 of their 5 tuning seeds reaching 1e-6 within 60 passes,
+  so they rest entirely on the miss penalty (e.g. ls b = 16: 13 families including the best Adam-type step adam-vr
+  (0.9,0.9) and SAGA; SAGA in 3 rotated and 4 control cells); list printed by
+  `python3 adam/checks/n2_review.py headline`. The
+  effect of a 300-pass horizon is reported where it was measured (Sections 4, 5.3, 6);
 - confirmation: the selected point of every family on 5 fresh seeds (10..14), 300 passes, no stop;
 - H7 (i): (A) with eps = 0 at a constant learning rate, lr1 = best constant lr of the tuning, lr1/2, lr1/4, seeds 10-12,
   300 passes from W_0 = 0 (floor = median rel over the last 100 passes) and 100 passes from W_* + 0.1 lr G/||G||_F
@@ -340,6 +360,17 @@ Reading of the refined pass.
   (0.9,0.9), 45.2 vs 21.3) and 2.99x (ls b = 16: 75.7 vs 25.3) slower than the recipe, and 1.65x to 5.0x slower than
   the covariance-metric SAGA. The sign control (adam-vr (0,0), eps = 0) is level with the recipe at b = 1 (26.2 vs 27.8
   and 30.5 vs 32.8, but 8/10 and 9/10 seeds) and far behind at b = 16 (62.2; no seed reaches 1e-6 on ls b = 16).
+  The order recipe vs B-SAGA on ls b = 1 (32.8 with 9/10 vs 32.1) is not settled: B-SAGA's theta is at the edge of
+  its grid there (Section 2).
+- Tuning horizon (contradiction phase; `python3 adam/checks/n2_review.py horizon`, same grids, same tuning seeds 0-4,
+  same score rule, 300-pass instead of 60-pass tuning runs, confirmation on seeds 20-29). ls b = 16, all 16 families:
+  cov-metric 15.1, recipe 25.3, B-SAGA 52.0, SAGA 232.5 and the table metric 261.0 keep their selections; the best
+  Adam-type step becomes adam-vr (0.9,0.9) at lr = 1.13, q = 0.9 with 79.3 passes (75.7 before), ratio to the recipe
+  3.13 (2.99 before). Per-family entries change: adam-vr (0,0.9) 0/10 -> 212.6 (10/10), raw-v (0,0.9) 0/10 -> 262.2
+  (10/10), raw-v (0.9,0.999) 213.4 -> 105.9 (9/10), raw-v (0.9,0.9) 84.9 -> 94.3. ls b = 1: adam-vr (0,0.9) and
+  (0.9,0.9) keep their selections (58.8, 61.0). The two softmax rotated cells were not retuned (their best Adam-type
+  step had 5/5 tuning seeds at target). So the ranking is robust to the horizon; the per-family 0/10 entries of
+  adam-vr (0,0.9) and raw-v (0,0.9) on ls b = 16 in the table above are horizon artifacts, not failures.
 - AdamSAGA at a constant learning rate (eps = 1e-8, bias corrections) reaches 1e-6 on 0/10 seeds in three cells (lowest
   rel, median: 4.7e-6 soft b = 1, 4.4e-5 ls b = 1, 1.4e-4 ls b = 16) and dips below it on 3/10 seeds on soft b = 16
   without staying there (final rel 7.2e-4). "As written" (no eps, no bias correction) it dips below 1e-6 on soft b = 16
@@ -400,12 +431,20 @@ the code; the scale factor max(1, K/d)^(1/2) of vrmuon is 1 here). Refined pass,
 | ls-cond|b=16 | (0.9,0.999) | 0.4 | 0.022, 0.0698, 0.0745 | 3.39 | 0.0435, 0.0435, 0.0435 | 1.00 |
 | ls-cond|b=16 | AdamSAGA as written (0.9,0.999) | 0.476 | 0.0721, 0.0973, 0.0191 | 5.11 | 1.07e-05, 1.07e-05, 1.07e-05 | 1.00 |
 
-Verdict on H7 (i), floor part: **numerical, confirmed where the runs are stationary.** At b = 1 (both instances, every
-(beta1, beta2), both starts, both passes, and the axis-aligned control of Section 6) C varies by at most 12 % over a
-factor 4 in lr (25 % for the sign step from W_*, softmax), and the two starts agree within 8 %. At b = 16 the same holds
-for beta2 <= 0.99 (refined pass: max/min <= 1.09, starts within 12 %; coarse pass: up to 1.13), except the sign step on
-ls b = 16 from W_0 = 0 (max/min 1.31 refined, 1.96 coarse: the smallest lr has not equilibrated in 300 passes; from W_*
-the ratio is constant). For
+Verdict on H7 (i), floor part: **numerical, confirmed where the runs are stationary.** Least-squares slope of
+log(level) against log(lr) over the three lr (`python3 adam/checks/n2_review.py exponent`, refined passes `fine` and
+`axisfine`, 2 = the lr^2 law): at b = 1, 1.945-2.014 from W_0 = 0 and 1.874-2.030 from W_* (24 rows each); at b = 16
+with beta2 <= 0.99, 1.978-2.064 from W_0 = 0 (15 rows; the sign step on ls-cond b = 16 gives 1.81) and 1.976-2.057 from
+W_* (16 rows); at b = 16 with beta2 = 0.999 no power law (slopes -12.6 to 44). In terms of C = level / lr^2, over all
+four passes: at b = 1 (both instances, every (beta1, beta2), both starts, and the axis-aligned control of Section 6)
+C varies by at most 13 % over a factor 4 in lr from W_0 = 0 (max/min 1.125, the sign step; at most 6 % for beta2 >=
+0.9) and by 25 % for the sign step from W_*, softmax; the two starts agree within 11 % for beta2 >= 0.9 (worst 1.104)
+and within 23 % for the sign step (soft-axis 1.23, soft-cond 1.19). At b = 16 the same holds for beta2 <= 0.99
+(max/min from W_0 = 0 at most 1.13 over all passes; starts within 20 %: ls-cond (0.9,0.99) 1.155 refined, 1.196
+coarse), except the sign step on ls b = 16 from W_0 = 0 (max/min 1.31 refined, 1.96 coarse; starts 1.40 refined, 2.1
+coarse: the smallest lr has not equilibrated in 300 passes; from W_* the ratio is constant). (An earlier version gave
+"at most 12 %" and "starts within 8 %" at b = 1 and "starts within 12 %" at b = 16; the stored data contradict these
+bounds, recomputed in this phase from the key `h7` of every pass.) For
 beta2 = 0.999 at b = 16 (memory 1/(1-beta2) = 1000 iterations = 80 passes) there is no lr^2 law within 300 passes
 (max/min about 3; for AdamSAGA as written, levels far BELOW C lr^2 at small lr): the second moment still remembers the
 large early estimates and the step behaves like SAGA in a stale diagonal metric, which keeps contracting. This
@@ -488,16 +527,32 @@ in rel over 300 passes (4.4e-14 at q = 0.95), so q = 0.95 can show tracking but 
 - q* at the tuned lr_0: on the rotated instances 0.8 (2 cases), 0.85 (2), 0.9 (4), 0.95 (8) and above 0.95 (4:
   (0.9,0.999) on soft b = 16; (0,0), (0,0.9) and (0.9,0.999) on ls b = 16); on the axis-aligned control 0.7 (10
   cases), 0.75 (4), 0.9 (2: (0.9,0.999) at b = 1), 0.95 (2: (0.9,0.99) at b = 16) and above 0.95 (2: (0.9,0.999) at b
-  = 16). For beta1 = 0.9 the threshold never decreases with beta2, and for every (loss, b, pair) it is at least as
-  high on the rotated instance as on its axis-aligned control (each at its own tuned lr_0).
+  = 16). These are grid values: q* = 0.95 means a threshold somewhere in (0.9, 0.95]. Observed patterns, NOT
+  established because each case is at its own tuned lr_0 (up to 16x apart between a rotated case and its
+  control: (0,0) on ls b = 16, 0.035 vs 0.57) and q* depends on lr_0 (next bullet): for beta1 = 0.9 the tabulated threshold never decreases with beta2,
+  and for every (loss, b, pair) it is at least as high on the rotated instance as on its axis-aligned control.
+- Finer grid and other lr_0 (contradiction phase; `python3 adam/checks/n2_review.py qstar`, 300 passes, 8 seeds at
+  b = 16, 6 at b = 1, lr_0/2, lr_0, 2 lr_0 of the tuned value). soft-cond b = 16 (0.9,0.9): q* in (0.9, 0.92] at
+  lr_0 = 0.1, (0.88, 0.9] at 0.2, (0.86, 0.88] at 0.4 (2/8 seeds still frozen at 0.88). soft-cond b = 1 sign step:
+  (0.775, 0.8] at lr_0 = 0.035, (0.75, 0.775] at 0.071 and 0.141 (2/6 seeds frozen at 0.775). ls-cond b = 16
+  (0.9,0.99): (0.94, 0.95] at 0.4; at 0.8 and 1.6 the per-seed ratios at q = 0.94 spread over 0.02-1.00 (medians 0.28,
+  0.73). ls-cond b = 16 (0.9,0.9): (0.9, 0.92] at all three lr_0 (tabulated 0.95 above). ls-cond b = 1 (0,0.9):
+  (0.875, 0.9] at all three lr_0. So: at fixed lr_0 the median ratio jumps from 0 to about 1 within 0.02-0.025 in q;
+  q* decreases weakly as lr_0 grows; near q* the outcome is seed-dependent. Passes to 1e-6 hardly change across the
+  threshold (soft b = 16 (0.9,0.9), lr_0 = 0.2: 53.5 (6/8) / 42.6 / 48.5 at q = 0.88 / 0.9 / 0.92; ls b = 16
+  (0.9,0.9), lr_0 = 0.8: 78.0 / 76.7 at q = 0.9 / 0.92): picking q < q* costs rounding-error reach, not the 1e-6
+  ranking.
 - The 60-pass tuning picked q below q* (or q = 1) in 13 of the 20 rotated cases and 8 of the 20 control cases. On the
   rotated instances the refined confirmation runs that reach rounding error are exactly the four tuned configurations
   with q* <= q <= 0.9, and the three with q = 0.95 >= q* follow the schedule to 4.3e-16, 8.1e-18 and 2.8e-16 (ls b = 1
   (0.9,0.999), soft b = 16 (0.9,0.99), ls b = 16 (0.9,0.99)).
 
-Status: **numerical, confirmed at the tuned lr_0**: linear convergence down the schedule to rounding error above a
-threshold q*, freezing below it. Limits: one lr_0 per case (the dependence of q* on lr_0 was not measured), 3 seeds,
-resolution 0.05 in q, 300 passes (for q* > 0.95 the sweep only says that 0.95 is below the threshold).
+Status: **numerical, confirmed at fixed lr_0**: linear convergence down the schedule to rounding error above a
+threshold q*, freezing below it; the transition is about 0.02 wide and q* shifts weakly with lr_0 (measured on 5
+cases x 3 lr_0). Limits: the other 35 cases at one lr_0 and 3 seeds, resolution 0.05 in q, 300 passes (for q* > 0.95
+the sweep only says that 0.95 is below the threshold); cross-case comparisons are confounded by lr_0. Prior art: a
+sharp stability threshold in q for the polar recipe and the fastest followed cooldown rho* are reported in
+`paper/paper_saga_to_muon.tex` ((M5), (M7)); what N2 adds is the measurement for table-fed Adam-type steps.
 
 ### 5.3 H7 (ii), raw second moment: linear convergence at a constant learning rate
 
@@ -524,19 +579,28 @@ pass (median over seeds; "—" if 1e-8 is not reached):
 | ls-cond|b=16 | (0.9,0.99) | 0.4 | 0.175, 0.087, — | 0.44, 0.44 | 7.6e-16, 1.4e-10, 2.7e-06 |
 | ls-cond|b=16 | (0.9,0.999) | 0.141 | 0.057, —, — | 0.41 | 1.6e-07, 9.7e-05, 3.8e-03 |
 
-Verdict on H7 (ii): **numerical, confirmed for beta2 > 0, with one unexplained exception.** At a constant lr the raw-v
+Verdict on H7 (ii): **numerical, confirmed for every beta2 > 0 pair tested.** At a constant lr the raw-v
 step converges linearly, with no floor: to 1e-23 to 2e-31 within 300 passes at the largest lr on softmax (b = 1 and
 16, except (0,0.9) at b = 16: 2.3e-12) and on all four axis-aligned cells; on the rotated least squares instance more
 slowly (levels at 300 passes 6.7e-15 to 1.4e-13 at b = 1, 7.6e-16 to 1.6e-7 at b = 16 for beta1 = 0.9, still
 decreasing; (0.9,0.999) at lr1 on ls b = 1 does not converge, 5.9e-2: lr1 is beyond its stability limit on those
-seeds). Exception: (0,0.9) on ls b = 16 stays between 3.6e-5 and 2.0e-3 at all three lr (not understood). Where
+seeds). The case (0,0.9) on ls b = 16 (tail levels 3.6e-5 to 2.0e-3 at 300 passes, called an unexplained stall in an
+earlier version) is not a stall (`python3 adam/checks/n2_review.py stall`, seeds 10-12, which reproduces the stored
+values at 300 passes): run to 1000 passes, lr1/2 = 0.0707 gives 8e-6, 1.3e-9, 1.6e-14 at passes 300, 600, 1000 and
+lr1/4 = 0.0354 gives 8.6e-4, 7.6e-6, 2e-8 (3/3 seeds), i.e. rate/lr = 0.40 and 0.43 between passes 300 and 1000, in
+the range 0.38-0.46 of the beta1 = 0.9 pairs on this cell; lr1 = 0.141 stays between 1.5e-4 and 2.5e-3 up to pass
+1000 (above its stability limit; with beta1 = 0.5 the same lr reaches 1.3e-9 at 300 passes); a v lagged by one step
+changes nothing (8e-6 at 300 passes at lr1/2), so the correlation of m and v within a batch is not the cause; retuned
+with a 300-pass horizon the family reaches 1e-6 in 262.2 passes on 10/10 seeds (Section 4). Where
 measured, the rate is proportional to lr: rate/lr constant within 7 % over a factor 4 in lr for beta1 = 0.9 on softmax
 (b = 1 and 16), within 1 % over a factor 2 on ls b = 1, and on the axis-aligned cells within 1-6 % between lr1/2 and
 lr1/4 (sub-proportional at lr1; two exceptions on ls-axis b = 16, 20 % and 65 %); less so on ls b = 16 (0.38 vs 0.46)
 and for (0,0.9) on soft b = 16 (0.22 vs 0.30). This is the signature of SAGA in a fixed metric below its stability
 limit; the selected lr sits close to that limit (at soft b = 16 the selected lr = 0.8 diverges on 1-2 of 10 fresh
 seeds). With beta2 = 0 (no averaging of v) the step |omega|/|g_raw| is unbounded (raw per-sample gradient entries
-cross zero) and the method fails everywhere (levels 0.1 to 1e4). That the preconditioner converges to a fixed diagonal
+cross zero) and the method fails everywhere: no convergence in any cell, tail levels at lr1, lr1/2, lr1/4 from 1.6e-4 (ls-axis b = 1, at the
+edge selection lr = 1.95e-4) and 1.3e-2 (soft-cond b = 1) up to 1.4e4 (an earlier version wrote "0.1 to 1e4", too
+narrow at the low end; key `h7` of the coarse and `axis` passes). That the preconditioner converges to a fixed diagonal
 metric was not measured directly. Speed: raw-v (0.9,0.9) at a constant lr against SAGA, refined pass: 45.8 vs 50.2
 (soft b = 1), 91.1 vs 84.0 (ls b = 1, slower), 57.6 (9/10) vs 69.8 (soft b = 16), 84.9 vs 232.5 (ls b = 16); it loses
 to B-SAGA in all four cells and to the recipe and the covariance metric everywhere.
@@ -651,7 +715,12 @@ bias corrections, at b = 1 "as written"):
   passes, never clearly ahead.
 - Against the SAGA-Muon recipe: 1.2x to 1.7x fewer passes (soft-axis b = 16: 19.0 vs 23.0; ls-axis b = 16: 19.0-21.0
   vs 25.0; ls-axis b = 1: 19.0-19.5 vs 33.0 with 9/10 seeds; soft-axis b = 1: 18.0 vs a recipe that stays below 1e-6
-  on 5/10 seeds only). Against plain SAGA: 4x to 12x fewer passes (107, 83, 2/10 seeds, 229).
+  on 5/10 seeds only). Against plain SAGA: 4.4x to 12.1x fewer passes once SAGA is retuned with a 300-pass horizon
+  (`python3 adam/checks/n2_review.py horizon`, the 4 control cells: SAGA stays below 1e-6 from 82, 83, 115, 229
+  passes; with the 60-pass tuning of the table above: 107, 83, 2/10 seeds, 229; the 60-pass selections of SAGA on
+  soft-axis rested on the miss penalty, Section 2). The same retune leaves the selections of the covariance metric and
+  of the table metric unchanged in all 4 control cells; the Adam-type and recipe families of the control were not
+  retuned.
 - The fixed table metric (C, p = 1/2, refreshed once per pass) is within 9 % of the best adaptive step in every cell
   and is the best entrywise method on three of the four (stays below 1e-6 from 19.5, 19.0, 19.0, 19.0 passes). The
   gain over the recipe and over SAGA comes from preconditioning by the diagonal of the per-sample second moments
@@ -675,7 +744,8 @@ Status: **numerical**, one instance draw per loss, n = 200, K x d = 8 x 40, kapp
 
 - **Dead on the paper's benchmark** (rotated features): every table-fed Adam-type step. The best variants are 1.08x to
   3.0x slower than the SAGA-Muon recipe and 1.6x to 5.0x slower than the covariance-metric SAGA in passes to 1e-6
-  (Section 4). The sign control of the paper (= adam-vr (0,0), eps = 0) is the only Adam-type step level with the
+  (Section 4); with a 300-pass tuning horizon on the two least squares cells the ratios are 1.79x and 3.13x (the two
+  softmax cells were not retuned), and a tuning that respects q* barely changes passes to 1e-6 (Section 5.2). The sign control of the paper (= adam-vr (0,0), eps = 0) is the only Adam-type step level with the
   recipe, at b = 1 only.
 - **Dead everywhere**: AdamSAGA at a constant learning rate for high precision (its constant-lr level is the lr^2 floor
   of H7 (i); when it passes below 1e-6 it comes back up; one exception, the form as written on the axis-aligned
@@ -687,10 +757,12 @@ Status: **numerical**, one instance draw per loss, n = 200, K x d = 8 x 40, kapp
   neither reaches 1e-6 in 300 passes on ls b = 16), and on the control instances it is slower than p = 1/2 in every
   cell (20.0-30.9 against 19.0-23.9 passes); not run in the refined passes.
 - **H7**: (i) floor ~ lr^2 confirmed where stationary, exact scale invariance on least squares checked to rounding;
-  geometric cooldown: linear convergence down the schedule to rounding error for q >= q*, freezing below, with a sharp
-  threshold q* between 0.7 and 0.95 at the tuned lr_0 (above 0.95 in 6 of 40 cases), which the 60-pass tuning often
-  misses; (ii) confirmed for beta2 > 0 (linear convergence at a constant lr, rate ~ lr), one unexplained stall
-  ((0,0.9) on ls b = 16).
+  geometric cooldown: linear convergence down the schedule to rounding error for q >= q*, freezing below, with a
+  threshold about 0.02 wide at fixed lr_0, between 0.7 and 0.95 on the 0.05 grid at the tuned lr_0 (above 0.95 in 6 of
+  40 cases), weakly decreasing in lr_0, which the 60-pass tuning often misses (at the price of rounding-error reach,
+  not of passes to 1e-6); (ii) confirmed for every beta2 > 0 pair tested (linear convergence at a constant lr below
+  the stability limit, rate ~ lr); the earlier "unexplained stall" ((0,0.9) on ls b = 16) is a horizon and stability
+  effect (Section 5.3).
 - **Worth a full benchmark, with a narrow claim**: SAGA preconditioned by the diagonal of the table's per-sample second
   moments, either fixed per pass (C, p = 1/2) or adaptive with the raw second moment (B, beta2 in [0.9, 0.99],
   constant lr, no schedule; linear convergence by H7 (ii)). On coordinate-aligned conditioning it matches the
@@ -716,7 +788,10 @@ Status: **numerical**, one instance draw per loss, n = 200, K x d = 8 x 40, kapp
 3. Selection rule (geometric mean over 3 or 5 tuning seeds of the passes to 1e-6 within 60 passes; a miss counts 60
    (1 + log10(lowest rel / 1e-6))) favours aggressive points; several selections fail on 1-4 of 10 fresh seeds and are
    reported as such, not re-tuned. A rule that required every tuning seed to reach the target would change some
-   selections (not run).
+   selections (not run). The 60-pass tuning horizon is shorter than many confirmed pass counts: 36 refined selections
+   had no tuning seed at target (Section 2); a 300-pass horizon, measured on both least squares rotated cells and on
+   SAGA, the covariance metric and the table metric of the control, leaves the ranking unchanged and changes some
+   per-family entries (Sections 4 and 6).
 4. First passage versus last passage: the paper's protocol counts the first passage below 1e-6. Runs with a floor
    (AdamSAGA) or close to their stability limit dip below and come back; the column "stays below 1e-6 from pass"
    (refined passes; computed from the per-pass record, resolution one pass) is the fair metric for them.
@@ -728,11 +803,25 @@ Status: **numerical**, one instance draw per loss, n = 200, K x d = 8 x 40, kapp
    numbers.
 7. eps: eps = 1e-8 and eps = 0 give the same passes to 1e-6 (coarse pass); eps = 1e-8 stops the cooled runs near
    1e-13-1e-14. The sign control was not rerun through vr_muon (bitwise identical, Section 1).
-8. AdamSAGA is identified with method (A) at (0.9, 0.999) and a constant lr as reported by the draft literature note
-   `paper/adam/notes/lit_vr_adaptive.md`; N2 did not open arXiv:2307.12615 itself (unverified by N2).
+8. AdamSAGA: source checked in the contradiction phase. B. Batardiere and J. Kwon, "Finite-sum optimization:
+   Adaptivity to smoothness and loopless variance reduction", arXiv:2307.12615 (2023; title, authors and date from the
+   arXiv API), Section IV, eq. (2), read on the rendered page 7 of v2: m^(t) = beta1 m^(t-1) + (1-beta1) g^(t),
+   G_t = beta2 G_(t-1) + (1-beta2) diag(g^(t) g^(t)T), x^(t+1) = x^(t) - eta G_t^(-1/2) m^(t), with g^(t) replaced by a
+   SAGA or L-SVRG estimator, beta = (0.9, 0.999) in their experiments; no eps, no bias correction, constant eta. This
+   is the family "AdamSAGA as written" of N2; the eps = 1e-8 family with bias corrections is the usual Adam variant of
+   it.
 9. The cooldown sweep (Section 5.2) uses one lr_0 per case (the tuned one), 3 seeds, q steps of 0.05 and a tracking
-   criterion (median ratio >= 0.8) fixed before the run; the dependence of q* on lr_0 is not measured.
-10. Unreviewed: no other agent has rerun these results yet.
+   criterion (median ratio >= 0.8) fixed before the run; the dependence of q* on lr_0 was measured afterwards on 5
+   cases only (weak: q* decreases by about 0.02-0.04 when lr_0 grows by 4x).
+10. Reviewed once (contradiction phase, one referee); the referee reran six stored configurations on their 10
+   confirmation seeds (passes to 1e-6 identical in 60/60 runs) and the validation command (bitwise), with
+   `adam/checks/n2_review.py rerun` and `validate`; these reruns were not repeated by the editor.
+11. Recipe against the source paper. N2's recipe on the two non-square conditioning-limited instances at b = 1 (27.8 and
+   32.8 with 9/10 seeds) agrees with `muon/findings.md` (table "Batch one: passes to the target on the six instances",
+   exact polar factor: 28.0 at (q, lr_0) = (0.8, 0.1) on soft-cond; 36.1 at (0.8, 0.3) and 31.3 at the fixed point
+   (0.8, 0.1) on ls-cond). The sentence (M5) of `paper/paper_saga_to_muon.tex` quotes 13.4-25.5 passes for "the
+   recipe" at batch one on the four conditioning-limited instances, below N2's two values; which variant and instances
+   that range covers was not resolved in this phase (open; it concerns the paper rather than N2).
 
 ## 9. Reproduction and compute
 

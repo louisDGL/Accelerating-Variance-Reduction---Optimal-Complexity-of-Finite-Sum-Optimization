@@ -553,11 +553,43 @@ def part_J(res):
     res["J_renewal"] = rows
 
 
+def part_K(res):
+    print("\n== K. derived numbers quoted in the note (Kar comparison, Zipf masses, LM examples, half points) ==")
+    out = {}
+    N = np.unique(np.round(np.geomspace(3, 1000, 30)).astype(int))
+    k = N * 0.01
+    sel = k < 1
+    dev = float(np.mean(np.log(1 - k[sel] / 2) - np.log(k[sel] / (2 * (np.exp(k[sel] / 2) - 1)))))
+    out["kar_mean_dev_kappa_lt_1"] = dev
+    print(f"mean of ln(1-kappa/2) - ln rho_per over log-spaced N in [3,1000] with kappa = N/100 < 1 "
+          f"({int(sel.sum())} values): {dev:.4f}")
+    i = np.arange(1, 5001)
+    q = i**-1.2
+    q /= q.sum()
+    for b2, B in [(0.95, 500), (0.99, 100), (0.999, 100)]:
+        kap = (1 - b2) / (q * B)
+        m1, m2 = float(q[kap > 1].sum()), float(q[kap > 2].sum())
+        out[f"zipf_mass_{b2}_{B}"] = dict(kappa_gt_1=m1, kappa_gt_2=m2)
+        print(f"Zipf(1.2), V=5000, (b2,B)=({b2},{B}): mass of tokens with kappa>1: {m1:.3f}, kappa>2: {m2:.3f}")
+    if "G_table" in res:
+        for t in res["G_table"]["thresholds"]:
+            b2 = t["b2"]
+            print(f"({t['b1']},{b2}): kappa_1/2 = {1/t['mult_0.5']:.3f};  with b = 1e6 tokens per batch: "
+                  f"pi_10% = {t['0.9']/1e6:.2e}, pi_50% = {t['0.5']/1e6:.2e}, pi_90% = {t['0.1']/1e6:.2e}")
+    for b1, b2 in [(0.9, 0.95), (0.9, 0.99), (0.9, 0.999), (0.95, 0.95)]:
+        e = 512 * 1e-8
+        j = np.arange(0, 400000, dtype=float)
+        Se = float(np.sum((1 - b1) * b1**j / (np.sqrt((1 - b2) * b2**j) + e)))
+        out[f"floor_{b1}_{b2}_b512_eps1e-8"] = e * Se
+        print(f"floor b eps S_eps, b = 512, eps = 1e-8, ({b1},{b2}): {e*Se:.3e}")
+    res["K_quoted"] = out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     args = ap.parse_args()
-    parts = "ABCDEFGHIJ" if args.part == "all" else args.part.upper().replace(",", "")
+    parts = "ABCDEFGHIJK" if args.part == "all" else args.part.upper().replace(",", "")
     res = {}
     if os.path.exists(OUT):
         try:

@@ -52,7 +52,9 @@ $\psi_\mu(G)=\E[\norm{G+\xi}_1-\norm{\xi}_1]$, that is, where the gradient is mi
 and $\phi_\mu$ is only a selection of the subdifferential $\partial\psi_\mu$. Example from paper~II (entries $-1,2$ with probabilities $\frac23,\frac13$, batch $b=3$): the batch
 mean $\xi_3$ takes the values $-1,0,1,2$ with probabilities $\frac8{27},\frac{12}{27},\frac6{27},\frac1{27}$, so
 $\E\sign(\xi_3)=-\frac1{27}\ne0$, while $0$ is the unique median of $\xi_3$ and sign descent converges to the minimizer.
-Proposition~\ref{prop:robust} gives a form of bias that excludes the minimizer as a rest point in both senses.
+Proposition~\ref{prop:robust} gives a form of bias that excludes the minimizer as a zero of $\phi_\mu$ and of its
+convexification; that the minimizer is then not a limit of the iterates is proved here only for sign descent without
+momentum (paragraph after Proposition~\ref{prop:robust}); for memory $k\ge2$ it is open point (ii).
 
 We say that $\Psi$ is \emph{sublinear in each argument} if for every $j$ and every fixed value of the other arguments,
 $\abs{\Psi(y_0,\dots,y_{k-1})}/\abs{y_j}\to0$ as $\abs{y_j}\to\infty$. Bounded rules are sublinear in each argument.
@@ -365,8 +367,13 @@ Hoeffding's Theorem 2A; the form of unbiased symmetrizations is Theorem 1A; the 
 Remark~\ref{rem:scope}(iii); Kar's Theorem 3 cited from its page; clipping instances added. Not used (not opened by the
 editor): Lei--Wooldridge, P\"otscher--Preinerstorfer, Mandelbaum--R\"uschendorf, AdaShift, ADOPT, U-Clip,
 Karimireddy et al., Dereich et al., Halmos.
+\item Final check (22 December 2026): the Setting sentence ``excludes the minimizer as a rest point in both senses''
+restricted to zeros of $\phi_\mu$ and of its convexification (the limit-of-iterates sense is proved only for sign
+descent with $k=1$; for $k\ge2$ the iterates see non-constant histories, open point (ii)). Proposition~\ref{prop:robust},
+Remark~\ref{rem:matrix}'s proof, Corollary~\ref{cor:disp} and Remark~\ref{rem:scope} were read line by line by the final
+checker and found correct; no status lowered.
 \end{itemize}
-Still unreviewed: Proposition~\ref{prop:robust}, Remark~\ref{rem:matrix}'s proof, Corollary~\ref{cor:disp} and
-Remark~\ref{rem:scope}(i)--(iii) (written by the editor, not refereed); the references to notes T1, T2, T4 and N1
+Still unreviewed by a referee: Proposition~\ref{prop:robust}, Remark~\ref{rem:matrix}'s proof, Corollary~\ref{cor:disp} and
+Remark~\ref{rem:scope}(i)--(iii) (written by the editor, checked only by the final checker); the references to notes T1, T2, T4 and N1
 (unreviewed notes); the statistics literature after Hoeffding (1977).
 \end{document}

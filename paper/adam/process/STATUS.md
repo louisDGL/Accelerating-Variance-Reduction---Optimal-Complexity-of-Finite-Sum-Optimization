@@ -263,6 +263,48 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - Not proved according to the author: `eps = 0` with atoms and `beta1 != beta2`; `beta1^2 >= beta2`;
     non-additive noise; rates. The author opened no published source.
 
+## Reviewed results
+
+Each entry is written after the contradiction of a note has ended: the referees' findings were adjudicated by an
+editor, the note was repaired, and a last agent rechecked the repaired note. The status words are those of the
+last checker. "Proved" means that the proof was read line by line by an agent that did not write it; it does not mean
+that a human has read it.
+
+### O1, bounded update rules (`paper/adam/notes/o1_bounded_rules.tex`, 7 pages) — reviewed 2026-12-22
+
+Review: proof audit (8 findings, all valid, all repaired), prior-art search, editor, last checker.
+
+- **Theorem o1 (proved).** A rule that depends on the last k gradients, is sublinear in each of them, and has a zero
+  mean field at the minimizer for every centred noise law, is blind: it takes no step on a noiseless problem
+  (Corollary blind). So a bounded rule that does move without noise is biased for some noise law.
+- **Novelty: small.** For bounded measurable rules the theorem is Theorem 2A of Hoeffding (1977, Ann. Statist. 5(2),
+  p. 279), and the form of the unbiased rules is his Theorem 1A; both quotes were checked on the rendered page. What
+  the note adds: the extension from bounded to sublinear rules, a self-contained proof, and the reading for update
+  rules ("biased or blind"). The report must present it as a corollary of Hoeffding's theorem.
+- **Proposition robust (proved, added by the editor).** For a rule bounded by B and a skewed two-point noise law, the
+  mean field differs from the noiseless step by at most 2Bk/(1+t): near the minimizer the mean field keeps one sign,
+  so it has no zero there. The statement about the limit of the iterates is proved only for sign descent without
+  momentum (through paper I's convergence theorem); for k >= 2 it is open.
+- **Corollary disp (proved, added).** At fixed variance sigma^2 the displacement of the rest point is at least
+  sigma (s/(1+s))^(1/2) with s = ln(1 + psi0/B)/k, for some two-point law.
+- **Remark matrix (proved, added).** Truncated whitened matrix steps are bounded by sum_j w_j u_j^(-1/2) in operator
+  norm, and the polar factor by 1: the theorem covers truncated Shampoo-type steps and Muon.
+- **Proposition rare (proved).** A bounded rule fed with gradients that equal q > 0 with probability 1 - lambda has a
+  positive mean step when (1-lambda)^k > B/(psi0 + B): the frozen-probability form of the rare-class effect.
+- **Remark scope (proved).** Laws with at most 2k atoms suffice; clipping is exactly unbiased for noise inside its
+  threshold; classes of laws defined by prescribed moments do not help (this last point rests on Hoeffding's
+  statement).
+- **Heuristic.** What happens along the iterates in the rare-class reading (probability driven to zero, epsilon
+  stopping the decrease, existence of a rest point for exponential memories).
+- **Refuted and removed.** (a) "An unbiased rule is unbounded in the newest gradient and linear in each argument":
+  counterexample y1/(1+y0^2)^(1/2). (b) "The iterates settle only where the mean field vanishes": false for
+  discontinuous rules under finitely supported noise (paper II's example with b = 3 has E sign = -1/27 and median 0,
+  and sign descent converges to the minimizer).
+- **Open.** A bias bound at fixed variance and third cumulant; theorems on the iterates for k >= 2 and for truncated
+  Adam.
+- Left as is (wording): Hoeffding's number of constraints is written k, the letter of the memory length; the
+  introduction credits papers I and II with clipped steps; "grow at least linearly" should read "not sublinear".
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -335,3 +377,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:01. N3 returned (MNIST); its review is launched.
 - 2026-12-22 20:07. T3 returned (discrete noise); its contradiction is launched (five agents).
 - 2026-12-22 20:09. T1 returned (convergence): wave 1 is complete. Contradiction of T1 launched (five agents).
+- 2026-12-22 20:15. Contradiction of O1 ended: theorem proved, but for bounded rules it is Hoeffding (1977, Thm 2A); two false sentences removed; four statements added by the editor and checked. Public datasets for the benchmark fetched by `adam/tools/get_data.py` (13 LIBSVM sets, kept out of the repository).

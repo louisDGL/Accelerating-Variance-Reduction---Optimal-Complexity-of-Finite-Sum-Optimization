@@ -294,6 +294,7 @@ def run(task):
         prev = np.zeros((K, d))
         beta = cfg.get("beta", 0.7)
     period = max(1, round(n / b))
+    trace, tr_rows = ([0, 0] if cfg.get("trace") else None), []
     grads, steps = n, 0
     m0 = metric_of(W)
     pts = [[1.0, m0]]
@@ -336,6 +337,9 @@ def run(task):
             sg = np.sign(omega)
             ref = prev if cfg.get("agree", "omega") == "omega" else np.sign(st["m"])
             ag = sg * ref
+            if trace is not None:
+                trace[0] += np.count_nonzero(ag > 0)
+                trace[1] += np.count_nonzero(ag)
             if cfg.get("scope", "coord") == "coord":
                 Delta *= np.where(ag > 0, up, np.where(ag < 0, down, 1.0))
                 np.minimum(Delta, Dmax, out=Delta)
@@ -375,6 +379,11 @@ def run(task):
             if ckpt or bad:
                 val = float("inf") if bad else metric_of(W)
                 pts.append([grads / n, val])
+                if trace is not None:                  # agreement rate since the last checkpoint, step sizes
+                    sc = (np.quantile((Delta * np.sqrt(G["s2"])[None, :])[:, G["s2"] > 0], [0.05, 0.5, 0.95]).tolist()
+                          if cfg.get("scope", "coord") == "coord" else [glr])
+                    tr_rows.append([grads / n, val, trace[0] / max(trace[1], 1)] + sc)
+                    trace[0] = trace[1] = 0
                 if bad or not np.isfinite(val) or val > 1e3 * max(m0, 1.0):
                     status = "diverged"
                     break
@@ -392,6 +401,8 @@ def run(task):
         final = float("inf")
     out = {"cfg": cfg, "seed": seed, "sampling": sampling, "final": final, "status": status, "steps": steps,
            "us_per_update": 1e6 * elapsed / max(steps, 1), "points": pts}
+    if tr_rows:
+        out["trace"] = tr_rows
     if kind == "rprop" and cfg.get("scope", "coord") == "coord":
         act = Delta[:, G["s2"] > 0] * np.sqrt(G["s2"][G["s2"] > 0])[None, :]
         out["delta_quantiles"] = [float(v) for v in np.quantile(act, [0.05, 0.5, 0.95])]
@@ -556,22 +567,25 @@ def bench(args):
 
 
 EXPLORE = []
-for _a in (0.025, 0.05, 0.1, 0.2, 0.4):
-    for _p in (0.55, 0.65, 0.75):
+for _a in (0.05, 0.1, 0.2, 0.4):
+    for _p in (0.6, 0.7, 0.8, 0.9):
         EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=_a, pstar=_p))
+for _a in (0.1, 0.4):
+    for _p in (0.6, 0.7, 0.8, 0.9):
         EXPLORE.append(dict(kind="rprop", scope="coord", dir="adam", beta=0.7, a=_a, pstar=_p))
 for _a in (0.1, 0.4, 1.6):
-    for _p in (0.55, 0.65, 0.75):
+    for _p in (0.6, 0.7, 0.8):
         EXPLORE.append(dict(kind="rprop", scope="global", dir="sign", a=_a, pstar=_p))
+for _a in (0.4, 1.6):
+    for _p in (0.6, 0.7, 0.8):
         EXPLORE.append(dict(kind="rprop", scope="global", dir="adam", beta=0.7, a=_a, pstar=_p))
 EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=math.log(1.2) + math.log(2.0),
                     pstar=math.log(2.0) / (math.log(1.2) + math.log(2.0))))           # classic Rprop (1.2, 0.5)
-for _p in (0.85, 0.9, 0.95):
-    EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=_p))
-    EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.4, pstar=_p))
-for _d0 in (1e-5, 1e-4, 1e-2, 1e-1):
-    EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.65, d0=_d0))
-EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.65, scale="none"))
+for _dm in (1.0 / 784, 1.0):
+    EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.7, dmax=_dm))
+for _d0 in (1e-5, 1e-4, 1e-2):
+    EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.7, d0=_d0))
+EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.7, scale="none"))
 
 
 def explore(args):

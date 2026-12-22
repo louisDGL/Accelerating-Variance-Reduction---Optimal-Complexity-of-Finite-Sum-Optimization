@@ -95,7 +95,7 @@ def solve_ref(X, y, K, lam):
     sol = minimize(f, np.zeros(K * d), method="L-BFGS-B", jac=True,
                    options={"ftol": 1e-16, "gtol": 1e-12, "maxiter": 20000, "maxcor": 30})
     W = sol.x.reshape(K, d)
-    for _ in range(30):                                      # Newton steps with exact Hessian (small problems only)
+    for _ in range(4):                                       # Newton steps with exact Hessian (small problems only)
         v, g = value_grad(W, X, y, lam)
         if np.linalg.norm(g) < 1e-14:
             break
@@ -162,6 +162,8 @@ METHODS = {
     "XSAGA": dict(kind="xsaga", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
     "SAG-cov": dict(kind="sag", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
     "XSAG-euc": dict(kind="xsag_euc", basis="eig", second=None, c0=1.0),
+    "IS-cov-SAGA": dict(kind="iscov", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0, alpha=0.5),
+    "IS-SAGA": dict(kind="issaga", basis="eig", second=None, c0=1.0, alpha=0.5),
 }
 
 
@@ -225,6 +227,15 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
         inv = 1.0 / (h + delta)
     if kind == "std":
         inv = 1.0 / (P["Adiag"] + delta)
+    if kind in ("iscov", "issaga"):                              # sampling by the curvature stored in the table
+        alpha = cfg.get("alpha", fam.get("alpha"))
+        mnorm = np.ones(d)
+        if kind == "iscov":
+            inv = 1.0 / (h + delta)
+            mnorm = inv
+        sfac = np.sqrt(np.einsum("ij,ij->i", X, X) * np.einsum("ij,ij,j->i", X, X, mnorm))
+        acur = sfac * (1.0 - (Pt * Pt).sum(1))
+        refresh_q = max(1, round(n / (20 * b)))
     if kind == "cadam":
         V = P["V"]
         Mh = (V * (h + delta) ** -0.5) @ V.T
@@ -236,7 +247,14 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
     grads, steps, elapsed, status, at_mark = n, 0, 0.0, "complete", None
     t0 = time.perf_counter()
     while grads + b <= passes * n:
-        idx = draw.choice(n, b, replace=False, shuffle=False)
+        if kind in ("iscov", "issaga"):
+            if steps % refresh_q == 0:                           # sampling law recomputed 20 times per pass
+                wq = (1 - alpha) * acur / acur.sum() + alpha / n
+                cum = np.cumsum(wq)
+            idx = np.minimum(np.searchsorted(cum, draw.random(b) * cum[-1]), n - 1)
+            wimp = 1.0 / (n * wq[idx])                           # weights of the law actually sampled: unbiased
+        else:
+            idx = draw.choice(n, b, replace=False, shuffle=False)
         Xb = X[idx]
         Zb = Xb @ W.T
         Pb = softmax_rows(Zb)
@@ -261,6 +279,13 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
             if kind != "xsaga":                                  # extrapolated SAG: refreshed table, full average
                 omega = mean_g + theta * (Sx @ (W * h - mean_z)) + lam * W
             S = lr * omega * inv if kind != "xsag_euc" else lr * omega
+        elif kind in ("iscov", "issaga"):
+            omega = mean_g + lam * W + ((dR * wimp[:, None]).T @ Xb) / b
+            u, first = np.unique(idx, return_index=True)
+            mean_g += (dR[first].T @ Xb[first]) / n
+            R[u] = Rb[first]
+            acur[u] = sfac[u] * (1.0 - (Pb[first] ** 2).sum(1))
+            S = lr * omega * inv if kind == "iscov" else lr * omega
         elif kind == "sag":
             mean_g += (dR.T @ Xb) / n
             R[idx] = Rb
@@ -302,6 +327,10 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
             t0 = time.perf_counter()
     if status == "complete":
         elapsed += time.perf_counter() - t0
+        if pts[-1][0] < grads / n - 1e-9:                        # error after the last update of the run
+            pts.append([round(grads / n, 4), error_of(W, basis)])
+        if mark is not None and at_mark is None:
+            at_mark = pts[-1][1]
     global _KEEP
     _KEEP = W
     if status == "diverged":
@@ -371,15 +400,34 @@ def tune_method(method, pr, workers, log):
     (at most 2 rounds). Tuning runs: tuning seeds, tune_passes passes."""
     fam = METHODS[method]
     sec = fam["second"]
-    svals = sec[1] if sec else (None,)
-    rec = {"coarse": [], "configs": []}
+    # problem scale relative to MNIST (mean ||x_i||^2 = tr A = 87.8 there): metric dampings and steps are rescaled
+    trA = float(P["h"].sum())
+    scale = (trA / P["d"]) / (87.8 / 784)
+    fixed = {}
+    if fam["kind"] in ("cov", "std", "iscov", "xsag", "xsaga", "sag") and P["name"] == "mnist":
+        c0, svals = fam["c0"], sec[1]
+    elif fam["kind"] in ("cov", "std", "iscov", "xsag", "xsaga", "sag"):
+        # other problems: dampings 1e-3 and 1e-1 times the mean eigenvalue of A, centre of the step scan 1
+        c0 = 1.0
+        svals = tuple(float("%.4g" % (v * trA / P["d"])) for v in (1e-3, 1e-1))
+    elif fam["kind"] == "cadam" and P["name"] != "mnist":
+        c0, svals = fam["c0"], (0.85, 0.95)
+        fixed = {"delta": float("%.4g" % (1e-2 * trA / P["d"]))}
+    elif fam["kind"] == "polar" and P["name"] != "mnist":      # long runs: slower cooldowns (N2: q* = 0.8-0.95)
+        c0, svals = fam["c0"], (0.85, 0.95)
+    elif fam["kind"] in ("saga", "issaga", "xsag_euc"):
+        c0, svals = fam["c0"] * 87.8 / trA, (None,)
+    else:
+        c0, svals = fam["c0"], (sec[1] if sec else (None,))
+    rec = {"coarse": [], "configs": [], "scale": scale}
 
     def mk(lr, s):
         c = {"lr": float(lr)}
         if sec:
             c[sec[0]] = s
+        c.update(fixed)
         return c
-    tasks = [(method, mk(fam["c0"] * 4.0 ** k, s), pr["tune"][0], pr["coarse_passes"], pr["coarse_passes"], None)
+    tasks = [(method, mk(c0 * 4.0 ** k, s), pr["tune"][0], pr["coarse_passes"], pr["coarse_passes"], None)
              for s in svals for k in range(-3, 4)]
     res = pool_map(tasks, workers)
     centre = {}
@@ -485,6 +533,31 @@ def stats(args):
 _KEEP = None
 
 
+SCREEN = [   # exploratory screen on MNIST, seed 0, 26 passes (the runs that led to the design; reported as such)
+    ("cov-SAGA", {"lr": 8.0, "delta": 1.6}), ("XSAG", {"lr": 8.0, "delta": 1.6}), ("XSAG", {"lr": 16.0, "delta": 1.6}),
+    ("XSAG", {"lr": 32.0, "delta": 1.6}), ("XSAG", {"lr": 16.0, "delta": 1.6, "theta": 0.5}),
+    ("XSAG", {"lr": 8.0, "delta": 1.6, "theta": 0.25}), ("XSAG", {"lr": 16.0, "delta": 1.6, "srec": 0.005}),
+    ("XSAG", {"lr": 8.0, "delta": 0.4}), ("XSAGA", {"lr": 8.0, "delta": 1.6}), ("SAG-cov", {"lr": 8.0, "delta": 1.6}),
+    ("SAG-cov", {"lr": 4.0, "delta": 1.6}), ("XSAG-euc", {"lr": 1.0}),
+    ("IS-cov-SAGA", {"lr": 8.0, "delta": 1.6, "alpha": 0.1}), ("IS-cov-SAGA", {"lr": 8.0, "delta": 1.6, "alpha": 0.3}),
+    ("IS-cov-SAGA", {"lr": 8.0, "delta": 1.6, "alpha": 0.5}), ("IS-cov-SAGA", {"lr": 8.0, "delta": 1.6, "alpha": 0.7}),
+    ("IS-cov-SAGA", {"lr": 16.0, "delta": 1.6, "alpha": 0.3}), ("IS-SAGA", {"lr": 1.25, "alpha": 0.3}),
+    ("SAGA", {"lr": 1.25})]
+
+
+def screen(args):
+    setup(args.problem)
+    tasks = [(m, c, 0, 26, None, None) for m, c in SCREEN]
+    res = pool_map(tasks, args.workers)
+    out = {"problem": args.problem, "screen": [dict(method=r["method"], cfg=r["cfg"], status=r["status"],
+                                                    us_per_update=r["us_per_update"],
+                                                    points=compact_points(r["points"])) for r in res]}
+    for r in res:
+        print(r["method"], r["cfg"], r["status"], " ".join(f"{p[0]:.3g}:{p[1]:.1e}" for p in r["points"][1::4]))
+    if args.part:
+        Path(args.part).write_text(json.dumps(out))
+
+
 def quick(args):
     setup(args.problem)
     cfg = {"lr": args.lr}
@@ -496,6 +569,8 @@ def quick(args):
         cfg["theta"] = args.theta
     if args.srec is not None:
         cfg["srec"] = args.srec
+    if args.alpha is not None:
+        cfg["alpha"] = args.alpha
     seeds = [int(s) for s in args.seeds.split(",")]
     tasks = [(args.method, cfg, s, args.passes, None, None) for s in seeds]
     for r in pool_map(tasks, args.workers):
@@ -508,12 +583,16 @@ def merge(args):
     for f in args.parts:
         part = json.loads(Path(f).read_text())
         prob = part["problem"]
+        if "screen" in part:
+            data.setdefault("screen_" + prob, part)
+            data["screen_" + prob] = part
+            continue
         if prob in data:
             data[prob]["methods"].update(part["methods"])
         else:
             data[prob] = part
     for prob in data.values():                                   # keep the file small: tuning traces are dropped
-        for rec in prob["methods"].values():
+        for rec in prob.get("methods", {}).values():
             for c in rec["configs"]:
                 c.pop("per_seed", None)
     OUT.write_text(json.dumps(data, indent=0, separators=(",", ":")))
@@ -523,6 +602,15 @@ def merge(args):
 def report(args):
     data = json.loads(OUT.read_text())
     for prob, D in data.items():
+        if prob.startswith("screen_"):
+            print(f"\n== exploratory screen ({prob[7:]}, seed 0, 26 passes): error at 4, 8, 12, 16, 20, 26 passes")
+            for r in D["screen"]:
+                pts = r["points"]
+                at = [next((p[1] for p in pts if p[0] >= t - 1e-9), None) for t in (4, 8, 12, 16, 20, 26)]
+                hit = next((p[0] for p in pts if p[1] <= 1e-6), None)
+                print(f"  {r['method']:12s} {json.dumps(r['cfg']):46s} {r['status']:9s} "
+                      + " ".join("   -   " if a is None else f"{a:.1e}" for a in at) + f"  1e-6 at {hit}")
+            continue
         tgt = D["protocol"]["target"]
         print(f"\n== {prob}: n={D['n']} d={D['d']} K={D['K']} lam={D['lam']:.3g} b={D['b']} metric target {tgt:g}; "
               f"set-up of A and its eigenbasis {D['setup_seconds_metric']:.2f}s (not counted in passes)")
@@ -552,6 +640,7 @@ def main():
     a.add_argument("--q", type=float, default=None)
     a.add_argument("--theta", type=float, default=None)
     a.add_argument("--srec", type=float, default=None)
+    a.add_argument("--alpha", type=float, default=None)
     a.add_argument("--passes", type=float, default=10)
     a.add_argument("--seeds", default="0")
     a.add_argument("--workers", type=int, default=1)
@@ -563,10 +652,14 @@ def main():
     a = sp.add_parser("merge")
     a.add_argument("parts", nargs="+")
     a = sp.add_parser("report")
+    a = sp.add_parser("screen")
+    a.add_argument("--problem", default="mnist")
+    a.add_argument("--workers", type=int, default=max(1, len(os.sched_getaffinity(0))))
+    a.add_argument("--part", default="")
     a = sp.add_parser("stats")
     a.add_argument("--problem", default="mnist")
     args = ap.parse_args()
-    {"quick": quick, "bench": bench, "merge": merge, "report": report, "stats": stats}[args.cmd](args)
+    {"quick": quick, "bench": bench, "merge": merge, "report": report, "stats": stats, "screen": screen}[args.cmd](args)
 
 
 if __name__ == "__main__":

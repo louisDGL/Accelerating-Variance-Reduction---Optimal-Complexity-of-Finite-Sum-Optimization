@@ -92,10 +92,10 @@ because $F$ is bounded, Lemma~\ref{lem:bound}).
 
 \begin{proposition}[the momentum buffer disappears]\label{prop:red}\status{p}
 Assume $\bo^2<\bt$, $\bt>0$. For every lag $k$,
-\[
-\E\big[F(X)\inner{\Sigma^{-1}X_k}H\big]=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\Sigma^{-1}X_k}H\big],\qquad
-\E\big[F(X)\inner{\cK}{\He_3^\Sigma(X_k)}\big]=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\cK}{\He_3^\Sigma(X_k)}\big],
-\]
+\begin{align*}
+\E\big[F(X)\inner{\Sigma^{-1}X_k}H\big]&=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\Sigma^{-1}X_k}H\big],\\
+\E\big[F(X)\inner{\cK}{\He_3^\Sigma(X_k)}\big]&=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\cK}{\He_3^\Sigma(X_k)}\big],
+\end{align*}
 and both series \eqref{eq:JTdef} converge absolutely. Hence
 \begin{equation}\label{eq:JTred}
 J_\Sigma[H]=\sum_kw_k\E\big[\cP_{L,R}[X_k]\inner{\Sigma^{-1}X_k}H\big],\qquad

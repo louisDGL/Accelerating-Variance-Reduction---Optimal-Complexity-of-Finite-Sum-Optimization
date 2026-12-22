@@ -6,4 +6,4 @@ results/tmp_*/
 results/*_part_*
 __pycache__/
 *.pyc
-# above the 2 MB limit of the commit helper (raw screening output, regenerable with experiments/n2_screen.py)
+data/
