@@ -5,13 +5,18 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
 
-- The study was interrupted a second time on 2026-12-21 at 16:40, seventeen minutes after its restart, in the same
-  way as at 15:43. It has not been relaunched and nothing runs. Where and how to continue is the user's decision
-  (asked in the conversation at 17:15).
+None open. For information: the cluster limits jobs during teaching hours; the exact hours were not given, so the
+study assumes that its jobs may run from 18:45 to 07:00. Say so if the real window differs.
 
-## State (2026-12-21, 17:15 CET)
+## State (2026-12-22, 19:15 CET)
 
-- **Stopped since 16:40.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
+- **Resumed on 2026-12-22 at 19:25, at the user's request, inside the user's interactive session** (no detached
+  orchestrator for now: the study advances only while that session stays open). The two stops of 2026-12-21 are
+  explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
+  between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
+  agents, asked to return before 20:45), from the partial outputs listed below. Nothing is proved and nothing is
+  reviewed.
+- **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
   on the host machine was terminated from outside, before any agent had returned. Nothing has been relaunched. The
   files written up to 16:41 are saved as they were (unreviewed, possibly incomplete): the literature notes
   `paper/adam/notes/lit_*.md`, the notes `t4_finite_sums.tex`, `n2_screening.md`, `o1_bounded_rules.tex`, the checks

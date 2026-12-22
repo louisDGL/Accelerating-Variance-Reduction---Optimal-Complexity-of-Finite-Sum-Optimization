@@ -4,8 +4,9 @@
 The nodes are shared workstations of unequal size that other people use, with or without Slurm. This helper
   * reads the live state of every node (cores, load, free memory) and keeps the idle, unloaded ones;
   * gives a job the smallest class of node that fits its core request, so that large nodes stay free for large jobs;
-  * caps the number of jobs of this account that run at the same time (the same cap by day and by night during
-    the school holidays, a lower one by day otherwise);
+  * submits jobs only in the night window, 18:45 to 07:00 local time (the cluster limits jobs during teaching
+    hours), with a time limit that ends before the window closes, and caps the number of simultaneous jobs of
+    this account;
   * always passes a memory request, runs the command under `nice -n 19` with single-threaded BLAS, and never asks for
     more than one node per job.
 
@@ -26,8 +27,7 @@ import argparse, datetime, math, os, random, shlex, socket, subprocess, sys, tim
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOGDIR = os.path.join(ROOT, "adam", "results", "logs")
 NIGHT_CAP = 26                        # simultaneous jobs of the account (orchestrator and watchdog included)
-DAY_CAP = NIGHT_CAP                   # holidays (user, 2026-12-21): as many nodes by day as by night. On teaching
-#                                       days set DAY_CAP = 6 (four compute nodes) from 05:00 to 19:00 local time.
+WINDOW_OPEN, WINDOW_CLOSE = (18, 45), (7, 0)   # jobs only between 18:45 and 07:00 local time, every day
 MAX_LOAD = 0.6                        # a node with a higher 1-minute load is considered in use
 ENV = "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONUNBUFFERED=1"
 
@@ -36,11 +36,24 @@ def sh(cmd):
     return subprocess.run(cmd, shell=True, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, text=True).stdout
 
 
+def minutes_left(now=None):
+    """Whole minutes before the night window closes; 0 outside the window."""
+    now = now or datetime.datetime.now()
+    close = now.replace(hour=WINDOW_CLOSE[0], minute=WINDOW_CLOSE[1], second=0, microsecond=0)
+    start = now.replace(hour=WINDOW_OPEN[0], minute=WINDOW_OPEN[1], second=0, microsecond=0)
+    if now < close:
+        return int((close - now).total_seconds() // 60)
+    if now >= start:
+        return int((close + datetime.timedelta(days=1) - now).total_seconds() // 60)
+    return 0
+
+
 def cap():
+    if minutes_left() == 0:
+        return 0
     if os.environ.get("ADAM_CLUSTER_CAP"):
         return int(os.environ["ADAM_CLUSTER_CAP"])
-    h = datetime.datetime.now().hour
-    return DAY_CAP if 5 <= h < 19 else NIGHT_CAP
+    return NIGHT_CAP
 
 
 def my_jobs():
@@ -95,6 +108,14 @@ def wait_for_slot(max_wait_min):
 def build(args, kind):
     c = max(1, args.cpus)
     mem_gb = args.mem_gb if args.mem_gb else min(48, max(4, 2 * c))
+    left = minutes_left() - 10           # ten minutes of margin: every job ends by 06:50
+    if left < 5:
+        sys.exit("cluster.py: outside the night window (18:45-07:00 local time) or less than 15 minutes before it "
+                 "closes: no job is submitted. Run a small check locally or wait for the evening.")
+    minutes = min(120, args.minutes, left)
+    if minutes < args.minutes:
+        print(f"cluster.py: time limit cut from {args.minutes} to {minutes} min so that the job ends before 06:50",
+              file=sys.stderr)
     wait_for_slot(args.max_wait)
     excl, alln = choose(c, 1000 * mem_gb)
     if excl is None:
@@ -102,7 +123,7 @@ def build(args, kind):
     cmd = " ".join(shlex.quote(a) for a in args.cmd)
     inner = f"cd {shlex.quote(ROOT)} && {ENV} nice -n 19 {cmd}"
     name = "adam-" + (args.name or "job")
-    opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {min(120, args.minutes)} --job-name={shlex.quote(name)} "
+    opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {minutes} --job-name={shlex.quote(name)} "
             f"--exclude={','.join(excl)}")
     if kind == "run":
         return f"srun --quiet {opts} bash -c {shlex.quote(inner)}"
@@ -127,7 +148,8 @@ def main():
     a = ap.parse_args()
     if a.what == "nodes":
         ns = nodes(); ok = [n for n in ns if n["ok"]]
-        print(f"{len(ok)} usable nodes of {len(ns)} (idle, load <= {MAX_LOAD}); cap on simultaneous jobs now: {cap()}")
+        print(f"{len(ok)} usable nodes of {len(ns)} (idle, load <= {MAX_LOAD}); cap on simultaneous jobs now: {cap()}; "
+              f"minutes left in the night window: {minutes_left()}")
         by = {}
         for n in ok:
             by.setdefault(n["cpus"], []).append(n)
