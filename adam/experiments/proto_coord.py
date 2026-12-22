@@ -286,7 +286,8 @@ def run(task):
             inv = np.where(s2 > 0, 1.0 / G["smed"], 0.0)
         d0 = cfg.get("d0", 1.0 / d)
         Delta = np.broadcast_to(d0 * inv[None, :], (K, d)).copy()        # per-coordinate step sizes
-        Dmax = cfg.get("dmax", 1.0) * inv[None, :]
+        dmax = cfg.get("dmax", d ** -0.5)                                  # cap: typical logit change <= 1
+        Dmax = dmax * inv[None, :]
         glr = d0                                                           # global variant: one scalar
         a, pstar = cfg["a"], cfg["pstar"]
         up, down = math.exp(a * (1 - pstar)), math.exp(-a * pstar)
@@ -343,7 +344,7 @@ def run(task):
                 nz = np.count_nonzero(ag)
                 if nz:
                     glr *= math.exp(a * (np.count_nonzero(ag > 0) / nz - pstar))
-                    glr = min(glr, cfg.get("dmax", 1.0))
+                    glr = min(glr, dmax)
                 step = glr * inv[None, :]
             if cfg.get("dir", "sign") == "sign":
                 S = gauge(step * sg)

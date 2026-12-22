@@ -13,9 +13,9 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
 - **Resumed on 2026-12-22 at 19:06, at the user's request, inside the user's interactive session** (no detached
   orchestrator for now: the study advances only while that session stays open). The two stops of 2026-12-21 are
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
-  between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
+  between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 was launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1 (wave 1), T5, T6 (new); T2, T3, T4, N2, N3 and O1 are under attack; the design panel is running. Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); wave 1 is complete; still running: T5, T6 (new); T1, T2, T3, T4, N2, N3 and O1 are under attack; the design panel is running. Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -244,6 +244,25 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - Not proved according to the author: `beta1^2 >= beta2`, a sharp remainder, uniformity in `b` of the law as
     `beta2 -> 1`, reshuffling, `eps > 0`.
 
+- **T1, where Adam converges** (`paper/adam/notes/t1_convergence.tex`, 13 pages, compiles;
+  `adam/checks/t1_monotone.py`, `adam/results/t1_monotone.json`; returned 20:09). **Under attack since 20:09** (proof audit
+  by the session model, numerical attack, prior art, then repair and recheck); the statuses below are the author's.
+  - Setting: additive noise (its law does not depend on the iterate), strongly convex smooth objective, decreasing
+    steps.
+  - Proved according to the author: for `beta1 = beta2` and any `eps >= 0` the mean step is the derivative of a
+    convex potential (the mean of a weighted Euclidean norm of the gradient history), with a unique zero, and Adam
+    converges almost surely to it for every centred square-integrable noise law, lattice laws included (Theorem A);
+    with additive noise the mean flow is gradient-like for any field (`eps > 0`); for `beta1^2 < beta2` and `eps > 0`
+    Adam converges almost surely to the zero of the field under a sign condition (Theorem B), and to a zero when
+    there are finitely many, without any condition on the field and without assuming bounded iterates (Theorem C);
+    a version at `eps = 0` for noise without atoms (Theorem D); for `eps = 0` and bounded noise the field overshoots
+    1 at large gradients, hence is not monotone, when `beta2 < 1/2` and `beta1 > beta2(2-beta2)/(1-beta2+beta2^2)`
+    (a region that meets `beta1^2 < beta2` only for `beta2 < 0.2168`).
+  - Numerical: in 13,813 cases no non-monotone field for `beta1 <= beta2` (conjecture, open); several zeros occur
+    only for `beta2 <= 1e-5`, where the limit then depends on the starting point (24 of 24 seeds in one example).
+  - Not proved according to the author: `eps = 0` with atoms and `beta1 != beta2`; `beta1^2 >= beta2`;
+    non-additive noise; rates. The author opened no published source.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -315,3 +334,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:57. Design panel launched (Phase 3a: four designers, four critics, two judges).
 - 2026-12-22 20:01. N3 returned (MNIST); its review is launched.
 - 2026-12-22 20:07. T3 returned (discrete noise); its contradiction is launched (five agents).
+- 2026-12-22 20:09. T1 returned (convergence): wave 1 is complete. Contradiction of T1 launched (five agents).

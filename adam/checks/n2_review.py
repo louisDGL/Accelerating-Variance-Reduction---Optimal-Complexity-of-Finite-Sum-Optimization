@@ -185,7 +185,9 @@ def horizon():
     only = opt("--families")                           # substrings separated by ';' (family names contain commas)
     only = only.split(";") if only else None
     budget = 300.0
-    fams = {fn: f for fn, f in D["fine"]["tune"][cell].items() if not only or any(s in fn for s in only)}
+    sec = "axisfine" if "axis" in key else "fine"
+    fams = {fn: f for fn, f in D[sec]["tune"][cell].items()             # '=NAME': exact family name
+            if not only or any((fn == s[1:]) if s.startswith("=") else (s in fn) for s in only)}
     tasks = []
     for fn, f in fams.items():
         for pt in S.points(dict(grid=f["grid"])):
@@ -223,7 +225,7 @@ def horizon():
     for fn, rs in by.items():
         p = [r["passes_to"] for r in rs]
         st = [r["passes_stay_1e-6"] for r in rs]
-        old = [num(r["passes_to"]) for r in D["fine"]["confirm"][cell][fn]]
+        old = [num(r["passes_to"]) for r in D[sec]["confirm"][cell][fn]]
         out.append((np.median(p), f"  {fn:55s} {np.median(p):7.1f} [{min(p):.1f}, {max(p):.1f}] "
                                   f"({sum(map(math.isfinite, p))}/10); stay {np.median(st):.1f}; "
                                   f"stored {np.median(old):.1f} ({sum(map(math.isfinite, old))}/10); "

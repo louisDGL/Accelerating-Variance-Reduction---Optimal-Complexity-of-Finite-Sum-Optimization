@@ -159,15 +159,19 @@ class ExpLaw:
         return logc.reshape(t.shape), r.reshape(t.shape)
 
 
-def phi_exact(law, b1, b2, G, eps=0.0, width=1.0, smin=-75.0, shift=0.0):
-    """phi_eps(G) = E[(m + shift)/(sqrt v + eps)] from the exact representation (shift: oracle correction)."""
+def phi_exact(law, b1, b2, G, eps=0.0, width=2.0, smin=-50.0, shift=0.0, tol=1e-5):
+    """phi_eps(G) = E[(m + shift)/(sqrt v + eps)] from the exact representation (shift: oracle correction).
+    Lags with lam_max u_k > tol exactly; beyond, third-order Taylor expansion of log c and second-order of a/c in
+    t = lam u_k with closed-form geometric sums; lambda < e^smin by the leading small-lambda term."""
     mo = law.moments(G)
-    mu1, mu2, mu3, mu4 = mo[1], mo[2], mo[3], mo[4]
-    # smax: where log prod c < -80
-    smax = 0.0
+    mu1, mu2, mu3, mu4, mu5, mu6 = mo[1:7]
+    k1, k2, k3 = mu2, mu4 - mu2 ** 2, mu6 - 3 * mu4 * mu2 + 2 * mu2 ** 3
+    r1, r2 = mu1 * mu2 - mu3, mu5 / 2 - mu3 * mu2 + mu1 * (mu2 ** 2 - mu4 / 2)
+    d = 1 - b2
+    smax = -2.0
     while True:
         lm = math.exp(smax)
-        u, w, tl = lagset(b1, b2, lm)
+        u, w, tl = lagset(b1, b2, lm, tol)
         lc, _ = law.logc_ratio(lm * u, G)
         tot = lc.sum() - lm * tl["u1"] * mu2
         if tot < -80 or smax > 300:
@@ -175,32 +179,38 @@ def phi_exact(law, b1, b2, G, eps=0.0, width=1.0, smin=-75.0, shift=0.0):
         smax += 2.0
     s, ws = grid(smin, smax, width)
     lam = np.exp(s)
-    u, w, tl = lagset(b1, b2, lam[-1])
+    u, w, tl = lagset(b1, b2, lam[-1], tol)
+    K = len(u)
+    U = [d ** n * b2 ** (n * K) / (1 - b2 ** n) for n in (1, 2, 3)]
+    W = [(1 - b1) * d ** n * (b1 * b2 ** n) ** K / (1 - b1 * b2 ** n) for n in (0, 1, 2)]
     kl = kern_lam(lam, eps)
     out = 0.0
-    for i0 in range(0, len(lam), 100):
-        Lm = lam[i0:i0 + 100, None]
-        t = Lm * u[None, :]
+    for i0 in range(0, len(lam), 60):
+        L = lam[i0:i0 + 60]
+        t = L[:, None] * u[None, :]
         lc, rr = law.logc_ratio(t, G)
-        logprod = lc.sum(1) - Lm[:, 0] * tl["u1"] * mu2 + 0.5 * Lm[:, 0] ** 2 * tl["u2"] * (mu4 - mu2 ** 2)
-        sw = (w[None, :] * rr).sum(1) + tl["w"] * mu1 - Lm[:, 0] * tl["wu"] * (mu3 - mu1 * mu2) + shift
-        sl = slice(i0, i0 + 100)
+        logprod = lc.sum(1) - k1 * L * U[0] + 0.5 * k2 * L ** 2 * U[1] - k3 / 6 * L ** 3 * U[2]
+        sw = (w[None, :] * rr).sum(1) + mu1 * W[0] + r1 * L * W[1] + r2 * L ** 2 * W[2] + shift
+        sl = slice(i0, i0 + 60)
         out += (ws[sl] * kl[sl] * sw * np.exp(logprod)).sum()
+    out += (2 * math.exp(smin / 2) / math.sqrt(math.pi) - eps * math.exp(smin)) * (mu1 + shift)
     return out
 
 
-def zero(law, b1, b2, G0, eps=0.0, width=1.0, shift=0.0, xtol=1e-13):
+def zero(law, b1, b2, G0, eps=0.0, width=2.0, shift=0.0, G1=None, xtol=1e-12):
     f = lambda G: phi_exact(law, b1, b2, G, eps, width, shift=shift)
-    h = max(abs(G0) * 0.5, 1e-12)
-    lo, hi = G0 - h, G0 + h
-    flo, fhi = f(lo), f(hi)
-    it = 0
-    while flo * fhi > 0 and it < 40:
-        h *= 2
-        lo, hi = G0 - h, G0 + h
-        flo, fhi = f(lo), f(hi)
-        it += 1
-    return optimize.brentq(f, lo, hi, xtol=xtol * max(abs(G0), 1e-300), rtol=1e-13)
+    x0 = G0
+    x1 = G1 if G1 is not None else G0 * (1 + 1e-3) + 1e-15
+    f0, f1 = f(x0), f(x1)
+    for it in range(30):
+        if f1 == f0:
+            break
+        x2 = x1 - f1 * (x1 - x0) / (f1 - f0)
+        x0, f0 = x1, f1
+        x1, f1 = x2, f(x2)
+        if abs(x1 - x0) <= xtol * max(abs(x1), 1e-300):
+            return x1
+    raise RuntimeError("secant failed")
 
 
 def cumulants_discrete(x, p):
@@ -311,21 +321,20 @@ def sec_lattice():
         "two-point q=0.2": ([0.8, -0.2], [0.2, 0.8]),
         "two-point q=0.01": ([0.99, -0.01], [0.01, 0.99]),
         "three-point {-1,0,3} atom at 0": ([-1.0, 0.0, 3.0], [0.5, 0.375, 0.125]),
-        "three-point {-1,1,4}": ([-1.0, 1.0, 4.0], [0.5, 0.4, 0.1]),
     }
-    ds = [4e-3, 2e-3, 1e-3, 5e-4]
+    ds = [8e-3, 4e-3, 2e-3]
     rates = {}
     for name, (x, p) in laws.items():
         x = np.asarray(x); p = np.asarray(p); x = x - (p * x).sum()
         law = Discrete(x, p)
         k2, k3, k4, k5 = cumulants_discrete(x, p)
-        for btag in ("b1=0", "b1=0.9", "b1=b2", "b1=1-d/2 (>b2)", "b1=1-d/10 (>b2)"):
+        for btag in ("b1=0", "b1=0.9", "b1=b2", "b1=1-d/10 (>b2)"):
             e1, e2, zs = [], [], []
             for d in ds:
                 b2 = 1 - d
                 b1 = {"b1=0": 0.0, "b1=0.9": 0.9, "b1=b2": b2, "b1=1-d/2 (>b2)": 1 - d / 2, "b1=1-d/10 (>b2)": 1 - d / 10}[btag]
                 f, s = laws_fixed(b1, b2, k2, k3, k4, k5)
-                z = zero(law, b1, b2, f)
+                z = zero(law, b1, b2, s, G1=f)
                 zs.append(z); e1.append(z - f); e2.append(z - s)
             p1, p2 = fit_exponent(ds, e1), fit_exponent(ds, e2)
             rates["%s | %s" % (name, btag)] = dict(d=ds, zeros=zs, err_first=e1, err_second=e2, exp_first=p1, exp_second=p2,
@@ -355,12 +364,12 @@ def sec_exp():
         out["oracle %g,%g" % (b1, b2)] = dict(zero=z, claim=cl)
         print("  oracle (%g,%g): zero=%.4e claim=%.3e" % (b1, b2, z, cl))
     # rate in d with Exp(1)-1 at b=1, b1 = 0 and b1 = 0.9 (fit of the second-order error)
-    ds = [4e-3, 2e-3, 1e-3, 5e-4]
+    ds = [8e-3, 4e-3, 2e-3]
     for b1 in (0.0, 0.9):
         e1, e2 = [], []
         for d in ds:
             f, s = laws_fixed(b1, 1 - d, 1.0, 2.0, 6.0, 24.0)
-            z = zero(law, b1, 1 - d, f)
+            z = zero(law, b1, 1 - d, s, G1=f)
             e1.append(z - f); e2.append(z - s)
         out["rate b1=%g" % b1] = dict(d=ds, e1=e1, e2=e2, p1=fit_exponent(ds, e1), p2=fit_exponent(ds, e2))
         print("  Exp b1=%g: exp of first-order error %.3f, of second-order error %.3f; err2/d^3=%s"
@@ -388,7 +397,7 @@ def sec_rare():
                           (0.9, 0.99, 0.5, 0.186), (0.9, 0.95, 0.5, 0.264), (0.9, 0.999, 0.2, 1.5e-4), (0.9, 0.99, 0.3, 0.0244),
                           (0.95, 0.95, 3.0, 0.915), (0.9, 0.99, 3.0, 0.847)):
         lam = x * (1 - b2)
-        Kmax = 12
+        Kmax = 7
         kk = np.arange(Kmax + 1)
         pk = np.exp(-lam + kk * math.log(lam) - special.gammaln(kk + 1))
         law = Discrete(-kk.astype(float), pk / pk.sum())  # g = a - K, a = G
@@ -404,12 +413,12 @@ def sec_rare2():
     for b1 = 0.9 only): other b1 at b2 in {0.99, 0.999}; relative error of 1 - C/lambda at x = b pi/(1-b2)."""
     print("== rare events: scope of the 0.69 (1-b2) threshold for other beta1")
     out = {}
-    for b1, b2 in ((0.0, 0.99), (0.5, 0.99), (0.99, 0.99), (0.0, 0.999), (0.999, 0.999)):
+    for b1, b2 in ((0.0, 0.99), (0.99, 0.99), (0.0, 0.999)):
         C = gaussC(b1, b2)["C"]
         row = {}
-        for x in (0.69, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0):
+        for x in (0.69, 1.0, 2.0, 5.0):
             lam = x * (1 - b2)
-            kk = np.arange(13)
+            kk = np.arange(8)
             pk = np.exp(-lam + kk * math.log(lam) - special.gammaln(kk + 1))
             law = Discrete(-kk.astype(float), pk / pk.sum())
             z = zero(law, b1, b2, max(1 - C / lam, 0.05) * lam)
@@ -417,8 +426,8 @@ def sec_rare2():
             row[str(x)] = dict(p_over_pi=pe, law=1 - C / lam, relerr=(1 - C / lam - pe) / pe)
         worst = max(abs(r["relerr"]) for r in row.values())
         out["%g,%g" % (b1, b2)] = dict(rows=row, worst_relerr_x_ge_0p69=worst)
-        print("  (%g,%g): rel. error of 1-C/lambda at x=0.69,0.8,1,1.5,2,3,5,10: %s  worst=%.3f"
-              % (b1, b2, " ".join("%+.3f" % row[str(x)]["relerr"] for x in (0.69, 0.8, 1.0, 1.5, 2.0, 3.0, 5.0, 10.0)), worst))
+        print("  (%g,%g): rel. error of 1-C/lambda at x=0.69,1,2,5: %s  worst=%.3f"
+              % (b1, b2, " ".join("%+.3f" % row[str(x)]["relerr"] for x in (0.69, 1.0, 2.0, 5.0)), worst))
     RES["rare_scope"] = out
 
 

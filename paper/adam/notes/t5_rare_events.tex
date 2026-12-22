@@ -6,7 +6,7 @@
 \begin{document}
 \begin{center}
 {\large\bfseries T5. Where Adam puts the probability of a rare class (hypotheses H8, H11)}\\[2pt]
-{\small Adam study, agent T5, 22 December 2026. Version 1 (analytic part; numbers being added). Not reviewed.}
+{\small Adam study, agent T5, 22 December 2026. Written by one agent in about 80 minutes; not reviewed.}
 \end{center}
 
 \paragraph{Main results.} Status tags: \status{p} proved here (complete argument, hypotheses listed),
@@ -336,7 +336,7 @@ bounded, hence (O1) biased for other noise laws.
 
 \paragraph{Ranking \status{d} (for the rare-class problem; numerics in Section~\ref{sec:num}).}
 \begin{center}\footnotesize
-\begin{tabular}{p{2.3cm}p{2.6cm}p{3.1cm}p{2.3cm}p{4.2cm}}
+\begin{tabular}{p{2.3cm}p{2.6cm}p{3.1cm}p{2.3cm}p{3.9cm}}
 \toprule
 rule & frequent regime ($1-\rho$) & rare regime ($\rho$) & bounded in $g_t$? & cost\\
 \midrule
@@ -408,7 +408,7 @@ share no code with N1.
 
 \paragraph{C. Rare regime \status{n}.} Poisson counts, exact zeros against the three closed forms
 (ratio closed form/exact):
-\begin{center}\small
+\begin{center}\footnotesize
 \begin{tabular}{lccccc}
 \toprule
 $(\bo,\bt)$ & $1/K_\infty$ & $\theta$ & H11 crude & $K_\infty\rho_{\rm H11}$ & $\rho_{\rm ref}$\\
@@ -422,7 +422,7 @@ $(0.9,0.99)$ & $2.449$ & $2.51/5.03/10.1$ & $3.35/2.80/2.61$ & $1.37/1.14/1.07$ 
 \end{tabular}
 \end{center}
 Richardson extrapolation in $1/\theta$ of the column $K_\infty\rho_{\rm H11}$ from $\theta=25.6,51.3$ gives
-$1.000$, $1.000$, $0.999$ for the three $\bt=0.95$ rows: the constant, including the Euler--Maclaurin term
+$0.9996$, $0.9996$, $0.9995$ for the three $\bt=0.95$ rows: the constant, including the Euler--Maclaurin term
 $e^{\ell/4}$ ($1.3$ percent), is confirmed to about $0.1$ percent. The crude form of H11 tends to $1/K_\infty$ times
 the exact zero (N1's ``factor $2.5$ to $5$'' is $1/K_\infty$ plus an
 $O(1/\theta)$ excess); $K_\infty\rho_{\rm H11}$ is within $1$--$2$ percent at $\theta\approx25$ and the refined form
@@ -431,7 +431,7 @@ $r=0.975$ makes the expansion of $U$ slow). The proved bounds of Theorem~\ref{th
 with lower/exact in $[0.45,0.74]$ and upper/exact in $[3.2,6.6]$ for $\theta\ge2.5$; at $\theta=1$--$1.3$ the lower
 bound falls to $0.02$--$0.49$ of the exact zero ($\rho_2\to1$).
 
-\paragraph{D. Factor two \status{n}.} The quadrature of $\rho_{\rm rand}(\kappa)$ returns $1-\kappa/2$ to five digits
+\paragraph{D. Factor two \status{n}.} The quadrature of $\rho_{\rm rand}(\kappa)$ returns $1-\kappa/2$ to seven digits
 for $\kappa\in[0.05,1.95]$ (a check of the quadrature; the identity is proved), against
 $\rho_{\rm per}=0.9752,0.7708,0.5905$ at $\kappa=0.1,1,1.95$. Thresholds of the scaling functions: $\rho=0.9,0.5,0.1$
 at $\kappa=0.2,1,1.8$ (random) and $0.414,2.513,7.23$ (periodic).
@@ -460,7 +460,7 @@ correction to $U$). This is lead (a): $p_{\rm eq}/\pi$ depends on $\lambda$ alon
 
 \paragraph{G. Tables of item (6) \status{n}.} Tables~\ref{tab:lm} and~\ref{tab:thr}; $\varepsilon=10^{-8}$ changes nothing
 at $\bt=0.999$ down to $\lambda=10^{-3}$, and elsewhere it only stops the collapse at $\rho\approx10^{-4}$.
-\begin{table}[ht]\centering\scriptsize\setlength{\tabcolsep}{2.2pt}
+\begin{table}[ht]\centering\scriptsize\setlength{\tabcolsep}{1.8pt}
 \caption{$p_{\rm eq}/\pi$ at Adam's rest point, one logit, $b=512$ (binomial counts), $\varepsilon=0$ and $\varepsilon=10^{-8}$ in gradient units \status{n}. Columns: $\lambda=b\pi$.}\label{tab:lm}
 \begin{tabular}{lccccccccccccc}
 \toprule
@@ -489,7 +489,7 @@ $(0.95,0.95)$ & $0.1303$ $(2.606)$ & $0.03351$ $(0.670)$ & $0.0157$ $(0.314)$\\
 \paragraph{N1's leads (a)--(f).} (a) explained and proved (Proposition~\ref{prop:poisson}; part H). (b) explained:
 in the scaling limit the first-order law is exact up to $\kappa=2$ (Proposition~\ref{prop:linear}); at finite $\bt$ it
 degrades near $\kappa=2$, where the transition is smoothed, and $C<c/2$. (c) explained (Proposition~\ref{prop:factor2}).
-(d) the half point is $\kappa=1$ in the limit ($1.03$--$1.48$ at $\bt=0.95$--$0.99$, consistent); the collapse threshold
+(d) the half point is $\kappa=1$ in the limit ($\kappa_{1/2}=1.02$--$1.49$ at $\bt=0.95$--$0.999$, Table~\ref{tab:thr} and N1); the collapse threshold
 is $\kappa=2$, and the super-exponential decay is proved (Theorem~\ref{thm:rare}: $\lambda\ln\rho\to-\infty$ like
 $\frac\ell2\ln\lambda$); H11's closed form is right at leading logarithmic order and off by the constant $1/K_\infty$.
 (e) the limit is proved (Proposition~\ref{prop:eps}); the approach law is heuristic and confirmed (part E). (f) not

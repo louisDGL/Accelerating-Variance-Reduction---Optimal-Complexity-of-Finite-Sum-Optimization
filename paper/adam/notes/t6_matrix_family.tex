@@ -196,8 +196,8 @@ j\,n^{p}m^{q}&=1-c\Big(\frac{p(m+1)}n+\frac{q(n+1)}m\Big)
 +s_2\Big(\frac{p(p+1)(m+1)}{2n}+\frac{q(q+1)(n+1)}{2m}+\frac{2pq}{mn}\Big)+O\big((1-\bt)^2\big),\notag\\
 a_2\,j\,n^pm^q&=c\Big(\frac pn+\frac qm\Big)
 -d_2\Big(\frac{p(p+1)(m+2)}{n^2}+\frac{q(q+1)(n+2)}{m^2}+\frac{pq(m+n+4)}{mn}\Big)\notag\\
-&\quad+c\,s_2\Big(\frac{p(p+1)(p+2)(2m+3)}{6n^2}+\frac{q(q+1)(q+2)(2n+3)}{6m^2}
-+\frac{pq\,[(p+1)(mn+n+4)m+(q+1)(mn+m+4)n]}{2m^2n^2}\Big)+O\big((1-\bt)^3\big),\label{eq:second}\\
+&\quad+c\,s_2\Big(\frac{p(p+1)(p+2)(2m+3)}{6n^2}+\frac{q(q+1)(q+2)(2n+3)}{6m^2}\Big)\notag\\
+&\quad+c\,s_2\,\frac{pq\,[(p+1)(mn+n+4)m+(q+1)(mn+m+4)n]}{2m^2n^2}+O\big((1-\bt)^3\big),\label{eq:second}\\
 a_1\,j\,n^pm^q&=-d_2\Big(\frac{p(p+1)}{n^2}+\frac{q(q+1)}{m^2}+\frac{2pq}{mn}\Big)
 +c\,s_2\Big(\frac{p(p+1)(p+2)}{6n^2}+\frac{q(q+1)(q+2)}{6m^2}\Big)+O\big((1-\bt)^3\big).\notag
 \end{align}
@@ -244,8 +244,7 @@ $\bar R=\frac{m\sigma^2}bI$ and $\E[\xi\xi^\top\xi]=b^{-2}\E[zz^\top z]$:
 for every $b\ge1$ (matrix analogue of H3; for $m=n=1$ it is $c\kappa_3/(2\sigma^2b)$, Theorem \emph{fixedb} of note T2).
 For a general covariance the same computation gives
 $G^\ast\simeq-c\,\bar L^{p}\big(\E\big[\partial(L^{-p})_{\bar L}[\xi\xi^\top]\,\xi\big]\bar R^{-q}+\bar L^{-p}\E\big[\xi\,\partial(R^{-q})_{\bar
-R}[\xi^\top\xi]\big]\big)\bar R^{q}$, a contraction of $K_3/b^2$ with the Fr\'echet derivatives of the two matrix powers
-Why only
+R}[\xi^\top\xi]\big]\big)\bar R^{q}$, a contraction of $K_3/b^2$ with the Fr\'echet derivatives of the two matrix powers. Why only
 $\E[zz^\top z]$: the coupling between the preconditioner and the momentum is $\E[(\xi\xi^\top)\xi]$ and
 $\E[\xi(\xi^\top\xi)]$, which are the same matrix moment; $\E[\xi\nF\xi^2]$ would need a preconditioner that depends on
 $\tr(gg^\top)$, and appears only through the fluctuations of $L,R$ at second order.

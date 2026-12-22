@@ -369,6 +369,37 @@ def second_order(rule, m, n, b1, b2):
     return jn * n ** (-p) * m ** (-q), A1 / jn, A2 / jn
 
 
+def check_identities():
+    """Exact check (sum over a basis, Wick pairings) of the Gaussian identities used in the expansion in 1 - beta2:
+    third Hermite component of X X^T X X^T X = 6[(2m+2n+4) B + 2 A]; E[W A W] = n A^T + n tr(A) I; E[W H V] = 2 H."""
+    import itertools
+    rng = np.random.default_rng(0)
+    worst = 0.0
+    for (m, n) in [(2, 2), (2, 3), (3, 5)]:
+        z = rng.standard_normal((m, n))
+        basis = []
+        for a in range(m):
+            for b in range(n):
+                E = np.zeros((m, n)); E[a, b] = 1; basis.append(E)
+        tot = np.zeros((m, n))
+        for (r, s_) in itertools.combinations(range(5), 2):
+            for E in basis:
+                fs = [z] * 5; fs[r] = E; fs[s_] = E
+                tot += fs[0] @ fs[1].T @ fs[2] @ fs[3].T @ fs[4]
+        worst = max(worst, np.abs(tot - (2 * m + 2 * n + 4) * z @ z.T @ z - 2 * (z ** 2).sum() * z).max())
+        A = rng.standard_normal((m, m)); H = rng.standard_normal((m, n))
+
+        def wick4(f):
+            t = 0
+            for E1 in basis:
+                for E2 in basis:
+                    t = t + f(E1, E1, E2, E2) + f(E1, E2, E1, E2) + f(E1, E2, E2, E1)
+            return t
+        worst = max(worst, np.abs(wick4(lambda a, b, c, d: a @ b.T @ A @ c @ d.T) - n * n * A - n * A.T - n * np.trace(A) * np.eye(m)).max())
+        worst = max(worst, np.abs(wick4(lambda a, b, c, d: a @ b.T @ H @ c.T @ d) - (n * m + 2) * H).max())
+    return worst
+
+
 def muon_factor(b1):
     return (1 - b1 ** 2) / (1 + b1 + b1 ** 2)
 
@@ -395,6 +426,14 @@ def report(latex=False):
         extra = f"   chain MC: a1 = {fmt(g['a1'], g['a1_se'])}, a2 = {fmt(g['a2'], g['a2_se'])}" if g else ""
         print(f"  {m}x{n}: q = {q:.5f}{' (exact)' if (m, n) == (2, 2) else ' (MC of singular values, 2e6 samples)'}  a1 = {a1:+.5f}  a2 = {a2:+.5f}"
               f"  a1+a2 = {a1 + a2:.5f}{extra}")
+    print(f"== exact check of the Gaussian identities of the expansion (Hermite component of degree five, E[WAW], E[WHV]): "
+          f"largest error {check_identities():.1e}")
+    print("== scalar reduction of the expansion: (a1+a2)/(c/2) against T2's 1 + c + 3 s2 - 6 d2/c, both exponent splits")
+    for (b1, b2) in [(0.0, 0.9), (0.9, 0.99), (0.0, 0.99)]:
+        c = cmix(b1, b2); s2 = (1 - b2) / (1 + b2); d2 = (1 - b1) * (1 - b2) ** 2 / (1 - b1 * b2 ** 2)
+        jS, a1S, a2S = second_order("S", 1, 1, b1, b2); jO, a1O, a2O = second_order("O", 1, 1, b1, b2)
+        print(f"  ({b1},{b2}): (S) {(a1S + a2S) / (c / 2):.6f}  (O) {(a1O + a2O) / (c / 2):.6f}  T2 expansion {1 + c + 3 * s2 - 6 * d2 / c:.6f}"
+              f"  (differences are of second order in 1 - beta2)")
     print("== beta2 -> 1: a_2 ~ c * alpha_2(m,n), a_1 = O(c (1-beta2)); c = (1-b1)(1-b2)/(1-b1 b2)")
     for (m, n) in [(1, 1)] + SIZES:
         print(f"  {m}x{n}: alpha_2(S) = (m+n)/(4mn) = {limit_coeffs('S', m, n):.5f}   alpha_2(O) = 1/(2n) = {limit_coeffs('O', m, n):.5f}")
@@ -439,6 +478,7 @@ def report(latex=False):
     worst = {}
     rows = []
     chi = []
+    extrap = []
     for (m, n) in SIZES:
         for (b1, b2) in allb:
             for rule in ("S", "O"):
@@ -471,9 +511,24 @@ def report(latex=False):
                         chi.append(((r1["a1"] - r["a1"]) / math.hypot(r1["a1_se"], r["a1_se"])) ** 2)
                 if have:
                     rows.append(row)
+                r8 = rec.get(rkey("sim", m, n, rule, b1, b2, 8)) or rec.get(rkey("sim_r1", m, n, rule, b1, b2, 8))
+                r32 = rec.get(rkey("sim", m, n, rule, b1, b2, 32)) or rec.get(rkey("sim_r1", m, n, rule, b1, b2, 32))
+                if g and r8 and r32:           # Richardson extrapolation in 1/b, assuming a(b) = a + e/b
+                    for nm in ("a1", "a2"):
+                        ex = (4 * r32[nm] - r8[nm]) / 3
+                        exse = math.hypot(4 * r32[nm + "_se"], r8[nm + "_se"]) / 3
+                        tot = math.hypot(exse, g[nm + "_se"])
+                        extrap.append((m, n, rule, b1, b2, nm, ex, exse, g[nm], (ex - g[nm]) / tot, (ex - g[nm]) / g["a2"]))
     for b in sorted(worst):
         w = worst[b]
         print(f"== b = {b}: largest |zero - law|/|law| = {w[0]:.4f} +- {w[1]:.4f} at {w[2]} (a2 sim/law - 1 = {w[3]:+.4f} +- {w[4]:.4f})")
+    if extrap:
+        print("== extrapolation b -> infinity from b = 8, 32, (4 a(32) - a(8))/3, against the law")
+        for e in extrap:
+            print(f"  {e[0]}x{e[1]} {e[2]} ({e[3]},{e[4]}) {e[5]}: extrapolated {fmt(e[6], e[7])}  law {e[8]:+.6f}  difference {e[9]:+.2f} se, {100 * e[10]:+.2f}% of a2")
+        z = np.array([e[9] for e in extrap]); rel = np.array([abs(e[10]) for e in extrap])
+        print(f"   {len(z)} numbers: mean squared normalized difference {np.mean(z ** 2):.2f} (expected 1), largest |difference| {np.abs(z).max():.2f} se,"
+              f" largest |difference|/a2 = {100 * rel.max():.2f}%")
     if chi:
         print(f"== two independent rounds of the simulation: mean squared normalized difference of (a1, a2) = {np.mean(chi):.2f} over {len(chi)} numbers (expected 1)")
     if latex:

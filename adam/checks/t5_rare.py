@@ -501,11 +501,63 @@ def part_I(res):
     res["I_adabelief"] = rows
 
 
+def simulate_renewal(a, b2, law, chains=4000, steps=20000, burn=6000, seed=0):
+    """Adam with beta1 = 0 (step g_t/sqrt(v_t)) at frozen a (a-units), one occurrence at a time, occurrences forming a
+    discrete-time renewal process with inter-arrival law `law` = (values, probabilities). Direct estimator of E[g/sqrt v]."""
+    rng = np.random.default_rng(seed)
+    vals, probs = np.asarray(law[0]), np.asarray(law[1], dtype=float)
+    cnt = rng.integers(0, int(vals.max()), size=chains)
+    v = np.full(chains, 0.01)
+    acc = np.zeros(chains)
+    for t in range(burn + steps):
+        arr = cnt == 0
+        g = a - arr
+        v = b2 * v + (1 - b2) * g * g
+        if t >= burn:
+            acc += g / np.sqrt(v)
+        newT = rng.choice(vals, size=chains, p=probs)
+        cnt = np.where(arr, newT - 1, cnt - 1)
+    per = acc / steps
+    return float(per.mean()), float(per.std(ddof=1) / math.sqrt(chains))
+
+
+def part_J(res):
+    print("\n== J. which property of the arrivals sets the constant: renewal arrivals, beta1 = 0, lambda = 0.01, "
+          "beta2 = 0.998 (kappa = 0.2) ==")
+    lam, b2 = 0.01, 0.998
+    kap = (1 - b2) / lam
+    N = int(round(1 / lam))
+    geo_vals = np.arange(1, 4001)
+    geo_p = lam * (1 - lam) ** (geo_vals - 1)
+    geo_p = geo_p / geo_p.sum()
+    L = 403
+    pb = 99.0 / (L - 1)
+    laws = {"periodic": ([N], [1.0]), "geometric": (geo_vals, geo_p), "bursty": ([1, L], [1 - pb, pb])}
+    rows = []
+    for name, law in laws.items():
+        vals, probs = np.asarray(law[0], dtype=float), np.asarray(law[1], dtype=float)
+        ET, ET2 = float(np.dot(vals, probs)), float(np.dot(vals**2, probs))
+        cv2 = ET2 / ET**2 - 1
+        excess = (ET2 - ET) / (2 * ET**2)          # lambda^2 E[T(T-1)]/2 with lambda = 1/E T
+        pred = kap * excess / 2                     # first-order 1 - rho = (kappa/2) * excess
+        pts = []
+        for i, rho in enumerate((1.0, 0.8)):
+            f, se = simulate_renewal(lam * rho, b2, law, seed=900 + 10 * len(rows) + i)
+            pts.append((rho, f, se))
+        (r1, f1, e1), (r2, f2, e2) = pts
+        rz = r1 - f1 * (r1 - r2) / (f1 - f2)
+        dz = math.hypot(e1, e2 * abs(f1 / (f1 - f2))) * abs((r1 - r2) / (f1 - f2))
+        rows.append(dict(law=name, ET=ET, CV2=cv2, excess=excess, pred_1mrho=pred, rho_mc=rz, se=dz, pts=pts))
+        print(f"{name:9s}: E T={ET:.2f} CV^2={cv2:.3f} excess={excess:.3f}  predicted 1-rho={pred:.4f}  "
+              f"simulated 1-rho={1-rz:.4f} +- {dz:.4f}")
+    res["J_renewal"] = rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     args = ap.parse_args()
-    parts = "ABCDEFGHI" if args.part == "all" else args.part.upper().replace(",", "")
+    parts = "ABCDEFGHIJ" if args.part == "all" else args.part.upper().replace(",", "")
     res = {}
     if os.path.exists(OUT):
         try:

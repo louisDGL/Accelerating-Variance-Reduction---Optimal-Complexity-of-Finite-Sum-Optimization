@@ -215,10 +215,12 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
     mean_g = R.T @ X / n
     lr0, q = cfg["lr"], cfg.get("q", 1.0)
     delta = cfg.get("delta", fam.get("delta"))
+    theta, srec = cfg.get("theta", 1.0), cfg.get("srec", 0.0)
     if kind in ("xsag", "xsaga", "xsag_euc"):
         Zt = np.zeros((n, K))
         mean_z = np.zeros((K, d))
         Sbar = np.diag(Pt.sum(0)) / n - Pt.T @ Pt / n
+        Sx = Sbar.copy()                                         # curvature used to extrapolate
     if kind in ("cov", "xsag", "xsaga", "sag"):
         inv = 1.0 / (h + delta)
     if kind == "std":
@@ -247,13 +249,17 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
                 omega = mean_g + Sbar @ (W * h - mean_z) + lam * W + ((dR - dZ @ Sbar).T @ Xb) / b
             Pold = R[idx] + Y[idx]
             Sbar += (np.diag(Pb.sum(0) - Pold.sum(0)) - (Pb.T @ Pb - Pold.T @ Pold)) / n
+            if srec > 0:                                         # curvature of the recent batches (EMA)
+                Sx = (1 - srec) * Sx + srec * (np.diag(Pb.sum(0)) - Pb.T @ Pb) / b
+            else:
+                Sx = Sbar
             upd = np.vstack([dR.T, dZ.T]) @ Xb / n
             mean_g += upd[:K]
             mean_z += upd[K:]
             Zt[idx] = Zb
             R[idx] = Rb
             if kind != "xsaga":                                  # extrapolated SAG: refreshed table, full average
-                omega = mean_g + Sbar @ (W * h - mean_z) + lam * W
+                omega = mean_g + theta * (Sx @ (W * h - mean_z)) + lam * W
             S = lr * omega * inv if kind != "xsag_euc" else lr * omega
         elif kind == "sag":
             mean_g += (dR.T @ Xb) / n
@@ -296,6 +302,8 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
             t0 = time.perf_counter()
     if status == "complete":
         elapsed += time.perf_counter() - t0
+    global _KEEP
+    _KEEP = W
     if status == "diverged":
         at_mark = float("inf")
     return {"method": method, "cfg": cfg, "seed": seed, "points": pts, "at_mark": at_mark, "status": status,
@@ -453,6 +461,30 @@ def bench(args):
     log("done")
 
 
+def stats(args):
+    """Curvature heterogeneity of the table near the minimizer (MNIST): W from cov-SAGA (lr 8, delta 1.6, 25 passes)."""
+    setup(args.problem)
+    r = run("cov-SAGA", {"lr": 8.0, "delta": 1.6}, 0, 25)
+    print("cov-SAGA run for the statistics: last points", r["points"][-3:])
+    # re-run to keep W: cheap path, recompute the iterate
+    global _KEEP
+    X, y, K = P["Xt"], P["y"], P["K"]
+    W = _KEEP
+    Pr = softmax_rows(X @ W.T)
+    c = 1 - (Pr * Pr).sum(1)
+    sq = np.einsum("ij,ij->i", X, X)
+    hm = np.einsum("ij,ij,j->i", X, X, 1 / (P["h"] + 1.6))
+    fro = np.sqrt((Pr ** 2).sum(1) - 2 * (Pr ** 3).sum(1) + ((Pr ** 2).sum(1)) ** 2)
+    for nm, a in (("c", c), ("sq*c", sq * c), ("sq*fro", sq * fro), ("sqrt(sq*hm)*fro", np.sqrt(sq * hm) * fro)):
+        print(f"{nm:16s} E[a^2]/E[a]^2 = {np.mean(a**2)/np.mean(a)**2:.3f}  quantiles 10/50/90/99: "
+              f"{np.quantile(a, [0.1, 0.5, 0.9, 0.99])}")
+    print("fraction with c < 0.01, 0.05, 0.2:", [(c < t).mean() for t in (0.01, 0.05, 0.2)])
+    print("train accuracy", (Pr.argmax(1) == y).mean())
+
+
+_KEEP = None
+
+
 def quick(args):
     setup(args.problem)
     cfg = {"lr": args.lr}
@@ -460,10 +492,14 @@ def quick(args):
         cfg["delta"] = args.delta
     if args.q is not None:
         cfg["q"] = args.q
+    if args.theta is not None:
+        cfg["theta"] = args.theta
+    if args.srec is not None:
+        cfg["srec"] = args.srec
     seeds = [int(s) for s in args.seeds.split(",")]
     tasks = [(args.method, cfg, s, args.passes, None, None) for s in seeds]
     for r in pool_map(tasks, args.workers):
-        tr = " ".join(f"{p[0]:g}:{p[1]:.1e}" for p in r["points"] if float(p[0]).is_integer() or p[0] < 8)
+        tr = " ".join(f"{p[0]:.3g}:{p[1]:.1e}" for p in r["points"][1::2])
         print(f"{args.method} {cfg} seed {r['seed']} {r['status']} us/upd {r['us_per_update']:.0f}\n  {tr}", flush=True)
 
 
@@ -514,6 +550,8 @@ def main():
     a.add_argument("--lr", type=float, default=8.0)
     a.add_argument("--delta", type=float, default=None)
     a.add_argument("--q", type=float, default=None)
+    a.add_argument("--theta", type=float, default=None)
+    a.add_argument("--srec", type=float, default=None)
     a.add_argument("--passes", type=float, default=10)
     a.add_argument("--seeds", default="0")
     a.add_argument("--workers", type=int, default=1)
@@ -525,8 +563,10 @@ def main():
     a = sp.add_parser("merge")
     a.add_argument("parts", nargs="+")
     a = sp.add_parser("report")
+    a = sp.add_parser("stats")
+    a.add_argument("--problem", default="mnist")
     args = ap.parse_args()
-    {"quick": quick, "bench": bench, "merge": merge, "report": report}[args.cmd](args)
+    {"quick": quick, "bench": bench, "merge": merge, "report": report, "stats": stats}[args.cmd](args)
 
 
 if __name__ == "__main__":

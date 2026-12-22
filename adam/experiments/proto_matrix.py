@@ -26,7 +26,7 @@ paper through muon/experiments/common.py, read only; b = 1, relative squared dis
 Protocol (every family the same): scan (lr = base 4^k, k = -4..4, 4 passes, seed 0, per value of the second
 parameter) -> grid of ratio 2 (5 lr around the scan's best, per value of the second parameter), tuning seeds 0 and 1,
 score = median value after 16 passes -> up to 2 extensions if the best sits at an edge -> refinement (lr x 2^(+-1/2);
-second parameter one half-step each side) -> the selected configuration on seeds 10..14 for the full budget.
+second parameter one half-step each side: delta x 10^(+-1/2), q +- 0.05, gamma x 3^(+-1/2)) -> the selected configuration on seeds 10..14 for the full budget.
 
 Usage (repository root):
   python3 adam/experiments/proto_matrix.py job --bench mnist --group A --workers N   # part file in adam/results/
@@ -352,6 +352,8 @@ def run(fam, cfg, seed, passes, early=True):
                 if early and mark is not None and passes <= MARK:
                     break
             t0 = time.perf_counter()
+    if status == "complete" and pts[-1][0] != grads / n:
+        pts.append([grads / n, P.value(W) if not (early and passes <= MARK and mark is not None) else mark])
     if status == "diverged" and mark is None:
         mark = float("inf")
     hit = next((p[0] for p in pts if p[1] <= TARGET), None)
@@ -379,6 +381,7 @@ def _fam(metric, step, order, **kw):
 
 
 DELTAS = {"std": (1e-3, 1e-2, 1e-1, 1.0), "diagG": (1e-8, 1e-6, 1e-4, 1e-2), "cov": (1e-2, 1e-1, 1.0, 10.0)}
+DELTAS_SMALL = {"std": (1e-6, 1e-5, 1e-4, 1e-3), "diagG": (1e-8, 1e-6, 1e-4, 1e-2), "cov": (1e-5, 1e-4, 1e-3, 1e-2)}
 QS, GAMMAS = (0.5, 0.65, 0.75, 0.85, 0.95), (0.01, 0.03, 0.1, 0.3)
 FAMILIES = {}
 for _o in ("iid", "perm"):
@@ -402,6 +405,7 @@ GROUPS = {
     "B": ["tab-SAGA", "tab32-SAGA", "tab8-SAGA", "cov32-SAGA", "cov8-SAGA"],
     "C": ["blk16-SAGA", "tab32-SAGA", "tab32-Muon", "tab32-auto", "Muon-auto"],
     "D": ["cov-SAGA", "cov-auto"],
+    "T": ["SAGA", "cov-SAGA", "cov-Muon"],                 # test of the pipeline
     "S": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon", "tab-SAGA", "tab8-SAGA",
           "cov8-SAGA", "cov-auto", "Muon-auto"],
 }
@@ -416,7 +420,8 @@ def second(fam):
         return "gamma", GAMMAS
     if f["metric"] == "id":
         return None, (None,)
-    return "delta", DELTAS.get(f["metric"], DELTAS["cov"])
+    tab = DELTAS if G["P"].name in ("mnist", "digits") else DELTAS_SMALL   # instances of the paper: lam = 5e-5
+    return "delta", tab.get(f["metric"], tab["cov"])
 
 
 def mk(fam, lr, val, inherited):
@@ -431,7 +436,7 @@ def mk(fam, lr, val, inherited):
 def half_steps(name, v):
     if name == "q":
         return [x for x in (round(v - 0.05, 3), round(v + 0.05, 3)) if 0.3 < x < 0.999]
-    return [v / 2 ** 0.5, v * 2 ** 0.5] if name == "delta" else [v / 3 ** 0.5, v * 3 ** 0.5]
+    return [v / 10 ** 0.5, v * 10 ** 0.5] if name == "delta" else [v / 3 ** 0.5, v * 3 ** 0.5]
 
 
 def tune(fams, pool, log):
@@ -544,8 +549,13 @@ def tune(fams, pool, log):
             "refresh_s": float(np.median([r["sec_refresh"] for r in runs])),
             "trace": [[runs[0]["pts"][i][0], float(f"{np.median([r['pts'][i][1] for r in runs]):.4g}")]
                       for i in range(L)]}
+        tr = rec[f]["confirm"]["trace"]
+        rec[f]["confirm"]["trace"] = [p for p in tr if p[0] <= 8 or abs(p[0] - round(p[0])) < 1e-9 or p is tr[-1]]
         rec[f]["scan"] = len(rec[f]["scan"])
-        rec[f]["tuning"] = [[c, float(f"{v:.4g}")] for c, v in rec[f]["tuning"]]
+        name = second(f)[0]
+        rec[f]["tuning_columns"] = ["lr", name, "median value after 16 passes (tuning seeds)"]
+        rec[f]["tuning"] = [[float(f"{c['lr']:.5g}"), float(f"{c[name]:.5g}") if name else None,
+                             float(f"{v:.3g}") if np.isfinite(v) else None] for c, v in rec[f]["tuning"]]
         log(f"{f}: passes to {TARGET:g}: {hits}")
     return rec
 
