@@ -31,6 +31,10 @@ Usage (from the repository root):
     python3 adam/checks/t3_lattice.py heur     # heuristic lattice equation of the note against the exact zeros
                                                #   (appends to the same JSON; run after `run`)
     python3 adam/checks/t3_lattice.py report   # prints the tables from the JSON
+    python3 adam/checks/t3_lattice.py review   # tables added in the contradiction phase: detrended residue spreads and
+                                               #   local exponents, spread against the regular term, spread relative
+                                               #   to C (all from the stored zeros), and 20 new zeros without
+                                               #   replacement over all residues of b (key `wor_residues`; seconds)
 Option `--workers N` (default 2) sets the size of the process pool of `run` and `all` (about 40 core-minutes in
 total; on the cluster: python3 adam/tools/cluster.py submit -c 16 -t 40 -n t3_lattice -- python3
 adam/checks/t3_lattice.py all --workers 16).
@@ -515,6 +519,98 @@ def run_wor(out_path, n=300):
         json.dump(out, fh, indent=0)
 
 
+def _wor_zero(n, b, beta1, beta2):
+    """Zero of b G for batches of size b drawn without replacement from the population of `run_wor`."""
+    K = np.arange(max(0, b - (n - n // 3)), min(b, n // 3) + 1)
+    pr = hypergeom.pmf(K, n, n // 3, b)
+    keep = pr > 1e-22
+    atoms, probs = -1.0 + 3.0 * K[keep] / b, pr[keep]
+    f = lambda s: phi_exact(s / b, atoms, probs, beta1, beta2)[0]
+    lo, hi = -2.0, 2.0
+    assert f(lo) < 0 < f(hi)
+    for _ in range(50):
+        mid = 0.5 * (lo + hi)
+        if f(mid) > 0:
+            hi = mid
+        else:
+            lo = mid
+    return 0.5 * (lo + hi)
+
+
+def run_review(out_path, n=300):
+    """Tables added in the contradiction phase (referees' findings A3, A4, A5 = N4, N2 of the note's review log).
+    Parts 1-3 only re-read the stored zeros; part 4 computes 20 new zeros without replacement (seconds) and stores
+    them under the key `wor_residues` of the same JSON."""
+    with open(out_path) as fh:
+        out = json.load(fh)
+    groups = {}
+    for row in out["rows"]:
+        if row["tag"] != "beta2to1":
+            groups.setdefault((row["tag"], row["beta1"], row["beta2"], row["lags"]), []).append(row)
+
+    def triples(key):
+        rows = sorted(groups[key], key=lambda r: r["b"])
+        C = rows[0]["C_gauss"]
+        res = []
+        for i in range(0, len(rows), 3):
+            tri = rows[i:i + 3]
+            d = [_near(t, C) - C for t in tri]                       # b G* - C
+            bd = [t["b"] * x for t, x in zip(tri, d)]                # b (b G* - C): removes the drift of c_2 / b
+            res.append(dict(b=tri[0]["b"], raw=max(d) - min(d), det=(max(bd) - min(bd)) / tri[1]["b"],
+                            mean=sum(d) / 3.0, C=C))
+        return res
+
+    def slopes(ts, field):
+        return ["%.3f" % (-math.log(ts[i + 1][field] / ts[i][field]) / math.log(ts[i + 1]["b"] / ts[i]["b"]))
+                if ts[i][field] > 0 and ts[i + 1][field] > 0 else "nan" for i in range(len(ts) - 1)]
+
+    print("\n== review 1: residue spread of b G* - C_k over (b, b+1, b+2), raw and detrended ==")
+    print("(detrended = spread of b (b G* - C_k) divided by b: removes the variation 2 c_2 / b^2 of the regular term;"
+          " zeros are bisected to 1e-11, so spreads below about 1e-10 are noise)")
+    for beta1 in (0.0, 0.5):
+        for lags in (2, 3, 4, 6, None):
+            ts = triples(("trunc" if lags else "main", beta1, 0.5, lags))
+            print("beta1=%g beta2=0.5 lags=%s" % (beta1, lags))
+            print("  b        : " + " ".join("%9d" % t["b"] for t in ts))
+            print("  raw      : " + " ".join("%9.2e" % t["raw"] for t in ts))
+            print("  detrended: " + " ".join("%9.2e" % t["det"] for t in ts))
+            print("  local exponents (minus the slope in log b), raw      : " + " ".join(slopes(ts, "raw")))
+            print("  local exponents (minus the slope in log b), detrended: " + " ".join(slopes(ts, "det")))
+
+    print("\n== review 2: residue spread (detrended) against the regular term (mean of b G* - C over 3 residues),"
+          " beta1 = 0, infinite memory ==")
+    for tag, beta2 in (("main", 0.5), ("cross", 0.3), ("main", 0.1), ("cross", 0.03), ("main", 0.01)):
+        for t in triples((tag, 0.0, beta2, None)):
+            print("beta2=%-5g b=%5d  spread=%.3e  mean=%+.3e  spread/|mean|=%9.3g  spread/C=%.3e" % (
+                beta2, t["b"], t["det"], t["mean"], t["det"] / abs(t["mean"]), t["det"] / t["C"]))
+
+    print("\n== review 3: raw residue spread relative to C in the crossover, beta1 = 0 ==")
+    for tag, beta2 in (("cross", 1e-3), ("cross", 3e-3), ("main", 0.01), ("cross", 0.03)):
+        for t in triples((tag, 0.0, beta2, None)):
+            print("beta2=%-6g b=%5d  b*beta2=%8.3g  spread=%.4f  spread/C=%.3f  0.632/sqrt(b beta2)/C=%.3f" % (
+                beta2, t["b"], t["b"] * beta2, t["raw"], t["raw"] / t["C"],
+                0.632 / math.sqrt(t["b"] * beta2) / t["C"]))
+
+    print("\n== review 4: without replacement, n = %d, (beta1, beta2) = (0, 0.5): all residues of b ==" % n)
+    C = gauss_constant(0.0, 0.5)[0]
+    rows = []
+    for b in list(range(27, 34)) + list(range(57, 64)) + list(range(97, 103)):
+        z = _wor_zero(n, b, 0.0, 0.5)
+        rows.append(dict(n=n, b=b, beta1=0.0, beta2=0.5, bG=z, C_gauss=C,
+                         law_nm2=C * (n - 2.0 * b) / (n - 2.0), law_n=C * (n - 2.0 * b) / n))
+        print("wor n=%d b=%3d (b mod 3 = %d)  bG*=%+.6f  bG* - C(n-2b)/(n-2) = %+.2e  bG* - C(n-2b)/n = %+.2e" % (
+            n, b, b % 3, z, z - rows[-1]["law_nm2"], z - rows[-1]["law_n"]))
+    for b0 in (27, 30, 57, 60, 97, 100):
+        tri = [r for r in rows if b0 <= r["b"] < b0 + 3]
+        print("mean over b=%d..%d: bG* - C(n-2b)/(n-2) = %+.2e   bG* - C(n-2b)/n = %+.2e   (difference of the two "
+              "laws at b=%d: %.2e)" % (b0, b0 + 2, sum(r["bG"] - r["law_nm2"] for r in tri) / 3.0,
+                                       sum(r["bG"] - r["law_n"] for r in tri) / 3.0, b0 + 1,
+                                       tri[1]["law_nm2"] - tri[1]["law_n"]))
+    out["wor_residues"] = rows
+    with open(out_path, "w") as fh:
+        json.dump(out, fh, indent=0)
+
+
 if __name__ == "__main__":
     mode = sys.argv[1] if len(sys.argv) > 1 else "check"
     workers = int(sys.argv[sys.argv.index("--workers") + 1]) if "--workers" in sys.argv else 2
@@ -529,6 +625,8 @@ if __name__ == "__main__":
         run_wor(os.path.join("adam", "results", "t3_lattice.json"))
     elif mode == "heur":
         run_heur(os.path.join("adam", "results", "t3_lattice.json"), workers)
+    elif mode == "review":
+        run_review(os.path.join("adam", "results", "t3_lattice.json"))
     elif mode == "report":
         with open(os.path.join("adam", "results", "t3_lattice.json")) as fh:
             out = json.load(fh)

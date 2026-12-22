@@ -334,6 +334,13 @@ def run(task):
         dlt = (cur - old).T @ Xb
         omega = mean + lam * W + dlt / bb
         lr = lr0 * q ** ((grads - n) / n) if q != 1.0 else lr0
+        if trace is not None and kind not in ("rprop", "pprop"):     # diagnostic: sign agreement of successive omega
+            sg_ = np.sign(omega)
+            if steps:
+                ag_ = sg_ * prev_
+                trace[0] += np.count_nonzero(ag_ > 0)
+                trace[1] += np.count_nonzero(ag_)
+            prev_ = sg_
         if kind == "saga":
             S = lr * omega
         elif kind == "polar":
@@ -414,8 +421,12 @@ def run(task):
                 val = float("inf") if bad else metric_of(W)
                 pts.append([grads / n, val])
                 if trace is not None:                  # agreement rate since the last checkpoint, step sizes
-                    sc = (np.quantile((Delta * np.sqrt(G["s2"])[None, :])[:, G["s2"] > 0], [0.05, 0.5, 0.95]).tolist()
-                          if cfg.get("scope", "coord") == "coord" else [glr])
+                    if kind not in ("rprop", "pprop"):
+                        sc = []
+                    elif cfg.get("scope", "coord") == "coord":
+                        sc = np.quantile((Delta * np.sqrt(G["s2"])[None, :])[:, G["s2"] > 0], [0.05, 0.5, 0.95]).tolist()
+                    else:
+                        sc = [glr]
                     tr_rows.append([grads / n, val, trace[0] / max(trace[1], 1)] + sc)
                     trace[0] = trace[1] = 0
                 if bad or not np.isfinite(val) or val > 1e3 * max(m0, 1.0):
@@ -681,6 +692,31 @@ def explore(args):
     save(args.out, {"problem": args.problem, "explore": rows, "passes": args.passes})
 
 
+def agreement(args):
+    """Diagnostic: rate of sign agreement between successive SAGA estimators along the tuned runs of the baselines
+    (seed 10, iid batches), averaged over windows of passes; and time per update of every confirmed configuration,
+    one process, one thread, 3 passes, all on this node."""
+    data = json.loads(OUT.read_text())
+    Bn = data["bench"][args.problem]
+    setup(args.problem, a9a=args.a9a)
+    rows = {}
+    for lab, sm in Bn["confirm"].items():
+        name, sp = lab.split("|")
+        if sp != "iid":
+            continue
+        r = run((dict(sm["cfg"], trace=1), 10, 30, "iid", True))
+        tr = r["trace"]
+        win = {}
+        for lo, hi in ((1, 4), (4, 8), (8, 16), (16, 30)):
+            v = [t[2] for t in tr if lo < t[0] <= hi + 0.01]
+            win[f"{lo}-{hi}"] = float(np.mean(v)) if v else None
+        t3 = run((sm["cfg"], 10, 3, "iid", False))["us_per_update"]
+        rows[name] = {"agreement": win, "us_per_update": t3}
+        print(f"{name:26s} agreement by window of passes {json.dumps({k: (None if v is None else round(v, 4)) for k, v in win.items()})}"
+              f"  {t3:.0f} us/update", flush=True)
+    save(args.out, {"problem": args.problem, "agreement": rows, "host": os.uname().nodename.split(".")[0]})
+
+
 def save(path, obj):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -695,7 +731,9 @@ def merge(args):
     data = json.loads(OUT.read_text()) if OUT.exists() and not args.fresh else {"bench": {}, "explore": {}}
     for p in args.parts:
         part = json.loads(Path(p).read_text())
-        if "explore" in part:
+        if "agreement" in part:
+            data.setdefault("agreement", {})[part["problem"]] = dict(rows=part["agreement"], host=part["host"])
+        elif "explore" in part:
             data["explore"].setdefault(part["problem"], []).extend(part["explore"])
         else:
             tag = part["problem"] + (f"@scaled{part['scale_seed']}" if part.get("scale_seed") is not None else "")
@@ -703,43 +741,70 @@ def merge(args):
             for k in ("tuning", "confirm", "timing"):
                 cur[k].update(part[k])
             cur.update(setup=part["setup"], passes=part["passes"], host=part["host"])
-    for b_ in data["bench"].values():                       # compact: grids keep [step, secondary, score]
+    for b_ in data["bench"].values():                       # compact: grids keep [varying values..., score]
         for rec in b_["tuning"].values():
-            rec["grid"] = [[c, float(f"{s:.4g}")] if isinstance(c, dict) else [c, s] for c, s in rec["grid"]]
+            if rec["grid"] and isinstance(rec["grid"][0][0], dict):
+                cfgs = [c for c, _ in rec["grid"]]
+                vary = [k for k in cfgs[0] if len({json.dumps(c.get(k)) for c in cfgs}) > 1]
+                rec["grid_keys"] = vary
+                rec["grid"] = [[float(f"{c[k]:.5g}") for k in vary] + [float(f"{sc:.3g}")] for c, sc in rec["grid"]]
+                rec["coarse"] = [[float(f"{v:.4g}"), float(f"{sc:.3g}")] for v, sc in rec["coarse"]]
+        for sm in b_["confirm"].values():
+            mc = sm["median_curve"]
+            sm["median_curve"] = [[round(p_, 2), float(f"{v:.3g}")] for i, (p_, v) in enumerate(mc)
+                                  if p_ <= 40 or i % 5 == 0 or i == len(mc) - 1]
+            for t in TARGETS:
+                sm[f"passes_{t:g}"]["per_seed"] = [None if h is None else round(h, 2)
+                                                  for h in sm[f"passes_{t:g}"]["per_seed"]]
     save(OUT, data)
 
 
 def report(args):
     data = json.loads(OUT.read_text())
+    f1 = lambda v: "-" if v is None else f"{v:.1f}"
     for tag, B_ in data["bench"].items():
         s = B_["setup"]
-        print(f"\n== {tag}: n={s['n']} d={s['d']} K={s['K']} lam={s['lam']:.3g} b={s['b']} metric={s['metric']} "
-              f"target 1e-6; F_ref={s['fref']:.15g} (|grad| {s['reference_gradient_norm']:.1e}); set-up seconds: "
-              f"X^TX {s['covariance_seconds']:.3f}, eigh {s['eigh_seconds']:.3f}, diag {s['second_moment_seconds']:.3f}")
-        print(f"{'method':24s}{'smp':5s}{'cfgs':>5s} {'1e-3':>6s} {'1e-4':>6s} {'1e-6':>6s} {'reached':>8s} "
-              f"{'per seed (1e-6)':28s}{'final':>9s} {'us/upd':>7s}  selected")
-        for lab, sm in B_["confirm"].items():
-            name, sp = lab.split("|")
-            tn = B_["tuning"].get(lab, {})
-            t6 = sm["passes_1e-06"]
-            us = B_["timing"].get(name)
-            print(f"{name:24s}{sp:5s}{tn.get('configurations', 0):5d} "
-                  f"{str(sm['passes_0.001']['median']):>6s} {str(sm['passes_0.0001']['median']):>6s} "
-                  f"{str(t6['median']):>6s} {t6['reached']:>4d}/{t6['of']:<3d} {str(t6['per_seed']):28s}"
-                  f"{sm['final_median']:9.1e} {us if us is None else round(us):>7}  "
-                  f"{json.dumps({k: (float(f'{v:.4g}') if isinstance(v, float) else v) for k, v in sm['cfg'].items() if k != 'kind'})}"
-                  f"{'  EDGE' if tn.get('edge') else ''}")
+        same = data.get("agreement", {}).get(tag, {}).get("rows", {})
+        print(f"\n== {tag}: n={s['n']} d={s['d']} K={s['K']} lam={s['lam']:.3g} b={s['b']} metric={s['metric']}, "
+              f"target 1e-6, selection after {s.get('tune_passes', TUNE_PASSES):g} passes, confirmation "
+              f"{B_['passes']:g} passes; F_ref={s['fref']:.15g} (|grad| {s['reference_gradient_norm']:.1e}); set-up "
+              f"seconds: X^TX {s['covariance_seconds']:.3f}, eigh {s['eigh_seconds']:.3f}, "
+              f"diag {s['second_moment_seconds']:.3f}; us/upd: "
+              f"{'one node (' + data['agreement'][tag]['host'] + '), 3 passes' if same else 'nodes differ between jobs'}")
+        print(f"{'method':26s}{'smp':5s}{'cfgs':>4s} {'1e-3':>6s} {'1e-4':>6s} {'1e-6':>6s} {'hit':>4s} "
+              f"{'1e-6 per seed':30s}{'final':>9s} {'us/upd':>6s}  selected")
+        for sp in ("iid", "perm"):
+            for lab, sm in B_["confirm"].items():
+                name, sp_ = lab.split("|")
+                if sp_ != sp:
+                    continue
+                tn = B_["tuning"].get(lab, {})
+                t6 = sm["passes_1e-06"]
+                us = same.get(name, {}).get("us_per_update", B_["timing"].get(name))
+                cf = {k: (float(f"{v:.4g}") if isinstance(v, float) else v) for k, v in sm["cfg"].items()
+                      if k not in ("kind", "scope", "dir", "beta", "D", "p", "b1", "b2")}
+                print(f"{name:26s}{sp:5s}{tn.get('configurations', 0):4d} {f1(sm['passes_0.001']['median']):>6s} "
+                      f"{f1(sm['passes_0.0001']['median']):>6s} {f1(t6['median']):>6s} {t6['reached']:>2d}/{t6['of']:<1d} "
+                      f"{' '.join(f1(h) for h in t6['per_seed']):30s}{sm['final_median']:9.1e} "
+                      f"{'-' if us is None else round(us):>6}  {json.dumps(cf)}{'  EDGE' if tn.get('edge') else ''}")
+    for prob, A in data.get("agreement", {}).items():
+        print(f"\n== {prob}: rate of sign agreement between successive SAGA estimators (pass-level design: between "
+              f"table means at successive checks), seed 10, independent batches, by window of passes")
+        for name, r in A["rows"].items():
+            print(f"{name:26s} " + "  ".join(f"{k}: {'-' if v is None else format(v, '.3f')}"
+                                             for k, v in r["agreement"].items()))
     for prob, rows in data.get("explore", {}).items():
-        print(f"\n== exploration on {prob} (tuning seeds {TUNE_SEEDS}; gap after 16 passes, passes to 1e-6 per seed)")
+        print(f"\n== exploration on {prob} (tuning seeds {TUNE_SEEDS}, 40 passes): gap after 16 passes, passes to 1e-6 "
+              f"per seed, gap after 40 passes")
         for r in rows:
-            c = {k: v for k, v in r["cfg"].items() if k != "kind"}
-            print(f"{r['sampling']:5s}{json.dumps(c):95s} gap16 {r['gap16']:.2e}  to 1e-6 {r['passes_1e-6']}  "
-                  f"final {r['final']:.1e}")
+            c = {k: (float(f"{v:.4g}") if isinstance(v, float) else v) for k, v in r["cfg"].items() if k != "kind"}
+            print(f"{r['sampling']:5s}{r['cfg']['kind']:6s}{json.dumps(c):100s} {r['gap16']:.2e}  "
+                  f"{r['passes_1e-6']}  {r['final']:.1e}")
 
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("explore", "bench", "merge", "report"))
+    ap.add_argument("cmd", choices=("explore", "bench", "merge", "report", "agreement"))
     ap.add_argument("parts", nargs="*")
     ap.add_argument("--problem", default="mnist")
     ap.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
@@ -754,7 +819,7 @@ def main():
     ap.add_argument("--tune-passes", type=float, default=TUNE_PASSES)
     ap.add_argument("--fresh", action="store_true")
     args = ap.parse_args()
-    {"explore": explore, "bench": bench, "merge": merge, "report": report}[args.cmd](args)
+    {"explore": explore, "bench": bench, "merge": merge, "report": report, "agreement": agreement}[args.cmd](args)
 
 
 if __name__ == "__main__":

@@ -6,21 +6,30 @@ Rules, for stochastic gradients g_t = G + xi_t in R^{m x n} (m <= n here):
   M = EMA_{beta1}(g),  L = EMA_{beta2}(g g^T),  R = EMA_{beta2}(g^T g)
   (S) D = L^{-1/4} M R^{-1/4}          (O) D = L^{-1/2} M          (beta1 = beta2 = 0: D = polar(g) for both)
 
-Three computations.
-  gauss : the Gaussian constants j, t_A, t_B of Proposition 2 of the note, by a stationary chain of standard Gaussian
-          matrices:  j N = sum_k w_k E<P(L,R)[X_k], X_k>,  t_A = sum_k w_k E<P(L,R)[X_k], X_k>(|X_k|^2 - N - 2),
+Computations.
+  gauss : the Gaussian constants j, t_A, t_B of formula (jt) of the note (Theorem "two-moment structure"), by a
+          stationary chain of standard Gaussian matrices:  j N = sum_k w_k E<P(L,R)[X_k], X_k>,
+          t_A = sum_k w_k E<P(L,R)[X_k], X_k>(|X_k|^2 - N - 2),
           t_B = sum_k w_k E<P(L,R)[X_k], X_k X_k^T X_k - (m+n+1) X_k>,  P(L,R)[H] = L^{-1/4} H R^{-1/4} or L^{-1/2} H,
           then a_1 = -alpha/(6 j), a_2 = -beta/(6 j) with (alpha, beta) the solution of the counting system.
   sim   : Monte Carlo of the stationary mean field for the per-sample law z = (e - 1) Q + (N - <N,Q> Q), e ~ Exp(1),
           N standard Gaussian, |Q|_F = 1 (covariance I, E[z |z|^2] = 2 Q, E[z z^T z] = 2 Q Q^T Q), batch size b,
           common random numbers across G, zero by a secant iteration with a scalar Jacobian, fit of (a_1, a_2).
-  report: (default) prints every number of the note from adam/results/t6_matrix.json and from closed forms.
+          --nocv2 switches off the second control variate (first-order delta-method term, used for beta2 >= 0.9).
+  lag   : same as sim with L, R built from the older gradients only (lagged preconditioner; momentum before the
+          whitening), batch size 8.
+  report: (default) prints every number of the note from adam/results/t6_matrix.json and from closed forms
+          (--latex also prints the rows of the three tables of the note).
 
 Usage (from the repository root):
-  python3 adam/checks/t6_matrix.py                         # report (light)
+  python3 adam/checks/t6_matrix.py                         # report (light, about one minute: Monte Carlo of q_{m,n})
   python3 adam/checks/t6_matrix.py --job gauss --scale 1   # heavy, prints one JSON line per configuration (cluster)
   python3 adam/checks/t6_matrix.py --job sim --size 2x3 --scale 1
-  python3 adam/checks/t6_matrix.py --merge FILE [FILE ...] # collect the JSON lines of job outputs into the result file
+  python3 adam/checks/t6_matrix.py --merge FILE [FILE ...] [--tag SUFFIX]   # collect the JSON lines of job outputs
+
+The stored records were produced by the commands listed in PROVENANCE below (each through the cluster helper
+adam/tools/cluster.py; the number of worker processes is the number of cores of the job, and the random streams
+depend on it, so a rerun reproduces the numbers statistically, not bit for bit, unless --workers is the same).
 """
 import argparse, json, math, os, sys, time
 import multiprocessing as mp
@@ -33,6 +42,21 @@ OUT = os.path.join("adam", "results", "t6_matrix.json")
 T2_C = {(0.0, 0.0): 1 / 6, (0.0, 0.5): 0.109622, (0.0, 0.9): 0.0380745, (0.9, 0.9): 0.0220660,
         (0.9, 0.99): 0.00444979, (0.0, 0.99): 0.00483335}        # scalar constants of note T2 (table tab:C), for the 1 x 1 check
 
+
+PROVENANCE = [
+    "kind gauss      : --job gauss --scale 0.3   (16 cores; default seed 20261222; sizes 1x1, 2x2, 2x3, 3x5)",
+    "kind gauss      : --job gauss --size 1x1 --scale 3 --rules S --betas 0:0,0:0.5,0:0.9,0.9:0.9,0.9:0.99,0:0.99 "
+    "--seed 99100   (16 cores; replaces the 1x1 records of the first job)",
+    "kind gauss      : --job gauss --size 2x2,2x3,3x5 --scale 0.5 --betas 0:0.99 --seed 99200   (16 cores)",
+    "kind sim        : --job sim --size 2x2 --scale 1.04 --seed 777000 (16 cores); --size 2x3 --scale 0.8 (16 cores); "
+    "--size 3x5 --scale 0.44 (24 cores), same seed",
+    "kind sim_r1     : --job sim --size 2x2 --scale 0.26 (16 cores); --size 2x3 --scale 0.2 (16 cores); "
+    "--size 3x5 --scale 0.11 (24 cores); default seed; merged with --tag _r1",
+    "kind lag        : --job lag --size 2x3 --scale 0.4 --betas 0:0.9,0.9:0.9,0.9:0.99 --seed 99300   (16 cores)",
+    "kind sim_nocv2_a: --job sim --size 2x2 --betas 0:0.9,0.9:0.99 --rules S --nocv2 --scale 1.2 --seed 5151 "
+    "(16 cores); merged with --tag _a",
+    "kind sim_nocv2  : --job sim --size 2x2 --betas 0.9:0.99 --rules S --nocv2 --scale 2.5 --seed 6161   (16 cores)",
+]
 
 USE_CV2 = True                              # --nocv2 switches the second control variate off (check of its exact mean)
 
@@ -467,6 +491,7 @@ def report(latex=False):
                   f"  ({(r['a1'] - t2) / r['a1_se']:+.1f} se)   j = {fmt(r['j'], r['j_se'])}")
     print("== Gaussian constants (chain Monte Carlo), value(standard error), and the expansion in 1 - beta2")
     rows = []
+    summ = {}
     for (m, n) in SIZES:
         for (b1, b2) in allb:
             for rule in ("S", "O"):
@@ -484,10 +509,18 @@ def report(latex=False):
                     txt += (f"  | leading c alpha_2 = {lead:.6f} (a2/lead = {r['a2'] / lead:.4f});  2nd order: j = {j2:.5f}, a1 = {a12:+.6f},"
                             f" a2 = {a22:.6f} (a2/2nd = {r['a2'] / a22:.4f})")
                     row += [fx(lead), fx(a12, True), fx(a22)]
+                    summ.setdefault(b2, []).append((lead / r['a2'] - 1, r['a2'] / a22 - 1, (r['a2'] - a22) / r['a2_se'],
+                                                    (r['a1'] - a12) / r['a1_se'], -r['a1'] / r['a2']))
                 else:
                     row += ["--", "--", "--"]
                 rows.append(row)
                 print(txt)
+    for b2 in sorted(summ):
+        v = np.array(summ[b2])
+        print(f"   beta2 = {b2}: {len(v)} cases; leading law above a2 by {100 * v[:, 0].min():.2f}% to {100 * v[:, 0].max():.2f}%;"
+              f" a2/2nd - 1 from {100 * v[:, 1].min():+.2f}% to {100 * v[:, 1].max():+.2f}%"
+              f" (in standard errors of the chain: a2 {v[:, 2].min():+.2f} to {v[:, 2].max():+.2f}, a1 {v[:, 3].min():+.2f} to {v[:, 3].max():+.2f});"
+              f" |a1|/a2 from {100 * v[:, 4].min():.2f}% to {100 * v[:, 4].max():.2f}%")
     if latex:
         print("%% LaTeX rows, Gaussian table")
         for row in rows:
@@ -619,6 +652,7 @@ def report(latex=False):
         for row in crow:
             print(row)
     data["closed"] = closed
+    data["provenance"] = PROVENANCE
     if rec:
         json.dump(data, open(OUT, "w"), indent=1)
 

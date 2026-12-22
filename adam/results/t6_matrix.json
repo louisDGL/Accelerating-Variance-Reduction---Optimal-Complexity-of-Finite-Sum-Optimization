@@ -10073,5 +10073,15 @@
    "a2": 0.07972273858982011,
    "q_exact": false
   }
- }
+ },
+ "provenance": [
+  "kind gauss      : --job gauss --scale 0.3   (16 cores; default seed 20261222; sizes 1x1, 2x2, 2x3, 3x5)",
+  "kind gauss      : --job gauss --size 1x1 --scale 3 --rules S --betas 0:0,0:0.5,0:0.9,0.9:0.9,0.9:0.99,0:0.99 --seed 99100   (16 cores; replaces the 1x1 records of the first job)",
+  "kind gauss      : --job gauss --size 2x2,2x3,3x5 --scale 0.5 --betas 0:0.99 --seed 99200   (16 cores)",
+  "kind sim        : --job sim --size 2x2 --scale 1.04 --seed 777000 (16 cores); --size 2x3 --scale 0.8 (16 cores); --size 3x5 --scale 0.44 (24 cores), same seed",
+  "kind sim_r1     : --job sim --size 2x2 --scale 0.26 (16 cores); --size 2x3 --scale 0.2 (16 cores); --size 3x5 --scale 0.11 (24 cores); default seed; merged with --tag _r1",
+  "kind lag        : --job lag --size 2x3 --scale 0.4 --betas 0:0.9,0.9:0.9,0.9:0.99 --seed 99300   (16 cores)",
+  "kind sim_nocv2_a: --job sim --size 2x2 --betas 0:0.9,0.9:0.99 --rules S --nocv2 --scale 1.2 --seed 5151 (16 cores); merged with --tag _a",
+  "kind sim_nocv2  : --job sim --size 2x2 --betas 0.9:0.99 --rules S --nocv2 --scale 2.5 --seed 6161   (16 cores)"
+ ]
 }

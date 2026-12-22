@@ -16,7 +16,9 @@ One loop, one SAGA table (the n x K residuals; omega = mean + lam W + (R_new - R
           'polar' : W <- W - lr_t polar(omega M^(1/2)) M^(1/2), lr_t = lr q^(passes of updates) (the SAGA-Muon recipe
                     in the coordinates of the metric; metric 'id' is the recipe of the paper);
           'auto'  : the same with lr_t multiplied after every step by exp(gamma c_t), c_t = <U_t, U_{t-1}> / rank
-                    (cosine between successive polar factors): no schedule.
+                    (cosine between successive polar factors): no schedule;
+          'hyper' : the same with c_t = <omega_t M^(1/2), U_{t-1}> / |omega_t M^(1/2)|_* (nuclear norm): the
+                    normalized hypergradient of the step length, unbiased in sign thanks to the table.
 Softmax steps live on the gauge subspace 1^T W = 0 (polar factor on it, as n3_mnist.py; per-class metrics are
 projected). Passes count component gradients; the full gradient that fills the table is the first pass.
 
@@ -53,6 +55,7 @@ MNIST = ROOT / "_scratch" / "neurips_review" / "repro" / "data" / "mnist.npz"
 MNIST_FREF = 0.26721768066989693          # note N3 (L-BFGS-B, certificate 1.34e-11); `ref` recomputes it
 TUNE_SEEDS, SEEDS = (0, 1), (10, 11, 12, 13, 14)
 MARK, TARGET = 16.0, 1e-6
+RULE = ["mark"]          # 'mark': score = value after 16 passes; 'target': score = passes to the target (full budget)
 G = {}
 
 
@@ -112,14 +115,17 @@ class Prob:
         P = R + self.onehot
         return P * (1.0 - P) if per_class else 1.0 - np.einsum("ij,ij->i", P, P)
 
-    def polar(self, M):
+    def polar(self, M, nuc=False):
+        """Polar factor (on the gauge subspace for softmax); with nuc=True also the nuclear norm of M there."""
         if self.loss == "softmax":
             U, s, Vt = np.linalg.svd(self.Q.T @ M, full_matrices=False)
             k = int(np.count_nonzero(s > 1e-15 * s[0]))
-            return self.Q @ (U[:, :k] @ Vt[:k])
-        U, s, Vt = np.linalg.svd(M, full_matrices=False)
-        k = int(np.count_nonzero(s > 1e-15 * s[0]))
-        return U[:, :k] @ Vt[:k]
+            out = self.Q @ (U[:, :k] @ Vt[:k])
+        else:
+            U, s, Vt = np.linalg.svd(M, full_matrices=False)
+            k = int(np.count_nonzero(s > 1e-15 * s[0]))
+            out = U[:, :k] @ Vt[:k]
+        return (out, float(s.sum())) if nuc else out
 
 
 def lbfgs_ref(P, maxiter=4000):
@@ -278,7 +284,7 @@ class Metric:
 
 
 # ------------------------------------------------------------------ the loop
-def run(fam, cfg, seed, passes, early=True):
+def run(fam, cfg, seed, passes, early=True, stop=False):
     P = G["P"]
     X, n, d, K, lam, b = P.X, P.n, P.d, P.K, P.lam, P.b
     perm_order, step = fam["order"] == "perm", fam["step"]
@@ -318,6 +324,13 @@ def run(fam, cfg, seed, passes, early=True):
         omega = mean + lam * W + dlt / nb
         if step == "lin":
             S = lr * met.apply(omega)
+        elif step == "hyper":                  # normalized hypergradient: <whitened estimator, previous direction>
+            Wh = met.half(omega)
+            U, nuc = P.polar(Wh, nuc=True)
+            if Uprev is not None and nuc > 0:
+                lr *= np.exp(gamma * float(np.vdot(Wh, Uprev)) / nuc)
+            Uprev = U
+            S = lr * met.half(U)
         else:
             U = P.polar(met.half(omega))
             if step == "polar":
@@ -356,6 +369,8 @@ def run(fam, cfg, seed, passes, early=True):
                     break
                 if early and mark is not None and passes <= MARK:
                     break
+                if stop and v <= TARGET:
+                    break
             t0 = time.perf_counter()
     if status == "complete" and pts[-1][0] != grads / n:
         pts.append([grads / n, P.value(W) if not (early and passes <= MARK and mark is not None) else mark])
@@ -368,10 +383,10 @@ def run(fam, cfg, seed, passes, early=True):
 
 
 def task(t):
-    fam, cfg, seed, passes = t
+    fam, cfg, seed, passes = t[:4]
     try:
         with np.errstate(all="ignore"):
-            r = run(FAMILIES[fam], cfg, seed, passes)
+            r = run(FAMILIES[fam], cfg, seed, passes, stop=len(t) > 4)
     except (np.linalg.LinAlgError, FloatingPointError, ValueError) as e:
         r = {"pts": [], "mark": float("inf"), "status": "error: " + type(e).__name__, "hit": None,
              "final": float("inf"), "steps": 0, "sec_upd": 0.0, "sec_setup": 0.0, "sec_refresh": 0.0}
@@ -409,6 +424,13 @@ for _o in ("iid", "perm"):
     FAMILIES[f"tab32-auto/{_o}"] = _fam("tabr", "auto", _o, r=32, m=4000, parent=f"tab32-SAGA/{_o}")
     FAMILIES[f"cov-auto/{_o}"] = _fam("cov", "auto", _o, parent=f"cov-SAGA/{_o}")
     FAMILIES[f"Muon-auto/{_o}"] = _fam("id", "auto", _o)
+    # second automatic rule, added after 'auto' failed at b = 1 and b = 4 (see the note): lr multiplied by
+    # exp(gamma <omega M^(1/2), U_{t-1}> / |omega M^(1/2)|_*), the normalized hypergradient of the step length
+    FAMILIES[f"Muon-hyper/{_o}"] = _fam("id", "hyper", _o)
+    FAMILIES[f"cov-hyper/{_o}"] = _fam("cov", "hyper", _o, parent=f"cov-SAGA/{_o}")
+    FAMILIES[f"cov8-hyper/{_o}"] = _fam("covr", "hyper", _o, r=8, m=4000, parent=f"cov8-SAGA/{_o}")
+    FAMILIES[f"cov-hyper@1/{_o}"] = _fam("cov", "hyper", _o, fixed={"delta": 1.0})
+    FAMILIES[f"cov32-hyper@1/{_o}"] = _fam("covr", "hyper", _o, r=32, m=4000, fixed={"delta": 1.0})
     # post hoc (group E, after groups A-D): polar steps with a damping of their own instead of the one selected for
     # the linear step in the same metric (a third tuning axis explored by hand: not an equal-budget comparison)
     for _dl in (0.1, 0.01):
@@ -416,6 +438,14 @@ for _o in ("iid", "perm"):
         FAMILIES[f"cov32-Muon@{_dl:g}/{_o}"] = _fam("covr", "polar", _o, r=32, m=4000, fixed={"delta": _dl})
     for _dl in (1.0, 0.1):
         FAMILIES[f"cov32-auto@{_dl:g}/{_o}"] = _fam("covr", "auto", _o, r=32, m=4000, fixed={"delta": _dl})
+# rules selected elsewhere, rerun in this harness (group FIX): the paper's and note N3's selections
+FIXED = {"SAGA/iid [paper rule]": ("SAGA/iid", {"lr": 1.25}),
+         "SAGA-Muon/iid [paper rule]": ("SAGA-Muon/iid", {"lr": 0.04, "q": 0.85}),
+         "SAGA-Muon/iid [N3 rule]": ("SAGA-Muon/iid", {"lr": 0.22627416997969524, "q": 0.75}),
+         "cov-SAGA/iid [N3 rule]": ("cov-SAGA/iid", {"lr": 8.192, "delta": 1.6}),
+         "cov-Muon/iid [N3 rule]": ("cov-Muon/iid", {"lr": 0.05656854249492381, "q": 0.85, "delta": 1.6})}
+for _l, (_f, _c) in FIXED.items():
+    FAMILIES[_l] = FAMILIES[_f]
 GROUPS = {
     "A": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5"],
     "B": ["cov-SAGA", "cov-Muon", "cov-auto"],
@@ -423,6 +453,8 @@ GROUPS = {
     "D1": ["tab-SAGA", "tab8-SAGA"],
     "D2": ["Muon-auto", "cov8-SAGA", "cov8-Muon", "cov8-auto"],
     "D3": ["blk16-SAGA"],
+    "H": ["cov32-hyper@1", "cov-hyper@1", "Muon-hyper"],
+    "SH": ["cov-SAGA", "cov-hyper", "cov8-SAGA", "cov8-hyper", "Muon-hyper"],
     "E1": ["cov32-Muon@0.1", "cov32-Muon@0.01", "cov32-auto@1", "cov32-auto@0.1"],
     "E2": ["cov128-SAGA", "cov128-Muon", "cov-Muon@0.1"],
     "T": ["SAGA", "cov-SAGA", "cov-Muon"],                 # test of the pipeline
@@ -436,7 +468,7 @@ def second(fam):
     f = FAMILIES[fam]
     if f["step"] == "polar":
         return "q", QS
-    if f["step"] == "auto":
+    if f["step"] in ("auto", "hyper"):
         return "gamma", GAMMAS
     if f["metric"] == "id":
         return None, (None,)
@@ -459,11 +491,15 @@ def half_steps(name, v):
     return [v / 10 ** 0.5, v * 10 ** 0.5] if name == "delta" else [v / 3 ** 0.5, v * 3 ** 0.5]
 
 
-def tune(fams, pool, log):
-    """Scan, ratio-2 grid, extensions, sqrt-2 refinement; returns {family: record}."""
+def tune(fams, pool, log, preset=None):
+    """Scan, ratio-2 grid, extensions, sqrt-2 refinement; returns {family: record}. With preset = {label: cfg} the
+    tuning is skipped and the given configurations are confirmed (rules selected elsewhere, group FIX)."""
     P = G["P"]
     inherited, rec = {}, {}
     waves = [[f for f in fams if "parent" not in FAMILIES[f]], [f for f in fams if "parent" in FAMILIES[f]]]
+    if preset:
+        waves = []
+        rec = {f: {"tuning": [], "scan": [], "selected": dict(preset[f]), "n_configs": 0, "score": None} for f in fams}
     for wave in waves:
         if not wave:
             continue
@@ -476,12 +512,19 @@ def tune(fams, pool, log):
             rec[f] = {"tuning": [], "scan": []}
 
         def evaluate(cfgs, passes, seeds):
-            tasks = [(f, c, s, passes) for f, c in cfgs for s in seeds]
+            if RULE[0] == "target" and passes >= MARK:        # full-budget runs stopped at the target
+                tasks = [(f, c, s, P.passes, "stop") for f, c in cfgs for s in seeds]
+            else:
+                tasks = [(f, c, s, passes) for f, c in cfgs for s in seeds]
             out = pool.map(task, tasks, chunksize=1)
             res = {}
-            for (f, c, s, _), r in zip(tasks, out):
-                res.setdefault((f, json.dumps(c, sort_keys=True)), []).append(
-                    r["mark"] if passes >= MARK else r["final"])
+            for t, r in zip(tasks, out):
+                if len(t) > 4:                                # passes to the target; a miss is penalized (as N2)
+                    fin = r["final"] if r["status"] == "complete" and np.isfinite(r["final"]) else float("inf")
+                    val = r["hit"] if r["hit"] is not None else P.passes * (1 + max(0.0, np.log10(fin / TARGET)))
+                else:
+                    val = r["mark"] if passes >= MARK else r["final"]
+                res.setdefault((t[0], json.dumps(t[1], sort_keys=True)), []).append(val)
             return res
 
         # scan
@@ -506,7 +549,7 @@ def tune(fams, pool, log):
             for f, c in cfgs:
                 vals = [v if v is not None and np.isfinite(v) else float("inf") for v in
                         res[(f, json.dumps(c, sort_keys=True))]]
-                rec[f]["tuning"].append([c, max(float(np.median(vals)), P.floor)])
+                rec[f]["tuning"].append([c, max(float(np.median(vals)), P.floor if RULE[0] == "mark" else 0.0)])
 
         def best(f):
             return min(rec[f]["tuning"], key=lambda t: t[1])[0]
@@ -575,7 +618,8 @@ def tune(fams, pool, log):
         rec[f]["confirm"]["trace"] = [p for p in tr if p[0] <= 8 or abs(p[0] - round(p[0])) < 1e-9 or p is tr[-1]]
         rec[f]["scan"] = len(rec[f]["scan"])
         name = second(f)[0]
-        rec[f]["tuning_columns"] = ["lr", name, "median value after 16 passes (tuning seeds)"]
+        rec[f]["tuning_columns"] = ["lr", name, "median value after 16 passes (tuning seeds)" if RULE[0] == "mark"
+                                    else "median passes to the target, misses penalized (tuning seeds)"]
         rec[f]["tuning"] = [[float(f"{c['lr']:.5g}"), float(f"{c[name]:.5g}") if name else None,
                              float(f"{v:.3g}") if np.isfinite(v) else None] for c, v in rec[f]["tuning"]]
         log(f"{f}: passes to {TARGET:g}: {hits}")
@@ -584,9 +628,11 @@ def tune(fams, pool, log):
 
 def job(args):
     t00 = time.time()
+    RULE[0] = args.rule
     P = load(args.bench)
     G["P"] = P
-    names = [f"{f}/{o}" for f in GROUPS[args.group] for o in args.orders.split(",")]
+    preset = {l: c for l, (_, c) in FIXED.items()} if args.group == "FIX" else None
+    names = list(preset) if preset else [f"{f}/{o}" for f in GROUPS[args.group] for o in args.orders.split(",")]
     if P.loss != "softmax":
         names = [f for f in names if not f.startswith(("tab", "blk"))]
     kinds = {FAMILIES[f]["metric"] for f in names}
@@ -603,10 +649,11 @@ def job(args):
     workers = args.workers or len(os.sched_getaffinity(0))
     log(f"{len(names)} families, {workers} workers, n={P.n} d={P.d} K={P.K} b={P.b} lam={P.lam:g}")
     with Pool(workers) as pool:
-        rec = tune(names, pool, log)
-    part = RES / f"proto_matrix_part_{args.bench}_{args.group}.json"
+        rec = tune(names, pool, log, preset)
+    tag = "" if RULE[0] == "mark" else " [target rule]"
+    part = RES / f"proto_matrix_part_{args.bench}_{args.group}_{RULE[0]}.json"
     with open(part, "w") as fh:
-        json.dump({"bench": args.bench, "group": args.group, "cost": P.cost, "families": rec,
+        json.dump({"bench": args.bench + tag, "group": args.group, "cost": P.cost, "families": rec,
                    "problem": {"n": P.n, "d": P.d, "K": P.K, "b": P.b, "lam": P.lam, "loss": P.loss,
                                "budget_passes": P.passes}, "seconds": time.time() - t00}, fh)
     log(f"wrote {part.name}")
@@ -634,13 +681,14 @@ def report(_):
         pr = bb["problem"]
         print(f"\n== {bench}: n={pr['n']} d={pr['d']} K={pr['K']} b={pr['b']} lam={pr['lam']:g} "
               f"budget {pr['budget_passes']} passes; cost {json.dumps(bb['cost'])}")
-        print(f"{'family':24s} {'configs':>7s} {'score@16':>9s} {'passes to 1e-6 (seeds 10-14)':>32s} {'median':>7s} "
+        print(f"{'family':28s} {'configs':>7s} {'score@16':>9s} {'passes to 1e-6 (seeds 10-14)':>32s} {'median':>7s} "
               f"{'final':>9s} {'us/upd':>7s} {'setup s':>8s} {'refresh s':>9s}  selected")
-        for f, r in sorted(bb["families"].items(), key=lambda kv: (kv[0].split("/")[1], kv[1]["confirm"]["median_passes"] or 1e9)):
+        for f, r in sorted(bb["families"].items(), key=lambda kv: (kv[0].split("/")[1][:4], kv[1]["confirm"]["median_passes"] or 1e9)):
             c = r["confirm"]
             hits = " ".join("-" if h is None else f"{h:g}" for h in c["passes_to_target"])
             med = "-" if c["median_passes"] is None else f"{c['median_passes']:g}"
-            print(f"{f:24s} {r['n_configs']:7d} {r['score']:9.2e} {hits:>32s} {med:>7s} {c['final_median']:9.1e} "
+            sc = "-" if r["score"] is None else f"{r['score']:.2e}"
+            print(f"{f:28s} {r['n_configs']:7d} {sc:>9s} {hits:>32s} {med:>7s} {c['final_median']:9.1e} "
                   f"{c['us_per_update']:7.0f} {c['setup_s']:8.3f} {c['refresh_s']:9.3f}  "
                   + json.dumps({k: float(f"{v:.4g}") for k, v in r["selected"].items()}))
 
@@ -664,7 +712,13 @@ def timing(args):
     out = {"node_note": "one process, one BLAS thread, 3 passes, seed 10", "sigma_s": t1 - t0, "eigh_s": t2 - t1,
            "full_gradient_s": t3 - t2, "families": {}}
     print(f"X^T X / n: {t1 - t0:.3f} s, eigh: {t2 - t1:.3f} s, one full gradient: {t3 - t2:.3f} s")
-    for f, r in bb["families"].items():
+    keys = ["SAGA/iid", "SAGA-Muon/iid", "std-SAGA/iid", "diagG-SAGA-p0.5/iid", "cov-SAGA/iid", "cov-SAGA/perm",
+            "cov-Muon/perm", "cov-auto/perm", "cov32-SAGA/perm", "cov32-Muon/perm", "cov32-auto@1/perm",
+            "SAGA-Muon/perm", "tab-SAGA/perm", "tab32-SAGA/perm", "tab32-auto/perm"]
+    for f in keys:
+        if f not in bb["families"]:
+            continue
+        r = bb["families"][f]
         res = run(FAMILIES[f], r["selected"], 10, 4.0, early=False)
         out["families"][f] = {"us_per_update": 1e6 * res["sec_upd"], "setup_s": res["sec_setup"],
                               "refresh_s": res["sec_refresh"]}
@@ -688,6 +742,7 @@ def main():
     j.add_argument("--group", required=True)
     j.add_argument("--orders", default="iid,perm")
     j.add_argument("--workers", type=int, default=0)
+    j.add_argument("--rule", default="mark", choices=("mark", "target"))
     for name in ("merge", "report", "ref"):
         sub.add_parser(name)
     tm = sub.add_parser("timing")

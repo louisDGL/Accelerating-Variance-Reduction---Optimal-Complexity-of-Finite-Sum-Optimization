@@ -99,7 +99,10 @@ def run(cfg, seed, passes):
         cur = N.residual_rows(Xb @ W.T, y[idx])
         delta = (cur - R[idx]).T @ Xb
         omega = mean + LAM * W + delta / len(idx)
-        W -= lr * apply_metric(omega, M)
+        S = lr * apply_metric(omega, M)
+        if M.ndim == 3:                          # class blocks differ: project the step on the gauge subspace
+            S -= S.mean(axis=0, keepdims=True)
+        W -= S
         mean += delta / n
         R[idx] = cur
         steps += 1
@@ -163,12 +166,12 @@ def stage_configs(stage):
                     out.append({"order": order, "metric": "hess-opt", "tau": tau, "lr": lr})
     elif stage == 2:
         for order in ("iid", "rr"):
-            for tau in (0.0, 1e-3, 1e-2):
+            for tau in (1e-3, 1e-2):
                 for refresh in ([2], [2, 3, 5], [2, 3, 4, 6, 8, 12]):
-                    for lr in (0.0625, 0.125, 0.25, 0.5):
+                    for lr in (0.015625, 0.03125, 0.0625, 0.125, 0.25):
                         out.append({"order": order, "metric": "hess-table", "tau": tau, "refresh": refresh, "lr": lr})
             for sub in (2000, 8000):
-                for lr in (0.0625, 0.125, 0.25, 0.5):
+                for lr in (0.015625, 0.03125, 0.0625, 0.125, 0.25):
                     out.append({"order": order, "metric": "hess-table", "tau": 1e-3, "refresh": [2, 3, 5], "sub": sub,
                                 "lr": lr})
     else:

@@ -742,5 +742,40 @@ def main():
     print(f"\n[total {time.time() - t_start:.0f} s] wrote {os.path.relpath(OUT, ROOT)}")
 
 
+def review():
+    """Contradiction phase (2026-12-22, editor): checks asked by the referees, merged into the key "review" of the
+    result file without recomputing the rest (one core, about two minutes):
+        OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 nice -n 19 python3 adam/checks/t2_constants.py --review
+    (i) rare events outside beta1 = 0.9: exact p_eq/pi (Poisson limit) against 1 - C/lambda at x = lambda/(1-beta2);
+    (ii) oracle correction at a short memory, (beta1, beta2) = (0, 0.9), Exp(1)-1 noise, b = 1."""
+    t_start = time.time()
+    with open(OUT) as f:
+        res = json.load(f)
+    out = {"rare": [], "oracle": []}
+    print("== review (i): rare events, exact p_eq/pi against 1 - C/lambda")
+    for (b1, b2, x) in [(0.99, 0.99, 0.69), (0.99, 0.99, 1.12), (0.99, 0.99, 1.25), (0.0, 0.99, 0.69),
+                        (0.0, 0.99, 0.8), (0.9, 0.9, 1.0), (0.9, 0.9, 1.12)]:
+        C = gauss_C(b1, b2)[2]
+        lam_p = x * (1 - b2)
+        r = rare_zero(b1, b2, lam_p)
+        law = 1 - C / lam_p
+        out["rare"].append({"b1": b1, "b2": b2, "x": x, "lam": lam_p, "C": C, "ratio_exact": r, "first_order": law,
+                            "rel_err": law / r - 1})
+        print(f"b1={b1} b2={b2} x={x}: p_eq/pi exact={r:.6f} law={law:.6f} rel. error of the law={law / r - 1:+.4f}",
+              flush=True)
+    print("== review (ii): oracle correction at (0, 0.9)")
+    r = task(("corrected", 0.0, 0.9))
+    out["oracle"].append(r)
+    print(f"b1=0.0 b2=0.9: zero of Adam's field {r['zero_adam']:.6e}, of the corrected field "
+          f"{r['zero_corrected']:.6e} (ratio {r['ratio']:+.4f})")
+    res["review"] = out
+    with open(OUT, "w") as f:
+        json.dump(res, f, indent=1)
+    print(f"[review {time.time() - t_start:.0f} s] merged key 'review' into {os.path.relpath(OUT, ROOT)}")
+
+
 if __name__ == "__main__":
-    main()
+    if "--review" in sys.argv:
+        review()
+    else:
+        main()

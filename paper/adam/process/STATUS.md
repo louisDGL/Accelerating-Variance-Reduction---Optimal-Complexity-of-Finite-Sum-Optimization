@@ -361,6 +361,35 @@ caveat resolved). All statements are numerical, on one draw per instance.
   damping sits at the edge of its grid in 4 cells (recipe against B-SAGA at least squares b = 1 not settled); the
   softmax cells were not retuned with 300 passes; costs are counted in passes only.
 
+### N3, ridge softmax regression on MNIST (`paper/adam/notes/n3_mnist.md`) — reviewed 2026-12-22
+
+Review: one referee (8 findings: 7 valid, 1 partly; harness read line by line, six stored runs rerun on another node
+and identical at all 72 checkpoints, equal-budget retuning on the cluster), editor, last checker. All statements are
+numerical: one dataset, lambda = 1e-4, b = 128, passes of component gradients to an objective gap of 1e-6, medians
+over 5 seeds.
+
+- **The harness is correct (high confidence)**: estimator, table, counting of passes, polar map, gauge projection,
+  Adam ratio, diagonal metrics. It reproduces the paper's numbers exactly (SAGA 58, SAGA-Muon 23).
+- **Ranking, confirmed under equal local budgets** (15 configurations per method on the same grid structure,
+  7 seeds): Adam(0.9, 0.99) in whitened coordinates 18; covariance-metric SAGA 19; sign and polar steps in whitened
+  coordinates 19; SAGA-Muon re-tuned 21; Adam(0.7, 0.7) in pixel coordinates 23; SAGA 58. Paired by seed, whitened
+  Adam is 3 passes ahead of SAGA-Muon and 1 to 2 ahead of covariance-metric SAGA. Scope: the equal-budget grids are
+  centred on the configurations found by the first, unequal tuning.
+- **No coordinatewise step in pixel coordinates beats SAGA-Muon** (best 23 against 21).
+- **The whitening carries the gain, not the map** (heuristic reading of the numbers above): once the features are
+  whitened, every map reaches 1e-6 in 17 to 20 passes.
+- **In time, no whitened method beats SAGA-Muon**: loop time to 1e-6 is 1.45 times SAGA-Muon's for covariance-metric
+  SAGA and 2.35 to 2.8 times for the whitened Adam, sign and polar steps (one timing each, about 15 % uncertain),
+  plus 0.67 s to compute the covariance. Adam(0.7, 0.7) in pixel coordinates is the cheapest per update (0.77 of
+  SAGA-Muon) and reaches 1e-6 in about 4.4 s against 5.2 s (one timing, low confidence).
+- **Refuted and removed**: "Adam(beta, beta) stalls near 1e-9". The level came from the cooldown selected for 1e-6;
+  with a slower cooldown the same method reaches 1.5e-12 (one seed). No floor.
+- **Diagonal metrics lag** (37 to 41 passes): real, not a bug; MNIST pixels are correlated (diagonal scaling lowers
+  the condition number of the covariance from 3.8e5 to 1.2e4 only). Heuristic explanation.
+- AdamSAGA at constant lr = 0.002 fluctuates at 4.3e-4 to 6.2e-4 (other rates not run to 65 passes). Adam with a raw
+  second moment diverges as specified (the second moment is zero on pixels absent from the first batches).
+- Full-batch L-BFGS is far behind every table method (gap 6.6e-3 after 65 evaluations).
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -436,3 +465,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:15. Contradiction of O1 ended: theorem proved, but for bounded rules it is Hoeffding (1977, Thm 2A); two false sentences removed; four statements added by the editor and checked. Public datasets for the benchmark fetched by `adam/tools/get_data.py` (13 LIBSVM sets, kept out of the repository).
 - 2026-12-22 20:21. Review of N2 ended: negative verdict on table-fed Adam steps confirmed on the paper's instances; the "unexplained stall" was a horizon effect; ratios and scopes corrected.
 - 2026-12-22 20:28. T5 returned (rare events with random arrivals: exact scaling law 1 - kappa/2, collapse threshold, remedies). Its contradiction is launched (five agents).
+- 2026-12-22 20:35. Review of N3 ended: harness correct, ranking confirmed under equal local budgets (whitened Adam 18, covariance-metric SAGA 19, SAGA-Muon 21, SAGA 58); no whitened method beats SAGA-Muon in time; the "stall near 1e-9" was the cooldown.

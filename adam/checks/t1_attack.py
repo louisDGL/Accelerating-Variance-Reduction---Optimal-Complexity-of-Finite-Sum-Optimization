@@ -1,21 +1,26 @@
 """Numerical attack on note T1 (paper/adam/notes/t1_convergence.tex), written independently of t1_monotone.py.
 
 Own evaluators (no import of the author's functions):
-  enum_phi : exact enumeration of the r^K newest lags of a finitely supported noise; the history is summarized by
+  Hist.phi : exact enumeration of the r^K newest lags of a finitely supported noise; the history is summarized by
              three numbers per history (M = sum w_k xi_k, A = sum u_k xi_k, Q = sum u_k xi_k^2), so that for every G
              m = G + M (tail lags: their mean) and v = G^2 + 2 G A + Q + b2^K sigma^2 (tail: its mean);
   mc_phi   : stationary representation with K i.i.d. lags (any law), common random numbers across G;
   adam_run : Adam itself (numba), m_0 = v_0 = 0, no bias correction, convention 0/0 = 0.
 
-Sections (run all, or name them on the command line):
-  zeros  : zeros of Examples B, C and the second law of Section "Several zeros" (claimed values in the note);
-  dyn    : Adam runs of Example B (small steps, 24 seeds, two starts, eps = 0 and 1e-5) and large steps;
-  over   : Proposition "overshoot": D, the bound 23 R^3/G^3 for G >= 6R, overshoot above 1, threshold 0.2168;
-  pot    : Proposition "potential" numbers (zeros 0.191079, 0.119527, 0.183674, 0.130812; dPsi/dG = phi; 2D limit);
-  thm    : dynamic checks of Theorems A (lattice law whose zero is minus an atom; heavy tail), B (eps > 0, far
-           start, dependent coordinates, non-quadratic F) and D (eps = 0, atomless laws, inside/outside (AC));
-  opt3   : optimizer search of three zeros at beta2 = 1e-4 ... 1e-1 inside beta1^2 < beta2;
-  mono   : search of a non-monotone field with beta1 <= beta2 (Conjecture "monotone").
+Sections (run all, or name them on the command line; times on one core):
+  zeros  (5 s)   zeros of Examples B, C and of the second law of Section "Several zeros", phi at the claimed zeros;
+  dyn    (3 min) Adam runs of Example B (24 seeds, two starts, small and large steps, eps = 0 and 1e-5);
+  over   (10 s)  Proposition "overshoot": D, the bound 23 R^3/G^3 for G >= 6R, overshoot above 1, beta2* = 0.2168;
+  pot    (2 min) Proposition "potential": zeros 0.191079, 0.119527, 0.183674, 0.130812; dPsi/dG = phi; 2D limit;
+  thm    (1 min) Theorems A (lattice law whose zero is minus an atom; Pareto(2.5) tail), B (eps > 0, far start,
+                 dependent coordinates, non-quadratic F) and D (eps = 0, atomless laws, inside/outside (AC));
+  btrend (3 min) Theorem B check against the horizon (16 seeds);
+  sign   (5 s)   Theorem A at beta = 0 (sign descent) with an interval of minimizers;
+  ex1e4  (20 s)  a law of the note's targeted family with three zeros at beta2 = 1e-4, beta1 = 0.99e-2;
+  opt3, opt3b, opt3c (4-20 min each)  optimizer searches of three zeros for beta2 = 1e-5 ... 1e-1;
+  mono, mono2 (4 min, 1 min)  searches of a non-monotone field with beta1 <= beta2 (Conjecture "monotone").
+Heavy sections through the cluster helper, e.g.
+  python3 adam/tools/cluster.py run -c 2 -t 20 -- python3 adam/checks/t1_attack.py opt3c
 Run from the repository root:  OPENBLAS_NUM_THREADS=1 nice -n 19 python3 adam/checks/t1_attack.py [sections]
 Writes adam/results/t1_attack.json (merged with the sections already stored).
 """
@@ -693,12 +698,41 @@ def sec_ex1e4(res):
     res["ex1e4"] = row
 
 
+def sec_table(res):
+    print("== search table of the note, recomputed cell by cell with the own evaluator on the note's laws and grid ==",
+          flush=True)
+    sys.path.insert(0, os.path.join("adam", "checks"))
+    import t1_monotone as T1  # used ONLY for the definition of the test set (laws, centring, grid), not to evaluate
+    laws = T1.make_laws(280)
+    claimed = {(0.1, 0.02): 54, (0.2, 0.05): 49, (0.3, 0.1): 22, (0.1, 0.05): 0, (0.2, 0.1): 0, (0.0, 0.1): 0,
+               (0.1, 0.1): 0}
+    out = []
+    for (b1, b2), cl in claimed.items():
+        K = {0.02: 6, 0.05: 7, 0.1: 8}[b2]
+        n = nonmono = multi = 0
+        worst = 0.0
+        for (a, p) in laws:
+            a, p = T1.center(a, p)
+            Gs = T1.g_grid(a)
+            vals = Hist(a, p, b1, b2, K).phi(Gs)
+            dec = float(np.min(np.diff(vals)))
+            n += 1
+            nonmono += dec < -1e-6
+            multi += len(sign_changes(Gs, vals)) > 1
+            worst = min(worst, dec)
+        out.append(dict(b1=b1, b2=b2, K=K, laws=n, nonmono=nonmono, claimed_nonmono=cl, multi=multi,
+                        largest_decrease=-worst))
+        print(f"  (b1,b2)=({b1},{b2}): {nonmono} of {n} non-monotone (claimed {cl}), {multi} with several sign changes, "
+              f"largest decrease {-worst:.4f}", flush=True)
+    res["table"] = out
+
+
 def sec_opt3(res):
     print("== optimizer search of three zeros inside b1^2 < b2 (three-point family of the note, then four atoms) ==")
     out = []
     rng = np.random.default_rng(5)
     for b2 in (1e-5, 1e-4, 1e-3, 1e-2, 1e-1):
-        K = max(3, int(math.ceil(12 / math.log10(1 / b2))))
+        K = min(6, max(3, int(math.ceil(12 / math.log10(1 / b2)))))
         best = (-1.0, None)
         for start in range(12):
             r0 = rng.uniform(0.7, 0.99)
@@ -763,7 +797,7 @@ def sec_mono(res):
     res["mono"] = dict(cases=n_cases, worst_increment=worst[0], worst_case=worst[1])
 
 
-SECTIONS = dict(ex1e4=sec_ex1e4, mono2=sec_mono2, btrend=sec_btrend, opt3c=sec_opt3c, opt3b=sec_opt3b, sign=sec_sign, zeros=sec_zeros, dyn=sec_dyn, over=sec_over, pot=sec_pot, thm=sec_thm, opt3=sec_opt3, mono=sec_mono)
+SECTIONS = dict(table=sec_table, zeros=sec_zeros, ex1e4=sec_ex1e4, sign=sec_sign, btrend=sec_btrend, mono2=sec_mono2, opt3c=sec_opt3c, opt3b=sec_opt3b, dyn=sec_dyn, over=sec_over, pot=sec_pot, thm=sec_thm, opt3=sec_opt3, mono=sec_mono)
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(SECTIONS)

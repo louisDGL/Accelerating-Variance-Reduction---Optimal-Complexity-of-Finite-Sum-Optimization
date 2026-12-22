@@ -528,6 +528,84 @@ class ImbalancedLogistic:
         return {k: np.array(v) for k, v in out.items()}
 
 
+# ================================================================================================ problem S3
+MNIST = os.path.join(ROOT, "_scratch", "neurips_review", "repro", "data", "mnist.npz")
+
+
+class MnistZipf:
+    """Ridge softmax regression on MNIST (pixels/255 plus a constant feature; lambda = 1e-4 on all weights) with the
+    classes subsampled to a Zipf profile: the class of rank k (random order, instance seed) keeps round(nmax k^-s)
+    training images.  Streaming minibatches drawn with replacement from this set; metric: F(theta) - F*, F the full
+    regularized objective on the set (the population of the stream), F* from L-BFGS (passed in cfg).  W_0 = 0."""
+
+    def __init__(self, b=128, T=5000, s=2.0, nmax=6000, lam=1e-4, inst=0, Fstar=None):
+        d = np.load(MNIST)
+        X = d["x_train"].reshape(-1, 784).astype(float) / 255.0
+        y = d["y_train"].astype(int)
+        rng = np.random.default_rng(inst)
+        order = rng.permutation(10)
+        Xs, ys = [], []
+        for rank, cls in enumerate(order):
+            idx = np.where(y == cls)[0]
+            nk = int(round(nmax * (rank + 1) ** (-s)))
+            sel = rng.choice(idx, size=min(nk, len(idx)), replace=False)
+            Xs.append(X[sel])
+            ys.append(np.full(len(sel), rank))
+        self.X = np.hstack([np.vstack(Xs), np.ones((sum(len(a) for a in ys), 1))])
+        self.y = np.concatenate(ys)
+        self.n, self.p = self.X.shape
+        self.K, self.lam, self.b, self.T = 10, lam, b, T
+        self.P = self.K * self.p
+        self.freq = np.bincount(self.y, minlength=10) / self.n
+        self.rare = np.array([9])
+        self.Fstar = Fstar
+
+    def init(self, R):
+        return np.zeros((R, self.P))
+
+    def stream(self, seeds):
+        rngs = [np.random.default_rng([int(sd), self.b, 404]) for sd in seeds]
+        while True:
+            yield np.stack([r.integers(0, self.n, size=self.b) for r in rngs])
+
+    def grad(self, theta, idx_rows):
+        R = theta.shape[0]
+        K, p, b = self.K, self.p, self.b
+        W = theta.reshape(R, K, p)
+        X = self.X[idx_rows]                            # (R, b, p)
+        L = np.matmul(X, W.transpose(0, 2, 1))
+        L -= L.max(axis=2, keepdims=True)
+        P = np.exp(L)
+        P /= P.sum(axis=2, keepdims=True)
+        P[np.arange(R)[:, None], np.arange(b)[None, :], self.y[idx_rows]] -= 1.0
+        g = np.matmul(P.transpose(0, 2, 1), X) / b + self.lam * W
+        return g.reshape(R, K * p)
+
+    def full(self, w):
+        W = w.reshape(self.K, self.p)
+        L = self.X @ W.T
+        L -= L.max(axis=1, keepdims=True)
+        lse = np.log(np.exp(L).sum(axis=1))
+        f = float(np.mean(lse - L[np.arange(self.n), self.y]) + 0.5 * self.lam * np.dot(w, w))
+        P = np.exp(L - lse[:, None])
+        P[np.arange(self.n), self.y] -= 1.0
+        return f, ((P.T @ self.X) / self.n + self.lam * W).ravel(), np.exp(L - lse[:, None])
+
+    def solve(self):
+        from scipy.optimize import minimize
+        res = minimize(lambda w: self.full(w)[:2], np.zeros(self.P), jac=True, method="L-BFGS-B",
+                       options=dict(maxiter=5000, ftol=1e-15, gtol=1e-10, maxcor=30))
+        return float(res.fun), float(np.linalg.norm(res.jac)), int(res.nit)
+
+    def metrics(self, theta):
+        ex, rm = [], []
+        for i in range(theta.shape[0]):
+            f, _, P = self.full(theta[i])
+            ex.append(f - self.Fstar)
+            rm.append(float(P[:, self.rare].sum(axis=1).mean() / self.freq[self.rare].sum() - 1))
+        return dict(excess=np.array(ex), rare_relmass=np.array(rm))
+
+
 # ================================================================================================ runner
 def run(problem, method, lrs, seeds, checkpoints=()):
     """Runs len(lrs) x len(seeds) copies at once (rows); common random numbers across methods and lrs."""
@@ -616,6 +694,9 @@ def _task(args):
     if part == "s1":
         prob = Unigram(**cfg)
         key = "kl"
+    elif part == "s3":
+        prob = MnistZipf(**cfg)
+        key = "excess"
     else:
         prob = ImbalancedLogistic(**cfg)
         key = "excess"
@@ -674,6 +755,12 @@ def summarize(res, key):
 def part_sx(args, part):
     if part == "s1":
         cfgs = [dict(V=args.V, s=1.0, b=b, T=args.T) for b in args.bs]
+    elif part == "s3":
+        base = MnistZipf(b=args.bs[0], T=args.T)
+        fstar, gn, nit = base.solve()
+        print(f"MNIST-Zipf: n = {base.n}, class frequencies {np.round(base.freq, 4).tolist()}, F* = {fstar:.12f} "
+              f"(L-BFGS, |grad| = {gn:.2e}, {nit} iterations)", flush=True)
+        cfgs = [dict(b=b, T=args.T, Fstar=fstar) for b in args.bs]
     else:
         cfgs = [dict(K=100, d=20, s=1.2, r=3.0, b=b, T=args.T) for b in args.bs]
         if args.inst is not None:                      # fresh instance (pre-registered re-test)
@@ -703,6 +790,7 @@ def part_sx(args, part):
 
 def print_res(res, part):
     key = "kl" if part == "s1" else "excess"
+    part = part[:2]
     mu, se = summarize(res, key)
     rm, rse = summarize(res, "rare_relmass")
     print(f"[{part} b={res['cfg']['b']}] {res['method']:<18} lr={res['lr']:.4g} configs={res['n_configs']} "
@@ -711,7 +799,7 @@ def print_res(res, part):
 
 
 def show(data):
-    for part0 in sorted(k for k in data if k[:2] in ("s1", "s2")):
+    for part0 in sorted(k for k in data if k[:2] in ("s1", "s2", "s3")):
         if part0 not in data:
             continue
         part = part0[:2]
@@ -784,11 +872,11 @@ def main():
         res = part_mflimit(args)
     elif args.part == "s1truth":
         res = part_s1truth(args, data)
-    elif args.part in ("s1", "s2"):
+    elif args.part in ("s1", "s2", "s3"):
         if args.bs is None:
-            args.bs = [64, 512] if args.part == "s1" else [32, 256]
+            args.bs = {"s1": [64, 512], "s2": [32, 256], "s3": [32, 128]}[args.part]
         if args.T is None:
-            args.T = 20000 if args.part == "s1" else 10000
+            args.T = {"s1": 20000, "s2": 10000, "s3": 5000}[args.part]
         res = part_sx(args, args.part)
     else:
         raise SystemExit("unknown part")

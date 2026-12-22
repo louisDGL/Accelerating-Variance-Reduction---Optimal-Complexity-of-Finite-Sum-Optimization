@@ -112,13 +112,12 @@ first-order offset of T2 (orchestrator seed S6, `skew_*` below); cap active on c
 - Kunstner et al., arXiv:2402.19449 (abstract read): heavy-tailed class imbalance on linear models, Adam vs GD; S2 is
   of this type. Han, Song, Park 2026 (raise eps on rare-token output embeddings) and Kassinos 2025 (Kourkoutas-Beta,
   dynamic beta2): SciSpace summaries only, unverified.
-- Queries (arXiv API, 22 Dec): abs "error feedback" AND clipping AND adaptive / AND bias; ADOPT AND Adam AND clipping;
+- Queries (arXiv API, 22 Dec): "error feedback" AND clipping AND adaptive / AND bias; ADOPT AND Adam AND clipping;
   Adam AND "rare tokens"; Adam AND "heavy-tailed class imbalance"; Adam AND "class imbalance" AND "second moment";
   "beta_2" AND Adam AND rare; skewness AND Adam AND bias AND optimizer; "third moment" AND Adam; "higher-order
   moments" AND "adaptive optimizer"; Adam AND "skewed noise"; Adam AND "stationary bias" AND correction; "error
-  feedback" AND ADOPT. SciSpace: two natural-language queries (skewness correction in Adam; remedies for rare-token
-  underestimation). **Not found:** an additive skewness offset in an adaptive method, a cap at sigma^4/|kappa_3|, the
-  identity of Section 2.
+  feedback" AND ADOPT; SciSpace: skewness correction in Adam; remedies for rare-token underestimation. **Not found:**
+  an additive skewness offset in an adaptive method, a cap at sigma^4/|kappa_3|, the identity of Section 2.
 
 ## 4. Measurements (all numerical; tuning: lr only, ratio-2 grid of 7, extended at an edge, then +-sqrt(2): 9 to 12
 configurations for EVERY method; criterion: mean final metric over seeds 0, 1; report: seeds 10-14, mean +- s.e.;
@@ -194,20 +193,30 @@ of a short second-moment memory.
 
 Fresh S2 instance (`--inst 777`), b = 128 and 256, same protocol. Single design variant: SkewCap-fast (0.95, 0.95).
 Success criterion: lower mean excess loss than every baseline run (AMSGrad, Adam (0.9, 0.999), (0.9, 0.99),
-(0.95, 0.95), SGD + momentum, ADOPT (0.999)) at BOTH batch sizes. Result: RESULT_PLACEHOLDER
+(0.95, 0.95), SGD + momentum, ADOPT (0.999)) at BOTH batch sizes. **Result: met** (part s2_pre). b = 128: SkewCap
+0.0035229 +- 3.6e-5; best baseline AMSGrad 0.0035822 (-1.7 %, paired t = -1.9 on 4 dof, 4 of 5 seeds), Adam (0.9,
+0.999) 0.0036240 (-2.8 %, 5/5), Adam (0.9, 0.99) 0.0037043, SGD 0.0041007, Adam (0.95, 0.95) 0.0058758, ADOPT
+(0.999) 0.0742 (unstable). b = 256: SkewCap 0.0018976 +- 4.0e-5; best baseline Adam (0.9, 0.99) 0.0019642 (-3.4 %,
+t = -6.8, 5/5), Adam (0.9, 0.999) 0.0019694, AMSGrad 0.0019970 (-5.0 %, t = -13.5), SGD 0.0022473, Adam (0.95,
+0.95) 0.0025036, ADOPT (0.999) 0.118 +- 0.12. (Not pre-registered, same run: SkewCap-fast (0.9, 0.99) 0.0034936 and
+0.0019070.) Caveat: I chose b = 128, 256 knowing that at b = 32 this variant loses by 94 % (Section 4).
+
+Second pre-registered test (registered at 20:34, before the run; job ds-s3): ridge softmax regression on MNIST with
+classes subsampled to a Zipf profile (part s3: class of rank k keeps round(6000 k^-2) images, n = 9141, rarest class
+0.66 %; intercept added; lambda = 1e-4; T = 5000; b = 32 and 128; metric F - F*, F* by L-BFGS to |grad| = 1.7e-8).
+Variants SkewCap-fast (0.95, 0.95) and (0.9, 0.99); a gain is claimed only if one of them has a lower mean than every
+baseline at both b. Result: S3_PLACEHOLDER
 
 ## 6. Risks
 
-Five seeds, one instance per problem, two batch sizes, convex models only; tuning budgets are equal in lr but the
-design had 9 variants (and I chose `bs`, the cap and the centring after seeing S1/S2 runs of the uncapped offset):
-the S2 b = 256 win is the best of 9 and must be re-measured with a pre-registered single variant. The rare decile of
-S1 is still converging from above at T = 10^4 for every unbiased method, so S1 from z_0 = 0 tests speed more than
-bias; the truth-start runs test bias but use rates tuned elsewhere. No deep network, no LLM-style (0.9, 0.95)
-training, where a short memory is chosen for stability and the repair would matter most.
+Five seeds, one or two instances per problem, convex models only; equal tuning in lr, but the design had 9 variants
+and I fixed `bs`, the cap and the centring after pilot runs of the uncapped offset (hence the two pre-registered
+tests). S1 from z_0 = 0 tests speed more than bias (the rare decile is still converging from above at T = 10^4);
+the truth-start runs test bias at rates tuned elsewhere. No deep network or LLM-style (0.9, 0.95) training, where a
+short memory is chosen for stability and the repair would matter most. The S2 gains (2-5 %) are small.
 
 ## 7. Next steps
 
-(1) Replace `min(kappa/2, 1)` by the exact finite-beta2 table of rho from the evaluator (closes the 0.87-1.18 gap);
-(2) pre-register SkewCap-fast (0.95, 0.95) and re-run S2 on fresh instances and on MNIST with Zipf-subsampled
-classes; (3) test on the output layer of a small language model trained with (0.9, 0.95), against Adam (0.9, 0.999)
-and AMSGrad; (4) review of the identity of Section 2 by T5.
+(1) exact finite-beta2 rho table in place of `min(kappa/2, 1)`; (2) more instances, MNIST/CIFAR features, b = 32-64
+with a longer moment memory; (3) the output layer of a small language model trained with (0.9, 0.95) against Adam
+(0.9, 0.999) and AMSGrad; (4) review of the identity of Section 2 by T5 and of the code by a second agent.

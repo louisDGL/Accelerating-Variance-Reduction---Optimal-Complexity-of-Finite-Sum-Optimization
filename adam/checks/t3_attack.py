@@ -15,7 +15,8 @@ Noise of the note: samples in {-1, 2} with probabilities 2/3, 1/3 (sigma^2 = 2, 
 mean is xi = (3 K - b)/b, K ~ Bin(b, 1/3); sampling without replacement: K ~ Hypergeom(300, 100, b).
 
 Usage (repository root):  python3 adam/checks/t3_attack.py [mode ...]
-  modes: valid, gauss, inf, trunc, fit, small, beta2to1, wor, dither, boundary, all  (default all)
+  modes: valid, gauss, inf, trunc, fit, small, beta2to1, wor, wor2, dither, boundary, scan, extra, skew, misc, all
+  (default all; all = every mode, about 25 minutes on one core; FIT_KS=2,3 restricts the mode fit)
 Results are printed and stored in adam/results/t3_attack.json (small).
 """
 import json
@@ -438,6 +439,65 @@ def mode_skew(A):
     RES["skew"] = out
 
 
+def mode_misc(A):
+    """beta2 = 0 lock-in (sign descent, exact binomial), the binomial fact of Remark nonunif, the jump formula of
+    Lemma elem (v) by enumeration, and a cross-check of phi against adam/lab/meanfield.py (another agent's code)."""
+    out = {}
+    lock = {}
+    for b in (9, 10, 11, 30, 31, 32, 99, 100, 101, 300, 301, 302, 999, 1000, 1001, 3000, 3001, 3002, 9999, 10000,
+              10001, 30000, 30001, 30002):
+        at = 3.0 * np.arange(b + 1) - b
+        p = binom.pmf(np.arange(b + 1), b, 1.0 / 3.0)
+        ss = np.linspace(-2.5, 2.5, 5001)
+        ph = np.array([p[at > -s].sum() - p[at < -s].sum() for s in ss])
+        ch = np.nonzero(np.sign(ph[:-1]) * np.sign(ph[1:]) <= 0)[0]
+        lock[b] = sorted(set(float(np.round(ss[i], 2)) for i in ch))
+    say("misc: beta2=0 (sign descent) sign change of phi at bG = %s" % lock)
+    q = np.arange(0, 10001)
+    v = binom.cdf(q, 3 * q + 1, 1.0 / 3.0)
+    say("misc: min over b=3q+1<=30001 of P(Bin(b,1/3)<=q) = %.6f (> 1/2: %s)" % (v.min(), bool((v > 0.5).all())))
+    jumps = []
+    for (b, b1, b2, k, G) in ((4, 0.5, 0.5, 2, 1.0), (4, 0.5, 0.5, 3, 1.0), (5, 0.0, 0.3, 2, 0.4), (6, 0.9, 0.2, 3, 0.5)):
+        x, p = lattice_law(b)
+        P = p[np.argmin(abs(x + G))]
+        w = [(1 - b1) * b1 ** j for j in range(k)]
+        u = [(1 - b2) * b2 ** j for j in range(k)]
+        pred = 2 * P ** k * sum(w) / math.sqrt(sum(u))
+        jump = phi_enum(G + 1e-9, x, p, b1, b2, k) - phi_enum(G - 1e-9, x, p, b1, b2, k)
+        jumps.append([b, b1, b2, k, G, jump, pred])
+        say("misc: jump of phi_{b,k} at an atom: b=%d b1=%g b2=%g k=%d G=%g: %.8f, Lemma elem (v): %.8f" % (
+            b, b1, b2, k, G, jump, pred))
+    cross = []
+    try:
+        sys.path.insert(0, os.path.join("adam", "lab"))
+        import meanfield as mf
+        for (b, b1, b2, s) in ((3001, 0.0, 0.5, 0.1096), (300, 0.5, 0.5, 0.2), (31, 0.9, 0.9, 0.03),
+                               (1000, 0.0, 0.01, 0.5), (30, 0.0, 0.001, 0.9)):
+            law = mf.lattice_batch_law([-1.0, 2.0], [2 / 3, 1 / 3], b)
+            a = mf.phi_exact(law, s / b, b1, b2)
+            a = a[0] if isinstance(a, tuple) else a
+            x, p = lattice_law(b)
+            mine = phi_lap(s / b, x, p, b1, b2)
+            cross.append([b, b1, b2, s, float(a), mine])
+            say("misc: phi at bG=%g, b=%d, (%g,%g): meanfield.py %.15e, this script %.15e, diff %.1e" % (
+                s, b, b1, b2, a, mine, abs(a - mine)))
+    except Exception as exc:                      # the other agent's module may change; not needed for the rest
+        say("misc: meanfield.py cross-check skipped (%s)" % exc)
+    gtr = []
+    for (b1, b2) in ((0.0, 0.5), (0.5, 0.5), (0.9, 0.5), (0.5, 0.1), (0.9, 0.9)):
+        C, J, T = gauss_C(b1, b2)
+        row = []
+        for K in (6, 10, 20, 40):
+            CK, JK, TK = gauss_C(b1, b2, lags=K)
+            row.append([K, (abs(JK - J) + abs(TK - T)) / (b1 ** K + b2 ** K)])
+        gtr.append([b1, b2, row])
+        say("misc: Lemma gauss (ii) (|J_K-J|+|T_K-T|)/(b1^K+b2^K) at (%g,%g), K=6,10,20,40: %s" % (
+            b1, b2, " ".join("%.3g" % r[1] for r in row)))
+    out = {"lock_in": {str(k): v for k, v in lock.items()}, "min_median_prob": float(v.min()), "jumps": jumps,
+           "meanfield_cross": cross, "gauss_trunc_ratio": gtr}
+    RES["misc"] = out
+
+
 def _stationary_v(rng, n, G, b, b2, nlag):
     x = (3.0 * rng.binomial(b, 1 / 3, size=(n, nlag)) - b) / b
     u = (1 - b2) * b2 ** np.arange(nlag)
@@ -546,8 +606,8 @@ def mode_extra(A):
 def main():
     modes = sys.argv[1:] or ["all"]
     if "all" in modes:
-        modes = ["valid", "gauss", "inf", "trunc", "fit", "small", "beta2to1", "wor", "dither", "boundary", "scan",
-                 "extra"]
+        modes = ["valid", "gauss", "inf", "trunc", "fit", "small", "beta2to1", "wor", "wor2", "dither", "boundary",
+                 "scan", "extra", "skew", "misc"]
     A = author_rows()
     for md in modes:
         t0 = time.time()

@@ -65,7 +65,8 @@ $V=(R\circ R)^\top(X\circ X)/n$: $V_t$ tends to the empirical Fisher diagonal $V
 converges to $W_\ast$}, and $V_{\ast,kj}>0$ iff some sample with $x_{ij}\ne0$ has a nonzero residual in output $k$ at $W_\ast$
 (Proposition~\ref{prop:raw}~(a), (b));
 frozen, the method is SAGA in a fixed metric with the rate of Bach's Proposition~5.9 (Proposition~\ref{prop:raw}~(c), by a
-change of variables). \status{d} For the metric refreshed along the run, the convergence of the table (hence of $V_t$)
+change of variables; for a table that stores the regularizer part too, Bach's convention; with $\lambda W$ computed exactly, as in
+the runs, \status{d}). \status{d} For the metric refreshed along the run, the convergence of the table (hence of $V_t$)
 is not proved. \status{d} The power $1$, not Adam's $1/2$, mimics the Hessian diagonal (Bartlett identity; published, Section~\ref{sec:raw}).
 \item \status{n} On the six instances of the paper the tested diagonal families (Fisher or Hessian diagonal, power $1/2$ or $1$,
 best floor or damping) improve the per-sample condition number by a factor of at most $1.09$ ($1.06$ on least squares),
@@ -419,7 +420,8 @@ recurrence: not proved) and $\nF{E}^2$ is uniformly integrable along it, then
 $\E\nF{W_t-W_\ast}^2\to\eta^2\int\nF E^2d\pi$: a floor exactly proportional to $\eta^2$, with a constant independent of
 $\eta$ and of the start. For the permutation orders Theorem~\ref{thm:adam} (b) bounds it above surely.
 (b) \status{p} Along $\eta_t=\eta_0r^t$, $\E\nF{W_t-W_\ast}^2=\eta_t^2\,\E\nF{E(y_t)}^2$: the error is $O(\eta_t^2)$ iff the
-rescaled chain has bounded second moments (an upper bound: runs may get ahead of the schedule, $\E\nF{E(y_t)}^2\to0$). For the permutation orders, Theorem~\ref{thm:adam} (c) proves it surely
+rescaled chain has bounded second moments (an upper bound: runs may get ahead of the schedule, $\E\nF{E(y_t)}^2\to0$). For the permutation orders, Theorem~\ref{thm:adam} (c) proves it surely for the step \emph{with} bias corrections
+(without them, the step of Proposition~\ref{prop:scale}, (c) is only \status{d}, remark after Theorem~\ref{thm:adam})
 when $r^2\ge\rho_\ast$ and $D_0\le C\eta_0^2$ with $C\in[C_-,C_+]$ (the rescaled chain then stays in $\{D(W_\ast+E)\le C\}$ forever); for
 independent batches only with high probability up to a finite horizon (ages, F13 (d)).
 \status{o} A critical $r$ below which the rescaled chain is transient from every start is not characterized.
@@ -510,7 +512,10 @@ $V_{\ast,kj}=0$ only if every sample with $x_{ij}\ne0$ is fitted exactly in outp
 (b) $\abs{V_t-V_\ast}_{kj}\le\frac1n\sum_ic^{(i)}_{\infty\to\infty}\norm{x_i}_1\nmax{\phi_i-W_\ast}
 (\abs{\rho_{ik}(\phi_i)}+\abs{\rho_{ik}(W_\ast)})x_{ij}^2$, so $V_t\to V_\ast$ whenever the table converges to $W_\ast$.
 (c) If $P$ is frozen at $W_0$ (computed from the table filled at $W_0$ and kept, the variant ``frozen'' of the runs; freezing it
-later is covered only if the one-step contraction of Bach's proof holds from any table, not re-checked here), the method $W\leftarrow W-\gamma\,\omega\oslash P$ is SAGA in the fixed metric $P$:
+later is covered only if the one-step contraction of Bach's proof holds from any table, not re-checked here) \emph{and the table
+stores the full component gradients $\nabla f_i(\phi_i)=g_i(\phi_i)+\lambda\phi_i$ (Bach's convention; the estimator $\omega$ of
+Section~\ref{sec:setting}, used in the runs, computes $\lambda W$ exactly instead and differs from it by $\lambda(\bar\phi-\phi_j)$: for
+that estimator the contraction below is \status{d}, not proved)}, the method $W\leftarrow W-\gamma\,\omega\oslash P$ is SAGA in the fixed metric $P$:
 with $\gamma=1/(4R_P^2)$, the Lyapunov function of Bach's Proposition~5.9 written in the variable $\Theta=P^{1/2}\circ W$
 contracts in expectation by $1-\min\{1/(3n),3\mu_P/(16R_P^2)\}$ per iteration (independent uniform indices, batch one), with
 $R_P^2=\max_i\sup_W\lambda_{\max}(P^{-1/2}\,\nabla^2_W[\ell_i(Wx_i)]\,P^{-1/2})+\lambda\norm{P^{-1}}_{\rm op}$ and $\mu_P$ the
@@ -881,6 +886,15 @@ valid; Sophia, Lin et al., Kunstner et al.\ cited and the claim restricted. Miss
 only for some $(\bo,\bt)$ -- valid; fixed. Exact proportionality overclaim -- same as A3. Axis-twin speed-up as an algorithmic gain
 (folklore: feature scaling) -- valid; rescoped. Per-statement verdicts (partially published, folklore) adopted in the novelty
 phrases of the statements.
+\end{itemize}
+\emph{Final check} (22 December 2026, after the repair; only hypotheses added, no status raised).
+\begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=2pt]
+\item Proposition~\ref{prop:raw}~(c) and summary item 6: hypothesis added. Bach's SAGA stores $\nabla f_i(\phi_i)$, regularizer
+included; the estimator $\omega$ of Section~\ref{sec:setting} and the script (\texttt{raw\_metric\_saga}: \texttt{omega = gbar + lam*W + ...})
+compute $\lambda W$ exactly, which differs by $\lambda(\bar\phi-\phi_j)$, so the change of variables does not identify the run
+method with Bach's. Proved for Bach's convention; \status{d} for the estimator of the runs.
+\item Corollary~\ref{cor:laws}~(b): hypothesis added. Theorem~\ref{thm:adam}~(c) is proved with bias corrections, while
+Proposition~\ref{prop:scale} has none; for the step without bias corrections, (c) is \status{d}.
 \end{itemize}
 \emph{Still unreviewed or open.} Not re-executed by anyone: the softmax rows of Table~\ref{tab:kappa} beyond the note's script,
 the polar-side certificates of Table~\ref{tab:sign} and the F13 inductions behind Proposition~\ref{prop:sign}~(c) and

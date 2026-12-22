@@ -1,27 +1,38 @@
 #!/usr/bin/env python3
-"""proto_free (Adam study, designer 'free'): a SAG table whose stale entries are extrapolated in logit space with the
-table-averaged softmax curvature ("XSAG"), stepped in the feature-covariance metric, against SAGA, the SAGA-Muon recipe,
-covariance-metric SAGA, SAGA on standardized features and covariance-whitened Adam (the best table method of N3).
+"""proto_free (Adam study, designer 'free'; note paper/adam/notes/design_free.md).
 
-Problem: ridge softmax regression F(W) = (1/n) sum_i CE(W x_i, y_i) + (lam/2)||W||_F^2, W in R^{K x d}, W_0 = 0.
-Table: residuals r_i = softmax(z_i) - e_{y_i} and logits z_i = W_{tau_i} x_i at the point where entry i was last
-refreshed; running means mean_g = (1/n) sum_i r_i x_i^T, mean_z = (1/n) sum_i z_i x_i^T, Sbar = (1/n) sum_i S_i with
-S_i = diag(p_i) - p_i p_i^T. The first-order expansion of entry i around its table point in LOGIT space with S_i
-replaced by Sbar gives, summed over the table (A = X^T X / n),
-    est(W) = mean_g + Sbar (W A - mean_z) + lam W,
-exact for least squares (S_i = I), and equal to the SAG estimator plus a correction that vanishes when every table point
-equals W. All methods run in the eigenbasis of A (X~ = X V, W~ = W V), where A is diagonal: the correction costs O(K d)
-and the covariance metric (A + delta I)^(-1) is a column scaling. Methods that are not equivariant under W -> W V
-(standardized features, ZCA-whitened Adam) run in pixel coordinates.
+Design kept: CS-SAGA and CS-SAGA-Muon ("IS-cov-SAGA" and "IS-SAGA-Muon" below): a SAGA table whose entries are sampled
+with probability q_i = (1 - alpha) a_i / sum(a) + alpha / n, a_i = (feature-norm factor) x (1 - ||p_i||^2), where p_i is
+the softmax output stored in the table (its trace curvature), the law recomputed 20 times per pass, the estimator
+weighted by 1/(n q_i) of the law actually sampled (unbiased); stepped in the covariance metric (CS-SAGA, constant step)
+or by the paper's polar step on a geometric cooldown (CS-SAGA-Muon). Baselines: SAGA, the SAGA-Muon recipe,
+covariance-metric SAGA, SAGA on standardized features, covariance-whitened Adam(0.9, 0.99) (the best table method of N3),
+IS-SAGA (curvature sampling, Euclidean step). Failed design kept for the record ("XSAG", `screen`): a SAG table whose
+stale entries are extrapolated in logit space with the table-averaged softmax curvature,
+est(W) = mean_g + Sbar (W A - mean_z) + lam W, A = X^T X / n, mean_z = (1/n) sum_i z_i x_i^T of the stored logits.
 
-Batches, counting of passes (the full gradient that fills the table is the first pass), targets and the reference value
-follow adam/experiments/n3_mnist.py (functions copied, nothing imported from it).
+Problem: ridge softmax regression F(W) = (1/n) sum_i CE(W x_i, y_i) + (lam/2)||W||_F^2, W in R^{K x d}, W_0 = 0. Methods
+equivariant under W -> W V run in the eigenbasis of A (X~ = X V), where the covariance metric is a column scaling;
+standardized features and whitened Adam run in pixel coordinates. Batches, counting of passes (the full gradient that
+fills the table is the first pass), targets and the MNIST reference follow adam/experiments/n3_mnist.py (functions
+copied, nothing imported). Instances soft-cond / soft-axis: generator of muon/lab/problems.make_softmax (copied).
+covtype: LIBSVM covtype.binary, downloaded once and parsed into an npz (arrays X, y) outside the repository, path in the
+environment variable PROTO_FREE_COVTYPE; a fixed subsample of 50,000 rows.
 
-Usage (repository root; heavy runs through python3 adam/tools/cluster.py):
-  python3 adam/experiments/proto_free.py quick --problem mnist --method xsag --lr 8 --delta 1.6 --passes 10
-  python3 adam/experiments/proto_free.py bench --problem mnist --workers 28 --part /tmp/adam-study/design-free/p.json
-  python3 adam/experiments/proto_free.py merge PART.json ...      # -> adam/results/proto_free.json
-  python3 adam/experiments/proto_free.py report                   # prints every number of the design note
+Reproduction (repository root; MNIST and digits / soft-* through python3 adam/tools/cluster.py submit -c 16 -t 30):
+  python3 adam/experiments/proto_free.py bench --problem mnist --methods IS-cov-SAGA,cov-SAGA,SAGA-Muon,SAGA --part A.json
+  python3 adam/experiments/proto_free.py bench --problem mnist --methods cov-Adam,std-SAGA,IS-SAGA --part B.json
+  python3 adam/experiments/proto_free.py bench --problem mnist --methods IS-SAGA-Muon,IS-cov-SAGA --alpha-sens --part D.json
+  python3 adam/experiments/proto_free.py screen --problem mnist --part S.json          # exploratory screen (XSAG etc.)
+  python3 adam/experiments/proto_free.py bench --problem P --methods SAGA,SAGA-Muon,cov-SAGA,std-SAGA,cov-Adam,\
+          IS-cov-SAGA,IS-SAGA,IS-SAGA-Muon --alpha-sens --part P.json                  # P = soft-cond, soft-axis, digits
+  python3 adam/experiments/proto_free.py bench --problem covtype --methods SAGA,SAGA-Muon,cov-SAGA,std-SAGA,cov-Adam,\
+          IS-cov-SAGA,IS-SAGA-Muon --alpha-sens --workers 2 --part C.json            # local (data outside the repo)
+  python3 adam/experiments/proto_free.py stats --problem P --part T_P.json             # curvature spread
+  python3 adam/experiments/proto_free.py merge A.json B.json D.json S.json T_mnist.json soft*.json digits.json ...
+  python3 adam/experiments/proto_free.py timing --problem mnist --part TIME.json        # needs the merged file
+  python3 adam/experiments/proto_free.py merge TIME.json; python3 adam/experiments/proto_free.py report
+  python3 adam/experiments/proto_free.py quick --problem mnist --method IS-SAGA-Muon --lr 0.2 --q 0.65 --passes 20
 """
 import argparse
 import json
@@ -85,27 +96,28 @@ def value_grad(W, X, y, lam):
 
 
 def solve_ref(X, y, K, lam):
-    """Minimizer by L-BFGS-B then Newton-CG polishing (gauge-centred); returns W*, F*."""
-    from scipy.optimize import minimize
-    d = X.shape[1]
-
-    def f(flat):
-        v, g = value_grad(flat.reshape(K, d), X, y, lam)
-        return v, g.ravel()
-    sol = minimize(f, np.zeros(K * d), method="L-BFGS-B", jac=True,
-                   options={"ftol": 1e-16, "gtol": 1e-12, "maxiter": 20000, "maxcor": 30})
-    W = sol.x.reshape(K, d)
-    for _ in range(4):                                       # Newton steps with exact Hessian (small problems only)
-        v, g = value_grad(W, X, y, lam)
-        if np.linalg.norm(g) < 1e-14:
-            break
+    """Minimizer by damped Newton with the exact Hessian (vectorized; small K d only), gauge-centred; W*, F*, ||grad||."""
+    n, d = X.shape
+    W = np.zeros((K, d))
+    v, g = value_grad(W, X, y, lam)
+    for _ in range(200):
         Pr = softmax_rows(X @ W.T)
-        H = np.zeros((K * d, K * d))
-        for i in range(X.shape[0]):
-            S = np.diag(Pr[i]) - np.outer(Pr[i], Pr[i])
-            H += np.kron(S, np.outer(X[i], X[i]))
-        H = H / X.shape[0] + lam * np.eye(K * d)
-        W = W - np.linalg.solve(H, g.ravel()).reshape(K, d)
+        H = np.zeros((K, d, K, d))
+        for k in range(K):
+            for l in range(K):
+                s_kl = (Pr[:, k] * ((k == l) - Pr[:, l])) / n
+                H[k, :, l, :] = (X * s_kl[:, None]).T @ X
+        H = H.reshape(K * d, K * d) + lam * np.eye(K * d)
+        step = np.linalg.solve(H, g.ravel()).reshape(K, d)
+        t = 1.0
+        while True:                                          # backtracking on F
+            v2, g2 = value_grad(W - t * step, X, y, lam)
+            if v2 <= v - 0.25 * t * np.vdot(g, step) or t < 1e-10:
+                break
+            t *= 0.5
+        W, v, g = W - t * step, v2, g2
+        if np.linalg.norm(g) < 1e-13:
+            break
     W -= W.mean(axis=0, keepdims=True)
     v, g = value_grad(W, X, y, lam)
     return W, v, float(np.linalg.norm(g))
@@ -124,6 +136,17 @@ def setup(name):
         dg = load_digits()
         X, y = dg.data.astype(np.float64) / 16.0, dg.target.astype(np.int64)
         K, lam, b, metric = 10, 1e-4, 16, "gap"
+        Wstar, fref, gnorm = None, None, None
+    elif name == "covtype":
+        # LIBSVM covtype.binary (unnormalized features), downloaded from the LIBSVM site and parsed into an npz with
+        # arrays X (581012 x 54) and y (labels 1, 2) outside the repository; path in PROTO_FREE_COVTYPE. A fixed random
+        # subsample of 50,000 rows (seed 0) keeps the runs short; features are not rescaled.
+        src = os.environ.get("PROTO_FREE_COVTYPE", "/tmp/adam-study/design-free/covtype.npz")
+        with np.load(src) as dd:
+            Xa, ya = dd["X"], dd["y"]
+        sel = np.sort(np.random.default_rng(0).choice(len(ya), 50000, replace=False))
+        X, y = Xa[sel].astype(np.float64), (ya[sel] > 1.5).astype(np.int64)
+        K, lam, b, metric = 2, 1e-4, 128, "gap"
         Wstar, fref, gnorm = None, None, None
     elif name in ("soft-cond", "soft-axis"):
         X, y, lam = make_softmax(200, 40, 8, 1e4, 2.0, 0, rotate=(name == "soft-cond"))
@@ -356,6 +379,8 @@ PROTO = {   # per problem: target, tuning passes and mark, confirmation budget, 
                   score="gap", floor=1e-11, coarse_passes=4),
     "digits": dict(target=1e-6, tune_passes=40, mark=40, budget=150, tune=(0, 1), confirm=(10, 11, 12, 13, 14),
                    score="passes", floor=1e-12, coarse_passes=8),
+    "covtype": dict(target=1e-6, tune_passes=30, mark=30, budget=100, tune=(0, 1), confirm=(10, 11, 12, 13, 14),
+                    score="passes", floor=1e-12, coarse_passes=8),
     "soft-cond": dict(target=1e-6, tune_passes=100, mark=100, budget=300, tune=(0, 1, 2),
                       confirm=(10, 11, 12, 13, 14), score="passes", floor=1e-13, coarse_passes=20),
     "soft-axis": dict(target=1e-6, tune_passes=100, mark=100, budget=300, tune=(0, 1, 2),
@@ -417,10 +442,12 @@ def tune_method(method, pr, workers, log):
         # other problems: dampings 0.1 and 10 times the mean eigenvalue of A (MNIST's 1.6 is 14 times it), centre of
         # the step scan 1 (a first grid 1e-3, 1e-1 selected its upper edge on all three problems; replaced)
         c0 = 1.0
-        svals = tuple(float("%.4g" % (v * trA / P["d"])) for v in (1e-1, 1e1))
+        unit = trA / P["d"] if P["name"] != "covtype" else float(np.median(P["h"]))   # covtype: median eigenvalue
+        svals = tuple(float("%.4g" % (v * unit)) for v in (1e-1, 1e1))
     elif fam["kind"] == "cadam" and P["name"] != "mnist":
         c0, svals = fam["c0"], (0.85, 0.95)
-        fixed = {"delta": float("%.4g" % (1.0 * trA / P["d"]))}
+        unit = trA / P["d"] if P["name"] != "covtype" else float(np.median(P["h"]))
+        fixed = {"delta": float("%.4g" % unit)}
     elif fam["kind"] == "polar" and P["name"] != "mnist":      # long runs: slower cooldowns (N2: q* = 0.8-0.95)
         c0, svals = fam["c0"], (0.85, 0.95)
     elif fam["kind"] in ("saga", "issaga", "xsag_euc"):

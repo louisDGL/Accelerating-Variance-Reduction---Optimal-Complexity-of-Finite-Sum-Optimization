@@ -1,4 +1,7 @@
-% Note T2 of the Adam study (2026-12-21/22). Status: written by agent T2, NOT reviewed.
+% Note T2 of the Adam study (2026-12-21/22). Status: written by agent T2; attacked by three referees (audit,
+% attack, novelty) and repaired by an editor on 2026-12-22 (review log in the last section).
+% Referee numbers: adam/checks/t2_attack.py -> adam/results/t2_attack.json; editor's checks:
+% adam/checks/t2_constants.py --review -> key "review" of adam/results/t2_constants.json.
 % Numbers: adam/checks/t2_constants.py -> adam/results/t2_constants.json; Monte Carlo: adam/checks/t2_mc.py ->
 % adam/results/t2_mc.json. Build from this folder:
 %   pdflatex -output-directory=<build folder outside the repository> t2_first_order_law.tex
@@ -7,7 +10,8 @@
 \begin{document}
 \begin{center}
 {\large\bfseries T2. The first-order law of the zero of Adam's stationary mean field (dimension one)}\\[2pt]
-{\small Adam study, agent T2, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
+{\small Adam study, agent T2, 22 December 2026. Reviewed in the contradiction phase by three referees (audit,
+attack, novelty) and repaired by an editor the same day: review log in Section~\ref{sec:review}.}
 \end{center}
 
 \paragraph{What the note says.} At a frozen true gradient $G$ Adam's buffers have a stationary law, and the iterates
@@ -16,15 +20,30 @@ computes the zero $G^\ast$ of $\phi$ in one coordinate, for skewed noise, in the
 batches at fixed $(\bo,\bt)$, and $\bt\to1$ at a fixed noise law. Status tags: \status{p} proved here with a complete
 proof, \status{d} derived (formal computation, remainder not controlled), \status{n} numerical (with the method and
 the error), \status{h} heuristic, \status{o} open.
+\emph{Status after the contradiction phase (22 December 2026).} No statement was refuted. One proof was completed
+(the case $\varepsilon>0$, now part of Theorem~\ref{thm:fixedb}, which is also stated on the whole line); one tag
+was lowered (the transfer of the $\varepsilon$-law to the large-batch constant: \status{p} $\to$ \status{d}); the
+scope of items 1, 2 and 7 was narrowed; several novelty claims were withdrawn or attributed
+(Section~\ref{sec:prior}). What nobody reviewed is listed in Section~\ref{sec:review}.
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
-\item \status{p} \emph{Exact representation} (Proposition~\ref{prop:exact}): for i.i.d.\ gradients and any noise law,
-$\phi$ is a one-dimensional integral over $\lambda$ of products of one-dimensional expectations (lead H9), also for
-$\varepsilon>0$ with an explicit positive kernel. It gives the zero to at least $6$ digits at the cost of a quadrature.
-\item \status{d} \emph{Large batches} (Section~\ref{sec:largeb}): $G^\ast=C(\bo,\bt)\,\kappa_3/(\sigma^2b)+o(1/b)$,
+\item \status{p} \emph{Exact representation} (Proposition~\ref{prop:exact}): for i.i.d.\ gradients, $\phi_\varepsilon$
+is a one-dimensional integral over $\lambda$ of products of one-dimensional expectations (lead H9), for every noise
+law when $\bo^2<\bt$ or $\varepsilon>0$ (otherwise under an integrability condition, which can fail for a lattice
+law), lattice laws included, with an explicit positive kernel for $\varepsilon>0$. The device (negative and ratio
+moments through a Laplace transform) is classical; what is new is its use as an exact evaluator of Adam's mean field
+(Section~\ref{sec:prior}). \status{n} It gives the zero to at least $6$ digits at the cost of a quadrature.
+\item \status{d} \emph{Large batches} (Section~\ref{sec:largeb}), for a noise law with a one-term Edgeworth density
+(so not for a lattice law): $G^\ast=C(\bo,\bt)\,\kappa_3/(\sigma^2b)+o(1/b)$,
 $C=-T/(6J)$, with $J,T$ two explicit $\lambda$-integrals of the $q$-Pochhammer product
 $\prod_k(1+2\lambda(1-\bt)\bt^k)^{-1/2}$ (formula~\eqref{eq:JT}). \status{n} Table~\ref{tab:C}; checked against the
-exact zero for $\mathrm{Exp}(1)-1$ batch means up to $b=1024$ (relative gap $\approx0.03/b$ to $0.12/b$).
-\item \status{p} \emph{H2 at $\bt=0$ is refuted for $\bo>0$}: Adam with $\bt=0$ is $m/\abs{g_0}$, not the sign of
+exact zero for $\mathrm{Exp}(1)-1$ batch means up to $b=1024$ (relative gap $\approx0.03/b$ to $0.12/b$), for a
+smooth near-Gaussian family at five pairs, and for lattice (binomial) batch means up to $b=256$ (gap $\propto1/b$ at
+the three pairs with $\bt\ge0.9$; still $6\%$ at $b=256$, with sign changes, at $(0.5,0.1)$). Six entries of the table
+have $\bo^2\ge\bt$: there $C$ is a Gaussian functional whose reading as the law of a zero is checked only on these
+examples. A proof for bounded noise and $\bo^2<\bt$, lattice laws included, is stated in note T3 (Theorem A there;
+reviewed separately, not here).
+\item \status{p} \emph{H2 at $\bt=0$ is refuted for $\bo>0$} (elementary; the brief was corrected accordingly on
+22 December): Adam with $\bt=0$ is $m/\abs{g_0}$, not the sign of
 $m$; its mean field is not defined for noise with a density positive at $0$, and \status{d} $C(\bo,\bt)\sim
 (1-\bo^2)/(3\bo\log(1/\bt))\to0$ as $\bt\to0$. The signum constant $(1-\bo^2)/(6(1+\bo+\bo^2))$ of paper I is the
 value at $\bt=0$ only for $\bo=0$.
@@ -32,25 +51,40 @@ value at $\bt=0$ only for $\bo=0$.
 $c=\sum_kw_ku_k$, $s_2=\sum_ku_k^2$, $D=\sum_kw_ku_k^2$; hence $c_1=-7/2$ at fixed $\bo$ and $c_1=-2$ on the diagonal
 $\bo=\bt$. \status{n} The remainder divided by $(1-\bt)^2$ tends to about $17$ (fixed $\bo$) and $6.2$ (diagonal).
 \item \status{p} \emph{$\bt\to1$ at a fixed noise law} (Theorem~\ref{thm:fixedb}, lead H3): if $\E\xi^{16}<\infty$
-(lattice laws included) and $\bo\le\bt$, every zero in $[-r,r]$ satisfies $\abs{G^\ast-c\kappa_3/(2\sigma^2)}\le
-K(1-\bt)^2$ and one exists;
-also for $\varepsilon>0$ with $\sigma^2$ replaced by $\sigma(\sigma+\varepsilon)$. \status{p} Next term
-(Theorem~\ref{thm:second}, $\E\xi^{24}<\infty$):
+(lattice laws and batch size one included), $\varepsilon\ge0$ and $\bo\le\bt$, then for $1-\bt\le d_0$ the field
+$\phi_\varepsilon(G)$ has the sign of $G-\hat G$ for every real $G$ outside the window $\abs{G-\hat G}\le K(1-\bt)^2$,
+$\hat G=c\kappa_3/(2\sigma(\sigma+\varepsilon))$: a zero exists and every zero is within $K(1-\bt)^2$ of $\hat G$,
+with $K$, $d_0$ depending only on the law of $\xi$ (not on $\bo\le\bt$, not on $\varepsilon$). The statement is
+asymptotic: $d_0$ and $K$ are not explicit, and $d_0$ is tiny with the bounds of the proof, so at $\bt\le0.999$ the
+support is numerical. On the diagonal $\bo=\bt$ ($\varepsilon=0$) $\phi$ is nondecreasing and its zeros form an
+interval of length at most $2K(1-\bt)^2$ (Corollary~\ref{cor:diag}). \status{p} Next term
+(Theorem~\ref{thm:second}, $\E\xi^{24}<\infty$, $\varepsilon=0$):
 $G^\ast=\frac{c\kappa_3}{2\sigma^2}\big[1+c+3s_2-6\tfrac Dc+\tfrac32s_2\tfrac{\kappa_4}{\sigma^4}
 -\tfrac34\tfrac Dc\tfrac{\kappa_5}{\sigma^2\kappa_3}\big]+O((1-\bt)^3)$ (fifth cumulant, no $\kappa_3^2$). \status{n}
-Exact zeros: relative error of the first order $1.5\%$, of the second $8\times10^{-4}$ at $1-\bt=2\times10^{-3}$.
-\item \status{n}/\status{d} \emph{$\varepsilon>0$}: with $e=\varepsilon\sqrt b/\sigma$,
-$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ (within $0.2\%$ at $(0.9,0.999)$ and $1.7\%$ at $(0.9,0.99)$ on a grid
-of $e\in[0,1000]$; \status{p} at first order in $1-\bt$, Remark~(iv)), and $eC(e)\to L_\infty$ (formula
+Exact zeros ($\mathrm{Exp}(1)-1$, $b=1$): relative error of the first order $1.5\%$, of the second $8\times10^{-4}$ at
+$1-\bt=2\times10^{-3}$. Prior art (Section~\ref{sec:prior}): the order $1-\bt$ of this bias is published as an upper
+bound for RMSprop ($\bo=0$), and the equal-weight analogue is the classical skewness bias of Student's statistic;
+the explicit constant with $\bo>0$, the two-sided localization and the second-order term were not found in print.
+\item \emph{$\varepsilon>0$}: with $e=\varepsilon\sqrt b/\sigma$, \status{n}
+$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ at $\bo=0.9$ (within $0.2\%$ at $(0.9,0.999)$ and $1.7\%$ at $(0.9,0.99)$
+on a grid of $e\in[0,1000]$); \status{d} at first order in $1-\bt$ (the fixed-law statement of item 5 is proved; its
+transfer to the constant $C(e)$ of the limit $b\to\infty$ exchanges two limits and is formal); and \status{d},
+\status{n} $eC(e)\to L_\infty$ (formula
 \eqref{eq:Linf}) as $e\to\infty$: the bias decays like $1/\varepsilon$ (linear step, no bias, in the limit).
 \item \emph{Consequences}: Adam's bias relative to signum with the same $\bo$ is $0.042$, $0.38$, $1.32$, $2.05$ for
-$(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n}; Adam sees only the own third cumulants
-$\E\xi_i^3$ \status{p}; the law is consistent with the published order $(1-\bt)/M$ and gives its leading constant;
-an oracle per-coordinate correction $m\to m+c\kappa_3/(2\sigma^2)$ cuts the bias of the mean field by a factor $12$--$115$
-\status{n} (untested in optimization, \status{h});
-rare events: the law $p_{eq}/\pi=1-C/(b\pi)$ is accurate to $10\%$ for $b\pi\ge0.69(1-\bt)$ when $\bt\ge0.99$ and
-$b\pi\ge1.12(1-\bt)$ when $\bt\in\{0.9,0.95\}$, and fails below $b\pi\approx(1-\bt)/2$, where the exact zero collapses
-\status{n}.
+$(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n} (under the hypotheses of both laws); Adam sees
+only the own third cumulants $\E\xi_i^3$ \status{p} (elementary); the published upper bound of order $(1-\bt)/M$
+(arXiv:2511.06675) holds at a fixed $\varepsilon>0$, where our law predicts the smaller order
+$\varepsilon^{-1}M^{-3/2}$ \status{d}; $C$ is the leading constant only when $\varepsilon\sqrt M/\sigma\to0$, outside
+that theorem, and relating it to the iterates needs H1 (not addressed here);
+an oracle per-coordinate correction $m\to m+c\kappa_3/(2\sigma^2)$ divides the bias of the mean field by $12$--$14$
+at $1-\bt=10^{-2}$ and by $115$ at $10^{-3}$ for one law ($\mathrm{Exp}(1)-1$, $b=1$), but only by $1.6$ at
+$(0,0.9)$ \status{n} (untested in optimization, \status{h});
+rare events, in the Poisson limit $b\to\infty$ at fixed $b\pi$: the law $p_{eq}/\pi=1-C/(b\pi)$ is accurate to
+$10\%$ for $b\pi\ge1.25(1-\bt)$ on the ten settings tested; the threshold depends on $\bo$ (it is $0.69(1-\bt)$ at
+$(0.9,0.999)$ and $(0.9,0.99)$, but the error is $37\%$ there at $(0.99,0.99)$); the law fails below
+$b\pi\approx(1-\bt)/2$, where the exact zero collapses \status{n}. The case of periodic arrivals with $\bo=0$ is
+published (Kar, arXiv:2609.37535).
 \end{enumerate}
 
 \section{Setting and notation}\label{sec:setting}
@@ -77,7 +111,9 @@ denote the per-sample quantities when the law is written $C\kappa_3/(\sigma^2b)$
 \begin{lemma}[well-posedness]\label{lem:wp}\status{p}
 (a) If $\Prob(\xi=-G)<1$ then $v>0$ almost surely. (b) If $\bo^2<\bt$ then $\abs m/\sqrt v\le S$, so $\phi_\varepsilon(G)$
 is defined for every $\varepsilon\ge0$ and $\abs{\phi_\varepsilon}\le S$ (Cauchy--Schwarz gives the sharp bound
-$(\sum_kw_k^2/u_k)^{1/2}\le S$ of lead H10; only a bound polynomial in $1/(1-\bt)$ is used below). (c) If $\bt=0<\bo$ and the law of $g=G+\xi$
+$(\sum_kw_k^2/u_k)^{1/2}=(1-\bo)\big(\bt/((1-\bt)(\bt-\bo^2))\big)^{1/2}\le S$ of lead H10, which is published: Reddi,
+Kale, Kumar, \emph{On the convergence of Adam and beyond}, ICLR 2018, arXiv:1904.09237, appendix, p.~15; only a bound
+polynomial in $1/(1-\bt)$ is used below). (c) If $\bt=0<\bo$ and the law of $g=G+\xi$
 has a density bounded below by $\rho>0$ on a neighbourhood of $0$, then $\E\abs m/\sqrt v=\infty$: the mean field of Adam
 with $\bt=0$ is not defined as a Lebesgue integral. Adam with $\bt=0$ and $\varepsilon=0$ is the step $m/\abs{g_0}$,
 which is the sign of $m$ only when $\bo=0$.
@@ -99,7 +135,8 @@ Let $\varepsilon\ge0$, $c(t)=\E e^{-tg^2}$, $a(t)=\E[g\,e^{-tg^2}]$ ($g=G+\xi$),
 K_\varepsilon(\lambda)=(\pi\lambda)^{-1/2}-\varepsilon\,\erfcx(\varepsilon\sqrt\lambda)>0,\qquad
 \erfcx(z)=e^{z^2}\operatorname{erfc}(z).
 \]
-If $v>0$ a.s.\ and $\sum_jw_j\E[\abs{g_j}/(\sqrt v+\varepsilon)]<\infty$ (true when $\bo^2<\bt$, Lemma~\ref{lem:wp}),
+If $v>0$ a.s.\ and $\sum_jw_j\E[\abs{g_j}/(\sqrt v+\varepsilon)]<\infty$ (the first always holds here, Lemma~\ref{lem:wp}(a) with $\sigma>0$; the second holds when $\bo^2<\bt$,
+Lemma~\ref{lem:wp}(b), and for every $\varepsilon>0$, the sum being at most $\E\abs g/\varepsilon$),
 then
 \begin{equation}\label{eq:exact}
 \phi_\varepsilon(G)=\int_0^\infty K_\varepsilon(\lambda)\Big[\sum_jw_j\frac{a(\lambda u_j)}{c(\lambda u_j)}\Big]
@@ -126,7 +163,11 @@ $a(t)=\gamma(1+2t)^{-3/2}e^{-t\gamma^2/(1+2t)}$ (complete the square), so $\prod
 P(\lambda)=\prod_{k\ge0}\big(1+2\lambda(1-\bt)\bt^k\big)^{-1/2}=\big(-2\lambda(1-\bt);\bt\big)_\infty^{-1/2}.
 \]
 For lattice or Poisson noise $c$ and $a$ are finite sums, so \eqref{eq:exact} is exact for them too (lattice laws are
-not excluded; only an atom at $g=0$ needs care). \emph{Numerics} \status{n}: trapezoidal rule in $s=\log\lambda$, lags
+not excluded; only an atom at $g=0$ needs care). When $\bo^2\ge\bt$ and $\varepsilon=0$ the integrability hypothesis
+can fail for a lattice law at $G=-$atom \status{d} (remark of a referee, also in note T3; not written out here): on
+the event that the $n$ newest gradients vanish, of probability $\Prob(\xi=-G)^n$, $\abs m/\sqrt v$ is multiplied by
+$(\bo/\sqrt{\bt})^n$, so that the field is infinite as soon as $\Prob(\xi=-G)\,\bo\ge\sqrt{\bt}$.
+The representation itself is a classical device (Section~\ref{sec:prior}). \emph{Numerics} \status{n}: trapezoidal rule in $s=\log\lambda$, lags
 truncated when $\lambda_{\max}u_k<10^{-18}$ to $10^{-22}$ (the omitted tail enters to first order), values recomputed
 with half the step: the relative change is below $10^{-15}$ for the constants of Table~\ref{tab:C}, below
 $10^{-11}$ for $\varepsilon>0$, below $10^{-13}$ for two zeros of the $\mathrm{Exp}(1)-1$ case
@@ -137,7 +178,8 @@ $10^{-11}$ for $\varepsilon>0$, below $10^{-13}$ for two zeros of the $\mathrm{E
 
 \paragraph{Derivation \status{d}.} For $\varepsilon=0$, $F(y)=m(y)/\sqrt{v(y)}$ is homogeneous of degree $0$, so with
 $\xi_k=(\sigma/\sqrt b)Z_k$ and $\gamma=\sqrt bG/\sigma$, $\phi(G)=\E F(\gamma\mathbf1+Z)$. The standardized batch mean
-$Z_k$ has skewness $s=\kappa_3/(\sigma^3\sqrt b)$ and the one-term Edgeworth density
+$Z_k$ has skewness $s=\kappa_3/(\sigma^3\sqrt b)$ and, when the law of the samples has a density with enough
+moments (in particular it is not a lattice law), the one-term Edgeworth density
 $\varphi(z)(1+\frac s6\He_3(z))$. Expanding each lag independently and using $\E[f(X)\He_3(X)]=\E f'''(X)$,
 \[
 \phi(G)=J\gamma+\frac s6T+O(\gamma^2)+o(b^{-1/2}),\qquad J=\frac d{d\gamma}\E F(\gamma\mathbf1+X)\Big|_0,\quad
@@ -149,7 +191,10 @@ G^\ast=C(\bo,\bt)\,\frac{\kappa_3}{\sigma^2b}+o\Big(\frac1b\Big),\qquad C=-\frac
 \]
 This is the one-dimensional, Adam analogue of paper I's $\gs=-\frac16J^{-1}T[K_3]$ (Theorem cf of paper I,
 file \path{paper/bias_law/icml/twomoment.tex}). It is formal: the remainder of the Edgeworth expansion of the
-infinite-lag functional is not controlled (paper I does it for sign-type maps, whose singular set is different).
+infinite-lag functional is not controlled (paper I does it for sign-type maps, whose singular set is different),
+and the derivation says nothing for lattice laws. Note T3 (\texttt{t3\_discrete.tex}, Theorem A, tagged \status{p}
+there and under separate review) states the same law with the same $C$ for bounded noise and $\bo^2<\bt$, lattice laws
+included, with a remainder $O(b^{-1}\log^3b)$ on $bG^\ast$; in this note the status stays \status{d}.
 
 \paragraph{The two integrals \status{d}.} Insert the Gaussian $c,a$ in \eqref{eq:exact}: to first order in $\gamma$,
 $a(t)/c(t)=\gamma/(1+2t)$. For the Edgeworth law, $\E[X\He_3(X)e^{-tX^2}]=3(1+2t)^{-5/2}-3(1+2t)^{-3/2}=
@@ -183,6 +228,15 @@ $(0.5,0.9)$, $C=0.0354588$ & $-6.75\times10^{-3}$ & $-1.70\times10^{-3}$ & $-4.2
 \end{tabular}\\[2pt]
 Relative gap $(G^\ast b\sigma^2/\kappa_3-C)/C$; it decays like $1/b$ (next term of order $1/b^2$ in $G^\ast$).
 \end{center}
+\status{n} \emph{Checks by a referee} (attack referee, own evaluator \path{adam/checks/t2_attack.py}, keys
+\texttt{mixture} and \texttt{binom\_large\_b} of \path{adam/results/t2_attack.json}). (i) Smooth near-Gaussian family
+$0.2\,N(0.8a,s^2)+0.8\,N(-0.2a,s^2)$ (no batch averaging): exact zero divided by the prediction $C\kappa_3/\sigma^2$
+$=1.00006$, $1.00044$, $1.00076$, $1.00100$, $1.00019$ at $a=0.1$ for $(\bo,\bt)=(0.9,0.99)$, $(0,0.9)$, $(0.9,0.5)$,
+$(0.95,0.1)$, $(0.95,0.95)$, the gap being proportional to $a^2$ over $a\in\{0.4,0.2,0.1\}$: an independent test of the
+Edgeworth computation of $T$, also at two pairs with $\bo^2\ge\bt$. (ii) Lattice batch means $\mathrm{Bin}(b,0.2)/b-0.2$,
+$b=4,16,64,256$: the same relative gap is $0.039/b$ at $(0.9,0.99)$, between $0.23/b$ and $0.26/b$ at $(0,0.9)$,
+between $0.11/b$ and $0.12/b$ at $(0.95,0.95)$; at $(0.5,0.1)$ (where $\bo^2\ge\bt$) it is $-1.28$, $+0.66$, $-0.23$,
+$+0.059$: compatible with $o(1/b)$, but not yet small at $b=256$.
 
 \begin{table}[t]\centering\small
 \begin{tabular}{l|ccccccc}
@@ -206,7 +260,11 @@ $0.000249626$ ($0.999$); $C/S(\bo)=1.174$, $1.888$, $2.050$, $2.206$, $2.246$.
 \caption{\status{n} $C(\bo,\bt)$ ($\varepsilon=0$, $b\to\infty$; $G^\ast\approx C\kappa_3/(\sigma^2b)$, per-sample
 $\sigma^2,\kappa_3$), from \eqref{eq:JT}, relative quadrature error $<10^{-12}$. $S(\bo)=(1-\bo^2)/(6(1+\bo+\bo^2))$ is
 the signum constant of paper I ($S=0.166667$, $0.0714286$, $0.0116851$, $0.00569676$ for $\bo=0,0.5,0.9,0.95$);
-$c/2=(1-\bo)(1-\bt)/(2(1-\bo\bt))$. ``Undefined'': $J=\infty$ (Lemma~\ref{lem:wp}(c)).}\label{tab:C}
+$c/2=(1-\bo)(1-\bt)/(2(1-\bo\bt))$. ``Undefined'': $J=\infty$ (Lemma~\ref{lem:wp}(c)). \emph{Scope}: the six entries with $\bo^2\ge\bt$, namely
+$(0.5,0.1)$, $(0.9,0.1)$, $(0.9,0.5)$, $(0.95,0.1)$, $(0.95,0.5)$, $(0.95,0.9)$, are values of the Gaussian functional
+($J$ and $T$ are finite); there $\abs m/\sqrt v$ is unbounded, no exact zero was computed by the author, and the field
+can be infinite for lattice noise (Section~\ref{sec:exact}); a referee's exact zeros agree with $C$ at $(0.9,0.5)$ and
+$(0.95,0.1)$ for a smooth law, and slowly at $(0.5,0.1)$ for binomial batch means (Section~\ref{sec:largeb}).}\label{tab:C}
 \end{table}
 
 \paragraph{The scout of the brief \status{n}.} Exact zeros of \eqref{eq:exact} for $\mathrm{Exp}(1)-1$ batch means

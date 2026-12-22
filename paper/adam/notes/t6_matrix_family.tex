@@ -33,8 +33,11 @@ $\E[zz^\top z]$ survives at leading order; $\E[z\nF z^2]$ comes back at relative
 coefficient given in closed form \eqref{eq:second}. The leading law does not need large batches (any $b$, any noise
 law with enough moments, general covariance: formula \eqref{eq:fixedb}).
 \item \status{n} \emph{Monte Carlo} (Section~\ref{sec:num}): zeros of the simulated stationary mean field for sizes
-$2\times2$, $2\times3$, $3\times5$, $b\in\{8,32\}$, five $(\bo,\bt)$, against the law: Tables~\ref{tab:gauss}
-and~\ref{tab:sim}.
+$2\times2$, $2\times3$, $3\times5$, $b\in\{8,32\}$, five $(\bo,\bt)$, against the law (Tables~\ref{tab:gauss}
+and~\ref{tab:sim}): the largest gap is $3.9\pm0.3\%$ at $b=8$ ($2\times2$, polar) and $2.6\pm2.6\%$ at $b=32$
+($3\times5$, polar; at most $0.9\pm0.8\%$ for the two smaller sizes); the extrapolation in $1/b$ from the two batch
+sizes agrees with the law within the errors (largest difference $2.1$ standard errors, $1.8\%$ of $a_2$). One
+noise law only.
 \item \emph{Consequences} (Section~\ref{sec:cons}): ranking of Muon, (S), (O), Adam \status{d}; no admissible exponent
 cancels the bias, the one-sided rule on the side of the smaller Gram matrix minimizes it \status{d}; a preconditioner
 that excludes the current gradient has \emph{exactly} zero bias when $\bo=0$, and for every $\bo$ if the momentum is
@@ -263,10 +266,10 @@ $q_{2,2}=(3\sqrt2-2)/7$ is exact, $(a_1,a_2)=(-0.068868,0.182641)$ against $(-0.
 $2\times3$ and $3\times5$ the closed form needs $q_{m,n}$, computed here by a separate Monte Carlo of singular values
 (script, first section), and the agreement is within $2$ standard errors; (ii) for $m=n=1$ the chain reproduces T2's
 $C$ (Theorem~\ref{thm:two}(d)); (iii) $a_1<0<a_2$ and $a_1+a_2>0$ in every case; (iv) the leading law
-$a_2\simeq c\,\alpha_2$, $\alpha_2=\frac pn+\frac qm$, overestimates $a_2$ by $0.6$ to $1.6\%$ at $\bt=0.99$, by $4$ to $14\%$ at
+$a_2\simeq c\,\alpha_2$, $\alpha_2=\frac pn+\frac qm$, overestimates $a_2$ by $0.6$ to $1.6\%$ at $\bt=0.99$, by $3.9$ to $13.3\%$ at
 $\bt=0.9$ and by $25$ to $50\%$ at $\bt=0.5$; the expansion \eqref{eq:second} is within $0.2\%$ of the chain at
-$\bt=0.99$ (twelve cases) and within $0.3$ to $4.3\%$ at $\bt=0.9$, and is useless at $\bt=0.5$;
-(v) $\abs{a_1}/a_2$ is $1.4$ to $5.5\%$ at $\bt=0.9$ and $0.2$ to $0.7\%$ at $\bt=0.99$, with the sign and the size
+$\bt=0.99$ (twelve cases; differences of $-1.2$ to $+2.2$ standard errors of the chain for $a_2$ and $-1.7$ to $+1.6$ for $a_1$: not resolved), the chain is $0.2$ to $4.4\%$ above it at $\bt=0.9$ (resolved: next order), and it is useless at $\bt=0.5$;
+(v) $\abs{a_1}/a_2$ is $1.3$ to $5.6\%$ at $\bt=0.9$ and $0.2$ to $0.7\%$ at $\bt=0.99$, with the sign and the size
 given by \eqref{eq:second}.
 
 \begin{table}[ht]\centering\footnotesize
@@ -332,32 +335,32 @@ entries, which must vanish). Standard errors from independent groups of chains. 
 $\nF{G^\ast_{\rm sim}-G^\ast_{\rm law}}/\nF{G^\ast_{\rm law}}$ in percent, $G^\ast_{\rm law}$ from the Gaussian constants of
 Table~\ref{tab:gauss}, $\pm$ the same norm of the standard errors of the entries.
 
-\begin{table}[ht]\centering\scriptsize\setlength{\tabcolsep}{3pt}
+\begin{table}[ht]\centering\scriptsize\setlength{\tabcolsep}{2.3pt}
 \begin{tabular}{lll|ll|lll|lll}
 \toprule
  & & & \multicolumn{2}{c|}{law (Table~\ref{tab:gauss})} & \multicolumn{3}{c|}{simulation, $b=8$} & \multicolumn{3}{c}{simulation, $b=32$}\\
 size & rule & $(\bo,\bt)$ & $a_1$ & $a_2$ & $a_1$ & $a_2$ & gap (\%) & $a_1$ & $a_2$ & gap (\%)\\
 \midrule
 % BEGIN SIM ROWS
-$2\times2$ & polar & $(0,0)$ & -0.06888 & 0.18264 & -0.06810(65) & 0.17797(94) & $3.7\pm0.6$ & -0.0693(14) & 0.1829(19) & $0.5\pm1.3$\\
-$2\times2$ & S & $(0,0.5)$ & -0.01772 & 0.08627 & -0.01696(18) & 0.08338(24) & $3.0\pm0.3$ & -0.01698(41) & 0.08489(57) & $0.9\pm0.6$\\
-$2\times2$ & O & $(0,0.5)$ & -0.01739 & 0.08656 & -0.01665(19) & 0.08378(27) & $2.9\pm0.3$ & -0.01669(43) & 0.08516(61) & $1.0\pm0.6$\\
-$2\times2$ & S & $(0,0.9)$ & -0.001223 & 0.02212 & -0.001155(38) & 0.021679(58) & $1.7\pm0.2$ & -0.001184(87) & 0.02197(11) & $0.5\pm0.4$\\
-$2\times2$ & O & $(0,0.9)$ & -0.001163 & 0.02218 & -0.001105(39) & 0.021744(61) & $1.8\pm0.2$ & -0.00115(10) & 0.02206(14) & $0.5\pm0.4$\\
-$2\times2$ & S & $(0.9,0.9)$ & -0.0004378 & 0.01215 & -0.000401(17) & 0.011945(24) & $1.4\pm0.1$ & -0.000480(33) & 0.012164(46) & $0.4\pm0.3$\\
-$2\times2$ & O & $(0.9,0.9)$ & -0.0003992 & 0.01219 & -0.000374(19) & 0.011992(27) & $1.4\pm0.2$ & -0.000463(39) & 0.012229(52) & $0.4\pm0.3$\\
-$2\times2$ & S & $(0.9,0.99)$ & -0.00001194 & 0.002261 & -0.0000107(18) & 0.0022543(25) & $0.3\pm0.1$ & -0.0000121(34) & 0.0022616(48) & $0.0\pm0.1$\\
-$2\times2$ & O & $(0.9,0.99)$ & -0.00001071 & 0.002262 & -0.0000119(22) & 0.0022577(32) & $0.3\pm0.1$ & -0.0000085(43) & 0.0022593(58) & $0.1\pm0.2$\\
+$2\times2$ & polar & $(0,0)$ & -0.06888 & 0.18264 & -0.06885(30) & 0.17874(39) & $3.9\pm0.3$ & -0.06940(82) & 0.1826(11) & $0.8\pm0.7$\\
+$2\times2$ & S & $(0,0.5)$ & -0.01772 & 0.08627 & -0.017102(94) & 0.08352(12) & $3.1\pm0.1$ & -0.01760(20) & 0.08581(26) & $0.5\pm0.3$\\
+$2\times2$ & O & $(0,0.5)$ & -0.01739 & 0.08656 & -0.01678(10) & 0.08381(12) & $3.1\pm0.1$ & -0.01731(21) & 0.08613(27) & $0.5\pm0.3$\\
+$2\times2$ & S & $(0,0.9)$ & -0.001223 & 0.02212 & -0.001105(23) & 0.021596(33) & $1.8\pm0.1$ & -0.001283(41) & 0.022085(55) & $0.6\pm0.2$\\
+$2\times2$ & O & $(0,0.9)$ & -0.001163 & 0.02218 & -0.001038(25) & 0.021639(37) & $1.9\pm0.1$ & -0.001214(45) & 0.022141(62) & $0.5\pm0.2$\\
+$2\times2$ & S & $(0.9,0.9)$ & -0.0004378 & 0.01215 & -0.0004094(87) & 0.011970(11) & $1.2\pm0.1$ & -0.000432(16) & 0.012100(23) & $0.4\pm0.1$\\
+$2\times2$ & O & $(0.9,0.9)$ & -0.0003992 & 0.01219 & -0.000370(10) & 0.012007(13) & $1.2\pm0.1$ & -0.000384(19) & 0.012125(26) & $0.4\pm0.1$\\
+$2\times2$ & S & $(0.9,0.99)$ & -0.00001194 & 0.002261 & -0.00001167(87) & 0.0022564(12) & $0.2\pm0.0$ & -0.0000109(17) & 0.0022600(24) & $0.1\pm0.1$\\
+$2\times2$ & O & $(0.9,0.99)$ & -0.00001071 & 0.002262 & -0.0000110(11) & 0.0022578(15) & $0.2\pm0.0$ & -0.0000116(21) & 0.0022626(28) & $0.0\pm0.1$\\
 \midrule
-$2\times3$ & polar & $(0,0)$ & -0.03396 & 0.12863 & -0.03275(49) & 0.12396(71) & $3.7\pm0.7$ & -0.0334(11) & 0.1264(15) & $2.7\pm1.5$\\
-$2\times3$ & S & $(0,0.5)$ & -0.01138 & 0.06970 & -0.01102(24) & 0.06768(34) & $2.9\pm0.5$ & -0.01110(47) & 0.06877(61) & $1.2\pm0.9$\\
-$2\times3$ & O & $(0,0.5)$ & -0.009142 & 0.06315 & -0.00885(21) & 0.06127(29) & $2.9\pm0.4$ & -0.00893(42) & 0.06241(54) & $1.1\pm0.8$\\
-$2\times3$ & S & $(0,0.9)$ & -0.0008515 & 0.01840 & -0.000796(45) & 0.018021(67) & $1.8\pm0.3$ & -0.000796(81) & 0.01829(12) & $0.4\pm0.5$\\
-$2\times3$ & O & $(0,0.9)$ & -0.0005521 & 0.01533 & -0.000494(32) & 0.015012(48) & $1.6\pm0.3$ & -0.000470(63) & 0.015174(87) & $0.6\pm0.5$\\
-$2\times3$ & S & $(0.9,0.9)$ & -0.0003087 & 0.01012 & -0.000285(17) & 0.009973(24) & $1.2\pm0.2$ & -0.000314(31) & 0.010125(42) & $0.3\pm0.4$\\
-$2\times3$ & O & $(0.9,0.9)$ & -0.0001878 & 0.008320 & -0.000177(13) & 0.008217(19) & $1.1\pm0.2$ & -0.000200(25) & 0.008326(33) & $0.2\pm0.4$\\
-$2\times3$ & S & $(0.9,0.99)$ & -0.00000975 & 0.001886 & -0.0000077(16) & 0.0018796(23) & $0.2\pm0.1$ & -0.0000107(34) & 0.0018888(48) & $0.2\pm0.2$\\
-$2\times3$ & O & $(0.9,0.99)$ & -0.00000609 & 0.001516 & -0.0000047(18) & 0.0015117(23) & $0.2\pm0.1$ & -0.0000094(30) & 0.0015206(42) & $0.2\pm0.2$\\
+$2\times3$ & polar & $(0,0)$ & -0.03396 & 0.12863 & -0.03343(27) & 0.12491(36) & $3.6\pm0.4$ & -0.03388(64) & 0.12803(91) & $0.9\pm0.8$\\
+$2\times3$ & S & $(0,0.5)$ & -0.01138 & 0.06970 & -0.01089(11) & 0.06737(15) & $3.1\pm0.2$ & -0.01114(24) & 0.06913(34) & $0.6\pm0.4$\\
+$2\times3$ & O & $(0,0.5)$ & -0.009142 & 0.06315 & -0.008673(94) & 0.06099(12) & $3.0\pm0.2$ & -0.00902(21) & 0.06273(28) & $0.6\pm0.4$\\
+$2\times3$ & S & $(0,0.9)$ & -0.0008515 & 0.01840 & -0.000791(21) & 0.018060(31) & $1.5\pm0.2$ & -0.000856(49) & 0.018302(63) & $0.6\pm0.3$\\
+$2\times3$ & O & $(0,0.9)$ & -0.0005521 & 0.01533 & -0.000498(17) & 0.015041(25) & $1.5\pm0.1$ & -0.000513(35) & 0.015190(45) & $0.6\pm0.3$\\
+$2\times3$ & S & $(0.9,0.9)$ & -0.0003087 & 0.01012 & -0.0002763(94) & 0.009967(13) & $1.2\pm0.1$ & -0.000307(17) & 0.010090(23) & $0.3\pm0.2$\\
+$2\times3$ & O & $(0.9,0.9)$ & -0.0001878 & 0.008320 & -0.0001683(73) & 0.008210(10) & $1.1\pm0.1$ & -0.000186(13) & 0.008295(18) & $0.3\pm0.2$\\
+$2\times3$ & S & $(0.9,0.99)$ & -0.00000975 & 0.001886 & -0.00000749(90) & 0.0018792(13) & $0.2\pm0.1$ & -0.0000102(18) & 0.0018875(25) & $0.1\pm0.1$\\
+$2\times3$ & O & $(0.9,0.99)$ & -0.00000609 & 0.001516 & -0.00000500(85) & 0.0015120(12) & $0.2\pm0.1$ & -0.0000063(17) & 0.0015175(24) & $0.1\pm0.1$\\
 \midrule
 $3\times5$ & polar & $(0,0)$ & -0.01280 & 0.07971 & -0.01227(25) & 0.07701(48) & $3.3\pm1.3$ & -0.01338(51) & 0.08009(87) & $2.6\pm2.6$\\
 $3\times5$ & S & $(0,0.5)$ & -0.004643 & 0.04499 & -0.004505(99) & 0.04393(19) & $2.3\pm0.8$ & -0.00454(23) & 0.04468(41) & $1.2\pm1.6$\\
@@ -376,6 +379,30 @@ the last digits).}\label{tab:sim}
 \end{table}
 
 % BEGIN SIM TEXT
+\paragraph{Findings \status{n}} ($54$ zeros, Table~\ref{tab:sim}; every number is printed by the script).
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item \emph{The iteration has converged:} the largest relative last step of the secant iteration is $2.9\times10^{-5}$.
+\item \emph{The zero lies in the span of the two moments:} the part of $b\,G^\ast$ left by the fit has relative norm at
+most $2.2\%$ ($3\times5$, polar, $b=32$, where the noise of the entries in the same norm is $2.6\%$); its ratio to
+the noise is $0.76$ on average and at most $1.38$.
+\item \emph{Gap to the first-order law.} At $b=8$ the gap goes from $0.11\%$ to $3.90\%$; the largest is
+$3.90\pm0.28\%$ ($2\times2$, polar, where the simulated $a_2$ is $2.13\pm0.22\%$ below the law): a resolved
+finite-batch correction, as expected of a first-order law at $b=8$. At $b=32$ it goes from $0.04\%$ to $2.58\%$;
+the largest is $2.58\pm2.55\%$ ($3\times5$, polar: noise), and it is at most $0.86\pm0.77\%$ for $2\times2$ and
+$2\times3$. Where it is resolved the gap is divided by about $4$ between $b=8$ and $b=32$ ($2\times2$: $3.90\to0.78$,
+$3.09\to0.50$, $1.24\to0.37$), and it decreases as $\bt\to1$ ($0.2\%$ at $(0.9,0.99)$, $b=8$), as the fixed-$b$
+statement \eqref{eq:fixedb} predicts.
+\item \emph{Extrapolation.} $(4a(32)-a(8))/3$, which removes a correction in $1/b$, agrees with the law: over the
+$54$ numbers ($a_1$ and $a_2$, $27$ configurations) the mean squared normalized difference is $0.66$ (expected $1$),
+the largest difference is $2.12$ standard errors and at most $1.76\%$ of $a_2$.
+\item \emph{Reproducibility.} Two independent rounds (other seeds, four times shorter) agree with the table: mean
+squared normalized difference $0.82$ over $108$ numbers. Without the second control variate ($2\times2$, (S),
+$(0,0.9)$ and $(0.9,0.99)$, other seeds) $a_2$ moves by $+1.1$, $+1.1$ ($\bt=0.9$; $b=8,32$) and $+0.1$, $+2.7$
+($\bt=0.99$) standard errors; the last case, repeated with a third seed, gives $+1.0$ ($b=32$) and $-0.8$ ($b=8$).
+\end{enumerate}
+No formula of Sections~\ref{sec:two}--\ref{sec:lim} disagrees with the simulation beyond this finite-batch
+correction. Limits of the evidence: one noise law (with a density, rank-one third cumulant), three sizes, two batch
+sizes; the $3\times5$ runs at $b=32$ have errors of $0.4$ to $2.6\%$ and test little beyond $b=8$.
 % END SIM TEXT
 
 \section{Consequences}\label{sec:cons}
@@ -426,8 +453,8 @@ for Adam (note T2, unreviewed) and $\rho(\bo)/6$ for signum, the last two for in
 \item \emph{Memory on the second moment trades the median for the mean.} At fixed $\bo$ the bias of (S), (O) goes
 from Muon's ($\bt=0$) to $0$ like $c\simeq(1-\bt)$ times $\frac pn+\frac qm$ ($\bt\to1$). It is not monotone in
 between when $\bo>0$: at $(0.9,0.9)$ the two-sided rule has a \emph{larger} first-order bias than Muon with the same
-momentum (ratio in Table~\ref{tab:cons}), as Adam has against signum (note T2); at $(0.9,0.99)$ it is three to four
-times smaller.
+momentum (by a factor $1.36$ to $1.48$, Table~\ref{tab:cons}), as Adam has against signum (note T2, and the last
+columns of the table: $0.02207$ against $0.01169$); at $(0.9,0.99)$ it is $3.5$ to $3.9$ times smaller.
 \item \emph{Matrix rules against Adam.} For independent entries the matrix rules divide Adam's bias per entry by a
 dimension factor, which tends to $2mn/(m+n)$ for (S) and to $n$ for (O) as $\bt\to1$: the same ``large matrix''
 mechanism as in paper~I (Corollary \emph{dim}), with other constants. Adam sees only the own cumulants
@@ -446,7 +473,7 @@ $p+q=\frac12$ it is linear in $p$ and minimal at the vertex that puts all the wh
 \emph{smaller} dimension ($p=\frac12$, $L=\sum u_kg_kg_k^\top\in\R^{m\times m}$ when $m\le n$): $a_2\simeq c/(2\max(m,n))$,
 against $c\,(m+n)/(4mn)$ for (S) and $c/(2\min(m,n))$ for the one-sided rule on the wrong side. So the one-sided
 rule on the small side, which is also the cheapest, has the smallest first-order bias of the family; for $m=n$ the
-three coincide at leading order (at $\bt\le0.9$, (S) is lower than (O) by about $1\%$ for $2\times2$,
+three coincide at leading order (at $\bt\le0.9$, (S) is lower than (O) by $0.6$ to $0.9\%$ for $2\times2$,
 Table~\ref{tab:cons}). Full Kronecker whitening $p=q=\frac12$ doubles the coefficient of (S). A negative exponent on one
 side ($q<0$, e.g.\ $L^{-1}MR^{1/2}$ for $n=2m$) cancels the leading term only, and is not a sensible rule. In the
 grid of Table~\ref{tab:gauss} no pair $(\bo,\bt)$ cancels the bias ($a_1+a_2>0$ and $a_2>0>a_1$ throughout)
@@ -467,12 +494,21 @@ mean of an exponential average is the mean of its input.
 \end{proof}
 \noindent\emph{With the momentum applied before the whitening} \status{d}: $D_t=L_{t-1}^{-p}M_tR_{t-1}^{-q}$ keeps the
 coupling of the lags $k\ge1$, $\sum_{k\ge1}w_ku_{k-1}=\bo\,c$: the leading bias is only multiplied by $\bo$ (by
-$\bo^{\ell}$ for a lag $\ell$). \status{n} Simulation, $2\times3$, $b=8$ (script, job \texttt{lag}): see
-Section~\ref{sec:num} text below. For a root recomputed every $f$ steps from statistics that include the gradient
+$\bo^{\ell}$ for a lag $\ell$); simulation below. For a root recomputed every $f$ steps from statistics that include the gradient
 of the refresh step (stale roots, as in distributed implementations of Shampoo), the same count gives the average
 factor $(1-\bo^f)/(f(1-\bo))$ on the leading bias \status{h}: $1/f$ without momentum, but only $0.2$ for $\bo=0.9$,
 $f=50$.
 % BEGIN LAG TEXT
+
+\noindent\status{n} \emph{Simulation of the lagged rules} ($2\times3$, $b=8$, the noise law of Section~\ref{sec:num};
+script, job \texttt{lag}). With $\bo=0$, $\bt=0.9$ the fitted coefficients are $a_2=0.000013(37)$ for (S) and
+$0.000025(33)$ for (O) ($a_1=0.000003(26)$ and $-0.000019(24)$), against $0.018060(31)$ and $0.015041(25)$ for the
+same-time rules: ratios $0.0007\pm0.0021$ and $0.0017\pm0.0022$, zero as Proposition~\ref{prop:lag}(a) says. With
+$\bo=0.9$ and the momentum before the whitening, the ratio of $a_2$ to its same-time value is $0.8954\pm0.0021$ ((S),
+$(0.9,0.9)$), $0.8976\pm0.0011$ ((S), $(0.9,0.99)$), $0.8971\pm0.0020$ ((O), $(0.9,0.9)$) and $0.8983\pm0.0013$ ((O),
+$(0.9,0.99)$): the predicted $\bo=0.9$ to within $0.2$ to $0.5\%$, all four below it by $1.3$ to $2.2$ standard errors
+(a correction of relative order $1-\bt$ to the leading count is expected). Part (b) of
+Proposition~\ref{prop:lag} was not simulated.
 % END LAG TEXT
 
 \paragraph{What this suggests for an algorithm \status{h}.} (1) \emph{Whiten with the previous preconditioner, then
