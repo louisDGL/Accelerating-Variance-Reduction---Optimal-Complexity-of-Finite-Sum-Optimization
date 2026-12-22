@@ -14,9 +14,26 @@ Parts (run from the repository root; one RESULT line of JSON per task on stdout,
   python3 adam/experiments/critic_stream.py --part inst  --workers 24  # fresh S2 instances 101, 202, 303
   python3 adam/experiments/critic_stream.py --part hard  --workers 20  # rotated anisotropic features, T = 3e4, b = 1024
   python3 adam/experiments/critic_stream.py --part s1    --workers 14  # unigram S1: SkewCap vs published repairs
+  python3 adam/experiments/critic_stream.py --part extra --workers 7   # Adam (0.9, 0.995) on the other S2 cells
   python3 adam/experiments/critic_stream.py --part show  --out FILE    # tables from collected RESULT lines
 Default --out: /tmp/adam-study/critic-stream/critic_stream.jsonl (outside the repository; on a cluster node this is
 the node's local disk, so collect the RESULT lines from stdout).
+
+Results of the run of 2026-12-22, 20:50-21:09 (5 cluster jobs, 81 tasks; excess population loss or KL, mean of seeds
+10-14; "fine" = after the extra 2^(1/4) step; margins are paired, against the best FINE-tuned baseline of the cell):
+  reproduction: the designer's protocol gives his numbers to all printed digits (S2 777: SkewCap-fast (0.95, 0.95)
+    0.0035229 at b = 128, 0.0018976 at b = 256; AMSGrad 0.0035822; Adam (0.9, 0.99) 0.0019642; S1: SGDM 0.0054713).
+  S2 instance 777: b = 128 -1.17 % (t = -1.5, 4/5 seeds) and b = 256 -1.97 % (t = -5.3, 5/5) against Adam (0.9, 0.995)
+    (designer: -1.7 % and -3.4 %); b = 1024 -0.44 % (t = -2.3); T = 3e4, b = 256 -2.0 % (t = -5.0; Adam (0.9, 0.995)
+    is +1.3 % there); placebo with the opposite sign +314 % (b = 128; lr at the end of the edge extension), +169 % (b = 256).
+  fresh instances 101 / 202 / 303: b = 256 -1.14 (t = -1.9, 3/5) / -2.25 (5/5) / -3.49 % (5/5) against Adam (0.9, 0.995)
+    (part extra; against Adam (0.9, 0.999) -2.56 / -3.44 / -4.26 %); b = 128 +0.37 / +1.38 / -2.28 % against the best of
+    Adam (0.9, 0.999), (0.9, 0.99), AMSGrad (Adam (0.9, 0.995) not run at b = 128).
+  rotated anisotropic features (scales 0.3-3): +9.65 % (b = 128), +5.93 % (b = 256), 0/5 seeds each.
+  flatter class prior s = 0.8, b = 256: -0.31 % (t = -0.7).
+  S1 unigram, same betas: Coupled-Adam-type (0.9, 0.95) beats SkewCap (0.95, 0.95) by 8.7 % (b = 64) and 1.9 % (b = 512);
+    AMSGrad (0.9, 0.95) beats it by 15 % at b = 512 (loses by 52 % at b = 64); Adam (0.9, 0.95) at b = 512 goes from
+    0.00501 (designer's grid) to 0.00160 with the finer step (sharp optimum), so "-78 % vs Adam" becomes -32 %.
 """
 import argparse
 import json
@@ -167,6 +184,11 @@ def tasks_for(part):
         t += [(dict(base, b=256, inst=777, T=30000), m) for m in CORE[:4]]
         t += [(dict(base, b=b, inst=777, kind="aniso"), m) for b in (256, 128) for m in CORE[:4]]
         t += [(dict(base, b=256, inst=777, s=0.8), m) for m in CORE[:4]]
+        return t
+    if part == "extra":                              # the strongest baseline of instance 777 on the other cells
+        t = [(dict(base, b=256, inst=i), "adam_0.9_0.995") for i in (101, 202, 303)]
+        t += [(dict(base, b=256, inst=777, T=30000), "adam_0.9_0.995"), (dict(base, b=1024, inst=777), "adam_0.9_0.995")]
+        t += [(dict(base, b=b, inst=777, kind="aniso"), "adam_0.9_0.995") for b in (128, 256)]
         return t
     if part == "s1":                                 # rare-token repair against the PUBLISHED repairs at beta2 = 0.95
         ms = ["skewcap_0.9_0.95", "skewcap_0.95_0.95", "adam_0.9_0.95", "amsgrad_0.9_0.95", "coupled_0.9_0.95",

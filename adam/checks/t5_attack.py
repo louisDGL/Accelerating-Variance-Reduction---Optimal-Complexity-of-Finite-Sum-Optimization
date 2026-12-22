@@ -602,6 +602,8 @@ def part_P(res):
         a = math.exp(lna)
         j = np.arange(0, 400000, dtype=float)
         w = (1 - b1) * b1 ** j if b1 > 0 else (j == 0).astype(float)
+        keep = w > 0
+        j, w = j[keep], w[keep]
         Ul = q * np.sum(w * np.exp(-lamP * j) / np.sqrt(a * a + (1 - b2) * b2 ** j + b2 ** (j + 1) * mu2))
         lo = 0.5 * math.log(1 - b2) + th * (-lamP + math.log(Ul) - math.log(1 + q / ((rho2 - 1) * math.sqrt(1 - 2 * a))))
         hi = 0.5 * math.log(1 - b2) + th * (lamP + 0.5 * math.log(1 + mu2 / (1 - b2)) + math.log(q * S_of(b1, b2))
@@ -636,7 +638,7 @@ def part_M(res):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--part", default="QKDTESR")
+    ap.add_argument("--part", default="QTEKPDMJSRX")
     args = ap.parse_args()
     res = {}
     if os.path.exists(OUT):

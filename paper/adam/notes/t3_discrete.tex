@@ -705,8 +705,10 @@ lock-in $|b\,G^\st_b-C|$ is of order one. (2) For every $b\ge b_0$, $b\,|b\,G^\s
 value of $b\times$(detrended spread) over the grid of $b$ is $0.18$ for $\bt=0.5$ (at $b=9$), $7.9$ for $\bt=0.1$ (at
 $b=99$), $53$ for $\bt=0.03$ (at $b=3000$) and $289$ for $\bt=0.01$ (at $b=30000$; $278$ at $b=10^5$ with the referee's
 script): roughly like $\bt^{-3/2}$ for $\bt\le0.1$ (a reading on three values, not a law), while $\log^3(eb)$ goes from
-$30$ to $1500$ on this grid. So $C_A$ or $b_0$ must grow at least like a power of $1/\bt$, and the residue-dependent
-part stays above the regular term of order $1/b$ for a long time: it falls below it between $b=30$ and $99$ for
+$30$ to $1500$ on this grid. On this grid the pair $(C_A,b_0)$ therefore has to grow as $\bt$ decreases; that it grows
+like a power of $1/\bt$ is an extrapolation from four values of $\bt$ (what is proved is only that the constants cannot
+stay bounded as $\bt\to0$, Remark~\ref{rem:nonunif}; and $b\times$spread measures $\max|b\,G^\st_b-C|$ only up to a
+factor $2$). The residue-dependent part stays above the regular term of order $1/b$ for a long time: it falls below it between $b=30$ and $99$ for
 $\bt=0.5$, between $300$ and $999$ for $\bt=0.3$, and is still $11$ times larger at $b=30000$ for $\bt=0.1$. These
 conditions are far weaker than the bounds of Remark~\ref{rem:const} and neither confirm nor refute their exponents.
 \emph{Scope: one lattice law.} For samples in $\{-1,99\}$ with $\Prob(99)=0.01$ the attack referee finds
@@ -858,8 +860,10 @@ Summary qualified; the identity itself is unchanged and stays \status{p}.
 sentences replaced, each kept as a one-line trace; a paragraph with the spread relative to $C$ added.
 \item \textbf{A4} (the comparison of the proved constants with ``$1/\bt$''): \emph{partly valid}. The comparison is
 withdrawn and two necessary conditions are stated with their numbers. Not adopted: the referee's threshold
-``$b_0\gtrsim\bt^{-5}$ to $\bt^{-6}$'', which is its own heuristic and overlooks the factor $\log^3(eb)$ of the window (the
-numerics only require $C_A\sigma\log^3(eb)\ge b\,|b\,G^\st_b-C|$, at most $289$ on the grid).
+``$b_0\gtrsim\bt^{-5}$ to $\bt^{-6}$'', which rests on its own heuristic (orders read from the detrended spreads), not
+on a proved fact (the numerics only require $C_A\sigma\log^3(eb)\ge b\,|b\,G^\st_b-C|$, at most $289$ on the grid). The
+editor's first reason, that the referee overlooked the factor $\log^3(eb)$, was wrong (the referee wrote
+``$C_A\gtrsim\bt^{-3/2}/\log^3$ or $b_0\gtrsim\bt^{-5}$'') and was removed after the final check; the decision stands.
 \item \textbf{A5} (row $k=6$ of the table of exponents uses a raw spread): \emph{valid}. Detrended spreads and local
 exponents added (mode \texttt{review}); the description of the infinite-memory row corrected.
 \item \textbf{A6} (two unwritten steps): \emph{valid}. ``$J\ge c_0$ by (ii)'' written in Lemma~\ref{lem:gauss}; the
@@ -906,4 +910,15 @@ beyond three arXiv records; the items of Section~\ref{sec:prior} marked ``abstra
 Bloznelis--Putter and Barbour are second-hand. (6) Lattice laws other than $\{-1,2\}$ and $\{-1,99\}$ (no three-point
 law); Theorem~\ref{thm:B} with unbounded noise; $\epsilon>0$; dimension $>1$; Adam's dynamics (only the mean field is
 studied). (7) The proof of Theorem ``second'' of note T2, used for the limits $1.000$ and $0.6111$.
+
+\emph{After the final check.} A last reader, who wrote neither the note nor the repair, re-derived the proof of
+Theorem~\ref{thm:A} (the main expansion and its four cases) and Lemmas~\ref{lem:trunc}, \ref{lem:far} and
+\ref{lem:expand}, redid the repaired lines of Theorem~\ref{thm:B}, Lemma~\ref{lem:block} and Lemma~\ref{lem:gauss},
+reran the modes \texttt{check}, \texttt{report} and \texttt{review}, and reproduced three stored zeros to nine digits
+with a quadrature written separately. On the diagonal that Theorem~\ref{thm:B} now covers it measured
+$(G^\st-\hat G)/\delta^2=0.182$ at $\bo=\bt=0.9$ and $0.169$ at $0.95$ (two-point law, batch size one): bounded, as
+stated. No status tag was lowered. Two points were left and are settled here by the orchestrator: the sentence on the
+growth of $C_A$ or $b_0$ as a power of $1/\bt$ is now marked as an extrapolation from four values of $\bt$; and the
+reason given in verdict A4 was corrected. Remark~\ref{rem:T2} was compared with the statement of note T2 as it stands
+after T2's own review (16 moments, $0\le\bo\le\bt$, $\epsilon\ge0$).
 \end{document}

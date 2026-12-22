@@ -10,7 +10,8 @@ evaluated on a grid in y = ln t whose step divides ln(1/beta2), so that the fact
 shifted by k ln(1/beta2): the products over lags become strided cumulative sums (exact for infinite memory).
 Second, independent check: direct simulation of the (m, v) chain with a conditional estimator.
 
-Run from the repository root:  python3 adam/checks/t5_rare.py [--part all|A|...|L] (parts can be combined: --part JL)
+Run from the repository root:  python3 adam/checks/t5_rare.py [--part all|A|...|O] (parts can be combined: --part JL)
+Parts M, N, O (editor of the contradiction phase): the ITERATION with a moving logit (numba) and referee checks.
 Prints every number used in paper/adam/notes/t5_rare_events.tex and writes adam/results/t5_rare.json.
 """
 import argparse, json, math, os, sys, time
@@ -620,11 +621,279 @@ def part_L(res):
                                   phi_rho1=f1, phi_rho08=f2)
 
 
+# ----------------------------------------------------------------------------------------------- parts M, N, O
+# Added by the editor of the contradiction phase (2026-12-22): the ITERATION (moving logit), not the frozen-p field.
+def _jit():
+    import numba
+    return numba.njit(cache=False)
+
+
+def _make_dyn():
+    njit = _jit()
+
+    @njit
+    def dyn(rule, b1, b2, lam, b, eta, steps, p0, seed, eps_in, eps_out, ncheck):
+        """One logistic logit z, p = 1/(1+exp(-z)), g = p - K/b, K ~ Bin(b, lam/b), z <- z - eta * step.
+        rule 0 Adam m/(sqrt v + eps_out); 1 ADOPT order (m of g/sqrt(v_prev)); 2 delayed m/sqrt(v_prev);
+        3 AMSGrad m/sqrt(max v); 4 centred second moment s = b2 s + (1-b2)(g-m)^2 + eps_in, m/(sqrt s + eps_out).
+        Returns (mean ln(p/pi), mean p/pi) over the second half, and ln(p/pi) at ncheck log-spaced checkpoints."""
+        np.random.seed(seed)
+        pi = lam / b
+        z = math.log(p0 / (1.0 - p0))
+        m = 0.0
+        v = pi * (1.0 - pi) / b + (p0 - pi) ** 2
+        vh = v
+        s = v
+        acc_l = 0.0
+        acc_p = 0.0
+        nacc = 0
+        half = steps // 2
+        chk = np.zeros(ncheck)
+        nextc = 0
+        cstep = np.zeros(ncheck, np.int64)
+        for i in range(ncheck):
+            cstep[i] = int(steps ** ((i + 1.0) / ncheck))
+        for t in range(steps):
+            p = 1.0 / (1.0 + math.exp(-z))
+            K = np.random.binomial(b, pi)
+            g = p - K / b
+            if rule == 0:
+                m = b1 * m + (1 - b1) * g
+                v = b2 * v + (1 - b2) * g * g
+                st = m / (math.sqrt(v) + eps_out)
+            elif rule == 1:
+                m = b1 * m + (1 - b1) * g / math.sqrt(v)
+                v = b2 * v + (1 - b2) * g * g
+                st = m
+            elif rule == 2:
+                m = b1 * m + (1 - b1) * g
+                st = m / math.sqrt(v)
+                v = b2 * v + (1 - b2) * g * g
+            elif rule == 3:
+                m = b1 * m + (1 - b1) * g
+                v = b2 * v + (1 - b2) * g * g
+                if v > vh:
+                    vh = v
+                st = m / math.sqrt(vh)
+            else:
+                m = b1 * m + (1 - b1) * g
+                s = b2 * s + (1 - b2) * (g - m) ** 2 + eps_in
+                st = m / (math.sqrt(s) + eps_out)
+            z -= eta * st
+            if z < -700.0:
+                z = -700.0
+            if z > 700.0:
+                z = 700.0
+            if t >= half:
+                if z > 0.0:
+                    acc_l += -math.log(1.0 + math.exp(-z)) - math.log(pi)
+                else:
+                    acc_l += z - math.log(1.0 + math.exp(z)) - math.log(pi)
+                acc_p += 1.0 / (1.0 + math.exp(-z)) / pi
+                nacc += 1
+            while nextc < ncheck and t + 1 >= cstep[nextc]:
+                if z > 0.0:
+                    chk[nextc] = -math.log(1.0 + math.exp(-z)) - math.log(pi)
+                else:
+                    chk[nextc] = z - math.log(1.0 + math.exp(z)) - math.log(pi)
+                nextc += 1
+        return acc_l / nacc, acc_p / nacc, chk, cstep
+
+    return dyn
+
+
+def _make_softmax():
+    njit = _jit()
+
+    @njit
+    def soft(pi, b, b1, b2, eta, steps, seed):
+        """Adam (eps = 0) on all V logits of a softmax, multinomial counts of b draws, start p = pi.
+        Returns time averages over the second half of p_i/pi_i and ln(p_i/pi_i), and the drift of the mean logit."""
+        np.random.seed(seed)
+        V = pi.shape[0]
+        cum = np.cumsum(pi)
+        z = np.log(pi)
+        m = np.zeros(V)
+        v = pi * (1 - pi) / b
+        accp = np.zeros(V)
+        accl = np.zeros(V)
+        half = steps // 2
+        zbar_half = 0.0
+        cnt = np.zeros(V)
+        for t in range(steps):
+            zmax = z.max()
+            e = np.exp(z - zmax)
+            p = e / e.sum()
+            cnt[:] = 0.0
+            for i in range(b):
+                j = np.searchsorted(cum, np.random.random())
+                if j >= V:
+                    j = V - 1
+                cnt[j] += 1.0
+            g = p - cnt / b
+            m = b1 * m + (1 - b1) * g
+            v = b2 * v + (1 - b2) * g * g
+            z = z - eta * m / np.sqrt(v)
+            if t == half:
+                zbar_half = z.mean()
+            if t >= half:
+                accp += p / pi
+                accl += np.log(p / pi)
+        n = steps - half
+        drift = -(z.mean() - zbar_half) / (eta * (steps - 1 - half))
+        return accp / n, accl / n, drift
+
+    return soft
+
+
+def part_M(res):
+    """Iteration of one logistic logit: Adam and the remedies at three learning rates (start p = pi), then far starts."""
+    print("\n== M. ITERATION, one logistic logit, b = 512, (0.9, 0.95), lambda = 0.01, eps = 0, start p = pi ==")
+    dyn = _make_dyn()
+    b1, b2, lam, b = 0.9, 0.95, 0.01, 512
+    names = {0: "adam", 1: "adopt_order", 2: "delayed", 3: "amsgrad", 4: "centred_eps_free", 5: "adabelief_published"}
+    zero_adam, _ = zero_rho(lam, b, b1, b2)
+    zero_del, _ = zero_rho(lam, b, b1, b2, variant="delayed")
+    print(f"frozen-p zeros: Adam {zero_adam:.5g} (ln {math.log(zero_adam):.4f}), delayed {zero_del:.5g} "
+          f"(ln {math.log(zero_del):.4f})")
+    out = dict(setting=dict(b1=b1, b2=b2, lam=lam, b=b), zero_adam=zero_adam, zero_delayed=zero_del, rows=[])
+    nch = 8
+    for eta, steps in ((1e-2, 4000000), (1e-3, 4000000), (1e-4, 12000000)):
+        for code in (0, 1, 2, 3, 4, 5):
+            rule = 4 if code == 5 else code
+            ei = 1e-8 if code == 5 else 0.0
+            eo = 1e-8 if code == 5 else 0.0
+            L, P = [], []
+            for c in range(nch):
+                l_, p_, _, _ = dyn(rule, b1, b2, lam, b, eta, steps, lam / b, 1000 + c, ei, eo, 4)
+                L.append(l_)
+                P.append(p_)
+            L, P = np.array(L), np.array(P)
+            row = dict(rule=names[code], eta=eta, steps=steps, chains=nch, mean_ln=float(L.mean()),
+                       se_ln=float(L.std(ddof=1) / math.sqrt(nch)), mean_ratio=float(P.mean()),
+                       se_ratio=float(P.std(ddof=1) / math.sqrt(nch)))
+            out["rows"].append(row)
+            print(f"eta = {eta:g}  {names[code]:20s} mean ln(p/pi) = {row['mean_ln']:+.4f} +- {row['se_ln']:.4f}   "
+                  f"mean p/pi = {row['mean_ratio']:.4g} +- {row['se_ratio']:.2g}")
+    print("-- far start p0 = 0.5, (0.9, 0.99), lambda = 0.005, eta = 1e-3: ln(p/pi) at checkpoints, mean of 4 chains")
+    b1, b2, lam = 0.9, 0.99, 0.005
+    far = dict(setting=dict(b1=b1, b2=b2, lam=lam, b=b, eta=1e-3, p0=0.5), rows=[])
+    za, _ = zero_rho(lam, b, b1, b2)
+    far["zero_adam_ln"] = math.log(za)
+    for code in (0, 1, 3):
+        tr = []
+        for c in range(4):
+            _, _, chk, cstep = dyn(code, b1, b2, lam, b, 1e-3, 3000000, 0.5, 2000 + c, 0.0, 0.0, 6)
+            tr.append(chk)
+        tr = np.array(tr).mean(axis=0)
+        far["rows"].append(dict(rule=names[code], steps=[int(x) for x in cstep], ln_ratio=[float(x) for x in tr]))
+        print(f"{names[code]:12s} " + "  ".join(f"{int(s_)}: {x:+.2f}" for s_, x in zip(cstep, tr)))
+    print(f"(Adam's frozen-p zero: ln rho = {far['zero_adam_ln']:.3f})")
+    out["far_start"] = far
+    res["M_iteration"] = out
+
+
+def part_N(res):
+    """Exact evaluations asked by the referees (findings A4, A6, A7, A13 and the renewal scaling function)."""
+    out = {}
+    print("\n== N1. zeros near kappa = 2 (Poisson, beta1 = 0): rho at beta2 = 0.99, 0.999, 0.9999; limit (1-kappa/2)+ ==")
+    rows = []
+    for kap in (1.0, 1.5, 1.8, 2.0, 2.5):
+        r = [zero_rho((1 - b2) / kap, None, 0.0, b2)[0] for b2 in (0.99, 0.999, 0.9999)]
+        lim = max(0.0, 1 - kap / 2)
+        ex = [math.log((r[i] - lim) / (r[i + 1] - lim)) / math.log(10.0) for i in range(2)]
+        rows.append(dict(kappa=kap, rho=r, limit=lim, local_exponent_in_lambda=ex))
+        print(f"kappa = {kap}: rho = {r[0]:.4f}, {r[1]:.4f}, {r[2]:.4f}  limit {lim:.3f}  local exponents of "
+              f"rho - limit in lambda: {ex[0]:.3f}, {ex[1]:.3f}")
+    out["near_kappa_2"] = rows
+    print("== N2. binomial against Poisson in the rare regime, (0, 0.95): ln rho_b - ln rho_Poisson; exponent shift ==")
+    rows = []
+    b2 = 0.95
+    ell = math.log(1 / b2)
+    for lam in (0.003, 0.001):
+        rP = zero_rho(lam, None, 0.0, b2)[1]
+        for b in (1, 2, 8):
+            rb = zero_rho(lam, b, 0.0, b2)[1]
+            lamP = -b * math.log1p(-lam / b)
+            shift = (ell / (2 * lamP) - ell / (2 * lam)) * math.log(lam * S_of(0.0, b2))
+            rows.append(dict(lam=lam, b=b, dln=rb - rP, exponent_shift=shift))
+            print(f"lambda = {lam}, b = {b}: {rb-rP:+.4f}   (theta(lambda_P) - theta(lambda)) ln(lambda S) = {shift:+.4f}")
+    out["binomial_exponent"] = rows
+    print("== N3. small beta2: Poisson lambda = 0.916, beta1 = 0, beta2 = 0.01 (lambda_P < l/2 = 2.30): phi(a) ==")
+    vals = [mean_field(a, 0.916, None, 0.0, 0.01) for a in (0.01, 0.1, 0.3, 0.45)]
+    print("phi at a = 0.01, 0.1, 0.3, 0.45: " + ", ".join(f"{x:+.3f}" for x in vals))
+    out["small_beta2_phi"] = vals
+    print("== N4. clumped counts K in {0, k}: rho = a_eq/E K, beta1 = 0, beta2 = 0.9999; prediction 1 - k kappa/2 ==")
+    rows = []
+    b2 = 0.9999
+    for k in (2, 3):
+        for kap in (0.1, 0.2, 0.4):
+            lam = (1 - b2) / kap
+            law = (np.array([0.0, float(k)]), np.array([1 - lam / k, lam / k]))
+            f = lambda x: mean_field(lam * math.exp(x), lam, None, 0.0, b2, law=law)
+            x0 = optimize.brentq(f, math.log(0.05), math.log(1.3), xtol=1e-10)
+            rows.append(dict(k=k, kappa=kap, rho=math.exp(x0), prediction=1 - k * kap / 2))
+            print(f"k = {k}, kappa = {kap}: rho = {math.exp(x0):.5f}  (1 - k kappa/2 = {1-k*kap/2:.2f})")
+    out["clumped"] = rows
+    print("== N5. renewal scaling function rho = (kappa/2)/(E exp(kappa T/2) - 1), T in mean-gap units ==")
+    rows = []
+    pb = (403.0 - 100.0) / 402.0                 # P(T = 1) for gaps in {1, 403} with mean 100
+    laws = {"periodic": ([1.0], [1.0]), "bursty_1_403": ([0.01, 4.03], [pb, 1 - pb]),
+            "two_point_50_150": ([0.5, 1.5], [0.5, 0.5])}
+    for name, (tv, pv) in laws.items():
+        tv, pv = np.array(tv), np.array(pv)
+        cv2 = float(np.dot(pv, tv**2) - 1.0)
+        for kap in (0.2, 0.1, 0.05):
+            rho = (kap / 2) / (float(np.dot(pv, np.exp(kap * tv / 2))) - 1.0)
+            rows.append(dict(law=name, kappa=kap, one_minus_rho=1 - rho, first_order=kap / 4 * (1 + cv2)))
+            print(f"{name:18s} kappa = {kap}: 1 - rho = {1-rho:.4f}   first order (kappa/4)(1+CV^2) = {kap/4*(1+cv2):.4f}")
+    out["renewal_scaling"] = rows
+    res["N_referee_checks"] = out
+
+
+def part_O(res):
+    """Softmax with all logits trained: V = 249 classes in three groups, b = 16, Adam (0.9, 0.99), eps = 0."""
+    print("\n== O. ITERATION of a 249-class softmax, b = 16, Adam (0.9, 0.99), eps = 0, start p = pi ==")
+    soft = _make_softmax()
+    groups = ((9, 0.1), (40, 1.25e-3), (200, 2.5e-4))
+    pi = np.concatenate([np.full(n, q) for n, q in groups])
+    b, b1, b2 = 16, 0.9, 0.99
+    out = dict(groups=[list(g) for g in groups], b=b, b1=b1, b2=b2, runs=[])
+    for eta, steps, nch in ((1e-3, 1200000, 3),):
+        AP, AL, DR = [], [], []
+        for c in range(nch):
+            ap_, al_, dr_ = soft(pi, b, b1, b2, eta, steps, 3000 + c)
+            AP.append(ap_)
+            AL.append(al_)
+            DR.append(dr_)
+        AP, AL, DR = np.array(AP), np.array(AL), np.array(DR)
+        cdrift = float(DR.mean())
+        run = dict(eta=eta, steps=steps, chains=nch, drift=cdrift, drift_se=float(DR.std(ddof=1) / math.sqrt(nch)),
+                   groups=[])
+        print(f"eta = {eta:g}, {steps} steps, {nch} chains: common drift c = {cdrift:.5f} +- {run['drift_se']:.5f}")
+        i0 = 0
+        for n, q in groups:
+            sl = slice(i0, i0 + n)
+            i0 += n
+            lam = b * q
+            arith = float(AP[:, sl].mean())
+            geo = float(math.exp(AL[:, sl].mean()))
+            z1 = zero_rho(lam, b, b1, b2)[0]
+            f = lambda x: mean_field(lam * math.exp(x), lam, b, b1, b2) - cdrift
+            zc = math.exp(optimize.brentq(f, math.log(z1), math.log(z1) + 3.0, xtol=1e-10))
+            run["groups"].append(dict(n=n, pi=q, kappa=(1 - b2) / lam, arith_mean=arith, geo_mean=geo,
+                                      one_logit_zero=z1, zero_phi_minus_c=zc))
+            print(f"  {n:3d} classes pi = {q:g} (kappa = {(1-b2)/lam:.3g}): p/pi arithmetic {arith:.4f}, geometric "
+                  f"{geo:.4f}; one-logit zero {z1:.4f}; zero of phi - c {zc:.4f}")
+        out["runs"].append(run)
+    res["O_softmax"] = out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     args = ap.parse_args()
-    parts = "ABCDEFGHIJKL" if args.part == "all" else args.part.upper().replace(",", "")
+    parts = "ABCDEFGHIJKLMNO" if args.part == "all" else args.part.upper().replace(",", "")
     res = {}
     if os.path.exists(OUT):
         try:
@@ -633,8 +902,17 @@ def main():
             res = {}
     for p in parts:
         t0 = time.time()
+        before = set(res.keys())
+        snap = {k: json.dumps(res[k], sort_keys=True) for k in res}
         globals()["part_" + p](res)
         print(f"[part {p}: {time.time()-t0:.1f} s]")
+        changed = {k: res[k] for k in res if k not in before or json.dumps(res[k], sort_keys=True) != snap[k]}
+        if os.path.exists(OUT):               # merge: another process may have written other parts meanwhile
+            try:
+                res = json.load(open(OUT))
+            except Exception:
+                pass
+        res.update(changed)
         json.dump(res, open(OUT, "w"), indent=1)
     print("written", os.path.relpath(OUT, ROOT))
 

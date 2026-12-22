@@ -23,8 +23,10 @@ Softmax steps live on the gauge subspace 1^T W = 0 (polar factor on it, as n3_mn
 projected). Passes count component gradients; the full gradient that fills the table is the first pass.
 
 Benchmarks: mnist (the paper's, b = 128, objective gap, F_ref of note N3; `ref` recomputes it), digits (sklearn, pixels
-/ 16, b = 4, reference by L-BFGS at start), soft-cond / ls-cond / soft-axis / ls-axis (instances of the SAGA-to-Muon
-paper through muon/experiments/common.py, read only; b = 1, relative squared distance to the exact minimizer).
+/ 16, b = 4, reference by L-BFGS at start), usps (LIBSVM usps, training part, read from adam/data/usps.npz, a file
+fetched by another agent of the study; b = 16, reference by L-BFGS at start), soft-cond / ls-cond / soft-axis /
+ls-axis (instances of the SAGA-to-Muon paper through muon/experiments/common.py, read only; b = 1, relative squared
+distance to the exact minimizer).
 Protocol (every family the same): scan (lr = base 4^k, k = -4..4, 4 passes, seed 0, per value of the second
 parameter) -> grid of ratio 2 (5 lr around the scan's best, per value of the second parameter), tuning seeds 0 and 1,
 score = median value after 16 passes -> up to 2 extensions if the best sits at an edge -> refinement (lr x 2^(+-1/2);
@@ -32,6 +34,9 @@ second parameter one half-step each side: delta x 10^(+-1/2), q +- 0.075, gamma 
 
 Usage (repository root):
   python3 adam/experiments/proto_matrix.py job --bench mnist --group A --workers N   # part file in adam/results/
+      runs behind the note: mnist x groups A B C D1 D2 E1 FIX, and C16 with --b 16; digits x S (also --b 16);
+      soft-cond ls-cond soft-axis ls-axis x S; usps x U (also --b 128); digits, usps and the four instances again
+      with --rule target (score = passes to the target on the tuning seeds instead of the value after 16 passes)
   python3 adam/experiments/proto_matrix.py merge       # parts -> adam/results/proto_matrix.json (parts deleted)
   python3 adam/experiments/proto_matrix.py report      # prints every number of paper/adam/notes/design_matrix.md
   python3 adam/experiments/proto_matrix.py timing      # one process: time per update, set-up and refresh costs

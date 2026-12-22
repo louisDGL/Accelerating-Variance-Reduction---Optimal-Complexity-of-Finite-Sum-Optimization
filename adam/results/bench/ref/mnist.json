@@ -1,0 +1,27 @@
+{
+ "dataset": "mnist",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0001,
+ "n": 60000,
+ "d": 784,
+ "K": 10,
+ "f0": 2.3025850929940463,
+ "fref": 0.2672176806698593,
+ "cert": 7.703348409892874e-30,
+ "cert_relative": 3.784745871064339e-30,
+ "grad_norm": 3.925136535177566e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 385.08,
+ "lbfgs_iterations": 693,
+ "lbfgs_seconds": 121.5,
+ "newton_steps": 4,
+ "cg_products": 1613,
+ "iterate": "mnist.npz (not versioned)",
+ "node": "node-2d9542",
+ "command": "python3 adam/bench/run.py ref --dataset mnist --lam main --track scaled"
+}

@@ -288,6 +288,130 @@ def gauss_config(pool, W, m, n, rule, b1, b2, C, T, stride, ngroups, seed0):
 
 
 # ----------------------------------------------------------------------------------------------------------------
+# contradiction phase (editor): batch size one, discrete rank-one laws, general covariance; job "b1"
+# ----------------------------------------------------------------------------------------------------------------
+TWO_PT = (np.array([1.5, -2.0 / 3.0]), np.array([4.0 / 13.0, 9.0 / 13.0]))   # mean 0, variance 1, third moment 5/6
+B1_RULES = {"S": (0.25, 0.25), "OL": (0.5, 0.0), "OR": (0.0, 0.5)}            # L^-p M R^-q; OL whitens on the left
+B1_CASES = [("iso", 2, 3, "S"), ("iso", 2, 3, "OL"), ("iso", 2, 3, "OR"),
+            ("aniso", 2, 4, "OL"), ("aniso", 2, 4, "OR"), ("aniso", 2, 4, "S")]
+
+
+def b1_scales(law, n):
+    """Column scales of z = delta x^T, x_j = s_j eps_j: all one ("iso": covariance I) or (1, 0.2, ..., 0.2) ("aniso")."""
+    return np.ones(n) if law == "iso" else np.array([1.0] + [0.2] * (n - 1))
+
+
+def mpow(S, e):
+    lam, V = np.linalg.eigh(S)
+    return (V * lam ** e) @ V.T
+
+
+def dpow(S, p, H):
+    """Frechet derivative of S -> S^(-p) at S in the direction(s) H (divided differences in the eigenbasis of S)."""
+    lam, V = np.linalg.eigh(S)
+    f = lam ** (-p)
+    dl = lam[:, None] - lam[None, :]
+    same = np.abs(dl) < 1e-12 * lam.max()
+    K = np.where(same, -p * lam[:, None] ** (-p - 1) + 0 * dl, (f[:, None] - f[None, :]) / np.where(same, 1.0, dl))
+    return V @ (K * (V.T @ H @ V)) @ V.T
+
+
+def b1_predict(law, m, n, p, q, b1, b2):
+    """Leading law in 1 - beta2 at batch size one, general covariance (formula after (fixedb) of the note), by exact
+    enumeration of the 2^(m+n) atoms of z = delta x^T (entries of delta and eps i.i.d. two-point):
+    G* = -c Lb^p (E[d(L^-p)[z z^T] z] Rb^-q + Lb^-p E[z d(R^-q)[z^T z]]) Rb^q,  Lb = E[z z^T], Rb = E[z^T z]."""
+    import itertools
+    vals, pr = TWO_PT
+    s = b1_scales(law, n)
+    Z = []; P = []
+    for idx in itertools.product(range(2), repeat=m + n):
+        ii = list(idx)
+        Z.append(np.outer(vals[ii[:m]], s * vals[ii[m:]])); P.append(np.prod(pr[ii]))
+    Z = np.array(Z); P = np.array(P); ZT = np.swapaxes(Z, 1, 2)
+    E = lambda X: np.einsum('a,aij->ij', P, X)
+    Lb = E(Z @ ZT); Rb = E(ZT @ Z)
+    t = np.zeros((m, n))
+    if p:
+        t = t + E(dpow(Lb, p, Z @ ZT) @ Z) @ mpow(Rb, -q)
+    if q:
+        t = t + mpow(Lb, -p) @ E(Z @ dpow(Rb, q, ZT @ Z))
+    pred = -cmix(b1, b2) * mpow(Lb, p) @ t @ mpow(Rb, q)
+    return pred, Lb, Rb, E(Z * (Z ** 2).sum((1, 2))[:, None, None]), E(Z @ ZT @ Z)
+
+
+def b1_field(args):
+    """Group means of D - Lb^-p (M - G) Rb^-q (control variate of mean exactly zero) at the frozen gradient G."""
+    (law, m, n, p, q, b1, b2, G, seed, C, T, ngroups, Lb, Rb) = args
+    rng = np.random.default_rng(seed)
+    vals, pr = TWO_PT
+    s = b1_scales(law, n)
+    PL = mpow(Lb, -p); PR = mpow(Rb, -q)
+    M = np.broadcast_to(G, (C, m, n)).copy()
+    L = np.broadcast_to(Lb + G @ G.T, (C, m, m)).copy()
+    R = np.broadcast_to(Rb + G.T @ G, (C, n, n)).copy()
+    burn = int(8 / (1 - b2))
+    acc = np.zeros((C, m, n))
+    for t in range(burn + T):
+        d = vals[(rng.random((C, m)) > pr[0]).astype(int)]
+        x = s * vals[(rng.random((C, n)) > pr[0]).astype(int)]
+        g = G + d[:, :, None] * x[:, None, :]
+        gT = np.swapaxes(g, 1, 2)
+        M = b1 * M + (1 - b1) * g
+        if p:
+            L = b2 * L + (1 - b2) * (g @ gT)
+        if q:
+            R = b2 * R + (1 - b2) * (gT @ g)
+        if t < burn:
+            continue
+        D = M
+        if p:
+            D = sym_pow(L, -p) @ D
+        if q:
+            D = D @ sym_pow(R, -q)
+        acc += D - PL @ (M - G) @ PR
+    acc /= T
+    return acc.reshape(ngroups, C // ngroups, m, n).mean(axis=1)
+
+
+def b1_zero(pool, W, law, m, n, name, b1, b2, C, T, seed0, iters=3):
+    """Zero of the simulated mean field at batch size one; Newton steps with the leading Jacobian G -> Lb^-p G Rb^-q."""
+    p, q = B1_RULES[name]
+    pred, Lb, Rb, A, B = b1_predict(law, m, n, p, q, b1, b2)
+    PLi = mpow(Lb, p); PRi = mpow(Rb, q)
+    G = np.zeros((m, n))
+    for it in range(iters):
+        res = pool.map(b1_field, [(law, m, n, p, q, b1, b2, G, seed0 + w, C, T, 8, Lb, Rb) for w in range(W)])
+        grp = np.concatenate(res)
+        Gprev = G
+        G = G - PLi @ grp.mean(0) @ PRi
+    zg = Gprev[None] - PLi @ grp @ PRi     # zero re-estimated on each independent group
+    ng = len(zg)
+    ratio = lambda z: float((z * pred).sum() / (pred * pred).sum())
+    rg = np.array([ratio(z) for z in zg]); nz = np.array([np.linalg.norm(z) for z in zg])
+    r = ratio(G)
+    return dict(kind="b1", m=m, n=n, rule=law + ":" + name, beta1=b1, beta2=b2, b=1, law=law, p=p, q=q,
+                pred_norm=float(np.linalg.norm(pred)), zero_norm=float(np.linalg.norm(G)),
+                zero_norm_se=float(nz.std(ddof=1) / math.sqrt(ng)), ratio=r, ratio_se=float(rg.std(ddof=1) / math.sqrt(ng)),
+                orth=float(np.linalg.norm(G - r * pred) / np.linalg.norm(pred)),
+                last_step_rel=float(np.linalg.norm(G - Gprev) / np.linalg.norm(G)), groups=ng, chain_steps=int(W * C * T),
+                evals=iters, seed=seed0, zero=G.tolist(), pred=pred.tolist(), normA=float(np.linalg.norm(A)),
+                normB=float(np.linalg.norm(B)), Lbar=Lb.tolist(), Rbar=Rb.tolist())
+
+
+def run_b1(scale, workers, seed0, betas):
+    W = workers or len(os.sched_getaffinity(0))
+    pool = mp.Pool(W)
+    t0 = time.time()
+    for (b1, b2) in betas:
+        for i, (law, m, n, name) in enumerate(B1_CASES):
+            r = b1_zero(pool, W, law, m, n, name, b1, b2, 4096, int(1500 * scale), seed0 + 1000 * i + int(1e6 * b2))
+            r["seconds"] = round(time.time() - t0, 1)
+            print("T6JSON " + json.dumps(r), flush=True)
+    pool.close()
+
+
+
+# ----------------------------------------------------------------------------------------------------------------
 # closed forms
 # ----------------------------------------------------------------------------------------------------------------
 def limit_coeffs(rule, m, n):
@@ -659,7 +783,7 @@ def report(latex=False):
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--job", choices=["gauss", "sim", "lag"])
+    ap.add_argument("--job", choices=["gauss", "sim", "lag", "b1"])
     ap.add_argument("--size", default="all")
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--workers", type=int, default=0)
@@ -681,6 +805,9 @@ if __name__ == "__main__":
         else:
             sizes = [tuple(int(x) for x in s.split("x")) for s in a.size.split(",")]
         betas = BETAS if a.betas == "all" else [tuple(float(x) for x in s.split(":")) for s in a.betas.split(",")]
-        run_job(a.job, sizes, a.scale, a.workers, a.seed, betas, a.rules.split(","))
+        if a.job == "b1":
+            run_b1(a.scale, a.workers, a.seed, [(0.0, 0.99)] if a.betas == "all" else betas)
+        else:
+            run_job(a.job, sizes, a.scale, a.workers, a.seed, betas, a.rules.split(","))
     else:
         report(a.latex)

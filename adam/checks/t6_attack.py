@@ -20,6 +20,11 @@ Sections (run from the repository root; each prints the numbers it produces):
            batch sizes 1 (Theorem lim, formula fixedb: "any b, any noise law") and 8, 32 (first-order law).
   lag    : Proposition lag (a), (b) and the factor beta1 (momentum before the whitening), 'disc' law, b = 1.
 
+Provenance of adam/results/t6_attack.json (2026-12-22, through the cluster helper, 28 cores):
+  python3 adam/tools/cluster.py run -c 28 -t 18 -- python3 -u adam/checks/t6_attack.py \
+      --sec recheck,sim,lag,gauss,c1x1,system --simwhich b1,b8 --workers 28 --out adam/results/t6_attack.json
+  (the section "layout" was run separately, 16 cores: --sec layout --workers 16; result j 0.537438(32),
+  a1 -0.011391(21), a2 0.069716(23); the note's script rerun with --seed 55555 gave j 0.537457(28), a2 0.069698(27)).
 Usage: OPENBLAS_NUM_THREADS=1 nice -n 19 python3 adam/checks/t6_attack.py --sec c1x1,system,gauss,sim,lag
        (--quick divides the Monte Carlo sizes by 4; --out FILE writes the JSON records).
 Standardized units: gamma = sqrt(b) G / sigma (sigma = 1); the first-order law reads
@@ -530,6 +535,66 @@ def sec_lag(scale):
     REC["lag"] = out
 
 
+def recheck_task(args):
+    kind = args[0]
+    t0 = time.time()
+    if kind == "gauss":
+        _, k, T, seed = args
+        est, se, ns = gauss_mc(*k, 20000, T, seed=seed)
+        return args, dict(est=est.tolist(), se=se.tolist(), samples=ns), time.time() - t0
+    if kind == "sim":
+        _, key, b, T, seed = args
+        m, n, rule, b1, b2 = key
+        a1n, a2n = NOTE_GAUSS[key]
+        A3, B3 = third("disc", m, n, b, Qmat(m, n))
+        r = find_zero(m, n, rule, b1, b2, b, "disc", 3200, T, seed=seed, g1=(a1n * A3 + a2n * B3) / math.sqrt(b))
+        return args, r, time.time() - t0
+    _, cs, T, seed = args
+    rule, b1, b2, mode = cs
+    r = find_zero(2, 3, rule, b1, b2, 1, "disc", 3200, T, seed=seed, mode=mode)
+    return args, r, time.time() - t0
+
+
+def sec_recheck():
+    """Larger, independent reruns (other seeds) of the cases that came out at 2 to 3 standard errors."""
+    print("== recheck: larger reruns with other seeds ==")
+    tasks = [("gauss", (2, 3, 'S', 0.0, 0.5), 2400, 424242), ("gauss", (2, 3, 'S', 0.0, 0.5), 2400, 434343)]
+    for key in [(2, 3, 'S', 0.0, 0.5), (2, 3, 'O', 0.9, 0.99)]:
+        for b in (8, 32, 128):
+            tasks.append(("sim", key, b, 4500, 818181 + b))
+    tasks += [("lag", ("S", 0.0, 0.9, "before"), 6000, 929292), ("lag", ("S", 0.9, 0.9, "after"), 6000, 939393)]
+    out = {}
+    for args, r, dt in POOL_MAP(recheck_task, tasks):
+        if args[0] == "gauss":
+            e, s = r["est"], r["se"]
+            print("  gauss %s seed %d: j %.6f(%.0f) a1 %.6f(%.0f) a2 %.6f(%.0f) [note 0.537433(30) -0.011375(18) 0.069699(22)] (%d samples, %.0f s)"
+                  % (args[1], args[3], e[0], s[0] * 1e6, e[1], s[1] * 1e6, e[2], s[2] * 1e6, r["samples"], dt))
+            out["gauss|%d" % args[3]] = r
+        elif args[0] == "sim":
+            key, b = args[1], args[2]
+            a1n, a2n = NOTE_GAUSS[key]
+            print("  sim %s b=%d: a1 = %.6f(%.0f) [law %.6f]  a2 = %.6f(%.0f) [law %.6f]  a2/law-1 = %+.4f +- %.4f (3200 chains x %d steps, %.0f s)"
+                  % (key, b, r["a"][0], r["se"][0] * 1e6, a1n, r["a"][1], r["se"][1] * 1e6, a2n, r["a"][1] / a2n - 1, r["se"][1] / a2n, args[3], dt))
+            out["sim|%s|b%d" % (key, b)] = r
+        else:
+            print("  lag %s: a1 = %+.6f(%.0f)  a2 = %+.6f(%.0f) (3200 chains x %d steps, %.0f s)"
+                  % (args[1], r["a"][0], r["se"][0] * 1e6, r["a"][1], r["se"][1] * 1e6, args[2], dt))
+            out["lag|%s" % (args[1],)] = r
+    REC["recheck"] = out
+
+
+def layout_task(s):
+    return gauss_mc(2, 3, 'S', 0.0, 0.5, 1024, 3600, seed=600000 + s, ngroups=16)[0].tolist()
+
+
+def sec_layout():
+    """2x3 (S) (0, 0.5) with the chain layout of the note's script (16 x 1024 chains x 3600 steps)."""
+    r = np.array(POOL_MAP(layout_task, list(range(16))))
+    print("== layout: own code, 16 x 1024 chains x 3600 steps: j %.6f(%.0f) a1 %.6f(%.0f) a2 %.6f(%.0f) [note 0.537433(30) -0.011375(18) 0.069699(22)]"
+          % (r[:, 0].mean(), 1e6 * r[:, 0].std(ddof=1) / 4, r[:, 1].mean(), 1e6 * r[:, 1].std(ddof=1) / 4, r[:, 2].mean(), 1e6 * r[:, 2].std(ddof=1) / 4))
+    REC["layout"] = r.tolist()
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--sec", default="c1x1,system")
@@ -545,7 +610,7 @@ if __name__ == "__main__":
     t0 = time.time()
     for s in a.sec.split(","):
         {"c1x1": sec_c1x1, "system": sec_system, "gauss": lambda: sec_gauss(scale), "sim": lambda: sec_sim(scale, a.simwhich),
-         "lag": lambda: sec_lag(scale)}[s]()
+         "lag": lambda: sec_lag(scale), "recheck": sec_recheck, "layout": sec_layout}[s]()
         sys.stdout.flush()
     print("total %.0f s" % (time.time() - t0))
     if a.out:

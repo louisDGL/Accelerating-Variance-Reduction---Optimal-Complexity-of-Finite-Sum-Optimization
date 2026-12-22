@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Design "coord" of the Adam study: a SAGA table driving multiplicative step sizes ("SAGA-Rprop"). NEGATIVE result;
-see paper/adam/notes/design_coord.md.
+"""Design "coord" of the Adam study: a SAGA table driving multiplicative step sizes ("SAGA-Rprop"). The step-level
+form (design A) is a negative result; the pass-level form with uniform steps (design B of the note, family
+SAGA-Rprop-pass-u here; SAGA-Rprop-pass is the note's B-std) is a narrow one; see paper/adam/notes/design_coord.md.
 
 Self-contained (numpy/scipy; sklearn only to load `digits`). Functions copied from adam/experiments/n3_mnist.py
 (softmax_rows, residual_rows, polar_gauge, adam_ratio, the SAGA loop) and from muon/lab/problems.py (make_features,
@@ -18,7 +19,8 @@ eps = 0, bias-corrected, here beta1 = beta2 = 0.7); cov (lr omega (Sigma + delta
 top eigenvalue); diag with D = std (lr omega / (s_j^2 + delta mean(s^2)), s_j^2 = mean_i x_ij^2: SAGA on standardized
 features) or D = G (lr omega / (D_G + delta mean(D_G at W_0))^(1/2), D_G = mean of the squared per-sample gradients at
 the table, refreshed once per pass); rprop (design A: per-coordinate or global multiplicative control on the sign
-agreement of successive estimators); pprop (design B: control at the pass level on the signs of the table mean).
+agreement of successive estimators); pprop (design B: control at the pass level on the signs of the table mean;
+scale="none" and d0="1/d" give uniform steps eta / s_med and the small start, the defaults of design B).
 Cooldown: lr_t = lr_0 q^(passes of gradients since the first). Coordinatewise steps are centred over the K rows.
 
 Problems (B1) mnist: 60000 x 784, K = 10, lam = 1e-4, b = 128, metric = objective gap, target 1e-6 (benchmark of
@@ -37,8 +39,11 @@ and B: fixed grids of 12 (families()) + the sqrt(2) neighbours, no coarse scan; 
 tuning) are reported as separate rows.
 
 Usage (repository root; heavy runs through adam/tools/cluster.py, part files under adam/results/ then merged):
-  python3 adam/experiments/proto_coord.py explore --problem mnist --preset r1|r2|r3 --passes 40 --out PART.json
+  python3 adam/experiments/proto_coord.py explore --problem mnist --preset r1|r2|r3|r4 --passes 40 --out PART.json
   python3 adam/experiments/proto_coord.py bench --problem mnist --passes 65 --out PART.json [--methods A+B]
+      [--defaults-only: only the untuned default rows] [--fixed FILE.json: confirm the selections {family: {cfg,
+      configurations, score}} of an interrupted tuning run; families absent from the file get their default row only]
+  python3 adam/experiments/proto_coord.py bench --problem a9a --a9a FILE --passes 30 --samplings iid ...   # as run
   python3 adam/experiments/proto_coord.py bench --problem soft-cond --passes 300 --tune-passes 60 --out PART.json
   python3 adam/experiments/proto_coord.py bench --problem digits --passes 200 --tune-passes 60 --out PART.json
   python3 adam/experiments/proto_coord.py merge PART.json ... [--fresh]   # -> adam/results/proto_coord.json
@@ -73,6 +78,13 @@ def softmax_rows(Z):
     np.exp(P, out=P)
     P /= P.sum(axis=1, keepdims=True)
     return P
+
+
+def _hostlabel():
+    """Pseudonym of the machine (real machine names are never written to result files)."""
+    sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
+    import hostlabel
+    return hostlabel.label()
 
 
 def residual_rows(Z, y):
@@ -604,7 +616,7 @@ def bench(args):
     fixed = json.loads(Path(args.fixed).read_text()) if args.fixed else {}
     G["setup"]["tune_passes"] = args.tune_passes
     res = {"problem": args.problem, "scale_seed": args.scale_seed, "setup": G["setup"], "passes": passes,
-           "tuning": {}, "confirm": {}, "timing": {}, "host": os.uname().nodename.split(".")[0]}
+           "tuning": {}, "confirm": {}, "timing": {}, "host": _hostlabel()}
     t00 = time.perf_counter()
     with make_pool(args.workers) as pool:
         sel = {}
@@ -747,7 +759,7 @@ def agreement(args):
         rows[name] = {"agreement": win, "us_per_update": t3}
         print(f"{name:26s} agreement by window of passes {json.dumps({k: (None if v is None else round(v, 4)) for k, v in win.items()})}"
               f"  {t3:.0f} us/update", flush=True)
-    save(args.out, {"problem": args.problem, "agreement": rows, "host": os.uname().nodename.split(".")[0]})
+    save(args.out, {"problem": args.problem, "agreement": rows, "host": _hostlabel()})
 
 
 def traces(args):
@@ -761,9 +773,9 @@ def traces(args):
     out["digits | step-level global control, sign steps, a=0.4, p*=0.65 | seed 0 | iid"] = fmt(r["trace"], 4)
     setup("soft-axis")
     r = run((dict(PPROP_DEFAULT, trace=1), 10, 100, "perm", True))
-    out["soft-axis | B default | seed 10 | perm"] = fmt(r["trace"], 8)
+    out["soft-axis | B-std default | seed 10 | perm"] = fmt(r["trace"], 8)
     r = run((dict(PPROP_DEFAULT, scope="coord", trace=1), 10, 100, "perm", True))
-    out["soft-axis | B per coordinate, same factors | seed 10 | perm"] = fmt(r["trace"], 8)
+    out["soft-axis | B-std per coordinate, same factors | seed 10 | perm"] = fmt(r["trace"], 8)
     save(args.out, {"traces": out})
 
 

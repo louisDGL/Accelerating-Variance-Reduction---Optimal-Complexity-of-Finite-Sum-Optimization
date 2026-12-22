@@ -32,7 +32,8 @@ square-integrable noise law, lattice laws included (Theorem~\ref{thm:A}; Steps 2
 paper~I carry over, its Step~1 is replaced by Lemma~\ref{lem:lag} and its step sizes $t^{-\theta}$ by condition (S));
 \item for $\bo\ne\bt$ the scalar mean field is \emph{not} monotone in general, even when $\bo^2<\bt$
 (Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical: found for
-$\bt\le10^{-4}$, not found for $\bt\ge10^{-3}$ in the family searched); nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, and without any assumption of bounded
+$\bt\le10^{-4}$; not found at larger $\bt$ by a random search and a local optimizer, which do not exclude them);
+nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, and without any assumption of bounded
 iterates, Adam converges almost surely to the zero of the field when the field has the signs of a field with a
 single zero (Theorem~\ref{thm:B}); when $F$ has a Lipschitz Hessian, the mean step at the iterate tends to zero
 whatever the field, and Adam converges to one of its zeros if they are finitely many (Theorem~\ref{thm:C}); the
@@ -286,7 +287,7 @@ All the numbers of this subsection are produced by \texttt{adam/checks/t1\_monot
 stated. The numbers marked ``review'' come from part~7 of the same script (\texttt{python3
 adam/checks/t1\_monotone.py review}, key \texttt{review} of the same file), added in the contradiction phase.
 
-\paragraph{Mechanism} \status{d}. Let the noise have an atom $a$ of mass $p$, and let $G$ be close to $-a$, so that the
+\paragraph{Mechanism} \status{h}. Let the noise have an atom $a$ of mass $p$, and let $G$ be close to $-a$, so that the
 newest gradient $g_0=G+\xi_0$ is close to zero with probability $p$. When $\bt$ is small, $v\approx g_0^2+\bt g_1^2$
 and $m\approx g_0+\bo g_1$: on the event $\{\xi_0=a\}$, with $z=g_0/(\sqrt{\bt}\abs{g_1})$ and $r=\bo/\sqrt{\bt}$,
 $m/\sqrt v\approx(z+r\,\sign g_1)/\sqrt{1+z^2}$, which is not monotone in $z$: it overshoots $\sign(g_1)$ up to
@@ -303,7 +304,9 @@ rule in $\ln\lambda$); (E) exact enumeration of the histories of the $K$ newest 
 means; (M) Monte Carlo over simulated chains. On eight test points (a three-point law, $(\bo,\bt)$ from $(0,0.3)$
 to $(0.9,0.99)$), halving the step of (L) changes the value by less than $10^{-10}$, $\abs{\mathrm L-\mathrm E}\le
 5\cdot10^{-8}$ on the five points where (E) is run ($K=13$, $\bt\le0.3$), and $\abs{\mathrm L-\mathrm M}\le1.2$
-standard errors (standard errors between $1.7\cdot10^{-5}$ and $2.6\cdot10^{-4}$).
+standard errors (standard errors between $1.7\cdot10^{-5}$ and $2.6\cdot10^{-4}$). These checks are at
+distance $0.002$ or more from the opposites of the atoms; closer to them the truncations of (E) and (L) can fail
+(see the targeted search below).
 
 \paragraph{Random search} \status{n}. 302 centred laws (6 two-point laws, 16 structured three-point laws, 280
 random laws with three or four atoms, log-uniform gaps and Dirichlet$(\frac12)$ weights floored at $10^{-3}$), scaled to
@@ -337,25 +340,77 @@ found in this search.}
 $-1$, $a_3>0$ and probabilities $p_1$ slightly above $\frac12$, $p_2$, $p_3$ ($a_3$ fixed by $\E\xi=0$; $\delta$
 log-uniform in $[0.01,2]$, $p_1$ uniform in $[0.5,p_1^{\max}]$, $p_2$ uniform in $[0.08,0.45]$), $\bo=r\sqrt{\bt}$ and
 $\bt\in\{10^{-6},10^{-5},10^{-4},10^{-3},10^{-2.5},10^{-2},10^{-1.5},10^{-1}\}$. A draw is rejected before evaluation
-if $p_3<0.03$ or $p_1r\ge0.98$ (for $p_1r\ge1$ the field may be infinite at the first atom); it is counted as
-``three zeros'' if, on a grid of 240 points of $(1,1+\delta)$, $\phi$ takes a positive value (the bump) followed by a
-negative one (the dip); its margin is $\min(\text{bump},-\text{dip})$.
+if $p_3<0.03$ or $p_1r\ge0.98$ (for $p_1r\ge1$ the field may be infinite at the first atom). It is counted as
+``three zeros'' if, on a grid of 240 points of $(1,1+\delta)$ (120 at distances $10^{-5}\delta$ to $0.5\,\delta$ from
+$1$ in geometric progression, 120 equally spaced beyond), $\phi$ takes a positive value followed, further right, by
+a negative one; its margin is the largest value of $\min(\text{positive value},-\text{negative value})$ over such
+pairs. Inside $\bo^2<\bt$: $r\in\{0.8,0.9,0.95,0.99\}$, $p_1^{\max}=0.62$; outside \textup{(P)}, $\bo^2>\bt$
+(unbounded steps): $r\in\{1.2,1.5,1.9\}$, $p_1^{\max}=0.75$ (the rejection rule removes most draws at $r=1.9$, which
+is hardly explored).
 
-\emph{Inside $\bo^2<\bt$:} $r\in\{0.8,0.9,0.95,0.99\}$, $p_1^{\max}=0.62$, evaluator (E) with $K=5$; $40\,000$ draws,
-$35\,443$ evaluated (1043 to 1170 for each of the 32 pairs $(\bt,r)$). Three zeros occur only for $\bt=10^{-6}$
-(78 of the $4412$ draws evaluated there, best margin $0.0065$) and $\bt=10^{-5}$ (34 of $4486$, best margin
-$0.0041$); none of the $26\,545$ draws evaluated at $\bt\ge10^{-4}$ has them.
+\emph{Two defects of the first version of this search, found in the contradiction phase.} (i) \emph{Evaluator.}
+Both (E) and (L) replace the lags $k\ge K$ by their means ((L) keeps $K=\lceil34/\ln(1/\bt)\rceil\ge3$ lags). At a
+point $G$ close to the opposite of an atom of mass $p$, the $K$ newest gradients are all close to zero with
+probability $p^K$, and the truncation is then valid only if $\bt^{K/2}$ is far below the distance from $G$ to that
+point; the grid above comes within $10^{-5}\delta\ge10^{-7}$ of it. The first version used (E) with $K=5$ inside
+$\bo^2<\bt$ at every $\bt$, and (L) outside. On 24 draws of the family per value of $\bt$ (review, R3; reference
+(H): (E) with $K=9$ for $\bt\le10^{-2.5}$, (L) above), the largest error over the grid of (E) with $K=5$ is below
+$10^{-9}$ for $\bt\le10^{-4}$, $8.3\cdot10^{-5}$ at $10^{-3}$, $8.4\cdot10^{-3}$ at $10^{-2.5}$, then
+$7.5\cdot10^{-2}$, $7.9\cdot10^{-2}$ and $2.1\cdot10^{-1}$ at $10^{-2}$, $10^{-1.5}$, $10^{-1}$ (with a wrong sign
+at some grid point for 2 of the 24 draws at $10^{-1}$): larger than the margins looked for. The largest error of
+(L) is $1.5\cdot10^{-5}$, $1.0\cdot10^{-3}$, $2.3\cdot10^{-4}$, $8.3\cdot10^{-5}$, $9.2\cdot10^{-5}$ at
+$\bt=10^{-6},\dots,10^{-2.5}$, and (L) differs from (E) with $K=9$ by at most $5.8\cdot10^{-5}$ at $10^{-2}$ (the
+only check of (H) at $\bt\ge10^{-2}$; the estimate $\bt^{K/2}\le4\cdot10^{-8}$ on an event of probability at most
+$0.45^8$ is not a proof). The audit found the defect of (E); the errors of (L), which do not affect the
+examples below (their zeros are far from the atoms on this scale, and (E) and (L) agree there to $10^{-9}$), were
+found by the editor. (ii) \emph{Criterion.} The code of the first version took as bump the largest value on the
+\emph{left half} of the window and as dip the smallest value after it, which is narrower than the criterion stated
+above: a law whose third zero lies in the left half was not counted. Example~B$'$ below (found by the attacking
+referee at $\bt=10^{-4}$) is such a law: margin $3.8\cdot10^{-4}$ by the stated criterion, not detected by the coded
+one.
 
-\emph{Outside \textup{(P)}, $\bo^2>\bt$ (unbounded steps):} $r\in\{1.2,1.5,1.9\}$, $p_1^{\max}=0.75$, evaluator (L);
-$9600$ draws, of which only $4153$ are evaluated ($2310$, $1668$ and $175$ for the three values of $r$: the
-rejection rule removes most draws at $r=1.9$, which is hardly explored). Three zeros occur only for $\bt=10^{-6}$
-(17 of $528$; best margins $0.0076$, $0.0116$, $0.0070$ for the three values of $r$) and $\bt=10^{-5}$
-(10 of $547$; $0.0033$, $0.0037$, $0.0024$); none of the $3078$ draws evaluated at $\bt\ge10^{-4}$ has them.
+\emph{Trace of the first version} (five-lag enumeration inside, (L) outside, coded criterion; stored under the keys
+\texttt{targeted*}): inside, three zeros for 78 of $4412$ draws at $\bt=10^{-6}$ (best margin $0.0065$) and 34 of
+$4486$ at $10^{-5}$ ($0.0041$), none of $26\,545$ draws at $\bt\ge10^{-4}$; outside, 17 of $528$ and 10 of $547$
+(best margins $0.0116$ and $0.0037$), none of $3078$. The positive counts at $\bt\le10^{-5}$ inside stand as lower
+bounds (valid evaluator, narrower criterion). \emph{The negative statement of that version, ``three zeros occur
+only for $\bt\le10^{-5}$'', is withdrawn}: it is refuted at $\bt=10^{-4}$ by Example~B$'$, and at
+$\bt\ge10^{-2.5}$ it rested on an invalid evaluator.
 
-So, as far as these searches go, several zeros are a phenomenon of the immediate neighbourhood of sign descent
-($\bt\le10^{-5}$, $\bo$ of order $10^{-3}$), with margins of $0.012$ at most; I found none at any $(\bo,\bt)$ used
-in practice. The search is not exhaustive: one family of three-point laws, and no value of $\bt$ between $10^{-5}$
-and $10^{-4}$.
+\emph{Search redone} (review, R4: stated criterion, evaluator (H); $8000$ draws inside, of which $7103$ evaluated,
+and $4000$ outside, of which $1713$ evaluated):
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+& \multicolumn{2}{c}{inside $\bo^2<\bt$} & \multicolumn{2}{c}{outside, $\bo^2>\bt$}\\
+$\bt$ & three zeros & best margin & three zeros & best margin\\
+\midrule
+$10^{-6}$ & 16 of 874 & 0.0056 & 6 of 199 & 0.0132\\
+$10^{-5}$ & 4 of 885 & 0.0006 & 4 of 202 & 0.0020\\
+$10^{-4}$ & 0 of 883 & -- & 0 of 233 & --\\
+$10^{-3}$ & 0 of 880 & -- & 0 of 224 & --\\
+$10^{-2.5}$ & 0 of 903 & -- & 0 of 224 & --\\
+$10^{-2}$ & 0 of 904 & -- & 0 of 216 & --\\
+$10^{-1.5}$ & 0 of 902 & -- & 0 of 207 & --\\
+$10^{-1}$ & 0 of 872 & -- & 0 of 208 & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+So the random search finds three zeros at $\bt=10^{-6}$ and $10^{-5}$ only (none of $5344$ draws inside and none of
+$1312$ outside at $\bt\ge10^{-4}$). It has little power against thin sets of laws: it finds nothing at $\bt=10^{-4}$
+in 883 draws, where Example~B$'$ exists. The attacking referee's local optimizer (Nelder--Mead on three- and
+four-point laws, 10 to 12 starts per setting; his file \texttt{adam/results/t1\_attack.json}, key \texttt{opt3c},
+not rerun by the editor) found three zeros at $\bt=10^{-4}$ for $r=0.99$, $0.999$ and $0.9999$ (margins
+$1.5\cdot10^{-4}$ to $3.9\cdot10^{-4}$; only the case $r=0.99$ was recomputed here), none at $\bt=10^{-4}$ for
+$r=0.9$, and none at $\bt=3\cdot10^{-4}$, $10^{-3}$, $10^{-2}$, $10^{-1}$, with
+best margins $-1.2\cdot10^{-5}$, $-1.4\cdot10^{-5}$, $-6.6\cdot10^{-7}$ and $-6.0\cdot10^{-4}$ (negative: no three
+zeros, but close to a tangency at $10^{-2}$).
+
+\emph{What can be said.} Inside $\bo^2<\bt$, fields with three zeros exist for $\bt\le10^{-4}$ (with $\bo$ up to
+$10^{-2}$), with margins that shrink as $\bt$ grows ($0.0065$, $0.0041$, $0.0004$ at $10^{-6}$, $10^{-5}$,
+$10^{-4}$). None was found at $\bt\ge3\cdot10^{-4}$, nor at any $(\bo,\bt)$ used in practice; this is the outcome
+of one family of three-point laws, a random search and a local optimizer, and \emph{no upper limit on $\bt$ is
+established}.
 
 \paragraph{Example B (three zeros with $\bo^2<\bt$)} \status{n}. Noise $\xi\in\{-1.1,\,-1,\,3.37917\}$ with
 probabilities $(0.51,0.25,0.24)$ (third atom $=(1.1\cdot0.51+0.25)/0.24$, mean zero), $\bt=10^{-6}$,
@@ -408,8 +463,8 @@ of each start and each $\varepsilon\in\{0,10^{-4}\}$ all end nearest to the thir
 $9.9\cdot10^{-3}$); with small steps and $\varepsilon=0$ the 24 runs started on the left end at the first zero
 ($3.3\cdot10^{-4}$) and the 24 runs started on the right at the third one ($4.6\cdot10^{-3}$); with small steps and
 $\varepsilon=10^{-4}$, the 24 runs started on the right end at the third zero ($6.8\cdot10^{-3}$), 23 of the 24
-runs started on the left end at the first zero (largest distance $1.2\cdot10^{-3}$) and \emph{one crosses to the
-third zero} (distance $1.4\cdot10^{-2}$ at most). At this horizon the end point is thus random, not only a function of the
+runs started on the left end at the first zero (largest distance $1.3\cdot10^{-3}$) and \emph{one crosses to the
+third zero} (mean of its last tenth of iterates $1.2975$, at distance $1.32\cdot10^{-2}$ from it). At this horizon the end point is thus random, not only a function of the
 start.
 
 \paragraph{Example B$'$ (three zeros at $\bt=10^{-4}$, $\bo^2<\bt$)} \status{n}. Found by the attacking referee with a
@@ -432,7 +487,9 @@ condition \textup{(SC)} holds.
 Support: proved for $\bo=\bt$ (Proposition~\ref{prop:pot}); no overshoot at infinity for $\bo\le\bt$
 (Proposition~\ref{prop:over}); numerically, no negative increment in $8758$ cases (table above, lattice laws with
 two to four atoms, on the grid described there: not a proof, and laws with more atoms or with densities were not
-tested). The second line of the table suggests more, namely that in the bounded regime $\bo^2<\bt$ the sign of $D$
+tested); the two referees of the contradiction phase report no counterexample in their own searches (1134 cases
+for the audit; 960 and 2114 cases for the attack, \texttt{adam/results/t1\_attack.json}, key \texttt{mono}; not
+rerun by the editor). The second line of the table suggests more, namely that in the bounded regime $\bo^2<\bt$ the sign of $D$
 alone might decide monotonicity; five cells are too few for me to conjecture it.
 
 \section{Additive noise makes the mean flow gradient-like}\label{sec:lyap}
@@ -1123,4 +1180,8 @@ arXiv:2407.21078 (eqs.~(220), (223), (224), Lemma~8.5) rest on the novelty refer
 \item Theorems~\ref{thm:B} and~\ref{thm:D} have numerical checks only in the referees' reports (their runs are not
 stored with this note).
 \end{itemize}
+
+\paragraph{Final check (22 December 2026).} Tag of the paragraph \emph{Mechanism} of Section~\ref{sec:multi} lowered
+from \status{d} to \status{h} (heuristic): the two-lag approximation drops lags without a controlled remainder, and
+its predicted bump height is an order of magnitude only (audit; the editor's own list of statements says heuristic).
 \end{document}

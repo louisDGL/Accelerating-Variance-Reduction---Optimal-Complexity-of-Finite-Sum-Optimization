@@ -485,6 +485,67 @@ sigma^2 and third cumulant kappa_3; d = 1 - beta2; c = (1-beta1)(1-beta2)/(1-bet
 - **Open.** The joint regime b -> infinity and beta2 -> 1; beta1 > beta2; explicit K; uniqueness of the zero off the
   diagonal; whether the iterates converge to the zero (H1, note T1).
 
+### T3, discrete noise (`paper/adam/notes/t3_discrete.tex`, 15 pages) — reviewed 2026-12-22
+
+Review: proof audit (8 findings), numerical attack (5), prior art (5 points), editor, last checker. All 18 points
+valid (one partly) and repaired; no statement tagged proved was refuted, and the last checker lowered no status. One
+dimension; bounded centred noise xi, lattice laws included; eps = 0; b = batch size; C(beta1, beta2) is the constant
+of note T2; d = 1 - beta2.
+
+- **Theorem A (proved, medium; conditional on three results of paper II).** For bounded noise, eps = 0,
+  0 < beta2 < 1, 0 <= beta1 < sqrt(beta2), infinite memory and b >= b0, the mean field is continuous and has the
+  sign of b G - C kappa_3/sigma^2 outside a window of half-width C_A sigma log^3(eb)/b. So every zero satisfies
+  b G* = C kappa_3/sigma^2 + O(log^3 b / b). Reading: signum keeps a dependence on b modulo the lattice for ever
+  (paper II); Adam with any beta2 > 0 recovers the smooth law of note T2, because the lags of v smooth the lattice.
+  The three results of paper II (Lemma test, Lemma ball (i), Proposition sums) are quoted with their exact
+  hypotheses and were compared with the source by the audit, the editor and the last checker; nobody re-proved them.
+  The whole proof (main expansion, four cases, truncation) was re-derived by the last checker.
+- **Constants of Theorem A.** Not explicit. A rough count (derived, medium; beta1 = 0, beta2 <= 1/2) gives
+  C_A <= C beta2^-6 and b0 <= C beta2^-9 log^5(e/beta2). They cannot be uniform as beta2 -> 0 (proved, Remark
+  nonunif, from the sign theorem of paper II).
+- **Proposition finite (proved, medium; conditional likewise).** With the memory truncated at k >= 2 lags, the
+  window is C sigma b^-((min(k,3)-1)/2) log^(k/2)(eb).
+- **Exponents (numerical, high).** With k lags the part of b G* that depends on b modulo the lattice decays like
+  b^-((k-1)/2): detrended local exponents 0.503, 1.000, 1.500 and 2.498 for k = 2, 3, 4, 6 at beta2 = 0.5. About 120
+  zeros were recomputed by the attack with independent evaluators. With infinite memory the spread is below 1e-10
+  from b = 3000 at beta2 = 0.5.
+- **Theorem B (proved, high; restated in the repair).** For bounded noise (lattice laws and batch size one
+  included), eps = 0, 0 <= beta1 <= beta2 and d small enough, the mean field has the sign of G - Ghat outside a
+  window C_B sqrt(E xi^2) d^2, with Ghat = c E xi^3/(2 E xi^2). Same range and same conclusion as Theorem 4 of T2
+  (which needs 16 moments and allows unbounded noise and eps >= 0); Theorem B adds only that the constants depend on
+  sup|xi|/sqrt(E xi^2) alone. The first version's hypothesis excluded the diagonal beta1 = beta2 (finding A1). On
+  the diagonal the last checker measured (G* - Ghat)/d^2 = 0.182 at 0.9 and 0.169 at 0.95 (two-point law, b = 1).
+- **Proposition dither (proved, high; wording repaired).** For beta1 = 0 and each fixed G,
+  sqrt(1-beta2) phi_b(G) = E sign(G + xi_0 + tau_G W), with W an independent Student variable (2 degrees of
+  freedom, divided by sqrt 2). The law of tau_G depends on G: this is not sign descent on one noise law.
+- **Small beta2 (numerical, medium; samples in {-1, 2}).** The lock-in of signum is lost once b beta2 passes
+  (h/(2 pi sigma))^2 = 0.114, and nothing more: the spread of b G* relative to C is still 1.1 at b beta2 = 10 and
+  0.25 at 90 (beta2 <= 3e-3), and 5.9 % at b = 30000 for beta2 = 0.01. The first-order law within 10 % needs b beta2
+  of order 1e2 to 1e3 when beta2 <= 0.01. For beta2 >= 0.5 the residue-dependent part is below 1e-9 of C at
+  b = 30000. The earlier sentence "lattice visible if and only if b beta2 is below (h/2 pi sigma)^2" was wrong and
+  is withdrawn. The effect depends on the law: for samples in {-1, 99} with probability 0.01 on 99 the attack finds
+  a range of 0.8 % of the predicted value at beta2 = 0.1 and 30 % at beta2 = 0.01 (b near 30000; not recomputed).
+- **beta2 = 0 (numerical, high).** At beta1 = beta2 = 0 with samples in {-1, 2}, b G* = 0, +1, -1 for
+  b = 0, 1, 2 modulo 3 (the lock-in of paper II).
+- **Without replacement.** Proved: the duality b G*(n,b) = -(n-b) G*(n,n-b), and the field is odd at b = n/2.
+  Derived: the factor (n-2b)/n, or (n-2b)/(n-2), carries over to Adam for independent batches; the numerics at
+  n = 300 cannot tell the two forms apart. The agreement 0.08822 against 0.08829 of the first version was the most
+  favourable residue class and is withdrawn as evidence (finding N2).
+- **Open.** Outside beta1^2 < beta2 (numerically the law holds at (0.9, 0.5) and (0.5, 0.1)); reshuffled passes
+  beyond n = 2b; a statement uniform in b and 1 - beta2; eps > 0 and unbounded noise in Theorem A; dimension above
+  one; Adam's dynamics (only the mean field is studied).
+- **Novelty (prior-art lens; second-hand, several sources read from abstracts only).** Not found in print: a
+  first-order law of Adam's rest point at eps = 0 under lattice noise with an explicit constant (the core of
+  Theorem A). Published: a bound of order (1-beta2) on the zero for eps > 0, without the constant (Dereich et al.,
+  arXiv:2511.06675); precedents of the smoothing lemma (Götze and Hipp 1978, Barbour 1986); the equal-weight case
+  of Theorem B is the skewness bias of Student's statistic. A paper must not claim "the first O(1/b) bound under
+  lattice noise".
+- **Applied after the final check (by the orchestrator).** The sentence "C_A or b0 must grow at least like a power
+  of 1/beta2" is now marked as an extrapolation from four values of beta2; the reason given in verdict A4 of the
+  review log was corrected (the referee had accounted for the logarithmic factor; the decision stands).
+- **Still unreviewed.** The proofs of the three results of paper II; the heuristic lattice equation and its 168
+  comparisons (recomputed by nobody); the rough count of constants for beta1 > 0; external sources not opened.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -567,3 +628,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:54. Benchmark protocol written and committed before the design panel returns (`paper/adam/process/BENCH_PROTOCOL.md`): 16 held-out datasets (13 dense, 3 sparse text sets added to `adam/tools/get_data.py`), relative gap targets, costs in passes and seconds, equal tuning budgets, a default track, the list of published methods to beat, and what counts as a win.
 - 2026-12-22 20:57. Phase 3b part 1 launched (workflow of 7 agents): one harness `adam/bench/` derived from the reviewed MNIST script, the published baselines implemented from their sources (SAG with line search, loopless SVRG and Katyusha, SVRG-BB, covariance-metric SAGA, AdamSAGA, the scaled method of Sadiev et al., SketchySAGA of the PROMISE suite, L-BFGS, Newton-CG, scikit-learn), then two independent checkers.
 - 2026-12-22 20:57. Orchestrator's scout on MNIST (`adam/experiments/scout_order_metric.py`, one seed, unreviewed): a fresh permutation per pass does not help covariance-metric SAGA at a constant step (21 passes against 20) and saves 2 to 3 passes of 21 to 23 for the cooled normalized steps (SAGA-Muon recipe 18 against 21, table-fed Adam 21 against 23); a fixed cyclic order fails with the unbiased SAGA estimator; the covariance metric with a small damping is much worse than with delta = 1.6 because the softmax curvature weights p(1-p) are small and uneven at the solution (class means 0.006 to 0.025).
+- 2026-12-22 21:11. Contradiction of T3 ended: no statement tagged proved was refuted; Theorem A (first-order law of Adam's rest point under lattice noise, eps = 0) stands, conditional on three results of paper II, and its core was not found in print; Theorem B restated for beta1 <= beta2; three over-statements on the visibility of the lattice and on sampling without replacement withdrawn.

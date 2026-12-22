@@ -1,0 +1,27 @@
+{
+ "dataset": "phishing",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 9.045680687471733e-05,
+ "n": 11055,
+ "d": 68,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.14212433822020965,
+ "cert": 3.4044782956284645e-29,
+ "cert_relative": 6.178470353737927e-29,
+ "grad_norm": 7.848034603604023e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 3.03,
+ "lbfgs_iterations": 81,
+ "lbfgs_seconds": 1.35,
+ "newton_steps": 4,
+ "cg_products": 196,
+ "iterate": "phishing__scaled__main.npz (not versioned)",
+ "node": "node-066058",
+ "command": "python3 adam/bench/run.py ref --dataset phishing --lam main --track scaled"
+}
