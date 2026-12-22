@@ -15,7 +15,7 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T2, T3, N3; T4 and N2 returned and are under attack. Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T3, N3 (wave 1), T5, T6 (new); T2, T4, N2 and O1 are under attack. Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -193,6 +193,22 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - On an axis-aligned control, diagonal table steps are level with covariance-metric SAGA and need 4 to 12 times
     fewer passes than SAGA.
 
+- **T2, first-order law of Adam's bias** (`paper/adam/notes/t2_first_order_law.tex`, compiles;
+  `adam/checks/t2_constants.py`, `t2_mc.py`; returned 19:56). **Under attack since 19:57** (proof audit by the session
+  model, numerical attack, prior art, then repair and recheck); the statuses below are the author's.
+  - Proved according to the author: the mean field is an exact one-dimensional integral for any `eps >= 0` and any
+    i.i.d. noise law (lead H9); as `beta2 -> 1` at a fixed noise law with 16 moments, `eps = 0`, `beta1 <= beta2`
+    (batch size one and lattice laws included), a zero exists and every zero in a bounded window lies within
+    `K (1-beta2)^2` of `c kappa_3/(2 sigma^2)`, `c = (1-beta1)(1-beta2)/(1-beta1 beta2)`; the next term (24 moments)
+    involves the fourth and fifth cumulants; `eps > 0` replaces `sigma^2` by `sigma (sigma + eps)` at first order.
+  - Derived: for large batches `G* = C kappa_3/(sigma^2 b) + o(1/b)`, `C = -T/(6J)` with two explicit integrals.
+  - Numerical: `C` = 4.938e-4 at `(0.9, 0.999)`, 4.450e-3 at `(0.9, 0.99)`, 1.546e-2 at `(0.9, 0.95)`, 1.168e-2 at
+    `(0.95, 0.95)`; relative to signum with the same `beta1`: 0.042, 0.38, 1.32, 2.05 (Adam's bias exceeds that of
+    signum for the short memories). Monte Carlo with 6.7e10 samples per case: six cases within 1.6 standard errors.
+  - Hypothesis H2 of the brief is refuted at `beta2 = 0` for `beta1 > 0`.
+  - A lead for the algorithm (heuristic): adding the first-order offset `c kappa_3/(2 sigma^2)` to `m` divides the
+    mean-field bias by 12 to 115 when the cumulants are known; untested in optimization.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -262,3 +278,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:43. L2 returned: the four literature notes are in.
 - 2026-12-22 19:47. T4 returned; contradiction of T4 launched (five agents).
 - 2026-12-22 19:50. N2 returned (negative for table-fed Adam on rotated features); its review is launched.
+- 2026-12-22 19:56. T2 returned; its contradiction is launched (five agents).

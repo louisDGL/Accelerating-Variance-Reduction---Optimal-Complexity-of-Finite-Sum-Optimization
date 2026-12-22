@@ -249,8 +249,8 @@ the zero the mechanism is different and needs atoms or near-atoms of the noise l
 
 \subsection{Several zeros}\label{sec:multi}
 
-All the numbers of this subsection are produced by \texttt{adam/checks/t1\_monotone.py} (one job of 327~s on 16
-cores) and stored in \texttt{adam/results/t1\_monotone.json}; finitely supported noise laws, $\varepsilon=0$ unless
+All the numbers of this subsection are produced by \texttt{adam/checks/t1\_monotone.py} (one job of about five and a half minutes on
+16 cores) and stored in \texttt{adam/results/t1\_monotone.json}; finitely supported noise laws, $\varepsilon=0$ unless
 stated.
 
 \paragraph{Mechanism} \status{d}. Let the noise have an atom $a$ of mass $p$, and let $G$ be close to $-a$, so that the
@@ -270,7 +270,7 @@ rule in $\ln\lambda$); (E) exact enumeration of the histories of the $K$ newest 
 means; (M) Monte Carlo over simulated chains. On eight test points (a three-point law, $(\bo,\bt)$ from $(0,0.3)$
 to $(0.9,0.99)$), halving the step of (L) changes the value by less than $10^{-10}$, $\abs{\mathrm L-\mathrm E}\le
 5\cdot10^{-8}$ on the five points where (E) is run ($K=13$, $\bt\le0.3$), and $\abs{\mathrm L-\mathrm M}\le1.2$
-standard errors (standard errors between $2\cdot10^{-5}$ and $2.5\cdot10^{-4}$).
+standard errors (standard errors between $1.7\cdot10^{-5}$ and $2.6\cdot10^{-4}$).
 
 \paragraph{Random search} \status{n}. 302 centred laws (6 two-point laws, 16 structured three-point laws, 280
 random laws with three or four atoms, log-uniform gaps and Dirichlet$(\frac12)$ weights), scaled to
@@ -301,15 +301,28 @@ $(0.9,0.5)$, $19$ of $275$ at $(0.9,0.7)$, none of $302$ at $(0.95,0.9)$). \emph
 found in this search.}
 
 \paragraph{Targeted search} \status{n}. Following the mechanism above: three-point laws with atoms $-(1+\delta)$,
-$-1$, $a_3>0$ and probabilities $p_1$ slightly above $\frac12$, $p_2$, $p_3$ ($a_3$ fixed by $\E\xi=0$,
-$\delta\in[0.01,2]$), $\bo=r\sqrt{\bt}$. With $r\in\{0.8,0.9,0.95,0.99\}$ and
-$\bt\in\{10^{-6},10^{-5},10^{-4},10^{-3},10^{-2.5},10^{-2},10^{-1.5},10^{-1}\}$ ($40\,000$ draws, evaluator (E) with
-$K=5$): fields with a positive bump followed by a negative dip to the right of $G=1$ (three zeros) exist among the
-draws for $\bt=10^{-6}$ and $10^{-5}$ only, with margins $\min(\text{bump},-\text{dip})$ at most $0.0065$ and
-$0.0041$; none for $\bt\ge10^{-4}$. With $r\in\{1.5,2,3\}$ (unbounded steps), $p_1\le0.75$ and
-$\bt\in\{10^{-3},\dots,10^{-1}\}$ ($7200$ draws, evaluator (L)): none. So, as far as these searches go, several zeros
-are a phenomenon of the immediate neighbourhood of sign descent ($\bt\le10^{-5}$, $\bo\approx10^{-3}$), with margins
-below $0.01$; I found none at any $(\bo,\bt)$ used in practice.
+$-1$, $a_3>0$ and probabilities $p_1$ slightly above $\frac12$, $p_2$, $p_3$ ($a_3$ fixed by $\E\xi=0$; $\delta$
+log-uniform in $[0.01,2]$, $p_1$ uniform in $[0.5,p_1^{\max}]$, $p_2$ uniform in $[0.08,0.45]$), $\bo=r\sqrt{\bt}$ and
+$\bt\in\{10^{-6},10^{-5},10^{-4},10^{-3},10^{-2.5},10^{-2},10^{-1.5},10^{-1}\}$. A draw is rejected before evaluation
+if $p_3<0.03$ or $p_1r\ge0.98$ (for $p_1r\ge1$ the field may be infinite at the first atom); it is counted as
+``three zeros'' if, on a grid of 240 points of $(1,1+\delta)$, $\phi$ takes a positive value (the bump) followed by a
+negative one (the dip); its margin is $\min(\text{bump},-\text{dip})$.
+
+\emph{Inside $\bo^2<\bt$:} $r\in\{0.8,0.9,0.95,0.99\}$, $p_1^{\max}=0.62$, evaluator (E) with $K=5$; $40\,000$ draws,
+$35\,443$ evaluated (1043 to 1170 for each of the 32 pairs $(\bt,r)$). Three zeros occur only for $\bt=10^{-6}$
+(HITSIN6 of the $4412$ draws evaluated there, best margin $0.0065$) and $\bt=10^{-5}$ (HITSIN5 of $4486$, best margin
+$0.0041$); none of the $26\,545$ draws evaluated at $\bt\ge10^{-4}$ has them.
+
+\emph{Outside \textup{(P)}, $\bo^2>\bt$ (unbounded steps):} $r\in\{1.2,1.5,1.9\}$, $p_1^{\max}=0.75$, evaluator (L);
+$9600$ draws, of which only $4153$ are evaluated ($2310$, $1668$ and $175$ for the three values of $r$: the
+rejection rule removes most draws at $r=1.9$, which is hardly explored). Three zeros occur only for $\bt=10^{-6}$
+(HITSOUT6 of $528$; best margins $0.0076$, $0.0116$, $0.0070$ for the three values of $r$) and $\bt=10^{-5}$
+(HITSOUT5 of $547$; $0.0033$, $0.0037$, $0.0024$); none of the $3078$ draws evaluated at $\bt\ge10^{-4}$ has them.
+
+So, as far as these searches go, several zeros are a phenomenon of the immediate neighbourhood of sign descent
+($\bt\le10^{-5}$, $\bo$ of order $10^{-3}$), with margins of $0.012$ at most; I found none at any $(\bo,\bt)$ used
+in practice. The search is not exhaustive: one family of three-point laws, and no value of $\bt$ between $10^{-5}$
+and $10^{-4}$.
 
 \paragraph{Example B (three zeros with $\bo^2<\bt$)} \status{n}. Noise $\xi\in\{-1.1,\,-1,\,3.37917\}$ with
 probabilities $(0.51,0.25,0.24)$ (third atom $=(1.1\cdot0.51+0.25)/0.24$, mean zero), $\bt=10^{-6}$,
@@ -332,13 +345,27 @@ by the upward zero nearest to the mean of its last tenth of iterates. With small
 distance $2.2\cdot10^{-3}$); the same with $\varepsilon=10^{-5}$ ($4.7\cdot10^{-4}$, $2.0\cdot10^{-3}$), which is in
 the scope of Theorem~\ref{thm:C}. With large steps ($\eta_t=2.24\,(t+50)^{-3/4}$, first step $0.117$): all 48 runs
 end nearest to the third zero, whatever the start (largest distance $5.3\cdot10^{-3}$; $5.5\cdot10^{-3}$ with
-$\varepsilon=10^{-5}$). So the limit depends on the starting point when the steps are small from the beginning, and
+$\varepsilon=10^{-5}$). All distances are to the zeros of the field with $\varepsilon=0$; those of the field with
+$\varepsilon=10^{-5}$ differ from them by at most $2.3\cdot10^{-4}$. So the limit depends on the starting point when the steps are small from the beginning, and
 the early large steps select the wider basin otherwise. No run ended at the downward zero $1.013344$, which is an
 unstable equilibrium of the mean flow; Theorem~\ref{thm:C}(c) does not exclude it and does not say which zero is
 selected. The sign condition (SC) fails here. With $\varepsilon=10^{-5}$ these runs have $\varepsilon>0$ and
 $\bo^2<\bt$, the parameter range of Theorem~\ref{thm:C} and of the published theorems as reported in
 Section~\ref{sec:lit}; with $\varepsilon=0$ they are covered by no theorem of this note (lattice noise,
 $\bo\ne\bt$).
+
+\paragraph{Example C (three zeros with $\bo^2>\bt$, outside \textup{(P)})} \status{n}. The best draw of the second
+targeted search: $\xi\in\{-1.35955,\,-1,\,3.76624\}$ with probabilities $(0.51139,0.24022,0.24839)$, $\bt=10^{-6}$,
+$\bo=1.5\cdot10^{-3}$ ($\bo^2/\bt=2.25$: the step $m_t/\sqrt{v_t}$ is unbounded, and no theorem of this note
+applies), $\varepsilon=0$. Zeros of $\phi$ by (L): $1.002539$ (upward), $1.014839$ (downward), $1.310313$ (upward);
+between them $\phi(1.005393)=+0.011639$ and $\phi(1.127598)=-0.015769$ by (L), the same six decimals by (E) with
+$K=11$, and $+0.011467\pm0.000181$, $-0.015624\pm0.000167$ by (M). With $\varepsilon=10^{-4}$ the zeros are $1.003213$,
+$1.013140$, $1.308461$ (evaluator (E)). Adam runs as for Example~B (first steps $0.134$ and $1.43\cdot10^{-5}$): with
+large steps all 96 runs end nearest to the third zero; with small steps and $\varepsilon=0$ the 24 runs started on
+the left end at the first zero and the 24 runs started on the right at the third one; with small steps and
+$\varepsilon=10^{-4}$, 23 of the 24 runs started on the left end at the first zero and \emph{one crosses to the third
+zero} (mean of its last tenth of iterates $1.2975$, obtained by replaying the 24 runs; the stored output gives the
+counts and the largest distance $0.0128$). The limit is then random, not only a function of the start.
 
 \begin{conjecture}[monotone mean field when $\bo\le\bt$]\label{conj:mono}\status{o}
 Let $\varepsilon=0$ and $0\le\bo\le\bt<1$. For every centred noise law with finite variance, the scalar mean field
@@ -531,10 +558,11 @@ $\sum_t\eta_t\big(f^{(i)}_{G_{t,i}}(X_t^{(i)})-\hbar_i(G_{t,i})\big)$ converges 
 \emph{Step 3 (Lyapunov function).} Let $W^a=(\nabla F)^{-1}(a)$ and
 $B_t(a)=F(W_t)-F(W^a)-\inner a{W_t-W^a}\ge\frac\mu2\abs{W_t-W^a}^2$. Smoothness of $F$, \eqref{eq:steps} and Step~1
 give
-\[
-B_{t+1}(a)\le B_t(a)-\eta_t\inner{O_t}{G_t-a}+\tfrac L2N\eta_t^2\le B_t(a)-\eta_t\hbar(G_t)
+\begin{align*}
+B_{t+1}(a)&\le B_t(a)-\eta_t\inner{O_t}{G_t-a}+\tfrac L2N\eta_t^2\\
+&\le B_t(a)-\eta_t\hbar(G_t)
 -\eta_t\sum_i\big(f^{(i)}_{G_{t,i}}(X_t^{(i)})-\hbar_i(G_{t,i})\big)+2\eta_t\sum_i\nu(e_t^{(i)})+\tfrac L2N\eta_t^2,
-\]
+\end{align*}
 with $\hbar(G)=\sum_i\hbar_i(G_i)\ge0$. By Step~2 and Lemma~\ref{lem:lag}, the series of the last three terms
 converges almost surely; subtracting its partial sums from $B_t(a)+\sum_{s<t}\eta_s\hbar(G_s)$ gives a nonincreasing
 sequence that is bounded below. Hence, almost surely, $B_t(a)$ converges and $\sum_t\eta_t\hbar(G_t)<\infty$. In
@@ -803,6 +831,6 @@ checked least: the conditional negative moment in step (b) and the use of \textu
 Theorem~\ref{thm:B}: the passage to $\Lambda=\sqrt{1+B}$ and the Lipschitz constant of $q$. (iv)
 Theorem~\ref{thm:A}, Step~1 at histories with $\nu(Y_t)=0$ when $\varepsilon=0$. (v) Theorem~\ref{thm:C}(b)--(c):
 the upcrossing argument. (vi) The constant $23$ and the threshold $6R$ of Proposition~\ref{prop:over}. (vii) The
-numerical examples of Section~\ref{sec:multi}, which sit at $\bt\le10^{-5}$ with margins below $0.01$: a different
-evaluator or a finer grid could be tried against them.
+numerical examples of Section~\ref{sec:multi}, which sit at $\bt\le10^{-5}$ with margins of about $0.01$ or less: a
+different evaluator or a finer grid could be tried against them.
 \end{document}

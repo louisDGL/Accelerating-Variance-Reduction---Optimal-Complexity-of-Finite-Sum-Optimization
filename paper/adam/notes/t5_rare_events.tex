@@ -1,0 +1,290 @@
+% Note T5 of the Adam study (agent T5, wave 2, 2026-12-22). Status: written by one agent, NOT reviewed.
+% Build from this folder: pdflatex -output-directory=<build folder outside the repository> t5_rare_events.tex
+% Every number is printed by: python3 adam/checks/t5_rare.py (results in adam/results/t5_rare.json).
+\input{preamble}
+\providecommand{\Ein}{\operatorname{Ein}}
+\begin{document}
+\begin{center}
+{\large\bfseries T5. Where Adam puts the probability of a rare class (hypotheses H8, H11)}\\[2pt]
+{\small Adam study, agent T5, 22 December 2026. Version 1 (analytic part; numbers being added). Not reviewed.}
+\end{center}
+
+\paragraph{Status of this version.} Analytic statements written; the numerical sections are being filled by
+\texttt{adam/checks/t5\_rare.py}. Status tags: \status{p} proved here (complete argument, hypotheses listed),
+\status{d} derived (formal), \status{n} numerical, \status{h} heuristic, \status{o} open.
+
+\section{Model and an exact decomposition}
+
+One logit $z$ of a softmax (or logistic) model, all other logits frozen; $p$ the model probability of the class,
+$\pi$ its frequency, $b$ the minibatch size. The stochastic gradient of $z$ is $g=p-K/b$, $K\sim\mathrm{Bin}(b,\pi)$
+independent from step to step, $\lambda=b\pi$. Adam with $\varepsilon=0$ is scale invariant, so we work in the
+variable $a=bp$ (expected-count units): the rule sees $y=a-K$. Write $w_j=(1-\bo)\bo^j$, $u_j=(1-\bt)\bt^j$,
+$\ell=\ln(1/\bt)$, $r=\bo/\sqrt{\bt}$, $S=\sum_jw_j/\sqrt{u_j}=(1-\bo)/(\sqrt{1-\bt}\,(1-r))$ (finite iff $r<1$),
+$B=(\sum_jw_j^2/u_j)^{1/2}$ (finite iff $\bo^2<\bt$), $q=\Prob(K\ge1)$ and $\lambda_P=-\ln\Prob(K=0)$ ($=\lambda$ for
+Poisson counts, $=-b\ln(1-\pi)=\lambda(1+\pi/2+O(\pi^2))$ for binomial counts). The stationary mean field is
+$\phi(a)=\E[m/\sqrt v]$ with $m=\sum_jw_jy_j$, $v=\sum_ju_jy_j^2$, $y_j=a-K_j$ i.i.d.; $p_{\rm eq}$ is its zero,
+$\rho:=p_{\rm eq}/\pi=a_{\rm eq}/\lambda$. A positive $\phi$ lowers the logit.
+
+\begin{lemma}[push down, push up]\label{lem:DU}\status{p}
+For $0<a<1/2$ and $\bo^2<\bt$: $m=a-\sum_jw_jK_j$ and $v=a^2+\sum_ju_j(K_j^2-2aK_j)\ge a^2$, so
+\[
+\phi(a)=D(a)-U(a),\qquad D(a)=\E\Big[\frac a{\sqrt v}\Big]\in(0,1],\qquad U(a)=\E\Big[\frac{\sum_jw_jK_j}{\sqrt v}\Big]
+\in[0,B/\sqrt{1-2a}].
+\]
+$D$ does not depend on $\bo$. Quiet steps ($K_j=0$) only push down, occurrences only push up.
+\end{lemma}
+\begin{proof}
+$\sum_jw_j=\sum_ju_j=1$ gives the two identities; $K^2-2aK\ge0$ for integers $K$ when $a<1/2$, so $v\ge a^2>0$ and
+$D\le1$. $\sum_jw_jK_j\le B(\sum_ju_jK_j^2)^{1/2}$ (Cauchy--Schwarz) and $\sum_ju_jK_j^2\le v/(1-2a)$ (as
+$K^2-2aK\ge(1-2a)K^2$) give the bound on $U$.
+\end{proof}
+
+\section{The Poisson limit (item 1)}
+
+\begin{proposition}[only $\lambda$ matters]\label{prop:poisson}\status{p}
+Assume $\bo^2<\bt$, $\varepsilon=0$, and let $\phi_b$, $\phi_\infty$ be the mean fields for $K\sim\mathrm{Bin}(b,
+\lambda/b)$ and $K\sim\mathrm{Poisson}(\lambda)$. For every $a\notin\Z$, with $\delta_a=\dist(a,\Z)$, and every
+integer $L\ge1$,
+\[
+\abs{\phi_b(a)-\phi_\infty(a)}\le2\Big(\frac{\bo^L\,M_1}{\delta_a}+\frac{B\,\bt^L\,M_2}{\delta_a^2}\Big)
++2BL\,\frac{\lambda^2}{b},\qquad M_1=\abs{a-\lambda}+\sqrt\lambda,\ M_2=(a-\lambda)^2+\lambda .
+\]
+Taking $L\approx\ln(b/\lambda^2)/\ln(1/\max(\bo,\bt))$ gives $O\big(\tfrac{\lambda^2}b\ln\tfrac b{\lambda^2}\big)$ at
+fixed $a$. Consequently, if $\phi_\infty$ changes sign at $a_\infty\notin\Z$, then for $b$ large $\phi_b$ has a zero in
+every neighbourhood of $a_\infty$: $p_{\rm eq}/\pi$ is a function of $\lambda,\bo,\bt$ alone in the limit
+$b\to\infty$ at fixed $\lambda$.
+\end{proposition}
+\begin{proof}
+\emph{Truncation.} Let $m_L,v_L$ keep the lags $j<L$ and $\Psi_L=m_L/\sqrt{v_L}$. Every $\abs{y_j}\ge\delta_a$, so
+$v\ge\delta_a^2$. With $m=m_L+m_{\rm t}$, $v=v_L+v_{\rm t}$: $\abs{m_L}\le B\sqrt{v_L}$ (Cauchy--Schwarz) and
+$\sqrt{v_L}\,\abs{v^{-1/2}-v_L^{-1/2}}=1-\sqrt{v_L/v}\le v_{\rm t}/v$, hence
+$\abs{m/\sqrt v-\Psi_L}\le\abs{m_{\rm t}}/\delta_a+Bv_{\rm t}/\delta_a^2$. Taking expectations,
+$\E\abs{m_{\rm t}}\le\bo^L\E\abs{a-K}\le\bo^LM_1$ and $\E v_{\rm t}=\bt^L\E(a-K)^2\le\bt^LM_2$, for both laws
+(variance $\le\lambda$). \emph{Finite memory.} $\Psi_L$ is a function of $(K_0,\dots,K_{L-1})$ bounded by $B$, so
+$\abs{\E_b\Psi_L-\E_\infty\Psi_L}\le2B\,d_{TV}(\mathrm{Bin}^{\otimes L},\mathrm{Poi}^{\otimes L})\le2BL\,
+d_{TV}(\mathrm{Bin}(b,\pi),\mathrm{Poi}(\lambda))$. A direct computation gives $d_{TV}(\mathrm{Ber}(\pi),
+\mathrm{Poi}(\pi))=\pi(1-e^{-\pi})\le\pi^2$; coupling the $b$ summands independently gives
+$d_{TV}(\mathrm{Bin}(b,\pi),\mathrm{Poi}(\lambda))\le b\pi^2=\lambda^2/b$. \emph{Zeros.} $\phi_b$ is continuous on
+each interval $(n,n+1)$ (dominated convergence, $\abs{m/\sqrt v}\le B$); a sign change of $\phi_\infty$ on
+$[a_\infty-\eta,a_\infty+\eta]$ persists for $\phi_b$ once the bound is below $\min(\abs{\phi_\infty(a_\infty\pm\eta)})$.
+\end{proof}
+
+\begin{remark}[size of the correction]\status{d}
+At first order in $\pi$, $\mathrm{Bin}(b,\pi)$ differs from $\mathrm{Poi}(\lambda)$ through its generating function
+$(1+\pi(z-1))^b=e^{\lambda(z-1)}(1-\tfrac{\lambda\pi}2(z-1)^2+O(\pi^2))$. In the frequent regime the visible effect is
+the factor $1-2\pi$ of the third cumulant (Section~\ref{sec:frequent}); in the rare regime it is
+$\lambda_P=\lambda(1+\pi/2)$ in the exponent $\theta$ of Section~\ref{sec:rare}, which moves $\ln\rho$ by
+$\approx-\frac\pi2\theta\ln(\lambda S)$, i.e.\ by a relative $\pi/2$. This is the size of the $b=8$ versus $b=512$
+differences reported by N1 (lead (a)).
+\end{remark}
+
+\section{Frequent regime and the factor two (item 2)}\label{sec:frequent}
+
+\paragraph{First-order law \status{d}.} In $a$-units the noise $\lambda-K$ of a Poisson count is a sum of $n$
+i.i.d.\ centred Poisson$(\lambda/n)$ variables, each with $\kappa_3/\sigma^2=-1$. Because $\phi$ is scale invariant, the
+law H2 of note T2 (Section ``Large batches'', status \status{d} there) applied with batch size $\lambda$ gives
+$a_{\rm eq}-\lambda=-C(\bo,\bt)+o(1)$ as $\lambda\to\infty$, i.e.
+\[
+\frac{p_{\rm eq}}\pi=1-\frac{C(\bo,\bt)(1-2\pi)}\lambda+o(\lambda^{-1})
+\]
+(binomial counts: $\kappa_3/\sigma^2=-(1-2\pi)$). At fixed $\lambda$ and $\bt\to1$, Theorem~``skewness bias at fixed
+batch'' of note T2 (status \status{p} there, not re-checked here) gives the same with $C$ replaced by $c/2$,
+$c=(1-\bo)(1-\bt)/(1-\bo\bt)$, up to $O((1-\bt)^2)$ with a constant that depends on $\lambda$.
+
+\paragraph{The scaling limit and the factor two \status{d}.} Let $\lambda\to0$ and $\bt\to1$ with
+$\kappa=(1-\bt)/\lambda$ fixed, $\bo$ fixed. Measure time in mean inter-arrival times, $\tau=\lambda t$; the arrivals
+of the past form a point process $\{\tau_i\}$ and the memory of $v$ decays like $e^{-\kappa\tau}$. In the limit, a
+quiet step sees $v\approx\kappa\lambda V$ and an occurring step sees $v\approx\kappa\lambda(1+V')$, where $V$
+(resp.\ $V'$) is the sum $\sum_ie^{-\kappa\tau_i}$ over the past arrivals seen from a quiet (resp.\ occurring) step;
+the quiet push is $a/\sqrt v$, the occurring push $\approx\sum_jw_j/\sqrt v$ with $\sum_jw_j=1$ (the momentum memory
+$1/(1-\bo)$ is short against $1/\lambda$, so $\bo$ drops out). The zero of $\phi$ is therefore
+\[
+\rho(\kappa)=\frac{\E\,(1+V')^{-1/2}}{\E\,V^{-1/2}} .
+\]
+\emph{Periodic arrivals} (Kar): seen from a quiet step the last arrival is $U\sim\mathrm{Unif}(0,1)$ periods ago, so
+$V=e^{-\kappa U}/(1-e^{-\kappa})$, and $V'=e^{-\kappa}/(1-e^{-\kappa})$; then $\rho=1/\E e^{\kappa U/2}=
+\kappa/(2(e^{\kappa/2}-1))$, which is exactly Theorem~4(iv) of Kar (read on the rendered page 4 of arXiv:2609.37535:
+``If $N\to\infty$ with $\beta_2=1-\kappa/N$ for a fixed $\kappa>0$, then $p^\star/q_i\to\rho(\kappa):=
+\kappa/(2(e^{\kappa/2}-1))$'', under his assumptions (A1) one occurrence exactly every $N$ steps, (A2) small step,
+$\beta_1=0$, $\epsilon=0$). \emph{Random (Bernoulli or Poisson) arrivals}: the past is independent of the present,
+so $V'\overset d=V$, and $V=\sum_ie^{-\kappa\tau_i}$ over a unit Poisson process has
+$\E e^{-sV}=\exp(-\Ein(s)/\kappa)$, $\Ein(s)=\int_0^s(1-e^{-x})\,dx/x$ (Campbell's formula). Hence
+\[
+\rho_{\rm rand}(\kappa)=\frac{\int_0^\infty s^{-1/2}e^{-s}e^{-\Ein(s)/\kappa}ds}{\int_0^\infty s^{-1/2}
+e^{-\Ein(s)/\kappa}ds},
+\]
+and, expanding at small $\kappa$ ($\E V=1/\kappa$, $\Var V=1/(2\kappa)$): $\rho_{\rm rand}=1-\kappa/2+O(\kappa^2)$,
+against $\rho_{\rm per}=1-\kappa/4+O(\kappa^2)$.
+
+\begin{proposition}[what sets the constant]\label{prop:factor2}\status{d}
+At first order in $\kappa$ the relative bias is $\frac\kappa2\,\big(\E V'-\E V\big)$: the excess of second moment that
+an occurring step sees over a quiet step, in units of one occurrence. For memoryless arrivals the past does not know
+about the present occurrence and the excess is the occurrence itself, $1$. For periodic arrivals an occurrence now
+means that the previous ones are on average half a period older than seen from a random quiet step, which removes
+half of it: $\E V'-\E V=\frac{1-(1-e^{-\kappa})/\kappa}{1-e^{-\kappa}}=\frac12+O(\kappa)$. For a stationary renewal
+process of inter-arrival times $T$ (discrete time, $\E T=1/\lambda$) the same computation gives the excess
+$\lambda^2\E[T(T-1)]/2=\frac12(1+\mathrm{CV}_T^2-\lambda)$, so the first-order bias is
+\[
+1-\rho\approx\frac{\kappa}{4}\,\big(1+\mathrm{CV}_T^2\big),
+\]
+$\mathrm{CV}_T^2=1$ (geometric gaps, $\kappa/2$), $0$ (periodic, $\kappa/4$), and larger than $1$ for bursty
+occurrences. Equivalently: the bias is $\frac1{2\sigma^2}\sum_ku_k\Cov(\xi_0,\xi_k^2)$ (at $\bo=0$); for independent
+counts only $k=0$ contributes ($(1-\bt)\E\xi^3$), for periodic counts the lags $k\ge1$ give $-\frac12$ of it.
+\end{proposition}
+
+\begin{proposition}[the collapse threshold]\label{prop:threshold}\status{p}
+Let $\varepsilon=0$, $\bo^2<\bt$, Poisson or binomial counts, and $v_0=\sum_ju_jK_j^2$ ($a=0$). Then
+$\E v_0^{-1/2}<\infty$ if and only if $\lambda_P>\ell/2$, i.e.\ $\Prob(K=0)<\sqrt{\bt}$. If $\lambda_P>\ell/2$, every
+zero satisfies $a_{\rm eq}\ge\sqrt{1-2a_{\rm eq}}\;U_{\rm low}/\E v_0^{-1/2}$ ($U_{\rm low}$ of Theorem~\ref{thm:rare}):
+no collapse. If $\lambda_P<\ell/2$, $D(a)/a\to\infty$ as $a\to0$ and Theorem~\ref{thm:rare} applies.
+\end{proposition}
+\begin{proof}
+$v_0<\bt^n(1-\bt)$ forces $K_0=\dots=K_{n}=0$... more precisely: if $K_j=0$ for $j<n$ then $v_0\le\bt^n\sum_{j}u_jK_{j+n}^2$,
+and if $K_j\ge1$ for some $j<n$ then $v_0\ge u_{n-1}$. Hence $\Prob(v_0<u_{n-1})\le e^{-\lambda_Pn}$ and
+$\Prob(v_0\le\bt^nx)\ge e^{-\lambda_Pn}\Prob(v_0\le x)$; with $\E v_0^{-1/2}=\int_0^\infty\Prob(v_0<t^{-2})dt$ the
+two bounds give convergence iff $e^{-\lambda_P}\bt^{-1/2}<1$. For $a>0$, $D(a)\le a\,\E[v_0^{-1/2}]/\sqrt{1-2a}$
+since $v\ge(1-2a)v_0$; with $U\ge U_{\rm low}$ the zero condition $D=U$ gives the bound.
+\end{proof}
+
+In the scaling limit the threshold is $\kappa=2$: $\E V^{-1/2}<\infty$ iff $\kappa<2$ (the integrand of the
+denominator behaves like $s^{-1/2-1/\kappa}$), so $\rho_{\rm rand}(\kappa)\downarrow0$ as $\kappa\uparrow2$ and
+$\rho_{\rm rand}=0$ beyond, whereas $\rho_{\rm per}(2)=1/(e-1)=0.58$: the periodic model never collapses because its gaps
+are bounded.
+
+\section{Rare regime (item 3)}\label{sec:rare}
+
+\begin{theorem}[two-sided bound]\label{thm:rare}\status{p}
+Let $\varepsilon=0$, Poisson or binomial counts, $s=\lambda_P/\ell<1/2$, $\theta=1/(2s)=\ell/(2\lambda_P)$,
+$\rho_2=e^{-\lambda_P}/\sqrt{\bt}\;(>1)$, $\mu_2=\E K^2$. Let $a\in(0,1/2)$ with $a^2\le1-\bt$ be a zero of $\phi$.
+Then, with $U_{\rm low}(a)=q\sum_jw_je^{-\lambda_Pj}\big(a^2+(1-\bt)\bt^j+\bt^{j+1}\mu_2\big)^{-1/2}$,
+\[
+\sqrt{1-\bt}\,\Bigg[\frac{e^{-\lambda_P}\,U_{\rm low}(a)}{1+\frac{q}{(\rho_2-1)\sqrt{1-2a}}}\Bigg]^{\theta}
+\ \le\ a\ \le\ \sqrt{1-\bt}\,\Big[e^{\lambda_P}\Big(1+\frac{\mu_2}{1-\bt}\Big)^{1/2}\frac{qS}{\sqrt{1-2a}}\Big]^{\theta}
+\]
+(the upper bound needs $r<1$, i.e.\ $\bo<\sqrt\bt$; the lower bound does not). As $\lambda\to0$ at fixed
+$(\bo,\bt)$ with $\bo<\sqrt\bt$, both brackets are $\lambda S(1+O(s))$, hence
+\[
+\ln\frac{p_{\rm eq}}\pi=\frac{\ell}{2\lambda}\ln(\lambda S)+\ln\frac{\sqrt{1-\bt}}{\lambda}+O(1),
+\]
+with the $O(1)$ explicit: asymptotically $-\frac54-\frac\ell2\frac{1+r}{1-r}+O(\ell)\le\ln(\rho/\rho_{\rm H11})\le
+\frac14+O(\ell)$ for $\bt\to1$, $\rho_{\rm H11}=(\sqrt{1-\bt}/\lambda)(\lambda S)^\theta$.
+\end{theorem}
+\begin{proof}
+\emph{$D$ from below.} On the event ``no occurrence at lags $<n$'' (probability $e^{-\lambda_Pn}$, independent of the
+older lags) $v\le a^2+\sum_{j\ge n}u_jK_j^2$, and $x\mapsto a/\sqrt{a^2+x}$ is convex: Jensen gives
+$D(a)\ge e^{-\lambda_Pn}a/\sqrt{a^2+\bt^n\mu_2}$. Take $n=\lceil\ln((1-\bt)/a^2)/\ell\rceil$:
+$D(a)\ge e^{-\lambda_P}(a^2/(1-\bt))^s(1+\mu_2/(1-\bt))^{-1/2}$.
+\emph{$D$ from above.} $a/\sqrt v\le1$ always; if the most recent occurrence is at lag $j$ (probability
+$qe^{-\lambda_Pj}$), $v\ge u_j(1-2a)$. So $D(a)\le e^{-\lambda_Pn}+\frac{qa}{\sqrt{(1-\bt)(1-2a)}}\sum_{j<n}\rho_2^j\le
+e^{-\lambda_Pn}\big[1+\frac{qa\bt^{-n/2}}{(\rho_2-1)\sqrt{(1-\bt)(1-2a)}}\big]$; take $n=\lfloor\ln((1-\bt)/a^2)/\ell
+\rfloor$: $D(a)\le e^{\lambda_P}(a^2/(1-\bt))^s[1+q/((\rho_2-1)\sqrt{1-2a})]$.
+\emph{$U$ from above.} For an occurrence at lag $j$, $v\ge u_jK_j^2(1-2a)$, so $K_j/\sqrt v\le(u_j(1-2a))^{-1/2}$ and
+$U\le qS/\sqrt{1-2a}$. \emph{$U$ from below.} Keep, for each $j$, the event ``$K_j\ge1$, no occurrence at lags
+$<j$''; there $v\le a^2+u_jK_j^2+\sum_{i>j}u_iK_i^2$, $K/\sqrt{c+u_jK^2}$ increases in $K$, and Jensen over the older
+lags gives $U\ge U_{\rm low}(a)$. \emph{Zero.} $D(a)=U(a)$; combine the bounds and take the power $1/(2s)$. The
+asymptotic form: $q=\lambda+O(\lambda^2)$, $\mu_2=\lambda+\lambda^2$, $\rho_2-1=\ell/2-\lambda+O(\ell^2)$, so each
+correction factor is $1+O(s)$ and its power $\theta=1/(2s)$ is $e^{O(1)}$.
+\end{proof}
+
+\paragraph{The constant \status{d}.} Write $D$ through $(1+Z)^{-1/2}=\pi^{-1/2}\int_0^\infty
+t^{-1/2}e^{-t(1+Z)}dt$ with $Z=\sum_ju_jK_j^2/a^2$; the lattice sum $\sum_{j\ge0}\ln\E e^{-tu_jK^2/a^2}$ is
+$-\frac{\lambda}{\ell}\big(\ln\frac{t(1-\bt)}{a^2}+\gamma\big)-\frac\lambda2+O(\lambda s)$ (Euler--Maclaurin; $\gamma$ is
+Euler's constant; the oscillating lattice term is of relative size $e^{-\pi^2/\ell}$). Hence
+\[
+D(a)=c_D(s)\Big(\frac{a^2}{1-\bt}\Big)^s(1+O(\lambda s)),\qquad c_D(s)=\frac{\Gamma(\frac12-s)}{\Gamma(\frac12)}e^{-\gamma
+s-\lambda/2},
+\]
+and $U(a)\to U(0)=(1-e^{-\lambda})S+\lambda^2ST+O(\lambda^3s^{-2})$ with
+$T=\sum_{n\ge1}\big[(1+\bt^n)^{-1/2}-1+r^n\big((1+\bt^{-n})^{-1/2}-1\big)\big]$ (one more occurrence, older or newer,
+in the denominator). The zero is then
+\[
+\rho_{\rm ref}=\frac{\sqrt{1-\bt}}{\lambda}\Big(\frac{U(0)}{c_D(s)}\Big)^{1/(2s)}\ \xrightarrow[\lambda\to0]{}\
+\rho\sim K_\infty\,\rho_{\rm H11},\qquad K_\infty=\tfrac12e^{\ell T/2}.
+\]
+The factor $\frac12$ comes from $\Gamma(\frac12-s)/\Gamma(\frac12)=e^{s(\gamma+2\ln2)+O(s^2)}$ raised to the power
+$1/(2s)$; $e^{\ell T/2}$ from the second occurrence in $U$. For $\bo=0$ and $\bt\to1$, $\ell T\to-2\ln\frac{1+\sqrt2}{2}$,
+so $K_\infty\to\frac12\cdot\frac{2}{1+\sqrt2}=0.414$: H11's closed form is too high by a factor $1+\sqrt2=2.41$.
+
+\paragraph{When $\bo\ge\sqrt\bt$ \status{d}.} Then $S=\infty$: the up-push of one occurrence at lag $j$,
+$w_j/\sqrt{u_j}\propto r^j$, does not decay. If $r e^{-\lambda_P}>1$, $U(a)$ grows like $(re^{-\lambda_P})^{\ln((1-\bt)
+/a^2)/\ell}$ as $a\to0$ while $D\le1$: $\phi<0$ near $a=0$, the rare logit is pushed \emph{up} when $p$ is small and
+there is no collapse (the zero leaves the rare-event regime; its location is open \status{o}). At $r=1$,
+$U(0)\approx(1-\bo)/\sqrt{1-\bt}$ does not vanish with $\lambda$ and the decay of $\rho$ is only exponential in
+$1/\lambda$.
+
+\section{\texorpdfstring{$\varepsilon>0$}{eps > 0} (item 4)}
+
+In gradient units the rule is $m/(\sqrt v+\varepsilon)$; in $a$-units it is $m/(\sqrt v+b\varepsilon)$. Let
+$S_\varepsilon=\sum_jw_j/(\sqrt{u_j}+b\varepsilon)$.
+
+\begin{proposition}[the floor]\label{prop:eps}\status{p}
+Fix $\bo^2<\bt$, $b\varepsilon>0$, and $0<\delta<1<R$. There is $\lambda_0>0$ such that for $\lambda<\lambda_0$
+(Poisson counts) $\phi(\lambda\rho)<0$ for $\rho\in(0,(1-\delta)b\varepsilon S_\varepsilon]$ and $\phi(\lambda\rho)>0$
+for $\rho\in[(1+\delta)b\varepsilon S_\varepsilon,R]$: the zero satisfies $p_{\rm eq}/\pi\to b\varepsilon
+S_\varepsilon$.
+\end{proposition}
+\begin{proof}
+As in Lemma~\ref{lem:DU}, $\phi=D_\varepsilon-U_\varepsilon$ with $D_\varepsilon=\E[a/(\sqrt v+b\varepsilon)]$,
+$U_\varepsilon=\E[\sum_jw_jK_j/(\sqrt v+b\varepsilon)]$. Since $v\ge a^2$, $D_\varepsilon\le a/(a+b\varepsilon)$; on
+``no occurrence at lags $<n$'', Jensen ($x\mapsto a/(\sqrt{a^2+x}+b\varepsilon)$ is convex) gives
+$D_\varepsilon\ge e^{-\lambda n}a/(\sqrt{a^2+\bt^n\mu_2}+b\varepsilon)$. With $a=\lambda\rho$ and $n=\lceil
+\lambda^{-1/2}\rceil$, $D_\varepsilon/\lambda\to\rho/(b\varepsilon)$ uniformly for $\rho\le R$. For $U_\varepsilon$:
+$U_\varepsilon\le qS_\varepsilon^{(a)}+\frac{\lambda^2}2\frac{S}{\sqrt{1-2a}}$ with $S^{(a)}_\varepsilon=\sum_jw_j/
+(\sqrt{u_j(1-2a)}+b\varepsilon)$ (split $K=1$ and $K\ge2$, $\E[K-1;K\ge2]\le\lambda^2/2$), and
+$U_\varepsilon\ge q\sum_jw_je^{-\lambda j}/(\sqrt{a^2+u_j+\bt^{j+1}\mu_2}+b\varepsilon)$ (as in
+Theorem~\ref{thm:rare}); both, divided by $\lambda$, tend to $S_\varepsilon$ uniformly for $\rho\le R$ (dominated
+convergence, $w_j/\sqrt{u_j}$ summable). So $\phi(\lambda\rho)/\lambda\to\rho/(b\varepsilon)-S_\varepsilon$ uniformly
+on $(0,R]$.
+\end{proof}
+
+\paragraph{Approach and relevance \status{h}.} N1's renewal law $\rho\approx b\varepsilon
+S_\varepsilon e^{\lambda J_\varepsilon}$, $J_\varepsilon=\ln((1-\bt)/(b\varepsilon)^2)/\ell$, follows from the same
+decomposition: the down-push is $\approx(a/b\varepsilon)\Prob(\text{no occurrence in the last }J_\varepsilon\text{
+steps})$. The floor matters only where it exceeds the $\varepsilon=0$ zero. In probability units the floor is
+$p_{\rm eq}\approx\varepsilon\lambda S_\varepsilon$: with $\varepsilon=10^{-8}$ and $S=O(10)$ it sits at
+$p_{\rm eq}/\pi\approx b\varepsilon S$, i.e.\ $10^{-6}$--$10^{-4}$ for $b=8$--$512$: $\varepsilon$ stops the collapse
+only after the class has lost four to six orders of magnitude.
+
+\section{Remedies (item 5)}
+
+\begin{proposition}[second moment without the newest gradient]\label{prop:delayed}\status{p}
+(a) ADOPT order, $m_t=\bo m_{t-1}+(1-\bo)g_t/\sqrt{v_{t-1}}$: the mean field is $(a-\lambda)\E v^{-1/2}$, zero exactly
+at $p=\pi$, for every $\bo$ (each normalized gradient is linear in $g_t$ and independent of its denominator).
+(b) Delayed denominator, step $m_t/\sqrt{v_{t-1}}$: since $m_t=(1-\bo)g_t+\bo m_{t-1}$ and $v_{t-1}$ has the
+stationary law of $v$, $\phi_{\rm del}(a)=(1-\bo)(a-\lambda)\E v^{-1/2}+\bo\,\phi(a)$. Hence $\phi_{\rm del}=0$ at
+$p=\pi$ when $\bo=0$; for $\bo>0$ its zero lies between Adam's and $\pi$. At first order \status{d} the bias is $\bo$
+times Adam's ($\bo C/\lambda$); in the rare regime \status{d} $\E v^{-1/2}=D(a)/a\approx1/a$ near $a=\lambda$, so
+$\rho_{\rm del}\to1-\bo$: no collapse, but a fixed loss of a factor $1-\bo$.
+\end{proposition}
+
+\paragraph{AMSGrad \status{d}.} With $\hat v_t=\max(\hat v_{t-1},v_t)$, $\hat v_t$ converges a.s.\ to the essential
+supremum of the stationary $v$ (binomial counts: $(b-a)^2$, approached as rarer and rarer records occur), after which
+the step is $m_t/\sqrt{\hat v_\infty}$, linear in the gradients: unbiased for every $\bo$, at the price of a step
+divided by $\sqrt{\hat v_\infty}$ (no adaptivity). Kar's Proposition~5(b) (rendered page 4: ``For AMSGrad with
+$\beta_1=0$, the running maximum $\hat v_t$ converges to some $\hat v_\infty>0$ [\dots] the fixed point is again
+$p=q_i$'') is the periodic, $\bo=0$ case. The rule is bounded in the newest gradient but has infinite memory, which is
+how it escapes note O1 (whose theorem is for finite memory).
+
+\paragraph{$\bt\to1$ \status{d}.} The bias is $\approx\frac\kappa2=\frac{1-\bt}{2\lambda}$ while $\kappa\lesssim1$:
+keeping it below $\delta$ needs a second-moment memory $1/(1-\bt)\ge1/(2\delta\lambda)$ steps, i.e.\ $1/(2\delta)$
+mean inter-arrival times; the cost is a slower adaptation of $v$ (half-life $\ln2/(1-\bt)$ steps).
+
+\paragraph{Centred second moment (AdaBelief style) \status{d}.} With $s_t=\bt s_{t-1}+(1-\bt)(g_t-m_t)^2$ and step
+$m_t/\sqrt{s_t}$: first order, the bias is $\frac{(1+\bo)c_{AB}}{2\bo^2c}$ times Adam's, with
+$c_{AB}=\bo^2c+c\,(1-\bo)^2\bo^3/(1-\bo^3)$ ($0.98$ at $(0.9,0.999)$: no gain). Rare regime: during a long gap
+$g_t-m_t\to0$, so $s$ has no floor $a^2$ and decays like $\bt^J$; $\E[a/\sqrt s]=\infty$ when $\lambda<\ell/2$: the
+mean field pushes the logit down at every $p>0$ (worse than Adam, rescued only by $\varepsilon$).
+
+\paragraph{$\bo=\bt$ (H10) \status{d}.} The potential structure makes $\phi$ monotone (unique zero) but does not move
+the zero: $C(0.95,0.95)/(c/2)=0.91$ and the rare-regime law holds with $r=\sqrt{\bt}$; N1's $(0.95,0.95)$ column
+collapses like the others.
+
+\paragraph{Offset from the law itself \status{d}.} Feeding Adam $\tilde g=g-C(1-2p)/b$ (a deterministic, bounded
+correction for this noise family) moves the zero by $+C(1-2\pi)/b$: $\rho=1+O(\lambda^{-2})$ in the frequent regime,
+no variance cost; but in the rare regime it gives $\rho\approx C/\lambda\approx\kappa/2\gg1$ (overshoot). It is
+bounded, hence (O1) biased for other noise laws.
+
+\section{Numerics}
+(being added)
+
+\end{document}

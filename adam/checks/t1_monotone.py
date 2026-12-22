@@ -295,6 +295,7 @@ def targeted(args):
     seed, ndraw, K, lb2s, rs, p1max = args
     rng = np.random.default_rng(seed)
     best = {}
+    stats = {}  # (log10 b2, r) -> [draws evaluated, draws with three zeros]
     for _ in range(ndraw):
         lb2 = float(rng.choice(lb2s))
         b2 = 10.0 ** lb2
@@ -311,18 +312,21 @@ def targeted(args):
         b1 = r * math.sqrt(b2)
         Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
         ph = phi_enum(Gs, atoms, probs, b1, b2, K) if K > 0 else phi_laplace(Gs, atoms, probs, [b1], b2)[0]
+        key = (lb2, r)
+        st = stats.setdefault(key, [0, 0])
+        st[0] += 1
         i = int(np.argmax(ph[:120]))
         if ph[i] <= 0:
             continue
         dip = ph[i:].min()
         if dip >= 0:
             continue
+        st[1] += 1
         margin = float(min(ph[i], -dip))
-        key = (lb2, r)
         if key not in best or margin > best[key]["margin"]:
             best[key] = dict(log10_b2=lb2, r=r, b1=b1, b2=b2, margin=margin, bump=float(ph[i]), dip=float(dip),
                              atoms=atoms.tolist(), probs=probs.tolist())
-    return best
+    return best, stats
 
 
 # ----------------------------------------------------------------------------------------------------------------
@@ -540,25 +544,38 @@ def main():
 
     def run_targeted(K, lb2s, rs, p1max, nd):
         parts = pool.map(targeted, [(100 + i, nd, K, lb2s, rs, p1max) for i in range(nseeds)], chunksize=1)
-        best = {}
-        for part in parts:
+        best, stats = {}, {}
+        for part, st in parts:
             for key, v in part.items():
                 if key not in best or v["margin"] > best[key]["margin"]:
                     best[key] = v
+            for key, (n_ev, n_hit) in st.items():
+                acc = stats.setdefault(key, [0, 0])
+                acc[0] += n_ev
+                acc[1] += n_hit
         for key in sorted(best):
             v = best[key]
             print(f"   b2=1e{v['log10_b2']:g} r={v['r']}: best margin {v['margin']:.4f} (bump {v['bump']:+.4f}, dip "
                   f"{v['dip']:+.4f}) atoms {np.round(v['atoms'], 4).tolist()} probs {np.round(v['probs'], 4).tolist()}")
         none = [k for k in sorted({(a, b) for a in lb2s for b in rs}) if k not in best]
-        print(f"   {nseeds * nd} draws; no three-zero case found for (log10 b2, r) in {none}")
-        return best, none
+        cells = [dict(log10_b2=a, r=b, evaluated=stats.get((a, b), [0, 0])[0], three_zeros=stats.get((a, b), [0, 0])[1])
+                 for a in lb2s for b in rs]
+        n_ev = sum(c["evaluated"] for c in cells)
+        print(f"   {nseeds * nd} draws, {n_ev} evaluated (the others are rejected before evaluation: p3 < 0.03 or p1 r >= 0.98)")
+        print("   (log10 b2, r): draws with three zeros / draws evaluated")
+        for a in lb2s:
+            print("     " + "  ".join(f"({a:g}, {c['r']}): {c['three_zeros']}/{c['evaluated']}" for c in cells if c["log10_b2"] == a))
+        print(f"   no three-zero case found for (log10 b2, r) in {none}")
+        return best, none, dict(draws=nseeds * nd, evaluated=n_ev, cells=cells)
 
-    best, none = run_targeted(5, LB2_IN, R_IN, 0.62, ndraw)
+    best, none, counts = run_targeted(5, LB2_IN, R_IN, 0.62, ndraw)
     res["targeted"] = dict(draws=nseeds * ndraw, best=[best[k] for k in sorted(best)], none=none)
+    res["targeted_counts"] = counts
     print("== 5b. the same family with b1 = r sqrt(b2), 1 < r < 2 (unbounded steps; phi_laplace; draws with p1 r >= 0.98 rejected) ==")
     ndraw_out = int(os.environ.get("T1_NDRAW_OUT", "600"))
-    best_out, none_out = run_targeted(0, LB2_OUT, R_OUT, 0.75, ndraw_out)
+    best_out, none_out, counts_out = run_targeted(0, LB2_OUT, R_OUT, 0.75, ndraw_out)
     res["targeted_unbounded"] = dict(draws=nseeds * ndraw_out, best=[best_out[k] for k in sorted(best_out)], none=none_out)
+    res["targeted_unbounded_counts"] = counts_out
 
     # ---- 6. explicit examples -----------------------------------------------------------------------------------
     print("== 6. explicit examples with three zeros ==")
