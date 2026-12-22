@@ -1,0 +1,27 @@
+{
+ "dataset": "mushrooms",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 1.2309207287050715e-06,
+ "n": 8124,
+ "d": 112,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 3.457760466105773e-05,
+ "cert": 3.09810071220723e-30,
+ "cert_relative": 4.4698375112464985e-30,
+ "grad_norm": 2.761708306925923e-18,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 0.32,
+ "lbfgs_iterations": 52,
+ "lbfgs_seconds": 0.08,
+ "newton_steps": 5,
+ "cg_products": 291,
+ "iterate": "mushrooms__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset mushrooms --lam ill --track scaled"
+}

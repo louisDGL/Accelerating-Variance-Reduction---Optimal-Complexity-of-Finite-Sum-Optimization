@@ -119,20 +119,18 @@ respect}.
 rare one (\nat{d}; \nat{p} for the ADOPT order; $C=C(\bo,\bt)$ as in Finding~2). Column 3 \nat{n}: time average of
 $\ln(p/\pi)$ for one iterated logistic logit, $\pm$ standard error over $8$ chains ($b=512$, $(\bo,\bt)=(0.9,0.95)$,
 $\nu=0.01$, $\varepsilon=0$, start $p=\pi$, $\eta=10^{-3}$ unless stated; far start: $p_0=0.5$, $(0.9,0.99)$,
-$\nu=0.005$, $4$ chains, after $3\times10^6$ steps). The offset is added to each gradient.}\label{tab:f3}
+$\nu=0.005$, $4$ chains, after $3\times10^6$ steps).}\label{tab:f3}
 \centering\footnotesize
-\begin{tabularx}{\textwidth}{@{}p{2.65cm}p{3.4cm}Yp{3.75cm}@{}}
+\begin{tabularx}{\textwidth}{@{}p{2.65cm}p{3.3cm}Yp{4.3cm}@{}}
 \toprule
 rule & frozen $p$: frequent; rare & iteration & cost\\
 \midrule
 Adam & $C(1-2\pi)/\nu$; collapse \eqref{eq:f3-rare} & $-5.51\pm0.04$ (zero: $-5.470$) & the bias itself\\
-ADOPT order & $0$; $1$ (both exact) & $+0.045\pm0.003$; at $\eta=\nu$: $+2.2\pm0.1$, mean $p\approx0.12$ & needs
-$\eta\ll\nu\rho$\\
+ADOPT order & $0$; $1$ (both exact) & $+0.045\pm0.003$; at $\eta=\nu$: $+2.2\pm0.1$ & needs $\eta\ll\nu\rho$\\
 delayed $m_t/\sqrt{v_{t-1}}$ & $\bo\,C/\nu$; $1-\bo$ & $-1.970\pm0.005$ (zero: $-2.029$) & factor $1-\bo$; $\eta\ll\nu$\\
 AMSGrad \nat{h} & $0$; $1$ & $-0.005\pm0.003$; far start: $+2.9$ & ${\approx}\,p_0/(\eta\pi)$ steps from $p_0\gg\pi$ \nat{h}\\
-$\bt\to1$ & $(1-\bt)/(2\nu)$; collapse & not simulated & bias $x$: memory $\frac{1}{1-\bt}\ge\frac{1}{2x\nu}$\\
-offset $-C(1-2p)/b$ & $O(\nu^{-2})$; about $C/\nu\gg1$ & $p/\pi=1.60$ (a referee's run) & needs $C$, noise
-family\\
+$\bt\to1$ & $(1-\bt)/(2\nu)$; collapse & not simulated & bias $x$: $1/(1-\bt)\ge1/(2x\nu)$\\
+offset $-C(1-2p)/b$ & $O(\nu^{-2})$; about $C/\nu\gg1$ & $p/\pi=1.60$ (a referee's run) & needs $C$, noise family\\
 \bottomrule
 \end{tabularx}
 \end{table}

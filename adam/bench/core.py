@@ -24,6 +24,7 @@ RES = ROOT / "adam" / "results" / "bench"
 REFDIR = RES / "ref"
 MNIST = ROOT / "_scratch" / "neurips_review" / "repro" / "data" / "mnist.npz"
 MNIST_LAM = 1e-4
+DIGITS_LAM = 1e-4                         # scikit-learn digits, development data (pixels / 16)
 TARGETS = (1e-3, 1e-6, 1e-9)              # relative gaps of the protocol (Section 3); 1e-6 is the headline
 HEADLINE = 1e-6
 BUDGET = 100                              # passes (Section 4)
@@ -77,8 +78,8 @@ def polar_gauge(M):
 # ------------------------------------------------------------------ the problem and its counted primitives
 def ref_path(dataset, lam, track):
     """File of the reference value (JSON); the iterate is next to it with the suffix .npz."""
-    if dataset == "mnist":
-        return REFDIR / "mnist.json"
+    if dataset in ("mnist", "digits"):            # development data: one setting each, whatever lam and track
+        return REFDIR / f"{dataset}.json"
     return REFDIR / f"{dataset}__{track}__{lam}.json"
 
 
@@ -195,6 +196,17 @@ class Problem:
         self.grads += Xb.shape[0] / self.K
         return np.asarray(Xb.T @ (Xb @ v)).ravel()
 
+    def project(self, V, idx=None):
+        """X[idx] @ V for V of shape (d, r) (all rows if idx is None), dense (len(idx), r); dense and sparse data.
+        Charges len(idx) * r / (2 K) component gradients: r d multiplications per row against 2 K d for a component
+        gradient, the accounting of gram_matvec (protocol, amendment A1.7 a)."""
+        V = np.asarray(V, dtype=np.float64)
+        if V.ndim == 1:
+            V = V[:, None]
+        Xb = self._X if idx is None else self._block(idx)
+        self.grads += Xb.shape[0] * V.shape[1] / (2.0 * self.K)
+        return np.asarray(Xb @ V)
+
     def feature_stats(self):
         """(row squared norms (n,), column root mean squares (d,)). No gradient charge; not cached, so that its time
         is counted in every run that calls it."""
@@ -244,6 +256,14 @@ def load_problem(dataset, lam="main", track="scaled", need_ref=True):
             X = z["x_train"].reshape(len(y), -1).astype(np.float64)
         X /= 255.0
         lam_value = MNIST_LAM
+    elif dataset == "digits":
+        # development data, special-cased like "mnist": scikit-learn's digits (1797 x 64, 10 classes), pixels / 16,
+        # lam = 1e-4 whatever `lam`, no scaling whatever `track`
+        from sklearn.datasets import load_digits
+        dg = load_digits()
+        y = np.asarray(dg.target, dtype=np.int64)
+        X = np.ascontiguousarray(dg.data, dtype=np.float64) / 16.0
+        lam_value = DIGITS_LAM
     else:
         X, y = _get_data().load(dataset)
         if isinstance(X, np.ndarray):

@@ -1,0 +1,27 @@
+{
+ "dataset": "w8a",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2.0100906550885444e-05,
+ "n": 49749,
+ "d": 300,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.11111488124900028,
+ "cert": 1.0938992439925573e-28,
+ "cert_relative": 1.8794476617321753e-28,
+ "grad_norm": 6.631495529603956e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 161.66,
+ "lbfgs_iterations": 1105,
+ "lbfgs_seconds": 77.0,
+ "newton_steps": 4,
+ "cg_products": 2124,
+ "iterate": "w8a__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset w8a --lam main --track scaled"
+}

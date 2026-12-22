@@ -1,0 +1,27 @@
+{
+ "dataset": "shuttle",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2.2988505747126437e-05,
+ "n": 43500,
+ "d": 9,
+ "K": 7,
+ "f0": 1.9459101490553123,
+ "fref": 0.12683287664624165,
+ "cert": 7.666908871584617e-29,
+ "cert_relative": 4.2147241284758886e-29,
+ "grad_norm": 5.937184158456223e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 11.72,
+ "lbfgs_iterations": 467,
+ "lbfgs_seconds": 9.1,
+ "newton_steps": 4,
+ "cg_products": 408,
+ "iterate": "shuttle__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset shuttle --lam main --track scaled"
+}

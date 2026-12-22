@@ -41,10 +41,10 @@ $\varepsilon=0$, $\bt>0$ and memories truncated at $k$ terms, not Adam's exponen
 mean field: that the minimizer is then not a limit of the iterates is proved only for sign descent without momentum,
 and is open for $k\ge2$. The study adds little to Hoeffding's theorem: sublinear in place of bounded rules, the
 reading for update rules, a robust version
-(\fvref{prop:f5-robust}{appendix}) and a displacement at fixed variance \nat{p}: for $N=M=1$ and
+(Proposition~\fvref{prop:f5-robust}{of the appendix}) and a displacement at fixed variance \nat{p}: for $N=M=1$ and
 $\Psi:\R^k\to[-B,B]$ Borel measurable with $\Psi(u,\dots,u)\ge\psi_0>0$ for every $u>0$, the displacement of the zero
 of the mean field is at least $\sigma(s/(1+s))^{1/2}$, $s=\ln(1+\psi_0/B)/k$, as a supremum over centred two-point
-laws of variance $\sigma^2$ (\fvref{app:f5}{appendix}).
+laws of variance $\sigma^2$ (Appendix~\fvref{app:f5}{for Finding~5}).
 
 \begin{corollary}[no free lunch for a frozen diagonal metric; \nat{p}]\label{cor:f5-nfl}
 Assume that there is a sequence $W_t$ with $\max_i\nop{\nabla^2\ell_i(W_tx_i)}\to0$ (logistic and softmax losses), and
@@ -83,14 +83,14 @@ with $L_{\mathrm{eff}}=B^2L_\infty+2c\,\Gamma(1)$ and $\kappa_{\mathrm{eff}}=L_{
 $L_{\mathrm{eff}}(\rho)=\max\{B^2L_\infty+2c\,\Gamma(\rho),2\mu_\infty\}$; if $\rho\ge1-\mu_\infty/L_{\mathrm{eff}}(\rho)$
 and $D_0\le C\eta_0^2$ for some $C\in[C_-,C_+]$, then $D_t\le C\eta_0^2\rho^t$ for all $t$. The admissible $\rho$ form an
 interval $[\rho_\ast,1)$ with $\rho_\ast<1$. The finite constants $\Gamma(\rho)$, $C_\pm$ are in
-\fvref{app:f5}{the appendix}, with part (a).
+Appendix~\fvref{app:f5}{for Finding~5}, with part (a).
 \end{theorem}
 
 This is the recipe of paper~S with Adam's step ($q=\rho^{n/(2b)}$ per pass). Ages are bounded surely for cyclic
 ($A=n/b$) or reshuffled ($A=2n/b-1$) orders, not for independent batches. Without bias corrections (AdamSAGA as
 printed), part (b) holds \nat{p} and part (c) is derived \nat{d}. The
 constants certify the mechanism, not the speed: on a test instance ($n=40$, $(\bo,\bt)=(0.9,0.9)$) the certified floor
-constant of the gap is $2.3\cdot10^{9}$, while the measured squared distance at the floor is $36$ to $42$ times
+constant of the gap is $2.3\cdot10^{9}$, while the measured squared distance at the floor is $35$ to $43$ times
 $\eta^2$ (pooled medians of $48$ chains, two pairs; single runs: $28$ to $48$) \nat{n}. Referees' confidence in the proof: medium. Open \nat{o}: $\bo^2\ge\bt$; $\varepsilon>0$.
 
 \begin{proposition}[rescaled chain; \nat{p}]\label{prop:f5-scale}
@@ -112,7 +112,7 @@ Proposition~\ref{prop:f5-scale} extends part (c) of Proposition schedule of pape
 floor to $\eta^2$ in law, claimed at first, was withdrawn: it needs an attracting stationary law \nat{o}. In Proposition~\ref{prop:f5-raw}, $V_\ast$
 is the diagonal of the empirical Fisher matrix, updated at a cost $O(Kd)$ per replaced entry. With a metric read off
 the table at $W_0$ and frozen, the step is SAGA in a fixed metric, with a linear rate
-(\fvref{prop:f5-rawc}{appendix}; \nat{p}); for a metric refreshed along the run this is derived only \nat{d}.
+(Proposition~\fvref{prop:f5-rawc}{of the appendix}; \nat{p}); for a metric refreshed along the run this is derived only \nat{d}.
 
 \begin{table}[t]
 \caption{Ridge softmax regression on MNIST ($n=60{,}000$, $K\times d=10\times784$, $\lambda=10^{-4}$, $b=128$, the
@@ -141,12 +141,12 @@ Adam$(0.9,0.99)$, $\varepsilon=0$, whitened & $(0.0128,\,0.75)$; $1.6$ & $18$ [$
 \end{table}
 
 \paragraph{Evidence 1: the instances of paper~S \nat{n}.} On its two rotated instances (softmax and least squares,
-$n=200$, $K\times d=8\times40$, condition number $10^4$; $b=1$ and $16$; ten seeds; passes to a relative squared
+$n=200$, $K\times d=8\times40$, condition number $10^4$, one draw each; $b=1$ and $16$; ten seeds; passes to a relative squared
 distance $10^{-6}$), no table-fed Adam-type step beats covariance-metric SAGA, the SAGA-Muon recipe with the exact
 polar factor or damped SAGA, except the sign control ($\bo=\bt=0$) of paper~S, level with the recipe at $b=1$ only.
 The best other step needs $1.07$ to $2.99$ times the passes of the recipe (ratios of medians, four cells; seed $20$
 alone: $1.12$ to $2.98$). AdamSAGA at a constant rate \cite{ax2307_12615} stays below $10^{-6}$ on $0$ of $10$ seeds
-in each cell (\fvref{tab:f5-n2}{appendix}).
+in each cell (Table~\fvref{tab:f5-n2}{of the appendix}).
 
 \paragraph{Evidence 2: MNIST \nat{n}.} Table~\ref{tab:f5} carries two messages. \emph{Whitened methods win in passes
 and lose in time}: with whitened features every map reaches $10^{-6}$ in $17$ to $20$ passes ($17$ only with a damping
@@ -161,7 +161,7 @@ estimator to both moments of Adam at a constant rate, without theory; an SVRG va
 sublinear guarantee \cite{ax2210_05607}; variance-reduced methods scaled by a diagonal of raw squared gradients,
 bounded below, have linear rates inferior to the unscaled ones \cite{ax2206_00285}. Our proofs transfer published
 mechanisms \cite{ax2002_08056,ax2310_15976,ax1904_09237,ax2406_10650,ax1310_7697,hoeffding1977some}
-(\fvref{app:f5}{appendix}). Not found in print by the prior-art review of this study: the floor $O(\eta^2)$ and the
+(Appendix~\fvref{app:f5}{for Finding~5}). Not found in print by the prior-art review of this study: the floor $O(\eta^2)$ and the
 linear rate along a cooldown for an $\varepsilon$-free Adam step fed by a table (Theorem~\ref{thm:f5-adam}), and the
 empirical Fisher diagonal read off the table at $O(Kd)$ cost (Proposition~\ref{prop:f5-raw}).
 

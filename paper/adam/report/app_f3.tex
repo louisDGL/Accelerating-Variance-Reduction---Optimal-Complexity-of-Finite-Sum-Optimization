@@ -44,8 +44,8 @@ $\E V^{-1/2}=\E[R^{-\kappa/2}]\,\E(1+V)^{-1/2}$ with $\E R^{-\kappa/2}=(1-\kappa
 otherwise. This is the perpetuity equation of the generalized Dickman law \cite{axmath_0111069,ax1706_08192}.
 \emph{Renewal arrivals \nat{d}.} Seen from a quiet time the
 last occurrence is $A$ ago and $V=e^{-\kappa A}(1+V')$ with $V'$ independent of $A$, so $\rho=1/\E e^{\kappa A/2}$;
-the stationary age $A$ has density $\Prob(T>x)/\E T$ (classical, quoted without an opened source, hence the tag).
-The exponential moment was required by the last checker: without it $\rho=0$ for every $\kappa>0$. Check \nat{n}:
+the stationary age $A$ has density $\Prob(T>x)/\E T$ (classical; no source opened, hence the tag).
+Without the exponential moment, required by the last checker, $\rho=0$ for every $\kappa>0$. Check \nat{n}:
 for the bursty gap law $T\in\{1,403\}$ steps (mean $100$) the formula gives $1-\rho=0.1869$ at $\kappa=0.2$,
 against the simulated $0.185\pm0.002$.
 
@@ -74,7 +74,7 @@ lower bound on $\phi$ of the same kind tends to $1$ at $a_1$, while $\phi<0$ nea
 
 \paragraph{The constant \nat{d}, and checks \nat{n}.} For Poisson counts a Laplace representation of $D$ and an
 Euler--Maclaurin summation give $\rho\sim K_\infty\,\rho_{\rm lead}$ with $K_\infty=\frac12e^{\ell T_2/2}$,
-$T_2=\sum_{n\ge1}\big[(1+\bt^n)^{-1/2}-1+r^n\big((1+\bt^{-n})^{-1/2}-1\big)\big]$. The proved bounds hold at the $32$ exact zeros of the note ($\ln\rho$ down to $-308$): lower bound
+$T_2=\sum_{n\ge1}\big[(1+\bt^n)^{-1/2}-1+r^n\big((1+\bt^{-n})^{-1/2}-1\big)\big]$. The proved bounds hold at the $32$ exact zeros of the note: lower bound
 over exact zero in $[0.45,0.74]$, upper over exact in $[3.1,6.6]$ at the $24$ points with $\theta\ge2.5$.
 $K_\infty\rho_{\rm lead}/\rho=1.35$, $1.08$, $1.02$, $1.01$ at $\theta=2.6$, $8.5$, $25.6$, $51.3$ for $(0,0.95)$;
 extrapolation in $1/\theta$ confirms the constant to about $0.1\%$ at six pairs with $\bt$ from $0.1$ to $0.95$; it
@@ -131,6 +131,6 @@ Table~\ref{tab:f3-thr}): supported, not reproduced \nat{h}.
 Proposition~\ref{prop:f3-bounds}, the short proof of \eqref{eq:f3-identity}, the renewal formula,
 Proposition~\ref{prop:f3-softmax}) were read by the last checker only. The iteration was simulated at one
 batch size, at most three settings per rule and one softmax design, without weight decay, schedule, bias correction
-or shared parameters. The audit referee's scripts (the $11$ settings, the offset run of Table~\ref{tab:f3}) are not
-in the repository. The sources on the Dickman law and on ADOPT were read by one referee, those of Reddi et al.\ and
+or shared parameters. The audit referee's scripts (the $11$ settings; the run of the offset rule, Adam fed with
+$g-C(1-2p)/b$) are not in the repository. The sources on the Dickman law and on ADOPT were read by one referee, those of Reddi et al.\ and
 AdaShift by the literature agent only.

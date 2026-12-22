@@ -1,0 +1,27 @@
+{
+ "dataset": "digits",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0001,
+ "n": 1797,
+ "d": 64,
+ "K": 10,
+ "f0": 2.3025850929940463,
+ "fref": 0.08963573116540338,
+ "cert": 5.2972378822356614e-30,
+ "cert_relative": 2.3937456381100174e-30,
+ "grad_norm": 3.2549156309298284e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 1.3,
+ "lbfgs_iterations": 260,
+ "lbfgs_seconds": 0.66,
+ "newton_steps": 4,
+ "cg_products": 520,
+ "iterate": "digits.npz (not versioned)",
+ "node": "node-066058",
+ "command": "python3 adam/bench/run.py ref --dataset digits --lam main --track scaled"
+}

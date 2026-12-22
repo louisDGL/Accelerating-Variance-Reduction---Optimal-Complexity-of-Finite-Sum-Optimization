@@ -1,0 +1,27 @@
+{
+ "dataset": "realsim",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 1.3829537125392413e-05,
+ "n": 72309,
+ "d": 20958,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.11364156750320614,
+ "cert": 3.8915750184889615e-32,
+ "cert_relative": 6.715336194867779e-32,
+ "grad_norm": 1.0374842764537953e-18,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 8.54,
+ "lbfgs_iterations": 40,
+ "lbfgs_seconds": 2.12,
+ "newton_steps": 5,
+ "cg_products": 238,
+ "iterate": "realsim__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset realsim --lam main --track scaled"
+}

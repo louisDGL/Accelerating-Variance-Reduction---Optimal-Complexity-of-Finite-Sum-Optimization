@@ -1,0 +1,27 @@
+{
+ "dataset": "protein",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 5.628729032984352e-05,
+ "n": 17766,
+ "d": 356,
+ "K": 3,
+ "f0": 1.0986122886681096,
+ "fref": 0.7013997656265282,
+ "cert": 3.3030756333675483e-29,
+ "cert_relative": 8.315638208168408e-29,
+ "grad_norm": 6.097887784418322e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 62.54,
+ "lbfgs_iterations": 962,
+ "lbfgs_seconds": 29.95,
+ "newton_steps": 5,
+ "cg_products": 1502,
+ "iterate": "protein__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset protein --lam main --track scaled"
+}

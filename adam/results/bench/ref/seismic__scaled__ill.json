@@ -1,0 +1,27 @@
+{
+ "dataset": "seismic",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 1.2686652373038326e-07,
+ "n": 78823,
+ "d": 50,
+ "K": 3,
+ "f0": 1.0986122886681093,
+ "fref": 0.6537096646891298,
+ "cert": 9.885661632057878e-27,
+ "cert_relative": 2.2219832159328755e-26,
+ "grad_norm": 5.0083121428960674e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 16.06,
+ "lbfgs_iterations": 324,
+ "lbfgs_seconds": 6.17,
+ "newton_steps": 4,
+ "cg_products": 844,
+ "iterate": "seismic__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset seismic --lam ill --track scaled"
+}

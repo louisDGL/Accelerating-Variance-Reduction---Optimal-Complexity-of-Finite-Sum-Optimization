@@ -1,0 +1,27 @@
+{
+ "dataset": "connect4",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 1.4802315082078838e-05,
+ "n": 67557,
+ "d": 126,
+ "K": 3,
+ "f0": 1.0986122886681093,
+ "fref": 0.6009854176809644,
+ "cert": 2.7218009625554392e-28,
+ "cert_relative": 5.469561877067026e-28,
+ "grad_norm": 8.976519975853791e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 19.02,
+ "lbfgs_iterations": 95,
+ "lbfgs_seconds": 6.8,
+ "newton_steps": 4,
+ "cg_products": 303,
+ "iterate": "connect4__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset connect4 --lam main --track scaled"
+}

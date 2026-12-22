@@ -1,0 +1,27 @@
+{
+ "dataset": "ijcnn1",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2.000400080016003e-05,
+ "n": 49990,
+ "d": 22,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.18322664803774946,
+ "cert": 3.699653600504847e-30,
+ "cert_relative": 7.255353264959592e-30,
+ "grad_norm": 1.2166172248066678e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 1.44,
+ "lbfgs_iterations": 28,
+ "lbfgs_seconds": 0.4,
+ "newton_steps": 5,
+ "cg_products": 119,
+ "iterate": "ijcnn1__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset ijcnn1 --lam main --track scaled"
+}

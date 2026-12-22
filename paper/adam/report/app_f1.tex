@@ -2,9 +2,9 @@
 % whose statements are numbered as in its PDF (one counter), and its reviewed entry in paper/adam/process/STATUS.md.
 \subsection{Details for Finding 1 (where Adam converges)}\label{sec:f1-app}
 
-Pointers are to note~T1 (\texttt{paper/adam/notes/t1\_convergence.tex}, numbers of its PDF). ``Proved'' means that
-a complete proof is written there and was read line by line by an agent that did not write it (the audit referee;
-the last checker reread Lemmas~9, 10, 15 and Theorems~11, 12, 13, 16). No human has read these proofs.
+Pointers are to note~T1 (\texttt{paper/adam/notes/t1\_convergence.tex}, numbers of its PDF). ``Proved'': a complete
+proof is written there and was read line by line by an agent that did not write it (the audit referee;
+the last checker reread Lemmas~9, 10, 15 and Theorems~11, 12, 13, 16); no human has read it.
 
 \paragraph{Precise hypotheses.} $F:\R^N\to\R$ is $\mu$-strongly convex, $\mu>0$, with an $L$-Lipschitz gradient;
 $W_1$ is deterministic. The noise $(\xi_t)_{t\ge1}$ is i.i.d.\ in $\R^N$ with $\E\xi_1=0$,
@@ -26,10 +26,10 @@ $B(W)=F(W)-F(W_\ast)-\inner{\Gs}{W-W_\ast}$. Then $\frac\mu2\abs{W-W_\ast}^2\le 
 along every solution, $\frac d{dt}B(W)=-\sum_i\phi_i(G_i)(G_i-G_{\ast,i})<0$ unless $W=W_\ast$.
 \end{proposition}
 
-Note~T1, Proposition~6. \emph{Idea.} With additive noise the field is a function of the gradient alone, coordinate by
-coordinate, hence the gradient of the separable $\Psi$, and $\nabla V=\nabla^2F\,\phi(\nabla F)$; for (ii),
-$\nabla B=\nabla F-\Gs$. If the noise law depended on $W$, (i) would be lost. In full, Theorem~\ref{thm:f1-BC}(C)(a)
-reads: $(W_t)$ is bounded and $V(W_t)$ converges.
+Note~T1, Proposition~6. \emph{Idea.} With additive noise the field depends on the gradient alone, coordinatewise,
+hence is the gradient of the separable $\Psi$, and $\nabla V=\nabla^2F\,\phi(\nabla F)$; for (ii),
+$\nabla B=\nabla F-\Gs$. (i) is lost if the noise law depends on $W$. Theorem~\ref{thm:f1-BC}(C)(a)
+in full: $(W_t)$ is bounded and $V(W_t)$ converges.
 
 \begin{theorem}[$\varepsilon=0$, $\bo^2<\bt$, noise without atoms; \nat{p}]\label{thm:f1-D}
 Let $0\le\bo<\sqrt{\bt}<1$, $\varepsilon=0$ and $\eta_t=\eta_0(t+t_0)^{-\theta}$ with $\eta_0>0$, $t_0\ge0$,
@@ -85,25 +85,25 @@ Case (c) extends, without a rate, a published result for the loss $\norm{\theta-
 \cite{ax2511_06675}).
 \emph{Proposition~\ref{prop:f1-over}} (Proposition~3). For $G\ge6R$ all stochastic gradients are positive; a
 second-order Taylor expansion of $v^{-1/2}$ with an explicit remainder gives $D$ and the constant $23$; $\phi(-G)$
-obeys the same bound with $-1$ and $-\sigma^2D/G^2$. With $\varepsilon>0$ a formal expansion (\nat{d}) gives
-$\phi(G)=1-\varepsilon/G-(\sigma^2D-\varepsilon^2)/G^2+O(G^{-3})$: the overshoot above $1$ disappears for large $G$.
+obeys the same bound with $-1$ and $-\sigma^2D/G^2$. For $\varepsilon>0$, formally (\nat{d}),
+$\phi(G)=1-\varepsilon/G-(\sigma^2D-\varepsilon^2)/G^2+O(G^{-3})$: no overshoot above $1$ for large $G$.
 
-\paragraph{Numerical details \nat{n}.} Script \texttt{adam/checks/t1\_monotone.py}, results
-\texttt{adam/results/t1\_monotone.json} (key \texttt{review} for the runs of the contradiction phase); finitely
+\paragraph{Numerical details \nat{n}.} Results: \texttt{adam/results/t1\_monotone.json} (key \texttt{review} for the runs of the
+contradiction phase), script \texttt{adam/checks/t1\_monotone.py}; finitely
 supported laws, $\varepsilon=0$ unless stated. \emph{Mechanism} \nat{h}: when $\bt$ is small and the gradient is near
 the opposite of an atom, the newest stochastic gradient is close to zero with positive probability and $m/\sqrt v$
 overshoots $\pm1$; the jump of the field of sign descent becomes a smooth transition with a bump, which can cross
 zero twice more. \emph{Example~B} has $S=3.2$; its steps are $\eta_t=6.25\cdot10^{-6}[(t+10^6)/(1+10^6)]^{-3/4}$ (small) and
 $\eta_t=2.24\,(t+50)^{-3/4}$ (large). With $\varepsilon=10^{-5}$ its zeros are $1.002687$, $1.013087$, $1.066073$ (at
-most $2.3\cdot10^{-4}$ from those at $\varepsilon=0$, to which all distances refer). A run is classified by the zero nearest to the mean of its last tenth of iterates; none goes to the middle one. Between the zeros, $\phi(1.005393)=+0.005794$ and $\phi(1.037746)=-0.005487$; Monte Carlo ($8000$ chains of
+most $2.3\cdot10^{-4}$ from those at $\varepsilon=0$, to which all distances refer). Between the zeros, $\phi(1.005393)=+0.005794$ and $\phi(1.037746)=-0.005487$; Monte Carlo ($8000$ chains of
 $4500$ steps): $+0.005664\pm0.000172$ and $-0.005345\pm0.000168$. \emph{Example~B$'$}: noise in
-$\{-1.98887,-1,4.065307\}$ with probabilities $0.5091,0.19409,0.29681$; zeros $1.091164$, $1.164583$, $1.312580$; at
-the midpoints of the two gaps the field is $+3.43\cdot10^{-4}$ and $-3.91\cdot10^{-4}$, about seventeen times smaller
+$\{-1.98887,-1,4.065307\}$ with probabilities $0.5091,0.19409,0.29681$; zeros $1.091164$, $1.164583$, $1.312580$; field at
+the midpoints of the two gaps: $+3.43\cdot10^{-4}$ and $-3.91\cdot10^{-4}$, about seventeen times smaller
 than in Example~B; the three zeros persist at $\varepsilon=10^{-5}$ and $10^{-4}$ (in the scope of
-Theorem~\ref{thm:f1-BC}(C)), and a single one remains at $\varepsilon=10^{-3}$ ($1.30946$).
+Theorem~\ref{thm:f1-BC}(C)), one zero remains at $\varepsilon=10^{-3}$ ($1.30946$).
 
 \begin{table}[h]
-\centering\small
+\centering\small\setlength{\tabcolsep}{5pt}
 \caption{Targeted search for three zeros, redone in the review: three-point laws with atoms $-(1+\delta)$, $-1$,
 $a_3>0$, and $\bo=r\sqrt{\bt}$. A draw counts if, on 240 points between $1$ and $1+\delta$, the field takes a positive
 value followed, further right, by a negative one (margin: the largest value of the smaller of the two). Inside:

@@ -34,7 +34,7 @@ def phi_enum(Gs, atoms, probs, b1, b2, K):
     """E[m / sqrt(v)] at frozen gradient G (eps = 0): exact enumeration of the K newest lags of a finitely supported
     noise, older lags replaced by their means (same formula as phi_enum of adam/checks/t1_monotone.py)."""
     idx = np.array(list(itertools.product(range(len(atoms)), repeat=K))).T
-    xi, p = atoms[idx], np.prod(probs[idx], axis=0)
+    xi, p = atoms[idx], np.prod(probs[idx], 0)
     wk = (1 - b1) * b1 ** np.arange(K)
     uk = (1 - b2) * b2 ** np.arange(K)
     s2 = float((probs * atoms ** 2).sum())
@@ -167,7 +167,7 @@ def main():
         labels.append(f"{sched} steps,\nstart ${r0['w0']:+.3f}$".replace("+", ""))
     bx.set_yticks([3, 2, 1, 0])
     bx.set_yticklabels(labels, linespacing=1.05)
-    bx.tick_params(axis="y", length=0)
+    bx.tick_params("y", length=0)
     bx.set_ylim(-0.95, 4.05)
     bx.set_xlim(0.9935, 1.0715)
     bx.set_xticks([1.00, 1.02, 1.04, 1.06])

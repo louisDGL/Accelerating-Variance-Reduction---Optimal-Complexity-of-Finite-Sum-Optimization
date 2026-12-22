@@ -25,8 +25,10 @@ preconditioner, eq. (1), is written for general f_i. Here f_i is the softmax los
 so eq. (1) is applied as it stands: P is the full subsampled Hessian of the K d variables plus rho I, NOT a
 per-class block-diagonal surrogate (which would drop the coupling -p_ik p_il between the classes, and is only an
 upper bound of the Hessian up to a factor 2). For K = 2 the Hessian lives on the antisymmetric subspace
-w = w_1 - w_0, where this P is exactly the paper's binary preconditioner (with the paper's rho equal to rho/2 in
-the binary parametrization, the factor 2 of the change of variables); the step rule is invariant under it.
+w = w_1 - w_0, where the update is exactly the paper's binary update with nu = lam/2 and rho/2 in the binary
+parametrization (the factor 2 of the change of variables); lambda_P is the same number in both. The step rule is
+applied with nu = lam, the coefficient of the benchmark objective (with lam/2 the step would be at most 17 % larger
+on the main track, lam n = 1, and the same when lambda_P <= 1).
 The harness gives no access to rows of the data, so the paper's two factorizations (Cholesky of X^T X + rho I if
 b_H >= p, Woodbury with X X^T otherwise; page 8) are replaced by one that gives the SAME operator P^{-1}:
 the blocks (k, l) of the subsampled Hessian are weighted Gram matrices sum_i a_i[k,l] x_i x_i^T (primitive

@@ -1,0 +1,27 @@
+{
+ "dataset": "sensorless",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 1.7091387649763285e-05,
+ "n": 58509,
+ "d": 48,
+ "K": 11,
+ "f0": 2.397895272798372,
+ "fref": 0.2830012741320833,
+ "cert": 3.3446139073632895e-27,
+ "cert_relative": 1.5814569947583646e-27,
+ "grad_norm": 3.3812451206481747e-16,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 99.65,
+ "lbfgs_iterations": 1408,
+ "lbfgs_seconds": 44.19,
+ "newton_steps": 4,
+ "cg_products": 3086,
+ "iterate": "sensorless__scaled__main.npz (not versioned)",
+ "node": "node-00a926",
+ "command": "python3 adam/bench/run.py ref --dataset sensorless --lam main --track scaled"
+}

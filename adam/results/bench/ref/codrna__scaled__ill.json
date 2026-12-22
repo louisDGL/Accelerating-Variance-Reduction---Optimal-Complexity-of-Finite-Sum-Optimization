@@ -1,0 +1,27 @@
+{
+ "dataset": "codrna",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 1.679684219366759e-07,
+ "n": 59535,
+ "d": 8,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.19180691666753646,
+ "cert": 7.112409579054859e-26,
+ "cert_relative": 1.4186791070467926e-25,
+ "grad_norm": 1.5457426779132043e-16,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 0.48,
+ "lbfgs_iterations": 63,
+ "lbfgs_seconds": 0.37,
+ "newton_steps": 3,
+ "cg_products": 35,
+ "iterate": "codrna__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset codrna --lam ill --track scaled"
+}

@@ -112,7 +112,7 @@ def curve(d, lab):
 def figure(d, setup, cert):
     plt.rcParams.update({"font.size": 8, "axes.labelsize": 8.5, "legend.fontsize": 7.5, "xtick.labelsize": 8,
                          "ytick.labelsize": 8, "axes.linewidth": 0.6, "pdf.fonttype": 42})
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 1.7), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 1.3), sharey=True)
     S = d["summary"]
     for lab, name, col, dash, mk in CURVES:
         steps, passes, med, lo, hi = curve(d, lab)
@@ -136,15 +136,13 @@ def figure(d, setup, cert):
     axes[0].set_xlim(1, 65)
     axes[0].set_xlabel("passes over the data")
     axes[0].set_ylabel(r"gap $F(W)-F_{\mathrm{ref}}$")
-    axes[0].text(64, TARGET * 1.6, r"target $10^{-6}$", ha="right", va="bottom", fontsize=7, color="0.25")
-    axes[0].text(64, cert * 1.6, "certified error of the reference", ha="right", va="bottom", fontsize=7,
-                 color="0.25")
-    axes[0].set_title("(a) per pass", fontsize=8.5, loc="left")
+    axes[0].set_yticks([1.0, 1e-3, 1e-6, 1e-9])
     axes[1].set_xlim(0, 30)
-    axes[1].set_xlabel("seconds (updates x time per update)")
-    axes[1].set_title("(b) per second, one thread", fontsize=8.5, loc="left")
-    axes[1].legend(loc="upper right", frameon=False, handlelength=3.2)
-    fig.tight_layout(pad=0.4, w_pad=1.0)
+    axes[1].set_xlabel("seconds, one thread (updates x time per update)")
+    handles, labels = axes[1].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", ncol=4, frameon=False, handlelength=3.2, columnspacing=1.6,
+               borderaxespad=0.1)
+    fig.tight_layout(pad=0.4, w_pad=1.0, rect=(0, 0, 1, 0.87))
     out = HERE / "fig_f5.pdf"
     fig.savefig(out, metadata={"Creator": None, "Producer": None, "CreationDate": None, "Author": None,
                                "Title": "Finding 5: MNIST, gap against passes and seconds"})
