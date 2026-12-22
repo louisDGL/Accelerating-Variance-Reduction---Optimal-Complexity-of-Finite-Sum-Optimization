@@ -5,7 +5,7 @@
 \providecommand{\Oe}{O_\varepsilon}
 \begin{document}
 \begin{center}
-{\large\bfseries T1. Where does Adam converge? Structure of the mean field and three convergence theorems under
+{\large\bfseries T1. Where does Adam converge? Structure of the mean field and four convergence theorems under
 additive noise}\\[2pt]
 {\small Adam study, note of agent T1, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
 \end{center}
@@ -104,13 +104,14 @@ $\nu\big((z_1,\dots,z_j,y)-(z_1,\dots,z_j,y')\big)=\bt^{j/2}\nu(y-y')$. Under (P
 \frac{1-\bo}{\sqrt{(1-\bt)(1-\bo^2/\bt)}}\ \ (\bo^2<\bt),\qquad S=1\ \ (\bo=\bt).
 \end{equation}
 The \emph{Adam map} is $\Oe(y)=\inner wy/(\nu(y)+\varepsilon)$ for $y\in H$ ($\Oe(y)=0$ if $\nu(y)=0$). For
-$y,y'\in H$,
+$y,y'\in H$, the second inequality being claimed only when $\nu(y)+\varepsilon>0$,
 \begin{equation}\label{eq:lipO}
 \abs{\Oe(y)}\le S,\qquad\abs{\Oe(y)-\Oe(y')}\le\frac{2S\,\nu(y-y')}{\nu(y)+\varepsilon} .
 \end{equation}
 Indeed $\Oe(y)-\Oe(y')=\frac{\inner w{y-y'}}{\nu(y)+\varepsilon}+\frac{\inner w{y'}}{\nu(y')+\varepsilon}\cdot
 \frac{\nu(y')-\nu(y)}{\nu(y)+\varepsilon}$, and both terms are at most $S\nu(y-y')/(\nu(y)+\varepsilon)$ by
-\eqref{eq:S}. With $m_0=v_0=0$, coordinate $i$ of Adam is
+\eqref{eq:S} (if $\nu(y')+\varepsilon=0$, then $\Oe(y')=0=\inner w{y'}$ and the first term alone remains). With
+$m_0=v_0=0$, coordinate $i$ of Adam is
 \[
 m_{t,i}=\inner w{Y_t^{(i)}},\quad v_{t,i}=\nu(Y_t^{(i)})^2,\quad O_{t,i}=\Oe(Y_t^{(i)}),\qquad
 Y_t^{(i)}=(g_{t,i},g_{t-1,i},\dots,g_{1,i},0,0,\dots)\in H .
@@ -326,14 +327,18 @@ $1.003479$, $1.020812$, $1.294185$.
 
 \emph{Adam on $F(w)=w^2/2$} (so that $G=w$), $5\cdot10^6$ steps, 24 seeds per configuration; each run is classified
 by the upward zero nearest to the mean of its last tenth of iterates. With small steps
-($\eta_t=6.25\cdot10^{-6}\,[(t+10^6)/10^6]^{-3/4}$): the 24 runs started at $w=-0.117$ all end at the first zero
+($\eta_t=6.25\cdot10^{-6}\,[(t+10^6)/(1+10^6)]^{-3/4}$, $t\ge1$): the 24 runs started at $w=-0.117$ all end at the first zero
 (largest distance $3.2\cdot10^{-4}$) and the 24 runs started at $w=2.186$ all end at the third one (largest
 distance $2.2\cdot10^{-3}$); the same with $\varepsilon=10^{-5}$ ($4.7\cdot10^{-4}$, $2.0\cdot10^{-3}$), which is in
 the scope of Theorem~\ref{thm:C}. With large steps ($\eta_t=2.24\,(t+50)^{-3/4}$, first step $0.117$): all 48 runs
 end nearest to the third zero, whatever the start (largest distance $5.3\cdot10^{-3}$; $5.5\cdot10^{-3}$ with
 $\varepsilon=10^{-5}$). So the limit depends on the starting point when the steps are small from the beginning, and
-the early large steps select the wider basin otherwise. The sign condition (SC) fails here, at parameters that satisfy
-the hypotheses of the published theorems except for the size of $\varepsilon$.
+the early large steps select the wider basin otherwise. No run ended at the downward zero $1.013344$, which is an
+unstable equilibrium of the mean flow; Theorem~\ref{thm:C}(c) does not exclude it and does not say which zero is
+selected. The sign condition (SC) fails here. With $\varepsilon=10^{-5}$ these runs have $\varepsilon>0$ and
+$\bo^2<\bt$, the parameter range of Theorem~\ref{thm:C} and of the published theorems as reported in
+Section~\ref{sec:lit}; with $\varepsilon=0$ they are covered by no theorem of this note (lattice noise,
+$\bo\ne\bt$).
 
 \begin{conjecture}[monotone mean field when $\bo\le\bt$]\label{conj:mono}\status{o}
 Let $\varepsilon=0$ and $0\le\bo\le\bt<1$. For every centred noise law with finite variance, the scalar mean field
@@ -686,7 +691,8 @@ With (a), (b) and the continuity of $\phi$, the proof of Theorem~\ref{thm:B} app
 \begin{remark}[initialization, bias correction]\label{rem:init}\status{d}
 (Checked by hand, not written in full.) For $\varepsilon>0$ and arbitrary $m_0$, $v_0\ge0$, or with the bias
 corrections $(1-\bo^t)^{-1}$, $(1-\bt^t)^{-1}$, the step differs from the one analysed here by a deterministic
-$O(\bo^t+\bt^{t/2})$, which adds a convergent series to the three proofs ($\abs{G_t}$ grows at most linearly). For
+$O(\bo^t+\bt^{t/2})$, which adds a convergent series to the proofs of Theorems~\ref{thm:A}--\ref{thm:C} ($\abs{G_t}$ grows at most
+linearly). For
 $\varepsilon=0$ and $\bo=\bt$, an initialization with $m_0^2\le v_0$ is the history $(g_t,\dots,g_1,z)$ for a fixed
 $z\in H$ with $\inner z\ones_u=m_0$, $\nu(z)^2=v_0$, and the proof of Theorem~\ref{thm:A} is unchanged.
 \end{remark}
@@ -706,7 +712,8 @@ over seeds $5\cdot10^{-4}$) for a zero at $0.11953$, and $0.13078$ ($4\cdot10^{-
 runs started at $w=-2$ and $w=2$ with the same noise give the same numbers. (iv) In dimension two, with
 $F(W)=\frac12\inner W{HW}$, $H=\begin{psmallmatrix}2&1\\1&3\end{psmallmatrix}$, the first law on the first coordinate
 and the second on the second one: predicted limit $H^{-1}G_\st=(0.04555,0.02842)$, observed
-$(0.04540,0.02855)$ (4 seeds, largest deviation $5.2\cdot10^{-4}$).
+$(0.04540,0.02855)$ (4 seeds, $\eta_t=0.3\,(t+50)^{-3/4}$, start $(1.5,-1.5)$, largest deviation
+$5.2\cdot10^{-4}$).
 
 \section{What is published, and what the theorems add}\label{sec:lit}
 

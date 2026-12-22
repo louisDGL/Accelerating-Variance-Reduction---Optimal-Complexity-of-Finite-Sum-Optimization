@@ -15,7 +15,7 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T2, T3, N2, N3; T4 returned and is under attack. Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T2, T3, N3; T4 and N2 returned and are under attack. Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -154,7 +154,7 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
     one STORM-type method. Not checked: about 14 sources read as abstracts only.
 
 - **T4, finite sums inside Adam** (`paper/adam/notes/t4_finite_sums.tex`, 12 pages, builds alone;
-  `adam/checks/t4_metric_constants.py`; returned 19:47). **Under attack since 19:50** (proof audit, numerical attack,
+  `adam/checks/t4_metric_constants.py`; returned 19:47). **Under attack since 19:47** (proof audit, numerical attack,
   prior art, then repair and recheck); the statuses below are the author's.
   - Proved according to the author: no free lunch in the pair (l1, l-infinity) (a frozen diagonal metric never
     improves the worst-case condition number); table-fed Adam has a unique fixed point (`eps > 0` and `eps = 0`); a
@@ -175,6 +175,23 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - The author's recommendation: benchmark SAGA in the table's Fisher-diagonal metric at power 1 on problems with
     unnormalized features; use table-fed Adam only with permutation orders and a slow enough cooldown; no diagonal
     design helps on rotated features.
+
+- **N2, screening of table-fed Adam-type steps on two instances of the SAGA-to-Muon paper**
+  (`adam/experiments/n2_screen.py`, `adam/results/n2_screen.json`, `paper/adam/notes/n2_screening.md`; returned
+  19:50). All numerical, one instance draw per loss, medians over 10 fresh seeds; **under review since 19:52**.
+  - Passes to a relative squared distance of 1e-6 (softmax b=1 / least squares b=1 / softmax b=16 / least squares
+    b=16): covariance-metric SAGA 18.1 / 16.4 / 18.1 / 15.1; the SAGA-Muon recipe 27.8 / 32.8 / 21.3 / 25.3; damped
+    SAGA 27.5 / 32.1 / 32.2 / 52.0; the best Adam-type step fed by the table 29.9 / 58.8 / 45.2 / 75.7 (1.08 to 3.0
+    times the recipe); SAGA 50.2 / 84.0 / 69.8 / 232.5. AdamSAGA at a constant rate reaches 1e-6 on no seed.
+  - **Negative result (author's conclusion): on these instances, whose features are rotated, no table-fed Adam step
+    beats the methods of the paper, and covariance-metric SAGA is the fastest method of the table.**
+  - H7(i): at a constant rate the error level scales as `lr^2` (within 9 to 12 percent). New: above a threshold `q*`
+    of the cooldown factor per pass the error follows the schedule down to rounding error; below it the iterate
+    freezes; `q*` is 0.8 to 0.95 on these instances.
+  - H7(ii): with the second moment built from raw per-sample gradients the method converges linearly at a constant
+    rate when `beta2 > 0`.
+  - On an axis-aligned control, diagonal table steps are level with covariance-metric SAGA and need 4 to 12 times
+    fewer passes than SAGA.
 
 ## Plan
 
@@ -243,4 +260,5 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:34-19:40. L3, N1, L1 returned.
 - 2026-12-22 19:38. Launched: T5 (theory of rare events with random arrivals, H8 and H11) and T6 (bias law of whitened matrix steps with memory, H6); contradiction of note O1 (proof audit and prior art, then repair and recheck).
 - 2026-12-22 19:43. L2 returned: the four literature notes are in.
-- 2026-12-22 19:47. T4 returned. 19:50: contradiction of T4 launched (five agents).
+- 2026-12-22 19:47. T4 returned; contradiction of T4 launched (five agents).
+- 2026-12-22 19:50. N2 returned (negative for table-fed Adam on rotated features); its review is launched.

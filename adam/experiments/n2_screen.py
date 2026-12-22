@@ -849,11 +849,11 @@ def main():
             src = json.load(f)
         cells = [(c.split(":")[0], int(c.split(":")[1])) for c in opt("--cells", "").split(",") if c]
         workers = int(opt("--workers", len(os.sched_getaffinity(0))))
-        t0 = time.time()
+        t0, started = time.time(), time.strftime("%Y-%m-%d %H:%M:%S")
         q = qsweep(src, opt("--sections", "fine,axisfine").split(","), cells, workers, "--quick" in args)
         out = opt("--out", os.path.join(ROOT, "adam", "results", "n2_part_qs.json"))
         save(out, dict(qsweep=q, meta=dict(workers=workers, quick="--quick" in args, secs=time.time() - t0,
-                                           started=time.strftime("%Y-%m-%d %H:%M:%S"))))
+                                           started=started)))
         print_qsweep(q)
         print(f"total {time.time() - t0:.0f} s", flush=True)
         return

@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """T3 (Adam study): exact stationary mean field of Adam under LATTICE minibatch noise.
+Companion of the note paper/adam/notes/t3_discrete.tex.
 
 Setting: dimension one, frozen gradient G, eps = 0, the stationary statistic
 
@@ -208,7 +209,9 @@ def kappa_damping(a):
 
 
 def lattice_term_heuristic(b, beta2, gstar, h=3.0, sigma=math.sqrt(2.0), a0=-1.0, nmax=60):
-    """Heuristic lattice term of b G*_b for beta1 = 0 (two-lag approximation, Poisson summation; note, Section 4):
+    """First-order version of the heuristic lattice term of b G*_b for beta1 = 0, with one smoothing lag only and
+    evaluated at m = gstar instead of solving the equation (kept for the record; `heuristic_zero` supersedes it;
+    note paper/adam/notes/t3_discrete.tex, Section 5):
     -sum_n (h/(pi n)) kappa(2 pi n sigma sqrt(b beta2)/h) sin(2 pi n (gstar + b a0)/h)."""
     tot = 0.0
     for n in range(1, nmax + 1):
@@ -376,7 +379,7 @@ def run_all(out_path, workers=2):
             if beta2 < 0.99 or b <= 302:
                 tasks.append((b, beta1, beta2, "other"))
     b2_list = (0.5, 0.7, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995, 0.999)
-    for smooth in (0.0, 0.5):                               # Theorem B: b = 1, beta2 -> 1, lattice law / density
+    for smooth in (0.0, 0.5):                               # note, Theorem B: b = 1, beta2 -> 1, lattice / density
         for beta1 in (0.0, 0.9):
             for beta2 in b2_list:
                 if beta1 * beta1 < beta2:
@@ -454,6 +457,21 @@ def report(out):
             (ratio - 1) / (1 - r["beta2"]), len(r["zeros"])))
 
 
+def report_heur(out):
+    rows = out.get("heuristic", [])
+    if not rows:
+        return
+    print("\n== heuristic lattice equation (note, Section 5) against the exact zeros, beta1 = 0 ==")
+    worst = {}
+    for r in sorted(rows, key=lambda r: (r["beta2"], r["b"])):
+        e, hh = r["exact_bG"] - r["C_gauss"], r["heuristic_bG"] - r["C_gauss"]
+        worst[r["beta2"]] = max(worst.get(r["beta2"], 0.0), abs(e - hh))
+        print("b=%5d beta2=%7.0e b*beta2=%8.3g alpha=%8.3g  exact bG*-C %+.4e  heuristic %+.4e  diff %+.2e" % (
+            r["b"], r["beta2"], r["b"] * r["beta2"], r["alpha"], e, hh, hh - e))
+    for key in sorted(worst):
+        print("beta2=%g: largest |heuristic - exact| over the grid of b: %.3e" % (key, worst[key]))
+
+
 def run_wor(out_path, n=300):
     """Sampling without replacement from a population of n values (n/3 equal to 2, the others to -1): the batch mean
     is -1 + 3 K / b with K hypergeometric. Prediction (note, Section 6): b G* ~ C(beta1,beta2) (n - 2b)/(n - 2), and
@@ -504,4 +522,9 @@ if __name__ == "__main__":
         run_heur(os.path.join("adam", "results", "t3_lattice.json"), workers)
     elif mode == "report":
         with open(os.path.join("adam", "results", "t3_lattice.json")) as fh:
-            report(json.load(fh))
+            out = json.load(fh)
+        report(out)
+        for r in out.get("wor", []):
+            print("wor n=%d b=%3d beta1=%g beta2=%g  bG*=%+.6f  C (n-2b)/(n-2)=%+.6f  with replacement C=%+.6f" % (
+                r["n"], r["b"], r["beta1"], r["beta2"], r["bG"], r["law"], r["C_gauss"]))
+        report_heur(out)

@@ -1,0 +1,424 @@
+#!/usr/bin/env python3
+"""T6: bias law of whitened matrix steps with memory (Shampoo-type two-sided, one-sided), numbers of the note
+paper/adam/notes/t6_matrix_family.tex.
+
+Rules, for stochastic gradients g_t = G + xi_t in R^{m x n} (m <= n here):
+  M = EMA_{beta1}(g),  L = EMA_{beta2}(g g^T),  R = EMA_{beta2}(g^T g)
+  (S) D = L^{-1/4} M R^{-1/4}          (O) D = L^{-1/2} M          (beta1 = beta2 = 0: D = polar(g) for both)
+
+Three computations.
+  gauss : the Gaussian constants j, t_A, t_B of Proposition 2 of the note, by a stationary chain of standard Gaussian
+          matrices:  j N = sum_k w_k E<P(L,R)[X_k], X_k>,  t_A = sum_k w_k E<P(L,R)[X_k], X_k>(|X_k|^2 - N - 2),
+          t_B = sum_k w_k E<P(L,R)[X_k], X_k X_k^T X_k - (m+n+1) X_k>,  P(L,R)[H] = L^{-1/4} H R^{-1/4} or L^{-1/2} H,
+          then a_1 = -alpha/(6 j), a_2 = -beta/(6 j) with (alpha, beta) the solution of the counting system.
+  sim   : Monte Carlo of the stationary mean field for the per-sample law z = (e - 1) Q + (N - <N,Q> Q), e ~ Exp(1),
+          N standard Gaussian, |Q|_F = 1 (covariance I, E[z |z|^2] = 2 Q, E[z z^T z] = 2 Q Q^T Q), batch size b,
+          common random numbers across G, zero by a secant iteration with a scalar Jacobian, fit of (a_1, a_2).
+  report: (default) prints every number of the note from adam/results/t6_matrix.json and from closed forms.
+
+Usage (from the repository root):
+  python3 adam/checks/t6_matrix.py                         # report (light)
+  python3 adam/checks/t6_matrix.py --job gauss --scale 1   # heavy, prints one JSON line per configuration (cluster)
+  python3 adam/checks/t6_matrix.py --job sim --size 2x3 --scale 1
+  python3 adam/checks/t6_matrix.py --merge FILE [FILE ...] # collect the JSON lines of job outputs into the result file
+"""
+import argparse, json, math, os, sys, time
+import multiprocessing as mp
+import numpy as np
+
+BETAS = [(0.0, 0.0), (0.0, 0.5), (0.0, 0.9), (0.9, 0.9), (0.9, 0.99)]
+SIZES = [(2, 2), (2, 3), (3, 5)]
+BATCHES = [8, 32]
+OUT = os.path.join("adam", "results", "t6_matrix.json")
+T2_C = {(0.0, 0.0): 1 / 6, (0.0, 0.5): 0.109622, (0.0, 0.9): 0.0380745, (0.9, 0.9): 0.0220660,
+        (0.9, 0.99): 0.00444979}        # scalar constants of note T2 (table tab:C), for the 1 x 1 check
+
+
+def exponents(rule):
+    return (-0.25, -0.25) if rule == "S" else (-0.5, 0.0)
+
+
+def cmix(b1, b2):
+    return (1 - b1) * (1 - b2) / (1 - b1 * b2)
+
+
+def Qmatrix(m, n):
+    """Fixed generic m x n matrix (m <= n) of Frobenius norm one with distinct singular values."""
+    rng = np.random.default_rng(1000 * m + n)
+    U, _ = np.linalg.qr(rng.standard_normal((m, m)))
+    V, _ = np.linalg.qr(rng.standard_normal((n, n)))
+    q = np.array({1: [1.0], 2: [0.9, 0.436], 3: [0.8, 0.5, 0.33]}[m])
+    q = q / np.linalg.norm(q)
+    S = np.zeros((m, n)); S[np.arange(m), np.arange(m)] = q
+    return U @ S @ V.T, U, V, q
+
+
+def sym_pow(S, p):
+    lam, V = np.linalg.eigh(S)
+    return (V * (lam ** p)[:, None, :]) @ np.swapaxes(V, 1, 2)
+
+
+def burn_in(b1, b2):
+    bm = max(b1, b2)
+    return 0 if bm == 0 else int(max(60, 14 / (1 - bm)))
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# direct simulation of the stationary mean field (standardized units: gamma = sqrt(b) G / sigma, noise covariance I)
+# ----------------------------------------------------------------------------------------------------------------
+def sim_field(args):
+    """Group means of D - control variates at the frozen gradient gamma (common random numbers: fixed seed)."""
+    (m, n, rule, b1, b2, b, gamma, seed, C, T, stride, ngroups) = args
+    rng = np.random.default_rng(seed)
+    Q = Qmatrix(m, n)[0]
+    pL, pR = exponents(rule)
+    kap = 2.0 / math.sqrt(b)
+    Pbar = n ** pL * m ** pR
+    use2 = b2 >= 0.9                       # second control variate (exact mean) when L, R fluctuate little
+    kL = pL * n ** (pL - 1) * m ** pR
+    kR = pR * n ** pL * m ** (pR - 1)
+    c = cmix(b1, b2)
+    QQQ = Q @ Q.T @ Q
+    Lbar = n * np.eye(m) + gamma @ gamma.T
+    Rbar = m * np.eye(n) + gamma.T @ gamma
+    mean2 = c * (kL * ((m + 1) * gamma + kap * QQQ) + kR * ((n + 1) * gamma + kap * QQQ))
+    M = np.broadcast_to(gamma, (C, m, n)).copy()
+    L = np.broadcast_to(Lbar, (C, m, m)).copy()
+    R = np.broadcast_to(Rbar, (C, n, n)).copy()
+    needR = (pR != 0)
+    acc = np.zeros((C, m, n)); cnt = 0
+    burn = burn_in(b1, b2)
+    sqb = math.sqrt(b)
+    for t in range(burn + T):
+        Z = rng.standard_normal((C, m, n))
+        a = (rng.standard_gamma(b, C) - b) / sqb
+        proj = np.einsum('cij,ij->c', Z, Q)
+        g = gamma + Z + (a - proj)[:, None, None] * Q
+        gT = np.swapaxes(g, 1, 2)
+        M = b1 * M + (1 - b1) * g
+        if b2 > 0:
+            L = b2 * L + (1 - b2) * (g @ gT)
+            if needR:
+                R = b2 * R + (1 - b2) * (gT @ g)
+        if t < burn or (t - burn) % stride:
+            continue
+        if b2 == 0:                        # only with beta1 = 0: polar factor of the current gradient
+            U_, _, Vt_ = np.linalg.svd(M, full_matrices=False)
+            D = U_ @ Vt_
+        else:
+            D = sym_pow(L, pL) @ M
+            if needR:
+                D = D @ sym_pow(R, pR)
+        D = D - Pbar * (M - gamma)
+        if use2:
+            cv = kL * ((L - Lbar) @ M)
+            if needR:
+                cv = cv + kR * (M @ (R - Rbar))
+            D = D - (cv - mean2)
+        acc += D; cnt += 1
+    acc /= cnt
+    return acc.reshape(ngroups, C // ngroups, m, n).mean(axis=1)
+
+
+def fit_a(gam, m, n, b):
+    """gamma* = (2 a1 Q + 2 a2 Q Q^T Q)/sqrt(b)  ->  (a1, a2, relative norm of what the two moments do not explain)."""
+    Q, U, V, q = Qmatrix(m, n)
+    Y = U.T @ gam @ V * math.sqrt(b) / 2
+    d = np.diag(Y)[:m].copy()
+    if m == 1:
+        return float(d[0] / q[0]), float('nan'), 0.0
+    A = np.stack([q, q ** 3], 1)
+    coef = np.linalg.lstsq(A, d, rcond=None)[0]
+    res = Y.copy(); res[np.arange(m), np.arange(m)] -= A @ coef
+    return float(coef[0]), float(coef[1]), float(np.linalg.norm(res) / np.linalg.norm(Y))
+
+
+def find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, ngroups, seed0, iters=4):
+    pL, pR = exponents(rule)
+    jhat = n ** pL * m ** pR
+    gamma = np.zeros((m, n)); gprev = None; pprev = None; hist = []
+    for it in range(iters):
+        res = pool.map(sim_field, [(m, n, rule, b1, b2, b, gamma, seed0 + w, C, T, stride, ngroups) for w in range(W)])
+        grp = np.concatenate(res)
+        phi = grp.mean(0)
+        if it > 0:
+            dg = gamma - gprev
+            jhat = float(((phi - pprev) * dg).sum() / (dg * dg).sum())
+        hist.append(dict(it=it, gamma_norm=float(np.linalg.norm(gamma)), field_norm=float(np.linalg.norm(phi)), jhat=jhat))
+        gprev, pprev = gamma, phi
+        gamma = gamma - phi / jhat
+    zg = gprev[None] - grp / jhat          # zero re-estimated on each independent group (first order)
+    fits = np.array([fit_a(z, m, n, b) for z in zg])
+    a1, a2, off = fit_a(gamma, m, n, b)
+    ng = len(zg)
+    Q = Qmatrix(m, n)[0]
+    return dict(kind="sim", m=m, n=n, rule=rule, beta1=b1, beta2=b2, b=b, a1=a1, a2=a2,
+                a1_se=float(fits[:, 0].std(ddof=1) / math.sqrt(ng)), a2_se=float(fits[:, 1].std(ddof=1) / math.sqrt(ng)),
+                offres=off, gamma_star=gamma.tolist(), gamma_se=(zg.std(0, ddof=1) / math.sqrt(ng)).tolist(),
+                jhat=jhat, last_step_rel=float(np.linalg.norm(gamma - gprev) / np.linalg.norm(gamma)),
+                groups=ng, chain_steps=int(W * C * T), evals=iters, hist=hist,
+                proj_Q=float((gamma * Q).sum()), proj_Q_se=float(np.array([(z * Q).sum() for z in zg]).std(ddof=1) / math.sqrt(ng)))
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# Gaussian constants by a stationary chain of standard Gaussian matrices
+# ----------------------------------------------------------------------------------------------------------------
+def gauss_chain(args):
+    (m, n, rule, b1, b2, seed, C, T, stride, ngroups) = args
+    rng = np.random.default_rng(seed)
+    pL, pR = exponents(rule)
+    N = m * n
+    Pbar = n ** pL * m ** pR
+    needR = (pR != 0)
+    L = np.broadcast_to(n * np.eye(m), (C, m, m)).copy()
+    R = np.broadcast_to(m * np.eye(n), (C, n, n)).copy()
+    mem = b1 > 0
+    if mem:
+        SJ = np.zeros((C, m, n, m, n)); SA = np.zeros_like(SJ); SB = np.zeros_like(SJ)
+    acc = np.zeros((C, 3)); cnt = 0
+    burn = burn_in(b1, b2)
+    for t in range(burn + T):
+        X = rng.standard_normal((C, m, n))
+        XT = np.swapaxes(X, 1, 2)
+        XXt = X @ XT
+        fro = np.einsum('cij,cij->c', X, X)
+        YA = X * (fro - N - 2)[:, None, None]
+        YB = XXt @ X - (m + n + 1) * X
+        if b2 > 0:
+            L = b2 * L + (1 - b2) * XXt
+            if needR:
+                R = b2 * R + (1 - b2) * (XT @ X)
+        if mem:
+            SJ = b1 * SJ + (1 - b1) * np.einsum('cab,cij->cabij', X, X)
+            SA = b1 * SA + (1 - b1) * np.einsum('cab,cij->cabij', X, YA)
+            SB = b1 * SB + (1 - b1) * np.einsum('cab,cij->cabij', X, YB)
+        if t < burn or (t - burn) % stride:
+            continue
+        if b2 == 0:                        # beta1 = 0: polar factor
+            U_, _, Vt_ = np.linalg.svd(X, full_matrices=False)
+            PX = U_ @ Vt_
+        elif not mem:
+            PX = sym_pow(L, pL) @ X
+            if needR:
+                PX = PX @ sym_pow(R, pR)
+        if not mem:
+            vJ = np.einsum('cij,cij->c', PX, X) - Pbar * (fro - N)
+            vA = np.einsum('cij,cij->c', PX, YA) - Pbar * np.einsum('cij,cij->c', X, YA)
+            vB = np.einsum('cij,cij->c', PX, YB) - Pbar * np.einsum('cij,cij->c', X, YB)
+        else:
+            A = sym_pow(L, pL)
+            if needR:
+                B = sym_pow(R, pR)
+                f = lambda S: np.einsum('cia,cbj,cabij->c', A, B, S, optimize=PATH[(m, n)])
+            else:
+                f = lambda S: np.einsum('cia,cabib->c', A, S)
+            tr = lambda S: np.einsum('cabab->c', S)
+            vJ = f(SJ) - Pbar * (tr(SJ) - N)
+            vA = f(SA) - Pbar * tr(SA)
+            vB = f(SB) - Pbar * tr(SB)
+        acc[:, 0] += vJ; acc[:, 1] += vA; acc[:, 2] += vB; cnt += 1
+    acc /= cnt
+    return acc.reshape(ngroups, C // ngroups, 3).mean(axis=1)
+
+
+PATH = {}
+
+
+def _path(m, n):
+    if (m, n) not in PATH:
+        A = np.zeros((2, m, m)); B = np.zeros((2, n, n)); S = np.zeros((2, m, n, m, n))
+        PATH[(m, n)] = np.einsum_path('cia,cbj,cabij->c', A, B, S, optimize='optimal')[0]
+
+
+def consts_from(vJ, tA, tB, m, n):
+    """(j, a1, a2) from the three Gaussian expectations; for m = 1 only a1 + a2 is defined (returned as a1, nan)."""
+    N = m * n
+    j = vJ / N
+    if m == 1 or n == 1:
+        alpha = 3 * tA / (N * (N + 2))
+        return j, -alpha / (6 * j), float('nan')
+    s = m + n + 1
+    Amat = (N / 3) * np.array([[N + 2, s], [s, 0.5 * (N + s + 2)]])
+    alpha, beta = np.linalg.solve(Amat, np.array([tA, tB]))
+    return j, -alpha / (6 * j), -beta / (6 * j)
+
+
+def gauss_config(pool, W, m, n, rule, b1, b2, C, T, stride, ngroups, seed0):
+    res = pool.map(gauss_chain, [(m, n, rule, b1, b2, seed0 + w, C, T, stride, ngroups) for w in range(W)])
+    grp = np.concatenate(res)
+    mean = grp.mean(0)
+    j, a1, a2 = consts_from(mean[0], mean[1], mean[2], m, n)
+    per = np.array([consts_from(g[0], g[1], g[2], m, n) for g in grp])
+    ng = len(grp)
+    se = per.std(0, ddof=1) / math.sqrt(ng)
+    return dict(kind="gauss", m=m, n=n, rule=rule, beta1=b1, beta2=b2, j=float(j), a1=float(a1), a2=float(a2),
+                j_se=float(se[0]), a1_se=float(se[1]), a2_se=float(se[2]), tA=float(mean[1]), tB=float(mean[2]),
+                vJ=float(mean[0]), groups=ng, chain_steps=int(W * C * T))
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# closed forms
+# ----------------------------------------------------------------------------------------------------------------
+def limit_coeffs(rule, m, n):
+    """alpha_2(m, n): a_2 ~ c alpha_2 as beta2 -> 1 (a_1 = O((1-beta2)^2)); Theorem 3 of the note."""
+    return (m + n) / (4.0 * m * n) if rule == "S" else 1.0 / (2.0 * n)
+
+
+def paper1(m, n, q):
+    """Constants of paper I (Theorem two), divided by 6 (normalization of this note)."""
+    den = (m - 1) * (n - 1) * (m + 2) * (n + 2)
+    a1 = 3 * ((m - 1) * (n - 1) - 2 * (m + n + 1) * q) / den
+    a2 = 6 * ((m * n + 2) * q + (m - 1) * (n - 1)) / den
+    return a1 / 6, a2 / 6
+
+
+def q_mc(m, n, samples=2_000_000, seed=7):
+    rng = np.random.default_rng(seed)
+    m1 = m3 = 0.0; done = 0
+    while done < samples:
+        k = min(200_000, samples - done)
+        s = np.linalg.svd(rng.standard_normal((k, m, n)), compute_uv=False)
+        m1 += s.sum(); m3 += (s ** 3).sum(); done += k
+    return m + n - m3 / m1
+
+
+# ----------------------------------------------------------------------------------------------------------------
+# drivers
+# ----------------------------------------------------------------------------------------------------------------
+def steps_plan(kind, m, n, rule, b1, b2, scale):
+    """(chains per worker, steps per worker, stride)."""
+    stride = 4 if b1 > 0 else 1
+    C = 1024
+    base = {"sim": 6000, "gauss": 12000}[kind]
+    if b1 > 0:
+        base *= 3
+    if kind == "sim" and b2 == 0.5:
+        base *= 2
+    T = int(base * scale)
+    return C, T, stride
+
+
+def run_job(job, sizes, scale, workers, seed0, betas, rules):
+    W = workers or len(os.sched_getaffinity(0))
+    for (m, n) in sizes:
+        _path(m, n)
+    pool = mp.Pool(W)
+    t0 = time.time()
+    for (m, n) in sizes:
+        for (b1, b2) in betas:
+            for rule in rules:
+                if (b1, b2) == (0.0, 0.0) and rule == "O":
+                    continue               # same map as (S): the polar factor
+                if (m, n) == (1, 1) and rule == "O":
+                    continue
+                if job == "gauss":
+                    C, T, stride = steps_plan("gauss", m, n, rule, b1, b2, scale)
+                    r = gauss_config(pool, W, m, n, rule, b1, b2, C, T, stride, 4, seed0)
+                    r["seconds"] = round(time.time() - t0, 1)
+                    print("T6JSON " + json.dumps(r), flush=True)
+                else:
+                    for b in BATCHES:
+                        C, T, stride = steps_plan("sim", m, n, rule, b1, b2, scale)
+                        r = find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, 4, seed0)
+                        r["seconds"] = round(time.time() - t0, 1)
+                        print("T6JSON " + json.dumps(r), flush=True)
+    pool.close()
+
+
+def merge(files):
+    recs = []
+    for f in files:
+        for line in open(f):
+            if line.startswith("T6JSON "):
+                recs.append(json.loads(line[7:]))
+    old = json.load(open(OUT)) if os.path.exists(OUT) else {}
+    key = lambda r: "|".join(str(r[k]) for k in ("kind", "m", "n", "rule", "beta1", "beta2") if k in r) + \
+        ("|b%d" % r["b"] if "b" in r else "")
+    table = old.get("records", {})
+    for r in recs:
+        table[key(r)] = r
+    out = dict(note="paper/adam/notes/t6_matrix_family.tex", script="adam/checks/t6_matrix.py", records=table,
+               closed=old.get("closed", {}))
+    json.dump(out, open(OUT, "w"), indent=1)
+    print(f"merged {len(recs)} records, {len(table)} in {OUT}")
+
+
+def report():
+    data = json.load(open(OUT)) if os.path.exists(OUT) else dict(records={}, closed={})
+    rec = data.get("records", {})
+    closed = {}
+    print("== beta1 = beta2 = 0: constants of paper I divided by 6 (a_i of this note)")
+    for (m, n) in SIZES:
+        q = (3 * math.sqrt(2) - 2) / 7 if (m, n) == (2, 2) else q_mc(m, n)
+        a1, a2 = paper1(m, n, q)
+        closed[f"paper1_{m}x{n}"] = dict(q=q, a1=a1, a2=a2, q_exact=(m, n) == (2, 2))
+        print(f"  {m}x{n}: q = {q:.5f}{' (exact)' if (m, n) == (2, 2) else ' (MC, 2e6 samples)'}  a1 = {a1:+.5f}  a2 = {a2:+.5f}  a1+a2 = {a1 + a2:.5f}")
+    print("== beta2 -> 1: a_2 ~ c * alpha_2(m,n), a_1 = O((1-beta2)^2); c = (1-b1)(1-b2)/(1-b1 b2)")
+    for (m, n) in [(1, 1)] + SIZES:
+        print(f"  {m}x{n}: alpha_2(S) = (m+n)/(4mn) = {limit_coeffs('S', m, n):.5f}   alpha_2(O) = 1/(2n) = {limit_coeffs('O', m, n):.5f}")
+    for (b1, b2) in BETAS:
+        print(f"  c({b1},{b2}) = {cmix(b1, b2):.6f}")
+    print("== Gaussian constants (chain Monte Carlo), value +- standard error")
+    for k in sorted(rec):
+        r = rec[k]
+        if r["kind"] != "gauss":
+            continue
+        c = cmix(r["beta1"], r["beta2"])
+        lim = c * limit_coeffs(r["rule"], r["m"], r["n"])
+        extra = ""
+        if r["m"] == 1:
+            t2 = T2_C[(r["beta1"], r["beta2"])]
+            extra = f"  [T2: C = {t2:.6g}, ratio {r['a1'] / t2:.4f}]"
+            print(f"  1x1 {r['rule']} ({r['beta1']},{r['beta2']}): j = {r['j']:.5f}  a1+a2 = {r['a1']:.6f} +- {r['a1_se']:.1e}{extra}")
+            continue
+        print(f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}): j = {r['j']:.5f} +- {r['j_se']:.1e}  a1 = {r['a1']:+.6f} +- {r['a1_se']:.1e}"
+              f"  a2 = {r['a2']:+.6f} +- {r['a2_se']:.1e}  [c alpha_2 = {lim:.6f}, a2/(c alpha_2) = {r['a2'] / lim:.4f}]")
+    print("== direct simulation: fitted (a1, a2) at finite b against the Gaussian constants")
+    worst = None
+    for k in sorted(rec):
+        r = rec[k]
+        if r["kind"] != "sim":
+            continue
+        gk = "|".join(str(x) for x in ("gauss", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"]))
+        g = rec.get(gk)
+        line = (f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}) b={r['b']:2d}: a1 = {r['a1']:+.6f} +- {r['a1_se']:.1e}"
+                f"  a2 = {r['a2']:+.6f} +- {r['a2_se']:.1e}  offres = {r['offres']:.3f}  last step {r['last_step_rel']:.1e}")
+        if g:
+            Q = Qmatrix(r["m"], r["n"])[0]
+            pred = (2 * g["a1"] * Q + 2 * g["a2"] * Q @ Q.T @ Q) / math.sqrt(r["b"])
+            gs = np.array(r["gamma_star"]); se = np.array(r["gamma_se"])
+            rel = np.linalg.norm(gs - pred) / np.linalg.norm(pred)
+            relse = np.linalg.norm(se) / np.linalg.norm(pred)
+            line += f"  | theory a1 = {g['a1']:+.6f}, a2 = {g['a2']:+.6f}; |zero - law|/|law| = {rel:.4f} +- {relse:.4f}"
+            if worst is None or rel > worst[0]:
+                worst = (rel, relse, k)
+        print(line)
+    if worst:
+        print(f"== largest relative discrepancy between the simulated zero and the first-order law: {worst[0]:.4f} +- {worst[1]:.4f} at {worst[2]}")
+    data["closed"] = closed
+    if rec:
+        json.dump(data, open(OUT, "w"), indent=1)
+
+
+if __name__ == "__main__":
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--job", choices=["gauss", "sim"])
+    ap.add_argument("--size", default="all")
+    ap.add_argument("--scale", type=float, default=1.0)
+    ap.add_argument("--workers", type=int, default=0)
+    ap.add_argument("--seed", type=int, default=20261222)
+    ap.add_argument("--betas", default="all")
+    ap.add_argument("--rules", default="S,O")
+    ap.add_argument("--merge", nargs="+")
+    a = ap.parse_args()
+    if a.merge:
+        merge(a.merge)
+    elif a.job:
+        if a.size == "all":
+            sizes = ([(1, 1)] if a.job == "gauss" else []) + SIZES
+        else:
+            sizes = [tuple(int(x) for x in s.split("x")) for s in a.size.split(",")]
+        betas = BETAS if a.betas == "all" else [tuple(float(x) for x in s.split(":")) for s in a.betas.split(",")]
+        run_job(a.job, sizes, a.scale, a.workers, a.seed, betas, a.rules.split(","))
+    else:
+        report()

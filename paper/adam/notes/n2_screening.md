@@ -21,13 +21,13 @@ level is the lr^2 floor of H7 (i) (on the axis-aligned control at b = 16 the for
 300 passes, through a transient of its stale second moment, Section 6). (3) H7 (i) is confirmed where the runs are
 stationary (level / lr^2 constant within 12 % over a factor 4 in lr; exact on least squares by scale invariance); a
 geometric cooldown lr_0 q^t converges linearly down to rounding error for q above a sharp threshold q* (0.7 to 0.95 at
-the tuned lr_0, above 0.95 in 6 of 40 cases) and freezes below it; the 60-pass tuning picked q below q* in 13 of the
-20 cases on the paper's instances. H7 (ii) is confirmed for beta2 > 0 (raw-v variant: linear convergence at a constant
-lr with a rate proportional to lr; at the largest lr tested, 1e-23 to 2e-31 after 300 passes on softmax and on the
-axis-aligned control (except (0,0.9) on soft b = 16: 2.3e-12), 7.6e-16 to 1.6e-7 and still decreasing on the rotated
-least squares instance), with one unexplained stall ((0,0.9) on ls b = 16). (4) On the axis-aligned control (same
-generators without the feature rotation) the picture flips: table-fed Adam-type steps and the fixed table metric are
-level with the covariance-metric SAGA (16 % fewer to 31 % more passes) and need 1.2-1.7x fewer passes than the
+the tuned lr_0, above 0.95 in 6 of 40 cases) and freezes below it; the 60-pass tuning picked q below q*, or q = 1, in
+13 of the 20 cases on the paper's instances. H7 (ii) is confirmed for beta2 > 0 (raw-v variant: linear convergence at
+a constant lr with a rate proportional to lr; at the largest lr tested, 1e-23 to 2e-31 after 300 passes on softmax and
+on the axis-aligned control (except (0,0.9) on soft b = 16: 2.3e-12), 7.6e-16 to 1.6e-7 and still decreasing on the
+rotated least squares instance), with one unexplained stall ((0,0.9) on ls b = 16). (4) On the axis-aligned control
+(same generators without the feature rotation) the picture flips: table-fed Adam-type steps and the fixed table metric
+are level with the covariance-metric SAGA (16 % fewer to 31 % more passes) and need 1.2-1.7x fewer passes than the
 SAGA-Muon recipe (Section 6). The gain comes from diagonal preconditioning on coordinate-aligned conditioning, not
 from Adam's dynamics: the fixed table metric does as well.
 
@@ -756,7 +756,8 @@ deterministic given its seeds (same numbers on any node up to BLAS rounding); th
     python3 adam/experiments/n2_screen.py merge-axis adam/results/n2_part_xa.json adam/results/n2_part_xb.json
     run --fine --fine-from axis --cells CELL --out adam/results/n2_part_xf_NAME.json    # CELL in soft-axis:1, ls-axis:1, soft-axis:16, ls-axis:16
     python3 adam/experiments/n2_screen.py merge-axisfine adam/results/n2_part_xf_*.json
-    # cooldown sweep (Section 5.2), one job: python3 adam/tools/cluster.py run -c 28 -t 9 -n n2qs -- ...
+    # cooldown sweep (Section 5.2; reads the refined selections, keys fine and axisfine), one job sent with
+    # python3 adam/tools/cluster.py run -c 28 -t 9 -n n2qs -- python3 adam/experiments/n2_screen.py qsweep ...
     python3 adam/experiments/n2_screen.py qsweep --out adam/results/n2_part_qs.json
     python3 adam/experiments/n2_screen.py merge-qsweep adam/results/n2_part_qs.json
     # tables
@@ -771,5 +772,6 @@ the existing file was added afterwards from the per-pass traces of the part file
 computes it directly. The versioned file keeps, for each tuning point, the score and the number of tuning seeds that
 reached 1e-6 or diverged (not the per-seed passes) to stay under 2 MB.
 
-Compute: 21 Dec (predecessor) 3 jobs of 28 cores, 336 s of computation, about 3 core-hours with start-up; 22 Dec 9 jobs of 28 cores (at most 4 at a time), 849 s of computation, about 7.5 core-hours with start-up. Local work: checks of at most
-two minutes, one process.
+Compute: 21 Dec (predecessor) 3 jobs of 28 cores, 336 s of computation, about 3 core-hours with start-up; 22 Dec 9
+jobs of 28 cores (at most 4 at a time), 849 s of computation, about 7.5 core-hours with start-up. Local work: checks
+of at most two minutes, one process.

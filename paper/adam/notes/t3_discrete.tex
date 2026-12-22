@@ -156,6 +156,11 @@ $b\,G_b^\st=C(\bo,\bt)\,\kappa_3/\sigma^2+O(b^{-1}\log^3b)$. No assumption is ma
 $\zeta$: lattice laws are included.
 \end{theorem}
 
+Note T2 (\texttt{t2\_first\_order\_law.tex}, Section ``Large batches'') derives the same constant $C=-T/(6J)$ by a
+formal expansion, tagged \status{d} there, and leaves the lattice case open; its table of $C$ agrees with the values
+of Section~\ref{sec:setting} to the six digits printed. Theorem~\ref{thm:A} proves the law with a remainder for every
+bounded noise law when $\bo^2<\bt$.
+
 Throughout the proof $\sigma=1$ (replace $\zeta,G$ by $\zeta/\sigma,G/\sigma$), $\varepsilon=b^{-1/2}$,
 $L=\log(e/\varepsilon)$, $s=\sqrt b\,G$, $Y_j=s+Z_j$ with $Z_j=\sqrt b\,\xi^{(j)}$, and $C,c$ are constants depending
 only on $\bo,\bt,M$. Blocks: $Y^{(l)}=(Y_{3l},Y_{3l+1},Y_{3l+2})$; $Z^{(l)}\in\mathcal X(\varepsilon)$ in $\R^3$ for
@@ -458,6 +463,15 @@ the remainder $b^{-(k-1)/2}$ with $k$ lags and is not seen with infinite memory.
 a median of the lattice sum and has no limit. For the two-point law above ($a=-1$, $h=3$), $b\,G_b^\st=0,1,-1$ for
 $b\equiv0,1,2$ modulo 3 (exact, \status{n}, all $b$ of the grid from 9 to 30002).
 
+\begin{remark}[the constants of Theorem~\ref{thm:A} cannot be uniform as $\bt\to0$]\label{rem:nonunif}\status{p}
+Let $\bo=0$ and fix $b$ and $G$. Since $v'\le(|G|+M)^2$, Proposition~\ref{prop:dither} below and dominated convergence
+give $\sqrt{1-\bt}\,\phi_b(G)\to\E\,\sign(G+\xi^{(0)})$ as $\bt\to0$ (with $\sign0=0$). For the two-point law and
+$b\equiv1$ modulo 3, the field of sign descent is negative for $b\,G<1$ (its unique zero is $b\,G=1$). So for every such
+$b$ and every $G$ with $b\,G<1$, $\phi_b(G)<0$ as soon as $\bt$ is small enough, whereas Theorem~\ref{thm:A} asserts
+$\phi_b(G)>0$ at $b\,G=0.9$ when $b\ge b_0$ and $C_A\sigma\log^3(eb)/b<\frac12$: no choice of $b_0,C_A$ is valid for all
+small $\bt$.
+\end{remark}
+
 \begin{proposition}[Adam with $\bo=0$ is sign descent with an added independent noise]\label{prop:dither}\status{p}
 Let $\bo=0$, $\bt\in(0,1)$, $v'=\sum_{j\ge0}u_jg_{j+1}^2$ (a copy of $v$ independent of $g_0$),
 $\tau=(\bt v'/(1-\bt))^{1/2}$, and $W$ independent of everything with density $\frac12(1+w^2)^{-3/2}$ (a Student $t_2$
@@ -561,6 +575,9 @@ $O(1/n)$). Gap: the verification that the product is in the class with the state
 $b/n$, are not written out. \status{n} ($n=300$, one third of the population equal to $2$, the others to $-1$):
 $b\,G^\st$ against $C\frac{n-2b}{n-2}$: $0.08822$ / $0.08829$ ($b=30$), $0.03680$ / $0.03679$ ($b=100$), $0$ / $0$
 ($b=150$), $-0.08822$ / $-0.08829$ ($b=270$) for $(\bo,\bt)=(0,0.5)$; $0.003587$ / $0.003584$ ($b=30$) for $(0.9,0.99)$.
+The form $\frac{n-2b}{n-2}$ (the one that matches the exact cumulants of the batch sum, as noted in paper~II) fits better
+than $\frac{n-2b}n$: at $b=30$, $(0,0.5)$, the latter gives $0.08770$. In all 642 exact computations of this note
+(with and without replacement apart) the scan found exactly one sign change of the mean field.
 
 \paragraph{Reshuffling (disjoint batches inside an epoch) \status{o}.} Then the lags are not independent (for $n=2b$
 two consecutive noises are opposite), the vector of lags is not a product, and nothing above applies. For $n=2b$ the
@@ -572,6 +589,14 @@ $(\bo,\bt)$; in Theorem~\ref{thm:B} it is $1-\bt$ for a fixed batch law. Unlike 
 (error small as soon as $(1-\beta^2)/b$ is small), no statement uniform in both is proved here; $\bo\to1$ alone does
 not help, because $v$ keeps a point singularity whatever $\bo$ (\status{o}; see also the first remark of
 Section~\ref{sec:B}).
+
+\section{Reproduction}
+From the repository root: \texttt{python3 adam/checks/t3\_lattice.py check} (validation of the quadrature, seconds);
+\texttt{all} (all exact zeros and the sampling without replacement; about 40 core-minutes, run on one cluster node with
+\texttt{--workers 16}); then \texttt{heur} (equation \eqref{eq:heur} against the exact zeros); \texttt{report} prints
+every number quoted in this note from \texttt{adam/results/t3\_lattice.json}. Zeros are found by a scan of $b\,G$ on
+$[-2.6,2.6]$ with step $0.1$ and bisection; a single sign change was found in every case (close pairs of zeros
+inside one scan step would be missed).
 
 \section{Gaps, and what to attack first}
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
