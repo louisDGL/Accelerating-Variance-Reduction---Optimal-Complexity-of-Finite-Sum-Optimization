@@ -1,6 +1,6 @@
 # Benchmark protocol of the Adam study (Phase 3b)
 
-Written on 2026-12-22 at 21:00 CET by the orchestrator, **before** the design panel has returned and before any
+Written on 2026-12-22 at 20:54 CET by the orchestrator (time of the commit that introduced this file), **before** the design panel has returned and before any
 candidate algorithm has been run on the held-out datasets. Its purpose is to fix in advance what "better than the state
 of the art" will mean, so that it cannot be adjusted to the results. Any later change is appended to the section
 "Amendments" at the end with its date and its reason; the text above that section is not edited.
