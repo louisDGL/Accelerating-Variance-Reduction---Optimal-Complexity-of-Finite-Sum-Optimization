@@ -693,6 +693,20 @@ def main():
               f"{r['ratio_exact']:.6f}" + (f" (h/2: {r['ratio_exact_h05']:.6f})" if r['ratio_exact_h05'] else "") +
               f"  1-C/lambda={r['first_order']:+.6f}  H3 2nd={r['h3_second']:+.6f}  "
               f"deficit exact/law={de if de is None else round(de, 4)} [{r['sec']:.0f} s]")
+    print("\n== (6) collapse regime: exact p_eq/pi against the crude closed form of lead H11, "
+          "(sqrt(1-b2)/lambda) (lambda S)^theta, theta = log(1/b2)/(2 lambda), S = sum_j w_j/sqrt(u_j)")
+    h11 = []
+    for r in groups["rare"]:
+        if r["x"] in (0.1, 0.2, 0.3) and r["ratio_exact"]:
+            b1, b2, lam_p = r["b1"], r["b2"], r["lam"]
+            Ssum = (1 - b1) / (math.sqrt(1 - b2) * (1 - b1 / math.sqrt(b2)))
+            th = math.log(1 / b2) / (2 * lam_p)
+            val = math.sqrt(1 - b2) / lam_p * (lam_p * Ssum) ** th
+            h11.append({"b1": b1, "b2": b2, "x": r["x"], "theta": th, "exact": r["ratio_exact"], "h11": val,
+                        "h11_over_exact": val / r["ratio_exact"]})
+            print(f"b1={b1} b2={b2} x={r['x']}: theta={th:.2f} exact={r['ratio_exact']:.3e} H11={val:.3e} "
+                  f"H11/exact={val / r['ratio_exact']:.2f}")
+    RES["rare_h11"] = h11
     print("\n== (6) accuracy thresholds of 1 - C/lambda, x = lambda/(1-beta2) (fine log grid 0.3..10 + bisection):"
           " smallest x beyond which the relative error is <= 10%")
     for r in groups["rarescan"]:

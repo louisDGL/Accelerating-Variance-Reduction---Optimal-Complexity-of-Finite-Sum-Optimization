@@ -15,7 +15,7 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L4, L3, N1, L1 (see "Results of wave 1"). Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1-T4, N2, N3. Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -134,6 +134,25 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
     noise, the potential at `beta1 = beta2`, rare events with random arrivals. For the algorithm: unbiased rules are
     unbounded and of the ADOPT or SGD type, so a new streaming rule must beat ADOPT.
 
+- **L2, literature on variance reduction inside adaptive steps** (`paper/adam/notes/lit_vr_adaptive.md`, 380 lines;
+  returned 19:43; every formula, figure reading and quotation of the draft re-read on rendered pages by two helper
+  agents, corrections applied).
+  - A SAGA or L-SVRG estimator feeding both `m` and `v`: **published as a heuristic** (AdamSAGA, RMSpropSAGA,
+    arXiv:2307.12615: constant learning rate, no `eps`, no theory); with SVRG, `eps > 0` and a rate `alpha/t`: VRADAM
+    (arXiv:2210.05607), whose experiments already tune a geometric decay of the rate per epoch, without analysis.
+  - Linear rates: **partially published**, only for metrics bounded below (SVRAMD arXiv:2012.13760; Sadiev et al.
+    arXiv:2206.00285; OSGM-SVRG), and none improves on unscaled SVRG in its bound.
+  - Constant rate and `eps = 0`: for exact gradients, a 2-cycle of amplitude proportional to the rate is published
+    (Bock and Weiss); nothing for a table.
+  - `v` from raw per-sample gradients: published with L-SVRG and SARAH, power 1/2 of a truncated average (Sadiev et
+    al.), and with STORM-type estimators.
+  - **Not found**: a SAGA table whose second moment is built from the raw per-sample gradients stored at the table
+    points; any analysis of table-fed Adam (the floor of order `lr^2`, scale invariance, a linear rate under a
+    geometric cooldown, the rescaled Markov chain). For H7(i) the novelty is the analysis, not the algorithm.
+  - Baselines to include, by threat: AdamSAGA and RMSpropSAGA; VRADAM with its geometric schedule; Scaled L-SVRG and
+    SARAH of Sadiev et al., and SAGA in the same metric; VR-RMSProp of SVRAMD; OSGM-SVRG; AdaSVRG, AdaLVR, AdaSpider;
+    one STORM-type method. Not checked: about 14 sources read as abstracts only.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -199,4 +218,5 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:06. Resumed in the interactive session (the cluster limits jobs during teaching hours: compute between 18:45 and 07:00 only). Wave 1 launched for the third time (eleven agents).
 - 2026-12-22 19:28. L4 returned.
 - 2026-12-22 19:34-19:40. L3, N1, L1 returned.
-- 2026-12-22 19:45. Launched: T5 (theory of rare events with random arrivals, H8 and H11) and T6 (bias law of whitened matrix steps with memory, H6); contradiction of note O1 (proof audit and prior art, then repair and recheck).
+- 2026-12-22 19:38. Launched: T5 (theory of rare events with random arrivals, H8 and H11) and T6 (bias law of whitened matrix steps with memory, H6); contradiction of note O1 (proof audit and prior art, then repair and recheck).
+- 2026-12-22 19:43. L2 returned: the four literature notes are in.

@@ -20,7 +20,10 @@ located with `pdftotext` only; "abstract" = arXiv API abstract only. No independ
   estimators in diagonal metrics BOUNDED BELOW: AdaGrad/RMSProp metrics of the VR estimator plus m I (SVRAMD, 2020/22),
   Adam's raw-gradient metric truncated at alpha (Sadiev et al. v2), a learned bounded step (OSGM-SVRG, 2026); none
   beats the unscaled method in its bounds. **Not found: a linear rate for an eps-free VR-fed Adam/RMSProp step
-  (H7(i)), constant or geometric lr; for any adaptive step fed by a SAGA table; for sign/normalized steps with VR.**
+  (H7(i)), constant or geometric lr; for any coordinatewise adaptive step fed by a SAGA table; for sign/normalized
+  steps with VR.** For SCALAR adaptive steps with a table: AdaGrad-type steps on SAGA have a sublinear guarantee only
+  (Shestakov et al. 2025); MSAG (SAG table, Polyak-type step with known f*) claims convergence in the strongly convex
+  setting, rate not checked (its PDF could not be opened).
 - **Q3 (scale invariance, floor, geometric lr): partially published, exact gradients only.** With eps = 0 and constant
   lr, full-batch Adam/RMSProp on quadratics has 2-cycles of amplitude proportional to lr (Bock-Weiss 2022, Ma-Wu-E
   2021) or loss spikes (Bai et al. 2026); eps > 0 gives local linear convergence with a GD step lr/eps (Bock-Weiss
@@ -108,8 +111,11 @@ located with `pdftotext` only; "abstract" = arXiv API abstract only. No independ
   estimator `g_{k+1} = grad f(x_{k+1}, xi) + rho_k (g_k - grad f(x_k, xi))`, `rho_k = 1 - a_k`, `a_k = 2/(k+4)`, no refresh;
   `p_{k+1} = (1/2)[(1-a_k) p_k + sqrt((1-a_k)^2 p_k^2 + 4 a_k gamma ||g_{k+1}||^2)]` (diagonal: `g_{k+1}^2`, eq. (43)),
   step `P^{-1} g`, no eps, `p_0 = 2L`; convex, projection; `O(E_0/K^2 + (R sigma + L_delta R^2)/sqrt K)` (eq. (3)).
-- **MARS** (Yuan, Liu, Wu, Zhou, Gu, arXiv:2411.10438 v4, ICML 2025 printed; rendered p. 6): see Q3; v from the
-  STORM-corrected, clipped estimator.
+- **MARS** (Yuan, Liu, Wu, Zhou, Gu, arXiv:2411.10438 v4, ICML 2025 printed; rendered p. 6), Alg. 2 MARS-AdamW:
+  `c_t = grad f(x_t, xi_t) + gamma_t beta1/(1-beta1) (grad f(x_t, xi_t) - grad f(x_{t-1}, xi_t))`, clipped to unit norm, m and
+  `v = beta2 v + (1-beta2) ctilde^2` from it, bias corrected, eps outside the root; Remark 3.2: v is "the exponential
+  moving average of the square norm of c_t rather than the square norm of the stochastic gradient"; Remark 3.3
+  recommends MARS-approx (`grad f(x_{t-1}, xi_{t-1})`). STORM-type, no finite-sum anchor; LLM training.
 - Sign-type and LMO steps with VR (sublinear, nonconvex unless stated): SignSVRG (Q2); SSVR (Jiang, Yang, Yang, Zhang,
   arXiv:2406.00489 v3, abstract: signs of VR estimators, finite-sum rate `O(m^{1/4} d^{1/2} T^{-1/2})`); SignRVR (Qin,
   Liu, Xu, arXiv:2310.15976 v4, abstract: "signs an SVRG estimator anchored at the beginning of every epoch",
@@ -150,7 +156,8 @@ located with `pdftotext` only; "abstract" = arXiv API abstract only. No independ
   achieve a linear rate of convergence under the PL assumption". Adam-type metric: Q4.
 - **Shestakov, Parfenov, Beznosikov** (arXiv:2511.04569 v1, rendered p. 5): Theorem 2, PL, CONSTANT step
   `gamma <= min{(1/L)(1 + sqrt((B rho2 + 4AC)/(rho1 rho2)))^{-1}, min{rho1, rho2}/(2 mu)}`: `V^T <= (1 - gamma mu)^T V^0`
-  for every estimator of their class (SAGA included); their adaptive step (Theorem 3) has only a sublinear guarantee.
+  for every estimator of their class (SAGA included: lemma on p. 7, text); their adaptive step (Theorem 3) has only a
+  sublinear guarantee.
 - **OSGM-SVRG** (Zhang, Gao, Ye, Udell, arXiv:2609.11751 v3; rendered pp. 5, 9-11): Theorem 4.8 (p. 11), each f_i
   convex, L-smooth, mu-strongly convex, `diam(P) = O(1/L)`: linear with a learned bounded step if `c <= 1/(kappa(kappa+1))`
   (scalar), `c <= alpha_low mu` (matrix), `c <= 1/(4 kappa(kappa+1))` (momentum); epoch length `9 kappa^3`,
@@ -216,10 +223,8 @@ linear rate (queries below).
 How the VR-Adam family treats v and eps near the optimum (rendered unless stated): VRADAM: eps > 0, the proofs floor
 the denominator by eps. AdamSAGA/RMSpropSAGA: no eps, constant lr, 20 passes on unregularized logistic regression,
 stopped at about -6.1 in `log(f/f* - 1)` (base not stated: 2e-3 if natural, 8e-7 if decimal), where no floor is
-visible. MARS-AdamW (Alg. 2, p. 6): `c_t = grad f(x_t, xi_t) + gamma_t beta1/(1-beta1)
-(grad f(x_t, xi_t) - grad f(x_{t-1}, xi_t))`, clipped to unit norm, m and `v = beta2 v + (1-beta2) ctilde^2` from it, eps
-outside the root; Remark 3.2: v is "the exponential moving average of the square norm of c_t rather than the square
-norm of the stochastic gradient"; never near an optimum (LLMs). alpha-SVRG-AdamW: eps, VR damped to `alpha_0/T`.
+visible. MARS-AdamW: v from the corrected estimator, eps, never near an optimum (LLMs). alpha-SVRG-AdamW: eps, VR
+damped to `alpha_0/T`.
 SUPER-ADAM and VRAdam-LRJ: raw v plus lambda > 0. Sadiev: raw v truncated at alpha. SVRAMD: VR v plus m. VR-Adam-SHANG:
 no eps, `p_0 = 2L`, weight `1 - a_k -> 1`. AdaSVRG: AdaGrad-Norm restarted at `G_0 = 0`, so each inner loop starts with
 the scale-invariant step `eta g/||g||`, then the step decreases. AdaLVR: accumulated squares of VR estimates tend to a
@@ -354,19 +359,19 @@ abs:SAGA OR abs:"variance reduction")`; `abs:Adam AND abs:"linear convergence" A
 ti:AdaSAGA OR abs:AdaSAGA`; `abs:SAGA AND abs:"step size" AND abs:adaptive AND abs:diagonal`; one irrelevant hit for
 `abs:"incremental aggregated gradient" AND (abs:adaptive OR abs:Adam OR abs:RMSProp)`; to locate the citing paper:
 `ti:"variance reduced model based methods"` (0), `abs:"model-based" AND abs:"stochastic average gradient"` (2,
-unrelated), `au:Kunstner AND au:Gower` (0). Web search: "SAGA Adam variance reduction linear convergence strongly
-convex epsilon second moment"; "normalized gradient variance reduction geometric step size linear convergence SVRG
-sign"; "SAGA AdaGrad OR RMSProp diagonal preconditioner per-sample squared gradients table finite-sum linear
-convergence" (nothing new); the exact title of the citing paper (found MSAG and arXiv:2511.04569). Previous pass (21 Dec, recovered from its
-files): title queries for the named leads (AdaSVRG, SignSVRG, MARS, SUPER-ADAM, Sadiev et al., Wang-Klabjan,
-Batardiere-Kwon, Adam+, SSVR; empty answers for AdaSpider, alpha-SVRG, Defazio-Bottou, PROMISE and four others);
-`abs:SAGA AND abs:Adam`; `abs:SAGA AND (abs:RMSProp OR abs:AdaGrad)`; `all:normalized AND all:variance AND
-all:reduction AND all:linear`; three truncated `abs:normalized ...`/`abs:sign ...` strings; Semantic Scholar citations of
-2210.05607 and 2307.12615.
+unrelated), `au:Kunstner AND au:Gower` (0); `abs:"variance reduction" AND abs:diagonal AND abs:preconditioning` (1:
+OSGM); `abs:"variance reduced" AND abs:"Jacobi"` (2, unrelated). Web search: "SAGA Adam variance reduction linear
+convergence strongly convex epsilon second moment"; "normalized gradient variance reduction geometric step size linear
+convergence SVRG sign"; "SAGA AdaGrad OR RMSProp diagonal preconditioner per-sample squared gradients table finite-sum
+linear convergence" (nothing new); the exact title of the citing paper (found MSAG and arXiv:2511.04569). Previous
+pass (21 Dec, recovered from its files): title queries for the named leads; `abs:SAGA AND abs:Adam`;
+`abs:SAGA AND (abs:RMSProp OR abs:AdaGrad)`; `all:normalized AND all:variance AND all:reduction AND all:linear`; three
+truncated `abs:normalized ...`/`abs:sign ...` strings; Semantic Scholar citations of 2210.05607 and 2307.12615.
 
 ## Not opened or unverified
 
-- Abstract only: MSAG (no arXiv version found; its rate is not on the abstract page), SSVR, SignRR/SignRVR, scaled
+- Abstract only: MSAG (no arXiv version found; the OpenReview PDF link returned an HTML page; its strongly convex rate
+  is unverified), SSVR, SignRR/SignRVR, scaled
   signGD, Muon-MVR, Kovalev-Borodich, Li-Tang-Zou, MICE, posterior correction, SAPPHIRE, FedAdaVR,
   Davis-Drusvyatskiy-Charisopoulos, Kim. Text only: Liu-Feng-Yin.
 - Cited from `paper/paper_saga_to_muon.tex`, not reopened: Goffin 1977, Davis et al. 2018, Ma-Huang-Chi-Chen

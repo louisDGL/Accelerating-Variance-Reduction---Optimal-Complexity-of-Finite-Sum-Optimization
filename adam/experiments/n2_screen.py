@@ -24,6 +24,8 @@ Protocol (as run; see paper/adam/notes/n2_screening.md):
   axis     control added on 22 Dec 2026: instances soft-axis and ls-axis (same generators, rotate=False: axis-aligned
            feature covariance), coarse protocol (--skip-redundant) then refined protocol (--fine --fine-from axis).
   fine     refined pass (run --fine): see fine_families; 5 tuning seeds (0-4), 10 confirmation seeds (20-29).
+  qsweep   H7 (i), geometric cooldown (22 Dec 2026, after the refined passes): every adam-vr eps = 0 family at the lr_0
+           of its refined selection, q in {0.5, ..., 0.95}, seeds 10-12, 300 passes; see qsweep and tracking_ratio.
 
 Usage (from the repository root; heavy runs through python3 adam/tools/cluster.py submit -c 28 -t 15 -n NAME -- ...):
   python3 adam/experiments/n2_screen.py run --cells soft-cond:1 --out adam/results/n2_part_a.json [--workers N]
@@ -35,6 +37,8 @@ Usage (from the repository root; heavy runs through python3 adam/tools/cluster.p
   python3 adam/experiments/n2_screen.py compact                     # rewrite n2_screen.json in the compact form
   python3 adam/experiments/n2_screen.py validate
   python3 adam/experiments/n2_screen.py table [--section fine|axis|axisfine] [--md | --h7]
+  python3 adam/experiments/n2_screen.py qsweep [--sections fine,axisfine] [--cells k:b,...] --out PART.json
+  python3 adam/experiments/n2_screen.py merge-qsweep PART.json ...  # -> key 'qsweep'; table --qsweep prints it
 Options of run: --quick (tiny grids, 12/30 passes: smoke test), --no-confirm, --no-h7, --validate,
   --families A,B (only the families whose name contains A or B), --skip-redundant (drop the eps = 1e-8 copies of
   adam-vr and the 'inc' refreshes), --fine [--fine-from axis] (refined pass centred on the coarse selection).
@@ -406,6 +410,106 @@ def h7(tuned, workers, quick):
     return out
 
 
+QSWEEP_Q = QF[:-1]                                             # 0.5, 0.55, ..., 0.95 (q = 1: the h7 runs)
+QSWEEP_ROUND = 1e-25                                           # "rounding error": the runs bottom out near 1e-30
+QSWEEP_TRACK = 0.8                                             # tracking ratio above which a q follows the schedule
+
+
+def tracking_ratio(tr, q):
+    """Late slope of ln(rel) per pass divided by 2 ln q, from a per-pass trace: 1 = the error follows the lr^2 floor
+    down the geometric schedule (rel ~ q^(2t), linear convergence), 0 = frozen. Window: the last 100 passes before the
+    first pass below QSWEEP_ROUND (or before the end), starting no earlier than the first pass below 1e-8; nan if the
+    run diverged or the window is shorter than 10 passes."""
+    x = np.array([_num(v) for v in tr], dtype=float)
+    if not np.all(np.isfinite(x)) or np.any(x <= 0):
+        return float("nan")
+    below = np.nonzero(x <= QSWEEP_ROUND)[0]
+    t1 = int(below[0]) if len(below) else len(x) - 1
+    t0 = t1 - 100
+    hit8 = np.nonzero(x <= 1e-8)[0]
+    if len(hit8) and hit8[0] < t1:
+        t0 = max(t0, int(hit8[0]))
+    t0 = max(t0, 0)
+    if t1 - t0 < 10:
+        return float("nan")
+    return float((math.log(x[t1]) - math.log(x[t0])) / (t1 - t0) / (2.0 * math.log(q)))
+
+
+def qsweep(D, sections, cells, workers, quick):
+    """H7 (i), geometric cooldown (rule written before the runs, 22 Dec 2026): for every adam-vr eps = 0 family of the
+    refined sections (the five (beta1, beta2) pairs; (0,0) = sign control), at the lr_0 selected by its refined
+    tuning, q in QSWEEP_Q, seeds H7_SEEDS, 300 passes from W_0 = 0, no stop. Per q: seeds reaching QSWEEP_ROUND,
+    median lowest rel, median final rel, median tracking ratio (see tracking_ratio). Threshold read-out: the smallest q
+    of the grid from which every larger q of the grid has median tracking ratio >= QSWEEP_TRACK."""
+    passes = 30.0 if quick else CONFIRM_PASSES
+    seeds = H7_SEEDS[:1] if quick else H7_SEEDS
+    qs = (0.6, 0.9) if quick else QSWEEP_Q
+    todo, meta = [], {}
+    for sec in sections:
+        for cell, fams in D[sec]["tune"].items():
+            key, b = cell.split("|b=")
+            if cells and (key, int(b)) not in cells:
+                continue
+            for fname, f in fams.items():
+                if not (fname.startswith("adam-vr b=") and f["method"] == "adam-vr" and f["base"].get("eps") == 0.0):
+                    continue
+                best = f["selection"]["best"]
+                meta[f"{cell}|{fname}"] = dict(section=sec, lr0=best["lr"], selected_q=best.get("q"), qs=list(qs),
+                                               seeds=list(seeds), passes=passes)
+                for q in qs:
+                    for s in seeds:
+                        todo.append(("qsweep", key, int(b), fname, f["method"], dict(lr=best["lr"], q=q), None,
+                                     f["base"], s, passes, None))
+    t0 = time.time()
+    res = run_tasks(todo, workers)
+    print(f"qsweep: {len(todo)} runs in {time.time() - t0:.0f} s", flush=True)
+    byq = {}
+    for r in res:
+        byq.setdefault(f"{r['key']}|b={r['b']}|{r['family']}", {}).setdefault(f"{r['point']['q']:g}", []).append(r)
+    out = {}
+    for k, m in meta.items():
+        rows = []
+        for q in m["qs"]:
+            rs = sorted(byq.get(k, {}).get(f"{q:g}", []), key=lambda r: r["seed"])
+            low = [_num(r["floor_min"]) for r in rs]
+            ratio = [tracking_ratio(r["trace"], q) for r in rs]
+            med = lambda v: float(np.median(v)) if len(v) else float("nan")  # noqa: E731
+            rows.append([q, sum(x <= QSWEEP_ROUND for x in low), len(rs), med(low),
+                         med([_num(r["final"]) for r in rs]), med(ratio), [_sig(x, 3) for x in low],
+                         [_sig(x, 3) for x in ratio], [r["status"] for r in rs]])
+        track = [row[5] >= QSWEEP_TRACK for row in rows]
+        q_track = None
+        for i in range(len(rows)):
+            if all(track[i:]):
+                q_track = rows[i][0]
+                break
+        out[k] = dict(m, q_track=q_track, cols=["q", "seeds reaching 1e-25", "seeds", "lowest rel (median)",
+                                                 "final rel (median)", "tracking ratio (median)",
+                                                 "lowest rel per seed", "tracking ratio per seed", "status"],
+                      rows=rows)
+    return out
+
+
+def print_qsweep(Q):
+    def fe(x):
+        x = _num(x)
+        return f"{x:.0e}" if math.isfinite(x) else "—"
+    qs = Q[next(iter(Q))]["qs"]
+    print("| cell | family | lr_0 | selected q | q from which every q tracks | "
+          + " | ".join(f"q={q:g}" for q in qs) + " |")
+    print("|---|---|---|---|---|" + "---|" * len(qs))
+    for k, e in Q.items():
+        cell, fam = k.rsplit("|", 1)
+        cells = []
+        for row in e["rows"]:
+            r = _num(row[5])
+            cells.append(f"{r:.2f} / {fe(row[3])} ({row[1]}/{row[2]})" if math.isfinite(r)
+                         else f"— / {fe(row[3])} ({row[1]}/{row[2]})")
+        print(f"| {cell} | {fam[8:-6]} | {e['lr0']:.4g} | {e['selected_q']} | {e['q_track']} | "
+              + " | ".join(cells) + " |")
+    print("\nentries: median tracking ratio / median lowest rel (seeds reaching 1e-25 of seeds)")
+
+
 def validate():
     import common as C  # noqa: F401
     from lab import algorithms
@@ -715,9 +819,41 @@ def main():
     if cmd == "table":                                        # table [--in FILE] [--section fine] [--md]
         with open(opt("--in", os.path.join(ROOT, "adam", "results", "n2_screen.json"))) as f:
             data = json.load(f)
+        if "--qsweep" in args:
+            print_qsweep(data["qsweep"])
+            return
         if opt("--section"):
             data = data[opt("--section")]
         (print_h7 if "--h7" in args else print_md if "--md" in args else print_table)(data)
+        return
+    if cmd == "qsweep":                                       # qsweep [--sections fine,axisfine] [--cells k:b,...]
+        with open(os.path.join(ROOT, "adam", "results", "n2_screen.json")) as f:
+            src = json.load(f)
+        cells = [(c.split(":")[0], int(c.split(":")[1])) for c in opt("--cells", "").split(",") if c]
+        workers = int(opt("--workers", len(os.sched_getaffinity(0))))
+        t0 = time.time()
+        q = qsweep(src, opt("--sections", "fine,axisfine").split(","), cells, workers, "--quick" in args)
+        out = opt("--out", os.path.join(ROOT, "adam", "results", "n2_part_qs.json"))
+        save(out, dict(qsweep=q, meta=dict(workers=workers, quick="--quick" in args, secs=time.time() - t0,
+                                           started=time.strftime("%Y-%m-%d %H:%M:%S"))))
+        print_qsweep(q)
+        print(f"total {time.time() - t0:.0f} s", flush=True)
+        return
+    if cmd == "merge-qsweep":                                 # merge-qsweep PART.json ...: key 'qsweep' of n2_screen.json
+        out = os.path.join(ROOT, "adam", "results", "n2_screen.json")
+        with open(out) as f:
+            data = json.load(f)
+        parts = [a for a in args[1:] if a.endswith(".json")]
+        for p in parts:
+            with open(p) as f:
+                d = json.load(f)
+            data.setdefault("qsweep", {}).update(d["qsweep"])
+            data.setdefault("meta", {})[os.path.basename(p)] = d.get("meta", {})
+        save(out, compact(data))
+        print_qsweep(data["qsweep"])
+        print(f"{out}: {os.path.getsize(out) / 1e6:.2f} MB")
+        for p in parts:
+            os.remove(p)
         return
     if cmd == "add-stay":                                     # add-stay SECTION PART.json ...: passes_stay_1e-6 of the
         out = os.path.join(ROOT, "adam", "results", "n2_screen.json")   # confirmation runs, from the per-pass traces

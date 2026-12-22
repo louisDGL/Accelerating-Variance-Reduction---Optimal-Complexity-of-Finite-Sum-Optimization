@@ -248,7 +248,9 @@ the zero the mechanism is different and needs atoms or near-atoms of the noise l
 
 \subsection{Several zeros}\label{sec:multi}
 
-\emph{(Numerical; filled from \texttt{adam/checks/t1\_monotone.py}, see the end of this section.)}
+All the numbers of this subsection are produced by \texttt{adam/checks/t1\_monotone.py} (one job of 327~s on 16
+cores) and stored in \texttt{adam/results/t1\_monotone.json}; finitely supported noise laws, $\varepsilon=0$ unless
+stated.
 
 \paragraph{Mechanism} \status{d}. Let the noise have an atom $a$ of mass $p$, and let $G$ be close to $-a$, so that the
 newest gradient $g_0=G+\xi_0$ is close to zero with probability $p$. When $\bt$ is small, $v\approx g_0^2+\bt g_1^2$
@@ -258,6 +260,91 @@ $\pm\sqrt{1+r^2}$ at $z=\sign(g_1)/r$. Around $G=-a$, in a window of width of or
 sign descent (a jump of $2p$) is therefore replaced by a smooth transition with a bump of relative height up to
 $p\,\Prob(\xi>a)(\sqrt{1+r^2}-1)$ on the right and a dip of depth up to $p\,\Prob(\xi<a)(\sqrt{1+r^2}-1)$ on the left.
 If the level reached after the jump is slightly negative, the bump crosses zero twice more.
+
+\paragraph{Evaluators} \status{n}. $\phi$ is computed by three independent methods: (L) the one-dimensional
+integral of lead H9, $\phi(G)=\pi^{-1/2}\int_0^\infty\lambda^{-1/2}\big[\sum_jw_ja_j/c_j\big]\prod_kc_k\,d\lambda$ with
+$c_k(\lambda)=\E e^{-\lambda u_k(G+\xi)^2}$, $a_j(\lambda)=\E[(G+\xi)e^{-\lambda u_j(G+\xi)^2}]$ (it follows from
+$v^{-1/2}=\pi^{-1/2}\int_0^\infty\lambda^{-1/2}e^{-\lambda v}d\lambda$ and the independence of the lags; trapezoid
+rule in $\ln\lambda$); (E) exact enumeration of the histories of the $K$ newest lags, older lags replaced by their
+means; (M) Monte Carlo over simulated chains. On eight test points (a three-point law, $(\bo,\bt)$ from $(0,0.3)$
+to $(0.9,0.99)$), halving the step of (L) changes the value by less than $10^{-10}$, $\abs{\mathrm L-\mathrm E}\le
+5\cdot10^{-8}$ on the five points where (E) is run ($K=13$, $\bt\le0.3$), and $\abs{\mathrm L-\mathrm M}\le1.2$
+standard errors (standard errors between $2\cdot10^{-5}$ and $2.5\cdot10^{-4}$).
+
+\paragraph{Random search} \status{n}. 302 centred laws (6 two-point laws, 16 structured three-point laws, 280
+random laws with three or four atoms, log-uniform gaps and Dirichlet$(\frac12)$ weights), scaled to
+$\max\abs\xi=1$, times $\bt\in\{0.02,0.05,0.1,0.2,0.3,0.5,0.7,0.9\}$ and
+$\bo\in\{0,0.1,0.2,0.3,0.5,0.7,0.9,0.95\}$; the pairs for which $\phi$ may be infinite at an atom ($\bo^2\ge\bt$ and
+$p_{\max}\bo\ge\sqrt{\bt}$) are skipped, which leaves $13\,813$ (law, $\bo$, $\bt$) cases in 55 cells. $\phi$ is
+evaluated by (L) on 121 equally spaced points of $[-\max\xi-0.05,-\min\xi+0.05]$ (all zeros lie in
+$[-\max\xi,-\min\xi]$) and 8 points around each atom (distances $0.002$ to $0.05$). ``Non-monotone'' means a decrease
+of more than $10^{-6}$ between two consecutive grid points; the overshoot of Proposition~\ref{prop:over} lies outside
+the grid and is not counted.
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Region of $(\bo,\bt)$ & cells & cases & non-monotone on the grid & more than one sign change\\
+\midrule
+$\bo\le\bt$ & 29 & 8758 & 0 & 0\\
+$\bt<\bo<\sqrt{\bt}$, $D\ge0$ & 5 & 1510 & 0 & 0\\
+$\bt<\bo<\sqrt{\bt}$, $D<0$ & 3 & 906 & 125 & 0\\
+$\bo^2\ge\bt$ (unbounded steps) & 18 & 2639 & 1471 & 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $\bo\le\bt$ no increment of $\phi$ on the grid is negative at all. The three cells of the third line are
+$(\bo,\bt)=(0.1,0.02)$, $(0.2,0.05)$, $(0.3,0.1)$ (54, 49 and 22 laws of 302; largest decrease between two grid
+points $0.0045$); the five cells of the second line are $(0.1,0.05)$, $(0.2,0.1)$, $(0.3,0.2)$, $(0.5,0.3)$,
+$(0.7,0.5)$. In the last line non-monotone fields occur also where $D>0$ (e.g.\ $112$ of $206$ laws at
+$(0.9,0.5)$, $19$ of $275$ at $(0.9,0.7)$, none of $302$ at $(0.95,0.9)$). \emph{No field with more than one zero was
+found in this search.}
+
+\paragraph{Targeted search} \status{n}. Following the mechanism above: three-point laws with atoms $-(1+\delta)$,
+$-1$, $a_3>0$ and probabilities $p_1$ slightly above $\frac12$, $p_2$, $p_3$ ($a_3$ fixed by $\E\xi=0$,
+$\delta\in[0.01,2]$), $\bo=r\sqrt{\bt}$. With $r\in\{0.8,0.9,0.95,0.99\}$ and
+$\bt\in\{10^{-6},10^{-5},10^{-4},10^{-3},10^{-2.5},10^{-2},10^{-1.5},10^{-1}\}$ ($40\,000$ draws, evaluator (E) with
+$K=5$): fields with a positive bump followed by a negative dip to the right of $G=1$ (three zeros) exist among the
+draws for $\bt=10^{-6}$ and $10^{-5}$ only, with margins $\min(\text{bump},-\text{dip})$ at most $0.0065$ and
+$0.0041$; none for $\bt\ge10^{-4}$. With $r\in\{1.5,2,3\}$ (unbounded steps), $p_1\le0.75$ and
+$\bt\in\{10^{-3},\dots,10^{-1}\}$ ($7200$ draws, evaluator (L)): none. So, as far as these searches go, several zeros
+are a phenomenon of the immediate neighbourhood of sign descent ($\bt\le10^{-5}$, $\bo\approx10^{-3}$), with margins
+below $0.01$; I found none at any $(\bo,\bt)$ used in practice.
+
+\paragraph{Example B (three zeros with $\bo^2<\bt$)} \status{n}. Noise $\xi\in\{-1.1,\,-1,\,3.37917\}$ with
+probabilities $(0.51,0.25,0.24)$ (third atom $=(1.1\cdot0.51+0.25)/0.24$, mean zero), $\bt=10^{-6}$,
+$\bo=0.95\cdot10^{-3}$ ($\bo^2/\bt=0.9025$, $S=3.2$), $\varepsilon=0$. Zeros of $\phi$ (evaluator (L), grid points
+at distances $10^{-5}\cdot1.19^k$ from the opposites of the atoms, linear interpolation):
+\[
+G=1.002561\ (\text{upward crossing}),\qquad1.013344\ (\text{downward}),\qquad1.065992\ (\text{upward}).
+\]
+Between them: $\phi(0.997170)=-0.443736$, $\phi(1.005393)=+0.005794$, $\phi(1.037746)=-0.005487$,
+$\phi(1.092317)=+0.059120$ by (L); (E) with $K=5$ gives the same six decimals; (M), 8000 chains of 4500 steps, gives
+$+0.005664\pm0.000172$ and $-0.005345\pm0.000168$ at the two middle points (33 and 32 standard errors from zero). With
+$\varepsilon=10^{-5}$ the three zeros persist (evaluator (E)): $1.002689$, $1.013106$, $1.065766$. A second law of
+the same family (atoms $-1.35955,-1,3.64684$, probabilities $0.50547,0.24022,0.25431$, same $\bo,\bt$) has zeros
+$1.003479$, $1.020812$, $1.294185$.
+
+\emph{Adam on $F(w)=w^2/2$} (so that $G=w$), $5\cdot10^6$ steps, 24 seeds per configuration; each run is classified
+by the upward zero nearest to the mean of its last tenth of iterates. With small steps
+($\eta_t=6.25\cdot10^{-6}\,[(t+10^6)/10^6]^{-3/4}$): the 24 runs started at $w=-0.117$ all end at the first zero
+(largest distance $3.2\cdot10^{-4}$) and the 24 runs started at $w=2.186$ all end at the third one (largest
+distance $2.2\cdot10^{-3}$); the same with $\varepsilon=10^{-5}$ ($4.7\cdot10^{-4}$, $2.0\cdot10^{-3}$), which is in
+the scope of Theorem~\ref{thm:C}. With large steps ($\eta_t=2.24\,(t+50)^{-3/4}$, first step $0.117$): all 48 runs
+end nearest to the third zero, whatever the start (largest distance $5.3\cdot10^{-3}$; $5.5\cdot10^{-3}$ with
+$\varepsilon=10^{-5}$). So the limit depends on the starting point when the steps are small from the beginning, and
+the early large steps select the wider basin otherwise. The sign condition (SC) fails here, at parameters that satisfy
+the hypotheses of the published theorems except for the size of $\varepsilon$.
+
+\begin{conjecture}[monotone mean field when $\bo\le\bt$]\label{conj:mono}\status{o}
+Let $\varepsilon=0$ and $0\le\bo\le\bt<1$. For every centred noise law with finite variance, the scalar mean field
+$\phi$ is nondecreasing on $\R$ (strictly increasing if $\bt>0$ and the noise is not degenerate), so that the sign
+condition \textup{(SC)} holds.
+\end{conjecture}
+Support: proved for $\bo=\bt$ (Proposition~\ref{prop:pot}); no overshoot at infinity for $\bo\le\bt$
+(Proposition~\ref{prop:over}); numerically, no negative increment in $8758$ cases (table above, lattice laws with
+two to four atoms, on the grid described there: not a proof, and laws with more atoms or with densities were not
+tested). The second line of the table suggests more, namely that in the bounded regime $\bo^2<\bt$ the sign of $D$
+alone might decide monotonicity; five cells are too few for me to conjecture it.
 
 \section{Additive noise makes the mean flow gradient-like}\label{sec:lyap}
 
@@ -603,6 +690,23 @@ $O(\bo^t+\bt^{t/2})$, which adds a convergent series to the three proofs ($\abs{
 $\varepsilon=0$ and $\bo=\bt$, an initialization with $m_0^2\le v_0$ is the history $(g_t,\dots,g_1,z)$ for a fixed
 $z\in H$ with $\inner z\ones_u=m_0$, $\nu(z)^2=v_0$, and the proof of Theorem~\ref{thm:A} is unchanged.
 \end{remark}
+
+\paragraph{Numerical checks of Proposition~\ref{prop:pot} and Theorem~\ref{thm:A}} \status{n} (same script).
+Laws: the two-point law $\xi\in\{-0.25,0.75\}$ with probabilities $(0.75,0.25)$, and the three-point law
+$\xi\in\{-0.3043,-0.0145,1\}$ with probabilities $(0.65,0.15,0.2)$; $\bo=\bt=\beta\in\{0.3,0.5\}$,
+$\varepsilon=0$. (i) $\phi$ (evaluator (L)) has only positive increments on a grid of about 700 points, and its zero
+($0.191079$, $0.119527$ for the first law; $0.183674$, $0.130812$ for the second) is the minimizer of
+$\Psi_0=\E\sqrt v$ (evaluator (E)) on a grid of step $10^{-3}$ centred at it. (ii) The central difference of
+$\Psi_0$ (step $10^{-4}$) differs from $\phi$ by at most $1.1\cdot10^{-7}$ for the two-point law ($K=16$ lags); for
+the three-point law, where only $K=11$ lags are enumerated, by $1.5\cdot10^{-5}$ ($\beta=0.3$) and
+$1.9\cdot10^{-3}$ ($\beta=0.5$), which is the order of the truncation $\beta^K$ times a constant: a weak check in
+that last case. (iii) Adam with $\beta=0.5$, $\varepsilon=0$, $\eta_t=0.5\,(t+50)^{-3/4}$, $8\cdot10^6$ steps, on
+$F(w)=w^2/2$: the mean of the last tenth of the iterates, averaged over 8 seeds, is $0.11949$ (standard deviation
+over seeds $5\cdot10^{-4}$) for a zero at $0.11953$, and $0.13078$ ($4\cdot10^{-4}$) for a zero at $0.13081$; the
+runs started at $w=-2$ and $w=2$ with the same noise give the same numbers. (iv) In dimension two, with
+$F(W)=\frac12\inner W{HW}$, $H=\begin{psmallmatrix}2&1\\1&3\end{psmallmatrix}$, the first law on the first coordinate
+and the second on the second one: predicted limit $H^{-1}G_\st=(0.04555,0.02842)$, observed
+$(0.04540,0.02855)$ (4 seeds, largest deviation $5.2\cdot10^{-4}$).
 
 \section{What is published, and what the theorems add}\label{sec:lit}
 

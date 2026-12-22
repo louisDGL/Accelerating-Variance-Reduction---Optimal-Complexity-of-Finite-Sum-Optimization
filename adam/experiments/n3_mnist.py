@@ -744,7 +744,8 @@ def merge(args):
     ref = reference(compute=True)
     fref = ref["objective"]
     t0 = time.perf_counter()
-    ref["lbfgs"] = lbfgs_trace(fref)
+    fast = bool(os.environ.get("N3_FAST_MERGE"))           # test of the merge code only (no trace, no timing)
+    ref["lbfgs"] = lbfgs_trace(fref, evals=3 if fast else 65)
     ref["lbfgs"]["seconds_65_evaluations"] = time.perf_counter() - t0
     X = G["X"]
     t0 = time.perf_counter()
@@ -808,8 +809,17 @@ def merge(args):
             out["summary"][lab] = s
         for lab, lab2 in d.get("confirm_aliases", {}).items():
             out["summary"][lab] = dict(out["summary"].get(lab2, {}), alias_of=lab2)
+    # edge flags and grid sizes from the final tuning record of each family (C3 widened the delta grid of cov-SAGA)
+    for lab, sm in out["summary"].items():
+        fr = out["families"].get(sm.get("family"), {})
+        if lab.endswith("[oracle]"):
+            sm["at_lr_edge"], sm["at_q_edge"] = fr.get("oracle_at_lr_edge"), fr.get("oracle_at_q_edge")
+        elif not lab.endswith("[paper rule]") and "alias_of" not in sm:
+            sm["at_lr_edge"], sm["at_q_edge"] = fr.get("selected_at_lr_edge"), fr.get("selected_at_q_edge")
+            sm["at_delta_edge"], sm["grid_size"] = fr.get("selected_at_delta_edge"), fr.get("grid_size")
+            if key(fr.get("selected", {})) != key(sm["cfg"]):
+                out["merge_notes"].append(f"{lab}: confirmed configuration differs from the final selection")
     # timing of every confirmed configuration on ONE node (the group timings come from different nodes)
-    G["y"] = G["y"]
     C = np.eye(K) - np.full((K, K), 1.0 / K)
     G["Q"] = np.linalg.qr(C[:, :K - 1])[0]
     G["X2"] = G["X"] * G["X"]
@@ -817,7 +827,7 @@ def merge(args):
     G["fref"] = fref
     np.seterr(all="ignore")
     for lab, sm in out["summary"].items():
-        if "alias_of" in sm or "cfg" not in sm:
+        if "alias_of" in sm or "cfg" not in sm or fast:
             continue
         r = run(sm["family"], sm["cfg"], 10, 3)
         sm["seconds_per_update_merge_node"] = r["seconds_per_update"]

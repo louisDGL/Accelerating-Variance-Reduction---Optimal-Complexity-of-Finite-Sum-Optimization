@@ -352,10 +352,11 @@ rescaled chain has bounded second moments. For the permutation orders, Theorem~\
 when $r^2\ge\rho_\ast$ and $D_0\le C\eta_0^2$ (the rescaled chain then stays in $\{D(W_\ast+E)\le C\}$ forever); for
 independent batches only with high probability up to a finite horizon (ages, F13 (d)).
 \status{o} A critical $r$ below which the rescaled chain is transient from every start is not characterized.
-Numerically (Table~\ref{tab:floor}, exact arithmetic for the table mean) no run falls off at $n=160$ down to $q=0.58$ per
-pass; at $n=40$ the runs fall off below $q\approx0.66$--$0.74$ ($(0.9,0.9)$ and sign steps, at random times) and below
-$q=0.82$ for $(0.9,0.99)$ \status{n}, while the certified ratio is $q=\rho_\ast^{n/2}\ge1-3\cdot10^{-5}$ per pass. Only the
-deterministic part is proved: Proposition~\ref{prop:transient}.
+Numerically (Table~\ref{tab:floor}, table mean recomputed at every iteration, three seeds per $q$) no run falls off at
+$n=160$ down to $q=0.58$ per pass; at $n=40$ all three seeds stay on schedule for $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$
+(sign steps) and $q=0.82$ ($(0.9,0.99)$), all three fall off for $q\le0.62$, $q\le0.66$ and $q\le0.78$ respectively, and
+one seed out of three falls off in between \status{n}; the certified ratio is $q=\rho_\ast^{n/2}\ge1-3\cdot10^{-5}$ per
+pass. Only the deterministic part is proved: Proposition~\ref{prop:transient}.
 (c) \status{d} For other smooth losses (softmax) the identity holds for the linearization at $W_\ast$, hence
 asymptotically; $\epsilon>0$ breaks it at the scale $\sqrt v\sim\epsilon$, like the constant of ns5 in finding M5.
 \end{corollary}
@@ -374,24 +375,36 @@ the convention $0$ where $v=0$); sum the lengths and use the triangle inequality
 $e_{t+1}\ge(\nmax{W_t-W_\ast}-B\eta_t)/(r\eta_t)=(e_t-B)/r$, and $(e_t-B)/r-e_\ast=(e_t-e_\ast)/r$ since $B=(1-r)e_\ast$.
 \end{proof}
 This is the trivial half of the critical cooldown (the same argument holds for polar steps, of length exactly
-$\eta_t$): a lack of path. The falls of Table~\ref{tab:floor} happen with a total path $B\eta_0/(1-r)$ that is $2$ to $12$
-times the initial distance $\nmax{W_0-W_\ast}=1.8$ (far start) and $26$ to $143$ times it (near start), so they are not
-of this kind.
+$\eta_t$): a lack of path. In every run of the script that falls off, the total path $B\eta_0/(1-r)$ exceeds the initial
+distance $\nmax{W_0-W_\ast}$, by a factor $2.1$ to $11.5$ from the far start (distance $1.8$) and $25$ to $144$ from the
+near starts (JSON key \texttt{check\_floor\_schedule}), and $31$ to $176$ in the scan of Table~\ref{tab:floor}: the falls
+are not of this kind. The proposition has another use: once $e_t\ge2e_\ast$ the remaining path, at most
+$e_\ast\eta_t$, is at most half the distance $\nmax{W_t-W_\ast}$, which therefore stays within a factor $2$ of its value at
+$t$ for the rest of the run; so the end value of a run that has fallen off marks the level, hence the time, at which it
+fell (up to the factor $2$ and the factor $Kd$ between the max and Frobenius norms).
 
 \paragraph{Two mechanisms beyond the proof.} \status{h} (i) \emph{Memory of $v$.} Along $\eta_t=\eta_0\rho^{t/2}$, in
 rescaled units, $v_t/\eta_t^2=\sum_k(1-\bt)(\bt/\rho)^k(\omega_{t-k}/\eta_{t-k})^2$ (no bias correction): for $\rho\le\bt$
 the series is dominated by old estimates, computed when the scale was larger, so the normalized step shrinks and the
 iterate lags behind the schedule. Theorem~\ref{thm:adam}~(c) needs $\rho>\bt$ for the same reason (convergence of
 $\Gamma(\rho)$). Per pass of $n/b$ iterations the condition reads $q>\bt^{n/(2b)}$: $0.818$ for $\bt=0.99$, $n/b=40$;
-$0.45$ for $n/b=160$; $0.61$ for $\bt=0.999$, $n/b=1000$; $0.95$ for $\bt=0.999$, $n/b=100$. The runs of
-Table~\ref{tab:floor} with $(0.9,0.99)$ fall off just below $0.818$ at $n=40$ and never at $n=160$, where the condition is
-far below the tested range. Design rule: the cooldown must take more than $2/\ln(1/\bt)\approx2/(1-\bt)$ iterations
-(twice the memory of $v$) to shrink $\eta$ by a factor $e$. (ii) \emph{Unbounded ages.} Under independent sampling the
-ages are unbounded, a stale entry of age $a$ carries the factor $q^{-a/n}$ in rescaled units, and the region of
+$0.45$ for $n/b=160$; $0.61$ for $\bt=0.999$, $n/b=1000$; $0.95$ for $\bt=0.999$, $n/b=100$. In the scan of
+Table~\ref{tab:floor} ($b=1$) the runs with $(0.9,0.99)$ fall off at every tested $q\le0.78$ and stay on schedule at
+$q=0.82$ for $n=40$, and never fall off at $n=160$, where the condition ($0.45$) is below the tested range; at $q=0.80$,
+just below $0.818$, the far start falls off and two of the three near starts end at $140$ and $733\,\eta^2$, above all
+their values recorded every 10 passes from pass 10 to 140 (at most $41$ and $101$; JSON key
+\texttt{check\_floor\_schedule}). The three seeds of a failing $(0.9,0.99)$ run end within a factor $300$ of each other
+at every $q$: by the remark after Proposition~\ref{prop:transient} they fall at about the same time, as a deterministic
+mechanism should. Design rule: the cooldown must take more than $2/\ln(1/\bt)\approx2/(1-\bt)$ iterations (twice the
+memory of $v$) to shrink $\eta$ by a factor $e$. (ii) \emph{Unbounded ages.} Under independent sampling the ages are
+unbounded, a stale entry of age $a$ carries the factor $q^{-ab/n}$ in rescaled units, and the region of
 Proposition~\ref{prop:transient} is absorbing: a long excursion of the ages can throw the iterate off the schedule for
-good. The falls of $(0.9,0.9)$ and of sign steps at $n=40$, $q\le0.66$, happen at seed-dependent times, as this mechanism
-suggests. Whether every geometric schedule eventually falls off almost surely under independent sampling is open
-\status{o}; under permutation orders the ages are bounded and Theorem~\ref{thm:adam}~(c) excludes it for slow cooldowns.
+good. For $(0.9,0.9)$ (whose condition (i), $q>0.9^{20}=0.12$, is far below the tested range) and for sign steps (no $v$)
+the failing runs at $n=40$ end at levels that differ across seeds by up to $45$ orders of magnitude at the same $q$
+($5.8\cdot10^{-59}$ to $5.5\cdot10^{-14}$ for $(0.9,0.9)$, $q=0.62$): they fall at seed-dependent times, as this mechanism
+suggests (consistent with it, not a test of it). Whether every geometric schedule eventually falls off almost surely
+under independent sampling is open \status{o}; under permutation orders the ages are bounded and
+Theorem~\ref{thm:adam}~(c) excludes it for slow cooldowns.
 
 \section{Raw second moments from the table (item 6)}\label{sec:raw}
 
@@ -531,8 +544,9 @@ soft-cond (axis) & 7 & $1.0\cdot10^{5}$ & $7.2\cdot10^{5}$ & $3.3\cdot10^{6}$ & 
 one, independent uniform indices, bias corrections on, SAGA estimator ($\vartheta=1$) in $m$ and $v$, mean of the table
 recomputed at every iteration; the quantity is the squared \emph{distance} $\nF{W_t-W_\ast}^2$ (not the objective gap).
 At a constant learning rate and $\epsilon=0$ the floor divided by $\eta^2$ does not depend on $\eta$ (ratios of the
-medians $0.88$ to $1.12$ between $\eta=10^{-2}$ and $10^{-3}$, as Corollary~\ref{cor:laws}~(a) predicts), and it is $2$ to
-$3$ times smaller with momentum and a second moment than for sign steps (medians $29$--$43$ against $89$--$100$). With
+medians $0.88$ to $1.13$ between $\eta=10^{-2}$ and $10^{-3}$, as Corollary~\ref{cor:laws}~(a) predicts), and it is $2.0$ to
+$3.6$ times smaller with momentum and a second moment than for sign steps (medians $28.6$--$43.2$ against
+$89.3$--$100.2$). With
 $\epsilon>0$ the floor is unchanged while $\epsilon\ll\sqrt v$ ($\epsilon=10^{-8}$), lowered at $\epsilon=10^{-4}$
 ($\eta/\epsilon=10$), and gone at $\epsilon=10^{-2}$ ($\eta/\epsilon=0.1$: $4\cdot10^{-138}$ after $1500$ passes, the
 Euclidean SAGA-with-momentum regime of Section~\ref{sec:fixed}). Along geometric schedules $\eta_t=0.05\,q^{t/n}$ the runs

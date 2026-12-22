@@ -34,13 +34,14 @@ $\bo=\bt$. \status{n} The remainder divided by $(1-\bt)^2$ tends to about $17$ (
 \item \status{p} \emph{$\bt\to1$ at a fixed noise law} (Theorem~\ref{thm:fixedb}, lead H3): if $\E\xi^{16}<\infty$
 (lattice laws included) and $\bo\le\bt$, every zero in $[-r,r]$ satisfies $\abs{G^\ast-c\kappa_3/(2\sigma^2)}\le
 K(1-\bt)^2$ and one exists;
-also for $\varepsilon>0$ with $\sigma^2$ replaced by $\sigma(\sigma+\varepsilon)$. \status{d} Next term:
+also for $\varepsilon>0$ with $\sigma^2$ replaced by $\sigma(\sigma+\varepsilon)$. \status{p} Next term
+(Theorem~\ref{thm:second}, $\E\xi^{24}<\infty$):
 $G^\ast=\frac{c\kappa_3}{2\sigma^2}\big[1+c+3s_2-6\tfrac Dc+\tfrac32s_2\tfrac{\kappa_4}{\sigma^4}
 -\tfrac34\tfrac Dc\tfrac{\kappa_5}{\sigma^2\kappa_3}\big]+O((1-\bt)^3)$ (fifth cumulant, no $\kappa_3^2$). \status{n}
 Exact zeros: relative error of the first order $1.5\%$, of the second $8\times10^{-4}$ at $1-\bt=2\times10^{-3}$.
 \item \status{n}/\status{d} \emph{$\varepsilon>0$}: with $e=\varepsilon\sqrt b/\sigma$,
-$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ (within $0.2\%$ at $(0.9,0.999)$ and $1.7\%$ at $(0.9,0.99)$ for all
-$e\in[0,1000]$), and $eC(e)\to L_\infty$ (formula
+$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ (within $0.2\%$ at $(0.9,0.999)$ and $1.7\%$ at $(0.9,0.99)$ on a grid
+of $e\in[0,1000]$; \status{p} at first order in $1-\bt$, Remark~(iv)), and $eC(e)\to L_\infty$ (formula
 \eqref{eq:Linf}) as $e\to\infty$: the bias decays like $1/\varepsilon$ (linear step, no bias, in the limit).
 \item \emph{Consequences}: Adam's bias relative to signum with the same $\bo$ is $0.042$, $0.38$, $1.32$, $2.05$ for
 $(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n}; Adam sees only the own third cumulants
@@ -334,22 +335,62 @@ $G^\ast=\frac{c\kappa_3}{2\sigma(\sigma+\varepsilon)}+O(d^2)$: $f'(0)/f(0)=-\fra
 replaces $-\frac12$. (v) The constant $K$ is not explicit.
 \end{remark}
 
-\paragraph{Second order \status{d}.} Pushing the same expansion one order further (with $G=O(d)$, keeping all terms
-of order $d^2$; $\E[M\delta^4]$, $G\E\delta^3$ and the $G^2$ corrections are $O(d^3)$) and using
-$\E[XY^2]\to(\kappa_5+8\sigma^2\kappa_3)/\sigma^4$, $\E Y^2\to2+\kappa_4/\sigma^4$:
-\[
-0=G-\frac{c\kappa_3}{2\sigma^2}-cG+\frac38Gs_2\Big(2+\frac{\kappa_4}{\sigma^4}\Big)+\frac38D\,
-\frac{\kappa_5+8\sigma^2\kappa_3}{\sigma^4}-\frac{15}{16}cs_2\frac{\kappa_3}{\sigma^2}\Big(2+\frac{\kappa_4}{\sigma^4}\Big)
-+O(d^3),
-\]
+\begin{lemma}[orders of the mixed moments]\label{lem:orders}\status{p}
+Under the hypotheses of Theorem~\ref{thm:fixedb} with $\E\abs\xi^{2j+1}<\infty$, uniformly for $\abs G\le r$:
+$\abs{\E\delta^j}\le Ad^{\lceil j/2\rceil}$ and $\abs{\E[M\delta^j]}\le Ad^{\lceil(j+1)/2\rceil}$ for $j\ge1$.
+\end{lemma}
+\begin{proof}
+Expand $\E[M\delta^j]=\sum w_ku_{l_1}\cdots u_{l_j}\E[X_kY_{l_1}\cdots Y_{l_j}]$ and group equal indices into blocks;
+a block that is a single centred factor gives zero. The block containing $X_k$ with $n\ge1$ of the $Y$'s contributes
+$\sum_kw_ku_k^n\le d^n$; a block of $n'\ge2$ $Y$'s alone contributes $\sum_lu_l^{n'}\le d^{n'-1}$. With $q'$ blocks of
+$Y$'s alone, $q'\le(j-n)/2$, the exponent is $n+(j-n)-q'\ge(j+n)/2\ge(j+1)/2$. For $\E\delta^j$ the same count with no
+$X$-block gives $j-q\ge j/2$. The moments involved are finite by assumption.
+\end{proof}
+
+\begin{theorem}[second order at fixed batch]\label{thm:second}\status{p}
+Under the hypotheses of Theorem~\ref{thm:fixedb} and $\E\xi^{24}<\infty$, every zero $G^\ast\in[-r,r]$ of $\phi$
+satisfies, for $d\le d_0$,
 \begin{equation}\label{eq:second}
-G^\ast=\frac{c\kappa_3}{2\sigma^2}\Big[1+c+3s_2-6\frac Dc+\frac32s_2\frac{\kappa_4}{\sigma^4}
--\frac34\frac Dc\frac{\kappa_5}{\sigma^2\kappa_3}\Big]+O(d^3).
+G^\ast=\frac{c\kappa_3}{2\sigma^2}\Big[1+c+3s_2-6\frac Dc+\frac32s_2\frac{\kappa_4}{\sigma^4}\Big]
+-\frac38D\frac{\kappa_5}{\sigma^4}+O(d^3)
+=\frac{c\kappa_3}{2\sigma^2}\Big[1+c+3s_2-6\frac Dc+\frac32s_2\frac{\kappa_4}{\sigma^4}
+-\frac34\frac Dc\frac{\kappa_5}{\sigma^2\kappa_3}\Big]+O(d^3)
 \end{equation}
-The correction involves $\kappa_4$ and $\kappa_5/\kappa_3$, not $\kappa_3^2$ (the guess of the brief): the $\kappa_3^2$
-terms enter through $G^2=O(d^2)$ multiplied by $c$, i.e.\ at order $d^3$. A proof would repeat
-Theorem~\ref{thm:fixedb} with Taylor order $5$ and $\E\xi^{24}<\infty$ (not written: status \status{d}). In the Gaussian
-limit ($\kappa_4/\sigma^4,\kappa_5/(\sigma^2\kappa_3)=O(1/b)$) the bracket becomes the one of $c_1$ above.
+(the second form when $\kappa_3\ne0$), with $s_2=\sum_ku_k^2$, $D=\sum_kw_ku_k^2$ and the constant in $O(d^3)$
+depending only on $r$ and the law of $\xi$.
+\end{theorem}
+\begin{proof}
+By Theorem~\ref{thm:fixedb} every such zero satisfies $\abs{G^\ast}\le A_1d$; take $\abs G\le A_1d$ below. Expand
+$(1+\delta)^{-1/2}=\sum_{j=0}^5a_j\delta^j+R_6$, $a_j=\binom{-1/2}j$ ($a_4=\frac{35}{128}$, $a_5=-\frac{63}{256}$), with
+$\abs{R_6}\le C_6\delta^6$ on $\{\delta\ge-\frac12\}$. As in the proof of Theorem~\ref{thm:fixedb},
+$\abs{\E[mR_6]}\le C_6(\E m^2)^{1/2}(\E\delta^{12})^{1/2}+A(d^{-3/2}\pi_d+\pi_d^{1/2})\le Ad^3$, since $\E\delta^{12}\le
+Ad^6$ by the moment--cumulant count (this uses $\E Y^{12}<\infty$, i.e.\ $\E\xi^{24}<\infty$). By
+Lemma~\ref{lem:orders} and $\abs G\le A_1d$: $G\E\delta^3$, $G\E\delta^4$, $G\E\delta^5$, $\E[M\delta^4]$,
+$\E[M\delta^5]$ are $O(d^3)$, and in $\E[M\delta^3]=\sum_kw_ku_k^3\E[XY^3]+3(cs_2-\sum_kw_ku_k^3)\E[XY]\E[Y^2]$ only
+$3cs_2\E[XY]\E[Y^2]$ is not $O(d^3)$. Hence, uniformly for $\abs G\le A_1d$,
+\[
+\mu_2^{1/2}\phi(G)=G-\frac{c(\kappa_3+2G\sigma^2)}{2\mu_2}+\frac38\big(Gs_2\E[Y^2]+D\,\E[XY^2]\big)
+-\frac{15}{16}cs_2\E[XY]\E[Y^2]+O(d^3).
+\]
+The moments of $(X,Y)$ are smooth in $G$, with values at $G=0$: $\E[XY]=\kappa_3/\sigma^2$, $\E[Y^2]=2+\kappa_4/\sigma^4$,
+$\E[XY^2]=\E[\xi(\xi^2-\sigma^2)^2]/\sigma^4=(\kappa_5+8\sigma^2\kappa_3)/\sigma^4$ (using $\E\xi^5=\kappa_5+10\sigma^2
+\kappa_3$), and $\mu_2=\sigma^2+G^2$. Their $O(G)=O(d)$ variations multiply prefactors $s_2G$, $D$, $cs_2$ that are
+$O(d^2)$, and $\frac{c(\kappa_3+2G\sigma^2)}{2\mu_2}=\frac{c\kappa_3}{2\sigma^2}+cG+O(d^3)$. So a zero satisfies
+\[
+0=G\Big(1-c+\frac38s_2\Big(2+\frac{\kappa_4}{\sigma^4}\Big)\Big)-\frac{c\kappa_3}{2\sigma^2}+\frac38D\,
+\frac{\kappa_5+8\sigma^2\kappa_3}{\sigma^4}-\frac{15}{16}cs_2\frac{\kappa_3}{\sigma^2}\Big(2+\frac{\kappa_4}{\sigma^4}\Big)
++O(d^3).
+\]
+Divide by the factor of $G$, which is $1+O(d)$, and expand to order $d^2$ (the terms after $\frac{c\kappa_3}{2\sigma^2}$
+are $O(d^2)$): $G^\ast=\frac{c\kappa_3}{2\sigma^2}\big[1+c-\frac38s_2(2+\frac{\kappa_4}{\sigma^4})+\frac{15}8s_2(2+
+\frac{\kappa_4}{\sigma^4})-6\frac Dc\big]-\frac38D\frac{\kappa_5}{\sigma^4}+O(d^3)$, which is \eqref{eq:second}.
+\end{proof}
+
+The correction involves $\kappa_4$ and $\kappa_5$, not $\kappa_3^2$ (the guess of the brief): $\kappa_3^2$ terms enter
+through $G^2=O(d^2)$ multiplied by $c$, i.e.\ at order $d^3$. In the Gaussian limit ($\kappa_4/\sigma^4$ and
+$\kappa_5/(\sigma^2\kappa_3)$ of order $1/b$ for batch means) the bracket becomes the one of $c_1$ in
+Section~\ref{sec:largeb}. A third-order term would follow in the same way (Taylor order $7$, $\E\xi^{32}<\infty$); not
+computed.
 
 \paragraph{Numerical check \status{n}.} Exact zeros from \eqref{eq:exact} for $\xi=\mathrm{Exp}(1)-1$ ($b=1$,
 $\kappa_n=(n-1)!$, $\sigma=1$, $\kappa_3=2$), against $c\kappa_3/(2\sigma^2)=c$ and \eqref{eq:second}:
@@ -371,7 +412,7 @@ The first-order error is $\approx8d$ (the bracket of \eqref{eq:second} is $1-8d+
 the second-order error decreases like $d^{1.8}$--$d^{1.9}$ over this range, consistent with $O(d^2)$.
 
 \paragraph{Lattice noise \status{n}.} Theorem~\ref{thm:fixedb} needs no smoothness of the noise law. Two-point law
-$\xi=\mathbb 1\{U<q\}-q$, $q=0.2$ ($\kappa_3/\kappa_2=0.6$), exact zeros from \eqref{eq:exact} (finite sums; unchanged
+$\xi=\mathbf 1\{U<q\}-q$, $q=0.2$ ($\kappa_3/\kappa_2=0.6$), exact zeros from \eqref{eq:exact} (finite sums; unchanged
 at 9 digits when the step is halved):
 \begin{center}\small
 \begin{tabular}{lcccccc}
@@ -457,7 +498,7 @@ and unlike Muon (two-moment theorem of paper I).
 von Wurstemberger, \emph{Adam symmetry theorem: characterization of the convergence of the stochastic Adam optimizer},
 arXiv:2511.06675 (v1 10 Nov 2025, v2 22 Jun 2026), Theorem 1.2 (p.~8): for bounded i.i.d.\ data, $L\in C^2$,
 $\varepsilon>0$, strongly convex objective, there are constants with $(\E\|\Theta_n-\vartheta\|^p)^{1/p}\le c_0M^{-1}
-(1-\bt\mathbb 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$ for $(\bo,\bt)\in(0,1)\times[p^{-1},1)$, $\bo^2<\bt$
+(1-\bt\mathbf 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$ for $(\bo,\bt)\in(0,1)\times[p^{-1},1)$, $\bo^2<\bt$
 ($c_0$ independent of $\beta$; no leading term, existence of constants only);
 Lemma 2.7 (p.~30) gives a zero within $\rho\mathcal M/M$ of the minimizer with an explicit
 $\mathcal M\propto(1-\bt)\varepsilon^{-3}$ (as $\varepsilon\to0$), valid above an $M$-threshold growing like
@@ -556,12 +597,12 @@ exact zeros within $1.1\%$ except at $(0.9,0.99)$, $b=1$ ($0.0090$ against $0.00
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
 \item \status{o} A proof of the large-batch law (Section~\ref{sec:largeb}): an Edgeworth expansion of the
 infinite-lag functional $m/\sqrt v$, whose only singularity is $y=0$, uniform in $G$ at scale $b^{-1/2}$.
-\item \status{o} The second-order formula \eqref{eq:second} is derived, not proved (the proof of
-Theorem~\ref{thm:fixedb} extends with more moments; not written).
+\item \status{o} Sharper moment conditions for Theorems~\ref{thm:fixedb} and~\ref{thm:second} (16 and 24 moments
+are what the Cauchy--Schwarz step needs, not what the result needs); an explicit constant $K$.
 \item \status{o} Uniqueness of the zero and the monotonicity of $\phi$ away from the regimes above (lead H5, note T1).
 \item To attack first: (1) the claim that the mean field is undefined at $\bt=0<\bo$ and that $C\to0$ as $\bt\to0$;
-(2) the moment bookkeeping in the proof of Theorem~\ref{thm:fixedb} (patterns of indices in $\E[M\delta^3]$, the bound
-$S\le2d^{-3/2}$); (3) the Edgeworth signed-law computation of $T$ in \eqref{eq:JT} (checked only indirectly, through the
+(2) the moment bookkeeping in the proofs of Theorems~\ref{thm:fixedb} and~\ref{thm:second} (Lemma~\ref{lem:orders},
+the patterns of indices in $\E[M\delta^3]$, the bound $S\le2d^{-3/2}$); (3) the Edgeworth signed-law computation of $T$ in \eqref{eq:JT} (checked only indirectly, through the
 convergence of exact zeros to $C$ as $b\to\infty$); (4) whether the zero of $\phi$ is the limit of Adam at all (H1,
 H5: not addressed here).
 \end{itemize}
