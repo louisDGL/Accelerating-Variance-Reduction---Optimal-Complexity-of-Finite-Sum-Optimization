@@ -601,6 +601,7 @@ def bench(args):
     F = families()
     names = [m for m in F if not args.methods or m in args.methods.split("+")]
     samplings = args.samplings.split(",")
+    fixed = json.loads(Path(args.fixed).read_text()) if args.fixed else {}
     G["setup"]["tune_passes"] = args.tune_passes
     res = {"problem": args.problem, "scale_seed": args.scale_seed, "setup": G["setup"], "passes": passes,
            "tuning": {}, "confirm": {}, "timing": {}, "host": os.uname().nodename.split(".")[0]}
@@ -609,6 +610,13 @@ def bench(args):
         sel = {}
         for sp in samplings:
             for name in ([] if args.defaults_only else names):
+                if fixed:                           # selections of an interrupted tuning run: confirmation only
+                    if name in fixed:
+                        sel[(name, sp)] = fixed[name]["cfg"]
+                        res["tuning"][f"{name}|{sp}"] = dict(configurations=fixed[name]["configurations"], grid=[],
+                                                             coarse=[], edge=False, fixed=True,
+                                                             selected_score=fixed[name]["score"])
+                    continue
                 best, rec = tune(pool, name, F[name], sp, args.tune_passes)
                 sel[(name, sp)] = best
                 res["tuning"][f"{name}|{sp}"] = rec
@@ -900,6 +908,7 @@ def main():
     ap.add_argument("--tune-passes", type=float, default=TUNE_PASSES)
     ap.add_argument("--fresh", action="store_true")
     ap.add_argument("--defaults-only", action="store_true")
+    ap.add_argument("--fixed", default=None)
     args = ap.parse_args()
     {"explore": explore, "bench": bench, "merge": merge, "report": report, "agreement": agreement,
      "traces": traces, "validate": validate}[args.cmd](args)

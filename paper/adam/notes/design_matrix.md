@@ -5,24 +5,29 @@ Every number below is printed by `python3 adam/experiments/proto_matrix.py repor
 `adam/results/proto_matrix.json` (prototype: `adam/experiments/proto_matrix.py`, self-contained numpy/scipy, one loop).
 "Passes" = component gradients / n, the full gradient that fills the table being the first pass; half-pass resolution.
 
-## 1. Result in six lines
+## 1. Result in eight lines
 
 1. On the MNIST benchmark of the paper (b = 128, gap 1e-6, seeds 10-14) the design needs **13.0 passes** (dense metric,
-   automatic cooldown), **13.5** (rank 32, automatic) and **14.5** (rank 32 or dense, geometric cooldown), against
-   **19.0** for covariance-metric SAGA (18.5 with permutations) at the same tuning budget: 24 to 32 % fewer passes.
-2. The three ingredients are needed together: metric + polar step with independent batches 21.0 (17.5 with the
-   automatic rule); polar step + permutation without metric 19.0 (19.5 automatic); metric + permutation with the
+   automatic cooldown), **13.5** (rank 32 or 8, automatic) and **14.5** (rank 32 or dense, geometric cooldown), against
+   **19.0** for covariance-metric SAGA (18.5 with permutations) at the same tuning budget: 21 to 32 % fewer passes.
+2. On MNIST the three ingredients are needed together: metric + polar step with independent batches 21.0 (17.5 with
+   the automatic rule); polar step + permutation without metric 19.0 (19.5 automatic); metric + permutation with the
    linear step 18.5.
 3. In time on one thread the design does NOT win: rank-32 SAGA with permutations (18.5 passes) takes 3.2 s to 1e-6, the
    design 3.9 s (rank 32, automatic), SAGA-Muon 4.4 s, SAGA 6.8 s, dense covariance-metric SAGA 7.2 s (Section 3).
-4. The automatic cooldown is wide in its two parameters on MNIST (27 of 33 tuning configurations below 1e-6 after
-   16 passes, against 4 of 29 for the geometric cooldown and 0 of 31 for covariance-metric SAGA) and **fails on every
-   other benchmark tried** (b = 1 on the paper's instances, b = 4 and b = 16 on digits): one data set so far.
-   On digits the geometric variant loses to the paper's recipe at b = 4 (51 against 43.5 passes) and wins at b = 16
-   (27 against 42).
-5. A metric read off the table (curvature-weighted covariance, dense or low rank) does not beat the fixed covariance
+4. **The gain is not robust.** Same data at b = 16: the design needs 30.5 passes, rank-32 covariance SAGA 19.0.
+   Digits: 51.0 against 43.5 for the paper's recipe at b = 4; 27.0 against 42.0 at b = 16. USPS (b = 16 and 128): with
+   the mandated 16-pass selection the design freezes near 3e-4 to 4e-4, while the same step with independent batches is
+   the only family that reaches 1e-6 within 65 passes (55 to 62); the design reaches it (61.5) only at b = 128 with
+   the second selection rule.
+5. The automatic cooldown is wide in its two parameters on MNIST at b = 128 (27 of 33 tuning configurations below 1e-6
+   after 16 passes, against 4 of 29 for the geometric cooldown and 0 of 31 for covariance-metric SAGA) and **fails in
+   the nine other settings tried** (MNIST at b = 16, digits and USPS at two batch sizes, four instances at b = 1).
+6. A metric read off the table (curvature-weighted covariance, dense or low rank) does not beat the fixed covariance
    metric on MNIST (19.5 to 21.5 passes); it gains 2.5 passes on the small softmax instance with permutations.
-6. On least squares the permutation alone gives most of the gain (linear step 12.0, polar 11.5, against 16.5).
+7. On least squares the permutation alone gives most of the gain (linear step 12.0, polar 11.5, against 16.5).
+8. What holds on every softmax data set but MNIST at b = 16: a polar step in the (low-rank) covariance metric beats
+   covariance-metric SAGA; which sampling order and cooldown it needs changes from one setting to the next.
 
 ## 2. The algorithm
 
@@ -77,37 +82,31 @@ whitened instance (ridge (lam/2) |W~ M^(1/2)|^2, no longer isotropic).
 ## 5. Closest prior art (opened in this session unless marked)
 
 - The project's paper (`paper/paper_saga_to_muon.tex`): table, polar step, cooldown (M5), permutation on four
-  synthetic instances (M7, 36-49 % fewer passes where memory limits), MNIST with independent batches only (M8).
-  Same estimator and step; differs: no metric, no automatic rule. Note N3 (this study) ran the polar step in the
-  dense covariance metric with independent batches: 19-20 passes, no gain (reproduced here: 20.0 with N3's rule).
-- FISMO, Xu, Yan, Zhang, arXiv:2601.21750 (29 Jan 2026) [HTML read through a summarizing fetch; Algorithm 1 and
-  Theorem 5.8 as reported by it, formulas not checked on rendered pages]: step P^(-1/2) polar(M) Q^(-1/2), M the
-  momentum of the whitened gradient P^(-1/2) G Q^(-1/2), Kronecker factors P, Q estimated from gradients; minibatches,
-  rate O(1/sqrt T) plus a term sigma sqrt(r)/sqrt(B) that does not vanish. Same step form; differs: no finite-sum
-  table (so a floor), no cooldown, no permutation, factors from gradients instead of features.
-- PROMISE (SketchySVRG/SAGA/Katyusha), Frangella, Rathore, Zhao, Udell, arXiv:2309.02014 [abstract opened here;
-  Algorithm 4 as transcribed in `lit_matrix_family_sota.md`]: SAGA with a sketched Hessian preconditioner refreshed
-  lazily, linear convergence, 51 ridge and logistic problems. Same low-rank-plus-damping metric idea; differs: linear
-  step, independent sampling, vector parameters.
+  synthetic instances (M7), MNIST with independent batches only (M8). Same estimator and step; differs: no metric, no
+  automatic rule. Note N3 (this study) ran the polar step in the dense covariance metric with independent batches:
+  19-20 passes on MNIST, no gain (reproduced here: 20.0 with N3's rule).
+- FISMO, Xu, Yan, Zhang, arXiv:2601.21750 (29 Jan 2026) [HTML through a summarizing fetch; formulas not checked on
+  rendered pages]: step P^(-1/2) polar(M) Q^(-1/2), M the momentum of the whitened gradient, Kronecker factors P, Q
+  estimated from gradients; minibatches; rate O(1/sqrt T) plus a term sigma sqrt(r)/sqrt(B) that does not vanish.
+  Same step form; differs: no finite-sum table (so a floor), no cooldown, no permutation, factors from gradients.
+- PROMISE (SketchySVRG/SAGA/Katyusha), Frangella, Rathore, Zhao, Udell, arXiv:2309.02014 [abstract here; Algorithm 4
+  as transcribed in `lit_matrix_family_sota.md`]: SAGA with a sketched Hessian preconditioner refreshed lazily. Same
+  low-rank-plus-damping metric; differs: linear step, independent sampling, vector parameters.
 - Stochastic Newton, Kovalev, Mishchenko, Richtarik, arXiv:1912.01597 [ar5iv HTML through a summarizing fetch]: a
-  table of points, x+ = (mean of Hessians at the table)^(-1) (mean of Hessian x point - gradient), local rate
-  1 - 3 tau/(4n) independent of conditioning, generalized linear models with scalars per sample. Closest to the
-  "metric read off the table" tested and rejected here (Section 6), which keeps one scalar weight per sample and a
-  d x d (or rank-r) right factor instead of the K d x K d aggregate.
-- Variance reduction under reshuffling: Ying, Yuan, Sayed, arXiv:1708.01383 (linear convergence of SAGA under random
-  reshuffling); Malinovsky, Sailanbayev, Richtarik, arXiv:2104.09342 (RR-SVRG) [abstracts].
-- Step length steered by the agreement of successive directions: Rprop, delta-bar-delta; hypergradient descent,
+  table of points and the mean of the Hessians at the table; local rate independent of conditioning. Closest to the
+  "metric read off the table" rejected here, which keeps one scalar weight per sample and a d x d right factor.
+- Variance reduction under reshuffling: Ying, Yuan, Sayed, arXiv:1708.01383; Malinovsky, Sailanbayev, Richtarik,
+  arXiv:2104.09342 [abstracts]. Step length from the agreement of successive directions: hypergradient descent,
   Baydin et al., arXiv:1703.04782 [abstract only; the multiplicative cosine form is recalled, not verified].
-- Not opened here: Yang et al., arXiv:1408.3115 (leverage scores as the condition number of preconditioned finite
-  sums; read by the literature agent of the paper, `muon/literature_check.md`).
+- Not opened here: Yang et al., arXiv:1408.3115 (leverage scores and preconditioned finite sums; read by the
+  literature agent of the paper, `muon/literature_check.md`); Rprop, delta-bar-delta (recalled).
 
 Queries: web search "SAGA OR SVRG variance reduction polar factor OR orthogonalized OR Muon steps in whitened
 coordinates feature covariance preconditioner random reshuffling linear convergence finite sum matrix parameters"
-(returned FISMO, MARS-type momentum variance reduction for Muon, nothing with a table); web search on the
-Stochastic Newton title; five arXiv API queries (Muon + variance reduction + SAGA/SVRG: 0 entries; the four others
-refused with HTTP 429); `grep` of `lit_vr_adaptive.md`, `lit_matrix_family_sota.md`, `muon/literature_check.md`
-(its queries S16, S17 on whitened or Kronecker metrics with SVRG/SAGA found no polar step with a table).
-**Novelty claimed: the combination and its measured interplay only; every ingredient is published.**
+(FISMO, MARS-type momentum variance reduction for Muon, nothing with a table); web search on the Stochastic Newton
+title; five arXiv API queries (Muon + variance reduction + SAGA/SVRG: 0 entries; four refused, HTTP 429); `grep` of
+`lit_vr_adaptive.md`, `lit_matrix_family_sota.md`, `muon/literature_check.md` (queries S16, S17: no polar step with a
+table in a whitened or Kronecker metric). **Novelty claimed: the combination and its measured interplay only.**
 
 ## 6. MNIST (B1): n = 60,000, d = 784, K = 10, lam = 1e-4, b = 128, W_0 = 0, budget 65 passes
 
@@ -136,7 +135,9 @@ row was run with delta fixed at 1.0, the value its parent family selected (group
 not equal budget: smaller dampings for the polar step are worse (rank 32, delta = 0.1: 20.5; 0.01: never).
 Rank 8 with permutations (group D2): linear step 21.5, polar geometric 15.5, polar automatic **13.5**; the automatic
 rule without any metric: 19.5. So rank 8 keeps the gain of the automatic variant, and the metric is needed.
-PENDING_MNIST_B16
+Same data at b = 16 (group C16, rank 32, same protocol, 29 to 41 configurations): **the gain is gone.** Rank-32
+covariance SAGA 19.0 (independent batches) and 19.5 (permutations); polar step in the metric 24.0 with independent
+batches and **30.5 for the design** (permutations; seeds 26.5 to 39.0; q = 0.9 selected in both); automatic rule: never.
 
 ## 7. Instances of the paper (B2): n = 200, K x d = 8 x 40, kappa = 1e4, b = 1, relative squared distance 1e-6
 
@@ -161,57 +162,81 @@ covariance-metric SAGA 16.5 / 12.0, design 11.5 / 15.5; soft-axis: SAGA 69.0 wit
 independent batches), recipe 42.5 (5/5; it was 27.5 on 4/5 above), covariance-metric SAGA 18.0 / 17.0, design 12.0
 (dense and rank 8); ls-axis: SAGA 97.0, recipe 45.0, covariance-metric SAGA 17.5 / 12.0, design 11.0 / 15.0.
 
-## 8. Digits (B3): sklearn load_digits, 1797 x 64, pixels / 16, K = 10, lam = 1e-4, b = 4, budget 65 passes
+## 8. Digits and USPS (B3): same model, K = 10, lam = 1e-4, budget 65 passes, gap 1e-6
 
-Reference by L-BFGS (certificate 2.2e-12). With the 16-pass rule the design FAILS: the selected cooldown (q = 0.75)
-is the best after 16 passes (1.8e-4 against 5.5e-4 for covariance-metric SAGA and 8.4e-4 for the polar step with
-independent batches) and freezes at 3.4e-5 (0 seeds of 5); with independent batches and q = 0.9 the polar steps reach
-1e-6 in 46.0 (dense metric), 46.5 (rank 8) and 47.5 (no metric) passes; covariance-metric SAGA on 1 seed of 5, SAGA,
-standardized and diagonal metrics on none; the automatic rule diverges.
-With the rule "passes to 1e-6 on the tuning seeds" (b = 4): the paper's recipe with independent batches 43.5, polar
-steps in the metric with independent batches 46.0 (rank 8: 46.5); **design 51.0 (dense and rank 8): 17 % MORE passes
-than the recipe**; covariance-metric SAGA 55.0 with permutations, never with independent batches; SAGA never.
-At b = 16 (same data, added to separate the batch size from the data set), rule "passes to 1e-6": design 27.0 at
-rank 8 (5 seeds of 5) and 26.5 dense (3 of 5, two frozen); recipe 42.0 (independent batches), 31.25 (permutations,
-4 of 5); covariance-metric SAGA 54.5 with permutations; with the 16-pass rule the design reaches 1e-6 on 3 seeds of 5
-(26.5, 27.0). The automatic rule diverges in all four digits settings.
-No LIBSVM or OpenML dataset was downloaded (not attempted: no time left).
+Digits (sklearn load_digits, 1797 x 64, pixels / 16; L-BFGS reference, certificate 2.3e-12), b = 4. 16-pass rule: the
+design FAILS: its selected cooldown (q = 0.75) is the best after 16 passes (1.8e-4 against 5.5e-4 for covariance-metric
+SAGA and 8.4e-4 for the polar step with independent batches) and freezes at 3.4e-5 (0 seeds of 5); with independent
+batches and q = 0.9 the polar steps reach 1e-6 in 46.0 (dense metric), 46.5 (rank 8) and 47.5 (no metric) passes, the
+table metric with the linear step in 60.0, covariance-metric SAGA on 1 seed of 5, SAGA and the diagonal metrics never.
+Rule "passes to 1e-6 on the tuning seeds": recipe with independent batches 43.5, polar steps in the metric with
+independent batches 46.0 (rank 8: 46.5), **design 51.0 (dense and rank 8): 17 % MORE passes than the recipe**;
+covariance-metric SAGA 55.0 with permutations. At b = 16, same rule: design 27.0 at rank 8 (5 seeds of 5) and 26.5
+dense (3 of 5, two frozen); recipe 42.0 (independent batches), 31.25 (permutations, 4 of 5); covariance-metric SAGA
+54.5; with the 16-pass rule the design reaches 1e-6 on 3 seeds of 5 (26.5, 27.0).
+
+USPS: LIBSVM "usps" (training part, 7291 x 256, features in [-1, 1] as distributed). I downloaded nothing: the file
+`adam/data/usps.npz` was fetched by another agent of the study (its field `source` holds the LIBSVM URL). L-BFGS
+reference (certificate 2.9e-11); b = 16 set a priori (456 updates per pass, as MNIST), b = 128 added; group U (ten
+families, two orders; table metrics not run). Median gap after 65 passes; in parentheses the passes to 1e-6 when at
+least 3 seeds reach it (on 5 seeds unless noted).
+
+| family | b = 16, 16-pass rule | b = 16, target rule | b = 128, 16-pass rule | b = 128, target rule |
+|---|---|---|---|---|
+| SAGA (iid) | 1.5e-3 | 1.5e-3 | 9.0e-3 | 5.4e-3 |
+| standardized / diagonal table metric (iid) | 9.1e-4 / 1.2e-3 | 9.1e-4 / 1.2e-3 | 7.9e-3 / 5.6e-3 | 7.9e-3 / 6.1e-3 |
+| SAGA-Muon recipe (iid / perm) | 7.2e-5 / 2.1e-3 | 4.7e-6 / 1.1e-4 | 1.9e-5 / 9.5e-4 | 7.2e-6 / 8.8e-6 |
+| covariance-metric SAGA (iid / perm) | 4.5e-4 / 2.6e-3 | 3.2e-4 / 2.9e-4 | 6.3e-4 / 3.2e-4 | 3.5e-4 / 3.2e-4 |
+| polar step in the metric, iid: dense / rank 32 | 9.6e-7 (62.0, 3 seeds) / 1.1e-6 | 2.1e-6 / 2.1e-6 | 4.2e-7 (55.0) / 5.3e-7 (57.0) | 1.1e-6 / 9.8e-7 (64.0, 3 seeds) |
+| **design (perm), geometric: dense / rank 32** | 4.1e-4 / 4.2e-4 | 7.3e-6 / 6.6e-6 | 2.9e-4 / 3.1e-4 | 7.0e-7 (61.5) / 7.3e-7 (62.5) |
+| design (perm), automatic: dense / rank 32 | 11 / 11 | 12 / 12 | 1.9e-3 / 1.8e-3 | 1.7e-4 / 1.9e-4 |
+
+Reading: (i) polar steps in the covariance metric are the only family that reaches 1e-6 within the budget, where
+covariance-metric SAGA stays above 2.9e-4 and the recipe above 4.7e-6; rank 32 does as well as the dense metric.
+(ii) The permutation helps only at b = 128 under the target rule; under the 16-pass rule it selects q = 0.75 (best
+after 16 passes: 1.0e-3 against 2.1e-3 with independent batches and 4.4e-3 for covariance-metric SAGA) and freezes.
+(iii) The automatic rule never reaches 1e-6 (best: 2.4e-6 with independent batches at b = 128, target rule).
+(iv) The budget of 65 passes is too short for this data set: most cells are "not reached", not ratios.
 
 ## 9. Theory, with statuses
 
-- (derived) After W~ = W M^(-1/2) the design is the recipe of the paper on whitened features; the estimator is
-  unbiased for every fixed M and the minimizer is the only point where the table and the iterate can rest (Prop. comp
-  (c) of the paper, T4 of this study for table-fed steps; their hypotheses on the regularizer were not re-checked for
-  the non-isotropic ridge).
+- (derived) After W~ = W M^(-1/2) the design is the recipe of the paper on whitened features; with independent
+  batches the estimator is unbiased for every fixed M (nothing is claimed for permutations) and the minimizer is the
+  only point where the table and the iterate can rest (Prop. comp (c) of the paper, T4 of this study; their
+  hypotheses on the regularizer were not re-checked for the non-isotropic ridge).
 - (derived; numerically close) Why linear steps stall near 19 passes on MNIST: in directions whose data curvature is
   below lam the step contracts by lr lam/delta per update, so the gap shrinks by exp(-2 (n/b) lr lam/delta) per pass:
-  0.47 at the selected (8.0, 1.0); measured between passes 12 and 18: 0.52 (dense) and 0.51 (rank 32). A smaller
-  delta needs a smaller lr (ridge leverage of the samples), so the selection stays at delta = 1: the limit is
-  conditioning in the weak directions, not the memory of the table, which is why permutations alone gain 0.5 pass.
+  0.47 at the selected (8.0, 1.0); measured between passes 12 and 18: 0.52 (dense), 0.51 (rank 32). A smaller delta
+  needs a smaller lr, so the selection stays at delta = 1: the limit is conditioning in the weak directions, not the
+  memory of the table, which is why permutations alone gain 0.5 pass.
 - (heuristic) The polar step gives every singular direction of the K x d estimator the same length, so the weak
   directions are not slowed by lam/delta; with independent batches its cooldown cannot be faster than the memory
-  factor e^(-1) per pass (paper, M3), with permutations the ceiling is e^(-2) (M7, note B4, proved for a scalar
-  model): selected q = 0.9 or 0.75 with independent batches, 0.45 to 0.75 with permutations.
+  factor e^(-1) per pass (paper, M3), with permutations e^(-2) (M7, note B4, proved for a scalar model). Selected with
+  permutations: q = 0.75 on MNIST at b = 128, 0.45 on soft-cond, and 0.9 (the slowest of the grid) on MNIST at
+  b = 16 and on USPS under the target rule, where the design loses: there the memory factor is not what limits.
 - (derived) On least squares the automatic rule is scale invariant: multiplying W - W*, R - R* and lr by a constant
   multiplies omega by it and leaves U and the cosine unchanged, so the rescaled state is a time-homogeneous Markov
-  chain (as Prop. schedule (c) of the paper, T4 for Adam); (open) the sign of the drift of log lr, hence a rate.
-- (open; a partial heuristic) Why the automatic rule fails outside MNIST. For b < rank(U) the batch correction has
-  rank at most b, so at least rank - b singular directions of omega come from the term Gbar + lam W shared by
-  successive estimators; their polar factors stay aligned, the cosine stays positive and lr grows until single steps
-  overshoot. This fits b = 1 (rank 7 or 8) and b = 4 (rank 9) but NOT digits at b = 16 > 9, where the rule diverges
-  too: the explanation is incomplete. PENDING_B16
+  chain (as Prop. schedule (c) of the paper); (open) the sign of the drift of log lr, hence a rate.
+- (open) Why the automatic rule fails outside MNIST at b = 128, and why the gain of the design depends on b. For
+  b < rank(U) the batch correction has rank at most b, so rank - b singular directions of omega come from the term
+  Gbar + lam W shared by successive estimators and the cosine stays positive: this fits b = 1 and b = 4 but NOT
+  b = 16 > 9 (digits, USPS, MNIST) nor USPS at b = 128. A polar step moves by lr per update whatever b, so the path
+  per pass is (n/b) lr; no law in b was derived or tested here.
 - (numerical) Everything in Sections 6-8: one data set or one instance draw each, 2 tuning and 5 reporting seeds.
 
 ## 10. What failed, risks, next steps
 
-Failed: the table-read metric on MNIST (trace weights 1 - |p_i|^2, importance subsample of 4000 rows per pass:
-19.5-21.5 passes; the per-class variant was not run); a second automatic rule (normalized hypergradient
-<omega M^(1/2), U_prev> / |omega M^(1/2)|_*) diverged in a smoke test at b = 1 and was not pursued; smaller dampings for
-polar steps; the automatic rule below b = rank; the 16-pass selection for cooled methods on digits.
-Risks: (i) the gain is in passes, not in time; (ii) one real data set carries the headline, the second (digits)
-contradicts it under the mandated selection rule; (iii) the geometric variant is tuned next to its freezing
-threshold (one slow seed on soft-cond); (iv) the SAGA-Muon baseline is weak under this grid (30.0), so the comparison
-must use 21.0 (N3); (v) polar families had a scan of their own but inherited delta; (vi) the stored times of the
-confirmation runs were taken on loaded nodes (use the single-process table).
-Next: a per-pass (averaged) version of the automatic rule for small batches; the Gram-matrix polar factor inside the
-loop; the full protocol at several b and lam and on LIBSVM data; acceleration for the weak directions.
+Failed: the design itself at b = 16 on MNIST, at b = 4 on digits and under the 16-pass rule on USPS; the automatic
+rule in 9 settings of 10; the table-read metric on MNIST (trace weights 1 - |p_i|^2, importance subsample of 4000
+rows per pass: 19.5-21.5 passes; the per-class variant was not run); a second automatic rule (normalized
+hypergradient <omega M^(1/2), U_prev> / |omega M^(1/2)|_*), which diverged in a smoke test at b = 1 and was not
+pursued; smaller dampings for polar steps; the 16-pass selection for every cooled method on digits and USPS.
+Risks: (i) the gain is in passes, not in time, and it was found at one batch size of one data set; (ii) the geometric
+variant is tuned next to its freezing threshold (one slow seed on soft-cond, frozen seeds on digits) and the tuning
+rule cannot see it; (iii) the SAGA-Muon baseline is weak under this grid on MNIST (30.0), so the comparison must use
+21.0 (N3); (iv) polar families had a scan of their own but inherited delta; (v) batch sizes 16 (MNIST, digits) and
+128 (USPS) and the target rule were added after seeing results: they are reported in full, not selected; (vi) the
+stored times of the confirmation runs were taken on loaded nodes (use the single-process table).
+Next: a law for lr and q in b (path per pass (n/b) lr); a cooldown that detects freezing (per-pass average of the
+cosine, or a restart of lr when the table stops moving); USPS and digits with a budget of 200 passes; the
+Gram-matrix polar factor inside the loop; LIBSVM data beyond USPS; acceleration for the weak directions.

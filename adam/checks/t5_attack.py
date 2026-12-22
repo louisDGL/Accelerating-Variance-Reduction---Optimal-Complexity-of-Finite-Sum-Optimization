@@ -588,6 +588,52 @@ def part_X(res):
     res["X_remedies_extra"] = out
 
 
+# ------------------------------------------------------------------------------------------ part P: proved bounds
+def part_P(res):
+    print("\n== P. two-sided bounds of Theorem rare at the exact zeros of part K (Poisson counts) ==")
+    out = []
+    for e in res.get("K_constant", []):
+        b1, b2, lam, lr = e["b1"], e["b2"], e["lam"], e["lnrho"]
+        ell = -math.log(b2)
+        lamP, q, mu2 = lam, 1 - math.exp(-lam), lam + lam * lam
+        th = ell / (2 * lamP)
+        rho2 = math.exp(-lamP) / math.sqrt(b2)
+        lna = lr + math.log(lam)
+        a = math.exp(lna)
+        j = np.arange(0, 400000, dtype=float)
+        w = (1 - b1) * b1 ** j if b1 > 0 else (j == 0).astype(float)
+        Ul = q * np.sum(w * np.exp(-lamP * j) / np.sqrt(a * a + (1 - b2) * b2 ** j + b2 ** (j + 1) * mu2))
+        lo = 0.5 * math.log(1 - b2) + th * (-lamP + math.log(Ul) - math.log(1 + q / ((rho2 - 1) * math.sqrt(1 - 2 * a))))
+        hi = 0.5 * math.log(1 - b2) + th * (lamP + 0.5 * math.log(1 + mu2 / (1 - b2)) + math.log(q * S_of(b1, b2))
+                                            - 0.5 * math.log(1 - 2 * a))
+        ok = lo <= lna <= hi
+        print(f"(b1,b2)=({b1},{b2}) theta={e['theta']:.1f}: ln a = {lna:.4f}, bounds [{lo:.4f}, {hi:.4f}] -> {'holds' if ok else 'VIOLATED'};"
+              f" lower/exact = {math.exp(lo-lna):.3g}, upper/exact = {math.exp(hi-lna):.3g}")
+        out.append(dict(b1=b1, b2=b2, theta=e["theta"], lna=lna, lo=lo, hi=hi, holds=ok))
+    res["P_bounds"] = out
+
+
+def part_M(res):
+    print("\n== M. MC of the identity E(1+V)^-1/2 = (1-kappa/2) E V^-1/2, second seed, larger n ==")
+    rng = np.random.default_rng(12345)
+    mc = []
+    for kap in [0.3, 0.3, 0.5]:
+        n = 1000000
+        V = np.zeros(n)
+        tau = np.zeros(n)
+        for _ in range(int(60 / kap) + 40):
+            tau += rng.exponential(1.0, n)
+            V += np.exp(-kap * tau)
+        a1 = V ** -0.5
+        a2 = (1 + V) ** -0.5
+        r = a2.mean() / a1.mean()
+        d = (a2 - r * a1) / a1.mean()
+        se = d.std(ddof=1) / math.sqrt(n)
+        print(f"kappa={kap}: ratio = {r:.5f} +- {se:.5f} (n={n}); claim {1-kap/2:.5f}; z = {(r-(1-kap/2))/se:+.2f}")
+        mc.append(dict(kappa=kap, ratio=r, se=se, n=n))
+    res["M_identity_mc"] = mc
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="QKDTESR")
