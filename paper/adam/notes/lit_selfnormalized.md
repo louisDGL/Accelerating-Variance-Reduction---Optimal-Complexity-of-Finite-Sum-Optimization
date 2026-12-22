@@ -1,20 +1,20 @@
 # Literature: self-normalized sums, Student's t, smooth functionals without Cramér (agent L3)
 
-Status: v3 (2026-12-22, third agent L3; v1-v2 by two interrupted agents on 2026-12-21). Every [R] item below was read
-or re-read on a rendered page on 2026-12-22. Not yet reviewed by an independent agent.
+Status: v3 (2026-12-22, third agent L3; v1-v2 by two interrupted agents on 2026-12-21). Every [R] item was read or
+re-read on a rendered page on 2026-12-22. Not yet reviewed by an independent agent.
 Tags: **[R]** formula read on a rendered page of the source; **[T]** extracted text only; **[S]** secondary (quoted by
 another source, original not opened); **[own]** my computation, with its status. Notation: `S_N = X_1+...+X_N`,
 `V_N = (X_1^2+...+X_N^2)^(1/2)`, `W_N = S_N/V_N` (0 if `V_N = 0`), `gamma = E(X-mu)^3/sigma^3`.
 
-**Summary.** S1: Götze-Hipp 1978 Thm 3.6 (one correction term needs only `f in C^1`, no Cramér, lattice allowed, `o(.)`
+**Summary.** S1: Götze-Hipp 1978 Thm 3.6 (one correction term needs only `f in C^1`; no Cramér; lattice allowed; `o(.)`
 for fixed f) and Barbour 1986 (dimension one, explicit Lyapunov error, weights allowed). S2: the mean of t is
-`-gamma/(2 sqrt n) + O(n^-3/2)` (Gerlovina-Hubbard 2021, formal cumulant expansion; our delta-method derivation and
-exact lattice sums agree, next coefficient included). S3: one-term expansion of the distribution of t holds for
+`-gamma/(2 sqrt n) + O(n^-3/2)` (Gerlovina-Hubbard 2021, formal cumulant expansion); our delta-method derivation and
+exact lattice sums agree, next coefficient included. S3: the one-term expansion of the distribution of t holds for
 non-lattice laws (Bloznelis-Putter 2002, sufficiency only) and fails for the lattice laws examined. S4: Barbour 1986,
 Götze-Naumov-Ulyanov 2015, Decrouez-Hall 2013. S5: nothing exact published for `E[m/sqrt(v)]`. Assessment (mine):
-H3 follows from the delta method (lattice and b = 1 included) and its first correction matches N1's exact values;
-H2 for Cramér noise and finite memory follows from Bhattacharya-Rao Cor. 20.5 via convex level sets; H4 needs the
-codimension method of paper II (Prop. `prop:field`), not a published theorem.
+H3 follows from the delta method (lattice laws and b = 1 included), and its first correction matches N1's exact
+values; H2 for Cramér noise and finite memory follows from Bhattacharya-Rao Cor. 20.5 through convex level sets; H4
+needs the codimension method of paper II (Prop. `prop:field`), not a published theorem.
 
 ## S2/S3. Student's t and W_N: one-term Edgeworth expansion of the distribution function
 
@@ -30,15 +30,14 @@ Teor. Veroyatn. Primen. 47(2) 374-381 (in English).** mathnet.ru full text, [R] 
 WARNING: sufficiency only. "Non-lattice is necessary" is a sentence of the introduction, not a theorem; do not write
 "if and only if (Bloznelis-Putter)". Failure is visible on examples: for every two-point law `W_N` is a function of a
 binomial count, with atoms of order `N^-1/2` [own, elementary]; the three-point law of Götze-van Zwet below.
-Same page, their account of **Hall (1987)** [S]: k-term expansion for t with remainder `o(N^-k/2)` if `E|X_1|^(k+2) <
-inf` and F nonsingular (Ann. Probab. 15, 920-931; not opened); Slavova (1985) Berry-Esseen under `E|X|^3 < inf` [S];
-Bentkus-Götze (1996) `sup_x |G_N(x)-Phi(x)| <= c N^-1/2 beta_3/sigma^3` [S].
+Same page [S]: Hall (1987, Ann. Probab. 15, 920-931; not opened), k-term expansion for t with remainder `o(N^-k/2)` if
+`E|X_1|^(k+2) < inf` and F nonsingular; Slavova (1985), Berry-Esseen under `E|X|^3 < inf`; Bentkus-Götze (1996).
 
 **Hall, P. and Wang, Q. (2004), Ann. Probab. 32, 1419-1437 (arXiv:math/0410148).** `T = sum X_i/{sum X_i^2 -
-n^-1(sum X_i)^2}^(1/2)`. [R] p. 4, Thm 2.2, (2.6): X in the domain of attraction of the normal law, `E X = 0`, and if
-`E|X|^3 < inf`, `E X^2 = 1`, `E X^3 = gamma`, then `sup_x |n^(1/2) L_n(x) - (1/6) gamma (2x^2+1) phi(x)| -> 0` (`L_n` the
-leading term of Thm 2.1, [T] p. 3); (2.7): the `n^-1/2` in the rate "may be replaced by `n^-1` if Cramér's condition is
-satisfied".
+n^-1(sum X_i)^2}^(1/2)`. [R] p. 4, Thm 2.2, (2.6): X in the domain of attraction of the normal law, `E X = 0`; if
+moreover `E|X|^3 < inf`, `E X^2 = 1`, `E X^3 = gamma`, then `sup_x |n^(1/2) L_n(x) - (1/6) gamma (2x^2+1) phi(x)| -> 0` (`L_n`
+the leading term of Thm 2.1, [T] p. 3); (2.7): the `n^-1/2` in the rate "may be replaced by `n^-1` if Cramér's
+condition is satisfied".
 
 **Lattice summands: Götze, F. and van Zwet, W. R., "An expansion for a discrete non-lattice distribution",
 arXiv:2103.12018 (manuscript of 2005).** [R] p. 3: `P(X=-1) = P(X=0) = P(X=1) = 1/3`; their `T_N` = number of non-zero
@@ -47,10 +46,9 @@ expected value `E W_N = 0` and variance 1". For `w >= 0`, `Psi_N(w) = Phi(w) + N
 `Lambda_N(w) = -(3/2)^(1/2) phi(w) sum_{0<=n<=N} 3(pi N)^-1/2 exp(-(9/N)(n-N/3)^2)(frac(w sqrt(2n)) - 1/2)`,
 `Psi_N(-w) = 1 - Psi_N(w-)`. **Theorem 1.1**: `P(W_N = 0) ~ (3/(4 pi N))^(1/2)`, `P(W_N = w) = O(1/N)` for `w != 0`,
 `sup_w |F_N(w) - Psi_N(w)| = O(1/N)`. **Theorem 1.2** ([R] p. 4): for N divisible by 3,
-`sup_{w>0} |F_N(w) - Phi(w)| >= sup_{w>=1} N^-1/2 |lambda_N(w)| + O(N^-1 (log N)^5) > c/sqrt(N)`, c absolute. So for this
-symmetric lattice law the distribution function has no expansion `Phi + o(N^-1/2)`, and not only because of the atom
-of order `N^-1/2` at 0: the sawtooth (continuity-correction) term is of order `N^-1/2` on `w > 0` too, although the
-law of `W_N` is not lattice (their title).
+`sup_{w>0} |F_N(w) - Phi(w)| >= sup_{w>=1} N^-1/2 |lambda_N(w)| + O(N^-1 (log N)^5) > c/sqrt(N)`, c absolute. So the
+distribution function has no expansion `Phi + o(N^-1/2)`, and not only because of the atom of order `N^-1/2` at 0: the
+sawtooth (continuity-correction) term is of order `N^-1/2` on `w > 0` too, although the law of `W_N` is not lattice.
 No general theorem on t for all lattice laws was found.
 
 ## S2'. The MEAN `E[W_N]` and `E[t]`, lattice laws included
@@ -60,12 +58,12 @@ contributes nothing to a mean, and the sawtooth term contributes `-N^-1/2 int La
 `int phi(w)(frac(w sqrt(2n)) - 1/2) dw = O(n^-1/2)`, hence `O(N^-1)` [own, derived]. A bound `sup|F_N - Psi_N| = O(1/N)`
 alone does not give the mean to `O(1/N)` (tails: `|W_N| <= sqrt(N)`); the mean must be treated directly.
 
-**Delta method for moments** [own, derived; no Edgeworth expansion, no Cramér condition; remainder bounded by the
-standard argument, details not written]. `W_N = sqrt(N) H(Abar, Bbar)`, `H(a, b) = a (s+b)^(-1/2)`, `s = sigma^2`,
-`A = X`, `B = X^2 - s`, `E X = 0`. Expand on `{V_N^2 >= Ns/2}`; off it use `|W_N| <= sqrt(N)` and
-`P(V_N^2 < Ns/2) <= exp(-N s^2/(8 E X^4))` (lower tail of a sum of non-negative variables, see H3 below). With the
-exact moments `E[AB] = E X^3/N`, `E[AB^2] = (E X^5 - 2s E X^3)/N^2`, `E[AB^3] = 3 E X^3 (E X^4 - s^2)/N^2 + O(N^-3)`,
-`E[AB^4] = O(N^-3)` (re-derived by hand in v3):
+**Delta method for moments** [own, derived; no Edgeworth expansion, no Cramér condition; remainder by the standard
+argument, details not written]. `W_N = sqrt(N) H(Abar, Bbar)`, `H(a, b) = a (s+b)^(-1/2)`, `s = sigma^2`, `A = X`,
+`B = X^2 - s`, `E X = 0`. Expand on `{V_N^2 >= Ns/2}`; off it use `|W_N| <= sqrt(N)` and
+`P(V_N^2 < Ns/2) <= exp(-N s^2/(8 E X^4))` (lower tail of a sum of non-negative variables, see H3). Exact moments
+`E[AB] = E X^3/N`, `E[AB^2] = (E X^5 - 2s E X^3)/N^2`, `E[AB^3] = 3 E X^3 (E X^4 - s^2)/N^2 + O(N^-3)`, `E[AB^4] = O(N^-3)`
+(re-derived by hand in v3) give
 
     E W_N = -gamma/(2 sqrt N) + a_2 N^(-3/2) + O(N^(-5/2)),
     a_2 = (3/8) sigma^-5 (E X^5 - 2 sigma^2 E X^3) - (15/16) sigma^-7 E X^3 (E X^4 - sigma^4).
@@ -79,7 +77,7 @@ n^-2 k_{j,3} + ...)`; for the one-sample statistic with `s^2 = A + B(Xbar_s - Xb
 `k_{1,3} = -[6(8 mu_2 mu_3 - mu_5) A B^2 - 15(mu_2^2 mu_3 - mu_3 mu_4) B^3 - 8 A^2 B mu_3]/(16 A^(7/2))`,
 `k_{3,1} = -(3B mu_2 - A) mu_3/A^(5/2)`; Table 1: biased variance `n^-1 sum (X_i - Xbar)^2` is `A = sigma^2`, `B = 1`;
 unbiased is `A = C sigma^2`, `B = C`, `C = n/(n-1)`. Hence `E t = -lambda_3/(2 sqrt n) + k_{1,3} n^(-3/2) + ...`,
-`lambda_3 = kappa_3/sigma^3` (a formal cumulant expansion; they refer to Hall's book). Cross-check [own, derived]:
+`lambda_3 = kappa_3/sigma^3` (formal cumulant expansion; they refer to Hall's book). Cross-check [own, derived]:
 `t_b = W_N(1 - W_N^2/N)^(-1/2)` exactly, so `E t_b - E W_N = E[W_N^3]/(2N) + O(N^-5/2) = -(7/4) lambda_3 N^(-3/2)` (with
 `kappa_3(W_N) ~ -2 lambda_3/sqrt(N)` from `k_{3,1}`), and indeed `k_{1,3}(sigma^2, 1) - a_2 = -(7/4) lambda_3`.
 Johnson (1978) itself was not opened.
@@ -111,15 +109,15 @@ independent k-dimensional `X_j`, mean 0, covariance I, `rho_sj < inf` for some `
 > (`w*_g`: averaged oscillation of `f/(1+||x||^2p)` at scale `rho_3 n^-1/2`). **(3.17)** (p. 73), `f in C^r` with a Hölder-type
 > condition of order `sigma > -1` on shifts of `D^r f`: error `c[M_s(f)+w(f)] Lambda_ns n^-(s-2)/2 + c w(f) rho_3^(r+k+sigma) n^-(r+k+sigma)/2`.
 > **(3.20) Theorem** (p. 73). If `0 <= r <= s`: `|int ||x||^r d(Q_n - Psi)| <= c Lambda_ns n^-(s-2)/2 + c rho_3^(r+k) n^-(r+k)/2`.
-Consequences. One correction term (`s = 3`) needs only `f in C^1` with `f, f'` of polynomial growth:
-`E f(S_n) = E f(Z) + n^-1/2 int f dP_1 + o(n^-1/2)`, lattice laws included (p. 68: without Cramér "(1.4) will not hold
-in general. It is, however, well known that the asymptotic expansion for Q_n is valid in the sense that (1.6)"); for
-k = 1, `int f dP_1 = (E X^3/6) E[f(Z) He_3(Z)]`. The remainder is `o(.)` for FIXED f, not explicit (He and Cheng,
-arXiv:2609.06358, p. 25 [T], make the same point). 3.13 is useless at order `n^-1/2` for a bounded f with a jump (its
-oscillation term is `O(n^-1/2)`). 3.20 is the published precedent of a thin singular set: the point singularity of
-`||x||^r` costs `O(n^-(r+k)/2)`, no Cramér. The Adam map F of H2 (bounded, 0-homogeneous, discontinuous at 0) fits none
-of 3.6, 3.17 (not continuous; mixed derivatives of order k not integrable at 0), 3.20.
-Hipp (1977), Ann. Probab. 5, 1004-1011: not opened; described by Götze-Hipp p. 69 [R] as the case "k = 1, s = 4, and f
+Consequences. One correction term (`s = 3`) needs only `f in C^1` with `|f(x)| <= C(1+||x||^3)` and `Df` of polynomial
+growth: `E f(S_n) = E f(Z) + n^-1/2 int f dP_1 + o(n^-1/2)`, lattice laws included (p. 68: without Cramér "(1.4) will
+not hold in general. It is, however, well known that the asymptotic expansion for Q_n is valid in the sense that
+(1.6)"); for k = 1, `int f dP_1 = (E X^3/6) E[f(Z) He_3(Z)]`. The remainder is `o(.)` for FIXED f, not explicit (He and
+Cheng, arXiv:2609.06358, p. 25 [T], make the same point). 3.13 gives only `O(n^-1/2)` accuracy for a non-constant f
+(its oscillation term at scale `n^-1/2` is of that order). 3.20 is the published precedent of a thin singular set: the
+point singularity of `||x||^r` costs `O(n^-(r+k)/2)`, no Cramér. The Adam map F of H2 (bounded, 0-homogeneous,
+discontinuous at 0) fits none of 3.6, 3.17 (not continuous; mixed derivatives of order k not integrable at 0), 3.20.
+Hipp (1977), Ann. Probab. 5, 1004-1011: not opened; Götze-Hipp p. 69 [R] describe it as the case "k = 1, s = 4, and f
 having a bounded uniformly continuous derivative of order 4".
 
 **Barbour, A. D. (1986), "Asymptotic expansions based on smooth functions in the central limit theorem", PTRF 72,
@@ -134,10 +132,10 @@ The following Remark shows the expansion equals the Edgeworth one to k-2 terms. 
 one term in `kappa_3(W) = sum E X_i^3`, explicit Lyapunov error, no Cramér, lattice allowed, non-identical summands:
 for `W = sum eps_i Y_i` the error is `O(sum |eps_i|^(3+alpha))`, uniform in the weights.
 
-**Bhattacharya-Rao (book): not opened** (SIAM edition behind a browser check). Corollary 20.5 (convex sets, Cramér) is
-quoted by Götze-Hipp p. 68 [R of the quotation]: if `X_1` satisfies (1.1), (1.2) and Cramér's condition, then
-`sup_C |Q_n(C) - Psi(C)| = o(n^-(s_0-2)/2)` over all convex measurable C. Theorems 20.6 and 20.8 are [S] in
-`bibliography/bias_law_literature_2.md` Section 1; 20.1 is still unverified.
+**Bhattacharya-Rao (book): not opened** (SIAM edition behind a browser check). Corollary 20.5 is quoted by Götze-Hipp
+p. 68 [R of the quotation]: if `X_1` satisfies (1.1), (1.2) and Cramér's condition, then `sup_C |Q_n(C) - Psi(C)| =
+o(n^-(s_0-2)/2)` over all convex measurable C. Theorems 20.6, 20.8: [S] in `bibliography/bias_law_literature_2.md`
+Section 1; 20.1 still unverified.
 
 **Project's Lemma `test`** (`theory/bias_law/proofs/p_fourier.tex`; X in `X(eps)`, `f in C_c^inf`):
 `|E f(x+X) - int f(x+y) psi_eps(y) dy| <= C_m(eps^3 ||f||_L1 + eps^m ||D^m f||_L1)`, `m > N`: quantitative in f (unlike
@@ -148,9 +146,9 @@ Götze-Hipp 3.6), any dimension (unlike Barbour), at the price of more derivativ
 - **Barbour 1986** (above): dimension one, weights allowed, explicit error.
 - **Götze, Naumov, Ulyanov (2015), arXiv:1502.06267**, Section 3.1, [R] pp. 12-13: `X, X_j` i.i.d., `E X = 0`,
   `E X^2 = 1`, `S_eps = sum eps_k X_k`, `|eps|_2 = 1`, `h_n(eps) = E exp(it S_eps)`; (3.2) `h_n(eps) = E e^(itG) +
-  (eps^3/6)(it)^3 e^(-t^2/2) beta_3 + R_4`, `|R_4| <= C|t|^4 sum eps_k^4`, `eps^3 = sum eps_k^3`, `beta_3 = E X^3`. No Cramér.
-  Hypotheses of their Theorem 2.2 (source of (3.2)) and the dependence of C not checked. Integrated against `f^`
-  [own, derived]: `E f(S_eps) = E f(G) + (beta_3 sum eps_k^3/6) E f'''(G) + O(sum eps_k^4 int |t|^4 |f^(t)| dt)`.
+  (eps^3/6)(it)^3 e^(-t^2/2) beta_3 + R_4`, `|R_4| <= C|t|^4 sum eps_k^4`, `eps^3 = sum eps_k^3`, `beta_3 = E X^3`; no Cramér
+  (hypotheses of their Thm 2.2 and the dependence of C not checked). Integrated against `f^` [own, derived]:
+  `E f(S_eps) = E f(G) + (beta_3 sum eps_k^3/6) E f'''(G) + O(sum eps_k^4 int |t|^4 |f^(t)| dt)`.
 - **Decrouez, G. and Hall, P. (2013), Bernoulli 19, 1268-1293 (arXiv:1309.7752)**, Theorem 1 [R] p. 5: `S = sum_j Xbar_j`,
   k independent means of `n_j` lattice variables (maximal span `e_j`), `E|X_j1|^3 < inf`, `min_j liminf n_j/n > 0`,
   `rho_{j1j2} = e_{j2} n_{j1}/(e_{j1} n_{j2})`. (i) If for some pair `n^1/2 |sin(l rho pi)| -> inf` for every integer
@@ -160,18 +158,18 @@ Götze-Hipp 3.6), any dimension (unlike Barbour), at the price of more derivativ
   so the DISTRIBUTION of m, which signum sees, keeps lattice terms of the order of the skewness term.
 - **`beta2 = beta1^2`** [own, exact]: `u_k = w_k^2 (1+beta1)/(1-beta1)`, so `m/sqrt(v) = ((1-beta1)/(1+beta1))^(1/2)
   sum Y_k/(sum Y_k^2)^(1/2)`, `Y_k = w_k g_k` independent: a classical self-normalized sum of non-identical summands;
-  but `max_k w_k^2/sum_k w_k^2 = 1 - beta1^2`, so Feller negligibility needs `beta1 -> 1` (non-i.i.d. self-normalized
+  `max_k w_k^2/sum_k w_k^2 = 1 - beta1^2`, so Feller negligibility needs `beta1 -> 1` (non-i.i.d. self-normalized
   theorems: Bentkus-Bloznelis-Götze 1996, Jing-Shao-Wang 2003, Shao-Wang 2013: leads, not opened).
 - Not found: an expansion for a self-normalized sum with different weights in numerator and denominator.
 
 ## S5. Exact formulas for Gaussian sequences with geometric weights
 
-Nothing exact found for `E[m/sqrt(v)]`. What exists: (a) the law of `v/sigma^2 = sum_k u_k Z_k^2` (G = 0) is the EWMS/EWMV
-statistic of process control (MacGregor-Harris 1993 [S]; Huwang et al. 2009, Naval Res. Logistics 56(7) 659-668 [S:
-search summary], log-normal approximation); Bodenham-Adams, Stat. Comput. (DOI 10.1007/s11222-015-9583-4), abstract
-[T]: "there is no known closed-form solution" for the cdf of a positively weighted sum of chi-squares. (b) The
-Gamma-integral representation of negative moments of quadratic forms is classical (Magnus 1986, Annales de l'INSEE;
-Bao-Kan 2013, JMVA 117; [S]: search summaries only); H9 is this device applied lag by lag.
+Nothing exact found for `E[m/sqrt(v)]`. (a) `v/sigma^2 = sum_k u_k Z_k^2` (G = 0) is the EWMS/EWMV statistic of process
+control (MacGregor-Harris 1993 [S]; Huwang et al. 2009, Naval Res. Logistics 56(7) 659-668 [S: search summary],
+log-normal approximation); Bodenham-Adams, Stat. Comput. (DOI 10.1007/s11222-015-9583-4), abstract [T]: "there is no
+known closed-form solution" for the cdf of a positively weighted sum of chi-squares. (b) The Gamma-integral
+representation of negative moments of quadratic forms is classical (Magnus 1986, Annales de l'INSEE; Bao-Kan 2013,
+JMVA 117; [S], search summaries); H9 is this device applied lag by lag.
 Closed forms [own, derived; `g_k` i.i.d. `N(G, sigma^2)`, eps = 0]: `E exp(-lambda v) = prod_k (1+2 lambda sigma^2 u_k)^(-1/2)
 exp(-lambda u_k G^2/(1+2 lambda sigma^2 u_k))`, at G = 0 equal to `(-2 lambda sigma^2 (1-beta2); beta2)_inf^(-1/2)`,
 `(a;q)_inf = prod_{k>=0}(1 - a q^k)`; cumulants of `v/sigma^2` at G = 0: `2^(r-1)(r-1)! (1-beta2)^r/(1-beta2^r)`; slope
@@ -195,8 +193,8 @@ Edgeworth expansion, no Cramér condition** [own, derived: all steps identified,
 expansion). On `{v >= s/2}`: `s^(1/2) v^(-1/2) = 1 - D/(2s) + 3D^2/(8s^2) + R`, `|R| <= C|D|^3`. Off it: `|m/sqrt(v)| <= B`
 and `P(v < s/2) <= exp(-s^2(1+beta2)/(8 d E g^4))`, from: for independent `X_i >= 0`, `P(S <= ES - t) <=
 exp(-t^2/(2 sum E X_i^2))` [proved: Chernoff with `e^(-x) <= 1 - x + x^2/2` for `x >= 0`; published as Maurer 2003, JIPAM
-4(1) Art. 15, S: PDF not served]. Remainder `<= (E m^2)^(1/2)(E D^6)^(1/2) = O(d^(3/2))` (needs `E xi^12 < inf`). Hence,
-uniformly for `|G| <= 1`,
+4(1) Art. 15, S: PDF not served]. Remainder `<= (E m^2)^(1/2)(E D^6)^(1/2) = O(d^(3/2))` (needs `E xi^12 < inf` with
+Cauchy-Schwarz; Hölder lowers it). Hence, uniformly for `|G| <= 1`,
 
     phi(G) = G/sqrt(s) - c (E xi^3 + 2 G sigma^2)/(2 s^(3/2)) + O(|G| d) + O(d^(3/2)),
     every zero in [-1, 1] satisfies  G* = c E xi^3/(2 sigma^2) + O(d^(3/2)),
@@ -237,7 +235,7 @@ theorem; route H4. Memory: a fixed-dimension theorem on `K ~ log b` lags is not 
 `C_j |y_(<K)|_u^(-j)` are uniform in the tail if `beta1^2 < beta2` [own, derived]; the tail lags must then be replaced
 by Gaussians (smooth step, not written).
 
-**H4 (lattice noise, beta2 > 0).** No published theorem found. Mechanism I of paper II applies: Proposition
+**H4 (lattice noise, beta2 > 0).** No published theorem found. The route is Mechanism I of paper II: Proposition
 `prop:field` (`theory/bias_law/proofs/p_codim.tex`) is stated for the dual map o of a norm (an odd, 0-homogeneous
 selection of the subdifferential, `paper/bias_law/colt/discrete.tex` l. 43) under Assumption R (smooth off a closed
 cone V, `|D^k o| <= C_k dist(.,V)^(-k)` for k >= 0, `vol{dist <= r} <= C r^c`, c >= 2), but its proof uses only
@@ -247,7 +245,8 @@ L_eps^(N/2)` for X in `X(eps)`, lattice laws included (means of b bounded sample
 no condition on the characteristic function). With `V = {0}`, `c = K >= 2`: error `O(b^-1 log^(K/2) b) = o(b^-1/2)`, so,
 if `J != 0`, `G* = C kappa_3/(sigma_1^2 b) + O(b^-3/2 log b)` (K = 2), `O(b^-2 log^(K/2) b)` (K >= 3; F odd, so the even
 `eps^2` part of `psi_eps` does not move the zero at first order) [own, derived]. Missing for a proof: the infinite
-memory (above), `J != 0`, and the constants: on two lags (`beta1 = 0`) `F ~ y_0/(u_0 y_0^2 + u_1 y_1^2)^(1/2)` is a sign
+memory (above), `J != 0` in general (numerically `J >= 0.78` at every point of T2's grid where it is finite), and the
+constants: on two lags (`beta1 = 0`) `F ~ y_0/(u_0 y_0^2 + u_1 y_1^2)^(1/2)` is a sign
 smoothed at scale `sqrt(beta2)|y_1|` while `y_0` lives on a lattice of spacing `~ b^-1/2`, so `C_k ~ beta2^(-k/2)` and
 the expansion parameter is `1/(b beta2)`: the crossover of H4 [heuristic]. At `beta2 = 0` one lag (`c = 1`): Theorem
 sign of paper II (failure). Numerical support (N1's exact values, `adam/results/n1_laws.json` part h2, lattice law
@@ -258,35 +257,26 @@ like 1/b; at `(0, 0.9)` the spread is already 0.16% at b = 16-18.
 Verdict: H4 needs paper II's codimension method; H3 needs only the delta method; H2 for Cramér noise follows from BR
 Cor. 20.5 (book wording to be read).
 
-## Sources opened (v3)
+## Sources opened (v3), queries, failures
 
 | Source | What was checked | How |
 |---|---|---|
 | Bloznelis-Putter 2002 (mathnet.ru) | H_N, Thm 1.1, Remark, account of Hall 1987 | [R] p. 375 |
 | Hall-Wang 2004 (math/0410148) | Thm 2.2, (2.6), (2.7); Thm 2.1 | [R] p. 4; [T] p. 3 |
-| Götze-van Zwet (2103.12018) | model (1.3)-(1.8), Thm 1.1, `E W_N = 0`, Thm 1.2 | [R] pp. 3-4 |
+| Götze-van Zwet (2103.12018) | model (1.3)-(1.8), Thms 1.1, 1.2, `E W_N = 0` | [R] pp. 3-4 |
 | Gerlovina-Hubbard (2105.07406) | `k_{1,2}`, `k_{1,3}`, `k_{3,1}`, Table 1 | [R] pp. 9-11 |
 | Götze-Hipp 1978 (publisher PDF) | Thms 3.6, 3.13, 3.17, 3.20, Rem. 3.9-3.10, quotation of BR Cor. 20.5 | [R] pp. 68-73 |
 | Barbour 1986 (publisher PDF) | Lemma 2, Theorem, Remark | [R] pp. 293-294 |
-| Götze-Naumov-Ulyanov (1502.06267) | Section 3.1, (3.2) | [R] pp. 12-13 |
-| Decrouez-Hall (1309.7752) | Theorem 1, (2.3)-(2.5) | [R] p. 5 |
-| He-Cheng (2609.06358) | location and scope of G-H Thm 3.6 | [T] p. 25 |
-| Beckedorf-Rohde (2207.14402); Slavova CWI MS-R8608 | Thm 1.1 (symmetric X); abstract | [T] |
-| Chhaibi (1406.5695); Bertoin-Yor (math/0511265); Bodenham-Adams | abstracts | [T] |
-| N1 data `adam/results/n1_laws.json`; paper II `p_codim.tex`, `statements.tex` | part h3; Prop. field, Ass. R | read |
+| Götze-Naumov-Ulyanov (1502.06267); Decrouez-Hall (1309.7752) | (3.2); Theorem 1 | [R] pp. 12-13; p. 5 |
+| He-Cheng (2609.06358); Beckedorf-Rohde (2207.14402); Slavova; Chhaibi; Bertoin-Yor; Bodenham-Adams | scope remarks, abstracts | [T] |
+| N1 `adam/results/n1_laws.json`; T2 `adam/results/t2_constants.json`; paper II proofs | parts h2, h3; C table; Prop. field | read |
 
-## Queries (v3; the queries of v1-v2 were not recorded)
-
-WebSearch: Maurer "A bound on the deviation probability for sums of non-negative random variables" JIPAM; Götze Hipp
-1978 Theorem 3.6 smooth function derivatives; Johnson 1978 "Modified t tests and confidence intervals for asymmetrical
-populations" Cornish-Fisher mean of t; exact moments ratio of quadratic forms normal variables integral representation
-(Magnus, Bao-Kan); bias of the sample Sharpe ratio under skewness (Bao 2009, Pav 2021: not opened). arXiv API:
-ti:"deviation probability" AND ti:"non-negative" (none). Direct downloads: Springer PDFs of Götze-Hipp 1978 and
-Barbour 1986 (served); EMIS JIPAM PDF of Maurer, SIAM chapter of Bhattacharya-Rao, Taylor & Francis PDF of Johnson,
-author's PDF of Bao-Kan (not served).
-
-## Could not open
-
-Hall 1987 and Hipp 1977 (Project Euclid bot wall); Johnson 1978 (publisher browser check); Bhattacharya-Rao book
-(SIAM browser check); Maurer 2003 (mirrors served HTML); Magnus 1986, Bao-Kan 2013, Bao 2009; not attempted in v3:
-Bentkus-Bloznelis-Götze 1996, Jing-Shao-Wang 2003, Shao-Wang 2013, Bentkus-Götze-van Zwet 1997, Putter-van Zwet 1998.
+Queries of v3 (those of v1-v2 were not recorded). WebSearch: Maurer "A bound on the deviation probability for sums of
+non-negative random variables" JIPAM; Götze Hipp 1978 Theorem 3.6 smooth function derivatives; Johnson 1978 "Modified t
+tests and confidence intervals for asymmetrical populations" mean of t; exact moments of ratios of quadratic forms in
+normal variables (Magnus, Bao-Kan); bias of the sample Sharpe ratio under skewness (Bao 2009, Pav 2021). arXiv API:
+ti:"deviation probability" AND ti:"non-negative" (no hit). Served: Springer PDFs of Götze-Hipp 1978 and Barbour 1986.
+Not served: EMIS PDF of Maurer, SIAM chapter of Bhattacharya-Rao, publisher PDF of Johnson, author's PDF of Bao-Kan.
+Could not open: Hall 1987 and Hipp 1977 (Project Euclid bot wall); Johnson 1978; Bhattacharya-Rao; Maurer 2003; Magnus
+1986; Bao-Kan 2013; Bao 2009. Not attempted in v3: Bentkus-Bloznelis-Götze 1996, Jing-Shao-Wang 2003, Shao-Wang 2013,
+Bentkus-Götze-van Zwet 1997, Putter-van Zwet 1998.

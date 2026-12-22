@@ -8,14 +8,14 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 None open. For information: the cluster limits jobs during teaching hours; the exact hours were not given, so the
 study assumes that its jobs may run from 18:45 to 07:00. Say so if the real window differs.
 
-## State (2026-12-22, 19:40 CET)
+## State (2026-12-22, 19:50 CET)
 
 - **Resumed on 2026-12-22 at 19:06, at the user's request, inside the user's interactive session** (no detached
   orchestrator for now: the study advances only while that session stays open). The two stops of 2026-12-21 are
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L4 (see "Results of wave 1"). Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L4, L3, N1, L1 (see "Results of wave 1"). Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -83,6 +83,57 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - Consequence for Phase 3: no gain may be claimed before SAGA with a fixed preconditioner has been tuned on the same
     benchmark with the same budget.
 
+- **L3, literature on self-normalized sums** (`paper/adam/notes/lit_selfnormalized.md`, version 3; returned 19:34).
+  - Tools located (read on rendered pages by the agent): Götze and Hipp (1978, Thm 3.6: one correction term for a
+    fixed `C^1` function of a sum, error `o(n^(-1/2))`, no Cramér condition, lattice laws allowed), Barbour (1986,
+    weighted sums, explicit error), Gerlovina and Hubbard (2021: formal expansion of the mean of Student's statistic,
+    `-lambda_3/(2 sqrt n)` at first order).
+  - Warning for every text of the study: Bloznelis and Putter (2002) prove that a non-lattice law is SUFFICIENT for
+    the one-term expansion of the distribution function; the brief wrote "if and only if".
+  - No exact formula for `E[m/sqrt(v)]` was found in print; the agent's closed forms are derived. Its assessment:
+    H3 (law as `beta2 -> 1`, any batch size, lattice laws included) derived by the delta method with a remainder
+    `O((1-beta2)^(3/2))`; H2 (constant `C = -T/(6J)`) derived, reproduces T2's table to about 1e-8; H4 (lattice noise
+    at fixed `beta2`) has no published theorem, and the proof of Proposition "field" of paper II should carry over
+    (the agent's reading, not a proof).
+  - Not opened: Hall 1987, Hipp 1977, Johnson 1978, the book of Bhattacharya and Rao (so its Theorem 20.1, used
+    through a quotation, is unverified).
+- **N1, numerics of the mean field in dimension one** (`adam/lab/meanfield.py`, `adam/checks/n1_*.py`,
+  `adam/results/n1_*.json`, `paper/adam/notes/n1_numerics.md`; returned 19:35). All numerical.
+  - The exact evaluator of the mean field (lead H9) agrees with brute-force enumeration at finite memory (288 cases,
+    largest difference 6.4e-14) and with Monte Carlo (66 comparisons, one at 3.0 standard errors that fresh seeds did
+    not reproduce, the others below 2.5).
+  - H2: `G* = C kappa_3/(sigma^2 b) + O(1/b^2)`, with `C` to six digits (0.109622 at `(beta1, beta2) = (0, 0.5)`);
+    a lattice law converges to the same `C` for `beta2 >= 0.5`. H3: ratio to `c E[xi^3]/(2 E[xi^2])` equal to 0.99934
+    and 1.00100 on two laws at `1 - beta2 = 1e-3`. H1: the actual iteration settles at the zero of the field in the
+    six settings tried.
+  - Rare events (H8, H11), with `lambda = b pi` and `kappa = (1-beta2)/lambda`: the equilibrium `p_eq/pi` depends on
+    `lambda` alone to within 1 percent; the first-order law is within 10 percent for `kappa <= 1` to `1.6`; the
+    periodic formula of Kar gives half the first-order bias of random arrivals; `p_eq/pi` is 1/2 at `kappa` = 1.0 to
+    1.5 and then collapses faster than exponentially in `1/lambda` (H11's sum is right to 10 percent in the
+    logarithm for `lambda <= 0.008` to `0.04`); with `eps > 0` the collapse stops at `p_eq/pi -> eps b S_eps`.
+  - Correction to the brief: `beta2 = 0` with `beta1 > 0` is not the sign of the momentum (the direction is
+    `m_t/|g_t|`), so `C(beta1, 0)` is not the constant of paper I unless `beta1 = 0`, where `C = 1/6` holds.
+- **L1, literature on Adam's limit points** (`paper/adam/notes/lit_adam_limit.md`, version 3, 408 lines; returned
+  19:40; load-bearing statements re-read by the agent on rendered pages, the others by two helper agents).
+  - H1 (a limit is a zero of the mean field): published for `eps > 0`, `beta1^2 < beta2` (arXiv:2511.06675 Thm 3.2,
+    arXiv:2511.04622 Cor. 1.10); the median end is published for sign methods. Not found: the interpolation from the
+    median to the mean in `beta2`.
+  - H2, H3: no explicit constant, no third cumulant, no factor `c` found; only the upper bound of arXiv:2511.06675
+    (Thm 1.2; Lemma 2.7 with a constant proportional to `(1-beta2) eps^(-3)`) and numerical zeros against skewness.
+  - H10 (`beta1 = beta2`): no potential found; "`v >= m^2` for all sequences if and only if `beta1 = beta2`" is
+    published (arXiv:2609.35392, p. 3).
+  - H8: partly published (Kar, periodic arrivals). `eps`: positive in every published limit theorem.
+  - O1: the bounded case and the form of unbiased rules match Hoeffding (1977), of which the agent could read only
+    the abstract; rule-by-rule counterexamples with skewed two-point laws are published (Koloskova et al.
+    arXiv:2305.01588 Thm 3.1; Heilman, Mohanty arXiv:2607.03519 Thm 1.5 for Adam with every `beta1, beta2, eps >= 0`;
+    others in the note). The general statement was not found. **O1 must be presented as a corollary of Hoeffding's
+    theorem once that paper has been read.**
+  - The reading of Adam's update as a Student variable exists for zero-mean Gaussian noise (Zhang, Ziyin,
+    arXiv:2105.07222).
+  - Scope of novelty proposed by the agent: explicit constants, the interpolation in `beta2`, `eps -> 0`, lattice
+    noise, the potential at `beta1 = beta2`, rare events with random arrivals. For the algorithm: unbiased rules are
+    unbounded and of the ADOPT or SGD type, so a new streaming rule must beat ADOPT.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -147,3 +198,5 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-21 16:40. Interrupted a second time; outputs saved; nothing relaunched.
 - 2026-12-22 19:06. Resumed in the interactive session (the cluster limits jobs during teaching hours: compute between 18:45 and 07:00 only). Wave 1 launched for the third time (eleven agents).
 - 2026-12-22 19:28. L4 returned.
+- 2026-12-22 19:34-19:40. L3, N1, L1 returned.
+- 2026-12-22 19:45. Launched: T5 (theory of rare events with random arrivals, H8 and H11) and T6 (bias law of whitened matrix steps with memory, H6); contradiction of note O1 (proof audit and prior art, then repair and recheck).

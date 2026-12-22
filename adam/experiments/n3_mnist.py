@@ -199,6 +199,11 @@ FAMILIES = {
     "Adam(0.9,0.999)": dict(kind="adam", cooled=True, b1=0.9, b2=0.999, eps=0.0),
     "Adam(0.5,0.5)":   dict(kind="adam", cooled=True, b1=0.5, b2=0.5, eps=0.0),
     "AdamSAGA":        dict(kind="adam", cooled=False, b1=0.9, b2=0.999, eps=1e-8),
+    # post hoc (group G, added after the five pairs above had run: (0.5,0.5) and (0.9,0.9) were the best): beta1 = beta2
+    "Adam(0.3,0.3)":   dict(kind="adam", cooled=True, b1=0.3, b2=0.3, eps=0.0),
+    "Adam(0.7,0.7)":   dict(kind="adam", cooled=True, b1=0.7, b2=0.7, eps=0.0),
+    "Adam(0.8,0.8)":   dict(kind="adam", cooled=True, b1=0.8, b2=0.8, eps=0.0),
+    "Adam(0.95,0.95)": dict(kind="adam", cooled=True, b1=0.95, b2=0.95, eps=0.0),
     "Adam-rawv-cool":  dict(kind="rawv", cooled=True, b1=0.9, b2=0.999, eps=1e-8),
     "Adam-rawv-const": dict(kind="rawv", cooled=False, b1=0.9, b2=0.999, eps=1e-8),
     # (3') the same with m_0 = full gradient at W_0 and v_0 = E[g_B^2] at W_0 from the initial table (no bias
@@ -216,6 +221,11 @@ FAMILIES = {
     "diagH-Adam(0.9,0.99)": dict(kind="dadam", cooled=True, D="hess", b1=0.9, b2=0.99, eps=0.0),
     "cov-sign":        dict(kind="csign", cooled=True),
     "cov-Adam(0.9,0.99)": dict(kind="cadam", cooled=True, b1=0.9, b2=0.99, eps=0.0),
+    # controls added after group C2 (cov-sign / cov-Adam beat SAGA-Muon): the polar step in the same whitened
+    # coordinates (is the gain the whitening or the coordinatewise map?) and the sensitivity of cov-Adam to delta
+    "cov-Muon":        dict(kind="cpolar", cooled=True),
+    "cov-Adam(0.9,0.99) d=0.4": dict(kind="cadam", cooled=True, b1=0.9, b2=0.99, eps=0.0, delta=0.4),
+    "cov-Adam(0.9,0.99) d=6.4": dict(kind="cadam", cooled=True, b1=0.9, b2=0.99, eps=0.0, delta=6.4),
 }
 DELTAS_DIAG = (1e-4, 1e-3, 1e-2)
 DELTAS_COV = (2e-4, 1e-3, 5e-3, 2.5e-2)       # 2e-4: the paper's metric (Sigma/2 + lam I) up to the factor 2
@@ -256,7 +266,7 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
         Dstep = Dsum / n + (LAM if fam["D"] == "hess" else 0.0)
     if kind == "cov":
         M = cov_factor(cfg["delta"], -1.0)
-    if kind in ("csign", "cadam"):
+    if kind in ("csign", "cadam", "cpolar"):
         Mh = cov_factor(cfg["delta"], -0.5)
     lr0 = cfg["lr"]
     q = cfg.get("q", 1.0)
@@ -306,6 +316,8 @@ def run(name, cfg, seed, passes, early=False, u_mark=None):
             S = lr * (gauge(np.sign(omega @ Mh)) @ Mh)
         elif kind == "cadam":
             S = lr * (gauge(adam_ratio(st, omega @ Mh, steps + 1, b1, b2, eps)) @ Mh)
+        elif kind == "cpolar":
+            S = lr * (polar_gauge(omega @ Mh) @ Mh)
         else:
             raise ValueError(kind)
         if needD:
@@ -363,8 +375,10 @@ def pass_to(points, target):
 def coarse_grid(name, delta=None):
     """Coarse scan (ratio 4, 9 values) used to centre the ratio-2 grids of the new methods."""
     kind = FAMILIES[name]["kind"]
-    base = {"sign": 1e-3, "adam": 1e-3, "rawv": 1e-3, "rawv0": 1e-3, "dsign": 1e-4, "dadam": 1e-4, "csign": 1e-4, "cadam": 1e-4,
+    base = {"sign": 1e-3, "adam": 1e-3, "rawv": 1e-3, "rawv0": 1e-3, "dsign": 1e-4, "dadam": 1e-4, "csign": 1e-4, "cadam": 1e-4, "cpolar": 1e-2,
             "diag": 1e-2, "cov": 1e-2}[kind]
+    if kind == "cov" and delta is not None and GROUP_COV_SCALED_BASE[0]:
+        base *= max(1.0, 4 * delta)            # group C4: the best step grows like delta (cov-SAGA -> SAGA/delta)
     out = []
     for k in (range(-1, 2) if TINY else range(-4, 5)):
         c = {"lr": float(base * 4.0 ** k)}
@@ -374,6 +388,9 @@ def coarse_grid(name, delta=None):
             c["delta"] = delta
         out.append(c)
     return out
+
+
+GROUP_COV_SCALED_BASE = [False]
 
 
 def fine_grid(name, centre, delta=None, lo=-3, hi=2):
@@ -541,14 +558,16 @@ def family_deltas(name, data, grp=None):
     grp = grp or {}
     if name in grp.get("deltas", {}):
         return list(grp["deltas"][name])
+    if "delta" in FAMILIES[name]:
+        return [FAMILIES[name]["delta"]]
     if kind == "diag":
         return list(grp.get("deltas_diag", DELTAS_DIAG))
     if kind == "cov":
         return list(grp.get("deltas_cov", DELTAS_COV))
     if kind in ("dsign", "dadam"):
         return [data["families"].get("diagH-SAGA-p0.5", {}).get("selected", {}).get("delta", 1e-3)]
-    if kind in ("csign", "cadam"):
-        return [data["families"].get("cov-SAGA", {}).get("selected", {}).get("delta", 1e-3)]
+    if kind in ("csign", "cadam", "cpolar"):
+        return [data["families"].get("cov-SAGA", {}).get("selected", {}).get("delta", 1.6)]
     return [None]
 
 
@@ -564,9 +583,20 @@ GROUPS = {
     # diverges for every lr >= 2.5e-4
     "C2": dict(stage1=["cov-SAGA", "Adam-rawv0-cool", "Adam-rawv0-const"], stage2=["cov-sign", "cov-Adam(0.9,0.99)"],
                deltas_cov=(2e-4, 1e-3, 5e-3, 2.5e-2, 0.1, 0.4, 1.6)),
-    # C2 selected delta = 1.6, again the largest: C3 reruns cov-SAGA and stage 2 with the delta axis extended further
+    # C2 selected delta = 1.6, again the largest: C3 reruns cov-SAGA and stage 2 with the delta axis extended further.
+    # As run: C3 selected the same configuration as C2 (lr 10.24, delta 1.6, now inside the delta grid), so its stage 2
+    # would have repeated C2's runs exactly; it was cancelled after stage 1 and `merge` keeps C2's confirmation runs.
+    # C was cancelled during its stage 2 (superseded by C2).
     "C3": dict(stage1=["cov-SAGA"], stage2=["cov-sign", "cov-Adam(0.9,0.99)"],
                deltas_cov=(2e-4, 1e-3, 5e-3, 2.5e-2, 0.1, 0.4, 1.6, 6.4, 25.6, 102.4)),
+    # C2/C3: for delta >= 6.4 the best cov-SAGA step lay beyond the lr axis (coarse scan capped at 2.56): C4 reruns
+    # cov-SAGA on delta in {0.4, 1.6, 6.4, 25.6} with the coarse scan scaled by max(1, 4 delta) (replaces C2/C3)
+    "C4": dict(stage1=["cov-SAGA"], stage2=[], deltas_cov=(0.4, 1.6, 6.4, 25.6), cov_scaled_base=True),
+    # controls of the whitened steps (delta = 1.6, the cov-SAGA selection of C2 and C3; added after C2's stage 2)
+    "H": dict(stage1=["cov-Muon"], stage2=[]),
+    "H2": dict(stage1=["cov-Adam(0.9,0.99) d=0.4", "cov-Adam(0.9,0.99) d=6.4"], stage2=[]),
+    # post hoc scan of beta1 = beta2 (exploratory: chosen after seeing groups A and B)
+    "G": dict(stage1=["Adam(0.3,0.3)", "Adam(0.7,0.7)", "Adam(0.8,0.8)", "Adam(0.95,0.95)"], stage2=[]),
     # D selected delta = 1e-4 (lowest) for p = 1/2 and 1e-2 (highest) for p = 1: D2 reruns the four diagonal families
     # with the delta axis extended on the side of the edge (D2 replaces D in `merge`)
     "D2": dict(stage1=["diagH-SAGA-p0.5", "diagH-SAGA-p1", "diagG-SAGA-p0.5", "diagG-SAGA-p1"],
@@ -602,6 +632,7 @@ def job(args):
         out_path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=True) + "\n")
 
     grp = GROUPS[args.group]
+    GROUP_COV_SCALED_BASE[0] = bool(grp.get("cov_scaled_base"))
     fixed = fixed_grids()
     with Pool(args.workers) as pool:
         T = Tuner(pool, log)
@@ -728,14 +759,16 @@ def merge(args):
     setup_cost = {"sigma_seconds": t1 - t0, "eigh_seconds": t2 - t1, "full_gradient_seconds": t4 - t2,
                   "note": "one process, one BLAS thread, on the node that ran `merge`",
                   "sigma_top_eigenvalues": [float(v) for v in h[::-1][:5]],
-                  "sigma_eigenvalues_below_1e-10": int((h < 1e-10).sum()), "trace_sigma": float(h.sum())}
+                  "sigma_eigenvalues_below_1e-10": int((h < 1e-10).sum()), "trace_sigma": float(h.sum()),
+                  "sigma_eigenvalues_above": {str(t): int((h > t).sum()) for t in (0.016, 0.16, 1.6, 6.4)}}
     out = {"description": "N3, Adam study: table-fed coordinatewise steps vs SAGA and SAGA-Muon, ridge softmax MNIST",
-           "command": "python3 adam/experiments/n3_mnist.py job --group G (G = A, B, C, C2, C3, D, D2, E; one node each), then merge",
+           "command": "python3 adam/experiments/n3_mnist.py job --group G (G = A, B, C, C2, C3, C4, D, D2, E, G, H, H2; one node each), then merge",
            "protocol": {"batch": B, "lambda": LAM, "tuning_passes": TUNE_PASSES, "passes": PASSES,
                         "tuning_seeds": TUNE_SEEDS, "confirmation_seeds": SEEDS, "q_grid": QS,
                         "deltas_diag": DELTAS_DIAG, "deltas_cov": DELTAS_COV, "groups": GROUPS,
                         "checkpoint_columns": ["steps", "passes", "loop_seconds", "F_minus_F_ref"]},
-           "reference": ref, "setup_cost": setup_cost, "groups": {}, "families": {}, "confirm": {}, "summary": {}}
+           "reference": ref, "setup_cost": setup_cost, "groups": {}, "families": {}, "confirm": {}, "summary": {},
+           "merge_notes": []}
     for d in datas:
         g = d["group"]
         shift = d["fref_used"] - fref
@@ -743,9 +776,18 @@ def merge(args):
                                               "timing_one_process", "coarse", "fref_used", "confirm_aliases")
                             if k in d}
         out["groups"][g]["gap_shift_applied_to_confirmation"] = shift
-        replaced = set(d["families"])                  # a later group (C2, D2) replaces every entry of its families
+        out["groups"][g]["complete"] = "timing_one_process" in d          # C and C3 were cancelled (superseded)
+        # a later group replaces the tuning record of its families, and their confirmation runs if it has its own
+        confirmed = {v["family"] for v in d["confirm"].values()}
+        for nm, fr in d["families"].items():
+            old = out["families"].get(nm)
+            if old is not None and nm not in confirmed:
+                same = key(old["selected"]) == key(fr["selected"]) and \
+                    key(old.get("oracle", {})) == key(fr.get("oracle", {}))
+                out["merge_notes"].append(f"group {g} re-tuned {nm} without confirming it; selection "
+                                          + ("unchanged (earlier confirmation kept)" if same else "CHANGED"))
         for book in (out["summary"], out["confirm"]):
-            for lab in [lab for lab, v in book.items() if v.get("family") in replaced]:
+            for lab in [lab for lab, v in book.items() if v.get("family") in confirmed]:
                 del book[lab]
         out["families"].update(d["families"])
         for lab, v in d["confirm"].items():
@@ -766,6 +808,27 @@ def merge(args):
             out["summary"][lab] = s
         for lab, lab2 in d.get("confirm_aliases", {}).items():
             out["summary"][lab] = dict(out["summary"].get(lab2, {}), alias_of=lab2)
+    # timing of every confirmed configuration on ONE node (the group timings come from different nodes)
+    G["y"] = G["y"]
+    C = np.eye(K) - np.full((K, K), 1.0 / K)
+    G["Q"] = np.linalg.qr(C[:, :K - 1])[0]
+    G["X2"] = G["X"] * G["X"]
+    G["cov_eig"] = (np.maximum(h, 0.0), V)
+    G["fref"] = fref
+    np.seterr(all="ignore")
+    for lab, sm in out["summary"].items():
+        if "alias_of" in sm or "cfg" not in sm:
+            continue
+        r = run(sm["family"], sm["cfg"], 10, 3)
+        sm["seconds_per_update_merge_node"] = r["seconds_per_update"]
+        p6 = sm["passes_to_1e-06"]["median"]
+        sm["seconds_to_1e-6_merge_node"] = None if p6 is None else (p6 - 1) * (len(G["y"]) / B) * r["seconds_per_update"]
+    for lab, sm in out["summary"].items():
+        if "alias_of" in sm and sm["alias_of"] in out["summary"]:
+            for k in ("seconds_per_update_merge_node", "seconds_to_1e-6_merge_node"):
+                sm[k] = out["summary"][sm["alias_of"]].get(k)
+    for line in out["merge_notes"]:
+        print("merge:", line)
     OUT.write_text(json.dumps(out, separators=(",", ":"), allow_nan=True) + "\n")
     print(f"wrote {OUT.name} ({OUT.stat().st_size / 1e6:.2f} MB)")
     if args.clean and not TINY:
@@ -795,7 +858,7 @@ def report(args):
         for t in TARGETS:
             p = s[f"passes_to_{t:g}"]
             cells.append(f"{p['median']:.1f} ({p['reached']}/5)" if p["median"] is not None else "- (0/5)")
-        us = s.get("seconds_per_update_one_process")
+        us = s.get("seconds_per_update_merge_node") or s.get("seconds_per_update_one_process")
         edge = ",".join(k[3:-5] for k in ("at_lr_edge", "at_q_edge", "at_delta_edge") if s.get(k))
         print(fmt.format(lab, json.dumps(s["cfg"]), *cells, f"{s['final_gap_median']:.2g}",
                          f"{1e6 * us:.0f}" if us else "-", edge or "-"))

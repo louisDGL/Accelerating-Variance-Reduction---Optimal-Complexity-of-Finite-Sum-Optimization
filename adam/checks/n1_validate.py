@@ -19,7 +19,8 @@ python3 adam/checks/n1_validate.py --part D --workers 8   (about 2 minutes on 8 
 python3 adam/checks/n1_validate.py --part E --workers 12  (E: 6 more seeds of the lattice cases, 1 minute on 12 cores);
 python3 adam/checks/n1_validate.py --part F --workers 4   (F: the rare-event zeros for beta1 = 0 by an independent
 conditional Monte Carlo over the renewal structure of the occurrences, down to p_eq/pi = 5e-59; a few minutes);
-python3 adam/checks/n1_validate.py --part G --workers 5   (G: the same for b1 = 0.9 and 0.95).
+python3 adam/checks/n1_validate.py --part G --workers 5   (G: the same for b1 = 0.9 and 0.95);
+python3 adam/checks/n1_validate.py --part G2 --workers 3  (G2: the one |z| > 3 value of G again, new seeds).
 Writes adam/results/n1_validate.json (parts merged: the file is re-read just before each write).
 """
 import argparse
@@ -276,6 +277,39 @@ def part_G(workers):
                                         seconds=[s_ for _, s_ in outs])})
 
 
+def task_G2(args):
+    kind = args[0]
+    if kind == "lags":
+        _, L, b, b1, b2, fac = args
+        r, law, pi, peq, extra = rare_zero(L, b, b1, b2, 0.0)
+        p = peq * fac
+        mu2 = law.moment(p, 2)
+        K = int(math.ceil((math.log(mu2 / ((1 - b2) * p * p)) + 40) / -math.log(b2)))
+        w = [(1 - b1) * b1**k for k in range(K)]
+        u = [(1 - b2) * b2**k for k in range(K)]
+        bb = mf.phi_exact_lags(law, p, w, u, h=0.05, thi=math.log(mu2 / ((1 - b2) * p * p)) + 8)
+        return [dict(part="G2-lags", L=L, b=b, b1=b1, b2=b2, p_over_peq=fac, grid=r.phi_p(law, p, b1, b2, 0.0),
+                     explicit_lags=bb, K=K)], 0.0
+    return task_G(args[1:])
+
+
+def part_G2(workers):
+    """The one value of G with |z| > 3 ((0.9, 0.95), b pi = 0.003, p = 0.1 p_eq) with two new seeds and twice the
+    samples, and the grid evaluator against explicit lags at that point."""
+    tasks = [("lags", 0.003, 8, 0.9, 0.95, 0.1), ("G", 0.003, 8, 0.9, 0.95, (0.1,), 901, 4000000),
+             ("G", 0.003, 8, 0.9, 0.95, (0.1,), 902, 4000000)]
+    with Pool(workers) as pool:
+        outs = pool.map(task_G2, tasks, chunksize=1)
+    rows = [x for o, _ in outs for x in o]
+    for x in rows:
+        if x["part"] == "G2-lags":
+            print(f"G2 grid={x['grid']:+.9f} explicit lags ({x['K']})={x['explicit_lags']:+.9f}")
+        else:
+            print(f"G2 seed {x['seed']}: exact={x['exact']:+.6f} conditional MC={x['mc']:+.6f} +- {x['se']:.6f} "
+                  f"(z={x['z']:+.2f}; {x['nsamp']} samples)")
+    save({"G2": rows})
+
+
 def part_F(workers):
     tasks = [(0.01, 8, 0.95, (0.5, 1.0, 2.0), 701, 2000000), (0.003, 8, 0.95, (0.1, 1.0, 10.0), 702, 2000000),
              (0.001, 8, 0.95, (0.01, 1.0, 100.0), 703, 2000000), (0.001, 8, 0.99, (0.1, 1.0, 10.0), 704, 2000000)]
@@ -296,7 +330,9 @@ def main():
     ap.add_argument("--part", default="ABC")
     ap.add_argument("--workers", type=int, default=8)
     a = ap.parse_args()
-    if "G" in a.part:
+    if "G2" in a.part:
+        part_G2(a.workers)
+    elif "G" in a.part:
         part_G(a.workers)
     if "F" in a.part:
         part_F(a.workers)

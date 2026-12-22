@@ -26,10 +26,13 @@ that the limit is a \emph{geometric median along the diagonal} of the noise hist
 square-integrable noise law, lattice laws included (Theorem~\ref{thm:A}; the proof of Theorem~conv of paper~I
 carries over line by line);
 \item for $\bo\ne\bt$ the scalar mean field is \emph{not} monotone in general, even when $\bo^2<\bt$
-(Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical); nevertheless, for
-$\varepsilon>0$ and $\bo^2<\bt$, Adam converges almost surely to a zero of the field, without any assumption of bounded
-iterates (Theorems~\ref{thm:B} and~\ref{thm:C}); when the zero is not unique the limit depends on the starting point
-and on the noise.
+(Proposition~\ref{prop:over}), and it can have several zeros (Section~\ref{sec:multi}, numerical, found only for
+extremely small $\bt$); nevertheless, for $\varepsilon>0$ and $\bo^2<\bt$, Adam converges almost surely to a zero of
+the field, without any assumption of bounded iterates (Theorems~\ref{thm:B} and~\ref{thm:C}), and the same holds for
+$\varepsilon=0$ when the zero is unique and the noise law has no atoms (Theorem~\ref{thm:D}); when the zero is not
+unique the limit depends on the starting point and on the noise;
+\item numerically, no noise law with a non-monotone field was found for $\bo\le\bt$
+(Conjecture~\ref{conj:mono}).
 \end{itemize}
 
 \paragraph{Status of the statements} (\status{p} proved in this note with a complete proof; \status{d} derived, not
@@ -45,6 +48,8 @@ Prop.~\ref{prop:pot} & $\bo=\bt$, $\varepsilon\ge0$: mean field $=$ derivative o
 Prop.~\ref{prop:over} & $\varepsilon=0$, bounded noise: $\phi(G)=1-\sigma^2D/G^2+O(G^{-3})$; not monotone when $D<0$ &
 \status{p}\\
 Section~\ref{sec:multi} & explicit laws and $(\bo,\bt)$ with three zeros; search over laws & \status{n}\\
+Conjecture~\ref{conj:mono} & $\bo\le\bt$: the mean field is nondecreasing for every noise law & \status{o}, with
+\status{n} support\\
 Prop.~\ref{prop:lyap} & two Lyapunov functions of the mean flow (additive noise) & \status{p}\\
 Theorem~\ref{thm:A} & $\bo=\bt$, any $\varepsilon\ge0$, any centred square-integrable noise: a.s.\ convergence &
 \status{p}\\
@@ -52,7 +57,10 @@ Theorem~\ref{thm:B} & $\bo^2<\bt$, $\varepsilon>0$, sign condition (SC): a.s.\ c
 \status{p}\\
 Theorem~\ref{thm:C} & $\bo^2<\bt$, $\varepsilon>0$, Lipschitz Hessian, no condition on the field: a.s.\ convergence
 to the zero set & \status{p}\\
-Section~\ref{sec:eps0} & $\varepsilon=0$ with $\bo\ne\bt$ & \status{d}/\status{o}\\
+Theorem~\ref{thm:D} & $\bo^2<\bt$, $\varepsilon=0$, (SC), noise without atoms (H\"older concentration function),
+steps $t^{-\theta}$: a.s.\ convergence & \status{p}\\
+Section~\ref{sec:eps0} & $\varepsilon=0$, $\bo\ne\bt$, noise with atoms; Theorem~\ref{thm:C} at $\varepsilon=0$ &
+\status{o} / \status{d}\\
 Section~\ref{sec:limit} & identification of the limit (median, diagonal geometric median, mean) &
 \status{p}/\status{d}\\
 \bottomrule
@@ -196,15 +204,16 @@ Then for every $G\ge6R$,
 bound with }-1\text{ and }-\sigma^2D/G^2 .
 \]
 Consequently, if $D<0$ then $\phi(G)>1$ for $G>\max(6R,23R^3/(\sigma^2\abs D))$ while $\phi(G)\to1$ as $G\to\infty$:
-$\phi$ is not monotone on $(R,\infty)$. One has $D<0$ if and only if
+$\phi$ is not nondecreasing on $(6R,\infty)$, and it is not monotone on $\R$ since it is negative near $-\infty$. One
+has $D<0$ if and only if
 \[
 \bt<\tfrac12\quad\text{and}\quad\bo>\tau(\bt):=\frac{\bt(2-\bt)}{1-\bt+\bt^2},
 \]
-and $\bt<\tau(\bt)$ for $\bt\in(0,1)$; $\tau(\bt)<\sqrt{\bt}$ if and only if $\bt<\beta_2^\ast\approx0.2168$ (the
-square of the root $s^\ast\approx0.4656$ of $1-2s-s^2+s^3+s^4$ in $(0,1)$). So the set
+and $\bt<\tau(\bt)$ for $\bt\in(0,1)$; $\tau(\bt)<\sqrt{\bt}$ if and only if $\bt<\beta_2^\ast\approx0.2168$
+($\beta_2^\ast=s_\ast^2$, $s_\ast\approx0.4656$ the positive root of $s^3+2s^2+s-1$). So the set
 $\{\tau(\bt)<\bo<\sqrt{\bt}\}$, where Adam's step is bounded and the mean field is not monotone for \emph{every}
 bounded centred noise law, is nonempty: it contains $(\bo,\bt)=(0.25,0.1)$ and $(0.3,0.1)$. For $\bo\le\bt$ one has
-$D\ge\bt/(1+\bt)>0$.
+$D\ge\bt/(1+\bt)\ge0$: no overshoot at infinity.
 \end{proposition}
 \begin{proof}
 Let $a=\inner wX$, $b=\inner X\ones_u$, $q=\nu(X)^2$: $\abs a,\abs b\le R$, $0\le q\le R^2$, $\E a=\E b=0$,
@@ -224,7 +233,7 @@ using $\frac38x^2\le1.77R^2/G^2$ and $R/G\le\frac16$. Taking expectations,
 $\phi(G)=1+\sigma^2\big(\frac32\frac{1-\bt}{1+\bt}-\frac12-c\big)/G^2+\E\,\mathrm{rem}$. The case of $-G$ follows by
 applying the result to $-\xi$. The inequality $D<0$ reads $c<(1-2\bt)/(1+\bt)$, which requires $\bt<\frac12$ and,
 $c$ being decreasing in $\bo$, is equivalent to $\bo(1-\bt+\bt^2)>\bt(2-\bt)$. With $s=\sqrt{\bt}$,
-$\tau(\bt)<\sqrt{\bt}$ reads $1-2s-s^2+s^3+s^4>0$. For $\bo\le\bt$, $c\ge(1-\bt)/(1+\bt)$ and
+$\tau(\bt)<\sqrt{\bt}$ reads $0<1-2s-s^2+s^3+s^4=(s-1)(s^3+2s^2+s-1)$, that is $s^3+2s^2+s-1<0$. For $\bo\le\bt$, $c\ge(1-\bt)/(1+\bt)$ and
 $D\ge\frac12-\frac12\frac{1-\bt}{1+\bt}=\frac{\bt}{1+\bt}$.
 \end{proof}
 
@@ -316,34 +325,53 @@ that $\sum_t\eta_t\bt^{t/2}(\abs{G_{t,i}}+\nu(X_0^{(i)}))<\infty$ (if $\bt=0$ th
 \end{proof}
 
 \begin{lemma}[noise sums]\label{lem:noise}\status{p}
-Assume \textup{(S)} and $\bt\in[0,1)$. Fix a coordinate $i$ and write $X_t=X_t^{(i)}$. Let $(f_g)_{g\in\R}$ be functions
-$H\to\R$ and $K$ a constant with
+Assume \textup{(S)}, with its exponent $\alpha$, and $\bt\in[0,1)$. Fix a coordinate $i$, write $X_t=X_t^{(i)}$, and let
+$Q$ be the transition operator of the chain $(X_t)$: $Q^jf(x)=\E f(\xi_1',\dots,\xi_j',x)$ with
+$\xi'_1,\dots,\xi'_j$ independent copies of $\xi_{1,i}$. Let $(f_g)_{g\in\R}$ be functions $H\to\R$, jointly measurable
+in $(g,x)$, with $\E\abs{f_g(X_0)}<\infty$, and let $\hbar(g)=\E f_g(X_0)$. Assume that for some constants $K$ and
+$a\in(\alpha,1]$, for all $g,g'\in\R$, $x,x'\in H$ and $j\ge1$,
+\begin{align*}
+\text{\textup{(N1)}}&\quad\abs{f_g(x)-\hbar(g)}\le K(1+\nu(x)),\\
+\text{\textup{(N2)}}&\quad\abs{Q^jf_g(x)-Q^jf_g(x')}\le K\bt^{aj/2}\,\nu(x-x')^a,\\
+\text{\textup{(N3)}}&\quad\abs{Q^jf_g(x)-Q^jf_{g'}(x)}\le K\abs{g-g'}^a .
+\end{align*}
+Let $(\gamma_t)_{t\ge1}$ and $(a_t)_{t\ge1}$ be real sequences such that $\gamma_t$ and $a_t$ are
+$\cF_{t-1}$-measurable and, for all $t$,
 \[
-\abs{f_g(x)-f_{g'}(x')}\le K\big(\nu(x-x')+\abs{g-g'}\big)\qquad(g,g'\in\R,\ x,x'\in H),
-\]
-and let $\hbar(g)=\E f_g(X_0)$. Let $(\gamma_t)_{t\ge1}$ and $(a_t)_{t\ge1}$ be real sequences such that $\gamma_t$ and
-$a_t$ are $\cF_{t-1}$-measurable and, for all $t$,
-\[
-\abs{\gamma_{t+1}-\gamma_t}\le K\eta_t,\qquad\abs{a_t}\le K\eta_t,\qquad\abs{a_{t+1}-a_t}\le K(\eta_t-\eta_{t+1}+\eta_t^2).
+\abs{\gamma_{t+1}-\gamma_t}\le K\eta_t,\qquad\abs{a_t}\le K\eta_t,\qquad
+\abs{a_{t+1}-a_t}\le K(\eta_t-\eta_{t+1}+\eta_t^{1+\alpha}).
 \]
 Then $\sum_ta_t\big(f_{\gamma_t}(X_t)-\hbar(\gamma_t)\big)$ converges almost surely.
+
+\textup{(N1)--(N3)} hold with $a=1$ and the constant $K_0(1+\sigma_i)$ whenever
+\[
+\text{\textup{(N0)}}\qquad\abs{f_g(x)-f_{g'}(x')}\le K_0\big(\nu(x-x')+\abs{g-g'}\big)\qquad(g,g'\in\R,\ x,x'\in H).
+\]
 \end{lemma}
 \begin{proof}
-Let $Q$ be the transition operator of the chain $(X_t)$: $Q^jf(x)=\E f(\xi_1',\dots,\xi_j',x)$ with
-$\xi'_1,\dots,\xi'_j$ independent copies of $\xi_{1,i}$. Let $X'$ be an independent copy of $X_0$ and
-$m_1=\E\nu(X')\le\sigma_i$. Since $(\xi'_1,\dots,\xi'_j,X')$ has the law of $X_0$,
-$\hbar(g)=\E f_g(\xi_1',\dots,\xi_j',X')$, and by the hypothesis on $f$ and the shift identity of
-Section~\ref{sec:setting},
-\[
-\abs{Q^jf_g(x)-\hbar(g)}\le K\bt^{j/2}(\nu(x)+m_1),\qquad
-\big|[Q^jf_g(x)-\hbar(g)]-[Q^jf_{g'}(x)-\hbar(g')]\big|\le2K\abs{g-g'} .
-\]
-Define $U_g=\sum_{j\ge0}(Q^jf_g-\hbar(g))$ and $V_g=\sum_{j\ge1}(Q^jf_g-\hbar(g))$. The series converge absolutely,
-$U_g-V_g=f_g-\hbar(g)$, $V_g=QU_g$ (dominated convergence), and, using $\min(a,b)\le a^\alpha b^{1-\alpha}$ termwise,
-\begin{equation}\label{eq:UV}
-\abs{U_g(x)}+\abs{V_g(x)}\le C(1+\nu(x)),\qquad\abs{V_g(x)-V_{g'}(x)}\le C\abs{g-g'}^\alpha(1+\nu(x))^{1-\alpha},
+\emph{\textup{(N0)} implies \textup{(N1)--(N3)}.} Let $X'$ be an independent copy of $X_0$ and
+$m_1=\E\nu(X')\le\sigma_i$. Then $\abs{f_g(x)-\hbar(g)}\le\E\abs{f_g(x)-f_g(X')}\le K_0(\nu(x)+m_1)$;
+$\abs{Q^jf_g(x)-Q^jf_g(x')}\le K_0\bt^{j/2}\nu(x-x')$ by the shift identity of Section~\ref{sec:setting}; and
+\textup{(N3)} is immediate.
+
+\emph{Poisson equation.} Since $(\xi'_1,\dots,\xi'_j,X')$ has the law of $X_0$, $\hbar(g)=\E\,Q^jf_g(X')$ for every
+$j$. For $j\ge1$, by \textup{(N2)} and Jensen's inequality ($z\mapsto z^a$ is concave),
+\begin{equation}\label{eq:decay}
+\abs{Q^jf_g(x)-\hbar(g)}\le K\bt^{aj/2}\,\E\,\nu(x-X')^a\le K\bt^{aj/2}(\nu(x)+m_1)^a\le K\bt^{aj/2}(1+m_1)(1+\nu(x)),
 \end{equation}
-with $C$ depending only on $K,\bt,m_1,\alpha$. Write
+and by \textup{(N3)} (which also gives $\abs{\hbar(g)-\hbar(g')}\le K\abs{g-g'}^a$, taking $j=1$ and integrating),
+\begin{equation}\label{eq:holder}
+\big|[Q^jf_g(x)-\hbar(g)]-[Q^jf_{g'}(x)-\hbar(g')]\big|\le2K\abs{g-g'}^a .
+\end{equation}
+Define $U_g=\sum_{j\ge0}(Q^jf_g-\hbar(g))$ and $V_g=\sum_{j\ge1}(Q^jf_g-\hbar(g))$. By \textup{(N1)} and
+\eqref{eq:decay} the series converge absolutely, $U_g-V_g=f_g-\hbar(g)$, and $V_g=QU_g$ (dominated convergence: the
+partial sums of $U_g$ are bounded by a multiple of $1+\nu$). Using $\min(A,B)\le A^{\kappa}B^{1-\kappa}$ with
+$\kappa=\alpha/a$ termwise in \eqref{eq:decay}--\eqref{eq:holder},
+\begin{equation}\label{eq:UV}
+\abs{U_g(x)}+\abs{V_g(x)}\le C(1+\nu(x)),\qquad\abs{V_g(x)-V_{g'}(x)}\le C\abs{g-g'}^\alpha(1+\nu(x)),
+\end{equation}
+with $C$ depending only on $K,\bt,m_1,a,\alpha$ (the $j$-th term of $V_g-V_{g'}$ is at most
+$2K(1+m_1)\abs{g-g'}^{\alpha}\bt^{(a-\alpha)j/2}(1+\nu(x))$). Write
 \[
 f_{\gamma_t}(X_t)-\hbar(\gamma_t)=\big[U_{\gamma_t}(X_t)-V_{\gamma_t}(X_{t-1})\big]+\big[V_{\gamma_t}(X_{t-1})-
 V_{\gamma_t}(X_t)\big].
@@ -362,8 +390,8 @@ The boundary term $a_TV_{\gamma_T}(X_T)$ tends to $0$ almost surely because
 $\sum_T\E[a_T^2V_{\gamma_T}(X_T)^2]\le C^2K^2\sum_T\eta_T^2\,\E(1+\nu(X_0))^2<\infty$. By \eqref{eq:UV}, the $t$-th
 internal difference is at most
 \[
-\abs{a_{t+1}-a_t}\,C(1+\nu(X_t))+\abs{a_t}\,C\abs{\gamma_{t+1}-\gamma_t}^\alpha(1+\nu(X_t))^{1-\alpha}
-\le C'\big(\eta_t-\eta_{t+1}+\eta_t^2+\eta_t^{1+\alpha}\big)(1+\nu(X_t)),
+\abs{a_{t+1}-a_t}\,C(1+\nu(X_t))+\abs{a_t}\,C\abs{\gamma_{t+1}-\gamma_t}^\alpha(1+\nu(X_t))
+\le C'\big(\eta_t-\eta_{t+1}+\eta_t^{1+\alpha}\big)(1+\nu(X_t)),
 \]
 whose expectations are summable by \textup{(S)}. Hence the series of internal differences converges absolutely,
 almost surely.
@@ -382,11 +410,11 @@ If $\beta>0$ or $\varepsilon>0$, each of these sets is a single point $G_{\st,i}
 if $\sigma_i=0$) and $W_\infty=(\nabla F)^{-1}(G_\st)$ is deterministic.
 \end{theorem}
 \begin{proof}
-Here $w=u$, $S=1$, and by the computation in the proof of Proposition~\ref{prop:pot}, for $y\ne0$ or $\varepsilon>0$
+Here $w=u$, $S=1$, and by the computation in the proof of Proposition~\ref{prop:pot}, for $\nu(y)>0$ or $\varepsilon>0$
 the convex function $\rho_\varepsilon$ is differentiable at $y$ along every $z\in H$ with
 $D\rho_\varepsilon(y)[z]=\inner yz_u/(\nu(y)+\varepsilon)$; in particular $D\rho_\varepsilon(y)[\ones]=\Oe(y)$ and
-$\abs{D\rho_\varepsilon(y)[z]}\le\nu(z)$. Convexity gives, for all $y,y'\in H$ (trivially if $y=0$, $\varepsilon=0$,
-with the linear form $0$),
+$\abs{D\rho_\varepsilon(y)[z]}\le\nu(z)$. Convexity gives, for all $y,y'\in H$ (trivially if $\nu(y)=0$ and
+$\varepsilon=0$, with the linear form $0$, which is consistent with the convention $O_0(y)=0$),
 \begin{equation}\label{eq:subg}
 \rho_\varepsilon(y')\ge\rho_\varepsilon(y)+D\rho_\varepsilon(y)[y'-y].
 \end{equation}
@@ -403,8 +431,9 @@ where $f^{(i)}_g(x)=\rho_\varepsilon(g\ones+x)-\rho_\varepsilon(a_i\ones+x)$ and
 $\rho_\varepsilon$ is $1$-Lipschitz for $\nu$ and $Y_t^{(i)}=G_{t,i}\ones+X_t^{(i)}-e_t^{(i)}$. No regularity of the law
 of the noise enters. Note that $\hbar_i(g):=\E f_g^{(i)}(X_0^{(i)})=\Psi_i(g)-\min\Psi_i\ge0$ does not depend on $a$.
 
-\emph{Step 2 (noise).} $f^{(i)}$ satisfies the hypothesis of Lemma~\ref{lem:noise} with $K=2$; take $\gamma_t=G_{t,i}$
-and $a_t=\eta_t$ (the constant $K$ of the lemma being enlarged to $\max(2,LS\sqrt N,1)$). Hence
+\emph{Step 2 (noise).} $f^{(i)}$ satisfies \textup{(N0)} of Lemma~\ref{lem:noise} with $K_0=2$; take
+$\gamma_t=G_{t,i}$, which is $\cF_{t-1}$-measurable with $\abs{\gamma_{t+1}-\gamma_t}\le L\sqrt N\eta_t$ by
+\eqref{eq:steps}, and $a_t=\eta_t$. Hence
 $\sum_t\eta_t\big(f^{(i)}_{G_{t,i}}(X_t^{(i)})-\hbar_i(G_{t,i})\big)$ converges almost surely, for every $i$.
 
 \emph{Step 3 (Lyapunov function).} Let $W^a=(\nabla F)^{-1}(a)$ and
@@ -456,9 +485,9 @@ O_{t,i}=\phi_i(G_{t,i})+\big[f_{G_{t,i}}(X_t^{(i)})-\phi_i(G_{t,i})\big]+r_{t,i}
 \abs{r_{t,i}}=\abs{\Oe(Y_t^{(i)})-\Oe(G_{t,i}\ones+X_t^{(i)})}\le\tfrac{2S}\varepsilon\nu(e_t^{(i)})
 \]
 by \eqref{eq:lipO}. By \textup{(SC)}, $D_t:=\inner{\phi(G_t)}{q_t}=\sum_i\phi_i(G_{t,i})(G_{t,i}-G_{\st,i})/(2\Lambda_t)
-\ge0$. By \eqref{eq:lipO}, $f$ satisfies the hypothesis of Lemma~\ref{lem:noise} with $K=2S/\varepsilon$; the lemma
+\ge0$. By \eqref{eq:lipO}, $f$ satisfies \textup{(N0)} of Lemma~\ref{lem:noise} with $K_0=2S/\varepsilon$; the lemma
 applies with $\gamma_t=G_{t,i}$ and $a_t=\eta_tq_{t,i}$, since
-$\abs{a_{t+1}-a_t}\le c_q(\eta_t-\eta_{t+1})+c_q'S\sqrt N\eta_t^2$. Hence, almost surely, the series
+$\abs{a_{t+1}-a_t}\le c_q(\eta_t-\eta_{t+1})+c_q'S\sqrt N\eta_t^2$ and $\eta_t^2\le\eta_1^{1-\alpha}\eta_t^{1+\alpha}$. Hence, almost surely, the series
 \[
 \sum_t\eta_t\sum_iq_{t,i}\big[f_{G_{t,i}}(X_t^{(i)})-\phi_i(G_{t,i})\big]\quad\text{and}\quad
 \sum_t\eta_t\abs{\inner{r_t}{q_t}}\le\tfrac{2Sc_q}\varepsilon\sum_t\eta_t\sum_i\nu(e_t^{(i)})
@@ -509,6 +538,64 @@ $\abs{G_{t+1}-G_t}\to0$ is connected; if $Z$ is finite it is a single point, and
 (d) is the case $Z=\{G_\st\}$.
 \end{proof}
 
+\begin{lemma}[negative moments]\label{lem:nm}\status{p}
+Let $\xi$ be a real random variable with $\sup_{x}\Prob(\abs{\xi-x}\le r)\le K_0r^\gamma$ for all $r>0$, for some
+$K_0$ and $\gamma\in(0,1]$, and let $a\in(0,\gamma)$. Then $\sup_{x\in\R}\E\abs{x+\xi}^{-a}\le c_a:=1+aK_0/(\gamma-a)$.
+\end{lemma}
+\begin{proof}
+$\E\abs{x+\xi}^{-a}=\int_0^\infty\Prob(\abs{x+\xi}<s^{-1/a})\,ds\le1+K_0\int_1^\infty s^{-\gamma/a}ds=1+aK_0/(\gamma-a)$.
+\end{proof}
+
+\begin{theorem}[$\varepsilon=0$, $\bo^2<\bt$, noise without atoms]\label{thm:D}\status{p}
+Let $0\le\bo<\sqrt{\bt}<1$, $\varepsilon=0$ and $\eta_t=\eta_0(t+t_0)^{-\theta}$ with $\eta_0>0$, $t_0\ge0$,
+$\frac12<\theta\le1$. Assume that there are $K_0$ and $\gamma\in(0,1]$ with $\gamma>\frac1\theta-1$ such that every
+noise coordinate satisfies
+\[
+\text{\textup{(AC)}}\qquad\sup_{x\in\R}\Prob\big(\abs{\xi_{1,i}-x}\le r\big)\le K_0r^\gamma\qquad\text{for all }r>0
+\]
+(a coordinate with a bounded density has $\gamma=1$, and then every $\theta\in(\frac12,1]$ is allowed). Then each
+$\phi_i$ is well defined, bounded by $S$ and continuous. Under the hypotheses of Section~\ref{sec:setting} on $F$ and
+on the noise and under the sign condition \textup{(SC)} for every coordinate, $W_t\to W_\st=(\nabla F)^{-1}(G_\st)$
+almost surely.
+\end{theorem}
+\begin{proof}
+Fix $a\in(\frac1\theta-1,\gamma)$ and $\alpha\in(\frac1\theta-1,a)$; \textup{(S)} holds with this $\alpha$. By
+\textup{(AC)} the law of $\xi_{1,i}$ has no atom, so $\nu(g\ones+X_0^{(i)})>0$ and $\nu(Y_t^{(i)})>0$ almost surely
+(their first entries are $g+\xi_{0,i}$ and $G_{t,i}+\xi_{t,i}$). For $y,y'\in H$ with $\nu(y)>0$, \eqref{eq:lipO}
+with $\varepsilon=0$, $\abs{O_0}\le S$ and $\min(1,z)\le z^a$ give
+\begin{equation}\label{eq:holO}
+\abs{O_0(y)-O_0(y')}\le2S\min\Big(1,\frac{\nu(y-y')}{\nu(y)}\Big)\le2S\,\nu(y-y')^a\,\nu(y)^{-a},
+\end{equation}
+and if the first entry of $y$ is $x+\xi$, with $\xi$ distributed as $\xi_{1,i}$ and independent of a
+$\sigma$-field $\mathcal G$ for which $x$ is measurable, then $\nu(y)\ge(1-\bt)^{1/2}\abs{x+\xi}$ and
+Lemma~\ref{lem:nm} give $\E[\nu(y)^{-a}\mid\mathcal G]\le c:=(1-\bt)^{-a/2}c_a$. In particular
+$\abs{\phi_i(g)-\phi_i(g')}\le2Sc\abs{g-g'}^a$: $\phi_i$ is continuous.
+
+The proof of Theorem~\ref{thm:B} uses $\varepsilon>0$ only through the Lipschitz bound \eqref{eq:lipO}, at two
+places, and through the continuity of $\phi$ (the bounds \eqref{eq:steps}, the inequality \eqref{eq:Lam}, the
+properties of $q_t$ and the sign of $D_t$ hold for $\varepsilon=0$). It therefore suffices to prove:
+
+\emph{(a) $f_g(x)=O_0(g\ones+x)$ satisfies \textup{(N1)--(N3)} of Lemma~\ref{lem:noise} with the exponent $a$.}
+\textup{(N1)} holds with $K=2S$. For $j\ge1$ let $y=g\ones+(\xi'_1,\dots,\xi'_j,x)$; its first entry is $g+\xi'_1$.
+Applying \eqref{eq:holO} to $y'=g\ones+(\xi'_1,\dots,\xi'_j,x')$, for which $\nu(y-y')=\bt^{j/2}\nu(x-x')$, and to
+$y'=g'\ones+(\xi'_1,\dots,\xi'_j,x)$, for which $\nu(y-y')=\abs{g-g'}$, and taking expectations, we get
+\textup{(N2)} and \textup{(N3)} with $K=2Sc$.
+
+\emph{(b) $\sum_t\eta_t\abs{r_{t,i}}<\infty$ almost surely}, where
+$r_{t,i}=O_0(Y_t^{(i)})-O_0(G_{t,i}\ones+X_t^{(i)})$. By \eqref{eq:holO},
+$\abs{r_{t,i}}\le2S\,\nu(e_t^{(i)})^a\,\nu(Y_t^{(i)})^{-a}$. The entries of $e_t^{(i)}$ are $G_{t,i}-G_{t-k,i}$ ($k<t$)
+and $G_{t,i}+\xi_{t-k,i}$ ($k\ge t$): $\nu(e_t^{(i)})$ is $\cF_{t-1}$-measurable, while the first entry of $Y_t^{(i)}$
+is $G_{t,i}+\xi_{t,i}$ with $\xi_t$ independent of $\cF_{t-1}$. Hence
+$\E\abs{r_{t,i}}\le2Sc\,\E\,\nu(e_t^{(i)})^a\le2Sc\,(\E\,\nu(e_t^{(i)}))^a$. By the first display of the proof of
+Lemma~\ref{lem:lag}, $\E\,\nu(e_t^{(i)})\le d_t+\bt^{t/2}(\abs{G_1}+LS\sqrt N\eta_1t+\sigma_i)$ with
+$d_t=LS\sqrt N\sum_{k=1}^{t-1}\sqrt{u_k}\sum_{s=t-k}^{t-1}\eta_s$. For the present step sizes,
+$\sum_{s=t-k}^{t-1}\eta_s\le k\eta_{t-k}$, with $\eta_{t-k}\le2^\theta\eta_t$ if $k\le t/2$ and $\eta_{t-k}\le\eta_1$
+otherwise, so that $d_t\le C(\eta_t+(1+t)\bt^{t/4})$. Therefore
+$\sum_t\eta_t\,\E\abs{r_{t,i}}\le C\sum_t\eta_t\big(\eta_t^a+(1+t)^a\bt^{at/4}\big)<\infty$, because $\theta(1+a)>1$.
+
+With (a), (b) and the continuity of $\phi$, the proof of Theorem~\ref{thm:B} applies word for word.
+\end{proof}
+
 \begin{remark}[initialization, bias correction]\label{rem:init}\status{d}
 (Checked by hand, not written in full.) For $\varepsilon>0$ and arbitrary $m_0$, $v_0\ge0$, or with the bias
 corrections $(1-\bo^t)^{-1}$, $(1-\bt^t)^{-1}$, the step differs from the one analysed here by a deterministic
@@ -552,8 +639,8 @@ but ``a limit that depends on the start'' (Theorem~\ref{thm:C}(c)).
 
 \begin{itemize}[leftmargin=1.5em,itemsep=2pt,topsep=2pt]
 \item $\bo=\bt=0$, $\varepsilon=0$ (sign descent): $G_{\st,i}\in-\Med(\xi_i)$ \status{p} (Theorem~\ref{thm:A},
-Proposition~\ref{prop:pot}(iii); this is Theorem~conv of paper~I for the norm $\abs\cdot_\infty$ dual pairing, without
-momentum). \emph{Warning:} for $\bt=0<\bo$ Adam's step is $m_t/\abs{g_t}$, which is unbounded and is \emph{not} the
+Proposition~\ref{prop:pot}(iii); sign descent without momentum is the case of Theorem~conv of paper~I where the
+norm is the $\ell^1$ norm of the gradient). \emph{Warning:} for $\bt=0<\bo$ Adam's step is $m_t/\abs{g_t}$, which is unbounded and is \emph{not} the
 sign of the momentum; it is outside (P) and outside this note.
 \item $\bo=\bt=\beta\in(0,1)$, any $\varepsilon\ge0$: $G_{\st,i}=\argmin_g\E\,h_\varepsilon(\nu(g\ones+X^{(i)}))$
 \status{p}; for $\varepsilon=0$, minus the geometric median of the noise history along the diagonal
@@ -569,40 +656,42 @@ $\phi(g)\approx g/s-\E[m(v-s^2)]/(2s^3)$ with $s^2=g^2+\sigma^2$ and $\E[m(v-s^2
 not controlled here; this is lead H3, the object of note T2).
 \item $\varepsilon\to\infty$ with $(\bo,\bt)$ in (P) fixed: $\abs{\varepsilon\phi_i(g)-g}\le
 S(g^2+\sigma_i^2)/\varepsilon$ \status{p} (from $\frac m{\sqrt v+\varepsilon}=\frac m\varepsilon-
-\frac{m\sqrt v}{\varepsilon(\sqrt v+\varepsilon)}$, $\abs m\le S\sqrt v$ and $\E v=g^2+\sigma_i^2$): on every bounded
-set the zeros of $\phi_i$ are within $S(g^2+\sigma_i^2)/\varepsilon$ of $0$; Adam is asymptotically unbiased when
-$\varepsilon$ dominates the gradient scale (the regime of the published bounds, Section~\ref{sec:lit}).
+\frac{m\sqrt v}{\varepsilon(\sqrt v+\varepsilon)}$, $\abs m\le S\sqrt v$ and $\E v=g^2+\sigma_i^2$): every zero $g$ of $\phi_i$
+satisfies $\abs g\le S(g^2+\sigma_i^2)/\varepsilon$, so the zeros that stay in a bounded set tend to $0$ as
+$\varepsilon\to\infty$; Adam is asymptotically unbiased when $\varepsilon$ dominates the gradient scale (the regime of the published bounds, Section~\ref{sec:lit}).
 \end{itemize}
 
 \section{$\varepsilon=0$ with $\bo\ne\bt$, and other open points}\label{sec:eps0}
 
-\paragraph{Where $\varepsilon>0$ is used in Theorems~\ref{thm:B}--\ref{thm:C}.} Only through the Lipschitz bound
-\eqref{eq:lipO}, in three places: the lag term $r_t$, the hypothesis of Lemma~\ref{lem:noise}, and the regularity of
-$\phi$ (continuity for Theorem~\ref{thm:B}, Lipschitz continuity for $\nabla V$ in Theorem~\ref{thm:C}). For
-$\varepsilon=0$, \eqref{eq:lipO} reads $\abs{O_0(y)-O_0(y')}\le2S\min(1,\nu(y-y')/\nu(y))$: one needs to control how
-often $\sqrt v=\nu$ is small.
+\paragraph{What is proved.} For $\varepsilon=0$: Theorem~\ref{thm:A} ($\bo=\bt$, every noise law) and
+Theorem~\ref{thm:D} ($\bo^2<\bt$, sign condition, noise without atoms in the quantitative sense \textup{(AC)},
+steps $t^{-\theta}$ with $\gamma>\frac1\theta-1$). In Theorem~\ref{thm:D} the Lipschitz bound \eqref{eq:lipO}, which
+degenerates when $\sqrt v=\nu$ is small, is replaced by the H\"older bound \eqref{eq:holO} and a negative moment of
+the newest stochastic gradient.
 
-\paragraph{Derived, not proved} \status{d}. Assume $0\le\bo<\sqrt{\bt}<1$, $\varepsilon=0$, \textup{(SC)}, and that
-the concentration function $Q_i(r)=\sup_x\Prob(\abs{\xi_i-x}\le r)$ of each noise coordinate satisfies
-$Q_i(r)\le Kr^\gamma$ for some $\gamma>0$ (bounded densities: $\gamma=1$). Because $\nu(Y_t)\le r$ forces the $j$ most
-recent stochastic gradients to be at most $r/\sqrt{u_{j-1}}$ in absolute value, and each of them has a conditional
-concentration function at most $Q_i$ given the past, $\Prob(\nu(Y_t)\le r)\le\prod_{k<j}Q_i(r/\sqrt{u_k})$ for
-$j\le t$: negative moments $\E\nu(Y_t)^{-\alpha'}$ of every order $\alpha'<j\gamma$ are bounded uniformly in $t\ge j$.
-With $\min(1,x)\le x^{\alpha'}$ this should give the three ingredients above in H\"older form, which is all that
-Lemma~\ref{lem:noise} uses, and the conclusion of Theorem~\ref{thm:B}. I have not written this proof; the points to
-check are the Poisson equation with a kernel that is only H\"older in $x$ on average, and the first $j$ steps.
+\paragraph{Derived, not proved} \status{d}. Theorem~\ref{thm:C} (no condition on the field) for $\varepsilon=0$
+under \textup{(AC)}: $\phi$ is then $a$-H\"older for every $a<\gamma$, $V$ has an $a$-H\"older gradient, the
+descent inequality has a remainder $O(\eta_t^{1+a})$ and the multiplier $p_t$ varies by $O(\eta_t^a)$, which
+Lemma~\ref{lem:noise} allows if $a>\alpha$. I have not written this proof.
 
-\paragraph{Open} \status{o}. (1) $\varepsilon=0$, $\bo\ne\bt$ and a noise law with atoms: with an atom of mass $p$,
-$\nu(Y_t)$ can be of order $\bt^{j/2}$ with probability $p^j$, so negative moments of order $\alpha'$ exist only for
-$p<\bt^{\alpha'/2}$; the argument above would need $p_{\max}<\bt^{(1-\theta)/(2\theta)}$ for steps
-$\eta_t\propto t^{-\theta}$. Theorem~\ref{thm:A} shows that the difficulty is absent when $\bo=\bt$ (convexity
-replaces regularity). (2) $\bo^2\ge\bt$ (unbounded steps). (3) A condition on $(\bo,\bt)$ that implies \textup{(SC)}
-for all noise laws when $\bo\ne\bt$; the numerical search of Section~\ref{sec:multi} suggests one for $\bo\le\bt$.
-(4) Non-additive noise (the law of $\xi_t$ depending on $W_t$), where Proposition~\ref{prop:lyap} fails. (5) Rates.
+\paragraph{Open} \status{o}. (1) $\varepsilon=0$, $\bo\ne\bt$ and a noise law \emph{with atoms} (lattice noise).
+With an atom $a$ of mass $p$, if the true gradient stays within $\bt^{j/2}$ of $-a$ during $j$ steps, then
+$\sqrt{v_t}\lesssim\bt^{j/2}$ with probability at least $p^j$: the negative moment of order $a'$ of $\sqrt{v_t}$ used
+in Theorem~\ref{thm:D} can be infinite as soon as $p\ge\bt^{a'/2}$. Theorem~\ref{thm:A} shows that the difficulty is
+absent when $\bo=\bt$ (convexity replaces regularity), and it should be absent whenever the zero $G_\st$ is not the
+opposite of an atom, but I have no proof. (2) Theorem~\ref{thm:D} for $\gamma\le\frac1\theta-1$ (the constraint
+comes from the term $j=1$ of the Poisson solution). (3) $\bo^2\ge\bt$ (unbounded steps). (4)
+Conjecture~\ref{conj:mono}, or any condition on $(\bo,\bt)$ that implies \textup{(SC)} for all noise laws when
+$\bo\ne\bt$. (5) Non-additive noise (the law of $\xi_t$ depending on $W_t$), where Proposition~\ref{prop:lyap}
+fails. (6) Rates of convergence.
 
 \paragraph{What a verifier should attack first.} (i) Lemma~\ref{lem:noise}: the martingale property
-$\E[U_{\gamma_t}(X_t)\mid\cF_{t-1}]=V_{\gamma_t}(X_{t-1})$ with an infinite-dimensional chain, and the measurability
-of $(g,x)\mapsto U_g(x)$. (ii) Theorem~\ref{thm:B}: the passage to $\Lambda=\sqrt{1+B}$ and the Lipschitz constant of
-$q$. (iii) Theorem~\ref{thm:A}, Step~1 at histories with $\nu(Y_t)=0$ when $\varepsilon=0$. (iv) The constant $23$
-and the threshold $6R$ of Proposition~\ref{prop:over}. (v) The numerical examples of Section~\ref{sec:multi}.
+$\E[U_{\gamma_t}(X_t)\mid\cF_{t-1}]=V_{\gamma_t}(X_{t-1})$ with an infinite-dimensional chain, the measurability of
+$(g,x)\mapsto U_g(x)$, and the interpolation that gives \eqref{eq:UV}. (ii) Theorem~\ref{thm:D}, written last and
+checked least: the conditional negative moment in step (b) and the use of \textup{(N3)} at $j=1$. (iii)
+Theorem~\ref{thm:B}: the passage to $\Lambda=\sqrt{1+B}$ and the Lipschitz constant of $q$. (iv)
+Theorem~\ref{thm:A}, Step~1 at histories with $\nu(Y_t)=0$ when $\varepsilon=0$. (v) Theorem~\ref{thm:C}(b)--(c):
+the upcrossing argument. (vi) The constant $23$ and the threshold $6R$ of Proposition~\ref{prop:over}. (vii) The
+numerical examples of Section~\ref{sec:multi}, which sit at $\bt\le10^{-5}$ with margins below $0.01$: a different
+evaluator or a finer grid could be tried against them.
 \end{document}

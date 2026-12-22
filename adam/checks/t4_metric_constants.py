@@ -551,6 +551,60 @@ def check_floor_and_schedule(rng):
     return out
 
 
+def raw_metric_saga(prob, mode, power, delta, passes, rng):
+    """(C8) SAGA (batch one, independent uniform indices) on least squares with an entrywise metric P (step
+    W <- W - gamma omega / P, gamma = 1 / (4 R_P^2), R_P^2 = max_ik q_ik + lam max(1/P), q_ik = sum_j x_ij^2 / P_kj: the
+    step of Proposition 5.9 in the metric, note t4 Proposition 'raw metric' (c)). mode: 'identity'; 'frozen' (P from
+    the raw second moments of the table at W0); 'refresh' (P recomputed from the table, and gamma with it, once per
+    pass); 'oracle' (P from the residuals at W_*). P = (V + delta max V)^power, V = (R.R)^T (X.X) / n. Start W0 = 0,
+    table filled there. Returns the relative squared distance every 10 passes."""
+    n, K, d, lam = prob.n, prob.K, prob.d, prob.lam
+    X, X2, Ws = prob.X, prob.X ** 2, prob.W_star
+    Y = prob.Y                                       # n x K targets (least squares: residual z - y_i)
+    W = np.zeros((K, d))
+    R = W @ X.T - Y.T                                # K x n residuals of the table
+    R = R.T.copy()                                   # n x K
+    def metric(Rres):
+        if mode == "identity":
+            return np.ones((K, d))
+        V = (Rres ** 2).T @ X2 / n
+        return (V + delta * V.max()) ** power
+    def gamma_of(P):
+        q = X2 @ (1.0 / P).T
+        return 1.0 / (4.0 * (q.max() + lam * (1.0 / P).max()))
+    P = metric(prob.R_star if mode == "oracle" else R)
+    gam = gamma_of(P)
+    D0 = float(((W - Ws) ** 2).sum())
+    out = [1.0]
+    for p_ in range(passes):
+        gbar = R.T @ X / n
+        if mode == "refresh" and p_ > 0:
+            P = metric(R)
+            gam = gamma_of(P)
+        for i in rng.integers(0, n, n):
+            xi = X[i]
+            ri = W @ xi - Y[i]
+            omega = gbar + lam * W + np.outer(ri - R[i], xi)
+            gbar += np.outer(ri - R[i], xi) / n
+            R[i] = ri
+            W = W - gam * omega / P
+        if (p_ + 1) % 10 == 0:
+            out.append(float(((W - Ws) ** 2).sum()) / D0)
+    return out
+
+
+def check_raw_metric_saga():
+    out = {}
+    for name in ("ls-cond-axis", "ls-cond"):
+        prob = C.problem(INSTANCES[name])
+        for mode, power in (("identity", 1.0), ("frozen", 0.5), ("frozen", 1.0), ("refresh", 1.0), ("oracle", 1.0)):
+            for delta in ((0.0,) if mode == "identity" else (1e-3, 1e-2, 1e-1)):
+                key = f"{name} {mode} p={power:g} delta={delta:g}"
+                out[key] = raw_metric_saga(prob, mode, power, delta, 100, np.random.default_rng(5))
+    return out
+
+
+
 def check_cooldown_scan():
     """(C7) Critical cooldown per pass, finer grid, two sizes n = 40 and n = 160 (same d, K, kappa, seed): near start
     W_* + lr0 N(0,1), lr_t = lr0 q^(t/n), 150 passes, independent uniform indices, eps = 0, bias corrections on.
@@ -591,6 +645,10 @@ def main():
     t0 = time.perf_counter()
     rng = np.random.default_rng(20261221)
     res = {"instances": {}, "floors": list(FLOORS), "damps": list(DAMPS)}
+    print("(C8) SAGA in the raw-table metric (relative squared distance every 10 passes)", flush=True)
+    res["check_raw_metric_saga"] = c8 = check_raw_metric_saga()
+    for k, v in c8.items():
+        print(f"  {k}: " + " ".join(f"{x:.1e}" for x in v), flush=True)
     print("(C7) critical cooldown scan", flush=True)
     res["check_cooldown_scan"] = cs7 = check_cooldown_scan()
     for k, v in cs7.items():

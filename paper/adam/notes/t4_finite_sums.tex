@@ -51,8 +51,10 @@ the feature-covariance metric improves it by up to $162$. The instances have Haa
 twins the diagonal metrics of power $1$ come within a factor $2.5$ of the covariance metric (ls-cond: $88$--$111$
 against $45$, identity $7297$), the Hessian diagonal of power $1$ even beats it locally on the softmax twins ($339$ against
 $416$, $643$ against $651$), and the power $\frac12$ is up to $4.5$ times worse than the power $1$
-(Table~\ref{tab:kappa}).
-\item \status{n} Constant learning rate, $\epsilon=0$: the floor of $\nF{W-W_\ast}^2$ is $30$--$37\,\eta^2$ (medians,
+(Table~\ref{tab:kappa}). With the step $1/(4R_P^2)$ and no tuning, SAGA in the metric read off the table (power $1$,
+refreshed once per pass) reaches the rounding level $10^{-29}$ in 80 passes on ls-cond (axis), where SAGA is at
+$5.6\cdot10^{-2}$ after 100 passes and the power $\frac12$ (frozen) at $6.9\cdot10^{-8}$; no gain on rotated features.
+\item \status{n} Constant learning rate, $\epsilon=0$: the floor of $\nF{W-W_\ast}^2$ is $29$--$43\,\eta^2$ (medians,
 $\eta=10^{-2},10^{-3}$; sign steps $89$--$100\,\eta^2$) on a small least-squares instance ($n=40$). Geometric cooldowns
 $\eta_t=\eta_0q^{t/n}$ under independent sampling stay on schedule ($\nF{W_t-W_\ast}^2\le10^3\eta_t^2$ after 150 passes) for
 every tested $q\ge0.58$ per pass at $n=160$, and at $n=40$ for $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign steps) and $q\ge0.82$
@@ -306,7 +308,7 @@ the average over the sampled index, and certifies the mechanism, not the speed;
 $a/\epsilon$-like and the descent quadratic in the gradient);
 (iv) no lower bound on the floor is proved for $\bo>0$ (for $\bo=\bt=0$, sign steps, Proposition~\ref{prop:sign} (b) gives
 $\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$); the scale invariance below shows that the floor is exactly of order $\eta^2$ in
-law on least squares, but its constant could in principle be zero (numerically it is $30$--$37$ in squared distance,
+law on least squares, but its constant could in principle be zero (numerically it is $29$--$43$ in squared distance,
 Table~\ref{tab:floor});
 (v) on ridge softmax $\mu_\infty=\lambda$ (Corollary~\ref{cor:nfl}), so the certified constant is that of the $\ell_\infty$
 geometry, worse than the Euclidean one by the dimension factors of Section~\ref{sec:nfl}.
@@ -332,7 +334,7 @@ $s^2$ when $(E,e,m,v)$ is replaced by $S_s(E,e,m,v)$, and $m'/\sqrt{v'}$ (with t
 preserved) is unchanged. Thus $T_\eta(S_sx;B)=(sE-\eta m'/\sqrt{v'},se',sm',s^2v')=S_sT_{\eta/s}(x;B)$, and
 $y_{t+1}=S_{1/\eta_{t+1}}T_{\eta_t}(S_{\eta_t}y_t;B_t)=S_{\eta_t/\eta_{t+1}}T_1(y_t;B_t)$.
 \end{proof}
-Checked: runs from $x_0$ and from $S_{10^{-3}}x_0$ with the scaled learning rates agree to $1.2\cdot10^{-15}$ (relative)
+Checked: runs from $x_0$ and from $S_{10^{-3}}x_0$ with the scaled learning rates agree to $1.5\cdot10^{-15}$ (relative)
 after $200$ steps for $\epsilon=0$, and differ by $8\cdot10^{-4}$ to $2\cdot10^{-3}$ for $\epsilon=10^{-8}$ \status{n}.
 
 The identity $T_\eta(S_sx;B)=S_sT_{\eta/s}(x;B)$ holds for every batch $B$, so the independence of the batches is used
@@ -447,7 +449,7 @@ for the diagonal and right metrics used here by Lemma~\ref{lem:losses}~(c); $\mu
 $P^{-1/2}\nabla^2F(W_\ast)P^{-1/2}$ (least squares: global) or of the pencil $(B^\top\nabla^2F(W_\ast)B,B^\top PB)$ with
 $B$ a basis of $\{\ones^\top W=0\}$ (softmax, local). On the six instances of the paper the best diagonal metric
 improves the per-sample condition number by a factor of at most $1.06$ on least squares (ls-mem, $476\to450$) and at
-most $1.09$ on softmax (soft-sq with $R_P^2$ at $W_\ast$, $7929\to7288$; at most $1.004$ with the certified $R_P^2$),
+most $1.09$ on softmax (soft-sq with $R_P^2$ at $W_\ast$, $7929\to7288$; at most $1.006$ with the certified $R_P^2$),
 while the covariance metric improves it by factors $7.7$ (ls-mem) to $162$ (ls-cond) on least squares and $2.4$ to
 $17.5$ locally on softmax (certified $R_P^2$). The reason is visible in the data: the instances have Haar-rotated features, so the
 ill-conditioning is not axis-aligned (the column means of the Fisher diagonal $V_\ast$ vary by factors $4$ to $30$
@@ -455,8 +457,8 @@ across features, $46$ to $1700$ on the twins, against condition numbers of $476$
 (axis) the power $1$ gives $88$ (Hessian diagonal) and $111$ (Fisher diagonal) against $7297$ for the identity and $45$
 for the covariance metric, and the power $\frac12$ only $395$ and $345$; on soft-cond (axis) the power $1$ gives $643$
 (H) and $865$ (F) against $9726$ and $651$ (covariance), the power $\frac12$ $1338$ and $1194$; on soft-mem (axis) both
-powers give $339$ to $398$ against $864$ and $416$. So where a diagonal metric helps, the power $1$ is at least as
-good as Adam's power $\frac12$ (better by factors $3.1$ to $4.5$ on ls-cond (axis), $1.4$ to $2.1$ on soft-cond (axis),
+powers give $339$ to $398$ against $864$ and $416$. So where a diagonal metric helps, the power $1$ is as good as
+Adam's power $\frac12$ up to $0.3\%$, or better (better by factors $3.1$ to $4.5$ on ls-cond (axis), $1.4$ to $2.1$ on soft-cond (axis),
 $0.997$ to $1.17$ on soft-mem (axis)), as the Bartlett heuristic of Section~\ref{sec:raw} predicts; the correlation of
 $\log V_\ast$ with $\log(\diag\nabla^2F(W_\ast)-\lambda)$ is $0.931$ to $0.988$ on the six instances and $0.989$ to
 $0.996$ on the twins. The best floors and dampings are recorded in the JSON file; for the power $1$ on the twins the
@@ -483,6 +485,20 @@ soft-cond (axis) & 9726 & 651 & 1194 & 865 & 1338 & 643\\
  & (6111) & (446) & (543) & (494) & (673) & (355)\\
 \bottomrule\end{tabular}\end{table}
 
+\paragraph{SAGA in the metric read off the table (item 6).} \status{n} One run per entry (seed 5), batch one,
+independent uniform indices, start $W_0=0$ with the table filled there, for every method the step $1/(4R_P^2)$ of
+Proposition~\ref{prop:raw}~(c) (no tuning), $P=(V+\delta\max V)^p$; relative squared distance
+$\nF{W-W_\ast}^2/\nF{W_0-W_\ast}^2$ after 100 passes (JSON key \texttt{check\_raw\_metric\_saga}). On ls-cond (axis): SAGA
+$5.6\cdot10^{-2}$; metric frozen at $W_0$, $p=\frac12$: $6.9\cdot10^{-8}$ ($\delta=10^{-3}$); frozen, $p=1$:
+$1.7\cdot10^{-17}$; refreshed once per pass together with its step, $p=1$: the rounding level $1.3\cdot10^{-29}$ after 80
+passes ($\delta=10^{-3}$; $1.8\cdot10^{-23}$ after 100 passes with $\delta=10^{-2}$); with the limit metric $V_\ast$:
+$1.2\cdot10^{-29}$ after 80 passes. On ls-cond (rotated features) every diagonal variant ends between $5.7\cdot10^{-2}$ and
+$0.30$, against $5.9\cdot10^{-2}$ for SAGA: no gain, as Table~\ref{tab:kappa} predicts. So the refreshed table metric
+behaves like its limit (Proposition~\ref{prop:raw}~(b) and the variable-metric remark), and at 100 passes the power $1$
+is ahead of Adam's $\frac12$ on the axis-aligned instance by a factor $4\cdot10^{9}$ in relative squared distance
+($6\cdot10^{4}$ in distance; frozen metric, $\delta=10^{-3}$, the best $\delta$ of the grid for both powers). Not done: tuned steps, softmax (with
+the $P$-orthogonal step), other seeds and instances, the covariance metric in the same runs.
+
 \paragraph{Certificates (items 3--5).} Table~\ref{tab:sign}. The $(\ell_1,\ell_\infty)$ staleness constant is $33$ to
 $352$ times the spectral one on the six instances ($7$ to $29$ on the twins), and the sign certificate is $33$ to $238$
 times slower than the polar one. The Adam certificate of Theorem~\ref{thm:adam} adds the memory of $v$: $4\cdot10^{5}$ to
@@ -490,12 +506,12 @@ $3\cdot10^{6}$ times slower than the polar certificate at $(0.9,0.999)$; its flo
 $1.0\cdot10^{14}$ to $1.4\cdot10^{16}$ on the six instances.
 On the small least-squares instance of Table~\ref{tab:floor} (nominal ages $A=n=40$) the certified floor constants of
 the squared objective gap are $C=2.3\cdot10^{9}$ for $(0.9,0.9)$ and $5.2\cdot10^{12}$ for $(0.9,0.99)$, while the
-measured squared distance at the floor is $30$ to $40$ times $\eta^2$ (medians; the objective gap is at most
+measured squared distance at the floor is $29$ to $43$ times $\eta^2$ (medians; the objective gap is at most
 $(1+\lambda)/2$ times the squared distance there, $\max_i\norm{x_i}=1$): like F13, the theorem certifies the order
 $\eta^2$ and the mechanism, not the constant.
 
 \begin{table}[t]\centering\small
-\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $30$--$40\,\eta^2$). The certificates prove the mechanism, not the speed.}\label{tab:sign}
+\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $29$--$43\,\eta^2$). The certificates prove the mechanism, not the speed.}\label{tab:sign}
 \begin{tabular}{lrrrrrr}\toprule
 instance & $\Lm/L_{\max}$ & polar & sign & Adam $(0.9,0.9)$ & Adam $(0.9,0.999)$ & $C$, $(0.9,0.9)$\\\midrule
 ls-mem & 352 & $4.8\cdot10^{3}$ & $1.1\cdot10^{6}$ & $4.9\cdot10^{6}$ & $1.4\cdot10^{10}$ & $9.3\cdot10^{15}$\\
@@ -520,7 +536,7 @@ $3$ times smaller with momentum and a second moment than for sign steps (medians
 $\epsilon>0$ the floor is unchanged while $\epsilon\ll\sqrt v$ ($\epsilon=10^{-8}$), lowered at $\epsilon=10^{-4}$
 ($\eta/\epsilon=10$), and gone at $\epsilon=10^{-2}$ ($\eta/\epsilon=0.1$: $4\cdot10^{-138}$ after $1500$ passes, the
 Euclidean SAGA-with-momentum regime of Section~\ref{sec:fixed}). Along geometric schedules $\eta_t=0.05\,q^{t/n}$ the runs
-follow $\nF{W_t-W_\ast}^2\approx C\eta_t^2$ with $C$ between $10^{-6}$ and $7\cdot10^2$ (down to $10^{-72}$ in 150 passes), or
+follow $\nF{W_t-W_\ast}^2\approx C\eta_t^2$ with $C$ between $10^{-6}$ and $8\cdot10^2$ (down to $10^{-72}$ in 150 passes), or
 fall off and freeze far above it; at $n=40$ every run with $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign) and $q\ge0.82$
 ($(0.9,0.99)$) stays on schedule, and at $n=160$ every run with $q\ge0.58$, for the three pairs. The falls of $(0.9,0.99)$
 at $n=40$ start just below the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c), $q>0.99^{20}=0.818$ (mechanism (i) of
@@ -543,7 +559,7 @@ rate, $\epsilon=0$, $60{,}000$ iterations ($1500$ passes) from $W_\ast+N(0,1)$; 
 half (60 samples): median [10\%, 90\% quantiles]. Middle: $\epsilon>0$ at $\eta=10^{-3}$, $(\bo,\bt)=(0.9,0.99)$, median of
 the same ratio. Bottom: geometric schedules $\eta_t=0.05\,q^{t/n}$, 150 passes from $W_\ast+0.05\,N(0,1)$; number of seeds
 (out of 3) with $\nF{W_T-W_\ast}^2\le10^3\eta_T^2$ at the end. The runs that fail end frozen at $10^{-30}$ to $6\cdot10^{-4}$,
-those that pass at $10^{-27}$ to $10^{-72}$. The certified floor constants of Theorem~\ref{thm:adam}~(b) on this instance are
+those that pass at $10^{-26}$ to $10^{-72}$. The certified floor constants of Theorem~\ref{thm:adam}~(b) on this instance are
 $10^{9}$ to $10^{13}$ (text).}\label{tab:floor}
 \begin{tabular}{llll}\toprule
 $(\bo,\bt)$ & $(0.9,0.9)$ & $(0.9,0.99)$ & $(0,0)$ (sign)\\\midrule
@@ -560,7 +576,7 @@ $q=0.58,0.62,0.66,0.70,0.74,0.78,0.82$ &&&\\
 formula $0.99999999$, the two-point law attains it ($1.000000$). Lemma~\ref{lem:stale}: largest ratio of the two sides
 $0.11$ (softmax) and $0.12$ (least squares) over $3000$ random states and batches each; tight case $1.000000$.
 Lemma~\ref{lem:dir}: $2\cdot10^5$ random and adversarial histories for five pairs, smallest slack $\ge0$. Proposition
-\ref{prop:scale}: two runs from $x_0$ and $S_{10^{-3}}x_0$ with scaled learning rates agree to $1.2\cdot10^{-15}$ after
+\ref{prop:scale}: two runs from $x_0$ and $S_{10^{-3}}x_0$ with scaled learning rates agree to $1.5\cdot10^{-15}$ after
 $200$ steps for $\epsilon=0$ and differ by $8\cdot10^{-4}$ to $2\cdot10^{-3}$ for $\epsilon=10^{-8}$.
 
 \section{Prior art and what is new}\label{sec:prior}
@@ -602,8 +618,8 @@ table-fed Adam on least squares (Proposition~\ref{prop:scale}; a direct extensio
 and F14 to Adam: $m$ is linear and $v$ quadratic in the state), the exact proportionality of the floor to $\eta^2$ in law,
 and the transient region of a geometric schedule (Proposition~\ref{prop:transient}, elementary). (4) The metric read off
 the SAGA table itself, $V_t=\frac1n(R_t\circ R_t)^\top(X\circ X)$, with its $O(Kd)$ incremental update, its positive limit
-(Proposition~\ref{prop:raw}), the $P$-orthogonal step for softmax, and the numbers of Table~\ref{tab:kappa} (power $1$ at
-least as good as Adam's $\frac12$; no gain on rotated features). The version of (ii) with fresh minibatch gradients and
+(Proposition~\ref{prop:raw}), the $P$-orthogonal step for softmax, and the numbers of Table~\ref{tab:kappa} (power $1$ as
+good as Adam's $\frac12$ up to $0.3\%$, or better; no gain on rotated features). The version of (ii) with fresh minibatch gradients and
 L-SVRG/SARAH is Sadiev et al.'s.
 
 \section{Algorithmic consequences}\label{sec:algo}
@@ -611,23 +627,27 @@ L-SVRG/SARAH is Sadiev et al.'s.
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
 \item \emph{What a constant-rate AdamSAGA can reach.} With $\epsilon=0$ it stops at a floor of order $\eta^2$
 (Theorem~\ref{thm:adam} (b) for permutation orders; exactly $\propto\eta^2$ in law on least squares,
-Corollary~\ref{cor:laws}; $30$--$37\,\eta^2$ in squared distance on the test instance, three times below sign steps). With
+Corollary~\ref{cor:laws}; $29$--$43\,\eta^2$ in squared distance on the test instance, $2$ to $3$ times below sign steps). With
 $\epsilon>0$ it converges only once $\sqrt v\ll\epsilon$, where it is Euclidean SAGA with heavy-ball momentum at the step
 $\eta/\epsilon$, and only if that step is stable (Table~\ref{tab:floor}: converged at $\eta/\epsilon=0.1$, floor at
 $\eta/\epsilon=10$); its preconditioning is then gone. The 20-pass runs of AdamSAGA reported in (i) cannot distinguish
 these regimes.
 \item \emph{The recipe that keeps Adam's step and converges} is the paper's recipe for Muon: the table and a geometric
 cooldown of $\eta$ (Theorem~\ref{thm:adam} (c), Proposition~\ref{prop:scale}), with $\eta_0\ge(1-r)\nmax{W_0-W_\ast}/B$
-(Proposition~\ref{prop:transient}). On the test instance the cooldown tolerates $q=0.8$ per pass and fails at $q=0.7$ for
-sign steps, $(0.9,0.9)$ and $(0.9,0.99)$ alike: the momentum and the second moment lower the floor but do not buy a faster
-cooldown there.
+(Proposition~\ref{prop:transient}) and a cooldown slower than the memory of $v$, $q>\bt^{n/(2b)}$ per pass (mechanism (i)
+of Section~\ref{sec:adam}; on the test instance $(0.9,0.99)$ falls below $q=0.82$ at $n=40$ and holds down to $q=0.58$ at
+$n=160$). Prefer permutation orders, for which Theorem~\ref{thm:adam}~(c) is sure, and recompute the mean of the table
+once per pass. The momentum and the second moment lower the floor ($2$--$3$ times); at $n=40$ the pair $(0.9,0.9)$
+tolerated a slightly faster cooldown than sign steps ($q\ge0.70$ against $q\ge0.74$) and $(0.9,0.99)$ a slower one
+($q\ge0.82$).
 \item \emph{A diagonal metric pays only where the ill-conditioning is axis-aligned} (feature scales), which the paper's
 instances do not have (Table~\ref{tab:kappa}: at most a factor $1.09$). Where it is, the metric read off the table at
 power $1$ ($O(Kd)$ per step, no extra memory for a GLM; damping $10^{-3}$ to $10^{-1}$ of the largest entry; the
 $P$-orthogonal step on $\{\ones^\top W=0\}$ for softmax) comes within a factor $2.5$ of the covariance metric
 ($O(d^2)$ memory, $O(d^3)$ set-up) and beats Adam's power $\frac12$ by up to $4.5$.
-\item \emph{Worth benchmarking} (recommendation): SAGA in the table's Fisher-diagonal metric at power $1$, frozen after a
-few passes or refreshed (Proposition~\ref{prop:raw}), on problems with unnormalized features, against SAGA, SAGA in the
+\item \emph{Worth benchmarking} (recommendation): SAGA in the table's Fisher-diagonal metric at power $1$, refreshed once
+per pass with its step $1/(4R_P^2)$ (Proposition~\ref{prop:raw}; on ls-cond (axis) it reaches $10^{-29}$ in 80 passes, while SAGA at its certified step is at
+$5.6\cdot10^{-2}$ after 100 passes, one seed, Section~\ref{sec:num}), on problems with unnormalized features, against SAGA, SAGA in the
 covariance metric and the scaled L-SVRG of Sadiev et al.; and table-fed Adam on a geometric cooldown against a
 constant-rate AdamSAGA with $\epsilon>0$, to measure floors and passes to $10^{-6}$. On rotated features no diagonal
 design is expected to beat the covariance metric, by the numbers of Table~\ref{tab:kappa}.

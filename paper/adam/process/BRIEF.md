@@ -158,6 +158,21 @@ locations in `paper/adam/notes/lit_*.md`; never cite these from this paragraph, 
   face of note O1 (`paper/adam/notes/o1_bounded_rules.tex`: a bounded rule with finite memory is biased for some
   centred noise law). With `eps > 0` the collapse should stop near `p ~ eps b S pi` (not checked).
 
+**Corrections to this section (2026-12-22, from the returns of wave 1; unreviewed like the rest).**
+
+- `beta2 = 0` with `beta1 > 0` is NOT the sign of the momentum: the direction is `m_t/|g_t|`. Only
+  `beta1 = beta2 = 0` is sign descent. The value `C(beta1, 0)` quoted in H2 from paper I is therefore the constant of
+  signum, not of Adam at `beta2 = 0`, unless `beta1 = 0` (`C(0, 0+) = 1/6`).
+- Bloznelis and Putter (2002) prove that a non-lattice law is sufficient for the one-term Edgeworth expansion of
+  Student's statistic; do not write "if and only if".
+- The reading of Adam's update as a Student variable exists in print for zero-mean Gaussian noise (Zhang, Ziyin,
+  arXiv:2105.07222). "`v >= m^2` for all sequences if and only if `beta1 = beta2`" is published (arXiv:2609.35392).
+- Note O1 is close to a theorem of Hoeffding (1977, incomplete and boundedly complete families of distributions),
+  not yet read in full by any agent.
+- In H8 the constant is `C(beta1, beta2)`, not `c/2` (`C/(c/2)` between 0.86 and 0.997 in N1's settings).
+- New agents of 2026-12-22: T5 (rare events, `paper/adam/notes/t5_rare_events.tex`), T6 (matrix family,
+  `paper/adam/notes/t6_matrix_family.tex`), N3 (MNIST, `paper/adam/notes/n3_mnist.md`).
+
 ## 5. Rules (they are part of the task)
 
 **Rigor.** Give every claim a status: *proved* (complete proof written, hypotheses listed), *derived* (formal

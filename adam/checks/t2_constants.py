@@ -612,6 +612,26 @@ def main():
         print(f"b1={b1} b2={b2}: (1+e) C(e)/C(0) in [{min(q):.5f}, {max(q):.5f}] over the e grid; "
               f"Linf/C(0) = {rs[0]['Linf'] / rs[0]['C']:.5f}")
     RES["eps"] = eps_rows
+    print("\n== (4) beta2 -> 1 for a two-point (lattice) law: xi = 1{U < q} - q, q = 0.2 (sign descent: G* = 0.2)")
+    q = 0.2
+    xs, ps = [1 - q, -q], [q, 1 - q]
+    k2, k3 = q * (1 - q), q * (1 - q) * (1 - 2 * q)
+    k4, k5 = k2 * (1 - 6 * q * (1 - q)), k3 * (1 - 12 * q * (1 - q))
+    lat = []
+    for b1 in [0.0, 0.9]:
+        for d2 in [2e-2, 1e-2, 5e-3, 2e-3]:
+            b2 = 1 - d2
+            f1, f2 = fixedb_formula(b1, b2, k2, k3, k4, k5)
+            zs = []
+            for ht in (0.1, 0.05):
+                fz = lambda G: exact_phi_atoms(b1, b2, [G + xs[0], G + xs[1]], ps, h_target=ht)[0]
+                zs.append(optimize.brentq(fz, 0.2 * f1, 2 * f1, xtol=1e-15, rtol=1e-12))
+            z = zs[1]
+            lat.append({"b1": b1, "b2": b2, "zero_exact": z, "zero_exact_h": zs[0], "first": f1, "second": f2,
+                        "rel_err_first": (f1 - z) / z, "rel_err_second": (f2 - z) / z})
+            print(f"b1={b1} 1-b2={d2:.0e}: exact zero={z:.9f} (step x2: {zs[0]:.9f}) first={f1:.9f} "
+                  f"({(f1 - z) / z:+.2e}) second={f2:.9f} ({(f2 - z) / z:+.2e})", flush=True)
+    RES["lattice_two_point"] = lat
     print(f"\n[elapsed {time.time() - t_start:.0f} s]")
     with open(OUT, "w") as f:
         json.dump(RES, f, indent=1)

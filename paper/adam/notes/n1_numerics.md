@@ -11,15 +11,15 @@ Notation of `paper/adam/process/BRIEF.md`; `lambda = b pi`, `c = (1-b1)(1-b2)/(1
 - Library `adam/lab/meanfield.py` (written by the first run, unchanged; reviewed line by line: Laplace formula,
   aligned grid `h = ln(1/b2)/m` so that every lag falls on the grid, exact series for the lags below the grid, eps
   kernel `pi^(-1/2) lam^(-1/2) (1 - sqrt(pi) x erfcx(x))`, `x = eps sqrt(lam)`, tail control 1e-17).
-- `adam/checks/n1_validate.py` (parts A-F) -> `adam/results/n1_validate.json`
+- `adam/checks/n1_validate.py` (parts A-G2) -> `adam/results/n1_validate.json`
 - `adam/checks/n1_rare.py` (parts table, eps, reddi, dyn, dynpost) -> `adam/results/n1_rare.json`
 - `adam/checks/n1_laws.py` (parts h3, h2, h1, h1long) -> `adam/results/n1_laws.json`
 - Commands (repository root; each through `python3 adam/tools/cluster.py run -c <n> -t 9 -- ...`):
   `python3 adam/checks/n1_validate.py --part ABC` (first run, 2026-12-21), `--part D --workers 8`,
-  `--part E --workers 12`, `--part F --workers 4`; `python3 adam/checks/n1_rare.py --part table,eps,reddi
+  `--part E --workers 12`, `--part F --workers 4`, `--part G --workers 5`, `--part G2 --workers 3`; `python3 adam/checks/n1_rare.py --part table,eps,reddi
   --workers 16`, `--part dyn --workers 14`, `--part dynpost --workers 3`; `python3 adam/checks/n1_laws.py --part
   h3,h2,h1 --workers 16`, `--part h1long`. Seeds are fixed in the scripts and stored in the JSON rows.
-- Compute (2026-12-22): 8 cluster jobs of 4 to 16 cores, each about one minute: about 1.3 core-hours allocated (at
+- Compute (2026-12-22): 10 cluster jobs of 3 to 16 cores, each about one minute: about 1.5 core-hours allocated (at
   most 2), plus a few minutes of single-core checks on the workstation.
 
 ## 1. The instrument and its validation (lead H9)
@@ -37,10 +37,12 @@ Notation of `paper/adam/process/BRIEF.md`; `lambda = b pi`, `c = (1-b1)(1-b2)/(1
 | D2 | rare-event model at its zeros (p_eq/pi down to 2.9e-15): grid vs explicit lags (1100-2300 lags) | max abs. diff 5.4e-15 |
 | D3 | rare-event model, simulation at p = (0.5, 1, 2) p_eq, 20000 chains x 3e4 steps | max abs. z 1.41 (9 values, table below) |
 | F | b1 = 0: independent conditional Monte Carlo (renewal structure of the occurrences, exact average over the current batch; no Laplace transform), 2e6 samples per value, down to p_eq/pi = 5e-59 | max abs. z 1.85 (12 values, table below) |
+| G | the same for b1 = 0.9 and 0.95 (m and v exact given the occurrence history), down to p_eq/pi = 4e-56 | max abs. z 3.01 (15 values, table below); that value ((0.9, 0.95), b pi = 0.003, p = 0.1 p_eq) redone with 2 new seeds x 4e6 samples (G2): z = -1.85, +0.73 (pooled -0.77); there the grid and 2264 explicit lags agree to 1e-9 |
 
 Verdict on H9: **validated (numerical)**. The formula is exact to 1e-13 against brute force; the quadrature is
-converged to about 1e-15 absolute; 49 simulation comparisons (C, D1, D3, E, F) give max |z| = 2.50, consistent with
-chance; the two early 2-sigma deviations of the lattice case (C, D1) did not survive 12 more seeds (E). Error bar
+converged to about 1e-15 absolute; 66 Monte Carlo comparisons (C, D1, D3, E, F, G, G2) give max |z| = 3.01 (one
+value among 66, not confirmed by fresh seeds) and otherwise |z| <= 2.50, consistent with chance; the two early
+2-sigma deviations of the lattice case (C, D1) did not survive 12 more seeds (E). Error bar
 of every exact number below: about 1e-14 absolute on phi; zeros to the bracketing tolerance (1e-11 in ln p, 1e-12
 relative in G).
 
@@ -74,6 +76,26 @@ F (independent conditional Monte Carlo, b1 = 0, b = 8; seeds 701-704):
 | (0.0, 0.99) | 0.001 | 3.233e-09 | 0.1 | -0.003543 | -0.003563 ± 0.000051 | -0.40 |
 | (0.0, 0.99) | 0.001 | 3.233e-09 | 1 | -0.000000 | +0.000070 ± 0.000064 | +1.09 |
 | (0.0, 0.99) | 0.001 | 3.233e-09 | 10 | +0.005602 | +0.005691 ± 0.000080 | +1.11 |
+
+G (independent conditional Monte Carlo, b1 > 0, b = 8; seeds 801-805):
+
+| (b1, b2) | b pi | p_eq/pi | p/p_eq | exact phi | conditional MC | z |
+|---|---|---|---|---|---|---|
+| (0.9, 0.95) | 0.01 | 0.004236 | 0.5 | -0.012272 | -0.012201 ± 0.000138 | +0.51 |
+| (0.9, 0.95) | 0.01 | 0.004236 | 1 | -0.000000 | -0.000134 ± 0.000153 | -0.88 |
+| (0.9, 0.95) | 0.01 | 0.004236 | 2 | +0.016045 | +0.016159 ± 0.000170 | +0.68 |
+| (0.9, 0.95) | 0.003 | 2.46e-14 | 0.1 | -0.003985 | -0.004246 ± 0.000087 | -3.01 |
+| (0.9, 0.95) | 0.003 | 2.46e-14 | 1 | -0.000000 | +0.000013 ± 0.000097 | +0.14 |
+| (0.9, 0.95) | 0.003 | 2.46e-14 | 10 | +0.005217 | +0.005382 ± 0.000109 | +1.51 |
+| (0.9, 0.95) | 0.001 | 4.143e-56 | 0.01 | -0.000947 | -0.000970 ± 0.000054 | -0.43 |
+| (0.9, 0.95) | 0.001 | 4.143e-56 | 1 | -0.000000 | +0.000043 ± 0.000058 | +0.73 |
+| (0.9, 0.95) | 0.001 | 4.143e-56 | 100 | +0.001134 | +0.001088 ± 0.000063 | -0.73 |
+| (0.95, 0.95) | 0.003 | 5.611e-13 | 0.1 | -0.005745 | -0.005881 ± 0.000099 | -1.37 |
+| (0.95, 0.95) | 0.003 | 5.611e-13 | 1 | -0.000000 | -0.000025 ± 0.000112 | -0.23 |
+| (0.95, 0.95) | 0.003 | 5.611e-13 | 10 | +0.007522 | +0.007617 ± 0.000127 | +0.76 |
+| (0.9, 0.99) | 0.001 | 4.024e-09 | 0.1 | -0.003701 | -0.003759 ± 0.000070 | -0.83 |
+| (0.9, 0.99) | 0.001 | 4.024e-09 | 1 | -0.000000 | +0.000118 ± 0.000080 | +1.47 |
+| (0.9, 0.99) | 0.001 | 4.024e-09 | 10 | +0.005852 | +0.005841 ± 0.000094 | -0.11 |
 
 At b pi = 0.001, (0, 0.95) the MC places the zero at ln p = ln p_eq - 0.37 +- 0.27 (slope 1.74e-4 per unit of
 ln p), i.e. it confirms `p_eq/pi = 5e-59` to a factor 0.69 in p (one-standard-error range 0.53-0.90), 0.3 percent in
@@ -252,7 +274,8 @@ e.g. (0, 0.99), lambda = 0.1: 1 - p_eq/pi = 0.0486 (b = 512), periodic 0.0248.
   lambda = 0.001 it is -0.1342 (0, 0.95), -0.0196 (0, 0.99), -0.1275 (0.9, 0.95), -0.0193 (0.9, 0.99), -0.1174
   (0.95, 0.95); the crude closed form of H11 gives -0.1333, -0.0185, -0.1265, -0.0183, -0.1159; the periodic law
   tends to the constant -(1-b2)/2 (-0.0218 and -0.0034 at lambda = 0.001). Example: (0, 0.95), lambda = 0.001:
-  p_eq/pi = 5.0e-59 (random arrivals, confirmed by F) against 3.5e-10 (periodic).
+  p_eq/pi = 5.0e-59 (random arrivals, confirmed by F; (0.9, 0.95): 4.1e-56, confirmed by G) against 3.5e-10
+  (periodic).
 - H11 crude closed form / exact zero, for theta >= 2.5: between 2.46 and 5.08 (52 grid points; max at (0.95, 0.95),
   lambda = 0.01): the brief's "within a factor of about 5" holds. H11 sum / exact for theta >= 1: 0.68 to 1.29.
 - Dependence on b at fixed lambda: |ln(p_eq,b=8 / p_eq,b=512)| <= 0.0101 for lambda <= 1; relative difference of
@@ -360,7 +383,7 @@ b1 = 0.9 (root and quadrature errors below 1e-9; the two thresholds differ by 1.
 
 Laws: gaussmix (per sample 0.8 N(-0.4, 0.36) + 0.2 N(1.6, 0.36): mean 0, sigma^2 = 1, kappa_3 = 0.768; batch means
 exact Gaussian mixtures); twopoint (per sample {-1, 2} w.p. (2/3, 1/3), paper II: sigma^2 = 2, kappa_3 = 2; batch
-means exact). Zeros from the exact evaluator (tolerance 1e-16 in G).
+means exact). Zeros from the exact evaluator (tolerance 1e-12 relative in G).
 
 H2, `b G* sigma^2/kappa_3`: gaussmix at b = 1 ... 4096, then `4096 (bG - C)` (the 1/b correction, constant from b = 64
 on), then twopoint at b = 16/17/18 and 1024/1025/1026:
@@ -437,17 +460,19 @@ G*) shrinks with the horizon (z = -1.4 and +1.3 at 8e5 steps): a finite-step bia
    0 (and E|m_t/g_t| is infinite).
    Hence H2's `C(b1, 0) = (1-b1^2)/(6(1+b1+b1^2))` (paper I's signum constant) is not the b2 -> 0 limit of Adam for
    b1 > 0 (the evaluator needs b1^2 < b2 anyway); only C(0, 0+) = 1/6 is meaningful, and it holds.
-2. H8: the constant is C(b1, b2)(1-2pi), not c/2 (3-16 percent smaller at b2 = 0.99-0.95).
+2. H8: the constant is C(b1, b2)(1-2pi), not c/2 (C is 0.3-14 percent smaller for b2 = 0.999 to 0.95).
 3. H11's eps floor: `eps b S` -> `eps b S_eps e^(lambda J_eps)` (section 2.4).
 4. Kar's periodic law is a poor model of random arrivals beyond kappa ~ 0.3-0.8: half the first-order bias, collapse
    at kappa 2.5 instead of 1.0-1.5, exponential instead of super-exponential.
-5. Anomalies found and resolved: the z = 2.1 / -2.5 lattice simulations (resolved by E); the H1 z = -2.6 (finite
-   horizon). Not found: a non-monotone field, a second zero, a non-settling iteration.
+5. Anomalies found and resolved: the z = 2.1 / -2.5 lattice simulations (resolved by E); the z = -3.0 value of G
+   (fresh seeds: -1.85, +0.73); the H1 z = -2.6 (finite horizon). Not found, within the scans made (41-point grids
+   for H1, three points below every rare-event zero, 1026 zero searches): a non-monotone field, a second zero, a
+   non-settling iteration.
 
 ## 5. What a verifier should recompute first
 
-1. An independent check of the collapsed zeros for b1 > 0 (F covers b1 = 0 only; D3 covers b1 = 0.9 at lambda = 0.02
-   by plain simulation): e.g. a conditional Monte Carlo over (m, v) at (0.9, 0.95), lambda = 0.003.
+1. The conditional Monte Carlo of F/G with other seeds, larger lambda J* and b = 512 (only b = 8 was checked
+   independently; the b-dependence of the exact zeros is below 1 percent).
 2. The dynamic collapsed case at smaller lr (2.5e-4, 1.2e-4) to shrink the lr -> 0 error bar (now +- 0.012 in ln p).
 3. The eps-floor law beyond lambda J_eps = 1, and with b1 = 0.95.
 4. The Reddi threshold by simulation at b2 = 0.9990 and 0.9999 (signs of phi).

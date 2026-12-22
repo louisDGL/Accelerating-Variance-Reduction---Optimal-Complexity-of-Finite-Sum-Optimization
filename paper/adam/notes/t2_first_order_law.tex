@@ -19,12 +19,12 @@ the error), \status{h} heuristic, \status{o} open.
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
 \item \status{p} \emph{Exact representation} (Proposition~\ref{prop:exact}): for i.i.d.\ gradients and any noise law,
 $\phi$ is a one-dimensional integral over $\lambda$ of products of one-dimensional expectations (lead H9), also for
-$\varepsilon>0$ with an explicit positive kernel. It gives the zero to 7--9 digits at the cost of a quadrature.
+$\varepsilon>0$ with an explicit positive kernel. It gives the zero to at least $6$ digits at the cost of a quadrature.
 \item \status{d} \emph{Large batches} (Section~\ref{sec:largeb}): $G^\ast=C(\bo,\bt)\,\kappa_3/(\sigma^2b)+o(1/b)$,
 $C=-T/(6J)$, with $J,T$ two explicit $\lambda$-integrals of the $q$-Pochhammer product
 $\prod_k(1+2\lambda(1-\bt)\bt^k)^{-1/2}$ (formula~\eqref{eq:JT}). \status{n} Table~\ref{tab:C}; checked against the
 exact zero for $\mathrm{Exp}(1)-1$ batch means up to $b=1024$ (relative gap $\approx0.03/b$ to $0.12/b$).
-\item \status{p} \emph{Correction to H2 at $\bt=0$}: for $\bo>0$, Adam with $\bt=0$ is $m/\abs{g_0}$, not the sign of
+\item \status{p} \emph{H2 at $\bt=0$ is refuted for $\bo>0$}: Adam with $\bt=0$ is $m/\abs{g_0}$, not the sign of
 $m$; its mean field is not defined for noise with a density positive at $0$, and \status{d} $C(\bo,\bt)\sim
 (1-\bo^2)/(3\bo\log(1/\bt))\to0$ as $\bt\to0$. The signum constant $(1-\bo^2)/(6(1+\bo+\bo^2))$ of paper I is the
 value at $\bt=0$ only for $\bo=0$.
@@ -32,19 +32,22 @@ value at $\bt=0$ only for $\bo=0$.
 $c=\sum_kw_ku_k$, $s_2=\sum_ku_k^2$, $D=\sum_kw_ku_k^2$; hence $c_1=-7/2$ at fixed $\bo$ and $c_1=-2$ on the diagonal
 $\bo=\bt$. \status{n} The remainder divided by $(1-\bt)^2$ tends to about $17$ (fixed $\bo$) and $6.2$ (diagonal).
 \item \status{p} \emph{$\bt\to1$ at a fixed noise law} (Theorem~\ref{thm:fixedb}, lead H3): if $\E\xi^{16}<\infty$
-and $\bo\le\bt$, every zero in $[-r,r]$ satisfies $\abs{G^\ast-c\kappa_3/(2\sigma^2)}\le K(1-\bt)^2$ and one exists;
+(lattice laws included) and $\bo\le\bt$, every zero in $[-r,r]$ satisfies $\abs{G^\ast-c\kappa_3/(2\sigma^2)}\le
+K(1-\bt)^2$ and one exists;
 also for $\varepsilon>0$ with $\sigma^2$ replaced by $\sigma(\sigma+\varepsilon)$. \status{d} Next term:
 $G^\ast=\frac{c\kappa_3}{2\sigma^2}\big[1+c+3s_2-6\tfrac Dc+\tfrac32s_2\tfrac{\kappa_4}{\sigma^4}
 -\tfrac34\tfrac Dc\tfrac{\kappa_5}{\sigma^2\kappa_3}\big]+O((1-\bt)^3)$ (fifth cumulant, no $\kappa_3^2$). \status{n}
 Exact zeros: relative error of the first order $1.5\%$, of the second $8\times10^{-4}$ at $1-\bt=2\times10^{-3}$.
 \item \status{n}/\status{d} \emph{$\varepsilon>0$}: with $e=\varepsilon\sqrt b/\sigma$,
-$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ (within $0.7\%$ up to $e=1000$), and $eC(e)\to L_\infty$ (formula
+$C(e)\approx C(0)/(1+e)$ for $\bt\ge0.99$ (within $0.2\%$ at $(0.9,0.999)$ and $1.7\%$ at $(0.9,0.99)$ for all
+$e\in[0,1000]$), and $eC(e)\to L_\infty$ (formula
 \eqref{eq:Linf}) as $e\to\infty$: the bias decays like $1/\varepsilon$ (linear step, no bias, in the limit).
 \item \emph{Consequences}: Adam's bias relative to signum with the same $\bo$ is $0.042$, $0.38$, $1.32$, $2.05$ for
 $(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n}; Adam sees only the own third cumulants
 $\E\xi_i^3$ \status{p}; the law is consistent with the published order $(1-\bt)/M$ and gives its leading constant;
-rare events: the law $p_{eq}/\pi=1-C/(b\pi)$ is accurate to $10\%$ for $b\pi\gtrsim0.7(1-\bt)$ to $1.5(1-\bt)$ and
-fails below $b\pi\approx(1-\bt)/2$, where the exact zero collapses \status{n}.
+rare events: the law $p_{eq}/\pi=1-C/(b\pi)$ is accurate to $10\%$ for $b\pi\ge0.69(1-\bt)$ when $\bt\ge0.99$ and
+$b\pi\ge1.12(1-\bt)$ when $\bt\in\{0.9,0.95\}$, and fails below $b\pi\approx(1-\bt)/2$, where the exact zero collapses
+\status{n}.
 \end{enumerate}
 
 \section{Setting and notation}\label{sec:setting}
@@ -70,7 +73,8 @@ denote the per-sample quantities when the law is written $C\kappa_3/(\sigma^2b)$
 
 \begin{lemma}[well-posedness]\label{lem:wp}\status{p}
 (a) If $\Prob(\xi=-G)<1$ then $v>0$ almost surely. (b) If $\bo^2<\bt$ then $\abs m/\sqrt v\le S$, so $\phi_\varepsilon(G)$
-is defined for every $\varepsilon\ge0$ and $\abs{\phi_\varepsilon}\le S$. (c) If $\bt=0<\bo$ and the law of $g=G+\xi$
+is defined for every $\varepsilon\ge0$ and $\abs{\phi_\varepsilon}\le S$ (Cauchy--Schwarz gives the sharp bound
+$(\sum_kw_k^2/u_k)^{1/2}\le S$ of lead H10; only a bound polynomial in $1/(1-\bt)$ is used below). (c) If $\bt=0<\bo$ and the law of $g=G+\xi$
 has a density bounded below by $\rho>0$ on a neighbourhood of $0$, then $\E\abs m/\sqrt v=\infty$: the mean field of Adam
 with $\bt=0$ is not defined as a Lebesgue integral. Adam with $\bt=0$ and $\varepsilon=0$ is the step $m/\abs{g_0}$,
 which is the sign of $m$ only when $\bo=0$.
@@ -120,8 +124,10 @@ P(\lambda)=\prod_{k\ge0}\big(1+2\lambda(1-\bt)\bt^k\big)^{-1/2}=\big(-2\lambda(1
 \]
 For lattice or Poisson noise $c$ and $a$ are finite sums, so \eqref{eq:exact} is exact for them too (lattice laws are
 not excluded; only an atom at $g=0$ needs care). \emph{Numerics} \status{n}: trapezoidal rule in $s=\log\lambda$, lags
-truncated when $\lambda u_k<10^{-18}$ (the rest enters exactly to first order), every value recomputed with half the
-step; the relative change is below $10^{-12}$ for the Gaussian constants and below $10^{-6}$ for the zeros below (script
+truncated when $\lambda_{\max}u_k<10^{-18}$ to $10^{-22}$ (the omitted tail enters to first order), values recomputed
+with half the step: the relative change is below $10^{-15}$ for the constants of Table~\ref{tab:C}, below
+$10^{-11}$ for $\varepsilon>0$, below $10^{-13}$ for two zeros of the $\mathrm{Exp}(1)-1$ case
+($(0.9,0.99)$, $b=8$; $(0,0.9)$, $b=1$) and below $10^{-6}$ for the Poisson zeros checked (script
 \texttt{adam/checks/t2\_constants.py}).
 
 \section{Large batches: the Gaussian constant \texorpdfstring{$C(\bo,\bt)$}{C}}\label{sec:largeb}
@@ -185,7 +191,10 @@ $0.5$  & undefined  & $0.0804141$ & $0.0838324$ & $0.0354588$ & $0.0206214$ & $0
 $0.9$  & undefined  & $0.0159006$ & $0.0253987$ & $0.0220660$ & $0.0154646$ & $0.00444979$ & $0.000493836$\\
 $0.95$ & undefined  & $0.00791788$ & $0.0134048$ & $0.0147526$ & $0.0116801$ & $0.00408709$ & $0.000489013$\\
 \midrule
+$C/S(\bo)$, $\bo=0$ & $1$ & $0.9068$ & $0.6577$ & $0.2284$ & $0.1289$ & $0.02900$ & $0.002990$\\
+$C/S(\bo)$, $\bo=0.5$ & -- & $1.126$ & $1.174$ & $0.4964$ & $0.2887$ & $0.06703$ & $0.006969$\\
 $C/S(\bo)$, $\bo=0.9$ & -- & $1.361$ & $2.174$ & $1.888$ & $1.323$ & $0.3808$ & $0.04226$\\
+$C/S(\bo)$, $\bo=0.95$ & -- & $1.390$ & $2.353$ & $2.590$ & $2.050$ & $0.7174$ & $0.08584$\\
 $C/(c/2)$, $\bo=0.9$ & -- & $0.3215$ & $0.5588$ & $0.8385$ & $0.8969$ & $0.9701$ & $0.9966$\\
 \bottomrule
 \end{tabular}\\[3pt]
@@ -197,11 +206,35 @@ the signum constant of paper I ($S=0.166667$, $0.0714286$, $0.0116851$, $0.00569
 $c/2=(1-\bo)(1-\bt)/(2(1-\bo\bt))$. ``Undefined'': $J=\infty$ (Lemma~\ref{lem:wp}(c)).}\label{tab:C}
 \end{table}
 
+\paragraph{The scout of the brief \status{n}.} Exact zeros of \eqref{eq:exact} for $\mathrm{Exp}(1)-1$ batch means
+against the scout's Monte Carlo, the large-batch law $2C/b$ and the fixed-batch laws of Section~\ref{sec:fixedb}
+(first order $c\kappa_3/(2\sigma^2)=c/b$, second order~\eqref{eq:second}):
+
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+$(\bo,\bt)$, $b$ & exact $G^\ast$ & scout & $2C/b$ & first, fixed $b$ & second, fixed $b$\\
+\midrule
+$(0,0.9)$, $1$ & $0.0682628$ & $0.0677$ & $0.0761491$ & $0.100000$ & $0.0231579$\\
+$(0,0.9)$, $8$ & $0.0093803$ & $0.0094$ & $0.0095186$ & $0.0125000$ & $0.0075576$\\
+$(0,0.99)$, $1$ & $0.0093501$ & $0.00943$ & $0.0096667$ & $0.0100000$ & $0.0092030$\\
+$(0.9,0.99)$, $1$ & $0.0086453$ & $0.00900$ & $0.0088996$ & $0.0091743$ & $0.0085395$\\
+$(0.9,0.99)$, $8$ & $0.0011081$ & $0.00111$ & $0.0011124$ & $0.0011468$ & $0.0011055$\\
+$(0.9,0.95)$, $4$ & $0.0076129$ & $0.00756$ & $0.0077323$ & $0.0086207$ & $0.0073321$\\
+$(0,0.5)$, $8$ & $0.0270903$ & $0.0268$ & $0.0274056$ & $0.0625000$ & $-0.0429688$\\
+\bottomrule
+\end{tabular}
+\end{center}
+The large-batch law is within $1.6\%$ of the exact zero for $b\ge4$ and within $12\%$ at $b=1$; the fixed-batch laws are
+useless at $1-\bt\ge0.1$: for this law at $\bo=0$ the bracket of \eqref{eq:second} is $1-(3.5+4.5/b)d+O(d^2)$, so
+$d$ must be small against $1/8$ to $1/4$.
+
 \paragraph{$\bt\to0$ with $\bo>0$ \status{d}, \status{n}.} In \eqref{eq:JT} the lags $k\ge1$ have $u_k\to0$ but are
 reached at $\lambda\sim1/u_k$, where $(1+2\lambda u_0)^{-1/2}\approx(2\lambda)^{-1/2}$. This gives
 $T\to-\sqrt{2/\pi}\,(w_0+w_1)=-\sqrt{2/\pi}\,(1-\bo^2)$ and $J=\frac{\bo}{\sqrt{2\pi}}\log\frac1{\bt}+O(1)$ (the
 $1/\abs{x_0}$ singularity of Lemma~\ref{lem:wp}(c) cut at $\abs{x_0}\approx\sqrt{\bt}\abs{x_1}$), hence
-$C\sim(1-\bo^2)/(3\bo\log(1/\bt))\to0$. Numerically ($\bt=10^{-8}$): $T=-0.598433$ and $-0.151611$ for $\bo=0.5,0.9$
+$C\sim(1-\bo^2)/(3\bo\log(1/\bt))\to0$ (slowly: at $\bt=10^{-8}$, $\bo=0.9$, $C=0.003317$ against
+$0.003820$). Numerically ($\bt=10^{-8}$): $T=-0.598433$ and $-0.151611$ for $\bo=0.5,0.9$
 (limits $-0.598413$, $-0.151598$); the slope of $J$ in $\log(1/\bt)$ between $10^{-6}$ and $10^{-8}$ is $0.19953$ and
 $0.35918$ (predicted $0.19947$, $0.35904$). So $C(\bo,\cdot)$ is not continuous at $\bt=0$ towards the signum value: the
 constant of H2 at $\bt=0$ is right only for $\bo=0$.
@@ -217,8 +250,9 @@ At fixed $\bo<1$: $c/d\to1$, $s_2/d\to\frac12$, $D/(cd)\to1$, so $c_1=1+\frac32-
 $\bo=\bt$: $c/d\to\frac12$, $s_2/d\to\frac12$, $D/(cd)\to\frac23$, so $c_1=\frac12+\frac32-4=-2$. Numerically,
 $(C/(c/2)-1)/d=-3.491$, $-3.489$, $-3.469$ for $\bo=0,0.5,0.9$ and $-1.997$ on the diagonal at $d=5\times10^{-4}$;
 $(C/(c/2)-[1+c+3s_2-6D/c])/d^2$ is $+16.9$, $+16.9$, $+16.7$, $+6.24$ there (stable over $d\in[5\times10^{-4},
-10^{-2}]$ to within $25\%$), consistent with an $O(d^2)$ remainder. Example: $J=0.994673$ at $(0.9,0.99)$ against
-$1-c+\frac34s_2=0.994595$.
+10^{-2}]$ to within $25\%$), consistent with an $O(d^2)$ remainder. Separately, $(J-1+c-\frac34s_2)/d^2\to1.11$
+(fixed $\bo$) and $0.049$ (diagonal), and $(T-T_{\rm exp})/(Td^2)\to20.3$ and $6.55$, with $T_{\rm exp}$ the expansion
+of $T$ above (same grid).
 
 \section{Fixed noise law, \texorpdfstring{$\bt\to1$}{beta2 -> 1} (lead H3)}\label{sec:fixedb}
 
@@ -235,7 +269,8 @@ $\theta=t/V$.
 
 \begin{theorem}[skewness bias at fixed batch]\label{thm:fixedb}\status{p}
 Assume the $\xi_k$ i.i.d.\ with $\E\xi=0$, $\sigma^2=\E\xi^2>0$, $\E\xi^{16}<\infty$; $\varepsilon=0$; $0\le\bo\le\bt<1$.
-Fix $r>0$. There are $d_0>0$ and $K<\infty$, depending only on $r$ and the law of $\xi$, such that if $d=1-\bt\le d_0$:
+Fix $r>0$. There are $d_0>0$ and $K<\infty$, depending only on $r$ and the law of $\xi$ (not on $\bo\in[0,\bt]$), such
+that if $d=1-\bt\le d_0$:
 $\phi$ has a zero in $[-r,r]$, and every zero $G^\ast\in[-r,r]$ of $\phi$ satisfies
 \[
 \Big|G^\ast-\frac{c\,\kappa_3}{2\sigma^2}\Big|\le Kd^2,\qquad c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}.
@@ -249,7 +284,8 @@ $M=\sum_kw_kX_k$, $\delta=\sum_ku_kY_k=v/\mu_2-1$; $(X_k,Y_k)$ are i.i.d.\ centr
 \emph{Weights.} $u_k\le d$, so $\sum_ku_k^n\le d^{n-1}$ and $\sum_kw_ku_k^n\le d^n$; $0\le c\le d$. Since $\bo\le\bt$,
 $1-\bo/\sqrt{\bt}\ge1-\sqrt{\bt}\ge d/2$, so $S\le2d^{-3/2}$.
 
-\emph{Moments of $\delta$.} $\kappa_n(\delta)=\sum_ku_k^n\kappa_n(Y)$, so $\abs{\kappa_n(\delta)}\le d^{n-1}
+\emph{Moments of $\delta$.} $\kappa_n(\delta)=\sum_ku_k^n\kappa_n(Y)$ for $n\le8$ (additivity of cumulants; the
+partial sums converge in $L^8$), so $\abs{\kappa_n(\delta)}\le d^{n-1}
 \abs{\kappa_n(Y)}$. In the moment--cumulant formula $\E\delta^p=\sum_\pi\prod_{B\in\pi}\kappa_{\abs B}(\delta)$ (partitions
 of $\{1..p\}$ without singletons) a partition with $q\le p/2$ blocks contributes at most $d^{p-q}\prod\abs{\kappa}$.
 Hence $\E\delta^2\le Ad$, $\abs{\E\delta^3}\le Ad^2$, $\E\delta^8\le Ad^4$ (this uses $\E Y^8<\infty$, i.e.\
@@ -279,7 +315,7 @@ $\abs{\E[mR;\delta<-\frac12]}\le A(d^{-3/2}\pi_d+\pi_d^{1/2})$ with $\pi_d=\Prob
 $a=\min_{\abs G\le r}\mu_2^2/(8\mu_4)>0$. Hence $\abs{e_2}\le Ad^2$ for $d\le d_0$, uniformly on $[-r,r]$.
 
 \emph{Localization.} If $\phi(G)=0$ with $\abs G\le r$, \eqref{eq:h} gives $\abs G(1-Ad)\le d(\abs{\kappa_3}/(2\sigma^2)+
-r)+Ad^2$, so $\abs G\le A_1d$ for $d$ small. Then $\frac{c\kappa_3}{2\mu_2}=\frac{c\kappa_3}{2\sigma^2}+O(d\,G^2)$ and
+r)+Ad^2$, so $\abs G\le A_1d$ for $d$ small, with $A_1=2(\abs{\kappa_3}/(2\sigma^2)+r)$. Then $\frac{c\kappa_3}{2\mu_2}=\frac{c\kappa_3}{2\sigma^2}+O(d\,G^2)$ and
 $\frac{cG\sigma^2}{\mu_2}=O(dG)$, so $G(1+O(d))=\frac{c\kappa_3}{2\sigma^2}+O(d^2)$, which is the claim.
 \emph{Existence.} For each $G_0$, $m/\sqrt v$ is a.s.\ continuous in $G$ at $G_0$ (the series defining $m$, $v$ converge
 locally uniformly in $G$ and $v(G_0)>0$ a.s.) and bounded by $S$, so $\phi$ is continuous. By \eqref{eq:h},
@@ -334,6 +370,27 @@ $2\times10^{-3}$ & $0.00196962$ & $+1.54\%$ & $-0.081\%$ & $0.00193565$ & $+1.50
 The first-order error is $\approx8d$ (the bracket of \eqref{eq:second} is $1-8d+O(d^2)$ for this law at $\bo=0$), and
 the second-order error decreases like $d^{1.8}$--$d^{1.9}$ over this range, consistent with $O(d^2)$.
 
+\paragraph{Lattice noise \status{n}.} Theorem~\ref{thm:fixedb} needs no smoothness of the noise law. Two-point law
+$\xi=\mathbb 1\{U<q\}-q$, $q=0.2$ ($\kappa_3/\kappa_2=0.6$), exact zeros from \eqref{eq:exact} (finite sums; unchanged
+at 9 digits when the step is halved):
+\begin{center}\small
+\begin{tabular}{lcccccc}
+\toprule
+$1-\bt$ & \multicolumn{3}{c}{$\bo=0$} & \multicolumn{3}{c}{$\bo=0.9$}\\
+& exact $G^\ast$ & first & second & exact $G^\ast$ & first & second\\
+\midrule
+$2\times10^{-2}$ & $0.006120112$ & $-1.96\%$ & $+3.2\times10^{-4}$ & $0.005195696$ & $-2.14\%$ & $-1.4\times10^{-4}$\\
+$10^{-2}$ & $0.003030031$ & $-0.99\%$ & $+7.4\times10^{-5}$ & $0.002781272$ & $-1.04\%$ & $+5.5\times10^{-6}$\\
+$5\times10^{-3}$ & $0.001507505$ & $-0.50\%$ & $+1.8\times10^{-5}$ & $0.001442791$ & $-0.51\%$ & $+8.4\times10^{-6}$\\
+$2\times10^{-3}$ & $0.000601200$ & $-0.20\%$ & $+2.8\times10^{-6}$ & $0.000590584$ & $-0.20\%$ & $+2.1\times10^{-6}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For the same law sign descent ($\bo=\bt=0$) settles at the median, $G^\ast=0.2$, more than $300$ times Adam's value at
+$\bt=0.998$: at fixed batch the second-moment memory replaces the median by a smooth location statistic (compare
+Theorem sign of paper II, where lattice noise breaks the first-order law of sign descent). Whether the large-batch law
+of Section~\ref{sec:largeb} holds for lattice noise at fixed $\bt<1$ (lead H4) is not addressed here.
+
 \section{The effect of \texorpdfstring{$\varepsilon$}{epsilon}}\label{sec:eps}
 
 With $e=\varepsilon\sqrt b/\sigma$ ($\varepsilon$ against the standard deviation of the batch noise), $C(e)$ from
@@ -352,7 +409,8 @@ $(0,0)$ & $1/6$ & $0.90560$ & $0.55660$ & $0.13195$ & $0.00159$ & $0.265962$\\
 \end{tabular}
 \end{center}
 \status{d} As $e\to\infty$, $\frac1{\sqrt v+\varepsilon}=\frac1\varepsilon-\frac{\sqrt v}{\varepsilon^2}+\dots$, so
-$J_e\approx1/e$ and $T_e\approx-6s^{-1}\frac d{ds}\E[M\sqrt v]/e^2$; with
+$J_e\approx1/e$ and $T_e\approx-6\,\partial_s\E[M\sqrt v]/e^2$ ($\partial_s$: derivative in the skewness of the
+Edgeworth law at $s=0$, standardized units); with
 $\sqrt v=\frac1{2\sqrt\pi}\int_0^\infty\lambda^{-3/2}(1-e^{-\lambda v})d\lambda$ this gives $eC(e)\to L_\infty$,
 \begin{equation}\label{eq:Linf}
 L_\infty=\frac1{2\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_ju_j}{(1+2\lambda u_j)^2}d\lambda
@@ -360,10 +418,12 @@ L_\infty=\frac1{2\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_ju_
 \end{equation}
 matched by the table ($eC(e)$ at $e=1000$ within $0.2\%$ of $L_\infty$). The bias of a linear step is zero; large
 $\varepsilon$ interpolates towards it like $1/\varepsilon$. \status{p} As $\bt\to1$ at a fixed law, Remark (iv) gives
-$G^\ast=c\kappa_3/(2\sigma(\sigma+\varepsilon))+O(d^2)$, i.e.\ $C(e)\approx C(0)/(1+e)$ in the batch scaling, observed
-within $0.7\%$ at $\bt=0.999$ and within $2.6\%$ at $(0.9,0.99)$ over the whole range of $e$; for $\bt\le0.95$ the
-curve lies above $1/(1+e)$ (by up to $16\%$ of $C(0)$ at $(0,0.9)$, $e=10$). In practice ($\varepsilon=10^{-8}$) $e$
-is negligible unless the per-coordinate gradient noise is below about $10^{-7}$.
+$G^\ast=c\kappa_3/(2\sigma(\sigma+\varepsilon))+O(d^2)$, i.e.\ $C(e)\approx C(0)/(1+e)$ in the batch scaling.
+\status{n} Over the grid $e\in\{0,0.01,0.1,0.3,1,3,10,100,1000\}$ the ratio $(1+e)C(e)/C(0)$ stays in $[1,1.0019]$ at
+$(0.9,0.999)$, $[1,1.0161]$ at $(0.9,0.99)$, $[1,1.0567]$ at $(0.9,0.95)$, $[1,1.1494]$ at $(0,0.9)$, increasing towards
+$L_\infty/C(0)=1.0018$, $1.0161$, $1.0568$, $1.1496$; at $\bo=\bt=0$ (sign descent with $\varepsilon$) it lies in
+$[0.996,1.594]$. In practice ($\varepsilon=10^{-8}$) $e<0.1$, so that $C(e)$ is within about $10\%$ of $C(0)$, unless
+the standard deviation of the minibatch gradient noise of the coordinate is below $10^{-7}$.
 
 \section{Consequences}\label{sec:consequences}
 
@@ -382,11 +442,11 @@ excess loss vs signum, $(C/S)^2$ & $0.0018$ & $0.145$ & $1.75$ & $4.20$\\
 \end{tabular}
 \end{center}
 So Adam is much less biased than signum with the same momentum for $\bt\ge0.99$, but \emph{more} biased for
-$\bt=0.95$: signum averages the noise over $\approx1/(1-\bo)$ steps before taking the sign ($\beff$ of paper I),
+$\bt=0.95$. \status{h} A reading: signum averages the noise over $\approx1/(1-\bo)$ steps before taking the sign ($\beff$ of paper I),
 while Adam with a short second-moment memory normalizes by a noisy $v$. The excess loss is, as in paper I,
 $F(W^\ast)-F^\ast\approx\frac12\inner{G^\ast}{H^{-1}G^\ast}$ with $G^\ast_i=C\kappa_{3,i}/(\sigma_i^2b)$, i.e.
-$\frac{C^2}{2b^2}\sum_{ij}(H^{-1})_{ij}\frac{\kappa_{3,i}\kappa_{3,j}}{\sigma_i^2\sigma_j^2}$ \status{d} (first order in
-$G^\ast$).
+$\frac{C^2}{2b^2}\sum_{ij}(H^{-1})_{ij}\frac{\kappa_{3,i}\kappa_{3,j}}{\sigma_i^2\sigma_j^2}$ \status{d} (leading order
+in $G^\ast$, $H$ the Hessian at the minimizer).
 
 \paragraph{Which cumulants Adam sees \status{p}.} Coordinate $i$ of the mean field is a functional of the sequence
 $(\xi_{i,k})_k$ only, which is i.i.d.\ with the marginal law of $\xi_i$; so $G^\ast_i$ depends on the marginal law only,
@@ -397,14 +457,15 @@ and unlike Muon (two-moment theorem of paper I).
 von Wurstemberger, \emph{Adam symmetry theorem: characterization of the convergence of the stochastic Adam optimizer},
 arXiv:2511.06675 (v1 10 Nov 2025, v2 22 Jun 2026), Theorem 1.2 (p.~8): for bounded i.i.d.\ data, $L\in C^2$,
 $\varepsilon>0$, strongly convex objective, there are constants with $(\E\|\Theta_n-\vartheta\|^p)^{1/p}\le c_0M^{-1}
-(1-\bt\mathbb 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$ for $(\bo,\bt)\in(0,1)\times[p^{-1},1)$, $\bo^2<\bt$;
+(1-\bt\mathbb 1_{[c_0,\infty)}(M))+c_\beta\sqrt{\gamma_n}$ for $(\bo,\bt)\in(0,1)\times[p^{-1},1)$, $\bo^2<\bt$
+($c_0$ independent of $\beta$; no leading term, existence of constants only);
 Lemma 2.7 (p.~30) gives a zero within $\rho\mathcal M/M$ of the minimizer with an explicit
 $\mathcal M\propto(1-\bt)\varepsilon^{-3}$ (as $\varepsilon\to0$), valid above an $M$-threshold growing like
 $\varepsilon^{-6}$. These are upper bounds, with no third moment, positive for symmetric data, and empty as
 $\varepsilon\to0$. (Checked on the rendered PDF, v2, by a citation sub-agent of T2; not re-read by the author of this
 note.) Our law is \emph{consistent} with the order $(1-\bt)/M$: at $\varepsilon=0$, fixed $(\bo,\bt)$ and $M=b\to\infty$,
 $G^\ast\approx C\kappa_3/(\sigma^2b)$ with $C\le\frac c2(1+O(d))\le\frac{1-\bt}2(1+O(d))$ (Table~\ref{tab:C}:
-$C/(c/2)\le1$ on the whole grid with $\bt\ge0.5$). It adds the leading constant, its sign (that of $\kappa_3$), the
+$C/(c/2)<1$ at every entry of the grid). It adds the leading constant, its sign (that of $\kappa_3$), the
 fact that it vanishes for symmetric noise, the case $\varepsilon=0$, and the regime $\bt\to1$ at fixed batch, where the
 bias is $c\kappa_3/(2\sigma^2)$ for any $M$, including $M=1$ (Theorem~\ref{thm:fixedb}).
 
@@ -429,42 +490,66 @@ $(0.95,0.95)$ exact & $1\times10^{-6}$ & $0.0087$ & $0.0840$ & $0.334$ & $0.523$
 \bottomrule
 \end{tabular}
 \end{center}
-The law is accurate to $10\%$ in $p_{eq}/\pi$ for $x\ge0.7$ at $(0.9,0.999)$ and $(0.9,0.99)$ (error $8.3\%$ and
-$2.0\%$ at $x=0.7$) and for $x\ge1.5$ at $(0.9,0.95)$, $(0.95,0.95)$ and $(0,0.9)$ (errors $\le6.0\%$ at $x=1.5$, above
-$10\%$ at $x=1$). For the deficit $1-p_{eq}/\pi$ it is within $10\%$ for $x\ge0.7$ at $\bt\ge0.99$ and for $x\ge3$ at
-$\bt\le0.95$ (ratio exact/law $1.087$, $1.097$, $1.098$ at $x=3$; up to $1.43$ near $x=0.6$ at $(0.95,0.95)$). It fails
-when $b\pi$ is of the order of $1-\bt$: the law crosses zero at $\lambda=C\approx(1-\bt)/2$ ($x\approx0.49$ at
-$(0.9,0.999)$), while the exact $p_{eq}/\pi$ stays positive and collapses faster than any power below $x\approx0.3$
-($1.5\times10^{-4}$ at $x=0.2$, $<10^{-6}$ at $x=0.1$), the collapse of lead H11. In the batch picture the first-order
-law needs both $b$ large and $b\pi\gg1-\bt$; for $b\pi\gg1$ the Gaussian constant applies, for
-$1-\bt\ll b\pi\lesssim1$ only the $\bt\to1$ law does, and both agree to leading order.
+\emph{Range of validity} (fine logarithmic grid of 30 points in $x\in[0.3,10]$, bisection to $10^{-4}$ relative, and the
+grid above up to $x=1000$; ``accurate'' means relative error at most $10\%$ for every larger $x$ of the grids):
 
-\paragraph{Algorithmic reading \status{h}.} The bias is a third-cumulant effect of size $\approx\frac{1-\bt}2
-\frac{\kappa_3}{\sigma^2b}$ for $\bt\ge0.99$: halving $1-\bt$ halves it at any batch size, while a larger batch acts
-only through $\kappa_3/(\sigma^2b)$. A debiased step could subtract an estimate of $c\,\widehat{\E\xi^3}/(2\widehat{\E
-\xi^2})$ per coordinate (both are exponential averages Adam could keep); this is not tested here.
-
-\section{Monte Carlo confirmation of the exact mean field \status{n}}\label{sec:mc}
-
-Script \texttt{adam/checks/t2\_mc.py} (cluster, 8 seeds $\times$ 4000 chains $\times$ 150\,000 steps after a burn-in of
-$40/(1-\bt)$ steps, i.e.\ $4.8\times10^9$ samples per case): $\E[m/\sqrt v]$ at the exact zero, standard error over
-seeds, converted into a shift of the zero through the exact slope.
 \begin{center}\small
-\begin{tabular}{lccc}
+\begin{tabular}{lccccc}
 \toprule
-case & exact zero & $\phi_{MC}$ (SE units) & implied shift of the zero\\
+$(\bo,\bt)$ & $(0.9,0.999)$ & $(0.9,0.99)$ & $(0.9,0.95)$ & $(0.95,0.95)$ & $(0,0.9)$\\
 \midrule
-$\mathrm{Exp}(1)-1$, $b=1$, $(0,0.9)$ & $0.0682628$ & $+1.2$ & $(+0.03\pm0.03)\%$\\
-$\mathrm{Exp}(1)-1$, $b=1$, $(0.9,0.99)$ & $0.0086453$ & $+0.6$ & $(+0.11\pm0.18)\%$\\
-$\mathrm{Exp}(1)-1$, $b=8$, $(0.9,0.99)$ & $0.0011081$ & $-2.2$ & $(-0.77\pm0.35)\%$\\
-Poisson $\lambda=0.01$, $(0.9,0.99)$ & $0.00532303$ & $-0.8$ & $(-0.03\pm0.03)\%$\\
-Poisson $\lambda=0.003$, $(0.9,0.99)$ & $7.32931\times10^{-5}$ & $+2.4$ & $(+0.55\pm0.23)\%$\\
-Poisson $\lambda=0.001$, $(0.9,0.999)$ & $5.07242\times10^{-4}$ & $-0.5$ & $(-0.09\pm0.16)\%$\\
+$p_{eq}/\pi$ accurate for $x\ge$ & $0.683$ & $0.581$ & $1.098$ & $1.074$ & $1.111$\\
+\quad i.e.\ $b\pi\ge$ & $6.83\times10^{-4}$ & $5.81\times10^{-3}$ & $0.0549$ & $0.0537$ & $0.1111$\\
+deficit $1-p_{eq}/\pi$ accurate for $x\ge$ & $0.564$ & $0.493$ & $2.421$ & $2.694$ & $2.667$\\
 \bottomrule
 \end{tabular}
 \end{center}
-All within $2.4$ standard errors (estimated from 8 seeds only). The scout of the brief (2000 chains $\times$ 4500
-steps) agrees with the exact zeros within $1.1\%$ except at $(0.9,0.99)$, $b=1$ ($0.0090$ against $0.0086453$, $+4.1\%$).
+(thresholds rounded upwards; largest error beyond them on the grid: $8.4\%$, $4.5\%$, $9.3\%$, $8.8\%$, $9.7\%$ in
+$p_{eq}/\pi$). The law fails when $b\pi$ is of the order of $1-\bt$: it crosses zero at $\lambda=C\approx(1-\bt)/2$
+($x=0.494$ at $(0.9,0.999)$), while the exact $p_{eq}/\pi$ stays positive and collapses faster than any power below
+$x\approx0.3$ ($1.5\times10^{-4}$ at $x=0.2$, $3.6\times10^{-11}$ at $x=0.1$, at $(0.9,0.999)$): this is the collapse of
+lead H11, whose crude closed form $p_{eq}/\pi\approx(\sqrt{1-\bt}/\lambda)(\lambda S)^{\theta}$,
+$\theta=\log(1/\bt)/(2\lambda)$, is above the exact value by a factor $2.7$--$5.1$ for $x\in\{0.1,0.2\}$
+($\theta\approx2.5$--$5.3$) and $3.7$--$5.6$ at $x=0.3$, on the five settings \status{n}. \emph{Finite batches}
+\status{n}: with $K\sim\mathrm{Bin}(b,\lambda/b)$ instead of the Poisson limit, $p_{eq}/\pi$ changes by at most
+$0.0016$ for $b\in\{16,64,256\}$, $x\in\{0.5,1,3\}$, $(\bo,\bt)\in\{(0.9,0.99),(0.9,0.95)\}$. In the batch picture the
+first-order law needs both $b$ large and $b\pi\gg1-\bt$; for $b\pi\gg1$ the Gaussian constant applies, for
+$1-\bt\ll b\pi\lesssim1$ the $\bt\to1$ law of Theorem~\ref{thm:fixedb} (with the Poisson cumulants, all equal to
+$\lambda$), and both agree to leading order.
+
+\paragraph{Algorithmic reading \status{h}.} The bias is a third-cumulant effect of size $\approx\frac{1-\bt}2
+\frac{\kappa_3}{\sigma^2b}$ for $\bt\ge0.99$: halving $1-\bt$ halves it at any batch size, while a larger batch acts
+only through $\kappa_3/(\sigma^2b)$. A debiased step could replace $m$ by $m+c\,\widehat{\kappa_3}/(2\widehat{\sigma^2})$
+per coordinate, with running estimates of the second and third cumulants of the gradient noise: by the expansion
+\eqref{eq:h} (and $\E v^{-1/2}=\mu_2^{-1/2}(1+O(d))$, not proved here) the mean field then vanishes at $G=O(d^2)$
+instead of $G=c\kappa_3/(2\sigma^2)$, if the estimates are exact; their own noise and bias are not analysed. Compare the two-batch correction of Muon's bias in
+\path{theory/bias_law/notes/two_batch_correction.tex}. Not tested here.
+
+\section{Monte Carlo confirmation of the exact mean field \status{n}}\label{sec:mc}
+
+Script \path{adam/checks/t2_mc.py}, two independent runs on the cluster: $\E[m/\sqrt v]$ simulated at the exact zero
+(chains started at the stationary means, burn-in $40/(1-\bt)$ steps), standard error over independent seeds, converted
+into a shift of the zero through the exact slope. Run 2 (22 Dec): 28 seeds $\times$ 8000 chains $\times$ 300\,000
+steps ($6.7\times10^{10}$ samples per case); run 1 (21 Dec): 8 seeds $\times$ 4000 chains $\times$ 150\,000 steps
+($4.8\times10^9$).
+\begin{center}\small
+\begin{tabular}{lcccc}
+\toprule
+case & exact zero & run 2: $\phi_{MC}$ & run 2: shift of the zero & run 1: $\phi_{MC}$\\
+\midrule
+$\mathrm{Exp}(1)-1$, $b=1$, $(0,0.9)$ & $0.0682628$ & $-0.8$ SE & $(-0.004\pm0.005)\%$ & $+1.2$ SE\\
+$\mathrm{Exp}(1)-1$, $b=1$, $(0.9,0.99)$ & $0.0086453$ & $+0.1$ SE & $(+0.005\pm0.045)\%$ & $+0.6$ SE\\
+$\mathrm{Exp}(1)-1$, $b=8$, $(0.9,0.99)$ & $0.0011081$ & $+1.6$ SE & $(+0.20\pm0.12)\%$ & $-2.2$ SE\\
+Poisson $\lambda=0.01$, $(0.9,0.99)$ & $0.00532303$ & $+0.7$ SE & $(+0.007\pm0.011)\%$ & $-0.8$ SE\\
+Poisson $\lambda=0.003$, $(0.9,0.99)$ & $7.32931\times10^{-5}$ & $-0.4$ SE & $(-0.04\pm0.09)\%$ & $+2.4$ SE\\
+Poisson $\lambda=0.001$, $(0.9,0.999)$ & $5.07242\times10^{-4}$ & $+0.2$ SE & $(+0.007\pm0.037)\%$ & $-0.5$ SE\\
+\bottomrule
+\end{tabular}
+\end{center}
+Run 2 agrees with \eqref{eq:exact} within $1.6$ standard errors in every case ($\chi^2=3.9$ for 6 cases); the two
+run-1 deviations of $2.2$ and $2.4$ SE did not persist with $3$--$4$ times smaller errors. The largest implied
+discrepancy of the zero is $(+0.20\pm0.12)\%$. The scout of the brief (2000 chains $\times$ 4500 steps) agrees with the
+exact zeros within $1.1\%$ except at $(0.9,0.99)$, $b=1$ ($0.0090$ against $0.0086453$, $+4.1\%$).
 
 \section{What is open, and what a verifier should attack}
 
@@ -476,14 +561,16 @@ Theorem~\ref{thm:fixedb} extends with more moments; not written).
 \item \status{o} Uniqueness of the zero and the monotonicity of $\phi$ away from the regimes above (lead H5, note T1).
 \item To attack first: (1) the claim that the mean field is undefined at $\bt=0<\bo$ and that $C\to0$ as $\bt\to0$;
 (2) the moment bookkeeping in the proof of Theorem~\ref{thm:fixedb} (patterns of indices in $\E[M\delta^3]$, the bound
-$S\le2d^{-3/2}$); (3) the Edgeworth signed-law computation of $T$ in \eqref{eq:JT}; (4) the two Monte Carlo cases at
-$2.2$--$2.4$ standard errors.
+$S\le2d^{-3/2}$); (3) the Edgeworth signed-law computation of $T$ in \eqref{eq:JT} (checked only indirectly, through the
+convergence of exact zeros to $C$ as $b\to\infty$); (4) whether the zero of $\phi$ is the limit of Adam at all (H1,
+H5: not addressed here).
 \end{itemize}
 
-\paragraph{Reproduction.} \texttt{python3 adam/checks/t2\_constants.py} (prints every number of the note; the exact
-part uses a worker pool, run it on the cluster) writes \texttt{adam/results/t2\_constants.json}; keys \texttt{table},
-\texttt{beta2\_to\_1}, \texttt{beta2\_to\_0}, \texttt{eps}, \texttt{exact\_scout}, \texttt{exact\_large\_b},
-\texttt{fixed\_b}, \texttt{rare}. Monte Carlo: \texttt{python3 adam/tools/cluster.py run -c 28 -t 9 -- python3
-adam/checks/t2\_mc.py}.
+\paragraph{Reproduction.} The script \path{adam/checks/t2_constants.py} prints every number of the note (the exact
+part uses a worker pool: run it on the cluster, about one minute on 28 cores) and writes
+\path{adam/results/t2_constants.json}, keys \texttt{table}, \texttt{beta2\_to\_1}, \texttt{beta2\_to\_0},
+\texttt{eps}, \texttt{exact\_scout}, \texttt{exact\_large\_b}, \texttt{fixed\_b}, \texttt{rare},
+\texttt{rare\_thresholds}, \texttt{rare\_binomial}; log of the last run in \path{adam/results/logs/t2_constants.log}.
+Monte Carlo: \path{adam/checks/t2_mc.py} (command in its docstring), results in \path{adam/results/t2_mc.json}.
 
 \end{document}

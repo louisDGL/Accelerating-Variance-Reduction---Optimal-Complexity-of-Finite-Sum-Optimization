@@ -18,7 +18,7 @@ Parts:
      minimizer; Adam (eps = 0, lattice noise) on a quadratic in dimension 1 and 2 converges to it;
   3. the expansion phi(G) = 1 - sigma^2 D / G^2 + O(G^-3) (Proposition "overshoot"), D = 1/2 + c - (3/2)(1-b2)/(1+b2);
   4. search over two-, three- and four-point laws and a grid of (b1, b2): non-monotone fields, several zeros;
-  5. targeted search of three zeros inside b1^2 < b2 (three-point laws, small b2);
+  5. targeted search of three zeros in a family of three-point laws, inside b1^2 < b2 (5) and outside (5b);
   6. explicit examples with three zeros: zeros on a fine grid, the three evaluators between the zeros, and Adam runs
      on F(w) = w^2/2 from two starting points (large and small step sizes, eps = 0 and eps > 0).
 
@@ -282,28 +282,35 @@ def make_laws(nrand, seed=1):
     return laws
 
 
+LB2_IN = [-6.0, -5.0, -4.0, -3.0, -2.5, -2.0, -1.5, -1.0]
+R_IN = [0.8, 0.9, 0.95, 0.99]
+LB2_OUT = [-3.0, -2.5, -2.0, -1.5, -1.0]
+R_OUT = [1.5, 2.0, 3.0]
+
+
 def targeted(args):
-    """Three-point laws -(1+gap) (p1 slightly above 1/2), -1 (p2), a3 > 0; b1 = r sqrt(b2); returns the cases with a
-    bump above zero followed by a dip below zero to the right of G = 1, with margin = min(bump, -dip)."""
-    seed, ndraw, K = args
+    """Three-point laws -(1+gap) (p1 above 1/2), -1 (p2), a3 > 0; b1 = r sqrt(b2); returns the cases with a bump
+    above zero followed by a dip below zero to the right of G = 1, with margin = min(bump, -dip).
+    K > 0: enumeration with K lags (small b1, b2 only); K = 0: phi_laplace."""
+    seed, ndraw, K, lb2s, rs, p1max = args
     rng = np.random.default_rng(seed)
     best = {}
     for _ in range(ndraw):
-        lb2 = float(rng.choice([-6.0, -5.0, -4.0, -3.0, -2.5, -2.0, -1.5, -1.0]))
+        lb2 = float(rng.choice(lb2s))
         b2 = 10.0 ** lb2
-        r = float(rng.choice([0.8, 0.9, 0.95, 0.99]))
+        r = float(rng.choice(rs))
         gap = math.exp(rng.uniform(math.log(0.01), math.log(2.0)))
-        p1 = rng.uniform(0.5, 0.62)
+        p1 = rng.uniform(0.5, p1max)
         p2 = rng.uniform(0.08, 0.45)
         p3 = 1 - p1 - p2
-        if p3 < 0.03:
+        if p3 < 0.03 or p1 * r >= 0.98:  # p_max b1 < sqrt(b2): the mean field is finite at the atoms
             continue
         a3 = ((1 + gap) * p1 + p2) / p3
         atoms = np.array([-(1 + gap), -1.0, a3])
         probs = np.array([p1, p2, p3])
         b1 = r * math.sqrt(b2)
         Gs = 1.0 + gap * np.concatenate([np.geomspace(1e-5, 0.5, 120), np.linspace(0.502, 0.9995, 120)])
-        ph = phi_enum(Gs, atoms, probs, b1, b2, K)
+        ph = phi_enum(Gs, atoms, probs, b1, b2, K) if K > 0 else phi_laplace(Gs, atoms, probs, [b1], b2)[0]
         i = int(np.argmax(ph[:120]))
         if ph[i] <= 0:
             continue
@@ -529,20 +536,29 @@ def main():
     # ---- 5. targeted search inside b1^2 < b2 ---------------------------------------------------------------------
     print("== 5. targeted search of three zeros with b1 = r sqrt(b2), r < 1 (three-point laws) ==")
     ndraw = int(os.environ.get("T1_NDRAW", "2500"))
-    parts = pool.map(targeted, [(100 + i, ndraw, 5) for i in range(nproc)])
-    best = {}
-    for part in parts:
-        for key, v in part.items():
-            if key not in best or v["margin"] > best[key]["margin"]:
-                best[key] = v
-    for key in sorted(best):
-        v = best[key]
-        print(f"   b2=1e{v['log10_b2']:g} r={v['r']}: best margin {v['margin']:.4f} (bump {v['bump']:+.4f}, dip {v['dip']:+.4f}) "
-              f"atoms {np.round(v['atoms'], 4).tolist()} probs {np.round(v['probs'], 4).tolist()}")
-    tested = sorted({(lb2, r) for lb2 in (-6.0, -5.0, -4.0, -3.0, -2.5, -2.0, -1.5, -1.0) for r in (0.8, 0.9, 0.95, 0.99)})
-    none = [k for k in tested if k not in best]
-    print(f"   {nproc * ndraw} draws; no three-zero case found for (log10 b2, r) in {none}")
-    res["targeted"] = dict(draws=nproc * ndraw, best=[best[k] for k in sorted(best)], none=none)
+    nseeds = 16  # independent of the number of worker processes, so that the output is reproducible
+
+    def run_targeted(K, lb2s, rs, p1max, nd):
+        parts = pool.map(targeted, [(100 + i, nd, K, lb2s, rs, p1max) for i in range(nseeds)], chunksize=1)
+        best = {}
+        for part in parts:
+            for key, v in part.items():
+                if key not in best or v["margin"] > best[key]["margin"]:
+                    best[key] = v
+        for key in sorted(best):
+            v = best[key]
+            print(f"   b2=1e{v['log10_b2']:g} r={v['r']}: best margin {v['margin']:.4f} (bump {v['bump']:+.4f}, dip "
+                  f"{v['dip']:+.4f}) atoms {np.round(v['atoms'], 4).tolist()} probs {np.round(v['probs'], 4).tolist()}")
+        none = [k for k in sorted({(a, b) for a in lb2s for b in rs}) if k not in best]
+        print(f"   {nseeds * nd} draws; no three-zero case found for (log10 b2, r) in {none}")
+        return best, none
+
+    best, none = run_targeted(5, LB2_IN, R_IN, 0.62, ndraw)
+    res["targeted"] = dict(draws=nseeds * ndraw, best=[best[k] for k in sorted(best)], none=none)
+    print("== 5b. the same family with b1 = r sqrt(b2), r > 1 (unbounded steps; phi_laplace) ==")
+    ndraw_out = int(os.environ.get("T1_NDRAW_OUT", "450"))
+    best_out, none_out = run_targeted(0, LB2_OUT, R_OUT, 0.75, ndraw_out)
+    res["targeted_unbounded"] = dict(draws=nseeds * ndraw_out, best=[best_out[k] for k in sorted(best_out)], none=none_out)
 
     # ---- 6. explicit examples -----------------------------------------------------------------------------------
     print("== 6. explicit examples with three zeros ==")
@@ -555,13 +571,17 @@ def main():
         v = max(best.values(), key=lambda q: q["margin"] * (1.0 if q["b2"] < 1e-3 else 30.0))
         ex.append(study_example("B2: best targeted case", v["atoms"], v["probs"], v["b1"], v["b2"], pool, K_enum=6,
                                 eps_run=1e-5))
+    if best_out:
+        v = max(best_out.values(), key=lambda q: q["margin"] * (1.0 if q["b2"] < 0.02 else 3.0))
+        ex.append(study_example("C: b1^2 > b2 (unbounded steps), best targeted case", v["atoms"], v["probs"], v["b1"],
+                                v["b2"], pool, K_enum=11, eps_run=1e-4))
     seen = set()
     for mm in sorted(multi, key=lambda q: (q["b1"] ** 2 >= q["b2"], -q["b2"])):
         key = (mm["b1"], mm["b2"])
         if key in seen or len(seen) >= 2:
             continue
         seen.add(key)
-        ex.append(study_example("C: from the search", mm["atoms"], mm["probs"], mm["b1"], mm["b2"], pool, K_enum=11,
+        ex.append(study_example("D: from the search", mm["atoms"], mm["probs"], mm["b1"], mm["b2"], pool, K_enum=11,
                                 eps_run=1e-4))
     res["examples"] = ex
     res["seconds"] = time.time() - t_start
