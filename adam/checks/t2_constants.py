@@ -232,8 +232,9 @@ def gauss_proxy_smax(b2, m2, cut=110.0):
     return 80.0
 
 
-def exact_phi(b1, b2, b, G, smin=-60.0, nz=None, target=0.2):
-    """Exact stationary mean field phi(G) = E[m/sqrt(v)] (eps = 0) for Exp(1)-1 batch means, via H9."""
+def exact_phi(b1, b2, b, G, smin=-60.0, nz=None, target=0.2, shift=0.0):
+    """Exact stationary mean field phi(G) = E[(m + shift)/sqrt(v)] (eps = 0) for Exp(1)-1 batch means, via H9
+    (shift = 0: Adam; shift = c kappa3/(2 sigma^2): the oracle skewness correction of the note)."""
     if nz is None:
         nz = GammaNoise(b, G)
     t0 = 2e-3 * max(1.0, b)
@@ -279,21 +280,21 @@ def exact_phi(b1, b2, b, G, smin=-60.0, nz=None, target=0.2):
         if np.any(Cm <= 0):
             raise RuntimeError("non-positive Laplace transform")
         logP = np.log(Cm).sum() - L * utail * m2
-        S = (w * A / Cm).sum() + wtail * G
+        S = (w * A / Cm).sum() + wtail * G + shift
         phi_int[i] = L ** 0.5 / math.sqrt(math.pi) * math.exp(logP) * S  # K(l) * l (ds) = l^{1/2}/sqrt(pi)
     end = abs(phi_int[-1])
-    left = 2 * G * math.exp(smin / 2) / math.sqrt(math.pi)  # int_{-inf}^{smin} (P -> 1, S -> G)
+    left = 2 * (G + shift) * math.exp(smin / 2) / math.sqrt(math.pi)  # int_{-inf}^{smin} (P -> 1, S -> G + shift)
     return h * phi_int.sum() + left, end
 
 
-def exact_zero(b1, b2, b, G0, target=0.2):
+def exact_zero(b1, b2, b, G0, target=0.2, shift=0.0):
     """Zero of the exact mean field by the secant method started at G0 and 1.1 G0 (target = s-step of the grid)."""
     Ga, Gb = G0, 1.1 * G0
-    fa = exact_phi(b1, b2, b, Ga, target=target)[0]
-    fb = exact_phi(b1, b2, b, Gb, target=target)[0]
+    fa = exact_phi(b1, b2, b, Ga, target=target, shift=shift)[0]
+    fb = exact_phi(b1, b2, b, Gb, target=target, shift=shift)[0]
     for _ in range(8):
         Gc = Gb - fb * (Gb - Ga) / (fb - fa)
-        fc = exact_phi(b1, b2, b, Gc, target=target)[0]
+        fc = exact_phi(b1, b2, b, Gc, target=target, shift=shift)[0]
         Ga, fa, Gb, fb = Gb, fb, Gc, fc
         if abs(Gb - Ga) < 1e-11 * abs(Gb):
             break
@@ -459,6 +460,14 @@ def task(spec):
         return {"b1": b1, "b2": b2, "x": x, "lam": lam_p, "ratio_exact": r, "ratio_exact_h05": r2,
                 "first_order": 1 - C / lam_p, "C": C, "h3_second": 1 - c / 2 * B / lam_p,
                 "deficit_ratio": (1 - r) / (C / lam_p) if r is not None else None, "sec": time.time() - t0}
+    if kind == "corrected":
+        # oracle skewness correction: zero of E[(m + B)/sqrt(v)], B = c kappa3/(2 sigma^2), Exp(1)-1 noise, b = 1
+        _, b1, b2 = spec
+        B = cfirst(b1, b2) * 2.0 / 2.0
+        z0 = exact_zero(b1, b2, 1, B)[0]
+        z1 = exact_zero(b1, b2, 1, -0.05 * B, shift=B)[0]
+        return {"b1": b1, "b2": b2, "B": B, "zero_adam": z0, "zero_corrected": z1, "ratio": z1 / z0,
+                "sec": time.time() - t0}
     if kind == "rarescan":
         # thresholds of accuracy of the first-order law 1 - C/lambda (Poisson limit): x = lambda/(1-beta2)
         _, b1, b2, C = spec
@@ -653,6 +662,8 @@ def main():
     for (b1, b2) in RARE_SET:
         C = table[f"{b1},{b2}"]["C"] if f"{b1},{b2}" in table else gauss_C(b1, b2)[2]
         tasks.append(("rarescan", b1, b2, C))
+    for (b1, b2) in [(0.9, 0.99), (0.0, 0.99), (0.9, 0.999)]:
+        tasks.append(("corrected", b1, b2))
     for (b1, b2) in [(0.9, 0.99), (0.9, 0.95)]:
         for b in [16, 64, 256]:
             for x in [0.5, 1.0, 3.0]:
@@ -670,7 +681,7 @@ def main():
             out = pool.map(task, tasks, chunksize=1)
     else:
         out = [task(t) for t in tasks]
-    groups = {"scout": [], "large": [], "fixedb": [], "rare": [], "rarescan": [], "binom": []}
+    groups = {"scout": [], "large": [], "fixedb": [], "rare": [], "rarescan": [], "binom": [], "corrected": []}
     for spec, r in zip(tasks, out):
         groups[spec[0]].append(r)
     print("\n== (2) exact zeros for Exp(1)-1 batch means, scout cases (scout = Monte Carlo of the brief)")
@@ -718,7 +729,12 @@ def main():
     for r in groups["binom"]:
         print(f"b1={r['b1']} b2={r['b2']} b={r['b']} x={r['x']}: p_eq/pi binomial={r['ratio_binom']:.6f} "
               f"Poisson={r['ratio_poisson']:.6f}  law 1-C(1-2pi)/lambda={r['law_binom']:+.6f}  1-C/lambda={r['law']:+.6f}")
-    RES.update({"rare_thresholds": groups["rarescan"], "rare_binomial": groups["binom"]})
+    print("\n== (6) oracle skewness correction m -> m + c kappa3/(2 sigma^2), Exp(1)-1 noise, b = 1")
+    for r in groups["corrected"]:
+        print(f"b1={r['b1']} b2={r['b2']}: zero of Adam's field {r['zero_adam']:.6e}, of the corrected field "
+              f"{r['zero_corrected']:.6e} (ratio {r['ratio']:+.4f}) [{r['sec']:.0f} s]")
+    RES.update({"rare_thresholds": groups["rarescan"], "rare_binomial": groups["binom"],
+                "oracle_correction": groups["corrected"]})
     RES.update({"exact_scout": groups["scout"], "exact_large_b": groups["large"], "fixed_b": groups["fixedb"],
                 "rare": groups["rare"]})
     with open(OUT, "w") as f:

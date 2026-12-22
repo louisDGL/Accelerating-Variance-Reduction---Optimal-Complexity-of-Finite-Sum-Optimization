@@ -284,8 +284,8 @@ def make_laws(nrand, seed=1):
 
 LB2_IN = [-6.0, -5.0, -4.0, -3.0, -2.5, -2.0, -1.5, -1.0]
 R_IN = [0.8, 0.9, 0.95, 0.99]
-LB2_OUT = [-3.0, -2.5, -2.0, -1.5, -1.0]
-R_OUT = [1.5, 2.0, 3.0]
+LB2_OUT = [-6.0, -5.0, -4.0, -3.0, -2.5, -2.0, -1.5, -1.0]
+R_OUT = [1.2, 1.5, 1.9]  # the heaviest atom has p1 > 1/2, and phi is finite at it only if p1 r < 1: r < 2
 
 
 def targeted(args):
@@ -555,8 +555,8 @@ def main():
 
     best, none = run_targeted(5, LB2_IN, R_IN, 0.62, ndraw)
     res["targeted"] = dict(draws=nseeds * ndraw, best=[best[k] for k in sorted(best)], none=none)
-    print("== 5b. the same family with b1 = r sqrt(b2), r > 1 (unbounded steps; phi_laplace) ==")
-    ndraw_out = int(os.environ.get("T1_NDRAW_OUT", "450"))
+    print("== 5b. the same family with b1 = r sqrt(b2), 1 < r < 2 (unbounded steps; phi_laplace; draws with p1 r >= 0.98 rejected) ==")
+    ndraw_out = int(os.environ.get("T1_NDRAW_OUT", "600"))
     best_out, none_out = run_targeted(0, LB2_OUT, R_OUT, 0.75, ndraw_out)
     res["targeted_unbounded"] = dict(draws=nseeds * ndraw_out, best=[best_out[k] for k in sorted(best_out)], none=none_out)
 

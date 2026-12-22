@@ -707,6 +707,120 @@ def job(args):
     log("done")
 
 
+# Refinement round (group R, added at 19:45 after C4 showed that a ratio-2 grid with another offset moved cov-SAGA from
+# 22 to 19 passes): for the leading families, the selected and the oracle lr times 2^(-1/2) and 2^(1/2), at every q,
+# are added to the existing grid (record read from the group file named here); the selection rules are re-applied
+# to the union and every changed selection is confirmed again on the five seeds.
+REFINE = {"SAGA-Muon": "A", "Adam(0.5,0.5)": "B", "Adam(0.9,0.9)": "B", "cov-SAGA": "C4", "cov-sign": "C2",
+          "cov-Adam(0.9,0.99)": "C2", "cov-Muon": "H"}
+
+
+def refine_job(args):
+    from multiprocessing import Pool
+    t_start = time.time()
+    setup()
+    logs = []
+
+    def log(s):
+        line = f"[{time.strftime('%H:%M:%S')}] {s}"
+        print(line, flush=True)
+        logs.append(line)
+
+    out_path = RES / "n3_mnist_R.json"
+    data = {"group": "R", "reference": G["ref"], "fref_used": G["fref"], "families": {}, "coarse": {},
+            "confirm": {}, "platform": platform.platform(), "numpy": np.__version__, "scipy": scipy.__version__,
+            "workers": args.workers}
+    recs = {}
+    for nm, g in REFINE.items():
+        f = RES / f"n3_mnist_{g}.json"
+        if f.exists():
+            fr = json.loads(f.read_text())["families"].get(nm)
+            if fr is not None:
+                recs[nm] = fr
+    log("refining " + ", ".join(recs))
+    tasks, new_cfgs = [], {}
+    for nm, fr in recs.items():
+        cooled = FAMILIES[nm]["cooled"]
+        have = {key(r["cfg"]) for r in fr["tuning_runs"]}
+        bases = [fr["selected"]] + ([fr["oracle"]] if cooled else [])
+        new = []
+        for b in bases:
+            for fct in (2 ** -0.5, 2 ** 0.5):
+                for q in (QS if cooled else (None,)):
+                    c = dict(b)
+                    c["lr"] = float(b["lr"] * fct)
+                    if q is not None:
+                        c["q"] = q
+                    if key(c) not in have and all(key(c) != key(x) for x in new):
+                        new.append(c)
+        new_cfgs[nm] = new
+        tasks += [(nm, c, s, PASSES if cooled else TUNE_PASSES, cooled) for c in new for s in TUNE_SEEDS]
+    tasks.sort(key=lambda t: -t[3])
+    res = {}
+    with Pool(args.workers) as pool:
+        t0 = time.time()
+        for r in pool.imap_unordered(_work, tasks, chunksize=1):
+            res[(r["name"], key(r["cfg"]), r["seed"])] = r
+        log(f"  {len(tasks)} refinement runs in {time.time() - t0:.0f} s")
+        todo = []
+        for nm, fr in recs.items():
+            cooled = FAMILIES[nm]["cooled"]
+            runs = list(fr["tuning_runs"])
+            for c in new_cfgs[nm]:
+                for s in TUNE_SEEDS:
+                    r = res[(nm, key(c), s)]
+                    runs.append({"cfg": c, "seed": s, "gap_at_16": r["gap_at_16"], "status": r["status"],
+                                 "passes_to": {str(t): pass_to(r["points"], t) for t in TARGETS},
+                                 "last": r["points"][-1] if r["points"] else None, "error": r.get("error"),
+                                 "refinement": True})
+            by = {}
+            for r in runs:
+                by.setdefault(key(r["cfg"]), []).append(r)
+            cfgs = {k: v[0]["cfg"] for k, v in by.items()}
+            sc = {k: float(np.median([x["gap_at_16"] if x["gap_at_16"] is not None and np.isfinite(x["gap_at_16"])
+                                      else np.inf for x in v])) for k, v in by.items()}
+            best = cfgs[min(sc, key=sc.get)]
+            nfr = dict(fr)
+            nfr["tuning_runs"], nfr["grid_size"], nfr["selected"] = runs, len(by), best
+            nfr["refined_configs"] = new_cfgs[nm]
+            nfr["scores16"] = sc
+            axis = sorted({c["lr"] for c in cfgs.values() if c.get("delta") == best.get("delta")})
+            nfr["selected_at_lr_edge"] = best["lr"] in (axis[0], axis[-1])
+            if cooled:
+                so = {k: float(np.median([np.inf if x["passes_to"]["1e-06"] is None else x["passes_to"]["1e-06"]
+                                          for x in v])) for k, v in by.items()}
+                orc = cfgs[min(so, key=lambda k: (so[k], sc[k]))]
+                nfr["oracle"], nfr["oracle_passes_1e-6"] = orc, so
+                oaxis = sorted({c["lr"] for c in cfgs.values() if c.get("delta") == orc.get("delta")})
+                nfr["oracle_at_lr_edge"] = orc["lr"] in (oaxis[0], oaxis[-1])
+                nfr["selected_at_q_edge"] = best["q"] in (QS[0], QS[-1])
+                nfr["oracle_at_q_edge"] = orc["q"] in (QS[0], QS[-1])
+            changed = key(best) != key(fr["selected"]) or (cooled and key(nfr["oracle"]) != key(fr["oracle"]))
+            nfr["refinement_changed_selection"] = changed
+            data["families"][nm] = nfr
+            log(f"  {nm}: selected {best} ({sc[key(best)]:.3g})" + (f", oracle {nfr['oracle']} "
+                f"({nfr['oracle_passes_1e-6'][key(nfr['oracle'])]})" if cooled else "") + (" CHANGED" if changed else ""))
+            if changed:
+                todo.append((nm, nm, best))
+                if cooled and key(nfr["oracle"]) != key(best):
+                    todo.append((nm + " [oracle]", nm, nfr["oracle"]))
+        tasks = [(lab, nm, c, s) for lab, nm, c in todo for s in SEEDS]
+        log(f"confirmation: {len(tasks)} runs")
+        out = list(pool.imap_unordered(_work, [(nm, c, s, PASSES, False) for (_, nm, c, s) in tasks], chunksize=1))
+        for (lab, nm, c, s) in tasks:
+            data["confirm"].setdefault(lab, {"family": nm, "cfg": c, "runs": []})
+        for r in out:
+            lab = next(lab for (lab, nm, c, s) in tasks if nm == r["name"] and key(c) == key(r["cfg"]))
+            rr = dict(r)
+            rr["points"] = compact_points(r["points"])
+            data["confirm"][lab]["runs"].append(rr)
+    data["timing_one_process"] = {}
+    data["wall_seconds"] = time.time() - t_start
+    data["log"] = logs
+    out_path.write_text(json.dumps(data, separators=(",", ":"), allow_nan=True) + "\n")
+    log("done")
+
+
 def setup(compute_ref=False):
     X, y = load()
     G["X"], G["y"] = X, y
@@ -738,7 +852,7 @@ def summarize(runs, shift=0.0):
 
 
 def merge(args):
-    parts = [RES / f"n3_mnist_{g}.json" for g in sorted(GROUPS)]       # later groups (C2) replace earlier ones
+    parts = [RES / f"n3_mnist_{g}.json" for g in sorted(list(GROUPS) + ["R"])]       # later groups (C2) replace earlier ones
     datas = [json.loads(p.read_text()) for p in parts if p.exists()]
     G["X"], G["y"] = load()
     ref = reference(compute=True)
@@ -912,6 +1026,8 @@ def main():
     j = sub.add_parser("job")
     j.add_argument("--group", choices=sorted(GROUPS), required=True)
     j.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
+    rj = sub.add_parser("refine")
+    rj.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
     m = sub.add_parser("merge")
     m.add_argument("--clean", action="store_true", help="delete the group files and the reference cache afterwards")
     sub.add_parser("report")
@@ -925,6 +1041,8 @@ def main():
         smoke(a)
     elif a.what == "job":
         job(a)
+    elif a.what == "refine":
+        refine_job(a)
     elif a.what == "merge":
         merge(a)
     else:

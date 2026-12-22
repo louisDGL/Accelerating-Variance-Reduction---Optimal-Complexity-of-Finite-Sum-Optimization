@@ -46,6 +46,8 @@ of $e\in[0,1000]$; \status{p} at first order in $1-\bt$, Remark~(iv)), and $eC(e
 \item \emph{Consequences}: Adam's bias relative to signum with the same $\bo$ is $0.042$, $0.38$, $1.32$, $2.05$ for
 $(\bo,\bt)=(0.9,0.999),(0.9,0.99),(0.9,0.95),(0.95,0.95)$ \status{n}; Adam sees only the own third cumulants
 $\E\xi_i^3$ \status{p}; the law is consistent with the published order $(1-\bt)/M$ and gives its leading constant;
+an oracle per-coordinate correction $m\to m+c\kappa_3/(2\sigma^2)$ cuts the bias of the mean field by a factor $12$--$115$
+\status{n} (untested in optimization, \status{h});
 rare events: the law $p_{eq}/\pi=1-C/(b\pi)$ is accurate to $10\%$ for $b\pi\ge0.69(1-\bt)$ when $\bt\ge0.99$ and
 $b\pi\ge1.12(1-\bt)$ when $\bt\in\{0.9,0.95\}$, and fails below $b\pi\approx(1-\bt)/2$, where the exact zero collapses
 \status{n}.
@@ -563,8 +565,14 @@ $\lambda$), and both agree to leading order.
 only through $\kappa_3/(\sigma^2b)$. A debiased step could replace $m$ by $m+c\,\widehat{\kappa_3}/(2\widehat{\sigma^2})$
 per coordinate, with running estimates of the second and third cumulants of the gradient noise: by the expansion
 \eqref{eq:h} (and $\E v^{-1/2}=\mu_2^{-1/2}(1+O(d))$, not proved here) the mean field then vanishes at $G=O(d^2)$
-instead of $G=c\kappa_3/(2\sigma^2)$, if the estimates are exact; their own noise and bias are not analysed. Compare the two-batch correction of Muon's bias in
-\path{theory/bias_law/notes/two_batch_correction.tex}. Not tested here.
+instead of $G=c\kappa_3/(2\sigma^2)$, if the estimates are exact; their own noise and bias are not analysed.
+\status{n} With the exact cumulants (oracle), $\mathrm{Exp}(1)-1$ noise and $b=1$, the zero of
+$\E[(m+c\kappa_3/(2\sigma^2))/\sqrt v]$ computed from \eqref{eq:exact} is $-6.14\times10^{-4}$ against Adam's
+$8.65\times10^{-3}$ at $(0.9,0.99)$, $-7.50\times10^{-4}$ against $9.35\times10^{-3}$ at $(0,0.99)$, and
+$-8.58\times10^{-6}$ against $9.83\times10^{-4}$ at $(0.9,0.999)$: the bias drops by a factor $12$--$14$ at
+$1-\bt=10^{-2}$ and $115$ at $10^{-3}$, and changes sign, consistent with the residual of order $(1-\bt)^2$ left by
+Theorem~\ref{thm:second}. Compare the two-batch correction of
+Muon's bias in \path{theory/bias_law/notes/two_batch_correction.tex}. Not tested on an optimization problem.
 
 \section{Monte Carlo confirmation of the exact mean field \status{n}}\label{sec:mc}
 
@@ -611,7 +619,8 @@ H5: not addressed here).
 part uses a worker pool: run it on the cluster, about one minute on 28 cores) and writes
 \path{adam/results/t2_constants.json}, keys \texttt{table}, \texttt{beta2\_to\_1}, \texttt{beta2\_to\_0},
 \texttt{eps}, \texttt{exact\_scout}, \texttt{exact\_large\_b}, \texttt{fixed\_b}, \texttt{rare},
-\texttt{rare\_thresholds}, \texttt{rare\_binomial}; log of the last run in \path{adam/results/logs/t2_constants.log}.
+\texttt{rare\_thresholds}, \texttt{rare\_binomial}, \texttt{rare\_h11}, \texttt{lattice\_two\_point},
+\texttt{oracle\_correction}; log of the last run in \path{adam/results/logs/t2_constants.log}.
 Monte Carlo: \path{adam/checks/t2_mc.py} (command in its docstring), results in \path{adam/results/t2_mc.json}.
 
 \end{document}

@@ -4,7 +4,9 @@
 \begin{document}
 \begin{center}
 {\large\bfseries T3. Adam's first-order law under discrete (lattice) minibatch noise}\\[2pt]
-{\small Adam study, note of agent T3, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.\\
+{\small Adam study, note of agent T3, 22 December 2026. Not reviewed by the study: to be attacked in the
+contradiction phase.\\ One referee pass by a sub-agent of the author (14 minutes, statements tagged \status{p} only): no
+error found, four minor remarks applied.\\
 Numbers: \texttt{adam/checks/t3\_lattice.py} $\to$ \texttt{adam/results/t3\_lattice.json}.}
 \end{center}
 
@@ -19,18 +21,23 @@ samples $\zeta$ ($\E\zeta=0$, variance $\sigma^2>0$, $\kappa_3=\E\zeta^3$), no c
 mean field $\phi_b$ is continuous, negative below and positive above the window
 $b\,G\in C(\bo,\bt)\kappa_3/\sigma^2\pm C_A\sigma\,b^{-1}\log^3(eb)$; so every zero satisfies
 $b\,G^\st_b=C(\bo,\bt)\,\kappa_3/\sigma^2+O(b^{-1}\log^3b)$, lattice laws included. No convexity is used, so $\bo\ne\bt$ is
-covered. Constants are finite for each $\bt>0$ and not tracked in $\bt$ beyond the factor $\bt^{-5}$ of
-Lemma~\ref{lem:block}.
+covered. Constants are finite for each admissible pair and not tracked; they degenerate as $\bt\to0$ (factor
+$\bt^{-5}$ of Lemma~\ref{lem:block}), as $\bo^2\to\bt$ and as $\max(\bo,\bt)\to1$ (the proof uses
+$\approx\log b/\log(1/\max(\bo,\bt))$ blocks and $C_A$ grows like the cube of this number).
 \item \textbf{Proposition~\ref{prop:finite}} \status{p} (memory truncated at $k\ge2$ lags, every $\bo\in[0,1)$): same
-statement with remainder $b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$. Exact numerics \status{n}: the lattice term is of exact order
-$b^{-(k-1)/2}$ for $k=2,3,4,6$; so the exponent is attained for $k=2,3$.
+statement with remainder $b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$. Exact numerics \status{n} (two-point law, $\bt=0.5$,
+$\bo\in\{0,0.5\}$, $b\le30002$): the residue-dependent part of $b\,G_b^\st$ decays like $b^{-(k-1)/2}$ for $k=2,3,4,6$; so the
+exponent is attained for $k=2,3$.
 \item \textbf{Theorem~\ref{thm:B}} \status{p} ($\bt\to1$, any fixed noise law, batch size one included): every zero is
 $c\,\E\xi^3/(2\E\xi^2)+O((1-\bt)^2)$ with $c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}$: relative error $O(1-\bt)$, for lattice laws as
-well. The proof uses moments only.
+well. The proof uses moments only. Same law as Theorem ``fixedb'' of note T2 (written in parallel under
+moment hypotheses, zeros in a window); here bounded noise and the sign of $\phi$ on the whole line.
 \item \textbf{$\bt\to0$} (Section~\ref{sec:cross}): for $\bo=0$ Adam's mean field is \emph{exactly} that of sign descent
 on the noise $\xi+\tau W$, with $W$ a rescaled Student $t_2$ variable and $\tau^2=\bt v'/(1-\bt)$ \status{p}. The
 lattice is visible when $b\bt\lesssim(h/2\pi\sigma)^2$ and its trace decays like $(b\bt)^{-1/2}$ until
-$b\bt^2\approx(h/2\pi\sigma)^2$, then faster than any power \status{h}, \status{n}.
+$b\bt^2\approx(h/2\pi\sigma)^2$, then faster than any power \status{h}. The explicit equation \eqref{eq:heur} for the
+residue-dependent zero, which has no fitted parameter, reproduces the exact zeros within $0.021$ over
+$\bt\in[10^{-5},0.03]$, $9\le b\le30002$, and within $3\%$ of the lattice term at $b=30000$ \status{n}.
 \item Sampling without replacement: the factor $\frac{n-2b}{n-2}$ carries over when the batches of different steps are
 drawn independently \status{d} (exact duality \status{p}, numerics \status{n}); not settled for reshuffling \status{o}.
 \end{itemize}
@@ -40,10 +47,10 @@ drawn independently \status{d} (exact duality \status{p}, numerics \status{n}); 
 $\zeta$ is a real random variable with $|\zeta|\le M$, $\E\zeta=0$, $\E\zeta^2=\sigma^2>0$, $\kappa_3=\E\zeta^3$; the
 noises $\xi^{(j)}$, $j\ge0$ ($j$ = lag, $0$ the newest), are independent means of $b$ independent copies of $\zeta$.
 With $w_j=(1-\bo)\bo^j$, $u_j=(1-\bt)\bt^j$ and $g_j=G+\xi^{(j)}$,
-\[
-m=\sum_{j\ge0}w_jg_j,\qquad v=\sum_{j\ge0}u_jg_j^2,\qquad \Psi(y)=\frac{\sum_jw_jy_j}{(\sum_ju_jy_j^2)^{1/2}}\ \ (\Psi:=0\text{ if }\textstyle\sum_ju_jy_j^2=0),
-\qquad\phi_b(G)=\E\,\Psi\big((g_j)_j\big).
-\]
+\begin{gather*}
+m=\sum_{j\ge0}w_jg_j,\qquad v=\sum_{j\ge0}u_jg_j^2,\qquad \phi_b(G)=\E\,\Psi\big((g_j)_j\big)=\E\frac m{\sqrt v},\\
+\Psi(y)=\frac{\sum_jw_jy_j}{(\sum_ju_jy_j^2)^{1/2}}\qquad(\Psi:=0\ \text{if}\ \textstyle\sum_ju_jy_j^2=0).
+\end{gather*}
 $\Psi_k$, $\phi_{b,k}$ denote the same objects with the sums restricted to $j<k$ (weights not renormalized).
 Put $\kappa=\big(\sum_jw_j^2/u_j\big)^{1/2}$; it is finite if and only if $\bo^2<\bt$, and then
 $\kappa=(1-\bo)\big((1-\bt)(1-\bo^2/\bt)\big)^{-1/2}$.
@@ -75,7 +82,8 @@ $C_1=\frac16$, the constant of sign descent. Values (quadrature of the script, \
 $C(0,0.1)=0.15113$, $C(0,0.5)=0.10962$, $C(0,0.9)=0.038075$, $C(0.5,0.5)=0.083832$, $C(0.9,0.9)=0.022066$,
 $C(0.9,0.999)=4.9384\cdot10^{-4}$ (to compare with $c/2=4.9554\cdot10^{-4}$).
 
-\begin{remark}[a correction to hypothesis H2 of the brief]\status{p}
+\begin{remark}[hypothesis H2 of the brief at $\bt=0$; agrees with the corrections of 2026-12-22 in the brief and with
+note T2]\status{p}
 At $\bt=0$, $v=g_0^2$ and Adam's step is $m/|g_0|$, \emph{not} $\sign(m)$: for $\bo>0$ it is not signum, and
 $C(\bo,\bt)$ does not tend to the signum constant $\frac{1-\bo^2}{6(1+\bo+\bo^2)}$ of paper~I as $\bt\to0$
 (\status{n}: $C(0.5,10^{-9})=0.0204$ against $0.0714$; $C(0.9,10^{-9})=0.0030$ against $0.0117$). Only $\bo=0$ gives sign
@@ -87,8 +95,9 @@ and the independence of the lags, with $c(\mu)=\E e^{-\mu(G+\xi)^2}$, $a(\mu)=\E
 \[
 \phi_b(G)=\pi^{-1/2}\int_0^\infty\lambda^{-1/2}\Big[\sum_jw_j\frac{a(\lambda u_j)}{c(\lambda u_j)}\Big]\prod_kc(\lambda u_k)\,d\lambda
 \]
-(Tonelli applies to the positive and negative parts of $g_j$ separately when $\E[|m|v^{-1/2}]<\infty$, in particular
-when $\bo^2<\bt$). The script evaluates it on a grid of $\log\lambda$ whose step divides $\log(1/\bt)$; it agrees
+(Tonelli, applied to the positive and negative parts of each $g_j$, when $\sum_jw_j\E[|g_j|v^{-1/2}]<\infty$; in
+particular when $\bo^2<\bt$, since then $\sum_jw_j|g_j|\le\kappa\sqrt v$). The same formula is Proposition ``exact'' of
+note T2 (\texttt{t2\_first\_order\_law.tex}), proved there also for $\epsilon>0$. The script evaluates it on a grid of $\log\lambda$ whose step divides $\log(1/\bt)$; it agrees
 with a direct enumeration over 2 and 3 lags to $2.5\cdot10^{-15}$ (144 cases) and with a truncation at 400 lags to
 $6\cdot10^{-11}$.
 
@@ -160,7 +169,7 @@ $\big|\E f(X)-\int f\,\psie\big|\le C\,K_f\,(\varepsilon^k+\varepsilon^3)\,\Le^{
 $S$ and the constants of the class.
 \end{lemma}
 \begin{proof}
-Take $R=C'\sqrt{\Le}\ge 2S$ with $\Prob(|X|>R)\le\varepsilon^3$ and $\int_{|y|>R}|\psie|\le\varepsilon^3$ \textup{(E3)}; $\chi_R$ a
+Take $R=\max(C'\sqrt{\Le},2S)$ with $\Prob(|X|>R)\le\varepsilon^3$ and $\int_{|y|>R}|\psie|\le\varepsilon^3$ \textup{(E3)}; $\chi_R$ a
 smooth cut-off equal to $1$ on $B(0,R)$, supported in $B(0,2R)$, with derivatives bounded independently of $R$;
 $\Theta=\Theta_0((\cdot-y_0)/\varepsilon)$ with $\Theta_0\in C_c^\infty(B(0,2))$, $\Theta_0=1$ on $B(0,1)$. Write
 $f=F_1+F_2+F_3$, $F_1=f(1-\Theta)\chi_R$, $F_2=f\Theta\chi_R$, $F_3=f(1-\chi_R)$. $F_3$: both integrals are at most
@@ -233,14 +242,15 @@ Expand $\prod_l\varphi(1+\varepsilon a+\varepsilon^2\varrho)(z_l)$: $E_I=\sum F_
 (factor $\varepsilon\varphi a$), $S'$ (factor $\varepsilon^2\varphi\varrho$), the other blocks carrying $\varphi$;
 $F_{S,S'}(s)=\int\Psi_K(y)\,g_{S,S'}(y-s\ones)dy$. \emph{Parity:} $a$ is odd, $\varphi,\varrho$ even, $\Psi_K$ odd, so
 $F_{S,S'}(-s)=(-1)^{|S|+1}F_{S,S'}(s)$. \emph{Derivatives:} $F^{(r)}_{S,S'}(s)=(-1)^r\int\Psi_K(y)(\ones\cdot\nabla)^rg_{S,S'}(y-s\ones)dy$;
-$\ones\cdot\nabla=\sum_{l<I}D_l$ with $D_l=\ones_3\cdot\nabla_{z_l}$, and with $c_r$ the largest of
+$\ones\cdot\nabla=\sum_{l<I}D_l$ with $D_l=\ones_3\cdot\nabla_{z_l}$, and with $\ell_r\ge1$ the largest of
 $\int|D^m\varphi|,\int|D^m(\varphi a)|,\int|D^m(\varphi\varrho)|$, $m\le r$ ($D=\ones_3\cdot\nabla$), each of the $I^r$ monomials
-has $L^1$ norm at most $c_r^{r+|S|+|S'|}\varepsilon^{|S|+2|S'|}$ (the factors $\varphi$ not differentiated have integral $1$). So
+has $L^1$ norm at most $\ell_r^{r+|S|+|S'|}\varepsilon^{|S|+2|S'|}$ (the factors $\varphi$ not differentiated have integral $1$). So
 \begin{equation}\label{eq:der}
-|F_{S,S'}^{(r)}(s)|\le\kappa\,(c_rI)^r\,(c_r\varepsilon)^{|S|}(c_r\varepsilon^2)^{|S'|}\qquad(r\le 3).
+|F_{S,S'}^{(r)}(s)|\le\kappa\,(\ell_rI)^r\,(\ell_r\varepsilon)^{|S|}(\ell_r\varepsilon^2)^{|S'|}\qquad(r\le 3).
 \end{equation}
 \emph{Order $|S|+2|S'|\ge3$:} by \eqref{eq:der} with $r=0$ and $I\varepsilon\le1$, the sum of $|F_{S,S'}|$ is at most
-$\kappa\sum_{n+2n'\ge3}\frac{(c_0I\varepsilon)^n(c_0I\varepsilon^2)^{n'}}{n!\,n'!}\le e^{2c_0}\kappa(I\varepsilon)^3$.
+$\kappa\sum_{n+2n'\ge3}\frac{(\ell_0I\varepsilon)^n(\ell_0I\varepsilon^2)^{n'}}{n!\,n'!}\le e^{2\ell_0}\kappa(I\varepsilon)^3$
+(there are at most $I^{n+n'}/(n!\,n'!)$ pairs with $|S|=n$, $|S'|=n'$, and $I\varepsilon^2\le(I\varepsilon)^2$).
 \emph{Order $2$:} $(|S|,|S'|)=(2,0)$ or $(0,1)$: odd functions, so $|F(s)|\le|s|\sup|F'|\le C\kappa I\varepsilon^2|s|$; there are
 at most $I^2$ of them. \emph{Order $1$:} $S=\{l\}$, $S'=\emptyset$: even, so
 $|F(s)-F(0)|\le\frac12s^2\sup|F''|\le C\kappa I^2\varepsilon s^2$, and
@@ -254,10 +264,11 @@ bound; the second is \eqref{eq:der} with $r=0$ summed over $(S,S')\ne(\emptyset,
 \begin{lemma}[Gaussian side]\label{lem:gauss}\status{p}
 \textup{(i)} For every $S\ge1$ there is $c_0>0$, depending on $\bo,\bt,S$ only, such that for all $K\ge2$ (also
 $K=\infty$) and $0\le s\le S$: $\Phi^{(K)}(s)\ge c_0\,s$; in particular $J^{(K)}\ge c_0$, and $J\ge c_0$.
-\textup{(ii)} If $\bo^2<\bt$ and $K\ge6$: $|J^{(K)}-J|+|T^{(K)}-T|\le C(\bo^K+\bt^K)$.
+\textup{(ii)} For $K\ge6$ (every $\bo\in[0,1)$, $\bt\in(0,1)$): $|J^{(K)}-J|+|T^{(K)}-T|\le C(\bo^K+\bt^K)$.
 \end{lemma}
 \begin{proof}
-(i) $\Phi^{(K)}(s)=\sum_{j<K}w_j\E\,h_j(s+N_j)$ with $h_j(t)=t\,(u_jt^2+R_j)^{-1/2}$ and
+(i) For $K=\infty$ the expectation is finite for every $\bo$: $|y_j|v^{-1/2}\le u_j^{-1/2}$ for $j<3$, and the lags
+$j\ge3$ are independent of $v_3=\sum_{j<3}u_jy_j^2$, with $\E v_3^{-1/2}<\infty$. $\Phi^{(K)}(s)=\sum_{j<K}w_j\E\,h_j(s+N_j)$ with $h_j(t)=t\,(u_jt^2+R_j)^{-1/2}$ and
 $R_j=\sum_{i\ne j}u_i(s+N_i)^2$ independent of $N_j$. Each $h_j$ is odd and nondecreasing, and for such $h$ and
 $s\ge0$, $\E h(s+N)=\frac12\E[h(N+s)-h(N-s)]\ge0$ by the symmetry of $N$. Keep $j=0$:
 $\Phi^{(K)}(s)\ge\frac{w_0}2\E\int_{N_0-s}^{N_0+s}h_0'(t)dt$ with $h_0'(t)=R_0(u_0t^2+R_0)^{-3/2}$. On the event
@@ -285,8 +296,10 @@ Let $\beta=\max(\bo,\bt)$, $I=\max(2,\lceil\log b/(2\log(1/\beta))\rceil)$, $K=3
 $I\le C\Le$, $I\varepsilon\le1$ for $b\ge b_0$. Let $S=S_0$ of Lemma~\ref{lem:far}. For $|s|\le S$,
 Lemmas~\ref{lem:trunc}, \ref{lem:hybrid}, \ref{lem:expand}, \ref{lem:gauss}(ii) give, with $\hat s=-\varepsilon\kappa_3T/(6J)=\varepsilon\,C(\bo,\bt)\kappa_3$,
 \begin{equation}\label{eq:main}
-|\phi_b(s)-J(s-\hat s)|\le C_1\Le^3(\varepsilon+|s|)^3,\qquad
+\begin{gathered}
+|\phi_b(s)-J(s-\hat s)|\le C_1\Le^3(\varepsilon+|s|)^3,\\
 \phi_b(s)\ge c_0s-C_2\varepsilon\Le\ \ (0\le s\le S),\qquad\phi_b(s)\le c_0s+C_2\varepsilon\Le\ \ (-S\le s\le0);
+\end{gathered}
 \end{equation}
 the last two use the second bound of Lemma~\ref{lem:expand} and Lemma~\ref{lem:gauss}(i) (for $s<0$, oddness of
 $\Phi^{(K)}$). Let $|\hat s|\le C_3\varepsilon$, $A_1=2C_3+1$, $s_1=(c_0/(16C_1))^{1/2}\Le^{-3/2}$ and
@@ -357,7 +370,8 @@ $C_B$ depending only on $M_\xi/\sqrt{s_2}$ such that if $\delta\le\min(\delta_0,
 |G-\hat G|>C_B\sqrt{s_2}\,\delta^2\quad\Longrightarrow\quad\sign\phi(G)=\sign(G-\hat G).
 \]
 In particular $\phi$ (continuous) vanishes, and every zero is $c\,\E\xi^3/(2\E\xi^2)+O(\delta^2)$; since
-$c\ge\delta/2$ in this range, the relative error is $O(\delta)$ when $s_3\ne0$. Lattice laws are included.
+$c\ge\delta/2$ in this range, the relative error is at most $4C_B\,s_2^{3/2}\delta/|s_3|$ when $s_3\ne0$ (not uniform as
+the skewness tends to $0$). Lattice laws are included.
 \end{theorem}
 \begin{proof}
 Scale to $s_2=1$, $M=M_\xi$. If $G>M$ all $g_j>0$ and $\phi>0$; if $G<-M$, $\phi<0$; and $|\hat G|\le\delta M/2<M$. Let
@@ -389,6 +403,17 @@ $\delta\le\delta_0$. So $\sign\phi(G)=\sign(G-\hat G)$ when $|G-\hat G|>2C_7\del
 Lemma~\ref{lem:elem}(ii).
 \end{proof}
 
+\begin{remark}[overlap with note T2]
+Theorem ``fixedb'' of note T2 (\texttt{t2\_first\_order\_law.tex}, tagged \status{p} there; I read its statement after
+writing the proof above) gives the same law and the same remainder $O(\delta^2)$ under $\E\xi^{16}<\infty$ and
+$\bo\le\bt$, for the zeros in a fixed window $[-r,r]$, lattice laws included. What Theorem~\ref{thm:B} adds: the sign
+of $\phi$ on the whole line (so there is no zero elsewhere), constants depending on $M_\xi/\sqrt{s_2}$ only, any
+$\bo$ with $\delta\le\frac{1-\bo^2}2$; what it lacks: unbounded noise. Theorem ``second'' of note T2 gives the next term;
+for $\bo$ fixed and $\delta\to0$ its bracket reads
+$1+\delta\,[-\frac72+\frac34\kappa_4/\sigma^4-\frac34\kappa_5/(\sigma^2\kappa_3)]+o(\delta)$ (my specialization:
+$c\simeq\delta$, $\sum_ku_k^2\simeq\delta/2$, $\sum_kw_ku_k^2\simeq\delta^2$).
+\end{remark}
+
 \begin{remark}[batch size $b$ in Theorem~\ref{thm:B}]\status{d}
 For the mean of $b$ samples, $s_2=\sigma^2/b$, $s_3=\kappa_3/b^2$ and $\hat G=c\kappa_3/(2\sigma^2b)$, in agreement with
 $C(\bo,\bt)\sim c/2$ as $\bt\to1$ in Theorem~\ref{thm:A} (expand $V^{-1/2}$ in \eqref{eq:JT}: $J\to1$, $T\simeq-3c$).
@@ -401,10 +426,13 @@ not written.
 The proof uses the moments of $\xi$ and an exponentially small event only. Pushing the Taylor expansion to order
 $2n$ gives $\bar v^{1/2}\phi(G)=\Pi_n(G,\delta)+O(\delta^{n})$ with $\Pi_n$ a polynomial in $G$, $\bar v^{-1}$ and
 moments of $\xi$ (same argument, not written for $n>2$). So in this regime the arithmetic of the law is invisible to
-all orders in $\delta$. \status{n}, batch size one, the two-point law above and the same law convolved with
-$N(0,\frac14)$ (a density): $(G^\st/\hat G-1)/\delta$ equals $1.0081,1.0041,1.0008$ (lattice) and $0.6135,0.6123,0.6114$
-(density) at $\bt=0.99,0.995,0.999$, $\bo=0$; and $0.954,0.976,0.995$ against $0.607,0.611,0.611$ for $\bo=0.9$: same
-rate $O(\delta)$, limits that differ through the moments (the convolution changes $s_2$ and the fourth moment).
+all orders in $\delta$. \status{n}, batch size one, the two-point law of Section~\ref{sec:A}
+($\sigma^2=2$, $\kappa_3=2$, $\kappa_4=-6$, $\kappa_5=-30$) and the same law convolved with $N(0,\frac14)$ (a density;
+$\sigma^2=2.25$, same $\kappa_3,\kappa_4,\kappa_5$): $(G^\st/\hat G-1)/\delta$ equals $1.0081,1.0041,1.0008$ (lattice) and
+$0.6135,0.6123,0.6114$ (density) at $\bt=0.99,0.995,0.999$, $\bo=0$; and $0.954,0.976,0.995$ against
+$0.607,0.611,0.611$ for $\bo=0.9$. The second-order formula of note T2 quoted in the previous remark predicts the limits
+$-\frac72-\frac98+\frac{45}8=1.000$ and $-\frac72-\frac89+5=0.6111$: the lattice law follows the moment expansion at
+second order too, to the four digits available.
 \end{remark}
 
 \paragraph{Relation with the published expansions for Student's statistic.} As read in the literature note of the
@@ -448,7 +476,8 @@ $n$-th harmonic of the sawtooth by
 \[
 D(n\alpha),\qquad\alpha=\frac{2\pi\sigma\sqrt{b\bt}}h,\qquad D(x)=\E\big[xR\,K_1(xR)\big]=\int_0^\infty e^{-t}\prod_{j\ge0}\Big(1+\frac{x^2\bt^j}{2t}\Big)^{-1/2}dt,
 \]
-and suggests that $m=b\,G^\st_b$ solves, with $g_\beta=C(0,\bt)\kappa_3/\sigma^2$,
+and suggests that $m=b\,G^\st_b$ solves, with $g_\beta=C(0,\bt)\kappa_3/\sigma^2$ (the past lags are treated as
+Gaussian and centred, which needs $2\pi n\sqrt{\bt}\ll1$ for the harmonics that matter, i.e.\ $\bt$ small),
 \begin{equation}\label{eq:heur}
 m\simeq g_\beta-\sum_{n\ge1}\frac h{\pi n}\,D(n\alpha)\,\sin\frac{2\pi n(m+ba)}h .
 \end{equation}
@@ -465,7 +494,31 @@ and in the range $(h/2\pi\sigma)^2\ll b\bt$, $b\bt^2\ll(h/2\pi\sigma)^2$ the lat
 $-\frac{h^2}{2\sqrt2\,\pi^{3/2}\sigma\sqrt{b\bt}}\,\mathrm{Cl}_2\big(2\pi(g_\beta+ba)/h\big)$, with
 $\mathrm{Cl}_2(x)=\sum_n\sin(nx)/n^2$.
 
-\paragraph{Exact numerics \status{n}.} Two-point law ($h=3$, $\sigma^2=2$, $(h/2\pi\sigma)^2=0.114$), $\bo=0$. The
+\paragraph{Equation \eqref{eq:heur} against the exact zeros \status{n}.} Two-point law ($a=-1$, $h=3$,
+$\sigma^2=2$), $\bo=0$; \eqref{eq:heur} solved by bisection with $D$ computed by quadrature (mode \texttt{heur} of the
+script; 168 pairs $(b,\bt)$, $\bt\in\{10^{-5},10^{-4},3\cdot10^{-4},10^{-3},3\cdot10^{-3},0.01,0.03\}$,
+$b\in\{9,30,99,300,999,3000,9999,30000\}+\{0,1,2\}$). Values of $b\,G^\st_b-C$ for the residues $(0,1,2)$:
+\begin{center}\small
+\begin{tabular}{llll}
+\toprule
+$\bt$, $b$ & $b\bt$ & exact & solution of \eqref{eq:heur}\\
+\midrule
+$10^{-3}$, $300..302$ & $0.3$ & $(-0.1405,\,+0.5362,\,-0.5174)$ & $(-0.1386,\,+0.5354,\,-0.5162)$\\
+$10^{-3}$, $3000..3002$ & $3$ & $(-0.09182,\,+0.21822,\,-0.14132)$ & $(-0.09168,\,+0.21779,\,-0.14103)$\\
+$10^{-3}$, $30000..30002$ & $30$ & $(-0.03550,\,+0.06211,\,-0.03618)$ & $(-0.03545,\,+0.06200,\,-0.03612)$\\
+$0.03$, $300..302$ & $9$ & $(-0.03746,\,+0.08558,\,-0.05370)$ & $(-0.03552,\,+0.08302,\,-0.05224)$\\
+$0.03$, $30000..30002$ & $900$ & $(-2.93,\,+7.20,\,-4.50)\cdot10^{-4}$ & $(-2.85,\,+7.00,\,-4.39)\cdot10^{-4}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Largest $|\text{heuristic}-\text{exact}|$ over the eight values of $b$ and the three residues: $8\cdot10^{-4}$,
+$2.2\cdot10^{-3}$, $3.4\cdot10^{-3}$, $5.3\cdot10^{-3}$, $7.5\cdot10^{-3}$, $1.3\cdot10^{-2}$, $2.1\cdot10^{-2}$ for the seven
+values of $\bt$ in increasing order (reached at $b\le99$), for lattice terms of size up to $1.15$. At $b\approx30000$ the
+relative error on $b\,G^\st_b-C$ is at most $0.1\%$ for $\bt\le3\cdot10^{-4}$, $0.2\%$, $0.4\%$, $1.2\%$ and $2.8\%$ for
+$\bt=10^{-3},3\cdot10^{-3},0.01,0.03$: it grows about linearly in $\bt$, as expected from the Gaussian treatment of
+the past lags. So \eqref{eq:heur} is not proved but is quantitatively right in the crossover.
+
+\paragraph{The spread across residues \status{n}.} Same law ($(h/2\pi\sigma)^2=0.114$), $\bo=0$. The
 \emph{spread} is $\max-\min$ of $b\,G^\st_b$ over three consecutive $b$ (it is $2$ for sign descent, $0$ under the
 law). It depends on $b\bt$ only when $\bt\le3\cdot10^{-3}$:
 \begin{center}\small
@@ -485,7 +538,7 @@ lost at $b\bt\approx0.35$; beyond $b\bt\approx1$ the spread follows $0.632/\sqrt
 display with $\mathrm{Cl}_2$ evaluated at the three residues
 ($0.404\,(\mathrm{Cl}_2(0.348)+\mathrm{Cl}_2(1.747))=0.404\,(0.716+0.848)$), until the second smoothing lag acts
 ($\alpha\sqrt{\bt}\gtrsim1$, i.e.\ $b\bt^2\gtrsim0.1$), after which it falls faster. For fixed $\bt$ this means that
-the residue effect on $b\,G^\st_b$, relative to $C$, is still $4\%$ at $b=30000$ for $\bt=0.01$
+the residue effect on $b\,G^\st_b$, relative to $C$, is still $3.7\%$ at $b=30000$ for $\bt=0.01$
 ($b\,G^\st_b-C=(-2.9,+6.0,-3.6)\cdot10^{-3}$, $C=0.164$), $6\cdot10^{-5}$ for $\bt=0.1$, and below $10^{-9}$ for
 $\bt\ge0.5$. The constants of Theorem~\ref{thm:A} must therefore blow up as $\bt\to0$, at least like the threshold
 $b_0\gtrsim(h/2\pi\sigma)^2/\bt$.
@@ -530,7 +583,8 @@ $I\approx\log b$ only affect the logarithm).
 \item The dependence of $C_A,b_0$ on $\bt$ is not tracked (only $K_\ast\propto\kappa\bt^{-5}$ and $u_2^{-3/2}$ in
 Lemma~\ref{lem:trunc} are explicit; $c_0$ of Lemma~\ref{lem:gauss} is not).
 \item Open: $\bo^2\ge\bt$; the sharp remainder with infinite memory (numerics: $c_2/b$ without logarithm, lattice
-part beyond all powers); a proof of \eqref{eq:heur}; uniformity in $b$ of Theorem~\ref{thm:B}; reshuffling.
+part beyond all powers); a proof of \eqref{eq:heur} (numerically right within $3\%$ for $\bt\le0.03$) and its
+extension to $\bo>0$; uniformity in $b$ of Theorem~\ref{thm:B}; reshuffling.
 \item Not done: dimension $>1$ is immediate (coordinatewise) only for the mean field at a frozen gradient; $\epsilon>0$
 is not treated (it removes the singularity when $\epsilon\gg\sigma/\sqrt b$ and changes $C$).
 \end{enumerate}

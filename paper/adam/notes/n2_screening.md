@@ -5,10 +5,10 @@ completed 22 Dec 2026). Every statement below is a measurement on two synthetic 
 variants), with one instance draw each; nothing here is proved.
 
 Files: library `adam/lab/vradam.py`, script `adam/experiments/n2_screen.py`, results `adam/results/n2_screen.json`
-(compact form, 1.8-2 MB; top level: coarse pass on the paper's instances; key `fine`: refined pass on them; key `axis`:
-coarse pass on the axis-aligned control; key `axisfine`: refined pass on the control). Every table below is printed by
-`python3 adam/experiments/n2_screen.py table --md [--section fine|axis|axisfine]` (no section: coarse pass); the
-commands that produced the data are in Section 9.
+(compact form, 1.8-2 MB; top level: coarse pass on the paper's instances; key `fine`: refined pass on them; key
+`axis`: coarse pass on the axis-aligned control; key `axisfine`: refined pass on the control; key `qsweep`: cooldown
+sweep of Section 5.2). Every table below is printed by `python3 adam/experiments/n2_screen.py table --md [--section
+fine|axis|axisfine]` (no section: coarse pass); the commands that produced the data are in Section 9.
 
 **Summary.** (1) On the paper's two instances (Haar-rotated features), no table-fed Adam-type step beats the paper's
 own methods: the covariance-metric SAGA (15-18 passes to 1e-6) wins every cell, the SAGA-Muon recipe (21-33) is second
@@ -19,15 +19,17 @@ the SAGA estimator, constant learning rate) stays below 1e-6 from some pass on 0
 seeds in one cell; as written, 10/10 and 7/10 seeds at b = 16) are followed by a return above 1e-6: its constant-lr
 level is the lr^2 floor of H7 (i) (on the axis-aligned control at b = 16 the form as written stays below 1e-6 within
 300 passes, through a transient of its stale second moment, Section 6). (3) H7 (i) is confirmed where the runs are
-stationary (level / lr^2 constant within 12 % over a factor 4 in lr; exact on least squares by scale invariance); the
-geometric cooldown reaches rounding error only for some tuned configurations. H7 (ii) is confirmed for beta2 > 0
-(raw-v variant: linear convergence at a constant lr with a rate proportional to lr; at the largest lr tested, 1e-23 to
-2e-31 after 300 passes on softmax and on the axis-aligned control (except (0,0.9) on soft b = 16: 2.3e-12), 7.6e-16 to
-1.6e-7 and still decreasing on the rotated least squares instance), with one unexplained stall ((0,0.9) on ls b = 16).
-(4) On the axis-aligned control (same generators without the feature rotation) the picture flips: table-fed Adam-type
-steps and the fixed table metric are level with the covariance-metric SAGA (16 % fewer to 31 % more passes) and need
-1.2-1.7x fewer passes than the SAGA-Muon recipe (Section 6). The gain comes from diagonal preconditioning on
-coordinate-aligned conditioning, not from Adam's dynamics: the fixed table metric does as well.
+stationary (level / lr^2 constant within 12 % over a factor 4 in lr; exact on least squares by scale invariance); a
+geometric cooldown lr_0 q^t converges linearly down to rounding error for q above a sharp threshold q* (0.7 to 0.95 at
+the tuned lr_0, above 0.95 in 6 of 40 cases) and freezes below it; the 60-pass tuning picked q below q* in 13 of the
+20 cases on the paper's instances. H7 (ii) is confirmed for beta2 > 0 (raw-v variant: linear convergence at a constant
+lr with a rate proportional to lr; at the largest lr tested, 1e-23 to 2e-31 after 300 passes on softmax and on the
+axis-aligned control (except (0,0.9) on soft b = 16: 2.3e-12), 7.6e-16 to 1.6e-7 and still decreasing on the rotated
+least squares instance), with one unexplained stall ((0,0.9) on ls b = 16). (4) On the axis-aligned control (same
+generators without the feature rotation) the picture flips: table-fed Adam-type steps and the fixed table metric are
+level with the covariance-metric SAGA (16 % fewer to 31 % more passes) and need 1.2-1.7x fewer passes than the
+SAGA-Muon recipe (Section 6). The gain comes from diagonal preconditioning on coordinate-aligned conditioning, not
+from Adam's dynamics: the fixed table metric does as well.
 
 ## 1. Benchmark, methods, validations
 
@@ -417,16 +419,85 @@ lr of order 1e-3, hence its slowness at a constant lr.
 
 ### 5.2 H7 (i), geometric cooldown
 
-With the tuned (lr_0, q), the table-fed Adam steps (eps = 0) follow the schedule to rounding error (lowest rel <=
-1e-25 in 300 passes, median over the confirmation seeds) in 4 of the 20 (cell, (beta1, beta2)) cases of the refined
-pass ((0,0), (0,0.9), (0.9,0.9) on ls b = 1; (0.9,0.9) on soft b = 16) and in 6 of 20 in the coarse pass (the same
-plus (0,0) and (0.9,0.99) on soft b = 1). In the others the iterate freezes between 8e-18 and 4e-4 (e.g. soft b = 1:
-(0.9,0.9) 7.2e-11, (0.9,0.99) 6.0e-8, sign 6.5e-9; soft b = 16: (0,0.9) 1.5e-6; ls b = 16: (0.9,0.9) 1.4e-9; on ls b =
-16 the tuning picked q >= 0.95 for three pairs, which then stop at 2.4e-6-4.2e-4). The selection targets 1e-6 within
-60 passes, so a q that is too fast for later passes is not penalized; whether every pair converges linearly for q
-above a threshold (as Prop. schedule of the paper states for fixed-length steps) was NOT tested: it needs a q sweep at
-fixed lr_0 beyond 1e-9, which the tuning runs (stopped at 1e-9) do not provide. Status: **numerical, partial** (linear
-convergence to rounding error observed for some tuned configurations; freezing for others; no threshold measured).
+Tuned configurations. With the tuned (lr_0, q), the table-fed Adam steps (eps = 0) follow the schedule to rounding
+error (lowest rel <= 1e-25 in 300 passes, median over the confirmation seeds) in 4 of the 20 (cell, (beta1, beta2))
+cases of the refined pass ((0,0), (0,0.9), (0.9,0.9) on ls b = 1; (0.9,0.9) on soft b = 16) and in 6 of 20 in the
+coarse pass (the same plus (0,0) and (0.9,0.99) on soft b = 1). In the others the iterate freezes between 8e-18 and
+4e-4 (e.g. soft b = 1: (0.9,0.9) 7.2e-11, (0.9,0.99) 6.0e-8, sign 6.5e-9; soft b = 16: (0,0.9) 1.5e-6; ls b = 16:
+(0.9,0.9) 1.4e-9; on ls b = 16 the tuning picked q >= 0.95 for four pairs, three of which stop at 2.4e-6-4.2e-4). The
+selection targets 1e-6 within 60 passes, so a q that is too fast for later passes is not penalized.
+
+q sweep (key `qsweep`, one cluster job on 22 Dec; rule written in the docstrings of `qsweep` and `tracking_ratio`
+before the run): every adam-vr eps = 0 family of the two refined passes (paper's instances and axis-aligned control:
+40 (cell, pair) cases), at the lr_0 of its refined selection, q in {0.5, 0.55, ..., 0.95}, seeds 10-12, 300 passes
+from W_0 = 0, no stop. Tracking ratio of a run: slope of ln rel per pass over the last 100 passes before its first
+pass below 1e-25 (or before pass 300), starting no earlier than its first pass below 1e-8, divided by 2 ln q; 1 means
+that rel decreases as q^(2t), i.e. the error follows the lr^2 level down the schedule; 0 means frozen. q* = smallest q
+of the grid from which every larger q has a median ratio >= 0.8. A run that follows the schedule loses a factor q^600
+in rel over 300 passes (4.4e-14 at q = 0.95), so q = 0.95 can show tracking but not rounding error (those runs end at
+1e-18 to 7e-14). Printed by `python3 adam/experiments/n2_screen.py table --qsweep` (`--full` adds the whole grid):
+
+| cell | (beta1, beta2) | lr_0 | q selected by the tuning | q* | tracking ratio for q >= q* (medians) | largest median ratio for q < q* | lowest rel at q*: median (seeds <= 1e-25) | lowest rel at q = 0.95 | lowest rel at the selected q |
+|---|---|---|---|---|---|---|---|---|---|
+| ls-cond|b=1 | b=(0,0) | 0.07071 | 0.8 | 0.8 | 0.99-1.01 | 0.00 | 6.1e-30 (2/3) | 4.5e-15 | 6.1e-30 |
+| ls-cond|b=1 | b=(0.9,0.99) | 0.1414 | 0.9 | 0.95 | 1.00-1.00 | 0.00 | 3.6e-15 (0/3) | 3.6e-15 | 2.7e-12 |
+| ls-cond|b=1 | b=(0.9,0.999) | 0.07071 | 0.95 | 0.95 | 0.97-0.97 | 0.00 | 4.7e-16 (0/3) | 4.7e-16 | 4.7e-16 |
+| ls-cond|b=1 | b=(0.9,0.9) | 0.1 | 0.9 | 0.9 | 0.91-1.00 | 0.00 | 2.9e-27 (3/3) | 2.3e-15 | 2.9e-27 |
+| ls-cond|b=1 | b=(0,0.9) | 0.07071 | 0.9 | 0.9 | 0.97-0.98 | 0.00 | 6.4e-28 (3/3) | 1.2e-15 | 6.4e-28 |
+| soft-cond|b=16 | b=(0,0) | 0.2828 | 0.9 | 0.95 | 1.00-1.00 | 0.00 | 1.5e-15 (0/3) | 1.5e-15 | 4.8e-11 |
+| soft-cond|b=16 | b=(0.9,0.99) | 0.2828 | 0.95 | 0.95 | 1.00-1.00 | 0.00 | 1.1e-17 (0/3) | 1.1e-17 | 1.1e-17 |
+| soft-cond|b=16 | b=(0.9,0.999) | 1.6 | 0.95 | > 0.95 | — | 0.00 | — | 4.4e-07 | 4.4e-07 |
+| soft-cond|b=16 | b=(0.9,0.9) | 0.2 | 0.9 | 0.9 | 0.99-0.99 | 0.00 | 4.2e-30 (3/3) | 1.1e-16 | 4.2e-30 |
+| soft-cond|b=16 | b=(0,0.9) | 3.2 | 0.85 | 0.95 | 0.98-0.98 | 0.00 | 3.8e-14 (0/3) | 3.8e-14 | 1.6e-06 |
+| soft-cond|b=1 | b=(0,0) | 0.07071 | 0.75 | 0.8 | 0.97-1.03 | 0.00 | 1.8e-29 (3/3) | 3.1e-15 | 4.9e-10 |
+| soft-cond|b=1 | b=(0.9,0.99) | 1.131 | 0.8 | 0.9 | 0.98-1.00 | 0.00 | 8.7e-28 (3/3) | 7.4e-14 | 6.0e-08 |
+| soft-cond|b=1 | b=(0.9,0.999) | 0.8 | 0.9 | 0.95 | 0.99-0.99 | 0.01 | 6.8e-15 (0/3) | 6.8e-15 | 9.3e-13 |
+| soft-cond|b=1 | b=(0.9,0.9) | 0.2828 | 0.8 | 0.85 | 1.00-1.00 | 0.00 | 1.4e-29 (3/3) | 5.8e-15 | 7.4e-13 |
+| soft-cond|b=1 | b=(0,0.9) | 0.2 | 0.8 | 0.85 | 1.00-1.01 | 0.00 | 1.4e-29 (3/3) | 2.2e-15 | 3.6e-15 |
+| ls-cond|b=16 | b=(0,0) | 0.03536 | 0.95 | > 0.95 | — | 0.00 | — | 4.4e-04 | 4.4e-04 |
+| ls-cond|b=16 | b=(0.9,0.99) | 0.8 | 0.95 | 0.95 | 0.90-0.90 | 0.00 | 8.6e-16 (0/3) | 8.6e-16 | 8.6e-16 |
+| ls-cond|b=16 | b=(0.9,0.999) | 0.4 | 1 | > 0.95 | — | 0.00 | — | 7.8e-03 | — (q = 1) |
+| ls-cond|b=16 | b=(0.9,0.9) | 0.8 | 0.9 | 0.95 | 0.97-0.97 | 0.00 | 5.0e-15 (0/3) | 5.0e-15 | 3.9e-09 |
+| ls-cond|b=16 | b=(0,0.9) | 0.2828 | 0.95 | > 0.95 | — | 0.04 | — | 2.7e-06 | 2.7e-06 |
+| soft-axis|b=1 | b=(0,0) | 0.025 | 0.75 | 0.75 | 0.92-1.01 | 0.00 | 3.5e-29 (2/3) | 4.0e-16 | 3.5e-29 |
+| soft-axis|b=1 | b=(0.9,0.99) | 0.1414 | 0.7 | 0.7 | 0.99-1.02 | 0.00 | 1.5e-29 (2/3) | 1.2e-15 | 1.5e-29 |
+| soft-axis|b=1 | b=(0.9,0.999) | 0.1 | 0.9 | 0.9 | 0.96-3.04 | 0.00 | 3.9e-28 (3/3) | 3.1e-16 | 3.9e-28 |
+| soft-axis|b=1 | b=(0.9,0.9) | 0.07071 | 0.7 | 0.7 | 0.99-1.02 | 0.00 | 1.6e-29 (3/3) | 2.8e-16 | 1.6e-29 |
+| soft-axis|b=1 | b=(0,0.9) | 0.2 | 0.65 | 0.7 | 0.99-1.01 | 0.00 | 5.6e-30 (3/3) | 1.6e-15 | 1.0e-19 |
+| ls-axis|b=1 | b=(0,0) | 0.1 | 0.7 | 0.7 | 0.99-1.01 | 0.00 | 8.5e-30 (3/3) | 4.6e-15 | 8.5e-30 |
+| ls-axis|b=1 | b=(0.9,0.99) | 0.1414 | 0.7 | 0.7 | 0.99-1.01 | 0.00 | 1.9e-30 (3/3) | 3.7e-15 | 1.9e-30 |
+| ls-axis|b=1 | b=(0.9,0.999) | 0.1414 | 0.9 | 0.9 | 0.91-3.26 | 0.00 | 1.0e-28 (3/3) | 1.1e-15 | 1.0e-28 |
+| ls-axis|b=1 | b=(0.9,0.9) | 0.07071 | 0.7 | 0.7 | 1.00-1.01 | 0.00 | 3.1e-30 (3/3) | 1.0e-15 | 3.1e-30 |
+| ls-axis|b=1 | b=(0,0.9) | 0.07071 | 0.7 | 0.7 | 1.00-1.01 | 0.00 | 5.3e-31 (3/3) | 9.8e-16 | 5.3e-31 |
+| soft-axis|b=16 | b=(0,0) | 0.8 | 0.65 | 0.7 | 0.99-1.00 | 0.00 | 8.7e-31 (2/3) | 4.5e-15 | 4.3e-05 |
+| soft-axis|b=16 | b=(0.9,0.99) | 0.4 | 0.9 | 0.95 | 1.16-1.16 | 0.00 | 8.1e-17 (0/3) | 8.1e-17 | 1.4e-13 |
+| soft-axis|b=16 | b=(0.9,0.999) | 0.4 | 0.9 | > 0.95 | — | 0.00 | — | 7.2e-19 | 1.7e-08 |
+| soft-axis|b=16 | b=(0.9,0.9) | 0.8 | 0.7 | 0.75 | 1.00-1.01 | 0.00 | 1.0e-30 (3/3) | 2.5e-15 | 8.8e-12 |
+| soft-axis|b=16 | b=(0,0.9) | 0.8 | 0.7 | 0.75 | 1.00-1.00 | 0.00 | 8.1e-31 (3/3) | 2.8e-15 | 4.1e-09 |
+| ls-axis|b=16 | b=(0,0) | 0.5657 | 0.7 | 0.7 | 1.00-1.00 | 0.00 | 3.1e-31 (3/3) | 9.4e-15 | 3.1e-31 |
+| ls-axis|b=16 | b=(0.9,0.99) | 0.2 | 0.95 | 0.95 | 0.86-0.86 | 0.00 | 1.2e-18 (0/3) | 1.2e-18 | 1.2e-18 |
+| ls-axis|b=16 | b=(0.9,0.999) | 0.2828 | 0.95 | > 0.95 | — | 0.00 | — | 8.4e-13 | 8.4e-13 |
+| ls-axis|b=16 | b=(0.9,0.9) | 0.4 | 0.75 | 0.75 | 0.99-1.01 | 0.00 | 4.0e-31 (2/3) | 1.6e-15 | 4.0e-31 |
+| ls-axis|b=16 | b=(0,0.9) | 1.6 | 0.65 | 0.7 | 0.99-1.01 | 0.00 | 2.2e-31 (3/3) | 3.7e-14 | 9.5e-13 |
+
+- The transition is sharp in all 40 cases: the median tracking ratio is at most 0.04 for every q below q* and between
+  0.86 and 1.16 for every q >= q* (except 3.0 and 3.3 at q = 0.9 for (0.9,0.999) at b = 1 on the control, where the
+  run outpaces the schedule before reaching 1e-25). Above the threshold the convergence is linear at the rate set by
+  the schedule, down to rounding error when q* <= 0.9 (medians 3e-27 to 2e-31 at q*, with 2 or 3 of the 3 seeds below
+  1e-25); below it the iterate freezes.
+- q* at the tuned lr_0: on the rotated instances 0.8 (2 cases), 0.85 (2), 0.9 (4), 0.95 (8) and above 0.95 (4:
+  (0.9,0.999) on soft b = 16; (0,0), (0,0.9) and (0.9,0.999) on ls b = 16); on the axis-aligned control 0.7 (10
+  cases), 0.75 (4), 0.9 (2: (0.9,0.999) at b = 1), 0.95 (2: (0.9,0.99) at b = 16) and above 0.95 (2: (0.9,0.999) at b
+  = 16). For beta1 = 0.9 the threshold never decreases with beta2, and for every (loss, b, pair) it is at least as
+  high on the rotated instance as on its axis-aligned control (each at its own tuned lr_0).
+- The 60-pass tuning picked q below q* (or q = 1) in 13 of the 20 rotated cases and 8 of the 20 control cases. On the
+  rotated instances the refined confirmation runs that reach rounding error are exactly the four tuned configurations
+  with q* <= q <= 0.9, and the three with q = 0.95 >= q* follow the schedule to 4.3e-16, 8.1e-18 and 2.8e-16 (ls b = 1
+  (0.9,0.999), soft b = 16 (0.9,0.99), ls b = 16 (0.9,0.99)).
+
+Status: **numerical, confirmed at the tuned lr_0**: linear convergence down the schedule to rounding error above a
+threshold q*, freezing below it. Limits: one lr_0 per case (the dependence of q* on lr_0 was not measured), 3 seeds,
+resolution 0.05 in q, 300 passes (for q* > 0.95 the sweep only says that 0.95 is below the threshold).
 
 ### 5.3 H7 (ii), raw second moment: linear convergence at a constant learning rate
 
@@ -616,9 +687,10 @@ Status: **numerical**, one instance draw per loss, n = 200, K x d = 8 x 40, kapp
   neither reaches 1e-6 in 300 passes on ls b = 16), and on the control instances it is slower than p = 1/2 in every
   cell (20.0-30.9 against 19.0-23.9 passes); not run in the refined passes.
 - **H7**: (i) floor ~ lr^2 confirmed where stationary, exact scale invariance on least squares checked to rounding;
-  geometric cooldown: linear convergence to rounding error for some tuned configurations, freezing between 8e-18 and
-  4e-4 for others, threshold not measured; (ii) confirmed for beta2 > 0 (linear convergence at a constant lr, rate ~
-  lr), one unexplained stall ((0,0.9) on ls b = 16).
+  geometric cooldown: linear convergence down the schedule to rounding error for q >= q*, freezing below, with a sharp
+  threshold q* between 0.7 and 0.95 at the tuned lr_0 (above 0.95 in 6 of 40 cases), which the 60-pass tuning often
+  misses; (ii) confirmed for beta2 > 0 (linear convergence at a constant lr, rate ~ lr), one unexplained stall
+  ((0,0.9) on ls b = 16).
 - **Worth a full benchmark, with a narrow claim**: SAGA preconditioned by the diagonal of the table's per-sample second
   moments, either fixed per pass (C, p = 1/2) or adaptive with the raw second moment (B, beta2 in [0.9, 0.99],
   constant lr, no schedule; linear convergence by H7 (ii)). On coordinate-aligned conditioning it matches the
@@ -658,7 +730,9 @@ Status: **numerical**, one instance draw per loss, n = 200, K x d = 8 x 40, kapp
    1e-13-1e-14. The sign control was not rerun through vr_muon (bitwise identical, Section 1).
 8. AdamSAGA is identified with method (A) at (0.9, 0.999) and a constant lr as reported by the draft literature note
    `paper/adam/notes/lit_vr_adaptive.md`; N2 did not open arXiv:2307.12615 itself (unverified by N2).
-9. Unreviewed: no other agent has rerun these results yet.
+9. The cooldown sweep (Section 5.2) uses one lr_0 per case (the tuned one), 3 seeds, q steps of 0.05 and a tracking
+   criterion (median ratio >= 0.8) fixed before the run; the dependence of q* on lr_0 is not measured.
+10. Unreviewed: no other agent has rerun these results yet.
 
 ## 9. Reproduction and compute
 
@@ -682,9 +756,13 @@ deterministic given its seeds (same numbers on any node up to BLAS rounding); th
     python3 adam/experiments/n2_screen.py merge-axis adam/results/n2_part_xa.json adam/results/n2_part_xb.json
     run --fine --fine-from axis --cells CELL --out adam/results/n2_part_xf_NAME.json    # CELL in soft-axis:1, ls-axis:1, soft-axis:16, ls-axis:16
     python3 adam/experiments/n2_screen.py merge-axisfine adam/results/n2_part_xf_*.json
+    # cooldown sweep (Section 5.2), one job: python3 adam/tools/cluster.py run -c 28 -t 9 -n n2qs -- ...
+    python3 adam/experiments/n2_screen.py qsweep --out adam/results/n2_part_qs.json
+    python3 adam/experiments/n2_screen.py merge-qsweep adam/results/n2_part_qs.json
     # tables
     python3 adam/experiments/n2_screen.py table --md [--section fine|axis|axisfine]
     python3 adam/experiments/n2_screen.py table --h7 [--section fine|axis|axisfine]
+    python3 adam/experiments/n2_screen.py table --qsweep [--full]
     python3 adam/experiments/n2_screen.py validate
 
 Notes: the coarse pass of 21 Dec was run before the family "AdamSAGA as written" existed (a rerun adds that family; the
@@ -693,6 +771,5 @@ the existing file was added afterwards from the per-pass traces of the part file
 computes it directly. The versioned file keeps, for each tuning point, the score and the number of tuning seeds that
 reached 1e-6 or diverged (not the per-seed passes) to stay under 2 MB.
 
-Compute: 21 Dec (predecessor) 3 jobs of 28 cores, 336 s of computation, about 3 core-hours with start-up; 22 Dec 8 jobs
-of 28 cores (at most 4 at a time), 779 s of computation, about 7 core-hours with start-up. Local work: checks of at most
+Compute: 21 Dec (predecessor) 3 jobs of 28 cores, 336 s of computation, about 3 core-hours with start-up; 22 Dec 9 jobs of 28 cores (at most 4 at a time), 849 s of computation, about 7.5 core-hours with start-up. Local work: checks of at most
 two minutes, one process.

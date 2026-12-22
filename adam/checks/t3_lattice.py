@@ -26,6 +26,8 @@ Usage (from the repository root):
                                                #   -> adam/results/t3_lattice.json
     python3 adam/checks/t3_lattice.py wor      # sampling without replacement (appends to the same JSON; run after `run`)
     python3 adam/checks/t3_lattice.py all      # run, then wor
+    python3 adam/checks/t3_lattice.py heur     # heuristic lattice equation of the note against the exact zeros
+                                               #   (appends to the same JSON; run after `run`)
     python3 adam/checks/t3_lattice.py report   # prints the tables from the JSON
 Option `--workers N` (default 2) sets the size of the process pool of `run` and `all` (about 40 core-minutes in
 total; on the cluster: python3 adam/tools/cluster.py submit -c 16 -t 40 -n t3_lattice -- python3
@@ -213,6 +215,83 @@ def lattice_term_heuristic(b, beta2, gstar, h=3.0, sigma=math.sqrt(2.0), a0=-1.0
         kap = kappa_damping(2.0 * math.pi * n * sigma * math.sqrt(b * beta2) / h)
         tot -= h / (math.pi * n) * kap * math.sin(2.0 * math.pi * n * (gstar + b * a0) / h)
     return tot
+
+
+def damping_full(xs, beta2, lags=None):
+    """D(x) = E[x R K_1(x R)], R^2 = sum_{j < lags} beta2^j N_j^2 (lags=None: all j >= 0), by the identity
+    x K_1(x) = int_0^inf exp(-t - x^2/(4t)) dt:  D(x) = int_0^inf e^(-t) prod_j (1 + x^2 beta2^j/(2t))^(-1/2) dt
+    (trapezoid in log t). Damping of a lattice harmonic by the past lags (note, Section 5)."""
+    y = np.linspace(-36.0, 4.5, 811)
+    t = np.exp(y)
+    base = np.exp(-t) * t
+    out = []
+    xs = np.atleast_1d(np.asarray(xs, float))
+    for i0 in range(0, len(xs), 4000):
+        x2 = xs[i0:i0 + 4000, None] ** 2 / (2.0 * t[None, :])
+        logp = np.zeros_like(x2)
+        f, j = 1.0, 0
+        while (lags is None or j < lags) and float(x2.max()) * f > 1e-17:
+            logp -= 0.5 * np.log1p(x2 * f)
+            f *= beta2
+            j += 1
+        out.append((np.exp(logp) * base[None, :]).sum(axis=1) * (y[1] - y[0]))
+    return np.concatenate(out)
+
+
+def heuristic_zero(b, beta2, g_beta, target, h=3.0, sigma=math.sqrt(2.0), a0=-1.0):
+    """Root m (closest to `target`) of the heuristic equation of the note (beta1 = 0):
+    m = g_beta - sum_n (h/(pi n)) D(n alpha) sin(2 pi n (m + b a0)/h),  alpha = 2 pi sigma sqrt(b beta2)/h."""
+    alpha = 2.0 * math.pi * sigma * math.sqrt(b * beta2) / h
+    nmax = int(min(40000, max(400, 400.0 / alpha)))
+    n = np.arange(1, nmax + 1)
+    coef = h / (math.pi * n) * damping_full(n * alpha, beta2)
+    F = lambda m: m - g_beta + float(coef @ np.sin(2.0 * math.pi * n * (m + b * a0) / h))
+    ms = np.linspace(-2.6, 2.6, 261)
+    fs = np.array([F(m) for m in ms])
+    roots = []
+    for i in range(len(ms) - 1):
+        if fs[i] * fs[i + 1] < 0:
+            lo, hi, flo = ms[i], ms[i + 1], fs[i]
+            for _ in range(40):
+                mid = 0.5 * (lo + hi)
+                fm = F(mid)
+                if fm * flo > 0:
+                    lo, flo = mid, fm
+                else:
+                    hi = mid
+            roots.append(0.5 * (lo + hi))
+    return (min(roots, key=lambda r: abs(r - target)) if roots else float("nan")), len(roots), alpha
+
+
+def _heur_task(args):
+    b, beta2, C, zero = args
+    m, nroots, alpha = heuristic_zero(b, beta2, C, zero)
+    return dict(b=b, beta2=beta2, residue=b % 3, alpha=alpha, exact_bG=zero, heuristic_bG=m, C_gauss=C,
+                heuristic_roots=nroots)
+
+
+def run_heur(out_path, workers=2):
+    """Heuristic equation of the note against the exact zeros (beta1 = 0, beta2 <= 0.03); appends to the JSON."""
+    with open(out_path) as fh:
+        out = json.load(fh)
+    tasks = [(r["b"], r["beta2"], r["C_gauss"], _near(r, r["C_gauss"])) for r in out["rows"]
+             if r["tag"] in ("cross", "main") and r["beta1"] == 0.0 and r["beta2"] <= 0.03 and r["lags"] is None]
+    with Pool(workers) as pool:
+        rows = pool.map(_heur_task, tasks, chunksize=1)
+    out["heuristic"] = rows
+    with open(out_path, "w") as fh:
+        json.dump(out, fh, indent=0)
+    print("\n== heuristic lattice equation (note, Section 5) against the exact zeros, beta1 = 0 ==")
+    print("   columns: b, beta2, b*beta2, alpha, exact bG*-C, heuristic m-C, difference")
+    worst = {}
+    for r in sorted(rows, key=lambda r: (r["beta2"], r["b"])):
+        e, hh = r["exact_bG"] - r["C_gauss"], r["heuristic_bG"] - r["C_gauss"]
+        key = r["beta2"]
+        worst[key] = max(worst.get(key, 0.0), abs(e - hh))
+        print("b=%5d beta2=%7.0e b*beta2=%8.3g alpha=%8.3g  exact %+.4e  heuristic %+.4e  diff %+.2e  roots=%d" % (
+            r["b"], r["beta2"], r["b"] * r["beta2"], r["alpha"], e, hh, hh - e, r["heuristic_roots"]))
+    for key in sorted(worst):
+        print("beta2=%g: largest |heuristic - exact| over the grid of b: %.3e" % (key, worst[key]))
 
 
 def _task(args):
@@ -421,6 +500,8 @@ if __name__ == "__main__":
         run_wor(os.path.join("adam", "results", "t3_lattice.json"))
     elif mode == "wor":
         run_wor(os.path.join("adam", "results", "t3_lattice.json"))
+    elif mode == "heur":
+        run_heur(os.path.join("adam", "results", "t3_lattice.json"), workers)
     elif mode == "report":
         with open(os.path.join("adam", "results", "t3_lattice.json")) as fh:
             report(json.load(fh))

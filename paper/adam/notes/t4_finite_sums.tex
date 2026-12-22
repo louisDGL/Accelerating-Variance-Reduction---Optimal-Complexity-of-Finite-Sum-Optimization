@@ -54,12 +54,14 @@ $416$, $643$ against $651$), and the power $\frac12$ is up to $4.5$ times worse 
 (Table~\ref{tab:kappa}). With the step $1/(4R_P^2)$ and no tuning, SAGA in the metric read off the table (power $1$,
 refreshed once per pass) reaches the rounding level $10^{-29}$ in 80 passes on ls-cond (axis), where SAGA is at
 $5.6\cdot10^{-2}$ after 100 passes and the power $\frac12$ (frozen) at $6.9\cdot10^{-8}$; no gain on rotated features.
-\item \status{n} Constant learning rate, $\epsilon=0$: the floor of $\nF{W-W_\ast}^2$ is $29$--$43\,\eta^2$ (medians,
-$\eta=10^{-2},10^{-3}$; sign steps $89$--$100\,\eta^2$) on a small least-squares instance ($n=40$). Geometric cooldowns
-$\eta_t=\eta_0q^{t/n}$ under independent sampling stay on schedule ($\nF{W_t-W_\ast}^2\le10^3\eta_t^2$ after 150 passes) for
-every tested $q\ge0.58$ per pass at $n=160$, and at $n=40$ for $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign steps) and $q\ge0.82$
-($(0.9,0.99)$); the last threshold sits at the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c), $q>\bt^{n/2}=0.818$
-(Table~\ref{tab:floor}). An incremental update of the table mean has a rounding floor ($\approx10^{-32}$ here) that mimics a
+\item \status{n} Constant learning rate, $\epsilon=0$: the floor of $\nF{W-W_\ast}^2$ is $28.6$--$43.2\,\eta^2$ (medians,
+$\eta=10^{-2},10^{-3}$; sign steps $89.3$--$100.2\,\eta^2$) on a small least-squares instance ($n=40$). Geometric cooldowns
+$\eta_t=\eta_0q^{t/n}$ under independent sampling (three seeds per $q$) stay on schedule
+($\nF{W_t-W_\ast}^2\le10^3\eta_t^2$ after 150 passes) for every tested $q\ge0.58$ per pass at $n=160$, and at $n=40$ for
+$q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign steps) and $q=0.82$ ($(0.9,0.99)$, which falls off at every tested $q\le0.78$);
+the last threshold brackets the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c), $q>\bt^{n/2}=0.818$, and its falls
+happen at about the same time for the three seeds, while those of $(0.9,0.9)$ and sign steps happen at seed-dependent times
+(Table~\ref{tab:floor}; heuristics \status{h} in Section~\ref{sec:adam}). An incremental update of the table mean has a rounding floor ($\approx10^{-32}$ here) that mimics a
 critical cooldown; the runs recompute the mean. \status{p} A geometric schedule cannot reach $W_\ast$ from a start
 farther than $B\eta_0/(1-r)$ in max norm (Proposition~\ref{prop:transient}).
 \end{enumerate}
@@ -308,7 +310,7 @@ the average over the sampled index, and certifies the mechanism, not the speed;
 $a/\epsilon$-like and the descent quadratic in the gradient);
 (iv) no lower bound on the floor is proved for $\bo>0$ (for $\bo=\bt=0$, sign steps, Proposition~\ref{prop:sign} (b) gives
 $\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$); the scale invariance below shows that the floor is exactly of order $\eta^2$ in
-law on least squares, but its constant could in principle be zero (numerically it is $29$--$43$ in squared distance,
+law on least squares, but its constant could in principle be zero (numerically it is $28.6$--$43.2$ in squared distance,
 Table~\ref{tab:floor});
 (v) on ridge softmax $\mu_\infty=\lambda$ (Corollary~\ref{cor:nfl}), so the certified constant is that of the $\ell_\infty$
 geometry, worse than the Euclidean one by the dimension factors of Section~\ref{sec:nfl}.
@@ -453,9 +455,11 @@ $\log V_\ast$ and $\log(\diag\nabla^2F(W_\ast)-\lambda)$ is $0.93$ to $0.99$ \st
 
 \section{Numbers on the instances of the paper (item 7)}\label{sec:num}
 
-All numbers come from \texttt{adam/checks/t4\_metric\_constants.py} (one run, 52 s on one core of a cluster node,
+All numbers come from \texttt{adam/checks/t4\_metric\_constants.py} (one run, 74 s on one core of a cluster node,
 2026-12-22; output \texttt{adam/results/t4\_metric\_constants.json}). The constants are deterministic functions of the
-instances (no error bar); the runs of Table~\ref{tab:floor} are single trajectories (seeds in the script).
+instances (no error bar); the runs of Table~\ref{tab:floor} and of the raw-metric check are few trajectories (one per
+entry at a constant learning rate and in the raw-metric check, three seeds per $q$ in the cooldown scan; seeds in the
+script), so their numbers have no error bars either.
 
 \paragraph{Metrics (item 7).} Table~\ref{tab:kappa}. Definitions: $R_P^2$ as in Proposition~\ref{prop:raw}~(c), exact
 for the diagonal and right metrics used here by Lemma~\ref{lem:losses}~(c); $\mu_P$ the smallest eigenvalue of
@@ -518,13 +522,13 @@ times slower than the polar one. The Adam certificate of Theorem~\ref{thm:adam} 
 $3\cdot10^{6}$ times slower than the polar certificate at $(0.9,0.999)$; its floor constant for $(0.9,0.9)$ is
 $1.0\cdot10^{14}$ to $1.4\cdot10^{16}$ on the six instances.
 On the small least-squares instance of Table~\ref{tab:floor} (nominal ages $A=n=40$) the certified floor constants of
-the squared objective gap are $C=2.3\cdot10^{9}$ for $(0.9,0.9)$ and $5.2\cdot10^{12}$ for $(0.9,0.99)$, while the
-measured squared distance at the floor is $29$ to $43$ times $\eta^2$ (medians; the objective gap is at most
+the objective gap are $C=2.3\cdot10^{9}$ for $(0.9,0.9)$ and $5.2\cdot10^{12}$ for $(0.9,0.99)$, while the
+measured squared distance at the floor is $28.6$ to $43.2$ times $\eta^2$ (medians; the objective gap is at most
 $(1+\lambda)/2$ times the squared distance there, $\max_i\norm{x_i}=1$): like F13, the theorem certifies the order
 $\eta^2$ and the mechanism, not the constant.
 
 \begin{table}[t]\centering\small
-\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $29$--$43\,\eta^2$). The certificates prove the mechanism, not the speed.}\label{tab:sign}
+\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $28.6$--$43.2\,\eta^2$). The certificates prove the mechanism, not the speed.}\label{tab:sign}
 \begin{tabular}{lrrrrrr}\toprule
 instance & $\Lm/L_{\max}$ & polar & sign & Adam $(0.9,0.9)$ & Adam $(0.9,0.999)$ & $C$, $(0.9,0.9)$\\\midrule
 ls-mem & 352 & $4.8\cdot10^{3}$ & $1.1\cdot10^{6}$ & $4.9\cdot10^{6}$ & $1.4\cdot10^{10}$ & $9.3\cdot10^{15}$\\
@@ -543,28 +547,31 @@ soft-cond (axis) & 7 & $1.0\cdot10^{5}$ & $7.2\cdot10^{5}$ & $3.3\cdot10^{6}$ & 
 \texttt{make\_matrix\_ls(n, d=6, K=3, kappa=100, alpha=1, seed=5)} with $n=40$ (and $n=160$ for the cooldown scan), batch
 one, independent uniform indices, bias corrections on, SAGA estimator ($\vartheta=1$) in $m$ and $v$, mean of the table
 recomputed at every iteration; the quantity is the squared \emph{distance} $\nF{W_t-W_\ast}^2$ (not the objective gap).
-At a constant learning rate and $\epsilon=0$ the floor divided by $\eta^2$ does not depend on $\eta$ (ratios of the
-medians $0.88$ to $1.13$ between $\eta=10^{-2}$ and $10^{-3}$, as Corollary~\ref{cor:laws}~(a) predicts), and it is $2.0$ to
+At a constant learning rate and $\epsilon=0$ the floor divided by $\eta^2$ is the same at $\eta=10^{-2}$ and $10^{-3}$ up
+to sampling noise (ratios of the medians $0.88$ to $1.13$, inside the 10--90\% spreads), as Corollary~\ref{cor:laws}~(a)
+predicts, and it is $2.0$ to
 $3.6$ times smaller with momentum and a second moment than for sign steps (medians $28.6$--$43.2$ against
 $89.3$--$100.2$). With
 $\epsilon>0$ the floor is unchanged while $\epsilon\ll\sqrt v$ ($\epsilon=10^{-8}$), lowered at $\epsilon=10^{-4}$
 ($\eta/\epsilon=10$), and gone at $\epsilon=10^{-2}$ ($\eta/\epsilon=0.1$: $4\cdot10^{-138}$ after $1500$ passes, the
 Euclidean SAGA-with-momentum regime of Section~\ref{sec:fixed}). Along geometric schedules $\eta_t=0.05\,q^{t/n}$ the runs
-follow $\nF{W_t-W_\ast}^2\approx C\eta_t^2$ with $C$ between $10^{-6}$ and $8\cdot10^2$ (down to $10^{-72}$ in 150 passes), or
+follow $\nF{W_t-W_\ast}^2\approx C\eta_t^2$ with $C$ between $10^{-6}$ and $9\cdot10^2$ (down to $10^{-72}$ in 150 passes), or
 fall off and freeze far above it; at $n=40$ every run with $q\ge0.70$ ($(0.9,0.9)$), $q\ge0.74$ (sign) and $q\ge0.82$
 ($(0.9,0.99)$) stays on schedule, and at $n=160$ every run with $q\ge0.58$, for the three pairs. The falls of $(0.9,0.99)$
-at $n=40$ start just below the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c), $q>0.99^{20}=0.818$ (mechanism (i) of
-Section~\ref{sec:adam}); those of $(0.9,0.9)$ and sign steps at $q\le0.66$ occur for some seeds and not others (mechanism
-(ii)). From the far start the pair $(0.9,0.99)$ already falls at $q=0.8$, with a total path $B\eta_0/(1-q^{1/n})=21$ far
-longer than $\nmax{W_0-W_\ast}=1.8$ (Proposition~\ref{prop:transient} does not apply).
+at $n=40$ occur at every tested $q\le0.78$, just below the condition $\rho>\bt$ of Theorem~\ref{thm:adam}~(c),
+$q>0.99^{20}=0.818$, and at about the same time for the three seeds (mechanism (i) of Section~\ref{sec:adam}); those of
+$(0.9,0.9)$ and sign steps at $q=0.62$--$0.66$ occur at seed-dependent times (end levels of the failing seeds more than
+eight orders of magnitude apart, up to $45$; at $q=0.58$ all seeds fall early, within a factor $410$), and near the boundary ($q=0.66$ and
+$q=0.70$) for one seed out of three (mechanism (ii)). From the far start the pair $(0.9,0.99)$ already falls at $q=0.8$, with a total path
+$B\eta_0/(1-q^{1/n})=21$ far longer than $\nmax{W_0-W_\ast}=1.8$ (Proposition~\ref{prop:transient} does not apply).
 
 \emph{An arithmetic artefact, for implementers.} With the incremental update of the mean table entry
 ($\bar z\leftarrow\bar z+(z_j^{\rm new}-z_j^{\rm old})/n$, the usual implementation) the mean carries rounding errors of
 the order of the unit roundoff times its initial size; they do not scale down with the iterate, break the scale
 invariance and stop every run at $\nF{W-W_\ast}^2\approx10^{-32}$ (near start). In a first version of these runs this
-floor made all cooldowns with $q\le0.78$ look unstable after 150 passes (for instance $(0.9,0.9)$, $q=0.7$: frozen at
-$1.6\cdot10^{-32}$ after pass 100 with the incremental mean, $1.7\cdot10^{-47}$ at pass 150 with the recomputed one; both
-runs in the JSON file). Runs meant to go below the rounding level of the initial gradients must recompute the mean, for
+floor made all cooldowns with $q\le0.78$ look unstable after 150 passes (for instance $(0.9,0.9)$, $q=0.7$, one seed:
+$4.1\cdot10^{-32}$ at pass 100 and $1.6\cdot10^{-32}$ at passes 125 and 150 with the incremental mean, against
+$3.3\cdot10^{-32}$, $3.5\cdot10^{-40}$ and $1.7\cdot10^{-47}$ with the recomputed one; both runs in the JSON file). Runs meant to go below the rounding level of the initial gradients must recompute the mean, for
 instance once per pass.
 
 \begin{table}[t]\centering\small
@@ -572,8 +579,8 @@ instance once per pass.
 rate, $\epsilon=0$, $60{,}000$ iterations ($1500$ passes) from $W_\ast+N(0,1)$; $\nF{W_t-W_\ast}^2/\eta^2$ over the second
 half (60 samples): median [10\%, 90\% quantiles]. Middle: $\epsilon>0$ at $\eta=10^{-3}$, $(\bo,\bt)=(0.9,0.99)$, median of
 the same ratio. Bottom: geometric schedules $\eta_t=0.05\,q^{t/n}$, 150 passes from $W_\ast+0.05\,N(0,1)$; number of seeds
-(out of 3) with $\nF{W_T-W_\ast}^2\le10^3\eta_T^2$ at the end. The runs that fail end frozen at $10^{-30}$ to $6\cdot10^{-4}$,
-those that pass at $10^{-26}$ to $10^{-72}$. The certified floor constants of Theorem~\ref{thm:adam}~(b) on this instance are
+(out of 3) with $\nF{W_T-W_\ast}^2\le10^3\eta_T^2$ at the end. The runs that fail end frozen between $5\cdot10^{-59}$ and
+$6\cdot10^{-4}$, those that pass between $9\cdot10^{-73}$ and $10^{-26}$. The certified floor constants of Theorem~\ref{thm:adam}~(b) on this instance are
 $10^{9}$ to $10^{13}$ (text).}\label{tab:floor}
 \begin{tabular}{llll}\toprule
 $(\bo,\bt)$ & $(0.9,0.9)$ & $(0.9,0.99)$ & $(0,0)$ (sign)\\\midrule
@@ -639,26 +646,29 @@ L-SVRG/SARAH is Sadiev et al.'s.
 \section{Algorithmic consequences}\label{sec:algo}
 
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
-\item \emph{What a constant-rate AdamSAGA can reach.} With $\epsilon=0$ it stops at a floor of order $\eta^2$
-(Theorem~\ref{thm:adam} (b) for permutation orders; exactly $\propto\eta^2$ in law on least squares,
-Corollary~\ref{cor:laws}; $29$--$43\,\eta^2$ in squared distance on the test instance, $2$ to $3$ times below sign steps). With
-$\epsilon>0$ it converges only once $\sqrt v\ll\epsilon$, where it is Euclidean SAGA with heavy-ball momentum at the step
-$\eta/\epsilon$, and only if that step is stable (Table~\ref{tab:floor}: converged at $\eta/\epsilon=0.1$, floor at
-$\eta/\epsilon=10$); its preconditioning is then gone. The 20-pass runs of AdamSAGA reported in (i) cannot distinguish
+\item \emph{What a constant-rate AdamSAGA can reach.} With $\epsilon=0$ its floor is at most of order $\eta^2$
+(\status{p} Theorem~\ref{thm:adam} (b), for permutation orders), exactly proportional to $\eta^2$ in law on least squares
+if the rescaled chain has an attracting stationary law (Corollary~\ref{cor:laws}~(a), \status{o}), and
+\status{n} $28.6$--$43.2\,\eta^2$ in squared distance on the test instance, $2.0$ to $3.6$ times below sign steps. With
+$\epsilon>0$ \status{d} it can converge only where $\sqrt v\ll\epsilon$, where it is Euclidean SAGA with heavy-ball
+momentum at the step $\eta/\epsilon$ (linearization at the unique fixed point of Proposition~\ref{prop:fixed}), and only if
+that step is stable (\status{n} Table~\ref{tab:floor}: converged at $\eta/\epsilon=0.1$, floor at $\eta/\epsilon=10$); its
+preconditioning is then gone. The 20-pass runs of AdamSAGA reported in (i) cannot distinguish
 these regimes.
 \item \emph{The recipe that keeps Adam's step and converges} is the paper's recipe for Muon: the table and a geometric
 cooldown of $\eta$ (Theorem~\ref{thm:adam} (c), Proposition~\ref{prop:scale}), with $\eta_0\ge(1-r)\nmax{W_0-W_\ast}/B$
 (Proposition~\ref{prop:transient}) and a cooldown slower than the memory of $v$, $q>\bt^{n/(2b)}$ per pass (mechanism (i)
-of Section~\ref{sec:adam}; on the test instance $(0.9,0.99)$ falls below $q=0.82$ at $n=40$ and holds down to $q=0.58$ at
+of Section~\ref{sec:adam}; on the test instance $(0.9,0.99)$ falls off for $q\le0.78$ and holds at $q=0.82$ at $n=40$, and holds down to $q=0.58$ at
 $n=160$). Prefer permutation orders, for which Theorem~\ref{thm:adam}~(c) is sure, and recompute the mean of the table
-once per pass. The momentum and the second moment lower the floor ($2$--$3$ times); at $n=40$ the pair $(0.9,0.9)$
-tolerated a slightly faster cooldown than sign steps ($q\ge0.70$ against $q\ge0.74$) and $(0.9,0.99)$ a slower one
+once per pass. The momentum and the second moment lower the floor ($2.0$--$3.6$ times); at $n=40$ the pair $(0.9,0.9)$
+tolerated (on the tested grid) a slightly faster cooldown than sign steps ($q\ge0.70$ against $q\ge0.74$) and $(0.9,0.99)$ a slower one
 ($q\ge0.82$).
 \item \emph{A diagonal metric pays only where the ill-conditioning is axis-aligned} (feature scales), which the paper's
 instances do not have (Table~\ref{tab:kappa}: at most a factor $1.09$). Where it is, the metric read off the table at
 power $1$ ($O(Kd)$ per step, no extra memory for a GLM; damping $10^{-3}$ to $10^{-1}$ of the largest entry; the
 $P$-orthogonal step on $\{\ones^\top W=0\}$ for softmax) comes within a factor $2.5$ of the covariance metric
-($O(d^2)$ memory, $O(d^3)$ set-up) and beats Adam's power $\frac12$ by up to $4.5$.
+($O(d^2)$ memory, $O(d^3)$ set-up) and beats Adam's power $\frac12$ of the same metric by up to $3.1$ ($4.5$ for the
+Hessian diagonal) \status{n}.
 \item \emph{Worth benchmarking} (recommendation): SAGA in the table's Fisher-diagonal metric at power $1$, refreshed once
 per pass with its step $1/(4R_P^2)$ (Proposition~\ref{prop:raw}; on ls-cond (axis) it reaches $10^{-29}$ in 80 passes, while SAGA at its certified step is at
 $5.6\cdot10^{-2}$ after 100 passes, one seed, Section~\ref{sec:num}), on problems with unnormalized features, against SAGA, SAGA in the

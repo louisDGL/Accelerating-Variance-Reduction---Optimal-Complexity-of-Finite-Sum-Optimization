@@ -81,3 +81,20 @@ diagH-SAGA-p0.5, and the delta of cov-sign / cov-Adam the one selected for cov-S
   anchors); passes count component gradients, the initial table is pass 1. The extra cost of a step (polar factor,
   metric products) is reported as time per update, measured in one process with one BLAS thread on a cluster node
   (3 passes, seed 10), not in passes.
+
+## 4. Results
+
+Table (printed by `python3 adam/experiments/n3_mnist.py report`; confirmation on seeds 10-14, 65 passes): passes to
+1e-3 / 1e-4 / 1e-6 = median over the seeds that reach the target (number of seeds reaching it out of 5); final gap =
+median at 65 passes (negative values: below the certified error 1.3e-11 of F_ref, i.e. unresolved); us/upd = time per
+update in one process with one BLAS thread, all methods timed on the same node in `merge` (3 passes, seed 10, loop only:
+objective evaluations excluded); edge = selected value at an edge of its final grid. Rows "[oracle]": oracle-tuned at
+65 passes (less fair, see Section 3). Rows "[paper rule]": the paper's selected rules (validation 2).
+
+TABLE_PLACEHOLDER
+
+Per-seed spread (passes to 1e-6 on the five seeds, from `adam/results/n3_mnist.json`): at most 2 passes for every
+method; e.g. SAGA 58-59, SAGA-Muon (paper rule) 23 on all five, the passes are quantized to whole passes after pass 8.
+
+Full-batch L-BFGS (scipy, same objective, from W_0 = 0; one function+gradient evaluation = one pass): see
+`reference.lbfgs` in the JSON (LBFGS_PLACEHOLDER).

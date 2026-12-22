@@ -490,24 +490,42 @@ def qsweep(D, sections, cells, workers, quick):
     return out
 
 
-def print_qsweep(Q):
+def print_qsweep(Q, full=False):
+    """Summary per (cell, pair): q* = smallest q of the grid from which every larger q tracks (median tracking ratio
+    >= QSWEEP_TRACK); with full=True also the whole grid (median tracking ratio / median lowest rel per q)."""
     def fe(x):
         x = _num(x)
-        return f"{x:.0e}" if math.isfinite(x) else "—"
-    qs = Q[next(iter(Q))]["qs"]
-    print("| cell | family | lr_0 | selected q | q from which every q tracks | "
-          + " | ".join(f"q={q:g}" for q in qs) + " |")
-    print("|---|---|---|---|---|" + "---|" * len(qs))
+        return f"{x:.1e}" if math.isfinite(x) else "—"
+    print("| cell | (beta1, beta2) | lr_0 | q selected by the tuning | q* | tracking ratio for q >= q* (medians) "
+          "| largest median ratio for q < q* | lowest rel at q*: median (seeds <= 1e-25) | lowest rel at q = 0.95 "
+          "| lowest rel at the selected q |")
+    print("|---|---|---|---|---|---|---|---|---|---|")
     for k, e in Q.items():
         cell, fam = k.rsplit("|", 1)
-        cells = []
-        for row in e["rows"]:
-            r = _num(row[5])
-            cells.append(f"{r:.2f} / {fe(row[3])} ({row[1]}/{row[2]})" if math.isfinite(r)
-                         else f"— / {fe(row[3])} ({row[1]}/{row[2]})")
-        print(f"| {cell} | {fam[8:-6]} | {e['lr0']:.4g} | {e['selected_q']} | {e['q_track']} | "
-              + " | ".join(cells) + " |")
-    print("\nentries: median tracking ratio / median lowest rel (seeds reaching 1e-25 of seeds)")
+        rows = {f"{row[0]:g}": row for row in e["rows"]}
+        qt = e["q_track"]
+        up = [_num(r[5]) for r in e["rows"] if qt is not None and r[0] >= qt - 1e-9]
+        lo = [_num(r[5]) for r in e["rows"] if qt is None or r[0] < qt - 1e-9]
+        lo = [x for x in lo if math.isfinite(x)]
+        rq = rows.get(f"{qt:g}") if qt is not None else None
+        sq = rows.get(f"{e['selected_q']:g}") if e.get("selected_q") is not None else None
+        print(f"| {cell} | {fam[8:-6]} | {e['lr0']:.4g} | {e['selected_q']:g} | "
+              + (f"{qt:g}" if qt is not None else "> 0.95") + " | "
+              + (f"{min(up):.2f}-{max(up):.2f}" if up else "—") + " | "
+              + (f"{max(lo):.2f}" if lo else "—") + " | "
+              + (f"{fe(rq[3])} ({rq[1]}/{rq[2]})" if rq else "—") + " | "
+              + fe(rows["0.95"][3] if "0.95" in rows else None) + " | "
+              + (fe(sq[3]) if sq else "— (q = 1)") + " |")
+    if full:
+        qs = Q[next(iter(Q))]["qs"]
+        print("\n| cell | (beta1, beta2) | " + " | ".join(f"q={q:g}" for q in qs) + " |")
+        print("|---|---|" + "---|" * len(qs))
+        for k, e in Q.items():
+            cell, fam = k.rsplit("|", 1)
+            print(f"| {cell} | {fam[8:-6]} | " + " | ".join(
+                (f"{_num(r[5]):.2f}" if math.isfinite(_num(r[5])) else "—") + f" / {fe(r[3])} ({r[1]}/{r[2]})"
+                for r in e["rows"]) + " |")
+        print("\nentries: median tracking ratio / median lowest rel (seeds reaching 1e-25 of seeds)")
 
 
 def validate():
@@ -819,8 +837,8 @@ def main():
     if cmd == "table":                                        # table [--in FILE] [--section fine] [--md]
         with open(opt("--in", os.path.join(ROOT, "adam", "results", "n2_screen.json"))) as f:
             data = json.load(f)
-        if "--qsweep" in args:
-            print_qsweep(data["qsweep"])
+        if "--qsweep" in args:                                # table --qsweep [--full]
+            print_qsweep(data["qsweep"], "--full" in args)
             return
         if opt("--section"):
             data = data[opt("--section")]
