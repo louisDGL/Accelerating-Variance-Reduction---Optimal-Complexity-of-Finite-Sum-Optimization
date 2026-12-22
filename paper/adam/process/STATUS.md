@@ -305,6 +305,37 @@ Review: proof audit (8 findings, all valid, all repaired), prior-art search, edi
 - Left as is (wording): Hoeffding's number of constraints is written k, the letter of the memory length; the
   introduction credits papers I and II with clipped steps; "grow at least linearly" should read "not sublinear".
 
+### N2, screening on the paper's instances (`paper/adam/notes/n2_screening.md`) — reviewed 2026-12-22
+
+Review: one referee (7 findings, all valid; 60 stored runs reproduced exactly, 1000-pass and 300-pass-tuning reruns on
+the cluster), editor, last checker; the checker's remaining points were applied afterwards (rounding, wording, one
+caveat resolved). All statements are numerical, on one draw per instance.
+
+- **Negative result confirmed (numerical, high confidence).** On the paper's two rotated instances (b = 1 and 16,
+  10 fresh seeds, target 1e-6) no Adam-type step fed by the SAGA table beats covariance-metric SAGA, the SAGA-Muon
+  recipe (exact polar factor) or B-SAGA. The best one needs 1.07 to 2.99 times the passes of the recipe; with a
+  300-pass tuning horizon on the two least-squares cells, 1.79 and 3.13 times. The Newton-Schulz recipe of the paper,
+  not run in N2, is faster still, so the verdict can only get stronger.
+- **AdamSAGA at a constant learning rate** (as written in arXiv:2307.12615, eq. (2), checked on the rendered page)
+  stays below 1e-6 on 0 of 10 seeds in every cell of the paper's instances.
+- **H7 (i) (numerical, high).** With epsilon = 0 the constant-rate error level scales as lr^2: fitted exponents
+  1.87 to 2.07 (b = 1 for all pairs, b = 16 for beta2 <= 0.99). No law for beta2 = 0.999 at b = 16 within 300 passes.
+- **Cooldown threshold (numerical, medium).** Above a threshold q* of the cooldown factor per pass the error follows
+  the schedule down to rounding error; below it the iterate freezes. The transition is about 0.02 wide at fixed lr_0,
+  moves by 0 to 0.04 when lr_0 grows fourfold, and is seed-dependent at the edge. The phenomenon is already in the
+  source paper for the polar recipe ((M5), (M7)); N2 measures it for Adam-type table steps.
+- **H7 (ii) (numerical, medium).** With the second moment built from raw minibatch gradients and beta2 > 0, the method
+  converges linearly at a constant, small enough learning rate, with a rate proportional to lr. The "unexplained
+  stall" of the first version was a horizon effect (it converges when run to 1000 passes). With beta2 = 0 nothing
+  converges.
+- **Axis-aligned control (numerical, medium).** Diagonal table steps are level with covariance-metric SAGA (16 % fewer
+  to 32 % more passes), need 1.2 to 1.8 times fewer passes than the exact-polar recipe and 4.3 to 12.1 times fewer
+  than SAGA. The gain is diagonal preconditioning on coordinate-aligned conditioning, not the Adam dynamics: the fixed
+  table metric does as well.
+- Limits kept in the note: 36 selections were tuned with no tuning seed reaching the target within 60 passes; B-SAGA's
+  damping sits at the edge of its grid in 4 cells (recipe against B-SAGA at least squares b = 1 not settled); the
+  softmax cells were not retuned with 300 passes; costs are counted in passes only.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -378,3 +409,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:07. T3 returned (discrete noise); its contradiction is launched (five agents).
 - 2026-12-22 20:09. T1 returned (convergence): wave 1 is complete. Contradiction of T1 launched (five agents).
 - 2026-12-22 20:15. Contradiction of O1 ended: theorem proved, but for bounded rules it is Hoeffding (1977, Thm 2A); two false sentences removed; four statements added by the editor and checked. Public datasets for the benchmark fetched by `adam/tools/get_data.py` (13 LIBSVM sets, kept out of the repository).
+- 2026-12-22 20:21. Review of N2 ended: negative verdict on table-fed Adam steps confirmed on the paper's instances; the "unexplained stall" was a horizon effect; ratios and scopes corrected.

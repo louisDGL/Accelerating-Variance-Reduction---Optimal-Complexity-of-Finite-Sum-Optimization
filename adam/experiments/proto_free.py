@@ -157,14 +157,16 @@ METHODS = {
     "SAGA-Muon": dict(kind="polar", basis="eig", second=("q", (0.65, 0.75)), c0=0.2),
     "cov-SAGA": dict(kind="cov", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
     "std-SAGA": dict(kind="std", basis="pix", second=("delta", (1e-3, 1e-2)), c0=0.25),
-    "cov-Adam(0.9,0.99)": dict(kind="cadam", basis="pix", second=("q", (0.65, 0.75)), c0=0.016, delta=1.6),
+    "cov-Adam": dict(kind="cadam", basis="pix", second=("q", (0.65, 0.75)), c0=0.016, delta=1.6),
     "XSAG": dict(kind="xsag", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
     "XSAGA": dict(kind="xsaga", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
     "SAG-cov": dict(kind="sag", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0),
     "XSAG-euc": dict(kind="xsag_euc", basis="eig", second=None, c0=1.0),
     "IS-cov-SAGA": dict(kind="iscov", basis="eig", second=("delta", (0.4, 1.6)), c0=8.0, alpha=0.5),
     "IS-SAGA": dict(kind="issaga", basis="eig", second=None, c0=1.0, alpha=0.5),
+    "IS-SAGA-Muon": dict(kind="ispolar", basis="eig", second=("q", (0.65, 0.75)), c0=0.2, alpha=0.5),
 }
+IS_KINDS = ("iscov", "issaga", "ispolar")
 
 
 def polar_gauge(M):
@@ -227,7 +229,7 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
         inv = 1.0 / (h + delta)
     if kind == "std":
         inv = 1.0 / (P["Adiag"] + delta)
-    if kind in ("iscov", "issaga"):                              # sampling by the curvature stored in the table
+    if kind in IS_KINDS:                                         # sampling by the curvature stored in the table
         alpha = cfg.get("alpha", fam.get("alpha"))
         mnorm = np.ones(d)
         if kind == "iscov":
@@ -247,7 +249,7 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
     grads, steps, elapsed, status, at_mark = n, 0, 0.0, "complete", None
     t0 = time.perf_counter()
     while grads + b <= passes * n:
-        if kind in ("iscov", "issaga"):
+        if kind in IS_KINDS:
             if steps % refresh_q == 0:                           # sampling law recomputed 20 times per pass
                 wq = (1 - alpha) * acur / acur.sum() + alpha / n
                 cum = np.cumsum(wq)
@@ -279,13 +281,18 @@ def run(method, cfg, seed, passes, mark=None, stop_below=None):
             if kind != "xsaga":                                  # extrapolated SAG: refreshed table, full average
                 omega = mean_g + theta * (Sx @ (W * h - mean_z)) + lam * W
             S = lr * omega * inv if kind != "xsag_euc" else lr * omega
-        elif kind in ("iscov", "issaga"):
+        elif kind in IS_KINDS:
             omega = mean_g + lam * W + ((dR * wimp[:, None]).T @ Xb) / b
             u, first = np.unique(idx, return_index=True)
             mean_g += (dR[first].T @ Xb[first]) / n
             R[u] = Rb[first]
             acur[u] = sfac[u] * (1.0 - (Pb[first] ** 2).sum(1))
-            S = lr * omega * inv if kind == "iscov" else lr * omega
+            if kind == "iscov":
+                S = lr * omega * inv
+            elif kind == "ispolar":
+                S = lr * polar_gauge(omega)
+            else:
+                S = lr * omega
         elif kind == "sag":
             mean_g += (dR.T @ Xb) / n
             R[idx] = Rb
@@ -503,6 +510,15 @@ def bench(args):
         rec["hits"] = f"{len(ok)}/{len(hits)}"
         log(f"  {m}: confirm passes to {pr['target']:g}: {hits} (median {rec['median_passes_to_target']}), "
             f"us/upd {np.median([r['us_per_update'] for r in runs]):.0f}")
+        if METHODS[m]["kind"] in IS_KINDS and args.alpha_sens:   # sensitivity to the mixing weight (not tuned)
+            rec["alpha_sensitivity"] = {}
+            for al in (0.3, 0.7, 1.0):
+                cfg = dict(rec["selected"], alpha=al)
+                rs = pool_map([(m, cfg, s_, pr["budget"], None, pr["target"] * 1e-3) for s_ in pr["confirm"]],
+                              args.workers)
+                hh = [passes_to(r["points"], pr["target"]) for r in rs]
+                rec["alpha_sensitivity"][str(al)] = hh
+                log(f"    alpha {al}: passes to target {hh}")
         out["methods"][m] = rec
         if args.part:
             Path(args.part).write_text(json.dumps(out))
@@ -558,6 +574,26 @@ def screen(args):
         Path(args.part).write_text(json.dumps(out))
 
 
+def timing(args):
+    """Loop time per update of every selected configuration, one process, one BLAS thread, seed 10, 4 passes
+    (objective evaluations excluded), all methods on the same node one after the other; repeated 3 times (median)."""
+    setup(args.problem)
+    data = json.loads(OUT.read_text())
+    D = data[args.problem]
+    res = {}
+    for rep in range(3):
+        for m, rec in D["methods"].items():
+            r = run(m, rec["selected"], 10, 4)
+            res.setdefault(m, []).append(r["us_per_update"])
+    out = {m: float(np.median(v)) for m, v in res.items()}
+    for m, v in out.items():
+        print(f"{m:16s} {v:7.0f} us/update  (runs {['%.0f' % x for x in res[m]]})")
+    part = {"problem": args.problem, "timing": out, "timing_runs": res,
+            "setup_seconds_metric": P["setup_seconds_metric"]}
+    if args.part:
+        Path(args.part).write_text(json.dumps(part))
+
+
 def quick(args):
     setup(args.problem)
     cfg = {"lr": args.lr}
@@ -584,8 +620,11 @@ def merge(args):
         part = json.loads(Path(f).read_text())
         prob = part["problem"]
         if "screen" in part:
-            data.setdefault("screen_" + prob, part)
             data["screen_" + prob] = part
+            continue
+        if "timing" in part:
+            data[prob]["timing"] = part["timing"]
+            data[prob]["timing_runs"] = part["timing_runs"]
             continue
         if prob in data:
             data[prob]["methods"].update(part["methods"])
@@ -624,9 +663,13 @@ def report(args):
                 med[t] = (f"{np.median(v):g}" if all(x is not None for x in v)
                           else f"-({sum(x is not None for x in v)}/{len(v)})")
             per = [x["passes_to"][str(tgt)] for x in c]
-            us = np.median([x["us_per_update"] for x in c])
+            us = D.get("timing", {}).get(m, float("nan"))
             print(f"{m:22s} {json.dumps(rec['selected']):42s} {rec['n_configs']:4d} {med['0.001']:>6s} "
-                  f"{med['0.0001']:>6s} {med[str(tgt)]:>7s} {str(per):24s} {us:7.0f}")
+                  f"{med['0.0001']:>6s} {med[str(tgt)]:>7s} {str([round(x, 1) if x else x for x in per]):24s} {us:7.0f}")
+            if "alpha_sensitivity" in rec:
+                print(f"{'':22s} alpha sensitivity (selected lr, delta/q; passes to target per seed): "
+                      + "; ".join(f"alpha {a}: {[round(x, 1) if x else x for x in v]}"
+                                  for a, v in rec["alpha_sensitivity"].items()))
 
 
 def main():
@@ -649,9 +692,13 @@ def main():
     a.add_argument("--methods", default="")
     a.add_argument("--workers", type=int, default=max(1, len(os.sched_getaffinity(0))))
     a.add_argument("--part", default="")
+    a.add_argument("--alpha-sens", action="store_true")
     a = sp.add_parser("merge")
     a.add_argument("parts", nargs="+")
     a = sp.add_parser("report")
+    a = sp.add_parser("timing")
+    a.add_argument("--problem", default="mnist")
+    a.add_argument("--part", default="")
     a = sp.add_parser("screen")
     a.add_argument("--problem", default="mnist")
     a.add_argument("--workers", type=int, default=max(1, len(os.sched_getaffinity(0))))
@@ -659,7 +706,8 @@ def main():
     a = sp.add_parser("stats")
     a.add_argument("--problem", default="mnist")
     args = ap.parse_args()
-    {"quick": quick, "bench": bench, "merge": merge, "report": report, "stats": stats, "screen": screen}[args.cmd](args)
+    {"quick": quick, "bench": bench, "merge": merge, "report": report, "stats": stats, "screen": screen,
+     "timing": timing}[args.cmd](args)
 
 
 if __name__ == "__main__":

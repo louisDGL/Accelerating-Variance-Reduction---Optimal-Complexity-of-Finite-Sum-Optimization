@@ -20,13 +20,14 @@ arrivals give $p_{\rm eq}/\pi=(1-\kappa/2)_+$ \emph{exactly} (the identity $\E(1
 Poisson shot noise is proved; the limit is derived), against Kar's periodic $\kappa/(2(e^{\kappa/2}-1))=1-\kappa/4+\dots$
 The factor two is the excess of second moment an occurring step sees over a quiet one: one full occurrence for
 memoryless arrivals, half of one for periodic arrivals; renewal arrivals give $1-\rho\approx\frac\kappa4(1+\mathrm{CV}_T^2)$
-\status{d}.
+\status{d} (checked at $\kappa=0.2$ for three gap laws; the bursty one falls $7$ percent below the formula \status{n}).
 \item \status{p} Collapse threshold: $\E v_0^{-1/2}<\infty$ iff $\Prob(K=0)<\sqrt{\bt}$, i.e.\
 $\lambda_P:=-\ln\Prob(K=0)>\ell/2$, $\ell=\ln(1/\bt)$ (in the scaling limit $\kappa=2$).
 \item \status{p} Rare regime ($\lambda_P<\ell/2$): explicit two-sided bounds; $\ln(p_{\rm eq}/\pi)=\frac{\ell}{2\lambda}
 \ln(\lambda S)+\ln\frac{\sqrt{1-\bt}}{\lambda}+O(1)$ for $\bo<\sqrt\bt$ (H11's leading order, proved).
 \status{d} constant: $p_{\rm eq}/\pi\sim\frac12e^{\ell T/2}\,\frac{\sqrt{1-\bt}}\lambda(\lambda S)^{\ell/(2\lambda)}$,
-confirmed to $0.1$ percent \status{n}; H11's closed form is too high by $2e^{-\ell T/2}=2.41$--$4.31$.
+confirmed to about $0.1$ percent at $\bt=0.95$ by extrapolation in $1/\theta$ \status{n}; H11's closed form is too high
+by $2e^{-\ell T/2}=2.40$--$4.31$ (six pairs $(\bo,\bt)$).
 \item \status{p} $\varepsilon>0$: $p_{\rm eq}/\pi\to b\varepsilon S_\varepsilon$ as $\lambda\to0$.
 \item Remedies: the ADOPT order is exactly unbiased \status{p}; the delayed denominator $m_t/\sqrt{v_{t-1}}$ keeps a
 fraction $\bo$ of the bias and $\rho\to1-\bo$ in the rare regime (\status{p} formula, \status{d}+\status{n} values);
@@ -176,6 +177,8 @@ $\mathrm{CV}_T^2=1$ (geometric gaps, $\kappa/2$), $0$ (periodic, $\kappa/4$), an
 occurrences. Equivalently: the bias is $\frac1{2\sigma^2}\sum_ku_k\Cov(\xi_0,\xi_k^2)$ (at $\bo=0$); for independent
 counts only $k=0$ contributes ($(1-\bt)\E\xi^3$), for periodic counts the lags $k\ge1$ give $-\frac12$ of it.
 \end{proposition}
+\noindent The formula is first order in $\kappa$ at a fixed gap law; part~J of the numerics checks it at $\kappa=0.2$.
+
 
 \begin{proposition}[the collapse threshold]\label{prop:threshold}\status{p}
 Let $\varepsilon=0$, $\bo^2<\bt$, Poisson or binomial counts, and $v_0=\sum_ju_jK_j^2$ ($a=0$). Then
@@ -403,8 +406,8 @@ $(\bt,B)=(0.95,500)$ and $(0.99,100)$) is a candidate explanation, not checked \
 
 \section{Numerics}\label{sec:num}
 
-All numbers come from \texttt{adam/checks/t5\_rare.py} (parts A--H; about five minutes on one core), stored in
-\texttt{adam/results/t5\_rare.json}.
+All numbers come from \texttt{adam/checks/t5\_rare.py} (parts A--L; the simulations B, I and J take most of the run,
+B and I together about ten minutes on one core), stored in \texttt{adam/results/t5\_rare.json}.
 
 \paragraph{Instrument \status{n}.} An evaluator of $\phi$ written for this note, which does not import N1's library:
 the Laplace representation (H9; Proposition ``exact'' of note T2) on a grid in $y=\ln t$ whose step divides $\ell$, so
@@ -458,8 +461,8 @@ $\rho_{\rm per}=0.9752,0.7708,0.5905$ at $\kappa=0.1,1,1.95$. Thresholds of the 
 at $\kappa=0.2,1,1.8$ (random) and $0.414,2.513,7.23$ (periodic).
 
 \paragraph{E. $\varepsilon>0$ \status{n}.} $\rho/(b\varepsilon S_\varepsilon)=1.0023$--$1.0195$ at $\lambda=10^{-5}$
-(nine cases: $(\bo,\bt)\in\{(0.9,0.95),(0.9,0.99),(0,0.95)\}$, $(b,\varepsilon)\in\{(512,10^{-8}),(8,10^{-6}),
-(512,10^{-6})\}$); N1's renewal law $b\varepsilon S_\varepsilon e^{\lambda J_\varepsilon}$ is within $0.991$--$1.000$ for
+(nine cases: $(\bo,\bt)\in\{(0.9,0.95)$, $(0.9,0.99)$, $(0,0.95)\}$ and $(b,\varepsilon)\in\{(512,10^{-8})$,
+$(8,10^{-6})$, $(512,10^{-6})\}$); N1's renewal law $b\varepsilon S_\varepsilon e^{\lambda J_\varepsilon}$ is within $0.991$--$1.000$ for
 $\lambda J_\varepsilon\le0.42$ and $0.92$--$0.94$ for $\lambda J_\varepsilon\approx1$--$2$.
 
 \paragraph{F. Remedies \status{n}.} Delayed denominator, Poisson counts: $(1-\rho_{\rm del})/(1-\rho_{\rm Adam})=
@@ -477,6 +480,18 @@ $20000$ steps, conditional estimator, Poisson counts, $\lambda=1$), zero by line
 $\rho=1-4(1-\rho_{\rm Adam})$: $1-\rho=0.00442\pm0.00010$ at $(0.9,0.99)$ (Adam: $0.00445$) and $0.01627\pm0.00010$ at
 $(0.9,0.95)$ (Adam: $0.01562$): the centring changes the first-order bias by $-1$ and $+4$ percent (first-order
 prediction against the $c$-law: $0.98$). Its rare-regime claim (no rest point) is not simulated.
+
+\paragraph{J. Renewal arrivals \status{n}.} One occurrence at each epoch of a discrete-time renewal process with
+$\E T=100$ ($\lambda=0.01$), $\bo=0$, $\bt=0.998$ ($\kappa=0.2$); direct simulation, $4000$ chains, $20000$ steps after a
+burn-in of $6000$, zero by linear interpolation between $\rho=1$ and $\rho=0.8$. Periodic gaps ($\mathrm{CV}_T^2=0$):
+$1-\rho=0.0483$ (chains agree to $10^{-11}$; first-order formula $0.0495$, Kar's scaling function $0.0492$).
+Geometric gaps ($\mathrm{CV}_T^2=0.99$): $0.0981\pm0.0013$ (formula $0.0990$). These arrivals are i.i.d.\ Bernoulli
+counts, i.e.\ binomial counts with $b=1$, so the quadrature applies (part~L): exact zero $1-\rho=0.09818$, and its linear
+interpolation from the same two points $0.09816$; the simulated $\phi$ at $\rho=1$ and $0.8$ agree with the quadrature
+within one standard error, which also checks the simulator. Bursty gaps $T\in\{1,403\}$ ($\mathrm{CV}_T^2=3.0$):
+$0.185\pm0.002$ (formula $0.1995$). The factor $1+\mathrm{CV}_T^2$ and the ordering are confirmed; the bursty value is
+$7$ percent (six standard errors) below the first-order formula. A plausible cause \status{h}: the bursts (mean size
+$4.1$) act like clusters at an effective $\kappa\approx0.8$, where second-order terms are no longer small.
 
 \paragraph{H. Dependence on $b$ \status{n}.} At fixed $\lambda$ every difference between $b=8,64,512,4096$ and the
 Poisson limit scales exactly like $1/b$. Frequent regime ($\lambda=1$): $\rho_b-\rho_\infty=5.18\times10^{-3}$ at $b=8$
@@ -534,13 +549,14 @@ denominator (Proposition~\ref{prop:delayed}).
 \item \status{d} the scaling limit itself; the constant $K_\infty=\frac12e^{\ell T/2}$; the renewal formula
 $\frac\kappa4(1+\mathrm{CV}_T^2)$; the first-order laws of the remedies; AdaBelief and AMSGrad statements; the case
 $\bo\ge\sqrt\bt$.
-\item \status{n} Sections A--H. \status{h} Section~\ref{sec:lm}.
+\item \status{n} Parts A--L of the numerics (K only collects quoted numbers). \status{h} Section~\ref{sec:lm}.
 \end{itemize}
 Attack first: (1) the constant $K_\infty$ (Euler--Maclaurin term $-\lambda/2$, the second-occurrence term $T$) at
 smaller $\lambda$ and other $(\bo,\bt)$, and its binomial version; (2) the interchange of limits behind
 $\rho_{\rm rand}=(1-\kappa/2)_+$ (the identity is exact; the convergence of the discrete zeros to it is only observed,
-slowly near $\kappa=2$); (3) the Jensen steps of Theorem~\ref{thm:rare}; (4) the renewal generalization and the
-AdaBelief claims, which have no numerical check here; (5) whether the mean-field rest point of the ADOPT order is
+slowly near $\kappa=2$); (3) the Jensen steps of Theorem~\ref{thm:rare}; (4) the renewal generalization (checked at a
+single $\kappa$, with a $7$ percent miss for bursty gaps) and the AdaBelief claims (first order checked at $\lambda=1$
+only; the rare-regime claim has no check); (5) whether the mean-field rest point of the ADOPT order is
 reached at practical learning rates, given its step variance $\approx1/\lambda$.
 
 \end{document}

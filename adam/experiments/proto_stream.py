@@ -306,27 +306,39 @@ class AdamSkew(Rule):
                limit of note T5 Adam's equilibrium is exactly rho = max(0, 1 - kappa/2), so the capped offset is exact
                for count noise at every kappa and equal to the first-order offset of T2 when kappa < 2)."""
 
-    def __init__(self, shape, b1=0.9, b2=0.99, eps=1e-8, bs=0.999, cap=False):
-        super().__init__(shape, b1=b1, b2=b2, eps=eps, bs=bs, cap=cap)
+    def __init__(self, shape, b1=0.9, b2=0.99, eps=1e-8, bs=0.999, cap=False, center="slow", bf=0.9):
+        super().__init__(shape, b1=b1, b2=b2, eps=eps, bs=bs, cap=cap, center=center, bf=bf)
         self.adam = Adam(shape, b1, b2, eps)
         self.c = cfo(b1, b2)
         self.bs = bs
         self.cap = cap
+        self.center, self.bf = center, bf
         self.mu, self.s2, self.s3 = np.zeros(shape), np.zeros(shape), np.zeros(shape)
+        # center="fast": x_t = g_t - mu_f(t-1), mu_f an EMA of memory bf (tracks a drifting mean within ~1/(1-bf)
+        # steps); for i.i.d. noise E x^2 = sigma^2 * 2/(1+bf) and E x^3 = kappa_3 (1 - (1-bf)^3/(1-bf^3)) exactly,
+        # so s2, s3 are rescaled by these factors.
+        self.k2 = 2.0 / (1 + bf) if center == "fast" else 1.0
+        self.k3 = 1 - (1 - bf) ** 3 / (1 - bf ** 3) if center == "fast" else 1.0
 
     def direction(self, g, t):
         bs = self.bs
         corr = 1 - bs ** t
-        mu_old = self.mu / corr if t > 1 else g
-        x = g - mu_old
-        self.mu *= bs
-        self.mu += (1 - bs) * g
+        if self.center == "fast":
+            mu_old = self.mu / (1 - self.bf ** (t - 1)) if t > 1 else g
+            x = g - mu_old
+            self.mu *= self.bf
+            self.mu += (1 - self.bf) * g
+        else:
+            mu_old = self.mu / corr if t > 1 else g
+            x = g - mu_old
+            self.mu *= bs
+            self.mu += (1 - bs) * g
         self.s2 *= bs
         self.s2 += (1 - bs) * x * x
         self.s3 *= bs
         self.s3 += (1 - bs) * x * x * x
-        s2 = self.s2 / corr
-        s3 = self.s3 / corr
+        s2 = self.s2 / corr / self.k2
+        s3 = self.s3 / corr / self.k3
         off = np.where(s2 > 0, self.c * s3 / (2 * np.maximum(s2, 1e-300)), 0.0)
         if self.cap:
             mass = s2 * s2 / np.maximum(np.abs(s3), 1e-300)
@@ -357,6 +369,10 @@ METHODS = {
     "skewcap_0.9_0.999": (AdamSkew, dict(b1=0.9, b2=0.999, bs=0.9999, cap=True), "ada"),
     "skewcap_0.95_0.95": (AdamSkew, dict(b1=0.95, b2=0.95, bs=0.9999, cap=True), "ada"),
     "skewcap_0.9_0.95_bs999": (AdamSkew, dict(b1=0.9, b2=0.95, bs=0.999, cap=True), "ada"),
+    "skewcapf_0.9_0.95": (AdamSkew, dict(b1=0.9, b2=0.95, bs=0.9999, cap=True, center="fast"), "ada"),
+    "skewcapf_0.9_0.99": (AdamSkew, dict(b1=0.9, b2=0.99, bs=0.9999, cap=True, center="fast"), "ada"),
+    "skewcapf_0.9_0.999": (AdamSkew, dict(b1=0.9, b2=0.999, bs=0.9999, cap=True, center="fast"), "ada"),
+    "skewcapf_0.95_0.95": (AdamSkew, dict(b1=0.95, b2=0.95, bs=0.9999, cap=True, center="fast"), "ada"),
 }
 
 
@@ -619,7 +635,7 @@ def part_s1truth(args, data):
     """Start AT the truth (z0 = log pi) and run each method at the rate selected in the uniform-start tuning (parts
     s1, s1_b): the final distance to the truth is the stationary bias plus the noise left by the schedule."""
     tasks = []
-    for key in ("s1", "s1_b"):
+    for key in args.src.split(","):
         for r in data.get(key, {}).get("results", []):
             if args.methods and r["method"] not in args.methods:
                 continue
@@ -675,7 +691,7 @@ def print_res(res, part):
 
 
 def show(data):
-    for part0 in ("s1", "s1_b", "s1truth", "s2", "s2_b"):
+    for part0 in sorted(k for k in data if k[:2] in ("s1", "s2")):
         if part0 not in data:
             continue
         part = part0[:2]
@@ -720,6 +736,7 @@ def main():
     ap.add_argument("--V", type=int, default=10000)
     ap.add_argument("--methods", nargs="*", default=None)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--src", default="s1_b", help="part(s) whose tuned rates part s1truth reuses")
     ap.add_argument("--nosave", action="store_true")
     ap.add_argument("--partfile", action="store_true", help="write adam/results/proto_stream_<part><tag>.json instead")
     args = ap.parse_args()

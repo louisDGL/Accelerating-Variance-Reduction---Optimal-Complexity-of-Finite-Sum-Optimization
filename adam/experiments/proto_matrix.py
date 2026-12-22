@@ -398,7 +398,7 @@ for _o in ("iid", "perm"):
     FAMILIES[f"cov-SAGA/{_o}"] = _fam("cov", "lin", _o)
     FAMILIES[f"cov-Muon/{_o}"] = _fam("cov", "polar", _o, parent=f"cov-SAGA/{_o}")
     FAMILIES[f"tab-SAGA/{_o}"] = _fam("tab", "lin", _o, m=4000)
-    for _r in (8, 32):
+    for _r in (8, 32, 128):
         FAMILIES[f"cov{_r}-SAGA/{_o}"] = _fam("covr", "lin", _o, r=_r, m=4000)
         FAMILIES[f"cov{_r}-Muon/{_o}"] = _fam("covr", "polar", _o, r=_r, m=4000, parent=f"cov{_r}-SAGA/{_o}")
         FAMILIES[f"tab{_r}-SAGA/{_o}"] = _fam("tabr", "lin", _o, r=_r, m=4000)
@@ -407,11 +407,18 @@ for _o in ("iid", "perm"):
     FAMILIES[f"tab32-auto/{_o}"] = _fam("tabr", "auto", _o, r=32, m=4000, parent=f"tab32-SAGA/{_o}")
     FAMILIES[f"cov-auto/{_o}"] = _fam("cov", "auto", _o, parent=f"cov-SAGA/{_o}")
     FAMILIES[f"Muon-auto/{_o}"] = _fam("id", "auto", _o)
+    # post hoc (group E, after groups A-D): polar steps with a damping of their own instead of the one selected for
+    # the linear step in the same metric (a third tuning axis explored by hand: not an equal-budget comparison)
+    for _dl in (0.1, 0.01):
+        FAMILIES[f"cov-Muon@{_dl:g}/{_o}"] = _fam("cov", "polar", _o, fixed={"delta": _dl})
+        FAMILIES[f"cov32-Muon@{_dl:g}/{_o}"] = _fam("covr", "polar", _o, r=32, m=4000, fixed={"delta": _dl})
 GROUPS = {
     "A": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5"],
     "B": ["cov-SAGA", "cov-Muon", "cov-auto"],
     "C": ["tab32-SAGA", "tab32-Muon", "cov32-SAGA", "cov32-Muon", "tab32-auto"],
-    "D": ["tab-SAGA", "blk16-SAGA", "tab8-SAGA", "cov8-SAGA", "cov8-Muon", "Muon-auto"],
+    "D1": ["tab-SAGA", "tab8-SAGA"],
+    "D2": ["blk16-SAGA", "cov8-SAGA", "cov8-Muon", "Muon-auto"],
+    "E": ["cov128-SAGA", "cov128-Muon", "tab128-SAGA", "cov-Muon@0.1", "cov-Muon@0.01", "cov32-Muon@0.1"],
     "T": ["SAGA", "cov-SAGA", "cov-Muon"],                 # test of the pipeline
     "S": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon", "tab-SAGA", "tab8-SAGA",
           "cov8-SAGA", "cov8-Muon", "cov-auto", "Muon-auto"],
@@ -458,6 +465,8 @@ def tune(fams, pool, log):
             par = FAMILIES[f].get("parent")
             if par:
                 inherited[f] = {"delta": rec[par]["selected"]["delta"]}
+            if "fixed" in FAMILIES[f]:
+                inherited[f] = dict(FAMILIES[f]["fixed"])
             rec[f] = {"tuning": [], "scan": []}
 
         def evaluate(cfgs, passes, seeds):

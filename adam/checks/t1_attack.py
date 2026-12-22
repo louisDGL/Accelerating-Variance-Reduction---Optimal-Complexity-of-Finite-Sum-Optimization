@@ -47,7 +47,7 @@ class Hist:
         u = (1 - b2) * b2 ** np.arange(K)
         self.M = w @ xi
         self.A = u @ xi
-        self.Q = u @ (xi * xi)
+        self.Q = u @ (xi * xi) - b2 ** K * 0.0  # first K lags; G^2 (1 - b2^K) + tail b2^K G^2 = G^2
         self.P = P
         self.s2 = float(probs @ atoms ** 2)
         self.b2K = b2 ** K
@@ -58,7 +58,7 @@ class Hist:
         out = np.empty(len(Gs))
         for i, G in enumerate(Gs):
             m = G + self.M
-            v = G * G + 2 * G * self.A + self.Q + self.b2K * (G * G + self.s2)
+            v = G * G + 2 * G * self.A + self.Q + self.b2K * self.s2
             v = np.maximum(v, 0.0)
             den = np.sqrt(v) + eps
             r = np.where(den > 0, m / np.where(den > 0, den, 1.0), 0.0)
@@ -68,7 +68,7 @@ class Hist:
     def psi(self, Gs):  # E sqrt(v): the potential of the case b1 = b2, eps = 0
         Gs = np.atleast_1d(np.asarray(Gs, float))
         return np.array([float(self.P @ np.sqrt(np.maximum(
-            G * G + 2 * G * self.A + self.Q + self.b2K * (G * G + self.s2), 0))) for G in Gs])
+            G * G + 2 * G * self.A + self.Q + self.b2K * self.s2, 0))) for G in Gs])
 
 
 def summaries(sampler, b1, b2, K, n, seed, chunk=200000):
@@ -265,7 +265,9 @@ def sec_zeros(res):
             pts = [1.005393, 1.127598]
             row["between"] = dict(G=pts, phi=h.phi(pts).tolist(), claimed=[0.011639, -0.015769])
             print(f"  C between-zero values {np.round(row['between']['phi'], 6).tolist()} (claimed 0.011639, -0.015769)")
+        row["phi_at_claimed"] = h.phi(claimed, eps).tolist()
         out.append(row)
+        print(f"  {name}: phi at the claimed zeros {np.round(row['phi_at_claimed'], 6).tolist()}")
         print(f"  {name}: mean {h.mean:.2e}; zeros {[(round(z, 6), d) for z, d in zs]}  claimed {claimed}")
     res["zeros"] = out
 
@@ -307,8 +309,10 @@ def sec_over(res):
         D = 0.5 + c - 1.5 * (1 - b2) / (1 + b2)
         for lname, (atoms, probs) in laws.items():
             R = max(abs(a) for a in atoms)
-            K = max(4, int(math.ceil(18 / math.log10(1 / b2) / 2))) if b2 > 0 else 1
-            K = min(K, 14 if len(atoms) == 2 else 9)
+            bm = max(b1, b2)
+            K = max(4, int(math.ceil(7 / math.log10(1 / bm)))) if bm > 0 else 1  # tail error ~ bm^(2K) < 1e-14
+            if len(atoms) ** K > 2 ** 20:
+                continue
             h = Hist(atoms, probs, b1, b2, K)
             s2 = h.s2
             Gs = R * np.array([6, 8, 12, 24, 48, 96, 192])
@@ -324,9 +328,11 @@ def sec_over(res):
             out.append(dict(b1=b1, b2=b2, law=lname, K=K, D=D, G=Gs.tolist(), phi=ph.tolist(),
                             G2_1mphi_over_s2=fit.tolist(), max_err_over_bound=ratio, max_err_over_bound_neg=ratio_m,
                             phi_above_1=bool(np.any(ph > 1))))
+        rows_here = [r for r in out if r['b1'] == b1 and r['b2'] == b2]
         print(f"  b1={b1} b2={b2}: D = {D:+.6f}; G^2(1-phi)/sigma^2 at G=192R: " +
-              ", ".join(f"{r['law']} {r['G2_1mphi_over_s2'][-1]:+.6f}" for r in out[-3:]) +
-              f"; phi>1 somewhere: {[r['phi_above_1'] for r in out[-3:]]}")
+              ", ".join(f"{r['law']} (K={r['K']}) {r['G2_1mphi_over_s2'][-1]:+.6f}" for r in rows_here) +
+              f"; err/bound {[round(max(r['max_err_over_bound'], r['max_err_over_bound_neg']), 4) for r in rows_here]}"
+              f"; phi>1 somewhere: {[r['phi_above_1'] for r in rows_here]}")
     print(f"  largest |phi - 1 + s2 D/G^2| / (23 R^3/G^3) over all cases and G in 6R..192R: {worst_ratio:.4f}")
     # threshold: root of s^3 + 2 s^2 + s - 1
     s = brentq(lambda s: s ** 3 + 2 * s * s + s - 1, 0, 1)
@@ -483,6 +489,135 @@ def margin_of(atoms, probs, b1, b2, K, eps=0.0, n=600):
     return bump_dip_margin(vals), Gs, vals
 
 
+def four_point(x):
+    """x = (log delta, log a3, p1, p2, p3): atoms -(1+delta), -1, a3, a4 (a4 from mean zero, a4 > a3)."""
+    d, a3 = math.exp(x[0]), math.exp(x[1])
+    p1, p2, p3 = x[2], x[3], x[4]
+    p4 = 1 - p1 - p2 - p3
+    if min(p1, p2, p3) <= 0 or p4 <= 0.005:
+        return None
+    a4 = ((1 + d) * p1 + p2 - a3 * p3) / p4
+    if a4 <= a3:
+        return None
+    return [-(1 + d), -1.0, a3, a4], [p1, p2, p3, p4]
+
+
+def sec_opt3b(res):
+    print("== optimizer search of three zeros, r = b1/sqrt(b2) up to 0.9999, three- and four-point laws ==", flush=True)
+    out = []
+    rng = np.random.default_rng(6)
+    for b2 in (1e-4, 3e-4, 1e-3, 1e-2):
+        K = min(7, max(3, int(math.ceil(12 / math.log10(1 / b2)))))
+        for fam in ("three", "four"):
+            best = (-1.0, None)
+            for start in range(10):
+                if fam == "three":
+                    x0 = np.array([math.log(rng.uniform(0.02, 1.0)), rng.uniform(0.5, 0.6), rng.uniform(0.1, 0.4),
+                                   rng.uniform(0.9, 0.999)])
+                else:
+                    x0 = np.array([math.log(rng.uniform(0.02, 1.0)), math.log(rng.uniform(0.05, 2.0)),
+                                   rng.uniform(0.5, 0.6), rng.uniform(0.1, 0.3), rng.uniform(0.02, 0.15),
+                                   rng.uniform(0.9, 0.999)])
+
+                def obj(x):
+                    law = three_point(x[:3]) if fam == "three" else four_point(x[:5])
+                    if law is None or not (0.0 <= x[-1] < 0.9999):
+                        return 1.0
+                    return -margin_of(law[0], law[1], x[-1] * math.sqrt(b2), b2, K, n=300)[0]
+
+                r = minimize(obj, x0, method="Nelder-Mead", options=dict(maxiter=400, xatol=1e-6, fatol=1e-8))
+                if -r.fun > best[0]:
+                    best = (-r.fun, r.x.copy())
+            x = best[1]
+            law = three_point(x[:3]) if fam == "three" else four_point(x[:5])
+            b1 = x[-1] * math.sqrt(b2)
+            mg, Gs, vals = margin_of(law[0], law[1], b1, b2, K + 1, n=3000)
+            h = Hist(law[0], law[1], b1, b2, K + 1)
+            zs = refine_zeros(lambda g: h.phi([g])[0], Gs, vals) if mg > 0 else []
+            out.append(dict(b2=b2, family=fam, K=K + 1, b1=b1, r=x[-1], atoms=law[0], probs=law[1], margin=mg,
+                            zeros=[(z, d) for z, d in zs]))
+            print(f"  b2={b2:g} {fam}: best margin {mg:+.2e} (b1={b1:.3e}, r={x[-1]:.4f}, atoms "
+                  f"{np.round(law[0], 5).tolist()}, probs {np.round(law[1], 5).tolist()}); zeros "
+                  f"{[(round(z, 6), d) for z, d in zs]}", flush=True)
+    res["opt3b"] = out
+
+
+def sec_sign(res):
+    print("== Theorem A at beta = 0, eps = 0 (sign descent), xi = +-1: the minimizers form [-1, 1] ==", flush=True)
+    atoms = np.array([-1.0, 1.0])
+    cum = cumul([0.5, 0.5])
+    rows = []
+    for s in range(16):
+        w1 = adam_run(0.3, atoms, cum, 0.0, 0.0, 0.0, 0.5, 50.0, 0.75, 10 ** 6, 6000 + s, 0.01)[0]
+        w2 = adam_run(0.3, atoms, cum, 0.0, 0.0, 0.0, 0.5, 50.0, 0.75, 10 ** 7, 6000 + s, 0.01)[0]
+        rows.append((w1, w2))
+    rows = np.array(rows)
+    print(f"  16 seeds, start 0.3, eta_t = 0.5 ((t+50)/51)^(-3/4): w at 1e6 and 1e7 steps: spread over seeds "
+          f"{rows[:, 1].std():.3f}, max |w(1e7) - w(1e6)| = {np.max(np.abs(rows[:, 1] - rows[:, 0])):.4f}, "
+          f"range [{rows[:, 1].min():.3f}, {rows[:, 1].max():.3f}]", flush=True)
+    res["sign"] = dict(w_1e6=rows[:, 0].tolist(), w_1e7=rows[:, 1].tolist())
+
+
+def sec_opt3c(res):
+    print("== three zeros at fixed r = b1/sqrt(b2): optimize the three-point law (12 starts) ==", flush=True)
+    out = []
+    rng = np.random.default_rng(8)
+    for b2 in (1e-4, 1e-3, 1e-2, 1e-1):
+        K = min(6, max(3, int(math.ceil(12 / math.log10(1 / b2)))))
+        for r_ in (0.9, 0.99, 0.999, 0.9999):
+            best = (-1.0, None)
+            for start in range(12):
+                x0 = np.array([math.log(rng.uniform(0.05, 1.0)), rng.uniform(0.5, 0.58), rng.uniform(0.1, 0.4)])
+
+                def obj(x):
+                    law = three_point(x)
+                    if law is None:
+                        return 1.0
+                    return -margin_of(law[0], law[1], r_ * math.sqrt(b2), b2, K, n=300)[0]
+
+                rr = minimize(obj, x0, method="Nelder-Mead", options=dict(maxiter=300, xatol=1e-6, fatol=1e-8))
+                if -rr.fun > best[0]:
+                    best = (-rr.fun, rr.x.copy())
+            law = three_point(best[1])
+            b1 = r_ * math.sqrt(b2)
+            mg, Gs, vals = margin_of(law[0], law[1], b1, b2, K + 1, n=3000)
+            h = Hist(law[0], law[1], b1, b2, K + 1)
+            zs = refine_zeros(lambda g: h.phi([g])[0], Gs, vals) if mg > 0 else []
+            out.append(dict(b2=b2, r=r_, b1=b1, K=K + 1, atoms=law[0], probs=law[1], margin=mg, zeros=zs))
+            print(f"  b2={b2:g} r={r_}: best margin {mg:+.2e}; atoms {np.round(law[0], 5).tolist()}, probs "
+                  f"{np.round(law[1], 5).tolist()}; zeros {[(round(z, 6), d) for z, d in zs]}", flush=True)
+    res["opt3c"] = out
+
+
+def sec_btrend(res):
+    print("== Theorem B (2D, eps = 0.05, far start): deviation of the tail mean from W* against the horizon ==", flush=True)
+    b1, b2, eps = 0.5, 0.6, 0.05
+    atoms = np.array([-0.25, 0.75])
+    probs = [0.75, 0.25]
+    h = Hist(atoms, probs, b1, b2, 20)
+    z1 = brentq(lambda g: h.phi([g], eps)[0], -0.9, 0.9, xtol=1e-13)
+    hm = Hist(-atoms, probs, b1, b2, 20)
+    z2 = brentq(lambda g: hm.phi([g], eps)[0], -0.9, 0.9, xtol=1e-13)
+    Hm = np.array([[2.0, 1.0], [1.0, 3.0]])
+    kap = 0.5
+    W = np.zeros(2)
+    for _ in range(100):
+        W = W - np.linalg.solve(Hm + kap * np.diag(1 / np.cosh(W) ** 2), Hm @ W + kap * np.tanh(W) - np.array([z1, z2]))
+    rows = []
+    for T in (10 ** 6, 3 * 10 ** 6, 10 ** 7, 3 * 10 ** 7):
+        fins = np.array([adam_2d(np.array([30.0, -40.0]), Hm, kap, atoms, cumul(probs), b1, b2, eps, 0.5, 50.0, 0.75,
+                                 T, 7000 + s, 0.1)[1] for s in range(16)])
+        dev = fins.mean(0) - W
+        se = fins.std(0) / math.sqrt(16)
+        rows.append(dict(T=T, dev=dev.tolist(), se=se.tolist()))
+        print(f"  T={T:.0e}: tail mean - W* = {np.round(dev, 6).tolist()} (standard error {np.round(se, 6).tolist()}, "
+              f"16 seeds)", flush=True)
+    Ts = np.array([r_["T"] for r_ in rows], float)
+    d0 = np.array([abs(r_["dev"][0]) for r_ in rows])
+    print(f"  fitted exponent of |dev_1| in T: {np.polyfit(np.log(Ts), np.log(d0), 1)[0]:.2f}", flush=True)
+    res["btrend"] = dict(W_pred=W.tolist(), zeros=[z1, z2], rows=rows)
+
+
 def sec_opt3(res):
     print("== optimizer search of three zeros inside b1^2 < b2 (three-point family of the note, then four atoms) ==")
     out = []
@@ -553,7 +688,7 @@ def sec_mono(res):
     res["mono"] = dict(cases=n_cases, worst_increment=worst[0], worst_case=worst[1])
 
 
-SECTIONS = dict(zeros=sec_zeros, dyn=sec_dyn, over=sec_over, pot=sec_pot, thm=sec_thm, opt3=sec_opt3, mono=sec_mono)
+SECTIONS = dict(btrend=sec_btrend, opt3c=sec_opt3c, opt3b=sec_opt3b, sign=sec_sign, zeros=sec_zeros, dyn=sec_dyn, over=sec_over, pot=sec_pot, thm=sec_thm, opt3=sec_opt3, mono=sec_mono)
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(SECTIONS)

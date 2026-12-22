@@ -321,21 +321,34 @@ def mode_fit(A):
     """Exponent of the residue-dependent part with k lags (beta2 = 0.5, beta1 = 0): least-squares slope."""
     out = {}
     bs = [300, 1000, 3000, 10000, 30000, 100000]
-    for k in (2, 3, 4, 6):
+    ks = [int(v) for v in os.environ.get("FIT_KS", "2,3,4,6").split(",")]
+    for k in ks:
         C = gauss_C(0.0, 0.5, lags=k)[0]
-        sp, mean = [], []
+        sp, spd, mean, allv = [], [], [], []
         for b0 in bs:
-            vals = [zero_bG(b, 0.0, 0.5, lags=k, center=C, width=0.15, nscan=4)[0][0] - C for b in (b0, b0 + 1, b0 + 2)]
-            sp.append(max(vals) - min(vals))
-            mean.append(abs(float(np.mean(vals))))
+            bb = np.array([b0, b0 + 1, b0 + 2], dtype=float)
+            vals = np.array([zero_bG(int(b), 0.0, 0.5, lags=k, center=C, width=0.15, nscan=4)[0][0] - C for b in bb])
+            sp.append(float(vals.max() - vals.min()))
+            # detrended: remove the regular term c/b (c = mean of b (bG - C_k) over the three b), which drifts by
+            # about 2c/b^2 across b0..b0+2 and is not a lattice effect
+            cc = float(np.mean(vals * bb))
+            dv = vals - cc / bb
+            spd.append(float(dv.max() - dv.min()))
+            mean.append(cc)
+            allv.append(list(vals))
         lb = np.log(bs)
-        s1 = np.polyfit(lb, np.log(sp), 1)[0]
-        s2 = np.polyfit(lb[2:], np.log(sp[2:]), 1)[0]
-        loc = np.diff(np.log(sp)) / np.diff(lb)
-        out[k] = {"b": bs, "spread": sp, "slope_all": s1, "slope_b>=3000": s2, "local": list(loc), "mean": mean}
-        say("fit: k=%d spreads %s" % (k, " ".join("%.3e" % s for s in sp)))
-        say("fit: k=%d slope (all b) %.4f, (b>=3000) %.4f, local %s; claimed %.2f" % (
-            k, s1, s2, " ".join("%.3f" % v for v in loc), -(k - 1) / 2))
+        res = {"b": bs, "vals": allv, "spread": sp, "spread_detrended": spd, "c_regular": mean}
+        for lab, arr in (("raw", sp), ("detrended", spd)):
+            s1 = np.polyfit(lb, np.log(arr), 1)[0]
+            s2 = np.polyfit(lb[2:], np.log(arr[2:]), 1)[0]
+            loc = np.diff(np.log(arr)) / np.diff(lb)
+            res["slope_all_" + lab] = float(s1)
+            res["slope_b>=3000_" + lab] = float(s2)
+            res["local_" + lab] = [float(v) for v in loc]
+            say("fit: k=%d %s spreads %s" % (k, lab, " ".join("%.3e" % s for s in arr)))
+            say("fit: k=%d %s slope (all b) %.4f, (b>=3000) %.4f, local %s; claimed %.2f" % (
+                k, lab, s1, s2, " ".join("%.3f" % v for v in loc), -(k - 1) / 2))
+        out[k] = res
     RES["fit"] = out
 
 
@@ -433,10 +446,66 @@ def mode_boundary(A):
     RES["boundary"] = out
 
 
+def mode_scan(A):
+    """Fine scans of s = bG (step 0.004 on [-2.6, 2.6], and coarse on [-3b, 3b]) for extra sign changes,
+    at the small batch sizes of the note where the lattice is strongest."""
+    out = []
+    for (b1, b2) in ((0.0, 1e-3), (0.0, 0.01), (0.0, 0.1), (0.5, 0.5), (0.9, 0.9), (0.9, 0.5), (0.5, 0.1),
+                     (0.7, 0.5), (0.95, 0.3)):
+        for b in (9, 10, 11, 30, 31, 32):
+            x, p = lattice_law(b)
+            ss = np.concatenate([np.linspace(-2.6, 2.6, 1301), np.linspace(-3 * b, 3 * b, 301)])
+            ss.sort()
+            ff = np.array([phi_lap(s / b, x, p, b1, b2) for s in ss])
+            ch = np.nonzero(np.sign(ff[:-1]) * np.sign(ff[1:]) < 0)[0]
+            zs = [float(0.5 * (ss[i] + ss[i + 1])) for i in ch]
+            a = None
+            for tag in ("main", "other", "cross"):
+                a = a or (author_zero(A, tag, b, b1, b2) if A else None)
+            out.append({"b1": b1, "b2": b2, "b": b, "sign_changes": zs, "author": a})
+            flag = "" if len(zs) == 1 else "   <-- %d sign changes" % len(zs)
+            say("scan: (%g,%g) b=%d sign changes at bG ~ %s author %s%s" % (
+                b1, b2, b, ["%.3f" % z for z in zs], ["%.4f" % z for z in a] if a else "-", flag))
+    RES["scan"] = out
+
+
+def mode_extra(A):
+    """Crossover entries, half lock-in point, finite memory with beta1^2 > beta2, the (0.9, 0.999) entry."""
+    out = []
+    for (b2, b0) in ((1e-3, 300), (1e-3, 3000), (1e-3, 350), (1e-4, 3500), (3e-3, 117)):
+        C = gauss_C(0.0, b2)[0]
+        vals = []
+        for b in (b0, b0 + 1, b0 + 2):
+            z, _ = zero_bG(b, 0.0, b2, lo=-1.6, hi=1.6, nscan=33)
+            a = author_zero(A, "cross", b, 0.0, b2) if A else None
+            vals.append(z[0] - C)
+            say("extra cross: beta2=%g b=%d bG-C=%s author=%s" % (b2, b, ["%.5f" % (v - C) for v in z],
+                                                                ["%.5f" % (v - C) for v in a] if a else "-"))
+        out.append({"b2": b2, "b": b0, "vals": vals, "spread": max(vals) - min(vals)})
+        say("extra cross: beta2=%g b=%d..%d  b*beta2=%.3f spread %.4f" % (b2, b0, b0 + 2, b0 * b2, max(vals) - min(vals)))
+    for (b1, b2, k, b0) in ((0.9, 0.1, 2, 3000), (0.9, 0.1, 2, 30000), (0.9, 0.1, 3, 300), (0.9, 0.1, 3, 3000)):
+        C = gauss_C(b1, b2, lags=k)[0]
+        vals = []
+        for b in (b0, b0 + 1, b0 + 2):
+            x, p = lattice_law(b, cut=1e-17 if k == 3 else 1e-24)
+            z, _ = zero_bG(b, b1, b2, lags=k, law=(x, p), center=C, width=0.3, nscan=7, evaluator="enum")
+            vals.append(z[0] - C)
+        out.append({"b1": b1, "b2": b2, "k": k, "b": b0, "C_k": C, "vals": vals})
+        say("extra finite: (%g,%g) k=%d b=%d C_k=%.6f bG-C_k=%s spread %.3e" % (
+            b1, b2, k, b0, C, ["%.3e" % v for v in vals], max(vals) - min(vals)))
+    C = gauss_C(0.9, 0.999)[0]
+    for b in (300, 301, 302):
+        z, _ = zero_bG(b, 0.9, 0.999, center=C, width=0.05, nscan=5)
+        a = author_zero(A, "other", b, 0.9, 0.999) if A else None
+        say("extra (0.9,0.999) b=%d b(bG-C)=%.4e author %s" % (b, b * (z[0] - C), "%.4e" % (b * (a[0] - C)) if a else "-"))
+    RES["extra"] = out
+
+
 def main():
     modes = sys.argv[1:] or ["all"]
     if "all" in modes:
-        modes = ["valid", "gauss", "inf", "trunc", "fit", "small", "beta2to1", "wor", "dither", "boundary"]
+        modes = ["valid", "gauss", "inf", "trunc", "fit", "small", "beta2to1", "wor", "dither", "boundary", "scan",
+                 "extra"]
     A = author_rows()
     for md in modes:
         t0 = time.time()

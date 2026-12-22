@@ -588,10 +588,29 @@ for _d0 in (1e-5, 1e-4, 1e-2):
 EXPLORE.append(dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.7, scale="none"))
 
 
+# round 2 (after round 1 showed that lower agreement targets and lower gains are better): targets close to 1/2
+EXPLORE2 = []
+for _p in (0.5, 0.52, 0.54, 0.56, 0.58):
+    for _a in (0.4, 1.6):
+        EXPLORE2.append(dict(kind="rprop", scope="global", dir="adam", beta=0.7, a=_a, pstar=_p))
+for _p in (0.52, 0.55):
+    EXPLORE2.append(dict(kind="rprop", scope="global", dir="sign", a=1.6, pstar=_p))
+for _p in (0.51, 0.53, 0.55):
+    for _a in (0.0125, 0.05):
+        EXPLORE2.append(dict(kind="rprop", scope="coord", dir="sign", a=_a, pstar=_p))
+for _p in (0.53, 0.55):
+    for _a in (0.0125, 0.05):
+        EXPLORE2.append(dict(kind="rprop", scope="coord", dir="adam", beta=0.7, a=_a, pstar=_p))
+for _p in (0.55, 0.6, 0.65, 0.7):
+    EXPLORE2.append(dict(kind="rprop", scope="global", dir="adam", beta=0.7, a=1.6, pstar=_p, agree="mom"))
+EXPLORE2.append(dict(kind="rprop", scope="global", dir="adam", beta=0.7, a=1.6, pstar=0.55, dmax=1.0))
+PRESETS = {"r1": EXPLORE, "r2": EXPLORE2}
+
+
 def explore(args):
     """Screening of the variants of the multiplicative control (tuning seeds only)."""
     setup(args.problem, a9a=args.a9a)
-    cfgs = EXPLORE if not args.extra else json.loads(args.extra)
+    cfgs = PRESETS[args.preset] if not args.extra else json.loads(args.extra)
     samplings = args.samplings.split(",")
     tasks = [(c, s, args.passes, sp, True) for sp in samplings for c in cfgs for s in TUNE_SEEDS]
     with make_pool(args.workers) as pool:
@@ -680,6 +699,7 @@ def main():
     ap.add_argument("--a9a", default=None)
     ap.add_argument("--scale-seed", type=int, default=None)
     ap.add_argument("--extra", default="")
+    ap.add_argument("--preset", default="r1")
     ap.add_argument("--fresh", action="store_true")
     args = ap.parse_args()
     {"explore": explore, "bench": bench, "merge": merge, "report": report}[args.cmd](args)

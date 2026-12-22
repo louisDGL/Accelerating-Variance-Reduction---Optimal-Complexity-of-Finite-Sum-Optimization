@@ -10,7 +10,7 @@ evaluated on a grid in y = ln t whose step divides ln(1/beta2), so that the fact
 shifted by k ln(1/beta2): the products over lags become strided cumulative sums (exact for infinite memory).
 Second, independent check: direct simulation of the (m, v) chain with a conditional estimator.
 
-Run from the repository root:  python3 adam/checks/t5_rare.py [--part all|A|B|C|D|E|F|G]
+Run from the repository root:  python3 adam/checks/t5_rare.py [--part all|A|...|L] (parts can be combined: --part JL)
 Prints every number used in paper/adam/notes/t5_rare_events.tex and writes adam/results/t5_rare.json.
 """
 import argparse, json, math, os, sys, time
@@ -550,6 +550,26 @@ def part_J(res):
         rows.append(dict(law=name, ET=ET, CV2=cv2, excess=excess, pred_1mrho=pred, rho_mc=rz, se=dz, pts=pts))
         print(f"{name:9s}: E T={ET:.2f} CV^2={cv2:.3f} excess={excess:.3f}  predicted 1-rho={pred:.4f}  "
               f"simulated 1-rho={1-rz:.4f} +- {dz:.4f}")
+    # the bursty law at smaller kappa (memory 1/(1-beta2) = 1000 and 2000 steps against long gaps of 403 steps):
+    # the first-order formula is a long-memory limit, so its relative miss should shrink if it is a higher-order effect
+    vals, probs = np.asarray(laws["bursty"][0], dtype=float), np.asarray(laws["bursty"][1], dtype=float)
+    ET, ET2 = float(np.dot(vals, probs)), float(np.dot(vals**2, probs))
+    excess = (ET2 - ET) / (2 * ET**2)
+    for b2x, steps, burn in ((0.999, 60000, 10000), (0.9995, 60000, 16000)):
+        kx = (1 - b2x) / lam
+        pred = kx * excess / 2
+        pts = []
+        for i, rho in enumerate((1.0, 0.8)):
+            f, se = simulate_renewal(lam * rho, b2x, laws["bursty"], steps=steps, burn=burn,
+                                     seed=900 + 10 * len(rows) + i)
+            pts.append((rho, f, se))
+        (r1, f1, e1), (r2, f2, e2) = pts
+        rz = r1 - f1 * (r1 - r2) / (f1 - f2)
+        dz = math.hypot(e1, e2 * abs(f1 / (f1 - f2))) * abs((r1 - r2) / (f1 - f2))
+        rows.append(dict(law="bursty", beta2=b2x, kappa=kx, ET=ET, CV2=ET2 / ET**2 - 1, excess=excess,
+                         pred_1mrho=pred, rho_mc=rz, se=dz, pts=pts))
+        print(f"bursty, beta2={b2x} (kappa={kx:.2f}): predicted 1-rho={pred:.4f}  simulated 1-rho={1-rz:.4f} +- {dz:.4f}"
+              f"  (simulated/predicted = {(1-rz)/pred:.3f})")
     res["J_renewal"] = rows
 
 
@@ -585,11 +605,26 @@ def part_K(res):
     res["K_quoted"] = out
 
 
+def part_L(res):
+    """Calibration of part J: geometric gaps with one occurrence each are i.i.d. Bernoulli(lambda) counts, i.e.
+    binomial counts with b = 1, so the quadrature gives the exact zero and the exact phi at the two simulated points."""
+    print("\n== L. calibration of part J: geometric gaps = binomial counts with b = 1, beta1 = 0, beta2 = 0.998 ==")
+    lam, b2 = 0.01, 0.998
+    r, _ = zero_rho(lam, 1, 0.0, b2)
+    f1 = mean_field(lam, lam, 1, 0.0, b2)
+    f2 = mean_field(0.8 * lam, lam, 1, 0.0, b2)
+    rl = 1 - 0.2 * f1 / (f1 - f2)
+    print(f"exact zero 1-rho = {1-r:.5f}; linear interpolation between rho = 1 and 0.8: 1-rho = {1-rl:.5f}; "
+          f"phi(rho=1) = {f1:.6g}, phi(rho=0.8) = {f2:.6g} (compare with part J, geometric)")
+    res["L_J_calibration"] = dict(lam=lam, b2=b2, one_minus_rho_exact=1 - r, one_minus_rho_interp=1 - rl,
+                                  phi_rho1=f1, phi_rho08=f2)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     args = ap.parse_args()
-    parts = "ABCDEFGHIJK" if args.part == "all" else args.part.upper().replace(",", "")
+    parts = "ABCDEFGHIJKL" if args.part == "all" else args.part.upper().replace(",", "")
     res = {}
     if os.path.exists(OUT):
         try:

@@ -34,6 +34,9 @@ T2_C = {(0.0, 0.0): 1 / 6, (0.0, 0.5): 0.109622, (0.0, 0.9): 0.0380745, (0.9, 0.
         (0.9, 0.99): 0.00444979, (0.0, 0.99): 0.00483335}        # scalar constants of note T2 (table tab:C), for the 1 x 1 check
 
 
+USE_CV2 = True                              # --nocv2 switches the second control variate off (check of its exact mean)
+
+
 def exponents(rule):
     return (-0.25, -0.25) if rule == "S" else (-0.5, 0.0)
 
@@ -74,7 +77,7 @@ def sim_field(args):
     pL, pR = exponents(rule)
     kap = 2.0 / math.sqrt(b)
     Pbar = n ** pL * m ** pR
-    use2 = b2 >= 0.9                       # second control variate (exact mean) when L, R fluctuate little
+    use2 = USE_CV2 and b2 >= 0.9           # second control variate (exact mean) when L, R fluctuate little
     kL = pL * n ** (pL - 1) * m ** pR
     kR = pR * n ** pL * m ** (pR - 1)
     c = cmix(b1, b2)
@@ -156,7 +159,7 @@ def find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, ngroups, seed0, iter
     a1, a2, off = fit_a(gamma, m, n, b)
     ng = len(zg)
     Q = Qmatrix(m, n)[0]
-    return dict(kind="lag" if lag else "sim", m=m, n=n, rule=rule, beta1=b1, beta2=b2, b=b, a1=a1, a2=a2,
+    return dict(kind=("lag" if lag else "sim") + ("" if USE_CV2 else "_nocv2"), m=m, n=n, rule=rule, beta1=b1, beta2=b2, b=b, a1=a1, a2=a2,
                 a1_se=float(fits[:, 0].std(ddof=1) / math.sqrt(ng)), a2_se=float(fits[:, 1].std(ddof=1) / math.sqrt(ng)),
                 offres=off, gamma_star=gamma.tolist(), gamma_se=(zg.std(0, ddof=1) / math.sqrt(ng)).tolist(),
                 jhat=jhat, last_step_rel=float(np.linalg.norm(gamma - gprev) / max(np.linalg.norm(gamma), 1e-300)),
@@ -276,7 +279,7 @@ def paper1(m, n, q):
     return a1 / 6, a2 / 6
 
 
-def q_mc(m, n, samples=4_000_000, seed=7):
+def q_mc(m, n, samples=2_000_000, seed=7):
     """q_{m,n} = E sum_{i != j} s_i s_j/(s_i + s_j) / E sum_i s_i for a standard Gaussian m x n matrix (paper I), with its
     standard error from 40 batches."""
     rng = np.random.default_rng(seed)
@@ -409,6 +412,13 @@ def muon_factor(b1):
     return (1 - b1 ** 2) / (1 + b1 + b1 ** 2)
 
 
+def fx(x, signed=False):
+    """fixed notation with about four significant digits."""
+    ax = abs(x)
+    d = 5 if ax >= 0.01 else 6 if ax >= 0.001 else 7 if ax >= 0.0001 else 8
+    return f"{x:+.{d}f}" if signed else f"{x:.{d}f}"
+
+
 def fmt(x, se):
     """value(error on the last digits), two significant digits of the error."""
     if not (se > 0):
@@ -432,7 +442,7 @@ def report(latex=False):
         g = rec.get(rkey("gauss", m, n, "S", 0.0, 0.0))
         extra = f"   chain MC: a1 = {fmt(g['a1'], g['a1_se'])}, a2 = {fmt(g['a2'], g['a2_se'])}" if g else ""
         src = f" (exact (3 sqrt 2 - 2)/7; MC of singular values {fmt(qm, qse)})" if (m, n) == (2, 2) else \
-            f" +- {qse:.5f} (MC of singular values, 4e6 samples; moves a1 by {abs(a1p - a1):.1e}, a2 by {abs(a2p - a2):.1e})"
+            f" +- {qse:.5f} (MC of singular values, 2e6 samples; moves a1 by {abs(a1p - a1):.1e}, a2 by {abs(a2p - a2):.1e})"
         print(f"  {m}x{n}: q = {q:.5f}{src}  a1 = {a1:+.6f}  a2 = {a2:+.6f}  a1+a2 = {a1 + a2:.6f}{extra}")
     print(f"== exact check of the Gaussian identities of the expansion (Hermite component of degree five, E[WAW], E[WHV]): "
           f"largest error {check_identities():.1e}")
@@ -473,7 +483,7 @@ def report(latex=False):
                     j2, a12, a22 = second_order(rule, m, n, b1, b2)
                     txt += (f"  | leading c alpha_2 = {lead:.6f} (a2/lead = {r['a2'] / lead:.4f});  2nd order: j = {j2:.5f}, a1 = {a12:+.6f},"
                             f" a2 = {a22:.6f} (a2/2nd = {r['a2'] / a22:.4f})")
-                    row += [f"{lead:.5f}", f"{a12:+.6f}", f"{a22:.6f}"]
+                    row += [fx(lead), fx(a12, True), fx(a22)]
                 else:
                     row += ["--", "--", "--"]
                 rows.append(row)
@@ -487,13 +497,15 @@ def report(latex=False):
     rows = []
     chi = []
     extrap = []
+    offs = []
+    gaps = {}
     for (m, n) in SIZES:
         for (b1, b2) in allb:
             for rule in ("S", "O"):
                 g = rec.get(rkey("gauss", m, n, rule, b1, b2))
                 row = [f"${m}\\times{n}$", rule if (b1, b2) != (0.0, 0.0) else "polar", f"$({b1:g},{b2:g})$"]
                 if g:
-                    row += [f"{g['a1']:+.5f}", f"{g['a2']:.5f}"]
+                    row += [fx(g['a1'], True), fx(g['a2'])]
                 have = False
                 for b in BATCHES:
                     r = rec.get(rkey("sim", m, n, rule, b1, b2, b)) or rec.get(rkey("sim_r1", m, n, rule, b1, b2, b))
@@ -513,6 +525,9 @@ def report(latex=False):
                     row += [fmt(r['a1'], r['a1_se']), fmt(r['a2'], r['a2_se']), f"${100 * rel:.1f}\\pm{100 * relse:.1f}$"]
                     if b not in worst or rel > worst[b][0]:
                         worst[b] = (rel, relse, f"{m}x{n} {rule} ({b1},{b2})", d2, d2se)
+                    noise = np.linalg.norm(se) / np.linalg.norm(gs)
+                    offs.append((r["offres"], noise, r["offres"] / noise, f"{m}x{n} {rule} ({b1},{b2}) b={b}", r["last_step_rel"]))
+                    gaps.setdefault((m, n, rule, b1, b2), {})[b] = (rel, relse)
                     r1 = rec.get(rkey("sim_r1", m, n, rule, b1, b2, b))
                     if r1 and r1 is not r:
                         chi.append(((r1["a2"] - r["a2"]) / math.hypot(r1["a2_se"], r["a2_se"])) ** 2)
@@ -530,6 +545,18 @@ def report(latex=False):
     for b in sorted(worst):
         w = worst[b]
         print(f"== b = {b}: largest |zero - law|/|law| = {w[0]:.4f} +- {w[1]:.4f} at {w[2]} (a2 sim/law - 1 = {w[3]:+.4f} +- {w[4]:.4f})")
+    if offs:
+        o = max(offs); orat = max(offs, key=lambda t: t[2])
+        print(f"== part of the zero not explained by the two moments (relative norm): largest {o[0]:.4f} at {o[3]} (noise of the entries in the same "
+              f"norm: {o[1]:.4f}); largest ratio to the noise {orat[2]:.2f} at {orat[3]}; mean ratio {np.mean([t[2] for t in offs]):.2f}")
+        print(f"== secant iteration: largest relative last step {max(t[4] for t in offs):.1e} over {len(offs)} runs")
+        both = [(k, v) for k, v in gaps.items() if 8 in v and 32 in v]
+        if both:
+            print("== gap to the first-order law, b = 8 against b = 32 (ratio 4 expected for a 1/b correction; the gap is a norm, biased upwards by noise)")
+            for k, v in both:
+                print(f"  {k[0]}x{k[1]} {k[2]} ({k[3]},{k[4]}): {100 * v[8][0]:.2f}% +- {100 * v[8][1]:.2f}  ->  {100 * v[32][0]:.2f}% +- {100 * v[32][1]:.2f}")
+            print(f"   range at b = 8: {100 * min(v[8][0] for k, v in both):.2f}% to {100 * max(v[8][0] for k, v in both):.2f}%;"
+                  f" at b = 32: {100 * min(v[32][0] for k, v in both):.2f}% to {100 * max(v[32][0] for k, v in both):.2f}%")
     if extrap:
         print("== extrapolation b -> infinity from b = 8, 32, (4 a(32) - a(8))/3, against the law")
         for e in extrap:
@@ -543,6 +570,18 @@ def report(latex=False):
         print("%% LaTeX rows, simulation table")
         for row in rows:
             print(" & ".join(row) + r"\\")
+    print("== check of the second control variate: same configuration without it")
+    for k in sorted(rec):
+        r = rec[k]
+        if r["kind"] != "sim_nocv2":
+            continue
+        s0 = rec.get(rkey("sim", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], r["b"])) or \
+            rec.get(rkey("sim_r1", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], r["b"]))
+        txt = f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}) b={r['b']}: without: a1 = {fmt(r['a1'], r['a1_se'])}  a2 = {fmt(r['a2'], r['a2_se'])}"
+        if s0:
+            txt += (f"   with: a1 = {fmt(s0['a1'], s0['a1_se'])}  a2 = {fmt(s0['a2'], s0['a2_se'])}   difference of a2: "
+                    f"{(r['a2'] - s0['a2']) / math.hypot(r['a2_se'], s0['a2_se']):+.2f} se, of a1: {(r['a1'] - s0['a1']) / math.hypot(r['a1_se'], s0['a1_se']):+.2f} se")
+        print(txt)
     print("== lagged preconditioner (L, R exclude the current gradient; momentum before the whitening), b = 8")
     for k in sorted(rec):
         r = rec[k]
@@ -596,7 +635,10 @@ if __name__ == "__main__":
     ap.add_argument("--merge", nargs="+")
     ap.add_argument("--tag", default="", help="suffix added to the kind of merged records (e.g. _r1)")
     ap.add_argument("--latex", action="store_true")
+    ap.add_argument("--nocv2", action="store_true", help="simulation without the second control variate")
     a = ap.parse_args()
+    if a.nocv2:
+        USE_CV2 = False
     if a.merge:
         merge(a.merge, a.tag)
     elif a.job:

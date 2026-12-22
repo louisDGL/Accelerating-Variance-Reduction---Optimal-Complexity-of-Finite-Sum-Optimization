@@ -2,8 +2,10 @@
 
 Independent code (nothing imported from the author's scripts). Run from the repository root:
     OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 nice -n 19 python3 adam/checks/t2_attack.py [sections]
-sections: gauss eps lattice exp rare mc (default: all but mc).  Prints every number reported by the attack and
-writes adam/results/t2_attack.json.
+sections: gauss eps lattice exp rare (default, one core, about 15 min) and rare2, mixture, second, rare3, exp2, binom, mc
+(the last four use a worker pool: run them on the cluster, e.g.
+    python3 adam/tools/cluster.py submit -c 16 -t 15 -n t2attack_second -- python3 -u adam/checks/t2_attack.py second).
+Prints every number reported by the attack and merges its results into adam/results/t2_attack.json.
 
 Method (different from the author's trapezoidal rule): composite Gauss-Legendre rule in s = log(lambda) (panels of
 width <= 1, 24 nodes each), lags evaluated exactly while lambda_max u_k > 1e-9 and through a second-order Taylor
@@ -208,7 +210,7 @@ def zero(law, b1, b2, G0, eps=0.0, width=2.0, shift=0.0, G1=None, xtol=1e-12):
         x2 = x1 - f1 * (x1 - x0) / (f1 - f0)
         x0, f0 = x1, f1
         x1, f1 = x2, f(x2)
-        if abs(x1 - x0) <= xtol * max(abs(x1), 1e-300):
+        if abs(x1 - x0) <= max(xtol * abs(x1), 1e-16):
             return x1
     raise RuntimeError("secant failed")
 
@@ -408,53 +410,39 @@ def sec_exp():
         out["%g,%g" % (b1, b2)] = dict(zero=z, claim=cl, rel=(z - cl) / cl, conv=abs(z2 - z) / abs(z), first=(f - z) / z, second=(s - z) / z)
         print("  (%g,%g) zero=%.7f claim=%.7f rel=%+.1e conv=%.0e first=%+.3f%% second=%+.3f%%"
               % (b1, b2, z, cl, (z - cl) / cl, abs(z2 - z) / abs(z), 100 * (f - z) / z, 100 * (s - z) / z))
-    for b1, b2, cl in ((0.9, 0.99, -6.14e-4), (0.0, 0.99, -7.50e-4), (0.9, 0.999, -8.58e-6)):
+    for b1, b2, cl in ((0.9, 0.99, -6.14e-4), (0.0, 0.99, -7.50e-4)):
         c = (1 - b1) * (1 - b2) / (1 - b1 * b2)
         z = zero(law, b1, b2, cl, shift=c * 2.0 / 2.0)
         out["oracle %g,%g" % (b1, b2)] = dict(zero=z, claim=cl)
         print("  oracle (%g,%g): zero=%.4e claim=%.3e" % (b1, b2, z, cl))
-    # rate in d with Exp(1)-1 at b=1, b1 = 0 and b1 = 0.9 (fit of the second-order error)
-    ds = [8e-3, 4e-3, 2e-3]
-    for b1 in (0.0, 0.9):
-        e1, e2 = [], []
-        for d in ds:
-            f, s = laws_fixed(b1, 1 - d, 1.0, 2.0, 6.0, 24.0)
-            z = zero(law, b1, 1 - d, s, G1=f)
-            e1.append(z - f); e2.append(z - s)
-        out["rate b1=%g" % b1] = dict(d=ds, e1=e1, e2=e2, p1=fit_exponent(ds, e1), p2=fit_exponent(ds, e2))
-        print("  Exp b1=%g: exp of first-order error %.3f, of second-order error %.3f; err2/d^3=%s"
-              % (b1, fit_exponent(ds, e1), fit_exponent(ds, e2), " ".join("%.3g" % (e / dd ** 3) for e, dd in zip(e2, ds))))
-    # eps > 0 at a fixed law (Remark (iv)): zero vs c kappa3/(2 sigma (sigma+eps))
-    for eps in (0.3, 3.0):
-        e1 = []
-        for d in ds:
-            b2 = 1 - d
-            c = 0.9 * 0 + (1 - 0.9) * d / (1 - 0.9 * b2)
-            f = c * 2.0 / (2 * 1.0 * (1.0 + eps))
-            z = zero(law, 0.9, b2, f, eps=eps)
-            e1.append(z - f)
-        out["eps=%g" % eps] = dict(d=ds, e1=e1, p1=fit_exponent(ds, e1), K=[abs(e) / dd ** 2 for e, dd in zip(e1, ds)])
-        print("  Exp b1=0.9 eps=%g: |zero - c k3/(2 s (s+eps))|/d^2 = %s, exponent %.3f"
-              % (eps, " ".join("%.3g" % (abs(e) / dd ** 2) for e, dd in zip(e1, ds)), fit_exponent(ds, e1)))
+    # the oracle at (0.9,0.999), the rates in d and eps > 0 at a fixed law are in sec_exp2 (worker pool)
     RES["exp_b1"] = out
+
+
+def _rare1_task(args):
+    b1, b2, x, cl = args
+    lam = x * (1 - b2)
+    kk = np.arange(8)
+    pk = np.exp(-lam + kk * math.log(lam) - special.gammaln(kk + 1))
+    law = Discrete(-kk.astype(float), pk / pk.sum())  # g = a - K, a = G
+    C = gaussC(b1, b2)["C"]
+    z = zero(law, b1, b2, cl * lam)
+    return b1, b2, x, cl, z / lam, 1 - C / lam
 
 
 def sec_rare():
     print("== rare events, Poisson limit (note: p_eq/pi at x=1: 0.507 (0.9,0.999), 0.532 (0.9,0.99), 0.616 (0.9,0.95);"
-          " x=0.5: 0.145, 0.186, 0.264; x=0.2: 1.5e-4 (0.9,0.999); MC table zeros 0.00532303, 7.32931e-5, 5.07242e-4)")
+          " x=0.5: 0.145, 0.186, 0.264; x=0.3: 0.0244 (0.9,0.99); x=3: 0.915 (0.95,0.95), 0.847 (0.9,0.99); x=0.2: 1.5e-4 (0.9,0.999))")
+    import multiprocessing as mpc
+    tasks = [(0.9, 0.999, 1.0, 0.507), (0.9, 0.99, 1.0, 0.532), (0.9, 0.95, 1.0, 0.616), (0.9, 0.999, 0.5, 0.145),
+             (0.9, 0.99, 0.5, 0.186), (0.9, 0.95, 0.5, 0.264), (0.9, 0.99, 0.3, 0.0244), (0.95, 0.95, 3.0, 0.915),
+             (0.9, 0.99, 3.0, 0.847), (0.9, 0.999, 0.2, 1.5e-4)]
+    with mpc.Pool(min(len(tasks), len(os.sched_getaffinity(0)))) as pool:
+        res = pool.map(_rare1_task, tasks, chunksize=1)
     out = {}
-    for b1, b2, x, cl in ((0.9, 0.999, 1.0, 0.507), (0.9, 0.99, 1.0, 0.532), (0.9, 0.95, 1.0, 0.616), (0.9, 0.999, 0.5, 0.145),
-                          (0.9, 0.99, 0.5, 0.186), (0.9, 0.95, 0.5, 0.264), (0.9, 0.999, 0.2, 1.5e-4), (0.9, 0.99, 0.3, 0.0244),
-                          (0.95, 0.95, 3.0, 0.915), (0.9, 0.99, 3.0, 0.847)):
-        lam = x * (1 - b2)
-        Kmax = 7
-        kk = np.arange(Kmax + 1)
-        pk = np.exp(-lam + kk * math.log(lam) - special.gammaln(kk + 1))
-        law = Discrete(-kk.astype(float), pk / pk.sum())  # g = a - K, a = G
-        C = gaussC(b1, b2)["C"]
-        z = zero(law, b1, b2, cl * lam)
-        out["%g,%g,x=%g" % (b1, b2, x)] = dict(p_over_pi=z / lam, claim=cl, law=1 - C / lam)
-        print("  (%g,%g) x=%g  p_eq/pi=%.4g claim=%.4g  law 1-C/lambda=%.4f" % (b1, b2, x, z / lam, cl, 1 - C / lam))
+    for b1, b2, x, cl, pe, lw in res:
+        out["%g,%g,x=%g" % (b1, b2, x)] = dict(p_over_pi=pe, claim=cl, law=lw)
+        print("  (%g,%g) x=%g  p_eq/pi=%.4g claim=%.4g  law 1-C/lambda=%.4f" % (b1, b2, x, pe, cl, lw))
     RES["rare"] = out
 
 
@@ -514,6 +502,82 @@ def sec_rare3():
         out["%g,%g" % st] = dict(x=[r[2] for r in rows], p_over_pi=[r[3] for r in rows], law=[r[4] for r in rows], relerr=rel, threshold_grid=thr)
         print("  (%g,%g): relerr %s  -> 10%% threshold on this grid x* = %s" % (st[0], st[1], " ".join("%+.3f" % e for e in rel), thr))
     RES["rare_threshold"] = out
+
+
+def _exp_task(args):
+    kind, b1, d, eps = args
+    law = ExpLaw()
+    b2 = 1 - d
+    c = (1 - b1) * d / (1 - b1 * b2)
+    if kind == "oracle":
+        return args, zero(law, b1, b2, -8.58e-6, shift=c), None, None
+    f, sc = laws_fixed(b1, b2, 1.0, 2.0, 6.0, 24.0)
+    if kind == "rate":
+        return args, zero(law, b1, b2, sc, G1=f), f, sc
+    f = c * 2.0 / (2 * 1.0 * (1.0 + eps))
+    return args, zero(law, b1, b2, f, eps=eps), f, None
+
+
+def sec_exp2():
+    """Exp(1)-1, b = 1 (worker pool): oracle zero at (0.9,0.999); rates of the first/second-order laws; eps > 0 at a
+    fixed law (Remark (iv): zero = c kappa3/(2 sigma (sigma+eps)) + O(d^2))."""
+    import multiprocessing as mpc
+    print("== Exp(1)-1, b=1: oracle (0.9,0.999), rates in d, eps > 0 at fixed law")
+    ds = [8e-3, 4e-3, 2e-3, 1e-3]
+    tasks = [("oracle", 0.9, 1e-3, 0.0)] + [("rate", b1, d, 0.0) for b1 in (0.0, 0.9) for d in ds] + \
+            [("eps", 0.9, d, e) for e in (0.3, 3.0) for d in ds]
+    with mpc.Pool(min(len(tasks), len(os.sched_getaffinity(0)))) as pool:
+        res = pool.map(_exp_task, tasks, chunksize=1)
+    out = {}
+    for a, z, f, sc in res:
+        if a[0] == "oracle":
+            out["oracle 0.9,0.999"] = dict(zero=z, claim=-8.58e-6)
+            print("  oracle (0.9,0.999): zero=%.4e claim=-8.58e-6" % z)
+    for b1 in (0.0, 0.9):
+        rows = sorted([r for r in res if r[0][0] == "rate" and r[0][1] == b1], key=lambda r: -r[0][2])
+        dd = [r[0][2] for r in rows]; e1 = [r[1] - r[2] for r in rows]; e2 = [r[1] - r[3] for r in rows]
+        out["rate b1=%g" % b1] = dict(d=dd, err1=e1, err2=e2, err1_over_d2=[e / x ** 2 for e, x in zip(e1, dd)],
+                                      err2_over_d3=[e / x ** 3 for e, x in zip(e2, dd)], p1=fit_exponent(dd, e1), p2=fit_exponent(dd, e2))
+        print("  Exp b1=%g: err1/d^2=%s err2/d^3=%s  exponents %.3f, %.3f" % (b1, " ".join("%+.4g" % (e / x ** 2) for e, x in zip(e1, dd)),
+              " ".join("%+.4g" % (e / x ** 3) for e, x in zip(e2, dd)), fit_exponent(dd, e1), fit_exponent(dd, e2)))
+    for e in (0.3, 3.0):
+        rows = sorted([r for r in res if r[0][0] == "eps" and r[0][3] == e], key=lambda r: -r[0][2])
+        dd = [r[0][2] for r in rows]; e1 = [r[1] - r[2] for r in rows]
+        out["eps=%g" % e] = dict(d=dd, zeros=[r[1] for r in rows], first=[r[2] for r in rows], err_over_d2=[x / y ** 2 for x, y in zip(e1, dd)],
+                                 p=fit_exponent(dd, e1))
+        print("  Exp b1=0.9 eps=%g: zero=%s  (zero - c k3/(2s(s+eps)))/d^2=%s  exponent %.3f" % (e, " ".join("%.5e" % r[1] for r in rows),
+              " ".join("%+.4g" % (x / y ** 2) for x, y in zip(e1, dd)), fit_exponent(dd, e1)))
+    RES["exp_b1_part2"] = out
+
+
+def _binom_task(args):
+    b1, b2, b, C = args
+    q = 0.2
+    k = np.arange(b + 1)
+    pk = np.exp(special.gammaln(b + 1) - special.gammaln(k + 1) - special.gammaln(b - k + 1) + k * math.log(q) + (b - k) * math.log(1 - q))
+    keep = pk > 1e-30
+    law = Discrete(k[keep] / b - q, pk[keep] / pk[keep].sum())
+    z = zero(law, b1, b2, C * 0.6 / b)
+    return b1, b2, b, z, z * b / 0.6
+
+
+def sec_binom():
+    """Large-batch law for a LATTICE law (two-point q = 0.2 per sample, batch mean = Bin(b,q)/b - q): b G* sigma^2/kappa_3
+    -> C ? (not claimed by T2, which leaves lattice laws at large b open; T3 Theorem A claims it). Worker pool."""
+    import multiprocessing as mpc
+    print("== large batches, lattice batch means: b G* sigma^2/kappa_3 against C")
+    sets = [(0.9, 0.99), (0.0, 0.9), (0.5, 0.1), (0.95, 0.95)]
+    Cs = {st: gaussC(*st)["C"] for st in sets}
+    tasks = [(b1, b2, b, Cs[(b1, b2)]) for (b1, b2) in sets for b in (4, 16, 64, 256)]
+    with mpc.Pool(min(len(tasks), len(os.sched_getaffinity(0)))) as pool:
+        res = pool.map(_binom_task, tasks, chunksize=1)
+    out = {}
+    for st in sets:
+        rows = sorted([r for r in res if (r[0], r[1]) == st], key=lambda r: r[2])
+        out["%g,%g" % st] = dict(C=Cs[st], b=[r[2] for r in rows], scaled=[r[4] for r in rows], relgap=[(r[4] - Cs[st]) / Cs[st] for r in rows])
+        print("  (%g,%g) C=%.6e  (bG*s^2/k3 - C)/C at b=4,16,64,256: %s   x b: %s" % (st[0], st[1], Cs[st],
+              " ".join("%+.3e" % ((r[4] - Cs[st]) / Cs[st]) for r in rows), " ".join("%+.3f" % (r[2] * (r[4] - Cs[st]) / Cs[st]) for r in rows)))
+    RES["binom_large_b"] = out
 
 
 def _second_task(args):
@@ -643,7 +707,7 @@ def main():
         globals()["sec_" + s]()
         DONE.update(set(RES) - before | {"gauss_table", "beta2_to_0", "beta2_to_1"} if s == "gauss" else set(RES) - before)
         DONE.update({"gauss": ["gauss_table", "beta2_to_0", "beta2_to_1"], "eps": ["eps_gauss"], "lattice": ["lattice"],
-                     "exp": ["exp_b1"], "rare": ["rare"], "rare2": ["rare_scope"], "second": ["second_small_d"], "mixture": ["mixture"], "rare3": ["rare_threshold"], "mc": ["mc"]}[s])
+                     "exp": ["exp_b1"], "rare": ["rare"], "rare2": ["rare_scope"], "second": ["second_small_d"], "mixture": ["mixture"], "rare3": ["rare_threshold"], "exp2": ["exp_b1_part2"], "binom": ["binom_large_b"], "mc": ["mc"]}[s])
         print("  [%s done, %.0f s]" % (s, time.time() - t0))
         cur = {}
         if os.path.exists(OUT):  # merge with what another run wrote meanwhile
