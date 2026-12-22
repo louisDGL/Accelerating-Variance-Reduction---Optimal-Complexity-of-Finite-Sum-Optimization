@@ -22,7 +22,8 @@ maximal span h = 3), so a batch mean is xi = -1 + 3 K / b with K ~ Bin(b, 1/3), 
 first-order law predicts b G*_b -> C(beta1, beta2), the Gaussian constant computed in `gauss_constant`.
 
 Usage (from the repository root):
-    python3 adam/checks/t3_lattice.py check    # brute-force validation of the formula (2 and 3 lags), prints
+    python3 adam/checks/t3_lattice.py check    # brute-force validation of the formula (2 and 3 lags), step halving,
+                                               #   400 lags, Gaussian constants, sign-descent field; prints
     python3 adam/checks/t3_lattice.py run      # residue classes, crossover, truncated memory, beta2 -> 1 at b = 1
                                                #   -> adam/results/t3_lattice.json
     python3 adam/checks/t3_lattice.py wor      # sampling without replacement (appends to the same JSON; run after `run`)
@@ -355,8 +356,16 @@ def run_check():
                   % (beta1, beta2, c, (1 - beta1) * (1 - beta2) / (2 * (1 - beta1 * beta2))))
     c1, _, _ = gauss_constant(0.0, 0.5, lags=1)
     print("one lag: C=%.10f (sign descent, 1/6=%.10f)" % (c1, 1 / 6))
+    print("== check 4: sign-descent field for b = 1 mod 3 (remark of the note on beta2 -> 0) ==")
+    # b = 3 q + 1, b xi = -b + 3 K with K ~ Bin(b, 1/3): for -2 < b G < 1, E sign(G + xi) = P(K >= q + 1) - P(K <= q)
+    q = np.arange(0, 10001)
+    bb = 3 * q + 1
+    field = 1.0 - 2.0 * binom.cdf(q, bb, 1.0 / 3.0)
+    worst4 = float(field.max())
+    print("b = 1, 4, ..., 30001: largest value of the field on -2 < b G < 1: %.3e (negative: the zero is b G = 1); "
+          "smallest |field| sqrt(b): %.4f" % (worst4, float((np.abs(field) * np.sqrt(bb)).min())))
     return dict(max_abs_err_formula_vs_enumeration=worst, max_abs_change_step_halving=worst2,
-                max_abs_infinite_vs_400_lags=worst3)
+                max_abs_infinite_vs_400_lags=worst3, max_sign_descent_field_b_1_mod_3=worst4)
 
 
 def run_all(out_path, workers=2):

@@ -63,6 +63,8 @@ def mean_field(a, lam, b, b1, b2, eps=0.0, hmax=0.05, which="phi", law=None, shi
     m = max(1, int(math.ceil(ell / hmax)))
     h = ell / m
     yv = (a - shift) - k                      # values of the gradient (a-units)
+    if np.min(np.abs(yv)) < 1e-300:           # an exact integer: move off the atom at g = 0 (measure-zero point)
+        yv = yv + 1e-12 * max(1.0, abs(a))
     Eg = float(np.dot(P, yv))
     Eg2 = float(np.dot(P, yv**2))
     g2min = float(np.min(yv**2))
@@ -124,7 +126,7 @@ def zero_rho(lam, b, b1, b2, eps=0.0, variant="adam", shift=0.0, x_hi=None, tol=
         ph, ei = mean_field(a, lam, b, b1, b2, eps, which="both", law=law, shift=shift)
         return (1 - b1) * (a - shift - Ek) * ei + b1 * ph
 
-    xh = math.log(1.5) if x_hi is None else x_hi
+    xh = math.log(1.4537) if x_hi is None else x_hi
     fh = f(xh)
     while fh <= 0:
         xh += 0.5
@@ -418,7 +420,7 @@ def part_G(res):
         row = dict(b1=b1, b2=b2)
         for target in (0.9, 0.5, 0.1):
             f = lambda ll: math.log(zero_rho(math.exp(ll), 512, b1, b2)[0]) - math.log(target)
-            lo, hi = math.log(1e-4), math.log(20.0)
+            lo, hi = math.log(0.2 * (1 - b2)), math.log(20.0)   # rho(lo) ~ 1e-3: no underflow of a^2
             ll = optimize.brentq(f, lo, hi, xtol=1e-4)
             row[str(target)] = math.exp(ll)
             row["mult_" + str(target)] = math.exp(ll) / (1 - b2)
@@ -429,11 +431,33 @@ def part_G(res):
     res["G_table"] = dict(table=tab, thresholds=thr)
 
 
+def part_H(res):
+    print("\n== H. item (1): dependence on b at fixed lambda (binomial b vs Poisson) ==")
+    rows = []
+    for b1, b2, lam in [(0.0, 0.95, 1.0), (0.9, 0.99, 1.0), (0.0, 0.95, 0.05), (0.0, 0.95, 0.003), (0.0, 0.95, 0.001),
+                        (0.9, 0.95, 0.001)]:
+        rp, xp = zero_rho(lam, None, b1, b2)
+        ell = math.log(1 / b2)
+        for b in (8, 64, 512, 4096):
+            rb, xb = zero_rho(lam, b, b1, b2)
+            pi = lam / b
+            lamP = -b * math.log1p(-pi)
+            # predictions: frequent regime d rho = 2 pi C/lambda = 2C/b (C ~ lambda (1 - rho_Poisson));
+            # rare regime d ln rho = (theta(lamP) - theta(lam)) ln(lam S) with theta = ell/(2 lam)
+            pred_freq = 2 * lam * (1 - rp) / b
+            pred_rare = (ell / (2 * lamP) - ell / (2 * lam)) * math.log(lam * S_of(b1, b2)) if lam < ell / 2 else None
+            rows.append(dict(b1=b1, b2=b2, lam=lam, b=b, rho_b=rb, rho_poisson=rp, d_rho=rb - rp, d_ln_rho=xb - xp,
+                             pred_d_rho_frequent=pred_freq, pred_d_ln_rho_rare=pred_rare))
+            print(f"({b1},{b2}) lam={lam} b={b}: rho_b={rb:.6g} rho_Poi={rp:.6g}  d rho={rb-rp:+.3e} (freq. pred {pred_freq:+.3e})"
+                  f"  d ln rho={xb-xp:+.4e}" + (f" (rare pred {pred_rare:+.4e})" if pred_rare is not None else ""))
+    res["H_b_dependence"] = rows
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--part", default="all")
     args = ap.parse_args()
-    parts = "ABCDEFG" if args.part == "all" else args.part.upper().replace(",", "")
+    parts = "ABCDEFGH" if args.part == "all" else args.part.upper().replace(",", "")
     res = {}
     if os.path.exists(OUT):
         try:

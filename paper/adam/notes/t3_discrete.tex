@@ -5,8 +5,8 @@
 \begin{center}
 {\large\bfseries T3. Adam's first-order law under discrete (lattice) minibatch noise}\\[2pt]
 {\small Adam study, note of agent T3, 22 December 2026. Not reviewed by the study: to be attacked in the
-contradiction phase.\\ One referee pass by a sub-agent of the author (14 minutes, statements tagged \status{p} only): no
-error found, four minor remarks applied.\\
+contradiction phase.\\ One referee pass by a sub-agent of the author (statements tagged \status{p} only): no
+error found, four minor remarks applied; then one re-reading of these proofs by the author.\\
 Numbers: \texttt{adam/checks/t3\_lattice.py} $\to$ \texttt{adam/results/t3\_lattice.json}.}
 \end{center}
 
@@ -21,14 +21,15 @@ samples $\zeta$ ($\E\zeta=0$, variance $\sigma^2>0$, $\kappa_3=\E\zeta^3$), no c
 mean field $\phi_b$ is continuous, negative below and positive above the window
 $b\,G\in C(\bo,\bt)\kappa_3/\sigma^2\pm C_A\sigma\,b^{-1}\log^3(eb)$; so every zero satisfies
 $b\,G^\st_b=C(\bo,\bt)\,\kappa_3/\sigma^2+O(b^{-1}\log^3b)$, lattice laws included. No convexity is used, so $\bo\ne\bt$ is
-covered. Constants are finite for each admissible pair and not tracked; they degenerate as $\bt\to0$ (factor
-$\bt^{-5}$ of Lemma~\ref{lem:block}), as $\bo^2\to\bt$ and as $\max(\bo,\bt)\to1$ (the proof uses
-$\approx\log b/\log(1/\max(\bo,\bt))$ blocks and $C_A$ grows like the cube of this number).
+covered. Constants are finite for each admissible pair; their dependence on $(\bo,\bt)$ is only roughly counted
+(Remark~\ref{rem:const}, \status{d}: for $\bo=0$, $\bt\le\frac12$, $C_A\le C\bt^{-6}$ and $b_0\le C\bt^{-9}\log^5(e/\bt)$). They
+cannot be uniform as $\bt\to0$ (Remark~\ref{rem:nonunif}, \status{p}), and they degenerate as $\bo^2\to\bt$ and as
+$\max(\bo,\bt)\to1$ (the proof uses $\approx\log b/\log(1/\max(\bo,\bt))$ blocks and $C_A$ grows like the cube of this number).
 \item \textbf{Proposition~\ref{prop:finite}} \status{p} (memory truncated at $k\ge2$ lags, every $\bo\in[0,1)$): same
 statement with remainder $b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$. Exact numerics \status{n} (two-point law, $\bt=0.5$,
 $\bo\in\{0,0.5\}$, $b\le30002$): the residue-dependent part of $b\,G_b^\st$ decays like $b^{-(k-1)/2}$ for $k=2,3,4,6$; so the
 exponent is attained for $k=2,3$.
-\item \textbf{Theorem~\ref{thm:B}} \status{p} ($\bt\to1$, any fixed noise law, batch size one included): every zero is
+\item \textbf{Theorem~\ref{thm:B}} \status{p} ($\bt\to1$, any fixed bounded noise law, batch size one included): every zero is
 $c\,\E\xi^3/(2\E\xi^2)+O((1-\bt)^2)$ with $c=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}$: relative error $O(1-\bt)$, for lattice laws as
 well. The proof uses moments only. Same law as Theorem ``fixedb'' of note T2 (written in parallel under
 moment hypotheses, zeros in a window); here bounded noise and the sign of $\phi$ on the whole line.
@@ -318,6 +319,24 @@ $b\,G-C\kappa_3=\sqrt b\,(s-\hat s)$ and $\sqrt b\,\rho\le C_A\,b^{-1}\log^3(eb)
 Lemma~\ref{lem:elem}(ii).
 \end{proof}
 
+\begin{remark}[how the constants of the proof depend on $\bt$; rough count, not checked by the referee pass]\label{rem:const}\status{d}
+Take $\bo=0$ and $\bt\le\frac12$ (so $\kappa\le\sqrt2$, $S_0\le6.3$, $I\le C\Le$), and let $C,c$ depend on $M/\sigma$ only.
+The powers of $\bt$ come from four places: $u_2^{-3/2}\le3\bt^{-3}$ in Lemma~\ref{lem:trunc}; $K_\ast\le C\bt^{-5}$ in
+Lemma~\ref{lem:hybrid}; $u_4^{-3/2}\le3\bt^{-6}$ in Lemma~\ref{lem:gauss}(ii); and $c_0\ge c\,\bt$ in
+Lemma~\ref{lem:gauss}(i) (because $\vartheta\propto u_1$; the other factors are bounded below uniformly, since
+$\bar R\le\sum_{i\ge1}2^{-i}(S+|N_i|)^2$). Moreover $J\ge\frac1{13}$: on $\{|N_0|\ge1,\ \sum_{j\ge1}\bt^jN_j^2\le4\}$, an event of
+probability at least $0.31\cdot\frac34$, $N_0^2/\sqrt V\ge\frac13$. Hence $C_1\le C\bt^{-6}$ in \eqref{eq:main}, $C_2,C_3\le C$,
+$\rho\le C\bt^{-6}\Le^3\varepsilon^3$, and the conditions $s_1>A_1\varepsilon$ and $c_0s_1>C_2\varepsilon\Le$ of steps (b), (c) hold as
+soon as $\varepsilon\Le^{5/2}\le c\,\bt^{9/2}$. So Theorem~\ref{thm:A} holds for $\bo=0$, $\bt\le\frac12$ with
+\[
+C_A\le C\,\bt^{-6},\qquad b_0\le C\,\bt^{-9}\log^5(e/\bt):
+\]
+polynomial in $1/\bt$, far from optimal (the constant $C$ is astronomically large, because $c_0$ contains
+$\Prob(|N_1|\ge2S_0)$), and to be compared with the necessary condition $b_0\gtrsim(h/2\pi\sigma)^2/\bt$ read on the exact
+numerics of Section~\ref{sec:cross}. For $\bo>0$ the same count holds with extra powers of $\kappa$, which blows up as
+$\bo^2\to\bt$; not written.
+\end{remark}
+
 \begin{proposition}[finite memory]\label{prop:finite}\status{p}
 Let $k\ge2$, $\bo\in[0,1)$, $\bt\in(0,1)$ (no relation between them) and $\zeta$ as in Theorem~\ref{thm:A}. There are
 $b_0,C$ depending on $k,\bo,\bt,M/\sigma$ such that for $b\ge b_0$:
@@ -469,8 +488,9 @@ Let $\bo=0$ and fix $b$ and $G$. Since $v'\le(|G|+M)^2$, Proposition~\ref{prop:d
 give $\sqrt{1-\bt}\,\phi_b(G)\to\E\,\sign(G+\xi^{(0)})$ as $\bt\to0$ (with $\sign0=0$). For the two-point law
 ($a=-1$, $h=3$, $\kappa_3/(6\sigma^2)=\frac16$) and $b\equiv1$ modulo 3, $b\ge b_1$, Theorem ``sign''(b) of paper~II
 (with the lattice point $\ell=1$, $|\ell-\frac16|<\frac h2$) says that $b\,G=1$ is the unique minimizer of the convex
-function $G\mapsto\E|G+\xi|$; so its derivative, the field of sign descent, is negative for $b\,G<1$ (checked exactly,
-\status{n}, for the $b$ of the grid). So for every such
+function $G\mapsto\E|G+\xi|$; so its derivative, the field of sign descent, is negative for $b\,G<1$ (\status{n}: with
+the exact binomial distribution function this holds for every $b\equiv1$ modulo 3 from $1$ to $30001$, mode
+\texttt{check} of the script). So for every such
 $b$ and every $G$ with $b\,G<1$, $\phi_b(G)<0$ as soon as $\bt$ is small enough, whereas Theorem~\ref{thm:A} asserts
 $\phi_b(G)>0$ at $b\,G=0.9$ when $b\ge b_0$ and $C_A\sigma\log^3(eb)/b<\frac12$ (the centre of the window is
 $C(0,\bt)\to\frac16$ as $\bt\to0$, by dominated convergence in \eqref{eq:JT}): no choice of $b_0,C_A$ is valid for all
@@ -596,7 +616,9 @@ not help, because $v$ keeps a point singularity whatever $\bo$ (\status{o}; see 
 Section~\ref{sec:B}).
 
 \section{Reproduction}
-From the repository root: \texttt{python3 adam/checks/t3\_lattice.py check} (validation of the quadrature, seconds);
+From the repository root: \texttt{python3 adam/checks/t3\_lattice.py check} (validation of the quadrature, and the
+sign of the sign-descent field used in Remark~\ref{rem:nonunif}; seconds; the latter is printed, and absent from the
+\texttt{checks} entry of the JSON file, written before it was added);
 \texttt{all} (all exact zeros and the sampling without replacement; about 40 core-minutes, run on one cluster node with
 \texttt{--workers 16}); then \texttt{heur} (equation \eqref{eq:heur} against the exact zeros); \texttt{report} prints
 every number quoted in this note from \texttt{adam/results/t3\_lattice.json}. Zeros are found by a scan of $b\,G$ on
@@ -610,8 +632,9 @@ blocks, including blocks carried by the \emph{signed} density (only $\int|\psie|
 constant $K_\ast$ of Lemma~\ref{lem:block}.
 \item Lemma~\ref{lem:expand}: the parity bookkeeping and the count of $L^1$ norms \eqref{eq:der} (powers of
 $I\approx\log b$ only affect the logarithm).
-\item The dependence of $C_A,b_0$ on $\bt$ is not tracked (only $K_\ast\propto\kappa\bt^{-5}$ and $u_2^{-3/2}$ in
-Lemma~\ref{lem:trunc} are explicit; $c_0$ of Lemma~\ref{lem:gauss} is not).
+\item The dependence of $C_A,b_0$ on $(\bo,\bt)$ is only roughly counted, for $\bo=0$ (Remark~\ref{rem:const},
+\status{d}): the bounds $\bt^{-6}$, $\bt^{-9}$ are far from the $1/\bt$ suggested by the numerics, and nothing explicit is
+written for $\bo>0$ or $\max(\bo,\bt)\to1$.
 \item Open: $\bo^2\ge\bt$; the sharp remainder with infinite memory (numerics: $c_2/b$ without logarithm, lattice
 part beyond all powers); a proof of \eqref{eq:heur} (numerically right within $3\%$ for $\bt\le0.03$) and its
 extension to $\bo>0$; uniformity in $b$ of Theorem~\ref{thm:B}; reshuffling.

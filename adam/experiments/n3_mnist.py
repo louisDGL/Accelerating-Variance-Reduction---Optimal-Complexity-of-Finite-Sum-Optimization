@@ -25,12 +25,15 @@ scan (lr ratio 4, 9 values, 4 passes, seed 0, q = 0.85 for cooled methods) centr
 (cooled) or 8 lr per delta (constant step); the lr axis is extended by two ratio-2 values while the selected or the
 oracle value sits at an edge (at most two rounds).
 
-Usage (repository root, one BLAS thread):
+Usage (repository root, one BLAS thread; each `job` on one node of the cluster, a pool of all its cores):
   python3 adam/experiments/n3_mnist.py ref                     # L-BFGS reference (temporary cache, see REF)
-  python3 adam/experiments/n3_mnist.py smoke                   # short runs, comparison with the paper's checkpoints
-  python3 adam/experiments/n3_mnist.py job --group A --workers N
-  python3 adam/experiments/n3_mnist.py merge                   # group files -> adam/results/n3_mnist.json
+  python3 adam/experiments/n3_mnist.py smoke --compare --passes 4   # checkpoints vs the paper's stored runs
+  python3 adam/experiments/n3_mnist.py job --group A           # groups as run: A B C D E, then C2 D2 C3 G C4 H H2
+  python3 adam/experiments/n3_mnist.py refine                  # group R (needs the files of A, B, C2, C4, H)
+  python3 adam/experiments/n3_mnist.py merge [--clean]         # group files -> adam/results/n3_mnist.json
   python3 adam/experiments/n3_mnist.py report                  # print the table of adam/results/n3_mnist.json
+As run on 22 Dec 2026 (28-core nodes): C and C3 were cancelled after their stage 1 (see GROUPS); the order of the
+groups matters only through `merge` (later groups replace the records of their families) and `refine`.
 """
 import argparse
 import json
@@ -905,6 +908,13 @@ def merge(args):
             for lab in [lab for lab, v in book.items() if v.get("family") in confirmed
                         and not lab.endswith("[paper rule]")]:
                 del book[lab]
+        for nm, fr in d["families"].items():            # keep the replaced tuning records (evidence for the delta axes)
+            if nm in out["families"]:
+                prev = dict(out["families"][nm])
+                earlier = prev.pop("earlier_records", [])
+                prev["from_group"] = prev.get("from_group")
+                fr["earlier_records"] = earlier + [prev]
+            fr["from_group"] = g
         out["families"].update(d["families"])
         for lab, v in d["confirm"].items():
             out["confirm"][lab] = v

@@ -275,7 +275,7 @@ to $(0.9,0.99)$), halving the step of (L) changes the value by less than $10^{-1
 standard errors (standard errors between $1.7\cdot10^{-5}$ and $2.6\cdot10^{-4}$).
 
 \paragraph{Random search} \status{n}. 302 centred laws (6 two-point laws, 16 structured three-point laws, 280
-random laws with three or four atoms, log-uniform gaps and Dirichlet$(\frac12)$ weights), scaled to
+random laws with three or four atoms, log-uniform gaps and Dirichlet$(\frac12)$ weights floored at $10^{-3}$), scaled to
 $\max\abs\xi=1$, times $\bt\in\{0.02,0.05,0.1,0.2,0.3,0.5,0.7,0.9\}$ and
 $\bo\in\{0,0.1,0.2,0.3,0.5,0.7,0.9,0.95\}$; the pairs for which $\phi$ may be infinite at an atom ($\bo^2\ge\bt$ and
 $p_{\max}\bo\ge\sqrt{\bt}$) are skipped, which leaves $13\,813$ (law, $\bo$, $\bt$) cases in 55 cells. $\phi$ is
@@ -312,14 +312,14 @@ negative one (the dip); its margin is $\min(\text{bump},-\text{dip})$.
 
 \emph{Inside $\bo^2<\bt$:} $r\in\{0.8,0.9,0.95,0.99\}$, $p_1^{\max}=0.62$, evaluator (E) with $K=5$; $40\,000$ draws,
 $35\,443$ evaluated (1043 to 1170 for each of the 32 pairs $(\bt,r)$). Three zeros occur only for $\bt=10^{-6}$
-(HITSIN6 of the $4412$ draws evaluated there, best margin $0.0065$) and $\bt=10^{-5}$ (HITSIN5 of $4486$, best margin
+(78 of the $4412$ draws evaluated there, best margin $0.0065$) and $\bt=10^{-5}$ (34 of $4486$, best margin
 $0.0041$); none of the $26\,545$ draws evaluated at $\bt\ge10^{-4}$ has them.
 
 \emph{Outside \textup{(P)}, $\bo^2>\bt$ (unbounded steps):} $r\in\{1.2,1.5,1.9\}$, $p_1^{\max}=0.75$, evaluator (L);
 $9600$ draws, of which only $4153$ are evaluated ($2310$, $1668$ and $175$ for the three values of $r$: the
 rejection rule removes most draws at $r=1.9$, which is hardly explored). Three zeros occur only for $\bt=10^{-6}$
-(HITSOUT6 of $528$; best margins $0.0076$, $0.0116$, $0.0070$ for the three values of $r$) and $\bt=10^{-5}$
-(HITSOUT5 of $547$; $0.0033$, $0.0037$, $0.0024$); none of the $3078$ draws evaluated at $\bt\ge10^{-4}$ has them.
+(17 of $528$; best margins $0.0076$, $0.0116$, $0.0070$ for the three values of $r$) and $\bt=10^{-5}$
+(10 of $547$; $0.0033$, $0.0037$, $0.0024$); none of the $3078$ draws evaluated at $\bt\ge10^{-4}$ has them.
 
 So, as far as these searches go, several zeros are a phenomenon of the immediate neighbourhood of sign descent
 ($\bt\le10^{-5}$, $\bo$ of order $10^{-3}$), with margins of $0.012$ at most; I found none at any $(\bo,\bt)$ used
@@ -367,7 +367,8 @@ large steps all 96 runs end nearest to the third zero; with small steps and $\va
 the left end at the first zero and the 24 runs started on the right at the third one; with small steps and
 $\varepsilon=10^{-4}$, 23 of the 24 runs started on the left end at the first zero and \emph{one crosses to the third
 zero} (mean of its last tenth of iterates $1.2975$, obtained by replaying the 24 runs; the stored output gives the
-counts and the largest distance $0.0128$). The limit is then random, not only a function of the start.
+counts and the largest distance $0.0128$). At this horizon the end point is thus random, not only a function of the
+start.
 
 \begin{conjecture}[monotone mean field when $\bo\le\bt$]\label{conj:mono}\status{o}
 Let $\varepsilon=0$ and $0\le\bo\le\bt<1$. For every centred noise law with finite variance, the scalar mean field

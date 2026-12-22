@@ -1270,6 +1270,204 @@
    ]
   ]
  },
+ "targeted_counts": {
+  "draws": 40000,
+  "evaluated": 35443,
+  "cells": [
+   {
+    "log10_b2": -6.0,
+    "r": 0.8,
+    "evaluated": 1156,
+    "three_zeros": 18
+   },
+   {
+    "log10_b2": -6.0,
+    "r": 0.9,
+    "evaluated": 1110,
+    "three_zeros": 18
+   },
+   {
+    "log10_b2": -6.0,
+    "r": 0.95,
+    "evaluated": 1071,
+    "three_zeros": 18
+   },
+   {
+    "log10_b2": -6.0,
+    "r": 0.99,
+    "evaluated": 1075,
+    "three_zeros": 24
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 0.8,
+    "evaluated": 1118,
+    "three_zeros": 7
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 0.9,
+    "evaluated": 1114,
+    "three_zeros": 5
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 0.95,
+    "evaluated": 1135,
+    "three_zeros": 9
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 0.99,
+    "evaluated": 1119,
+    "three_zeros": 13
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 0.8,
+    "evaluated": 1150,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 0.9,
+    "evaluated": 1075,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 0.95,
+    "evaluated": 1045,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 0.99,
+    "evaluated": 1163,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 0.8,
+    "evaluated": 1117,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 0.9,
+    "evaluated": 1119,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 0.95,
+    "evaluated": 1049,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 0.99,
+    "evaluated": 1112,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 0.8,
+    "evaluated": 1043,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 0.9,
+    "evaluated": 1149,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 0.95,
+    "evaluated": 1098,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 0.99,
+    "evaluated": 1170,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 0.8,
+    "evaluated": 1068,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 0.9,
+    "evaluated": 1120,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 0.95,
+    "evaluated": 1099,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 0.99,
+    "evaluated": 1118,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 0.8,
+    "evaluated": 1128,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 0.9,
+    "evaluated": 1114,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 0.95,
+    "evaluated": 1076,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 0.99,
+    "evaluated": 1085,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 0.8,
+    "evaluated": 1086,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 0.9,
+    "evaluated": 1117,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 0.95,
+    "evaluated": 1118,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 0.99,
+    "evaluated": 1126,
+    "three_zeros": 0
+   }
+  ]
+ },
  "targeted_unbounded": {
   "draws": 9600,
   "best": [
@@ -1461,6 +1659,156 @@
     -1.0,
     1.9
    ]
+  ]
+ },
+ "targeted_unbounded_counts": {
+  "draws": 9600,
+  "evaluated": 4153,
+  "cells": [
+   {
+    "log10_b2": -6.0,
+    "r": 1.2,
+    "evaluated": 294,
+    "three_zeros": 3
+   },
+   {
+    "log10_b2": -6.0,
+    "r": 1.5,
+    "evaluated": 218,
+    "three_zeros": 9
+   },
+   {
+    "log10_b2": -6.0,
+    "r": 1.9,
+    "evaluated": 16,
+    "three_zeros": 5
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 1.2,
+    "evaluated": 310,
+    "three_zeros": 6
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 1.5,
+    "evaluated": 215,
+    "three_zeros": 3
+   },
+   {
+    "log10_b2": -5.0,
+    "r": 1.9,
+    "evaluated": 22,
+    "three_zeros": 1
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 1.2,
+    "evaluated": 297,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 1.5,
+    "evaluated": 211,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -4.0,
+    "r": 1.9,
+    "evaluated": 22,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 1.2,
+    "evaluated": 273,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 1.5,
+    "evaluated": 213,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -3.0,
+    "r": 1.9,
+    "evaluated": 19,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 1.2,
+    "evaluated": 282,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 1.5,
+    "evaluated": 187,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.5,
+    "r": 1.9,
+    "evaluated": 30,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 1.2,
+    "evaluated": 285,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 1.5,
+    "evaluated": 218,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -2.0,
+    "r": 1.9,
+    "evaluated": 17,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 1.2,
+    "evaluated": 279,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 1.5,
+    "evaluated": 182,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.5,
+    "r": 1.9,
+    "evaluated": 25,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 1.2,
+    "evaluated": 290,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 1.5,
+    "evaluated": 224,
+    "three_zeros": 0
+   },
+   {
+    "log10_b2": -1.0,
+    "r": 1.9,
+    "evaluated": 24,
+    "three_zeros": 0
+   }
   ]
  },
  "examples": [
@@ -2152,5 +2500,5 @@
    ]
   }
  ],
- "seconds": 330.91829323768616
+ "seconds": 332.90598726272583
 }

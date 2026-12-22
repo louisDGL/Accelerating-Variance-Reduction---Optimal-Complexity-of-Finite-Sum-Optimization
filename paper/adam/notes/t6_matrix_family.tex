@@ -1,0 +1,272 @@
+% Note T6 of the Adam study (2026-12-22). Status: written by agent T6, NOT reviewed.
+% Numbers: adam/checks/t6_matrix.py -> adam/results/t6_matrix.json. Build from this folder:
+%   pdflatex -output-directory=<build folder outside the repository> t6_matrix_family.tex
+\input{preamble}
+\providecommand{\cP}{\mathcal{P}}
+\begin{document}
+\begin{center}
+{\large\bfseries T6. The bias law of whitened matrix steps with memory (Shampoo-type and one-sided)}\\[2pt]
+{\small Adam study, agent T6, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
+\end{center}
+
+\paragraph{What the note says.} Whitened matrix steps $L^{-1/4}MR^{-1/4}$ (two-sided, \textbf{(S)}) and $L^{-1/2}M$
+(one-sided, \textbf{(O)}), with exponential memories $\bo$ on $M$ and $\bt$ on $L,R$, are to Muon's polar factor what
+Adam is to sign descent. At a frozen gradient $G$ their buffers have a stationary law and the iterates can only settle
+at a zero $G^\ast$ of the mean field $\Phi(G)=\E[D]$. This note computes $G^\ast$ to first order in $1/b$ and in
+$1-\bt$. Status tags: \status{p} proved here, \status{d} derived (formal computation, remainder not controlled),
+\status{n} numerical (method and error given), \status{h} heuristic, \status{o} open.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item \status{d} \emph{First-order law with memory} (Section~\ref{sec:law}): $G^\ast=-\frac1{6b}J_\Sigma^{-1}T_\Sigma[K_3]
++o(1/b)$, formal (Edgeworth expansion lag by lag). \status{p} What is proved: the direction is bounded when
+$\bo^2<\bt$ (Lemma~\ref{lem:bound}), and the Gaussian quantities reduce, lag by lag, to expectations in which the
+momentum buffer has disappeared (Proposition~\ref{prop:red}):
+$T_\Sigma[K_3]=\sum_kw_k\E[\cP_{L,R}[X_k]\inner{K_3}{\He_3(X_k)}]$, with $\cP_{L,R}[H]=L^{-1/4}HR^{-1/4}$ or $L^{-1/2}H$.
+\item \status{p} (structure) / \status{d} (law) \emph{Two-moment structure} (Theorem~\ref{thm:two}): for isotropic
+covariance, $G^\ast=\big(a_1\E[z\nF z^2]+a_2\E[zz^\top z]\big)/(\sigma^2b)+o(1/b)$, with $a_1,a_2$ explicit in three
+Gaussian expectations $j,t_\cA,t_\cB$ (formulas \eqref{eq:jt}--\eqref{eq:a12}); at $\bo=\bt=0$ they are \emph{equal} to
+paper~I's constants divided by $6$ \status{p}; for $m=n=1$ they reproduce the scalar constant $C(\bo,\bt)$ of note
+T2 to within $2\times10^{-3}$ relative, the Monte Carlo error \status{n}.
+\item \status{d} \emph{$\bt\to1$} (Theorem~\ref{thm:lim}): $a_2=c\,(\tfrac pn+\tfrac qm)(1+O(1-\bt))$ and
+$a_1=O(c\,(1-\bt))$, $c=(1-\bo)(1-\bt)/(1-\bo\bt)$, for the step $L^{-p}MR^{-q}$: $a_2\simeq c\,\frac{m+n}{4mn}$ for (S)
+and $a_2\simeq\frac c{2n}$ for (O). \textbf{Verdict on H6: true.} The two-moment structure persists; only
+$\E[zz^\top z]$ survives at leading order; $\E[z\nF z^2]$ comes back at relative order $1-\bt$, with a negative
+coefficient given in closed form \eqref{eq:second}. The leading law does not need large batches (any $b$, any noise
+law with enough moments, general covariance: formula \eqref{eq:fixedb}).
+\item \status{n} \emph{Monte Carlo} (Section~\ref{sec:num}): zeros of the simulated stationary mean field for sizes
+$2\times2$, $2\times3$, $3\times5$, $b\in\{8,32\}$, five $(\bo,\bt)$, against the law: Tables~\ref{tab:gauss}
+and~\ref{tab:sim}.
+\item \emph{Consequences} (Section~\ref{sec:cons}): ranking of Muon, (S), (O), Adam \status{d}; no admissible exponent
+cancels the bias, the one-sided rule on the side of the smaller Gram matrix minimizes it \status{d}; a preconditioner
+that excludes the current gradient has \emph{exactly} zero bias when $\bo=0$, and for every $\bo$ if the momentum is
+applied after the whitening \status{p}; with momentum applied before, the lag only multiplies the bias by $\bo$
+\status{d}.
+\end{enumerate}
+
+\section{Setting}\label{sec:setting}
+
+$E=\R^{m\times n}$ with the Frobenius inner product, $N=mn$. Per-sample noise $z\in E$: centred, covariance $\Sigma$,
+third cumulant $K_3=\E[z^{\otimes3}]$; $\xi$ is the mean of $b$ independent copies of $z$. At a frozen gradient $G$ the
+gradients of the last steps are $g_k=G+\xi_k$, $k\ge0$ ($k$ the lag), i.i.d. With $w_k=(1-\bo)\bo^k$,
+$u_k=(1-\bt)\bt^k$,
+\[
+M=\sum_kw_kg_k,\qquad L=\sum_ku_kg_kg_k^\top,\qquad R=\sum_ku_kg_k^\top g_k,\qquad
+D=\cP_{L,R}[M],\quad \cP_{L,R}[H]=L^{-p}HR^{-q},
+\]
+with $(p,q)=(\frac14,\frac14)$ for (S) and $(\frac12,0)$ for (O); we keep general $p,q\ge0$ where it costs nothing.
+Write $F(y)=D$ for $y=(g_k)_{k\ge0}$ and $\Phi(G)=\E F(G\ones+\xi)$, $\ones=(1,1,\dots)$. Elementary facts
+\status{p}: (i) $F(sy)=s^{1-2(p+q)}F(y)$, so (S) and (O) are homogeneous of degree $0$; (ii) $F(UyV^\top)=UF(y)V^\top$ for
+$U\in O(m)$, $V\in O(n)$ acting on every lag; (iii) for $\bo=\bt=0$ (inverses on the range) both rules give
+$\polar(g_0)$; (iv) for $m=n=1$ both give Adam's $m/\sqrt v$. We write $c=\sum_kw_ku_k=\frac{(1-\bo)(1-\bt)}{1-\bo\bt}$,
+$s_2=\sum_ku_k^2=\frac{1-\bt}{1+\bt}$, $d_2=\sum_kw_ku_k^2=\frac{(1-\bo)(1-\bt)^2}{1-\bo\bt^2}$.
+
+\begin{lemma}[bounded direction]\label{lem:bound}\status{p}
+Let $L,R$ be positive definite and $2(p+q)=1$ with $(p,q)\in\{(\frac14,\frac14),(\frac12,0),(0,\frac12)\}$. Then
+$\|\cP_{L,R}[g_k]\|_{\mathrm{op}}\le u_k^{-1/2}$ for every lag, hence
+$\|D\|_{\mathrm{op}}\le\sum_kw_ku_k^{-1/2}=\frac{1-\bo}{\sqrt{1-\bt}\,(1-\bo/\sqrt{\bt})}$ if $\bo^2<\bt$, and
+$\|D\|_{\mathrm{op}}\le(1-\bt)^{-1/2}$ if $\bo=0$.
+\end{lemma}
+\begin{proof}
+$u_kg_kg_k^\top\preceq L$ and $u_kg_k^\top g_k\preceq R$. (O): $\cP[g_k]\cP[g_k]^\top=L^{-1/2}g_kg_k^\top L^{-1/2}\preceq
+u_k^{-1}I$. (S): the square root is operator monotone, so $(g_kg_k^\top)^{1/2}\preceq u_k^{-1/2}L^{1/2}$ and
+$(g_k^\top g_k)^{1/2}\preceq u_k^{-1/2}R^{1/2}$; with a polar decomposition $g_k=U\abs{g_k}$, for $x\in\R^m$, $y\in\R^n$,
+$\abs{\inner x{g_ky}}=\abs{\inner{\abs{g_k}^{1/2}U^\top x}{\abs{g_k}^{1/2}y}}\le\inner x{(g_kg_k^\top)^{1/2}x}^{1/2}
+\inner y{(g_k^\top g_k)^{1/2}y}^{1/2}\le u_k^{-1/2}\abs{L^{1/4}x}\,\abs{R^{1/4}y}$; replace $x,y$ by $L^{-1/4}x$,
+$R^{-1/4}y$.
+\end{proof}
+So for $\bo^2<\bt$ the mean field exists for every noise law for which $L,R$ are almost surely invertible (a law
+with a density, $\bt>0$); this is the matrix form of the scalar bound of the brief (H10) and of the published
+condition $\bo^2<\bt$ for Adam.
+
+\section{The first-order law with memory}\label{sec:law}
+
+\paragraph{Gaussian side.} Let $X=(X_k)_{k\ge0}$ be i.i.d.\ $N(0,\Sigma)$ in $E$ and $L,R,M$ the buffers built on
+$y=X$. For a symmetric $3$-tensor $\cK$ and $H\in E$ define, lag by lag, with the Hermite tensors of paper~I
+(Lemma \emph{gauss}, file \path{theory/bias_law/proofs/p_gauss.tex}),
+\begin{equation}\label{eq:JTdef}
+J_\Sigma[H]=\sum_k\E\big[F(X)\inner{\Sigma^{-1}X_k}H\big],\qquad
+T_\Sigma[\cK]=\sum_k\E\big[F(X)\inner{\cK}{\He_3^\Sigma(X_k)}\big].
+\end{equation}
+The $k$-th terms are the derivative of $\E F$ under a shift of lag $k$ by $H$, and the third derivative under a
+shift of lag $k$, contracted with $\cK$ (Gaussian integration by parts in the single variable $X_k$; legitimate
+because $F$ is bounded, Lemma~\ref{lem:bound}).
+
+\begin{proposition}[the momentum buffer disappears]\label{prop:red}\status{p}
+Assume $\bo^2<\bt$, $\bt>0$. For every lag $k$,
+\[
+\E\big[F(X)\inner{\Sigma^{-1}X_k}H\big]=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\Sigma^{-1}X_k}H\big],\qquad
+\E\big[F(X)\inner{\cK}{\He_3^\Sigma(X_k)}\big]=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\cK}{\He_3^\Sigma(X_k)}\big],
+\]
+and both series \eqref{eq:JTdef} converge absolutely. Hence
+\begin{equation}\label{eq:JTred}
+J_\Sigma[H]=\sum_kw_k\E\big[\cP_{L,R}[X_k]\inner{\Sigma^{-1}X_k}H\big],\qquad
+T_\Sigma[\cK]=\sum_kw_k\E\big[\cP_{L,R}[X_k]\inner{\cK}{\He_3^\Sigma(X_k)}\big].
+\end{equation}
+For $\bo=0$ only $k=0$ remains: with $(L',R')$ an independent copy of the stationary pair and $X\sim N(0,\Sigma)$,
+$T_\Sigma[\cK]=\E\big[(\bt L'+(1-\bt)XX^\top)^{-p}X(\bt R'+(1-\bt)X^\top X)^{-q}\inner{\cK}{\He_3^\Sigma(X)}\big]$.
+\end{proposition}
+\begin{proof}
+$F(X)=\cP_{L,R}[M]$ is linear in $M=w_kX_k+M_{-k}$, where $M_{-k}$ does not depend on $X_k$, and $L,R$ are even
+functions of $X_k$. The map $X_k\mapsto-X_k$ preserves the law of $X$ and changes the sign of
+$\cP_{L,R}[M_{-k}]\inner{\Sigma^{-1}X_k}H$ and of $\cP_{L,R}[M_{-k}]\inner\cK{\He_3^\Sigma(X_k)}$ ($\He_1,\He_3$ are odd), so
+their expectations vanish; they are integrable because $\|\cP_{L,R}[M_{-k}]\|\le\sum_{j\ne k}w_ju_j^{-1/2}$. Absolute
+convergence: $\|\cP_{L,R}[X_k]\|\le u_k^{-1/2}$ and $\sum_kw_ku_k^{-1/2}<\infty$.
+\end{proof}
+
+\begin{proposition}[first-order law, formal]\label{prop:law}\status{d}
+Let the noise have a density and finite third moments, $\bo^2<\bt$. Then
+\begin{equation}\label{eq:law}
+G^\ast=-\frac1{6b}\,J_\Sigma^{-1}\,T_\Sigma[K_3]+o\Big(\frac1b\Big),
+\end{equation}
+with $J_\Sigma$ the derivative at $G=0$ of the Gaussian mean field (noise covariance $\Sigma/b$ in each lag, rescaled)
+and $T_\Sigma$ the sum over the lags of the third derivative in that lag.
+\end{proposition}
+\emph{Derivation.} By homogeneity (for $2(p+q)\ne1$ the field is multiplied by a positive scalar, which does not move
+its zero) $\Phi(G)=\E F(\gamma\ones+X^{(b)})$ with $\gamma=\sqrt b\,G$ and $X^{(b)}_k=\sqrt b\,\xi_k$, of covariance $\Sigma$
+and third cumulant $K_3/\sqrt b$. Replace the law of each $X^{(b)}_k$ by its one-term Edgeworth approximation, density
+$\varphi_\Sigma(1+\frac1{6\sqrt b}\inner{K_3}{\He^\Sigma_3})$, keep the terms linear in $b^{-1/2}$ (one lag at a time) and
+linear in $\gamma$: $\Phi(G)=J_\Sigma\gamma+\frac1{6\sqrt b}T_\Sigma[K_3]+\dots$ ($\E F(X)=0$ by the symmetry $X\mapsto-X$),
+whose zero is $\gamma^\ast=-\frac1{6\sqrt b}J_\Sigma^{-1}T_\Sigma[K_3]$. \emph{What is formal:} (a) the Edgeworth expansion of
+a functional of infinitely many lags, with a uniform remainder (paper~I does it for one lag and the polar factor,
+Lemma \emph{edge} of \path{theory/bias_law/proofs/p_cf.tex}; here $F$ is smooth off the null set where $L$ or $R$ is
+singular and bounded, which is favourable, but the remainder is not controlled); (b) the identification of
+$J_\Sigma$ in \eqref{eq:JTdef} with the derivative of the Gaussian mean field under the simultaneous shift of all lags
+(a truncation argument, not written); (c) the invertibility of $J_\Sigma$ for general $\Sigma$ (for isotropic $\Sigma$ it is
+$j\,\Id$ with $j>0$ numerically in every case computed); (d) the existence and uniqueness of the zero: the field is
+not known to be monotone (no potential is known for $\bt>0$; for Adam see note T1). \emph{What is proved:}
+Lemma~\ref{lem:bound}, Proposition~\ref{prop:red}, the structure Theorem~\ref{thm:two} for $(J,T)$, and the two
+reductions below. The law is confirmed numerically in Section~\ref{sec:num}.
+
+\section{Isotropic covariance: the two-moment structure}\label{sec:two}
+
+Let $\Sigma=\sigma^2I$ and $X=(X_k)$ i.i.d.\ standard Gaussian matrices. Define the three numbers
+\begin{equation}\label{eq:jt}
+\begin{aligned}
+j&=\frac1N\sum_kw_k\,\E\inner{\cP_{L,R}[X_k]}{X_k},\qquad
+t_\cA=\sum_kw_k\,\E\big[\inner{\cP_{L,R}[X_k]}{X_k}\,(\nF{X_k}^2-N-2)\big],\\
+t_\cB&=\sum_kw_k\,\E\inner{\cP_{L,R}[X_k]}{X_kX_k^\top X_k-(m+n+1)X_k},
+\end{aligned}
+\end{equation}
+which depend on the rule and on $(m,n,\bo,\bt)$ only: Wishart-type expectations, since $(L,R)$ are exponentially
+weighted sums of $X_jX_j^\top$, $X_j^\top X_j$ (for $\bo=0$: $jN=\E\tr[L^{-1/4}XR^{-1/4}X^\top]$ for (S) and
+$\E\tr[L^{-1/2}XX^\top]$ for (O), with $L=\bt L'+(1-\bt)XX^\top$).
+
+\begin{theorem}[two-moment structure]\label{thm:two}
+Let $m,n\ge2$, $\bo^2<\bt$, $\bt>0$ (or $\bo=\bt=0$), $\Sigma=\sigma^2I$, $s=m+n+1$.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
+\item[\textup{(a)}] \status{p} $J_{\sigma^2I}=\sigma^{-1}j\,\Id$ and $T_{\sigma^2I}[K_3]=\sigma^{-3}(\alpha\,\cA[K_3]+\beta\,\cB[K_3])$,
+with $\cA[K_3]=\E[z\nF z^2]$, $\cB[K_3]=\E[zz^\top z]$ for $K_3=\E z^{\otimes3}$, and $(\alpha,\beta)$ the solution of
+$\frac N3[(N+2)\alpha+s\beta]=t_\cA$, $\frac N3[s\alpha+\frac12(N+s+2)\beta]=t_\cB$.
+\item[\textup{(b)}] \status{d} Hence, under the law \eqref{eq:law},
+\begin{equation}\label{eq:a12}
+G^\ast=\frac{a_1\,\E[z\nF z^2]+a_2\,\E[zz^\top z]}{\sigma^2\,b}+o\Big(\frac1b\Big),\quad
+a_1=\frac{2s\,t_\cB-(N+s+2)\,t_\cA}{2Nj\,\Delta},\quad a_2=\frac{s\,t_\cA-(N+2)\,t_\cB}{Nj\,\Delta},
+\end{equation}
+$\Delta=(m-1)(n-1)(m+2)(n+2)$. For $m=1$ or $n=1$ the two moments coincide and
+$a_1+a_2=-t_\cA/(2N(N+2)j)$.
+\item[\textup{(c)}] \status{p} For $\bo=\bt=0$: $j=c_{m,n}$, $t_\cA=-m_1$, $t_\cB=-(1+q_{m,n})m_1$ in the notation of
+paper~I, and \eqref{eq:a12} gives $a_i=a_i^{\mathrm I}/6$ exactly, where $a_i^{\mathrm I}$ are the constants of the
+two-moment theorem of paper~I (which writes $\gs=(a_1^{\mathrm I}\cA+a_2^{\mathrm I}\cB)/(6\sigma^2)$).
+\item[\textup{(d)}] \status{n} For $m=n=1$, $a_1+a_2$ equals the scalar constant $C(\bo,\bt)$ of note T2: at the five
+pairs of Table~\ref{tab:gauss} the two computations (different formulas, different programs) agree to within
+$2\times10^{-3}$ relative, at most $1.9$ standard errors of the Monte Carlo.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+(a) By Proposition~\ref{prop:red} each lag contributes $w_k\E[\cP_{L,R}[X_k]\otimes X_k]$ and
+$w_k\E[\cP_{L,R}[X_k]\otimes\He_3(X_k)]$; under $X\mapsto UXV^\top$ (all lags) the law is invariant and
+$\cP_{L,R}[X_k]\mapsto U\cP_{L,R}[X_k]V^\top$. So $J$ commutes with the irreducible action of $O(m)\times O(n)$ on $E$ and
+is scalar, and $T$ is an invariant element of $E^{\otimes4}$, symmetric in its three input slots because $\He_3$ is a
+symmetric tensor. The argument of paper~I (proof of the two-moment theorem, part (a), file
+\path{theory/bias_law/proofs/p_two.tex}: first fundamental theorem for $O(m)$ and $O(n)$, two orbits of pairings
+under $S_3$) uses nothing else and gives $T=\alpha\cA+\beta\cB$. Contracting with one pairing of each orbit, with
+$\cA[\He_3(X)]=X(\nF X^2-N-2)$ and $\cB[\He_3(X)]=XX^\top X-(m+n+1)X$, gives $t_\cA$, $t_\cB$ on one side and, by the
+counting lemma of paper~I, the stated linear system on the other; its determinant is $\frac{N^2}{18}\Delta\ne0$.
+The scaling in $\sigma$ is homogeneity. (b) Insert (a) in \eqref{eq:law}: $a_1=-\alpha/(6j)$, $a_2=-\beta/(6j)$, and solve.
+(c) $\cP[X_0]=\polar(X_0)$, so $jN=\E\nnuc{X}=m_1$, $t_\cA=\E[\nnuc X(\nF X^2-N-2)]=-m_1$,
+$t_\cB=m_3-s\,m_1=-(1+q)m_1$ by $m_3=(m+n-q)m_1$; then $a_2=[(N+2)(1+q)-s]/\Delta=[(N+2)q+(m-1)(n-1)]/\Delta$ and
+$a_1=[N+2-s-2sq]/(2\Delta)=[(m-1)(n-1)-2sq]/(2\Delta)$, which are paper~I's formulas divided by $6$.
+\end{proof}
+
+\section{The limit \texorpdfstring{$\bt\to1$}{beta2 -> 1}}\label{sec:lim}
+
+\begin{theorem}[delta method]\label{thm:lim}\status{d}
+For the step $L^{-p}MR^{-q}$, $p,q\ge0$, isotropic covariance, as $\bt\to1$ (at fixed $\bo$ or with $\bo\to1$):
+\begin{align}
+j\,n^{p}m^{q}&=1-c\Big(\frac{p(m+1)}n+\frac{q(n+1)}m\Big)
++s_2\Big(\frac{p(p+1)(m+1)}{2n}+\frac{q(q+1)(n+1)}{2m}+\frac{2pq}{mn}\Big)+O\big((1-\bt)^2\big),\notag\\
+a_2\,j\,n^pm^q&=c\Big(\frac pn+\frac qm\Big)
+-d_2\Big(\frac{p(p+1)(m+2)}{n^2}+\frac{q(q+1)(n+2)}{m^2}+\frac{pq(m+n+4)}{mn}\Big)\notag\\
+&\quad+c\,s_2\Big(\frac{p(p+1)(p+2)(2m+3)}{6n^2}+\frac{q(q+1)(q+2)(2n+3)}{6m^2}
++\frac{pq\,[(p+1)(mn+n+4)m+(q+1)(mn+m+4)n]}{2m^2n^2}\Big)+O\big((1-\bt)^3\big),\label{eq:second}\\
+a_1\,j\,n^pm^q&=-d_2\Big(\frac{p(p+1)}{n^2}+\frac{q(q+1)}{m^2}+\frac{2pq}{mn}\Big)
++c\,s_2\Big(\frac{p(p+1)(p+2)}{6n^2}+\frac{q(q+1)(q+2)}{6m^2}\Big)+O\big((1-\bt)^3\big).\notag
+\end{align}
+In particular
+\[
+a_2=c\Big(\frac pn+\frac qm\Big)\big(1+O(1-\bt)\big),\qquad a_1=O\big(c\,(1-\bt)\big),\qquad
+\text{(S): }a_2\simeq c\,\frac{m+n}{4mn},\qquad\text{(O): }a_2\simeq\frac c{2n},
+\]
+and at fixed $\bo$ (where $d_2/c\to1-\bt$, $s_2\simeq\frac{1-\bt}2$) the leading coefficient of $a_1$ is negative:
+$a_1\simeq-c\,(1-\bt)\,\frac{19}{32n^2}$ for (O), and $a_1\simeq-c\,(1-\bt)\,\frac{27}{256}\big(\frac1{m^2}+\frac1{n^2}+\frac{32}{27mn}\cdot\frac{27}{32}\cdot\frac{32}{27}\big)$-type
+for (S) (evaluate \eqref{eq:second}; e.g.\ $-0.158\,c\,(1-\bt)$ for $2\times2$).
+For $m=n=1$, $p+q=\frac12$, \eqref{eq:second} gives $a_1+a_2=\frac c2\,(1+c+3s_2-6d_2/c)+O((1-\bt)^3)$, which is
+the expansion of note T2 (found there by a different route).
+\end{theorem}
+\emph{Derivation.} In \eqref{eq:JTred} (standard Gaussian lags) write $L=n(I+\epsilon_L)$, $R=m(I+\epsilon_R)$ with
+$\epsilon_L=\frac1n\sum_ju_jW_j$, $W_j=X_jX_j^\top-nI$, $\epsilon_R=\frac1m\sum_ju_jV_j$, $V_j=X_j^\top X_j-mI$, and expand
+$(I+\epsilon_L)^{-p}H(I+\epsilon_R)^{-q}=\sum_{r,r'}\binom{-p}r\binom{-q}{r'}\epsilon_L^rH\epsilon_R^{r'}$. The $W_j$, $V_j$ are
+centred and independent over the lags, so in the $k$-th term of $T$ only three families contribute up to relative
+order $1-\bt$: one factor of lag $k$ (weight $w_ku_k$, sum $c$); two factors of lag $k$ ($w_ku_k^2$, sum $d_2$); one
+factor of lag $k$ and two of another lag $j$ ($w_ku_ku_j^2$, sum $\simeq cs_2$). The Gaussian moments needed are
+$\E[W^2]=n(m+1)I$, $\E[V^2]=m(n+1)I$, $\E[WHV]=2H$, $\E[WAW]=nA^\top+n\tr(A)I$, $\E[VAV]=mA^\top+m\tr(A)I$, and the
+third Hermite components (third derivatives, averaged over the two remaining Gaussian factors, contracted with
+$K_3$): $XX^\top X\to6\cB$, $\nF X^2X\to6\cA$, $XX^\top XX^\top X\to6[(2m+2n+4)\cB+2\cA]$; hence
+$WX,XV\to6\cB$, $\tr(W)X\to6\cA$, $W^2X\to6[(2m+4)\cB+2\cA]$, $XV^2\to6[(2n+4)\cB+2\cA]$,
+$WXV\to6[(m+n+4)\cB+2\cA]$. Collecting, and doing the same for $J$ (with $\E[WX\otimes X]=(m+1)\Id$,
+$\E[XV\otimes X]=(n+1)\Id$), gives \eqref{eq:second}; $a_1\cA+a_2\cB=-T/(6j)$. \emph{Not controlled:} the remainders
+of the expansion (negative moments of $L,R$ are finite for Gaussian lags, so this should be routine).
+\status{n} The formulas are compared with the Gaussian constants in Table~\ref{tab:gauss} (columns ``2nd order'').
+
+\paragraph{The leading term at a fixed batch size, general covariance \status{d}.} The leading term is a plain
+delta method and needs neither large $b$ nor isotropy. With $\bar L=\E[gg^\top]$, $\bar R=\E[g^\top g]$ and
+$\Delta L=L-\bar L$, $\Delta R=R-\bar R$, $D=\bar L^{-p}M\bar R^{-q}+\partial_L\cP_{\bar L,\bar R}[\Delta L][M]+
+\partial_R\cP_{\bar L,\bar R}[\Delta R][M]+\dots$; the current gradient enters $L,R$ with weight $u_0=1-\bt$, the
+gradient of lag $k$ enters $M$ with weight $w_k$ and $L,R$ with weight $u_k$, different lags are independent, so
+$\E[\Delta L\otimes M]=c\,\E[(gg^\top-\bar L)\otimes g]$. At $G=0$ and $\Sigma=\sigma^2I$, where $\bar L=\frac{n\sigma^2}bI$,
+$\bar R=\frac{m\sigma^2}bI$ and $\E[\xi\xi^\top\xi]=b^{-2}\E[zz^\top z]$:
+\begin{equation}\label{eq:fixedb}
+\Phi(0)=-c\,\bar L^{-p}\Big(\frac{p\,b}{n\sigma^2}+\frac{q\,b}{m\sigma^2}\Big)\frac{\E[zz^\top z]}{b^2}\,\bar R^{-q}+O\big((1-\bt)^2\big),
+\qquad G^\ast=c\Big(\frac pn+\frac qm\Big)\frac{\E[zz^\top z]}{\sigma^2b}\,\big(1+O(1-\bt)\big),
+\end{equation}
+for every $b\ge1$ (matrix analogue of H3; for $m=n=1$ it is $c\kappa_3/(2\sigma^2b)$, Theorem \emph{fixedb} of note T2).
+For a general covariance the same computation gives
+$G^\ast\simeq-c\,\bar L^{p}\big(\E\big[\partial(L^{-p})_{\bar L}[\xi\xi^\top]\,\xi\big]\bar R^{-q}+\bar L^{-p}\E\big[\xi\,\partial(R^{-q})_{\bar
+R}[\xi^\top\xi]\big]\big)\bar R^{q}$, a contraction of $K_3/b^2$ with the Fr\'echet derivatives of the two matrix powers
+(for $p=1$, $q=0$: $c\,\E[zz^\top z]\,(\E[zz^\top])^{-1}\cdot\frac1b$ up to the order of the factors). Why only
+$\E[zz^\top z]$: the coupling between the preconditioner and the momentum is $\E[(\xi\xi^\top)\xi]$ and
+$\E[\xi(\xi^\top\xi)]$, which are the same matrix moment; $\E[\xi\nF\xi^2]$ would need a preconditioner that depends on
+$\tr(gg^\top)$, and appears only through the fluctuations of $L,R$ at second order.
+
+\section{Monte Carlo confirmation}\label{sec:num}
+
+\paragraph{Gaussian constants \status{n}.} $j,t_\cA,t_\cB$ of \eqref{eq:jt} by stationary chains of standard Gaussian
+matrices (the tensors $\sum_kw_kX_k\otimes Y_k$ are exponential averages), with the exact control variate
+$\cP_{L,R}\to\cP_{L,R}-n^{-p}m^{-q}\Id$ in $t_\cA,t_\cB$; standard errors from independent groups of chains.
+\textsc{[Table~\ref{tab:gauss}: see below.]}
+
+\paragraph{Zeros of the simulated mean field \status{n}.} Per-sample law $z=(e-1)Q+(N-\inner NQQ)$, $e\sim\mathrm{Exp}(1)$,
+$N$ a standard Gaussian matrix, $Q$ a fixed generic matrix with $\nF Q=1$ and singular values proportional to
+$(0.9,0.436)$ for $m=2$ and $(0.8,0.5,0.33)$ for $m=3$ (random singular vectors). It has a density, covariance $I$,
+third cumulant $2\,Q^{\otimes3}$, hence $\E[z\nF z^2]=2Q$ and $\E[zz^\top z]=2QQ^\top Q$, which are not proportional. Batch
+means are sampled exactly ($\sum e_i\sim\Gamma(b)$). The stationary chains of $(M,L,R)$ are run at a frozen $G$ with
+common random numbers across $G$; the zero is found by a secant iteration with a scalar Jacobian (four evaluations;
+the last step moves the zero by less than $10^{-4}$ relative in every case); two control variates with exactly known
+means are used, $n^{-p}m^{-q}(M-G)$ and, for $\bt\ge0.9$, the first-order term of the delta method. The fitted
+$(a_1,a_2)$ are the least-squares coefficients of the zero on $2Q/b$ and $2QQ^\top Q/b$ in the singular basis of $Q$;
+``off'' is the relative norm of the part of the zero that the two moments do not explain. Standard errors from
+independent groups of chains. \textsc{[Table~\ref{tab:sim}: see below.]}
+
+\section{Consequences}\label{sec:cons}
+\textsc{[to be completed]}
+
+\end{document}

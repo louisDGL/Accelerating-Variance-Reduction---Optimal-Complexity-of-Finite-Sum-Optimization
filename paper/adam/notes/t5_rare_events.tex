@@ -107,14 +107,33 @@ $V=e^{-\kappa U}/(1-e^{-\kappa})$, and $V'=e^{-\kappa}/(1-e^{-\kappa})$; then $\
 ``If $N\to\infty$ with $\beta_2=1-\kappa/N$ for a fixed $\kappa>0$, then $p^\star/q_i\to\rho(\kappa):=
 \kappa/(2(e^{\kappa/2}-1))$'', under his assumptions (A1) one occurrence exactly every $N$ steps, (A2) small step,
 $\beta_1=0$, $\epsilon=0$). \emph{Random (Bernoulli or Poisson) arrivals}: the past is independent of the present,
-so $V'\overset d=V$, and $V=\sum_ie^{-\kappa\tau_i}$ over a unit Poisson process has
-$\E e^{-sV}=\exp(-\Ein(s)/\kappa)$, $\Ein(s)=\int_0^s(1-e^{-x})\,dx/x$ (Campbell's formula). Hence
+so $V'\overset d=V$, where $V=\sum_ie^{-\kappa\tau_i}$ over a unit Poisson process on $(0,\infty)$.
+
+\begin{proposition}[the scaling function of random arrivals is exactly linear]\label{prop:linear}
+\status{p} for the identity, \status{d} for the limit.
+Let $V=\sum_ie^{-\kappa\tau_i}$, $\{\tau_i\}$ a Poisson process of unit rate on $(0,\infty)$. Then $\E e^{-sV}=
+\exp(-\Ein(s)/\kappa)$ with $\Ein(s)=\int_0^s(1-e^{-x})\,dx/x$; $\E V^{-1/2}<\infty$ iff $\kappa<2$; and
 \[
-\rho_{\rm rand}(\kappa)=\frac{\int_0^\infty s^{-1/2}e^{-s}e^{-\Ein(s)/\kappa}ds}{\int_0^\infty s^{-1/2}
-e^{-\Ein(s)/\kappa}ds},
+\E\,(1+V)^{-1/2}=\Big(1-\frac\kappa2\Big)\,\E\,V^{-1/2}\qquad(\kappa<2).
 \]
-and, expanding at small $\kappa$ ($\E V=1/\kappa$, $\Var V=1/(2\kappa)$): $\rho_{\rm rand}=1-\kappa/2+O(\kappa^2)$,
-against $\rho_{\rm per}=1-\kappa/4+O(\kappa^2)$.
+Hence, in the scaling limit, $\rho_{\rm rand}(\kappa)=(1-\kappa/2)_+$: the first-order law $1-\kappa/2$ is exact up to
+$\kappa=2$, where the class collapses; for periodic arrivals $\rho_{\rm per}(\kappa)=\kappa/(2(e^{\kappa/2}-1))=
+1-\kappa/4+O(\kappa^2)$ never vanishes.
+\end{proposition}
+\begin{proof}
+Campbell's formula gives $\ln\E e^{-sV}=-\int_0^\infty(1-e^{-se^{-\kappa\tau}})d\tau=-\Ein(s)/\kappa$. Differentiating,
+$\E[Ve^{-sV}]=\frac{1-e^{-s}}{\kappa s}\E e^{-sV}$, i.e.\ $\kappa s\,\E[Ve^{-sV}]=\E e^{-sV}-\E e^{-s(1+V)}$.
+Multiply by $s^{-1/2}/\Gamma(\frac12)$ and integrate over $s\in(0,\infty)$; every term is nonnegative (Tonelli), and
+$\int_0^\infty s^{\alpha-1}e^{-sx}ds=\Gamma(\alpha)x^{-\alpha}$ gives $\kappa\frac{\Gamma(3/2)}{\Gamma(1/2)}\E V^{-1/2}=
+\E V^{-1/2}-\E(1+V)^{-1/2}$, the identity, whenever $\E V^{-1/2}<\infty$. Finiteness: $\Ein(s)=\ln s+\gamma+E_1(s)$, so
+$\E e^{-sV}\sim e^{-\gamma/\kappa}s^{-1/\kappa}$ and $\E V^{-1/2}=\pi^{-1/2}\int_0^\infty s^{-1/2}\E e^{-sV}ds$ is
+finite iff $1/2+1/\kappa>1$. The periodic formula is $1/\E e^{\kappa U/2}$, $U$ uniform. The passage from the
+discrete chain to the scaling limit (dominated convergence through the vanishing quiet contribution $a^2$ to $v$) is
+not written: \status{d}.
+\end{proof}
+Numerically \status{n} (part~D of the script), the exact zeros at fixed $\kappa$ approach $1-\kappa/2$ as
+$\bt\to1$: at $\kappa=1$, $\rho=0.5179,\,0.5059,\,0.5019$ for $\bt=0.99,\,0.999,\,0.9999$ ($\bo=0$) and
+$0.5323,\,0.5072,\,0.5020$ ($\bo=0.9$); at $\kappa=1.5$ (limit $0.25$): $0.3202,\,0.2932,\,0.2775$ ($\bo=0$).
 
 \begin{proposition}[what sets the constant]\label{prop:factor2}\status{d}
 At first order in $\kappa$ the relative bias is $\frac\kappa2\,\big(\E V'-\E V\big)$: the excess of second moment that
@@ -139,17 +158,20 @@ zero satisfies $a_{\rm eq}\ge\sqrt{1-2a_{\rm eq}}\;U_{\rm low}/\E v_0^{-1/2}$ ($
 no collapse. If $\lambda_P<\ell/2$, $D(a)/a\to\infty$ as $a\to0$ and Theorem~\ref{thm:rare} applies.
 \end{proposition}
 \begin{proof}
-$v_0<\bt^n(1-\bt)$ forces $K_0=\dots=K_{n}=0$... more precisely: if $K_j=0$ for $j<n$ then $v_0\le\bt^n\sum_{j}u_jK_{j+n}^2$,
-and if $K_j\ge1$ for some $j<n$ then $v_0\ge u_{n-1}$. Hence $\Prob(v_0<u_{n-1})\le e^{-\lambda_Pn}$ and
-$\Prob(v_0\le\bt^nx)\ge e^{-\lambda_Pn}\Prob(v_0\le x)$; with $\E v_0^{-1/2}=\int_0^\infty\Prob(v_0<t^{-2})dt$ the
-two bounds give convergence iff $e^{-\lambda_P}\bt^{-1/2}<1$. For $a>0$, $D(a)\le a\,\E[v_0^{-1/2}]/\sqrt{1-2a}$
-since $v\ge(1-2a)v_0$; with $U\ge U_{\rm low}$ the zero condition $D=U$ gives the bound.
+Let $J$ be the lag of the most recent occurrence, $\Prob(J=j)=qe^{-\lambda_Pj}$. Given $J=j$,
+$v_0=(1-\bt)\bt^jW$ with $W=K_*^2+\sum_{i\ge1}\bt^iK_{j+i}^2$, $K_*$ distributed as $K$ given $K\ge1$, and the law of
+$W$ does not depend on $j$ (independent lags). Hence, exactly,
+$\E v_0^{-1/2}=q\,\E[W^{-1/2}]\,(1-\bt)^{-1/2}\sum_{j\ge0}\rho_2^{\,j}$ with $\rho_2=e^{-\lambda_P}\bt^{-1/2}$ and
+$0<\E W^{-1/2}\le1$: finite iff $\rho_2<1$. For $a\in(0,1/2)$, $v\ge(1-2a)v_0$, so $D(a)\le a\E[v_0^{-1/2}]/
+\sqrt{1-2a}$, and $D=U\ge U_{\rm low}$ at a zero gives the bound. If $\rho_2\ge1$, $v\downarrow v_0$ as $a\downarrow0$
+and Fatou's lemma gives $D(a)/a=\E v^{-1/2}\to\infty$.
 \end{proof}
 
-In the scaling limit the threshold is $\kappa=2$: $\E V^{-1/2}<\infty$ iff $\kappa<2$ (the integrand of the
-denominator behaves like $s^{-1/2-1/\kappa}$), so $\rho_{\rm rand}(\kappa)\downarrow0$ as $\kappa\uparrow2$ and
-$\rho_{\rm rand}=0$ beyond, whereas $\rho_{\rm per}(2)=1/(e-1)=0.58$: the periodic model never collapses because its gaps
-are bounded.
+The threshold $\lambda_P=\ell/2$ reads $\Prob(\text{class absent from a minibatch})=\sqrt{\bt}$ (sign descent,
+$\bt=0$: $1/2$, Kar's Theorem~3); in the scaling limit it is $\kappa=2$, where $\rho_{\rm rand}=1-\kappa/2$ reaches $0$,
+whereas $\rho_{\rm per}(2)=1/(e-1)=0.58$: the periodic model never collapses because its gaps are bounded. At fixed
+$\bt<1$ the transition is smooth (the exact $\rho$ is continuous in $\lambda$); what changes at $\lambda_P=\ell/2$ is
+the asymptotic regime.
 
 \section{Rare regime (item 3)}\label{sec:rare}
 
@@ -284,7 +306,52 @@ correction for this noise family) moves the zero by $+C(1-2\pi)/b$: $\rho=1+O(\l
 no variance cost; but in the rare regime it gives $\rho\approx C/\lambda\approx\kappa/2\gg1$ (overshoot). It is
 bounded, hence (O1) biased for other noise laws.
 
-\section{Numerics}
+\paragraph{Ranking \status{d} (for the rare-class problem; numerics in Section~\ref{sec:num}).}
+\begin{center}\small
+\begin{tabular}{lllll}
+\toprule
+rule & frequent regime ($1-\rho$) & rare regime ($\rho$) & bounded in $g_t$? & cost\\
+\midrule
+Adam & $C(1-2\pi)/\lambda\approx\kappa/2$ & super-exponential collapse & yes ($B$) & --\\
+ADOPT order & $0$ (exact) & $1$ (exact) & no (linear) & step variance $\approx1/\lambda$ at $p=\pi$ (Adam: $\le B^2$)\\
+AMSGrad & $0$ (after $\hat v$ freezes) & $1$ & yes, infinite memory & step $/\sqrt{\hat v_\infty}$, no adaptivity\\
+$\bt\to1$ & $(1-\bt)/(2\lambda)$ & collapse below $\lambda_P=\ell/2$ & yes & slow adaptation\\
+delayed $m_t/\sqrt{v_{t-1}}$ & $\bo C/\lambda$ & $1-\bo$ & no (linear in $g_t$) & as ADOPT, smaller\\
+offset $-C(1-2p)/b$ & $O(\lambda^{-2})$ & $\approx C/\lambda\gg1$ (overshoot) & yes & needs $C$ and the noise family\\
+$\bo=\bt$ & $C(\bt,\bt)/\lambda$ & collapse & yes & --\\
+centred $v$ (AdaBelief) & $\approx0.98\times$ Adam & no zero ($\phi=+\infty$) & yes & worse\\
+\bottomrule
+\end{tabular}
+\end{center}
+So the only rules that are exact in both regimes are those whose step is linear in the newest gradient (ADOPT order)
+or whose denominator stops depending on the recent gradients (AMSGrad): this is note O1's dichotomy (bounded and
+finite-memory implies biased) seen on this noise family. The price of the ADOPT order is visible here: after a long
+absence, $v_{t-1}\approx a^2$ and an occurrence produces a step of order $K/a=1/(\lambda\rho)$: at $p=\pi$ the rule
+pushes down by about $1$ at each quiet step and up by about $1/\lambda$ at each occurrence (mean zero, second moment
+$\approx1/\lambda$) \status{d}; the mean-field description then needs a learning rate small against $\lambda$. A practical compromise suggested by the law (not tested):
+a per-coordinate $\bt$ with $1-\bt_i\le2\delta\lambda_i$ for the output coordinates of rare classes, or the ADOPT
+order with a clipped normalized gradient (which brings a bias back, of a size not computed here \status{o}).
+
+\section{Consequences for language models (item 6) \status{h}}\label{sec:lm}
+
+\emph{This is an extrapolation of the one-logit model.} Read the output bias of a token (or the context-independent
+part of its logit) as the logit of this note: $b$ is the number of token positions per batch, $\pi$ the token's
+frequency, $\lambda=b\pi$ its expected number of occurrences per batch. Under the hypotheses of the mean field (small
+learning rate, training long enough, the other logits frozen, no weight decay) Table~\ref{tab:lm} gives
+$p_{\rm eq}/\pi$ \status{n}, and Table~\ref{tab:thr} the values of $\lambda$ below which the underestimate exceeds
+$10$, $50$ and $90$ percent. In the scaling limit these thresholds are $\lambda=5(1-\bt)$, $(1-\bt)$ and
+$\frac59(1-\bt)$ exactly (Proposition~\ref{prop:linear}, $\rho=1-\kappa/2$). Example: with $\bt=0.95$ and $b=10^6$
+tokens per batch, a token of frequency below about $5\times10^{-8}$ loses half of its probability at Adam's rest point,
+and below about $2.5\times10^{-8}$ it collapses; with $\bt=0.999$ the same happens a thousand times further down the
+frequency scale. What the model leaves out: (i) shared parameters (embeddings, hidden layers) couple the logits;
+(ii) a contextual logit sees a context-dependent $p$, so the relevant $\lambda$ is that of the contexts where the token
+is plausible, not its global frequency (Kar's caveat on ``the rows of $W$'', rendered page 4); (iii) time: during a
+long absence the logit falls by about one learning rate per step ($D\approx1$), so $\ln\rho=-L$ needs about $L/\eta$
+steps: the $10$--$50$ percent regime is reached quickly, the deepest entries of the table ($10^{-56}$) are not reached
+in a finite run, and the practical floor is set by the training length or by $\varepsilon$; (iv) weight decay,
+schedules and bias corrections are not modelled.
+
+\section{Numerics}\label{sec:num}
 (being added)
 
 \end{document}

@@ -289,8 +289,9 @@ R_OUT = [1.2, 1.5, 1.9]  # the heaviest atom has p1 > 1/2, and phi is finite at 
 
 
 def targeted(args):
-    """Three-point laws -(1+gap) (p1 above 1/2), -1 (p2), a3 > 0; b1 = r sqrt(b2); returns the cases with a bump
-    above zero followed by a dip below zero to the right of G = 1, with margin = min(bump, -dip).
+    """Three-point laws -(1+gap) (p1 above 1/2), -1 (p2), a3 > 0; b1 = r sqrt(b2); returns, for each (log10 b2, r),
+    the best case with a bump above zero followed by a dip below zero to the right of G = 1 (margin = min(bump, -dip)),
+    and the numbers of draws evaluated and of draws with such a bump and dip (three zeros).
     K > 0: enumeration with K lags (small b1, b2 only); K = 0: phi_laplace."""
     seed, ndraw, K, lb2s, rs, p1max = args
     rng = np.random.default_rng(seed)

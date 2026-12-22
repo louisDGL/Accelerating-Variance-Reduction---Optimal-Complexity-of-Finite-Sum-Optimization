@@ -31,7 +31,7 @@ SIZES = [(2, 2), (2, 3), (3, 5)]
 BATCHES = [8, 32]
 OUT = os.path.join("adam", "results", "t6_matrix.json")
 T2_C = {(0.0, 0.0): 1 / 6, (0.0, 0.5): 0.109622, (0.0, 0.9): 0.0380745, (0.9, 0.9): 0.0220660,
-        (0.9, 0.99): 0.00444979}        # scalar constants of note T2 (table tab:C), for the 1 x 1 check
+        (0.9, 0.99): 0.00444979, (0.0, 0.99): 0.00483335}        # scalar constants of note T2 (table tab:C), for the 1 x 1 check
 
 
 def exponents(rule):
@@ -68,7 +68,7 @@ def burn_in(b1, b2):
 # ----------------------------------------------------------------------------------------------------------------
 def sim_field(args):
     """Group means of D - control variates at the frozen gradient gamma (common random numbers: fixed seed)."""
-    (m, n, rule, b1, b2, b, gamma, seed, C, T, stride, ngroups) = args
+    (m, n, rule, b1, b2, b, gamma, seed, C, T, stride, ngroups, lag) = args
     rng = np.random.default_rng(seed)
     Q = Qmatrix(m, n)[0]
     pL, pR = exponents(rule)
@@ -82,6 +82,8 @@ def sim_field(args):
     Lbar = n * np.eye(m) + gamma @ gamma.T
     Rbar = m * np.eye(n) + gamma.T @ gamma
     mean2 = c * (kL * ((m + 1) * gamma + kap * QQQ) + kR * ((n + 1) * gamma + kap * QQQ))
+    if lag:                                # L, R exclude the current gradient: coupling sum_{k>=1} w_k u_{k-1} = beta1 c
+        mean2 = b1 * mean2
     M = np.broadcast_to(gamma, (C, m, n)).copy()
     L = np.broadcast_to(Lbar, (C, m, m)).copy()
     R = np.broadcast_to(Rbar, (C, n, n)).copy()
@@ -96,24 +98,26 @@ def sim_field(args):
         g = gamma + Z + (a - proj)[:, None, None] * Q
         gT = np.swapaxes(g, 1, 2)
         M = b1 * M + (1 - b1) * g
+        Lp, Rp = L, R                      # buffers before the current gradient
         if b2 > 0:
             L = b2 * L + (1 - b2) * (g @ gT)
             if needR:
                 R = b2 * R + (1 - b2) * (gT @ g)
         if t < burn or (t - burn) % stride:
             continue
+        Lu, Ru = (Lp, Rp) if lag else (L, R)
         if b2 == 0:                        # only with beta1 = 0: polar factor of the current gradient
             U_, _, Vt_ = np.linalg.svd(M, full_matrices=False)
             D = U_ @ Vt_
         else:
-            D = sym_pow(L, pL) @ M
+            D = sym_pow(Lu, pL) @ M
             if needR:
-                D = D @ sym_pow(R, pR)
+                D = D @ sym_pow(Ru, pR)
         D = D - Pbar * (M - gamma)
         if use2:
-            cv = kL * ((L - Lbar) @ M)
+            cv = kL * ((Lu - Lbar) @ M)
             if needR:
-                cv = cv + kR * (M @ (R - Rbar))
+                cv = cv + kR * (M @ (Ru - Rbar))
             D = D - (cv - mean2)
         acc += D; cnt += 1
     acc /= cnt
@@ -133,12 +137,12 @@ def fit_a(gam, m, n, b):
     return float(coef[0]), float(coef[1]), float(np.linalg.norm(res) / np.linalg.norm(Y))
 
 
-def find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, ngroups, seed0, iters=4):
+def find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, ngroups, seed0, iters=4, lag=False):
     pL, pR = exponents(rule)
     jhat = n ** pL * m ** pR
     gamma = np.zeros((m, n)); gprev = None; pprev = None; hist = []
     for it in range(iters):
-        res = pool.map(sim_field, [(m, n, rule, b1, b2, b, gamma, seed0 + w, C, T, stride, ngroups) for w in range(W)])
+        res = pool.map(sim_field, [(m, n, rule, b1, b2, b, gamma, seed0 + w, C, T, stride, ngroups, lag) for w in range(W)])
         grp = np.concatenate(res)
         phi = grp.mean(0)
         if it > 0:
@@ -152,10 +156,10 @@ def find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, ngroups, seed0, iter
     a1, a2, off = fit_a(gamma, m, n, b)
     ng = len(zg)
     Q = Qmatrix(m, n)[0]
-    return dict(kind="sim", m=m, n=n, rule=rule, beta1=b1, beta2=b2, b=b, a1=a1, a2=a2,
+    return dict(kind="lag" if lag else "sim", m=m, n=n, rule=rule, beta1=b1, beta2=b2, b=b, a1=a1, a2=a2,
                 a1_se=float(fits[:, 0].std(ddof=1) / math.sqrt(ng)), a2_se=float(fits[:, 1].std(ddof=1) / math.sqrt(ng)),
                 offres=off, gamma_star=gamma.tolist(), gamma_se=(zg.std(0, ddof=1) / math.sqrt(ng)).tolist(),
-                jhat=jhat, last_step_rel=float(np.linalg.norm(gamma - gprev) / np.linalg.norm(gamma)),
+                jhat=jhat, last_step_rel=float(np.linalg.norm(gamma - gprev) / max(np.linalg.norm(gamma), 1e-300)),
                 groups=ng, chain_steps=int(W * C * T), evals=iters, hist=hist,
                 proj_Q=float((gamma * Q).sum()), proj_Q_se=float(np.array([(z * Q).sum() for z in zg]).std(ddof=1) / math.sqrt(ng)))
 
@@ -317,9 +321,9 @@ def run_job(job, sizes, scale, workers, seed0, betas, rules):
                     r["seconds"] = round(time.time() - t0, 1)
                     print("T6JSON " + json.dumps(r), flush=True)
                 else:
-                    for b in BATCHES:
+                    for b in ([8] if job == "lag" else BATCHES):
                         C, T, stride = steps_plan("sim", m, n, rule, b1, b2, scale)
-                        r = find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, 4, seed0)
+                        r = find_zero(pool, W, m, n, rule, b1, b2, b, C, T, stride, 4, seed0, lag=(job == "lag"))
                         r["seconds"] = round(time.time() - t0, 1)
                         print("T6JSON " + json.dumps(r), flush=True)
     pool.close()
@@ -402,7 +406,7 @@ def report():
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--job", choices=["gauss", "sim"])
+    ap.add_argument("--job", choices=["gauss", "sim", "lag"])
     ap.add_argument("--size", default="all")
     ap.add_argument("--scale", type=float, default=1.0)
     ap.add_argument("--workers", type=int, default=0)

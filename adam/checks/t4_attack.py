@@ -411,6 +411,116 @@ def part_E(rng):
     return out
 
 
+def part_F(rng):
+    """Certified constants: L_max^inf / L_max^op on four instances; floor constant C of Theorem adam (b) on the small
+    least-squares instance (n = 40, A = n), with the exact L_inf (d = 6: all sign patterns) and with the upper bound."""
+    import common as Cm
+    from lab import problems
+    out = {}
+    print("F. certified constants")
+    for name, s in {"ls-mem": Cm.spec("ls", 1000, 50, 10, 1e3, 1.0), "ls-cond": Cm.spec("ls", 200, 40, 8, 1e4, 2.0),
+                    "soft-mem": Cm.spec("softmax", 1000, 50, 10, 1e3, 1.0),
+                    "soft-sq": Cm.spec("softmax", 500, 20, 20, 1e4, 2.0)}.items():
+        kw = {k: v for k, v in s.items() if k != "loss"}
+        mk = problems.make_softmax if s["loss"] == "softmax" else problems.make_matrix_ls
+        p = mk(**kw)
+        X = np.asarray(p.X, float)
+        K = s["K"]
+        cinf, cl = (1.0, 0.5) if s["loss"] == "softmax" else (float(K), 1.0)
+        r = cinf * (np.abs(X).sum(1) ** 2).max() / (cl * (X ** 2).sum(1).max())
+        out[name] = {"Lmax_inf_over_Lmax_op": float(r)}
+        print(f"  {name}: L_max^inf / L_max^op = {r:.1f}")
+    X, Y, lam, Ws = ls_data(40)
+    n, d = X.shape
+    K = 3
+    A = X.T @ X / n + lam * np.eye(d)
+    l1 = np.abs(X).sum(1) ** 2
+    Lmax, Lbar = K * l1.max(), K * l1.mean()
+    mu = 1.0 / np.diag(np.linalg.inv(A)).max()
+    import itertools
+    Linf_exact = K * max(np.array(sg) @ A @ np.array(sg) for sg in itertools.product((-1.0, 1.0), repeat=d))
+    Linf_bound = K * min(d * np.linalg.eigvalsh(A)[-1], np.abs(A).sum())
+    for b1, b2 in ((0.9, 0.9), (0.9, 0.99)):
+        r_ = b1 * b1 / b2
+        B = math.sqrt((1 - b1) ** 2 / ((1 - b2) * (1 - r_)))
+        c = (1 + B) * max(1.0, B)
+        k = np.arange(int(80 / (1 - b2)))
+        ub = (1 - b2) * b2 ** k / (1 - b2 ** (k + 1))
+        for tag, Linf in (("exact", Linf_exact), ("bound", Linf_bound)):
+            G1 = B * (np.sqrt(ub) * ((Lmax + Lbar) * n + Linf * k)).sum()
+            Leff = B * B * Linf + 2 * c * G1
+            C = max(Leff / mu / 8, 0.5) * Leff
+            out[f"floor_C_{b1},{b2}_{tag}"] = float(C)
+            print(f"  small instance, ({b1},{b2}), L_inf {tag} = {Linf:.3f}: B = {B:.3f}, c = {c:.3f}, "
+                  f"Gamma(1) = {G1:.3g}, floor constant C = {C:.3g}")
+    return out
+
+
+def part_G(rng):
+    """eps > 0 at eta = 1e-3, (0.9, 0.99), small least-squares instance: D/eta^2 over the second half and at the end."""
+    X, Y, lam, Ws = ls_data(40)
+    n, d = X.shape
+    C, T = 16, 60000
+    E0 = rng.standard_normal((C, 3, d))
+    idx = rng.integers(0, n, (T, C))
+    late = set(range(T // 2, T, 500))
+    out = {}
+    print(f"G. eps > 0, eta = 1e-3, (0.9, 0.99), {C} chains (CRN), {T} iterations")
+    for eps in (1e-8, 1e-4, 3e-4, 1e-3, 3e-3, 1e-2):
+        Dend, rec = adam_table_chains(X, lam, E0, np.full((T, C), 1e-3), idx, 0.9, 0.99, eps=eps, record=late)
+        vals = np.array([rec[t] for t in sorted(rec)]) / 1e-6
+        out[f"{eps:g}"] = {"pooled_median_late": float(np.median(vals)), "median_end": float(np.median(Dend) / 1e-6),
+                           "max_end": float(Dend.max() / 1e-6)}
+        print(f"  eps={eps:g} (eta/eps={1e-3 / eps:g}): pooled median D/eta^2 late {np.median(vals):.3g}, "
+              f"end median {np.median(Dend) / 1e-6:.3g}, end max {Dend.max() / 1e-6:.3g}", flush=True)
+    return out
+
+
+def part_H(rng):
+    """Proposition scale with my implementation: runs from E0 and from s E0 with learning rates s eta_t, s = 1e-3 and
+    1e3, (0.9, 0.99), 4000 iterations, bias corrections on (they multiply m and v by factors that depend on t only)."""
+    X, Y, lam, Ws = ls_data(40)
+    n, d = X.shape
+    C, T = 8, 4000
+    E0 = rng.standard_normal((C, 3, d))
+    idx = rng.integers(0, n, (T, C))
+    eta = 0.05 * 0.995 ** np.arange(T)
+    out = {}
+    print("H. scale covariance (Proposition scale), relative difference of E_T / s and E_T")
+    for eps in (0.0, 1e-8):
+        for s in (1e-3, 1e3):
+            a, _ = adam_table_chains(X, lam, E0, np.repeat(eta[:, None], C, 1), idx, 0.9, 0.99, eps=eps)
+            b, _ = adam_table_chains(X, lam, s * E0, s * np.repeat(eta[:, None], C, 1), idx, 0.9, 0.99, eps=eps)
+            rel = float(np.max(np.abs(b / s ** 2 - a) / a))
+            out[f"eps={eps:g},s={s:g}"] = rel
+            print(f"  eps={eps:g}, s={s:g}: max relative difference of the squared distances {rel:.2e}")
+    return out
+
+
+def part_I(rng):
+    """Extreme pairs at a constant learning rate, eps = 0 (outside the hypothesis b1^2 < b2 of Theorem adam, and b2
+    near 0 or 1): floor D/eta^2 over the second half, eta = 1e-2 and 1e-3 with common random numbers."""
+    X, Y, lam, Ws = ls_data(40)
+    n, d = X.shape
+    C, T = 16, 40000
+    E0 = rng.standard_normal((C, 3, d))
+    idx = rng.integers(0, n, (T, C))
+    late = set(range(T // 2, T, 400))
+    out = {}
+    print(f"I. extreme (b1, b2) at constant eta, eps = 0, {C} chains, {T} iterations")
+    for b1, b2 in ((0.99, 0.9), (0.95, 0.9), (0.999, 0.99), (0.0, 0.01), (0.9, 0.999)):
+        row = {}
+        for e in (1e-2, 1e-3):
+            _, rec = adam_table_chains(X, lam, E0, np.full((T, C), e), idx, b1, b2, record=late)
+            vals = np.array([rec[t] for t in sorted(rec)]) / e ** 2
+            row[f"{e:g}"] = {"pooled_median": float(np.median(vals)), "chain_mean_max": float(vals.mean(0).max())}
+        out[f"{b1},{b2}"] = row
+        print(f"  ({b1},{b2}) b1^2<b2: {b1 * b1 < b2}: pooled median D/eta^2 = {row['0.01']['pooled_median']:.1f} "
+              f"(eta=1e-2), {row['0.001']['pooled_median']:.1f} (eta=1e-3); largest chain mean "
+              f"{row['0.01']['chain_mean_max']:.1f}, {row['0.001']['chain_mean_max']:.1f}", flush=True)
+    return out
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--parts", default="A,B,C,D,E")
@@ -430,7 +540,7 @@ def main():
         elif P == "L":
             res[P] = part_C(g, "long")
         else:
-            res[P] = {"A": part_A, "B": part_B, "D": part_D, "E": part_E}[P](g)
+            res[P] = {"A": part_A, "B": part_B, "D": part_D, "E": part_E, "F": part_F, "G": part_G, "H": part_H, "I": part_I}[P](g)
     res["seconds_last_run"] = time.time() - t0
     with open(OUT, "w") as fh:
         json.dump(res, fh, indent=1)

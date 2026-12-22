@@ -15,7 +15,7 @@ study assumes that its jobs may run from 18:45 to 07:00. Say so if the real wind
   explained: the cluster limits jobs during teaching hours. Since 2026-12-22 every compute job of the study runs
   between 18:45 and 07:00 only (`adam/tools/cluster.py` enforces it). Wave 1 is launched for the third time (eleven
   agents: the ten labels of the plan below and N3, MNIST softmax with table-fed coordinatewise steps; asked to return
-  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T3, N3 (wave 1), T5, T6 (new); T2, T4, N2 and O1 are under attack. Nothing is
+  before 20:45), from the partial outputs listed below. Returned so far: L1, L2, L3, L4, N1 (see "Results of wave 1"); still running: T1, T3 (wave 1), T5, T6 (new); T2, T4, N2, N3 and O1 are under attack; the design panel is running. Nothing is
   reviewed by an independent agent yet; the theory notes in progress tag their own statements, and those tags are
   claims of their authors until Phase 2 has attacked them.
 - **Stopped from 2026-12-21 16:40 to the evening of 2026-12-22.** Wave 1, relaunched at 16:30, was interrupted again at 16:40:46: every process of the study
@@ -209,6 +209,24 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - A lead for the algorithm (heuristic): adding the first-order offset `c kappa_3/(2 sigma^2)` to `m` divides the
     mean-field bias by 12 to 115 when the cumulants are known; untested in optimization.
 
+- **N3, ridge softmax on MNIST with table-fed coordinatewise steps** (`adam/experiments/n3_mnist.py`,
+  `adam/results/n3_mnist.json`, `paper/adam/notes/n3_mnist.md`; returned 20:01). All numerical: one dataset, one
+  regularization, batch 128, medians of 5 reporting seeds; **under review since 20:02**.
+  - The harness reproduces the paper's runs (SAGA 58 passes and SAGA-Muon 23 passes to a gap of 1e-6; checkpoint gaps
+    equal to a relative 2.5e-12).
+  - Passes to 1e-6: Adam in whitened coordinates 18; covariance-metric SAGA 19; sign and polar steps in whitened
+    coordinates 19 to 20; SAGA-Muon re-tuned 21; Adam with `beta1 = beta2` between 0.5 and 0.8 in pixel coordinates
+    23 (stalls near 1e-9); Adam(0.9, 0.99) 26; Adam(0.9, 0.999) 32; SAGA in a diagonal metric of the table 37 to 41;
+    SAGA 58. AdamSAGA at a constant rate stays above 5e-4; the raw-second-moment variant diverges.
+  - Author's verdict: **in pixel coordinates no coordinatewise design beats SAGA-Muon; in whitened coordinates
+    every map lands within two passes of covariance-metric SAGA: the whitening carries the gain, not the map.** The
+    whitened steps cost 2.4 times the loop time of SAGA-Muon.
+  - Caveats of the author: unequal tuning budgets (covariance-metric SAGA about 170 configurations and more, the
+    others 30 to 50, SAGA 10), grids of ratio 2, groups added after seeing results. Not run: permutation orders.
+  - Reading of the orchestrator (to be tested by the design panel): 18 to 21 passes is the memory rate of a table
+    with independent batches (a fraction `e^-1` of stale entries per pass); the methods differ little once the
+    conditioning is repaired, so a real gain must come from the sampling order or from the estimator.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -278,3 +296,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 19:50. N2 returned (negative for table-fed Adam on rotated features); its review is launched.
 - 2026-12-22 19:56. T2 returned; its contradiction is launched (five agents).
 - 2026-12-22 19:57. Design panel launched (Phase 3a: four designers, four critics, two judges).
+- 2026-12-22 20:01. N3 returned (MNIST); its review is launched.
