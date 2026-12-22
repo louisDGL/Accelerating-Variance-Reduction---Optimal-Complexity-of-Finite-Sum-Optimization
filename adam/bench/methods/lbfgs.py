@@ -4,10 +4,11 @@ item 10).
 scipy.optimize.minimize(method="L-BFGS-B") is fed by the counted primitives: every function-gradient evaluation is
 one pass (n component gradients): newton_cg.full_value_residuals, the helper that plays the role of the counted
 primitive missing from the core (exact loss and residuals from one product X W^T, charged n like
-prob.full_residuals; see newton_cg.py), then the gradient by prob.full_backproject. The iterate is handed to the recorder after every iteration of L-BFGS-B (the
-callback is called when the line search has accepted a new iterate, task NEW_X), with all the evaluations made so far
-charged, line-search trials included; before each evaluation the run stops if the budget has no room for one more
-pass, and it stops when the recorder says so.
+prob.full_residuals; see newton_cg.py), then the gradient by prob.full_backproject. The iterate is handed to the
+recorder after every iteration of L-BFGS-B (the callback is called when the line search has accepted a new iterate,
+task NEW_X), with all the evaluations made so far charged, line-search trials included; before each evaluation the
+run stops if the budget has no room for one more pass, and it stops when the recorder says so. The trajectory is
+that of scipy's L-BFGS-B on the harness's own value_and_grad, bit for bit (adam/bench/tests/test_fullbatch.py).
 
 Parameters: memory m (scipy option maxcor; scipy's default 10), maxls = 20 (scipy's default), the line search of
 L-BFGS-B (Fortran code of Zhu, Byrd, Lu, Nocedal 1997 with the 2011 remark of Morales and Nocedal, as shipped in
@@ -68,8 +69,8 @@ SPEC = {
     "fixed": {"m_tuned_track": M_TUNED, "m_default_track": M_DEFAULT, "maxls": MAXLS, "ftol": 0.0, "gtol": 0.0,
               "implementation": "scipy.optimize L-BFGS-B, no bounds"},
     "default": lambda prob: {"m": M_DEFAULT},
-    "source": "scipy 1.9.3 L-BFGS-B (Byrd, Lu, Nocedal 1995; Zhu, Byrd, Lu, Nocedal 1997; Morales, Nocedal 2011: papers "
-              "not on arXiv, not opened); options and defaults (maxcor 10, maxls 20) and references read in the "
+    "source": "scipy 1.9.3 L-BFGS-B (Byrd, Lu, Nocedal 1995; Zhu, Byrd, Lu, Nocedal 1997; Morales, Nocedal 2011: "
+              "papers not on arXiv, not opened); options and defaults (maxcor 10, maxls 20) and references read in the "
               "docstring and source of the installed scipy/optimize/_lbfgsb_py.py",
     "needs_dense": False,
 }

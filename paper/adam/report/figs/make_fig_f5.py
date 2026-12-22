@@ -112,7 +112,7 @@ def curve(d, lab):
 def figure(d, setup, cert):
     plt.rcParams.update({"font.size": 8, "axes.labelsize": 8.5, "legend.fontsize": 7.5, "xtick.labelsize": 8,
                          "ytick.labelsize": 8, "axes.linewidth": 0.6, "pdf.fonttype": 42})
-    fig, axes = plt.subplots(1, 2, figsize=(6.5, 2.15), sharey=True)
+    fig, axes = plt.subplots(1, 2, figsize=(6.5, 1.7), sharey=True)
     S = d["summary"]
     for lab, name, col, dash, mk in CURVES:
         steps, passes, med, lo, hi = curve(d, lab)

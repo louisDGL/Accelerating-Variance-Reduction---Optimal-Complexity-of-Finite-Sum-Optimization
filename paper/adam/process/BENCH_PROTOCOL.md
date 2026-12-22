@@ -123,4 +123,108 @@ Fixed in advance:
 
 ## Amendments
 
-(none yet)
+### Amendment 1 — 2026-12-22, 22:05 CET
+
+Written by the orchestrator after the design panel returned (21:42) and **before any candidate was run through the
+harness on a dataset other than development data**. Sources: the reports of the four critics and the protocols
+recommended by the two judges (`paper/adam/notes/panel_judges.md`, verbatim). Where a judge's recommendation
+conflicts with the registered text, the registered text stands; what was not adopted is listed in A1.13 with the
+reason. Nothing above this section is edited.
+
+**A1.1 Seven registered datasets were seen during the design.** Designers and critics of the panel, who did not
+know this protocol, ran prototypes on a9a (design "coord"), usps (design "matrix"), letter, pendigits and satimage
+(critic of "matrix"), covtype and a 50,000-row subsample of covtype_bin (design "free" and its critic). These seven
+are no longer called held-out: they form the group **"seen during design"** and are reported separately. Untouched
+by any candidate: w8a, ijcnn1, phishing, mushrooms, sensorless, shuttle, rcv1, realsim, news20. Disclosure: the
+agents who built the harness validated it with SAGA and SAGA-Muon (methods to beat, not candidates) on phishing,
+pendigits, rcv1 and MNIST, and the orchestrator has seen those baseline numbers.
+
+**A1.2 Four datasets are added, and the headline is computed on the untouched datasets.** Added from the same LIBSVM
+collection, fetched at 21:39-21:40 and run by nobody before this amendment: connect4 (67,557 x 126, 3 classes),
+protein (17,766 x 357, 3 classes), seismic (78,823 x 50, 3 classes), codrna (59,535 x 8, 2 classes). The
+**held-out set** is now the 13 untouched datasets (the nine of A1.1 and these four). Every headline number of
+Section 7 is reported twice: on the 13 held-out datasets (primary) and on the 16 registered ones (as registered).
+A claim must hold on both. The "no tuning" rule of Section 7 reads: at least 12 of the 13 and at least 15 of the 16.
+
+**A1.3 Roles, and two denominators.** Each method has a role: *published* (the methods of Section 6, as
+registered, and non-uniform SAGA of A1.4), *study baseline* (variants assembled by the study from published
+pieces, A1.4), *candidate* (one primary candidate, frozen by Amendment 2), *arm* (the secondary candidate and the
+other corners of the merged design: same tables, outside the headline). The headline ratio of Section 7 is computed
+against (i) the best published method per dataset, as registered, and (ii) the best of the published methods and
+the study baselines. A claim of improvement requires the thresholds of Section 7 against both. Reason: several
+study baselines are the candidate with one ingredient removed; a candidate that does not beat them has shown
+nothing about that ingredient.
+
+**A1.4 Methods added to the list to beat** (asked by the critics and the judges; each written from its source and
+checked by another agent, as in Section 6): (a) the SAGA-Muon recipe with one fresh permutation per pass; (b) SAGA
+in a rank-32 feature-covariance metric, with independent batches and with permutations; (c) the non-uniform SAGA
+of Schmidt et al. (arXiv:1504.04406) with fixed Lipschitz weights, in the Euclidean geometry (published) and in
+the rank-32 metric (study baseline); (d) a stored-gradient-norm sampling law in the rank-32 metric; (e) table-fed
+Adam(0.9, 0.99) in whitened features with a cooldown (the best Adam-type method of note N3); (f) loopless Katyusha
+in the feature-covariance metric. The same tuning budget applies to each.
+
+**A1.5 Ten reporting seeds.** The selected configuration of every method runs on seeds 10 to 19 (ten, instead of
+five). Reason: in the panel, medians over five seeds hid failure rates of 20 %. A method *reaches* a target on a
+dataset when at least six of its ten seeds do; its passes (or seconds) to the target are the median over the ten
+seeds with a failure counted as infinite, so the median is finite exactly when at least six seeds reach the target.
+Tables print median [min, max] and k/10. The tuning seeds stay 0 and 1, as registered.
+
+**A1.6 Selection and failures, made explicit.** (a) A configuration can be selected on passes only if both tuning
+seeds reach 1e-6 (this is what the harness does; the registered sentence was silent). (b) All targets of a method
+on a dataset come from its single selected configuration; the passes to 1e-9 and the number of seeds reaching it
+are printed next to every 1e-6 figure, so that a cooldown that freezes just below 1e-6 is visible. (c) Every method
+with a cooldown ratio declares the same box for it (centre 0.85, scanned through 1 - q with ratio 2, one counted
+extension: values from 0.40 to 0.97 per pass). (d) Headline ratio with failures: if the candidate does not reach
+1e-6 on a dataset where the best method to beat does, the ratio is recorded as "above 100/(passes of that method)",
+enters the geometric mean at that lower bound (the mean is then printed as "at least"), and the dataset counts as
+above 1.25. If the candidate reaches it and no method to beat does, the ratio enters at (its passes)/100 (the mean
+is then "at most"). If neither does, the dataset is left out of the geometric mean and the number of such datasets
+is printed next to it. (e) For the criterion "no dataset above 1.25", a dataset where the candidate reaches 1e-6 on
+fewer seeds than the method to beat with the smallest median also counts as above 1.25. (f) A method that cannot be
+run on a dataset (for instance a dense metric on sparse data) is treated on that dataset as not reaching any
+target. No seed, dataset or method is dropped after the fact.
+
+**A1.7 Costs.** (a) New counted primitive: the product of the data rows with r directions, `X[idx] V`, is charged
+`len(idx) r/(2K)` gradients (r d multiplications per row against 2 K d for a component gradient; the accounting
+already used by the harness for `X^T X v`). A sampling law that needs the norms of all rows in a metric pays this
+once. (b) A column "updates to the target" is added to the tables (already recorded). (c) Unchanged: covariance
+blocks are counted in matrix passes, in their own column, and in the seconds.
+
+**A1.8 Batch-size sensitivity, named now.** Datasets: mushrooms, w8a, sensorless (all untouched), with MNIST as a
+development control; batch sizes 16 and 1024, as registered. Known from the panel: the polar finalist loses at
+b = 16 on MNIST (30.5 passes against 19.0). Any sentence about robustness to the batch size requires a ratio of at
+most 1.25 at b = 16 on the three datasets.
+
+**A1.9 Scope of the candidates on sparse data.** Both finalists use a feature-covariance metric, like the
+registered baseline 6, and are implemented for dense data. On rcv1, realsim and news20 they are "not applicable",
+which counts against them in every headline that contains these datasets (A1.6 f). A headline restricted to the
+dense datasets is printed next to it and labelled as restricted.
+
+**A1.10 Table mean.** The harness recomputes the mean of the gradient table from the table once per pass, which
+costs 26 to 38 % of the loop time of every table method on MNIST for a drift measured at 1e-15 (harness README,
+Section 7). It is recomputed every 10 passes instead, for every table method, candidates and baselines alike,
+before any run of the benchmark. Passes are unaffected beyond rounding; seconds no longer carry this overhead,
+which the methods without a table did not pay.
+
+**A1.11 Order of the runs.** The cluster is shared and nearly full (2 to 6 usable nodes on the evening of 22
+December), so the runs are ordered by what the registered criteria need first. Stage A: scaled track, lam = 1/n,
+b = 128, the 13 held-out datasets and MNIST (development control, labelled as such), every method, then the timing
+protocol of Section 4 for the selected configurations. Stage B: the same at lam = 1e-2/n. Stage C: the seven
+datasets seen during design, both values of lam. Stage D: batch-size sensitivity (A1.8), the raw track, and a third
+value lam = 10/n, close to the development setting and labelled as added after the panel (it plays no role in the
+criteria). A stage that has not been run when the report is written is reported as not run, and no claim that
+depends on it is made: in particular a claim of improvement needs Stages A and B and the independent rerun.
+
+**A1.12 Freeze.** Amendment 2 will record, before the first run of a candidate on any dataset that is not
+development data: which form is the primary candidate and which are arms, their constants, their declared search
+boxes and default rules, the numbers of the development gate that decided, and the SHA-256 of the engine and of the
+method files. The development screening is charged to the candidates as tuning in the report: the panel's
+screenings (100 configurations for "coord", the screen of the mixing weight for "free", four variants for "matrix")
+and the gate itself.
+
+**A1.13 Recommended by a judge and not adopted, with the reason.** Unscaled features as the main track, a single
+lam = 1e-4 on every dataset, selection on a gap of 1e-10, 48 configurations per method, 20 reporting seeds with
+rank tests (judge 2): each would replace a registered choice after results had been seen; the registered track,
+values of lam, selection target and budget stand, and A1.5 and A1.6 (b) answer the concern about freezing
+cooldowns. Four tuning seeds instead of two (judge 1): the registered budget stands; unreliable selections are
+exposed by the ten reporting seeds and by A1.6 (e). The win criteria of Section 7 are unchanged.

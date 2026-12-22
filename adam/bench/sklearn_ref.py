@@ -176,7 +176,8 @@ def cmd_run(args):
                "random_state": 10, "rows": rows, "first_max_iter_reaching": summary,
                "note": "n_iter = epochs for sag/saga, L-BFGS iterations for lbfgs, Newton iterations for newton-cg; "
                        "seconds of fit() in one process with one BLAS thread (indicative)",
-               "command": f"python3 adam/bench/sklearn_ref.py run --datasets {ds} --lam {args.lam} --track {args.track}"}
+               "command": f"python3 adam/bench/sklearn_ref.py run --datasets {ds} --lam {args.lam} "
+                          f"--track {args.track}"}
         f = core.RES / args.track / args.lam / ds / "_sklearn_ref.json"
         f.parent.mkdir(parents=True, exist_ok=True)
         f.write_text(json.dumps(out, separators=(",", ":")) + "\n")

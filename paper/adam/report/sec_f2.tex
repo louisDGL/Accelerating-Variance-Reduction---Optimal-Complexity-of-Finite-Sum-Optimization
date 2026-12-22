@@ -16,10 +16,9 @@ $\Gs$ at the rest point ($\Gs=0$: no bias). \emph{Answer.} With skewed gradient 
 side given by the sign of the skewness, with an explicit leading term in the two regimes where the bias is small:
 $\Gs\approx c\,\kappa_3/(2\sigma(\sigma+\varepsilon))$ when $\bt$ is close to $1$ (proved,
 Theorem~\ref{thm:f2-fixed}), and $\Gs\approx C(\bo,\bt)\,\kappa_3/(\sigma^2b)$ for large batches $b$ (derived; proved
-for bounded noise conditionally on paper~II, Theorem~\ref{thm:f2-A}). \emph{For a user of Adam:} at $\bo=0.9$,
-$\bt\ge0.99$, $C$ is within $3\%$ of $c/2$, so a longer second-moment memory reduces the bias roughly in proportion
-to $1-\bt$; Adam is less biased than sign descent with the same momentum at $\bt\ge0.99$, more biased at $\bt=0.95$
-(Table~\ref{tab:f2}); and discrete noise, which locks the rest point of sign descent for ever (paper~II), is
+for bounded noise conditionally on paper~II, Theorem~\ref{thm:f2-A}). \emph{For a user of Adam} ($\bo=0.9$): at $\bt=0.99$ and $0.999$, $C$ is within $3\%$ of $c/2$, so a longer
+second-moment memory reduces the bias roughly in proportion to $1-\bt$, and Adam is less biased than sign descent
+with the same momentum; at $\bt=0.95$ it is more biased (Table~\ref{tab:f2}); and discrete noise, which locks the rest point of sign descent for ever (paper~II), is
 smoothed out by Adam's memory (Figure~\ref{fig:f2}). All statements concern the zero of the mean field in one
 coordinate, not the iterates (Finding~1).
 
@@ -43,8 +42,8 @@ and $\delta_0$ is tiny with the bounds of the proof, so at $\bt\le0.999$ the sup
 only when $K\delta^2\ll\abs{\hat G}$ (not for nearly symmetric laws; for means of $b$ samples only when
 $\delta\ll b^{-1/2}$). \nat{n} For $\xi=\mathrm{Exp}(1)-1$, $\varepsilon=0$, $\bo=0.9$, the exact zero differs from
 $\hat G$ by $6.1\%$ at $\delta=10^{-2}$ and $1.5\%$ at $\delta=2\times10^{-3}$. Theorem~B of note T3 \nat{p} is the
-same statement for bounded noise at $\varepsilon=0$, with a window $C_B\sigma\delta^2$ whose constants depend on
-$\sup\abs\xi/\sigma$ alone. The proofs use moments and an exponentially rare event only, so the lattice enters at no
+same statement for noise bounded by $M$ at $\varepsilon=0$, with a window $C_B\sigma\delta^2$ whose constants depend
+on $M/\sigma$ alone. The proofs use moments and an exponentially rare event only, so the lattice enters at no
 algebraic order in $\delta$ \nat{d} (numerical check in the appendix).
 
 \begin{proposition}[second order, and the diagonal; \nat{p}]\label{prop:f2-second}
@@ -106,7 +105,7 @@ both laws.}\label{tab:f2}
 \includegraphics[width=\linewidth]{fig_f2.pdf}
 \caption{\nat{n} (a) Samples in $\{-1,2\}$ (probabilities $\frac23,\frac13$; $\kappa_3/\sigma^2=1$; lattice of span
 $3$), $\bo=0$: spread of the exact $b\,\Gs$ over three consecutive batch sizes (detrended as in note T3), divided by
-the prediction $C\kappa_3/\sigma^2$ (dotted line: ratio $1$). Sign descent: spread $2$ for all $b$ from $9$ to
+the prediction $C\kappa_3/\sigma^2$ (dotted line: ratio $1$). Sign descent: spread $2$ ($12$ times the prediction) for all $b$ from $9$ to
 $30002$. Infinite memory: $3.1\times10^{-10}$ at $b=3000$ for $\bt=0.5$ (beyond: below the tolerance of the root
 search), still $5.9\%$ at $b=30000$ for $\bt=0.01$. (b) $C(\bo,\bt)/S(\bo)$ against $\bt$; open symbols:
 $\bo^2\ge\bt$, outside Theorem~\ref{thm:f2-A}; labels: the settings of Table~\ref{tab:f2}. Data:
@@ -162,5 +161,5 @@ under lattice noise is \emph{not} ours \cite{ax2511_06675}.
 if and only if $b\bt\lesssim(h/2\pi\sigma)^2$. \emph{Withdrawn}: that our law gives the leading constant of the
 bound of \cite{ax2511_06675} (at fixed $\varepsilon>0$ it predicts the smaller order $\varepsilon^{-1}b^{-3/2}$
 \nat{d}); that $(n-2b)/(n-2)$ fits better. \nat{h} Adding the leading term to $m$ with exact cumulants divides the
-bias of the mean field by $12$ to $115$ at $\bt\ge0.99$ for one law, by $1.6$ only at $(0,0.9)$ \nat{n}; it is
+bias of the mean field by $12$ to $115$ at $\bt\ge0.99$ for one law at batch size one, by $1.6$ only at $(0,0.9)$ \nat{n}; it is
 untested as an algorithm.

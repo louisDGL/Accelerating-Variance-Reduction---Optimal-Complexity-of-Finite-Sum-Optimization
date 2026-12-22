@@ -11,14 +11,14 @@ arXiv:1605.04131v2. Read on the rendered pages of the arXiv PDF (pdftoppm -r 110
 
 Minibatch version: each inner step uses an independent batch of b distinct indices (core.batches); the inner loop
 keeps the paper's 2n samples in the default, i.e. m = round(2n/b) steps, and the divisor of eq. (3.2) is this number
-of steps (the number of estimators added, Remark 3.3). Tuned track: the two parameters of Algorithm 2, m (number of
-inner steps, first hyperparameter, box centred on 2n/b) and eta_0 (second, box centred on 1/L_mean). m is tuned as
-well as eta_0 because, with b = 128, the BB step overshoots at m = 2n/b on ill-conditioned cells: eq. (3.2) gives
-eta ~ 1/(m h) with h the curvature of the slow directions that dominate x~_k - x~_{k-1}, while stability needs
-eta < 2/L_b, i.e. m > L_b/(2h), which does not shrink with b (measured on phishing, seed 10: the BB quotient grows
-to 365 and eta to 2.1 at epoch 15, the gap jumps from 1e-4 to 0.2). Default track: m = round(2n/b) and
-eta_0 = 1/L_mean (L_mean = 0.5 mean ||x_i||^2 + lam, cheap): the source gives no rule for eta_0, this one is our
-choice. Costs: n gradients per epoch (full gradient) and 2b per inner step (5 passes per epoch at m = 2n/b).
+of steps (the number of estimators added, Remark 3.3). Tuned track: eta_0 only (box centred on 1/L_mean), m fixed;
+cfg["m"], if present, overrides m (not used by the benchmark). Default track: eta_0 = 1/L_mean (L_mean =
+0.5 mean ||x_i||^2 + lam, cheap): the source gives no rule for eta_0, this one is our choice.
+Measured on phishing (seed 10): the BB step overshoots at b = 128: eq. (3.2) gives eta ~ 1/(m h) with h the
+curvature of the slow directions that dominate x~_k - x~_{k-1}, while stability needs eta < 2/L_b, i.e.
+m > L_b/(2h), which does not shrink with b (the BB quotient grows to 365 and eta to 2.1 at epoch 15, the gap jumps
+from 1e-4 to 0.2). Tuning (m, eta_0) on the 4 x 3 grid was tried and did not reach 1e-6 either (not kept).
+Costs: n gradients per epoch (full gradient) and 2b per inner step (5 passes per epoch).
 If the BB denominator is not positive (impossible for a strongly convex F unless x~ did not move), the previous step is
 kept.
 """
@@ -39,14 +39,13 @@ def mean_constant(prob):
 
 
 def default(prob):
-    return {"m": float(max(1, round(INNER_SAMPLES * prob.n / prob.b))), "lr0": 1.0 / mean_constant(prob)}
+    return {"lr0": 1.0 / mean_constant(prob)}
 
 
 SPEC = {
     "name": "svrg_bb",
-    "hypers": {"m": {"center": lambda prob: INNER_SAMPLES * prob.n / prob.b, "kind": "log"},
-               "lr0": {"center": lambda prob: 1.0 / mean_constant(prob), "kind": "log"}},
-    "fixed": {"order": "iid", "option": "I (last inner iterate)", "m_rounding": "max(1, round(m))"},
+    "hypers": {"lr0": {"center": lambda prob: 1.0 / mean_constant(prob), "kind": "log"}},
+    "fixed": {"order": "iid", "option": "I (last inner iterate)", "m": "round(2n/b) inner steps (2n samples)"},
     "default": default,       # eta_0 = 1/L_mean: our choice, the source gives no rule (it reports insensitivity)
     "source": "Tan, Ma, Dai, Qian, NeurIPS 2016, arXiv:1605.04131v2: Algorithm 2 and eq. (3.2) (page 6), Remark 3.3 "
               "(page 5), m = 2n (Section 5.1, page 12); read on the rendered PDF pages",
@@ -61,7 +60,7 @@ def full_loss_gradient(prob, W):
 
 def run(prob, cfg, seed, rec):
     n, K, d, lam, b = prob.n, prob.K, prob.d, prob.lam, prob.b
-    m = max(1, round(cfg["m"]))                       # inner steps per epoch
+    m = max(1, round(cfg.get("m", INNER_SAMPLES * n / b)))   # inner steps per epoch
     eta = cfg["lr0"]
     stream = core.batches(prob, seed, b, SPEC["fixed"]["order"])
     xt = np.zeros((K, d))                                # x~_k

@@ -1,5 +1,5 @@
 """Minibatch loopless Katyusha (L-Katyusha) of Kovalev, Horvath and Richtarik, tuned on its smoothness estimate L with
-the strong-convexity constant mu = lam known.
+the strong-convexity constant mu = lam known (as the task prescribes).
 
 Source: D. Kovalev, S. Horvath, P. Richtarik, "Don't jump through hoops and remove those loops: SVRG and Katyusha are
 better without the outer loop", ALT 2020; arXiv:1901.08689v2. Read on the rendered pages of the arXiv PDF
@@ -17,8 +17,13 @@ better without the outer loop", ALT 2020; arXiv:1901.08689v2. Read on the render
 Minibatch version (not in the source, which samples one index): an independent batch of b distinct indices
 (core.batches), p = b/n, and theta_1 = min(sqrt(2 sigma / (3 p)), 1/2), i.e. the theorem's value written with
 n = 1/p; L is the smoothness constant of the minibatch estimator: the default is L_b of Gower et al. 2019 (saga.py,
-counted power iteration), equal to max_i L_i for b = 1. The tuned hyperparameter is L itself (it sets sigma, theta_1,
-eta and the step eta/L together), as the task prescribes. Costs: 2b gradients per step, n per reference update.
+counted power iteration), equal to max_i L_i for b = 1. Costs: 2b gradients per step, n per reference update.
+Tuned track: L only (it sets sigma, theta_1, eta and the step eta/L together), mu = lam. cfg["mu"], if present,
+overrides mu (not used by the benchmark). Tried and not kept (22 Dec 2026, on the held-out phishing and pendigits,
+hence not usable to design a variant): tuning (L, mu) on the 4 x 3 grid of the harness with mu centred on lam did not
+reach 1e-6 on phishing either and was worse on pendigits; a single-seed scan found 1e-6 in 42 passes on phishing at
+(L, mu) = (0.59, 16 lam), outside that grid (lam is only a lower bound of the strong convexity of F).
+Default track: L = L_b, mu = lam.
 The recorded iterate is y^k (the output point of Katyusha-type methods; f(y^k) enters the Lyapunov function of the
 source, eq. (13), page 5).
 """
@@ -64,7 +69,7 @@ def run(prob, cfg, seed, rec):
     n, K, d, lam, b = prob.n, prob.K, prob.d, prob.lam, prob.b
     L = float(cfg["L"])
     p = b / n
-    sigma = lam / L
+    sigma = float(cfg.get("mu", lam)) / L               # sigma = mu / L
     theta2 = SPEC["fixed"]["theta2"]
     theta1 = min(math.sqrt(2.0 * sigma / (3.0 * p)), 0.5)
     eta = theta2 / ((1.0 + theta2) * theta1)

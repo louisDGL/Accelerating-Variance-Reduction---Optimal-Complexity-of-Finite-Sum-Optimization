@@ -45,7 +45,7 @@ def main():
         "font.family": "serif", "mathtext.fontset": "cm", "pdf.fonttype": 42,
         "axes.spines.top": False, "axes.spines.right": False,
     })
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.45), gridspec_kw={"width_ratios": [1.0, 1.0]})
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.2), gridspec_kw={"width_ratios": [1.0, 1.0]})
 
     # ---------------- panel (a): rho against kappa, exact zeros and the two scaling functions
     kk = np.linspace(1e-6, 3.2, 400)

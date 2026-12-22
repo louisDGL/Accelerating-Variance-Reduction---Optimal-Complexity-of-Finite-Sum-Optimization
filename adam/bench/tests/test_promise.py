@@ -149,9 +149,9 @@ def runs(args):
               f"b_H = {int(np.sqrt(prob.n))}; absolute gap {args.abs:g} = relative {absolute:.3g}; {workers} workers")
         print(f"  {'method':16s} {'scale':>6s} {'rho':>8s} seed  p(1e-3)  p(1e-6)       p(abs)  epochs(abs)  s(1e-6)  "
               f"final gap  matrix   lambda_P first..last   eta first..last   status")
-        with mp.Pool(workers) as pool:
-            out = pool.map(_one, tasks, chunksize=1)
-        for (m, s, r, seed, _, _), pts, status, updates, matrix, log in out:
+        pool = mp.Pool(workers)
+        # lines are printed as the runs finish (a requeued job then keeps what was done), not in task order
+        for (m, s, r, seed, _, _), pts, status, updates, matrix, log in pool.imap_unordered(_one, tasks):
             f = lambda v, w=7: (" " * (w - 1) + "-") if v is None else f"{v:{w}.1f}"     # noqa: E731
             lp = f"{log[0][1]:.3g}..{log[-1][1]:.3g}" if log else "-"
             et = f"{log[0][2]:.3g}..{log[-1][2]:.3g}" if log else "-"
@@ -161,8 +161,9 @@ def runs(args):
                   f"{f(core.passes_to(pts, 1e-6, args.passes))}  {f(core.passes_to(pts, absolute, args.passes), 11)}"
                   f"  {f(ep, 11)}"
                   f"  {f(core.passes_to(pts, 1e-6, args.passes, col=1))}  {pts[-1][2]:9.2e}  {matrix:6.2f}   "
-                  f"{lp:>20s}   {et:>15s}   {status}")
-        sys.stdout.flush()
+                  f"{lp:>20s}   {et:>15s}   {status}", flush=True)
+        pool.close()
+        pool.join()
 
 
 if __name__ == "__main__":

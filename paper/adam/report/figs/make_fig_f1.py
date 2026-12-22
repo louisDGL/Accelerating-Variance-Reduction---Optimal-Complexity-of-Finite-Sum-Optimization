@@ -113,7 +113,7 @@ def main():
                          "mathtext.fontset": "cm", "pdf.fonttype": 42, "axes.spines.top": False,
                          "axes.spines.right": False, "text.color": INK, "axes.labelcolor": INK,
                          "xtick.color": INK, "ytick.color": INK, "axes.edgecolor": GREY})
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.4), gridspec_kw=dict(width_ratios=[1.0, 1.0]))
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.2), gridspec_kw=dict(width_ratios=[1.0, 1.0]))
 
     # (a)
     ylim = 0.0125
@@ -176,7 +176,7 @@ def main():
               bbox_to_anchor=(0.5, -0.03), borderaxespad=0.0)
     bx.set_title("(b) end points of Adam's runs", fontsize=8.5, loc="left", pad=11)
 
-    fig.subplots_adjust(left=0.118, right=0.992, bottom=0.165, top=0.86, wspace=0.46)
+    fig.subplots_adjust(left=0.118, right=0.992, bottom=0.18, top=0.85, wspace=0.46)
     out = HERE / "fig_f1.pdf"
     fig.savefig(out, metadata={"Creator": None, "Producer": None, "CreationDate": None, "Title": "fig_f1"})
     print(f"wrote {out.relative_to(ROOT)}")

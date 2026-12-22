@@ -9,8 +9,8 @@ Iteration k (W_0 = 0):
      eta_k = min(0.5, sqrt(||g_k||)) (Euclidean norms). H_k >= lam I here, so the negative-curvature exit of the
      textbook algorithm never triggers (kept as a guard).
   3. Armijo backtracking from the unit step: alpha = 1, 1/2, 1/4, ... until F(W_k + alpha p) <= F(W_k) +
-     c1 alpha <g_k, p>, c1 = 1e-4. Each trial value is one full pass (prob.full_residuals); the residuals of the
-     accepted trial give the next gradient at no extra charge.
+     c1 alpha <g_k, p>, c1 = 1e-4. Each trial value is one full pass (full_value_residuals below, charged like
+     prob.full_residuals); the residuals of the accepted trial give the next gradient at no extra charge.
   4. W_{k+1} = W_k + alpha p, then rec.after_update (the iterate changes only here).
 
 The forcing sequence min(0.5, sqrt(||g||)) is the one specified by the orchestrator and is the textbook choice
@@ -149,8 +149,9 @@ SPEC = {
               "hessian": "full (one pass per product)"},
     "default": lambda prob: {},
     "source": "Line-search Newton-CG with forcing sequence min(0.5, sqrt(||g||)) (Nocedal-Wright Algorithm 7.1, book, "
-              "not opened: unverified; same rule read in scipy 1.9.3 _minimize_newtoncg); full-gradient inexact Newton-CG "
-              "with Armijo backtracking as in Bollapragada, Byrd, Nocedal, arXiv:1609.08502, Section 5, page 22 (read)",
+              "not opened: unverified; same rule read in scipy 1.9.3 _minimize_newtoncg); full-gradient inexact "
+              "Newton-CG with Armijo backtracking as in Bollapragada, Byrd, Nocedal, arXiv:1609.08502, Section 5, "
+              "page 22 (read)",
     "needs_dense": False,
 }
 

@@ -7,36 +7,23 @@
 \subsection{Finding 5: on a finite sum, a table of gradients makes the minimizer the only fixed point of Adam, but table-fed Adam does not beat the SAGA-Muon recipe}\label{sec:f5}
 
 \paragraph{Question and answer.} Paper~S showed that noise moves the point where Muon's polar step rests, and that a
-table of stored gradients (SAGA) with a geometric cooldown of the step size repairs it. Does this hold for Adam, and
-does a table-fed Adam compete? (1) The bias is unavoidable: a rule with bounded steps and finite memory is biased for
-some centred noise unless it takes no step on a noiseless problem (a 1977 theorem of Hoeffding, read here for update
-rules). (2) A table changes the noise, not the rule: the minimizer becomes the only fixed point of table-fed Adam, and
-with $\varepsilon=0$ we prove a floor of order $\eta^2$ at a constant rate and a linear rate along a slow cooldown.
-(3) Adam does not become competitive: its best table-fed step needs $1.07$ to $2.99$ times the passes of the SAGA-Muon
-recipe on the instances of paper~S, and on MNIST the gain comes from whitening the features, not from Adam's map. For
-a user of Adam on a finite sum: a table removes the floor only together with a cooldown.
+table of stored gradients (SAGA) with a geometric cooldown of the step size repairs it. Does this hold for Adam? (1)
+The bias is unavoidable: a rule with bounded steps and finite memory is biased for some centred noise unless it takes
+no step on a noiseless problem (a 1977 theorem of Hoeffding, read here for update rules). (2) A table makes the
+minimizer the only fixed point of table-fed Adam; with $\varepsilon=0$ we prove a floor of order $\eta^2$ at a constant
+rate and a linear rate along a slow cooldown. (3) Adam does not become competitive: its best table-fed step needs
+$1.07$ to $2.99$ times the passes of the SAGA-Muon recipe on the instances of paper~S, and on MNIST the gain comes from
+whitening the features. For a user of Adam: a table removes the floor only with a cooldown.
 
 \paragraph{Setting.} $F(W)=\frac1n\sum_{i=1}^n\ell_i(Wx_i)+\frac\lambda2\nF W^2$, $W\in\R^{K\times d}$, with $\ell_i$
 convex and $C^2$, $x_i\ne0$, minimizer $W_\ast$, gap $D_t=F(W_t)-F_\ast$ and $g_i(W)=\nabla\ell_i(Wx_i)x_i^\top$. A
-\emph{SAGA table} stores $z_i=g_i(\phi_i)$, $\phi_i$ being the iterate at which entry $i$ was last replaced. With a
-batch $B_t$ of $b$ distinct indices the estimator is
+\emph{SAGA table} stores $z_i=g_i(\phi_i)$, $\phi_i$ being the iterate at which entry $i$ was last written. With a
+batch $B_t$ of $b$ distinct indices,
 $\omega_t=\bar z+\lambda W_t+\frac\vartheta b\sum_{j\in B_t}(g_j(W_t)-z_j)$, $\vartheta\in[0,1]$ ($\vartheta=1$: SAGA);
-the entries of $B_t$ are then replaced. \emph{Table-fed Adam} computes $m_t$ and $v_t$ from $\omega_t$. Norms are
-entrywise, $\none A=\sum_{kj}\abs{A_{kj}}$ and $\nmax A=\max_{kj}\abs{A_{kj}}$; $\mu_\infty,L_\infty$ are the constants
-of strong convexity and smoothness of $F$ for $\nmax\cdot$. With $\norm{S}_{\infty\to1}=\max_{s,t\in\{\pm1\}^K}s^\top St$
+the entries of $B_t$ are then replaced. \emph{Table-fed Adam} builds $m_t$, $v_t$ from $\omega_t$. Norms are entrywise, $\none A=\sum_{kj}\abs{A_{kj}}$ and $\nmax A=\max_{kj}\abs{A_{kj}}$; $\mu_\infty,L_\infty$ are the
+strong-convexity and smoothness constants of $F$ for $\nmax\cdot$. With $\norm{S}_{\infty\to1}=\max_{s,t\in\{\pm1\}^K}s^\top St$
 and $c^{(i)}_{\infty\to1}=\sup_z\norm{\nabla^2\ell_i(z)}_{\infty\to1}$ ($K$ for least squares, $1$ for softmax \nat{p}),
-$L_i^\infty=c^{(i)}_{\infty\to1}\none{x_i}^2$, $L^\infty_{\max}=\max_iL_i^\infty$ and $\bar L^\infty=\frac1n\sum_iL_i^\infty$.
-
-\paragraph{Setting.} $F(W)=\frac1n\sum_{i=1}^n\ell_i(Wx_i)+\frac\lambda2\nF W^2$, $W\in\R^{K\times d}$, with $\ell_i$
-convex and $C^2$, $x_i\ne0$, minimizer $W_\ast$, gap $D_t=F(W_t)-F_\ast$ and $g_i(W)=\nabla\ell_i(Wx_i)x_i^\top$. A
-\emph{SAGA table} stores $z_i=g_i(\phi_i)$, $\phi_i$ being the iterate at which entry $i$ was last replaced. With a
-batch $B_t$ of $b$ distinct indices the estimator is
-$\omega_t=\bar z+\lambda W_t+\frac\vartheta b\sum_{j\in B_t}(g_j(W_t)-z_j)$, $\vartheta\in[0,1]$ ($\vartheta=1$: SAGA);
-the entries of $B_t$ are then replaced. \emph{Table-fed Adam} computes $m_t$ and $v_t$ from $\omega_t$. Norms are
-entrywise, $\none A=\sum_{kj}\abs{A_{kj}}$ and $\nmax A=\max_{kj}\abs{A_{kj}}$; $\mu_\infty,L_\infty$ are the constants
-of strong convexity and smoothness of $F$ for $\nmax\cdot$. With $\norm{S}_{\infty\to1}=\max_{s,t\in\{\pm1\}^K}s^\top St$
-and $c^{(i)}_{\infty\to1}=\sup_z\norm{\nabla^2\ell_i(z)}_{\infty\to1}$ ($K$ for least squares, $1$ for softmax \nat{p}),
-let $L_i^\infty=c^{(i)}_{\infty\to1}\none{x_i}^2$, $L^\infty_{\max}=\max_iL_i^\infty$, $\bar L^\infty=\frac1n\sum_iL_i^\infty$.
+$L_i^\infty=c^{(i)}_{\infty\to1}\none{x_i}^2$, $L^\infty_{\max}=\max_iL_i^\infty$, $\bar L^\infty=\frac1n\sum_iL_i^\infty$.
 
 \begin{theorem}[bounded rules are biased or blind; \nat{p}; for bounded measurable rules: Hoeffding
 \cite{hoeffding1977some}, Theorem~2A]\label{thm:f5-o1}
@@ -48,21 +35,16 @@ $\phi_\mu(0)=0$ for every such $\mu$, then $\Psi(y,\dots,y)=0$ for every $y\in E
 $G\in E$ and every such $\mu$.
 \end{theorem}
 
-Such a rule takes no step when its last $k$ gradients are equal, and its mean field ignores the true gradient. The
-theorem covers the sign, clipping, the normalized gradient and the polar factor of one gradient or of a positive
-combination of the last $k$, and Adam's direction with $\varepsilon=0$, $\bt>0$ and memories truncated at $k$ terms;
-it does not cover Adam's exponential memories. It controls zeros of the mean field: that the minimizer is then not a
-limit of the iterates is proved only for sign descent without momentum, and is open for $k\ge2$. The study adds little
-to Hoeffding's theorem: sublinear in place of bounded rules, the reading for update rules, a robust version
-(\fvref{prop:f5-robust}{appendix}) and the following one at fixed variance.
-
-\begin{corollary}[displacement at fixed variance; \nat{p}]\label{cor:f5-disp}
-Let $N=M=1$ and $\Psi:\R^k\to[-B,B]$ be Borel measurable with $\Psi(u,\dots,u)\ge\psi_0>0$ for every $u>0$. Let
-$\sigma>0$, $\pi\in(0,1)$ with $(1-\pi)^k>B/(\psi_0+B)$, $a=\sigma(\pi/(1-\pi))^{1/2}$, and $\xi=a$ with probability
-$1-\pi$, $\xi=-a(1-\pi)/\pi$ with probability $\pi$ (mean $0$, variance $\sigma^2$). Then $\phi(G)>0$ for every $G>-a$.
-Over $\pi$, the displacement of the zero is at least $\sigma(s/(1+s))^{1/2}$, $s=\ln(1+\psi_0/B)/k$, as a supremum
-over centred laws of variance $\sigma^2$.
-\end{corollary}
+Such a rule takes no step when its last $k$ gradients are equal. The theorem covers the sign, clipping, the normalized
+gradient and the polar factor of one gradient or of a positive combination of the last $k$, and Adam's direction with
+$\varepsilon=0$, $\bt>0$ and memories truncated at $k$ terms, not Adam's exponential memories. It controls zeros of the
+mean field: that the minimizer is then not a limit of the iterates is proved only for sign descent without momentum,
+and is open for $k\ge2$. The study adds little to Hoeffding's theorem: sublinear in place of bounded rules, the
+reading for update rules, a robust version
+(\fvref{prop:f5-robust}{appendix}) and a displacement at fixed variance \nat{p}: for $N=M=1$ and
+$\Psi:\R^k\to[-B,B]$ Borel measurable with $\Psi(u,\dots,u)\ge\psi_0>0$ for every $u>0$, the displacement of the zero
+of the mean field is at least $\sigma(s/(1+s))^{1/2}$, $s=\ln(1+\psi_0/B)/k$, as a supremum over centred two-point
+laws of variance $\sigma^2$ (\fvref{app:f5}{appendix}).
 
 \begin{corollary}[no free lunch for a frozen diagonal metric; \nat{p}]\label{cor:f5-nfl}
 Assume that there is a sequence $W_t$ with $\max_i\nop{\nabla^2\ell_i(W_tx_i)}\to0$ (logistic and softmax losses), and
@@ -73,8 +55,7 @@ $N_P(\Delta)=(\sum_{kj}P_{kj}\Delta_{kj}^2)^{1/2}$, $P>0$ (Adam's preconditioner
 $\mu_P(F)=\lambda/\max P$ and $L_P(f_i)/\mu_P(F)\ge(c_i\norm{x_i}^2+\lambda)/\lambda$ for every $i$.
 \end{corollary}
 
-This specializes the no-free-lunch theorem of paper~S; it is silent on a metric that moves along the run and on least
-squares.
+This specializes the no-free-lunch theorem of paper~S; it is silent on moving metrics and on least squares.
 
 \begin{proposition}[one fixed state; \nat{p}]\label{prop:f5-fixed}
 Let $\bo,\bt\in[0,1)$ and $\eta>0$. Call a state $(W,(z_i),m,v)$ of table-fed Adam fixed if no batch of the support of
@@ -89,9 +70,8 @@ $\none{\omega-\nabla F(W)}\le(\vartheta L^\infty_{\max}+\bar L^\infty)\max_i\nma
 $c_{\infty\to1}=K$ of least squares is attained.
 \end{lemma}
 
-The proposition gives a fixed point, not its attraction: for sign steps ($\bo=\bt=0$, $\varepsilon=0$) at a constant
-rate, $\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$ whenever $\omega_t\ne0$ \nat{p}; for $\bo>0$ no lower bound is proved
-\nat{o}.
+A fixed point, not its attraction: for sign steps ($\bo=\bt=0$, $\varepsilon=0$) at a constant rate,
+$\max(D_t,D_{t+1})\ge\mu_\infty\eta^2/8$ whenever $\omega_t\ne0$ \nat{p}; for $\bo>0$ no lower bound is proved \nat{o}.
 
 \begin{theorem}[table-fed Adam with $\varepsilon=0$: floor and linear rate; \nat{p}]\label{thm:f5-adam}
 Let $\mu_\infty>0$, any batch rule, $\vartheta\in[0,1]$, and Adam with bias corrections and $\varepsilon=0$ fed by
@@ -102,51 +82,45 @@ with $L_{\mathrm{eff}}=B^2L_\infty+2c\,\Gamma(1)$ and $\kappa_{\mathrm{eff}}=L_{
 \emph{(c) Cooldown} $\eta_t=\eta_0\rho^{t/2}$, $\bt<\rho<1$: let
 $L_{\mathrm{eff}}(\rho)=\max\{B^2L_\infty+2c\,\Gamma(\rho),2\mu_\infty\}$; if $\rho\ge1-\mu_\infty/L_{\mathrm{eff}}(\rho)$
 and $D_0\le C\eta_0^2$ for some $C\in[C_-,C_+]$, then $D_t\le C\eta_0^2\rho^t$ for all $t$. The admissible $\rho$ form an
-interval $[\rho_\ast,1)$ with $\rho_\ast<1$. The finite constants $\Gamma(\rho)$, $C_\pm$ and part (a), a one-step
-inequality, are in \fvref{app:f5}{the appendix}.
+interval $[\rho_\ast,1)$ with $\rho_\ast<1$. The finite constants $\Gamma(\rho)$, $C_\pm$ are in
+\fvref{app:f5}{the appendix}, with part (a).
 \end{theorem}
 
-This is the recipe of paper~S with Adam's step: a table and a cooldown by $q=\rho^{n/(2b)}$ per pass. Ages are bounded
-surely for cyclic ($A=n/b$) or reshuffled ($A=2n/b-1$) orders, not for independent batches. Part (b) also holds
-without bias corrections, the form in which AdamSAGA is printed \nat{p}; part (c) without them is derived \nat{d}. The
+This is the recipe of paper~S with Adam's step ($q=\rho^{n/(2b)}$ per pass). Ages are bounded surely for cyclic
+($A=n/b$) or reshuffled ($A=2n/b-1$) orders, not for independent batches. Without bias corrections (AdamSAGA as
+printed), part (b) holds \nat{p} and part (c) is derived \nat{d}. The
 constants certify the mechanism, not the speed: on a test instance ($n=40$, $(\bo,\bt)=(0.9,0.9)$) the certified floor
-constant of the gap is $2.3\cdot10^{9}$ and the certified cooldown has $q\ge1-3\cdot10^{-5}$, while the measured squared
-distance at the floor is $36$ to $42$ times $\eta^2$ (pooled medians of $48$ chains, two pairs; single runs: $28$ to
-$48$) \nat{n}. The referees rate their confidence in the proof as medium. Open \nat{o}: $\bo^2\ge\bt$, $\varepsilon>0$
-near the minimizer, the critical cooldown.
+constant of the gap is $2.3\cdot10^{9}$, while the measured squared distance at the floor is $36$ to $42$ times
+$\eta^2$ (pooled medians of $48$ chains, two pairs; single runs: $28$ to $48$) \nat{n}. Referees' confidence in the proof: medium. Open \nat{o}: $\bo^2\ge\bt$; $\varepsilon>0$.
 
 \begin{proposition}[rescaled chain; \nat{p}]\label{prop:f5-scale}
-Least squares, $\varepsilon=0$, batches independent and identically distributed, Adam without bias correction. With
+Least squares, $\varepsilon=0$, i.i.d.\ batches, Adam without bias correction. With
 $x_t=(W_t-W_\ast,(z_i-g_i(W_\ast))_i,m_t,v_t)$ and $S_s(E,e,m,v)=(sE,se,sm,s^2v)$, $s>0$, one iteration
 $x_{t+1}=T_{\eta_t}(x_t;B_t)$ satisfies $T_\eta(S_sx;B)=S_sT_{\eta/s}(x;B)$. Hence $S_{1/\eta_t}x_t$ is a
-time-homogeneous Markov chain for $\eta_t=\eta_0r^t$, and for a constant $\eta$ the chain $S_{1/\eta}x_t$ has the same
-kernel $T_1$ for every $\eta$.
+time-homogeneous Markov chain for $\eta_t=\eta_0r^t$, and for constant $\eta$ the chain $S_{1/\eta}x_t$ has the kernel
+$T_1$ for every $\eta$.
 \end{proposition}
 
-\begin{proposition}[second moments read off the table; \nat{p}, with the scope stated in (c)]\label{prop:f5-raw}
+\begin{proposition}[second moments read off the table; \nat{p}]\label{prop:f5-raw}
 Let $V_t=\frac1n\sum_ig_i(\phi_i)\circ g_i(\phi_i)$ (entrywise squares of the stored gradients) and
 $V_\ast=\frac1n\sum_ig_i(W_\ast)\circ g_i(W_\ast)$. (a) $V_{\ast,kj}>0$ if and only if some sample has
 $x_{ij}\ne0$ and a nonzero residual $\nabla\ell_i(W_\ast x_i)_k$. (b) $V_t\to V_\ast$ whenever the table converges to
-$W_\ast$. (c) Let the metric $P>0$ be computed from the table filled at $W_0$ and frozen, and let the table store the
-full component gradients $\nabla f_i(\phi_i)$ (the convention of \cite{bach2024learning}). Then
-$W\leftarrow W-\gamma\,\omega\oslash P$ (entrywise division) with $\gamma=1/(4R_P^2)$, batch one and independent uniform
-indices is SAGA in the metric $P$: the Lyapunov function of \cite[Proposition~5.9]{bach2024learning} contracts in
-expectation by $1-\min\{1/(3n),3\mu_P/(16R_P^2)\}$ per iteration ($\mu_P$, $R_P^2$: strong convexity of $F$ and
-smoothness of the samples in this metric, \fvref{app:f5}{appendix}).
+$W_\ast$.
 \end{proposition}
 
-Proposition~\ref{prop:f5-scale} extends part (c) of Proposition schedule of paper~S; an exact proportionality of the
-floor to $\eta^2$ in law would need an attracting stationary law \nat{o}. In Proposition~\ref{prop:f5-raw}, $V_\ast$
-is the diagonal of the empirical Fisher matrix, updated at a cost $O(Kd)$ per replaced entry; (c) for the estimator of
-the runs, which computes $\lambda W$ exactly, and for a metric refreshed along the run is derived only \nat{d}.
+Proposition~\ref{prop:f5-scale} extends part (c) of Proposition schedule of paper~S. An exact proportionality of the
+floor to $\eta^2$ in law, claimed at first, was withdrawn: it needs an attracting stationary law \nat{o}. In Proposition~\ref{prop:f5-raw}, $V_\ast$
+is the diagonal of the empirical Fisher matrix, updated at a cost $O(Kd)$ per replaced entry. With a metric read off
+the table at $W_0$ and frozen, the step is SAGA in a fixed metric, with a linear rate
+(\fvref{prop:f5-rawc}{appendix}; \nat{p}); for a metric refreshed along the run this is derived only \nat{d}.
 
 \begin{table}[t]
 \caption{Ridge softmax regression on MNIST ($n=60{,}000$, $K\times d=10\times784$, $\lambda=10^{-4}$, $b=128$, the
 benchmark of paper~S); every method uses the same SAGA table and batches \nat{n}. Passes until the gap
 $F(W)-F_{\mathrm{ref}}$ is below $10^{-6}$: median [minimum, maximum] over five seeds. Seconds: updates times the time
-per update (one thread, one timing per method, about $15\%$ uncertain); set-up: eigendecomposition of the feature
-covariance $\hat\Sigma$. ``Whitened'': steps in the coordinates $W(\hat\Sigma+\delta I)^{1/2}$. Cooldown:
-$\mathrm{lr}_0q^{tb/n}$. Source: \texttt{adam/results/n3\_mnist.json}.}\label{tab:f5}
+per update (one timing each, about $15\%$ uncertain); set-up: eigendecomposition of the feature covariance
+$\hat\Sigma$. ``Whitened'': steps in the coordinates $W(\hat\Sigma+\delta I)^{1/2}$. Cooldown: $\mathrm{lr}_0q^{tb/n}$.
+File \texttt{adam/results/n3\_mnist.json}.}\label{tab:f5}
 \centering\footnotesize
 \begin{tabular}{@{}llrrr@{}}
 \toprule
@@ -156,7 +130,6 @@ SAGA, constant step & $1.25$ & $58$ [$58$, $59$] & $8.9$ & $0$\\
 SAGA-Muon, rule of paper~S & $(0.04,\,0.85)$ & $23$ [$23$, $23$] & $5.6$ & $0$\\
 SAGA-Muon, re-tuned & $(0.226,\,0.75)$ & $21$ [$21$, $22$] & $5.2$ & $0$\\
 Adam$(0.7,0.7)$, $\varepsilon=0$, pixel coordinates & $(0.016,\,0.75)$ & $23$ [$23$, $23$] & $4.4$ & $0$\\
-SAGA, diagonal metric from the table & $0.08$; $10^{-6}$ & $37$ [$37$, $37$] & $9.1$ & $0$\\
 AdamSAGA, constant rate, $\varepsilon=10^{-8}$ & $0.002$ & not reached ($0/5$) & -- & $0$\\
 \midrule
 SAGA, whitened & $8.19$; $1.6$ & $19$ [$19$, $20$] & $7.5$ & $0.67$\\
@@ -168,44 +141,41 @@ Adam$(0.9,0.99)$, $\varepsilon=0$, whitened & $(0.0128,\,0.75)$; $1.6$ & $18$ [$
 \end{table}
 
 \paragraph{Evidence 1: the instances of paper~S \nat{n}.} On its two rotated instances (softmax and least squares,
-$n=200$, $K\times d=8\times40$, condition number $10^4$, one draw each; $b=1$ and $16$; ten seeds; passes until the
-relative squared distance is $10^{-6}$), no Adam-type step fed by the table beats covariance-metric SAGA ($15.1$ to
-$18.1$ passes), the SAGA-Muon recipe with the exact polar factor ($21.3$ to $32.8$) or damped SAGA, except the sign
-control of paper~S ($\bo=\bt=0$), level with the recipe at $b=1$ only. The best other step needs $1.07$ to $2.99$ times
-the passes of the recipe (ratios of medians in the four cells; seed $20$ alone: $1.12$ to $2.98$). AdamSAGA at a
-constant rate, as printed in \cite{ax2307_12615}, stays below $10^{-6}$ on $0$ of $10$ seeds in every cell
-(\fvref{tab:f5-n2}{appendix}).
+$n=200$, $K\times d=8\times40$, condition number $10^4$; $b=1$ and $16$; ten seeds; passes to a relative squared
+distance $10^{-6}$), no table-fed Adam-type step beats covariance-metric SAGA, the SAGA-Muon recipe with the exact
+polar factor or damped SAGA, except the sign control ($\bo=\bt=0$) of paper~S, level with the recipe at $b=1$ only.
+The best other step needs $1.07$ to $2.99$ times the passes of the recipe (ratios of medians, four cells; seed $20$
+alone: $1.12$ to $2.98$). AdamSAGA at a constant rate \cite{ax2307_12615} stays below $10^{-6}$ on $0$ of $10$ seeds
+in each cell (\fvref{tab:f5-n2}{appendix}).
 
 \paragraph{Evidence 2: MNIST \nat{n}.} Table~\ref{tab:f5} carries two messages. \emph{Whitened methods win in passes
-and lose in time}: with whitened features every map (Euclidean, sign, polar, Adam) reaches $10^{-6}$ in $17$ to $20$
-passes ($17$ only with a damping chosen after the fact), against $21$ to $23$ for SAGA-Muon and the best Adam step in
-pixel coordinates; but the loop of whitened SAGA takes about $1.5$ times that of SAGA-Muon and those of the other
-whitened steps $2.3$ to $2.9$ times. \emph{The cheapest steps win in seconds}: Adam$(0.7,0.7)$ in pixel coordinates is
-$2$ passes behind SAGA-Muon, costs $0.77$ of its time per update, and reaches $10^{-6}$ in about $4.4$\,s against
-$5.2$\,s (one timing each, low confidence). That whitening, not the map, carries the gain is a reading \nat{h}. Scope:
-one dataset, one $\lambda$, one batch size.
+and lose in time}: with whitened features every map reaches $10^{-6}$ in $17$ to $20$ passes ($17$ only with a damping
+chosen after the fact), against $21$ to $23$ for SAGA-Muon and the best Adam step in pixel coordinates; but the loop
+of whitened SAGA takes about $1.5$ times that of SAGA-Muon, those of the other whitened steps $2.3$ to $2.9$ times.
+\emph{The cheapest steps win in seconds}: Adam$(0.7,0.7)$ in pixel coordinates is $2$ passes behind SAGA-Muon, costs
+$0.77$ of its time per update, and reaches $10^{-6}$ in about $4.4$\,s against $5.2$\,s (low confidence). That whitening, not the map, carries the gain is a reading \nat{h}. Scope: one dataset, one $\lambda$,
+one batch size.
 
 \paragraph{Published, and what is new.} The algorithm is published: AdamSAGA \cite{ax2307_12615} feeds a SAGA
 estimator to both moments of Adam at a constant rate, without theory; an SVRG variant with $\varepsilon>0$ has a
 sublinear guarantee \cite{ax2210_05607}; variance-reduced methods scaled by a diagonal of raw squared gradients,
 bounded below, have linear rates inferior to the unscaled ones \cite{ax2206_00285}. Our proofs transfer published
-mechanisms \cite{ax2002_08056,ax2310_15976,ax1904_09237,ax2406_10650,ax1310_7697,hoeffding1977some}, listed in the
-appendix; the bibliography records how each source was read. Not found in print by the prior-art review of this
-study: the floor $O(\eta^2)$ and the linear rate along a cooldown for an $\varepsilon$-free Adam step fed by a table
-(Theorem~\ref{thm:f5-adam}), and the empirical Fisher diagonal read off the table at $O(Kd)$ cost
-(Proposition~\ref{prop:f5-raw}).
+mechanisms \cite{ax2002_08056,ax2310_15976,ax1904_09237,ax2406_10650,ax1310_7697,hoeffding1977some}
+(\fvref{app:f5}{appendix}). Not found in print by the prior-art review of this study: the floor $O(\eta^2)$ and the
+linear rate along a cooldown for an $\varepsilon$-free Adam step fed by a table (Theorem~\ref{thm:f5-adam}), and the
+empirical Fisher diagonal read off the table at $O(Kd)$ cost (Proposition~\ref{prop:f5-raw}).
 
-\paragraph{Withdrawn during the contradiction phase.} The design rule ``cool down slower than the memory of $v$''
+\paragraph{Withdrawn.} The design rule ``cool down slower than the memory of $v$''
 ($q>\bt^{n/(2b)}$) was refuted as a recipe for accuracy \nat{r}: faster cooldowns that leave the schedule end far
 lower (squared distance at most $4.8\cdot10^{-29}$ at $q=0.95$, at least $1.6\cdot10^{-15}$ at $q=0.98$; $150$ passes,
-three seeds, $(0.9,0.999)$). ``The floor is exactly proportional to $\eta^2$ in law'' was withdrawn \nat{o}.
+three seeds, $(0.9,0.999)$).
 
-\paragraph{Link with the three papers.} Paper~S, finding by finding. \emph{No-free-lunch theorem:} it transfers
-(Corollary~\ref{cor:f5-nfl}); Theorem~\ref{thm:f5-o1} adds that the loss of unbiasedness recorded there for the polar
-map is shared by every bounded rule with finite memory. \emph{Proposition comp (c), fixed points:} it transfers
-(Proposition~\ref{prop:f5-fixed}), again without attraction. \emph{Recipe and Proposition schedule:} they transfer
-with a change: the proof works in the pair of norms ($\ell_1$, max), with a staleness constant $32$ to $353$ times the
-spectral one on the six instances of paper~S, and needs $\varepsilon=0$ and $\bo^2<\bt$; the speed of the recipe does
-not transfer (Evidence~1). \emph{MNIST experiment:} reproduced exactly (SAGA $58$, SAGA-Muon $23$), and the transfer
-fails: Adam's map beats SAGA-Muon in passes only through whitening. \emph{Papers~I and~II:} their biases of sign
-descent are instances of Theorem~\ref{thm:f5-o1}.
+\paragraph{Link with the three papers.} Paper~S: its \emph{no-free-lunch theorem} transfers
+(Corollary~\ref{cor:f5-nfl}), and Theorem~\ref{thm:f5-o1} adds that the loss of unbiasedness it records for the polar
+map is shared by every bounded rule with finite memory. Its \emph{Proposition comp (c)} on fixed points transfers
+(Proposition~\ref{prop:f5-fixed}), again without attraction. Its \emph{recipe and Proposition schedule}
+transfer with a change: the proof works in the norms ($\ell_1$, max), with a staleness constant $32$ to $353$ times the
+spectral one on its six instances, and needs $\varepsilon=0$, $\bo^2<\bt$; the speed does not transfer (Evidence~1).
+Its \emph{MNIST experiment} is reproduced exactly (SAGA $58$, SAGA-Muon $23$); the transfer fails, Adam's map beats
+SAGA-Muon in passes only through whitening. The biases of sign descent of papers~I and~II are instances of
+Theorem~\ref{thm:f5-o1}.

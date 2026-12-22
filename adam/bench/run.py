@@ -39,7 +39,7 @@ import core          # noqa: E402
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "tools"))
 import hostlabel     # noqa: E402  (pseudonym of the machine: real machine names are never written)
 
-TUNE_SEEDS, SEEDS = (0, 1), (10, 11, 12, 13, 14)
+TUNE_SEEDS, SEEDS = (0, 1), tuple(range(10, 20))    # ten reporting seeds: Amendment 1 (A1.5) of the protocol
 G = {}                                       # problem and method shared with the workers (fork)
 
 

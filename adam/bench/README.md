@@ -269,6 +269,12 @@ the JSON (not versioned: `adam/.gitignore`). A target `t` is reportable when `10
 
 ## 8. Deviations from the orchestrator's specification, and limits
 
+- **Changed by Amendment 1 of the protocol (22 Dec 2026, 22:05), by the orchestrator.** `run.SEEDS` is now seeds 10 to
+  19 (ten reporting seeds; a median is `null` when fewer than six of the ten reach the target), and
+  `core.REMEAN_PASSES = 10` (the table mean is recomputed every 10 passes). Where this file says "five seeds",
+  "seeds 10 to 14" or "every pass" for the mean, read these values; results stored before the amendment (the
+  validation cells of Section 7) were produced with five seeds and a recomputation at every pass.
+
 - The default step of SAGA uses the constant of Gower et al. (2019, arXiv:1901.09401, Proposition 3.8 (iv), eq. (24),
   page 6): `L_b = n(b-1)/(b(n-1)) L + (n-b)/(b(n-1)) L_max` with `L` the smoothness constant of the **whole
   objective** (`lambda_max(X^T X)/(2n) + lam` here), not the mean of the `L_i` (the specification's `L_bar`, a looser

@@ -161,6 +161,7 @@ def main():
     if args.mnist:
         ok &= part_mnist(args, out)
     if args.out:
+        Path(args.out).parent.mkdir(parents=True, exist_ok=True)
         Path(args.out).write_text(json.dumps(out, indent=1, default=str) + "\n")
     log("ALL PASSED" if ok else "SOME FAILED")
     sys.exit(0 if ok else 1)

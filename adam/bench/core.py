@@ -28,7 +28,8 @@ TARGETS = (1e-3, 1e-6, 1e-9)              # relative gaps of the protocol (Secti
 HEADLINE = 1e-6
 BUDGET = 100                              # passes (Section 4)
 CERT_FACTOR = 100.0                       # a target is reportable if cert <= target * (f0 - fref) / 100
-REMEAN_PASSES = 1                         # the table mean of saga_run is recomputed every REMEAN_PASSES passes
+REMEAN_PASSES = 10                        # the table mean of saga_run is recomputed every REMEAN_PASSES passes
+                                          # (1 until Amendment 1, A1.10, of the protocol: 22 Dec 2026, 22:05)
 LAMS = ("main", "ill")
 TRACKS = ("scaled", "raw")
 

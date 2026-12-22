@@ -7,8 +7,8 @@ of grad^2 R_{S_k}(w_k) p = -grad R(w_k) by conjugate gradients, S_k a subsample 
 constant size |S_k|; full gradient; Armijo backtracking line search; CG stopped when
 ||grad^2 R_{S_k}(w_k) p^j + grad R(w_k)|| <= zeta ||grad R(w_k)|| or j = maxcg, with zeta = 0.01 and maxcg = 10
 ("common values in practice ... chosen beforehand and were not tuned"); sample sizes 5 %, 10 % and 50 % of the data.
-(The paper prints the residual as "H p - grad R", eq. (5.3) and (3.14) on page 17; with the system H p = -grad R the
-residual is H p + grad R, which is what is implemented.)
+(The paper prints the residual as "H p - grad R" in eq. (5.3), page 22, and eq. (3.14), page 17; with the system
+H p = -grad R the residual is H p + grad R, which is what is implemented.)
 
 Costs: each Hessian-vector product on s = round(frac n) rows charges s component gradients (s/n pass); each Armijo
 trial value is one full pass; the accepted trial's residuals give the next full gradient at no extra charge.
