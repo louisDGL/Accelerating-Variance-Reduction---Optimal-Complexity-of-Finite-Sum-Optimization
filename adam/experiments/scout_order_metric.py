@@ -48,6 +48,17 @@ def blocks_from_probs(P, idx, tau):
     return out
 
 
+def shared_from_probs(P, idx, tau):
+    """Inverse of one d x d matrix for all classes: (1/|idx|) sum_i a_i x_i x_i^T + (lam + tau) I, where a_i is the
+    mean over classes of p_ik (1 - p_ik). K times cheaper to build than the class blocks."""
+    X = G["X"][idx]
+    d = X.shape[1]
+    a = (P[idx] * (1.0 - P[idx])).mean(axis=1)
+    H = (X * a[:, None]).T @ X / len(idx)
+    H[np.diag_indices(d)] += LAM + tau
+    return np.linalg.inv(H)
+
+
 def apply_metric(omega, M):
     if M.ndim == 2:
         return omega @ M
@@ -76,8 +87,9 @@ def run(cfg, seed, passes):
         M = N.cov_factor(cfg["delta"], -1.0)
     elif metric == "hess-opt":
         M = G["M_opt"][tau]
-    elif metric == "hess-table":
-        M = blocks_from_probs(R + onehot[y], sub_idx, tau)
+    elif metric in ("hess-table", "hess-shared"):
+        build = blocks_from_probs if metric == "hess-table" else shared_from_probs
+        M = build(R + onehot[y], sub_idx, tau)
         extra += sub / n
     elif metric != "none":
         raise ValueError(metric)
@@ -117,9 +129,10 @@ def run(cfg, seed, passes):
         R[idx] = cur
         steps += 1
         grads += len(idx)
-        if metric == "hess-table" and refresh and grads >= refresh[0] * n:
-            refresh.pop(0)
-            M = blocks_from_probs(R + onehot[y], sub_idx, tau)
+        if metric in ("hess-table", "hess-shared") and refresh and grads >= refresh[0] * n:
+            while refresh and grads >= refresh[0] * n:
+                refresh.pop(0)
+            M = build(R + onehot[y], sub_idx, tau)
             extra += sub / n
         if grads >= checkpoint:
             gap = N.objective(W) - fref
@@ -191,6 +204,17 @@ def stage_configs(stage):
                     out.append({"order": order, "step": "polar", "q": q, "lr": lr})
                 for lr in (0.011, 0.016, 0.0226, 0.032, 0.045, 0.064, 0.09):
                     out.append({"order": order, "step": "adam", "b1": 0.7, "b2": 0.7, "q": q, "lr": lr})
+    elif stage == 4:
+        # Curvature read in the table (subsample of 6000, rebuilt at every pass), small steps: is the limit then the
+        # memory of the table, and does a fresh permutation per pass lift it?
+        every = [1.5] + list(range(2, 40))
+        for order in ("iid", "rr"):
+            for metric in ("hess-table", "hess-shared"):
+                for tau in (1e-3, 1e-2):
+                    for lr in (0.0625, 0.125, 0.25, 0.5):
+                        out.append({"order": order, "metric": metric, "tau": tau, "refresh": list(every),
+                                    "sub": 6000, "lr": lr})
+            out.append({"order": order, "metric": "cov", "delta": 1.6, "lr": 8.192})
     else:
         raise ValueError(stage)
     return out
@@ -232,8 +256,16 @@ def main():
     tasks = [(c, s, a.passes) for c in cfgs for s in a.seeds]
     print(f"{len(tasks)} runs, {a.workers} workers", flush=True)
     t0 = time.perf_counter()
+    res = []
     with mp.get_context("fork").Pool(a.workers) as pool:
-        res = pool.map(_work, tasks, chunksize=1)
+        for r in pool.imap_unordered(_work, tasks, chunksize=1):
+            res.append(r)
+            c = r["cfg"]
+            print(f"done {len(res)}/{len(tasks)}: {c} 1e-6 at pass {first_pass_below(r['points'], 1e-6)}, "
+                  f"final {r['points'][-1][1]:.2e}@{r['points'][-1][0]:.1f}, {r['status']}, {r['seconds']:.0f} s",
+                  flush=True)
+            with open(a.out + ".partial", "w") as f:
+                json.dump(res, f)
     rows = []
     for r in res:
         pts = r["points"]
@@ -255,7 +287,7 @@ def main():
         else:
             tag = f"{c['step']:6s} q={c['q']:<5g}"
         if "refresh" in c:
-            tag += f" refresh={c['refresh']} sub={c.get('sub', 'n')}"
+            tag += f" refresh={len(c['refresh'])} sub={c.get('sub', 'n')}"
         pt = r["passes_to"]
         rt = "-" if r["rate_per_pass"] is None else f"{r['rate_per_pass']:.2f}"
         print(f"{tag} {c['order']:3s} lr={c['lr']:<7g} 1e-3:{pt['0.001']} 1e-6:{pt['1e-06']} 1e-8:{pt['1e-08']} "

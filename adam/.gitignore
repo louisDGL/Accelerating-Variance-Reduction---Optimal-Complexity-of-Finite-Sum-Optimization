@@ -7,3 +7,4 @@ results/*_part_*
 __pycache__/
 *.pyc
 data/
+results/bench/ref/*.npz

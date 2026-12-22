@@ -33,14 +33,15 @@ $\bo^2<\bt$; $\phi$ is the stationary mean field at frozen $p$ and $\rho=p_{\rm 
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
 \item \status{p} The mean field depends on $p$ through $a=bp$ only and converges, as $b\to\infty$ at fixed
 $\lambda$, to that of Poisson counts, with an explicit bound that is $O(\pi\ln(1/\pi))$ at fixed $a$ (and grows like
-$1/a^2$); \status{n} the observed corrections are $O(\pi)$, proportional to $1/b$ within about $1$ percent for $b\ge8$.
+$1/a^2$); \status{n} the observed corrections are $O(\pi)$, proportional to $1/b$ within $1.3$ percent for $b\ge8$ ($1.1$ percent for the correction to $\ln\rho$).
 \item \status{p} (known identity) $+$ \status{d} (limit). In the scaling limit $\lambda\to0$, $\bt\to1$,
 $\kappa=(1-\bt)/\lambda$ fixed, random arrivals give $p_{\rm eq}/\pi=(1-\kappa/2)_+$; the identity
 $\E(1+V)^{-1/2}=(1-\frac\kappa2)\E V^{-1/2}$ for Poisson shot noise is exact, the limit is derived and is approached
 like a small power of $\lambda$ near $\kappa=2$ (\status{n}: at $\kappa=2$, $\rho=0.18,0.14,0.12$ for
 $\bt=0.99,0.999,0.9999$). Kar's periodic law is $\kappa/(2(e^{\kappa/2}-1))=1-\kappa/4+\dots$ For stationary renewal
 arrivals with gap $T$ (mean-gap units) the scaling function is $\rho=(\kappa/2)/(\E e^{\kappa T/2}-1)$ \status{d},
-whose first order is $1-\rho\approx\frac\kappa4(1+\mathrm{CV}_T^2)$ when $\E T^2<\infty$: the factor two between
+whose first order is $1-\rho\approx\frac\kappa4(1+\mathrm{CV}_T^2)$ when $T$ has an exponential moment
+($\E T^2<\infty$ is not enough: without an exponential moment $\rho=0$ for every $\kappa>0$): the factor two between
 random and periodic arrivals is the inspection paradox (mean stationary age).
 \item \status{p} Integrability threshold: $\E v_0^{-1/2}<\infty$ iff $\Prob(K=0)<\sqrt{\bt}$, i.e.\
 $\lambda_P:=-\ln\Prob(K=0)>\ell/2$, $\ell=\ln(1/\bt)$ (in the scaling limit $\kappa=2$). It separates two asymptotic
@@ -49,7 +50,7 @@ regimes; it is not the place where $\rho$ vanishes at fixed $\bt$.
 satisfies explicit two-sided bounds, giving $\ln(p_{\rm eq}/\pi)=\frac{\ell}{2\lambda_P}
 \ln(\lambda S)+\ln\frac{\sqrt{1-\bt}}{\lambda}+O(1)$ (H11's leading order; $\lambda_P=\lambda$ for Poisson counts).
 \status{d} constant: $p_{\rm eq}/\pi\sim\frac12e^{\ell T/2}\,\frac{\sqrt{1-\bt}}\lambda(\lambda S)^{\ell/(2\lambda)}$
-(Poisson counts), confirmed to about $0.1$ percent by extrapolation in $1/\theta$ at seven pairs $(\bo,\bt)$ with
+(Poisson counts), confirmed to about $0.1$ percent by extrapolation in $1/\theta$ at six pairs $(\bo,\bt)$ with
 $\bt$ from $0.1$ to $0.95$ \status{n}, but reached very slowly when $r=\bo/\sqrt\bt$ is close to $1$; H11's closed
 form is too high by $2e^{-\ell T/2}=2.40$--$4.31$ (six pairs).
 \item \status{p} $\varepsilon>0$ (Poisson counts): $p_{\rm eq}/\pi\to b\varepsilon S_\varepsilon$ as $\lambda\to0$.
@@ -57,7 +58,8 @@ form is too high by $2e^{-\ell T/2}=2.40$--$4.31$ (six pairs).
 \status{p} (the decorrelation idea is published: ADOPT, AdaShift); the delayed denominator $m_t/\sqrt{v_{t-1}}$ keeps
 a fraction $\bo$ of the bias and $\rho\to1-\bo$ in the rare regime (\status{p} formula, \status{d}+\status{n} values).
 \emph{In the iteration} \status{n} these two rest points are reached only for $\eta\ll\lambda\rho$: the ADOPT order
-over-predicts by about $0.5\,\eta/\lambda$ in $\ln p$ and throws the class to $p$ of order one for $\eta\ge\lambda$;
+over-predicts by about $0.5\,\eta/\lambda$ in $\ln p$ and, for $\eta\ge\lambda$, has excursions to $p$ of order one
+(at $\eta=\lambda$: typical level about $9\pi$, time average of $p$ about $0.12$);
 AMSGrad is unbiased from a start near $\pi$ and slow (about $p_0/(\eta\pi)$ steps) from a start $p_0\gg\pi$
 \status{h}+\status{n}; an $\varepsilon$-free centred second moment is worse than Adam, AdaBelief as published
 ($\varepsilon$ inside $s_t$) is not \status{n}; an offset $-C(1-2p)/b$ removes the first-order bias and overshoots in
@@ -134,7 +136,7 @@ $\approx-\frac\pi2\theta\ln(\lambda S)$, i.e.\ by a relative $\pi/2$. This is th
 differences reported by N1 (lead (a)).
 \end{remark}
 
-\section{Frequent regime and the factor two (item 2)}\label{sec:frequent}
+\section{Frequent regime, the factor two and the integrability threshold (items 2 and 3)}\label{sec:frequent}
 
 \paragraph{First-order law \status{d}.} In $a$-units, for an integer $\lambda$, the noise $\lambda-K$ of a Poisson
 count is the sum of $\lambda$ i.i.d.\ copies of $1-\mathrm{Poisson}(1)$ (a fixed law with $\kappa_3/\sigma^2=-1$).
@@ -153,7 +155,7 @@ computation. Hence \status{d} here in both cases. At fixed $\lambda$ and $\bt\to
 batch'' of note T2 (status \status{p} there, not re-checked here; it assumes $0\le\bo\le\bt$ and sixteen moments)
 gives the same with $C$ replaced by $c/2$, $c=(1-\bo)(1-\bt)/(1-\bo\bt)$, up to $O((1-\bt)^2)$ with a constant that
 depends on $\lambda$. Consistency \status{n}: $10\,C/(1-\bt)=4.94,4.45,3.09,2.34$ for the four pairs of
-Table~\ref{tab:thr} (values of $C$ from note T2, quoted in part~K), whose $10$ percent thresholds are
+Table~\ref{tab:thr} (values of $C$ from note T2, hard-coded in part~F of the script: $4.938\times10^{-4}$, $4.450\times10^{-3}$, $1.546\times10^{-2}$, $1.168\times10^{-2}$), whose $10$ percent thresholds are
 $4.95,4.55,3.33,2.61$.
 
 \paragraph{The scaling limit and the factor two \status{d}.} Let $\lambda\to0$ and $\bt\to1$ with
@@ -237,7 +239,9 @@ sum seen from just before an arrival. Then $\rho(\kappa):=\E(1+V')^{-1/2}/\E V^{
 \rho(\kappa)=\frac1{\E\,e^{\kappa A/2}}=\frac{\kappa/2}{\E\,e^{\kappa T/2}-1}\qquad(\rho=0\text{ if }\E e^{\kappa T/2}=\infty),
 \]
 where $A$ is the stationary age (time since the last arrival). Periodic gaps give Kar's
-$\kappa/(2(e^{\kappa/2}-1))$, exponential gaps give $1-\kappa/2$. If $\E T^2<\infty$, at first order in $\kappa$
+$\kappa/(2(e^{\kappa/2}-1))$, exponential gaps give $1-\kappa/2$. If $\E e^{\kappa_0T}<\infty$ for some $\kappa_0>0$
+(hypothesis added by the final checker: $\E T^2<\infty$ alone is not enough, since a gap law without exponential
+moment, e.g.\ lognormal, gives $\E e^{\kappa A/2}=\infty$, hence $\rho=0$, for every $\kappa>0$), at first order in $\kappa$
 \[
 1-\rho\approx\frac{\kappa}{2}\,\E A=\frac{\kappa}{4}\,\big(1+\mathrm{CV}_T^2\big),
 \]
@@ -273,7 +277,9 @@ geometric laws: within $4.1$ percent of the first-order formula.
 If the counts are $K=kK'$ with a fixed integer $k\ge1$ (every occurrence comes as a clump of $k$, e.g.\ a token
 repeated $k$ times in the one document of the batch that contains it), then by scale invariance ($\varepsilon=0$)
 $\phi_K(a)=\phi_{K'}(a/k)$, so $\rho_K(\lambda)=\rho_{K'}(\lambda/k)$ exactly: the bias is governed by the rate of
-\emph{batches that contain the class}, not by $\lambda=b\pi$, and in the scaling limit $\rho=1-k\kappa/2$.
+\emph{batches that contain the class}, not by $\lambda=b\pi$, and in the scaling limit $\rho=1-k\kappa/2$
+(\status{d}, as the limit of Proposition~\ref{prop:linear}; only the exact identity $\rho_K(\lambda)=\rho_{K'}(\lambda/k)$
+is \status{p}).
 \status{n} (part~N): $K\in\{0,k\}$, $\bo=0$, $\bt=0.9999$: $\rho=0.9001,0.8001,0.6004$ at $\kappa=0.1,0.2,0.4$ for
 $k=2$ and $0.8501,0.7001,0.4068$ for $k=3$. Table~\ref{tab:thr} therefore understates the bias of a clumped token
 by its clump size. Random clump sizes are not treated \status{o}.
@@ -287,7 +293,8 @@ zero in $(0,1/2)$ satisfies $a_{\rm eq}\ge\sqrt{1-2a_{\rm eq}}\;U_{\rm low}/\E v
 Theorem~\ref{thm:rare}). If $\lambda_P\le\ell/2$, $D(a)/a\to\infty$ as $a\to0$; if $\lambda_P<\ell/2$,
 Theorem~\ref{thm:rare} bounds
 every zero in $(0,1/2)$ with $a^2\le1-\bt$, if there is one (there is one for $\lambda$ small,
-Lemma~\ref{lem:exist}; there may be none, see below).
+Lemma~\ref{lem:exist}; there may be none, see below); its lower bound holds for any $\bo$, its upper bound needs
+$\bo<\sqrt{\bt}$.
 \end{proposition}
 \begin{proof}
 Let $J$ be the lag of the most recent occurrence, $\Prob(J=j)=qe^{-\lambda_Pj}$. Given $J=j$,
@@ -314,10 +321,10 @@ Theorem~\ref{thm:rare} is empty: Poisson counts, $\lambda=0.916$ ($\Prob(K=0)=0.
 ($\ell/2=2.30$): $\phi=-0.46,-0.29,-0.22,-0.20$ at $a=0.01,0.1,0.3,0.45$ \status{n} (part~N; example of the audit
 referee).
 
-\section{Rare regime (item 3)}\label{sec:rare}
+\section{Rare regime (item 4)}\label{sec:rare}
 
 \begin{theorem}[two-sided bound]\label{thm:rare}\status{p}
-Let $\varepsilon=0$, $\bo^2<\bt$, Poisson or binomial counts, $s=\lambda_P/\ell<1/2$, $\theta=1/(2s)=\ell/(2\lambda_P)$,
+Let $\varepsilon=0$, Poisson or binomial counts, $s=\lambda_P/\ell<1/2$, $\theta=1/(2s)=\ell/(2\lambda_P)$,
 $\rho_2=e^{-\lambda_P}/\sqrt{\bt}\;(>1)$, $\mu_2=\E K^2$. Let $a\in(0,1/2)$ with $a^2\le1-\bt$ be a zero of $\phi$.
 Then, with $U_{\rm low}(a)=q\sum_jw_je^{-\lambda_Pj}\big(a^2+(1-\bt)\bt^j+\bt^{j+1}\mu_2\big)^{-1/2}$,
 \[
@@ -420,9 +427,10 @@ $w_j/\sqrt{u_j}\propto r^j$, does not decay. If $r e^{-\lambda_P}>1$, $U(a)$ gro
 /a^2)/\ell}$ as $a\to0$ while $D\le1$: $\phi<0$ near $a=0$, the rare logit is pushed \emph{up} when $p$ is small and
 there is no collapse (the zero leaves the rare-event regime; its location is open \status{o}). At $r=1$,
 $U(0)\approx(1-\bo)/\sqrt{1-\bt}$ does not vanish with $\lambda$ and the decay of $\rho$ is only exponential in
-$1/\lambda$.
+$1/\lambda$. One numerical point (attack referee, \texttt{t5\_attack.py}, part~T): $(0.99,0.95)$, $\lambda=0.005$
+($re^{-\lambda}=1.011$): $\ln D-\ln U=-1.90,-4.72,-10.32$ at $\rho=10^{-2},10^{-4},10^{-8}$.
 
-\section{\texorpdfstring{$\varepsilon>0$}{eps > 0} (item 4)}
+\section{\texorpdfstring{$\varepsilon>0$}{eps > 0} (item 5)}
 
 In gradient units the rule is $m/(\sqrt v+\varepsilon)$; in $a$-units it is $m/(\sqrt v+b\varepsilon)$. Let
 $S_\varepsilon=\sum_jw_j/(\sqrt{u_j}+b\varepsilon)$.
@@ -468,8 +476,8 @@ reproduced here).
 
 Two levels must be kept apart. The \emph{frozen-$p$ mean field} of a rule and its zero (what the first version
 computed), and the \emph{iteration} of the rule on a moving logit, simulated in part~M (Table~\ref{tab:iter}). For
-Adam the two agree when $\eta\lesssim0.1\lambda$; for the rules whose step is linear in the newest gradient they
-agree only when $\eta\ll\lambda\rho$. Bias corrections are ignored throughout.
+Adam the two agree when $\eta\lesssim0.1\lambda$; for the rules whose step is linear in the newest gradient (ADOPT
+order, delayed denominator) they agree only when $\eta\ll\lambda\rho$. Bias corrections are ignored throughout.
 
 \begin{proposition}[second moment without the newest gradient: frozen-$p$ mean fields]\label{prop:delayed}\status{p}
 At frozen $p$, $\varepsilon=0$, with $v$ stationary:
@@ -494,9 +502,9 @@ occurrence moves the logit by about $\eta/(\lambda\rho)$ (in $a$-units the norma
 the rule pushes down by about $1$ at each quiet step and up by about $1/\lambda$ at each occurrence (mean zero, second
 moment $\approx1/\lambda$ \status{d}). Measured (Table~\ref{tab:iter}; $(0.9,0.95)$, $\lambda=0.01$, start $p=\pi$):
 the ADOPT order over-predicts by $+0.006\pm0.002$, $+0.045\pm0.003$ in $\ln p$ at $\eta/\lambda=0.01,0.1$ (about
-$0.5\,\eta/\lambda$; the attack referee fits an exponent $1.05$ in $\eta$) and at $\eta=\lambda$ it throws the class
-to $p$ of order one (mean of $\ln(p/\pi)=+2.2\pm0.1$, arithmetic mean of $p/\pi$ about $6\times10^3$): far worse
-than Adam's under-prediction. The delayed denominator behaves in the same way ($-2.020$, $-1.970$ at
+$0.5\,\eta/\lambda$; the attack referee fits an exponent $1.05$ in $\eta$) and at $\eta=\lambda$ it has
+excursions to $p$ of order one (mean of $\ln(p/\pi)=+2.2\pm0.1$, a typical level of about $9\pi$; arithmetic mean of
+$p/\pi$ about $6\times10^3$, a time average of $p$ of about $0.12$): far worse than Adam's under-prediction. The delayed denominator behaves in the same way ($-2.020$, $-1.970$ at
 $\eta/\lambda=0.01,0.1$ against its frozen-$p$ zero $-2.029$; arithmetic mean $3\times10^3$ at $\eta=\lambda$). The
 audit referee finds the same at two other settings and at $\lambda=0.001$ (his runs). The first version carried this
 condition in one clause only; main result 6 and the table now carry it. A clipped normalized gradient brings a
@@ -552,8 +560,8 @@ collapses like the others.
 \paragraph{Offset from the law itself \status{d}.} Feeding Adam $\tilde g=g-C(1-2p)/b$ (a deterministic, bounded
 correction for this noise family) moves the zero by $+C(1-2\pi)/b$: $\rho=1+O(\lambda^{-2})$ in the frequent regime,
 no variance cost; but in the rare regime it gives $\rho\approx C/\lambda\gg1$ (overshoot; $C/\lambda=\kappa/2$ only
-for $\bo=0$ or $\bt\to1$: in general $C\approx c/2$, i.e.\ $C/\lambda\approx\kappa(1-\bo)/(2(1-\bo\bt))$, $0.31\kappa$
-at $(0.9,0.95)$). The offset is tuned to the ratio $\kappa_3/\sigma^2$ of this noise family, so by the first-order
+for $\bo=0$ or $\bt\to1$: in general $C\approx c/2$, i.e.\ $C/\lambda\approx\kappa(1-\bo)/(2(1-\bo\bt))$; at
+$(0.9,0.95)$ this approximation gives $0.345\kappa$ and the constant $C=0.01546$ of note T2 gives $0.31\kappa$). The offset is tuned to the ratio $\kappa_3/\sigma^2$ of this noise family, so by the first-order
 law it is biased for other noise laws (an earlier version invoked note O1 here, whose theorem is for finite memory
 and does not apply). The audit referee's iteration gives $p/\pi=1.60$ where the frozen-$p$ value is $1.551$ (his
 run).
@@ -587,7 +595,7 @@ column \status{n}, from Table~\ref{tab:iter} and the far-start runs.
 rule & frozen $p$, frequent regime ($1-\rho$) & frozen $p$, rare regime ($\rho$) & bounded in $g_t$? & iteration, cost\\
 \midrule
 Adam & $C(1-2\pi)/\lambda$ & super-exponential collapse & yes ($B$) & agrees with the frozen-$p$ zero in $\ln p$ for $\eta\lesssim0.1\lambda$\\
-ADOPT order & $0$ (exact) & $1$ (exact) & no (linear) & $+0.5\,\eta/\lambda$ in $\ln p$ for $\eta\le0.1\lambda$; $p$ of order one for $\eta\ge\lambda$\\
+ADOPT order & $0$ (exact) & $1$ (exact) & no (linear) & $+0.5\,\eta/\lambda$ in $\ln p$ for $\eta\le0.1\lambda$; excursions to $p$ of order one for $\eta\ge\lambda$\\
 AMSGrad & $0$ (rest point of SGD) & $1$ & yes, infinite memory & unbiased from a start near $\pi$; about $p_0/(\eta\pi)$ steps from $p_0\gg\pi$, over-predicting meanwhile\\
 $\bt\to1$ & $(1-\bt)/(2\lambda)$ & collapse far below $\lambda_P=\ell/2$ & yes & slow adaptation (not simulated)\\
 delayed $m_t/\sqrt{v_{t-1}}$ & $\bo C/\lambda$ & $1-\bo$ & no (linear in $g_t$) & as the ADOPT order: needs $\eta\ll\lambda$\\
@@ -599,7 +607,8 @@ centred $s$, $\varepsilon$-free & $\approx$ Adam ($0.99$--$1.04\times$, \status{
 \end{center}
 \emph{At frozen $p$} (equivalently, as $\eta/\lambda\to0$ with a start near $\pi$) the order of the first version
 stands: ADOPT order, AMSGrad, $\bt\to1$, delayed denominator, offset, $\bo=\bt$, centred second moment. The only
-rules that are exact in both regimes are those whose step is linear in the newest gradient (ADOPT order)
+rules that are exact in both regimes are those in which every gradient is divided by a denominator independent of
+that gradient (ADOPT order; being linear in the newest gradient is not enough, as the delayed denominator shows)
 or whose denominator stops depending on the recent gradients (AMSGrad): this is note O1's dichotomy (bounded and
 finite-memory implies biased) seen on this noise family. \emph{In the iteration} this order does not hold as a
 ranking for practice \status{n}: at $\eta=10^{-3}$, $\lambda=0.01$ and a start at $\pi$, AMSGrad ($0.995$) comes
@@ -686,7 +695,7 @@ $\pi=2.5\times10^{-4}$ ($2.5$) & $0.325$ & $0.301$ & $0.094$ & $0.303$\\
 \end{tabular}
 \end{center}
 (the audit referee's run: $c=0.04699$; $1.0335$, $1.073$, $0.324$/$0.301$). The system $\phi_i=c$ is confirmed to
-$0.1$ to $0.6$ percent on the geometric means, and $c$ is not a small correction: classes that the one-logit table
+within $0.7$ percent on the geometric means, and $c$ is not a small correction: classes that the one-logit table
 puts $23$ percent below their frequency end $7$ percent \emph{above} it, and the classes beyond the integrability
 threshold sit $3.2$ times higher than the table. One design only ($b=16$, three groups); a Zipf vocabulary was not
 computed \status{o}.
@@ -758,7 +767,7 @@ $O(1/\theta)$ excess); $K_\infty\rho_{\rm H11}$ is within $1$--$2$ percent at $\
 within $5$ percent from $\theta\approx2.5$ and $1.5$ percent from $\theta\approx5$ (except $(0.95,0.95)$, where
 $r=0.975$ makes the expansion of $U$ slow). The proved bounds of Theorem~\ref{thm:rare} hold at all $32$ points tested,
 with lower/exact in $[0.45,0.74]$ and upper/exact in $[3.1,6.6]$ for the $24$ points with $\theta\ge2.5$; at the $8$
-points with $\theta=1$--$1.7$ the lower bound falls to $0.003$--$0.72$ of the exact zero ($\rho_2\to1$) and
+points with $\theta=1$--$1.7$ the lower bound falls to $0.0028$--$0.72$ of the exact zero ($\rho_2\to1$) and
 upper/exact is in $[5.1,8.5]$ (counts and ranges corrected after the audit, finding A11). The attack referee
 extended both checks (\texttt{t5\_attack.py}, parts K and P): $K_\infty\rho_{\rm H11}/\rho=1.060,1.029,1.014$ at
 $\theta=10,20,40$ for $(0,0.5)$ (Richardson $0.9993$), $1.044,1.020,1.010$ for $(0,0.1)$ ($0.9999$),
@@ -985,5 +994,23 @@ were read by one referee only. The clip level of the public ADOPT code (the audi
 memory) is unverified and no clipped variant is claimed here. The iteration was simulated at one batch size
 ($b=512$), three settings at most per rule, and one softmax design; weight decay, schedules, bias corrections and
 shared parameters were not tried. Proofs of notes T2 and T3 and the values of $C$ are taken as given.
+
+\noindent\emph{Final check (after the repair).} The note builds (two pdflatex passes, 17 pages, no undefined
+reference); part~N was re-run without writing the result file and reproduces every number quoted from it; Table~\ref{tab:iter},
+the far-start numbers and the softmax table match \texttt{t5\_rare.json}. Lemma~\ref{lem:exist}, the short proof of
+Proposition~\ref{prop:linear}, Proposition~\ref{prop:factor2}, Remark~\ref{rem:clump} and Proposition~\ref{prop:softmax}
+were read line by line. Two edits: (i) Proposition~\ref{prop:factor2} and main result 2: the first-order renewal formula
+needs an exponential moment of $T$, not only $\E T^2<\infty$ (hypothesis added; the note's own exact formula gives
+$\rho=0$ for every $\kappa$ when $T$ has no exponential moment); (ii) Remark~\ref{rem:clump}: its scaling-limit
+consequence $1-k\kappa/2$ is tagged \status{d} (it inherits the derived limit), only the identity
+$\rho_K(\lambda)=\rho_{K'}(\lambda/k)$ is \status{p}.
+The last checker also listed seven points of wording or rounding that it left in place; the orchestrator applied
+them: the $1/b$ proportionality is quoted as $1.3$ percent (recomputed from part~H: $1.3$ percent on $\rho$, $1.1$
+percent on $\ln\rho$); the lowest ratio of part~C is $0.0028$; the softmax agreement is ``within $0.7$ percent''; the
+two values $0.345\kappa$ and $0.31\kappa$ of the offset paragraph are attributed to their formulas; ``throws the class
+to $p$ of order one'' became ``excursions to $p$ of order one'', with the typical level and the time average; the
+exactness of the ADOPT order is attributed to the independence of each gradient from its denominator, not to
+linearity; the range of $\bo$ of each bound of Theorem~\ref{thm:rare} is recalled in
+Proposition~\ref{prop:threshold}.
 
 \end{document}

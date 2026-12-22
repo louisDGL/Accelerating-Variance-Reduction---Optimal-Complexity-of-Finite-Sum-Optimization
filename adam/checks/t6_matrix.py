@@ -505,7 +505,9 @@ def merge(files, tag=""):
     out = dict(note="paper/adam/notes/t6_matrix_family.tex", script="adam/checks/t6_matrix.py",
                conventions="G* = (a1 E[z |z|_F^2] + a2 E[z z^T z])/(sigma^2 b); records keyed kind|m|n|rule|beta1|beta2[|b]; "
                            "kind gauss = Gaussian constants, sim = zero of the simulated mean field, lag = same with L, R "
-                           "excluding the current gradient, suffix _r1 = first, smaller, independent round",
+                           "excluding the current gradient, suffix _r1 = first, smaller, independent round; kind b1 (contradiction "
+                           "phase) = batch size one, rank-one two-point law, rule = law:rule, zero of the simulated field against "
+                           "the leading law in 1 - beta2 (general covariance), keys pred_norm, zero_norm, ratio",
                records=table, closed=old.get("closed", {}))
     json.dump(out, open(OUT, "w"), indent=1)
     print(f"merged {len(recs)} records, {len(table)} in {OUT}")
@@ -793,6 +795,15 @@ def report_review(rec, closed):
     for (b1, b2) in [(0.9, 0.9), (0.9, 0.99), (0.9, 0.999)]:
         print(f"  ({b1},{b2}): {(1 - b1) / (math.sqrt(1 - b2) * (1 - b1 / math.sqrt(b2))):.2f} against "
               f"{math.sqrt((1 - b1) ** 2 / ((1 - b2) * (1 - b1 ** 2 / b2))):.2f}")
+    for b2 in (0.9, 0.99):
+        v = []
+        for r in rec.values():
+            if r["kind"] == "gauss" and r["beta2"] == b2 and r["m"] > 1:
+                v.append((second_order(r["rule"], r["m"], r["n"], r["beta1"], b2)[1] / r["a1"] - 1, r["a1_se"] / abs(r["a1"])))
+        if v:
+            v = np.array(v)
+            print(f"== [review] a1 of the expansion (second) against the chain, beta2 = {b2}: |a1| overestimated by {100 * v[:, 0].min():+.0f}% to "
+                  f"{100 * v[:, 0].max():+.0f}% ({len(v)} cases; standard error of the chain: {100 * v[:, 1].min():.0f}% to {100 * v[:, 1].max():.0f}% of a1)")
     print("== [review] shared random numbers: normalized deviations (a2 sim - a2 law)/se of (S) and (O), same size, betas, b")
     xs = []; ys = []; bs = []
     for (m, n) in SIZES:
@@ -853,6 +864,13 @@ def report_review(rec, closed):
                 g = rec.get(rkey("gauss", m_, n_, kk[3], float(kk[4]), float(kk[5])))
                 if g:
                     print(f"  {k}: a2/law - 1 = {100 * (r['a'][1] / g['a2'] - 1):+.1f}% +- {100 * r['se'][1] / g['a2']:.1f}")
+        import ast
+        for k, r in A.get("recheck", {}).items():
+            if k.startswith("sim|") and isinstance(r, dict) and "a" in r:
+                kk = k.split("|"); cfg = ast.literal_eval(kk[1])
+                g = rec.get(rkey("gauss", cfg[0], cfg[1], cfg[2], cfg[3], cfg[4]))
+                if g:
+                    print(f"  rerun {k}: a2/law - 1 = {100 * (r['a'][1] / g['a2'] - 1):+.1f}% +- {100 * r['se'][1] / g['a2']:.1f}")
         for k, r in A.get("lag", {}).items():
             if isinstance(r, dict):
                 print(f"  lag {k}: a2 = {fmt(r['a'][1], r['se'][1])}  a1 = {fmt(r['a'][0], r['se'][0])}")

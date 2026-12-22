@@ -1,4 +1,5 @@
-% Note T6 of the Adam study (2026-12-22). Status: written by agent T6, NOT reviewed.
+% Note T6 of the Adam study (2026-12-22). Status: written by agent T6; attacked by three referees (audit, attack,
+% novelty) and repaired by the editor in the contradiction phase (2026-12-22); see the status paragraph and the last section.
 % Numbers: adam/checks/t6_matrix.py -> adam/results/t6_matrix.json. Build from this folder:
 %   pdflatex -output-directory=<build folder outside the repository> t6_matrix_family.tex
 \input{preamble}
@@ -6,43 +7,67 @@
 \begin{document}
 \begin{center}
 {\large\bfseries T6. The bias law of whitened matrix steps with memory (Shampoo-type and one-sided)}\\[2pt]
-{\small Adam study, agent T6, 22 December 2026. Not reviewed: to be attacked in the contradiction phase.}
+{\small Adam study, agent T6, 22 December 2026. Reviewed and repaired in the contradiction phase (Section~\ref{sec:log}).}
 \end{center}
+
+\paragraph{Status after the contradiction phase (22 December 2026).} Three referees attacked the note (audit, attack,
+novelty; the three reports arrived) and an editor checked each finding (Section~\ref{sec:log}). No formula and no
+number of the first version failed beyond its error bar. What changed: (1) Lemma~\ref{lem:bound} now has the sharp
+constant, for every $p+q=\frac12$, and is credited (it is published for this family); (2) Theorem~\ref{thm:two}(d) is
+an identity \status{p}, not a numerical agreement; (3) the remainder of the fixed-batch formula \eqref{eq:fixedb} is
+additive, with a constant that depends on the noise law (at $b=1$, $\bt=0.99$ the leading term is $1$ to $18\%$ above
+the simulated zero, depending on the law); (4) ``the one-sided rule on the smaller Gram matrix minimizes the bias''
+holds for isotropic covariance only, and is reversed in an anisotropic example; (5) the sentence that the bias of (S),
+(O) ``goes from Muon's ($\bt=0$)'' was false for $\bo>0$ and is removed; (6) Proposition~\ref{prop:lag} is the
+published mechanism of AdaShift, ADOPT and cross-fitted preconditioners, not a new result; (7) prior art is given for
+the leading term (skewness bias of a studentized mean). Still formal \status{d}: the law itself (Edgeworth remainder
+over infinitely many lags, uniqueness of the zero, convergence of the iteration).
 
 \paragraph{What the note says.} Whitened matrix steps $L^{-1/4}MR^{-1/4}$ (two-sided, \textbf{(S)}) and $L^{-1/2}M$
 (one-sided, \textbf{(O)}), with exponential memories $\bo$ on $M$ and $\bt$ on $L,R$, are to Muon's polar factor what
-Adam is to sign descent. At a frozen gradient $G$ their buffers have a stationary law and the iterates can only settle
-at a zero $G^\ast$ of the mean field $\Phi(G)=\E[D]$. This note computes $G^\ast$ to first order in $1/b$ and in
-$1-\bt$. Status tags: \status{p} proved here, \status{d} derived (formal computation, remainder not controlled),
-\status{n} numerical (method and error given), \status{h} heuristic, \status{o} open.
+Adam is to sign descent (only $\bo=\bt=0$ is the polar factor itself). At a frozen gradient $G$ their buffers have a
+stationary law and the iterates can only settle at a zero $G^\ast$ of the mean field $\Phi(G)=\E[D]$. This note computes
+$G^\ast$ to first order in $1/b$ and in $1-\bt$. Status tags: \status{p} proved here, \status{d} derived (formal
+computation, remainder not controlled), \status{n} numerical (method and error given), \status{h} heuristic,
+\status{o} open.
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
 \item \status{d} \emph{First-order law with memory} (Section~\ref{sec:law}): $G^\ast=-\frac1{6b}J_\Sigma^{-1}T_\Sigma[K_3]
-+o(1/b)$, formal (Edgeworth expansion lag by lag). \status{p} What is proved: the direction is bounded when
-$\bo^2<\bt$ (Lemma~\ref{lem:bound}), and the Gaussian quantities reduce, lag by lag, to expectations in which the
-momentum buffer has disappeared (Proposition~\ref{prop:red}):
++o(1/b)$, formal (Edgeworth expansion lag by lag). \status{p} What is proved: for $p+q=\frac12$ and $\bo^2<\bt$ the
+direction is bounded by $\kappa^{1/2}$, $\kappa=\sum_kw_k^2/u_k$ (Lemma~\ref{lem:bound}; not new), and the Gaussian
+quantities reduce, lag by lag, to expectations in which the momentum buffer has disappeared
+(Proposition~\ref{prop:red}):
 $T_\Sigma[K_3]=\sum_kw_k\E[\cP_{L,R}[X_k]\inner{K_3}{\He_3(X_k)}]$, with $\cP_{L,R}[H]=L^{-1/4}HR^{-1/4}$ or $L^{-1/2}H$.
 \item \status{p} (structure) / \status{d} (law) \emph{Two-moment structure} (Theorem~\ref{thm:two}): for isotropic
 covariance, $G^\ast=\big(a_1\E[z\nF z^2]+a_2\E[zz^\top z]\big)/(\sigma^2b)+o(1/b)$, with $a_1,a_2$ explicit in three
 Gaussian expectations $j,t_\cA,t_\cB$ (formulas \eqref{eq:jt}--\eqref{eq:a12}); at $\bo=\bt=0$ they are \emph{equal} to
-paper~I's constants divided by $6$ \status{p}; for $m=n=1$ they reproduce the scalar constant $C(\bo,\bt)$ of note
-T2 to within $2\times10^{-4}$ relative, inside the Monte Carlo error \status{n}.
-\item \status{d} \emph{$\bt\to1$} (Theorem~\ref{thm:lim}): $a_2=c\,(\tfrac pn+\tfrac qm)(1+O(1-\bt))$ and
-$a_1=O(c\,(1-\bt))$, $c=(1-\bo)(1-\bt)/(1-\bo\bt)$, for the step $L^{-p}MR^{-q}$: $a_2\simeq c\,\frac{m+n}{4mn}$ for (S)
-and $a_2\simeq\frac c{2n}$ for (O). \textbf{Verdict on H6: true.} The two-moment structure persists; only
-$\E[zz^\top z]$ survives at leading order; $\E[z\nF z^2]$ comes back at relative order $1-\bt$, with a negative
-coefficient given in closed form \eqref{eq:second}. The leading law does not need large batches (any $b$, any noise
-law with enough moments, general covariance: formula \eqref{eq:fixedb}).
+paper~I's constants divided by $6$ \status{p}; for $m=n=1$ the formula is identically the scalar constant
+$C(\bo,\bt)$ of note T2 \status{p} (the chain Monte Carlo reproduces T2's table within $2\times10^{-4}$ relative
+\status{n}).
+\item \status{d} \emph{$\bt\to1$} (Theorem~\ref{thm:lim}): for the Gaussian constants, $a_2=c\,(\tfrac pn+\tfrac
+qm)(1+O(1-\bt))$ and $a_1=O(c\,(1-\bt))$, $c=(1-\bo)(1-\bt)/(1-\bo\bt)$, for the step $L^{-p}MR^{-q}$: $a_2\simeq
+c\,\frac{m+n}{4mn}$ for (S) and $a_2\simeq\frac c{2n}$ for (O). \textbf{Verdict on H6: true}, with the restriction that
+$\bt=0$ is Muon only when $\bo=0$. The two-moment structure persists; only $\E[zz^\top z]$ survives at leading order;
+$\E[z\nF z^2]$ comes back at relative order $1-\bt$, with a negative coefficient given in closed form
+\eqref{eq:second}. The leading term does not need large batches: for every $b\ge1$,
+$G^\ast=c(\frac pn+\frac qm)\E[zz^\top z]/(\sigma^2b)+O(c\,(1-\bt))$ (formula \eqref{eq:fixedb}; a general-covariance
+form is given), with a remainder whose constant depends on the noise law (Section~\ref{sec:lim}, last paragraph). The
+mechanism of this leading term is classical (skewness bias of a studentized mean); what is new is the constant with
+memory for Kronecker-factored whitening and the fact that only $\E[zz^\top z]$ enters.
 \item \status{n} \emph{Monte Carlo} (Section~\ref{sec:num}): zeros of the simulated stationary mean field for sizes
 $2\times2$, $2\times3$, $3\times5$, $b\in\{8,32\}$, five $(\bo,\bt)$, against the law (Tables~\ref{tab:gauss}
 and~\ref{tab:sim}): the largest gap is $3.9\pm0.3\%$ at $b=8$ ($2\times2$, polar) and $2.6\pm2.6\%$ at $b=32$
 ($3\times5$, polar; at most $0.9\pm0.8\%$ for the two smaller sizes); the extrapolation in $1/b$ from the two batch
-sizes agrees with the law within the errors (largest difference $2.1$ standard errors, $1.8\%$ of $a_2$). One
-noise law only.
-\item \emph{Consequences} (Section~\ref{sec:cons}): ranking of Muon, (S), (O), Adam \status{d}; no admissible exponent
-cancels the bias, the one-sided rule on the side of the smaller Gram matrix minimizes it \status{d}; a preconditioner
-that excludes the current gradient has \emph{exactly} zero bias when $\bo=0$, and for every $\bo$ if the momentum is
-applied after the whitening \status{p}; with momentum applied before, the lag only multiplies the bias by $\bo$
-\status{d}.
+sizes agrees with the law within the errors (largest difference $2.1$ standard errors, $1.8\%$ of $a_2$). These
+figures are for one noise law, and the rows of (S) and (O) share their random numbers. The gap at finite $b$ depends
+on the law: for a lattice law the attack referee finds up to $+6.2\pm0.7\%$ on $a_2$ at $b=8$, decaying with $b$.
+\item \emph{Consequences} (Section~\ref{sec:cons}), for isotropic covariance: ranking of Muon, (S), (O), Adam for
+noise laws with $\E[z\nF z^2]=\E[zz^\top z]$ \status{d} (the factors depend on the law; neither Muon nor (S)
+dominates); no nonnegative exponent pair cancels the leading bias \status{d}; among the scale-invariant rules the
+one-sided rule on the smaller Gram matrix has the smallest leading bias \emph{for isotropic covariance}
+\status{d}, and not in general (anisotropic example: the other side has $41\%$ less bias, predicted and simulated
+\status{n}). A preconditioner that excludes the current gradient has \emph{exactly} zero bias when $\bo=0$, and for
+every $\bo$ if the momentum is applied after the whitening \status{p} (published mechanism); with momentum applied
+before, the lag only multiplies the leading bias by $\bo$ \status{d}.
 \end{enumerate}
 
 \section{Setting}\label{sec:setting}
@@ -55,7 +80,8 @@ $u_k=(1-\bt)\bt^k$,
 M=\sum_kw_kg_k,\qquad L=\sum_ku_kg_kg_k^\top,\qquad R=\sum_ku_kg_k^\top g_k,\qquad
 D=\cP_{L,R}[M],\quad \cP_{L,R}[H]=L^{-p}HR^{-q},
 \]
-with $(p,q)=(\frac14,\frac14)$ for (S) and $(\frac12,0)$ for (O); we keep general $p,q\ge0$ where it costs nothing.
+with $(p,q)=(\frac14,\frac14)$ for (S) and $(\frac12,0)$ for (O); we keep general $p,q\ge0$ where it costs nothing
+(the proved statements need $p+q=\frac12$; other exponents appear only in derived statements).
 Write $F(y)=D$ for $y=(g_k)_{k\ge0}$ and $\Phi(G)=\E F(G\ones+\xi)$, $\ones=(1,1,\dots)$. Elementary facts
 \status{p}: (i) $F(sy)=s^{1-2(p+q)}F(y)$, so (S) and (O) are homogeneous of degree $0$; (ii) $F(UyV^\top)=UF(y)V^\top$ for
 $U\in O(m)$, $V\in O(n)$ acting on every lag; (iii) for $\bo=\bt=0$ (inverses on the range) both rules give
@@ -63,22 +89,47 @@ $\polar(g_0)$; (iv) for $m=n=1$ both give Adam's $m/\sqrt v$. We write $c=\sum_k
 $s_2=\sum_ku_k^2=\frac{1-\bt}{1+\bt}$, $d_2=\sum_kw_ku_k^2=\frac{(1-\bo)(1-\bt)^2}{1-\bo\bt^2}$.
 
 \begin{lemma}[bounded direction]\label{lem:bound}\status{p}
-Let $L,R$ be positive definite and $2(p+q)=1$ with $(p,q)\in\{(\frac14,\frac14),(\frac12,0),(0,\frac12)\}$. Then
-$\|\cP_{L,R}[g_k]\|_{\mathrm{op}}\le u_k^{-1/2}$ for every lag, hence
-$\|D\|_{\mathrm{op}}\le\sum_kw_ku_k^{-1/2}=\frac{1-\bo}{\sqrt{1-\bt}\,(1-\bo/\sqrt{\bt})}$ if $\bo^2<\bt$, and
-$\|D\|_{\mathrm{op}}\le(1-\bt)^{-1/2}$ if $\bo=0$.
+Let $p,q\ge0$ with $p+q=\frac12$, and let $L^{-p}$, $R^{-q}$ be the powers of the pseudo-inverses (of the inverses when
+$L,R$ are positive definite; a power $0$ is the orthogonal projector on the range). For every sequence $(g_k)$ with
+$L,R$ finite:
+\textup{(i)} $\|\cP_{L,R}[g_k]\|_{\mathrm{op}}\le u_k^{-1/2}$ for every lag with $u_k>0$;
+\textup{(ii)} $\|D\|_{\mathrm{op}}\le\kappa^{1/2}$ with $\kappa=\sum_kw_k^2/u_k=\frac{(1-\bo)^2}{(1-\bt)(1-\bo^2/\bt)}$ if
+$\bo^2<\bt$, and $\kappa=(1-\bt)^{-1}$ if $\bo=0$ (including $\bt=0$).
 \end{lemma}
 \begin{proof}
-$u_kg_kg_k^\top\preceq L$ and $u_kg_k^\top g_k\preceq R$. (O): $\cP[g_k]\cP[g_k]^\top=L^{-1/2}g_kg_k^\top L^{-1/2}\preceq
-u_k^{-1}I$. (S): the square root is operator monotone, so $(g_kg_k^\top)^{1/2}\preceq u_k^{-1/2}L^{1/2}$ and
-$(g_k^\top g_k)^{1/2}\preceq u_k^{-1/2}R^{1/2}$; with a polar decomposition $g_k=U\abs{g_k}$, for $x\in\R^m$, $y\in\R^n$,
-$\abs{\inner x{g_ky}}=\abs{\inner{\abs{g_k}^{1/2}U^\top x}{\abs{g_k}^{1/2}y}}\le\inner x{(g_kg_k^\top)^{1/2}x}^{1/2}
-\inner y{(g_k^\top g_k)^{1/2}y}^{1/2}\le u_k^{-1/2}\abs{L^{1/4}x}\,\abs{R^{1/4}y}$; replace $x,y$ by $L^{-1/4}x$,
-$R^{-1/4}y$.
+\emph{(F1)} If $0\preceq A\preceq B$ then $A^a\preceq B^a$ for $a\in\{0,\frac12,1\}$. For $a=1$ there is nothing to
+prove; for $a=0$ (projectors on the ranges) it is $\ker B\subset\ker A$; for $a=\frac12$ and $B$ positive definite,
+$\|A^{1/2}B^{-1/2}\|^2=\|B^{-1/2}AB^{-1/2}\|\le1$, and the symmetric positive semidefinite matrix
+$B^{-1/4}A^{1/2}B^{-1/4}$ is similar to $A^{1/2}B^{-1/2}$, so its largest eigenvalue is at most $1$:
+$A^{1/2}\preceq B^{1/2}$ (singular $B$: apply this to $B+\epsilon I$ and let $\epsilon\to0$). These three values cover
+(S), (O) and the right-sided rule $(0,\frac12)$. For the other $a\in(0,1)$, (F1) is the L\"owner--Heinz inequality,
+which the editor quotes from memory without having opened a source: for those exponents the lemma rests on it.
+\emph{(F2)} For $T\in\R^{m\times n}$ with singular value decomposition $T=USV^\top$ and $a\in[0,1]$,
+$\abs{\inner x{Ty}}=\abs{\inner{S^aU^\top x}{S^{1-a}V^\top y}}\le\inner x{(TT^\top)^ax}^{1/2}\inner y{(T^\top
+T)^{1-a}y}^{1/2}$ (Cauchy--Schwarz).
+Let $a=2p$, so that $1-a=2q$. If $TT^\top\preceq\tau L$ and $T^\top T\preceq\tau R$, then (F1) and (F2) give
+$\abs{\inner x{Ty}}\le\tau^{1/2}\abs{L^px}\,\abs{R^qy}$; replacing $x,y$ by $L^{-p}x$, $R^{-q}y$ (and $L^pL^{-p}$,
+$R^qR^{-q}$ are orthogonal projectors) gives $\|L^{-p}TR^{-q}\|_{\mathrm{op}}\le\tau^{1/2}$.
+(i) Take $T=g_k$, $\tau=u_k^{-1}$: $u_kg_kg_k^\top\preceq L$ and $u_kg_k^\top g_k\preceq R$.
+(ii) Take $T=M$, $\tau=\kappa$: for $x\in\R^m$, by the Cauchy--Schwarz inequality over the lags,
+$\abs{M^\top x}^2\le\big(\sum_k\frac{w_k}{\sqrt{u_k}}\sqrt{u_k}\abs{g_k^\top x}\big)^2\le\kappa\sum_ku_k\abs{g_k^\top
+x}^2=\kappa\inner x{Lx}$, so $MM^\top\preceq\kappa L$, and in the same way $M^\top M\preceq\kappa R$.
 \end{proof}
-So for $\bo^2<\bt$ the mean field exists for every noise law for which $L,R$ are almost surely invertible (a law
-with a density, $\bt>0$); this is the matrix form of the scalar bound of the brief (H10); $\bo^2<\bt$ is also the condition under which the
-Adam vector field is studied in the papers listed in the brief (not re-opened here).
+So for $\bo^2<\bt$ the direction is bounded along every sequence of gradients, and the mean field exists for every
+noise law. \emph{Convention.} For $\bt>0$ every lag has a positive weight, so $L,R$ are almost surely positive definite
+as soon as the noise has a density; a singular buffer occurs for $\bt=0$ (the pseudo-inverse convention then gives the
+polar factor, fact (iii)) and can occur for discrete laws, where $F$ stays bounded but is discontinuous.
+\emph{Prior art: nothing in this lemma is new.} The constant $\kappa^{1/2}$ is the scalar bound on $\abs m/\sqrt v$
+of the brief (H10). For this matrix family, Li, Dong and Lin (\emph{Convergence rate analysis of the AdamW-style
+Shampoo}, arXiv:2601.07326v4, 2026; authors and full title as given by the novelty referee) prove
+$M_kM_k^\top\preceq\frac{(1-\theta)^2}{(1-\beta)(1-\theta^2/\beta)}L_k$ by H\"older's inequality over the lags, in the
+proof of their Lemma~13 (p.~16, read on the rendered page by the novelty referee and by the editor), and pass to
+two-sided exponents by an interpolation inequality for operator norms (their Lemma~12, read by the novelty referee
+only). An earlier version of this note proved only $\|D\|_{\mathrm{op}}\le\sum_kw_ku_k^{-1/2}$, which follows from (i),
+and called it the matrix form of H10; it is weaker ($10.47$ against $2.35$ at $(0.9,0.99)$; script, review section).
+The condition $\bo^2<\bt$ is also the one under which the Adam vector field is studied by Dereich, Jentzen and Kassing
+(arXiv:2511.04622, Theorem~1.5, as read by the literature agent, note \path{lit_matrix_family_sota.md}, Section A.3;
+with $\varepsilon>0$ there, $\varepsilon=0$ here; not re-opened).
 
 \section{The first-order law with memory}\label{sec:law}
 
@@ -91,10 +142,10 @@ T_\Sigma[\cK]=\sum_k\E\big[F(X)\inner{\cK}{\He_3^\Sigma(X_k)}\big].
 \end{equation}
 The $k$-th terms are the derivative of $\E F$ under a shift of lag $k$ by $H$, and the third derivative under a
 shift of lag $k$, contracted with $\cK$ (Gaussian integration by parts in the single variable $X_k$; legitimate
-because $F$ is bounded, Lemma~\ref{lem:bound}).
+because $F$ is bounded when $p+q=\frac12$, Lemma~\ref{lem:bound}).
 
 \begin{proposition}[the momentum buffer disappears]\label{prop:red}\status{p}
-Assume $\bo^2<\bt$, $\bt>0$. For every lag $k$,
+Assume $p+q=\frac12$, $\bo^2<\bt$, $\bt>0$, and Gaussian lags. For every lag $k$,
 \begin{align*}
 \E\big[F(X)\inner{\Sigma^{-1}X_k}H\big]&=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\Sigma^{-1}X_k}H\big],\\
 \E\big[F(X)\inner{\cK}{\He_3^\Sigma(X_k)}\big]&=w_k\,\E\big[\cP_{L,R}[X_k]\inner{\cK}{\He_3^\Sigma(X_k)}\big],
@@ -112,8 +163,11 @@ $F(X)=\cP_{L,R}[M]$ is linear in $M=w_kX_k+M_{-k}$, where $M_{-k}$ does not depe
 functions of $X_k$. The map $X_k\mapsto-X_k$ preserves the law of $X$ and changes the sign of
 $\cP_{L,R}[M_{-k}]\inner{\Sigma^{-1}X_k}H$ and of $\cP_{L,R}[M_{-k}]\inner\cK{\He_3^\Sigma(X_k)}$ ($\He_1,\He_3$ are odd), so
 their expectations vanish; they are integrable because $\|\cP_{L,R}[M_{-k}]\|\le\sum_{j\ne k}w_ju_j^{-1/2}$. Absolute
-convergence: $\|\cP_{L,R}[X_k]\|\le u_k^{-1/2}$ and $\sum_kw_ku_k^{-1/2}<\infty$.
+convergence: $\|\cP_{L,R}[X_k]\|\le u_k^{-1/2}$ and $\sum_kw_ku_k^{-1/2}<\infty$ (Lemma~\ref{lem:bound}(i)).
 \end{proof}
+\noindent For exponents with $p+q\ne\frac12$ (used only in the derived Theorem~\ref{thm:lim} and in the discussion of
+exponents) $F$ is not bounded and the same statement needs the integrability of $\cP_{L,R}[M]$ against cubic
+polynomials of one lag (finite negative moments of $L,R$ for Gaussian lags, $\bt>0$): not written \status{o}.
 
 \begin{proposition}[first-order law, formal]\label{prop:law}\status{d}
 Let the noise have a density and finite third moments, $\bo^2<\bt$. Then
@@ -137,7 +191,9 @@ $J_\Sigma$ in \eqref{eq:JTdef} with the derivative of the Gaussian mean field un
 $j\,\Id$ with $j>0$ numerically in every case computed); (d) the existence and uniqueness of the zero: the field is
 not known to be monotone (no potential is known for $\bt>0$; for Adam see note T1). \emph{What is proved:}
 Lemma~\ref{lem:bound}, Proposition~\ref{prop:red}, the structure Theorem~\ref{thm:two} for $(J,T)$, and the two
-reductions below. The law is confirmed numerically in Section~\ref{sec:num}.
+reductions below. The law is confirmed numerically in Section~\ref{sec:num}: for one law with a density and, by the
+attack referee, for one lattice law in sizes $2\times2$ and $2\times3$ (four configurations, $b=8$ to $128$), which the
+density hypothesis excludes; whether that hypothesis is needed for $m,n\ge2$, $\bt>0$ is open \status{o}.
 
 \section{Isotropic covariance: the two-moment structure}\label{sec:two}
 
@@ -154,7 +210,8 @@ weighted sums of $X_jX_j^\top$, $X_j^\top X_j$ (for $\bo=0$: $jN=\E\tr[L^{-1/4}X
 $\E\tr[L^{-1/2}XX^\top]$ for (O), with $L=\bt L'+(1-\bt)XX^\top$).
 
 \begin{theorem}[two-moment structure]\label{thm:two}
-Let $m,n\ge2$, $\bo^2<\bt$, $\bt>0$ (or $\bo=\bt=0$), $\Sigma=\sigma^2I$, $s=m+n+1$.
+Let $p+q=\frac12$, $\bo^2<\bt$, $\bt>0$ (or $\bo=\bt=0$, with pseudo-inverses), $\Sigma=\sigma^2I$, $s=m+n+1$;
+$m,n\ge2$ in \textup{(a)}--\textup{(c)}.
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
 \item[\textup{(a)}] \status{p} $J_{\sigma^2I}=\sigma^{-1}j\,\Id$ and $T_{\sigma^2I}[K_3]=\sigma^{-3}(\alpha\,\cA[K_3]+\beta\,\cB[K_3])$,
 with $\cA[K_3]=\E[z\nF z^2]$, $\cB[K_3]=\E[zz^\top z]$ for $K_3=\E z^{\otimes3}$, and $(\alpha,\beta)$ the solution of
@@ -169,10 +226,13 @@ $a_1+a_2=-t_\cA/(2N(N+2)j)$.
 \item[\textup{(c)}] \status{p} For $\bo=\bt=0$: $j=c_{m,n}$, $t_\cA=-m_1$, $t_\cB=-(1+q_{m,n})m_1$ in the notation of
 paper~I, and \eqref{eq:a12} gives $a_i=a_i^{\mathrm I}/6$ exactly, where $a_i^{\mathrm I}$ are the constants of the
 two-moment theorem of paper~I (which writes $\gs=(a_1^{\mathrm I}\cA+a_2^{\mathrm I}\cB)/(6\sigma^2)$).
-\item[\textup{(d)}] \status{n} For $m=n=1$, $a_1+a_2$ is the scalar constant $C(\bo,\bt)$ of note T2 (unreviewed;
-there a quadrature of a $q$-Pochhammer product, here a chain Monte Carlo of \eqref{eq:jt}: different formulas,
-different programs). At the six pairs $(0,0)$, $(0,0.5)$, $(0,0.9)$, $(0,0.99)$, $(0.9,0.9)$, $(0.9,0.99)$ the two agree
-to within $1.9\times10^{-4}$ relative, at most $0.6$ standard errors of the Monte Carlo (script, section ``1 x 1'').
+\item[\textup{(d)}] \status{p} For $m=n=1$, $j=J$ and $t_\cA=T$, the two integrals of formula (JT) of
+note T2, so that $a_1+a_2=-t_\cA/(6j)$ is identically T2's constant $C(\bo,\bt)=-T/(6J)$. (This is an identity between
+two formulas; the status of the scalar law itself is that of note T2, under separate review.) \status{n} Numerically,
+the chain Monte Carlo of \eqref{eq:jt} agrees with T2's table at the six pairs $(0,0)$, $(0,0.5)$, $(0,0.9)$,
+$(0,0.99)$, $(0.9,0.9)$, $(0.9,0.99)$ to within $1.9\times10^{-4}$ relative, at most $0.7$ standard errors (script,
+section ``1 x 1''), and an independent quadrature of the attack referee agrees with T2's digits to $3.1\times10^{-6}$
+relative (file \path{adam/results/t6_attack.json}, section \texttt{c1x1}).
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -189,6 +249,13 @@ The scaling in $\sigma$ is homogeneity. (b) Insert (a) in \eqref{eq:law}: $a_1=-
 (c) $\cP[X_0]=\polar(X_0)$, so $jN=\E\nnuc{X}=m_1$, $t_\cA=\E[\nnuc X(\nF X^2-N-2)]=-m_1$,
 $t_\cB=m_3-s\,m_1=-(1+q)m_1$ by $m_3=(m+n-q)m_1$; then $a_2=[(N+2)(1+q)-s]/\Delta=[(N+2)q+(m-1)(n-1)]/\Delta$ and
 $a_1=[N+2-s-2sq]/(2\Delta)=[(m-1)(n-1)-2sq]/(2\Delta)$, which are paper~I's formulas divided by $6$.
+(d) For $N=1$, \eqref{eq:jt} reads $j=\sum_kw_k\E[X_k^2/\sqrt v]$ and $t_\cA=\sum_kw_k\E[X_k\He_3(X_k)/\sqrt v]$ with
+$v=\sum_iu_iX_i^2$. Write $v^{-1/2}=\pi^{-1/2}\int_0^\infty\lambda^{-1/2}e^{-\lambda v}d\lambda$ and use the independence
+of the lags, $\E[e^{-tX^2}]=(1+2t)^{-1/2}$, $\E[X^2e^{-tX^2}]=(1+2t)^{-3/2}$ and
+$\E[X\He_3(X)e^{-tX^2}]=-6t(1+2t)^{-5/2}$: with $P(\lambda)=\prod_i(1+2\lambda u_i)^{-1/2}$,
+$j=\pi^{-1/2}\int\lambda^{-1/2}P(\lambda)\sum_k\frac{w_k}{1+2\lambda u_k}d\lambda$ and
+$t_\cA=-6\pi^{-1/2}\int\lambda^{1/2}P(\lambda)\sum_k\frac{w_ku_k}{(1+2\lambda u_k)^2}d\lambda$, which are $J$ and $T$ of
+T2. Fubini applies because $\abs{X_k}/\sqrt v\le u_k^{-1/2}$ and $\sum_kw_ku_k^{-1/2}<\infty$.
 \end{proof}
 
 \section{The limit \texorpdfstring{$\bt\to1$}{beta2 -> 1}}\label{sec:lim}
@@ -233,7 +300,13 @@ $K_3$): $XX^\top X\to6\cB$, $\nF X^2X\to6\cA$, $XX^\top XX^\top X\to6[(2m+2n+4)\
 $WX,XV\to6\cB$, $\tr(W)X\to6\cA$, $W^2X\to6[(2m+4)\cB+2\cA]$, $XV^2\to6[(2n+4)\cB+2\cA]$,
 $WXV\to6[(m+n+4)\cB+2\cA]$. Collecting, and doing the same for $J$ (with $\E[WX\otimes X]=(m+1)\Id$,
 $\E[XV\otimes X]=(n+1)\Id$), gives \eqref{eq:second}; $a_1\cA+a_2\cB=-T/(6j)$. \emph{Not controlled:} the remainders
-of the expansion (negative moments of $L,R$ are finite for Gaussian lags, so this should be routine).
+of the expansion (negative moments of $L,R$ are finite for Gaussian lags, so this should be routine), and, for
+$p+q\ne\frac12$, the integrability noted after Proposition~\ref{prop:red}. \emph{Review.} The coefficients of
+\eqref{eq:second} are exact polynomial identities; the audit referee recomputed each of them (orders $1$, $c$, $s_2$
+of $j$; orders $c$, $d_2$, $cs_2$ of $a_1$ and $a_2$) from Gaussian expectations by tensor Gauss--Hermite quadrature,
+for six sizes from $1\times1$ to $2\times4$ and four exponent pairs, and reports a largest difference of
+$1.3\times10^{-13}$ (referee's own script, kept outside the repository: a reported check, not a number of this note);
+the Wick identities used above are checked exactly by this note's script. Only the remainder is uncontrolled.
 \status{n} The formulas are compared with the Gaussian constants in Table~\ref{tab:gauss} (columns ``2nd order'').
 
 \paragraph{The leading term at a fixed batch size, general covariance \status{d}.} The leading term is a plain
@@ -245,15 +318,44 @@ $\E[\Delta L\otimes M]=c\,\E[(gg^\top-\bar L)\otimes g]$. At $G=0$ and $\Sigma=\
 $\bar R=\frac{m\sigma^2}bI$ and $\E[\xi\xi^\top\xi]=b^{-2}\E[zz^\top z]$:
 \begin{equation}\label{eq:fixedb}
 \Phi(0)=-c\,\bar L^{-p}\Big(\frac{p\,b}{n\sigma^2}+\frac{q\,b}{m\sigma^2}\Big)\frac{\E[zz^\top z]}{b^2}\,\bar R^{-q}+O\big((1-\bt)^2\big),
-\qquad G^\ast=c\Big(\frac pn+\frac qm\Big)\frac{\E[zz^\top z]}{\sigma^2b}\,\big(1+O(1-\bt)\big),
+\qquad G^\ast=c\Big(\frac pn+\frac qm\Big)\frac{\E[zz^\top z]}{\sigma^2b}+O\big(c\,(1-\bt)\big),
 \end{equation}
-for every $b\ge1$ (matrix analogue of H3; for $m=n=1$ it is $c\kappa_3/(2\sigma^2b)$, Theorem \emph{fixedb} of note T2).
+for every $b\ge1$ and noise with enough moments (how many is not determined here) (matrix analogue of H3; for $m=n=1$
+it is $c\kappa_3/(2\sigma^2b)$, Theorem \emph{fixedb} of note T2). The remainder is \emph{additive}: at fixed $b$ the next
+order contains $\E[z\nF z^2]$ (Theorem~\ref{thm:lim}) and moments of order five, so $G^\ast$ is not proportional to
+$\E[zz^\top z]$ and need not vanish with it; the constant of the $O$ depends on the noise law and on $b$ (an earlier
+version wrote a factor $1+O(1-\bt)$, which is correct for the Gaussian constant $a_2$ only).
 For a general covariance the same computation gives
-$G^\ast\simeq-c\,\bar L^{p}\big(\E\big[\partial(L^{-p})_{\bar L}[\xi\xi^\top]\,\xi\big]\bar R^{-q}+\bar L^{-p}\E\big[\xi\,\partial(R^{-q})_{\bar
-R}[\xi^\top\xi]\big]\big)\bar R^{q}$, a contraction of $K_3/b^2$ with the Fr\'echet derivatives of the two matrix powers. Why only
+\begin{equation}\label{eq:gencov}
+G^\ast\simeq-c\,\bar L^{p}\big(\E\big[\partial(L^{-p})_{\bar L}[\xi\xi^\top]\,\xi\big]\bar R^{-q}+\bar L^{-p}\E\big[\xi\,\partial(R^{-q})_{\bar
+R}[\xi^\top\xi]\big]\big)\bar R^{q},
+\end{equation}
+a contraction of $K_3/b^2$ with the Fr\'echet derivatives of the two matrix powers; when $\bar L$ is a multiple of
+the identity the left one-sided rule gives $G^\ast\simeq\frac c2\bar L^{-1}\E[\xi\xi^\top\xi]$. Why only
 $\E[zz^\top z]$: the coupling between the preconditioner and the momentum is $\E[(\xi\xi^\top)\xi]$ and
 $\E[\xi(\xi^\top\xi)]$, which are the same matrix moment; $\E[\xi\nF\xi^2]$ would need a preconditioner that depends on
 $\tr(gg^\top)$, and appears only through the fluctuations of $L,R$ at second order.
+
+% BEGIN B1 TEXT
+B1PLACEHOLDER
+% END B1 TEXT
+
+\paragraph{Prior art for the leading term.} The mechanism is classical: the mean of a studentized mean is shifted by
+the third cumulant, because the normalizer and the numerator are correlated. In the scalar case this is the skewness
+bias of Student's statistic (documented in note T2 and in the literature note \path{lit_selfnormalized.md}). For a
+mean vector whitened by the full sample covariance, the Edgeworth expansion of the multivariate $t$-statistic has the
+first-order term $-\frac12\sum\chi_{a'}\kappa_{abb}H_{a'a}$ (Wakaki, Yanagihara and Fujikoshi, Hiroshima Math.\ J.\
+\textbf{32} (2002), 17--50, Theorem A.2, formula (A.5), p.~45; bibliographic data from the novelty referee, formula
+read on the rendered page by the referee and by the editor): the contraction $\kappa_{abb}$ is, in the notation of
+this note, the Frobenius moment $\E[z\nF z^2]$. That the mean of a preconditioned step splits into a coupling term
+and a preconditioner-bias term, the first being removed by an independent preconditioner, is Theorem~1 of Nayak et
+al.\ (arXiv:2605.20756, p.~9, read on the rendered page by the novelty referee and by the editor), which gives no
+formula in noise moments. The order $(1-\bt)/b$ of the error is published as an upper bound for Adam (arXiv:2511.06675, Theorem 1.2,
+as read by the literature agent; not re-opened). Not found by the literature agent or by the novelty referee
+(queries in their reports): the Kronecker-factored, exponentially weighted version. So the claim of novelty is
+limited to the explicit constant $c(\frac pn+\frac qm)$, to the fact that one-sided or Kronecker whitening sees the
+spectral moment $\E[zz^\top z]$ and not $\E[z\nF z^2]$, to the law with memory at fixed $(\bo,\bt)$
+(Theorem~\ref{thm:two}) and to the second-order split \eqref{eq:second}.
 
 \section{Monte Carlo confirmation}\label{sec:num}
 
@@ -269,8 +371,9 @@ $C$ (Theorem~\ref{thm:two}(d)); (iii) $a_1<0<a_2$ and $a_1+a_2>0$ in every case;
 $a_2\simeq c\,\alpha_2$, $\alpha_2=\frac pn+\frac qm$, overestimates $a_2$ by $0.6$ to $1.6\%$ at $\bt=0.99$, by $3.9$ to $13.3\%$ at
 $\bt=0.9$ and by $25$ to $50\%$ at $\bt=0.5$; the expansion \eqref{eq:second} is within $0.2\%$ of the chain at
 $\bt=0.99$ (twelve cases; differences of $-1.2$ to $+2.2$ standard errors of the chain for $a_2$ and $-1.7$ to $+1.6$ for $a_1$: not resolved), the chain is $0.2$ to $4.4\%$ above it at $\bt=0.9$ (resolved: next order), and it is useless at $\bt=0.5$;
-(v) $\abs{a_1}/a_2$ is $1.3$ to $5.6\%$ at $\bt=0.9$ and $0.2$ to $0.7\%$ at $\bt=0.99$, with the sign and the size
-given by \eqref{eq:second}.
+(v) $\abs{a_1}/a_2$ is $1.3$ to $5.6\%$ at $\bt=0.9$ and $0.2$ to $0.7\%$ at $\bt=0.99$, with the sign given by \eqref{eq:second}; its size is resolved at
+$\bt=0.9$ only, where \eqref{eq:second} overestimates $\abs{a_1}$ by $8$ to $38\%$ (next order), and the table does
+not resolve $a_1$ at $\bt=0.99$ (standard errors of $10$ to $40\%$ of $a_1$).
 
 \begin{table}[ht]\centering\footnotesize
 \begin{tabular}{lll|lll|lll}
@@ -382,16 +485,26 @@ the last digits).}\label{tab:sim}
 \paragraph{Findings \status{n}} ($54$ zeros, Table~\ref{tab:sim}; every number is printed by the script).
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
 \item \emph{The iteration has converged:} the largest relative last step of the secant iteration is $2.9\times10^{-5}$.
-\item \emph{The zero lies in the span of the two moments:} the part of $b\,G^\ast$ left by the fit has relative norm at
+\item \emph{Span of the two moments: a weak test.} The part of $b\,G^\ast$ left by the fit has relative norm at
 most $2.2\%$ ($3\times5$, polar, $b=32$, where the noise of the entries in the same norm is $2.6\%$); its ratio to
-the noise is $0.76$ on average and at most $1.38$.
+the noise is $0.76$ on average and at most $1.38$. This tests little (audit referee): the law with cumulant
+$2Q^{\otimes3}$ is invariant under the sign flips of the singular basis of $Q$, so by equivariance (fact (ii)) a
+unique zero is diagonal in that basis for any equivariant rule, and for $m=2$ two coefficients fit the two diagonal
+entries exactly; only the $3\times5$ runs leave one degree of freedom. The real test of
+Theorem~\ref{thm:two} is the agreement of the fitted $(a_1,a_2)$ with the Gaussian constants (next items).
 \item \emph{Gap to the first-order law.} At $b=8$ the gap goes from $0.11\%$ to $3.90\%$; the largest is
 $3.90\pm0.28\%$ ($2\times2$, polar, where the simulated $a_2$ is $2.13\pm0.22\%$ below the law): a resolved
 finite-batch correction, as expected of a first-order law at $b=8$. At $b=32$ it goes from $0.04\%$ to $2.58\%$;
 the largest is $2.58\pm2.55\%$ ($3\times5$, polar: noise), and it is at most $0.86\pm0.77\%$ for $2\times2$ and
-$2\times3$. Where it is resolved the gap is divided by about $4$ between $b=8$ and $b=32$ ($2\times2$: $3.90\to0.78$,
+$2\times3$; the simulated $a_2$ is nevertheless below the law in $20$ of the $24$ rows with $\bt>0$ (mean $-1.05$
+standard errors): a residual correction in $1/b$, not noise. Where it is resolved the gap is divided by about $4$ between $b=8$ and $b=32$ ($2\times2$: $3.90\to0.78$,
 $3.09\to0.50$, $1.24\to0.37$), and it decreases as $\bt\to1$ ($0.2\%$ at $(0.9,0.99)$, $b=8$), as the fixed-$b$
 statement \eqref{eq:fixedb} predicts.
+\item \emph{Rows are not independent.} All configurations of a job use the same random streams (seeds
+$\texttt{seed0}+w$ for worker $w$), so (S) and (O) at the same size, $(\bo,\bt)$ and $b$ see the same noise: the
+correlation of their normalized deviations $(a_2^{\rm sim}-a_2^{\rm law})/\mathrm{se}$ is $0.99$ over $24$ pairs
+($0.74$ over the $12$ pairs at $b=32$). The pooled statistics of the next two items therefore have about half the
+stated number of independent terms. Not rerun with per-configuration seeds.
 \item \emph{Extrapolation.} $(4a(32)-a(8))/3$, which removes a correction in $1/b$, agrees with the law: over the
 $54$ numbers ($a_1$ and $a_2$, $27$ configurations) the mean squared normalized difference is $0.66$ (expected $1$),
 the largest difference is $2.12$ standard errors and at most $1.76\%$ of $a_2$.
@@ -401,8 +514,23 @@ $(0,0.9)$ and $(0.9,0.99)$, other seeds) $a_2$ moves by $+1.1$, $+1.1$ ($\bt=0.9
 ($\bt=0.99$) standard errors; the last case, repeated with a third seed, gives $+1.0$ ($b=32$) and $-0.8$ ($b=8$).
 \end{enumerate}
 No formula of Sections~\ref{sec:two}--\ref{sec:lim} disagrees with the simulation beyond this finite-batch
-correction. Limits of the evidence: one noise law (with a density, rank-one third cumulant), three sizes, two batch
-sizes; the $3\times5$ runs at $b=32$ have errors of $0.4$ to $2.6\%$ and test little beyond $b=8$.
+correction. Limits of the evidence of this table: one noise law (with a density, rank-one third cumulant), three
+sizes, two batch sizes; the $3\times5$ runs at $b=32$ have errors of $0.4$ to $2.6\%$ and test little beyond $b=8$.
+
+\paragraph{Other noise laws (attack referee) \status{n}.} The attack referee simulated, with a program that shares
+nothing with this note's (\path{adam/checks/t6_attack.py}, results in \path{adam/results/t6_attack.json}; the
+figures below are printed again by this note's report), a \emph{lattice} law $z=dQ+(E-\inner EQQ)$ with $d=3$ w.p.\
+$0.1$, $-\frac13$ w.p.\ $0.9$ and $E$ a Rademacher matrix (no density). Against the Gaussian constants of
+Table~\ref{tab:gauss}, $a_2^{\rm sim}/a_2^{\rm law}-1$ is $+5.9\pm1.2\%$ at $b=8$ and $-3.7\pm2.2\%$ at $b=32$ for
+$2\times3$, (S), $(0,0.5)$ (the referee reports $+6.2\pm0.7\%$ and $+3.0\pm1.3\%$ on a longer rerun);
+$+1.5\pm0.7\%$ and $+1.0\pm1.0\%$ for $2\times3$, (S), $(0,0.9)$; $+1.5\pm0.4\%$ and $+0.2\pm1.3\%$ for $2\times2$, (S),
+$(0,0.9)$; $+0.2\pm0.4\%$ and $-1.9\pm0.9\%$ for $2\times3$, (O), $(0.9,0.99)$. So (i) the first-order law is supported
+for a lattice law when $m,n\ge2$ and $\bt\in\{0.5,0.9,0.99\}$ (no $1\times1$ test, no $\bt<0.5$); (ii) the size and
+the sign of the finite-batch gap depend on the law ($+6\%$ here against $-3\%$ for the law of Table~\ref{tab:sim} in
+the same configuration): ``at most $3.9\%$ at $b=8$'' is a statement about one law. The audit referee reports gaps
+of $4$ to $11\%$ at $b=8$ and $1$ to $2.4\%$ at $b=32$ for a rank-one two-point law, with an extrapolation in $1/b$
+equal to $1$ within $0.6$ to $0.9\%$ (referee's script, outside the repository: reported, not a number of this
+note).
 % END SIM TEXT
 
 \section{Consequences}\label{sec:cons}
@@ -415,7 +543,9 @@ $\rho(\bo)\mathsf C/(6\sigma^2b)$ for signum. When the two matrix moments coinci
 case of a linear layer; or independent, identically skewed entries, for which also $\mathsf C=\cA=\cB$) every rule
 is described by one number, $a_1+a_2$ or $C$, and the three metrics (norm of the limit gradient, distance
 $H^{-1}G^\ast$ to the minimizer, excess loss $\frac12\inner{G^\ast}{H^{-1}G^\ast}$) rank the rules in the same order.
-Table~\ref{tab:cons}.
+Table~\ref{tab:cons}. \emph{Scope.} The comparison is between zeros of mean fields, that is between limit points: it
+does not depend on the step size and says nothing on speed. It assumes isotropic covariance, and the single number
+per rule assumes $\cA=\cB$; for other laws the two coefficients of each rule are needed (first item below).
 
 \begin{table}[ht]\centering\footnotesize
 \begin{tabular}{ll|ccccc|ccc}
@@ -450,11 +580,21 @@ for Adam (note T2, unreviewed) and $\rho(\bo)/6$ for signum, the last two for in
 \end{table}
 
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt]
-\item \emph{Memory on the second moment trades the median for the mean.} At fixed $\bo$ the bias of (S), (O) goes
-from Muon's ($\bt=0$) to $0$ like $c\simeq(1-\bt)$ times $\frac pn+\frac qm$ ($\bt\to1$). It is not monotone in
-between when $\bo>0$: at $(0.9,0.9)$ the two-sided rule has a \emph{larger} first-order bias than Muon with the same
-momentum (by a factor $1.36$ to $1.48$, Table~\ref{tab:cons}), as Adam has against signum (note T2, and the last
-columns of the table: $0.02207$ against $0.01169$); at $(0.9,0.99)$ it is $3.5$ to $3.9$ times smaller.
+\item \emph{Memory on the second moment trades the median for the mean.} For $\bo=0$ the bias of (S), (O) goes
+from Muon's ($\bt=0$: the polar factor) to $0$ like $c\simeq(1-\bt)$ times $\frac pn+\frac qm$ ($\bt\to1$). For $\bo>0$
+there is no such path: at $\bt=0$ the step is $(g_0g_0^\top)^{-p}M(g_0^\top g_0)^{-q}$, not $\polar(M)$, and $\bt\to0$
+leaves the domain $\bo^2<\bt$ of Lemma~\ref{lem:bound} (correction (i) of the brief in matrix form). So (S) at
+$(\bo,\bt)$ and Muon with momentum $\bo$ are two different rules, which Table~\ref{tab:cons} compares for laws with
+$\cA=\cB$: at $(0.9,0.9)$ the two-sided rule has a \emph{larger} first-order bias than Muon with momentum $0.9$ (by
+a factor $1.36$ to $1.48$), as Adam has against signum (note T2, and the last columns of the table: $0.02207$ against
+$0.01169$); at $(0.9,0.99)$ it is $3.5$ to $3.9$ times smaller. \emph{These factors depend on the law}, because
+$a_1/a_2$ differs between the rules. For $2\times2$ the coefficients of $(\cA,\cB)$ are $(-0.004828,0.012805)$ for Muon
+with momentum $0.9$, $(-0.000438,0.012149)$ for (S) at $(0.9,0.9)$ and $(-0.0000119,0.0022615)$ for (S) at $(0.9,0.99)$,
+so the ratio (S)/Muon at $(0.9,0.9)$ is $0.95$ if $\cA=0$, $1.47$ if $\cA=\cB$ and $3.58$ if $\cB=\cA/2$ (third cumulant
+along a multiple of an orthogonal matrix), and at $(0.9,0.99)$ it is $0.18$, $0.28$ and $0.71$ for the same three
+laws (script, review section): neither Muon nor (S) dominates (as in Corollary \emph{compare} of paper~I, Muon has
+directions of skewness without first-order bias). \emph{Trace:} an earlier version said that at fixed $\bo>0$ the bias
+``goes from Muon's ($\bt=0$)'' and ``is not monotone in between''; refuted by the form of the step at $\bt=0$.
 \item \emph{Matrix rules against Adam.} For independent entries the matrix rules divide Adam's bias per entry by a
 dimension factor, which tends to $2mn/(m+n)$ for (S) and to $n$ for (O) as $\bt\to1$: the same ``large matrix''
 mechanism as in paper~I (Corollary \emph{dim}), with other constants. Adam sees only the own cumulants
@@ -464,34 +604,66 @@ all noise laws (the examples of Corollary \emph{compare} of paper~I apply).
 zero of its mean field, $W_b-W_\ast=H^{-1}G^\ast+o(1/b)$ and
 $F(W_b)-F(W_\ast)=\frac1{2b^2\sigma^4}\inner{g}{H^{-1}g}+o(b^{-2})$ with $g=a_1\cA+a_2\cB$, exactly as in paper~I
 (Theorem \emph{state}); for $\bt\to1$ this is $\frac{c^2}{2b^2\sigma^4}(\frac pn+\frac qm)^2\inner{\cB}{H^{-1}\cB}$:
-quadratic in $1-\bt$.
+quadratic in $1-\bt$. The order $(1-\bt)^2$ of the objective error is published as an upper bound for RMSprop
+(diagonal, $\bo=0$): Dereich and Jentzen, arXiv:2608.30382, Theorem 1.1, bound (12) with the term
+$C_1(1-\beta)^2$, for $\beta\in[\frac12,1)$ and $\varepsilon\in[0,1]$ (read on the rendered page 4 by the novelty referee
+and by the editor). What is added here is the matrix rules and the explicit
+constant; the statement is conditional on convergence to the zero, which is open.
 \end{itemize}
 
-\paragraph{Can an exponent cancel the bias? \status{d}} Not at leading order in $1-\bt$ with nonnegative exponents:
+\paragraph{Can an exponent cancel the bias? \status{d}} \emph{Isotropic covariance throughout this paragraph.} Not at
+leading order in $1-\bt$ with nonnegative exponents:
 the coefficient $c(\frac pn+\frac qm)$ vanishes only for $p=q=0$ (momentum SGD). Among the scale-invariant rules
 $p+q=\frac12$ it is linear in $p$ and minimal at the vertex that puts all the whitening on the Gram matrix of the
 \emph{smaller} dimension ($p=\frac12$, $L=\sum u_kg_kg_k^\top\in\R^{m\times m}$ when $m\le n$): $a_2\simeq c/(2\max(m,n))$,
-against $c\,(m+n)/(4mn)$ for (S) and $c/(2\min(m,n))$ for the one-sided rule on the wrong side. So the one-sided
-rule on the small side, which is also the cheapest, has the smallest first-order bias of the family; for $m=n$ the
+against $c\,(m+n)/(4mn)$ for (S) and $c/(2\min(m,n))$ for the one-sided rule on the other side. So, for isotropic
+covariance, the one-sided rule on the small side, which is also the cheapest, has the smallest leading bias of the
+family; for $m=n$ the
 three coincide at leading order (at $\bt\le0.9$, (S) is lower than (O) by $0.6$ to $0.9\%$ for $2\times2$,
 Table~\ref{tab:cons}). Full Kronecker whitening $p=q=\frac12$ doubles the coefficient of (S). A negative exponent on one
 side ($q<0$, e.g.\ $L^{-1}MR^{1/2}$ for $n=2m$) cancels the leading term only, and is not a sensible rule. In the
 grid of Table~\ref{tab:gauss} no pair $(\bo,\bt)$ cancels the bias ($a_1+a_2>0$ and $a_2>0>a_1$ throughout)
 \status{n}.
 
+% BEGIN ANISO TEXT
+ANISOPLACEHOLDER
+% END ANISO TEXT
+
 \begin{proposition}[lagged preconditioner]\label{prop:lag}\status{p}
-Let $L',R'$ be built from the gradients of lags $k\ge1$ only ($L_{t-1},R_{t-1}$ in place of $L_t,R_t$), positive
-definite with $\E[\|L'^{-p}\|\,\|R'^{-q}\|\,\nF{g}]<\infty$, $p,q\ge0$.
+Let $L',R'$ be built from the gradients of lags $k\ge1$ only ($L_{t-1},R_{t-1}$ in place of $L_t,R_t$), almost surely
+positive definite, with $\E[\|L'^{-p}\|\,\|R'^{-q}\|\,\nF{g}]<\infty$ (integrability hypothesis), $p,q\ge0$.
 \textup{(a)} If $\bo=0$, the mean field is $\Phi_{\rm lag}(G)=\E[L'^{-p}\,G\,R'^{-q}]$, and
 $\inner G{\Phi_{\rm lag}(G)}=\E\nF{L'^{-p/2}GR'^{-q/2}}^2>0$ for $G\ne0$: the only zero is $G=0$, for every noise law,
-every batch size and every $\bt$. The bias is exactly zero, not only to first order.
+batch size and $\bt$ \emph{for which the integrability hypothesis holds}. The bias is then exactly zero, not only to
+first order.
 \textup{(b)} The same holds for every $\bo$ if the momentum is applied after the whitening,
 $D_t=\bo D_{t-1}+(1-\bo)L_{t-1}^{-p}g_tR_{t-1}^{-q}$ (the order of operations of ADOPT in the scalar case).
 \end{proposition}
 \begin{proof}
-$g_0=G+\xi_0$ is independent of $(L',R')$, which are functions of the older gradients, and $\E g_0=G$; the stationary
-mean of an exponential average is the mean of its input.
+$g_0=G+\xi_0$ is independent of $(L',R')$, which are functions of the older gradients, and $\E g_0=G$; so
+$\E[L'^{-p}g_0R'^{-q}]=\E[L'^{-p}GR'^{-q}]$, and $\inner G{L'^{-p}GR'^{-q}}=\nF{L'^{-p/2}GR'^{-q/2}}^2$. (b) The
+stationary mean of an exponential average is the mean of its input.
 \end{proof}
+\noindent\emph{Scope of the hypothesis.} It is not innocuous, and the direction is no longer bounded. It fails at
+$\bt=0$ for square matrices, where $L'=g_1g_1^\top$ and $\E[1/\sigma_{\min}(g_1)]$ is infinite (audit referee; Muon is
+excluded). It fails for bounded discrete noise at small $\bt$: if a unit vector $e$ has
+$\pi=\Pr(g^\top e=0)>0$, then with probability $\pi^j$ the $j$ most recent lags miss $e$ and
+$\inner e{L'e}\le\bt^j\sup\|g\|^2$, so $\E\|L'^{-p}\|\ge\mathrm{const}\sum_j(\pi\bt^{-p})^j=\infty$ when $\pi\ge\bt^p$.
+
+\noindent\emph{Prior art: the mechanism is published, and the proposition is not claimed as a new result.} That a
+normalizer independent of the current gradient makes the mean step linear in the mean gradient is the mechanism of
+AdaShift (Zhou et al., arXiv:1810.00143, Section 3.3 and Theorem 5, p.~5: temporal shift) and of ADOPT (Taniguchi et
+al., arXiv:2411.02853, Sections 3.1--3.2, p.~6: $v_{t-1}$ in place of $v_t$ and normalization before the momentum,
+which is variant (b); the same page says that Adam-style momentum with $v_{t-1}$ still fails because $m_t$ is
+correlated with $v_{t-1}$, the qualitative content of the next paragraph) in the scalar case; for matrix
+preconditioners, of the cross-fitted preconditioner of Nayak et al.\ (arXiv:2605.20756, Theorem 1, p.~9, instantiated
+for Shampoo; independence by splitting the batch, not by a time lag); and stochastic Newton methods assume it
+(Bollapragada, Byrd and Nocedal, arXiv:1609.08502, p.~6). These four statements were read on rendered pages by the
+novelty referee and, on the same page images, by the editor. The
+general form of unbiased rules is Hoeffding's (note O1). Specific to this note: the statement for a time-lagged
+Kronecker-factored preconditioner with the (immediate) uniqueness of the zero, and, below, the factor $\bo$
+\status{d} with its simulation and the stale-root count \status{h}.
+
 \noindent\emph{With the momentum applied before the whitening} \status{d}: $D_t=L_{t-1}^{-p}M_tR_{t-1}^{-q}$ keeps the
 coupling of the lags $k\ge1$, $\sum_{k\ge1}w_ku_{k-1}=\bo\,c$: the leading bias is only multiplied by $\bo$ (by
 $\bo^{\ell}$ for a lag $\ell$); simulation below. For a root recomputed every $f$ steps from statistics that include the gradient
@@ -508,34 +680,114 @@ $\bo=0.9$ and the momentum before the whitening, the ratio of $a_2$ to its same-
 $(0.9,0.9)$), $0.8976\pm0.0011$ ((S), $(0.9,0.99)$), $0.8971\pm0.0020$ ((O), $(0.9,0.9)$) and $0.8983\pm0.0013$ ((O),
 $(0.9,0.99)$): the predicted $\bo=0.9$ to within $0.2$ to $0.5\%$, all four below it by $1.3$ to $2.2$ standard errors
 (a correction of relative order $1-\bt$ to the leading count is expected). Part (b) of
-Proposition~\ref{prop:lag} was not simulated.
+Proposition~\ref{prop:lag} was not simulated by the author; the attack referee simulated it (lattice law of
+Section~\ref{sec:num}, $b=1$, $2\times3$, $(0.9,0.9)$, momentum after the whitening): $a_2=0.000033(26)$ for (S) and
+$0.000005(20)$ for (O), against $0.010532(29)$ for the same-time rule (S); and, for the momentum before the whitening,
+ratios $0.8968\pm0.0037$ at $(0.9,0.9)$ and $0.8992\pm0.0015$ at $(0.9,0.99)$ to the same-time rule with common random
+numbers (file \path{adam/results/t6_attack.json}, section \texttt{lag}; printed by this note's report).
 % END LAG TEXT
 
 \paragraph{What this suggests for an algorithm \status{h}.} (1) \emph{Whiten with the previous preconditioner, then
 average}: $D_t=\mathrm{EMA}_{\bo}\big(L_{t-1}^{-p}G_tR_{t-1}^{-q}\big)$ has no bias in the frozen-gradient model
-(Proposition~\ref{prop:lag}), at no cost; it is the matrix form of ADOPT and of the cross-fitted preconditioner of
-Nayak et al.\ (arXiv:2605.20756, as read by the literature agent, note \path{lit_matrix_family_sota.md}, Part A; not
-re-opened here), which treats the coupling term without a formula; ADOPT (arXiv:2411.02853) is quoted in the same note, Section A.2,
-from its abstract only. The price is that the direction is no longer
-bounded (Lemma~\ref{lem:bound} uses that $g_t$ is inside $L_t,R_t$), so heavy-tailed noise needs clipping, and
-$\bt=0$ (Muon) is excluded. (2) With the usual order, the bias is proportional to $c$: take $1-\bt\ll1-\bo$, and
-prefer the one-sided rule on the small side. (3) The lag alone does not help when $\bo$ is close to one. None of
-this has been tested on a training problem here.
+(Proposition~\ref{prop:lag}), at no cost. It is ADOPT's order of operations with a matrix preconditioner, and the
+decoupling of Nayak et al.\ obtained by a time lag instead of cross-fitting; the novelty referee did not find it
+published as a method for Shampoo or one-sided whitening (few queries), and it is untested. The price: the direction
+is no longer bounded (Lemma~\ref{lem:bound} uses that $g_t$ is inside $L_t,R_t$), so heavy-tailed noise needs clipping;
+the mean field need not exist for discrete noise at small $\bt$ (scope of the hypothesis above); $\bt=0$ (Muon) is
+excluded. (2) With the usual order, the leading bias is proportional to $c$: take $1-\bt\ll1-\bo$. Which side to
+whiten is \emph{not} decided by the dimensions alone: for isotropic covariance the smaller Gram matrix has less bias;
+in general compare the two values of \eqref{eq:gencov} on measured moments (in the example above the larger side
+wins). (3) The lag alone does not help when $\bo$ is close to one. None of this has been tested on a training problem
+here. \emph{Caveat (novelty referee).} Published experiments are reported to prefer two-sided to one-sided Shampoo and
+exponents $\frac12$ to $\frac14$ (Eschenhagen et al., as quoted by Li, Dong and Lin, arXiv:2601.07326v4, p.~2; read by
+the novelty referee, not by the editor), choices which by this note carry more first-order bias under isotropic
+covariance: the first-order bias does not explain those rankings.
 
 \section{What is open, and what a verifier should attack}
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt]
 \item \status{o} The law \eqref{eq:law} is formal: no control of the Edgeworth remainder for a functional of
 infinitely many lags, no proof that the zero is unique (the field is not a gradient for $\bt>0$ as far as we know),
-no convergence theorem for the iteration. The numerical evidence is for one noise law with a density.
+no convergence theorem for the iteration. The numerical evidence is for one noise law with a density
+(Table~\ref{tab:sim}) and one lattice law (attack referee, four configurations); in all the zero searches of the note
+and of the referees the Newton or secant iteration started at $G=0$ converged, which says nothing on other zeros.
 \item The expansion \eqref{eq:second} is a long hand computation. Its checks: the scalar reduction to T2's
 formula (which also tests the mixed terms, since $(p,q)=(\frac14,\frac14)$ and $(\frac12,0)$ must agree for
-$m=n=1$, and do), and Table~\ref{tab:gauss}. The split between $\cA$ and $\cB$ at second order rests on the three Hermite
-projections of degree five and on $\E[WAW]$; attack these first.
+$m=n=1$, and do), Table~\ref{tab:gauss}, and the audit referee's exact recomputation of every coefficient, including
+the split between $\cA$ and $\cB$ at second order (reported; Section~\ref{sec:lim}). Its remainder is not controlled.
 \item The simulation shows gaps of a few percent at $b=8$ that shrink at $b=32$; with two batch sizes the $1/b$ decay
-of the gap is plausible, not established.
-\item Lattice noise (paper~II's question) is not addressed: for $\bt>0$ the map is smooth at the scale of the noise
-(H4), which suggests that the law holds for discrete noise in every size, including $1\times1$; open.
-\item Non-isotropic covariance: the law \eqref{eq:law} and the leading term \eqref{eq:fixedb} are written, no closed
-form; the Kronecker-factored case is the natural next step.
+of the gap is plausible, not established; its size and sign depend on the noise law.
+\item Lattice noise (paper~II's question): the first-order law is supported numerically for one lattice law in
+sizes $2\times2$ and $2\times3$ with $\bt\ge0.5$ (attack referee, four configurations), and the leading term in
+$1-\bt$ at $b=1$ for three discrete laws (Section~\ref{sec:lim}); no proof; the $1\times1$ lattice case and $\bt<0.5$
+are untested \status{o}.
+\item Non-isotropic covariance: the law \eqref{eq:law} and the leading term \eqref{eq:gencov} are written, no closed
+form; \eqref{eq:gencov} is tested on one anisotropic law, at $b=1$, $\bt=0.99$; the Kronecker-factored case is the
+natural next step.
 \end{enumerate}
+
+\section{Review log (contradiction phase)}\label{sec:log}
+
+Three referees (audit A1--A9, attack N1--N2, novelty S1--S11 and W1--W6 for its list of wrong citations, in the order
+of its report); all three reports arrived. The editor checked each finding (recomputation, rerun or source) before
+changing the note. One line per finding: verdict, then the change.
+\begin{itemize}[leftmargin=1.4em,itemsep=0pt]
+\item \textbf{A1} (small-side rule stated without isotropy): \emph{valid}. Formula \eqref{eq:gencov} recomputed by
+exact enumeration and the example re-simulated with an independent program (job \texttt{b1}). Claim restricted to
+isotropic covariance in the overview, in Section~\ref{sec:cons} and in the algorithm paragraph; counterexample added;
+trace kept.
+\item \textbf{A2} (``goes from Muon's ($\bt=0$)'' for $\bo>0$): \emph{valid}. Sentence removed, trace kept; (S) against
+Muon($\bo$) presented as a comparison of two rules.
+\item \textbf{A3} (factors against Muon depend on the law): \emph{valid}; ratios recomputed by the report
+($0.95$, $1.47$, $3.58$). Coefficient pairs and range over three laws added; ``neither dominates''; step-size remark.
+\item \textbf{A4} (remainder of \eqref{eq:fixedb}): \emph{valid}. Remainder written additively with a law-dependent
+constant; moment hypothesis declared undetermined; second-law figures added. The referee's own $b=8$ figures come from
+a script outside the repository and are quoted as reported.
+\item \textbf{A5} (shared random numbers, span test, sign at $b=32$): \emph{valid}; correlation $0.99$ and $20$ of
+$24$ negative deviations recomputed by the report. Findings 2 and 3 reworded, a finding on shared streams added.
+\emph{Not done:} a rerun with per-configuration seeds.
+\item \textbf{A6} (Proposition~\ref{prop:lag}: prior art, hypothesis, part (b)): \emph{valid}. Statement conditioned on
+the integrability hypothesis with two failure cases; prior-art paragraph; attack referee's simulation of (b) quoted.
+\item \textbf{A7} ((d) is an identity; size of $a_1$): \emph{valid}. (d) retagged \status{p} with the Laplace-transform
+proof (checked against formula (JT) of note T2); ``the size'' of $a_1$ replaced by the measured $8$ to $38\%$.
+\item \textbf{A8} (scope of Lemma~\ref{lem:bound}, of Proposition~\ref{prop:red}): \emph{partly valid}. Scope and
+pseudo-inverse convention added; Proposition~\ref{prop:red} restricted to $p+q=\frac12$. The referee's statement that
+the sharp bound does not close for (S) is wrong: it follows from $MM^\top\preceq\kappa L$, $M^\top M\preceq\kappa R$ and
+the note's own mixed Schwarz step (new proof of Lemma~\ref{lem:bound}).
+\item \textbf{A9} (prior art of the leading term): \emph{valid}. Prior-art paragraph added (Section~\ref{sec:lim}).
+\item \textbf{N1} (constant of the $O(1-\bt)$ depends on the law at $b=1$; $18\%$ at $\bt=0.99$ for skewed rank-one
+noise): \emph{valid}; figures recomputed from the referee's file; an independent run of the editor on another
+rank-one law gives $4$ to $7\%$. Stated in the overview and in Section~\ref{sec:lim}; the accuracy figures of
+Table~\ref{tab:gauss} are for the Gaussian (large-$b$) constants.
+\item \textbf{N2} (finite-batch gap depends on the law; lattice law supported): \emph{valid}. Paragraph ``Other noise
+laws'' added.
+\item \textbf{S1, S3, S4, S6, S7} (new relative to the literature): accepted as reported, no change; the queries are
+in the referee's report, the editor ran none.
+\item \textbf{S2, W1, W6} (Lemma~\ref{lem:bound} published with a better constant; ``matrix form of H10'' inexact;
+mixed Schwarz inequality unattributed): \emph{valid}; page 16 of arXiv:2601.07326v4 read by the editor. Lemma restated
+with the sharp constant and a self-contained proof for the three rules; credited.
+\item \textbf{S5, W3} (leading term is the classical delta method): \emph{valid}; Theorem A.2 of Wakaki et al.\ read
+by the editor on the rendered page. Prior-art paragraph added. The referee's remark that full $N\times N$ whitening
+would give $\E[z\nF z^2]$ is consistent with formula (A.5) but was not rederived here.
+\item \textbf{S8} (ranking is new; tension with published empirical preferences): accepted; caveat added to the
+algorithm paragraph, source not opened by the editor.
+\item \textbf{S9, W4} (order $(1-\bt)^2$ of the excess loss published for RMSprop): \emph{valid}; page read by the editor;
+citation added.
+\item \textbf{S10, S11, W2} (Proposition~\ref{prop:lag} and the algorithm are published mechanisms): \emph{valid}; the four
+pages read by the editor; see A6. Only the factor $\bo$ and the stale-root count are kept as specific to the note.
+\item \textbf{W5} ($\bo^2<\bt$ in the Adam vector-field papers, unverified): \emph{valid}; the sentence now names the
+theorem as read by the literature agent, with the difference $\varepsilon>0$, and says it was not re-opened.
+\end{itemize}
+\noindent\emph{Still unreviewed or not done.} (i) The Edgeworth remainder over infinitely many lags, the
+identification of $J$ with the derivative under a simultaneous shift, the invertibility of $J_\Sigma$ for general
+$\Sigma$, the uniqueness of the zero and the convergence of the iteration: formal, not attacked beyond simulation.
+(ii) The Gaussian constants of Table~\ref{tab:gauss} were recomputed by the referees on a sample only (nine of the
+$33$ rows; one unresolved tension of $0.08\%$, $2.4$ standard errors, at $2\times3$, (S), $(0,0.5)$). (iii) The rows of
+Table~\ref{tab:sim} were not rerun with independent seeds. (iv) The audit referee's exact check of \eqref{eq:second}
+and its simulations at $b=8,32$ are not reproducible from the repository. (v) The editor's job \texttt{b1} is one
+seed per configuration, $\bt=0.99$ only. (vi) Sources: the editor read ADOPT (p.~6), AdaShift (p.~5), Nayak et al.\ (p.~9), Bollapragada et al.\ (p.~6),
+Dereich--Jentzen (p.~4), Li--Dong--Lin (p.~16) and Wakaki et al.\ (p.~45) only on the page images rendered by the
+novelty referee, not the full texts; not opened by the editor: arXiv:2511.04622 and 2511.06675, Eschenhagen et al.,
+Lemma~12 of Li--Dong--Lin; never opened by anyone: a source for the L\"owner--Heinz inequality, Kano (1995), the full
+text of Fujikoshi (1997). (vii) Heavy-tailed noise, $\varepsilon>0$,
+the boundary $\bo^2\ge\bt$, $m=1$ or $n=1$ beyond $1\times1$, sizes above $3\times5$, and any training problem.
 \end{document}

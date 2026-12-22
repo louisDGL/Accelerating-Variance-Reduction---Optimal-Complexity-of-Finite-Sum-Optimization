@@ -22,6 +22,7 @@ loop `run`, same estimator, same families and tuning protocol `tune`. What is ad
   digits    sklearn digits, 200 passes: Adam(0.7,0.7)-cool, SAGA-Muon and cov-SAGA retuned by the designer's protocol
             with the secondary axis extended past the designer's grid edge (q up to 0.95, delta down to 0.0026).
   trace     B default on MNIST and rotated MNIST (seed 10, iid, 20 passes): agreement rate and eta along the run.
+  lam5x     MNIST, lam = 1e-5: baselines retuned with the secondary axis extended (selection after 40 passes).
   softseed  the paper's softmax instance (rotated and axis-aligned) with other instance draws (seeds 1, 2):
             B default against Adam(0.7,0.7)-cool, cov-SAGA, SAGA-Muon tuned by `tune` (selection after 60 passes),
             300 passes.
@@ -289,6 +290,28 @@ def exp_trace(args):
     P.save(args.out, {"exp": "trace", "traces": out})
 
 
+def exp_lam5x(args):
+    """MNIST, lam = 1e-5 (F_ref = 0.234081502485926: L-BFGS of `lam`, |grad| 1.3e-8): the `lam` run selected
+    Adam(0.7,0.7)-cool at q = 0.85 (top of its grid) and cov-SAGA at delta = 0.0105 (bottom); retune with the
+    secondary axis extended past the edge, selection after 40 passes (the target needs more than 65), 80 passes."""
+    P.setup("mnist")
+    fill(P.G["X"], P.G["y"], 10, 1e-5, 128, "gap", 0.234081502485926, name="mnist-lam1e-05-ext")
+    F = P.families()
+    F["Adam(0.7,0.7)-cool"]["sec"] = ("q", (0.85, 0.9, 0.95))
+    F["SAGA-Muon"]["sec"] = ("q", (0.85, 0.9, 0.95))
+    F["cov-SAGA"]["sec"] = ("delta", (0.0026, 0.0053, 0.0105))
+    rows, rec = [("B default", "iid", dict(B_DEFAULT))], {}
+    with P.make_pool(args.workers) as pool:
+        for nm in ("Adam(0.7,0.7)-cool", "SAGA-Muon", "cov-SAGA"):
+            best, r = P.tune(pool, nm, F[nm], "iid", 40)
+            rec[nm] = dict(selected=best, configurations=r["configurations"], edge=r["edge"], score=r["selected_score"])
+            print(f"[tune] lam1e-5 iid {nm:22s} {r['configurations']} cfgs {json.dumps(best)} "
+                  f"score {r['selected_score']:.3g}{' EDGE' if r['edge'] else ''}", flush=True)
+            rows.append((nm + " (extended grid)", "iid", best))
+        res = confirm(pool, rows, 80)
+    P.save(args.out, {"exp": "lam5x", "confirm": res, "tuning": rec})
+
+
 def exp_softseed(args):
     out = {}
     for seed in (1, 2):
@@ -314,7 +337,7 @@ def report(args):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("cmd", choices=("repro", "finer", "rotmnist", "batch", "softseed", "lam", "digits", "trace", "report"))
+    ap.add_argument("cmd", choices=("repro", "finer", "rotmnist", "batch", "softseed", "lam", "digits", "trace", "lam5x", "report"))
     ap.add_argument("parts", nargs="*")
     ap.add_argument("--workers", type=int, default=len(os.sched_getaffinity(0)))
     ap.add_argument("--out", default="/tmp/adam-study/critic-coord/part.json")
@@ -323,7 +346,7 @@ def main():
     args = ap.parse_args()
     t0 = time.perf_counter()
     {"repro": exp_repro, "finer": exp_finer, "rotmnist": exp_rotmnist, "batch": exp_batch,
-     "softseed": exp_softseed, "lam": exp_lam, "digits": exp_digits, "trace": exp_trace, "report": report}[args.cmd](args)
+     "softseed": exp_softseed, "lam": exp_lam, "digits": exp_digits, "trace": exp_trace, "lam5x": exp_lam5x, "report": report}[args.cmd](args)
     print(f"seconds {time.perf_counter() - t0:.0f}", flush=True)
 
 

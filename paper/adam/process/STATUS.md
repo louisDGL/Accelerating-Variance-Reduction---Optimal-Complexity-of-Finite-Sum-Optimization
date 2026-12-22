@@ -5,8 +5,15 @@ agents are in `BRIEF.md` (same folder). Branch: `adam-generalization`.
 
 ## Questions for the user
 
-None open. For information: the cluster limits jobs during teaching hours; the exact hours were not given, so the
-study assumes that its jobs may run from 18:45 to 07:00. Say so if the real window differs.
+1. **Machine names in four pushed commits (found 2026-12-22, 21:10).** One result file of a prototype
+   (`adam/results/proto_coord.json`) carried, in a field "host", the names of nine workstations of the cluster, in
+   the four commits of this branch made between 20:35 and 20:54 that day. No login and no path are involved. The
+   tip of the branch is clean since the commit of 21:16, and the cause is fixed (pseudonyms, see the Log). The four
+   commits are still in the pushed history: removing them means rewriting the branch and a forced push. This is
+   not done unless you ask for it.
+
+For information: the cluster limits jobs during teaching hours; the exact hours were not given, so the study assumes
+that its jobs may run from 18:45 to 07:00. Say so if the real window differs.
 
 ## State (2026-12-22, 19:50 CET)
 
@@ -263,7 +270,7 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - Not proved according to the author: `eps = 0` with atoms and `beta1 != beta2`; `beta1^2 >= beta2`;
     non-additive noise; rates. The author opened no published source.
 
-### T5, rare events (`paper/adam/notes/t5_rare_events.tex`, 10 pages) — returned 2026-12-22, under attack
+### T5, rare events (`paper/adam/notes/t5_rare_events.tex`, 10 pages) — returned 2026-12-22, superseded by the reviewed entry below
 
 Author's statuses, not yet reviewed. Model: one logit of a rare class of frequency pi, batch size b, lambda = b pi
 occurrences per batch on average, epsilon = 0 unless stated, beta1^2 < beta2; p_eq is the probability at which Adam's
@@ -617,6 +624,71 @@ gradient; nonincreasing steps with sum eta = infinity and sum eta^(1+alpha) fini
   attack); Barakat and Bianchi, Gadat and Gavra, Défossez et al. (opened by nobody); Theorems B and D have
   numerical checks only in the referees' reports (dynamic runs within 1 to 1.6 standard errors).
 
+### T5, rare events (`paper/adam/notes/t5_rare_events.tex`, 17 pages) — reviewed 2026-12-22
+
+Review: proof audit (13 findings), numerical attack (5), prior art (17 verdicts, 7 corrections), editor, last
+checker. All findings valid (two partly) and repaired; none of the statements tagged proved was found wrong. Model:
+one logit of a softmax, the other logits frozen; gradient g = p - K/b with K the number of occurrences of the class
+in a batch of size b, independent across steps; lambda = b pi occurrences per batch; eps = 0 unless stated;
+kappa = (1-beta2)/lambda; rho = p_eq/pi, where p_eq is the zero of the mean field at frozen p.
+
+- **What it says in plain terms (numerical, high; one logit, others frozen).** Adam under-predicts a rare class by
+  10 % when the class appears fewer than 2.6 to 5.0 times (1-beta2) per batch (about 5(1-beta2)), by 50 % at 0.67 to
+  0.99 times (1-beta2), by 90 % at 0.31 to 0.45 times (1-beta2) (b = 512). For beta2 = 0.999 the 10 % level is a
+  frequency of about 1e-5 at b = 512. Consistent with 10 C of note T2 and with the order of magnitude of
+  Proposition rare of O1.
+- **The iteration follows the frozen-p zero (numerical, high; added by the audit and the attack).** One logistic
+  logit, b = 512: the geometric mean of p/pi equals the mean-field zero within 0.92 to 1.08 at eta = 1e-3 for 11
+  settings, from rho = 0.90 down to 1.9e-7 (0.99 to 1.04 for the seven settings with rho above 0.15). Relaxation
+  time near the rest point about 1/(eta sqrt(lambda)). The arithmetic time average of p is above the zero by a factor
+  1.00 to 1.5 for eta/lambda <= 0.5.
+- **Lemma DU, Proposition poisson (proved, high).** phi = D - U with explicit ranges; Poisson limit at fixed lambda
+  with an explicit error; corrections proportional to 1/b within 1.3 % for b >= 8 (numerical).
+- **Scaling law (identity proved and known; limit derived, medium).** E(1+V)^(-1/2) = (1 - kappa/2) E V^(-1/2) for
+  Poisson shot noise (a consequence of the perpetuity equation of the Dickman law: published), hence in the limit
+  lambda -> 0, beta2 -> 1 at fixed kappa, rho = (1 - kappa/2)_+ for random arrivals, against 1 - kappa/4 + ... for
+  the periodic arrivals of Kar (arXiv:2609.37535). The limit is approached slowly near kappa = 2 (error of order
+  lambda^(1/kappa - 1/2), heuristic): nothing collapses at kappa = 2 for usable beta2 (rho = 0.12 to 0.18 there).
+  For renewal arrivals with gap T (derived, high): rho = (kappa/2)/(E e^(kappa T/2) - 1); to first order
+  1 - rho ~ (kappa/4)(1 + CV_T^2), which needs an exponential moment of T (hypothesis added by the last checker).
+  The factor two between random and periodic arrivals is the inspection paradox.
+- **Integrability threshold (proved, high).** E v^(-1/2) is finite at p = 0 if and only if P(K = 0) < sqrt(beta2).
+- **Theorem rare and Lemma exist (proved, high).** Below the threshold, for lambda small a zero exists and every zero
+  satisfies explicit two-sided bounds: ln rho = (l/(2 lambda_P)) ln(lambda S) + ln(sqrt(1-beta2)/lambda) + O(1),
+  with l = ln(1/beta2), lambda_P = -ln P(K=0), for beta1 < sqrt(beta2): the class probability collapses faster
+  than any power of lambda. The constant (derived, high; Poisson counts): confirmed to about 1e-4 by extrapolation
+  at four new pairs by the attack; slow to reach at small beta2 (example (0.3, 0.1)). Uniqueness of the zero: open.
+- **Epsilon (proved, high).** rho -> b eps S_eps as lambda -> 0 for eps > 0: a floor; its relevance is heuristic.
+- **All logits trained (Proposition softmax: derived, high; numerical).** The rest point solves phi_i(p_i) = c for
+  every class with sum p_i = 1. On a 249-class design (b = 16), c = 0.047 and the geometric means match within
+  0.7 %: classes that the one-logit table puts 23 % below their frequency end 7 % above it, and classes beyond the
+  threshold sit 3.2 times higher than the table. So the one-logit tables are the case c = 0 and do not describe a
+  trained softmax unless the biased classes carry negligible mass. This supports (heuristic, not reproduced) the
+  positive bias that Kar reports. One design only; no Zipf vocabulary.
+- **Remedies (frozen-p formulas proved; iteration numerical).** Dividing each gradient by a second moment that does
+  not contain it (the order of ADOPT, arXiv:2411.02853) is exactly unbiased at frozen p, and the delayed
+  denominator m_t/sqrt(v_{t-1}) keeps a fraction beta1 of the bias (Proposition delayed, proved). In the iteration
+  these rest points are reached only for eta << lambda rho: the ADOPT order over-predicts by about 0.5 eta/lambda in
+  ln p and has excursions to p of order one for eta >= lambda (time average of p about 0.12 at eta = lambda,
+  lambda = 0.01). AMSGrad is SGD with step eta/sqrt(running maximum of v): unbiased from a start near pi, and still
+  15 times too high after 3e6 steps from p0 = 0.5. An eps-free centred second moment is worse than Adam; AdaBelief
+  as published gives p/pi = 0.82 in one setting. An offset from the first-order law removes the bias in the
+  frequent regime and overshoots in the rare one. **No remedy wins in every respect.** The first version's ranking
+  (ADOPT order first) holds only as eta/lambda -> 0; Coupled Adam and SGD on the bias (both in Kar) are not analysed.
+- **Novelty (prior-art lens; Kar read on rendered pages 3-5 and 7).** Published: periodic arrivals in closed form,
+  the rule of thumb kappa > 1, the collapse for kappa >= 2 seen numerically, the remedies beta2 up, batch up,
+  AMSGrad (Kar); random rare events and the wrong-signed step (Reddi et al.); the decorrelation idea (ADOPT,
+  AdaShift); the Dickman identity; the inspection paradox. Not found in print: the super-exponential law of the rare
+  regime with two-sided bounds and its constant; the exact criterion P(K=0) < sqrt(beta2); the scaling function
+  (1 - kappa/2)_+ for random arrivals as a statement about Adam (its limit passage is derived, not proved); the eps
+  floor b eps S_eps; the exact mean field of the delayed denominator; the softmax condition phi_i = c; the
+  thresholds for random arrivals.
+- **Applied after the final check (by the orchestrator).** Seven points of wording or rounding listed by the last
+  checker (see the note's review log).
+- **Still unreviewed.** The editor's additions were read by the last checker only (Lemma exist, the renewal
+  scaling function, the clumped-count remark, Proposition softmax); the iteration was simulated at one batch size
+  and at most three settings per rule; no weight decay, schedule, bias correction or shared parameters.
+
 ## Plan
 
 Each phase is one or two waves of agents (at most about ten at a time), followed by a commit. A result enters the
@@ -702,3 +774,5 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 21:11. Contradiction of T3 ended: no statement tagged proved was refuted; Theorem A (first-order law of Adam's rest point under lattice noise, eps = 0) stands, conditional on three results of paper II, and its core was not found in print; Theorem B restated for beta1 <= beta2; three over-statements on the visibility of the lattice and on sampling without replacement withdrawn.
 - 2026-12-22 21:18. Contradiction of T1 ended: no proof found wrong (Proposition pot, Theorems A to D); a lemma and a corollary added for symmetric noise; the scope of the several-zero examples corrected (an example at beta2 = 1e-4 found by the attack; first targeted search invalid and redone); prior art rescoped (convergence for eps > 0 and bounded data is published; the potential at beta1 = beta2 and the eps = 0 convergence theorems were not found in print).
 - 2026-12-22 21:18. Machine names: one result file committed in four earlier commits of this branch carried workstation names in a field "host". Since this commit every such field holds a pseudonym (`adam/tools/hostlabel.py`), the commit script checks every machine name known to the scheduler, and the harness and the prototype write pseudonyms. The earlier commits are unchanged (rewriting them needs a forced push, which is the user's decision).
+- 2026-12-22 21:29. Contradiction of T5 ended: no proved statement wrong; the rare-regime law, the threshold and the scaling function stand; the remedies are rescoped (the unbiased order of ADOPT needs a step small against the class frequency; AMSGrad is slow from a far start); with all logits trained the rest point solves phi_i = c, which lifts every class (the one-logit tables are the case c = 0).
+- 2026-12-22 21:29. Orchestrator's scout, stage 4 (MNIST, one seed, 20 passes, unreviewed; stage 2 did not finish within its time limit and is replaced by this lighter stage): a curvature metric read in the table (class blocks p(1-p) x x^T on 6000 samples, rebuilt at every pass) reaches 1e-6 in 18 passes with independent batches and 16 with a permutation per pass, against 20 for the covariance metric, and only at the largest damping and the smallest step of the grid (tau = 1e-2, step 0.0625); with tau = 1e-3 every step stalls or diverges; one shared block for all classes gives 20. So the exact curvature is not the lever on this problem: the noise in the weak directions is. The designs of the panel (low-rank metric, curvature sampling) go another way.

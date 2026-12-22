@@ -28,6 +28,7 @@ TARGETS = (1e-3, 1e-6, 1e-9)              # relative gaps of the protocol (Secti
 HEADLINE = 1e-6
 BUDGET = 100                              # passes (Section 4)
 CERT_FACTOR = 100.0                       # a target is reportable if cert <= target * (f0 - fref) / 100
+REMEAN_PASSES = 1                         # the table mean of saga_run is recomputed every REMEAN_PASSES passes
 LAMS = ("main", "ill")
 TRACKS = ("scaled", "raw")
 
@@ -394,15 +395,17 @@ def saga_run(prob, cfg, seed, rec, step, b=128, order="iid", remean=True):
     t is the number of updates already made; info = {"idx", "new", "old" (residuals of the batch, new and from the
     table), "passes" (component gradients / n before this update, as a float: (n + t b)/n for full batches),
     "mean" (the table mean, read only), "R" (the table, read only), "b", "cfg", "prob"}.
-    remean: the table mean is recomputed from the table at the end of every pass (every round(n/b) updates; an
-    incremental mean drifts by rounding); remean=False is the exact arithmetic of n3_mnist.py.
+    remean: the table mean is recomputed from the table every REMEAN_PASSES passes (every round(n/b) updates for
+    one pass; not charged in passes, its time is counted); remean=False is the exact arithmetic of n3_mnist.py
+    (incremental mean only). Measured on MNIST, 65 passes: the incremental mean is off by 9e-16 in Frobenius norm
+    after 30,000 updates, and the recomputation every pass adds 26 % (SAGA-Muon) to 38 % (SAGA) to the loop time.
     Returns the final iterate."""
     n, K, d, lam = prob.n, prob.K, prob.d, prob.lam
     W = np.zeros((K, d))
     R = prob.full_residuals(W)
     mean = prob.full_backproject(R) / n
     rec.note_memory(n * K + K * d)                    # the table and its mean
-    period = max(1, round(n / b))
+    period = max(1, round(n / b)) * REMEAN_PASSES
     state, t = {}, 0
     stream = batches(prob, seed, b, order)
     info = {"mean": mean, "R": R, "b": b, "cfg": cfg, "prob": prob}
