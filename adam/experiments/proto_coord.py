@@ -293,6 +293,20 @@ def run(task):
         up, down = math.exp(a * (1 - pstar)), math.exp(-a * pstar)
         prev = np.zeros((K, d))
         beta = cfg.get("beta", 0.7)
+    if kind == "pprop":                # Rprop at the pass level, on the sign of the table mean (see the design note)
+        s2 = G["s2"]
+        inv = np.zeros(d)
+        np.divide(1.0, np.sqrt(s2), out=inv, where=s2 > 0)
+        d0 = cfg.get("d0", d ** -0.5)
+        dmax = cfg.get("dmax", d ** -0.5)
+        Delta = np.broadcast_to(d0 * inv[None, :], (K, d)).copy()
+        Dmax = dmax * inv[None, :]
+        glr = d0
+        up, down = cfg.get("up", 1.2), cfg.get("down", 0.5)
+        every = max(1, round(cfg.get("T", 1.0) * n / b))
+        sprev = np.sign(mean + lam * W)
+        beta = cfg.get("beta", 0.7)
+        st["m"], st["v"] = np.zeros((K, d)), np.zeros((K, d))
     period = max(1, round(n / b))
     trace, tr_rows = ([0, 0] if cfg.get("trace") else None), []
     grads, steps = n, 0
@@ -357,6 +371,12 @@ def run(task):
             else:
                 raise ValueError(cfg["dir"])
             prev = sg
+        elif kind == "pprop":
+            step = Delta if cfg.get("scope", "coord") == "coord" else glr * inv[None, :]
+            if cfg.get("dir", "adam") == "adam":
+                S = gauge(step * adam_ratio(st, omega, steps + 1, beta, beta))
+            else:
+                S = gauge(step * np.sign(omega))
         else:
             raise ValueError(kind)
         if kind == "diag" and cfg["D"] != "std":
@@ -371,6 +391,20 @@ def run(task):
         W -= S
         steps += 1
         grads += bb
+        if kind == "pprop" and steps % every == 0:           # compare the signs of the table gradient, T passes apart
+            sg = np.sign(mean + lam * W)
+            ag = sg * sprev
+            if cfg.get("scope", "coord") == "coord":
+                Delta *= np.where(ag > 0, up, np.where(ag < 0, down, 1.0))
+                np.minimum(Delta, Dmax, out=Delta)
+            else:
+                nz = np.count_nonzero(ag)
+                f = np.count_nonzero(ag > 0) / max(nz, 1)
+                glr = min(glr * up ** f * down ** (1 - f), dmax)
+            if trace is not None:
+                trace[0] += np.count_nonzero(ag > 0)
+                trace[1] += np.count_nonzero(ag)
+            sprev = sg
         if kind == "diag" and cfg["D"] != "std" and steps % period == 0:
             Dstep = Dsum / n + (lam if cfg["D"] == "H" else 0.0)
         if grads >= nxt:
@@ -403,7 +437,7 @@ def run(task):
            "us_per_update": 1e6 * elapsed / max(steps, 1), "points": pts}
     if tr_rows:
         out["trace"] = tr_rows
-    if kind == "rprop" and cfg.get("scope", "coord") == "coord":
+    if kind in ("rprop", "pprop") and cfg.get("scope", "coord") == "coord":
         act = Delta[:, G["s2"] > 0] * np.sqrt(G["s2"][G["s2"] > 0])[None, :]
         out["delta_quantiles"] = [float(v) for v in np.quantile(act, [0.05, 0.5, 0.95])]
     return out
@@ -414,7 +448,8 @@ def pass_to(points, target):
 
 
 # ------------------------------------------------------------------ method families and grids
-RPROP_DEFAULT = dict(kind="rprop", scope="coord", dir="sign", a=0.1, pstar=0.65)
+RPROP_DEFAULT = dict(kind="rprop", scope="coord", dir="sign", a=0.0125, pstar=0.53)     # after rounds 1-2 on MNIST
+PPROP_DEFAULT = dict(kind="pprop", scope="global", dir="adam", beta=0.7, up=1.2, down=0.5, T=0.25)   # after round 3
 
 
 def families():
@@ -430,7 +465,10 @@ def families():
                          sec=("delta", (1e-3, 1e-2, 1e-1))),
         "diagG-SAGA-p0.5": dict(cfg=dict(kind="diag", D="G", p=0.5), axis="lr", base=0.02 / sm,
                                 sec=("delta", (0.0, 1e-3, 1e-1))),
-        "SAGA-Rprop": dict(cfg=dict(RPROP_DEFAULT), axis="a", base=None, sec=("pstar", (0.55, 0.65, 0.75))),
+        "SAGA-Rprop": dict(cfg=dict(RPROP_DEFAULT), axis="a", base=None, sec=("pstar", (0.51, 0.53, 0.55, 0.65)),
+                           steps_axis=[0.0125, 0.05, 0.2], default=RPROP_DEFAULT),
+        "SAGA-Rprop-pass": dict(cfg=dict(PPROP_DEFAULT), axis="T", base=None, sec=("down", (0.35, 0.5, 0.7)),
+                                steps_axis=[0.125, 0.25, 0.5, 1.0], default=PPROP_DEFAULT),
     }
     return F
 
@@ -457,12 +495,13 @@ def score_grid(pool, cfgs, sampling, passes=TUNE_PASSES, seeds=TUNE_SEEDS, cache
     return cache
 
 
-def tune(pool, name, fam, sampling):
+def tune(pool, name, fam, sampling, tp=TUNE_PASSES):
     """Coarse scan, ratio-2 grid of 12, edge extension, sqrt(2) refinement. Returns the selection and the record."""
     axis, sec = fam["axis"], fam["sec"]
     rec = {"coarse": [], "grid": [], "configurations": 0}
-    if name == "SAGA-Rprop":
-        centre, steps_axis = 0.1, [0.05, 0.1, 0.2, 0.4]
+    own = "steps_axis" in fam                      # the two designs of this note: fixed grids, no coarse scan
+    if own:
+        steps_axis = fam["steps_axis"]
     else:
         mid = {sec[0]: sec[1][1]} if sec else {}
         coarse = [with_(fam["cfg"], **{axis: float(fam["base"] * 4.0 ** k)}, **mid) for k in range(-4, 5)]
@@ -475,10 +514,10 @@ def tune(pool, name, fam, sampling):
     cache = {}
     cfgs = [with_(fam["cfg"], **{axis: float(v)}, **s) for v in steps_axis for s in secs]
     for rnd in range(3):
-        score_grid(pool, cfgs, sampling, cache=cache)
+        score_grid(pool, cfgs, sampling, passes=tp, cache=cache)
         best = min(cfgs, key=lambda c: cache[key(c)])
         vals = sorted({c[axis] for c in cfgs})
-        if rnd == 2 or name == "SAGA-Rprop" or not sec:
+        if rnd == 2 or own or not sec:
             break
         if best[axis] == vals[0]:
             new = [vals[0] / 4, vals[0] / 2]
@@ -487,10 +526,10 @@ def tune(pool, name, fam, sampling):
         else:
             break
         cfgs += [with_(fam["cfg"], **{axis: float(v)}, **s) for v in new for s in secs]
-    if sec or name == "SAGA-Rprop":
+    if sec or own:
         refine = [with_(best, **{axis: float(best[axis] * f)}) for f in (2 ** -0.5, 2 ** 0.5)]
         cfgs += refine
-        score_grid(pool, cfgs, sampling, cache=cache)
+        score_grid(pool, cfgs, sampling, passes=tp, cache=cache)
         best = min(cfgs, key=lambda c: cache[key(c)])
     rec["grid"] = [[c, cache[key(c)]] for c in cfgs]
     rec["configurations"] = len(cfgs)
@@ -527,8 +566,9 @@ def bench(args):
     setup(args.problem, a9a=args.a9a, scale_seed=args.scale_seed)
     passes = args.passes
     F = families()
-    names = [m for m in F if not args.methods or m in args.methods.split(",")]
+    names = [m for m in F if not args.methods or m in args.methods.split("+")]
     samplings = args.samplings.split(",")
+    G["setup"]["tune_passes"] = args.tune_passes
     res = {"problem": args.problem, "scale_seed": args.scale_seed, "setup": G["setup"], "passes": passes,
            "tuning": {}, "confirm": {}, "timing": {}, "host": os.uname().nodename.split(".")[0]}
     t00 = time.perf_counter()
@@ -536,14 +576,15 @@ def bench(args):
         sel = {}
         for sp in samplings:
             for name in names:
-                best, rec = tune(pool, name, F[name], sp)
+                best, rec = tune(pool, name, F[name], sp, args.tune_passes)
                 sel[(name, sp)] = best
                 res["tuning"][f"{name}|{sp}"] = rec
                 print(f"[tune {time.perf_counter() - t00:6.0f}s] {args.problem} {sp:4s} {name:20s} "
                       f"{rec['configurations']:3d} cfg  best {json.dumps(best)}  score {rec['selected_score']:.3g}"
                       f"{'  EDGE' if rec['edge'] else ''}", flush=True)
-            if "SAGA-Rprop" in names:
-                sel[("SAGA-Rprop [default]", sp)] = dict(RPROP_DEFAULT)
+            for name in names:
+                if "default" in F[name]:
+                    sel[(name + " [default]", sp)] = dict(F[name]["default"])
         labels = list(sel)
         tasks = [(sel[k], s, passes, k[1], True) for k in labels for s in SEEDS]
         out = pool.map(run, tasks, chunksize=1)
@@ -604,7 +645,17 @@ for _p in (0.53, 0.55):
 for _p in (0.55, 0.6, 0.65, 0.7):
     EXPLORE2.append(dict(kind="rprop", scope="global", dir="adam", beta=0.7, a=1.6, pstar=_p, agree="mom"))
 EXPLORE2.append(dict(kind="rprop", scope="global", dir="adam", beta=0.7, a=1.6, pstar=0.55, dmax=1.0))
-PRESETS = {"r1": EXPLORE, "r2": EXPLORE2}
+# round 3: the control moved to the pass level (signs of the table mean, T passes apart)
+EXPLORE3 = []
+for _sc in ("coord", "global"):
+    EXPLORE3.append(dict(kind="pprop", scope=_sc, dir="sign", up=1.2, down=0.5, T=1.0))
+    for _u, _dn in ((1.2, 0.5), (1.1, 0.7), (1.5, 0.5), (1.2, 0.7)):
+        for _T in (1.0, 0.25):
+            EXPLORE3.append(dict(kind="pprop", scope=_sc, dir="adam", beta=0.7, up=_u, down=_dn, T=_T))
+for _d0 in (1.0 / 784, 0.01, 0.1):
+    EXPLORE3.append(dict(kind="pprop", scope="coord", dir="adam", beta=0.7, up=1.2, down=0.5, T=1.0, d0=_d0,
+                         dmax=max(_d0, 784 ** -0.5)))
+PRESETS = {"r1": EXPLORE, "r2": EXPLORE2, "r3": EXPLORE3}
 
 
 def explore(args):
@@ -700,6 +751,7 @@ def main():
     ap.add_argument("--scale-seed", type=int, default=None)
     ap.add_argument("--extra", default="")
     ap.add_argument("--preset", default="r1")
+    ap.add_argument("--tune-passes", type=float, default=TUNE_PASSES)
     ap.add_argument("--fresh", action="store_true")
     args = ap.parse_args()
     {"explore": explore, "bench": bench, "merge": merge, "report": report}[args.cmd](args)

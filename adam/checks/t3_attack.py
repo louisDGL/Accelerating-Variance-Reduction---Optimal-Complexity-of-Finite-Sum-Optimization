@@ -396,6 +396,48 @@ def mode_wor(A):
     RES["wor"] = out
 
 
+def mode_wor2(A):
+    """Is the agreement with C (n-2b)/(n-2) at n = 300, b = 30 (7e-5) beyond the size of the second-order term?
+    Compare residues b = 29..33 without replacement, and the same b with replacement."""
+    out = []
+    C = gauss_C(0.0, 0.5)[0]
+    for b in (27, 28, 29, 30, 31, 32, 33, 60, 61, 62):
+        zw, _ = zero_bG(b, 0.0, 0.5, law=wor_law(300, b), center=0.0, width=0.5, nscan=6)
+        zr, _ = zero_bG(b, 0.0, 0.5, center=C, width=0.3, nscan=7)
+        law1 = C * (300 - 2 * b) / 298
+        law2 = C * (300 - 2 * b) / 300
+        out.append({"b": b, "wor": zw[0], "wr": zr[0], "law_n-2": law1, "law_n": law2})
+        say("wor2: b=%d  without repl. bG*=%.5f (vs (n-2b)/(n-2): %+.1e, vs (n-2b)/n: %+.1e) | with repl. bG*-C=%+.1e" % (
+            b, zw[0], zw[0] - law1, zw[0] - law2, zr[0] - C))
+    RES["wor2"] = out
+
+
+def skew_law(b, k, cut=1e-24):
+    """Batch mean of b samples in {-1, k} with P(k) = 1/(k+1): sigma^2 = k, kappa_3 = k(k-1), span k+1."""
+    K = np.arange(b + 1)
+    p = binom.pmf(K, b, 1.0 / (k + 1))
+    keep = p > cut
+    return ((k + 1.0) * K[keep] - b) / b, p[keep] / p[keep].sum()
+
+
+def mode_skew(A):
+    """Strongly skewed two-point lattice law (k = 99: h/sigma = 10.05, (h/2 pi sigma)^2 = 2.56, M/sigma = 9.95),
+    infinite memory, beta1 = 0: residue (phase of b/(k+1)) effects at b ~ 3e4 for beta2 = 0.5, 0.1, 0.01."""
+    out = []
+    k = 99
+    for b2 in (0.5, 0.1, 0.01):
+        C = gauss_C(0.0, b2)[0]
+        target = C * (k - 1.0)                       # C kappa_3 / sigma^2
+        vals = []
+        for b in (30000, 30025, 30050, 30075, 30100):
+            z, _ = zero_bG(b, 0.0, b2, law=skew_law(b, k), center=target, width=0.5 * target + 2.0, nscan=9)
+            vals.append(z[0] - target)
+            out.append({"k": k, "b2": b2, "b": b, "bG": z, "target": target})
+        say("skew: k=%d beta2=%g  C kappa3/sigma^2=%.5f  bG*-target at b=30000+{0,25,50,75,100}: %s  spread %.3e (rel. %.1e)" % (
+            k, b2, target, " ".join("%+.3e" % v for v in vals), max(vals) - min(vals), (max(vals) - min(vals)) / target))
+    RES["skew"] = out
+
+
 def _stationary_v(rng, n, G, b, b2, nlag):
     x = (3.0 * rng.binomial(b, 1 / 3, size=(n, nlag)) - b) / b
     u = (1 - b2) * b2 ** np.arange(nlag)
@@ -519,7 +561,11 @@ def main():
         if os.path.exists(OUT):                 # merge: other modes may have been written by another process
             with open(OUT) as fh:
                 old = json.load(fh)
-        old.update(RES)
+        for key, val in RES.items():
+            if isinstance(val, dict) and isinstance(old.get(key), dict):
+                old[key].update({str(kk): vv for kk, vv in val.items()})
+            else:
+                old[key] = val
         with open(OUT, "w") as fh:
             json.dump(old, fh, indent=1, default=float)
 

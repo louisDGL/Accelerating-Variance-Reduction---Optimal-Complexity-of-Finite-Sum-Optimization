@@ -263,6 +263,31 @@ Status of every entry until Phase 2: **unreviewed** (the author's own tags and c
   - Not proved according to the author: `eps = 0` with atoms and `beta1 != beta2`; `beta1^2 >= beta2`;
     non-additive noise; rates. The author opened no published source.
 
+### T5, rare events (`paper/adam/notes/t5_rare_events.tex`, 10 pages) — returned 2026-12-22, under attack
+
+Author's statuses, not yet reviewed. Model: one logit of a rare class of frequency pi, batch size b, lambda = b pi
+occurrences per batch on average, epsilon = 0 unless stated, beta1^2 < beta2; p_eq is the probability at which Adam's
+mean step vanishes, and kappa = (1 - beta2)/lambda.
+
+- Proved (author): the mean field is a push down by quiet steps minus a push up by occurrences; it depends on lambda
+  only as b grows (Poisson limit, explicit bound); in the limit lambda -> 0, beta2 -> 1 at fixed kappa, random
+  arrivals give p_eq/pi = (1 - kappa/2)_+ (the identity behind it is proved, the limit is derived), against
+  1 - kappa/4 for periodic arrivals (Kar): the factor two is the extra second moment that an occurring step sees.
+- Proved (author): collapse threshold, E v^(-1/2) finite iff P(no occurrence in a batch) < sqrt(beta2) (kappa = 2 in
+  the limit); two-sided bounds in the rare regime, with ln(p_eq/pi) = (l/(2 lambda)) ln(lambda S) + ln(sqrt(1-beta2)/
+  lambda) + O(1), l = ln(1/beta2): the leading order of lead H11; the closed form of H11 is too high by a factor 2.4
+  to 4.3 (derived constant, confirmed numerically to about 0.1 % at beta2 = 0.95).
+- Proved (author): with epsilon > 0, p_eq/pi tends to b epsilon S_eps as lambda -> 0 (a floor).
+- Remedies, ranked for this problem (author): normalizing each gradient by the second moment of the past before
+  averaging (the ADOPT order) is exactly unbiased (proved); AMSGrad is unbiased once its maximum freezes (derived);
+  beta2 -> 1 leaves a bias (1-beta2)/(2 lambda); a second moment delayed by one step keeps a fraction beta1 of the
+  bias; an offset computed from the first-order law overshoots when the class is rare; beta1 = beta2 does not help;
+  centring the second moment (AdaBelief style) has no rest point when the class is rare (derived, not simulated).
+- Thresholds at b = 512, epsilon = 0, in units of 1 - beta2: the class is under-predicted by 10 % when its frequency
+  per batch is 2.6 to 5.0, by 50 % at 0.67 to 0.99, by 90 % at 0.31 to 0.45.
+- Checks: 13 zeros of N1 reproduced to 2e-4 with an independent evaluator; 12 direct simulations within 1.8 standard
+  errors.
+
 ## Reviewed results
 
 Each entry is written after the contradiction of a note has ended: the referees' findings were adjudicated by an
@@ -410,3 +435,4 @@ may run outside 18:45-07:00). At 19:30 on 2026-12-22: six jobs running (five of 
 - 2026-12-22 20:09. T1 returned (convergence): wave 1 is complete. Contradiction of T1 launched (five agents).
 - 2026-12-22 20:15. Contradiction of O1 ended: theorem proved, but for bounded rules it is Hoeffding (1977, Thm 2A); two false sentences removed; four statements added by the editor and checked. Public datasets for the benchmark fetched by `adam/tools/get_data.py` (13 LIBSVM sets, kept out of the repository).
 - 2026-12-22 20:21. Review of N2 ended: negative verdict on table-fed Adam steps confirmed on the paper's instances; the "unexplained stall" was a horizon effect; ratios and scopes corrected.
+- 2026-12-22 20:28. T5 returned (rare events with random arrivals: exact scaling law 1 - kappa/2, collapse threshold, remedies). Its contradiction is launched (five agents).

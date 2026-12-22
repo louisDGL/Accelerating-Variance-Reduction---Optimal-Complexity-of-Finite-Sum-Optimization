@@ -56,19 +56,20 @@ test instances, so the theorem certifies the mechanism, not the speed. \status{p
 $\epsilon=0$ and no bias correction the rescaled state is a time-homogeneous Markov chain (Proposition~\ref{prop:scale}).
 \status{o} The floor of a
 constant learning rate is exactly proportional to $\eta^2$ in law \emph{if} that chain has an attracting stationary law
-(not proved); proved are the upper bound $O(\eta^2)$ and $\eta$-free laws for starts scaled with $\eta$. Along a
+(not proved); proved are the upper bound $O(\eta^2)$ (bounded ages) and $\eta$-free laws for starts scaled with $\eta$. Along a
 geometric cooldown the mean squared error is $O(\eta_t^2)$ iff the rescaled chain has bounded
 second moments, which Theorem~\ref{thm:adam}~(c) proves for slow cooldowns and bounded ages; a critical cooldown
 is \status{o}.
 \item \status{p} With $v$ replaced by the raw per-sample second moments stored in the table,
 $V=(R\circ R)^\top(X\circ X)/n$: $V_t$ tends to the empirical Fisher diagonal $V_\ast$ at $W_\ast$ \emph{whenever the table
-converges to $W_\ast$}, and $V_\ast>0$ iff no output--feature pair is interpolated (Proposition~\ref{prop:raw}~(a), (b));
+converges to $W_\ast$}, and $V_{\ast,kj}>0$ iff some sample with $x_{ij}\ne0$ has a nonzero residual in output $k$ at $W_\ast$
+(Proposition~\ref{prop:raw}~(a), (b));
 frozen, the method is SAGA in a fixed metric with the rate of Bach's Proposition~5.9 (Proposition~\ref{prop:raw}~(c), by a
 change of variables). \status{d} For the metric refreshed along the run, the convergence of the table (hence of $V_t$)
 is not proved. \status{d} The power $1$, not Adam's $1/2$, mimics the Hessian diagonal (Bartlett identity; published, Section~\ref{sec:raw}).
 \item \status{n} On the six instances of the paper the tested diagonal families (Fisher or Hessian diagonal, power $1/2$ or $1$,
 best floor or damping) improve the per-sample condition number by a factor of at most $1.09$ ($1.06$ on least squares),
-a diagonal metric optimized directly by $1.14$ to $1.22$ on the rotated least-squares instances (a local optimum: the best
+a diagonal metric optimized directly improves it by $1.14$ to $1.22$ on the rotated least-squares instances (a local optimum: the best
 diagonal metric does at least that well);
 the feature-covariance metric improves it by up to $162$. The instances have Haar-rotated features; on axis-aligned
 twins the diagonal metrics of power $1$ come within a factor $2.5$ of the covariance metric (ls-cond: $88$--$111$
@@ -76,11 +77,11 @@ against $45$, identity $7297$), the Hessian diagonal of power $1$ even beats it 
 $416$, $643$ against $651$), and the power $\frac12$ is up to $4.5$ times worse than the power $1$
 (Table~\ref{tab:kappa}). On ls-cond (axis), at the best step of a factor-$2$ grid, SAGA reaches $6\cdot10^{-7}$ in
 relative squared distance after 100 passes (three seeds), SAGA in the metric read off the table (power $1$, refreshed
-once per pass) the rounding level ($3\cdot10^{-30}$); this is the gain of feature scaling (folklore), and on rotated
+once per pass) the rounding level ($5\cdot10^{-31}$); this is the gain of feature scaling (folklore), and on rotated
 features the table metric loses to tuned SAGA.
 \item \status{n} Constant learning rate, $\epsilon=0$, small least-squares instance ($n=40$): the floor of $\nF{W-W_\ast}^2$ is
-$36$--$42\,\eta^2$ for $(0.9,0.99)$ and $(0.9,0.9)$ and $91\,\eta^2$ for sign steps (pooled medians over $48$ chains,
-$95\%$ intervals within $\pm1.3$; the same at $\eta=10^{-2}$ and $10^{-3}$), so momentum and a second moment lower it by
+$36\,\eta^2$ for $(0.9,0.99)$, $42\,\eta^2$ for $(0.9,0.9)$ and $91\,\eta^2$ for sign steps (pooled medians over $48$ chains,
+$95\%$ intervals within $\pm2.2$; the same at $\eta=10^{-2}$ and $10^{-3}$), so momentum and a second moment lower it by
 $2.2$ to $2.5$. Geometric cooldowns $\eta_t=\eta_0q^{t/n}$, independent sampling, $24$ chains, $600$ passes, $\bo=0.9$: in the
 three settings $(\bt,n)=(0.99,40),(0.99,20),(0.995,40)$ every chain stays on schedule for $q\ge q_\ast-0.005$ and every chain
 falls off for $q\le q_\ast-0.01$, with $q_\ast=\bt^{n/2}$ (``memory of $v$'', heuristic \status{h}); for $(0.9,0.9)$ and sign
@@ -467,7 +468,16 @@ $q=0.80$ and all at $q=0.81$ (part C); the three seeds of the note's script at $
 $150$ passes, are off by $400$ passes in $3$ and $2$ cases out of $3$ (key \texttt{review\_contradiction\_phase}, R2). Just
 above $q_\ast$ the runs get \emph{ahead} of the schedule (median $\nF{W_T-W_\ast}^2/\eta_T^2=2\cdot10^{-7}$ at $q=0.82$ after
 $150$ passes), so ``follows $C\eta_t^2$'' is only an upper bound there. \emph{Staying on schedule is not accuracy at a
-budget}: R1 (below) shows a cooldown faster than $q_\ast$ that falls off far below the error of the slower ones, so the
+budget} (R1, $(0.9,0.999)$, $n=40$, $q_\ast=0.980$, three seeds): after $150$ passes $\nF{W_T-W_\ast}^2$ is
+$2.4\cdot10^{-30}$--$4.8\cdot10^{-29}$ at $q=0.95$ and $9.2\cdot10^{-37}$--$3.1\cdot10^{-31}$ at $q=0.97$, both below $q_\ast$, against
+$1.6\cdot10^{-15}$--$9.4\cdot10^{-7}$ at $q=0.98$ and $1.3\cdot10^{-6}$--$3.0\cdot10^{-2}$ at $q=0.99$; after $400$ passes
+$1.6\cdot10^{-84}$--$2.5\cdot10^{-79}$ at $q=0.97$ against $1.6\cdot10^{-31}$--$6.0\cdot10^{-21}$ at $q=0.98$ and
+$3.7\cdot10^{-9}$--$4.4\cdot10^{-7}$ at $q=0.99$. At this $\bt$ the runs below $q_\ast$ are still on schedule after
+$400$ passes ($q=0.90$ has fallen off, frozen at $4.7\cdot10^{-15}$--$4.8\cdot10^{-13}$), but $q=0.95$ is falling behind (its ratio
+$\nF{W_T-W_\ast}^2/\eta_T^2$ grows by about $2\cdot10^{10}$ between passes $150$ and $400$ while the error stalls between
+$4.1\cdot10^{-31}$ and $7.5\cdot10^{-30}$), consistent with (i) only as an asymptotic statement. Likewise for $(0.9,0.99)$ the seeds
+at $q=0.81$, off schedule by $400$ passes in two cases out of three, end at $1.4\cdot10^{-75}$--$4.4\cdot10^{-68}$, against
+$9.0\cdot10^{-76}$--$1.4\cdot10^{-72}$ at $q=0.82$ (R2). So the
 former ``design rule'' (cool down slower than twice the memory of $v$) is withdrawn as a recommendation; it is a heuristic
 condition to stay on the schedule forever. At $n=160$ the scan does not test (i): all three pairs, sign steps included, fall
 off at $q=0.50$ (R3), so another ceiling (presumably the memory of the table, finding M7) acts first.
@@ -554,11 +564,14 @@ well-specified models at the true parameter.
 
 \section{Numbers on the instances of the paper (item 7)}\label{sec:num}
 
-All numbers come from \texttt{adam/checks/t4\_metric\_constants.py} (one run, 74 s on one core of a cluster node,
-2026-12-22; output \texttt{adam/results/t4\_metric\_constants.json}). The constants are deterministic functions of the
+The note's numbers come from \texttt{adam/checks/t4\_metric\_constants.py} (one run, 74 s on one core of a cluster node,
+2026-12-22; output \texttt{adam/results/t4\_metric\_constants.json}; the checks R1--R4 of the contradiction phase come from
+\texttt{-{}-review}, 418 s on one local core, key \texttt{review\_contradiction\_phase}). The constants are deterministic functions of the
 instances (no error bar); the runs of Table~\ref{tab:floor} and of the raw-metric check are few trajectories (one per
-entry at a constant learning rate and in the raw-metric check, three seeds per $q$ in the cooldown scan; seeds in the
-script), so their numbers have no error bars either.
+entry at a constant learning rate and in the raw-metric check, three seeds per $q$ in the cooldown scan and in R1--R4; seeds in the
+script), so their numbers have no error bars either. Multi-chain numbers with error bars ($48$ chains for the floors, $24$ for
+the cooldowns) come from the attack referee's script \texttt{adam/checks/t4\_attack.py} (output
+\texttt{adam/results/t4\_attack.json}), which also reproduces the least-squares rows of Table~\ref{tab:kappa} exactly.
 
 \paragraph{Metrics (item 7).} Table~\ref{tab:kappa}. Definitions: $R_P^2$ as in Proposition~\ref{prop:raw}~(c), exact
 for the diagonal and right metrics used here by Lemma~\ref{lem:losses}~(c); $\mu_P$ the smallest eigenvalue of
@@ -622,28 +635,29 @@ $0.30$, against $5.9\cdot10^{-2}$ for SAGA: no gain, as Table~\ref{tab:kappa} pr
 behaves like its limit (Proposition~\ref{prop:raw}~(b) and the variable-metric remark). \emph{These numbers are at the
 certified step of each method, which handicaps plain SAGA}: its $R^2$ is set by the largest-scale feature.
 \emph{At tuned steps} \status{n} (multiples $1,2,4,8,16$ of $1/(4R_P^2)$, seeds $5,6,7$, 100 passes; key
-\texttt{review\_contradiction\_phase}, R4, and the attack referee's part E, which agree): on ls-cond (axis) plain SAGA is best
-at $\times8$ with \RFOURsaga{} ($\times16$ diverges); the table metric frozen at $W_0$, power $\frac12$, is best at
-\RFOURhalf{}; frozen, power $1$, at \RFOURone{}; refreshed, power $1$, reaches the rounding level (\RFOURref{}). So the ordering
+\texttt{review\_contradiction\_phase}, R4; the attack referee's part E agrees except at the rounding level, which depends on the implementation): on ls-cond (axis) plain SAGA is best
+at $\times8$ with $6.1$--$6.5\cdot10^{-7}$ ($\times16$ diverges); the table metric frozen at $W_0$, power $\frac12$, is best at
+$\times4$ with $1.6$--$4.7\cdot10^{-24}$; frozen, power $1$, at $\times2$ with $1.8$--$2.9\cdot10^{-28}$; refreshed, power $1$, reaches the rounding level ($\times2$: $4.6$--$5.3\cdot10^{-31}$; $\times1$: $0.9$--$2.2\cdot10^{-29}$). So the ordering
 power $1$ $>$ power $\frac12$ $>$ SAGA survives tuning, but the factors shrink: power $1$ against power $\frac12$ goes from
-$4\cdot10^{9}$ (an earlier version, at the certified steps) to about $10^{4}$ (power $1$ is then at the rounding level, so this
-is a lower bound), and table metric against SAGA from $10^{27}$ to about $10^{23}$. On ls-cond (rotated) tuned plain SAGA
-(\RFOURsagarot{}) beats the tuned refreshed table metric (\RFOURrefrot{}): a loss, not only no gain. Not done: softmax (with
+$4\cdot10^{9}$ (an earlier version, at the certified steps) to $5.5\cdot10^{3}$--$2.6\cdot10^{4}$ per seed (frozen metrics, tuned),
+and the refreshed table metric against SAGA from about $4\cdot10^{27}$ to about $10^{24}$ (a lower bound: the table metric is at
+the rounding level). On ls-cond (rotated) tuned plain SAGA
+($\times8$: $7.4$--$8.2\cdot10^{-7}$) beats the tuned refreshed table metric ($\times8$: $1.9$--$2.0\cdot10^{-4}$): a loss, not only no gain. Not done: softmax (with
 the $P$-orthogonal step), other instances, the covariance metric and Jacobi-scaled SAGA in the same runs.
 
-\paragraph{Certificates (items 3--5).} Table~\ref{tab:sign}. The $(\ell_1,\ell_\infty)$ staleness constant is $33$ to
-$352$ times the spectral one on the six instances ($7$ to $29$ on the twins), and the sign certificate is $33$ to $238$
+\paragraph{Certificates (items 3--5).} Table~\ref{tab:sign}. The $(\ell_1,\ell_\infty)$ staleness constant is $32.9$ to
+$352$ times the spectral one on the six instances ($7$ to $29$ on the twins), and the sign certificate is $32.9$ to $237.6$
 times slower than the polar one. The Adam certificate of Theorem~\ref{thm:adam} adds the memory of $v$: $4\cdot10^{5}$ to
 $3\cdot10^{6}$ times slower than the polar certificate at $(0.9,0.999)$; its floor constant for $(0.9,0.9)$ is
 $1.0\cdot10^{14}$ to $1.4\cdot10^{16}$ on the six instances.
 On the small least-squares instance of Table~\ref{tab:floor} (nominal ages $A=n=40$) the certified floor constants of
 the objective gap are $C=2.3\cdot10^{9}$ for $(0.9,0.9)$ and $5.2\cdot10^{12}$ for $(0.9,0.99)$, while the
-measured squared distance at the floor is $28.6$ to $43.2$ times $\eta^2$ (medians; the objective gap is at most
+measured squared distance at the floor is $36$ to $42$ times $\eta^2$ (pooled medians over $48$ chains; single runs $28.6$ to $43.2$; the objective gap is at most
 $(1+\lambda)/2$ times the squared distance there, $\max_i\norm{x_i}=1$): like F13, the theorem certifies the order
 $\eta^2$ and the mechanism, not the constant.
 
 \begin{table}[t]\centering\small
-\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $28.6$--$43.2\,\eta^2$). The certificates prove the mechanism, not the speed.}\label{tab:sign}
+\caption{Certified constants of the $(\ell_1,\ell_\infty)$ analysis, cyclic order, batch one, $\vartheta=1$ \status{n} (computed from the closed forms). $\Lm/L_{\max}$: staleness constant against the spectral one of F12; passes per factor $e$ of $D$ certified by Proposition~\ref{prop:sign}~(c) (sign) and by Proposition schedule~(b) (polar), and by Theorem~\ref{thm:adam}~(c) at the fastest admissible $\rho$ for $(\bo,\bt)=(0.9,0.9)$ and $(0.9,0.999)$; last column: the floor constant $C$ of Theorem~\ref{thm:adam}~(b), $\limsup D_t\le C\eta^2$ for the objective gap, for $(0.9,0.9)$ (on the small instance of Table~\ref{tab:floor} it is $2.3\cdot10^{9}$, against a measured squared distance of $36$--$42\,\eta^2$, pooled medians). The certificates prove the mechanism, not the speed.}\label{tab:sign}
 \begin{tabular}{lrrrrrr}\toprule
 instance & $\Lm/L_{\max}$ & polar & sign & Adam $(0.9,0.9)$ & Adam $(0.9,0.999)$ & $C$, $(0.9,0.9)$\\\midrule
 ls-mem & 352 & $4.8\cdot10^{3}$ & $1.1\cdot10^{6}$ & $4.9\cdot10^{6}$ & $1.4\cdot10^{10}$ & $9.3\cdot10^{15}$\\
@@ -682,7 +696,8 @@ fall off and freeze far above it. The note's own scan (three seeds, $150$ passes
 Table~\ref{tab:floor}) is too small to place the boundaries: with $24$ chains (part C, $150$ passes) $(0.9,0.9)$ has $8$, $23$,
 $24$ chains on schedule at $q=0.66,0.70,0.74$ (one real fall, $1.8\cdot10^{27}\eta_T^2$, at $q=0.70$), sign steps $0$, $7$, $21$, $24$ at
 $q=0.66,0.70,0.74,0.78$ (most of the misses at $0.70$--$0.74$ are within a factor $10^3$ of the cut, and the rerun of the note's
-script on another machine flips sign-step verdicts at $q=0.70$: verdicts near the cut depend on the floating-point environment);
+script by the attack referee on another machine changes the three sign-step ratios at $q=0.70$ from $722$, $542$, $2025$ to $481$, $584$,
+$847$ and flips one verdict: verdicts near the cut depend on the floating-point environment);
 $(0.9,0.99)$ follows $q_\ast=0.818$ (Section~\ref{sec:adam}). At $n=160$ the note's scan stopped at $q=0.58$; R3 shows that all
 three pairs fall off at $q=0.50$ (and $(0.9,0.99)$ holds at $q=0.55$), so $n=160$ does not test the memory of $v$. From the far
 start the pair $(0.9,0.99)$ already falls at $q=0.8$, with a total path
@@ -830,7 +845,7 @@ design approaches the covariance metric (Table~\ref{tab:kappa}), and tuned SAGA 
 Editor's adjudication, 22 December 2026. Three referee reports were received (audit, attack, novelty); none is missing.
 Each finding was checked by the editor: algebra redone by hand (A9, A10, A11, A3, A4, A5, $\mu_\infty$ for least squares), numbers
 read in \texttt{adam/results/t4\_attack.json} (attack referee's script \texttt{adam/checks/t4\_attack.py}, in the repository) and
-reproduced for R1--R4 by the note's script (\texttt{python3 adam/checks/t4\_metric\_constants.py --review}, key
+reproduced for R1--R4 by the note's script (\texttt{python3 adam/checks/t4\_metric\_constants.py -{}-review}, key
 \texttt{review\_contradiction\_phase}); the audit referee's own scripts are outside the repository, so its numbers are quoted only
 where R1--R4 reproduce them. arXiv identifiers, titles and authors of all added citations were checked by the editor through the
 arXiv API; their statements were read by the novelty referee (rendered pages unless stated), not by the editor.

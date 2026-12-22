@@ -414,12 +414,13 @@ def tune_method(method, pr, workers, log):
     if fam["kind"] in ("cov", "std", "iscov", "xsag", "xsaga", "sag") and P["name"] == "mnist":
         c0, svals = fam["c0"], sec[1]
     elif fam["kind"] in ("cov", "std", "iscov", "xsag", "xsaga", "sag"):
-        # other problems: dampings 1e-3 and 1e-1 times the mean eigenvalue of A, centre of the step scan 1
+        # other problems: dampings 0.1 and 10 times the mean eigenvalue of A (MNIST's 1.6 is 14 times it), centre of
+        # the step scan 1 (a first grid 1e-3, 1e-1 selected its upper edge on all three problems; replaced)
         c0 = 1.0
-        svals = tuple(float("%.4g" % (v * trA / P["d"])) for v in (1e-3, 1e-1))
+        svals = tuple(float("%.4g" % (v * trA / P["d"])) for v in (1e-1, 1e1))
     elif fam["kind"] == "cadam" and P["name"] != "mnist":
         c0, svals = fam["c0"], (0.85, 0.95)
-        fixed = {"delta": float("%.4g" % (1e-2 * trA / P["d"]))}
+        fixed = {"delta": float("%.4g" % (1.0 * trA / P["d"]))}
     elif fam["kind"] == "polar" and P["name"] != "mnist":      # long runs: slower cooldowns (N2: q* = 0.8-0.95)
         c0, svals = fam["c0"], (0.85, 0.95)
     elif fam["kind"] in ("saga", "issaga", "xsag_euc"):
@@ -528,22 +529,32 @@ def bench(args):
 def stats(args):
     """Curvature heterogeneity of the table near the minimizer (MNIST): W from cov-SAGA (lr 8, delta 1.6, 25 passes)."""
     setup(args.problem)
-    r = run("cov-SAGA", {"lr": 8.0, "delta": 1.6}, 0, 25)
-    print("cov-SAGA run for the statistics: last points", r["points"][-3:])
-    # re-run to keep W: cheap path, recompute the iterate
-    global _KEEP
     X, y, K = P["Xt"], P["y"], P["K"]
-    W = _KEEP
+    if P["Wstar"] is None:                                       # MNIST: near-optimal point from cov-SAGA
+        r = run("cov-SAGA", {"lr": 8.0, "delta": 1.6}, 0, 25)
+        print("cov-SAGA run for the statistics: last points", r["points"][-3:])
+        W = _KEEP
+    else:                                                        # small problems: the exact minimizer
+        W = P["Wstar_t"]
+    print(f"problem {args.problem}")
     Pr = softmax_rows(X @ W.T)
     c = 1 - (Pr * Pr).sum(1)
     sq = np.einsum("ij,ij->i", X, X)
-    hm = np.einsum("ij,ij,j->i", X, X, 1 / (P["h"] + 1.6))
+    hm = np.einsum("ij,ij,j->i", X, X, 1 / (P["h"] + 1.6 * float(P["h"].sum()) / P["d"] / 0.112))
     fro = np.sqrt((Pr ** 2).sum(1) - 2 * (Pr ** 3).sum(1) + ((Pr ** 2).sum(1)) ** 2)
+    out = {"problem": args.problem, "stats": {}}
     for nm, a in (("c", c), ("sq*c", sq * c), ("sq*fro", sq * fro), ("sqrt(sq*hm)*fro", np.sqrt(sq * hm) * fro)):
-        print(f"{nm:16s} E[a^2]/E[a]^2 = {np.mean(a**2)/np.mean(a)**2:.3f}  quantiles 10/50/90/99: "
+        ratio = float(np.mean(a ** 2) / np.mean(a) ** 2)
+        out["stats"][nm] = ratio
+        print(f"{nm:16s} E[a^2]/E[a]^2 = {ratio:.3f}  quantiles 10/50/90/99: "
               f"{np.quantile(a, [0.1, 0.5, 0.9, 0.99])}")
-    print("fraction with c < 0.01, 0.05, 0.2:", [(c < t).mean() for t in (0.01, 0.05, 0.2)])
-    print("train accuracy", (Pr.argmax(1) == y).mean())
+    fr = [float((c < t).mean()) for t in (0.01, 0.05, 0.2)]
+    acc = float((Pr.argmax(1) == y).mean())
+    out["stats"].update(frac_c_below_001_005_02=fr, train_accuracy=acc)
+    print("fraction with c < 0.01, 0.05, 0.2:", fr)
+    print("train accuracy", acc)
+    if args.part:
+        Path(args.part).write_text(json.dumps(out))
 
 
 _KEEP = None
@@ -622,6 +633,9 @@ def merge(args):
         if "screen" in part:
             data["screen_" + prob] = part
             continue
+        if "stats" in part:
+            data["stats_" + prob] = part
+            continue
         if "timing" in part:
             data[prob]["timing"] = part["timing"]
             data[prob]["timing_runs"] = part["timing_runs"]
@@ -641,11 +655,18 @@ def merge(args):
 def report(args):
     data = json.loads(OUT.read_text())
     for prob, D in data.items():
+        if prob.startswith("stats_"):
+            st = D["stats"]
+            print(f"\n== curvature heterogeneity ({prob[6:]}): E[a^2]/E[a]^2 for a = c, |x|^2 c, |x|^2 |S|_F, "
+                  f"|x| |x|_M |S|_F: {st['c']:.2f} {st['sq*c']:.2f} {st['sq*fro']:.2f} {st['sqrt(sq*hm)*fro']:.2f}; "
+                  f"fraction with c < 0.01/0.05/0.2: {[round(x, 3) for x in st['frac_c_below_001_005_02']]}; "
+                  f"train accuracy {st['train_accuracy']:.4f}")
+            continue
         if prob.startswith("screen_"):
-            print(f"\n== exploratory screen ({prob[7:]}, seed 0, 26 passes): error at 4, 8, 12, 16, 20, 26 passes")
+            print(f"\n== exploratory screen ({prob[7:]}, seed 0, 26 passes): error at 4, 8, 12, 16, 20, 25 passes")
             for r in D["screen"]:
                 pts = r["points"]
-                at = [next((p[1] for p in pts if p[0] >= t - 1e-9), None) for t in (4, 8, 12, 16, 20, 26)]
+                at = [next((p[1] for p in pts if p[0] >= t - 1e-9), None) for t in (4, 8, 12, 16, 20, 25)]
                 hit = next((p[0] for p in pts if p[1] <= 1e-6), None)
                 print(f"  {r['method']:12s} {json.dumps(r['cfg']):46s} {r['status']:9s} "
                       + " ".join("   -   " if a is None else f"{a:.1e}" for a in at) + f"  1e-6 at {hit}")
@@ -705,6 +726,7 @@ def main():
     a.add_argument("--part", default="")
     a = sp.add_parser("stats")
     a.add_argument("--problem", default="mnist")
+    a.add_argument("--part", default="")
     args = ap.parse_args()
     {"quick": quick, "bench": bench, "merge": merge, "report": report, "stats": stats, "screen": screen,
      "timing": timing}[args.cmd](args)

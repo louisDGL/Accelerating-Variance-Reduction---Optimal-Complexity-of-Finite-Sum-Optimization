@@ -190,6 +190,23 @@ def part_mfcap(args):
     return dict(b=b, rows=rows)
 
 
+def part_mflimit(args):
+    """Approach to the scaling limit: exact p_eq/pi of Adam at lambda = (1-b2)/kappa (b = 512) as b2 -> 1, against
+    rho(kappa) = max(0, 1 - kappa/2) (identity of design_stream.md, Section 2)."""
+    b = 512
+    rows = []
+    for b1 in (0.0, 0.9):
+        for b2 in (0.99, 0.999):
+            for kap in (0.5, 1.0, 1.5, 3.0):
+                lam = (1 - b2) / kap
+                pi = lam / b
+                law = bernoulli_noise_law(pi, b)
+                r = zero_rho(lambda x: phi_exact(law, pi * x - pi, b1, b2))
+                rows.append(dict(b1=b1, b2=b2, kappa=kap, lam=lam, rho_adam=r, rho_limit=max(0.0, 1 - kap / 2)))
+                print(f"b1={b1} b2={b2} kappa={kap}: exact {r:.4f}   limit {max(0.0, 1 - kap / 2):.4f}", flush=True)
+    return dict(b=b, rows=rows)
+
+
 # ================================================================================================ rules
 class Rule:
     """Coordinatewise rule acting on an array of shape (R, P); direction(g, t) with t = 1, 2, ..."""
@@ -448,13 +465,13 @@ class ImbalancedLogistic:
     softmax(W x + c) is well specified and the excess population loss is E_x KL(post* || model), estimated on a fixed
     sample of n_test points.  Streaming minibatches of b fresh samples; W_0 = 0, c_0 = 0."""
 
-    def __init__(self, K=100, d=20, s=1.2, r=3.0, b=32, T=10000, n_test=20000):
+    def __init__(self, K=100, d=20, s=1.2, r=3.0, b=32, T=10000, n_test=20000, inst=12345):
         self.K, self.d, self.s, self.b, self.T = K, d, s, b, T
         w = 1.0 / np.arange(1, K + 1) ** s
         self.pi = w / w.sum()
         self.cdf = np.cumsum(self.pi)
         self.cdf[-1] = 1.0
-        rng = np.random.default_rng(12345)
+        rng = np.random.default_rng(inst)
         self.M = rng.normal(0, r / math.sqrt(d), size=(K, d))
         self.cstar = np.log(self.pi) - 0.5 * (self.M ** 2).sum(axis=1)
         yt = np.minimum(np.searchsorted(self.cdf, rng.random(n_test)), K - 1)
@@ -659,6 +676,9 @@ def part_sx(args, part):
         cfgs = [dict(V=args.V, s=1.0, b=b, T=args.T) for b in args.bs]
     else:
         cfgs = [dict(K=100, d=20, s=1.2, r=3.0, b=b, T=args.T) for b in args.bs]
+        if args.inst is not None:                      # fresh instance (pre-registered re-test)
+            for cfg in cfgs:
+                cfg["inst"] = args.inst
     methods = args.methods or list(METHODS)
     tasks = [(part, cfg, m) for cfg in cfgs for m in methods]
     out = []
@@ -715,8 +735,8 @@ def show(data):
                         extra += " | bias by lam: " + " ".join(f"{k[8:]}:{v:+.3f}" for k, v in bl)
                 print(f"  {r['method']:<18} lr={r['lr']:<9.4g} n={r['n_configs']:<2} {key}={mu:.5g} +- {se:.2g}  "
                       f"rare_relmass={rm:+.4f} +- {rse:.2g}{extra}")
-            if part == "s1" and "oracle" in data[part]:
-                for o in data[part]["oracle"]:
+            if part == "s1" and "oracle" in data[part0]:
+                for o in data[part0]["oracle"]:
                     if o["cfg"]["b"] == b:
                         print("  oracle (empirical freq.)  kl=%.5g rare_relmass=%+.4f" % (
                             np.mean(o["report"]["kl"]), np.mean(o["report"]["rare_relmass"])))
@@ -737,6 +757,7 @@ def main():
     ap.add_argument("--methods", nargs="*", default=None)
     ap.add_argument("--tag", default="")
     ap.add_argument("--src", default="s1_b", help="part(s) whose tuned rates part s1truth reuses")
+    ap.add_argument("--inst", type=int, default=None, help="S2 instance seed (default 12345)")
     ap.add_argument("--nosave", action="store_true")
     ap.add_argument("--partfile", action="store_true", help="write adam/results/proto_stream_<part><tag>.json instead")
     args = ap.parse_args()
@@ -759,6 +780,8 @@ def main():
         res = part_mf(args)
     elif args.part == "mfcap":
         res = part_mfcap(args)
+    elif args.part == "mflimit":
+        res = part_mflimit(args)
     elif args.part == "s1truth":
         res = part_s1truth(args, data)
     elif args.part in ("s1", "s2"):

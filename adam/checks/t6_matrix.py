@@ -573,11 +573,11 @@ def report(latex=False):
     print("== check of the second control variate: same configuration without it")
     for k in sorted(rec):
         r = rec[k]
-        if r["kind"] != "sim_nocv2":
+        if not r["kind"].startswith("sim_nocv2"):
             continue
         s0 = rec.get(rkey("sim", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], r["b"])) or \
             rec.get(rkey("sim_r1", r["m"], r["n"], r["rule"], r["beta1"], r["beta2"], r["b"]))
-        txt = f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}) b={r['b']}: without: a1 = {fmt(r['a1'], r['a1_se'])}  a2 = {fmt(r['a2'], r['a2_se'])}"
+        txt = f"  {r['m']}x{r['n']} {r['rule']} ({r['beta1']},{r['beta2']}) b={r['b']} [{r['kind']}]: without: a1 = {fmt(r['a1'], r['a1_se'])}  a2 = {fmt(r['a2'], r['a2_se'])}"
         if s0:
             txt += (f"   with: a1 = {fmt(s0['a1'], s0['a1_se'])}  a2 = {fmt(s0['a2'], s0['a2_se'])}   difference of a2: "
                     f"{(r['a2'] - s0['a2']) / math.hypot(r['a2_se'], s0['a2_se']):+.2f} se, of a1: {(r['a1'] - s0['a1']) / math.hypot(r['a1_se'], s0['a1_se']):+.2f} se")

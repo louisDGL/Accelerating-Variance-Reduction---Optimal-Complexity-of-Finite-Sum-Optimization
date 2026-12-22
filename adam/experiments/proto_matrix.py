@@ -32,6 +32,7 @@ Usage (repository root):
   python3 adam/experiments/proto_matrix.py job --bench mnist --group A --workers N   # part file in adam/results/
   python3 adam/experiments/proto_matrix.py merge       # parts -> adam/results/proto_matrix.json (parts deleted)
   python3 adam/experiments/proto_matrix.py report      # prints every number of paper/adam/notes/design_matrix.md
+  python3 adam/experiments/proto_matrix.py timing      # one process: time per update, set-up and refresh costs
   python3 adam/experiments/proto_matrix.py ref         # recompute F_ref of MNIST by L-BFGS (3 minutes)
 """
 import argparse
@@ -402,6 +403,7 @@ for _o in ("iid", "perm"):
         FAMILIES[f"cov{_r}-SAGA/{_o}"] = _fam("covr", "lin", _o, r=_r, m=4000)
         FAMILIES[f"cov{_r}-Muon/{_o}"] = _fam("covr", "polar", _o, r=_r, m=4000, parent=f"cov{_r}-SAGA/{_o}")
         FAMILIES[f"tab{_r}-SAGA/{_o}"] = _fam("tabr", "lin", _o, r=_r, m=4000)
+        FAMILIES[f"cov{_r}-auto/{_o}"] = _fam("covr", "auto", _o, r=_r, m=4000, parent=f"cov{_r}-SAGA/{_o}")
     FAMILIES[f"blk16-SAGA/{_o}"] = _fam("blkr", "lin", _o, r=16, m=2000)
     FAMILIES[f"tab32-Muon/{_o}"] = _fam("tabr", "polar", _o, r=32, m=4000, parent=f"tab32-SAGA/{_o}")
     FAMILIES[f"tab32-auto/{_o}"] = _fam("tabr", "auto", _o, r=32, m=4000, parent=f"tab32-SAGA/{_o}")
@@ -412,16 +414,20 @@ for _o in ("iid", "perm"):
     for _dl in (0.1, 0.01):
         FAMILIES[f"cov-Muon@{_dl:g}/{_o}"] = _fam("cov", "polar", _o, fixed={"delta": _dl})
         FAMILIES[f"cov32-Muon@{_dl:g}/{_o}"] = _fam("covr", "polar", _o, r=32, m=4000, fixed={"delta": _dl})
+    for _dl in (1.0, 0.1):
+        FAMILIES[f"cov32-auto@{_dl:g}/{_o}"] = _fam("covr", "auto", _o, r=32, m=4000, fixed={"delta": _dl})
 GROUPS = {
     "A": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5"],
     "B": ["cov-SAGA", "cov-Muon", "cov-auto"],
     "C": ["tab32-SAGA", "tab32-Muon", "cov32-SAGA", "cov32-Muon", "tab32-auto"],
     "D1": ["tab-SAGA", "tab8-SAGA"],
-    "D2": ["blk16-SAGA", "cov8-SAGA", "cov8-Muon", "Muon-auto"],
-    "E": ["cov128-SAGA", "cov128-Muon", "tab128-SAGA", "cov-Muon@0.1", "cov-Muon@0.01", "cov32-Muon@0.1"],
+    "D2": ["Muon-auto", "cov8-SAGA", "cov8-Muon", "cov8-auto"],
+    "D3": ["blk16-SAGA"],
+    "E1": ["cov32-Muon@0.1", "cov32-Muon@0.01", "cov32-auto@1", "cov32-auto@0.1"],
+    "E2": ["cov128-SAGA", "cov128-Muon", "cov-Muon@0.1"],
     "T": ["SAGA", "cov-SAGA", "cov-Muon"],                 # test of the pipeline
     "S": ["SAGA", "SAGA-Muon", "std-SAGA", "diagG-SAGA-p0.5", "cov-SAGA", "cov-Muon", "tab-SAGA", "tab8-SAGA",
-          "cov8-SAGA", "cov8-Muon", "cov-auto", "Muon-auto"],
+          "cov8-SAGA", "cov8-Muon", "cov8-auto", "cov-auto", "Muon-auto"],
 }
 
 
@@ -639,6 +645,36 @@ def report(_):
                   + json.dumps({k: float(f"{v:.4g}") for k, v in r["selected"].items()}))
 
 
+def timing(args):
+    """One process, one BLAS thread: 3 passes of every confirmed MNIST family at its selected configuration (seed 10);
+    stores microseconds per update (loop only), set-up and refresh seconds under benchmarks.mnist.timing."""
+    data = json.load(open(OUT))
+    bb = data["benchmarks"][args.bench]
+    P = load(args.bench)
+    G["P"] = P
+    t0 = time.perf_counter()
+    S = P.X.T @ P.X / P.n
+    t1 = time.perf_counter()
+    h, V = np.linalg.eigh(S)
+    t2 = time.perf_counter()
+    R = P.resid(P.X @ np.zeros((P.d, P.K)))
+    g = R.T @ P.X / P.n
+    t3 = time.perf_counter()
+    G["cov_eig"], G["X2"] = (np.maximum(h, 0.0), V), P.X * P.X
+    out = {"node_note": "one process, one BLAS thread, 3 passes, seed 10", "sigma_s": t1 - t0, "eigh_s": t2 - t1,
+           "full_gradient_s": t3 - t2, "families": {}}
+    print(f"X^T X / n: {t1 - t0:.3f} s, eigh: {t2 - t1:.3f} s, one full gradient: {t3 - t2:.3f} s")
+    for f, r in bb["families"].items():
+        res = run(FAMILIES[f], r["selected"], 10, 4.0, early=False)
+        out["families"][f] = {"us_per_update": 1e6 * res["sec_upd"], "setup_s": res["sec_setup"],
+                              "refresh_s": res["sec_refresh"]}
+        print(f"{f:26s} {1e6 * res['sec_upd']:7.0f} us/update  setup {res['sec_setup']:.3f} s  refresh "
+              f"{res['sec_refresh']:.3f} s per pass")
+    bb["timing"] = out
+    with open(OUT, "w") as fh:
+        json.dump(data, fh, separators=(",", ":"))
+
+
 def ref(_):
     P = load("mnist")
     print("F_ref, gap certificate, iterations:", lbfgs_ref(P, 2500), "stored:", MNIST_FREF)
@@ -654,8 +690,10 @@ def main():
     j.add_argument("--workers", type=int, default=0)
     for name in ("merge", "report", "ref"):
         sub.add_parser(name)
+    tm = sub.add_parser("timing")
+    tm.add_argument("--bench", default="mnist")
     args = ap.parse_args()
-    {"job": job, "merge": merge, "report": report, "ref": ref}[args.cmd](args)
+    {"job": job, "merge": merge, "report": report, "ref": ref, "timing": timing}[args.cmd](args)
 
 
 if __name__ == "__main__":

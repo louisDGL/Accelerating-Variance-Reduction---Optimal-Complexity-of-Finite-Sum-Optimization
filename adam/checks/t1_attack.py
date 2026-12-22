@@ -618,6 +618,81 @@ def sec_btrend(res):
     res["btrend"] = dict(W_pred=W.tolist(), zeros=[z1, z2], rows=rows)
 
 
+def sec_mono2(res):
+    print("== light search of a non-monotone field with b1 <= b2 (eps = 0; 24 laws with 2-4 atoms) ==", flush=True)
+    rng = np.random.default_rng(23)
+    laws = []
+    for i in range(24):
+        r = int(rng.integers(2, 5))
+        x = np.sort(rng.normal(size=r) * np.exp(rng.normal(size=r)))
+        p = rng.dirichlet(0.4 * np.ones(r))
+        p = np.maximum(p, 2e-3)
+        p /= p.sum()
+        x = x - p @ x
+        x = x / np.max(np.abs(x))
+        laws.append((x.tolist(), p.tolist()))
+    out = []
+    for b2, K in ((1e-3, 3), (1e-2, 4), (0.1, 7)):
+        worst = (1.0, None)
+        n = 0
+        for frac in (0.0, 0.5, 0.9, 0.99):
+            b1 = frac * b2
+            for (x, p) in laws:
+                h = Hist(x, p, b1, b2, K)
+                lo, hi = -max(x) - 0.05, -min(x) + 0.05
+                Gs = np.unique(np.concatenate([np.linspace(lo, hi, 300)] +
+                                              [-a + s_ * np.geomspace(1e-3, 0.1, 15) for a in x for s_ in (-1, 1)]))
+                inc = float(np.min(np.diff(h.phi(Gs))))
+                n += 1
+                if inc < worst[0]:
+                    worst = (inc, dict(b1=b1, atoms=x, probs=p))
+        out.append(dict(b2=b2, K=K, cases=n, min_increment=worst[0], case=worst[1]))
+        print(f"  b2={b2:g} (K={K}): {n} cases, smallest increment of phi on the grid {worst[0]:+.2e}", flush=True)
+    res["mono2"] = out
+
+
+def sec_ex1e4(res):
+    print("== three zeros at beta2 = 1e-4, beta1 = 0.99e-2 (r = 0.99), a law of the note's targeted family ==", flush=True)
+    b2, b1 = 1e-4, 0.99e-2
+    d, p1, p2 = 0.98887, 0.5091, 0.19409
+    p3 = 1 - p1 - p2
+    atoms = [-(1 + d), -1.0, ((1 + d) * p1 + p2) / p3]
+    probs = [p1, p2, p3]
+    row = dict(b1=b1, b2=b2, atoms=atoms, probs=probs, p1_times_r=p1 * 0.99)
+    Gf = np.linspace(1.0, 2.0, 20001)
+    for K in (3, 5):
+        h = Hist(atoms, probs, b1, b2, K)
+        for eps in ((0.0, 1e-5, 1e-4, 1e-3) if K == 5 else (0.0,)):
+            v = h.phi(Gf, eps)
+            zs = refine_zeros(lambda g: h.phi([g], eps)[0], Gf, v)
+            row[f"K{K}_eps{eps:g}"] = dict(margin=bump_dip_margin(v), zeros=zs)
+            print(f"  K={K} eps={eps:g}: margin {bump_dip_margin(v):+.3e}, zeros {[(round(z, 6), dd) for z, dd in zs]}",
+                  flush=True)
+    h = Hist(atoms, probs, b1, b2, 5)
+    Gn = np.linspace(1.0, 1.0 + d, 242)[1:-1]
+    row["note_criterion_240pts_margin"] = bump_dip_margin(h.phi(Gn))
+    zs = row["K5_eps0"]["zeros"]
+    mid = [(zs[0][0] + zs[1][0]) / 2, (zs[1][0] + zs[2][0]) / 2]
+    row["mid"] = mid
+    row["mid_enum"] = h.phi(mid).tolist()
+    # Monte Carlo with exact stationary histories (3 lags; tail weight b2^3 = 1e-12), common random numbers
+    rng = np.random.default_rng(29)
+    w = (1 - b1) * b1 ** np.arange(3)
+    u = (1 - b2) * b2 ** np.arange(3)
+    acc = [[], []]
+    for _ in range(8):
+        xi = np.asarray(atoms)[rng.choice(3, size=(5_000_000, 3), p=probs)]
+        M, A, Q = xi @ w, xi @ u, (xi * xi) @ u
+        for j, G in enumerate(mid):
+            acc[j].append((G + M) / np.sqrt(G * G + 2 * G * A + Q))
+    mc = [(float(np.mean(np.concatenate(a))), float(np.std(np.concatenate(a)) / math.sqrt(4e7))) for a in acc]
+    row["mid_mc_4e7"] = mc
+    print(f"  240-point criterion of the note: margin {row['note_criterion_240pts_margin']:+.3e}; phi at "
+          f"{np.round(mid, 6).tolist()}: enumeration {np.round(row['mid_enum'], 7).tolist()}, Monte Carlo (4e7) "
+          f"{[(round(a, 6), round(b, 6)) for a, b in mc]}", flush=True)
+    res["ex1e4"] = row
+
+
 def sec_opt3(res):
     print("== optimizer search of three zeros inside b1^2 < b2 (three-point family of the note, then four atoms) ==")
     out = []
@@ -688,7 +763,7 @@ def sec_mono(res):
     res["mono"] = dict(cases=n_cases, worst_increment=worst[0], worst_case=worst[1])
 
 
-SECTIONS = dict(btrend=sec_btrend, opt3c=sec_opt3c, opt3b=sec_opt3b, sign=sec_sign, zeros=sec_zeros, dyn=sec_dyn, over=sec_over, pot=sec_pot, thm=sec_thm, opt3=sec_opt3, mono=sec_mono)
+SECTIONS = dict(ex1e4=sec_ex1e4, mono2=sec_mono2, btrend=sec_btrend, opt3c=sec_opt3c, opt3b=sec_opt3b, sign=sec_sign, zeros=sec_zeros, dyn=sec_dyn, over=sec_over, pot=sec_pot, thm=sec_thm, opt3=sec_opt3, mono=sec_mono)
 
 if __name__ == "__main__":
     names = sys.argv[1:] or list(SECTIONS)
