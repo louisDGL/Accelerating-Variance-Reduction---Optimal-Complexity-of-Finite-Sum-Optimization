@@ -3,47 +3,49 @@
 \subsection{Finding 1: with $\bo=\bt$ Adam descends a convex potential and converges for every noise law; otherwise
 its mean field can have several zeros}\label{sec:f1}
 
-\paragraph{Question and answer.} When the gradient noise is additive and the step sizes decrease, does Adam converge,
-and to which point? Paper~I answered this for sign descent: it converges to the point where the gradient is minus a
-median of the noise. For Adam it depends on whether the two memory parameters are tied. \emph{If $\bo=\bt$},
-the expected step is the derivative of a convex function of the gradient, and Adam converges almost surely to its
-unique rest point for every centred noise law with a finite variance, laws with atoms and $\varepsilon=0$ included.
-\emph{If $\bo\ne\bt$}, we prove convergence for $\varepsilon>0$ to the zero of the expected step when it is single, and
-to one of its zeros when they are finitely many. But for some noise laws it has three zeros, and the start then
-decides the limit; such laws were found only for $\bt\le10^{-4}$, far below practical values, and no upper limit
-on $\bt$ is established. For users: tying $\bo=\bt$, already recommended in print, is the one choice for
-which the limit is proved unique and identified for every noise law; it is in general not the minimizer.
+\paragraph{Question and answer.} When the gradient noise is additive (its law does not depend on the iterate) and the
+step sizes decrease, does Adam converge, and to which point? Paper~I answered this for sign descent: to a point where
+the gradient is minus a median of the noise filtered by the momentum. For Adam it depends on whether the two memory
+parameters are tied. \emph{If $\bo=\bt$}, the expected step is the derivative of a convex function of the gradient,
+and Adam converges almost surely to a point where the gradient minimizes it (unique as soon as $\bo=\bt>0$ or
+$\varepsilon>0$), for every centred noise law with a finite variance, laws with atoms and $\varepsilon=0$ included.
+\emph{If $\bo\ne\bt$} (with $\bo<\sqrt{\bt}$), we prove convergence for $\varepsilon>0$ to the zero of the expected
+step when it is single and, if $F$ has a Lipschitz Hessian, to one of its zeros when they are finitely many. But some
+noise laws give three zeros; in the example that was run ($\bt=10^{-6}$), the start decided the limit when the steps
+were small. Such laws were found only for $\bt\le10^{-4}$, far below practical values; no upper limit on $\bt$ is
+established. For users: tying $\bo=\bt$, already recommended in print, is the only choice for which this study proves
+convergence to an identified limit for every noise law, in general not the minimizer.
 
 \paragraph{Setting.} $F:\R^N\to\R$ is $\mu$-strongly convex with an $L$-Lipschitz gradient. The stochastic gradient is
-$g_t=\nabla F(W_t)+\xi_t$, where the $\xi_t\in\R^N$ are i.i.d.\ and independent of the past, with mean zero and a
-finite variance: the noise is \emph{additive}, its law does not depend on the iterate. Adam runs coordinate by
+$g_t=\nabla F(W_t)+\xi_t$, where the $\xi_t\in\R^N$ are i.i.d.\ with mean zero and a finite variance (additive
+noise). Adam runs coordinate by
 coordinate, without bias correction, from $m_0=v_0=0$, with $\varepsilon\ge0$ and the convention $0/0=0$. The
 parameters satisfy \textup{(P)}: either $\bo=\bt=\beta\in[0,1)$ or $0\le\bo<\sqrt{\bt}<1$, which makes the step
 bounded. The steps satisfy \textup{(S)}: $\eta_t>0$ is nonincreasing, $\sum_t\eta_t=\infty$ and
 $\sum_t\eta_t^{1+\alpha}<\infty$ for some $\alpha\in(0,1)$; for instance $\eta_t=\eta_0(t+t_0)^{-\theta}$ with
 $\frac12<\theta\le1$. For a real $g$ and independent copies $\xi_0,\xi_{-1},\dots$ of the noise of coordinate $i$, let
-$\nu_g=\big(\sum_{k\ge0}u_k(g+\xi_{-k})^2\big)^{1/2}$, the weighted norm of the gradient history. The \emph{mean field}
+$\nu_g=\big(\sum_{k\ge0}u_k(g+\xi_{-k})^2\big)^{1/2}$, a weighted norm of the gradient history; the weights of lag $k$
+are $u_k=(1-\bt)\bt^k$ and $w_k=(1-\bo)\bo^k$. The \emph{mean field}
 $\phi_i(g)=\E\big[\sum_{k\ge0}w_k(g+\xi_{-k})/(\nu_g+\varepsilon)\big]$ is the expected step of Adam when the true
 gradient is frozen at $g$; $Z_i$ is its set of zeros, $Z=\prod_iZ_i$, $\phi(G)=(\phi_i(G_i))_i$. The \emph{sign
 condition} \textup{(SC)} asks that for every $i$ there be $G_{\ast,i}$ with $\phi_i(x)\,(x-G_{\ast,i})>0$ for all
 $x\ne G_{\ast,i}$; for $\varepsilon>0$ this means that $\phi_i$ has a single zero. $\Gs=(G_{\ast,i})_i$.
 
 \begin{proposition}[$\bo=\bt$: the mean field derives from a convex potential; \nat{p}]\label{prop:f1-pot}
-Let $\bo=\bt=\beta\in[0,1)$, $\varepsilon\ge0$, and let $\xi$ be a real random variable with $\E\xi=0$ and
-$0<\E\xi^2<\infty$. Let $h_\varepsilon(r)=r-\varepsilon\ln(1+r/\varepsilon)$ for $r\ge0$ \textup{(}$h_0(r)=r$\textup{)}
+Let $\bo=\bt=\beta\in[0,1)$, $\varepsilon\ge0$, and let $\xi$ be real with $\E\xi=0$ and $0<\E\xi^2<\infty$. Let $h_\varepsilon(r)=r-\varepsilon\ln(1+r/\varepsilon)$ for $r\ge0$ \textup{(}$h_0(r)=r$\textup{)}
 and $\Psi_\varepsilon(g)=\E\,h_\varepsilon(\nu_g)$.
 \textup{(i)} $\Psi_\varepsilon$ is finite, convex and $1$-Lipschitz, $\Psi_\varepsilon(g)\ge h_\varepsilon(\abs g)$, and its
 minimizers form a nonempty compact interval.
-\textup{(ii)} If $\beta>0$ or $\varepsilon>0$, then $\Psi_\varepsilon$ is strictly convex and continuously
-differentiable with $\Psi_\varepsilon'=\phi$: the mean field is continuous and strictly increasing, with limits $\pm1$
+\textup{(ii)} If $\beta>0$ or $\varepsilon>0$, then $\Psi_\varepsilon$ is strictly convex and $C^1$ with
+$\Psi_\varepsilon'=\phi$: the mean field is continuous and strictly increasing, with limits $\pm1$
 at $\pm\infty$ and a unique zero $\Gs=\argmin\Psi_\varepsilon$.
 \textup{(iii)} If $\beta=\varepsilon=0$, then $\Psi_0(g)=\E\abs{g+\xi}$ and
 $\argmin\Psi_0=\{-c:\ c\text{ a median of }\xi\}$.
 \end{proposition}
 
-For $\varepsilon=0$ the zero is $\Gs=\argmin_g\E\,\nu_g$: the point $-\Gs\ones$ of the diagonal $\R\ones$ is the closest
-on average, in the weighted norm, to the noise history $(\xi_0,\xi_{-1},\dots)$. It is a weighted \emph{geometric
-median of the noise history along the diagonal}, and a median when $\beta=0$.
+For $\varepsilon=0$, $\Gs=\argmin_g\E\,\nu_g$: $-\Gs\ones$ is the point of the diagonal $\R\ones$ closest on average,
+in the weighted norm, to the noise history, its weighted \emph{geometric median along the diagonal} (a median when
+$\beta=0$).
 
 \begin{theorem}[$\bo=\bt$: convergence for every noise law; \nat{p}]\label{thm:f1-A}
 Let $\bo=\bt=\beta\in[0,1)$ and $\varepsilon\ge0$. In the setting above (i.i.d.\ additive noise with mean zero and
@@ -54,16 +56,16 @@ of Proposition~\ref{prop:f1-pot} for the law of $\xi_{1,i}$. If $\beta>0$ or $\v
 $W_\infty=(\nabla F)^{-1}(\Gs)$ is deterministic.
 \end{theorem}
 
-The iterates are proved bounded, not assumed so. The proof uses only the subgradient inequality of the convex
-function (with $0/0=0$ as its zero subgradient): it needs no regularity of Adam's map near small $v_t$.
+The iterates are proved bounded, not assumed so; the proof uses only the subgradient inequality of the convex
+function ($0/0=0$ is its zero subgradient), not the regularity of Adam's map near small $v_t$.
 
-\paragraph{Link with paper~I.} Theorem~conv of paper~I states, for the same $F$ and noise and the steps
-$\eta_0(t+t_0)^{-\theta}$, $\frac12<\theta\le1$, that steps along a subgradient of a norm at the momentum converge
-almost surely to a point where the gradient is minus a median of the filtered noise. Its case without momentum for
-the $\ell^1$ norm (sign descent) is the case $\bo=\bt=0$, $\varepsilon=0$ of Theorem~\ref{thm:f1-A}; with momentum the
-algorithms differ. As the reviewed note states it, Steps~2 to~6 of that proof carry over (the noise history replaces
-the filtered noise, $\sqrt{\bt}$ replaces $\beta$); Step~1 (the memory tracks the gradient) is
-proved differently, and \textup{(S)} extends its steps.
+\paragraph{Link with paper~I.} Theorem~conv of paper~I (same $F$ and noise, steps $\eta_0(t+t_0)^{-\theta}$ with
+$\frac12<\theta\le1$) proves that steps along a subgradient of a norm at the momentum converge almost surely to a
+point where the gradient is minus a median, for that norm, of the noise filtered by the momentum. Sign descent without
+momentum ($\ell^1$ norm) is the case $\bo=\bt=0$, $\varepsilon=0$ of Theorem~\ref{thm:f1-A}; with momentum the
+algorithms differ. As note~T1 states it, Steps~2 to~6 of that proof carry over (noise history for filtered noise,
+$\sqrt{\bt}$ for $\beta$); Step~1 (the momentum tracks the gradient plus the filtered noise) is proved differently,
+and \textup{(S)} extends its steps.
 
 \begin{theorem}[$\bo\ne\bt$, $\varepsilon>0$: convergence under the sign condition, and without it; \nat{p}]
 \label{thm:f1-BC}
@@ -76,19 +78,22 @@ $\phi(\nabla F(W_t))\to0$, that is, the distance from $\nabla F(W_t)$ to $Z$ ten
 has finitely many zeros, $W_t$ converges to a point of the finite set $(\nabla F)^{-1}(Z)$, a random one in general.
 \end{theorem}
 
-Part (C) says that the mean step at the iterate tends to zero. It does not say which zero is selected, and if some
-$\phi_i$ vanishes on an interval only the distance to the zero set is controlled; its parts (a)--(b) follow the
-argument of \cite{bertsekas2000gradient}, adapted to a Markov noise. At $\varepsilon=0$, part (B) holds for noise laws
-without atoms, in a quantitative sense, and steps $\eta_0(t+t_0)^{-\theta}$ (Theorem~\ref{thm:f1-D},
-Appendix~\ref{sec:f1-app}, \nat{p}); $\varepsilon=0$ with $\bo\ne\bt$ and a law with atoms is open \nat{o}.
-\textup{(SC)} is proved for $\bo=\bt$ and, when $\bo=0<\bt$, for symmetric noise: Adam then converges to the
-minimizer of $F$, and also with momentum for $\varepsilon>0$ and bounded symmetric noise, given Proposition~4.8 of
-\cite{ax2511_06675}, whose proof was not checked (Corollary~\ref{cor:f1-sym}, \nat{p}, conditional in that case). For
-skewed laws with $\bo\ne\bt$, \textup{(SC)} is proved in no instance; it can fail, in two ways.
+Part (C) does not say which zero is selected, and if some $\phi_i$ vanishes on an interval only the distance to the
+zero set is controlled. Parts (a)--(b) follow \cite{bertsekas2000gradient}, adapted to a Markov noise. At
+$\varepsilon=0$, part (B) holds for steps $\eta_0(t+t_0)^{-\theta}$ and noise laws without atoms, in a sense that
+depends on $\theta$
+(Theorem~\ref{thm:f1-D}, Appendix~\ref{sec:f1-app}, \nat{p}); $\varepsilon=0$ with $\bo\ne\bt$ and a law with atoms is
+open \nat{o}. \textup{(SC)} is proved for $\bo=\bt$ (if $\beta>0$ or $\varepsilon>0$) and, when $\bo=0<\bt$, for
+symmetric noise: Adam then converges to
+the minimizer of $F$ (at $\varepsilon=0$, under the conditions of Theorem~\ref{thm:f1-D}), and also with momentum for
+$\varepsilon>0$ and bounded symmetric noise (Corollary~\ref{cor:f1-sym}, \nat{p}, conditional on Proposition~4.8 of
+\cite{ax2511_06675}, whose proof was not checked). For skewed laws with $\bo\ne\bt$, \textup{(SC)} is proved in no
+instance. Monotonicity of $\phi$ can fail in two ways; only the second breaks \textup{(SC)}.
 
 \begin{proposition}[the mean step exceeds one for large gradients; \nat{p}]\label{prop:f1-over}
 Let $\bo,\bt\in[0,1)$, $\varepsilon=0$, and let $\xi$ be real with
-$\abs\xi\le R$ almost surely, $\E\xi=0$, $\E\xi^2=\sigma^2>0$. Let $D=\frac12+c-\frac32\cdot\frac{1-\bt}{1+\bt}$. Then
+$\abs\xi\le R$ almost surely, $\E\xi=0$, $\E\xi^2=\sigma^2>0$. Let $c=(1-\bo)(1-\bt)/(1-\bo\bt)$ and
+$D=\frac12+c-\frac32\cdot\frac{1-\bt}{1+\bt}$. Then
 $\big|\phi(G)-1+\sigma^2D/G^2\big|\le23R^3/G^3$ for every $G\ge6R$. Consequently, if $D<0$, then $\phi(G)>1$ for
 $G>\max(6R,23R^3/(\sigma^2\abs D))$ while $\phi(G)\to1$ as $G\to\infty$: $\phi$ is not monotone. One has $D<0$ if and
 only if $\bt<\frac12$ and $\bo>\tau(\bt):=\bt(2-\bt)/(1-\bt+\bt^2)$, and $\tau(\bt)<\sqrt{\bt}$ if and only if
@@ -96,8 +101,8 @@ $\bt<\beta_2^\ast\approx0.2168$. For $\bo\le\bt$, $D\ge\bt/(1+\bt)\ge0$.
 \end{proposition}
 
 So for $\tau(\bt)<\bo<\sqrt{\bt}$, for instance $(\bo,\bt)=(0.25,0.1)$, Adam's step is bounded and its mean field is
-not monotone for \emph{every} bounded centred noise law. This overshoot is far from the zero of the field and creates
-no new zero; zeros multiply by another mechanism, which needs atoms and a very small $\bt$.
+not monotone for \emph{every} bounded centred noise law. This overshoot lies far from the zero and creates no new
+zero; zeros multiply by another mechanism, which needs atoms or near-atoms (\nat{h}, Appendix~\ref{sec:f1-app}).
 
 \begin{figure}[t]
 \centering
@@ -113,42 +118,43 @@ points (means of the last tenth of the iterates). First step $6.25\cdot10^{-6}$ 
 
 \paragraph{Several zeros: numerical examples \nat{n}.} \emph{Example~B} (Figure~\ref{fig:f1}, $\varepsilon=0$) has
 the zeros $1.002546$, $1.013304$ and $1.066301$ (two deterministic evaluators agree within $2\cdot10^{-10}$; Monte
-Carlo check in Appendix~\ref{sec:f1-app}). Adam was run with 24 seeds per configuration, different for the two starts. With small steps, the 24 runs started at $w=-0.117$ all end at the first zero (largest distance
-$3.3\cdot10^{-4}$) and the 24 runs started at $w=2.186$ all end at the third ($3.3\cdot10^{-3}$). With large steps, the 24
-runs of each start all end nearest to the third zero ($8.6\cdot10^{-3}$). The counts are the same with
-$\varepsilon=10^{-5}$ (distances $4.9\cdot10^{-4}$, $3.5\cdot10^{-3}$, $8.8\cdot10^{-3}$), which is in the scope of
-Theorem~\ref{thm:f1-BC}(C); the runs with $\varepsilon=0$ are covered by no theorem here. \emph{Example~B$'$} (attacking
-referee) has three zeros at $\bt=10^{-4}$, $\bo=0.0099$; no Adam run was made on it. \emph{Search}
-(Table~\ref{tab:f1}; three-point laws, $\bo^2<\bt$): three zeros in 16 of 874 draws at
-$\bt=10^{-6}$, in 4 of 885 at $10^{-5}$ and in none of 5344 at $\bt\ge10^{-4}$. This search misses Example~B$'$, so
-\emph{no upper limit on $\bt$ is established}; the referee's optimizer found none at $\bt=3\cdot10^{-4}$, $10^{-3}$,
-$10^{-2}$, $0.1$. The dependence on the start was run at $\bt=10^{-6}$ only.
+Carlo: Appendix~\ref{sec:f1-app}). Adam was run with 24 seeds per configuration, different for the two starts. With
+small steps, the 24 runs started at $w=-0.117$ all end at the first zero (largest distance $3.3\cdot10^{-4}$), the 24
+started at $w=2.186$ at the third ($3.3\cdot10^{-3}$). With large steps, the 24 runs of each start all end nearest to
+the third zero ($8.6\cdot10^{-3}$). The counts are the same with $\varepsilon=10^{-5}$ (distances
+$4.9\cdot10^{-4}$, $3.5\cdot10^{-3}$, $8.8\cdot10^{-3}$), in the scope of Theorem~\ref{thm:f1-BC}(C); the runs at
+$\varepsilon=0$ are covered by no theorem here. \emph{Example~B$'$} (attacking referee) has three zeros at
+$\bt=10^{-4}$, $\bo=0.0099$; Adam was not run on it. \emph{Search} (Table~\ref{tab:f1}; three-point laws,
+$\bo^2<\bt$): three zeros in 16 of 874 draws at $\bt=10^{-6}$, in 4 of 885 at $10^{-5}$ and in none of 5344 at
+$\bt\ge10^{-4}$. It misses Example~B$'$, so \emph{no upper limit on $\bt$ is established} (optimizer runs:
+Appendix~\ref{sec:f1-app}). Starts were compared at $\bt=10^{-6}$ only.
 
 \begin{conjecture}[monotone mean field when $\bo\le\bt$; \nat{o}]\label{conj:f1-mono}
 Let $\varepsilon=0$ and $0\le\bo\le\bt<1$. For every centred noise law with finite variance, the mean field $\phi$ is
-nondecreasing on $\R$, so that \textup{(SC)} holds.
+nondecreasing on $\R$ (strictly increasing if $\bt>0$ and the noise is not degenerate), so that \textup{(SC)} holds.
 \end{conjecture}
 
 Support, not a proof: Proposition~\ref{prop:f1-pot} ($\bo=\bt$); no overshoot (Proposition~\ref{prop:f1-over}); no
-negative increment in 8758 cases of a random search and 3074 of the attacking referee (finitely supported laws, 2
-to 6 atoms).
+negative increment on a grid in 8758 cases of a random search, nor in 1134 and 3074 cases of the two referees (laws
+with 2 to 4 atoms, no density; 960 of the 3074 are stored).
 
-\paragraph{Published, and what is new.} \emph{Published} (reading status of each source: bibliography): that a limit of Adam is a zero of its mean field, for $\varepsilon>0$ and $\bo^2<\bt$
+\paragraph{Published, and what is new.} \emph{Published} (reading status: bibliography): that a limit in probability
+of Adam is a zero of its mean field, for $\varepsilon>0$ and $\bo^2<\bt$
 \cite{ax2511_04622,ax2511_06675}; almost sure convergence to such a zero under additive noise, for $\varepsilon>0$ and
 bounded data, with rates (\cite{ax2407_21078}, Theorem~1.1: quadratic loss, large batches, no boundedness assumption;
 \cite{ax2511_06675}, Theorem~2.10: strongly convex losses, large batches, bounded iterates assumed); a priori bounds on
 the iterates \cite{ax2603_18899}; \textup{(SC)} for bounded symmetric noise and $\varepsilon>0$ (the proposition
 cited above); for RMSprop ($\bo=0$) with $\varepsilon\in[0,1]$, a rate in expectation up to a neighbourhood of
 order $(1-\bt)^2$ \cite{ax2608_30382}; the recommendation to tie $\bo=\bt$ \cite{ax2505_21829,ax2609_35392}.
-\emph{Not found in print by the prior-art review of this study} (spatial medians were searched by titles and
-abstracts only): the convex potential and the diagonal geometric median for $\beta>0$; almost sure convergence at
+\emph{Not found in print by the prior-art review of this study} (spatial medians were searched by titles only): the
+convex potential and the diagonal geometric median for $\beta>0$; almost sure convergence at
 $\varepsilon=0$ (Theorem~\ref{thm:f1-A} at $\varepsilon=0$, Theorem~\ref{thm:f1-D}, Corollary~\ref{cor:f1-sym}(b));
 convergence for every batch size with two-moment noise and a general $F$ (Theorem~\ref{thm:f1-BC});
-Proposition~\ref{prop:f1-over}; the examples with several zeros. So this study adds the guarantee for $\bo=\bt$, not
-the recommendation. The published theorems give rates and allow steps that are not square-summable, unlike ours.
+Proposition~\ref{prop:f1-over}; the examples with several zeros. The published theorems give rates and allow steps
+that are not square-summable, unlike ours.
 
-\paragraph{Refuted or withdrawn in the review \nat{r}.} ``Three zeros occur only for $\bt\le10^{-5}$''
-(refuted by Example~B$'$; the first targeted search, invalid in its evaluator and in its criterion, was
-redone). ``Boundedness of the iterates is assumed in the literature and proved here'' (refuted by
-Corollary~2.7 of \cite{ax2603_18899} and Theorem~1.1 of \cite{ax2407_21078}). ``The proof of paper~I carries over line
-by line'' (now: the link above).
+\paragraph{Refuted or withdrawn in the review \nat{r}.} ``Three zeros only for $\bt\le10^{-5}$'' (refuted by
+Example~B$'$; the first targeted search, with evaluators faulty for some $\bt$ and a coded criterion narrower
+than the stated one, was redone). ``Boundedness is assumed in the literature and proved here'' (refuted by Corollary~2.7
+of \cite{ax2603_18899} and Theorem~1.1 of \cite{ax2407_21078}). ``The proof of paper~I carries over line by line''
+(now: the link above).

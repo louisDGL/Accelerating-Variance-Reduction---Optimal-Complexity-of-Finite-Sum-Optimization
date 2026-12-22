@@ -8,3 +8,8 @@ __pycache__/
 *.pyc
 data/
 results/bench/ref/*.npz
+# raw result files of the benchmark: versioned as one compressed bundle per dataset (adam/bench/bundle.py)
+results/bench/scaled/
+results/bench/raw/
+results/bench/_stamps/
+results/bench/_claims/

@@ -7,8 +7,10 @@ status is non-zero if a test fails. From the repository root, on one core:
     OPENBLAS_NUM_THREADS=1 nice -n 19 python3 adam/bench/check_wcs.py [--tests T1,T2,T3,T4,T5,T6]
 
 T1  saga_muon_rr against adam/bench/methods/saga_muon.py run with order "rr" (MNIST, seed 10, 6 passes).
-T2  the engine (linear, iid, rank "full") against adam/bench/methods/cov_saga.py (digits, b = 16, seed 10, 6 passes).
-T3  unbiasedness of the weighted estimators at a frozen table and iterate (digits, b = 16).
+T2  the engine (linear, iid, rank "full") against adam/bench/methods/cov_saga.py (digits, b = 16, seed 10, 6 passes);
+    T2-rsi: the randomized subspace iteration of the sketch against numpy eigh (added to the specification).
+T3  unbiasedness of the weighted estimators at a frozen table and iterate (digits, b = 16); T3-control: the same
+    test rejects a biased estimator; T3-sys: the systematic counts of sys_q, deterministic (both added).
 T4  accounting of the gradients and of the matrix passes (digits, b = 16).
 T5  loop seconds per pass on MNIST (seed 10, 4 passes): indicative, not the timings of the protocol.
 T6  every method file runs under `run.py one` on MNIST (3 passes) and decreases the gap.
@@ -106,6 +108,22 @@ def t2():
             f"= 10 x mean eigenvalue, seed 10, 6 passes, {len(ref['_rec'].points)} checkpoints, final gap "
             f"{last[2]:.4e}): same passes and updates: {same}; largest relative difference of the gaps {rel:.2e} "
             f"(required < 1e-6); matrix passes {new['_rec'].points[-1][3]:g} both")
+    # the randomized subspace iteration (used when d > 1024 only), forced on digits and compared with numpy eigh
+    mets = []
+    for limit in (_wcs.EIGH_MAX_D, 0):
+        keep, _wcs.EIGH_MAX_D = _wcs.EIGH_MAX_D, limit
+        try:
+            mets.append(_wcs.Metric(prob, 8, 4000, np.random.default_rng(np.random.SeedSequence(10).spawn(2)[1])))
+        finally:
+            _wcs.EIGH_MAX_D = keep
+    exact, ritz = mets[0].h, mets[1].h
+    rel = np.abs(ritz - exact) / exact
+    cos = float(np.linalg.svd(mets[0].V.T @ mets[1].V, compute_uv=False).min())
+    verdict("T2-rsi", bool(np.all(ritz <= exact * (1 + 1e-12))) and rel[0] <= 1e-6 and rel.max() <= 0.1,
+            f"randomized subspace iteration (oversampling 8, one power step; the path of d > 1024, forced here) "
+            f"against numpy eigh on the digits sketch (rank 8, {mets[0].rows} rows): every Ritz value at or below the "
+            f"exact eigenvalue; relative error {rel[0]:.1e} on the largest (required <= 1e-6), at most {rel.max():.1e} "
+            f"on the eight (required <= 0.1); smallest cosine between the two subspaces {cos:.3f} (not a criterion)")
 
 
 # ------------------------------------------------------------------ T3: unbiasedness at a frozen table and iterate
@@ -211,7 +229,7 @@ def t3():
 # ------------------------------------------------------------------ T4: accounting
 def t4():
     prob = problem("digits", 16)
-    n, K, d = prob.n, prob.K, prob.d
+    n, K = prob.n, prob.K
     cases = [("cs_saga", dict(lr=1.0, delta=_wcs.delta_center(prob)), 0, n),
              ("cs_saga", dict(lr=1.0, delta=_wcs.delta_center(prob), _sketch_rows=500), 0, 500),
              ("cs_saga", dict(lr=1.0, delta=_wcs.delta_center(prob), _law="curv_xm", _sketch_rows=500), 32, 500),

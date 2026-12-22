@@ -9,8 +9,10 @@ of the whole objective and L_max = max_i L_i; it is NOT the mean of the L_i (the
 bound of L). For ridge softmax regression the Hessian of logsumexp is at most I/2, hence
     L_i = ||x_i||^2 / 2 + lam,       L = lambda_max(X^T X) / (2 n) + lam.
 lambda_max is estimated by a power iteration on a uniform subsample of the rows (counted: see `smoothness`).
-The factor 1/3 is the step 1/(3 L) of SAGA; that statement of Defazio et al. (2014) was not reopened by the author of
-this file (unverified here)."""
+The factor 1/3 is the step 1/(3 L) of SAGA: Defazio, Bach, Lacoste-Julien, arXiv:1407.0202, Section 2, page 2 of
+the arXiv PDF ("when this step size gamma = 1/(3L) is used, our algorithm automatically adapts to the level of strong
+convexity"; there for one sample per step and f_i L-smooth). Read on the rendered page by the checker "sources" on
+22 Dec 2026; the author of this file had not reopened it."""
 import os
 import sys
 
@@ -57,7 +59,8 @@ SPEC = {
     "hypers": {"lr": {"center": lambda prob: 1.0 / (3.0 * smoothness(prob, variant="mean")[0]), "kind": "log"}},
     "fixed": {"order": "iid"},                       # the batch size is prob.b (128 in the main tables)
     "default": default,
-    "source": "Defazio, Bach, Lacoste-Julien 2014 (SAGA; not reopened here); default step 1/(3 L_b), L_b from "
+    "source": "Defazio, Bach, Lacoste-Julien 2014, arXiv:1407.0202 (SAGA, step 1/(3L): Section 2, page 2, read); default "
+              "step 1/(3 L_b), L_b from "
               "Gower et al. 2019, arXiv:1901.09401, Proposition 3.8 (iv), eq. (24), page 6 of the arXiv PDF (read)",
     "needs_dense": False,
 }

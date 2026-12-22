@@ -147,42 +147,61 @@ def test_lkatyusha_theorem():
 
 
 def test_sag_line_search():
+    # (rewritten by the checker "sources" on 22 Dec 2026 when the trial values of sag_ls moved from prob.residuals
+    # to the forward pass prob.project; the inequality checked is the same, with a loss recomputed here from the data)
     prob, _ = synthetic(n=1000)
     prob.b = 10
     mod = load("sag_ls")
-    accepted = []
-    orig = prob.residuals
+    calls = []                 # ("grad", W, idx, R) for a gradient call, ("trial", W, idx) for a trial point
+    orig_res, orig_proj = prob.residuals, prob.project
 
-    def spy(W, idx):           # records (trial point, batch) pairs to recheck the accepted inequality
-        R = orig(W, idx)
-        accepted.append((W.copy(), np.array(idx), R))
+    def spy_res(W, idx):
+        R = orig_res(W, idx)
+        calls.append(("grad", W.copy(), np.array(idx), R))
         return R
 
-    prob.residuals = spy
+    def spy_proj(V, idx=None):
+        calls.append(("trial", np.array(V).T.copy(), np.array(idx)))
+        return orig_proj(V, idx)
+
+    prob.residuals, prob.project = spy_res, spy_proj
     tr = Trace(prob, keep=[300], budget=60)
+    g0 = prob.grads
     mod.run(prob, mod.default(prob), 10, tr)
-    prob.residuals = orig
-    # calls come in groups on one batch: the gradient call at W, then the trials at W - g/L (the last one accepted).
+    charged = prob.grads - g0
+    prob.residuals, prob.project = orig_res, orig_proj
+
+    def exact_loss(W, idx):    # test code: independent of the method, straight from the data
+        Z = prob._X[idx] @ W.T
+        top = Z.max(axis=1)
+        return float((np.log(np.exp(Z - top[:, None]).sum(axis=1)) + top - Z[np.arange(len(idx)), prob._y[idx]]).mean())
+
+    # a gradient call at W on a batch, then the trials at W - g/L on the same batch (the last one accepted).
     # Check f_B(trial) <= f_B(W) - ||g||^2/(2L) on the accepted trial, with L recovered from the trial point.
-    ok, i = 0, 0
-    while i < len(accepted):
-        W, idx, R = accepted[i]
-        j = i                           # last call of the group of this batch
-        while j + 1 < len(accepted) and np.array_equal(accepted[j + 1][1], idx):
-            j += 1
-        if j == i:                      # no trial (gradient below the threshold of the test)
-            i += 1
+    ok, trials, grads_n = 0, 0, 0
+    for i, c in enumerate(calls):
+        if c[0] != "grad":
+            trials += 1
             continue
-        i_next = j + 1
+        grads_n += 1
+        j = i
+        while j + 1 < len(calls) and calls[j + 1][0] == "trial":
+            j += 1
+        if j == i:
+            continue           # no trial (gradient below the threshold of the test)
+        _, W, idx, R = c
+        assert np.array_equal(calls[j][2], idx)
         g = prob.backproject(R, idx) / len(idx)
-        step = W - accepted[j][0]
-        Lacc = float(np.vdot(g, g) / np.vdot(g, step))
-        lhs = mod.batch_loss(accepted[j][2])
-        rhs = mod.batch_loss(R) - float(np.vdot(g, g)) / (2 * Lacc)
+        Lacc = float(np.vdot(g, g) / np.vdot(g, W - calls[j][1]))
+        lhs = exact_loss(calls[j][1], idx)
+        rhs = exact_loss(W, idx) - float(np.vdot(g, g)) / (2 * Lacc)
+        assert abs(exact_loss(W, idx) - mod.batch_loss(R)) < 1e-10
         assert lhs <= rhs + 1e-12, (lhs, rhs)
         ok += 1
-        i = i_next
-    print(f"SAG line search: {ok} accepted constants checked against the inequality of Section 4.6")
+    # counting: b per gradient call and b/2 per trial (forward pass, protocol A1.7 a)
+    assert abs(charged - prob.b * (grads_n + 0.5 * trials)) < 1e-6, (charged, grads_n, trials)
+    print(f"SAG line search: {ok} accepted constants checked against the inequality of Section 4.6; "
+          f"{trials / grads_n:.3f} trials per update, charged {charged / (prob.b * grads_n):.3f} b per update")
     assert ok > 50
 
 

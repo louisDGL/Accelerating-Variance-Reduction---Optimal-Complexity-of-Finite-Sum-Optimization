@@ -16,11 +16,18 @@ and the only line of Algorithm 2 that changes is the gradient step,
 with g^k = grad f_B(x^k) - grad f_B(w^k) + grad f(w^k) the same variance-reduced estimator as in lkatyusha.py (the
 regularizer lam x^k included). The other lines (x^k, y^{k+1}, the coin of probability p = b/n for w^{k+1} = y^k) are
 unchanged. L and mu are now constants of G:
-- mu (fixed rule): the regularizer (lam/2) ||U P||^2 has curvature at least lam lambda_min(P^2), so
-      mu = lam / (lambda_max(Sigma) + delta)
-  is a valid strong-convexity constant of G (the data term is only convex); lambda_max(Sigma) comes from the
-  eigendecomposition already made. This is the transposition of "mu = lam known" of lkatyusha.py; it is smaller
-  than lam / delta, which holds only on the directions without data curvature. cfg["mu"], if present, overrides it.
+- mu (fixed rule, ours, chosen on development data). The regularizer (lam/2) ||U P||^2 of G has the curvature
+  lam / (h_j + delta) along the eigendirection j of Sigma (eigenvalue h_j). Two rules are implemented:
+      "regularizer" (the rule of the file):  mu = lam / (lambda_min(Sigma) + delta),
+      "certified" (cfg["mu_rule"]):          mu = lam / (lambda_max(Sigma) + delta).
+  Only the second is a valid strong-convexity constant of G (the data term is merely convex): it is the exact
+  transposition of "mu = lam known" of lkatyusha.py. The first is the curvature of the regularizer in the direction
+  the data see least (lam / delta when Sigma is singular); it is NOT a lower bound of the curvature of G, it assumes
+  that the data term supplies at least that much curvature in the directions it sees. It is the rule of the file
+  because it needed fewer passes on MNIST (development data, 22 Dec 2026, numerical: 34.4 against 54.0 median
+  passes to the relative gap 1e-6, b = 128, seeds 10 to 19, each rule tuned on its own 24 configurations; see
+  adam/bench/README.md, Section 11): a baseline is given its stronger form. Both eigenvalues come from the eigendecomposition already
+  made. cfg["mu"], if present, overrides both rules.
 - L (tuned, the one tuned hyperparameter of lkatyusha.py): the smoothness constant of the minibatch estimator in
   the metric. The box is centred on 1/2: the data term of G has curvature at most 1/2 (Hessian of logsumexp <= I/2
   and P Sigma P <= I), a number that does not depend on the scale of the data (the reasoning of cov_saga.py, whose
@@ -33,7 +40,7 @@ the largest row norm in the metric, one more pass over the data).
 Costs: Sigma through prob.weighted_gram (one matrix pass, charged), its eigendecomposition inside the run; 2b
 gradients per step and n per reference update, as lkatyusha.py. The recorded iterate is y^k.
 Test option cfg["metric"] = "identity": Sigma is replaced by the identity (no matrix pass); with delta = 0 the
-method is lkatyusha.py with the same L.
+method is lkatyusha.py with the same L (both rules give mu = lam there).
 
 Self-test (light, synthetic data):   OPENBLAS_NUM_THREADS=1 nice -n 19 python3 adam/bench/methods/lkatyusha_cov.py
 """
@@ -59,12 +66,13 @@ SPEC = {
     "name": "lkatyusha_cov",
     "hypers": {"L": {"center": 0.5, "kind": "log"}},
     "fixed": {"order": "iid", "p": "b/n", "theta2": 0.5, "theta1": "min(sqrt(2 sigma/(3p)), 1/2)",
-              "mu": "lam / (lambda_max(Sigma) + delta)", "delta": "14.3 * trace(Sigma)/d", "inverse": "eigh"},
+              "mu": "lam / (lambda_min(Sigma) + delta)", "delta": "14.3 * trace(Sigma)/d", "inverse": "eigh"},
     "default": None,
     "source": "Kovalev, Horvath, Richtarik, ALT 2020, arXiv:1901.08689v2: Algorithm 2 (page 5), Theorem 4.6 "
               "(page 6), read on the rendered PDF pages (as lkatyusha.py); run in the feature-covariance metric of "
               "cov_saga.py (variables preconditioned by (Sigma + delta I)^(-1/2)): the change of variables, the "
-              "rule mu = lam/(lambda_max(Sigma) + delta) and the rule for delta are ours",
+              "rule mu = lam/(lambda_min(Sigma) + delta) (not a certified strong-convexity constant) and the rule "
+              "for delta are ours",
     "needs_dense": True,
     "role": "study-baseline",
 }
@@ -88,7 +96,12 @@ def run(prob, cfg, seed, rec):
         h = np.maximum(h, 0.0)                          # rounding can make tiny eigenvalues negative (as cov_saga)
         del Sigma
     M = (V * (1.0 / (h + delta))) @ V.T                 # (Sigma + delta I)^-1
-    mu = float(cfg["mu"]) if "mu" in cfg else lam / (float(h.max()) + delta)
+    if "mu" in cfg:
+        mu = float(cfg["mu"])
+    elif cfg.get("mu_rule", "regularizer") == "certified":
+        mu = lam / (float(h.max()) + delta)             # valid strong-convexity constant in the metric
+    else:
+        mu = lam / (float(h.min()) + delta)             # the rule of the file (see the docstring)
     p = b / n
     sigma = mu / L                                      # sigma = mu / L, both in the metric
     theta2 = SPEC["fixed"]["theta2"]
@@ -163,37 +176,37 @@ def _selftest():
     h, V = np.linalg.eigh(Sg)
     P = (V * (h + delta) ** -0.5) @ V.T
     Lm = 0.8
-    mu = lam / (h.max() + delta)
-    sig = mu / Lm
     th2, pr = 0.5, b / n
-    th1 = min(math.sqrt(2.0 * sig / (3.0 * pr)), 0.5)
-    eta = th2 / ((1.0 + th2) * th1)
 
     def gradG(U, idx=None):                             # gradient of the data term of G on the rows idx
         Xb, yb = (X, yl) if idx is None else (X[idx], yl[idx])
         return (core.residual_rows(Xb @ (U @ P).T, yb).T @ Xb / len(yb)) @ P
 
-    coin = np.random.default_rng(np.random.SeedSequence(4).spawn(2)[1])
-    stream = core.batches(prob, 4, b, "iid")
-    yy = np.zeros((K, d)); zz = yy.copy(); ww = yy.copy()
-    gw = gradG(ww)
-    W3, r3, _, m3 = go(me, {"L": Lm}, budget=30)
-    for _ in range(r3.updates):
-        idx = next(stream)
-        xx = th1 * zz + th2 * ww + (1.0 - th1 - th2) * yy
-        g = gradG(xx, idx) - gradG(ww, idx) + gw + lam * (xx @ P) @ P
-        zn = (eta * sig * xx + zz - (eta / Lm) * g) / (1.0 + eta * sig)
-        yn = xx + th1 * (zn - zz)
-        if coin.random() < pr:
-            ww = yy
-            gw = gradG(ww)
-        yy, zz = yn, zn
-    dev3 = float(np.abs(W3 - yy @ P).max())
-    gaps = [q[2] for q in r3.points]
-    print(f"3. covariance metric (delta = {delta:.4g} by the rule, mu = {mu:.3g}, L = {Lm}) against L-Katyusha on "
-          f"the preconditioned variables, {r3.updates} updates: largest entrywise difference {dev3:.2e}; gap "
-          f"{gaps[0]:.3g} -> {gaps[-1]:.3g}; matrix passes {m3:g}")
-    assert dev3 <= 1e-9 and gaps[-1] < gaps[0] and m3 == 1.0
+    for rule, mu in (("regularizer", lam / (h.min() + delta)), ("certified", lam / (h.max() + delta))):
+        sig = mu / Lm
+        th1 = min(math.sqrt(2.0 * sig / (3.0 * pr)), 0.5)
+        eta = th2 / ((1.0 + th2) * th1)
+        coin = np.random.default_rng(np.random.SeedSequence(4).spawn(2)[1])
+        stream = core.batches(prob, 4, b, "iid")
+        yy = np.zeros((K, d)); zz = yy.copy(); ww = yy.copy()
+        gw = gradG(ww)
+        W3, r3, _, m3 = go(me, {"L": Lm, "mu_rule": rule}, budget=30)
+        for _ in range(r3.updates):
+            idx = next(stream)
+            xx = th1 * zz + th2 * ww + (1.0 - th1 - th2) * yy
+            g = gradG(xx, idx) - gradG(ww, idx) + gw + lam * (xx @ P) @ P
+            zn = (eta * sig * xx + zz - (eta / Lm) * g) / (1.0 + eta * sig)
+            yn = xx + th1 * (zn - zz)
+            if coin.random() < pr:
+                ww = yy
+                gw = gradG(ww)
+            yy, zz = yn, zn
+        dev3 = float(np.abs(W3 - yy @ P).max())
+        gaps = [q[2] for q in r3.points]
+        print(f"3. covariance metric (delta = {delta:.4g} by the rule, mu rule {rule}: {mu:.3g}, L = {Lm}) against "
+              f"L-Katyusha on the preconditioned variables, {r3.updates} updates: largest entrywise difference "
+              f"{dev3:.2e}; gap {gaps[0]:.3g} -> {gaps[-1]:.3g}; matrix passes {m3:g}")
+        assert dev3 <= 1e-9 and gaps[-1] < gaps[0] and m3 == 1.0
     print("lkatyusha_cov: self-test passed")
 
 

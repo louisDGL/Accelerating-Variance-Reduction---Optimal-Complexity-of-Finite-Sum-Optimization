@@ -33,7 +33,8 @@ import numpy as np  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
-T6 = json.loads((ROOT / "adam" / "results" / "t6_matrix.json").read_text())["records"]
+_T6 = json.loads((ROOT / "adam" / "results" / "t6_matrix.json").read_text())
+T6, CLOSED = _T6["records"], _T6["closed"]
 ATT = json.loads((ROOT / "adam" / "results" / "t6_attack.json").read_text())
 
 INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
@@ -230,11 +231,89 @@ def panel_b(ax):
     ax.set_axisbelow(True)
 
 
+# ------------------------------------------------------------------------ numbers of the text and of the appendix
+def fmt(x, se):
+    """value(error on the last digits), two significant digits of the error (format of note T6)."""
+    e = int(math.floor(math.log10(se))) - 1
+    d = max(0, -e)
+    return f"{x:.{d}f}({int(round(se / 10 ** e))})"
+
+
+def sig(x, k=4):
+    return f"{x:.{k}g}"
+
+
+def text_numbers():
+    print("== table of the appendix (5 of the 33 Gaussian rows of note T6): j, a1, a2 | c (p/n + q/m) | a1, a2 of the"
+          " second-order formula")
+    rows = [(2, 3, "S", 0.0, 0.0), (2, 3, "S", 0.0, 0.9), (2, 3, "S", 0.9, 0.99), (2, 3, "O", 0.9, 0.99),
+            (3, 5, "S", 0.9, 0.99)]
+    for (m, n, rule, b1, b2) in rows:
+        g = T6[key("gauss", m, n, rule, b1, b2)]
+        line = (f"  {m}x{n} {'polar' if b2 == 0 else rule:5s} ({b1:g},{b2:g}): j = {fmt(g['j'], g['j_se'])}  "
+                f"a1 = {fmt(g['a1'], g['a1_se'])}  a2 = {fmt(g['a2'], g['a2_se'])}  groups {g['groups']}")
+        if b2 > 0:
+            f1, f2 = second_order(rule, m, n, b1, b2)
+            line += f"  | lead = {sig(lead(rule, m, n, b1, b2))} | 2nd order: a1 = {sig(f1)}, a2 = {sig(f2)}"
+        print(line)
+    for nm in ("2x2", "2x3", "3x5"):
+        cl = CLOSED["paper1_" + nm]
+        print(f"  paper I's closed form / 6 at (0,0), {nm}: a1 = {cl['a1']:.6f}, a2 = {cl['a2']:.6f}"
+              f" (q exact: {cl['q_exact']})")
+    print("== coefficient a1 + a2 at (0.9, 0.99), 2x3 (laws with equal moments), and 1/c")
+    gS, gO = T6[key("gauss", 2, 3, "S", 0.9, 0.99)], T6[key("gauss", 2, 3, "O", 0.9, 0.99)]
+    cl = CLOSED["paper1_2x3"]
+    rho = (1 - 0.9 ** 2) / (1 + 0.9 + 0.9 ** 2)
+    print(f"  (S) {gS['a1'] + gS['a2']:.5f}   (O) {gO['a1'] + gO['a2']:.5f}   Muon with momentum 0.9: "
+          f"{rho * (cl['a1'] + cl['a2']):.5f}   (Adam's C(0.9, 0.99) = 0.00445 is copied from note T2)")
+    c = cmix(0.9, 0.99)
+    kap = (1 - 0.9) ** 2 / ((1 - 0.99) * (1 - 0.9 ** 2 / 0.99))
+    print(f"  c(0.9, 0.99) = {c:.6f}, 1/c = {1 / c:.1f}; kappa^(1/2) = {math.sqrt(kap):.2f}")
+    print("== batch size one, beta2 = 0.99 and 0.999, 2x3, beta1 = 0 (deficit 1 - r of the simulated zero, in % of the"
+          " leading term)")
+    for law in ("iso:S", "iso:OL", "iso:OR"):
+        r = T6[key("b1", 2, 3, law, 0.0, 0.99, 1)]
+        print(f"  editor, rank-one two-point law, {law}: r = {r['ratio']:.3f} +- {r['ratio_se']:.3f}"
+              f"  (deficit {100 * (1 - r['ratio']):.1f} %; groups {r['groups']})")
+    for k2 in ("b1|rank1|2x3|S|0|0.99", "b1|rank1|2x3|O|0|0.99", "b1|rank1|2x3|S|0|0.999",
+               "b1|disc|2x3|S|0|0.99", "b1|disc|2x3|O|0|0.99"):
+        r = ATT["sim"][k2]
+        _, _, _, rule, _, b2s = k2.split("|")
+        L = lead(rule, 2, 3, 0.0, float(b2s))
+        v = r["a"][0] if "rank1" in k2 else r["a"][1]
+        e = r["se"][0] if "rank1" in k2 else r["se"][1]
+        print(f"  attack referee, {k2}: ratio to the leading term = {v / L:.4f} +- {e / L:.4f}"
+              f"  (deficit {100 * (1 - v / L):.2f} +- {100 * e / L:.2f} %)")
+    print("== anisotropic 2x4 counterexample (b = 1, (0, 0.99)): norms of the formula and of the simulated zero")
+    d = {}
+    for law in ("aniso:OL", "aniso:OR", "aniso:S"):
+        r = T6[key("b1", 2, 4, law, 0.0, 0.99, 1)]
+        d[law] = r
+        print(f"  {law}: formula {r['pred_norm']:.4e}  simulated {r['zero_norm']:.4e} +- {r['zero_norm_se']:.1e}"
+              f"  r = {r['ratio']:.3f} +- {r['ratio_se']:.3f}")
+    a, b = d["aniso:OR"], d["aniso:OL"]
+    rs = a["zero_norm"] / b["zero_norm"]
+    rse = rs * math.hypot(a["zero_norm_se"] / a["zero_norm"], b["zero_norm_se"] / b["zero_norm"])
+    print(f"  right-sided / left-sided: formula {a['pred_norm'] / b['pred_norm']:.3f}, simulated {rs:.3f} +- {rse:.3f}"
+          f" (isotropic rule: n/m = 2); the larger side has {100 * (1 - a['pred_norm'] / b['pred_norm']):.0f} % less"
+          f" bias by the formula, {100 * (1 - rs):.0f} % in the simulation")
+    print("== lagged preconditioner, 2x3, b = 8 (note's law): a2 of the lagged rule / a2 of the usual rule")
+    for (rule, b1, b2) in (("S", 0.0, 0.9), ("O", 0.0, 0.9), ("S", 0.9, 0.9), ("S", 0.9, 0.99), ("O", 0.9, 0.9),
+                           ("O", 0.9, 0.99)):
+        lg, sm = T6[key("lag", 2, 3, rule, b1, b2, 8)], T6[key("sim", 2, 3, rule, b1, b2, 8)]
+        rt = lg["a2"] / sm["a2"]
+        rte = math.hypot(lg["a2_se"] / sm["a2"], lg["a2"] * sm["a2_se"] / sm["a2"] ** 2)
+        print(f"  {rule} ({b1:g},{b2:g}): {rt:.4f} +- {rte:.4f}   (leading-order prediction: beta1 = {b1:g})")
+    print(f"  attack referee (lattice law, b = 1): {ATT['lag']['ratio|0.9'][0]:.4f} +- {ATT['lag']['ratio|0.9'][1]:.4f}"
+          f" at (0.9,0.9), {ATT['lag']['ratio|0.99'][0]:.4f} +- {ATT['lag']['ratio|0.99'][1]:.4f} at (0.9,0.99)")
+
+
 def main():
-    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.45), gridspec_kw=dict(width_ratios=[1.62, 1.0]))
+    fig, (ax, bx) = plt.subplots(1, 2, figsize=(6.5, 2.12), gridspec_kw=dict(width_ratios=[1.62, 1.0]))
     panel_a(ax)
     panel_b(bx)
-    fig.subplots_adjust(left=0.075, right=0.992, bottom=0.275, top=0.915, wspace=0.24)
+    text_numbers()
+    fig.subplots_adjust(left=0.075, right=0.992, bottom=0.315, top=0.9, wspace=0.24)
     out = HERE / "fig_f4.pdf"
     fig.savefig(out, metadata={"Creator": None, "Producer": None, "CreationDate": None, "Author": None,
                                "Title": "fig_f4"})

@@ -19,31 +19,31 @@ $\sigma>0$; the second holds when $\bo^2<\bt$, and for every $\varepsilon>0$), t
 \end{proposition}
 
 \emph{Source:} Proposition~2 of T2. \emph{Idea:} $1/(\sqrt v+\varepsilon)=\int_0^\infty K_\varepsilon(\lambda)e^{-\lambda
-v}d\lambda$, and $e^{-\lambda v}$ factorizes over the independent lags. For lattice laws $c$ and $a$ are finite sums,
-so every exact zero of this finding is a one-dimensional quadrature. The device (negative moments through a Laplace
-transform) is classical \cite{ax2410_23587}; an exact formula for $\E[m/\sqrt v]$ was not found in print. \nat{n}
-\emph{Validation.} Agreement with a direct enumeration over $2$ and $3$ lags to $2.5\times10^{-15}$ ($144$ cases,
-T3); with simulation within $1.6$ standard errors in six cases ($6.7\times10^{10}$ samples each; T2, not rerun in the
-review; a referee's own simulation: $+0.1$ and $+1.5$ standard errors, two laws). About $150$ of the $663$
-stored zeros of T3 were recomputed by referees with independent evaluators. The independent evaluator of note N1
-(unreviewed) prints the same values of $C$ (six decimals) at six settings.
+v}d\lambda$, and $e^{-\lambda v}$ factorizes over the independent lags. For lattice laws $c$ and $a$ are finite sums:
+every exact zero here is a one-dimensional quadrature. The device (negative moments through a Laplace
+transform) is classical \cite{ax2410_23587}; an exact formula for $\E[m/\sqrt v]$ was not found in print by the
+prior-art review. \nat{n} \emph{Validation.} Agreement with a direct enumeration over $2$ and $3$ lags to
+$2.5\times10^{-15}$ ($144$ cases, T3); with simulation within $1.6$ standard errors in six cases ($\mathrm{Exp}(1)-1$
+and Poisson noise, $6.7\times10^{10}$ samples each, T2; not rerun; a referee's own simulation: $+0.1$ and $+1.5$
+standard errors, two laws). Referees recomputed about $150$ of the $663$ stored zeros of T3 with independent
+evaluators; the unreviewed evaluator of note N1 gives the same $C$ to six decimals at six settings.
 
-\paragraph{The constant $C(\bo,\bt)$.} Let $P(\lambda)=\prod_{k\ge0}(1+2\lambda u_k)^{-1/2}$. Inserting the Gaussian
-and the one-term Edgeworth transforms in \eqref{eq:f2-exact} gives \nat{d}
+\paragraph{The constant $C(\bo,\bt)$.} Let $P(\lambda)=\prod_{k\ge0}(1+2\lambda u_k)^{-1/2}$. The Gaussian and
+one-term Edgeworth transforms in \eqref{eq:f2-exact} give \nat{d}
 \begin{equation}\label{eq:f2-JT}
-J=\frac1{\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_j}{1+2\lambda u_j}\,d\lambda,\qquad
-T=-\frac6{\sqrt\pi}\int_0^\infty\lambda^{1/2}P(\lambda)\sum_j\frac{w_ju_j}{(1+2\lambda u_j)^2}\,d\lambda,\qquad
+J=\frac1{\sqrt\pi}\int_0^\infty\lambda^{-1/2}P(\lambda)\sum_j\frac{w_j}{1+2\lambda u_j}\,d\lambda,\quad
+T=-\frac6{\sqrt\pi}\int_0^\infty\lambda^{1/2}P(\lambda)\sum_j\frac{w_ju_j}{(1+2\lambda u_j)^2}\,d\lambda,\quad
 C=-\frac T{6J}.
 \end{equation}
-Equivalently, with $N_j$ i.i.d.\ standard normal and $V=\sum_ju_jN_j^2$: $J=\sum_jw_j\E[N_j^2/\sqrt V]$,
-$T=\sum_jw_j\E[(N_j^4-3N_j^2)/\sqrt V]$ (the definition used in Theorem~\ref{thm:f2-A}). \nat{p} At $\bo=\bt=0$,
+Equivalently, with $N_j$ i.i.d.\ $N(0,1)$ and $V=\sum_ju_jN_j^2$: $J=\sum_jw_j\E[N_j^2/\sqrt V]$,
+$T=\sum_jw_j\E[(N_j^4-3N_j^2)/\sqrt V]$ (as in Theorem~\ref{thm:f2-A}). \nat{p} At $\bo=\bt=0$,
 $J=-T=\sqrt{2/\pi}$ and $C=\frac16$: the median of a mean (paper~I). \nat{d} As $\bt\to1$,
 $C=\frac c2\,(1+c+3s_2-6D/c+O(\delta^2))$, the Gaussian limit of \eqref{eq:f2-second}. \nat{d} As $\bt\to0$ with $\bo>0$,
 $C\sim(1-\bo^2)/(3\bo\log(1/\bt))\to0$. With $\varepsilon>0$, replace $(\pi\lambda)^{-1/2}$ by $K_e(\lambda)$,
 $e=\varepsilon\sqrt b/\sigma$, in $J$ and $T$; \nat{d}, \nat{n} $e\,C(e)\to L_\infty$ as $e\to\infty$ (the bias decays
-like $1/\varepsilon$), with $L_\infty/C(0)=1.0018$ and $1.0161$ at $(0.9,0.999)$ and $(0.9,0.99)$.
+like $1/\varepsilon$), with $L_\infty/C(0)=1.0018$, $1.0161$ at $(0.9,0.999)$, $(0.9,0.99)$.
 
-\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{table}[b]\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{l|cccccc|cccccc}
 \toprule
 & \multicolumn{6}{c|}{$C(\bo,\bt)$} & \multicolumn{6}{c}{$C(\bo,\bt)/S(\bo)$}\\
@@ -55,25 +55,25 @@ $0.9$ & $0.0159^\dagger$ & $0.0254^\dagger$ & $0.02207$ & $0.01546$ & $0.004450$
 $0.95$ & $0.0079^\dagger$ & $0.0134^\dagger$ & $0.01475^\dagger$ & $0.01168$ & $0.004087$ & $0.0004890$ & $1.390^\dagger$ & $2.353^\dagger$ & $2.590^\dagger$ & $2.050$ & $0.717$ & $0.0858$\\
 \bottomrule
 \end{tabular}
-\caption{\nat{n} $C(\bo,\bt)$ from \eqref{eq:f2-JT} ($\varepsilon=0$) and its ratio to the constant $S(\bo)$ of sign
-descent with the same momentum (formula in Table~\ref{tab:f2}). On the diagonal,
-$C/S=2.206$ and $2.246$ at $\bo=\bt=0.99$ and $0.999$. $\dagger$: $\bo^2\ge\bt$; there $\abs m/\sqrt v$ is unbounded
-and Theorem~\ref{thm:f2-A} does not apply.
-Source: key \texttt{table} of \texttt{adam/results/t2\_constants.json}.}\label{tab:f2-app}
+\caption{\nat{n} $C(\bo,\bt)$ from \eqref{eq:f2-JT} ($\varepsilon=0$) and its ratio to $S(\bo)$, the constant of sign
+descent with the same momentum (Table~\ref{tab:f2}). $\dagger$: $\bo^2\ge\bt$; there $\abs m/\sqrt v$ is unbounded,
+Theorem~\ref{thm:f2-A} does not apply, and $C$ is checked on a few exact zeros only (below). Key \texttt{table} of
+\texttt{adam/results/t2\_constants.json}.}\label{tab:f2-app}
 \end{table}
 
-\nat{n} \emph{Exact zeros against the law.} For $\mathrm{Exp}(1)-1$ samples and $b\le1024$, the relative gap between
-$b\,\Gs\sigma^2/\kappa_3$ and $C$ is between $0.03/b$ and $0.12/b$ at $(0,0.9)$, $(0.9,0.99)$, $(0,0.5)$, $(0.5,0.9)$
-(recomputed by no referee for $b\ge4$). A referee's checks: for a smooth Gaussian mixture the zero over the
-prediction is between $1.00006$ and $1.00100$ at five pairs, two of them with $\bo^2\ge\bt$; for binomial (lattice)
-batch means, $b=4$ to $256$, the gap is $0.039/b$ at $(0.9,0.99)$, but still $5.9\%$ at $b=256$, with sign changes,
-at $(0.5,0.1)$, where $\bo^2\ge\bt$. For samples in $\{-1,2\}$ and infinite memory, $b\,(b\,\Gs-C)$ at $b=30000$ is $0.0290$ at $(0,0.5)$,
-$7.6\times10^{-3}$ at $(0,0.9)$, $3.1\times10^{-3}$ at $(0.9,0.9)$; the law is also observed at $(0.9,0.5)$ and
+\nat{n} \emph{Exact zeros against the law.} For $\mathrm{Exp}(1)-1$ samples and $b=16,64,256,1024$, the relative gap
+$(b\,\Gs\sigma^2/\kappa_3-C)/C$ is between $-0.12/b$ and $-0.03/b$ at $(0,0.9)$, $(0.9,0.99)$, $(0,0.5)$, $(0.5,0.9)$
+(recomputed by no referee). Referee checks: for a nearly Gaussian mixture (case $a=0.1$ of T2) the zero
+over the prediction is between $1.00006$ and $1.00101$ at five pairs, two of them with $\bo^2\ge\bt$; for binomial
+(lattice) batch means, $b=4,16,64,256$, the gap is about $0.039/b$ at $(0.9,0.99)$, $0.11/b$ to $0.12/b$ at
+$(0.95,0.95)$, $0.23/b$ to $0.26/b$ at $(0,0.9)$, but still $5.9\%$ at $b=256$, with sign changes, at $(0.5,0.1)$,
+where $\bo^2\ge\bt$. For samples in $\{-1,2\}$ and infinite memory the law is also observed at $(0.9,0.5)$ and
 $(0.5,0.1)$, outside $\bo^2<\bt$, without proof \nat{o}. \emph{Lattice against density at fixed batch}: for
-$\xi\in\{-1,2\}$ and for the same law smoothed by a Gaussian, $(\Gs/\hat G-1)/\delta$ at $\bt=0.999$, $\bo=0$ is
-$1.0008$ and $0.6114$; \eqref{eq:f2-second} gives the limits $1.000$ and $0.6111$. \emph{Another lattice law}:
-for samples in $\{-1,99\}$ ($99$ with probability $0.01$) a referee finds a range of $b\,\Gs$ of $30\%$ of the
-prediction at $\bt=0.01$ and $0.8\%$ at $\bt=0.1$ ($b$ near $30000$; not recomputed).
+$\xi\in\{-1,2\}$ (batch size one) and for the same law convolved with $N(0,\frac14)$, $(\Gs/\hat G-1)/\delta$ at
+$\bt=0.999$, $\bo=0$ is $1.0008$ and $0.6114$; \eqref{eq:f2-second} gives the limits $1.000$ and $0.6111$.
+\emph{Another lattice law}: for samples in $\{-1,99\}$ ($99$ with probability $0.01$) a referee finds a range of
+$b\,\Gs$ of $30\%$ of the prediction at $\bt=0.01$ and $0.8\%$ at $\bt=0.1$ (five $b$ from $30000$ to $30100$; not
+recomputed).
 
 \begin{proposition}[memory truncated at $k$ lags; \nat{p}, conditional on the same three results of paper~II]\label{prop:f2-finite}
 Let $k\ge2$, $\bo\in[0,1)$, $\bt\in(0,1)$ (no relation between them), $\zeta$ as in Theorem~\ref{thm:f2-A},
@@ -91,14 +91,15 @@ the remainder $b^{-1}$ is the regular second-order term, above the residue-depen
 $C_A\le C\bt^{-6}$ and $b_0\le C\bt^{-9}\log^5(e/\bt)$, with $C$ astronomically large; nothing is written for
 $\bo>0$. \nat{p} They cannot be uniform as $\bt\to0$ (Remark~17 of T3, $\bo=0$): at fixed $G$ and $b$,
 $\sqrt{1-\bt}\,\phi(G)$ tends to the field of sign descent, whose sign at $b\,G=0.9$, for samples in $\{-1,2\}$
-and $b\equiv1$ modulo $3$, is the opposite of the one uniform constants would give. The limit comes from an
+and large $b\equiv1$ modulo $3$, is by Theorem ``sign'' of paper~II the opposite of the one uniform constants would
+give. The limit comes from an
 identity \nat{p} (Proposition~18 of T3): for $\bo=0$ and each $G$,
 $\sqrt{1-\bt}\,\phi(G)=\E\,\sign(G+\xi_0+\tau_GW)$, with $W$ an independent Student variable with $2$ degrees of
 freedom divided by $\sqrt2$ and $\tau_G^2=\bt v'/(1-\bt)$, $v'$ a copy of $v$ independent of $\xi_0$, whose law
 depends on $G$: this is not sign descent on one noise law. \nat{n} Necessary conditions from the exact
 zeros (samples in $\{-1,2\}$, $\bo=0$): with $C_A$ bounded, $b_0\gtrsim(h/2\pi\sigma)^2/\bt$ up to logarithms; and
-$C_A\sigma\log^3(eb)\ge b\,\abs{b\,\Gs-C}$, where the largest value of $b$ times the spread on the grid is $0.18$,
-$7.9$, $53$, $289$ for $\bt=0.5,0.1,0.03,0.01$ (too few values for a growth law).
+$C_A\sigma\log^3(eb)\ge b\,\abs{b\,\Gs-C}$ for every $b\ge b_0$, where the largest value of $b$ times the detrended
+spread on the grid is $0.18$, $7.9$, $53$, $289$ for $\bt=0.5,0.1,0.03,0.01$ (too few values for a growth law).
 
 \paragraph{Proof ideas and pointers.}
 \emph{Theorem~\ref{thm:f2-fixed}} (Theorem~4 of T2). Write $v=\mu_2(1+\Delta)$, $\mu_2=\E g^2$; $\Delta$ is a sum of
@@ -106,22 +107,26 @@ centred terms with weights $u_k\le\delta$, so $\E\Delta^2=O(\delta)$ and $\E\Del
 $(\sqrt{\mu_2}+\varepsilon)\,\phi_\varepsilon(G)$ into
 $G-c\kappa_3/(2\sqrt{\mu_2}(\sqrt{\mu_2}+\varepsilon))+O(\delta\abs G+\delta^2)$, uniformly in $G$: the leading term is the covariance
 $\E[m\Delta]=c(\kappa_3+2G\sigma^2)/\mu_2$ of the numerator with the normalizer. The event $\{v<\mu_2/2\}$ is
-exponentially rare, and on it $\abs m/\sqrt v$ is at most a power of $1/\delta$ because $\bo\le\bt$. \emph{Theorem~B of T3} (Theorem~13 there): the same expansion for bounded
-variables. \emph{Proposition~\ref{prop:f2-second}(i)} (Theorem~7 of T2): the expansion to fifth order, with
+exponentially rare, and on it $\abs m/\sqrt v$ is at most a power of $1/\delta$ because $\bo\le\bt$. \emph{Theorem~B of T3} (Theorem~13 there) \nat{p}: the same
+for noise bounded by $M$ at $\varepsilon=0$, by the same expansion; its window $C_B\sigma\delta^2$ has constants
+depending on $M/\sigma$ alone. \emph{Proposition~\ref{prop:f2-second}(i)} (Theorem~7 of T2): the expansion to fifth order, with
 $\E\Delta^{12}=O(\delta^6)$ ($24$ moments) and $\abs G=O(\delta)$ by Theorem~\ref{thm:f2-fixed}; coefficients checked
 by computer algebra in the review. \emph{(ii)} (Corollary~8 of T2): for $w=u$, $m/\sqrt v=\partial_G\sqrt v$ and
 $G\mapsto\sqrt{v(G)}$ is convex. \emph{Theorem~\ref{thm:f2-A}} (Theorem~3 of T3, Lemmas~4 to~10). (1) Truncate the
-memory at about $\log b$ lags, at a cost $O(b^{-3/2})$. (2) As a function of one block of three lags, $m/\sqrt v$ is smooth except at one point, with derivatives bounded by inverse powers of the distance to it;
+memory at $O(\log b)$ lags (cost $O(b^{-3/2})$). (2) As a function of one block of three lags, $m/\sqrt v$ is smooth except at one point, with derivatives bounded by inverse powers of the distance to it;
 a normalized sum puts little mass near a point of $\R^3$, lattice or not (Lemma ``ball''(i)), so the law of the
-block can be replaced by its Edgeworth comparison density at a cost $b^{-3/2}\log^{3/2}b$ (Lemma ``test'', Proposition ``sums''; the mechanism has precedents
+block can be replaced by its Edgeworth comparison density at a cost $b^{-3/2}\log^{3/2}b$ (Lemma ``test'', Proposition ``sums''; precedents in
 \cite{gotze1978asymptotic}). (3) By parity, the field is $J(s-\hat s)$ up to $O(\log^3b\,(b^{-1/2}+\abs s)^3)$, with
 $s=\sqrt b\,G/\sigma$ and $\hat s=C\kappa_3/(\sigma^3\sqrt b)$. (4) A lower bound on the Gaussian field and
 Chebyshev's inequality give the sign away from $\hat s$; no convexity is used, so $\bo\ne\bt$ is covered.
 \emph{Proposition~\ref{prop:f2-finite}}: one block of dimension $k$, where the point costs $b^{-k/2}$.
-\emph{Without replacement} (Section~6 of T3): a batch and its complement have opposite sums and the map is odd and $0$-homogeneous \nat{p}; the factor follows from Proposition ``worclass'' of paper~II if three independent
-lags form a vector of its class uniformly in $b/n$, which is not written out \nat{d}. \nat{n} At $n=300$,
-$(\bo,\bt)=(0,0.5)$, $b=30$, the two candidate factors differ by $5.9\times10^{-4}$, less than the residue-dependent
-part of $b\,\Gs$ (up to $2.0\times10^{-3}$).
+\emph{Without replacement} (Section~6 of T3; $n$ points, independent batches): $b\,\Gs(n,b)=-(n-b)\,\Gs(n,n-b)$
+\nat{p}, since a batch and its complement have opposite sums and the map is odd and $0$-homogeneous; the factor
+$(n-2b)/n$ or $(n-2b)/(n-2)$ of paper~II carries over when $\bo^2<\bt$ \nat{d}, by Proposition ``worclass'' of
+paper~II if three independent lags form a vector of its class uniformly in $b/n$ (not written out). \nat{n}
+At $n=300$ ($100$ points equal to $2$, $200$ to $-1$), $(\bo,\bt)=(0,0.5)$, $b=30$, the two factors
+differ by $5.9\times10^{-4}$, less than the residue-dependent part of $b\,\Gs$ (up to $2.0\times10^{-3}$): exact
+zeros cannot tell them apart. Reshuffled passes are open beyond $n=2b$ \nat{o}.
 
 \paragraph{What is conditional, and what nobody reviewed.}
 (1) Theorem~\ref{thm:f2-A} and Proposition~\ref{prop:f2-finite} rest on three results of paper~II: their

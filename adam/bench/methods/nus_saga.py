@@ -166,12 +166,14 @@ def run(prob, cfg, seed, rec):
         rows = prob.feature_stats()[0]
         if adaptive:
             Lg = np.zeros(n)                             # loss constants of the examples chosen so far
+            Ls = np.zeros(n)                             # Lg + lam on the chosen examples, 0 elsewhere
             seen = np.zeros(n, dtype=bool)
+            m_seen, sum_Lg = 0, 0.0
             p = np.full(n, 1.0 / n)                      # nothing chosen yet: the law is uniform
         else:
             p = mixed_law(0.5 * rows + lam)
         C = np.cumsum(p)
-        rec.note_memory(n * K + K * d + (5 * n if adaptive else 3 * n))   # table, mean, law (p, C, norms, ...)
+        rec.note_memory(n * K + K * d + (6 * n if adaptive else 3 * n))   # table, mean, law (p, C, norms, ...)
     t = 0
     while not rec.stop and rec.room(b):
         if uniform:
@@ -190,13 +192,19 @@ def run(prob, cfg, seed, rec):
         R[U] = cur
         if adaptive:
             first = ~seen[U]
-            Lbar = float(Lg[seen].mean()) if seen.any() else 1.0
-            Lu = np.where(first, FIRST_FACTOR * Lbar, DECAY * Lg[U])
+            Lbar = sum_Lg / m_seen if m_seen else 1.0    # mean of the estimates of the examples chosen so far
+            Lold = Lg[U]
+            Lu = np.where(first, FIRST_FACTOR * Lbar, DECAY * Lold)
             line_search(Lu, cur, prob.probabilities(cur, U), rows[U])
+            sum_Lg += float(Lu.sum() - Lold.sum())       # Lold = 0 on the examples chosen for the first time
+            m_seen += int(first.sum())
             Lg[U] = Lu
+            Ls[U] = Lu + lam
             seen[U] = True
-            Ls = np.where(seen, Lg + lam, 0.0)           # non-uniform half restricted to the chosen examples
-            p = UNIFORM_SHARE / n + (1.0 - UNIFORM_SHARE) * Ls / Ls.sum()
+            if t % period == 0:
+                sum_Lg = float(Lg.sum())                 # running sum recomputed once per recomputation period
+            # non-uniform half restricted to the chosen examples (Ls = 0 elsewhere)
+            p = UNIFORM_SHARE / n + ((1.0 - UNIFORM_SHARE) / (sum_Lg + m_seen * lam)) * Ls
             C = np.cumsum(p)
         W -= lr * omega
         t += 1

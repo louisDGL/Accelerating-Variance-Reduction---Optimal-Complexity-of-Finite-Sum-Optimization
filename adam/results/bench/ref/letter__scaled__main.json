@@ -1,0 +1,27 @@
+{
+ "dataset": "letter",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 6.666666666666667e-05,
+ "n": 15000,
+ "d": 16,
+ "K": 26,
+ "f0": 3.258096538021483,
+ "fref": 0.9552274228691842,
+ "cert": 8.211364681215477e-29,
+ "cert_relative": 3.5657105422044034e-29,
+ "grad_norm": 1.0463501441496836e-16,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 5.7,
+ "lbfgs_iterations": 325,
+ "lbfgs_seconds": 1.98,
+ "newton_steps": 4,
+ "cg_products": 1054,
+ "iterate": "letter__scaled__main.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset letter --lam main --track scaled"
+}

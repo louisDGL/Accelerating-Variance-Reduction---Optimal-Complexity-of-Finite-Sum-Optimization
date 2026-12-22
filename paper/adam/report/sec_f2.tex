@@ -8,19 +8,22 @@
 % built alone.
 \providecommand{\ftwoapp}[3]{\ifcsname r@#1\endcsname #2\else #3\fi}
 
-\subsection{Finding 2: Adam rests where the gradient is an explicit constant times the skewness ratio
-\texorpdfstring{$\kappa_3/\sigma^2$}{kappa3/sigma2} of the noise, and its memory smooths out discrete noise}\label{sec:f2}
+\subsection{Finding 2: to first order, the gradient at Adam's rest point is an explicit constant times the skewness
+ratio \texorpdfstring{$\kappa_3/\sigma^2$}{kappa3/sigma2}, and at large batches its memory smooths out discrete
+noise}\label{sec:f2}
 
 \emph{Question.} Once Adam has settled, how far is it from the minimizer? We measure this by the true gradient
-$\Gs$ at the rest point ($\Gs=0$: no bias). \emph{Answer.} With skewed gradient noise the rest point is biased, on the
-side given by the sign of the skewness, with an explicit leading term in the two regimes where the bias is small:
-$\Gs\approx c\,\kappa_3/(2\sigma(\sigma+\varepsilon))$ when $\bt$ is close to $1$ (proved,
-Theorem~\ref{thm:f2-fixed}), and $\Gs\approx C(\bo,\bt)\,\kappa_3/(\sigma^2b)$ for large batches $b$ (derived; proved
-for bounded noise conditionally on paper~II, Theorem~\ref{thm:f2-A}). \emph{For a user of Adam} ($\bo=0.9$): at $\bt=0.99$ and $0.999$, $C$ is within $3\%$ of $c/2$, so a longer
-second-moment memory reduces the bias roughly in proportion to $1-\bt$, and Adam is less biased than sign descent
-with the same momentum; at $\bt=0.95$ it is more biased (Table~\ref{tab:f2}); and discrete noise, which locks the rest point of sign descent for ever (paper~II), is
-smoothed out by Adam's memory (Figure~\ref{fig:f2}). All statements concern the zero of the mean field in one
-coordinate, not the iterates (Finding~1).
+$\Gs$ at the rest point ($\Gs=0$: no bias). \emph{Answer.} With skewed gradient noise (variance $\sigma^2$, third
+cumulant $\kappa_3$) the rest point is biased, on the side given by the sign of the skewness, with an explicit leading
+term in the two regimes where the bias is small: $\Gs\approx c\,\kappa_3/(2\sigma(\sigma+\varepsilon))$, with
+$c=(1-\bo)(1-\bt)/(1-\bo\bt)$, when $\bt$ is close to $1$ (proved, Theorem~\ref{thm:f2-fixed}), and, at
+$\varepsilon=0$, $\Gs\approx C(\bo,\bt)\,\kappa_3/(\sigma^2b)$ for large batches $b$ (derived; proved for bounded
+noise and $\bo^2<\bt$ conditionally on paper~II, Theorem~\ref{thm:f2-A}). \emph{For a
+user of Adam} ($\bo=0.9$): at $\bt=0.99$ and $0.999$, $C$ is within $3\%$ of $c/2$, so a longer second-moment memory
+reduces the bias roughly in proportion to $1-\bt$, and Adam is less biased than sign descent with the same momentum;
+at $\bt=0.95$ it is more biased (Table~\ref{tab:f2}); and discrete noise, which locks the rest point of sign descent
+for ever (paper~II), is smoothed out by Adam's memory at large batch sizes (Figure~\ref{fig:f2}). All statements
+concern the zero of the mean field in one coordinate, not the iterates (Finding~1).
 
 \paragraph{Setting.} One coordinate, true gradient $G$ frozen. The gradient $k$ steps ago is $g_k=G+\xi_k$, the
 $\xi_k$ being i.i.d.\ with $\E\xi=0$, variance $\sigma^2>0$ and cumulants $\kappa_n$ ($\kappa_3=\E\xi^3$). The
@@ -41,10 +44,9 @@ Lattice laws, atoms and batch size one are included. The theorem is asymptotic: 
 and $\delta_0$ is tiny with the bounds of the proof, so at $\bt\le0.999$ the support is numerical; it is informative
 only when $K\delta^2\ll\abs{\hat G}$ (not for nearly symmetric laws; for means of $b$ samples only when
 $\delta\ll b^{-1/2}$). \nat{n} For $\xi=\mathrm{Exp}(1)-1$, $\varepsilon=0$, $\bo=0.9$, the exact zero differs from
-$\hat G$ by $6.1\%$ at $\delta=10^{-2}$ and $1.5\%$ at $\delta=2\times10^{-3}$. Theorem~B of note T3 \nat{p} is the
-same statement for noise bounded by $M$ at $\varepsilon=0$, with a window $C_B\sigma\delta^2$ whose constants depend
-on $M/\sigma$ alone. The proofs use moments and an exponentially rare event only, so the lattice enters at no
-algebraic order in $\delta$ \nat{d} (numerical check in the appendix).
+$\hat G$ by $6.1\%$ at $\delta=10^{-2}$ and $1.5\%$ at $\delta=2\times10^{-3}$. The proof uses moments and an
+exponentially rare event only, so the lattice enters at no algebraic order in $\delta$ \nat{d} (numerical check and
+the bounded-noise version, Theorem~B of note T3, in the appendix).
 
 \begin{proposition}[second order, and the diagonal; \nat{p}]\label{prop:f2-second}
 (i) Under the hypotheses of Theorem~\ref{thm:f2-fixed} with $\varepsilon=0$ and $\E\xi^{24}<\infty$, every zero
@@ -65,8 +67,8 @@ variance $\sigma^2$ and $\kappa_3=\E\zeta^3$ (per sample), and $\varepsilon=0$. 
 is the slope at $0$ of the mean field for Gaussian noise and $T$ its first-order response to skewness: two explicit
 one-dimensional integrals, \ftwoapp{eq:f2-JT}{\eqref{eq:f2-JT} of Appendix~\ref{sec:f2-app}}{given in the appendix}.
 A one-term Edgeworth expansion gives $\Gs=C\,\kappa_3/(\sigma^2b)+o(1/b)$ for sample laws with a density and enough
-moments \nat{d} (note T2; the remainder is not controlled, and lattice laws are excluded). For bounded noise the law
-is proved, lattice laws included:
+moments \nat{d} (note T2; the remainder is not controlled, and lattice laws are excluded). For bounded noise and
+$\bo^2<\bt$ the law is proved, lattice laws included, conditionally on paper~II:
 
 \begin{theorem}[large batches, bounded noise; \nat{p}, conditional on three results of paper~II]\label{thm:f2-A}
 Let $\abs\zeta\le M$, $\E\zeta=0$, $\E\zeta^2=\sigma^2>0$, $\kappa_3=\E\zeta^3$; $\varepsilon=0$; $0<\bt<1$,
@@ -81,8 +83,8 @@ $b\,\Gs=C(\bo,\bt)\,\kappa_3/\sigma^2+O(b^{-1}\log^3b)$. Nothing is assumed on t
 \end{theorem}
 
 The proof quotes Lemma ``test'', Lemma ``ball''(i) and Proposition ``sums'' of paper~II, which nobody re-proved
-here. The constants are not explicit; they cannot be uniform as $\bt\to0$ \nat{p} and degenerate as $\bo^2\to\bt$
-or $\max(\bo,\bt)\to1$ (\ftwoapp{sec:f2-app}{Appendix~\ref{sec:f2-app}}{appendix}). Open \nat{o}: unbounded noise,
+here. The constants are not explicit; they cannot be uniform as $\bt\to0$ \nat{p}, and those of the proof
+degenerate as $\bo^2\to\bt$ or $\max(\bo,\bt)\to1$ (\ftwoapp{sec:f2-app}{Appendix~\ref{sec:f2-app}}{appendix}). Open \nat{o}: unbounded noise,
 $\bo^2\ge\bt$, $\varepsilon>0$, $b\to\infty$ jointly with $\bt\to1$.
 
 \begin{table}[t]\centering\small
@@ -95,8 +97,8 @@ $C/(c/2)$ & $0.99656$ & $0.97005$ & $0.89695$ & $0.91105$\\
 $C/S(\bo)$: bias relative to sign descent & $0.0423$ & $0.381$ & $1.323$ & $2.050$\\
 \bottomrule
 \end{tabular}
-\caption{\nat{n} Constant of the law $\Gs\approx C\,\kappa_3/(\sigma^2b)$ ($\varepsilon=0$; quadrature error below
-$10^{-12}$; recomputed independently in the review). $c/2$: constant of Theorem~\ref{thm:f2-fixed};
+\caption{\nat{n} Constant of the law $\Gs\approx C\,\kappa_3/(\sigma^2b)$ ($\varepsilon=0$; relative quadrature error
+below $10^{-12}$; recomputed independently in the review). $c/2$: constant of Theorem~\ref{thm:f2-fixed};
 $S(\bo)=(1-\bo^2)/(6(1+\bo+\bo^2))$: sign descent with momentum $\bo$ (paper~I); last row under the hypotheses of
 both laws.}\label{tab:f2}
 \end{table}
@@ -104,15 +106,16 @@ both laws.}\label{tab:f2}
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{fig_f2.pdf}
 \caption{\nat{n} (a) Samples in $\{-1,2\}$ (probabilities $\frac23,\frac13$; $\kappa_3/\sigma^2=1$; lattice of span
-$3$), $\bo=0$: spread of the exact $b\,\Gs$ over three consecutive batch sizes (detrended as in note T3), divided by
-the prediction $C\kappa_3/\sigma^2$ (dotted line: ratio $1$). Sign descent: spread $2$ ($12$ times the prediction) for all $b$ from $9$ to
-$30002$. Infinite memory: $3.1\times10^{-10}$ at $b=3000$ for $\bt=0.5$ (beyond: below the tolerance of the root
-search), still $5.9\%$ at $b=30000$ for $\bt=0.01$. (b) $C(\bo,\bt)/S(\bo)$ against $\bt$; open symbols:
+$3$), $\bo=0$: spread of the exact $b\,\Gs$ over three consecutive batch sizes, with the regular $1/b$ term removed
+(spread of $b\,(b\,\Gs-C)$ divided by $b$), over the prediction $C\kappa_3/\sigma^2$ (dotted line: ratio $1$). Sign
+descent: spread $2$ ($12$ times the prediction) at each of the $24$ batch sizes, $9$ to $30002$. $k$: lags kept in
+the memory; with $k=\infty$ (Adam): $3.1\times10^{-10}$ at $b=3000$ for $\bt=0.5$ (beyond: below the tolerance of the
+root search), still $5.9\%$ at $b=30000$ for $\bt=0.01$. (b) $C(\bo,\bt)/S(\bo)$ against $\bt$ (first two points: $\bt=0$, $0.1$); open symbols:
 $\bo^2\ge\bt$, outside Theorem~\ref{thm:f2-A}; labels: the settings of Table~\ref{tab:f2}. Data:
 \texttt{adam/results/t3\_lattice.json}, \texttt{t2\_constants.json}.}\label{fig:f2}
 \end{figure}
 
-\paragraph{The role of $\varepsilon$.} In Theorem~\ref{thm:f2-fixed}, $\varepsilon$ divides the bias by
+\paragraph{The role of $\varepsilon$.} In Theorem~\ref{thm:f2-fixed}, $\varepsilon$ divides the leading term by
 $1+\varepsilon/\sigma$ \nat{p}. For large batches the scale-free parameter is $e=\varepsilon\sqrt b/\sigma$:
 $C(e)\approx C(0)/(1+e)$ at first order in $\delta$ \nat{d} (two limits are exchanged); \nat{n}
 $(1+e)\,C(e)/C(0)$ stays in $[1,1.0019]$ at $(0.9,0.999)$ and in $[1,1.0161]$ at $(0.9,0.99)$ over nine values of
@@ -122,44 +125,43 @@ standard deviation of the minibatch noise of the coordinate is below $10^{-7}$.
 \paragraph{Discrete noise.} For sign descent ($\bo=\bt=0$) and samples on a lattice $a+h\Z$, $b\,\Gs$ locks on
 the lattice $-(ba+h\Z)$, which moves with $b$: in general it depends on $b$ modulo the lattice for ever and has no
 limit (Theorem ``sign'' of paper~II). For samples in $\{-1,2\}$, $b\,\Gs=0,1,-1$ for $b\equiv0,1,2$ modulo $3$,
-recovered exactly here at $\bo=\bt=0$ \nat{n}. By Theorem~\ref{thm:f2-A}, for every fixed $\bt>0$ the smooth law
-holds for large $b$: the past lags of $v$ smooth the lattice. With a memory of $k\ge2$ lags only, the window is of
-order $b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$ \nat{p} (\ftwoapp{prop:f2-finite}{Proposition~\ref{prop:f2-finite}}{appendix}),
-and \nat{n} the part of $b\,\Gs$ that depends on $b$ modulo $3$ decays like $b^{-(k-1)/2}$: detrended local
+recovered exactly here at $\bo=\bt=0$ for the $24$ batch sizes tested, $9$ to $30002$ \nat{n}. By
+Theorem~\ref{thm:f2-A}, for every fixed $\bt>0$ and $\bo<\sqrt{\bt}$ the smooth law holds for large $b$: the past
+lags of $v$ smooth the lattice. With a memory of $k\ge2$ lags only, the window is of order
+$b^{-(\min(k,3)-1)/2}\log^{k/2}(eb)$ \nat{p}, conditionally likewise
+(\ftwoapp{prop:f2-finite}{Proposition~\ref{prop:f2-finite}}{appendix}), and \nat{n} the part of $b\,\Gs$ that depends on $b$ modulo $3$ decays like $b^{-(k-1)/2}$: detrended local
 exponents $0.503$, $1.000$, $1.500$, $2.498$ for $k=2,3,4,6$ between $b\approx9999$ and $30000$ ($\bt=0.5$,
 $\bo\in\{0,0.5\}$, the latter within $0.001$). At
 very small $\bt$ the lattice stays visible for long \nat{n} (same law, $\bo=0$): the lock-in is lost once $b\bt$
 passes $(h/2\pi\sigma)^2=0.114$, but the spread is still $1.1\,C$ at $b\bt=10$ and $0.25\,C$ at $b\bt=90$
 ($\bt\le3\times10^{-3}$), and the smooth law within $10\%$ needs $b\bt$ of order $10^2$ to $10^3$ when $\bt\le0.01$;
 at $\bt\ge0.5$ the residue-dependent part is below $10^{-9}$ of $C$ at $b=30000$. The size depends on the law
-(a more skewed example is in the appendix). \emph{Without replacement} ($n$ points,
-independent batches): $b\,\Gs(n,b)=-(n-b)\,\Gs(n,n-b)$ \nat{p}; the factor $(n-2b)/n$ or $(n-2b)/(n-2)$ of paper~II
-carries over when $\bo^2<\bt$ \nat{d}; exact zeros at $n=300$ cannot tell the two forms apart \nat{n}; reshuffled
-passes are open \nat{o}.
+(a more skewed example, and sampling without replacement, are in the appendix).
 
 \paragraph{Link with the papers of the project.} Paper~I (Theorems ``cf'' and ``beff'') proves, under Cram\'er's
 condition on the samples (so not for lattice laws), that sign descent rests at $\Gs=\kappa_3/(6\sigma^2b)+o(1/b)$,
 and with momentum $\beta$ at $S(\beta)\,\kappa_3/(\sigma^2b)+o(1/b)$. The first is the case $\bo=\bt=0$ here:
 $C(0,0)=\frac16$ \nat{p}. The second is \emph{not} a case of Adam: with $\bt=0$ and $\bo>0$ Adam's step is
-$m_t/\abs{g_t}$, not $\sign(m_t)$; its mean field is undefined for noise with a density positive at $0$ \nat{p},
-and $C(\bo,\bt)\to0$ as $\bt\to0$ \nat{d}, not $S(\bo)$. Theorem ``sign'' of paper~II is the case $\bo=\bt=0$ of
-the discrete problem; Theorem~\ref{thm:f2-A} is Adam's counterpart. Unlike Corollary ``mom'' of paper~II, nothing
-here is uniform in batch size and memory.
+$m_t/\abs{g_t}$, not $\sign(m_t)$; its mean field is undefined at $G$ when $G+\xi$ has a density bounded below
+near $0$ \nat{p}, and $C(\bo,\bt)\to0$ as $\bt\to0$ \nat{d}, not $S(\bo)$. Unlike Corollary ``mom'' of paper~II,
+nothing here is uniform in batch size and memory.
 
 \paragraph{Published, and what is new.} \emph{Published}: the bound
 $\abs m/\sqrt v\le(1-\bo)\sqrt{\bt/((1-\bt)(\bt-\bo^2))}$ \cite{ax1904_09237}; for RMSprop ($\bo=0$,
 $\varepsilon\in[0,1]$) an upper bound with a residual of order $(1-\bt)^2$ in the objective, hence $1-\bt$ in the
 gradient \cite{ax2608_30382}; for Adam with a fixed $\varepsilon>0$ and bounded data, lattice laws included, an upper
 bound of order $(1-\bt)/b$ on the distance to the minimizer, with no leading term and no third moment
-\cite{ax2511_06675}; for equal weights, the skewness bias of Student's statistic, which is
-Theorem~\ref{thm:f2-fixed} with $c=1/n$ \cite{ax2105_07406} (how each source was read: see the bibliography).
+\cite{ax2511_06675}; for equal weights, the skewness bias of Student's statistic, a formal expansion whose leading
+term is the law of Theorem~\ref{thm:f2-fixed} with $c=1/n$ \cite{ax2105_07406} (how each source was read: see the
+bibliography).
 \emph{Not found in print} by the prior-art reviews of this study (whose searches nobody reviewed): the constant $C(\bo,\bt)$ and the law in $\kappa_3/(\sigma^2b)$ for
 Adam; the leading term as $\bt\to1$ with momentum, its two-sided localization and its second-order term; the role of
 $\varepsilon$ through $e$; a first-order law at $\varepsilon=0$ under lattice noise. The first bound of order $1/b$
 under lattice noise is \emph{not} ours \cite{ax2511_06675}.
-\emph{Refuted in the review} \nat{r}: that $\bt=0$ gives sign descent with momentum; that the lattice is visible
-if and only if $b\bt\lesssim(h/2\pi\sigma)^2$. \emph{Withdrawn}: that our law gives the leading constant of the
-bound of \cite{ax2511_06675} (at fixed $\varepsilon>0$ it predicts the smaller order $\varepsilon^{-1}b^{-3/2}$
-\nat{d}); that $(n-2b)/(n-2)$ fits better. \nat{h} Adding the leading term to $m$ with exact cumulants divides the
-bias of the mean field by $12$ to $115$ at $\bt\ge0.99$ for one law at batch size one, by $1.6$ only at $(0,0.9)$ \nat{n}; it is
-untested as an algorithm.
+\emph{Refuted during the study} \nat{r}: that $\bt=0$ gives sign descent with momentum (by note T2); that the
+lattice is visible if and only if $b\bt\lesssim(h/2\pi\sigma)^2$ (in the review of T3). \emph{Withdrawn}: that our law gives the leading constant of the bound of \cite{ax2511_06675} (at fixed
+$\varepsilon>0$ it predicts the smaller order $\varepsilon^{-1}b^{-3/2}$ \nat{d}); that the factor $(n-2b)/(n-2)$
+fits better (sampling without replacement, appendix).
+\nat{h} Adding the leading term to $m$ with exact cumulants divides the bias of the mean field by $12$ to $115$ at
+$\bt\ge0.99$ for one law ($\mathrm{Exp}(1)-1$, batch size one), by $1.6$ only at $(0,0.9)$ \nat{n}; untested as an
+algorithm.

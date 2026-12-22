@@ -1,0 +1,27 @@
+{
+ "dataset": "news20",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 6.275494195167869e-07,
+ "n": 15935,
+ "d": 62061,
+ "K": 20,
+ "f0": 2.995732273553991,
+ "fref": 0.03629617035240367,
+ "cert": 3.527229363118418e-24,
+ "cert_relative": 1.1918585974208325e-24,
+ "grad_norm": 2.104048829912238e-15,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 1027.99,
+ "lbfgs_iterations": 2500,
+ "lbfgs_seconds": 347.79,
+ "newton_steps": 9,
+ "cg_products": 21534,
+ "iterate": "news20__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset news20 --lam ill --track scaled"
+}

@@ -13,6 +13,7 @@ script (see `run.py check`). The exact interface is documented in adam/bench/REA
 """
 import importlib.util
 import json
+import os
 import time
 from pathlib import Path
 
@@ -20,8 +21,10 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[2]
 BENCH = Path(__file__).resolve().parent
-RES = ROOT / "adam" / "results" / "bench"
-REFDIR = RES / "ref"
+REFDIR = ROOT / "adam" / "results" / "bench" / "ref"     # reference values: always the stored ones
+# Result files of tune/time/report. ADAM_BENCH_OUT redirects them (checks and tests that must not touch the stored
+# cells, e.g. a smoke run in a temporary directory); the reference values are read from REFDIR in every case.
+RES = Path(os.environ["ADAM_BENCH_OUT"]) if os.environ.get("ADAM_BENCH_OUT") else ROOT / "adam" / "results" / "bench"
 MNIST = ROOT / "_scratch" / "neurips_review" / "repro" / "data" / "mnist.npz"
 MNIST_LAM = 1e-4
 DIGITS_LAM = 1e-4                         # scikit-learn digits, development data (pixels / 16)
@@ -210,7 +213,10 @@ class Problem:
     def feature_stats(self):
         """(row squared norms (n,), column root mean squares (d,)). No gradient charge; not cached, so that its time
         is counted in every run that calls it."""
-        sq = self._squares()
+        # recomputed at every call (same arithmetic as _squares, whose cache must not be used here: with the cache
+        # only the first run of a process paid for it, so the timed repetitions 2 and 3 and every pool worker that
+        # inherited the cache from the tuning centres did not; fixed 22 Dec 2026, checker "smoke")
+        sq = self._X.multiply(self._X).tocsr() if self.sparse else self._X * self._X
         rows = np.asarray(sq.sum(axis=1)).ravel()
         cols = np.sqrt(np.asarray(sq.sum(axis=0)).ravel() / self.n)
         return rows, cols
@@ -301,7 +307,8 @@ class Recorder:
     problem; tuning runs use the selection target). stall=True adds the stall rule of n3_mnist.py (after 16 passes:
     gap above stop_gap and best gap of the last 10 passes not 1 % below the best gap before)."""
 
-    def __init__(self, prob, budget=BUDGET, stop_gap=None, stall=False, setup_seconds=0.0, setup_grads=0.0):
+    def __init__(self, prob, budget=BUDGET, stop_gap=None, stall=False, setup_seconds=0.0, setup_grads=0.0,
+                 setup_matrix=0.0):
         if prob.fref is None:
             raise ValueError("Recorder: the problem has no reference value")
         self.prob, self.budget, self.stall = prob, budget, stall
@@ -317,9 +324,9 @@ class Recorder:
         self._last_W, self._last_recorded = None, 0
         self._limit = budget * prob.n
         # setup_seconds, setup_grads: time and gradients already spent by the default rule (cheap statistics)
-        prob.grads, prob.matrix = setup_grads, 0.0
+        prob.grads, prob.matrix = setup_grads, float(setup_matrix)   # matrix passes of the default rule count too
         self.elapsed = float(setup_seconds)
-        self.points = [[setup_grads / prob.n, self.elapsed, 1.0, 0.0, 0]]      # the start: gap 1 at W_0
+        self.points = [[setup_grads / prob.n, self.elapsed, 1.0, prob.matrix, 0]]      # the start: gap 1 at W_0
         self._t0 = time.perf_counter()
 
     def room(self, c):
@@ -527,7 +534,10 @@ def reference(prob, max_seconds=1500.0, log=print):
         newton += 1
         if not ok:
             break
-        weak = weak + 1 if gnn > 0.5 * gn else 0      # two steps in a row that do not halve |grad|: rounding floor
+        # two steps in a row that neither halve |grad| nor lower F beyond its rounding level: rounding floor.
+        # (Until 22 Dec 2026, 22:20 the test was on |grad| alone, which stopped the damped phase of an
+        # ill-conditioned cell, sensorless at lam = 1e-2/n, after two steps; converged references are unaffected.)
+        weak = weak + 1 if (gnn > 0.5 * gn and F - Fn <= 1e-13 * max(1.0, abs(F))) else 0
         W, F, g, gn = Wn, Fn, gnew, gnn
         if gn < best["gn"]:
             best = {"W": W.copy(), "F": F, "gn": gn}

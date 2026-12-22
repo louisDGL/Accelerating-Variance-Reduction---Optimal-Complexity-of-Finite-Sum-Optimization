@@ -20,10 +20,14 @@ Minibatch version (the choices not fixed by the source are marked):
 - the decay per iteration is 2^(-b/n) (one pass of n/b iterations halves the estimate, as 2^(-1/n) does for b = 1);
 - L^0 is not given by the source: we take the mean of the loss constants, 0.5 mean_i ||x_i||^2 (the softmax loss of
   one sample has a Hessian at most ||x_i||^2 / 2), a valid constant for a batch of average rows (Section 4.7);
-- the loss values needed by the test are read from the counted residuals: the residual row is p_i - e_{y_i}, whose
-  only negative entry is p_{y_i} - 1, so l_i = -log p_{y_i} = -log1p(min_k R_ik). Each trial point therefore costs
-  one call of prob.residuals on the batch, charged |B| gradients, although it is only a forward pass (about half the
-  floating-point work of a gradient): every iteration of the default track is charged at least 2|B| gradients.
+- the loss at the current point is read from the residuals already charged for the gradient: the residual row is
+  p_i - e_{y_i}, whose only negative entry is p_{y_i} - 1, so l_i = -log p_{y_i} = -log1p(min_k R_ik);
+- the loss at a trial point is a forward pass only: the logits X_B W^T come from the counted primitive prob.project,
+  charged |B|/2 gradients (K directions per row: |B| K/(2K), the accounting of Amendment A1.7 (a) of the protocol),
+  and the labels of the batch are read from the residuals already computed (probabilities - residuals is the
+  one-hot row; no access to the features). Every iteration of the default track is therefore charged at least
+  1.5 |B| gradients. (Until 22 Dec 2026, 22:35 a trial was a call of prob.residuals charged |B|, written before
+  prob.project existed: the default track paid 2|B| per iteration; changed by the checker "sources".)
 - The non-uniform sampling of Sections 4.8 and 5.5 (pages 14-16 and 24) is not implemented: it needs per-sample
   Lipschitz estimates with their own line searches, sampling in proportion to L_i + c and an interpolated step.
 The tuned track is the same iteration with a constant step alpha = lr and no line search (no trial evaluations).
@@ -69,6 +73,19 @@ def batch_loss(Rb):
     return float(-np.log1p(Rb.min(axis=1)).mean())
 
 
+def batch_labels(prob, Rb, idx):
+    """Labels of the rows idx, from residuals already computed on them (no charge, no access to the features)."""
+    return np.argmax(prob.probabilities(Rb, idx) - Rb, axis=1)
+
+
+def trial_loss(prob, W, idx, y):
+    """Mean loss of the rows idx at W from a forward pass: charged len(idx)/2 gradients by prob.project."""
+    Z = prob.project(W.T, idx)
+    top = Z.max(axis=1)
+    lse = np.log(np.exp(Z - top[:, None]).sum(axis=1)) + top
+    return float((lse - Z[np.arange(len(y)), y]).mean())
+
+
 def run(prob, cfg, seed, rec):
     n, K, d, lam, b = prob.n, prob.K, prob.d, prob.lam, prob.b
     line_search = "lr" not in cfg
@@ -92,10 +109,12 @@ def run(prob, cfg, seed, rec):
             gg = float(np.vdot(g, g))
             if gg > TEST_THRESHOLD:
                 f_now = batch_loss(cur)
-                for _ in range(MAX_DOUBLINGS):
-                    if not rec.room(len(idx)):
+                labels = batch_labels(prob, cur, idx)
+                # (a non-finite f_now, a sample of probability below 1e-16, would accept any L: no test then)
+                for _ in range(MAX_DOUBLINGS if np.isfinite(f_now) else 0):
+                    if not rec.room(len(idx) / 2.0):
                         break
-                    f_trial = batch_loss(prob.residuals(W - g / L, idx))
+                    f_trial = trial_loss(prob, W - g / L, idx, labels)
                     if f_trial <= f_now - gg / (2.0 * L):
                         break
                     L *= 2.0

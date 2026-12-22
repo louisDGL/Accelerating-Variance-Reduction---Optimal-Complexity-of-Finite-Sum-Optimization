@@ -8,37 +8,42 @@
 \providecommand{\fthreeref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
 \providecommand{\fthreeapp}{\ifcsname r@sec:f3-app\endcsname Appendix~\ref{sec:f3-app}\else the appendix\fi}
 
-\subsection{Finding 3: Adam under-predicts a class seen under about $5(1-\beta_2)$ times per batch; no remedy is free}\label{sec:f3}
+\subsection{Finding 3: \texorpdfstring{with the other logits frozen, Adam under-predicts by over $10\%$ a class seen
+fewer than about $5(1-\beta_2)$ times per batch; no remedy wins in every respect}{with the other logits frozen, Adam
+under-predicts by over 10\% a class seen fewer than about 5(1-beta2) times per batch; no remedy wins in every
+respect}}\label{sec:f3}
 
 In a classifier trained with Adam, the logit of a class that is absent from most batches receives a small positive
 gradient at almost every step and a large negative one at rare steps. Its probability settles below its frequency,
 by an amount set by the mean number $\nu$ of occurrences of the class per batch, compared with $1-\bt$.
-With the other logits frozen, the class loses $10\%$ of its probability when $\nu$ is about $5(1-\bt)$, half at
-about $1-\bt$, $90\%$ at about $0.4(1-\bt)$; below that, its probability collapses faster than any power of $\nu$.
-For $\bt=0.999$ and batches of $512$ the $10\%$ level is one occurrence per $200$ batches, a class frequency of
-about $10^{-5}$. Every other rule that we examined trades this bias for another cost (Table~\ref{tab:f3}). Nothing
-about the iteration is proved: the statements concern a mean field.
+With the other logits frozen, numerical solutions ($b=512$) show that the class loses $10\%$ of its probability when
+$\nu$ is about $5(1-\bt)$, half at about $1-\bt$, $90\%$ at about $0.4(1-\bt)$; as $\nu\to0$ its probability
+provably collapses faster than any power of $\nu$. For $(\bo,\bt)=(0.9,0.999)$ and batches of $512$ the $10\%$ level
+is one occurrence per $200$ batches, a class frequency of about $10^{-5}$. No rule that we examined is first in every
+respect: each remedy of Table~\ref{tab:f3} trades the bias for another cost. Nothing about the iteration is proved:
+the statements concern the mean step at frozen $p$ (a mean field).
 
 \paragraph{Setting.} \looseness=-1 One logit of a softmax, the others frozen; $p$ is the model probability of the class, $\pi$ its
 frequency, $b$ the batch size. The gradient of the logit is $g=p-K/b$, where the count $K$ of occurrences in the
 batch is $\mathrm{Bin}(b,\pi)$, independent across steps (``random arrivals''), and $\nu=b\pi$. Adam has
-$\varepsilon=0$ unless stated, no bias correction, and $\bo^2<\bt$. The \emph{frozen-$p$ mean field} $\phi(p)$ is the stationary mean of $m/\sqrt v$ at fixed $p$; $p_{\rm eq}$ is a zero of $\phi$,
+$\varepsilon=0$ unless stated, no bias correction, and $\bo^2<\bt$; lag $j$ has weight $w_j=(1-\bo)\bo^j$ in $m$ and
+$u_j=(1-\bt)\bt^j$ in $v$. The \emph{frozen-$p$ mean field} $\phi(p)$ is the stationary mean of $m/\sqrt v$ at fixed $p$; $p_{\rm eq}$ is a zero of $\phi$,
 $\rho=p_{\rm eq}/\pi$, and $\kappa=(1-\bt)/\nu$ is the mean gap between two occurrences in units of the memory
 $1/(1-\bt)$ of $v$. As $b\to\infty$ at fixed $\nu$ the counts become Poisson, with an explicit error on $\phi$
 \nat{p} (\fthreeapp).
 
-\paragraph{Thresholds, and the iteration \nat{n}.} For $b=512$, $\varepsilon=0$ and four pairs
-$(\bo,\bt)$ with $\bo\ge0.9$ and $\bt$ from $0.95$ to $0.999$, $\rho$ falls below $0.9$ when $\nu$ is below
+\paragraph{Thresholds, and the iteration \nat{n}.} For binomial counts, $b=512$, $\varepsilon=0$ and the pairs
+$(\bo,\bt)=(0.9,0.999)$, $(0.9,0.99)$, $(0.9,0.95)$, $(0.95,0.95)$, $\rho$ falls below $0.9$ when $\nu$ is below
 $2.6$ to $5.0$ times $1-\bt$, below $0.5$ at $0.67$ to $0.99$ times $1-\bt$, below $0.1$ at $0.31$ to $0.45$ times
 $1-\bt$ (Table~\fthreeref{tab:f3-thr}{of thresholds} in the appendix). The iteration
-of Adam on one logistic logit sits at this zero, in $\ln p$: in the referees' simulations ($b=512$, $\eta=10^{-3}$)
-the geometric time average of $p/\pi$ is within a factor $0.92$ to $1.08$ of $\rho$ for $11$ settings, from
-$\rho=0.90$ down to $1.9\times10^{-7}$; in the stored run ($(0.9,0.95)$, $\nu=0.01$, $8$ chains) the time average of
-$\ln(p/\pi)$ is $-5.51\pm0.04$ against $\ln\rho=-5.470$.
+of Adam on the logit of a logistic model sits at this zero, in $\ln p$: in the referees' simulations ($b=512$,
+$\eta=10^{-3}$) the geometric time average of $p/\pi$ is within a factor $0.92$ to $1.08$ of $\rho$ for $11$ settings,
+from $\rho=0.90$ down to $1.9\times10^{-7}$; in the stored run (same $b$ and $\eta$, $(0.9,0.95)$, $\nu=0.01$, $8$
+chains) the time average of $\ln(p/\pi)$ is $-5.51\pm0.04$ against $\ln\rho=-5.470$.
 
-\begin{proposition}[scaling function; identity \nat{p} and published, limit \nat{d}]\label{prop:f3-scaling}
+\begin{proposition}[scaling function; identity \nat{p} and known, limit and renewal form \nat{d}]\label{prop:f3-scaling}
 Let $\tau_1<\tau_2<\dots$ be a Poisson process of unit rate on $(0,\infty)$, $\kappa>0$ and
-$V=\sum_ie^{-\kappa\tau_i}$. Then $\E V^{-1/2}<\infty$ if and only if $\kappa<2$, and for $\kappa<2$
+$V=\sum_ie^{-\kappa\tau_i}$. Then $\E V^{-1/2}<\infty$ iff $\kappa<2$, and for $\kappa<2$
 \begin{equation}\label{eq:f3-identity}
 \E\,(1+V)^{-1/2}=\Big(1-\frac\kappa2\Big)\,\E\,V^{-1/2},\qquad\text{so that}\qquad
 \rho_{\rm rand}(\kappa):=\frac{\E(1+V)^{-1/2}}{\E V^{-1/2}}=\Big(1-\frac\kappa2\Big)_+ .
@@ -50,9 +55,9 @@ $\E e^{\kappa T/2}=\infty$; if $\E e^{\kappa_0T}<\infty$ for some $\kappa_0>0$, 
 $1-\rho\approx\frac\kappa4(1+\mathrm{CV}_T^2)$ at first order in $\kappa$ ($\mathrm{CV}_T$: coefficient of variation).
 \end{proposition}
 
-Periodic gaps give $\rho_{\rm per}(\kappa)=\kappa/(2(e^{\kappa/2}-1))=1-\kappa/4+O(\kappa^2)$, the published law of
-Kar \cite{ax2609_37535}; memoryless gaps give $1-\kappa/2$. The factor two is the inspection paradox: seen from a
-random time, the last occurrence of a memoryless process is one mean gap old, that of a periodic one half a gap.
+Periodic gaps give Kar's published law $\rho_{\rm per}(\kappa)=\kappa/(2(e^{\kappa/2}-1))=1-\kappa/4+O(\kappa^2)$
+\cite{ax2609_37535}, half the bias of memoryless gaps at small $\kappa$, by the inspection paradox: seen from a random time, the
+last occurrence of a memoryless process is one mean gap old, that of a periodic one half a gap.
 The limit is approached slowly near $\kappa=2$, where the exact zeros are $\rho=0.18$, $0.14$, $0.12$ for
 $\bt=0.99$, $0.999$, $0.9999$ ($\bo=0$, Poisson counts) \nat{n}, with an error of order $\nu^{1/\kappa-1/2}$ for
 $1\le\kappa<2$ \nat{h}: nothing collapses \emph{at} $\kappa=2$ for a usable $\bt$ (Figure~\ref{fig:f3}(a)).
@@ -77,49 +82,51 @@ $\rho=4.2\times10^{-3}$ at $\nu=0.01$ and $4.1\times10^{-56}$ at $\nu=0.001$ \na
 $\kappa=2$ in the scaling limit, separates two asymptotic regimes; it is not a point where $\rho$ vanishes. The
 limit of the $O(1)$ is derived for Poisson counts \nat{d}; uniqueness of the zero is open \nat{o}. With
 $\varepsilon>0$ the collapse stops at a floor \nat{p} (Poisson counts):
-$\rho\to b\varepsilon\sum_jw_j/(\sqrt{u_j}+b\varepsilon)$ as $\nu\to0$ ($3.0\times10^{-5}$ to $1.6\times10^{-4}$
-for $b=512$, $\varepsilon=10^{-8}$, $\bo=0.9$, $\bt=0.95$ to $0.999$ \nat{n}); it moves $\rho$ by more than ten percent
-only once the $\varepsilon=0$ zero is below about $10^{-2}$.
+$\rho\to b\varepsilon\sum_jw_j/(\sqrt{u_j}+b\varepsilon)$ as $\nu\to0$ ($3.0\times10^{-5}$, $5.4\times10^{-5}$,
+$1.6\times10^{-4}$ for $b=512$, $\varepsilon=10^{-8}$, $\bo=0.9$, $\bt=0.95$, $0.99$, $0.999$ \nat{n}); it moves
+$\rho$ by over $10\%$ only once the $\varepsilon=0$ zero is below about $10^{-2}$ \nat{h}.
 
 \begin{figure}[t]
 \centering
 \includegraphics[width=\textwidth]{fig_f3}
 \caption{Where Adam's frozen-$p$ mean field vanishes for one rare class: $\rho=p_{\rm eq}/\pi$ against
-$\kappa=(1-\bt)/\nu$, $\nu$ being the mean number of occurrences per batch ($\varepsilon=0$; exact zeros). (a) The
-zeros approach the limit $(1-\kappa/2)_+$ of random arrivals as $\bt\to1$, slowly near $\kappa=2$; the formula for
-periodic arrivals has half the bias at small $\kappa$. (b) Rare regime, logarithmic scales: $-\ln\rho$ for Poisson
-counts, with the proved bounds of Theorem~\ref{thm:f3-rare}(b) (band) and the leading law with its derived constant
-(dotted).}\label{fig:f3}
+$\kappa=(1-\bt)/\nu$, $\nu$ being the mean number of occurrences per batch ($\varepsilon=0$; exact zeros). (a) Filled
+markers: $\bo=0$, Poisson counts; open: $\bo=0.9$, binomial counts, $b=512$. The zeros approach the limit
+$(1-\kappa/2)_+$ of random arrivals (solid) as $\bt\to1$, slowly near $\kappa=2$; the formula for periodic arrivals
+(dashed) has half the bias at small $\kappa$. (b) Rare regime, logarithmic scales: $-\ln\rho$ for Poisson counts, with
+the proved bounds of Theorem~\ref{thm:f3-rare}(b) (band), the leading law with its derived constant (dotted) and
+the periodic formula (dashed).}\label{fig:f3}
 \end{figure}
 
 \begin{proposition}[all logits trained; \nat{d} and \nat{n}]\label{prop:f3-softmax}
-Let all the logits of a softmax be trained by Adam ($\varepsilon=0$) on multinomial counts, $\phi_i$ being the
-one-logit mean field of class $i$. In the mean-field description (frozen $p$, small $\eta$) logit $i$ moves by
+Let Adam ($\varepsilon=0$) train all the logits of a softmax on multinomial counts, $\phi_i$ being the
+one-logit mean field of class $i$. In the mean-field picture (frozen $p$, small $\eta$) logit $i$ moves by
 $-\eta\,\phi_i(p_i)$ per step and the probabilities do not change under a common shift of the logits, so they are at
-rest if and only if $\phi_i(p_i)=\gamma$ for every class $i$ and $\sum_ip_i=1$, where $\gamma$ is the common
+rest iff $\phi_i(p_i)=\gamma$ for every class $i$ and $\sum_ip_i=1$, where $\gamma$ is the common
 downward speed of the logits in units of $\eta$. The one-logit zeros are the case $\gamma=0$. Existence and
-uniqueness of a solution are not proved.
+uniqueness are not proved.
 \end{proposition}
 
-The drift lifts every class. In the only design simulated ($249$ classes in three frequency groups, no Zipf law; $b=16$,
-$(\bo,\bt)=(0.9,0.99)$, $\eta=10^{-3}$, $3$ chains; appendix), $\gamma=0.047$ and the geometric means
-of $p/\pi$ by group match the zeros of $\phi_i-\gamma$ within $0.7\%$: classes that the one-logit computation puts
+In the only design simulated ($249$ classes in three frequency groups, no Zipf law; $b=16$,
+$(\bo,\bt)=(0.9,0.99)$, $\eta=10^{-3}$, $3$ chains; appendix) the drift lifts every group: $\gamma=0.047$, and the
+geometric means of $p/\pi$ by group match the zeros of $\phi_i-\gamma$ within $0.7\%$: classes that the one-logit computation puts
 $23\%$ below their frequency end $7\%$ above it, and those beyond the threshold ($\kappa=2.5$) sit $3.2$ times
 higher. The one-logit thresholds describe a trained softmax only if the biased classes carry negligible mass.
 
-\paragraph{Remedies.} At frozen $p$ ($\varepsilon=0$, $v$ stationary) two rules that remove the correlation between
-a gradient and its own denominator have explicit mean fields \nat{p}: $(p-\pi)\,\E v^{-1/2}$ for the order of ADOPT
+\paragraph{Remedies.} At frozen $p$ ($\varepsilon=0$, $v$ stationary) two rules whose second moment does not contain
+the newest gradient have explicit mean fields \nat{p}: $(p-\pi)\,\E v^{-1/2}$ for the order of ADOPT
 \cite{ax2411_02853}, $m_t=\bo m_{t-1}+(1-\bo)g_t/\sqrt{v_{t-1}}$, which vanishes exactly at $p=\pi$ for every $\bo$;
 and $(1-\bo)(p-\pi)\,\E v^{-1/2}+\bo\,\phi(p)$ for the delayed denominator, step $m_t/\sqrt{v_{t-1}}$, which keeps a
-fraction $\bo$ of Adam's field. In the iteration \nat{n} these rest points are reached only when $\eta\ll\nu\rho$. In Table~\ref{tab:f3} \emph{no rule is first in every
-respect}.
+fraction $\bo$ of Adam's field. In the iteration \nat{n} these rest points are reached only when $\eta\ll\nu\rho$.
+AMSGrad divides by the running maximum of $v$.
 
 \begin{table}[t]
 \caption{Remedies. Column 2: zero of the frozen-$p$ mean field, as $1-\rho$ for a frequent class and as $\rho$ for a
 rare one (\nat{d}; \nat{p} for the ADOPT order; $C=C(\bo,\bt)$ as in Finding~2). Column 3 \nat{n}: time average of
-$\ln(p/\pi)$ for one iterated logistic logit, $\pm$ standard error over $8$ chains ($b=512$, $(\bo,\bt)=(0.9,0.95)$,
-$\nu=0.01$, $\varepsilon=0$, start $p=\pi$, $\eta=10^{-3}$ unless stated; far start: $p_0=0.5$, $(0.9,0.99)$,
-$\nu=0.005$, $4$ chains, after $3\times10^6$ steps).}\label{tab:f3}
+$\ln(p/\pi)$ for the iterated logit of a logistic model, $\pm$ standard error over $8$ chains ($b=512$,
+$(\bo,\bt)=(0.9,0.95)$, $\nu=0.01$, $\varepsilon=0$, start $p=\pi$, $\eta=10^{-3}$ unless stated; far start:
+$p_0=0.5$, $(0.9,0.99)$, $\nu=0.005$, $4$ chains, after $3\times10^6$ steps). Offset: Adam fed $g-C(1-2p)/b$;
+iteration: the audit referee's run, step size not recorded.}\label{tab:f3}
 \centering\footnotesize
 \begin{tabularx}{\textwidth}{@{}p{2.65cm}p{3.3cm}Yp{4.3cm}@{}}
 \toprule
@@ -130,7 +137,7 @@ ADOPT order & $0$; $1$ (both exact) & $+0.045\pm0.003$; at $\eta=\nu$: $+2.2\pm0
 delayed $m_t/\sqrt{v_{t-1}}$ & $\bo\,C/\nu$; $1-\bo$ & $-1.970\pm0.005$ (zero: $-2.029$) & factor $1-\bo$; $\eta\ll\nu$\\
 AMSGrad \nat{h} & $0$; $1$ & $-0.005\pm0.003$; far start: $+2.9$ & ${\approx}\,p_0/(\eta\pi)$ steps from $p_0\gg\pi$ \nat{h}\\
 $\bt\to1$ & $(1-\bt)/(2\nu)$; collapse & not simulated & bias $x$: $1/(1-\bt)\ge1/(2x\nu)$\\
-offset $-C(1-2p)/b$ & $O(\nu^{-2})$; about $C/\nu\gg1$ & $p/\pi=1.60$ (a referee's run) & needs $C$, noise family\\
+offset $-C(1-2p)/b$ & $O(\nu^{-2})$; about $C/\nu\gg1$ & $p/\pi=1.60$ (frozen $p$: $1.551$) & needs $C$, noise family\\
 \bottomrule
 \end{tabularx}
 \end{table}
@@ -138,24 +145,26 @@ offset $-C(1-2p)/b$ & $O(\nu^{-2})$; about $C/\nu\gg1$ & $p/\pi=1.60$ (a referee
 \paragraph{Published, and what is new.} \looseness=-1 Kar \cite{ax2609_37535} (read on rendered pages) treats this model with
 \emph{periodic} arrivals, $\bo=0$, $\varepsilon=0$ and a small step: the closed form $\rho_{\rm per}$, the rule of
 thumb that the bias is large once $\kappa>1$, the collapse of random arrivals for $\kappa\ge2$ seen numerically,
-and the remedies larger $\bt$, larger batch and AMSGrad. Reddi et al.\ \cite{ax1904_09237}: the wrong-signed
+the qualitative effect of $\varepsilon$, the drift of the mean logit, and the remedies larger $\bt$, larger batch and
+AMSGrad. Reddi et al.\ \cite{ax1904_09237}: the wrong-signed
 expected step of Adam for rare large gradients with random arrivals, when $\bo<\sqrt{\bt}$. ADOPT
 \cite{ax2411_02853} and AdaShift \cite{ax1810_00143}: the decorrelation. The identity \eqref{eq:f3-identity} follows
 in one line from the perpetuity equation of the generalized Dickman law \cite{axmath_0111069,ax1706_08192} (read by
 one referee); the inspection paradox is classical (no source opened). \emph{Not found in
 print by the prior-art review of this study:} $(1-\kappa/2)_+$ and its renewal form as statements about Adam
 (derived); the criterion $\Prob(K=0)<\sqrt{\bt}$; the law \eqref{eq:f3-rare} with two-sided bounds, and its
-constant; the $\varepsilon$ floor; the mean field of the delayed denominator; the condition $\phi_i=\gamma$; the
+constant; the limit of the $\varepsilon$ floor; the mean field of the delayed denominator; the condition $\phi_i=\gamma$; the
 thresholds for random arrivals; the condition $\eta\ll\nu\rho$. \emph{Withdrawn during the contradiction phase:}
 the ranking ``ADOPT order first'' of the first version, which holds only as $\eta/\nu\to0$ from a start near
 $\pi$; ``collapse at $\kappa=2$''; the exponent $\ell/(2\nu)$ for binomial counts (it is $\ell/(2\nu_P)$).
 
 \paragraph{Link with the three papers.} \looseness=-1 Paper~I's bias law is an expansion in $1/b$ at a fixed per-sample noise
-law (under Cram\'er's condition): the limit gradient is $g_\ast/b_{\rm eff}+o(1/b)$, proportional in dimension one to
-$\kappa_3/\sigma^2$. A rare class is the extreme case: its count is Poisson-like, a lattice law whose skewness
-grows as the class gets rarer, and $\nu$ plays the part of $b$. The first-order law of Finding~2 then reads
-$\rho=1-C(\bo,\bt)(1-2\pi)/\nu+o(1/\nu)$ \nat{d}; it accounts for the $10\%$ thresholds (appendix) and says
-nothing once $\nu$ is of the order of $1-\bt$. The reviewed note O1 (Proposition ``rare events'', \nat{p}) gives the lower bound valid for any bounded rule
-of finite memory $k$: if the step is at most $B$ in size and at least $\psi_0$ on a constant positive history, the
-mean step is positive at every frozen $p$ once the class is present in a batch with probability below about
+law (under Cram\'er's condition, roughly a density component): the limit gradient is $g_\ast/b_{\rm eff}+o(1/b)$
+($b_{\rm eff}$ an effective batch size, $g_\ast$ set by the covariance and third cumulant of one sample), proportional
+in dimension one to $\kappa_3/\sigma^2$. A rare class is the extreme case: its count is Poisson-like,
+a lattice law (values on a grid) whose skewness grows as the class gets rarer, and $\nu$ plays the part of $b$. The
+first-order law of Finding~2 then reads $\rho=1-C(\bo,\bt)(1-2\pi)/\nu+o(1/\nu)$ \nat{d}, consistent with the
+$10\%$ thresholds (appendix). Note O1 (Proposition ``rare events'', \nat{p}) bounds below the mean step of any
+rule of finite memory $k$ whose step is at most $B$ in size, and at least $\psi_0$ on a constant positive history: it
+is positive at every frozen $p$ once the class is present in a batch with probability below about
 $\ln(1+\psi_0/B)/k$, the same order of magnitude; Adam's memory is not finite.

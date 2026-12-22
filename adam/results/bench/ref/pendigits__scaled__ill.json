@@ -1,0 +1,27 @@
+{
+ "dataset": "pendigits",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 1.3344008540165466e-06,
+ "n": 7494,
+ "d": 16,
+ "K": 10,
+ "f0": 2.302585092994046,
+ "fref": 0.14499606667731524,
+ "cert": 7.108622188084373e-28,
+ "cert_relative": 3.294706314028517e-28,
+ "grad_norm": 4.355628891138629e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 3.76,
+ "lbfgs_iterations": 1960,
+ "lbfgs_seconds": 2.86,
+ "newton_steps": 4,
+ "cg_products": 2342,
+ "iterate": "pendigits__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset pendigits --lam ill --track scaled"
+}

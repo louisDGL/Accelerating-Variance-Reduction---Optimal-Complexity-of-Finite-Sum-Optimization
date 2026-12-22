@@ -6,11 +6,10 @@ Pointers are to note~T1 (\texttt{paper/adam/notes/t1\_convergence.tex}, numbers 
 proof is written there and was read line by line by an agent that did not write it (the audit referee;
 the last checker reread Lemmas~9, 10, 15 and Theorems~11, 12, 13, 16); no human has read it.
 
-\paragraph{Precise hypotheses.} $F:\R^N\to\R$ is $\mu$-strongly convex, $\mu>0$, with an $L$-Lipschitz gradient;
-$W_1$ is deterministic. The noise $(\xi_t)_{t\ge1}$ is i.i.d.\ in $\R^N$ with $\E\xi_1=0$,
-$\E\abs{\xi_1}^2<\infty$, and $\xi_t$ independent of $(\xi_s)_{s<t}$; a coordinate without noise is allowed except in
-Theorem~\ref{thm:f1-D}. Adam has no bias correction and $m_0=v_0=0$. The steps satisfy (S), which implies
-$\sum_t\eta_t^2<\infty$; the noise coordinates may be dependent. Under (P), $\abs{m_t}/(\sqrt{v_t}+\varepsilon)\le S$ with
+\paragraph{Precise hypotheses.} Those of the setting of Section~\ref{sec:f1} ($\mu>0$; the noise $(\xi_t)_{t\ge1}$ is
+i.i.d.\ in $\R^N$ with $\E\xi_1=0$, $\E\abs{\xi_1}^2<\infty$), and: $W_1$ is deterministic; a coordinate without noise
+is allowed except in Theorem~\ref{thm:f1-D}; the noise coordinates may be dependent; (S) implies
+$\sum_t\eta_t^2<\infty$. Under (P), $\abs{m_t}/(\sqrt{v_t}+\varepsilon)\le S$ with
 $S=(1-\bo)/\sqrt{(1-\bt)(1-\bo^2/\bt)}$ if $\bo^2<\bt$ and $S=1$ if $\bo=\bt$ (a published bound
 \cite{ax2609_35392}). Unbounded steps ($\bo^2\ge\bt$, $\bo\ne\bt$) are outside every convergence theorem here.
 
@@ -86,7 +85,8 @@ Case (c) extends, without a rate, a published result for the loss $\norm{\theta-
 \emph{Proposition~\ref{prop:f1-over}} (Proposition~3). For $G\ge6R$ all stochastic gradients are positive; a
 second-order Taylor expansion of $v^{-1/2}$ with an explicit remainder gives $D$ and the constant $23$; $\phi(-G)$
 obeys the same bound with $-1$ and $-\sigma^2D/G^2$. For $\varepsilon>0$, formally (\nat{d}),
-$\phi(G)=1-\varepsilon/G-(\sigma^2D-\varepsilon^2)/G^2+O(G^{-3})$: no overshoot above $1$ for large $G$.
+$\phi(G)=1-\varepsilon/G-(\sigma^2D-\varepsilon^2)/G^2+O(G^{-3})$: if $D<0$ the overshoot above $1$ disappears for
+$G\gtrsim\sigma^2\abs D/\varepsilon+\varepsilon$, but $\phi$ stays non-monotone when $\varepsilon\ll\sigma^2\abs D/R$.
 
 \paragraph{Numerical details \nat{n}.} Results: \texttt{adam/results/t1\_monotone.json} (key \texttt{review} for the runs of the
 contradiction phase), script \texttt{adam/checks/t1\_monotone.py}; finitely
@@ -97,17 +97,18 @@ zero twice more. \emph{Example~B} has $S=3.2$; its steps are $\eta_t=6.25\cdot10
 $\eta_t=2.24\,(t+50)^{-3/4}$ (large). With $\varepsilon=10^{-5}$ its zeros are $1.002687$, $1.013087$, $1.066073$ (at
 most $2.3\cdot10^{-4}$ from those at $\varepsilon=0$, to which all distances refer). Between the zeros, $\phi(1.005393)=+0.005794$ and $\phi(1.037746)=-0.005487$; Monte Carlo ($8000$ chains of
 $4500$ steps): $+0.005664\pm0.000172$ and $-0.005345\pm0.000168$. \emph{Example~B$'$}: noise in
-$\{-1.98887,-1,4.065307\}$ with probabilities $0.5091,0.19409,0.29681$; zeros $1.091164$, $1.164583$, $1.312580$; field at
-the midpoints of the two gaps: $+3.43\cdot10^{-4}$ and $-3.91\cdot10^{-4}$, about seventeen times smaller
-than in Example~B; the three zeros persist at $\varepsilon=10^{-5}$ and $10^{-4}$ (in the scope of
+$\{-1.98887,-1,4.065307\}$, probabilities $0.5091,0.19409,0.29681$; zeros $1.091164$, $1.164583$, $1.312580$; field at
+the midpoints of the two gaps: $+3.43\cdot10^{-4}$ and $-3.91\cdot10^{-4}$ (a bump about seventeen times smaller
+than in Example~B); the three zeros persist at $\varepsilon=10^{-5}$ and $10^{-4}$ (in the scope of
 Theorem~\ref{thm:f1-BC}(C)), one zero remains at $\varepsilon=10^{-3}$ ($1.30946$).
 
 \begin{table}[h]
 \centering\small\setlength{\tabcolsep}{5pt}
-\caption{Targeted search for three zeros, redone in the review: three-point laws with atoms $-(1+\delta)$, $-1$,
-$a_3>0$, and $\bo=r\sqrt{\bt}$. A draw counts if, on 240 points between $1$ and $1+\delta$, the field takes a positive
-value followed, further right, by a negative one (margin: the largest value of the smaller of the two). Inside:
-$r\in\{0.8,0.9,0.95,0.99\}$, 7103 draws evaluated; outside: $r\in\{1.2,1.5,1.9\}$, 1713.}\label{tab:f1}
+\caption{Targeted search for three zeros, redone in the review with a corrected evaluator and criterion: three-point
+laws with atoms $-(1+\delta)$, $-1$, $a_3>0$, and $\bo=r\sqrt{\bt}$. A draw counts if, on 240 points of
+$(1,1+\delta)$, the field is positive at a point and negative further right (margin: the largest such
+$\min(\text{positive},-\text{negative})$). Draws evaluated: 7103 inside ($r\in\{0.8,0.9,0.95,0.99\}$), 1713 outside
+($r\in\{1.2,1.5,1.9\}$).}\label{tab:f1}
 \begin{tabular}{@{}lrrrrrrrr@{}}
 \toprule
 $\bt$ & $10^{-6}$ & $10^{-5}$ & $10^{-4}$ & $10^{-3}$ & $10^{-2.5}$ & $10^{-2}$ & $10^{-1.5}$ & $10^{-1}$\\
@@ -120,20 +121,19 @@ outside, $\bo^2>\bt$: three zeros & 6 of 199 & 4 of 202 & 0 of 233 & 0 of 224 & 
 \end{tabular}
 \end{table}
 
-The search of Table~\ref{tab:f1} finds nothing at $\bt=10^{-4}$ in 883 draws, where Example~B$'$ exists (margin
-$3.8\cdot10^{-4}$ by the same criterion): it has little power against thin sets of laws. The referee's local optimizer
-(key \texttt{opt3c} of \texttt{adam/results/t1\_attack.json}, not rerun by the editor) found three zeros at
-$\bt=10^{-4}$ for $r=0.99$, $0.999$, $0.9999$, none for $r=0.9$, and none at $\bt=3\cdot10^{-4}$, $10^{-3}$, $10^{-2}$,
-$10^{-1}$. A random search over 302 laws with two to four atoms and 55 pairs $(\bo,\bt)$ with $\bt\ge0.02$ ($13\,813$
-cases) found no field with more than one zero; its 8758 cases with $\bo\le\bt$ show no decrease of the field
-(Conjecture~\ref{conj:f1-mono}, whose full form adds: strictly increasing if $\bt>0$ and the noise is not
-degenerate).
+This search finds nothing at $\bt=10^{-4}$ in 883 draws, where Example~B$'$ exists (margin $3.8\cdot10^{-4}$ by its
+criterion): it has little power against thin sets of laws. The referee's local optimizer
+(keys \texttt{opt3b}, \texttt{opt3c} of \texttt{adam/results/t1\_attack.json}, not rerun by the editor) found three
+zeros at $\bt=10^{-4}$ for $r=0.99$ (Example~B$'$), $0.999$, $0.9999$, none for $r=0.9$, and none at $\bt=3\cdot10^{-4}$,
+$10^{-3}$, $10^{-2}$, $10^{-1}$ (nearly tangent at $10^{-2}$). A random search over 302 laws with 2 to 4 atoms and 55
+pairs $(\bo,\bt)$ with $\bt\ge0.02$ ($13\,813$ cases) found on its grid no field with more than one
+zero, nor any decrease of $\phi$ in its 8758 cases with $\bo\le\bt$.
 
-\paragraph{Unreviewed, or reviewed by one reader only.} The remark on initialization and bias correction (note~T1,
-Remark~17, \nat{d}: for $\varepsilon>0$ a summable perturbation; checked by hand, not written in full).
+\paragraph{Unreviewed, or reviewed by one reader only.} The remark on initialization and bias correction
+(Remark~17, \nat{d}: for $\varepsilon>0$ a summable perturbation; checked by hand, not written in full).
 Theorem~\ref{thm:f1-BC}(C) at $\varepsilon=0$ under (AC) (\nat{d}: no written proof). The random search of $13\,813$
-cases was not rerun (7 of its 55 cells were recomputed by the attacking referee). Theorems~\ref{thm:f1-BC}(B)
+cases was not rerun (7 of its 55 cells recomputed by the attacking referee). Theorems~\ref{thm:f1-BC}(B)
 and~\ref{thm:f1-D} have numerical checks only in the referees' reports (runs within 1 to 1.6 standard errors). No
-proof of a cited statement was read. Barakat and Bianchi, Gadat and Gavra, and D\'efossez et al.\ were opened by
-nobody; several formulas of \cite{ax2407_21078} and the literature on spatial medians rest on the prior-art
+proof of a cited statement was read. Barakat and Bianchi, Gadat and Gavra, and D\'efossez et al.\ were not opened in
+the review of T1; several formulas of \cite{ax2407_21078} and the spatial-median literature rest on the prior-art
 referee's reading or on titles only.

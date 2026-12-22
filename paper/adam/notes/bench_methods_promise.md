@@ -100,13 +100,13 @@ gradients (65, 65, 70 counted passes): 19 to 28 % more, on a harder problem (the
 **MNIST** (development data; `test_promise.py runs --datasets mnist --scales 1,2 [--rhos ..]`, seeds 10-12;
 `paper/adam/notes/n3_mnist.md`, passes to the absolute gap 1e-6 on seeds 10-14: cov-Adam 18 (17 with a post hoc
 damping), cov-SAGA 19, SAGA-Muon 21, SAGA 58). Passes to the relative gap 1e-6 / to the absolute gap 1e-6:
-- SSN, published defaults: 16 / 17 on the three seeds; `step_scale = 2`: 20-21 / 21-22.
-MNIST_RHO
+- SSN, published defaults: 16 / 17 on the three seeds. Other (step_scale, rho), no full tuning: (2, 1e-3) 20-21 /
+  21-22; seeds 10-11: (2, 1.6e-2) 15 / 16; (1, 1.6e-2) 27-28 / 30-31; (2, 0.256) 35-36 / 39; (1, 0.256) not reached.
 - Nystrom, defaults: 67-68 / 73-74; `step_scale = 2`: 34-36 / 37-39 (identical numbers on two nodes).
-- So SSN without tuning is level with the best of n3 in passes (17 against 17 to 19) and ahead of SAGA-Muon (21),
-  but far behind in time: 119 to 129 s of loop time to 1e-6 in a pool of 12 (n3, other conditions: cov-SAGA 7.5 s,
-  SAGA-Muon 5.2 s), with 6.4 matrix passes. Loop time of 3 passes on one loaded core (throwaway probe): 61 % in the
-  solves of the updates (size `K b_H = 2440`; inherent to exact subsampled Newton on `Kd` variables), 30 % in the
+- So SSN without tuning is level with the best of n3 in passes (17 against 17 to 19), ahead of SAGA-Muon (21), and
+  far behind in time: 119 to 129 s of loop time to 1e-6 in a pool of 12 (n3, other conditions: cov-SAGA 7.5 s,
+  SAGA-Muon 5.2 s), 6.4 matrix passes. Of the loop time (3 passes, one loaded core, throwaway probe) 61 % is in the
+  solves of the updates (size `K b_H = 2440`: inherent to exact subsampled Newton on `Kd` variables) and 30 % in the
   Hessian blocks (in part an artefact of the interface, item 7 of Section 3).
 
 ## 5. Status and limits

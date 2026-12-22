@@ -40,7 +40,7 @@ def rho_per(k):
 def main():
     d = json.loads(RES.read_text())
     plt.rcParams.update({
-        "font.size": 8, "axes.labelsize": 8.5, "axes.titlesize": 8.5, "legend.fontsize": 7.2,
+        "font.size": 8, "axes.labelsize": 8.5, "axes.titlesize": 8.5, "legend.fontsize": 8,
         "xtick.labelsize": 8, "ytick.labelsize": 8, "axes.linewidth": 0.6, "lines.linewidth": 1.3,
         "font.family": "serif", "mathtext.fontset": "cm", "pdf.fonttype": 42,
         "axes.spines.top": False, "axes.spines.right": False,
@@ -51,8 +51,8 @@ def main():
     kk = np.linspace(1e-6, 3.2, 400)
     ax.plot(kk, rho_rand(kk), color=INK, lw=1.4)
     ax.plot(kk, rho_per(kk), color=MUTED, lw=1.3, ls="--")
-    ax.text(0.06, 0.16, "random arrivals,\nlimit $(1-\\kappa/2)_+$", fontsize=7.4, color=INK, va="center")
-    ax.text(2.02, 0.615, "periodic arrivals", fontsize=7.4, color=INK, rotation=-13, va="bottom")
+    ax.text(0.06, 0.16, "random arrivals,\nlimit $(1-\\kappa/2)_+$", fontsize=8, color=INK, va="center")
+    ax.text(2.0, 0.615, "periodic arrivals", fontsize=8, color=INK, rotation=-13, va="bottom")
     # Poisson counts, beta1 = 0 (parts D and N of the script of the note)
     pts = {}
     for r in d["D_scaling"]["finite_b2"]:
@@ -86,7 +86,7 @@ def main():
     ax.legend([hd[i] for i in order], [lb[i] for i in order], loc="upper right", frameon=False, ncol=2,
               handlelength=1.0, handletextpad=0.3, columnspacing=0.9, borderaxespad=0.1, labelspacing=0.3)
     ax.text(2.12, 0.30, "filled: $\\beta_1=0$, Poisson\nopen: $\\beta_1=0.9$, $b=512$",
-            fontsize=7.2, color=INK, va="center")
+            fontsize=8, color=INK, va="center")
 
     # ---------------- panel (b): the rare regime, -ln rho on a logarithmic scale, with the proved bounds
     series = [(0.9, 0.95), (0.9, 0.99)]
@@ -101,11 +101,11 @@ def main():
         mk, col, filled = style[(b1, b2)]
         bx.fill_between(kap, np.maximum(lo, 0.1), hi, color=col, alpha=0.30, lw=0)
         bx.plot(kap, lead, color=col, lw=1.0, ls=":")
-        bx.plot(kap, y, ls="none", marker=mk, ms=4.6, mfc=col if filled else "white", mec="white" if filled else col,
-                mew=0.5 if filled else 1.0, label=rf"$(\beta_1,\beta_2)=({b1:g},{b2:g})$", zorder=4)
+        bx.plot(kap, y, ls="none", marker=mk, ms=4.6, mfc=col if filled else "white", mec=INK if filled else col,
+                mew=0.4 if filled else 1.0, label=rf"$(\beta_1,\beta_2)=({b1:g},{b2:g})$", zorder=4)
     kb = np.geomspace(1.8, 120, 200)
     bx.plot(kb, -np.log(rho_per(kb)), color=MUTED, lw=1.3, ls="--")
-    bx.text(6.5, 0.95, "periodic arrivals", fontsize=7.4, color=INK, rotation=29, va="bottom")
+    bx.text(6.5, 0.95, "periodic arrivals", fontsize=8, color=INK, rotation=29, va="bottom")
     bx.set_xscale("log")
     bx.set_yscale("log")
     bx.set_xlim(1.8, 120)
@@ -117,7 +117,7 @@ def main():
     bx.set_axisbelow(True)
     bx.legend(loc="lower right", frameon=False, handlelength=1.8, borderaxespad=0.1, labelspacing=0.25)
     bx.text(0.03, 0.97, "markers: exact zeros (Poisson counts)\nband: proved two-sided bounds\n"
-            "dotted: leading law with its constant", transform=bx.transAxes, fontsize=7.2, color=INK, va="top")
+            "dotted: leading law with its constant", transform=bx.transAxes, fontsize=8, color=INK, va="top")
 
     fig.tight_layout(pad=0.3, w_pad=1.2)
     fig.savefig(OUT, metadata={"Creator": "make_fig_f3.py", "Producer": "matplotlib", "Author": "",

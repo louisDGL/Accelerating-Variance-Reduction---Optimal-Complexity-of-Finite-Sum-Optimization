@@ -174,7 +174,7 @@ def _replay_n3():
     for seed in (10, 11):
         ref_pts = next(r for r in blk["runs"] if r["seed"] == seed)["points"]
         for remean in (False, True):
-            rec = core.Recorder(prob, budget=65, stop_gap=0.0)
+            rec = core.Recorder(prob, budget=65, stop_gap=float("-inf"))   # n3's final gaps are slightly negative
             run(prob, dict(cfg, remean=remean), seed, rec)
             rec.finish()
             mine = [[p[4], p[0], v - fref_n3] for p, v in zip(rec.points, rec.values)]

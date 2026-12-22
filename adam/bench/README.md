@@ -37,6 +37,7 @@ and never calls `prob.objective`.
 | `prob.probabilities(Rb, idx=None)` | `Rb + onehot(y[idx])` | none |
 | `prob.weighted_gram(idx=None, w=None)` | `X[idx]^T diag(w) X[idx]`, `(d, d)`, dense datasets only | `len(idx)/n` matrix passes |
 | `prob.gram_matvec(v, idx=None)` | `X[idx]^T (X[idx] v)`, `v` in `R^d` (power iterations) | `len(idx)/K` gradients |
+| `prob.project(V, idx=None)` | `X[idx] V`, `V` of shape `(d, r)`, dense `(len(idx), r)`; dense and sparse data | `len(idx) r/(2K)` gradients (protocol, A1.7 a) |
 | `prob.feature_stats()` | `(row squared norms (n,), column root mean squares (d,))` | none; not cached, its time counts |
 
 Notes. A stochastic gradient of the data term on a batch is `prob.backproject(prob.residuals(W, idx), idx)/len(idx)`
@@ -299,3 +300,315 @@ the JSON (not versioned: `adam/.gitignore`). A target `t` is reportable when `10
   a pool (indicative), the seconds of the protocol are those of `time`; `report` prints the tables as text (no
   performance profiles yet); the recomputation of the table mean once per pass is not charged in passes but its
   time is counted.
+
+## 9. Candidates of the study (engine `_wcs.py`)
+
+Added on 22 Dec 2026 after the design panel (`paper/adam/notes/panel_judges.md`; protocol, Amendment 1). Everything
+in this section is **numerical, on development data only** (MNIST in the paper's setting, scikit-learn digits); no
+candidate has been run on another dataset.
+
+**Development dataset `digits`.** `core.load_problem("digits")`: scikit-learn `load_digits` (1797 x 64, 10 classes),
+pixels/16, `lam = 1e-4` whatever `lam`, no scaling whatever `track` (special-cased like `mnist`; reference file
+`adam/results/bench/ref/digits.json`). `python3 adam/bench/run.py ref --dataset digits`: `F_ref =
+0.08963573116540338`, certificate 5.3e-30, `F(0) = 2.302585092994046`, 1.3 s (260 L-BFGS iterations, 4 Newton steps,
+520 CG products); the three targets are reportable.
+
+**Engine.** `adam/bench/methods/_wcs.py` (no `SPEC`: not a method file), function `run_wcs(prob, cfg, seed, rec,
+opts)`: a SAGA table `R` (filled at `W_0 = 0`, one pass) with its mean `Gbar` (recomputed every
+`core.REMEAN_PASSES` passes, as `core.saga_run`), and at each update, for `b` draws `j_1..j_b` with weights `w`,
+`omega = Gbar + lam W + (1/b) sum_k w_{j_k} (cur_{j_k} - R_{j_k}) x_{j_k}^T` (old table), the step, then the table,
+`Gbar` and the sampling weights are updated for the distinct indices (residuals are requested, and charged, for the
+distinct indices only). Options (fixed per method file; full description in the docstring of the engine):
+
+| option | values |
+|---|---|
+| `step` | `linear`: `W <- W - lr omega M`; `polar`: `W <- W - lr q^(t b/n) half(U)`, `U` the polar factor of `half(omega)` on the gauge subspace |
+| `rank`, `sketch_rows` | `M = (V diag(h) V^T + delta I)^-1`, `(V, h)` the top `min(rank, d)` eigenpairs of the covariance of `min(n, sketch_rows = 4000)` rows drawn without replacement (`prob.weighted_gram`: `m'/n` matrix passes; `numpy.linalg.eigh` when `d <= 1024`, else randomized subspace iteration, oversampling 8, one power step); `0`: no metric; `"full"`: `r = d`, all rows (comparison only) |
+| `delta`, `delta_mult` | `"tuned"` (`cfg["delta"]`) or `"rule"`: `delta = delta_mult * trace(A_s)/d`, `delta_mult = 10` |
+| `polar` | `"gram"` (factor from the `(K-1) x (K-1)` Gram matrix; `core.polar_gauge` when its condition number exceeds `1e8`) or `"svd"` (`core.polar_gauge` always) |
+| `order` | `iid`, `perm` (the streams `core.batches(..., "iid" / "rr")`, `w = 1`); `iid_q` (`b` independent draws from `q_i = (1 - alpha) a_i/sum(a) + alpha/n`, recomputed every `max(1, round(n/(20 b)))` updates); `sys_q` (systematic sampling of `q` per pass, shuffled; a permutation when `q` is uniform); `strat` (half of the batch from a running permutation, half by independent draws from `a/sum(a)`); weights `1/(n q_i)` with the law in force |
+| `alpha` | 1/2 (`iid_q`, `sys_q`; `strat` uses the split of the batch) |
+| `law` | `curv` (`kappa_i = 1 - ||R_i + e_{y_i}||^2`), `curv_x2`, `curv_xm`, `curv_m2`, `lip_x2`, `lip_m2`, `gradnorm` (`||R_i|| ||x_i||`); the laws with `||x_i||_M` pay `prob.project` once (`n r/(2K)` gradients) |
+
+A cfg key starting with an underscore overrides a fixed option for an ablation (`{"_law": "curv_x2"}`,
+`{"_delta_mult": 2.5}`, `{"_rank": "full"}`, `{"_polar": "svd"}`, `{"_sketch_rows": 500}`, ...); it is recorded with
+the cfg and is never used in the benchmark itself. A whole tuned cell of an ablation (development gate,
+`paper/adam/notes/finalists_gate.md`): `ADAM_BENCH_OUT=<folder> python3 adam/bench/run.py tune ... --override
+'{"_law": "curv_x2"}'` adds the keys to every run of the cell and stores them in the field `override`; it is refused
+without `ADAM_BENCH_OUT`, so that an ablation never lands among the cells of the benchmark.
+`cfg["remean"]` as in the other table methods. The uniform orders
+use the common batch stream of the harness; the sketch rows and the non-uniform orders use
+`np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])` (same sketch for every method of the engine).
+`_wcs.LAST` holds the diagnostics of the last run of the process (the `delta` used, rank, sketch rows, projection
+charge).
+
+**Method files** (thin `SPEC` + `run`; all `"needs_dense": True`, `"default": None` until the development gate
+proposes default rules):
+
+| file | role | fixed options | tuned (centre of the box) |
+|---|---|---|---|
+| `wp_saga_muon` | candidate | polar, perm, rank 32, delta rule | `lr` (0.08), `q` (0.85, `log1m`) |
+| `cs_saga` | candidate | linear, iid_q, law curv, rank 32 | `lr` (4), `delta` (10 x mean eigenvalue) |
+| `wcs_polar_sysq` | arm | polar, sys_q, law curv, rank 32, delta rule | `lr` (0.08), `q` (0.85) |
+| `wcs_polar_strat` | arm | polar, strat, law curv, rank 32, delta rule | `lr` (0.08), `q` (0.85) |
+| `wcs_linear_strat` | arm | linear, strat, law curv, rank 32 | `lr` (4), `delta` (10 x mean eigenvalue) |
+| `cov32_saga` | study-baseline | linear, iid, rank 32 | `lr` (4), `delta` (10 x mean eigenvalue) |
+| `cov32_saga_rr` | study-baseline | linear, perm, rank 32 | `lr` (4), `delta` (10 x mean eigenvalue) |
+| `saga_muon_rr` | study-baseline | polar, perm, rank 0 | `lr` (0.04), `q` (0.85): the box of `saga_muon` |
+| `cov32_nus` | study-baseline | linear, iid_q, law lip_x2, rank 32 | `lr` (4), `delta` (10 x mean eigenvalue) |
+| `cov32_srg` | study-baseline | linear, iid_q, law gradnorm, rank 32 | `lr` (4), `delta` (10 x mean eigenvalue) |
+
+The centres were chosen on development data: 0.08 and (8.0, 1.0) are the MNIST selections of the design note
+`paper/adam/notes/design_matrix.md` (mean eigenvalue of MNIST: 0.112, so `delta = 1.0` is 8.9 times it). The box of
+the linear methods of the engine is therefore not the box of `cov_saga` (centre `(2, 1 x mean eigenvalue)`): to be
+harmonized or disclosed before the freeze. `report` prints the role of every method and gives the headline ratio of
+a candidate against two denominators (protocol, A1.3): the published methods, and the published methods with the
+study baselines (every role other than `candidate` and `arm`); arms are in no denominator.
+
+**Checks.** `OPENBLAS_NUM_THREADS=1 nice -n 19 python3 adam/bench/check_wcs.py [--tests T1,T2,T3,T4,T5,T6]` (one
+line PASS or FAIL per test, non-zero exit status on a failure; a few minutes on one core). Outcome of the
+complete run of 22 Dec 2026 (one cluster job, `python3 adam/tools/cluster.py submit -c 2 -t 12 -n wcs-check-all --
+python3 adam/bench/check_wcs.py`): 9 lines PASS, 0 failure.
+
+- **T1** `saga_muon_rr` against `saga_muon.step` run by `core.saga_run` with order `"rr"` (MNIST, `b = 128`,
+  `(lr, q) = (0.04, 0.85)`, seed 10, 6 passes, 11 checkpoints, 2344 updates, final gap 6.74e-3): same passes and
+  updates at every checkpoint; largest relative difference of the gaps 0 with `{"_polar": "svd"}` and 8.2e-15 with
+  the Gram form of the method as declared (4.0e-15 on another node).
+- **T2** engine (linear, iid, rank `"full"`) against `cov_saga` (digits, `b = 16`, `lr = 1`, `delta = 2.346`, seed
+  10, 6 passes, 11 checkpoints, final gap 4.85e-2): largest relative difference of the gaps 0; one matrix pass
+  both. **T2-rsi** (added): the randomized subspace iteration, forced on the digits sketch at rank 8, against
+  `eigh`: relative error 1.9e-9 on the largest eigenvalue, at most 9.6e-3 on the eight, every Ritz value below the
+  exact one.
+- **T3** unbiasedness at a frozen table and iterate (digits, `b = 16`, `alpha = 1/2`, table filled at one random
+  point, iterate at another, 640 entries of the data part of `omega`): average over 20,000 batches (`sys_q`: over
+  177 whole passes of the per-pass mean, 20,001 batches) against the exact value. `iid_q` and `strat`, laws `curv`
+  and `gradnorm`: 100 % of the raw entries within 4 standard errors and 99.8 to 100 % of the entries after a
+  fixed random rotation of the feature side (largest |z| 4.03), Frobenius error over Frobenius norm of the
+  standard errors 0.99, 0.96 (`iid_q`) and 0.59, 0.54 (`strat`: the standard errors assume independent batches and
+  are conservative for the permutation half). `sys_q`: 98.4 % of the raw entries within 4 standard errors for both
+  laws, 100 % of the rotated entries (the criterion used for `sys_q`), Frobenius ratios 0.44 and 0.60. With the law's weights moved at random after every batch (`iid_q`, `sys_q`, law `curv`):
+  100 %, ratios 0.62 and 0.90. **The test of the specification is ill-posed for the raw entries under `sys_q`**:
+  pixel 56 of digits is non-zero in a single row, whose `n q_i` is 1.0082 (law `curv`) and 1.0004 (`gradnorm`);
+  that row is drawn exactly once in each of the 177 passes (a second draw has probability 0.8 % and 0.04 % per
+  pass), so the per-pass estimator of the 10 entries of that pixel is constant, its empirical standard error is
+  rounding (1e-21) and the ratio error/standard error is meaningless (10 of the 640 entries; their error is 0.8 %
+  and 0.04 % of the exact value, what an unbiased estimator gives when the rare second draw has not occurred). The rotated entries mix all the pixels and are tested instead;
+  **T3-sys** (added, deterministic) checks the counts themselves: over 2000 regularly spaced offsets `u`, every row
+  is drawn `floor(n q_i)` or `ceil(n q_i)` times, `n` draws per pass, and the mean count is `n q_i` within 4.9e-4
+  (bound of the midpoint rule: 1/2000). **T3-control** (added): the same test rejects the estimator with the
+  weights replaced by 1 (51 % of the rotated entries within 4 standard errors, Frobenius ratio 9.6).
+- **T4** accounting (digits, `b = 16`, 3 passes, seed 10, nine variants of seven method files): `prob.grads = n + sum
+  of the distinct indices requested + n r/(2K)` exactly in every case (projection charge 2875.2 gradients for
+  `_law = curv_xm` at rank 32 and 718.8 for `lip_m2` at rank 8, 0 otherwise), every call of `prob.residuals` on
+  distinct indices, `prob.matrix = m'/n` (1 with all the 1797 rows, 0.278242 with `_sketch_rows = 500`, 0 at
+  rank 0). Mean charge per update 15.89 to 15.98 gradients for 16 draws.
+- **T5** loop seconds on MNIST (`b = 128`, seed 10, 4 passes, one run per method, one BLAS thread, table mean
+  recomputed every 10 passes; **indicative, not the timings of the protocol**; first figure: node-be6fc4, Intel
+  Core i7-14700K, 1-minute load 1.4; in brackets: node-b33c77, Intel Xeon w3-2435, load 4.6). Seconds per pass
+  between passes 2 and 4 (set-up excluded): saga 0.204 (0.335), cov_saga 0.624 (1.053), saga_muon 0.300 (0.498),
+  wp_saga_muon 0.314 (0.533), cs_saga 0.331 (0.565), wcs_polar_sysq 0.391 (0.665), wcs_polar_strat 0.410 (0.695),
+  wcs_linear_strat 0.327 (0.559), cov32_saga 0.243 (0.407), cov32_saga_rr 0.237 (0.389), saga_muon_rr 0.237
+  (0.396), cov32_nus 0.323 (0.547), cov32_srg 0.327 (0.557). Total loop seconds for the 4 passes with the set-up, on
+  the first node: saga 0.78, cov_saga 4.46 (dense covariance: one matrix pass), saga_muon 1.07, the ten new methods
+  0.88 to 1.70 (sketch: 0.067 matrix pass).
+- **T6** `python3 adam/bench/run.py one --dataset mnist --method NAME --cfg ... --seed 10 --passes 3` exits with
+  status 0 for the ten files; relative gap after 3 passes (one seed, configurations of T5, not tuned): wp_saga_muon
+  0.148, cs_saga 0.0137, wcs_polar_sysq 0.125, wcs_polar_strat 0.0249, wcs_linear_strat 0.0182, cov32_saga 0.0650,
+  cov32_saga_rr 0.180, saga_muon_rr 0.156, cov32_nus 0.0640, cov32_srg 0.00922. These figures only show that the
+  files run: they compare nothing.
+
+Deviations from the specification of the engine: the linear step applies `M` in one product (`G M`, equal to
+`half(half(G))` up to rounding); when `r = d` the metric is stored as dense `d x d` matrices; the Gram-form polar
+factor falls back on the SVD above a condition number of `1e8` of the Gram matrix (the judges' pseudo-code: `1e12`);
+`strat` with an odd `b` uses the mixture weights of the actual split (`b - b//2` permutation indices, `b//2`
+draws), and a permutation that ends inside a batch is completed by the start of a fresh one; `sys_q` with a uniform
+law draws the permutation directly; the weighted orders compute the weighted estimator and the unweighted table
+update in one backprojection of `2K` rows (with the sampler and the refresh of the law, `cs_saga` costs 0.09 s per
+pass more than `cov32_saga` on MNIST in T5, first node: 704 against 518 microseconds per update).
+
+## 10. Changes made by the independent checker "smoke" (22 Dec 2026, 22:25 to 23:05)
+
+Reasons and measurements: `paper/adam/notes/bench_check_smoke.md`. None of these changes alters the arithmetic of a
+run; result files gain fields, none is removed.
+
+- `ADAM_BENCH_OUT=<directory>` redirects the result files of `tune`, `time` and `report` (checks and tests that
+  must not touch the stored cells); the reference values are always read from `adam/results/bench/ref/`.
+- `prob.feature_stats()` no longer reads the cache of the squared features: before, only the first run of a process
+  paid for it (the repetitions 2 and 3 of `time`, and every pool worker of `tune` when a search-box centre had
+  called it before the fork, did not), against the rule "its time counts".
+- The matrix passes spent by a default rule are kept (`Recorder(setup_matrix=)`); they were reset to zero.
+- Summaries carry `left_after` (seeds that reach a target at a checkpoint and are later a factor 10 above it, or
+  diverged) and `updates_median` (A1.7 b). "Passes to a target" is still the FIRST checkpoint at or below it, as
+  before; `report` prints `left m` next to a cell, `upd` (median updates to 1e-6) and `div k/10` (diverged runs).
+- The tuned block carries `configurations_reaching_target` and `configurations_diverged`, and `tune` warns when
+  every configuration diverged (the selection is then arbitrary).
+- Runs carry `final_gap_full`; the selection by final gap uses it (with the 4 stored digits, configurations closer
+  than that tied and the first value of the grid won).
+- Configurations are made JSON-ready (`run.plain`): a default rule returning a numpy integer made `tune` fail when
+  writing its file, after all the runs.
+- `tune --no-stall` (diagnostic only, stored as `stall_rule_in_tuning: false`): tuning runs without the stall rule.
+- The headline of `report` follows Amendment 1: dataset groups (13 held-out, 16 registered, held-out dense only;
+  mnist and digits are never in a headline), failures entered as bounds (A1.6 d), "fewer seeds" (A1.6 e), a
+  candidate without a file treated as failing (A1.6 f), and seconds compared like with like (timed with timed,
+  otherwise pool with pool). It was tested on synthetic entries only: no candidate cell exists yet.
+
+## 11. Baselines added after the design panel (22 Dec 2026, 22:05 to 22:50)
+
+Three methods to beat asked by the judges (`paper/adam/notes/panel_judges.md`, "Recommended protocol"; protocol,
+A1.4 c, e, f). Every number below is **numerical, development data** (MNIST in the paper's setting, `b = 128`,
+relative gaps, tuning seeds 0 and 1, reporting seeds 10 to 19, median [min, max] of the passes and seeds reaching
+the target), one tuned cell per method, not reviewed by another agent. Each file carries its self-test (synthetic
+data, a few seconds on one core): `OPENBLAS_NUM_THREADS=1 nice -n 19 python3 adam/bench/methods/<name>.py`.
+
+| file | role | tuned (centre of the box) | default |
+|---|---|---|---|
+| `nus_saga` | published | `lr` (minibatch form of the source's step with the mean of the `L_i`: 0.02268 on MNIST) | the same form with the smoothness constant of the whole objective (counted power iteration of `saga.smoothness`) |
+| `table_adam_white` | study-baseline | `lr` (0.0128), `q` (0.85, `log1m`: the common cooldown box of A1.6 c) | N3's selection `(0.0128, 0.75)` |
+| `lkatyusha_cov` | study-baseline | `L` (0.5) | none |
+
+### `nus_saga`: SAGA with non-uniform sampling
+
+Source: Schmidt, Babanezhad, Ahmed, Defazio, Clifton, Sarkar, AISTATS 2015, arXiv:1504.04406, read on the rendered
+pages 4, 5, 6, 7, 8 and 11 of the arXiv PDF (Proposition 1 again at 220 dpi). What it prints: Section 5 (page 6,
+for SAG) the law "with probability 0.5 choose i uniformly and with probability 0.5 sample i with probability
+`L_i / sum_j L_j` (restricted to the examples we have previously seen)", the step `(1/2)(1/L + 1/Lbar)` (`L` the
+largest and `Lbar` the mean of the `L_i`) and the adaptive `L_i` (0.5 `Lbar` at the first choice, 0.9 `L_i` at each
+later one, line search of Algorithm 2, page 5); Proposition 1 (page 7, for SAGA) the estimator
+`(grad f_j(w) - s_j)/(n p_j) + (1/n) sum_i s_i` with (a) the sampled entry replaced and the step
+`n p_min/(4 L + n mu)` for any law, (b) `p_j` proportional to `L_j`, a second uniform sample replaced and the step
+`1/(4 Lbar)`; page 8: SAGA variants of the SAG algorithms were tested and "gave very similar performance". **No
+step is printed for the SAGA variant with the mixed law, and the paper says that no faster rate was shown with one
+sample per iteration.**
+
+Implemented: the estimator of Proposition 1 (a) with the mixed law of Section 5. Adaptations (ours): `b`
+independent draws per update with replacement, the distinct indices evaluated and charged once (127.9 gradients
+per update on average for 128 draws on MNIST), a repeated draw entering with its multiplicity; fixed constants
+`L_i = ||x_i||^2/2 + lam` (softmax; free, from `prob.feature_stats`); regularizer exact and table filled by one
+charged pass at `W_0`, as `core.saga_run` (so the restriction to seen examples is void); constant tuned step.
+Default step (ours, unreviewed derivation in the docstring): `1/[(1/b)/alpha_5 + (1 - 1/b) L_F]` with
+`alpha_5 = (1/2)(1/L + 1/Lbar)` the printed step and `L_F` the smoothness constant of the whole objective; it is the
+printed step for `b = 1` (`1/alpha_5 = max_i L_i/(n p_i)` for the mixed law, checked by the self-test). Options
+through the cfg: `"law": "uniform"` (test) and `"lipschitz": "adaptive"`: the adaptive `L_i` of Section 5 with the
+line search of Algorithm 2 per chosen example, the non-uniform half restricted to the examples already chosen, the
+law refreshed after every update. The trial losses are obtained in closed form from the residual row and
+`||x_i||^2` (the direction is the example's own gradient), without access to the data, and are **not charged**,
+whereas the source counts them as evaluations (page 8): this favours the variant. Not implemented: the adaptive
+step of Section 5, the line-search skipping of Section 5.2, the two-sample scheme of Proposition 1 (b), and the
+method in a covariance metric (`cov32_nus` of Section 9 is the study's rank-32 version).
+
+Tests. Self-test (synthetic, `n = 300`, `b = 8`): uniform law against `saga.py`, 30 passes: iterates identical
+(difference 0); mixed law: gap below 1e-6 with fixed and adaptive constants, 7.88 gradients charged per update for
+8 draws; mean of the estimator over 40,000 batches against the exact gradient: relative error 2.1e-3, chi-square of
+400,000 draws against the law 313.7 for 299 degrees of freedom; line search: the accepted constants satisfy
+Algorithm 2, their halves do not, largest accepted constant 1.14 times `||x_i||^2/2`. MNIST, uniform law against
+`saga` (`lr = 1.237`, seed 10, 8 passes, 3281 updates, 15 checkpoints): iterates and objective values identical
+(difference 0). `run.py one ... --seed 10 --passes 5`: gap 7.8e-3 (`lr = 0.7258`), 4.4e-2 (default).
+Tuned cell (`python3 adam/tools/cluster.py submit -c 16 -t 25 -n bench-tune-mnist-nus_saga -- python3
+adam/bench/run.py tune --dataset mnist --method nus_saga`): coarse best 0.7258, interior (0.1814: gap 3.3e-4;
+2.903: gap 8.8e-2), no extension, 24 configurations, selected `lr = 1.331` (tuning seeds: 50.0 passes); the next
+value of the fine grid, 1.583, does not reach 1e-6 (gap 7.3e-3): the optimum is at the stability limit, inside the
+box. Seeds 10 to 19: 1e-3 in 11.0 [11.0, 12.0] passes (10/10), 1e-6 in 50.0 [50.0, 50.0] (10/10), 1e-9 in 98.5
+[98.0, 99.0] (10/10). Default `lr = 0.05211`: 1e-3 not reached within 100 passes (0/10). For comparison, the stored
+MNIST cell of `saga` (`lr = 1.237`; seeds 10 to 14 only, an earlier state of the harness: Section 7): 1e-6 in 54.0
+[54.0, 54.0] passes (5/5), 1e-9 not reached (0/5); the two cells do not have the same seeds. Adaptive variant, one run, not tuned (seed 10,
+`lr = 1.331`, 12 passes): gap 2.3e-3 at 11 passes and 3.9e-3 at 12, against 8.1e-4 and 6.3e-4 for the fixed
+constants on the same seed.
+
+### `table_adam_white`: N3's whitened table-fed Adam(0.9, 0.99)
+
+Source: family `cov-Adam(0.9,0.99)` of `adam/experiments/n3_mnist.py` (kind `cadam`) and
+`paper/adam/notes/n3_mnist.md`: `S = lr_0 q^(t b/n) gauge(adam_ratio(omega Mh)) Mh`, `Mh = (Sigma + delta I)^(-1/2)`,
+`eps = 0`, bias corrections; `Sigma` through `prob.weighted_gram` (one matrix pass, charged), eigendecomposition
+inside the run. Adaptation: N3 ran three hyperparameters; here `lr_0` and `q` are tuned and
+`delta = 14.3 trace(Sigma)/d` (N3's 1.6 on MNIST, where `trace(Sigma)/d = 0.11200`; the rule gives 1.6016 there;
+calibrated on development data; `cfg["delta"]` overrides it). The `q` box is centred on 0.85 (A1.6 c), not on N3's
+0.75.
+
+Tests. Self-test (synthetic): the port against a transcription of N3's loop on raw arrays, 1400 updates: iterates
+identical (difference 0), one matrix pass charged, step in the gauge subspace. Replay of N3's stored runs
+(`python3 adam/tools/cluster.py submit -c 2 -t 20 -n bench-n3-replay-table_adam_white -- python3
+adam/bench/methods/table_adam_white.py --n3`; MNIST, N3's selection `(0.0128, 0.75, 1.6)`, 65 passes, 30,000
+updates, seeds 10 and 11): with N3's arithmetic (`remean=False`) 72 of 72 checkpoints identical to the 6 stored
+digits on both seeds (largest relative difference 4.4e-6 and 3.4e-6, the rounding of the stored values); passes to
+the absolute gap 1e-6: 19.0 (seed 10) and 18.0 (seed 11), as stored. With the table mean recomputed (harness
+default, every 10 passes): 63 of 72 on both seeds, the same passes to 1e-6, first difference at pass 39 (seed 10)
+and 41 (seed 11), and the same largest relative difference over the checkpoints whose stored gap is above 1e-9. `run.py one ... --seed 10 --passes 5` at
+`(0.0128, 0.75)`: gap 3.1e-3.
+Tuned cell (`... -n bench-tune-mnist-table_adam_white -- python3 adam/bench/run.py tune --dataset mnist --method
+table_adam_white`): coarse best `(0.0256, 0.7)`, at the lower end of the `q` axis: extension by 4 configurations at
+`q = 0.4` (none reaches 1e-6), 28 configurations, selected `(0.0256, 0.7)` (tuning seeds: 17.0 passes), interior of
+the values tried (refinement, four values of `lr_0` from 0.0152 to 0.0431: 18 to 22 passes at `q = 0.762`, 17 to
+19 at `q = 0.7`, 1e-6 not reached at `q = 0.622`). Seeds 10 to 19: 1e-3 in 7.0 [7.0, 7.0] passes
+(10/10), 1e-6 in 17.0 [17.0, 18.0] (10/10), 1e-9 in 28.0 [27.0, 31.0] (10/10), one matrix pass each. Default
+`(0.0128, 0.75)`: 1e-6 in 17.0 [17.0, 18.0] (10/10), 1e-9 in 29.0 [29.0, 29.0] (10/10).
+
+### `lkatyusha_cov`: loopless Katyusha in the feature-covariance metric
+
+Source: `lkatyusha.py` and Kovalev, Horvath, Richtarik, arXiv:1901.08689v2, Algorithm 2 (page 5) and Theorem 4.6
+(page 6), re-read on the rendered pages. Adaptation (ours, derivation in the docstring): with `W = U P`,
+`P = (Sigma + delta I)^(-1/2)`, L-Katyusha on `U` is Algorithm 2 with the single change
+`z <- (eta sigma x + z - (eta/L) g M)/(1 + eta sigma)`, `M = (Sigma + delta I)^-1`. Tuned: `L` (as `lkatyusha.py`),
+box centred on 1/2 (the largest curvature of the data term in the metric). Fixed rules: `delta = 14.3
+trace(Sigma)/d` (as above) and `mu = lam/(lambda_min(Sigma) + delta)`, the curvature of the regularizer in the
+direction the data see least. **This `mu` is not a certified strong-convexity constant in the metric**; the
+certified one, `lam/(lambda_max(Sigma) + delta)`, is the option `cfg["mu_rule"] = "certified"`. Dense data only; no
+default rule.
+
+Tests. Self-test (synthetic): identity metric with `delta = 0` against `lkatyusha.py` at the same `L`, 60 passes,
+956 updates: iterates identical (difference 0), same gradients charged; scalar metric (`Sigma = I`, `delta = 3`,
+`L/4`): identical; covariance metric against L-Katyusha written on the preconditioned variables, 507 updates, both
+rules for `mu`: largest difference 6.1e-16. `run.py one ... --cfg '{"L": 0.0625}' --seed 10 --passes 5`: gap 7.4e-2
+after 5 passes, **not monotone** (8.1e-2 at 2 passes, 1.3e-1 at 4.8 passes): the recorded point `y^k` of an
+accelerated method oscillates.
+Tuned cell (`... -n bench-tune-mnist-lkatyusha_cov-regmu -- python3 adam/bench/run.py tune --dataset mnist --method
+lkatyusha_cov`; `delta = 1.6016`, `mu = lam/delta = 6.24e-5`, the smallest eigenvalue of `Sigma` being 0 on MNIST):
+coarse best 0.0625, interior (0.01562: gap 2.7e-3; 0.25: 70.6 passes), no extension, 24 configurations, selected
+`L = 0.04053` (tuning seeds: 30.8 passes; neighbours 0.03408: 31.5, 0.04819: 31.2). Seeds 10 to 19: 1e-3 in 16.5
+[12.0, 24.0] passes (10/10), 1e-6 in 34.4 [31.1, 43.0] (10/10), 1e-9 in 58.9 [48.9, 64.6] (10/10), one matrix
+pass each.
+Why this rule for `mu`: the same cell was first run with the certified constant `mu = lam/(lambda_max(Sigma) +
+delta)` (about 2.5e-6 with the top eigenvalue 38.1 reported by note N3; job `bench-tune-mnist-lkatyusha_cov`, log
+kept, result file overwritten by the cell above): 24 configurations, no extension, selected `L = 0.04053` as well
+(tuning seeds: 49.0 passes); seeds 10 to 19: 1e-3 in 24.5 [18.0, 44.0] passes (10/10), 1e-6 in 54.0 [48.0, 73.0]
+(10/10), 1e-9 in 87.0 [81.0, 92.0] (7/10). The rule of the file therefore needs 34.4 against 54.0 median passes to
+1e-6 on this cell, in passes, on development data, each rule with its own 24 configurations. The rule was chosen
+after seeing these two cells and a ratio-2 scan of `L` on the tuning seeds (log `bench-lkcov-mu-probe`): it is a
+choice fitted on MNIST, to be disclosed with the method, and it has been run on no other dataset.
+
+Limits of this section: one dataset, one batch size; the loop seconds stored by `tune` are measured in a pool and
+are not quoted; `delta = 14.3 trace(Sigma)/d` here against `10 trace(A_s)/d` for the engine of Section 9 (two
+rules for the same damping, both fitted on MNIST); the adaptive variant of `nus_saga` has no method file of its own
+(a tuned cell needs a three-line wrapper) and costs about 2.4 times the seconds per pass of the fixed variant in
+the one local run made (shared machine, indicative); none of the three files has been read by a second agent.
+
+## 12. Fairness decisions of the orchestrator before the freeze (22 Dec 2026, 22:50 to 23:00)
+
+Three changes, all in favour of the methods to beat, decided from the reports of the two independent checkers (sources
+of the baselines; engine of the candidates) and before any candidate, arm or engine-based baseline ran on a dataset
+other than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/process/BENCH_PROTOCOL.md`.
+
+- **`cov_saga_box2`** (role published, dense only): the algorithm and the code of `cov_saga.py`, tuned in the search
+  box of the study's linear candidates (`lr` centred on 4, `delta` on 10 x mean eigenvalue) instead of its own
+  (2, 1 x mean eigenvalue). The audit of the engine found that the two boxes differ and that the candidates' centre
+  was chosen on development data. The covariance-metric SAGA therefore gets both boxes (48 tuning configurations
+  against 24 for a candidate) and each file counts as a method to beat. Check (digits, b = 16, `lr` 1, `delta` 2.346,
+  seed 10, 4 passes): gaps identical to `cov_saga` at every checkpoint (0.09968, 0.08234, 0.07207 at passes 3, 3.5, 4).
+- **`lkatyusha_mu`** (role published): the algorithm and the code of `lkatyusha.py` with `mu = mu_mult * lam` tuned
+  next to `L` (`mu_mult` centred on 16: coarse values 4, 16, 64). The checker of the baselines found the published
+  form (`mu = lam`) unable to reach 1e-6 within 100 passes on phishing and a9a, while `mu = 64 lam` reaches it. The
+  box of `mu_mult` was chosen after these scans, one of them on a held-out dataset: a choice in the baseline's
+  favour. Check (digits, b = 16, `L` 0.5, seed 10, 6 passes): with `mu_mult` 1 the gaps equal those of `lkatyusha`
+  (0.04016, 0.03703 at passes 5.5 and 6).
+- **`saga_muon_rr`** now has `needs_dense: False`: at rank 0 the engine uses only the residual and back-projection
+  primitives (audit of the engine: sparse copy of digits against the dense run, relative difference of the final
+  iterate 1.0e-14), so the permuted recipe is among the methods to beat on rcv1, realsim and news20 as well.
+
+Not changed, disclosed: the rule for `mu` in `lkatyusha_cov` (fitted on MNIST by its author, in the baseline's
+favour); the two damping rules (14.3 x mean eigenvalue in `table_adam_white` and `lkatyusha_cov`, a box centred on
+10 x mean eigenvalue in the engine); the default step of `nus_saga` (its author's derivation: the source prints no
+step for SAGA with the mixed law); the shared random stream of the sketch and of the non-uniform sampler in the engine
+(extra noise in ablations of the metric only).
+
+Traceability: `adam/bench/drive.py work` records, next to each result, the SHA-256 of the method file, of its engine,
+of `core.py` and of `run.py` (`<dataset>/_drive.json`); `drive.py stale --stage S` lists the cells produced by
+another version of the code than the present one.

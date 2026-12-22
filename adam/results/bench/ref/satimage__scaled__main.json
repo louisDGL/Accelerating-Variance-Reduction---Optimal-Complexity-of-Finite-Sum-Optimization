@@ -1,0 +1,27 @@
+{
+ "dataset": "satimage",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00022547914317925591,
+ "n": 4435,
+ "d": 36,
+ "K": 6,
+ "f0": 1.791759469228055,
+ "fref": 0.33506706898286653,
+ "cert": 1.683951357565571e-29,
+ "cert_relative": 1.1560102580902672e-29,
+ "grad_norm": 8.71430902894119e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 0.44,
+ "lbfgs_iterations": 354,
+ "lbfgs_seconds": 0.27,
+ "newton_steps": 4,
+ "cg_products": 659,
+ "iterate": "satimage__scaled__main.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset satimage --lam main --track scaled"
+}

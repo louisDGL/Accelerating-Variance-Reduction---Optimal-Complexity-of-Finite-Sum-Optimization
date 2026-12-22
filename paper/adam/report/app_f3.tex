@@ -30,24 +30,25 @@ $L\ge1$,
 \]
 \end{proposition}
 \noindent With $L$ of order $\ln(b/\nu^2)$ this is $O(\frac{\nu^2}b\ln\frac b{\nu^2})$ at fixed $a$; it grows like
-$a^{-2}$ as $a\to0$ and does not control the collapsed zeros at a small fixed $b$. Observed \nat{n}: differences
-to the Poisson limit proportional to $1/b$ within $1.3\%$ for $b\ge8$. \emph{Idea of proof.} Truncate the memory at
-$L$ lags; the total-variation distance between $\mathrm{Bin}(b,\pi)$ and $\mathrm{Poisson}(\nu)$ is at most $\nu^2/b$.
+$a^{-2}$ as $a\to0$ and does not control the collapsed zeros at a small fixed $b$. Observed \nat{n} (six settings,
+$b=8$ to $4096$): differences to the Poisson limit proportional to $1/b$ within $1.3\%$. \emph{Idea of proof.} Truncate the memory at
+$L$ lags; the total-variation distance from $\mathrm{Bin}(b,\pi)$ to $\mathrm{Poisson}(\nu)$ is at most $\nu^2/b$.
 
 \paragraph{Scaling function (Proposition~\ref{prop:f3-scaling}; T5, Propositions linear and factor2).} As $\nu\to0$, $\bt\to1$ at fixed $\kappa$, a quiet step sees $v\approx\kappa\nu V$ and a step with an
 occurrence $v\approx\kappa\nu(1+V')$, where $V$, $V'$ are the sums $\sum_ie^{-\kappa\tau_i}$ over the past
 occurrences seen from a quiet and from an occurring step; the momentum memory is short against $1/\nu$, so $\bo$
 drops out and the zero is $\rho(\kappa)=\E(1+V')^{-1/2}/\E V^{-1/2}$. This passage to the limit is what is not
-proved \nat{d}. \emph{Identity \nat{p}.} For Poisson arrivals $V'$ has the law of $V$, and
+proved \nat{d}. \emph{Identity} \nat{p}. For Poisson arrivals $V'$ has the law of $V$, and
 $V\overset d=R^\kappa(1+V')$ with $R$ uniform on $(0,1)$ independent of $V'$ (first point of the process), so
 $\E V^{-1/2}=\E[R^{-\kappa/2}]\,\E(1+V)^{-1/2}$ with $\E R^{-\kappa/2}=(1-\kappa/2)^{-1}$ for $\kappa<2$, $\infty$
 otherwise. This is the perpetuity equation of the generalized Dickman law \cite{axmath_0111069,ax1706_08192}.
-\emph{Renewal arrivals \nat{d}.} Seen from a quiet time the
+\emph{Renewal arrivals} \nat{d}. Seen from a quiet time the
 last occurrence is $A$ ago and $V=e^{-\kappa A}(1+V')$ with $V'$ independent of $A$, so $\rho=1/\E e^{\kappa A/2}$;
 the stationary age $A$ has density $\Prob(T>x)/\E T$ (classical; no source opened, hence the tag).
-Without the exponential moment, required by the last checker, $\rho=0$ for every $\kappa>0$. Check \nat{n}:
-for the bursty gap law $T\in\{1,403\}$ steps (mean $100$) the formula gives $1-\rho=0.1869$ at $\kappa=0.2$,
-against the simulated $0.185\pm0.002$.
+The first-order form needs an exponential moment of $T$ (hypothesis added by the last checker); without one,
+$\rho=0$ for all $\kappa>0$.
+Check \nat{n} ($\bo=0$, $\bt=0.998$, $4000$ chains, re-run by no referee): for bursty gaps $T\in\{1,403\}$ steps
+(mean $100$) and $\kappa=0.2$, $1-\rho=0.1869$ by the formula, $0.185\pm0.002$ simulated.
 
 \begin{proposition}[two-sided bounds of the rare regime; \nat{p}; T5, Theorem rare and Lemma exist]\label{prop:f3-bounds}
 Let $\varepsilon=0$, Poisson or binomial counts, $\nu_P<\ell/2$, $\theta=\ell/(2\nu_P)$,
@@ -74,12 +75,13 @@ lower bound on $\phi$ of the same kind tends to $1$ at $a_1$, while $\phi<0$ nea
 
 \paragraph{The constant \nat{d}, and checks \nat{n}.} For Poisson counts a Laplace representation of $D$ and an
 Euler--Maclaurin summation give $\rho\sim K_\infty\,\rho_{\rm lead}$ with $K_\infty=\frac12e^{\ell T_2/2}$,
-$T_2=\sum_{n\ge1}\big[(1+\bt^n)^{-1/2}-1+r^n\big((1+\bt^{-n})^{-1/2}-1\big)\big]$. The proved bounds hold at the $32$ exact zeros of the note: lower bound
-over exact zero in $[0.45,0.74]$, upper over exact in $[3.1,6.6]$ at the $24$ points with $\theta\ge2.5$.
-$K_\infty\rho_{\rm lead}/\rho=1.35$, $1.08$, $1.02$, $1.01$ at $\theta=2.6$, $8.5$, $25.6$, $51.3$ for $(0,0.95)$;
+$T_2=\sum_{n\ge1}\big[(1+\bt^n)^{-1/2}-1+r^n\big((1+\bt^{-n})^{-1/2}-1\big)\big]$. The proved bounds hold at the
+$32$ exact zeros of the note (Poisson counts, six pairs): lower bound over exact zero in $[0.45,0.74]$, upper over
+exact in $[3.1,6.6]$ at the $24$ points with $\theta\ge2.5$; at the $8$ others lower over exact falls to $0.0028$. $K_\infty\rho_{\rm lead}/\rho=1.35$, $1.08$, $1.02$, $1.01$ at
+$\theta=2.6$, $8.5$, $25.6$, $51.3$ for $(0,0.95)$;
 extrapolation in $1/\theta$ confirms the constant to about $0.1\%$ at six pairs with $\bt$ from $0.1$ to $0.95$; it
-is reached very slowly when $r$ is close to $1$. When $\bo\ge\sqrt{\bt}$, $S=\infty$ and the location of the zero
-is open \nat{o}.
+is reached very slowly when $r$ is close to $1$. For $\bo\ge\sqrt{\bt}$ ($S=\infty$) the location of the zero is
+open \nat{o}.
 
 \begin{proposition}[the floor set by $\varepsilon$; \nat{p}; T5, Proposition eps]\label{prop:f3-eps}
 Let $\bo^2<\bt$, $b\varepsilon>0$, Poisson counts, $S_\varepsilon=\sum_jw_j/(\sqrt{u_j}+b\varepsilon)$ and
@@ -89,7 +91,8 @@ $\rho\in[(1+x)b\varepsilon S_\varepsilon,R]$: the zero satisfies $p_{\rm eq}/\pi
 \end{proposition}
 \noindent\emph{Idea of proof.} Lemma~\ref{lem:f3-DU} with $\sqrt v+b\varepsilon$ in the denominators; divided by
 $\nu$, the push down tends to $\rho/(b\varepsilon)$ and the push up to $S_\varepsilon$, uniformly for $\rho\le R$.
-Numerically \nat{n}, $\rho/(b\varepsilon S_\varepsilon)=1.002$ to $1.02$ at $\nu=10^{-5}$ (nine cases). Whether
+Numerically \nat{n}, $\rho/(b\varepsilon S_\varepsilon)=1.002$ to $1.02$ at $\nu=10^{-5}$ (three pairs times three
+$(b,\varepsilon)$). Whether
 the floor matters in a run is heuristic \nat{h}.
 
 \begin{table}[t]
@@ -131,6 +134,6 @@ Table~\ref{tab:f3-thr}): supported, not reproduced \nat{h}.
 Proposition~\ref{prop:f3-bounds}, the short proof of \eqref{eq:f3-identity}, the renewal formula,
 Proposition~\ref{prop:f3-softmax}) were read by the last checker only. The iteration was simulated at one
 batch size, at most three settings per rule and one softmax design, without weight decay, schedule, bias correction
-or shared parameters. The audit referee's scripts (the $11$ settings; the run of the offset rule, Adam fed with
-$g-C(1-2p)/b$) are not in the repository. The sources on the Dickman law and on ADOPT were read by one referee, those of Reddi et al.\ and
-AdaShift by the literature agent only.
+or shared parameters. The $11$ settings are quoted from the reviewed entry (audit and attack referees); the audit
+referee's scripts, among them his run of the offset rule, are not in the repository. How each source was read is
+said in its bibliography entry.

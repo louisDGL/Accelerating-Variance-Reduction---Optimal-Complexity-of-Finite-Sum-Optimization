@@ -1,0 +1,27 @@
+{
+ "dataset": "usps",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 1.371553970648745e-06,
+ "n": 7291,
+ "d": 256,
+ "K": 10,
+ "f0": 2.3025850929940463,
+ "fref": 0.01893225497331072,
+ "cert": 4.358158483955236e-26,
+ "cert_relative": 1.908415504929591e-26,
+ "grad_norm": 3.4575857396123435e-16,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 61.52,
+ "lbfgs_iterations": 2500,
+ "lbfgs_seconds": 14.95,
+ "newton_steps": 6,
+ "cg_products": 11525,
+ "iterate": "usps__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset usps --lam ill --track scaled"
+}

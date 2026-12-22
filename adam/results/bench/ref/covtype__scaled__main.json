@@ -1,0 +1,27 @@
+{
+ "dataset": "covtype",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 1.7211348474730298e-06,
+ "n": 581012,
+ "d": 54,
+ "K": 7,
+ "f0": 1.9459101490553112,
+ "fref": 0.638874504585568,
+ "cert": 7.914594105148791e-26,
+ "cert_relative": 6.055377402013926e-26,
+ "grad_norm": 5.2195945662429005e-16,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 1231.48,
+ "lbfgs_iterations": 2500,
+ "lbfgs_seconds": 328.89,
+ "newton_steps": 6,
+ "cg_products": 11523,
+ "iterate": "covtype__scaled__main.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset covtype --lam main --track scaled"
+}

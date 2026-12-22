@@ -1,0 +1,27 @@
+{
+ "dataset": "a9a",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 3.071158748195694e-07,
+ "n": 32561,
+ "d": 123,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "fref": 0.32262107867509315,
+ "cert": 1.2165927307456017e-27,
+ "cert_relative": 3.283419776789924e-27,
+ "grad_norm": 2.7336237517334544e-17,
+ "reportable_targets": [
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "seconds": 10.24,
+ "lbfgs_iterations": 471,
+ "lbfgs_seconds": 4.69,
+ "newton_steps": 5,
+ "cg_products": 785,
+ "iterate": "a9a__scaled__ill.npz (not versioned)",
+ "node": "node-5da319",
+ "command": "python3 adam/bench/run.py ref --dataset a9a --lam ill --track scaled"
+}

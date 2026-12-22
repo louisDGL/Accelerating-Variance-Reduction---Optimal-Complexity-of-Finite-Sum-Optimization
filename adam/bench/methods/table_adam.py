@@ -38,7 +38,7 @@ def adam_ratio(st, g, t1, b1, b2, eps):
 
 SPEC = {
     "name": "table_adam",
-    "hypers": {"lr": {"center": 0.016, "kind": "log"}, "q": {"center": 0.75, "kind": "log1m"}},
+    "hypers": {"lr": {"center": 0.016, "kind": "log"}, "q": {"center": 0.85, "kind": "log1m"}},   # A1.6 (c): one box for every cooldown
     "fixed": {"beta1": BETA1, "beta2": BETA2, "eps": EPS, "bias_correction": True, "gauge": True,
               "order": "iid"},
     "default": lambda prob: {"lr": 0.016, "q": 0.75},    # n3's MNIST selection, used as a constant

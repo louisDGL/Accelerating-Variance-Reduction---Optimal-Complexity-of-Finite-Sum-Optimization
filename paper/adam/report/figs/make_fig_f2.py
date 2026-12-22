@@ -116,12 +116,14 @@ fig, (axa, axb) = plt.subplots(1, 2, figsize=(6.5, 2.2))
 fig.subplots_adjust(left=0.085, right=0.985, bottom=0.18, top=0.905, wspace=0.27)
 
 axa.plot(sd_b, sd_rel, color=MUTED, ls=(0, (1, 1.2)), lw=1.4, marker="x", ms=4, mew=1.0,
-         label=r"sign descent ($\beta_1=\beta_2=0$)")
+         label=r"sign descent")
+# short labels (k = number of lags kept in the memory, k = infinity: Adam), so that the legend stays below the
+# curve of beta2 = 0.5 with infinite memory, which crosses the lower left of the panel diagonally
 series_a = [
-    ("inf001", INK, "-", "D", r"infinite memory, $\beta_2=0.01$"),
-    ("k2", ORANGE, (0, (5, 1.5)), "s", r"$k=2$ lags, $\beta_2=0.5$"),
-    ("k3", AQUA, (0, (3, 1, 1, 1)), "^", r"$k=3$ lags, $\beta_2=0.5$"),
-    ("inf05", BLUE, "-", "o", r"infinite memory, $\beta_2=0.5$"),
+    ("inf001", INK, "-", "D", r"$\beta_2=0.01$, $k=\infty$"),
+    ("k2", ORANGE, (0, (5, 1.5)), "s", r"$\beta_2=0.5$, $k=2$"),
+    ("k3", AQUA, (0, (3, 1, 1, 1)), "^", r"$\beta_2=0.5$, $k=3$"),
+    ("inf05", BLUE, "-", "o", r"$\beta_2=0.5$, $k=\infty$"),
 ]
 for name, col, ls, mk, lab in series_a:
     pts = [(x[0], x[2] / x[4]) for x in SP[name] if x[2] > TOL]
@@ -141,7 +143,7 @@ axa.set_ylabel(r"spread of $b\,G_\ast$ / prediction")
 axa.set_title("(a) lattice noise: dependence on $b$ modulo 3", loc="left", pad=3)
 axa.grid(True, which="major", color=GRID, lw=0.5)
 axa.minorticks_off()
-axa.legend(loc="lower left", frameon=False, handlelength=2.6, borderaxespad=0.3, labelspacing=0.25)
+axa.legend(loc="lower left", frameon=False, handlelength=2.2, borderaxespad=0.3, labelspacing=0.25)
 
 # ----------------------------------------------------------------------------------------------- panel (b)
 print("\n== Panel (b) and tables: C(beta1, beta2), relative quadrature error below 1e-12")

@@ -1,0 +1,137 @@
+% Appendix of Finding 4 of the report of the Adam study (body: sec_f4.tex). Formulas of the coefficients, second-order
+% coefficients, a short table of Gaussian constants, designs of the simulations, proof ideas with pointers to the
+% note, and what is unreviewed or open. Source: note T6 (paper/adam/notes/t6_matrix_family.tex) with its review log,
+% reviewed entry T6 of paper/adam/process/STATUS.md. Statement numbers of the note: from its build.
+% Numbers: printed by paper/adam/report/figs/make_fig_f4.py or copied from the note (printed by adam/checks/t6_matrix.py).
+\subsection{Details for Finding 4 (whitened matrix steps with memory)}\label{sec:f4-app}
+
+\paragraph{Gaussian quantities and the coefficients $a_1$, $a_2$.} Notation: Section~\ref{sec:f4}; $N=mn$,
+$s=m+n+1$; T6 is the note \texttt{paper/adam/notes/t6\_matrix\_family.tex}. Let $X=(X_k)_{k\ge0}$ be i.i.d.\ $N(0,\Sigma)$,
+$L,R,M$ the buffers built on the lags $X_k$, $\mathcal P[H]=L^{-p}HR^{-q}$, $F(X)=\mathcal P[M]$ the step and
+$\mathrm{He}_3^\Sigma$ the third Hermite tensor of $N(0,\Sigma)$. For a matrix $H$ and a symmetric $3$-tensor $K$,
+\begin{equation}\label{eq:f4-JT}
+J_\Sigma[H]=\sum_k\E\big[F(X)\inner{\Sigma^{-1}X_k}{H}\big],\qquad
+T_\Sigma[K]=\sum_k\E\big[F(X)\inner{K}{\mathrm{He}_3^\Sigma(X_k)}\big]
+\end{equation}
+By Proposition~\ref{prop:f4-bound}(ii), $F(X)$ reduces to $w_k\mathcal P[X_k]$ in the $k$-th terms. For
+$\Sigma=I$, $\pi_k=\inner{\mathcal P[X_k]}{X_k}$:
+\begin{equation}\label{eq:f4-jt}
+j=\frac1N\sum_kw_k\,\E\,\pi_k,\quad
+t_{\mathcal A}=\sum_kw_k\,\E\big[\pi_k\,(\nF{X_k}^2-N-2)\big],\quad
+t_{\mathcal B}=\sum_kw_k\,\E\inner{\mathcal P[X_k]}{X_kX_k^\top X_k-s\,X_k}.
+\end{equation}
+\nat{p} $(\alpha,\beta)$ solves $\frac N3[(N+2)\alpha+s\beta]=t_{\mathcal A}$,
+$\frac N3[s\alpha+\frac12(N+s+2)\beta]=t_{\mathcal B}$; with $\Delta=(m-1)(n-1)(m+2)(n+2)$,
+\begin{equation}\label{eq:f4-a12}
+a_1=\frac{2s\,t_{\mathcal B}-(N+s+2)\,t_{\mathcal A}}{2Nj\,\Delta},\qquad
+a_2=\frac{s\,t_{\mathcal A}-(N+2)\,t_{\mathcal B}}{Nj\,\Delta}.
+\end{equation}
+For $m=1$ or $n=1$ ($\Delta=0$, one moment), $a_1+a_2=-t_{\mathcal A}/(2N(N+2)j)$: proved for $m=n=1$ only.
+
+\paragraph{Second order in $1-\bt$ (Proposition~\ref{prop:f4-law}(ii); \nat{d}).} With $s_2=\sum_ku_k^2=(1-\bt)/(1+\bt)$
+and $d_2=\sum_kw_ku_k^2=(1-\bo)(1-\bt)^2/(1-\bo\bt^2)$, for $p,q\ge0$ and isotropic covariance,
+\begin{align}
+j\,n^{p}m^{q}&=1-c\Big(\frac{p(m+1)}n+\frac{q(n+1)}m\Big)
++s_2\Big(\frac{p(p+1)(m+1)}{2n}+\frac{q(q+1)(n+1)}{2m}+\frac{2pq}{mn}\Big)+O\big((1-\bt)^2\big),\notag\\
+a_2\,j\,n^pm^q&=c\Big(\frac pn+\frac qm\Big)
+-d_2\Big(\frac{p(p+1)(m+2)}{n^2}+\frac{q(q+1)(n+2)}{m^2}+\frac{pq(m+n+4)}{mn}\Big)\notag\\
+&\quad+c\,s_2\Big(\frac{p(p+1)(p+2)(2m+3)}{6n^2}+\frac{q(q+1)(q+2)(2n+3)}{6m^2}
++\frac{pq\,\mu}{2m^2n^2}\Big)+O\big((1-\bt)^3\big),\label{eq:f4-second}\\
+a_1\,j\,n^pm^q&=-d_2\Big(\frac{p(p+1)}{n^2}+\frac{q(q+1)}{m^2}+\frac{2pq}{mn}\Big)
++c\,s_2\Big(\frac{p(p+1)(p+2)}{6n^2}+\frac{q(q+1)(q+2)}{6m^2}\Big)+O\big((1-\bt)^3\big).\notag
+\end{align}
+with $\mu=(p+1)(mn+n+4)m+(q+1)(mn+m+4)n$. At fixed $\bo$ ($d_2/c\simeq1-\bt$, $s_2\simeq\frac{1-\bt}2$):
+$a_1\simeq-c\,(1-\bt)[\frac{65}{256}(\frac1{m^2}+\frac1{n^2})+\frac1{8mn}]$ for (S) and
+$a_1\simeq-c\,(1-\bt)\frac{19}{32n^2}$ for (O). For $m=n=1$, $p+q=\frac12$: $a_1+a_2=\frac c2(1+c+3s_2-6d_2/c)+O((1-\bt)^3)$,
+the expansion of Finding~2. The coefficients are exact polynomial identities (recomputed to $1.3\times10^{-13}$
+by the audit referee); the remainders are not controlled.
+\nat{n} \emph{Accuracy} (Table~\ref{tab:f4-app}, Figure~\ref{fig:f4}(b); twelve cases for each $\bt$): $c\,(\frac pn+\frac qm)$ exceeds $a_2$ by
+$0.6$ to $1.6\%$ at $\bt=0.99$, $3.9$ to $13.3\%$ at $\bt=0.9$, $25$ to $50\%$ at $\bt=0.5$;
+\eqref{eq:f4-second} is within $0.2\%$ of $a_2$ at $\bt=0.99$, $0.2$ to $4.4\%$ below it at $\bt=0.9$, overestimates
+$\abs{a_1}$ by $8$ to $38\%$ at $\bt=0.9$, is useless at $\bt=0.5$; $a_1<0<a_2$, $a_1+a_2>0$ in every case.
+\nat{d} \emph{General covariance}: with $\bar L=\E[gg^\top]$, $\bar R=\E[g^\top g]$ and $\partial$ a Fr\'echet
+derivative, $\Gs\simeq-c\,\bar L^{p}\big(\E[\partial(L^{-p})_{\bar L}[\xi\xi^\top]\,\xi]\,\bar R^{-q}
++\bar L^{-p}\,\E[\xi\,\partial(R^{-q})_{\bar R}[\xi^\top\xi]]\big)\bar R^{q}$.
+
+\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{lll|lll|lll}
+\toprule
+size & rule & $(\bo,\bt)$ & $j$ & $a_1$ & $a_2$ & $c\,(\frac pn+\frac qm)$ & $a_1$, \eqref{eq:f4-second} & $a_2$, \eqref{eq:f4-second}\\
+\midrule
+$2\times3$ & polar & $(0,0)$ & 0.504316(32) & -0.033963(27) & 0.128627(38) & -- & -- & --\\
+$2\times3$ & S & $(0,0.9)$ & 0.610312(26) & -0.0008515(63) & 0.0184000(76) & 0.02083 & -0.001172 & 0.01769\\
+$2\times3$ & S & $(0.9,0.99)$ & 0.636152(16) & -0.00000975(81) & 0.00188585(91) & 0.001911 & -0.00000943 & 0.001886\\
+$2\times3$ & O & $(0.9,0.99)$ & 0.575804(14) & -0.00000609(80) & 0.00151600(98) & 0.001529 & -0.00000548 & 0.001516\\
+$3\times5$ & S & $(0.9,0.99)$ & 0.5060278(74) & -0.00000407(23) & 0.00120925(30) & 0.001223 & -0.00000391 & 0.001209\\
+\bottomrule
+\end{tabular}
+\caption{\nat{n} Gaussian constants of \eqref{eq:f4-a12}: five of the $33$ rows of Table~1 of T6 (standard error on
+the last digits; $64$ groups of Gaussian chains). The referees recomputed nine rows (one tension of $0.08\%$, $2.4$
+standard errors, unresolved). Paper~I's closed form over $6$, $2\times3$: $(-0.034009,0.128678)$, with a Monte Carlo
+value of $q_{2,3}$.}\label{tab:f4-app}
+\end{table}
+
+\paragraph{Designs of the simulations \nat{n}.}
+\emph{Law with a density} (Figure~\ref{fig:f4}(a)). $Q$ has singular values proportional to $(0.9,0.436)$ for $m=2$
+and $(0.8,0.5,0.33)$ for $m=3$; $\mathcal A=2Q$, $\mathcal B=2QQ^\top Q$. Chains of $(M,L,R)$ at a frozen $G$, common
+random numbers across $G$, secant iteration from $G=0$ (largest relative last step $2.9\times10^{-5}$), 
+$(a_1,a_2)$ by least squares of $b\,\Gs$ on $\mathcal A,\mathcal B$. All configurations of a
+job share their random streams (correlation $0.99$ between the deviations of (S) and (O), $24$ pairs): pooled
+statistics have about half the stated number of independent terms. At $b=32$, $a_2$ is below the law in $20$ of the
+$24$ rows with $\bt>0$: a residual correction, whose $1/b$ decay is plausible, not established, with two batch sizes.
+\emph{Lattice law} (attack referee): $z=dQ+(E-\inner EQQ)$, $d=3$ with probability $0.1$, $-\frac13$ otherwise, $E$ a
+Rademacher matrix. Deviation of $a_2$ at $b=8$, $32$: $+5.9\pm1.2\%$, $-3.7\pm2.2\%$ for $2\times3$, (S), $(0,0.5)$
+(longer rerun: $+6.2\pm0.7\%$, $+3.0\pm1.3\%$); in the three other configurations, $+0.2\pm0.4\%$ to $+1.5\pm0.7\%$
+and $-1.9\pm0.9\%$ to $+1.0\pm1.0\%$. No $1\times1$ test, no $\bt<0.5$. \emph{Third law} (audit referee; rank-one,
+two-point): gaps of $4$ to $11\%$ at $b=8$, $1$ to $2.4\%$ at $b=32$.
+\emph{Batch size one} ($2\times3$, $\bo=0$; $r$: projection of the simulated zero on the leading term of
+Proposition~\ref{prop:f4-law}(iii), over its norm squared). (i) Editor: $z=\delta x^\top$ with i.i.d.\ entries $1.5$
+with probability $\frac4{13}$, $-\frac23$ otherwise, $\bt=0.99$, $16$ groups:
+$r=0.935\pm0.004$ for (S), $0.962\pm0.006$ for $L^{-1/2}M$, $0.934\pm0.003$ for $MR^{-1/2}$. (ii) Attack referee, same
+form with entries $3$ with probability $0.1$, $-\frac13$ otherwise: $r=0.8196\pm0.0022$ (S), $0.8777\pm0.0031$ (O) at
+$\bt=0.99$; $0.9800\pm0.0026$ (S) at $\bt=0.999$. (iii) Attack referee, lattice law: fitted $a_2$ over
+$c\,(\frac pn+\frac qm)$: $0.9914\pm0.0021$ (S), $0.9920\pm0.0010$ (O) at $\bt=0.99$.
+\emph{Anisotropic counterexample} (audit referee; recomputed and re-simulated by the editor):
+$2\times4$, $b=1$, $(0,0.99)$, $z=\delta x^\top$, $\delta\in\R^2$ as in (i), $x_j=s_j\epsilon_j$ with $\epsilon_j$ of the
+same law, $s=(1,0.2,0.2,0.2)$: $\E[zz^\top]=1.12\,I_2$, $\E[z^\top z]=2\diag(s^2)$. General-covariance formula:
+$\nF{\Gs}=4.385\times10^{-3}$ for $L^{-1/2}M$ (smaller Gram matrix), $2.598\times10^{-3}$ for $MR^{-1/2}$,
+$3.450\times10^{-3}$ for (S); simulated: $4.189(17)$, $2.456(11)$, $3.307(14)\times10^{-3}$ ($41\%$ less on the
+larger side).
+
+\paragraph{Lagged preconditioners (Proposition~\ref{prop:f4-lag}).} The integrability hypothesis fails at $\bt=0$
+for square matrices with a density that does not vanish near the singular matrices
+($\E[1/\sigma_{\min}(g_1)]=\infty$; Muon is excluded), and for bounded discrete noise when
+$\pi=\Prob(g^\top e=0)>0$ and $\pi\ge\bt^p$ for a unit vector $e$. \nat{d} Momentum before the whitening: the lags $k\ge1$ are
+coupled by $\sum_{k\ge1}w_ku_{k-1}=\bo\,c$. \nat{n} Attack referee (lattice law, $b=1$, $2\times3$): ratios
+$0.8968\pm0.0037$, $0.8992\pm0.0015$ at $(0.9,0.9)$, $(0.9,0.99)$.
+
+\paragraph{Proof ideas and pointers (statements of T6).}
+\emph{Proposition~\ref{prop:f4-bound}(i)} (Lemma~1). By the Cauchy--Schwarz inequality over the lags,
+$MM^\top\preceq\kappa L$, $M^\top M\preceq\kappa R$. If $TT^\top\preceq\tau L$ and $T^\top T\preceq\tau R$, the
+monotonicity of $A\mapsto A^{a}$ for $a\in\{0,\frac12,1\}$ and
+$\abs{\inner x{Ty}}\le\inner x{(TT^\top)^{2p}x}^{1/2}\inner y{(T^\top T)^{2q}y}^{1/2}$ give
+$\nop{L^{-p}TR^{-q}}\le\tau^{1/2}$; take $T=M$, and $T=g_k$ with $\tau=u_k^{-1}$.
+\emph{(ii)} (Proposition~2). The step is linear in $M=w_kX_k+M_{-k}$, and $L,R$ are even in $X_k$: the flip
+$X_k\mapsto-X_k$ preserves the law and changes the sign of the term of $M_{-k}$.
+\emph{Theorem~\ref{thm:f4-two}(a)} (Theorem~4(a)). Under $X\mapsto UXV^\top$ ($U,V$ orthogonal, all lags) the law is
+invariant and each lag's term is equivariant: $J$ commutes with an irreducible action, so it is scalar, and $T$ is
+an invariant tensor; paper~I's argument (first fundamental theorem of invariant theory,
+two orbits of pairings) gives $\alpha\mathcal A+\beta\mathcal B$; contracting with one pairing of each orbit gives
+the linear system.
+\emph{(b)} (Theorem~4(c)). $\mathcal P[X_0]=\polar(X_0)$; $j$, $t_{\mathcal A}$, $t_{\mathcal B}$ follow from paper~I's
+identity $m_3=(m+n-q_{m,n})m_1$ ($m_r$: mean sum of the $r$-th powers of the singular values).
+\emph{(c)} (Theorem~4(d)). By $v^{-1/2}=\pi^{-1/2}\int_0^\infty\lambda^{-1/2}e^{-\lambda v}d\lambda$ and the
+independence of the lags, $j$, $t_{\mathcal A}$ are the integrals $J$, $T$ of note T2.
+\emph{Proposition~\ref{prop:f4-lag}} (Proposition~6). $g_0$ is independent of $(L',R')$, of mean $G$;
+$\inner G{L'^{-p}GR'^{-q}}=\nF{L'^{-p/2}GR'^{-q/2}}^2>0$; an exponential average has the stationary mean of its input.
+
+\paragraph{Still unreviewed or open (review log of T6).}
+(1) Formal, not attacked beyond simulation: the Edgeworth remainder over infinitely many lags, the identification of
+$J$ with the derivative under a simultaneous shift, the invertibility of $J_\Sigma$ for a general $\Sigma$, the
+uniqueness of the zero, the convergence of the iteration. (2) No rerun of the simulation table with independent seeds. (3) The audit referee's
+exact check of \eqref{eq:f4-second} and its simulations are not in the repository. (4) The editor's
+batch-one runs: one seed per configuration, $\bt=0.99$ only. (5) Cited pages: read by the editor on images rendered by the novelty referee, not in full;
+never opened: a source for the L\"owner--Heinz inequality, Kano (1995), the full text of Fujikoshi (1997).
+(6) ``Proved'': read line by line by a second agent, by no human. (7) Open \nat{o}: whether Proposition~\ref{prop:f4-law}(i) needs a density when $m,n\ge2$,
+$\bt>0$; a closed form for non-isotropic covariance (leading term tested on one law, $b=1$, $\bt=0.99$);
+heavy tails, $\varepsilon>0$, $\bo^2\ge\bt$, $m=1$ or $n=1$ beyond $1\times1$, sizes above $3\times5$, training.

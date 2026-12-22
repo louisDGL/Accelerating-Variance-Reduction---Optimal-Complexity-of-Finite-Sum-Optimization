@@ -59,6 +59,18 @@ def num(x):
     return float(x) if isinstance(x, str) else x
 
 
+def plain(x):
+    """JSON-ready copy of a configuration: numpy scalars become Python numbers (a default rule that returns a
+    numpy integer made json.dumps fail at the very end of `tune`, after all the runs of the cell)."""
+    if isinstance(x, dict):
+        return {k: plain(v) for k, v in x.items()}
+    if isinstance(x, (list, tuple)):
+        return [plain(v) for v in x]
+    if isinstance(x, np.generic):
+        return x.item()
+    return x
+
+
 def load_method(name):
     path = core.BENCH / "methods" / f"{name}.py"
     spec = importlib.util.spec_from_file_location(f"bench_method_{name}", path)
@@ -70,6 +82,14 @@ def load_method(name):
 
 def out_dir(prob):
     return core.RES / prob.track / prob.lam_name / prob.name
+
+
+def shown(f):
+    """Path printed in the logs: relative to the repository, or as it is when ADAM_BENCH_OUT points outside."""
+    try:
+        return f.relative_to(core.ROOT)
+    except ValueError:
+        return f
 
 
 def out_name(method, b):
@@ -90,17 +110,17 @@ def selection_target(spec):
 def execute(prob, mod, cfg, seed, budget=core.BUDGET, stop_gap=None, stall=False):
     """One run. cfg None: the default rule SPEC["default"](prob), whose time and gradients are charged to the run.
     Returns a JSON-ready record; the recorder (full precision) is under the key "_rec"."""
-    setup_s, setup_g = 0.0, 0.0
+    setup_s, setup_g, setup_m = 0.0, 0.0, 0.0
     if cfg is None:
-        prob.grads = 0
+        prob.grads, prob.matrix = 0, 0.0
         t0 = time.perf_counter()
         cfg = mod.SPEC["default"](prob)
-        setup_s, setup_g = time.perf_counter() - t0, prob.grads
+        setup_s, setup_g, setup_m = time.perf_counter() - t0, prob.grads, prob.matrix
     if stop_gap is None:
         ts = allowed_targets(prob, mod.SPEC)
         stop_gap = min(ts) if ts else 0.0
     rec = core.Recorder(prob, budget=budget, stop_gap=stop_gap, stall=stall, setup_seconds=setup_s,
-                        setup_grads=setup_g)
+                        setup_grads=setup_g, setup_matrix=setup_m)
     error = None
     try:
         with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
@@ -114,15 +134,19 @@ def execute(prob, mod, cfg, seed, budget=core.BUDGET, stop_gap=None, stall=False
     rec.finish()
     status = rec.status if error is None else "diverged (" + error[:120] + ")"
     pts = [[round(p[0], 5), sig(p[1]), sig(p[2]), sig(p[3]), int(p[4])] for p in rec.points]
-    return {"cfg": cfg, "seed": seed, "status": status, "points": pts, "memory_floats": rec.memory,
+    fg = float(rec.points[-1][2])                  # last recorded gap at full precision (non-finite: as a string)
+    return {"cfg": plain(cfg), "seed": seed, "status": status, "points": pts, "memory_floats": rec.memory,
             "updates": rec.updates, "passes": round(rec.passes(), 5), "seconds": sig(rec.elapsed),
-            "matrix_passes": sig(prob.matrix), "setup_seconds": sig(setup_s), "_rec": rec}
+            "matrix_passes": sig(prob.matrix), "setup_seconds": sig(setup_s),
+            "final_gap_full": fg if np.isfinite(fg) else str(fg), "_rec": rec}
 
 
 def final_gap(run):
     if run["status"].startswith("diverged"):
         return float("inf")
-    g = num(run["points"][-1][2])
+    # full precision when stored: with the 4 digits of the points, configurations that differ by less tied and the
+    # first of the grid (the smallest values) was selected, with an extension on the wrong side
+    g = num(run["final_gap_full"]) if "final_gap_full" in run else num(run["points"][-1][2])
     return g if np.isfinite(g) else float("inf")
 
 
@@ -139,9 +163,26 @@ def interpolated_passes(points, target):
     return None
 
 
+def left_after(run, target, budget=core.BUDGET):
+    """True if the run reaches the target at a checkpoint and is seen later, within the budget, more than a factor
+    10 above it (or with a non-finite gap, or ends as diverged): "passes to the target" is the FIRST checkpoint at
+    or below the target, so without this flag a run that touches the target and then diverges counts as a success."""
+    hit = False
+    for q in run["points"]:
+        if q[0] > budget + 1e-9:
+            break
+        g = num(q[2])
+        if hit and not (np.isfinite(g) and g <= 10.0 * target):
+            return True
+        hit = hit or g <= target
+    return bool(hit and run["status"].startswith("diverged"))
+
+
 def summarize(runs, targets, budget=core.BUDGET):
     """Per target: median [min, max] over the seeds of the passes and of the loop seconds, and the seeds reaching
-    it. The median counts a failed seed as infinite (None when fewer than half of the seeds reach the target)."""
+    it. The median counts a failed seed as infinite (None when fewer than half of the seeds reach the target).
+    "left_after": seeds that reach the target and are later a factor 10 above it or diverged (see left_after);
+    "updates_median": updates to the target (protocol, A1.7 b)."""
     out = {}
     for t in targets:
         ps = [core.passes_to([[q[0], q[1], num(q[2])] for q in r["points"]], t, budget) for r in runs]
@@ -153,7 +194,10 @@ def summarize(runs, targets, budget=core.BUDGET):
             full = sorted(v + [float("inf")] * (len(runs) - len(v)))
             m = float(np.median(full)) if full else float("inf")
             return sig(m, 6) if np.isfinite(m) else None
+        us = sorted(u for u in (core.passes_to([[q[0], q[1], num(q[2]), q[3], q[4]] for q in r["points"]], t, budget,
+                                               col=4) for r in runs) if u is not None)
         out[f"{t:g}"] = {"reached": len(hit), "seeds": len(runs), "passes_median": med(hit),
+                         "left_after": sum(left_after(r, t, budget) for r in runs), "updates_median": med(us),
                          "passes_range": [hit[0], hit[-1]] if hit else None, "seconds_median": med(hs),
                          "seconds_range": [hs[0], hs[-1]] if hs else None, "passes_per_seed": ps}
     return out
@@ -229,8 +273,10 @@ def score(runs, target, budget):
 def _work(task):
     cfg, seed, kind = task
     prob, mod = G["prob"], G["mod"]
+    if G.get("override") and cfg is not None:     # tune --override (development gate only): fixed options of the run
+        cfg = dict(cfg, **G["override"])
     if kind == "tune":
-        r = execute(prob, mod, cfg, seed, stop_gap=selection_target(mod.SPEC), stall=True)
+        r = execute(prob, mod, cfg, seed, stop_gap=selection_target(mod.SPEC), stall=G.get("stall", True))
     else:                                         # "report": full budget, stops at the smallest reportable target
         r = execute(prob, mod, cfg, seed)
     r.pop("_rec")
@@ -308,6 +354,12 @@ def cmd_tune(args):
         sys.exit(f"the selection target {target:g} is not reportable on {prob.name}: improve the reference first")
     axes = [Axis(k, h, prob) for k, h in spec.get("hypers", {}).items()]
     G["prob"], G["mod"] = prob, mod
+    G["stall"] = not getattr(args, "no_stall", False)      # --no-stall: diagnostic only, not the benchmark's rule
+    # --override '{"_law": "curv_x2"}': cfg keys starting with "_" added to every run of the cell (ablations of the
+    # development gate). Never a cell of the benchmark: refused unless ADAM_BENCH_OUT redirects the result file.
+    G["override"] = json.loads(args.override) if getattr(args, "override", None) else {}
+    if G["override"] and not (os.environ.get("ADAM_BENCH_OUT") and all(k.startswith("_") for k in G["override"])):
+        sys.exit("tune --override needs ADAM_BENCH_OUT (ablations are not benchmark cells) and keys starting with _")
     workers = args.workers or len(os.sched_getaffinity(0))
     pool = Pool(workers) if workers > 1 else None
     budget = core.BUDGET
@@ -358,7 +410,12 @@ def cmd_tune(args):
             at_edge[a.name] = bool(sel["point"][i] in (min(us), max(us)))
         for c in configs:
             c.pop("_key")
+        n_reach = sum(c["score"][0] == 0 for c in configs)
+        n_div = sum(all(r["status"].startswith("diverged") for r in c["runs"]) for c in configs)
+        if n_div == len(configs):
+            log("WARNING: every tuning configuration diverged on both seeds; the selection is arbitrary")
         tuned = {"selection_target": target, "tuning_seeds": list(TUNE_SEEDS), "configurations": len(configs),
+                 "configurations_reaching_target": n_reach, "configurations_diverged": n_div,
                  "extension_configurations": len(ext), "selected": sel["cfg"], "selected_score": sel["score"],
                  "selected_reaches_target": sel["score"][0] == 0, "selected_at_edge_of_tried_values": at_edge,
                  "tuning": configs}
@@ -390,7 +447,7 @@ def cmd_tune(args):
            "hypers": {a.name: {"center": a.center, "kind": a.kind, "coarse_ratio": a.ratio} for a in axes},
            "fixed": spec.get("fixed", {}), "reporting_seeds": list(SEEDS),
            "point_columns": ["passes", "loop_seconds", "relative_gap", "matrix_passes", "updates"],
-           "tuned": tuned, "default": default,
+           "tuned": tuned, "default": default, "stall_rule_in_tuning": G["stall"], "override": G["override"],
            "note": "loop seconds measured inside a pool of %d workers (indicative; see _timing.json)" % workers,
            "node": hostlabel.label(), "numpy": np.__version__, "wall_seconds": round(time.time() - t_start, 1),
            "command": f"python3 adam/bench/run.py tune --dataset {prob.name} --method {args.method} --lam "
@@ -398,7 +455,7 @@ def cmd_tune(args):
     f = out_dir(prob) / out_name(args.method, prob.b)
     f.parent.mkdir(parents=True, exist_ok=True)
     f.write_text(json.dumps(out, separators=(",", ":")) + "\n")
-    log(f"wrote {f.relative_to(core.ROOT)} ({f.stat().st_size // 1000} kB) in {out['wall_seconds']} s")
+    log(f"wrote {shown(f)} ({f.stat().st_size // 1000} kB) in {out['wall_seconds']} s")
 
 
 def stored(prob_dir, b):
@@ -447,23 +504,26 @@ def cmd_time(args):
         old["methods"].update(out["methods"])
         out["methods"] = old["methods"]
     f.write_text(json.dumps(out, indent=1) + "\n")
-    print(f"wrote {f.relative_to(core.ROOT)}")
+    print(f"wrote {shown(f)}")
 
 
 def _cell(s):
     if s is None:
         return "-"
     if s["passes_median"] is None:
-        return f"fail ({s['reached']}/{s['seeds']})"
+        return f"fail ({s['reached']}/{s['seeds']})" + (f" left {s['left_after']}" if s.get("left_after") else "")
     lo, hi = s["passes_range"]
-    return f"{s['passes_median']:.4g} [{lo:.4g}, {hi:.4g}] {s['reached']}/{s['seeds']}"
+    left = f" left {s['left_after']}" if s.get("left_after") else ""
+    return f"{s['passes_median']:.4g} [{lo:.4g}, {hi:.4g}] {s['reached']}/{s['seeds']}{left}"
 
 
 def cmd_report(args):
     base = core.RES / args.track / args.lam
     dirs = sorted(p for p in base.glob("*") if p.is_dir()) if base.exists() else []
     print(f"Benchmark tables: track {args.track}, lam {args.lam}, b = {args.b}, budget {core.BUDGET} passes. "
-          f"Passes to a relative gap: median [min, max] over seeds 10-14, seeds reaching it.")
+          f"Passes to a relative gap: median [min, max] over the reporting seeds that reach it (seeds 10-19 since "
+          f"Amendment 1; a file with k/5 is older), k/seeds reaching it; 'left m': m seeds reach the target and are "
+          f"later a factor 10 above it or diverged. upd: median updates to 1e-6. div: reporting runs that diverged.")
     print(f"Printed by: python3 adam/bench/run.py report --track {args.track} --lam {args.lam} --b {args.b}\n")
     head = {}                                      # dataset -> {method: (role, median passes, median seconds)}
     for dd in dirs:
@@ -487,12 +547,15 @@ def cmd_report(args):
                 blk = d.get(trk)
                 if not blk:
                     continue
-                s = blk["summary"]
+                # recomputed from the stored runs, so that files written before the fields left_after and
+                # updates_median existed are printed with them (same numbers otherwise)
+                s = summarize(blk["runs"], [float(k) for k in blk["summary"]], d.get("budget_passes", core.BUDGET))
                 h = s.get("1e-06")
                 tm = timing.get(name, {}).get(trk, {}).get("seconds_to_1e-06_median")
                 secs = f"{h['seconds_median'] if h and h['seconds_median'] is not None else '-'} | {tm if tm is not None else '-'}"
                 mat = max(num(r["matrix_passes"]) for r in blk["runs"])
                 mem = max(r["memory_floats"] for r in blk["runs"])
+                ndiv = sum(r["status"].startswith("diverged") for r in blk["runs"])
                 cfg = blk["selected"] if trk == "tuned" else blk["cfg"]
                 note = ""
                 if trk == "tuned" and d["tuned"].get("configurations"):
@@ -500,43 +563,111 @@ def cmd_report(args):
                            + (", AT EDGE" if any(d["tuned"]["selected_at_edge_of_tried_values"].values()) else "") + "]"
                 print(f"  {name:18s} {trk:8s} " + " ".join(f"{_cell(s.get(t)):>30s}" for t in targets)
                       + f" {secs:>26s} {mat:7.3g} {mem:9d}  "
-                      + ", ".join(f"{k}={v:.4g}" for k, v in cfg.items() if isinstance(v, float)) + note)
+                      + (f"upd {h['updates_median']:.6g}  " if h and h.get("updates_median") is not None else "")
+                      + (f"div {ndiv}/{len(blk['runs'])}  " if ndiv else "")
+                      + ", ".join(f"{k}={v:.4g}" for k, v in cfg.items() if isinstance(v, float)) + note
+                      + f"  role: {d.get('role', 'published')}")
                 if dd.name == "mnist":            # the paper's absolute gap 1e-6
                     rel = 1e-6 / (d["f0"] - d["fref"])
                     print(f"  {'':18s} {'':8s} passes to the absolute gap 1e-6: "
                           f"{_cell(summarize(blk['runs'], [rel])[f'{rel:g}'])}")
                 if h is not None:
-                    head[dd.name][(name, trk)] = (d.get("role", "published"), h["passes_median"],
-                                                  tm if tm is not None else h["seconds_median"])
+                    head[dd.name][(name, trk)] = (d.get("role", "published"), h["passes_median"], h["reached"],
+                                                  tm, h["seconds_median"])
         print()
-    # headline numbers of Section 7: candidates against the best published method (tuned track) of each dataset
+    headline(head)
+
+
+# Dataset groups of the headline (protocol, Section 7 and Amendment 1, A1.1-A1.2 and A1.9). mnist and digits are
+# development data: printed in the tables above, never in a headline.
+HELD_OUT = ("mushrooms", "phishing", "codrna", "shuttle", "ijcnn1", "protein", "w8a", "seismic", "connect4",
+            "sensorless", "rcv1", "realsim", "news20")
+REGISTERED = ("a9a", "w8a", "ijcnn1", "phishing", "mushrooms", "covtype_bin", "covtype", "sensorless", "shuttle",
+              "letter", "pendigits", "satimage", "usps", "rcv1", "realsim", "news20")
+SPARSE = ("rcv1", "realsim", "news20")
+
+
+def headline_rows(head, cand, beat, datasets, budget=core.BUDGET):
+    """One line of the headline for the candidate `cand` = (method, track) against the tuned track of the methods
+    whose role satisfies `beat`, on `datasets`. head[dataset][(method, track)] = (role, median passes to 1e-6 or
+    None, seeds reaching it, timed seconds or None, pool seconds or None). Rules of Amendment 1, A1.6 (d)-(f):
+    candidate fails where the best method to beat succeeds -> ratio >= budget/(passes of that method), counted
+    above 1.25; candidate succeeds alone -> ratio <= passes/budget; neither -> left out and counted; a candidate
+    without a file on a dataset where a method to beat is stored is treated as failing (not applicable, or not run
+    yet); fewer seeds than the method to beat with the smallest median -> counted above 1.25."""
+    r = {"ratios": [], "lower": 0, "upper": 0, "neither": 0, "not_run": [], "above": [], "wins": 0, "worst": (0.0, None),
+         "sec": [], "sec_kind": set(), "cand_fails": 0}
+    for ds in datasets:
+        v = head.get(ds)
+        pub = {k: x for k, x in (v or {}).items() if beat(x[0]) and k[1] == "tuned"}
+        if not pub:
+            r["not_run"].append(ds)
+            continue
+        c = v.get(cand)
+        ok = {k: x for k, x in pub.items() if x[1] is not None}
+        c_ok = c is not None and c[1] is not None
+        if not c_ok:
+            r["cand_fails"] += 1
+        if not ok and not c_ok:
+            r["neither"] += 1
+            continue
+        if ok:
+            bk = min(ok, key=lambda k: ok[k][1])
+            bp = ok[bk][1]
+        if c_ok and ok:
+            ratio = c[1] / bp
+            r["wins"] += c[1] <= bp
+            if ratio > 1.25 or c[2] < ok[bk][2]:
+                r["above"].append(ds)
+        elif ok:                                   # the candidate fails: lower bound of the ratio
+            ratio = budget / bp
+            r["lower"] += 1
+            r["above"].append(ds)
+        else:                                      # the candidate succeeds alone: upper bound of the ratio
+            ratio = c[1] / budget
+            r["upper"] += 1
+            r["wins"] += 1
+        r["ratios"].append(ratio)
+        if ratio > r["worst"][0]:
+            r["worst"] = (ratio, ds)
+        if c_ok and ok:                            # seconds: timed values for both sides, else pool values for both
+            for col, kind in ((3, "timed"), (4, "pool")):
+                bs = [num(x[col]) for x in ok.values() if x[col] is not None]
+                if c[col] is not None and len(bs) == len(ok):
+                    r["sec"].append(num(c[col]) / min(bs))
+                    r["sec_kind"].add(kind)
+                    break
+    return r
+
+
+def headline(head):
     cands = sorted({k for v in head.values() for k, x in v.items() if x[0] == "candidate"})
     if not cands:
         print("No method with SPEC['role'] = 'candidate' is stored: no headline ratio.")
         return
-    print("Headline (Section 7): ratio to the best published method, tuned track, target 1e-6; geometric mean over the "
-          "datasets where both reach the target.")
+    print("Headline (Section 7 and Amendment 1): ratio (candidate)/(best method to beat, tuned track), target 1e-6. "
+          "'>=': some ratios are lower bounds (candidate fails); '<=': some are upper bounds (candidate alone).")
+    gm = lambda v: float(np.exp(np.mean(np.log(v)))) if v else float("nan")   # noqa: E731
+    # Roles (A1.3): two denominators, (i) the published methods, (ii) every method to beat, i.e. every role other
+    # than "candidate" and "arm" (published and study-baseline); arms are outside the headline.
+    denominators = (("published", lambda role: role == "published"),
+                    ("published + study-baseline", lambda role: role not in ("candidate", "arm")))
+    groups = (("13 held-out (primary)", HELD_OUT), ("16 registered", REGISTERED),
+              ("held-out, dense only (restricted)", tuple(d for d in HELD_OUT if d not in SPARSE)))
     for cand in cands:
-        rp, rs, wins, fails, worst = [], [], 0, 0, (0.0, None)
-        for ds, v in head.items():
-            pub = [x for k, x in v.items() if x[0] == "published" and k[1] == "tuned" and x[1] is not None]
-            c = v.get(cand)
-            if c is None or not pub:
-                continue
-            if c[1] is None:
-                fails += 1
-                continue
-            bp = min(x[1] for x in pub)
-            rp.append(c[1] / bp)
-            wins += c[1] <= bp
-            if rp[-1] > worst[0]:
-                worst = (rp[-1], ds)
-            bs = [x[2] for x in pub if x[2] is not None]
-            if bs and c[2] is not None:
-                rs.append(num(c[2]) / min(num(x) for x in bs))
-        gm = lambda v: float(np.exp(np.mean(np.log(v)))) if v else float("nan")   # noqa: E731
-        print(f"  {cand[0]} ({cand[1]}): passes ratio {gm(rp):.3f}, seconds ratio {gm(rs):.3f} over {len(rp)} "
-              f"datasets; best on {wins}; worst passes ratio {worst[0]:.3f} ({worst[1]}); fails on {fails}")
+        for beat_name, beat in denominators:
+            for gname, datasets in groups:
+                r = headline_rows(head, cand, beat, datasets)
+                sign = ">= " if r["lower"] and not r["upper"] else "<= " if r["upper"] and not r["lower"] else \
+                    "(bounds on both sides) " if r["lower"] else ""
+                print(f"  {cand[0]} ({cand[1]}) vs best of [{beat_name}], {gname}: passes ratio {sign}{gm(r['ratios']):.3f} "
+                      f"over {len(r['ratios'])} of {len(datasets)} datasets ({r['lower']} lower bounds, {r['upper']} "
+                      f"upper bounds, {r['neither']} where neither reaches 1e-6, not run: "
+                      f"{','.join(r['not_run']) or 'none'}); seconds ratio {gm(r['sec']):.3f} over {len(r['sec'])} "
+                      f"datasets where both reach ({'/'.join(sorted(r['sec_kind'])) or 'no'} seconds); best on "
+                      f"{r['wins']}; worst passes ratio {r['worst'][0]:.3f} ({r['worst'][1]}); above 1.25 or fewer "
+                      f"seeds: {','.join(r['above']) or 'none'}; candidate reaches 1e-6 on "
+                      f"{len(datasets) - len(r['not_run']) - r['cand_fails']} of {len(datasets) - len(r['not_run'])} run")
 
 
 # ------------------------------------------------------------------ validation
@@ -571,7 +702,7 @@ def check_n3(args):
                 else:
                     floor = max(floor, abs(mine - q[3]))
                 same6 += float(f"{mine:.6g}") == q[3]
-            print(f"  {fam} {cfg}, seed 10, 65 passes, table mean {'recomputed every pass' if remean else 'incremental (n3 arithmetic)'}: "
+            print(f"  {fam} {cfg}, seed 10, 65 passes, table mean {'recomputed every %d passes' % core.REMEAN_PASSES if remean else 'incremental (n3 arithmetic)'}: "
                   f"{len(ref_pts)} checkpoints; identical to the 6 stored digits at {same6}; largest relative "
                   f"difference {worst:.2e} (over the checkpoints with gap > 1e-9: {worst_big:.2e}; largest absolute "
                   f"difference below 1e-9: {floor:.2e}); final gap {rec.values[-1] - fref_n3:.6g} vs stored "
@@ -655,6 +786,10 @@ def main():
     p.add_argument("--stop-gap", type=float, default=None)
     p = sub.add_parser("tune"); common(p)
     p.add_argument("--method", required=True); p.add_argument("--workers", type=int, default=0)
+    p.add_argument("--override", default=None, help="development gate only: JSON of cfg keys starting with _ (fixed "
+                   "options of the method) added to every run; requires ADAM_BENCH_OUT")
+    p.add_argument("--no-stall", action="store_true", help="diagnostic: tuning runs without the stall rule (to "
+                   "measure what the rule cuts; the benchmark cells are run WITH it)")
     p = sub.add_parser("time"); common(p); p.add_argument("--method", default=None, help="comma-separated subset")
     p = sub.add_parser("report"); common(p, dataset=False)
     p = sub.add_parser("check"); p.add_argument("--what", default="all", choices=("n3", "fd", "all"))
