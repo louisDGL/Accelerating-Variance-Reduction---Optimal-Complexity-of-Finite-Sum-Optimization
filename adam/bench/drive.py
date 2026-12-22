@@ -18,13 +18,18 @@ Commands (from the repository root):
         skips the cells already done, and stops starting new ones when the time left is short
   python3 adam/bench/drive.py stale --stage A
         lists the cells whose result was produced by another version of the code than the present one (SHA-256 of the
-        method file, of its engine, of core.py and of run.py, recorded per cell under adam/results/bench/_stamps/)
+        method file, of the method files it loads, of its engine, of core.py and of run.py, recorded per cell under
+        adam/results/bench/_stamps/); a cell without a stamp is not counted as done
+  python3 adam/bench/drive.py backfill
+        one-time repair (23 Dec 2026): adds to the stamps written before that date the hashes of the method files
+        that a method file loads, for the cells that began after the last change of those files
   python3 adam/bench/drive.py submit --stage A [--roles ..] [--methods ..] [--max-jobs 4] [--minutes 100] [--chunk 8]
         submits ONE bounded batch of `work` jobs through adam/tools/cluster.py (one job per dataset and chunk of
         methods, small datasets first, never two jobs for the same dataset and lam) and prints their ids; it does not
         wait and does not loop
 """
 import argparse
+import ast
 import hashlib
 import importlib.util
 import json
@@ -80,15 +85,51 @@ def sha(path):
     return hashlib.sha256(Path(path).read_bytes()).hexdigest()
 
 
+def _loads(src, names):
+    """Names of the method files that a source text loads: by an import statement, by a file name ("saga.py") given
+    to importlib, or, in a file that calls spec_from_file_location, by a bare string equal to the name of a method
+    file (the helper `_load("lkatyusha")` of lkatyusha_sr1.py). Docstrings and comments do not count."""
+    tree = ast.parse(src)
+    doc = {id(n.body[0].value) for n in ast.walk(tree)
+           if isinstance(n, (ast.Module, ast.FunctionDef, ast.ClassDef)) and n.body
+           and isinstance(n.body[0], ast.Expr) and isinstance(n.body[0].value, ast.Constant)}
+    by_file = "spec_from_file_location" in src
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Import):
+            out.update(a.name.split(".")[0] for a in n.names)
+        elif isinstance(n, ast.ImportFrom) and n.module:
+            out.add(n.module.split(".")[0])
+        elif isinstance(n, ast.Constant) and isinstance(n.value, str) and id(n) not in doc:
+            v = n.value
+            if v.endswith(".py"):
+                out.add(os.path.basename(v)[:-3])
+            elif by_file:
+                out.add(v)
+    return out & names
+
+
+def deps_of(method):
+    """The method files and engines that the file of `method` loads, directly or through another method file
+    (a wrapper such as cov_saga_box2.py calls the `run` of its parent: a change of the parent changes the cell)."""
+    names = {f.stem for f in (BENCH / "methods").glob("*.py")}
+    seen, todo = set(), [method]
+    while todo:
+        m = todo.pop()
+        for d in _loads((BENCH / "methods" / (m + ".py")).read_text(), names) - seen - {method}:
+            seen.add(d)
+            todo.append(d)
+    return sorted(seen)
+
+
 def code_hashes(method):
-    """SHA-256 of the files a cell depends on: its method file, the engine a method file imports (a file of
-    methods/ whose name starts with an underscore) and the two files of the harness."""
-    src = (BENCH / "methods" / (method + ".py")).read_text()
+    """SHA-256 of the files a cell depends on: its method file ("method"), the engines it loads, directly or through
+    another method file ("engine:<name>", a file of methods/ whose name starts with an underscore), the other method
+    files it loads ("dep:<name>") and the two files of the harness ("core", "run")."""
     out = {"method": sha(BENCH / "methods" / (method + ".py")), "core": sha(BENCH / "core.py"),
            "run": sha(BENCH / "run.py")}
-    for f in sorted((BENCH / "methods").glob("_*.py")):
-        if f.stem in src:
-            out["engine:" + f.stem] = sha(f)
+    for d in deps_of(method):
+        out[("engine:" if d.startswith("_") else "dep:") + d] = sha(BENCH / "methods" / (d + ".py"))
     return out
 
 
@@ -114,10 +155,32 @@ def stamp(dataset, lam, method, hashes, track="scaled", b=128):
     os.replace(tmp, f)
 
 
+# Versions of run.py that the orchestrator compared by hand with the present one and found equivalent for the
+# benchmark (decision recorded in Amendment 2, A2.4, of the protocol): `stale` does not list a cell for them alone.
+EQUIVALENT_RUN = {
+    "ee8dccb5fd47e2955e06d5511388ac21eab89b679178f1907df0d5554304ae0f":
+        "before the two lines of 22 Dec 23:33 that pass the diagnostic key --override to the default track "
+        "(the key needs ADAM_BENCH_OUT and is never given by this driver)",
+}
+KEYS = ("method", "engine:", "dep:")      # a difference in one of these makes a cell stale without a decision by hand
+
+
+def differences(stamp_rec, now):
+    """Keys of `now` (present hashes) that the stamp does not match, the accepted versions of run.py excepted."""
+    out = []
+    for k, v in now.items():
+        if stamp_rec.get(k) == v or (k == "run" and stamp_rec.get(k) in EQUIVALENT_RUN):
+            continue
+        out.append(k)
+    return out
+
+
 def done(dataset, lam, method, track="scaled", b=128):
-    """True if the cell has a result produced under Amendment 1 (ten reporting seeds) by the present version of its
-    method file and of its engine. A change of core.py or run.py does not make a cell stale by itself (these files
-    also change for reasons that leave a method untouched): `stale` lists such cells for a decision by hand."""
+    """True if the cell has a result produced under Amendment 1 (ten reporting seeds) and a stamp that matches the
+    present version of its method file, of the method files it loads and of its engine. A cell without a stamp is
+    not done (it was not produced by this driver, or a code file changed while it ran). A change of core.py or
+    run.py does not make a cell stale by itself (these files also change for reasons that leave a method
+    untouched): `stale` lists such cells for a decision by hand."""
     f = result_file(dataset, lam, method, track, b)
     if not f.exists():
         return False
@@ -129,9 +192,8 @@ def done(dataset, lam, method, track="scaled", b=128):
         return False
     st = read_stamp(dataset, lam, method, track, b)
     if st is None:
-        return True                      # cells written before the stamps existed: checked by hand (see `stale`)
-    now = code_hashes(method)
-    return all(st.get(k) == v for k, v in now.items() if k == "method" or k.startswith("engine:"))
+        return False
+    return not [k for k in differences(st, code_hashes(method)) if k.startswith(KEYS)]
 
 
 def ref_file(dataset, lam, track="scaled"):
@@ -226,7 +288,7 @@ def cmd_stale(a):
                 continue
             now = code_hashes(m)
             rec = read_stamp(dataset, lam, m, a.track, a.b)
-            diff = ["no stamp"] if rec is None else [k for k, v in now.items() if rec.get(k) != v]
+            diff = ["no stamp"] if rec is None else differences(rec, now)
             if diff:
                 n_bad += 1
                 print(f"  {dataset:12s} {lam:5s} {m:20s} differs: {', '.join(diff)}"
@@ -255,6 +317,10 @@ def cmd_freeze(a):
     for f in sorted((BENCH / "methods").glob("_*.py")) + [BENCH / "core.py", BENCH / "run.py", BENCH / "drive.py",
                                                            BENCH / "headline.py"]:
         print(f"- `{f.relative_to(ROOT)}`: `{sha(f)}`")
+    print()
+    print("Method files loaded by another method file (a cell is stale when one of them changes): "
+          + "; ".join(f"`{f.stem}` <- {', '.join(deps_of(f.stem))}" for f in sorted((BENCH / "methods").glob("*.py"))
+                      if not f.name.startswith("_") and deps_of(f.stem)))
 
 
 def cmd_migrate(a):
@@ -272,6 +338,44 @@ def cmd_migrate(a):
                 n += 1
         f.unlink()
     print(f"{n} stamps converted")
+
+
+def cmd_backfill(a):
+    """Adds the keys "dep:<name>" to the stamps written before the driver recorded them. A key is added only if the
+    file it names was last modified before the cell began (modification time of the result file minus the wall time
+    it records, with a margin of two minutes); otherwise the stamp is left as it is and the cell is rerun."""
+    n_add = n_ok = n_refused = 0
+    for f in sorted((RES / "_stamps").glob("*/*/*/*.json")):
+        track, lam, dataset = f.parts[-4], f.parts[-3], f.parts[-2]
+        method, b = (f.stem.split("__b")[0], int(f.stem.split("__b")[1])) if "__b" in f.stem else (f.stem, 128)
+        if not (BENCH / "methods" / (method + ".py")).exists():
+            continue
+        rec = json.loads(f.read_text())
+        now = code_hashes(method)
+        lacking = [k for k in now if k.startswith(("dep:", "engine:")) and k not in rec]
+        if not lacking:
+            n_ok += 1
+            continue
+        res = result_file(dataset, lam, method, track, b)
+        try:
+            began = res.stat().st_mtime - float(json.loads(res.read_text()).get("wall_seconds", 0.0))
+        except (OSError, ValueError):
+            began = None
+        late = [k for k in lacking
+                if began is None or (BENCH / "methods" / (k.split(":")[1] + ".py")).stat().st_mtime > began - 120.0]
+        if late:
+            n_refused += 1
+            print(f"  NOT repaired: {dataset} {lam} {method}: {', '.join(late)} modified after the cell began")
+            continue
+        for k in lacking:
+            rec[k] = now[k]
+        rec["backfilled"] = (time.strftime("%Y-%m-%d %H:%M") + ": " + ", ".join(lacking)
+                             + " added; the files were last modified before this cell began")
+        tmp = f.with_suffix(f".tmp{os.getpid()}")
+        tmp.write_text(json.dumps(rec, indent=1, sort_keys=True))
+        os.replace(tmp, f)
+        n_add += 1
+    print(f"{n_add} stamps completed, {n_ok} needed nothing, {n_refused} not repaired")
 
 
 HEAVY = {"mnist": 4, "news20": 2, "realsim": 3, "rcv1": 4, "covtype": 4, "covtype_bin": 4, "usps": 8}   # methods per job
@@ -324,13 +428,14 @@ def cmd_submit(a):
             while (CLAIMS / f"{base}-{k}.json").exists():       # never reuse a name: the log of a job is kept
                 k += 1
             name = f"{base}-{k}"
-            ok = [n for n in cluster.nodes() if n["ok"]]
-            if not ok:
-                print("no idle unloaded node now: nothing more is submitted")
+            mem = a.mem_gb or (16 if dataset in HEAVY else 8)      # the data are shared by the workers of a pool
+            alln = cluster.nodes()
+            ok = [n for n in alln if n["ok"]]
+            c = a.cores or (min(28, max(n["cpus"] for n in ok)) if ok else 16)
+            if not ok and not cluster.shared_fit(alln, c, 1000 * mem):
+                print(f"no idle node with room for {c} cores now: nothing more is submitted")
                 print(f"submitted {sent} job(s)")
                 return
-            c = a.cores or min(28, max(n["cpus"] for n in ok))
-            mem = a.mem_gb or (16 if dataset in HEAVY else 8)      # the data are shared by the workers of a pool
             cmd = [sys.executable, str(ROOT / "adam" / "tools" / "cluster.py"), "submit", "-c", str(c), "-t",
                    str(int(a.minutes) + 8), "-n", name, "--mem-gb", str(mem), "--max-wait", "1", "--", "python3",
                    "adam/bench/drive.py",
@@ -371,6 +476,7 @@ def main():
     p.add_argument("--stage", required=True, choices=sorted(STAGES)); p.add_argument("--track", default="scaled")
     p.add_argument("--b", type=int, default=128)
     sub.add_parser("migrate")
+    sub.add_parser("backfill")
     sub.add_parser("freeze")
     p = sub.add_parser("submit")
     p.add_argument("--stage", required=True, choices=sorted(STAGES)); p.add_argument("--roles", default="")
@@ -382,7 +488,7 @@ def main():
     p.add_argument("--mem-gb", type=int, default=0, help="memory per job (default: 16 GB for the heavy datasets, else 8)")
     a = ap.parse_args()
     {"plan": cmd_plan, "refs": cmd_refs, "work": cmd_work, "submit": cmd_submit, "stale": cmd_stale,
-     "migrate": cmd_migrate, "freeze": cmd_freeze}[a.what](a)
+     "migrate": cmd_migrate, "backfill": cmd_backfill, "freeze": cmd_freeze}[a.what](a)
 
 
 if __name__ == "__main__":

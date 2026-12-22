@@ -13,3 +13,5 @@ results/bench/scaled/
 results/bench/raw/
 results/bench/_stamps/
 results/bench/_claims/
+# raw files of the development gate: versioned as adam/results/bench_bundles/gate.json.gz (adam/bench/gate_bundle.py)
+results/gate/

@@ -9,7 +9,9 @@ together). Development data only.
 
 Thin file: the loop is the engine adam/bench/methods/_wcs.py (options in its docstring). A cfg key starting with an
 underscore overrides a fixed option for an ablation (recorded in the result file; never used in the benchmark).
-No default rule yet (SPEC["default"] is None: the development gate proposes one). Dense data only."""
+No default rule. Role "arm" since Amendment 2 of the protocol (22 Dec 2026): by rule G1 of the development gate the
+stratified sampler replaced the pure permutation in the primary candidate (wcs_polar_strat.py); this file is the
+finalist as designed, kept in the tables as an ablation. Dense data only."""
 import os
 import sys
 
@@ -30,7 +32,7 @@ SPEC = {
               "named there, not opened by the author of this file: whitened polar step (Mousse, arXiv:2603.09697, "
               "Alg. 1), SAGA (Defazio et al. 2014), the SAGA-Muon recipe of this project's paper"),
     "needs_dense": True,
-    "role": "candidate",
+    "role": "arm",
 }
 
 

@@ -4,6 +4,10 @@
 The nodes are shared workstations of unequal size that other people use, with or without Slurm. This helper
   * reads the live state of every node (cores, load, free memory) and keeps the idle, unloaded ones;
   * gives a job the smallest class of node that fits its core request, so that large nodes stay free for large jobs;
+  * when no idle node is unloaded (people also run programs on these workstations outside Slurm), falls back on an
+    idle node that still has, beyond its present load, the cores of the job plus two and its memory plus 8 GB: the
+    job then runs under `nice -n 19` on cores nobody uses (added 22 Dec 2026, 23:40; times measured on such a node
+    are not protocol timings);
   * submits jobs only in the night window, 18:45 to 07:00 local time (the cluster limits jobs during teaching
     hours), with a time limit that ends before the window closes, and caps the number of simultaneous jobs of
     this account;
@@ -22,13 +26,15 @@ Usage (from the repository root):
 Inside a job, size a worker pool with len(os.sched_getaffinity(0)).
 Environment: ADAM_CLUSTER_CAP overrides the cap on simultaneous jobs.
 """
-import argparse, datetime, math, os, random, shlex, socket, subprocess, sys, time
+import argparse, datetime, math, os, random, re, shlex, socket, subprocess, sys, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOGDIR = os.path.join(ROOT, "adam", "results", "logs")
 NIGHT_CAP = 26                        # simultaneous jobs of the account (orchestrator and watchdog included)
 WINDOW_OPEN, WINDOW_CLOSE = (18, 45), (7, 0)   # jobs only between 18:45 and 07:00 local time, every day
 MAX_LOAD = 0.6                        # a node with a higher 1-minute load is considered in use
+SHARED_MARGIN = 2                     # cores left free beyond the job's on a node that other processes already load
+SHARED_MEM_MB = 8000                  # memory left free beyond the job's request on such a node
 ENV = "OPENBLAS_NUM_THREADS=1 OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 NUMEXPR_NUM_THREADS=1 PYTHONUNBUFFERED=1"
 
 
@@ -61,13 +67,32 @@ def my_jobs():
     return [l.split("|") for l in out.splitlines() if l.strip()]
 
 
+def pending_targets(names):
+    """Nodes on which a pending job of this account may still be placed (the candidates it was given when it was
+    submitted). A new job avoids them: several jobs submitted within seconds otherwise all see the same free node
+    and queue on it one behind the other (four jobs on 22 Dec 2026, 23:49)."""
+    out = set()
+    for j in my_jobs():
+        if j[2] != "PENDING":
+            continue
+        m = re.search(r"ExcNodeList=(\S+)", sh(f"scontrol show job {j[0]}"))
+        if not m or m.group(1) == "(null)":
+            continue
+        excl = set(sh(f"scontrol show hostnames {shlex.quote(m.group(1))}").split())
+        cand = set(names) - excl
+        if len(cand) <= 8:
+            out |= cand
+    return out
+
+
 def nodes():
-    """All nodes as dicts; `ok` marks the idle, responding, unloaded ones that are not this machine."""
+    """All nodes as dicts; `ok` marks the idle, responding, unloaded ones that are not this machine and that neither
+    run one of my jobs nor are the target of one of my pending jobs."""
     here = socket.gethostname().split(".")[0]
-    mine = {j[6] for j in my_jobs()}
+    lines = [l.split("|") for l in sh("sinfo -h -N -o '%N|%c|%O|%e|%T'").splitlines()]
+    mine = {j[6] for j in my_jobs()} | pending_targets([p[0] for p in lines if len(p) == 5])
     res = []
-    for l in sh("sinfo -h -N -o '%N|%c|%O|%e|%T'").splitlines():
-        p = l.split("|")
+    for p in lines:
         if len(p) != 5:
             continue
         name, state = p[0], p[4]
@@ -76,8 +101,15 @@ def nodes():
         except ValueError:
             cpus, load, free = int(p[1]) if p[1].isdigit() else 0, 99.0, 0.0
         ok = state == "idle" and load <= MAX_LOAD and name != here and name not in mine and free >= 8000
-        res.append(dict(name=name, cpus=cpus, load=load, free_mb=free, state=state, ok=ok))
+        spare = cpus - math.ceil(load) if (state == "idle" and name != here and name not in mine) else 0
+        res.append(dict(name=name, cpus=cpus, load=load, free_mb=free, state=state, ok=ok, spare=spare))
     return res
+
+
+def shared_fit(alln, c, mem_mb):
+    """Idle nodes (for Slurm) that other processes load but that keep the job's cores and memory free, with a margin."""
+    return [n for n in alln if not n["ok"] and n["spare"] >= c + SHARED_MARGIN
+            and n["free_mb"] >= mem_mb + SHARED_MEM_MB]
 
 
 def choose(c, mem_mb):
@@ -85,7 +117,14 @@ def choose(c, mem_mb):
     alln = nodes()
     fit = [n for n in alln if n["ok"] and n["cpus"] >= c and n["free_mb"] >= mem_mb]
     if not fit:
-        return None, alln
+        shared = sorted(shared_fit(alln, c, mem_mb), key=lambda n: (n["load"] / max(1, n["cpus"]), n["cpus"]))[:4]
+        if not shared:
+            return None, alln
+        print(f"cluster.py: no unloaded node; the job goes to an idle node that other processes load "
+              f"({shared[0]['spare']} to {shared[-1]['spare']} spare cores among the {len(shared)} candidates)",
+              file=sys.stderr)
+        keep = {n["name"] for n in shared}
+        return [n["name"] for n in alln if n["name"] not in keep], alln
     classes = sorted({n["cpus"] for n in fit})
     pool = []
     for k in classes:                      # smallest class first; widen until a few candidates exist
@@ -119,7 +158,8 @@ def build(args, kind):
     wait_for_slot(args.max_wait)
     excl, alln = choose(c, 1000 * mem_gb)
     if excl is None:
-        sys.exit(f"cluster.py: no idle unloaded node with {c} cores and {mem_gb} GB free; lower -c or retry later")
+        sys.exit(f"cluster.py: no idle unloaded node with {c} cores and {mem_gb} GB free, and no loaded idle node "
+                 f"with {c + SHARED_MARGIN} spare cores; lower -c or retry later")
     cmd = " ".join(shlex.quote(a) for a in args.cmd)
     inner = f"cd {shlex.quote(ROOT)} && {ENV} nice -n 19 {cmd}"
     name = "adam-" + (args.name or "job")
@@ -155,6 +195,8 @@ def main():
             by.setdefault(n["cpus"], []).append(n)
         for k in sorted(by):
             print(f"  {k:2d} cores: {len(by[k]):3d} nodes, median free memory {sorted(x['free_mb'] for x in by[k])[len(by[k])//2]/1000:.0f} GB")
+        for c in (8, 16, 24):
+            print(f"  loaded idle nodes that keep room for a {c}-core job with 16 GB: {len(shared_fit(ns, c, 16000))}")
         return
     if a.what == "status":
         js = my_jobs(); print(f"{len(js)} jobs (cap {cap()})")

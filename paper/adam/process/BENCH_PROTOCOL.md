@@ -228,3 +228,285 @@ rank tests (judge 2): each would replace a registered choice after results had b
 values of lam, selection target and budget stand, and A1.5 and A1.6 (b) answer the concern about freezing
 cooldowns. Four tuning seeds instead of two (judge 1): the registered budget stands; unreliable selections are
 exposed by the ten reporting seeds and by A1.6 (e). The win criteria of Section 7 are unchanged.
+
+### Amendment 2 — 2026-12-22, 23:58 CET
+
+Written by the orchestrator after the harness, the methods to beat, the engine of the candidates and the analysis
+tool had each been checked by an agent other than its author, and after the development gate returned; **before any
+candidate or arm was run on a dataset other than MNIST and digits**. Sources: the gate's record
+(`paper/adam/notes/finalists_gate.md`), the checkers' records (`paper/adam/notes/bench_check_sources.md`,
+`paper/adam/notes/bench_check_smoke.md`, `paper/adam/notes/bench_check_variants.md`, harness README Sections 9 to
+12), the twelve clarifications asked by the checker of the analysis tool. Nothing above this section is edited.
+
+**A2.0 What had been run on non-development data before this freeze (disclosure).** Methods to beat only. (a) The
+builders and checkers of the harness ran published methods on phishing, pendigits, a9a, rcv1 and MNIST (A1.1); the
+checker "smoke" ran the 25 methods to beat that existed at 22:25, among them the five engine-based study baselines,
+on phishing, pendigits, a9a and rcv1, with results written outside the stored tree; the checker of the sources
+scanned wide boxes of the published methods on phishing and a9a. (b) From 22:15 the orchestrator ran Stage A for the
+published methods (up to 23 of them) on the held-out datasets as nodes became free, and has seen those numbers; the
+additions of A2.5 (c) and (e) were decided after seeing them, each in favour of a method to beat. (c) The builder of
+the engine ran `run.py report` once, which reads every stored result file, and reports having displayed three lines
+of it. No candidate, no arm and no method of the engine was run by its builder, by its auditor, by the gate or by the
+orchestrator on anything but MNIST and digits: at the time of this amendment the stored tree holds no file of a
+candidate, of an arm or of an engine-based study baseline outside MNIST (`drive.py plan --stage A --roles
+candidate,arm,study-baseline`). The choices of A2.1 to A2.3 follow rules written before any of (b) existed.
+
+**A2.1 The primary candidate and the arms.** *Primary candidate* (the only method whose headline is registered):
+`wcs_polar_strat`. In words: a SAGA table; the step is the polar factor of the table's gradient estimate, taken in
+the metric M = (V diag(h) V^T + delta I)^-1 built from the 32 leading eigenpairs of the feature covariance of 4000
+sampled rows, with delta = 10 trace(A_s)/d; its length is lr q^(passes) (a geometric cooldown); each batch takes
+half of its indices from a running permutation and half by independent draws with probability proportional to
+kappa_i, the trace of the softmax curvature of sample i stored in the table (weights 1/(n Q_i), law refreshed every
+max(1, round(n/(20 b))) updates). Dense data only (A1.9). *Arms* (same tables, outside the headline):
+`wcs_linear_strat`, the secondary candidate (constant step in the same metric, same sampler, weights
+||x_i||^2 kappa_i); `wp_saga_muon` and `cs_saga`, the two finalists as the panel designed them (polar step with one
+permutation per pass; constant step with independent curvature-weighted draws); `wcs_polar_sysq` (the polar step
+with the systematic sampler). Every ingredient is published (SAGA, the polar step of Muon in a whitened metric,
+non-uniform SAGA with a half-uniform law, curvature weights, random reshuffling): the candidate is a combination.
+
+**A2.2 Constants, search boxes, default rules.** Primary: tuned `lr` (centre 0.08, a constant, ratio 4) and `q`
+(centre 0.85, scanned through 1 - q with ratio 2: the common cooldown box of A1.6 c); default rule
+(lr, q) = (200 b/n, 0.7). Secondary: tuned `lr` (centre 4) and `delta` (centre 10 trace(X^T X/n)/d), the box of every
+linear method of the engine, so that methods that differ by one ingredient are tuned in one box; default rule
+(lr, delta) = (8, 2 mean_i ||x_i||^2 / b). The other arms have the box of their family and no default rule. The
+boxes are those declared in the method files before the gate. The gate tried, for each of the two forms, a box
+centred on its default rule and kept neither (no fewer passes over the cells; for the primary the selection moved to
+a cooldown that freezes above 1e-9). In the gate the selected `lr` of the primary was always above its centre (3.4 to
+32 times) and the selected `q` at or below the lowest coarse value, reached through the counted extension: the box
+is not centred in the candidate's favour. The default rules were fitted on the three cells of the gate; the default
+of the secondary does not reach 1e-6 on digits at b = 128.
+
+**A2.3 The rules of the gate and the numbers that decided.** The rules were written by the orchestrator, from the
+recommendations of the two judges (`paper/adam/notes/panel_judges.md`), in the brief of the gate, launched at 22:02
+before any run of the gate; that brief is not a versioned file (it calls the rules "fixed by the judges", which
+overstates the judges' part), so they are reproduced here word for word. Cells, all development data: C1 = MNIST at
+b = 128; C2 = MNIST at b = 32; C3 = digits at b = 16; targets 1e-6 and 1e-9.
+
+> G1. A merged polar corner (sys_q or strat) replaces the pure permutation of wp_saga_muon only if (i) it reaches
+> the relative gaps 1e-6 and 1e-9 on all reporting seeds in C1, C2 and C3, and (ii) its median passes to 1e-6 are not
+> above those of wp_saga_muon in both mnist cells. Otherwise the polar candidate keeps the pure permutation.
+> G2. wcs_linear_strat replaces the sampler of cs_saga only if its median passes to 1e-6 are not above those of
+> cs_saga in both mnist cells and it reaches both targets on all reporting seeds.
+> G3. The delta rule (multiplier 10) is kept only if no other multiplier of Step 2(a) is better by more than one
+> pass at 1e-6 with both targets reached on all seeds; otherwise state the better multiplier (a constant, the same on
+> every dataset).
+> G4. The law of cs_saga is the cheapest one whose median passes to 1e-6 (all charges included) are within half a
+> pass of the best.
+> G5. PRIMARY CANDIDATE: among the surviving candidate forms, the one with the smallest median passes to 1e-6 in C1
+> among those that reach 1e-9 on all reporting seeds in C1, C2 and C3; in case of a tie within one pass, the one
+> without a cooldown. The other surviving form is the secondary candidate.
+
+Numbers (numerical, development data; median passes over the ten reporting seeds in C1, C2, C3; ten seeds reaching
+unless stated; the orchestrator recomputed them from the stored files of `adam/results/gate/`; the gate's note has
+not been reviewed by another agent, which the review of the benchmark will do).
+- G1: `wcs_polar_strat` 10.0, 9.0, 11.0 passes to 1e-6 and 17.0, 14.0, 19.0 to 1e-9, against 13.0, 13.0, 28.0 for
+  `wp_saga_muon`, which reaches 1e-9 on 10, 1 and 0 of ten seeds. `wcs_polar_sysq` passes as well (12.0, 10.0,
+  12.0); the rule does not say which corner to take when both pass, and the gate took the smaller median in both
+  MNIST cells.
+- G2: `wcs_linear_strat` 13.0, 13.0, 24.5 against 16.0, 15.5, 31.0 for `cs_saga`, both targets on all seeds.
+- G3: multiplier 10 kept (`wp_saga_muon`, C1: 15.0, 13.0, 14.0 passes for the multipliers 2.5, 10, 40).
+- G4: `curv_x2` (C1, independent draws: 16.0 for `curv`, 15.0 for `curv_x2`, 17.0 for `curv_xm` with its projection
+  charge): the three are one checkpoint apart, which is the resolution of the measurement; the rule is applied as
+  written.
+- G5: the polar form with the stratified sampler, 10.0 passes in C1 against 13.0 for the linear form: no tie.
+- For orientation, not a headline (the forms were designed on these data): the best method to beat on these cells
+  is a study baseline, `cov32_srg` (15.0, 15.0, 25.0 passes to 1e-6), ahead of finalist 2 as designed (16.0, 15.5,
+  31.0); the best published method stored in C1 is the covariance-metric SAGA (18.5).
+- Caveats found by the gate, which the report carries. (a) Whether the primary reaches 1e-9 depends on the search
+  box: re-tuned in C1 with a box centred on 200 b/n it selects (2.87, 0.4), which reaches 1e-6 in 10.0 passes on ten
+  seeds and 1e-9 on none. (b) In a fourth cell that the gate added after answering the rules (digits at b = 128:
+  fewer features than the batch size, the regime of most dense held-out datasets), no polar method reaches 1e-9 at
+  its selected configuration (primary: 17.0 passes to 1e-6, 1e-9 on 0 of ten seeds), while the linear forms with a
+  curvature or gradient-norm law do; with a slower cooldown the polar form reaches 1e-9 there and then needs about
+  as many passes to 1e-6 as the linear form (two seeds). (c) A second tuning of the same form in the same cell moves
+  the median by up to one pass on MNIST and up to five on digits. (d) Per update the stratified sampler costs time
+  (single local runs on MNIST at b = 32, indicative: 2.27 ms against 1.69 ms for `wp_saga_muon`): nothing in the
+  gate supports a gain in seconds.
+- Charged to the candidates as development tuning (A1.12), on top of the panel's screenings: the gate tuned 13
+  cells of `wcs_polar_strat` (384 configurations on two seeds), 16 of `wcs_linear_strat` (458), 6 of `wp_saga_muon`
+  (172), 7 of `cs_saga` (182) and 4 of `wcs_polar_sysq` (120), and ran 15 configurations on ten seeds and 5 on two
+  seeds to choose the default rules.
+
+**A2.4 Methods, roles and code.** The complete list, with the SHA-256 of each file at the time of the freeze (printed
+by `python3 adam/bench/drive.py freeze`): 36 method files, of which 23 published, 8 study baselines, the candidate
+and 4 arms. A cell counts only if it was produced by these versions of its method file and of its engine
+(`drive.py stale` lists the others; the stamps are in the bundles of `adam/results/bench_bundles/`). Only the
+headline of the primary candidate is registered: reporting the better of several candidates or arms is not allowed.
+A method whose role differs between two sources enters every denominator that one of its roles enters. Frozen: the
+method files, the engine `_wcs.py`, `core.py` and `run.py`. The tools that run no optimizer (`drive.py`,
+`headline.py`, `bundle.py`) may still be corrected after their review, each change being logged in
+`paper/adam/process/STATUS.md`. `run.py` changed once after the first stamps (23:33, two lines: the diagnostic key
+`--override` of the gate now also reaches the default track; it is refused without a redirected output folder and
+is inactive in the benchmark), so the cells stamped with the earlier hash of `run.py` stand; `core.py` has not
+changed since 22:33, before the first cell.
+
+| method | role | dense only | tuned (centre) | SHA-256 of the file (first 16 hex) |
+|---|---|---|---|---|
+| `adam` | published | no | lr (0.001) | `2a639606d05caaf0` |
+| `adamsaga` | published | no | lr (0.001) | `892f7e0865105e6c` |
+| `cov32_nus` | study-baseline | yes | lr (4), delta (rule) | `c7cc2552a03080ae` |
+| `cov32_saga` | study-baseline | yes | lr (4), delta (rule) | `ade58dbc01f13e77` |
+| `cov32_saga_rr` | study-baseline | yes | lr (4), delta (rule) | `a349c1750f3df42c` |
+| `cov32_srg` | study-baseline | yes | lr (4), delta (rule) | `ea692d40064a028f` |
+| `cov_saga` | published | yes | lr (2), delta (rule) | `634e52189e9adfcc` |
+| `cov_saga_box2` | published | yes | lr (4), delta (rule) | `0222eea679488e5e` |
+| `cs_saga` | arm | yes | lr (4), delta (rule) | `f0b95c404fb306d9` |
+| `lbfgs` | published | no | none | `eee075707834587d` |
+| `lkatyusha` | published | no | L (rule) | `6f4efcdb68587553` |
+| `lkatyusha_cov` | study-baseline | yes | L (0.5) | `1df8678be97e8268` |
+| `lkatyusha_cov_sr` | study-baseline | yes | L (0.5) | `f0efb9993c9a85ec` |
+| `lkatyusha_mu` | published | no | L (rule), mu_mult (16) | `d1edadc672ac7475` |
+| `lkatyusha_sr` | published | no | L (rule), mu_mult (16) | `481dbb03cdb59913` |
+| `lkatyusha_sr1` | published | no | L (rule) | `12909ec2c0864231` |
+| `lsvrg` | published | no | lr (rule) | `20ad3f4c799511a4` |
+| `lsvrg_sr` | published | no | lr (rule) | `ca2afbfd87a61b4f` |
+| `newton_cg` | published | no | none | `85aae4ea9e61a20e` |
+| `newton_cg_sub` | published | no | frac (0.1), maxcg (10) | `45881ea4fbd0b466` |
+| `nus_saga` | published | no | lr (rule) | `59e86d0f4bb4ca81` |
+| `sag_ls` | published | no | lr (rule) | `5ce0b36174e872ac` |
+| `saga` | published | no | lr (rule) | `29006031b2682321` |
+| `saga_muon` | published | no | lr (0.04), q (0.85) | `5bc52274214c624f` |
+| `saga_muon_rr` | study-baseline | no | lr (0.04), q (0.85) | `11656cc6e0f149a0` |
+| `scaled_lsvrg` | published | no | lr (rule) | `0322732adbddd8c5` |
+| `sgd` | published | no | lr (rule) | `dce8040111c25e76` |
+| `sketchysaga_nys` | published | no | step_scale (1), rho (0.001) | `365059a32fbd3292` |
+| `sketchysaga_ssn` | published | yes | step_scale (1), rho (0.001) | `c06494664d8a1fe8` |
+| `svrg_bb` | published | no | lr0 (rule) | `659c4f31e1d954f7` |
+| `table_adam` | published | no | lr (0.016), q (0.85) | `81cb1ac83540566a` |
+| `table_adam_white` | study-baseline | yes | lr (0.0128), q (0.85) | `834ee9712b272fca` |
+| `wcs_linear_strat` | arm | yes | lr (4), delta (rule) | `1a04a368255c8e73` |
+| `wcs_polar_strat` | candidate | yes | lr (0.08), q (0.85) | `a76c6637ee1b590e` |
+| `wcs_polar_sysq` | arm | yes | lr (0.08), q (0.85) | `b38b1700924f678d` |
+| `wp_saga_muon` | arm | yes | lr (0.08), q (0.85) | `f5479d04d3a70f4d` |
+
+- `adam/bench/methods/_wcs.py`: `6007d2893b6647df7c98b10b0f811f87bf6fdc0b1e78a5e76043783c5bd7026f`
+- `adam/bench/core.py`: `37b9636f77b3b96a054d1a7481cc157ef461ed4e2e87c0280205d2dcdf1dcc2c`
+- `adam/bench/run.py`: `3add3142f95ff98075616c8f67cddb6742f4360533f11234fa8a0132e05e91c6`
+- `adam/bench/drive.py`: `a40d65f8260964c0f64745632eda8460914e237b9f927cdc561612a36ddaaffc`
+- `adam/bench/headline.py`: `5e4d4933d7957f2bb0f7a5c5de81e599856d140ba0c6c2f26b82cb1ef7194560`
+
+**A2.5 Decisions in favour of the methods to beat, taken before the freeze** (harness README, Section 12). (a) The
+covariance-metric SAGA is tuned in two boxes: its own and the box of the engine's linear steps, whose centre was
+chosen on development data (`cov_saga_box2`). (b) Loopless Katyusha is also run with its strong-convexity constant
+tuned (`lkatyusha_mu`; box chosen after scans on phishing and a9a, in the baseline's favour). (c) The SVRG family is
+also run with the residuals of the reference point stored, which lowers the charge of an update from 2b to b
+gradients (a factor 3/2 per update once the refreshes are counted) at the memory cost of a SAGA table (`lsvrg_sr`,
+`lkatyusha_sr`, `lkatyusha_cov_sr`); the registered cost model (Section 4) is unchanged for the published forms.
+(d) The permuted SAGA-Muon recipe runs on sparse data as well. (e) Added at 23:36, after the first Stage A results
+and the report of the independent reader of these files: `lkatyusha_sr1`, the stored-residual form at the
+published constant mu = lam with one tuned parameter, because the box of `mu_mult` does not contain the published
+form where it is the best one (rcv1, realsim, MNIST: `lkatyusha_mu` and `lkatyusha_sr` are behind `lkatyusha`
+there; the sentence "strongest form" in the docstring of `lkatyusha_sr.py` is wrong and is corrected in the README,
+the file being left as stamped). Each added file counts as a method to beat with its own 24 configurations (plus
+the counted extension).
+
+Read by a second agent (`paper/adam/notes/bench_check_variants.md`): the three `_sr` files compute the iteration of
+their parents (iterates equal to 5.4e-16 on digits, identical on MNIST), the two box files are bit-identical to
+their parents at equal constants, every gradient is charged. Disclosed with the tables and not changed: (i) the
+files `lkatyusha_mu`, `lsvrg_sr`, `lkatyusha_sr`, `lkatyusha_sr1` carry the role "published" although they are not
+forms printed in their source, so denominator (i) contains four unregistered forms, which can only raise the bar
+for the candidate; the tables mark them as variants of the study; (ii) the best of several files of one family
+enters the denominators (four for Katyusha, two for the covariance-metric SAGA, two for loopless SVRG), and the
+minimum of several noisy medians favours the methods to beat; (iii) the loopless SVRG-type loops, parents and
+variants, end a run when a refresh no longer fits in the budget (runs end between 99.0 and 100 passes; three stored
+seeds end 3 to 13 % above 1e-6 with 0.5 to 0.7 pass unused), and their checkpoint for a target can be up to one
+pass later than for a table method.
+
+Also disclosed and not changed: the rule for the strong-convexity constant of `lkatyusha_cov` and the damping rule
+14.3 x mean eigenvalue of `table_adam_white` and `lkatyusha_cov` were fitted on MNIST by their author; the default
+step of `nus_saga` is its author's derivation (the source prints none for SAGA with the mixed law) and is labelled
+as the study's; `scaled_lsvrg` is an approximation of item 8 of Section 6 (its author's label) and `svrg_bb`
+oscillates (to be read with the "left" column). The files of (a) to (c) and (e) were written by the orchestrator;
+`lkatyusha_sr1` (a call of `lkatyusha_sr` with `mu_mult = 1`) was read by the same second agent only in passing and
+is on the list of the review of the benchmark.
+
+**A2.6 Counting a target, made explicit.** Registered rule, unchanged for every method to beat: the passes to a
+target are those of the first checkpoint at or below it. The checker "smoke" showed that some methods touch a target
+and leave it (AdamSAGA on pendigits touches 1e-6 and ends between 6e-4 and 5e-3; SketchySAGA goes back up by large
+factors before 1e-9). Changing the rule now would penalize methods to beat after their results were seen, so it
+stays; the tables print, next to each figure, the number of seeds that leave the target afterwards. For the primary
+candidate and the arms the rule is stricter: a seed counts as reaching a target only if no later checkpoint of the
+same run is a factor 10 above the target or diverged.
+
+**A2.7 Tuning procedure, unchanged, with two disclosures.** (a) The stall rule of the tuning runs (a run is cut from
+16 passes on when the best gap of the last 10 passes is not 1 % below the best gap before) cuts runs of noisy methods
+that would reach their target (Adam on pendigits: no configuration counted as reaching 1e-3 against 9 without the
+rule; the reported median did not move). It applies to every method alike and is kept; `tune --no-stall` exists as a
+diagnostic. (b) The box is extended once, where the best coarse point sits; a selected value can still be at an edge
+afterwards (3 of 75 cells of the smoke run). Such cells are printed "AT EDGE". During the review of the benchmark,
+any method to beat that is the best of a denominator on a dataset while selected at an edge gets one more extension
+in its favour, and the better result is used; the candidate gets none.
+
+**A2.8 Rules of the headline, made explicit** (they are the readings implemented by `adam/bench/headline.py`, fixed
+before any candidate cell existed). (a) Ties: among methods to beat tied at the smallest median, the one reaching on
+the most seeds is taken; the candidate is "the best" on a dataset only with a strictly smaller median; ties are
+counted apart. (b) A1.6 (e) also applies to a dataset left out of the mean (neither reaches): it counts as above 1.25
+if the candidate reaches 1e-6 on fewer seeds than the method to beat reaching on the most seeds. (c) A geometric mean
+flagged "at least" cannot meet a "below" threshold; flagged "at most" it meets it only if the bound is below the
+threshold; with both flags it decides nothing; with any missing cell, of the candidate or of a method to beat, a
+criterion is "not evaluable" and the figures of the cells that exist are printed as provisional, not as a headline.
+(d) A result file counts only if its reporting runs are exactly the seeds 10 to 19 and its per-seed passes agree with
+its checkpoints; only Adam and SGD (Section 6, item 12) may lack the 1e-6 target. (e) The "no tuning" rule is
+evaluated against both denominators, at both values of lam, in passes and in seconds; a dataset without a default
+configuration counts as not reached. (f) A1.8: at b = 16 and b = 1024 the primary candidate and every method to beat
+are run on mushrooms, w8a and sensorless (MNIST as development control) with the same tuning protocol; "a ratio of at
+most 1.25" is the candidate against the best method to beat at the same batch size, under both denominators, with
+A1.6 (d, e). (g) If 1e-6 is not reportable on a dataset (Section 3), the dataset is left out and counted; this does
+not occur in Stages A and B (the 26 reference values are certified for the three targets).
+
+**A2.9 Seconds.** (a) As registered (Section 4): for each dataset and lam, one job on one node times the selected
+configuration of every stored method on seed 10, three repetitions, one process, one BLAS thread
+(`run.py time --dataset D`, without `--method`); the two timing files written before Amendment 1 were deleted.
+Since about 23:28 on 22 December almost every idle node of the cluster carries programs that other users run
+outside the scheduler; a timing job is placed on an unloaded node when one exists, otherwise on an idle node with
+spare cores, and the table says which. All methods of a dataset are timed in the same job on the same node, so the
+ratios suffer less than the absolute seconds; the spread of the three repetitions is printed. If no timing can be
+made under these conditions, the criteria in seconds are reported as not evaluable.
+Whether a method reaches a target is decided by the ten reporting seeds (A1.5); the timing only supplies seconds. (b)
+If a method reaches 1e-6 on at least six of the ten seeds but not in its timed runs, its seconds are estimated as
+(seconds per pass of its timed run) x (its median passes over the ten seeds) and printed as an estimate. (c) Seconds
+analogue of A1.6 (d): where the candidate fails and the best method to beat reaches, the ratio is at least (seconds
+of the candidate's full timed run)/(seconds of that method); where only the candidate reaches, at most (its
+seconds)/(the smallest full-run seconds among the methods to beat). (d) On rcv1, realsim and news20 every update of a
+table method does dense algebra on the K x d iterate (no lazy update): the seconds of these three tables measure
+this implementation and say so. (e) scikit-learn's solvers stay outside every denominator (indicative, compiled
+code).
+
+**A2.10 Statements that go next to the tables.** SketchySAGA reproduces three of four figures of its paper in the
+paper's setting (unit rows, absolute gap 1e-4) and its published defaults fail on the scaled features of a9a: the
+default track of the scaled tables is read with this, and the raw-track cell of a9a is printed beside it (Stage D).
+`cov32_nus` uses Euclidean Lipschitz weights in the rank-32 metric, as specified, not norms in the metric.
+
+**A2.11 Cost and order.** The checker "smoke" estimates the registered benchmark at 300 to 440 core-hours, more than
+half of it for news20 (an extrapolation). The order of A1.11 stands; within a stage the dense held-out datasets come
+first, then MNIST, rcv1 and realsim, and news20 last. A cell that has not been run is reported as not run and the
+headline that needs it as "not evaluable". Raw result files are versioned as one compressed bundle per dataset
+(`adam/bench/bundle.py`), with the SHA-256 of the code behind each cell.
+
+**A2.12 Added at 00:07 on 23 December, before this amendment was committed and before any run of a candidate, an arm or
+an engine-based study baseline outside MNIST and digits.** (a) *What the choice of the primary rests on.* The gate's
+builder states that with the fourth cell (digits at b = 128) counted in rule G5, the linear form would be the
+primary candidate: it is the only one of the two forms that reached 1e-9 on all ten seeds in every cell at its tuned
+configuration. The orchestrator keeps the rule as it was written before the runs (cells C1 to C3): a rule changed
+after its numbers are known is no longer a rule, and the registered headline (Section 7) is at the target 1e-6,
+where the polar form is ahead in the four cells (10.0, 9.0, 11.0, 17.0 median passes against 13.0, 12.0, 23.0, 29.0
+for the secondary with the law `curv_x2`). Consequences: the secondary form is run on every cell of the benchmark
+and printed next to the primary in every table, outside the registered headline; the tables at 1e-9 show what the
+caveat costs; a failure of the primary where the secondary succeeds is reported as a failure of the registered
+candidate and the two are not exchanged. (b) *Order of the events of the freeze.* 23:55:30 the four method files
+were edited (roles; law of the secondary); 23:56 the gate's builder finished, no job of the gate left; 23:58 this
+amendment was appended; then it was committed and pushed (the commit is named in `paper/adam/process/STATUS.md`),
+and only then was the first job of a candidate on a held-out dataset submitted. No file of an engine method was
+written under `adam/results/` between 23:55:30 and that commit (checked by modification times). (c) *Stamps.*
+Finding of the independent reader of the orchestrator's files: the stamp of a cell did not cover the method files
+that a method file loads (`cov_saga_box2`, `lkatyusha_mu`, `lkatyusha_sr`, `lkatyusha_sr1`, `lsvrg_sr`,
+`lkatyusha_cov_sr` call the `run` of a parent; six others load a shared routine). The driver now records them
+(keys `dep:`; `drive.py freeze` prints the map); 139 stamps written before were completed after checking, cell by
+cell, that the loaded files were last modified before the cell began (none refused). A cell without a stamp no
+longer counts as done: six MNIST cells are rerun (`nus_saga`, `table_adam_white`, `lkatyusha_cov`, written by
+their builders before the driver existed; `saga`, `lsvrg_sr`, `sketchysaga_nys`, during whose run `run.py`
+received the two lines of A2.4). The earlier version of `run.py` is listed in the driver as equivalent for the
+benchmark, so that `drive.py stale` lists only real differences. `drive.py` after these changes:
+`51508a99db5993b20d0484e1efac4776f2e5d0323b897e8250d75b478fc39c6e`. (d) *Placement of the jobs.* Four jobs submitted within seconds at 23:49 had received the same single
+candidate node and queued on it; they were cancelled before starting and resubmitted elsewhere, and the cluster
+helper now avoids the nodes that a pending job of the study targets. No result is affected.

@@ -1,0 +1,149 @@
+% Appendix part of the section "method" of the report of the Adam study: how the study was conducted and what its
+% review changed. Sources: paper/adam/process/STATUS.md (section "Reviewed results", one entry per note; sections
+% "Design panel" and "Log"), the review log at the end of each note of paper/adam/notes/, and Section 4 of
+% paper/adam/process/BRIEF.md (working hypotheses H1 to H11 and the dated corrections that follow them).
+% Macro added with \providecommand (not in preamble.tex), as in sec_method.tex: \methodref{label}{fallback}.
+\providecommand{\methodref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
+\subsection{How the study was conducted and what its review changed}\label{app:process}
+
+Table~\ref{tab:process} says, note by note, what the contradiction phase of
+Section~\methodref{sec:method-conduct}{``Conduct of the study''} changed; N1 has no row because no review of it is
+recorded. The reviewed entries of the log (\nolinkurl{paper/adam/process/STATUS.md}) mark $17$ statements or
+results as refuted, withdrawn or restricted (O1:~$2$; N3:~$1$; T1:~$4$; T2:~$2$; T3:~$2$; T4:~$2$; T6:~$4$). The
+entries of N2 and T5 use none of these words; the table also draws on the review logs, which list more.
+
+\begin{table}[!t]
+\caption{The nine reviewed notes. First column: note, Finding, counts of the line ``Review'' of its entry in the
+log (a/b/c: findings of the auditor and of the attacker, verdicts of the prior-art referee; +1: a finding of the
+editor), claim. Sources of every cell: that entry and the review log that ends the note.}\label{tab:process}
+\centering\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}Y>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
+\toprule
+Note; review; claim & Changed by the contradiction phase & Left open or unreviewed \\
+\midrule
+\textbf{O1}, \S\ref{sec:f5}; 8/--/one report. A bounded rule with finite memory is biased for some centred noise
+law, or takes no step without noise. &
+The theorem stands; for bounded measurable rules it is Hoeffding's Theorem~2A \cite{hoeffding1977some} (small
+novelty). Two sentences refuted, removed (on the form of unbiased rules; ``the iterates settle only where the
+mean field vanishes''). Reading for rare classes along the iterates: now \nat{h}. Added: a robust two-point form,
+a displacement bound, a bound for matrix steps. &
+A bias bound at fixed variance and third cumulant; the iterates for a memory of two steps or more. The editor's
+additions were read by the final checker only. \\\addlinespace[1.5pt]
+\textbf{N2}, \S\ref{sec:f5}; one referee, 7. On paper~S's two rotated instances no table-fed Adam-type step
+beats its methods. &
+Verdict confirmed ($60$ stored runs reproduced exactly). The ``unexplained stall'' of one variant was a horizon
+effect. The $60$-pass tuning horizon was disclosed ($36$ selections tuned with no tuning seed at the target);
+ratios and scopes corrected. No novelty for the threshold in $q$, already in paper~S. &
+One draw per instance; softmax cells not retuned at $300$ passes; B-SAGA's damping at the edge of its grid in $4$
+cells; costs in passes only. \\\addlinespace[1.5pt]
+\textbf{N3}, \S\ref{sec:f5}; one referee, 8. MNIST: no coordinatewise step in pixel coordinates beats
+SAGA-Muon; whitening carries the gain~\nat{h}. &
+Refuted and removed: ``Adam$(\beta,\beta)$ stalls near $10^{-9}$'' (an effect of the selected cooldown). Harness
+found correct; ranking confirmed under equal local budgets; time factors corrected (in time no whitened method
+beats SAGA-Muon). &
+One dataset, one $\lambda$, one batch size; one timing each; the L-BFGS reference was not recomputed. \\\addlinespace[1.5pt]
+\textbf{T1}, \S\ref{sec:f1}; 7/2/15+1. A convex potential when $\bo=\bt$; theorems for $\bo^2<\bt$; examples
+with three zeros. &
+No proof found wrong. Refuted or withdrawn: ``three zeros only for $\bt\le10^{-5}$''; ``boundedness is assumed
+in the literature and proved here''; ``the proof of paper~I carries over line by line''; the first targeted
+search, redone. One tag lowered from \nat{d} to \nat{h} (mechanism of the several zeros). &
+Monotonicity conjecture for $\bo\le\bt$; $\varepsilon=0$ with $\bo\ne\bt$ and atoms; Theorem~C at
+$\varepsilon=0$ (\nat{d}, no written proof); random search ($13\,813$ cases) not rerun. \\\addlinespace[1.5pt]
+\textbf{T2}, \S\ref{sec:f2}; 9/4/15. First-order law of the rest point: leading term as $\bt\to1$; constant
+$C(\bo,\bt)$ for large batches. &
+No theorem refuted. The theorem for $\bt\to1$ was strengthened by the editor ($\varepsilon\ge0$, every real $G$;
+its case $\varepsilon>0$ had been tagged \nat{p} on a sketch). Withdrawn:
+``the law gives the leading constant of the published bound''; a threshold $0.69\,(1-\bt)$ for rare events. The
+law in $\varepsilon$ was retagged \nat{d}; one tag was narrowed at the final check. &
+The large-batch law stays \nat{d}. Open: $b\to\infty$ jointly with $\bt\to1$; $\bo>\bt$; explicit constants;
+uniqueness of the zero. The editor's proofs were read by the final checker only. \\\addlinespace[1.5pt]
+\textbf{T3}, \S\ref{sec:f2}; 8/5/5. Discrete noise: for $\bt>0$ the memory of $v$ restores the law that fails
+for sign descent. &
+No statement tagged \nat{p} refuted, no tag lowered at the final check. Theorem~B restated for $\bo\le\bt$ (its
+first hypothesis excluded the diagonal). Withdrawn: ``the lattice is visible if and only if $b\bt$ is below
+$(h/2\pi\sigma)^2$''; an agreement quoted as evidence for the without-replacement factor. A paper must not claim
+the first bound of order $1/b$ under lattice noise. &
+Theorem~A is conditional on three results of paper~II, not re-proved. Open: $\bo^2\ge\bt$, $\varepsilon>0$,
+unbounded noise. A heuristic lattice equation ($168$ comparisons) was not recomputed. \\\addlinespace[1.5pt]
+\textbf{T4}, \S\ref{sec:f5}; 11/7/14. Which finite-sum statements of paper~S hold for sign and Adam steps fed by
+a table. &
+No \nat{p} statement refuted. Withdrawn: ``cool down slower than the memory of $v$'' as a recipe for
+accuracy; the falls of $(0.9,0.9)$ explained by unbounded ages. Now conditional: the floor exactly proportional
+to $\eta^2$ in law. Now \nat{d}: convergence of the refreshed table metric; linear rate without bias corrections.
+Novelty: transfers of published mechanisms. &
+The critical cooldown; the stationary law of the rescaled chain; $\bo^2\ge\bt$; $\varepsilon>0$. The induction
+taken from the theory notes of paper~S was not re-executed. \\\addlinespace[1.5pt]
+\textbf{T5}, \S\ref{sec:f3}; 13/5/17. Rare classes: thresholds, the scaling law for random arrivals, the collapse
+law, remedies. &
+No statement tagged \nat{p} found wrong. Ranking of the remedies rewritten (the order of ADOPT is first only as
+$\eta/\nu\to0$); ``collapse at $\kappa=2$'' withdrawn; the claim on AMSGrad lowered from \nat{d} to \nat{h} and
+\nat{n}; exponent for binomial counts corrected; scaling identity presented as known. Added: existence of a zero;
+the rest condition with all logits trained, which the one-logit tables do not describe. &
+Uniqueness of the zero. The editor's additions were read by the final checker only. Iteration simulated at one
+batch size, at most three settings per rule, one softmax design. \\\addlinespace[1.5pt]
+\textbf{T6}, \S\ref{sec:f4}; 9/2/11. Whitened matrix steps with memory: two-moment structure, first-order law,
+long-memory limit. &
+No formula and no number failed beyond its error bar. Restricted or withdrawn: ``whiten on the side of the smaller
+Gram matrix'' (isotropic covariance only); ``the bias goes from Muon's at $\bt=0$'' (false for $\bo>0$); the
+factors against Muon (noise-dependent); a remark on the matrix form of H10. The bound on the step is published
+and now credited. The identity with $C(\bo,\bt)$ for $1\times1$ matrices, first numerical, is now \nat{p}. &
+The Edgeworth remainder; uniqueness of the zero; convergence of the iteration; a closed form for non-isotropic
+covariance. The rows of the simulation table share random numbers and were not rerun. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\paragraph{Fate of the working hypotheses.} The brief (\nolinkurl{paper/adam/process/BRIEF.md}, Section~4) gave
+the finders eleven hypotheses. Brackets name the reviewed entry behind each fate; [brief]: its dated corrections.
+\begin{description}[leftmargin=2.2em,labelwidth=1.9em,labelsep=0.3em,itemsep=0pt,topsep=2pt,parsep=0pt,font=\normalfont\bfseries]
+\item[H1] (Adam converges to the zero of its mean field.) Confirmed with changes: \nat{p} for $\bo=\bt$ and, under
+conditions, for $\bo^2<\bt$; the zero need not be unique; published for $\varepsilon>0$ and bounded data [T1].
+\item[H2] (A law in $1/b$ with a constant $C(\bo,\bt)$.) Confirmed with changes: \nat{d} for non-lattice laws [T2];
+\nat{p} for bounded noise, $\varepsilon=0$ and $\bo^2<\bt$, conditionally on paper~II [T3]. Refuted in part: at
+$\bt=0$ with $\bo>0$ the constant is not that of sign descent with momentum [brief].
+\item[H3] (A law in $1-\bt$ at any batch size.) Confirmed, restricted: \nat{p} for $\bo\le\bt$, $16$ moments,
+$\varepsilon\ge0$ [T2].
+\item[H4] (The memory of $v$ replaces Cram\'er's condition for $\bt>0$.) Confirmed with changes: \nat{p} for
+$\bo<\sqrt{\bt}$, conditionally on three results of paper~II; its first crossover in $b\bt$ was withdrawn [T3].
+\item[H5] (A separable potential; the proof of paper~I extends.) Confirmed with changes: the potential is convex
+only when $\bo=\bt$; ``line by line'' was refuted, and Steps~2 to~6 of that proof carry over [T1].
+\item[H6] (Two-moment structure for whitened matrix steps.) Confirmed with changes: true for isotropic covariance;
+the structure is \nat{p}, the law \nat{d}; $\bt=0$ gives the polar step only if $\bo=0$ [T6].
+\item[H7] (A SAGA table inside Adam.) (i) Confirmed with changes: a floor of order $\eta^2$ and a linear rate
+along a slow cooldown are \nat{p} under the conditions of \S\ref{sec:f5}; exact proportionality open [T4].
+(ii) Raw-gradient second moment: \nat{n} only, confirmed on N2's instances for $\bt>0$, divergent on MNIST
+[N2,~N3].
+\item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}: the constant is
+$C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps was not examined as such.
+\item[H9] (An exact integral in one variable for $\phi$, lattice laws too.) Confirmed as stated, \nat{p}; classical
+device [T2].
+\item[H10] (A potential when $\bo=\bt$.) Confirmed as stated, \nat{p} [T1]; its bound on $\abs m/\sqrt v$ is
+published [T2].
+\item[H11] (Random arrivals: a collapse faster than for periodic arrivals.) Confirmed with changes: \nat{p} with
+two-sided bounds and the exponent $\ell/(2\nu_P)$ of \S\ref{sec:f3}; the constant is \nat{d} [T5].
+\end{description}
+
+\paragraph{Limits of the process.} Such a review cannot certify four things. First, authors, referees, editors and
+checkers are AI agents of the same model family: an error that these models make consistently can pass every
+stage. Second, no human referee and no proof assistant has read a proof. ``Reviewed'' covers what the review logs
+list, and each log ends with what stayed unreviewed: the statements added by an editor, the cited results that
+nobody re-proved, the scripts of some referees that are not in the repository. Third, a numerical statement holds
+for the design that its note lists: the laws, the parameter values and the seeds that were run, one draw of each
+synthetic instance, one real dataset in Findings~1 to~5. Fourth, the sources were read by agents. The reading
+status of each is recorded, but nobody reviewed the searches or the four literature notes: ``not found in print''
+is therefore not a claim of priority. Each contradiction phase lasted between half an hour and an hour and twenty
+minutes (timestamps of the log).
+
+\paragraph{Reproducibility.} All paths are relative to the root of the repository. Notes:
+\nolinkurl{paper/adam/notes/} (theory notes \nolinkurl{t1_convergence.tex} to \nolinkurl{t6_matrix_family.tex} and
+\nolinkurl{o1_bounded_rules.tex}, which build from that folder and end with their review log; numerical notes
+\nolinkurl{n1_numerics.md}, \nolinkurl{n2_screening.md}, \nolinkurl{n3_mnist.md}; literature notes
+\nolinkurl{lit_*.md}; notes of the design panel and of the benchmark, \nolinkurl{design_*.md},
+\nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md}, \nolinkurl{bench_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
+checks of the theory notes and attackers' scripts in \nolinkurl{checks/}, numerical studies in
+\nolinkurl{experiments/}, the benchmark in \nolinkurl{bench/}). Result files: \nolinkurl{adam/results/}; the
+figure scripts of the report (\nolinkurl{paper/adam/report/figs/}) read these files. Log, brief and benchmark
+protocol: \nolinkurl{STATUS.md}, \nolinkurl{BRIEF.md} and \nolinkurl{BENCH_PROTOCOL.md} in
+\nolinkurl{paper/adam/process/}. Not in the repository: the referees' reports (the review logs record each finding
+and its verdict), the scripts of some auditors, the logs of the compute jobs and the downloaded datasets.

@@ -10,7 +10,9 @@ eigenvalue).
 
 Thin file: the loop is the engine adam/bench/methods/_wcs.py (options in its docstring). A cfg key starting with an
 underscore overrides a fixed option for an ablation (recorded in the result file; never used in the benchmark).
-No default rule yet (SPEC["default"] is None: the development gate proposes one). Dense data only."""
+No default rule. Role "arm" since Amendment 2 of the protocol (22 Dec 2026): by rules G2 and G5 of the development
+gate the stratified sampler replaced the independent draws and the polar form became the primary candidate; this
+file is the finalist as designed, kept in the tables as an ablation. Dense data only."""
 import os
 import sys
 
@@ -32,7 +34,7 @@ SPEC = {
               "law and the 1/(n p_j) estimator (Schmidt et al., arXiv:1504.04406, Sec. 5), curvature weights (Xu et "
               "al., arXiv:1607.00559)"),
     "needs_dense": True,
-    "role": "candidate",
+    "role": "arm",
 }
 
 

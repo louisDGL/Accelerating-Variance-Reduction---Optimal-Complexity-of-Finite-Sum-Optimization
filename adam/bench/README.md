@@ -581,9 +581,9 @@ rules for the same damping, both fitted on MNIST); the adaptive variant of `nus_
 (a tuned cell needs a three-line wrapper) and costs about 2.4 times the seconds per pass of the fixed variant in
 the one local run made (shared machine, indicative); none of the three files had been read by a second agent when this section was written (since then the checker of the added baselines has read the three against their sources and found them faithful: see Section 12 and `paper/adam/process/STATUS.md`).
 
-## 12. Fairness decisions of the orchestrator before the freeze (22 Dec 2026, 22:50 to 23:00)
+## 12. Fairness decisions of the orchestrator before the freeze (22 Dec 2026, 22:50 to 23:59)
 
-Four changes, all in favour of the methods to beat, decided from the reports of the independent checkers (sources
+Five changes, all in favour of the methods to beat, decided from the reports of the independent checkers (sources
 of the baselines; engine of the candidates; added baselines) and before any candidate or arm ran on a dataset other
 than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/process/BENCH_PROTOCOL.md`.
 
@@ -615,6 +615,39 @@ than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/process/B
   variant makes 561 updates where the parent makes 336 (21,555 and 21,534 gradients charged). These three files were
   written by the orchestrator; they are to be read by a second agent in the review of the benchmark, like
   `cov_saga_box2` and `lkatyusha_mu`.
+
+- **`lkatyusha_sr1`** (role published; added at 23:36 after the first results of Stage A and the report of the
+  independent reader of these files, `paper/adam/notes/bench_check_variants.md`, finding V1): the stored-residual
+  form of loopless Katyusha at the published constant `mu = lam`, one tuned parameter (`L`), default track as
+  `lkatyusha.py`. Reason: the box of `mu_mult` in `lkatyusha_mu` and `lkatyusha_sr` (coarse values 4, 16, 64; the
+  value 1 is run only at the four coarse values of `L`) does not contain the published form where it is the best
+  one. On rcv1, realsim and MNIST the two tuned forms are behind the published form (median passes to 1e-6:
+  `lkatyusha` 28.9, 27.1, 62.2; `lkatyusha_mu` 53.1, 53.5, not reached; `lkatyusha_sr` 35.6, 35.8, 69.2;
+  `lkatyusha_sr1` 19.1, 18.2, 41.5). **Correction:** the docstring of `lkatyusha_sr.py` calls the tuned form "the
+  strongest form of the accelerated baseline that the study could assemble"; this is false on these three
+  datasets (the file is not edited, so that its stored cells keep their stamp). The accelerated baseline is the best
+  of its four files on each dataset. Check (digits, b = 16, `L` 0.5, seed 10): iterates equal to those of
+  `lkatyusha` over the first 300 updates to 9.3e-16, 561 updates against 336 for the same gradients.
+
+What the independent reader of the five files found (22 Dec 2026, 23:33 to 23:58; record
+`paper/adam/notes/bench_check_variants.md`): the three `_sr` files compute the iteration of their parents (largest
+relative difference of the iterates 5.4e-16 on digits over six refreshes, zero on MNIST over two), `lkatyusha_mu` and
+`cov_saga_box2` are bit-identical to their parents at equal constants, every gradient is charged and the memory is
+right. Disclosed with the tables, not changed:
+- an update of a stored-residual form costs b + b gradients on average (the refresh has probability b/n) against
+  2b + b for the published form: the gain is a factor 3/2 in gradients per update, not 2;
+- the loopless SVRG-type loops, parents and variants alike, end the run when a refresh no longer fits in the budget:
+  their runs stop between 99.0 and 100 passes (three stored seeds end 3 to 13 % above the 1e-6 target with 0.5 to
+  0.7 pass unused);
+- the pass of a refresh is charged between two updates, so the checkpoint that records a target can be up to one
+  pass later for these forms than for a table method;
+- `lkatyusha_mu`, `lsvrg_sr`, `lkatyusha_sr` and `lkatyusha_sr1` carry the role "published" although they are not
+  forms printed in their source (the registered cost model charges the second gradient of an SVRG-type step): the
+  denominator "best published method" therefore contains four unregistered forms, which can only raise the bar for
+  the candidate; the tables mark them as variants of the study;
+- the best of several files of one family enters the denominators (four files for Katyusha, two for the
+  covariance-metric SAGA, two for loopless SVRG), each with its own 24 to 34 configurations: the minimum of several
+  noisy medians favours the methods to beat.
 
 Not changed, disclosed: the rule for `mu` in `lkatyusha_cov` (fitted on MNIST by its author, in the baseline's
 favour); the two damping rules (14.3 x mean eigenvalue in `table_adam_white` and `lkatyusha_cov`, a box centred on
