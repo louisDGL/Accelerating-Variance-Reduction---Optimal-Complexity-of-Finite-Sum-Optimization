@@ -41,8 +41,8 @@ INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
 BLUE, ORANGE = "#257de0", "#f47230"
 
 plt.rcParams.update({
-    "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8.5, "legend.fontsize": 7.5,
-    "xtick.labelsize": 7.5, "ytick.labelsize": 7.5, "font.family": "serif", "mathtext.fontset": "cm",
+    "font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8.5, "legend.fontsize": 8,
+    "xtick.labelsize": 8, "ytick.labelsize": 8, "font.family": "serif", "mathtext.fontset": "cm",
     "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
     "text.color": INK, "axes.linewidth": 0.6, "pdf.fonttype": 42,
 })
@@ -131,7 +131,7 @@ def panel_a(ax):
                     zorder=3, **style[kk])
     ax.axhline(0, color=MUTED, lw=0.7, ls=":", zorder=1)
     ax.set_xticks(ticks)
-    ax.set_xticklabels(labels, rotation=90, fontsize=7.5)
+    ax.set_xticklabels(labels, rotation=90, fontsize=8)
     ax.tick_params(axis="x", length=2, pad=1.5)
     ax.set_xlim(-0.8, ticks[-1] + 0.8)
     ax.set_ylim(-5.6, 4.1)
@@ -223,9 +223,9 @@ def panel_b(ax):
     from matplotlib.lines import Line2D
     hs = [Line2D([], [], marker="o", color=BLUE, mfc=BLUE, ms=4, ls="none", label="(S), large-$b$ constant"),
           Line2D([], [], marker="s", color=ORANGE, mfc=ORANGE, ms=4, ls="none", label="(O), large-$b$ constant"),
-          Line2D([], [], color=INK, lw=0.9, ls="-", label="second-order formula"),
+          Line2D([], [], color=INK, lw=0.9, ls="-", label="2nd-order formula"),
           Line2D([], [], marker="x", color=INK, ms=3.6, ls="none", label="lattice law, $b=1$ (fit)")]
-    ax.legend(handles=hs, loc="center", bbox_to_anchor=(0.635, 0.50), frameon=False, handletextpad=0.3,
+    ax.legend(handles=hs, loc="center", bbox_to_anchor=(0.655, 0.50), frameon=False, handletextpad=0.3, handlelength=1.4,
               labelspacing=0.25, borderaxespad=0.1)
     ax.grid(axis="y", color=GRID, lw=0.5, zorder=0)
     ax.set_axisbelow(True)

@@ -330,8 +330,10 @@ def cmd_submit(a):
                 print(f"submitted {sent} job(s)")
                 return
             c = a.cores or min(28, max(n["cpus"] for n in ok))
+            mem = a.mem_gb or (16 if dataset in HEAVY else 8)      # the data are shared by the workers of a pool
             cmd = [sys.executable, str(ROOT / "adam" / "tools" / "cluster.py"), "submit", "-c", str(c), "-t",
-                   str(int(a.minutes) + 8), "-n", name, "--max-wait", "1", "--", "python3", "adam/bench/drive.py",
+                   str(int(a.minutes) + 8), "-n", name, "--mem-gb", str(mem), "--max-wait", "1", "--", "python3",
+                   "adam/bench/drive.py",
                    "work", "--dataset", dataset, "--lam", lam, "--track", a.track, "--b", str(a.b), "--methods",
                    ",".join(chunk), "--minutes", str(a.minutes)]
             r = subprocess.run(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
@@ -377,6 +379,7 @@ def main():
     p.add_argument("--minutes", type=float, default=100.0); p.add_argument("--chunk", type=int, default=40)
     p.add_argument("--only", default=""); p.add_argument("--skip", default="")
     p.add_argument("--cores", type=int, default=0, help="cores per job (default: the largest usable class, at most 28)")
+    p.add_argument("--mem-gb", type=int, default=0, help="memory per job (default: 16 GB for the heavy datasets, else 8)")
     a = ap.parse_args()
     {"plan": cmd_plan, "refs": cmd_refs, "work": cmd_work, "submit": cmd_submit, "stale": cmd_stale,
      "migrate": cmd_migrate, "freeze": cmd_freeze}[a.what](a)

@@ -579,13 +579,13 @@ Limits of this section: one dataset, one batch size; the loop seconds stored by 
 are not quoted; `delta = 14.3 trace(Sigma)/d` here against `10 trace(A_s)/d` for the engine of Section 9 (two
 rules for the same damping, both fitted on MNIST); the adaptive variant of `nus_saga` has no method file of its own
 (a tuned cell needs a three-line wrapper) and costs about 2.4 times the seconds per pass of the fixed variant in
-the one local run made (shared machine, indicative); none of the three files has been read by a second agent.
+the one local run made (shared machine, indicative); none of the three files had been read by a second agent when this section was written (since then the checker of the added baselines has read the three against their sources and found them faithful: see Section 12 and `paper/adam/process/STATUS.md`).
 
 ## 12. Fairness decisions of the orchestrator before the freeze (22 Dec 2026, 22:50 to 23:00)
 
-Three changes, all in favour of the methods to beat, decided from the reports of the two independent checkers (sources
-of the baselines; engine of the candidates) and before any candidate, arm or engine-based baseline ran on a dataset
-other than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/process/BENCH_PROTOCOL.md`.
+Four changes, all in favour of the methods to beat, decided from the reports of the independent checkers (sources
+of the baselines; engine of the candidates; added baselines) and before any candidate or arm ran on a dataset other
+than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/process/BENCH_PROTOCOL.md`.
 
 - **`cov_saga_box2`** (role published, dense only): the algorithm and the code of `cov_saga.py`, tuned in the search
   box of the study's linear candidates (`lr` centred on 4, `delta` on 10 x mean eigenvalue) instead of its own
@@ -602,6 +602,19 @@ other than MNIST and digits. They are recorded in Amendment 2 of `paper/adam/pro
 - **`saga_muon_rr`** now has `needs_dense: False`: at rank 0 the engine uses only the residual and back-projection
   primitives (audit of the engine: sparse copy of digits against the dense run, relative difference of the final
   iterate 1.0e-14), so the permuted recipe is among the methods to beat on rcv1, realsim and news20 as well.
+
+- **`lsvrg_sr`, `lkatyusha_sr`** (role published) and **`lkatyusha_cov_sr`** (study baseline): the SVRG family with
+  the residuals of the reference point kept (n K floats, the memory of a SAGA table) instead of recomputed at every
+  update, so that an update is charged b gradients instead of 2b. The registered cost model charges "the second
+  gradient of an SVRG-type step" and the published forms follow it; the checker of the added baselines pointed out
+  that for a linear model this second gradient can be read in a table (his estimate for `lkatyusha_cov` on MNIST:
+  23.2 instead of 34.4 median passes to 1e-6, derived from stored iterates). Both forms are run and each counts as a
+  method to beat. `lkatyusha_sr` also tunes `mu` (as `lkatyusha_mu`). Check (digits, b = 16, seed 10, 12 passes, the
+  parent and the variant at the same constants): the iterates agree over the first 300 updates to a relative
+  difference of 8.2e-16 (`lsvrg`), 8.6e-16 (`lkatyusha` with `mu = 16 lam`) and 5.0e-16 (`lkatyusha_cov`), and the
+  variant makes 561 updates where the parent makes 336 (21,555 and 21,534 gradients charged). These three files were
+  written by the orchestrator; they are to be read by a second agent in the review of the benchmark, like
+  `cov_saga_box2` and `lkatyusha_mu`.
 
 Not changed, disclosed: the rule for `mu` in `lkatyusha_cov` (fitted on MNIST by its author, in the baseline's
 favour); the two damping rules (14.3 x mean eigenvalue in `table_adam_white` and `lkatyusha_cov`, a box centred on

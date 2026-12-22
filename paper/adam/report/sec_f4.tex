@@ -8,18 +8,19 @@
 % built alone.
 \providecommand{\ffourapp}[3]{\ifcsname r@#1\endcsname #2\else #3\fi}
 
-\subsection{Finding 4: whitened matrix steps with memory keep the two-moment bias of the polar step, and at long
-memory only the moment \texorpdfstring{$\E[zz^\top z]$}{E[z zT z]} survives}\label{sec:f4}
+\subsection{Finding 4: for isotropic noise covariance, whitened matrix steps with memory keep the two-moment bias of
+the polar step, and at long memory only the moment \texorpdfstring{$\E[zz^\top z]$}{E[z zT z]} survives}\label{sec:f4}
 
 \emph{Question.} Shampoo-type optimizers \emph{whiten} the momentum of a matrix gradient $g$ by inverse roots of
 running averages of $gg^\top$ and $g^\top g$; they are to Muon's polar step what Adam is to sign descent
-\cite{ax2409_20325}. Paper~I shows that the polar step rests at a point displaced from the minimizer by a term of
-order $1/b$ that depends on the noise through two third moments only. What remains of this law when the whitening
+\cite{ax2409_20325}. Paper~I shows that, for isotropic noise covariance, the polar step rests at a point displaced
+from the minimizer by a term of order $1/b$ that depends on the noise through two third moments only. What remains of this law when the whitening
 has a memory? \emph{Answer.} The same two moments, $\mathcal A=\E[z\nF z^2]$ and $\mathcal B=\E[zz^\top z]$ of the
 per-sample noise $z$, with coefficients that depend on the memories:
 $\Gs\approx(a_1\mathcal A+a_2\mathcal B)/(\sigma^2b)$. The structure is proved for isotropic noise covariance; the law
 itself is a formal derivation, supported by simulations. With a long memory ($\bt\to1$) only $\mathcal B$ survives,
-$a_2\approx c\,(\frac pn+\frac qm)$, and $\mathcal A$ returns with a negative coefficient at relative order $1-\bt$.
+with a coefficient proportional to $c=(1-\bo)(1-\bt)/(1-\bo\bt)$, and $\mathcal A$ returns with a negative
+coefficient at relative order $1-\bt$.
 \emph{For a user:} as for Adam (Finding~2) the bias is proportional to $c$: at $(\bo,\bt)=(0.9,0.99)$ the memories
 act, to leading order, as a batch $1/c=109$ times larger; which rule is less biased depends on the noise law and its
 covariance. All statements concern the zero of the mean field at a frozen gradient, not the iterates.
@@ -30,10 +31,11 @@ $z$. At a frozen gradient $G$ the gradient of lag $k$ is $g_k=G+\xi_k$ (i.i.d.),
 $D=L^{-p}MR^{-q}$ with $M=\sum_kw_kg_k$, $L=\sum_ku_kg_kg_k^\top$, $R=\sum_ku_kg_k^\top g_k$ (powers of
 pseudo-inverses; $\varepsilon=0$, no bias correction). The two-sided rule \textbf{(S)}, of Shampoo type, has
 $p=q=\frac14$; the one-sided rule \textbf{(O)} has $p=\frac12$, $q=0$. For $\bo=\bt=0$ both are
-$\polar(g_0)$; for $m=n=1$ both are Adam's $m/\sqrt v$ \nat{p}. $\Gs$ is a zero of the mean field $\Phi(G)=\E[D]$.
+$\polar(g_0)$; for $m=n=1$ both are Adam's $m_t/\sqrt{v_t}$ \nat{p}. $\Gs$ is a zero of the mean field
+$\phi(G)=\E[D]$.
 For Gaussian lags $N(0,\Sigma)$, $J_\Sigma$ and $T_\Sigma$ are the responses of the mean step to a shift and a skewness
 of one lag, summed over lags
-(\ffourapp{eq:f4-JT}{\eqref{eq:f4-JT}}{appendix}).
+(\ffourapp{eq:f4-JT}{formula~\eqref{eq:f4-JT}}{appendix}).
 
 \begin{proposition}[bounded direction; the momentum buffer drops out; \nat{p}]\label{prop:f4-bound}
 Let $(p,q)$ be $(\frac14,\frac14)$, $(\frac12,0)$ or $(0,\frac12)$.
@@ -56,7 +58,7 @@ $\bo=\bt=0$.
 $T_{\sigma^2I}[K_3]=\sigma^{-3}(\alpha\,\mathcal A+\beta\,\mathcal B)$, where $j,\alpha,\beta$ depend only on the rule and
 on $(m,n,\bo,\bt)$, through three Gaussian expectations $j,t_{\mathcal A},t_{\mathcal B}$; write
 $a_1=-\alpha/(6j)$, $a_2=-\beta/(6j)$
-(\ffourapp{eq:f4-a12}{\eqref{eq:f4-jt}--\eqref{eq:f4-a12}}{explicit formulas in the appendix}).
+(\ffourapp{eq:f4-a12}{formulas \eqref{eq:f4-jt}--\eqref{eq:f4-a12}}{explicit formulas in the appendix}).
 \textup{(b)} If $m,n\ge2$ and $\bo=\bt=0$: $a_i=a_i^{\mathrm I}/6$ exactly, $a_1^{\mathrm I},a_2^{\mathrm I}$ being
 the constants of the two-moment theorem of paper~I.
 \textup{(c)} If $m=n=1$: $j$ and $t_{\mathcal A}$ are the two integrals $J$ and $T$ of Finding~2, so that the
@@ -81,10 +83,11 @@ $\Gs=c\,(\frac pn+\frac qm)\,\E[zz^\top z]/(\sigma^2b)+O(c\,(1-\bt))$. The remai
 $\E[z\nF z^2]$ and moments of order five); its constant depends on the law and on $b$.
 \end{proposition}
 
-\emph{What is formal.} In (i) an Edgeworth expansion is applied to a function of infinitely many lags and its
-remainder is not controlled; nor is it proved that $J_\Sigma$ is the derivative of the Gaussian mean field, that it
+\emph{What is formal.} In (i) an Edgeworth expansion of a function of infinitely many lags has an uncontrolled
+remainder; nor is it proved that $J_\Sigma$ is the derivative of the Gaussian mean field, that it
 is invertible for a general $\Sigma$, that the zero exists and is unique, or that the iterates converge to it. Parts
-(ii) and (iii) are a delta method with uncontrolled remainders.
+(ii) and (iii) are a delta method with uncontrolled remainders (for $p+q\ne\frac12$, also an unwritten integrability
+step).
 
 \begin{figure}[t]\centering
 \includegraphics[width=\linewidth]{fig_f4.pdf}
@@ -108,8 +111,9 @@ $a_1,a_2$). \emph{A lattice law} (attack referee, independent program): the law 
 ($2\times2$, $2\times3$; $\bt\in\{0.5,0.9,0.99\}$), with a deviation of the other sign, up to $+6.2\pm0.7\%$ at $b=8$;
 the audit referee reports gaps of $4$ to $11\%$ at $b=8$ for a third law. So ``at most $3.9\%$'' is about one law. \emph{Batch size one} ($2\times3$, $\bo=0$, three discrete laws): at $\bt=0.99$
 the simulated zero lies $0.8\%$ to $18.1\%$ of the leading term of Proposition~\ref{prop:f4-law}(iii) below it,
-depending on the law (``$1$ to $18\%$'' in the note; the largest for a skewed rank-one law); the fitted $a_1$ is
-negative, of relative order $1-\bt$ (Figure~\ref{fig:f4}(b)).
+depending on the law (``$1$ to $18\%$'' in the note; the largest for a skewed rank-one law). For the lattice law
+these figures are on the fitted $a_2$, and the fitted $a_1$ is negative, of relative order $1-\bt$
+(Figure~\ref{fig:f4}(b)).
 
 \begin{proposition}[lagged preconditioner; \nat{p}, a published mechanism]\label{prop:f4-lag}
 Let $p,q\ge0$ and let $L',R'$ be built from the gradients of lags $k\ge1$ only, almost surely positive definite, with
@@ -124,39 +128,40 @@ preconditioners for Shampoo \cite{ax2605_20756} and of stochastic Newton methods
 Hoeffding's form of unbiased rules \cite{hoeffding1977some} (note O1), and their direction is not bounded. The
 hypothesis fails at $\bt=0$ for square matrices whose law has a density that does not vanish near the singular
 matrices, and for bounded discrete noise at small $\bt$. \nat{d} With the momentum applied \emph{before} a lagged
-whitening the leading bias is only multiplied by $\bo$ (\nat{n} ratios $0.8954\pm0.0021$ to $0.8983\pm0.0013$ for
-$\bo=0.9$; $0.0007\pm0.0021$ and $0.0017\pm0.0022$ for $\bo=0$).
+whitening the leading bias is only multiplied by $\bo$ (\nat{n} $2\times3$, $b=8$, law of Figure~\ref{fig:f4}(a),
+(S) and (O): ratios $0.8954\pm0.0021$ to $0.8983\pm0.0013$ at $\bo=0.9$, $\bt\in\{0.9,0.99\}$).
 
 \paragraph{Restricted or withdrawn in the contradiction phase.} \nat{r} \emph{``Whiten on the side of the smaller
-Gram matrix''}: this rule has the smallest leading bias among those with $p+q=\frac12$ \nat{d}, but for isotropic
+Gram matrix''}: this rule has the smallest leading bias among those with $p,q\ge0$, $p+q=\frac12$ \nat{d}, but for isotropic
 covariance only. In a $2\times4$ example with inputs of low effective rank ($b=1$, $(\bo,\bt)=(0,0.99)$) the bias on
 the larger side is $0.593$ times the bias on the smaller side by the general-covariance formula \nat{d} and
 $0.586\pm0.004$ times in simulation \nat{n}, where the isotropic rule says $n/m=2$. \nat{r} \emph{``The bias goes from
 Muon's at $\bt=0$''}: false for $\bo>0$, where the step at $\bt=0$ is not $\polar(M)$. \emph{The factors against Muon
 with momentum depend on the noise law}: over three $2\times2$ laws ($\mathcal A=0$, $\mathcal A=\mathcal B$,
 $\mathcal B=\mathcal A/2$) the bias of (S) is $0.95$, $1.47$, $3.58$ times that of Muon with momentum $0.9$ at
-$(0.9,0.9)$, and $0.18$, $0.28$, $0.71$ times at $(0.9,0.99)$ \nat{d}: neither dominates.
+$(0.9,0.9)$, and $0.18$, $0.28$, $0.71$ times at $(0.9,0.99)$ (\nat{d} given the laws; constants \nat{n}): neither dominates.
 
-\paragraph{Link with the papers of the project.} Paper~I (Theorem ``two'') proves, for the polar step and
+\paragraph{Link with the papers of the project.} Paper~I proves, for the polar step, $m,n\ge2$ and
 $\Sigma=\sigma^2I$, that the first-order rest point is
-$(a_1^{\mathrm I}\mathcal A+a_2^{\mathrm I}\mathcal B)/(6\sigma^2b)$, with $a_1^{\mathrm I}<0<a_2^{\mathrm I}$ explicit
-in one Gaussian constant (the first-order law itself under Cram\'er's condition, Theorem ``cf''). The polar step is
-the case $\bo=\bt=0$ of (S) and (O). \emph{What carries over}: the two-moment structure, for every memory with
+$(a_1^{\mathrm I}\mathcal A+a_2^{\mathrm I}\mathcal B)/(6\sigma^2b)$ (Theorem ``two''), with
+$a_1^{\mathrm I}<0<a_2^{\mathrm I}$ (Theorem ``a1'') explicit in one Gaussian constant (the first-order law itself
+under Cram\'er's condition, Theorem ``cf''). \emph{What carries over}: the two-moment structure, for every memory with
 $\bo^2<\bt$, $\bt>0$ (isotropic covariance, $m,n\ge2$); the constants, recovered exactly at $\bo=\bt=0$ (divided by
 $6$, a convention); the signs $a_1<0<a_2$, in every case computed \nat{n}; the scalar law of Finding~2 for $1\times1$
 matrices. \emph{What does not}: with memory the law is derived, not proved; $a_1,a_2$ are Monte Carlo values, not
-closed forms; for non-isotropic covariance only the leading term in $1-\bt$ is written, and tested on one law.
+closed forms; for non-isotropic covariance there is no closed form: the leading term in $1-\bt$ is written, and
+tested on one law ($b=1$, $\bt=0.99$).
 
 \paragraph{Published, and what is new.} \emph{Published}: the bound of Proposition~\ref{prop:f4-bound}(i)
 \cite{ax2601_07326}; the mechanism of the leading term (the mean of a studentized mean is shifted by the third
 cumulant) in the delta-method expansion of the multivariate $t$ statistic \cite{wakaki2002asymptotic}; as upper
 bounds, the order $(1-\bt)^2$ of
 the excess loss for RMSprop \cite{ax2608_30382} and the order $(1-\bt)/b$ of the error of Adam \cite{ax2511_06675};
-the lag mechanism (reading status of each source: bibliography). \emph{Not found in print} by the prior-art review
+the lag mechanism (reading status: bibliography). \emph{Not found in print} by the prior-art review
 of this study (its queries were not rerun): a law in terms of the third cumulant for the rest point of whitened
 steps with memory (\eqref{eq:f4-law}, the two-moment structure, the second-order coefficients); in the leading term,
-the constant $c\,(\frac pn+\frac qm)$ and the fact that only $\E[zz^\top z]$ enters. \emph{Caveat}: published experiments are reported to prefer two-sided rules and the exponent $\frac12$
-(Eschenhagen et al., as quoted on p.~2 of \cite{ax2601_07326}; read by the novelty referee only), which carry
+the constant $c\,(\frac pn+\frac qm)$ and the fact that only $\E[zz^\top z]$ enters. \emph{Caveat}: published experiments are reported to prefer two-sided to one-sided rules and exponents $\frac12$ to
+$\frac14$ (Eschenhagen et al., as quoted on p.~2 of \cite{ax2601_07326}; read by the novelty referee only), which carry
 \emph{more} first-order bias under isotropic covariance: this bias does not explain those rankings. \nat{h} The note
 suggests whitening with the previous preconditioner, then averaging (Proposition~\ref{prop:f4-lag}(b)), and
 $1-\bt\ll1-\bo$; none was tested in training.
