@@ -1,0 +1,15 @@
+# seismic: n=78823 d=50 K=3; budget 16 passes; seeds 0, 1
+4 + g_t: table estimator filled during the first pass, permutation order, two-phase step: reaches; best {'rho': 0.99, 'lr': 0.7}: 10.10 and 10.10 (3/12 configurations reach on both seeds)
+5 + weight 1 - pos/n on the table correction: reaches; best {'rho': 0.99, 'lr': 0.7}: 5.57 and 5.57 (6/12 configurations reach on both seeds)
+# seismic: n=78823 d=50 K=3; budget 16 passes; seeds 0, 1
+7 + rows of S_t drawn from the table: reaches; best {'rho': 0.0155, 'lr': 1.4}: 7.59 and 6.58 (8/12 configurations reach on both seeds)
+# seismic: n=78823 d=50 K=3; budget 16 passes; seeds 0, 1
+#   rung 9: options that differ from the method file: none
+9 + one matrix per class (K > 2): reaches; best {'rho': 0.0155, 'lr': 0.7}: 5.71 and 5.71 (7/12 configurations reach on both seeds)
+# seismic: n=78823 d=50 K=3; budget 16 passes; seeds 0, 1
+# seismic: n=78823 d=50 K=3; budget 16 passes; seeds 0, 1
+6 + scalar second moment: trust factor and ratio: reaches; best {'rho': 0.0155, 'lr': 0.7}: 12.12 and 7.59 (8/12 configurations reach on both seeds)
+#   rung 9: options that differ from the method file: none
+# seismic: n=78823 d=50 K=3; budget 16 passes; seeds 0, 1
+8 + step restarted at each pass: reaches; best {'rho': 0.0155, 'lr': 1.4}: 8.09 and 8.09 (6/12 configurations reach on both seeds)
+#   rung 9: options that differ from the method file: none

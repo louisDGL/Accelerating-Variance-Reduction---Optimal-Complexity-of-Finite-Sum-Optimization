@@ -1,0 +1,14 @@
+# phishing: n=11055 d=68 K=2; budget 30 passes; seeds 0, 1
+0 plain Adam (DEFAULTS of the engine): no configuration reaches 1e-6 on both seeds; smallest final gaps 6.2e-04 and 7.4e-04 at {'lr': 0.03}
+1 + S_t: Fisher diagonal instead of g_t^2: no configuration reaches 1e-6 on both seeds; smallest final gaps 5.5e-04 and 5.8e-04 at {'lr': 0.3}
+2 + V: d x d matrix with its memory rule, V_0 on 10 d rows, damping rho; exponent 1/2: no configuration reaches 1e-6 on both seeds; smallest final gaps 3.8e-04 and 3.0e-04 at {'rho': 0.0155, 'lr': 0.35}
+3 + exponent 1: no configuration reaches 1e-6 on both seeds; smallest final gaps 6.6e-04 and 5.4e-04 at {'rho': 0.99, 'lr': 0.35}
+#   rung 8: options that differ from the method file: none
+#   rung 9: options that differ from the method file: {'cls': ('blocks', 'max')}
+# phishing: n=11055 d=68 K=2; budget 30 passes; seeds 0, 1
+4 + g_t: table estimator filled during the first pass, permutation order, two-phase step: reaches; best {'rho': 0.99, 'lr': 0.35}: 13.97 and 15.04 (2/12 configurations reach on both seeds)
+5 + weight 1 - pos/n on the table correction: reaches; best {'rho': 0.99, 'lr': 0.35}: 9.73 and 9.73 (4/12 configurations reach on both seeds)
+6 + scalar second moment: trust factor and ratio: reaches; best {'rho': 0.124, 'lr': 0.7}: 10.78 and 8.14 (10/12 configurations reach on both seeds)
+7 + rows of S_t drawn from the table: reaches; best {'rho': 0.0155, 'lr': 0.7}: 8.14 and 7.08 (10/12 configurations reach on both seeds)
+#   rung 8: options that differ from the method file: none
+8 + step restarted at each pass: reaches; best {'rho': 0.0155, 'lr': 0.7}: 7.08 and 7.08 (9/12 configurations reach on both seeds)

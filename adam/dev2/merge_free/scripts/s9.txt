@@ -1,0 +1,9 @@
+# mf_merge2: the diagonal path and the default rule (design seeds)
+rcv1 mf_merge2 0 1e-6 default
+realsim mf_merge2 0 1e-6 {"lr": 0.31}
+mnist mf_merge2 0 1e-6 {"lr": 0.367}
+sensorless mf_merge2 0 1e-6 default
+sensorless mf_merge2 1 1e-6 default
+shuttle mf_merge2 0 1e-6 default
+shuttle mf_merge2 1 1e-6 default
+mushrooms mf_merge2 0 1e-6 default

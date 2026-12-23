@@ -1,0 +1,21 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+connect4   {"phi": 0.0625} s0 |       -       |       -       |       -       | tail - | - s | 28 upd | bt 138 | last gap 1.17e-01 
+connect4   {"phi": 0.25} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 122 | last gap 7.52e-01 
+connect4   {"phi": 1} s0 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 97 | last gap 2.96e-02 
+connect4   {"phi": 4} s0 |       -       |       -       |       -       | tail - | - s | 19 upd | bt 58 | last gap 2.00e-02 
+connect4   {"phi": 64} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 65 | last gap 1.25e-02 
+sensorless {"phi": 0.0625} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 90 | last gap 1.16e-01 
+sensorless {"phi": 0.25} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 74 | last gap 1.71e-01 
+sensorless {"phi": 1} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 61 | last gap 9.89e-02 
+sensorless {"phi": 4} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 65 | last gap 1.20e-01 
+sensorless {"phi": 64} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 64 | last gap 1.34e-01 
+protein    {"phi": 0.0625} s0 |       -       |       -       |       -       | tail - | - s | 17 upd | bt 105 | last gap 2.43e-02 
+protein    {"phi": 0.25} s0 | 21.19+ 2.07=23.26 | 40.19+ 3.70=43.89 |       -       | tail 20.63 | 3.75 s | 31 upd | bt 70 | last gap 6.07e-09 
+protein    {"phi": 1} s0 | 42.40+ 7.57=49.97 | 56.40+12.09=68.49 |       -       | tail 18.52 | 7.11 s | 30 upd | bt 58 | last gap 7.00e-07 
+protein    {"phi": 4} s0 |  1.96+ 5.87= 7.82 |  5.96+17.87=23.82 |  6.96+20.87=27.82 | tail 16.00 | 6.01 s | 10 upd | bt 0 | last gap 1.44e-10 
+protein    {"phi": 64} s0 |  1.96+ 5.87= 7.82 |  5.96+17.87=23.82 |  6.96+20.87=27.82 | tail 16.00 | 7.33 s | 10 upd | bt 0 | last gap 1.44e-10 
+w8a        {"phi": 0.0625} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 113 | last gap 2.00e-01 
+w8a        {"phi": 0.25} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 118 | last gap 6.37e-01 
+w8a        {"phi": 1} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 80 | last gap 1.82e-01 
+w8a        {"phi": 4} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 80 | last gap 1.82e-01 
+w8a        {"phi": 64} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 80 | last gap 1.82e-01 

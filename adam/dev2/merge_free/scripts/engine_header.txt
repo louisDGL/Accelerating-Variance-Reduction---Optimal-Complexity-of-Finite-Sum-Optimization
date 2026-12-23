@@ -1,0 +1,48 @@
+"""Engine of the lineage merge_free (second round of the Adam study; not a method file: no SPEC). Development code
+(protocol, Amendments 4 to 6): nothing here is a published algorithm as a whole.
+
+ONE METHOD, ONE RULE FOR THE SHAPE OF THE SECOND MOMENT. The three recurrences of Adam (Kingma and Ba,
+arXiv:1412.6980, Algorithm 1) are kept in every configuration:
+
+    m_t = beta1 m_{t-1} + (1 - beta1) g_t          g_t: table estimator of SAGA type on a table that starts EMPTY,
+                                                   batches from a fresh permutation per pass, the table correction
+                                                   weighted by the share of the rows not yet visited in the pass
+    V   = beta2 V + (1 - beta2) S                  S: a second moment of the PER-SAMPLE gradients (not g_t o g_t)
+    W_{t+1} = W_t - eta_t P(V) m_hat_t             P(V) = (V_hat + damping)^(-p)
+
+and the SHAPE of V is the largest one whose factorized matrix has a dimension of at most dim_max (512):
+
+    shape_rule(prob):   "full"  if the data are dense and (K-1) d <= dim_max    V: (K-1) d square, gauge subspace
+                        "kron"  else if the data are dense and d <= dim_max      V = A (x) B, B: d x d
+                        "diag"  otherwise (d > dim_max, or sparse data)          V: K x d, entrywise
+
+Matrix shapes ("full", "kron"): the code of the engine _curv.py of the lineage design_adam_curv (submission
+1223-222842 of the queue), copied unchanged: S is the model-label second moment of the per-sample gradient
+(Fisher matrix = Hessian of the loss for softmax regression) on sampled rows, fed on a geometric clock; exponent
+p = 1 - psi/2; a clipped step; batches with an importance part. Every switch is described in the docstring of
+run_curv's options below (DEFAULTS) and in that engine's note (paper/adam/notes/v2_design_adam_curv.md, Section 5).
+
+Diagonal shape: the code of the engine _tas.py of the lineage design_adam_sparse (submission 1223-222844 of the
+queue), copied unchanged: S is the per-sample second moment of the gradients stored in the table (entrywise),
+fed at every update with beta2 = 0.99; exponent 1/2; Adam's eps set relative to the root mean second moment.
+Every switch is described in paper/adam/notes/v2_design_adam_sparse.md, Section 3, and in the comments below.
+
+Plain minibatch Adam (adam/bench/methods/adam.py) is: run_tas with the options PLAIN (diagonal branch), and also
+run_curv with the options ADAM (matrix branch file, shape "diag"). Both are checked numerically against adam.py
+by work/check_adam.py of the private copy of merge_free (copied to adam/dev2/merge_free/).
+
+Dispatcher: run_mf(prob, cfg, seed, rec, opts) at the end of the file. opts = {"dim_max", "matrix": options of
+run_curv, "diag": options of run_tas}. cfg keys: "lr" (tuned); "_mf_shape" forces a shape (ablations only); any
+other key starting with "_" overrides a switch of the branch that runs (ablations only).
+
+Random streams: as in the two engines (core.batches for the batches; SeedSequence(seed).spawn(2)[1] for the
+importance draws and the curvature rows of the matrix shapes). Deterministic given the seed.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import core  # noqa: E402

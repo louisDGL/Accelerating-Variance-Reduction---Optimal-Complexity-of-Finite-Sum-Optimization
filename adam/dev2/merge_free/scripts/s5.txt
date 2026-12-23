@@ -1,0 +1,17 @@
+# sensorless: refresh clock and rows of the full shape (design seeds 0 to 3; lr 0.26)
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_refresh_cap": 3.61}
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_refresh_cap": 100.0}
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 1.8}
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 100.0}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_refresh_cap": 3.61}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_refresh_cap": 100.0}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 1.8}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 100.0}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_refresh_cap": 3.61}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_refresh_cap": 100.0}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 1.8}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 100.0}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_refresh_cap": 3.61}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_refresh_cap": 100.0}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 1.8}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_rows_mult": 4.0, "_refresh_cap": 100.0}

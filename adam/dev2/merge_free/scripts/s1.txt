@@ -1,0 +1,11 @@
+# equivalence with the two parents (same seed, same cfg: the lines must agree to the last digit)
+mushrooms mf_merge1 0 1e-6 {"lr": 0.6}
+mushrooms adam_curv_psi 0 1e-6 {"lr": 0.6}
+protein mf_merge1 0 1e-6 {"lr": 0.0162}
+protein adam_curv_psi 0 1e-6 {"lr": 0.0162}
+rcv1 mf_merge1 0 1e-6 {"lr": 0.4}
+rcv1 adam_visit 0 1e-6 {"lr": 0.4, "eps_rel": 1.0}
+mnist mf_merge1 0 1e-6 default
+mnist mf_merge1 1 1e-6 default
+realsim mf_merge1 0 1e-6 default
+mushrooms mf_merge1 1 1e-6 default

@@ -1,0 +1,464 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+shuttle    {"calib": 0, "phi": 0.25, "stages": 0} s0 | 44.00+ 2.75=46.75 |       -       |       -       | tail - | - s | 32 upd | bt 37 | last gap 1.29e-04 
+     upd  1 passes  2.000 matrix  0.245 gap 1.768e-01  m=4.35e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix  0.453 gap 1.217e+00  m=4.35e+04 alpha=0.5 trials=2
+     upd  3 passes  3.000 matrix  0.453 gap 1.400e-01  m=4.35e+04 alpha=1 trials=1
+     upd  4 passes  5.000 matrix  0.640 gap 3.912e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  5 passes  5.000 matrix  0.830 gap 1.689e-01  m=4.35e+04 alpha=1 trials=1
+     upd  6 passes  6.000 matrix  0.830 gap 8.064e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  7 passes  7.000 matrix  0.830 gap 4.611e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  8 passes  8.000 matrix  0.830 gap 3.368e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  9 passes 10.000 matrix  1.017 gap 2.009e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 10 passes 10.000 matrix  1.201 gap 8.344e-02  m=4.35e+04 alpha=1 trials=1
+     upd 11 passes 11.000 matrix  1.201 gap 3.358e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 12 passes 12.000 matrix  1.201 gap 1.468e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 13 passes 18.000 matrix  1.405 gap 1.190e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 14 passes 21.000 matrix  1.589 gap 7.958e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 15 passes 26.000 matrix  1.767 gap 7.534e-03  m=4.35e+04 alpha=0.5 trials=2
+     upd 16 passes 27.000 matrix  1.947 gap 5.473e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 17 passes 27.000 matrix  2.121 gap 5.876e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 18 passes 28.000 matrix  2.121 gap 2.446e-02  m=4.35e+04 alpha=1 trials=1
+     upd 19 passes 29.000 matrix  2.121 gap 9.870e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 20 passes 30.000 matrix  2.121 gap 5.344e-03  m=4.35e+04 alpha=0.5 trials=2
+     upd 21 passes 34.000 matrix  2.285 gap 4.935e-03  
+     upd 22 passes 39.000 matrix  2.448 gap 1.685e-03  
+     upd 23 passes 42.000 matrix  2.601 gap 1.168e-03  
+     upd 24 passes 44.000 matrix  2.754 gap 8.772e-04  
+     upd 25 passes 47.000 matrix  2.913 gap 4.817e-04  
+     upd 26 passes 51.000 matrix  3.066 gap 4.055e-04  
+     upd 27 passes 52.000 matrix  3.211 gap 2.045e-04  
+     upd 28 passes 52.000 matrix  3.360 gap 1.777e-03  
+     upd 29 passes 53.000 matrix  3.360 gap 7.818e-04  
+     upd 30 passes 54.000 matrix  3.360 gap 3.659e-04  
+     upd 31 passes 55.000 matrix  3.360 gap 2.011e-04  
+     upd 32 passes 58.000 matrix  3.509 gap 1.293e-04  
+shuttle    {"calib": 1, "phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 40 | last gap 1.53e-02 
+     upd  1 passes  2.000 matrix  0.245 gap 2.012e-01  m=4.35e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix  0.438 gap 6.770e-01  m=4.35e+04 alpha=0.5 trials=2
+     upd  3 passes  3.000 matrix  0.438 gap 9.163e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  4 passes  9.000 matrix  0.641 gap 8.380e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  5 passes 14.000 matrix  0.842 gap 8.060e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  6 passes 18.000 matrix  1.033 gap 7.530e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  7 passes 23.000 matrix  1.218 gap 7.034e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  8 passes 27.000 matrix  1.406 gap 5.647e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  9 passes 30.000 matrix  1.591 gap 4.540e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 10 passes 33.000 matrix  1.767 gap 3.315e-02  m=4.35e+04 alpha=0.0312 trials=6
+     upd 11 passes 39.000 matrix  1.942 gap 3.102e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 12 passes 44.000 matrix  2.122 gap 2.693e-02  m=4.35e+04 alpha=0.5 trials=2
+     upd 13 passes 46.000 matrix  2.300 gap 1.975e-02  m=4.35e+04 alpha=0.0312 trials=6
+     upd 14 passes 52.000 matrix  2.489 gap 1.865e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 15 passes 55.000 matrix  2.663 gap 1.527e-02  
+shuttle    {"calib": 1, "phi": 1, "stages": 0} s0 | 22.00+ 5.91=27.91 | 41.00+ 9.33=50.33 | 41.00+ 9.74=50.74 | tail 22.41 | 1.11 s | 31 upd | bt 22 | last gap 1.56e-11 
+     upd  1 passes  2.000 matrix  0.947 gap 1.927e-01  m=4.35e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix  1.600 gap 1.954e+00  m=4.35e+04 alpha=0.25 trials=3
+     upd  3 passes  3.000 matrix  1.600 gap 2.627e-01  m=4.35e+04 alpha=1 trials=1
+     upd  4 passes  4.000 matrix  1.600 gap 6.104e-02  m=4.35e+04 alpha=1 trials=1
+     upd  5 passes  6.000 matrix  2.291 gap 2.046e-02  m=4.35e+04 alpha=1 trials=1
+     upd  6 passes  6.000 matrix  2.927 gap 6.617e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd  7 passes  7.000 matrix  3.478 gap 4.234e-03  m=4.35e+04 alpha=0.5 trials=2
+     upd  8 passes  8.000 matrix  4.010 gap 1.200e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  9 passes  9.000 matrix  4.010 gap 4.819e-03  m=4.35e+04 alpha=0.0625 trials=5
+     upd 10 passes 10.000 matrix  4.010 gap 2.398e-03  m=4.35e+04 alpha=1 trials=1
+     upd 11 passes 13.000 matrix  4.462 gap 2.186e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 12 passes 16.000 matrix  4.983 gap 1.321e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 13 passes 21.000 matrix  5.481 gap 1.100e-03  m=4.35e+04 alpha=0.5 trials=2
+     upd 14 passes 22.000 matrix  5.913 gap 6.787e-04  m=4.35e+04 alpha=1 trials=1
+     upd 15 passes 22.000 matrix  6.390 gap 1.739e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 16 passes 23.000 matrix  6.390 gap 6.262e-03  m=4.35e+04 alpha=1 trials=1
+     upd 17 passes 24.000 matrix  6.390 gap 1.923e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 18 passes 25.000 matrix  6.390 gap 5.281e-04  m=4.35e+04 alpha=1 trials=1
+     upd 19 passes 29.000 matrix  6.828 gap 1.968e-04  
+     upd 20 passes 31.000 matrix  7.233 gap 9.916e-05  
+     upd 21 passes 32.000 matrix  7.640 gap 5.124e-05  
+     upd 22 passes 32.000 matrix  8.087 gap 6.924e-04  
+     upd 23 passes 33.000 matrix  8.087 gap 1.727e-04  
+     upd 24 passes 34.000 matrix  8.087 gap 2.675e-05  
+     upd 25 passes 36.000 matrix  8.514 gap 8.102e-06  
+     upd 26 passes 36.000 matrix  8.926 gap 6.247e-04  
+     upd 27 passes 37.000 matrix  8.926 gap 2.137e-04  
+     upd 28 passes 38.000 matrix  8.926 gap 4.203e-05  
+     upd 29 passes 39.000 matrix  8.926 gap 1.697e-06  
+     upd 30 passes 41.000 matrix  9.328 gap 1.308e-08  
+     upd 31 passes 41.000 matrix  9.737 gap 1.555e-11  
+shuttle    {"phi": 64, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 42 | last gap 6.00e-03 
+     upd  1 passes  2.000 matrix 21.000 gap 1.737e-01  m=4.35e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix 42.000 gap 1.134e+00  m=4.35e+04 alpha=0.5 trials=2
+     upd  3 passes  3.000 matrix 42.000 gap 1.325e-01  m=4.35e+04 alpha=1 trials=1
+     upd  4 passes  5.000 matrix 63.000 gap 3.954e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  5 passes  5.000 matrix 84.000 gap 1.592e-01  m=4.35e+04 alpha=0.125 trials=4
+     upd  6 passes  6.000 matrix 84.000 gap 6.056e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  7 passes  7.000 matrix 84.000 gap 4.061e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  8 passes  8.000 matrix 84.000 gap 3.657e-02  m=4.35e+04 alpha=0.5 trials=2
+     upd  9 passes 13.000 matrix 105.000 gap 3.550e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 10 passes 18.000 matrix 126.000 gap 3.504e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 11 passes 22.000 matrix 147.000 gap 2.579e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 12 passes 24.000 matrix 168.000 gap 2.445e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 13 passes 29.000 matrix 189.000 gap 1.784e-02  m=4.35e+04 alpha=0.0312 trials=6
+     upd 14 passes 32.000 matrix 210.000 gap 1.575e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 15 passes 37.000 matrix 231.000 gap 1.546e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 16 passes 40.000 matrix 252.000 gap 1.196e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 17 passes 46.000 matrix 273.000 gap 8.183e-03  
+     upd 18 passes 50.000 matrix 294.000 gap 7.444e-03  
+     upd 19 passes 55.000 matrix 315.000 gap 7.105e-03  
+     upd 20 passes 59.000 matrix 336.000 gap 6.000e-03  
+shuttle    {"calib": 1, "phi": 0.25, "stages": 2} s0 | 58.75+ 3.09=61.84 |       -       |       -       | tail - | - s | 23 upd | bt 44 | last gap 1.09e-04 
+     upd  1 passes  0.500 matrix  0.062 gap 2.098e-01  m=1.09e+04 alpha=1 trials=1
+     upd  2 passes  0.750 matrix  0.167 gap 2.116e+00  m=2.18e+04 alpha=0.25 trials=3
+     upd  3 passes  1.250 matrix  0.167 gap 2.710e-01  m=2.18e+04 alpha=0.125 trials=4
+     upd  4 passes  1.750 matrix  0.167 gap 9.414e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  5 passes  4.250 matrix  0.283 gap 7.970e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  6 passes  8.750 matrix  0.507 gap 6.596e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  7 passes 12.750 matrix  0.733 gap 5.963e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  8 passes 15.750 matrix  0.948 gap 5.485e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  9 passes 19.750 matrix  1.149 gap 3.792e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 10 passes 22.750 matrix  1.341 gap 2.957e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 11 passes 25.750 matrix  1.532 gap 2.832e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 12 passes 28.750 matrix  1.720 gap 1.916e-02  m=4.35e+04 alpha=0.0156 trials=7
+     upd 13 passes 32.750 matrix  1.907 gap 1.876e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 14 passes 39.750 matrix  2.089 gap 1.529e-02  m=4.35e+04 alpha=0.0156 trials=7
+     upd 15 passes 42.750 matrix  2.266 gap 1.100e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 16 passes 49.750 matrix  2.446 gap 9.820e-03  m=4.35e+04 alpha=1 trials=1
+     upd 17 passes 53.750 matrix  2.623 gap 8.452e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 18 passes 54.750 matrix  2.794 gap 3.481e-03  m=4.35e+04 alpha=1 trials=1
+     upd 19 passes 54.750 matrix  2.944 gap 3.867e-02  m=4.35e+04 alpha=1 trials=1
+     upd 20 passes 55.750 matrix  2.944 gap 1.223e-02  
+     upd 21 passes 56.750 matrix  2.944 gap 1.521e-03  
+     upd 22 passes 58.750 matrix  3.088 gap 3.464e-04  
+     upd 23 passes 58.750 matrix  3.233 gap 1.088e-04  
+shuttle    {"phi": 64, "stages": 2} s0 | 58.75+341.25=400.00 |       -       |       -       | tail - | - s | 24 upd | bt 42 | last gap 7.50e-04 
+     upd  1 passes  0.500 matrix  5.250 gap 1.807e-01  m=1.09e+04 alpha=1 trials=1
+     upd  2 passes  0.750 matrix 15.750 gap 1.246e+00  m=2.18e+04 alpha=0.5 trials=2
+     upd  3 passes  1.250 matrix 15.750 gap 1.447e-01  m=2.18e+04 alpha=1 trials=1
+     upd  4 passes  2.250 matrix 26.250 gap 4.314e-02  m=4.35e+04 alpha=0.5 trials=2
+     upd  5 passes  2.750 matrix 47.250 gap 5.354e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  6 passes  3.750 matrix 47.250 gap 3.722e-02  m=4.35e+04 alpha=0.0312 trials=6
+     upd  7 passes  9.750 matrix 68.250 gap 3.092e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd  8 passes 15.750 matrix 89.250 gap 2.934e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd  9 passes 18.750 matrix 110.250 gap 2.387e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 10 passes 23.750 matrix 131.250 gap 2.254e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 11 passes 27.750 matrix 152.250 gap 1.594e-02  m=4.35e+04 alpha=1 trials=1
+     upd 12 passes 32.750 matrix 173.250 gap 1.450e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 13 passes 33.750 matrix 194.250 gap 5.687e-03  m=4.35e+04 alpha=0.0625 trials=5
+     upd 14 passes 33.750 matrix 215.250 gap 1.709e-01  m=4.35e+04 alpha=0.5 trials=2
+     upd 15 passes 34.750 matrix 215.250 gap 6.387e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 16 passes 35.750 matrix 215.250 gap 2.567e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 17 passes 36.750 matrix 215.250 gap 8.600e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 18 passes 37.750 matrix 215.250 gap 4.131e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 19 passes 43.750 matrix 236.250 gap 3.687e-03  
+     upd 20 passes 45.750 matrix 257.250 gap 3.042e-03  
+     upd 21 passes 48.750 matrix 278.250 gap 2.841e-03  
+     upd 22 passes 51.750 matrix 299.250 gap 1.526e-03  
+     upd 23 passes 54.750 matrix 320.250 gap 1.071e-03  
+     upd 24 passes 58.750 matrix 341.250 gap 7.501e-04  
+shuttle    {"calib": 1, "phi": 0.25, "stages": 4} s0 |       -       |       -       |       -       | tail - | - s | 24 upd | bt 47 | last gap 2.61e-03 
+     upd  1 passes  0.188 matrix  0.016 gap 4.930e-01  m=2.72e+03 alpha=0.5 trials=2
+     upd  2 passes  0.313 matrix  0.030 gap 3.139e-01  m=2.72e+03 alpha=0.5 trials=2
+     upd  3 passes  0.500 matrix  0.060 gap 2.723e-01  m=5.44e+03 alpha=1 trials=1
+     upd  4 passes  0.625 matrix  0.120 gap 1.010e+00  m=1.09e+04 alpha=0.5 trials=2
+     upd  5 passes  0.875 matrix  0.120 gap 2.365e-01  m=1.09e+04 alpha=0.25 trials=3
+     upd  6 passes  1.875 matrix  0.180 gap 1.535e-01  m=2.18e+04 alpha=0.125 trials=4
+     upd  7 passes  4.125 matrix  0.299 gap 1.130e-01  m=2.18e+04 alpha=0.25 trials=3
+     upd  8 passes  5.625 matrix  0.418 gap 8.905e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  9 passes 10.125 matrix  0.650 gap 7.253e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 10 passes 13.125 matrix  0.884 gap 6.331e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 11 passes 17.125 matrix  1.109 gap 5.295e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 12 passes 20.125 matrix  1.332 gap 4.490e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 13 passes 24.125 matrix  1.553 gap 2.993e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 14 passes 28.125 matrix  1.771 gap 2.357e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 15 passes 31.125 matrix  1.965 gap 2.280e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 16 passes 35.125 matrix  2.160 gap 1.866e-02  m=4.35e+04 alpha=0.5 trials=2
+     upd 17 passes 37.125 matrix  2.350 gap 1.578e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 18 passes 40.125 matrix  2.540 gap 1.258e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 19 passes 44.125 matrix  2.725 gap 1.003e-02  m=4.35e+04 alpha=0.5 trials=2
+     upd 20 passes 46.125 matrix  2.903 gap 9.920e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 21 passes 50.125 matrix  3.089 gap 5.741e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 22 passes 53.125 matrix  3.272 gap 4.043e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 23 passes 56.125 matrix  3.450 gap 2.993e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 24 passes 59.125 matrix  3.619 gap 2.614e-03  
+shuttle    {"phi": 64, "stages": 4} s0 | 50.44+290.06=340.50 |       -       |       -       | tail - | - s | 31 upd | bt 48 | last gap 5.77e-04 
+     upd  1 passes  0.125 matrix  1.313 gap 1.847e-01  m=2.72e+03 alpha=1 trials=1
+     upd  2 passes  0.188 matrix  3.938 gap 1.261e+00  m=5.44e+03 alpha=0.5 trials=2
+     upd  3 passes  0.313 matrix  3.938 gap 1.606e-01  m=5.44e+03 alpha=1 trials=1
+     upd  4 passes  0.563 matrix  6.563 gap 6.315e-02  m=1.09e+04 alpha=0.125 trials=4
+     upd  5 passes  0.688 matrix 11.813 gap 4.725e-01  m=1.09e+04 alpha=0.125 trials=4
+     upd  6 passes  0.938 matrix 11.813 gap 2.170e-01  m=2.18e+04 alpha=0.25 trials=3
+     upd  7 passes  1.188 matrix 11.813 gap 1.018e-01  m=2.18e+04 alpha=0.0625 trials=5
+     upd  8 passes  1.438 matrix 11.813 gap 5.900e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd  9 passes  2.688 matrix 17.063 gap 4.251e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 10 passes  4.438 matrix 27.563 gap 3.872e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 11 passes  6.938 matrix 38.063 gap 3.344e-02  m=4.35e+04 alpha=1 trials=1
+     upd 12 passes 11.438 matrix 59.063 gap 2.778e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 13 passes 15.438 matrix 80.063 gap 2.383e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 14 passes 20.438 matrix 101.063 gap 2.079e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 15 passes 21.438 matrix 122.063 gap 1.355e-02  m=4.35e+04 alpha=0.5 trials=2
+     upd 16 passes 21.438 matrix 143.063 gap 2.699e-01  m=4.35e+04 alpha=0.0625 trials=5
+     upd 17 passes 22.438 matrix 143.063 gap 7.147e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 18 passes 23.438 matrix 143.063 gap 1.904e-02  m=4.35e+04 alpha=0.0312 trials=6
+     upd 19 passes 24.438 matrix 143.063 gap 9.832e-03  m=4.35e+04 alpha=1 trials=1
+     upd 20 passes 30.438 matrix 164.063 gap 5.953e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 21 passes 33.438 matrix 185.063 gap 4.636e-03  m=4.35e+04 alpha=0.5 trials=2
+     upd 22 passes 35.438 matrix 206.063 gap 3.585e-03  
+     upd 23 passes 40.438 matrix 227.063 gap 2.266e-03  
+     upd 24 passes 43.438 matrix 248.063 gap 2.073e-03  
+     upd 25 passes 49.438 matrix 269.063 gap 1.903e-03  
+     upd 26 passes 50.438 matrix 290.063 gap 7.249e-04  
+     upd 27 passes 50.438 matrix 311.063 gap 1.384e-02  
+     upd 28 passes 51.438 matrix 311.063 gap 4.801e-03  
+     upd 29 passes 52.438 matrix 311.063 gap 1.505e-03  
+     upd 30 passes 53.438 matrix 311.063 gap 6.337e-04  
+     upd 31 passes 56.438 matrix 332.063 gap 5.774e-04  
+shuttle    {"calib": 1, "phi": 0.25, "stages": 6} s0 | 36.22+ 1.88=38.10 | 51.22+ 2.85=54.07 | 52.22+ 3.14=55.36 | tail 15.97 | 1.16 s | 38 upd | bt 47 | last gap 9.79e-12 
+     upd  1 passes  0.047 matrix  0.004 gap 3.308e-01  m=680 alpha=0.5 trials=2
+     upd  2 passes  0.078 matrix  0.008 gap 1.899e-01  m=680 alpha=0.5 trials=2
+     upd  3 passes  0.125 matrix  0.016 gap 1.881e-01  m=1.36e+03 alpha=1 trials=1
+     upd  4 passes  0.156 matrix  0.031 gap 2.063e-01  m=2.72e+03 alpha=0.5 trials=2
+     upd  5 passes  0.219 matrix  0.031 gap 1.084e-01  m=2.72e+03 alpha=0.5 trials=2
+     upd  6 passes  0.406 matrix  0.046 gap 1.054e-01  m=5.44e+03 alpha=0.25 trials=3
+     upd  7 passes  0.844 matrix  0.075 gap 6.907e-02  m=5.44e+03 alpha=0.5 trials=2
+     upd  8 passes  1.094 matrix  0.103 gap 4.053e-02  m=1.09e+04 alpha=0.125 trials=4
+     upd  9 passes  2.219 matrix  0.159 gap 2.808e-02  m=1.09e+04 alpha=0.0625 trials=5
+     upd 10 passes  3.469 matrix  0.212 gap 2.076e-02  m=2.18e+04 alpha=0.125 trials=4
+     upd 11 passes  5.719 matrix  0.312 gap 1.566e-02  m=2.18e+04 alpha=0.5 trials=2
+     upd 12 passes  6.719 matrix  0.411 gap 1.412e-02  m=4.35e+04 alpha=0.0156 trials=7
+     upd 13 passes 14.219 matrix  0.618 gap 1.254e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 14 passes 19.219 matrix  0.818 gap 8.288e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 15 passes 23.219 matrix  1.012 gap 7.920e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 16 passes 26.219 matrix  1.191 gap 5.778e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 17 passes 29.219 matrix  1.382 gap 3.367e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 18 passes 33.219 matrix  1.558 gap 2.828e-03  m=4.35e+04 alpha=1 trials=1
+     upd 19 passes 34.219 matrix  1.722 gap 1.088e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 20 passes 34.219 matrix  1.880 gap 7.889e-03  m=4.35e+04 alpha=1 trials=1
+     upd 21 passes 35.219 matrix  1.880 gap 2.468e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 22 passes 36.219 matrix  1.880 gap 4.743e-04  m=4.35e+04 alpha=1 trials=1
+     upd 23 passes 38.219 matrix  2.025 gap 1.571e-04  m=4.35e+04 alpha=0.25 trials=3
+     upd 24 passes 38.219 matrix  2.174 gap 3.599e-03  m=4.35e+04 alpha=1 trials=1
+     upd 25 passes 39.219 matrix  2.174 gap 8.644e-04  m=4.35e+04 alpha=0.125 trials=4
+     upd 26 passes 40.219 matrix  2.174 gap 7.757e-05  m=4.35e+04 alpha=1 trials=1
+     upd 27 passes 42.219 matrix  2.305 gap 5.549e-05  m=4.35e+04 alpha=1 trials=1
+     upd 28 passes 42.219 matrix  2.443 gap 5.742e-04  
+     upd 29 passes 43.219 matrix  2.443 gap 1.565e-04  
+     upd 30 passes 44.219 matrix  2.443 gap 2.254e-05  
+     upd 31 passes 46.219 matrix  2.576 gap 5.967e-06  
+     upd 32 passes 46.219 matrix  2.717 gap 1.331e-03  
+     upd 33 passes 47.219 matrix  2.717 gap 3.622e-04  
+     upd 34 passes 48.219 matrix  2.717 gap 7.950e-05  
+     upd 35 passes 49.219 matrix  2.717 gap 1.099e-06  
+     upd 36 passes 51.219 matrix  2.855 gap 1.264e-07  
+     upd 37 passes 51.219 matrix  2.995 gap 3.323e-09  
+     upd 38 passes 52.219 matrix  3.138 gap 9.790e-12  
+shuttle    {"phi": 64, "rows_per_param": 20, "stages": 6} s0 | 23.43+146.21=169.64 | 32.43+251.21=283.64 | 33.43+272.21=305.64 | tail 114.00 | 0.78 s | 30 upd | bt 36 | last gap 5.71e-12 
+     upd  1 passes  0.050 matrix  0.521 gap 1.849e-01  m=1.08e+03 alpha=1 trials=1
+     upd  2 passes  0.056 matrix  1.178 gap 8.519e-01  m=1.36e+03 alpha=0.5 trials=2
+     upd  3 passes  0.087 matrix  1.178 gap 1.016e-01  m=1.36e+03 alpha=1 trials=1
+     upd  4 passes  0.150 matrix  1.834 gap 4.952e-02  m=2.72e+03 alpha=0.5 trials=2
+     upd  5 passes  0.181 matrix  3.147 gap 9.509e-02  m=2.72e+03 alpha=1 trials=1
+     upd  6 passes  0.244 matrix  3.147 gap 5.092e-02  m=5.44e+03 alpha=0.25 trials=3
+     upd  7 passes  0.369 matrix  4.460 gap 2.870e-02  m=5.44e+03 alpha=0.125 trials=4
+     upd  8 passes  0.431 matrix  7.085 gap 1.028e-01  m=1.09e+04 alpha=0.0625 trials=5
+     upd  9 passes  0.556 matrix  7.085 gap 4.421e-02  m=1.09e+04 alpha=0.0312 trials=6
+     upd 10 passes  0.681 matrix  7.085 gap 2.557e-02  m=2.18e+04 alpha=0.125 trials=4
+     upd 11 passes  1.306 matrix  9.710 gap 2.331e-02  m=2.18e+04 alpha=0.25 trials=3
+     upd 12 passes  2.681 matrix 14.960 gap 1.673e-02  m=4.35e+04 alpha=0.0625 trials=5
+     upd 13 passes  4.181 matrix 20.210 gap 1.451e-02  m=4.35e+04 alpha=0.125 trials=4
+     upd 14 passes  6.431 matrix 30.710 gap 1.119e-02  m=4.35e+04 alpha=1 trials=1
+     upd 15 passes  7.931 matrix 41.210 gap 9.305e-03  m=4.35e+04 alpha=0.125 trials=4
+     upd 16 passes 13.431 matrix 62.210 gap 6.708e-03  m=4.35e+04 alpha=1 trials=1
+     upd 17 passes 17.431 matrix 83.210 gap 4.982e-03  m=4.35e+04 alpha=0.5 trials=2
+     upd 18 passes 18.431 matrix 104.210 gap 3.045e-03  m=4.35e+04 alpha=0.25 trials=3
+     upd 19 passes 18.431 matrix 125.210 gap 4.939e-02  m=4.35e+04 alpha=0.25 trials=3
+     upd 20 passes 19.431 matrix 125.210 gap 1.776e-02  m=4.35e+04 alpha=1 trials=1
+     upd 21 passes 20.431 matrix 125.210 gap 4.829e-03  m=4.35e+04 alpha=1 trials=1
+     upd 22 passes 21.431 matrix 125.210 gap 1.012e-03  
+     upd 23 passes 23.431 matrix 146.210 gap 3.481e-04  
+     upd 24 passes 23.431 matrix 167.210 gap 9.507e-04  
+     upd 25 passes 24.431 matrix 167.210 gap 2.451e-04  
+     upd 26 passes 28.431 matrix 188.210 gap 6.890e-05  
+     upd 27 passes 31.431 matrix 209.210 gap 2.965e-05  
+     upd 28 passes 32.431 matrix 230.210 gap 1.027e-06  
+     upd 29 passes 32.431 matrix 251.210 gap 1.124e-08  
+     upd 30 passes 33.431 matrix 272.210 gap 5.711e-12  
+sensorless {"calib": 0, "phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 43 | last gap 1.83e-01 
+     upd  1 passes  2.000 matrix  0.237 gap 5.102e-01  m=5.85e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix  0.483 gap 4.030e-01  m=5.85e+04 alpha=1 trials=1
+     upd  3 passes  3.000 matrix  0.728 gap 2.301e+00  m=5.85e+04 alpha=0.125 trials=4
+     upd  4 passes  4.000 matrix  0.728 gap 1.021e+00  m=5.85e+04 alpha=0.0625 trials=5
+     upd  5 passes  5.000 matrix  0.728 gap 5.563e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  6 passes  6.000 matrix  0.728 gap 3.949e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  7 passes 12.000 matrix  0.974 gap 3.576e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  8 passes 16.000 matrix  1.219 gap 3.465e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  9 passes 20.000 matrix  1.465 gap 2.375e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 10 passes 25.000 matrix  1.710 gap 2.183e-01  m=5.85e+04 alpha=0.0156 trials=7
+     upd 11 passes 31.000 matrix  1.953 gap 2.163e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 12 passes 37.000 matrix  2.197 gap 2.025e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 13 passes 44.000 matrix  2.441 gap 1.938e-01  
+     upd 14 passes 50.000 matrix  2.685 gap 1.933e-01  
+     upd 15 passes 56.000 matrix  2.928 gap 1.830e-01  
+sensorless {"calib": 1, "phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 17 upd | bt 44 | last gap 1.28e-01 
+     upd  1 passes  2.000 matrix  0.237 gap 5.099e-01  m=5.85e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix  0.484 gap 4.416e-01  m=5.85e+04 alpha=1 trials=1
+     upd  3 passes  3.000 matrix  0.730 gap 2.190e+00  m=5.85e+04 alpha=0.125 trials=4
+     upd  4 passes  4.000 matrix  0.730 gap 9.088e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  5 passes  5.000 matrix  0.730 gap 4.915e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  6 passes  6.000 matrix  0.730 gap 3.555e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  7 passes 11.000 matrix  0.976 gap 3.197e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  8 passes 15.000 matrix  1.221 gap 2.944e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  9 passes 20.000 matrix  1.466 gap 2.558e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 10 passes 24.000 matrix  1.710 gap 2.459e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 11 passes 29.000 matrix  1.954 gap 2.301e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 12 passes 33.000 matrix  2.197 gap 2.150e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 13 passes 38.000 matrix  2.439 gap 2.046e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 14 passes 43.000 matrix  2.683 gap 1.751e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 15 passes 48.000 matrix  2.926 gap 1.622e-01  
+     upd 16 passes 53.000 matrix  3.169 gap 1.465e-01  
+     upd 17 passes 59.000 matrix  3.411 gap 1.283e-01  
+sensorless {"calib": 1, "phi": 1, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 18 upd | bt 46 | last gap 1.84e-01 
+     upd  1 passes  2.000 matrix  0.925 gap 5.087e-01  m=5.85e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix  1.888 gap 3.184e-01  m=5.85e+04 alpha=1 trials=1
+     upd  3 passes  3.000 matrix  2.824 gap 1.292e+00  m=5.85e+04 alpha=0.0312 trials=6
+     upd  4 passes  4.000 matrix  2.824 gap 6.574e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  5 passes  5.000 matrix  2.824 gap 4.345e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  6 passes  6.000 matrix  2.824 gap 3.524e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  7 passes  7.000 matrix  2.824 gap 3.247e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  8 passes  8.000 matrix  2.824 gap 3.153e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  9 passes 15.000 matrix  3.759 gap 3.151e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 10 passes 20.000 matrix  4.696 gap 3.135e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 11 passes 25.000 matrix  5.628 gap 3.096e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 12 passes 29.000 matrix  6.560 gap 2.746e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 13 passes 35.000 matrix  7.490 gap 2.625e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 14 passes 40.000 matrix  8.415 gap 2.445e-01  
+     upd 15 passes 45.000 matrix  9.339 gap 2.411e-01  
+     upd 16 passes 50.000 matrix 10.262 gap 2.359e-01  
+     upd 17 passes 55.000 matrix 11.182 gap 2.234e-01  
+     upd 18 passes 60.000 matrix 12.091 gap 1.841e-01  
+sensorless {"phi": 64, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 44 | last gap 2.43e-01 
+     upd  1 passes  2.000 matrix 55.000 gap 5.092e-01  m=5.85e+04 alpha=1 trials=1
+     upd  2 passes  2.000 matrix 97.944 gap 3.100e-01  m=5.85e+04 alpha=1 trials=1
+     upd  3 passes  3.000 matrix 133.302 gap 1.787e+00  m=5.85e+04 alpha=0.0312 trials=6
+     upd  4 passes  4.000 matrix 133.302 gap 7.664e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  5 passes  5.000 matrix 133.302 gap 4.565e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  6 passes  6.000 matrix 133.302 gap 3.544e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  7 passes  7.000 matrix 133.302 gap 3.177e-01  m=5.85e+04 alpha=0.0156 trials=7
+     upd  8 passes  8.000 matrix 133.302 gap 3.043e-01  m=5.85e+04 alpha=0.00781 trials=8
+     upd  9 passes 14.000 matrix 168.557 gap 3.008e-01  m=5.85e+04 alpha=0.00781 trials=8
+     upd 10 passes 20.000 matrix 203.580 gap 2.831e-01  m=5.85e+04 alpha=0.0156 trials=7
+     upd 11 passes 25.000 matrix 238.502 gap 2.571e-01  
+     upd 12 passes 32.000 matrix 273.212 gap 2.509e-01  
+     upd 13 passes 40.000 matrix 307.861 gap 2.471e-01  
+     upd 14 passes 48.000 matrix 342.485 gap 2.440e-01  
+     upd 15 passes 55.000 matrix 377.081 gap 2.426e-01  
+sensorless {"calib": 1, "phi": 0.25, "stages": 2} s0 |       -       |       -       |       -       | tail - | - s | 19 upd | bt 53 | last gap 3.39e-01 
+     upd  1 passes  0.500 matrix  0.059 gap 5.266e-01  m=1.46e+04 alpha=1 trials=1
+     upd  2 passes  0.750 matrix  0.182 gap 1.291e+00  m=2.93e+04 alpha=0.0156 trials=7
+     upd  3 passes  1.250 matrix  0.182 gap 7.854e-01  m=2.93e+04 alpha=0.0156 trials=7
+     upd  4 passes  1.750 matrix  0.182 gap 6.233e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  5 passes  2.250 matrix  0.182 gap 5.637e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  6 passes  2.750 matrix  0.182 gap 5.396e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  7 passes  3.250 matrix  0.182 gap 5.302e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  8 passes  3.750 matrix  0.182 gap 5.266e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  9 passes  7.750 matrix  0.306 gap 5.170e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 10 passes 14.250 matrix  0.554 gap 5.148e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 11 passes 19.250 matrix  0.802 gap 5.031e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 12 passes 25.250 matrix  1.049 gap 4.691e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 13 passes 30.250 matrix  1.297 gap 4.649e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 14 passes 35.250 matrix  1.544 gap 4.440e-01  
+     upd 15 passes 40.250 matrix  1.791 gap 4.372e-01  
+     upd 16 passes 45.250 matrix  2.039 gap 4.316e-01  
+     upd 17 passes 50.250 matrix  2.285 gap 4.072e-01  
+     upd 18 passes 54.250 matrix  2.533 gap 3.771e-01  
+     upd 19 passes 59.250 matrix  2.779 gap 3.390e-01  
+sensorless {"phi": 64, "stages": 2} s0 |       -       |       -       |       -       | tail - | - s | 14 upd | bt 45 | last gap 2.30e-01 
+     upd  1 passes  0.500 matrix 13.751 gap 5.104e-01  m=1.46e+04 alpha=1 trials=1
+     upd  2 passes  0.750 matrix 35.929 gap 6.759e-01  m=2.93e+04 alpha=0.5 trials=2
+     upd  3 passes  1.250 matrix 35.929 gap 5.436e-01  m=2.93e+04 alpha=0.125 trials=4
+     upd  4 passes  3.750 matrix 56.055 gap 4.239e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  5 passes  9.250 matrix 96.418 gap 3.826e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  6 passes 14.250 matrix 135.278 gap 3.476e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  7 passes 19.250 matrix 173.876 gap 3.188e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  8 passes 24.250 matrix 212.298 gap 3.150e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd  9 passes 28.250 matrix 249.817 gap 2.882e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 10 passes 33.250 matrix 286.786 gap 2.814e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 11 passes 39.250 matrix 321.475 gap 2.583e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 12 passes 44.250 matrix 356.043 gap 2.521e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 13 passes 49.250 matrix 390.366 gap 2.403e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 14 passes 55.250 matrix 424.537 gap 2.295e-01  
+sensorless {"calib": 1, "phi": 0.25, "stages": 4} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 54 | last gap 1.21e-01 
+     upd  1 passes  0.125 matrix  0.014 gap 8.977e-01  m=3.66e+03 alpha=1 trials=1
+     upd  2 passes  0.188 matrix  0.045 gap 3.795e+00  m=7.31e+03 alpha=0.125 trials=4
+     upd  3 passes  0.313 matrix  0.045 gap 1.394e+00  m=7.31e+03 alpha=0.125 trials=4
+     upd  4 passes  0.438 matrix  0.045 gap 7.598e-01  m=1.46e+04 alpha=0.25 trials=3
+     upd  5 passes  0.563 matrix  0.045 gap 7.358e-01  m=1.46e+04 alpha=0.25 trials=3
+     upd  6 passes  1.188 matrix  0.076 gap 6.567e-01  m=2.93e+04 alpha=0.25 trials=3
+     upd  7 passes  2.063 matrix  0.137 gap 5.130e-01  m=2.93e+04 alpha=0.25 trials=3
+     upd  8 passes  2.813 matrix  0.199 gap 5.141e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  9 passes  4.563 matrix  0.322 gap 5.585e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 10 passes  6.063 matrix  0.445 gap 3.878e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 11 passes 11.563 matrix  0.689 gap 3.387e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 12 passes 16.563 matrix  0.933 gap 2.898e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 13 passes 20.563 matrix  1.175 gap 2.612e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 14 passes 24.563 matrix  1.418 gap 2.578e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 15 passes 28.563 matrix  1.660 gap 2.328e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 16 passes 33.563 matrix  1.902 gap 2.009e-01  m=5.85e+04 alpha=0.0156 trials=7
+     upd 17 passes 38.563 matrix  2.144 gap 1.568e-01  m=5.85e+04 alpha=0.0156 trials=7
+     upd 18 passes 42.563 matrix  2.386 gap 1.300e-01  
+     upd 19 passes 49.563 matrix  2.627 gap 1.290e-01  
+     upd 20 passes 56.563 matrix  2.869 gap 1.214e-01  
+sensorless {"phi": 64, "stages": 4} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 58 | last gap 2.17e-01 
+     upd  1 passes  0.125 matrix  3.438 gap 5.165e-01  m=3.66e+03 alpha=1 trials=1
+     upd  2 passes  0.188 matrix  8.914 gap 1.146e+00  m=7.31e+03 alpha=0.0625 trials=5
+     upd  3 passes  0.313 matrix  8.914 gap 7.026e-01  m=7.31e+03 alpha=0.0625 trials=5
+     upd  4 passes  0.438 matrix  8.914 gap 5.685e-01  m=1.46e+04 alpha=0.25 trials=3
+     upd  5 passes  0.563 matrix  8.914 gap 5.247e-01  m=1.46e+04 alpha=0.125 trials=4
+     upd  6 passes  0.688 matrix  8.914 gap 5.091e-01  m=2.93e+04 alpha=0.125 trials=4
+     upd  7 passes  1.438 matrix 14.296 gap 4.929e-01  m=2.93e+04 alpha=0.125 trials=4
+     upd  8 passes  2.313 matrix 24.685 gap 4.444e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd  9 passes  3.313 matrix 34.685 gap 4.498e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 10 passes  5.563 matrix 54.391 gap 4.272e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 11 passes  7.563 matrix 74.208 gap 3.687e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 12 passes 14.063 matrix 112.678 gap 3.408e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 13 passes 20.063 matrix 150.974 gap 3.249e-01  m=5.85e+04 alpha=0.125 trials=4
+     upd 14 passes 25.063 matrix 188.483 gap 2.977e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 15 passes 31.063 matrix 225.752 gap 2.928e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 16 passes 36.063 matrix 262.906 gap 2.878e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 17 passes 40.063 matrix 299.806 gap 2.851e-01  
+     upd 18 passes 45.063 matrix 334.980 gap 2.536e-01  
+     upd 19 passes 50.063 matrix 369.946 gap 2.308e-01  
+     upd 20 passes 56.063 matrix 404.681 gap 2.173e-01  
+sensorless {"calib": 1, "phi": 0.25, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 73 | last gap 1.33e-01 
+     upd  1 passes  0.066 matrix  0.005 gap 9.514e-01  m=960 alpha=0.25 trials=3
+     upd  2 passes  0.131 matrix  0.009 gap 7.556e-01  m=960 alpha=0.125 trials=4
+     upd  3 passes  0.209 matrix  0.017 gap 7.208e-01  m=1.83e+03 alpha=0.5 trials=2
+     upd  4 passes  0.302 matrix  0.026 gap 5.272e-01  m=1.83e+03 alpha=0.25 trials=3
+     upd  5 passes  0.584 matrix  0.041 gap 5.152e-01  m=3.66e+03 alpha=0.125 trials=4
+     upd  6 passes  0.771 matrix  0.057 gap 3.888e-01  m=3.66e+03 alpha=0.25 trials=3
+     upd  7 passes  1.459 matrix  0.088 gap 3.507e-01  m=7.31e+03 alpha=0.0625 trials=5
+     upd  8 passes  2.084 matrix  0.119 gap 3.556e-01  m=7.31e+03 alpha=0.0625 trials=5
+     upd  9 passes  3.209 matrix  0.180 gap 2.853e-01  m=1.46e+04 alpha=0.125 trials=4
+     upd 10 passes  4.459 matrix  0.241 gap 2.880e-01  m=1.46e+04 alpha=0.0625 trials=5
+     upd 11 passes  7.209 matrix  0.362 gap 2.850e-01  m=2.93e+04 alpha=0.0625 trials=5
+     upd 12 passes  9.709 matrix  0.482 gap 2.533e-01  m=2.93e+04 alpha=0.0625 trials=5
+     upd 13 passes 15.209 matrix  0.720 gap 2.173e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 14 passes 20.209 matrix  0.961 gap 2.003e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 15 passes 25.209 matrix  1.201 gap 1.834e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 16 passes 30.209 matrix  1.443 gap 1.798e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 17 passes 35.209 matrix  1.684 gap 1.754e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 18 passes 40.209 matrix  1.924 gap 1.553e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 19 passes 46.209 matrix  2.164 gap 1.456e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 20 passes 51.209 matrix  2.404 gap 1.426e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 21 passes 56.209 matrix  2.643 gap 1.330e-01  m=5.85e+04 alpha=0.0625 trials=5
+sensorless {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 16 upd | bt 46 | last gap 1.62e-01 
+     upd  1 passes  0.328 matrix  9.024 gap 5.124e-01  m=9.6e+03 alpha=1 trials=1
+     upd  2 passes  0.414 matrix 19.979 gap 3.108e-01  m=1.46e+04 alpha=1 trials=1
+     upd  3 passes  0.914 matrix 37.987 gap 1.314e+00  m=2.93e+04 alpha=0.125 trials=4
+     upd  4 passes  1.414 matrix 37.987 gap 5.925e-01  m=2.93e+04 alpha=0.25 trials=3
+     upd  5 passes  1.914 matrix 37.987 gap 3.798e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  6 passes  2.414 matrix 37.987 gap 3.125e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  7 passes  4.414 matrix 55.399 gap 2.929e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  8 passes  9.914 matrix 89.447 gap 2.635e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd  9 passes 14.914 matrix 123.352 gap 2.597e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 10 passes 19.914 matrix 156.415 gap 2.276e-01  m=5.85e+04 alpha=0.0625 trials=5
+     upd 11 passes 24.914 matrix 189.302 gap 2.258e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 12 passes 29.914 matrix 221.908 gap 2.090e-01  m=5.85e+04 alpha=0.0312 trials=6
+     upd 13 passes 34.914 matrix 254.394 gap 1.832e-01  m=5.85e+04 alpha=0.00781 trials=8
+     upd 14 passes 40.914 matrix 286.711 gap 1.746e-01  
+     upd 15 passes 46.914 matrix 318.933 gap 1.668e-01  
+     upd 16 passes 54.914 matrix 350.316 gap 1.622e-01  

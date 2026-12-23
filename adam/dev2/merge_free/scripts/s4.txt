@@ -1,0 +1,9 @@
+# mnist with the shape "blocks" (10 matrices of 784 x 784); design seed 0
+mnist mf_dev2 0 1e-6 {"lr": 0.02, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0}
+mnist mf_dev2 0 1e-6 {"lr": 0.08, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0}
+mnist mf_dev2 0 1e-6 {"lr": 0.3, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0}
+mnist mf_dev2 0 1e-6 {"lr": 0.08, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0, "_exponent": 1.0}
+mnist mf_dev2 0 1e-6 {"lr": 0.3, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0, "_exponent": 1.0}
+mnist mf_dev2 0 1e-6 {"lr": 0.08, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0, "_exponent": 0.5}
+mnist mf_dev2 0 1e-6 {"lr": 0.02, "_mf_shape": "blocks", "_rows_mult": 2.0, "_refresh_cap": 2.0, "_exponent": 0.5}
+mnist mf_dev2 0 1e-6 {"lr": 0.08, "_mf_shape": "blocks", "_rows_mult": 8.0, "_refresh_cap": 2.0}

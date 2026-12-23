@@ -1,0 +1,23 @@
+# shape "blocks" (one d x d matrix per class, K Gram matrices per refresh) against "full" / "kron"; design seeds
+shuttle mf_dev2 0 1e-6 {"lr": 1.23}
+shuttle mf_dev2 1 1e-6 {"lr": 1.23}
+shuttle mf_dev2 0 1e-6 {"lr": 1.23, "_mf_shape": "blocks"}
+shuttle mf_dev2 1 1e-6 {"lr": 1.23, "_mf_shape": "blocks"}
+shuttle mf_dev2 0 1e-6 {"lr": 0.6, "_mf_shape": "blocks"}
+shuttle mf_dev2 0 1e-6 {"lr": 2.4, "_mf_shape": "blocks"}
+seismic mf_dev2 0 1e-6 {"lr": 0.109}
+seismic mf_dev2 0 1e-6 {"lr": 0.109, "_mf_shape": "blocks"}
+seismic mf_dev2 0 1e-6 {"lr": 0.055, "_mf_shape": "blocks"}
+seismic mf_dev2 0 1e-6 {"lr": 0.22, "_mf_shape": "blocks"}
+connect4 mf_dev2 0 1e-6 {"lr": 0.0229}
+connect4 mf_dev2 0 1e-6 {"lr": 0.0229, "_mf_shape": "blocks"}
+connect4 mf_dev2 0 1e-6 {"lr": 0.0458, "_mf_shape": "blocks"}
+connect4 mf_dev2 0 1e-6 {"lr": 0.0115, "_mf_shape": "blocks"}
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_mf_shape": "blocks"}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_mf_shape": "blocks"}
+sensorless mf_dev2 0 1e-6 {"lr": 0.13, "_mf_shape": "blocks"}
+sensorless mf_dev2 0 1e-6 {"lr": 0.52, "_mf_shape": "blocks"}
+protein mf_dev2 0 1e-6 {"lr": 0.0162, "_mf_shape": "blocks"}
+protein mf_dev2 0 1e-6 {"lr": 0.0324, "_mf_shape": "blocks"}
+protein mf_dev2 0 1e-6 {"lr": 0.0081, "_mf_shape": "blocks"}
+protein mf_dev2 1 1e-6 {"lr": 0.0162, "_mf_shape": "blocks"}

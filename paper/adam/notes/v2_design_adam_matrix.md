@@ -44,7 +44,9 @@ objective; the method fails on shuttle, w8a and sensorless, where it is worse th
 than `table_adam` (group "published" of the harness, 98.5 with 6/10 seeds); it is slower in seconds than the method
 it beats on 5 of the 8 datasets (and on mnist, where it takes 52 s against 115 s for the method it beats,
 `table_adam` needs 3.9 s for its 22 passes); its default rule is not usable on protein and connect4;
-one of its components (rows of V drawn from the table) costs a pass on seismic and is kept for mushrooms only; with
+one of its components (rows of V drawn from the table) costs a pass on seismic and is kept for mushrooms only; on
+seismic the fifth rung of the ladder from Adam (one matrix, no ratio, no restart) already does as well as the
+final method on the tuning seeds; with
 Adam's exponent 1/2 on the same matrix, phishing and ijcnn1 lose at most 2.65 passes and seismic none (mushrooms
 loses 4.4 to 7.7): on three of the four datasets of the ladder the exponent 1 is not where the gain comes from.
 
@@ -407,8 +409,10 @@ Count 6 of 14. mnist: the job was cancelled after 49 minutes without a result.
 
 ## 6. Ablation ladder from plain Adam
 
-Rule 1a asks for the path from plain Adam with one change per rung. It is given in two parts, because the first
-rungs do not share hyperparameters with the last ones (Adam's `lr` has another scale and no `rho`).
+Rule 1a asks for the path from plain Adam with one change per rung. It is given in three parts: stored registered
+cells of Adam and of the table-fed Adam (6.1); the final method with one switch put back (6.2); and the path from the engine's DEFAULTS (plain Adam) to the method file, one
+change per rung (6.3). The first rungs do not share hyperparameters with the last ones (Adam's `lr` has another
+scale and no `rho`), so 6.3 uses two grids.
 
 ### 6.1 From Adam to a table-fed Adam: stored registered cells (ten reporting seeds, read with `python3 work/stored.py <repository> adam table_adam table_adam_white`; passes + matrix passes to `1e-6`, median; a seed that does not reach counted as infinite)
 
@@ -483,6 +487,58 @@ What the ladder says (numerical, within its limits):
   against 7.5 and 9.0). A rule that uses the table rows only where they are needed was not sought.
 - The first-order correction of V7 is half a pass better on one of the two seeds of ijcnn1, 0 to 1.1 worse on
   phishing, 2.2 to 3.3 worse on mushrooms and 3.6 to 4.6 worse on seismic.
+- **Limit of the seismic column.** Its grid stops at `rho = 0.124`. Section 6.3 runs the 4 x 3 grid and finds a
+  variant without the ratio, the table rows and the restart that is best at `rho = 0.99` and as good as the final
+  method (5.57). So the two "no ratio" rows say that the ratio makes a small `rho` usable on seismic, not that
+  the best figure needs it; the row "one matrix" is confirmed on the 4 x 3 grid (8.09).
+
+### 6.3 From plain Adam forward, one change per rung (tuning seeds 0 and 1; not the registered tuning)
+
+`bash adam/tools/calc.sh -t 5 python3 work/ladder_cum.py DATASET BUDGET [first last]`: rung 0 is the engine with
+its DEFAULTS (the arithmetic of `adam.py`, Section 10.1); each rung adds its switches to the previous rung; the
+script checks that the options of the last rung are those of the method file (printed: "none" differ). Grids:
+rungs 0 and 1 (no `rho`): `lr` in {0.001, 0.003, 0.01, 0.03, 0.1, 0.3}; from rung 2 on: the coarse grid of the
+registered box (4 x 3). Budget 30 passes (phishing), 15 (ijcnn1), 16 (seismic). Entries: passes + matrix passes on
+seeds 0 and 1 for the best configuration, in brackets the number of configurations that reach on both seeds; or
+"no" and the final gaps of the two seeds for the configuration whose larger final gap is smallest. Outputs:
+`adam/dev2/design_adam_matrix/outputs/ladder_cum_*.txt`. Status: numerical, two seeds, coarse grid.
+
+| rung (added to the previous one) | phishing (K = 2) | ijcnn1 (K = 2) | seismic (K = 3) |
+|---|---|---|---|
+| 0 plain Adam | no: 6.2e-4, 7.4e-4 | no: 5.7e-4, 6.8e-4 | not run |
+| 1 `S_t`: Fisher diagonal instead of `g_t^2` | no: 5.5e-4, 5.8e-4 | no: 4.5e-4, 5.5e-4 | not run |
+| 2 `V`: one `d x d` matrix (memory rule, `V_0` on 10 d rows, damping `rho`, gauge), exponent 1/2 | no: 3.8e-4, 3.0e-4 | no: 4.4e-4, 4.9e-4 | not run |
+| 3 exponent 1 | no: 6.6e-4, 5.4e-4 | no: 4.5e-4, 5.1e-4 | not run |
+| 4 `g_t`: table estimator filled during the first pass, permutation order, step `1/(1 + t/8)` then `lr` | 13.97, 15.04 [2/12] | 4.59, 4.59 [9/12] | 10.10, 10.10 [3/12] |
+| 5 weight `1 - pos/n` on the table correction | 9.73, 9.73 [4/12] | 3.58, 3.58 [11/12] | 5.57, 5.57 [6/12] |
+| 6 scalar second moment: trust factor and ratio | 10.78, 8.14 [10/12] | 2.58, 3.58 [12/12] | 12.12, 7.59 [8/12] |
+| 7 rows of `S_t` drawn from the table | 8.14, 7.08 [10/12] | 2.58, 2.58 [12/12] | 7.59, 6.58 [8/12] |
+| 8 step restarted at each pass (for K = 2: the method) | 7.08, 7.08 [9/12] | 2.58, 2.58 [11/12] | 8.09, 8.09 [6/12] |
+| 9 one matrix per class (K > 2: the method) | same as 8 | same as 8 | 5.71, 5.71 [7/12] |
+
+What this ladder says:
+- **With Adam's minibatch gradient no change of the second moment reaches `1e-6`** (rungs 0 to 3): after 30
+  (15) passes the gap is between 3.0e-4 and 7.4e-4 whatever the statistic, the shape and the exponent. The second
+  moment alone is not what makes the method work; it matters once the estimator's noise vanishes: the stored
+  `table_adam` (Adam's diagonal second moment on the table estimator, Section 6.1) needs 56 passes on phishing and
+  10 on ijcnn1, rung 4 needs 14 to 15 and 4.6, and with the final method the diagonal or `g g^T` never reaches
+  (Section 6.2).
+- The table estimator without a fill pass is the first rung that reaches; the permutation weight then gains 4.2 to
+  5.3 passes on phishing, 1.0 on ijcnn1, 4.5 on seismic.
+- The trust factor and the ratio mainly widen the set of configurations that reach (4 to 10 of 12 on phishing, 6 to
+  8 on seismic) and move the best figure by -1.6 to +1.1 passes on the binary datasets; **on seismic they cost 2 to
+  6.6 passes at the best configuration** (5.57 against 12.12 and 7.59).
+- **On seismic, on these two seeds and this grid, rung 5 (one matrix, no ratio, no table rows, no restart) does as
+  well as the final method (5.57 against 5.71)**: rungs 6 to 8 lose 1 to 6.6 passes (12.12 and 7.59; 7.59 and 6.58;
+  8.09 and 8.09) and the class blocks win 2.4 back (rung 8 on this 4 x 3 grid gives the same 8.09 as on the 2 x 2
+  grid of Section 6.2). The gain of the registered procedure between V9 (16.14) and the final file (4.692) on
+  seismic is therefore mostly the removal of the first-order correction of V7, which V9 had and no rung of this
+  ladder has, plus the class blocks and the refinement of the tuning; rungs 6 to 8 are in the method for the other
+  datasets (mushrooms: Section 6.2), not for seismic.
+- **Class blocks on mnist (K = 10), one run**: `python3 work/exp.py mnist 14 '{"rho":0.124,"lr":0.7}' --base
+  '{"_cls":"max","_restart":0.2,"_taylor":false,"_share":0.1}' --seeds 0` (the final method with one matrix
+  instead of ten): gap 4.8e-4 after 14 passes, against `1e-6` at 8.0+1.33 with the class blocks at the same
+  configuration and seed (V12). One configuration, not tuned for the one-matrix form.
 
 ## 7. What was tried and did not work (figures in the log of Section 2 unless given here)
 
@@ -551,9 +607,10 @@ What the ladder says (numerical, within its limits):
 - Fresh datasets; other `lam`, other `b`; stage B; the gap `1e-9` beyond what `dev_score.py` prints (8 of 14 there
   too); a timing protocol (the seconds above come from different nodes and days).
 - rcv1, realsim, news20: the method cannot run (dense `d x d` matrices).
-- The ladder of Section 6.2 is on the tuning seeds with a coarse grid only (no refinement), on mushrooms, phishing,
-  ijcnn1 and seismic (a 2 x 2 grid there; one rung not run on seismic, five on mushrooms); Section 6.1 comes from stored
-  registered cells. V9 on mnist was never obtained.
+- The ladders of Sections 6.2 and 6.3 are on the tuning seeds with a coarse grid only (no refinement): 6.2 on
+  mushrooms, phishing, ijcnn1 and seismic (a 2 x 2 grid there; one rung not run on seismic, five on mushrooms); 6.3
+  on phishing, ijcnn1 and seismic (rungs 0 to 3 not run on seismic). Section 6.1 comes from stored registered
+  cells. V9 on mnist was never obtained; the one-matrix form on mnist is one run.
 - The check against an independent implementation (Section 10) covers the first 1.4 passes on seismic and 3 passes
   on phishing, two seeds each; not K > 3, not `d` of the size of mnist, not the recomputation of the table mean at
   pass 10.
@@ -589,10 +646,11 @@ What the ladder says (numerical, within its limits):
 
 - `table_adam_fisher.py`: the method file (role "candidate"). `_amat.py`: its engine (the one new engine file).
 - `check_adam.py`, `check_blocks.py`, `check_fast.py`: the checks above (the last one on an earlier engine).
-- `exp.py` (quick runs), `ladder.py` (Section 6), `curves.py`, `tuning.py`, `stored.py` (read stored cells).
+- `exp.py` (quick runs), `ladder.py` (Section 6.2), `ladder_cum.py` (Section 6.3), `curves.py`, `tuning.py`,
+  `stored.py` (read stored cells).
 - `cells/<dataset>.json`: the eleven result cells of the final sweep (the field `node` blanked);
   `outputs/dev_score_final.txt`: the table of Section 5.1; `outputs/ladder_*.txt`: Section 6; `outputs/*_1.txt`,
-  `*_2.txt`: the development runs on w8a, shuttle, mnist, protein quoted in Section 2.
+  `*_2.txt`, `*_3.txt`: the development runs on w8a, shuttle, mnist, protein quoted in Sections 2 and 6.
 - `v9/`: the method file of the first variant, its ten cells and its table (Section 5.2).
 
 Nothing else in the repository was written by this agent; no file under `adam/bench/`, `adam/results/`,

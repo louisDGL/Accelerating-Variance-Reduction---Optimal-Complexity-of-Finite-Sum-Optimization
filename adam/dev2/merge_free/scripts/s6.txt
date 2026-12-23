@@ -1,0 +1,37 @@
+# refresh clock: cap of half a pass (baseline) against no cap (pure doubling); lr = the value selected for adam_curv_psi; design seeds 0, 1
+w8a mf_dev2 0 1e-6 {"lr": 0.0459}
+w8a mf_dev2 0 1e-6 {"lr": 0.0459, "_refresh_cap": 100.0}
+w8a mf_dev2 1 1e-6 {"lr": 0.0459}
+w8a mf_dev2 1 1e-6 {"lr": 0.0459, "_refresh_cap": 100.0}
+protein mf_dev2 0 1e-6 {"lr": 0.0162}
+protein mf_dev2 0 1e-6 {"lr": 0.0162, "_refresh_cap": 100.0}
+protein mf_dev2 1 1e-6 {"lr": 0.0162}
+protein mf_dev2 1 1e-6 {"lr": 0.0162, "_refresh_cap": 100.0}
+shuttle mf_dev2 0 1e-6 {"lr": 1.234}
+shuttle mf_dev2 0 1e-6 {"lr": 1.234, "_refresh_cap": 100.0}
+shuttle mf_dev2 1 1e-6 {"lr": 1.234}
+shuttle mf_dev2 1 1e-6 {"lr": 1.234, "_refresh_cap": 100.0}
+connect4 mf_dev2 0 1e-6 {"lr": 0.0229}
+connect4 mf_dev2 0 1e-6 {"lr": 0.0229, "_refresh_cap": 100.0}
+connect4 mf_dev2 1 1e-6 {"lr": 0.0229}
+connect4 mf_dev2 1 1e-6 {"lr": 0.0229, "_refresh_cap": 100.0}
+seismic mf_dev2 0 1e-6 {"lr": 0.109}
+seismic mf_dev2 0 1e-6 {"lr": 0.109, "_refresh_cap": 100.0}
+seismic mf_dev2 1 1e-6 {"lr": 0.109}
+seismic mf_dev2 1 1e-6 {"lr": 0.109, "_refresh_cap": 100.0}
+mushrooms mf_dev2 0 1e-6 {"lr": 0.617}
+mushrooms mf_dev2 0 1e-6 {"lr": 0.617, "_refresh_cap": 100.0}
+mushrooms mf_dev2 1 1e-6 {"lr": 0.617}
+mushrooms mf_dev2 1 1e-6 {"lr": 0.617, "_refresh_cap": 100.0}
+phishing mf_dev2 0 1e-6 {"lr": 0.0917}
+phishing mf_dev2 0 1e-6 {"lr": 0.0917, "_refresh_cap": 100.0}
+phishing mf_dev2 1 1e-6 {"lr": 0.0917}
+phishing mf_dev2 1 1e-6 {"lr": 0.0917, "_refresh_cap": 100.0}
+codrna mf_dev2 0 1e-6 {"lr": 0.0459}
+codrna mf_dev2 0 1e-6 {"lr": 0.0459, "_refresh_cap": 100.0}
+codrna mf_dev2 1 1e-6 {"lr": 0.0459}
+codrna mf_dev2 1 1e-6 {"lr": 0.0459, "_refresh_cap": 100.0}
+ijcnn1 mf_dev2 0 1e-6 {"lr": 0.0545}
+ijcnn1 mf_dev2 0 1e-6 {"lr": 0.0545, "_refresh_cap": 100.0}
+ijcnn1 mf_dev2 1 1e-6 {"lr": 0.0545}
+ijcnn1 mf_dev2 1 1e-6 {"lr": 0.0545, "_refresh_cap": 100.0}

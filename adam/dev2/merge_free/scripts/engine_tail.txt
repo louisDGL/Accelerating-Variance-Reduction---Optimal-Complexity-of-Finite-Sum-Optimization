@@ -1,0 +1,33 @@
+# ==============================================================================================================
+# DISPATCHER: one rule for the shape of the second moment
+# ==============================================================================================================
+MF_LAST = {}
+
+
+def shape_rule(prob, dim_max=512):
+    """The largest shape of V whose factorized matrix has a dimension of at most dim_max: "full" ((K-1) d square),
+    else "kron" (d x d factor), else "diag". Sparse data: "diag" (prob.weighted_gram is a dense primitive)."""
+    if prob.sparse or prob.d > dim_max:
+        return "diag"
+    return "full" if (prob.K - 1) * prob.d <= dim_max else "kron"
+
+
+def psi_of(prob):
+    """psi = 1 - (mean |x|^2)^2 / mean |x|^4 of the row norms (prob.feature_stats: no gradient charge, its time
+    is counted)."""
+    r2 = prob.feature_stats()[0]
+    m1, m2 = float(r2.mean()), float((r2 * r2).mean())
+    return 1.0 - m1 * m1 / m2 if m2 > 0 else 0.0
+
+
+def run_mf(prob, cfg, seed, rec, opts):
+    """One run. opts: {"dim_max": int, "matrix": options of run_curv, "diag": options of run_tas}."""
+    cfg = dict(cfg)
+    shape = cfg.pop("_mf_shape", None) or shape_rule(prob, int(opts["dim_max"]))
+    MF_LAST.clear()
+    MF_LAST["shape"] = shape
+    if shape == "diag":
+        return run_tas(prob, cfg, seed, rec, dict(opts["diag"]))
+    o = dict(opts["matrix"])
+    o["shape"] = shape
+    return run_curv(prob, cfg, seed, rec, o)

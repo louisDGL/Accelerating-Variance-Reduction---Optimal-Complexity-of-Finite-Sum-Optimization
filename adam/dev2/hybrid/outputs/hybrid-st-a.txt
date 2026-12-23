@@ -1,0 +1,51 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+codrna     {"calib": 0, "phi": 0.25, "stages": 0} s0 |  4.00+ 0.84= 4.84 |  6.00+ 1.22= 7.22 |  6.00+ 1.22= 7.22 | tail 2.37 | 0.08 s | 6 upd | bt 0 | last gap 4.60e-10 
+codrna     {"calib": 1, "phi": 0.25, "stages": 0} s0 |  4.00+ 0.84= 4.84 |  6.00+ 1.22= 7.22 |  6.00+ 1.22= 7.22 | tail 2.37 | 0.08 s | 6 upd | bt 0 | last gap 5.40e-10 
+codrna     {"calib": 1, "phi": 1, "stages": 0} s0 |  4.00+ 4.00= 8.00 |  6.00+ 6.00=12.00 |  6.00+ 6.00=12.00 | tail 4.00 | 0.07 s | 6 upd | bt 0 | last gap 1.85e-11 
+codrna     {"phi": 64, "stages": 0} s0 |  4.00+ 4.00= 8.00 |  6.00+ 6.00=12.00 |  6.00+ 6.00=12.00 | tail 4.00 | 0.07 s | 6 upd | bt 0 | last gap 1.85e-11 
+codrna     {"calib": 1, "phi": 0.25, "stages": 2} s0 |  2.75+ 0.57= 3.32 |  4.75+ 0.94= 5.69 |  4.75+ 0.94= 5.69 | tail 2.38 | 0.07 s | 6 upd | bt 0 | last gap 4.29e-10 
+codrna     {"phi": 64, "stages": 2} s0 |  2.75+ 2.75= 5.50 |  4.75+ 4.75= 9.50 |  4.75+ 4.75= 9.50 | tail 4.00 | 0.07 s | 6 upd | bt 0 | last gap 3.29e-11 
+codrna     {"calib": 1, "phi": 0.25, "stages": 4} s0 |  1.94+ 0.39= 2.32 |  2.94+ 0.57= 3.51 |  3.94+ 0.76= 4.70 | tail 1.19 | 0.06 s | 7 upd | bt 0 | last gap 1.36e-11 
+codrna     {"phi": 64, "stages": 4} s0 |  1.94+ 1.94= 3.88 |  2.94+ 2.94= 5.88 |  3.94+ 3.94= 7.88 | tail 2.00 | 0.05 s | 7 upd | bt 0 | last gap 1.67e-16 
+codrna     {"calib": 1, "phi": 0.25, "stages": 6} s0 |  0.98+ 0.20= 1.18 |  2.98+ 0.57= 3.56 |  2.98+ 0.57= 3.56 | tail 2.38 | 0.06 s | 8 upd | bt 0 | last gap 5.73e-10 
+codrna     {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |  0.98+ 0.98= 1.97 |  2.98+ 2.98= 5.97 |  2.98+ 2.98= 5.97 | tail 4.00 | 0.05 s | 8 upd | bt 0 | last gap 2.20e-11 
+ijcnn1     {"calib": 0, "phi": 0.25, "stages": 0} s0 |  5.00+ 1.02= 6.02 |  6.00+ 1.20= 7.20 |  7.00+ 1.39= 8.39 | tail 1.18 | 0.09 s | 7 upd | bt 0 | last gap 2.56e-11 
+ijcnn1     {"calib": 1, "phi": 0.25, "stages": 0} s0 |  5.00+ 1.02= 6.02 |  6.00+ 1.20= 7.20 |  7.00+ 1.39= 8.39 | tail 1.18 | 0.10 s | 7 upd | bt 0 | last gap 2.27e-11 
+ijcnn1     {"calib": 1, "phi": 1, "stages": 0} s0 |  5.00+ 5.00=10.00 |  6.00+ 6.00=12.00 |  7.00+ 7.00=14.00 | tail 2.00 | 0.11 s | 7 upd | bt 0 | last gap 2.18e-16 
+ijcnn1     {"phi": 64, "stages": 0} s0 |  5.00+ 5.00=10.00 |  6.00+ 6.00=12.00 |  7.00+ 7.00=14.00 | tail 2.00 | 0.10 s | 7 upd | bt 0 | last gap 2.18e-16 
+ijcnn1     {"calib": 1, "phi": 0.25, "stages": 2} s0 |  3.75+ 0.75= 4.50 |  4.75+ 0.93= 5.68 |  5.75+ 1.11= 6.86 | tail 1.18 | 0.09 s | 7 upd | bt 0 | last gap 5.42e-11 
+ijcnn1     {"phi": 64, "stages": 2} s0 |  3.75+ 3.75= 7.50 |  4.75+ 4.75= 9.50 |  5.75+ 5.75=11.50 | tail 2.00 | 0.10 s | 7 upd | bt 0 | last gap 3.27e-16 
+ijcnn1     {"calib": 1, "phi": 0.25, "stages": 4} s0 |  1.94+ 0.38= 2.31 |  2.94+ 0.56= 3.50 |  3.94+ 0.74= 4.68 | tail 1.18 | 0.07 s | 7 upd | bt 0 | last gap 1.78e-10 
+ijcnn1     {"phi": 64, "stages": 4} s0 |  1.94+ 1.94= 3.88 |  2.94+ 2.94= 5.88 |  3.94+ 3.94= 7.88 | tail 2.00 | 0.07 s | 7 upd | bt 0 | last gap 7.08e-16 
+ijcnn1     {"calib": 1, "phi": 0.25, "stages": 6} s0 |  0.98+ 0.18= 1.17 |  2.98+ 0.55= 3.53 |  3.98+ 0.73= 4.71 | tail 2.36 | 0.07 s | 9 upd | bt 0 | last gap 1.19e-12 
+ijcnn1     {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |  0.98+ 0.98= 1.97 |  1.98+ 1.98= 3.97 |  2.98+ 2.98= 5.97 | tail 2.00 | 0.06 s | 8 upd | bt 0 | last gap 4.27e-12 
+phishing   {"calib": 0, "phi": 0.25, "stages": 0} s0 |  5.00+ 1.01= 6.01 |  8.00+ 1.51= 9.51 | 10.00+ 1.85=11.85 | tail 3.51 | 0.05 s | 10 upd | bt 0 | last gap 1.77e-10 
+phishing   {"calib": 1, "phi": 0.25, "stages": 0} s0 |  8.00+ 1.18= 9.18 | 11.00+ 1.68=12.68 | 14.00+ 2.18=16.18 | tail 3.50 | 0.07 s | 14 upd | bt 2 | last gap 2.05e-10 
+phishing   {"calib": 1, "phi": 1, "stages": 0} s0 |  5.00+ 5.00=10.00 |  9.00+ 9.00=18.00 | 10.00+10.00=20.00 | tail 8.00 | 0.12 s | 10 upd | bt 0 | last gap 2.87e-13 
+phishing   {"phi": 64, "stages": 0} s0 |  5.00+ 5.00=10.00 |  9.00+ 9.00=18.00 | 10.00+10.00=20.00 | tail 8.00 | 0.11 s | 10 upd | bt 0 | last gap 2.87e-13 
+phishing   {"calib": 1, "phi": 0.25, "stages": 2} s0 |  4.25+ 0.74= 4.99 |  7.25+ 1.24= 8.49 | 10.25+ 1.74=11.99 | tail 3.50 | 0.05 s | 12 upd | bt 1 | last gap 8.88e-11 
+phishing   {"phi": 64, "stages": 2} s0 |  3.75+ 3.75= 7.50 |  7.75+ 7.75=15.50 |  8.75+ 8.75=17.50 | tail 8.00 | 0.11 s | 10 upd | bt 0 | last gap 3.37e-13 
+phishing   {"calib": 1, "phi": 0.25, "stages": 4} s0 |  3.44+ 0.58= 4.01 |  5.44+ 0.91= 6.35 |  9.44+ 1.59=11.02 | tail 2.34 | 0.04 s | 14 upd | bt 1 | last gap 1.31e-10 
+phishing   {"phi": 64, "stages": 4} s0 |  2.94+ 2.94= 5.88 |  5.94+ 5.94=11.88 |  6.94+ 6.94=13.88 | tail 6.00 | 0.08 s | 10 upd | bt 0 | last gap 5.98e-13 
+phishing   {"calib": 1, "phi": 0.25, "stages": 6} s0 |  2.95+ 0.41= 3.37 |  6.95+ 1.08= 8.04 | 10.95+ 1.76=12.71 | tail 4.67 | 0.05 s | 19 upd | bt 16 | last gap 1.66e-10 
+phishing   {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |  3.00+ 3.00= 6.00 |  6.00+ 6.00=12.00 |  7.00+ 7.00=14.00 | tail 6.00 | 0.08 s | 10 upd | bt 0 | last gap 4.73e-13 
+mushrooms  {"calib": 0, "phi": 0.25, "stages": 0} s0 |  6.00+ 1.16= 7.16 | 10.00+ 1.76=11.76 | 12.00+ 2.04=14.04 | tail 4.60 | 0.08 s | 12 upd | bt 0 | last gap 2.16e-10 
+mushrooms  {"calib": 1, "phi": 0.25, "stages": 0} s0 | 10.00+ 1.19=11.19 | 14.00+ 1.72=15.72 | 16.00+ 2.01=18.01 | tail 4.53 | 0.10 s | 15 upd | bt 2 | last gap 9.98e-11 
+mushrooms  {"calib": 1, "phi": 1, "stages": 0} s0 |  6.00+ 6.00=12.00 | 10.00+10.00=20.00 | 11.00+11.00=22.00 | tail 8.00 | 0.19 s | 11 upd | bt 0 | last gap 3.65e-13 
+mushrooms  {"phi": 64, "stages": 0} s0 |  6.00+ 6.00=12.00 | 10.00+10.00=20.00 | 11.00+11.00=22.00 | tail 8.00 | 0.21 s | 11 upd | bt 0 | last gap 3.65e-13 
+mushrooms  {"calib": 1, "phi": 0.25, "stages": 2} s0 | 10.00+ 0.93=10.93 | 14.00+ 1.49=15.49 | 16.00+ 1.77=17.77 | tail 4.55 | 0.09 s | 16 upd | bt 9 | last gap 3.23e-10 
+mushrooms  {"phi": 64, "stages": 2} s0 |  4.75+ 4.75= 9.50 |  8.75+ 8.75=17.50 |  9.75+ 9.75=19.50 | tail 8.00 | 0.18 s | 11 upd | bt 0 | last gap 2.85e-13 
+mushrooms  {"calib": 1, "phi": 0.25, "stages": 4} s0 | 11.31+ 1.04=12.35 | 15.31+ 1.62=16.94 | 17.31+ 1.91=19.22 | tail 4.59 | 0.10 s | 18 upd | bt 26 | last gap 9.91e-11 
+mushrooms  {"phi": 64, "stages": 4} s0 |  2.94+ 2.94= 5.88 |  6.94+ 6.94=13.88 |  7.94+ 7.94=15.88 | tail 8.00 | 0.15 s | 11 upd | bt 0 | last gap 5.90e-13 
+mushrooms  {"calib": 1, "phi": 0.25, "stages": 6} s0 |  9.47+ 0.54=10.01 | 13.47+ 1.00=14.47 | 16.47+ 1.42=17.89 | tail 4.46 | 0.08 s | 24 upd | bt 25 | last gap 1.75e-11 
+mushrooms  {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |  4.78+ 4.78= 9.55 |  8.78+ 8.78=17.55 |  9.78+ 9.78=19.55 | tail 8.00 | 0.18 s | 11 upd | bt 0 | last gap 2.73e-13 
+seismic    {"calib": 0, "phi": 0.25, "stages": 0} s0 |  6.00+ 1.40= 7.40 |  9.00+ 2.10=11.10 | 11.00+ 2.56=13.56 | tail 3.69 | 0.43 s | 11 upd | bt 0 | last gap 9.18e-10 
+seismic    {"calib": 1, "phi": 0.25, "stages": 0} s0 |  8.00+ 1.64= 9.64 | 12.00+ 2.56=14.56 | 22.00+ 4.18=26.18 | tail 4.93 | 0.64 s | 21 upd | bt 3 | last gap 9.56e-10 
+seismic    {"calib": 1, "phi": 1, "stages": 0} s0 |  6.00+ 4.69=10.69 |  8.00+ 6.19=14.19 | 12.00+ 9.19=21.19 | tail 3.50 | 0.65 s | 12 upd | bt 0 | last gap 7.64e-11 
+seismic    {"phi": 64, "stages": 0} s0 |  6.00+18.00=24.00 |  8.00+24.00=32.00 |  9.00+27.00=36.00 | tail 8.00 | 0.93 s | 9 upd | bt 0 | last gap 6.75e-15 
+seismic    {"calib": 1, "phi": 0.25, "stages": 2} s0 |  6.75+ 1.34= 8.09 | 13.75+ 2.73=16.48 | 17.75+ 3.66=21.41 | tail 8.39 | 0.70 s | 19 upd | bt 2 | last gap 3.91e-10 
+seismic    {"phi": 64, "stages": 2} s0 |  4.75+14.25=19.00 |  6.75+20.25=27.00 |  7.75+23.25=31.00 | tail 8.00 | 0.98 s | 9 upd | bt 0 | last gap 7.00e-15 
+seismic    {"calib": 1, "phi": 0.25, "stages": 4} s0 |  2.94+ 0.68= 3.62 |  6.94+ 1.61= 8.55 | 10.94+ 2.53=13.47 | tail 4.93 | 0.43 s | 14 upd | bt 0 | last gap 9.83e-10 
+seismic    {"phi": 64, "stages": 4} s0 |  2.94+ 8.81=11.75 |  4.94+14.81=19.75 |  5.94+17.81=23.75 | tail 8.00 | 0.73 s | 9 upd | bt 0 | last gap 9.24e-15 
+seismic    {"calib": 1, "phi": 0.25, "stages": 6} s0 |  3.23+ 0.71= 3.95 |  6.23+ 1.41= 7.64 | 17.23+ 3.26=20.49 | tail 3.70 | 0.40 s | 25 upd | bt 6 | last gap 6.07e-10 
+seismic    {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |  1.99+ 5.98= 7.98 |  3.99+11.98=15.98 |  4.99+14.98=19.98 | tail 8.00 | 0.60 s | 10 upd | bt 0 | last gap 1.12e-13 

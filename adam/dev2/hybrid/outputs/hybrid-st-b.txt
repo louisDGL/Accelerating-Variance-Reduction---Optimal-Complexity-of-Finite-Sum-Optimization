@@ -1,0 +1,31 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+connect4   {"calib": 0, "phi": 0.25, "stages": 0} s0 |  3.00+ 0.70= 3.70 |  5.00+ 1.15= 6.15 |  6.00+ 1.37= 7.37 | tail 2.45 | 0.62 s | 6 upd | bt 0 | last gap 2.77e-10 
+connect4   {"calib": 1, "phi": 0.25, "stages": 0} s0 | 17.00+ 2.51=19.51 | 35.00+ 5.23=40.23 | 54.00+ 8.39=62.39 | tail 20.72 | 2.76 s | 48 upd | bt 16 | last gap 5.85e-10 
+connect4   {"calib": 1, "phi": 1, "stages": 0} s0 |  4.00+ 3.06= 7.06 |  9.00+ 6.71=15.71 | 13.00+ 9.64=22.64 | tail 8.65 | 1.82 s | 13 upd | bt 0 | last gap 9.44e-10 
+connect4   {"phi": 64, "stages": 0} s0 |  3.00+ 9.00=12.00 |  4.00+12.00=16.00 |  5.00+15.00=20.00 | tail 4.00 | 2.58 s | 5 upd | bt 0 | last gap 6.84e-12 
+connect4   {"calib": 1, "phi": 0.25, "stages": 2} s0 | 12.75+ 1.87=14.62 | 33.75+ 5.04=38.79 | 48.75+ 7.31=56.06 | tail 24.17 | 3.38 s | 47 upd | bt 16 | last gap 9.72e-10 
+connect4   {"phi": 64, "stages": 2} s0 |  1.75+ 5.25= 7.00 |  3.75+11.25=15.00 |  4.75+14.25=19.00 | tail 8.00 | 2.37 s | 6 upd | bt 0 | last gap 5.58e-15 
+connect4   {"calib": 1, "phi": 0.25, "stages": 4} s0 |       -       |       -       |       -       | tail - | - s | 14 upd | bt 68 | last gap 1.26e-02 
+connect4   {"phi": 64, "stages": 4} s0 | 47.69+23.06=70.75 | 54.69+38.06=92.75 | 54.69+38.06=92.75 | tail 22.00 | 10.07 s | 48 upd | bt 58 | last gap 9.30e-11 
+connect4   {"calib": 1, "phi": 0.25, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 16 upd | bt 96 | last gap 6.20e-02 
+connect4   {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 40 upd | bt 62 | last gap 1.07e-03 
+protein    {"calib": 0, "phi": 0.25, "stages": 0} s0 | 19.00+ 2.56=21.56 | 41.00+ 4.41=45.41 |       -       | tail 23.85 | 3.26 s | 33 upd | bt 33 | last gap 5.46e-09 
+protein    {"calib": 1, "phi": 0.25, "stages": 0} s0 | 15.00+ 3.25=18.25 | 36.00+ 7.88=43.88 | 56.00+12.52=68.52 | tail 25.63 | 5.16 s | 56 upd | bt 2 | last gap 9.37e-10 
+protein    {"calib": 1, "phi": 1, "stages": 0} s0 |  6.00+ 4.65=10.65 | 11.00+ 8.41=19.41 | 17.00+12.92=29.92 | tail 8.76 | 3.67 s | 17 upd | bt 0 | last gap 2.67e-10 
+protein    {"phi": 64, "stages": 0} s0 |  3.00+ 9.00=12.00 |  8.00+24.00=32.00 |  9.00+27.00=36.00 | tail 20.00 | 9.09 s | 9 upd | bt 0 | last gap 4.24e-10 
+protein    {"calib": 1, "phi": 0.25, "stages": 2} s0 |       -       |       -       |       -       | tail - | - s | 12 upd | bt 54 | last gap 1.36e-01 
+protein    {"phi": 64, "stages": 2} s0 |  2.75+ 8.25=11.00 |  6.75+20.25=27.00 |  8.75+26.25=35.00 | tail 16.00 | 7.82 s | 10 upd | bt 0 | last gap 3.93e-13 
+protein    {"calib": 1, "phi": 0.25, "stages": 4} s0 | 50.19+ 3.92=54.12 |       -       |       -       | tail - | - s | 31 upd | bt 72 | last gap 6.47e-05 
+protein    {"phi": 64, "stages": 4} s0 |  1.96+ 5.87= 7.82 |  5.96+17.87=23.82 |  6.96+20.87=27.82 | tail 16.00 | 7.03 s | 10 upd | bt 0 | last gap 1.44e-10 
+protein    {"calib": 1, "phi": 0.25, "stages": 6} s0 | 50.19+ 3.92=54.12 |       -       |       -       | tail - | - s | 31 upd | bt 72 | last gap 6.47e-05 
+protein    {"phi": 64, "rows_per_param": 20, "stages": 6} s0 |  2.80+ 8.40=11.21 |  7.80+23.40=31.21 |  8.80+26.40=35.21 | tail 20.00 | 8.94 s | 9 upd | bt 0 | last gap 5.81e-10 
+w8a        {"calib": 0, "phi": 0.25, "stages": 0} s0 | 20.00+ 1.64=21.64 |       -       |       -       | tail - | - s | 25 upd | bt 36 | last gap 2.85e-05 
+w8a        {"calib": 1, "phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 23 upd | bt 47 | last gap 1.72e-01 
+w8a        {"calib": 1, "phi": 1, "stages": 0} s0 |  8.00+ 8.00=16.00 | 12.00+12.00=24.00 | 13.00+13.00=26.00 | tail 8.00 | 8.58 s | 13 upd | bt 0 | last gap 4.45e-11 
+w8a        {"phi": 64, "stages": 0} s0 |  8.00+ 8.00=16.00 | 12.00+12.00=24.00 | 13.00+13.00=26.00 | tail 8.00 | 7.40 s | 13 upd | bt 0 | last gap 4.45e-11 
+w8a        {"calib": 1, "phi": 0.25, "stages": 2} s0 |       -       |       -       |       -       | tail - | - s | 23 upd | bt 63 | last gap 3.13e-01 
+w8a        {"phi": 64, "stages": 2} s0 |  6.75+ 6.75=13.50 | 10.75+10.75=21.50 | 11.75+11.75=23.50 | tail 8.00 | 6.39 s | 13 upd | bt 0 | last gap 4.90e-11 
+w8a        {"calib": 1, "phi": 0.25, "stages": 4} s0 |       -       |       -       |       -       | tail - | - s | 11 upd | bt 103 | last gap 7.71e-01 
+w8a        {"phi": 64, "stages": 4} s0 | 42.94+10.44=53.38 | 45.94+13.44=59.38 | 47.94+15.44=63.38 | tail 6.00 | 7.92 s | 28 upd | bt 38 | last gap 2.35e-12 
+w8a        {"calib": 1, "phi": 0.25, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 17 upd | bt 123 | last gap 8.08e-01 
+w8a        {"phi": 64, "rows_per_param": 20, "stages": 6} s0 | 19.00+ 8.00=26.99 | 22.00+11.00=32.99 | 24.00+13.00=36.99 | tail 6.00 | 6.62 s | 18 upd | bt 11 | last gap 5.55e-12 

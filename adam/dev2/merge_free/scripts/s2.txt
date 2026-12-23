@@ -1,0 +1,17 @@
+# sensorless: where do the matrix passes go (tuned lr of adam_curv_psi: 0.259; design seeds 0 and 1)
+sensorless mf_merge1 0 1e-6 {"lr": 0.26}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26}
+sensorless mf_merge1 0 1e-6 {"lr": 0.26, "_refresh_cap": 2.0}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26, "_refresh_cap": 2.0}
+sensorless mf_merge1 0 1e-6 {"lr": 0.26, "_refresh_cap": 100.0}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26, "_refresh_cap": 100.0}
+sensorless mf_merge1 0 1e-6 {"lr": 0.26, "_rows_mult": 2.0}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26, "_rows_mult": 2.0}
+sensorless mf_merge1 0 1e-6 {"lr": 0.26, "_rows_mult": 2.0, "_refresh_cap": 2.0}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26, "_rows_mult": 2.0, "_refresh_cap": 2.0}
+sensorless mf_merge1 0 1e-6 {"lr": 0.26, "_mf_shape": "kron"}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26, "_mf_shape": "kron"}
+sensorless mf_merge1 0 1e-6 {"lr": 0.06, "_mf_shape": "kron"}
+sensorless mf_merge1 0 1e-6 {"lr": 1.0, "_mf_shape": "kron"}
+sensorless mf_merge1 0 1e-6 {"lr": 0.26, "_curv_rows": "table", "_refresh_cap": 2.0}
+sensorless mf_merge1 1 1e-6 {"lr": 0.26, "_curv_rows": "table", "_refresh_cap": 2.0}

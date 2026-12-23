@@ -1,0 +1,25 @@
+# cost-aware refresh clock: multiplier 1, 2, 4 (0 = cap of half a pass only); design seeds 0 to 3
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_refresh_cost": 1}
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_refresh_cost": 2}
+sensorless mf_dev2 0 1e-6 {"lr": 0.26, "_refresh_cost": 4}
+shuttle mf_dev2 0 1e-6 {"lr": 1.234, "_refresh_cost": 0}
+shuttle mf_dev2 0 1e-6 {"lr": 1.234, "_refresh_cost": 2}
+shuttle mf_dev2 0 1e-6 {"lr": 1.234, "_refresh_cost": 4}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_refresh_cost": 1}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_refresh_cost": 2}
+sensorless mf_dev2 1 1e-6 {"lr": 0.26, "_refresh_cost": 4}
+shuttle mf_dev2 1 1e-6 {"lr": 1.234, "_refresh_cost": 0}
+shuttle mf_dev2 1 1e-6 {"lr": 1.234, "_refresh_cost": 2}
+shuttle mf_dev2 1 1e-6 {"lr": 1.234, "_refresh_cost": 4}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_refresh_cost": 1}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_refresh_cost": 2}
+sensorless mf_dev2 2 1e-6 {"lr": 0.26, "_refresh_cost": 4}
+shuttle mf_dev2 2 1e-6 {"lr": 1.234, "_refresh_cost": 0}
+shuttle mf_dev2 2 1e-6 {"lr": 1.234, "_refresh_cost": 2}
+shuttle mf_dev2 2 1e-6 {"lr": 1.234, "_refresh_cost": 4}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_refresh_cost": 1}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_refresh_cost": 2}
+sensorless mf_dev2 3 1e-6 {"lr": 0.26, "_refresh_cost": 4}
+shuttle mf_dev2 3 1e-6 {"lr": 1.234, "_refresh_cost": 0}
+shuttle mf_dev2 3 1e-6 {"lr": 1.234, "_refresh_cost": 2}
+shuttle mf_dev2 3 1e-6 {"lr": 1.234, "_refresh_cost": 4}

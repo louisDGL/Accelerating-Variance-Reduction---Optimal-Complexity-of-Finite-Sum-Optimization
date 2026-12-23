@@ -3,7 +3,7 @@
 Auditor of the second round, 23 Dec 2026. Run from the root of a private copy of the harness that holds the
 engines, through the cluster helper:
   python3 adam/tools/cluster.py run -c 4 -t 9 -n auditor-q -- python3 <this file> [--dataset mushrooms]
-          [--passes 3] [--seed 10] [--lr 0.001] [--engines _curv,_tad,_amat,_tas]
+          [--passes 3] [--seed 10] [--lr 0.001] [--engines _curv,_tad,_amat,_tas,_mf_engine.run_curv,_mf_engine.run_tas]
 
 For each engine the run of adam/bench/methods/adam.py and the run of the engine with its plain-Adam setting are
 made with the same seed and the same lr for `passes` passes (no early stop), and compared: the final iterates
@@ -24,12 +24,14 @@ import numpy as np  # noqa: E402
 
 import core  # noqa: E402
 
-# engine -> (function name, name of the constant that holds the plain-Adam setting; None: the engine's DEFAULTS)
+# label -> (module, function name, name of the constant that holds the plain-Adam setting; None: the DEFAULTS)
 ENGINES = {
-    "_curv": ("run_curv", "ADAM"),
-    "_tad": ("run_tad", "ADAM"),
-    "_amat": ("run_amat", None),
-    "_tas": ("run_tas", "PLAIN"),
+    "_curv": ("_curv", "run_curv", "ADAM"),
+    "_tad": ("_tad", "run_tad", "ADAM"),
+    "_amat": ("_amat", "run_amat", None),
+    "_tas": ("_tas", "run_tas", "PLAIN"),
+    "_mf_engine.run_curv": ("_mf_engine", "run_curv", "ADAM"),
+    "_mf_engine.run_tas": ("_mf_engine", "run_tas", "PLAIN"),
 }
 
 
@@ -57,9 +59,9 @@ def main():
     print(f"adam.py on {args.dataset}, lr {args.lr}, seed {args.seed}, {args.passes} passes: {rec0.updates} updates, "
           f"{g0 / prob.n:.5f} passes, last gap {rec0.points[-1][2]!r}, |W| max {np.abs(W0).max():.6g}")
     for name in args.engines.split(","):
-        fname, const = ENGINES[name]
+        module, fname, const = ENGINES[name]
         try:
-            eng = importlib.import_module(name)
+            eng = importlib.import_module(module)
         except Exception as e:                                   # an engine that is not in this copy
             print(f"{name}: not importable here ({type(e).__name__}: {e})")
             continue

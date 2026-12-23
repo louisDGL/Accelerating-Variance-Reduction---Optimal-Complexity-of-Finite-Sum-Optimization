@@ -1,0 +1,181 @@
+# removal of one constant at a time from mf_merge2 (matrix shapes), lr = the value selected for adam_curv_psi, design seeds 0 and 1
+w8a mf_merge2 0 1e-6 {"lr": 0.0459}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_burn": 0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_burn": 0}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_diag_floor": 0.0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_diag_floor": 0.0}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_rows0_mult": 1.0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_rows0_mult": 1.0}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_law_lip": 0.0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_law_lip": 0.0}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_beta1": 0.0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_beta1": 0.0}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_clip": null}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_clip": null}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_law_floor": 0.0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_law_floor": 0.0}
+w8a mf_merge2 0 1e-6 {"lr": 0.0459, "_imp_share": 0.0}
+w8a mf_merge2 1 1e-6 {"lr": 0.0459, "_imp_share": 0.0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_burn": 0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_burn": 0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_diag_floor": 0.0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_diag_floor": 0.0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_rows0_mult": 1.0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_rows0_mult": 1.0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_law_lip": 0.0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_law_lip": 0.0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_beta1": 0.0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_beta1": 0.0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_clip": null}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_clip": null}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_law_floor": 0.0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_law_floor": 0.0}
+sensorless mf_merge2 0 1e-6 {"lr": 0.26, "_imp_share": 0.0}
+sensorless mf_merge2 1 1e-6 {"lr": 0.26, "_imp_share": 0.0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162}
+protein mf_merge2 1 1e-6 {"lr": 0.0162}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_burn": 0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_burn": 0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_diag_floor": 0.0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_diag_floor": 0.0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_rows0_mult": 1.0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_rows0_mult": 1.0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_law_lip": 0.0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_law_lip": 0.0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_beta1": 0.0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_beta1": 0.0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_clip": null}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_clip": null}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_law_floor": 0.0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_law_floor": 0.0}
+protein mf_merge2 0 1e-6 {"lr": 0.0162, "_imp_share": 0.0}
+protein mf_merge2 1 1e-6 {"lr": 0.0162, "_imp_share": 0.0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_burn": 0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_burn": 0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_diag_floor": 0.0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_diag_floor": 0.0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_rows0_mult": 1.0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_rows0_mult": 1.0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_law_lip": 0.0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_law_lip": 0.0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_beta1": 0.0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_beta1": 0.0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_clip": null}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_clip": null}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_law_floor": 0.0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_law_floor": 0.0}
+shuttle mf_merge2 0 1e-6 {"lr": 1.234, "_imp_share": 0.0}
+shuttle mf_merge2 1 1e-6 {"lr": 1.234, "_imp_share": 0.0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_burn": 0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_burn": 0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_diag_floor": 0.0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_diag_floor": 0.0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_rows0_mult": 1.0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_rows0_mult": 1.0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_law_lip": 0.0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_law_lip": 0.0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_beta1": 0.0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_beta1": 0.0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_clip": null}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_clip": null}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_law_floor": 0.0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_law_floor": 0.0}
+connect4 mf_merge2 0 1e-6 {"lr": 0.0229, "_imp_share": 0.0}
+connect4 mf_merge2 1 1e-6 {"lr": 0.0229, "_imp_share": 0.0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109}
+seismic mf_merge2 1 1e-6 {"lr": 0.109}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_burn": 0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_burn": 0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_diag_floor": 0.0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_diag_floor": 0.0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_rows0_mult": 1.0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_rows0_mult": 1.0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_law_lip": 0.0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_law_lip": 0.0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_beta1": 0.0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_beta1": 0.0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_clip": null}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_clip": null}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_law_floor": 0.0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_law_floor": 0.0}
+seismic mf_merge2 0 1e-6 {"lr": 0.109, "_imp_share": 0.0}
+seismic mf_merge2 1 1e-6 {"lr": 0.109, "_imp_share": 0.0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_burn": 0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_burn": 0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_diag_floor": 0.0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_diag_floor": 0.0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_rows0_mult": 1.0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_rows0_mult": 1.0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_law_lip": 0.0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_law_lip": 0.0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_beta1": 0.0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_beta1": 0.0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_clip": null}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_clip": null}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_law_floor": 0.0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_law_floor": 0.0}
+mushrooms mf_merge2 0 1e-6 {"lr": 0.617, "_imp_share": 0.0}
+mushrooms mf_merge2 1 1e-6 {"lr": 0.617, "_imp_share": 0.0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_burn": 0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_burn": 0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_diag_floor": 0.0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_diag_floor": 0.0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_rows0_mult": 1.0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_rows0_mult": 1.0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_law_lip": 0.0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_law_lip": 0.0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_beta1": 0.0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_beta1": 0.0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_clip": null}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_clip": null}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_law_floor": 0.0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_law_floor": 0.0}
+phishing mf_merge2 0 1e-6 {"lr": 0.0917, "_imp_share": 0.0}
+phishing mf_merge2 1 1e-6 {"lr": 0.0917, "_imp_share": 0.0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_burn": 0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_burn": 0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_diag_floor": 0.0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_diag_floor": 0.0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_rows0_mult": 1.0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_rows0_mult": 1.0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_law_lip": 0.0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_law_lip": 0.0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_beta1": 0.0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_beta1": 0.0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_clip": null}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_clip": null}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_law_floor": 0.0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_law_floor": 0.0}
+codrna mf_merge2 0 1e-6 {"lr": 0.0459, "_imp_share": 0.0}
+codrna mf_merge2 1 1e-6 {"lr": 0.0459, "_imp_share": 0.0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_burn": 0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_burn": 0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_diag_floor": 0.0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_diag_floor": 0.0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_rows0_mult": 1.0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_rows0_mult": 1.0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_law_lip": 0.0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_law_lip": 0.0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_beta1": 0.0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_beta1": 0.0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_clip": null}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_clip": null}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_law_floor": 0.0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_law_floor": 0.0}
+ijcnn1 mf_merge2 0 1e-6 {"lr": 0.0545, "_imp_share": 0.0}
+ijcnn1 mf_merge2 1 1e-6 {"lr": 0.0545, "_imp_share": 0.0}

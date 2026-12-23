@@ -1,0 +1,14 @@
+cluster.py: no unloaded node; the job goes to an idle node that other processes load (16 to 11 spare cores among the 4 candidates)
+mushrooms  n 8124 d 112 K 2 | row norm2: mean 112 median 77.34 q90 129.6 q99 593.8 q999 2731 max 4931 | tau=max/mean 44.03 m2/m1^2 3.41 | lmax(Sigma) 21 | col rms min 1 max 1
+phishing   n 11055 d 68 K 2 | row norm2: mean 68 median 59.37 q90 98.57 q99 153.5 q999 184.1 max 213.9 | tau=max/mean 3.146 m2/m1^2 1.11 | lmax(Sigma) 30 | col rms min 1 max 1
+codrna     n 59535 d 8 K 2 | row norm2: mean 8 median 8.021 q90 9.595 q99 10.92 q999 13.06 max 20.75 | tau=max/mean 2.593 m2/m1^2 1.02 | lmax(Sigma) 7.627 | col rms min 1 max 1
+ijcnn1     n 49990 d 22 K 2 | row norm2: mean 22 median 16.77 q90 40.06 q99 69.41 q999 95.55 max 120.8 | tau=max/mean 5.491 m2/m1^2 1.35 | lmax(Sigma) 2.511 | col rms min 1 max 1
+seismic    n 78823 d 50 K 3 | row norm2: mean 50 median 15.12 q90 156.7 q99 283.4 q999 387.2 max 678 | tau=max/mean 13.56 m2/m1^2 2.88 | lmax(Sigma) 4.803 | col rms min 1 max 1
+connect4   n 67557 d 126 K 3 | row norm2: mean 126 median 96.1 q90 161.8 q99 586.2 q999 1437 max 4110 | tau=max/mean 32.62 m2/m1^2 2.43 | lmax(Sigma) 42 | col rms min 1 max 1
+shuttle    n 43500 d 9 K 7 | row norm2: mean 9 median 6.975 q90 13.55 q99 19.72 q999 113.4 max 3306 | tau=max/mean 367.3 m2/m1^2 16.6 | lmax(Sigma) 6.267 | col rms min 1 max 1
+protein    n 17766 d 356 K 3 | row norm2: mean 356 median 339.3 q90 526.3 q99 746.4 q999 881.3 max 997.8 | tau=max/mean 2.803 m2/m1^2 1.14 | lmax(Sigma) 33.69 | col rms min 1 max 1
+w8a        n 49749 d 300 K 2 | row norm2: mean 300 median 127.3 q90 544.5 q99 2719 q999 1.537e+04 max 5.995e+04 | tau=max/mean 199.8 m2/m1^2 20.5 | lmax(Sigma) 25.74 | col rms min 1 max 1
+sensorless n 58509 d 48 K 11 | row norm2: mean 48 median 33.64 q90 72.37 q99 120.4 q999 298 max 8.188e+04 | tau=max/mean 1706 m2/m1^2 193 | lmax(Sigma) 18.52 | col rms min 1 max 1
+rcv1       n 20242 d 47236 K 2 | row norm2: mean 1 median 1 q90 1 q99 1 q999 1 max 1 | tau=max/mean 1 m2/m1^2 1 | lmax(Sigma) 0.02217 | col rms min 0 max 0.0468
+realsim    n 72309 d 20958 K 2 | row norm2: mean 0.9985 median 1 q90 1 q99 1 q999 1 max 1 | tau=max/mean 1.001 m2/m1^2 1 | lmax(Sigma) 0.01273 | col rms min 0.000123 max 0.0437
+mnist      n 60000 d 784 K 10 | row norm2: mean 87.81 median 84.65 q90 130.4 q99 175.5 q999 212.2 max 295.1 | tau=max/mean 3.361 m2/m1^2 1.13 | lmax(Sigma) 38.09 | col rms min 0 max 0.696

@@ -1,0 +1,13 @@
+# ijcnn1: n=49990 d=22 K=2; budget 15 passes; seeds 0, 1
+0 plain Adam (DEFAULTS of the engine): no configuration reaches 1e-6 on both seeds; smallest final gaps 5.7e-04 and 6.8e-04 at {'lr': 0.01}
+1 + S_t: Fisher diagonal instead of g_t^2: no configuration reaches 1e-6 on both seeds; smallest final gaps 4.5e-04 and 5.5e-04 at {'lr': 0.1}
+2 + V: d x d matrix with its memory rule, V_0 on 10 d rows, damping rho; exponent 1/2: no configuration reaches 1e-6 on both seeds; smallest final gaps 4.4e-04 and 4.9e-04 at {'rho': 7.92, 'lr': 0.35}
+3 + exponent 1: no configuration reaches 1e-6 on both seeds; smallest final gaps 4.5e-04 and 5.1e-04 at {'rho': 7.92, 'lr': 0.35}
+#   rung 8: options that differ from the method file: none
+# ijcnn1: n=49990 d=22 K=2; budget 15 passes; seeds 0, 1
+4 + g_t: table estimator filled during the first pass, permutation order, two-phase step: reaches; best {'rho': 0.99, 'lr': 0.35}: 4.59 and 4.59 (9/12 configurations reach on both seeds)
+5 + weight 1 - pos/n on the table correction: reaches; best {'rho': 0.99, 'lr': 0.35}: 3.58 and 3.58 (11/12 configurations reach on both seeds)
+6 + scalar second moment: trust factor and ratio: reaches; best {'rho': 0.0155, 'lr': 0.35}: 2.58 and 3.58 (12/12 configurations reach on both seeds)
+7 + rows of S_t drawn from the table: reaches; best {'rho': 0.0155, 'lr': 0.35}: 2.58 and 2.58 (12/12 configurations reach on both seeds)
+#   rung 8: options that differ from the method file: none
+8 + step restarted at each pass: reaches; best {'rho': 0.0155, 'lr': 0.35}: 2.58 and 2.58 (11/12 configurations reach on both seeds)
