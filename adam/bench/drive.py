@@ -3,8 +3,9 @@
 cluster job does, and the submission of ONE bounded batch of such jobs per call (`submit`; it never waits, never
 loops and no job submits a job).
 
-When a cell counts as done (function `problems`, the single rule used by `plan`, `work`, `submit`, `stale` and by
-adam/bench/headline.py): its result file exists and is readable; its content names the cell of its path (dataset,
+When a cell counts as done (function `problems`, the single rule used by `plan`, `work`, `submit` and `stale`;
+adam/bench/headline.py does not apply it by itself on 23 Dec 2026, which is why `stale` must list nothing before a
+headline is computed): its result file exists and is readable; its content names the cell of its path (dataset,
 lam, track, b, method), carries the reporting seeds 10 to 19, no diagnostic override and the stall rule of the
 tuning; a stamp exists; the stamp matches the present method file, the method files it loads and its engine; the
 stamp holds the hash of this very result (SHA-256 of its canonical JSON text); the result's reference value is the
@@ -154,9 +155,10 @@ def stamp_file(dataset, lam, method, track="scaled", b=128):
 
 def read_stamp(dataset, lam, method, track="scaled", b=128):
     try:
-        return json.loads(stamp_file(dataset, lam, method, track, b).read_text())
+        st = json.loads(stamp_file(dataset, lam, method, track, b).read_text())
     except (OSError, ValueError):
         return None
+    return st if isinstance(st, dict) else None       # valid JSON that is not an object is not a stamp
 
 
 def canon_hash(obj):
@@ -221,6 +223,8 @@ def problems(dataset, lam, method, track="scaled", b=128):
     try:
         d = json.loads(f.read_text())
     except (OSError, ValueError):
+        return ["unreadable result"]
+    if not isinstance(d, dict):                    # valid JSON that is not an object
         return ["unreadable result"]
     out = []
     for k, v in (("dataset", dataset), ("lam_name", lam), ("track", track), ("b", b), ("method", method)):
@@ -405,7 +409,8 @@ def cmd_freeze(a):
         print(f"- `{f.relative_to(ROOT)}`: `{sha(f)}`")
     tools = ROOT / "adam" / "tools"
     for f in [BENCH / "sklearn_ref.py", BENCH / "bundle.py", BENCH / "timing_jobs.py", tools / "cluster.py",
-              tools / "hostlabel.py"]:
+              tools / "compute_window.py", tools / "calc.sh", tools / "hostlabel.py", tools / "dev_copy.sh",
+              tools / "dev_score.py"]:
         if f.exists():
             print(f"- `{f.relative_to(ROOT)}`: `{sha(f)}`")
     refs = []
@@ -417,7 +422,8 @@ def cmd_freeze(a):
     print(f"- reference values, {len(refs)} files of `adam/results/bench/ref/` (SHA-256 of the sorted lines "
           f"\"file: fref\"): `{hashlib.sha256(chr(10).join(refs).encode()).hexdigest()}`")
     print("- the data files are not pinned by this command (they are downloaded copies outside the repository; a "
-          "change of the data changes the reference value, which every cell is compared with)")
+          "change of the data would show only if the reference value were computed again, and `refs` computes the "
+          "missing ones only)")
     print()
     print("Method files loaded by another method file (a cell is stale when one of them changes): "
           + "; ".join(f"`{f.stem}` <- {', '.join(deps_of(f.stem))}" for f in sorted((BENCH / "methods").glob("*.py"))
@@ -540,7 +546,7 @@ def cmd_submit(a):
     CLAIMS.mkdir(parents=True, exist_ok=True)
     granted = min(120, int(a.minutes) + 8, cluster.minutes_left() - 10)     # what cluster.py will grant
     if granted < 20:
-        print("less than 30 minutes left in the night window: nothing is submitted")
+        print("less than 30 minutes of the allowed time are left, or --minutes is below 12: nothing is submitted")
         return
     work_minutes = granted - 8
     sent = 0

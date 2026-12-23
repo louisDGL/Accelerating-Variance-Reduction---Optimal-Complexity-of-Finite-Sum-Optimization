@@ -740,3 +740,30 @@ result written with another indentation still counts.
 is refused or a file is unreadable, names the old bundle left on disk, and packs nothing when the scheduler gives
 fewer than 50 machine names (findings B3, B5, B7); B1 and B6 are documented in its docstring; B2, B4 and the
 findings D15, D16 on the driver are open.
+
+## 13b. After the independent check of Section 13 (23 Dec 2026, 20:40)
+
+One agent that had not written these tools checked the driver, the bundle tool and the calendar tools
+(`paper/adam/notes/bench_check_driver_fix.md`). What follows corrects Section 13 and says what changed afterwards.
+
+**Sentences of Section 13 that said more than the code.** (1) "writes the track into claims and job names": the track
+is written into every claim, and into the job name only when it is not `scaled`. (2) "the minutes that `cluster.py`
+will really grant": the minutes are computed once per call of `submit`; a later job of the same batch may be cut
+shorter by `cluster.py`, whose message goes to the log of the call. (3) "a change of the data would show through the
+reference value": only if the reference value were computed again, and `refs` computes the missing ones only; the
+data files are simply not pinned. (4) "B1 and B6 are documented in its docstring": the docstring says that a restored
+file has the same JSON but not the same bytes and that removed files stay in an old bundle; it does not say that
+file dates are lost by a round trip, nor that `unpack --force` overwrites files newer than the bundle. Both hold.
+
+**Changes of 20:40.** `drive.py`: a result or a stamp that is valid JSON but not an object is now "unreadable result"
+or "no stamp" instead of an exception that stopped `plan` and `stale`; the message of `submit` no longer speaks of a
+night window; `freeze` also lists `compute_window.py`, `calc.sh`, `dev_copy.sh`, `dev_score.py`; the module docstring
+no longer says that `headline.py` applies the rule. `bundle.py`: a folder with an unreadable result or stamp file is
+not packed at all and keeps its old bundle (before, its bundle was rewritten without that file).
+
+**Still open.** `headline.py` reads no stamp: the guarantee rests on the procedure "`stale` lists nothing before a
+headline is computed" until the analysis tool calls `drive.problems` itself. The hashes that `backfill` added to the
+807 earlier stamps rest on file dates (a result rewritten within its stamp's minute, or copied with its date kept,
+would have been accepted); on the real tree every result was last modified within the minute of its stamp, and the
+stamps written since hold a hash computed right after the run. The timing files and the scikit-learn files carry no
+stamp. D12 (worker processes left by a timeout of `work`), D15, D16, B2 and B4 were not re-tested.
