@@ -39,12 +39,12 @@ of a norm $\norm\cdot$: the sign for the $\ell_1$ norm, $x/\abs x$ for the Eucli
 nuclear norm $\nnuc\cdot$. A \emph{median of $\xi$ for that norm} is a point of
 $-\argmin_G\E[\norm{G+\xi}-\norm\xi]$ (paper~I). The \emph{polar factor} of $U\diag(s)V^\top$ (a singular value
 decomposition, $s>0$) is $UV^\top$, and $\polar(0)=0$. A \emph{polar step} is $W-\eta\,\polar(\omega)$ for a
-gradient estimate $\omega$; \emph{Muon} takes it on the momentum of each weight matrix, with Newton--Schulz
-iterations in place of the exact polar factor (papers~I and~S). The \emph{matrix family} of note~T6
+gradient estimate $\omega$; \emph{Muon} takes it on the momentum of each weight matrix, with a Newton--Schulz
+approximation of the polar factor (papers~I and~S). The \emph{matrix family} of note~T6
 (\S\ref{sec:f4}) is to the polar step what Adam is to sign descent \cite{ax2409_20325}: its \emph{whitened steps}
-multiply the momentum matrix by inverse powers of averages of $g_kg_k^\top$ and $g_k^\top g_k$. When the two powers
-add up to $\frac12$, as in the rules that T6 studies, these steps are the polar step at $\bo=\bt=0$ and Adam's
-$m/\sqrt v$ for $1\times1$ matrices.
+multiply the momentum matrix by inverse powers of averages of $g_kg_k^\top$ and $g_k^\top g_k$. With powers adding up
+to $\frac12$ (the rules of T6) they are the polar step at $\bo=\bt=0$ and Adam's $m/\sqrt v$ for $1\times1$
+matrices.
 
 \paragraph{Finite sums.} Here $F(W)=\frac1n\sum_{i=1}^nf_i(W)$; in the ridge models of paper~S,
 $W\in\R^{K\times d}$ ($K$ classes, $d$ features) and $f_i(W)=\ell_i(Wx_i)+\frac\lambda2\nF W^2$. A \emph{SAGA table}
@@ -58,36 +58,32 @@ metric $P$ built from the feature covariance $\frac1n\sum_ix_ix_i^\top$; this is
 \emph{whitened} coordinates $WP^{1/2}$. The \emph{SAGA-Muon recipe} of paper~S is the table-fed polar step
 $W_{t+1}=W_t-\mathrm{lr}_0\,q^{tb/n}\,\polar(\omega_t)$. Its length does not depend on the size of $\omega_t$ and
 shrinks by the \emph{cooldown factor} $q\in(0,1)$ over each pass; $\mathrm{lr}_0$ and $q$ are tuned. One
-\emph{pass} is $n$ evaluations of sample gradients ($n/b$ table updates). The first fill of the table counts as
-one pass; polar factors and covariance matrices are not counted.
+\emph{pass} is $n$ sample gradients ($n/b$ table updates). The first fill of the table counts as one pass; polar factors and covariance matrices are not counted.
 
 \subsection{The statements to transfer}\label{sec:method-statements}
 
 Table~\ref{tab:method} lists the statements of the three papers whose fate under Adam the study examined. It
-gives no verdict: whether a statement transfers is said in the findings and in the Discussion. Two parts of the
-study have no row: rare classes (note~T5, \S\ref{sec:f3}) push row~I.2 to an extreme case, and \S\ref{sec:f6}
-tests candidates.
+gives no verdict: whether a statement transfers is said in the findings and in the Discussion. Rare classes
+(note~T5, \S\ref{sec:f3}), an extreme case of row~I.2, and the tests of candidates (\S\ref{sec:f6}) have no row.
 
 \begin{table}[t]
 \caption{The statements whose fate under Adam the study examined, with the names, numbers and (in italics)
-status that their papers give (paper~I: \texttt{twomoment}; paper~II: \texttt{discrete}; paper~S:
-\texttt{paper\_saga\_to\_muon}). Last column: the note of this study and the Finding that treat the Adam
-version.}\label{tab:method}
+status that their papers give. Last column: the note and the Finding that treat the Adam version.}\label{tab:method}
 \centering\footnotesize
-\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{0.95}
-\begin{tabularx}{\textwidth}{@{}p{0.028\textwidth}>{\raggedright\arraybackslash}p{0.25\textwidth}Y>{\raggedright\arraybackslash}p{0.08\textwidth}@{}}
+\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.95}
+\begin{tabularx}{\textwidth}{@{}p{0.028\textwidth}>{\raggedright\arraybackslash}p{0.27\textwidth}Y>{\raggedright\arraybackslash}p{0.08\textwidth}@{}}
 \toprule
  & Statement in its paper; \emph{status there} & Content, in one line & Treated in \\
 \midrule
 I.1 & Theorem~1 (convergence to a norm median). \emph{Proved.} &
-Strongly convex $F$ with Lipschitz gradient, i.i.d.\ noise with two moments, any norm, any momentum, steps
-$\eta_0(t+t_0)^{-\theta}$, $\frac12<\theta\le1$: the gradient converges almost surely to minus a median, for that
-norm, of the noise filtered by the momentum. &
+$F$ strongly convex, $\nabla F$ Lipschitz, i.i.d.\ noise, two moments, any norm, any momentum, steps
+$\eta_0(t+t_0)^{-\theta}$, $\frac12<\theta\le1$: the gradient tends almost surely to minus a norm median of the
+momentum-filtered noise. &
 T1; \S\ref{sec:f1} \\
-I.2 & Theorems~2 (Cornish--Fisher law for norm medians) and~3 (skewness-effective batch size). \emph{Proved.} &
+I.2 & Theorems~2 (Cornish--Fisher law) and~3 (skewness-effective batch size). \emph{Proved.} &
 Under Assumption~A (three moments, nondegenerate covariance, Cram\'er's condition), for the $\ell_1$, Euclidean and
 nuclear norms: that limit gradient is
-$g_\ast/b_{\mathrm{eff}}+o(1/b)$, where $g_\ast$ depends on the covariance and the third cumulant of one sample and
+$g_\ast/b_{\mathrm{eff}}+o(1/b)$, $g_\ast$ set by the covariance and third cumulant of one sample,
 $b_{\mathrm{eff}}=b\,(1+\beta+\beta^2)/(1-\beta^2)$. &
 T2, T3; \S\ref{sec:f2} \\
 I.3 & Theorem~5 (two-moment theorem), with Theorem~6 (partly computer-assisted). \emph{Proved.} &
@@ -100,7 +96,7 @@ moves with $b$, has no limit in general and can be exactly $0$. &
 T3; \S\ref{sec:f2} \\
 II.2 & Theorem~1 (orthogonalized steps and discrete noise), via Theorems~6 and~7. \emph{Proved.} &
 Nuclear norm, every size except $1\times1$, every bounded noise law with nondegenerate covariance, lattice laws
-included: the law I.2 holds, with a rate, by two mechanisms (a thin singular set; curvature and symmetry). &
+included: the law I.2 holds, with a rate, by two mechanisms. &
 T3, \S\ref{sec:f2}; T6, \S\ref{sec:f4} \\
 II.3 & Corollary~9 (batch and momentum together, uniformly in $\beta$). \emph{Proved.} &
 Bounded noise, the norms of Theorems~6 and~7: the law with $b_{\mathrm{eff}}$ holds uniformly in $b$ and $\beta$
@@ -115,24 +111,23 @@ SAGA's certified rate loses where global constants replace the curvature met alo
 whose loss curvature vanishes along a sequence, no norm improves the worst-case condition numbers. &
 T4; \S\ref{sec:f5} \\
 S.2 & Theorem~2 (stochastic polar steps are stochastic mirror descent). \emph{Proved.} &
-$F$ strongly convex and smooth (spectral norm), additive noise, deterministic lengths $\eta_t$ with
-$\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$: polar steps
-are mirror descent on a noise-smoothed nuclear norm, and the gradient converges almost surely to minus a nuclear
-median of the noise. &
+$F$ strongly convex and smooth (spectral norm), additive noise, no momentum, deterministic lengths,
+$\sum_t\eta_t=\infty$, $\sum_t\eta_t^2<\infty$: polar steps are mirror descent on a noise-smoothed nuclear norm;
+the gradient tends almost surely to minus a nuclear median of the noise. &
 T1, \S\ref{sec:f1}; O1, \S\ref{sec:f5} \\
 S.3 & Proposition~3(c) (when is there an offset?). \emph{Proved.} &
-With a SAGA or SVRG estimator, the minimizer, with the memory of the estimator also at the minimizer, is a fixed
-point, and the only one. Its attraction is not claimed. &
+With a SAGA or SVRG estimator, the minimizer, with the memory of the estimator (table or reference point) also at
+the minimizer, is a fixed point, and the only one. Its attraction is not claimed. &
 T4; \S\ref{sec:f5} \\
 S.4 & The recipe; Proposition~5 (fixed lengths fed by a table); findings (M5) to (M7). \emph{Experiment;
 proposition proved.} &
 Table-fed polar steps on a geometric cooldown converge to rounding error where the same schedule freezes without
-a table. Proved: a staleness bound, a linear rate for tables of bounded age at slower cooldowns, a rescaled Markov
-chain on least squares. &
+a table. Proved: a bound on the error due to old table entries, a linear rate for tables of bounded age at slower
+cooldowns, a rescaled Markov chain on least squares. &
 T4, N2; \S\ref{sec:f5} \\
 S.5 & Finding (M8). \emph{Experiment, one dataset.} &
-Ridge softmax regression on MNIST, batches of $128$, objective gap $10^{-6}$: $23$ passes for the SAGA-Muon
-recipe, $58$ for SAGA (medians of five seeds). &
+MNIST, ridge softmax, $b=128$, objective gap $10^{-6}$: $23$ passes for the SAGA-Muon recipe, $58$ for SAGA
+(medians, five seeds). &
 N3; \S\ref{sec:f5} \\
 \bottomrule
 \end{tabularx}
@@ -140,16 +135,17 @@ N3; \S\ref{sec:f5} \\
 
 \subsection{Conduct of the study}\label{sec:method-conduct}
 
-The study started on 21 December 2026, and its notes were reviewed on 22 December. All of its work, proofs
-included, was done by AI agents (Claude models,
-Anthropic) directed by an orchestrating agent, at the request of a student of the project. No human referee has
-read the proofs. Compute jobs ran on the school's cluster of workstations, at night, because the cluster limits
-jobs during teaching hours. The log of the study is \nolinkurl{paper/adam/process/STATUS.md}.
+All the work of the study, proofs included, was done by AI agents (Claude models, Anthropic) directed by an
+orchestrating agent, at the request of a student of the project. No human referee has read the proofs. The study
+started on 21 December 2026, and nine of its ten notes of results were reviewed on 22 December. From 22 December,
+compute jobs ran on the school's cluster of workstations at night only, because the cluster limits jobs during
+teaching hours. The log of the study is \nolinkurl{paper/adam/process/STATUS.md}.
 
-\emph{(1) Literature.} Four agents wrote literature notes. Each note records how each source was read: as a
-rendered page, as extracted text, or from its abstract only. No independent agent reviewed these four notes.
+\emph{(1) Literature.} The first wave wrote four literature notes, recording how each source was read (on a rendered page, as
+extracted text, from its abstract only or as quoted elsewhere); nobody reviewed them.
 
-\emph{(2) Finders.} Ten notes of results followed, starting from the eleven working hypotheses of the brief (H1
+\emph{(2) Finders.} Alongside and after them, ten notes of results were written, starting from the eleven working
+hypotheses of the brief (H1
 to H11; Appendix~\methodref{app:process}{on the process} gives the fate of each): nine by ``finder'' agents, one
 (O1) by the orchestrator. Seven are theory notes: T1 (convergence), T2 (first-order law), T3 (discrete noise), T4
 (finite sums), T5 (rare classes), T6 (matrix family) and O1 (bounded update rules). Three are numerical: N1 (a
@@ -163,8 +159,8 @@ an auditor and a prior-art referee; N2 and N3 had one referee each, who reproduc
 (the referee of N3 also read its code line by line). For every note an
 \emph{editor} then checked each objection, repaired the note and wrote a review log at its end, and a \emph{final
 checker} reread the repaired note. The log counts $65$ findings of the auditors on the seven theory notes, $25$ of the
-attackers on six of them, and $7$ and $8$ of the referees of N2 and N3. The editors rejected no finding and no correction of a
-citation: all were judged valid, eight of them only partly. According to the reviewed entries of the log, no
+attackers on six of them, and $7$ and $8$ of the referees of N2 and N3. The editors judged every finding valid, eight of
+them only partly, and rejected no correction of a citation. According to the reviewed entries of the log, no
 theorem was refuted; statements were narrowed or withdrawn, hypotheses were added and sketched steps were written
 out. The entries mark $17$ statements or results as refuted, withdrawn or restricted, in seven notes
 (Table~\methodref{tab:process}{of the appendix}).
@@ -179,14 +175,14 @@ that designers and critics had run before they knew of it. The benchmark is pres
 (\S\ref{sec:f6}).
 
 \emph{(6) Report.} Each section has an author and an independent verifier, who checks it against the reviewed
-notes. On Findings~1, 2, 3 and~5 the verifiers recorded $115$ findings and applied about $100$ corrections.
+notes (Findings~1, 2, 3 and~5: $115$ findings, about $100$ corrections; Finding~4: $24$ and $18$).
 
 \subsection{Status of the claims}\label{sec:method-status}
 
-Every statement carries one of six tags, that of its reviewed note; the verifier of each section checks that no
-tag was raised.
+Each statement keeps the tag of its reviewed note; the verifier of each section checks that no tag was raised.
 \begin{description}[leftmargin=2.3em,labelwidth=2.0em,labelsep=0.3em,itemsep=0pt,topsep=2pt,parsep=0pt,font=\normalfont]
-\item[\nat{p}] \emph{Proved.} A reviewed note holds a complete written proof, read line by line by another agent.
+\item[\nat{p}] \emph{Proved.} A reviewed note, distributed with the report, holds a complete written proof, read
+line by line by another agent.
 \emph{No} human and no proof assistant checked it. An editor's additions were read by the final checker only.
 ``Medium confidence'' repeats the grade of the final checker.
 \item[\nat{d}] \emph{Derived.} A formal computation whose remainder is not controlled, for instance an
@@ -195,11 +191,9 @@ tag was raised.
 \item[\nat{h}] \emph{Heuristic.} A reading or a mechanism that is neither derived nor tested as such.
 \item[\nat{o}] \emph{Open.} A question that the study states and does not settle.
 \item[\nat{r}] \emph{Refuted during the study.} A claim of an earlier version of a note, or a working hypothesis,
-that a counterexample, a computation, a rerun or a source contradicted. It is reported so that it is not made
-again.
+that a counterexample, a computation, a rerun or a source contradicted.
 \end{description}
 A statement \emph{conditional on} a result of another paper says so in its statement: its proof is complete given
 that result, which nobody re-proved here (\S\S\ref{sec:f1} and~\ref{sec:f2}). Novelty is always worded ``not found in print by the prior-art review of this study''. Agents
 made the searches, nobody reviewed them, and some sources were read from their abstract only (the bibliography
-says how each source was read): this is not a claim of priority. Proofs stay in the notes, distributed with the
-report; the appendix gives their ideas and pointers.
+says how each was read): this is not a claim of priority.

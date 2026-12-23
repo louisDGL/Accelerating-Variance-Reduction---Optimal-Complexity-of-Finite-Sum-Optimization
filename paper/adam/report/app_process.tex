@@ -14,15 +14,15 @@ entries of N2 and T5 use none of these words; the table also draws on the review
 
 \begin{table}[!t]
 \caption{The nine reviewed notes. First column: note, Finding, counts of the line ``Review'' of its entry in the
-log (a/b/c: findings of the auditor and of the attacker, verdicts of the prior-art referee; +1: a finding of the
-editor), claim. Sources of every cell: that entry and the review log that ends the note.}\label{tab:process}
+log (a/b/c: findings of the auditor and of the attacker, verdicts, for T3 points, of the prior-art referee; +1: a
+finding of the editor), claim. Sources of every cell: that entry and the review log that ends the note.}\label{tab:process}
 \centering\footnotesize
 \setlength{\tabcolsep}{4pt}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}Y>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
 \toprule
 Note; review; claim & Changed by the contradiction phase & Left open or unreviewed \\
 \midrule
-\textbf{O1}, \S\ref{sec:f5}; 8/--/one report. A bounded rule with finite memory is biased for some centred noise
+\textbf{O1}, \S\ref{sec:f5}; 8/--/no count. A bounded rule with finite memory is biased for some centred noise
 law, or takes no step without noise. &
 The theorem stands; for bounded measurable rules it is Hoeffding's Theorem~2A \cite{hoeffding1977some} (small
 novelty). Two sentences refuted, removed (on the form of unbiased rules; ``the iterates settle only where the
@@ -77,7 +77,8 @@ taken from the theory notes of paper~S was not re-executed. \\\addlinespace[1.5p
 \textbf{T5}, \S\ref{sec:f3}; 13/5/17. Rare classes: thresholds, the scaling law for random arrivals, the collapse
 law, remedies. &
 No statement tagged \nat{p} found wrong. Ranking of the remedies rewritten (the order of ADOPT is first only as
-$\eta/\nu\to0$); ``collapse at $\kappa=2$'' withdrawn; the claim on AMSGrad lowered from \nat{d} to \nat{h} and
+$\eta/\nu\to0$, $\nu$ the mean count of the class per batch); ``collapse at $\kappa=2$'' withdrawn
+($\kappa=(1-\bt)/\nu$); the claim on AMSGrad lowered from \nat{d} to \nat{h} and
 \nat{n}; exponent for binomial counts corrected; scaling identity presented as known. Added: existence of a zero;
 the rest condition with all logits trained, which the one-logit tables do not describe. &
 Uniqueness of the zero. The editor's additions were read by the final checker only. Iteration simulated at one
@@ -117,9 +118,10 @@ the structure is \nat{p}, the law \nat{d}; $\bt=0$ gives the polar step only if 
 \item[H7] (A SAGA table inside Adam.) (i) Confirmed with changes: a floor of order $\eta^2$ and a linear rate
 along a slow cooldown are \nat{p} under the conditions of \S\ref{sec:f5}; exact proportionality open [T4].
 (ii) Second moment of raw gradients. Read off the table, it tends to the empirical Fisher diagonal once the table
-converges, and frozen at the start it makes the step SAGA in a fixed metric with a linear rate: \nat{p} if the
-table stores whole component gradients (ridge term included), \nat{d} otherwise [T4]. Built from raw minibatch gradients: \nat{n} only, linear
-convergence for $\bt>0$ on N2's instances, divergence on MNIST [N2,~N3].
+converges, and frozen at the start it makes the step SAGA in a fixed metric with a linear rate at batch one:
+\nat{p} if the table stores whole component gradients (ridge term included), \nat{d} otherwise [T4]. Built from raw
+minibatch gradients: \nat{n} only, linear convergence for $\bt>0$ at a small constant rate on N2's instances,
+divergence on MNIST [N2,~N3].
 \item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}: the constant is
 $C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps holds at a frozen probability: sign descent
 pushes down a class present in fewer than half of the batches, \nat{p} and published \cite{ax2609_37535}; that the probability
@@ -128,8 +130,9 @@ is driven to zero along the iterates is \nat{h} [O1].
 device [T2].
 \item[H10] (A potential when $\bo=\bt$.) Confirmed as stated, \nat{p} [T1]; its bound on $\abs m/\sqrt v$ is
 published [T2].
-\item[H11] (Random arrivals: a collapse faster than for periodic arrivals.) Confirmed with changes: \nat{p} with
-two-sided bounds and the exponent $\ell/(2\nu_P)$ of \S\ref{sec:f3}; the constant is \nat{d} [T5].
+\item[H11] (Random arrivals: a collapse faster than for periodic arrivals.) Confirmed with changes: \nat{p} for
+$\bo<\sqrt{\bt}$ below an integrability threshold, with two-sided bounds; in its exponent the mean count per batch
+becomes $-\ln P(K=0)$, $K$ the count (\S\ref{sec:f3}); the constant is \nat{d} [T5].
 \end{description}
 
 \paragraph{Limits of the process.} Such a review cannot certify four things. First, authors, referees, editors and
@@ -145,10 +148,10 @@ minutes (timestamps of the log).
 
 \paragraph{Reproducibility.} All paths are relative to the root of the repository. Notes:
 \nolinkurl{paper/adam/notes/} (theory notes \nolinkurl{t1_convergence.tex} to \nolinkurl{t6_matrix_family.tex} and
-\nolinkurl{o1_bounded_rules.tex}, which build from that folder and end with their review log; numerical notes
-\nolinkurl{n1_numerics.md}, \nolinkurl{n2_screening.md}, \nolinkurl{n3_mnist.md}; literature notes
-\nolinkurl{lit_*.md}; notes of the design panel and of the benchmark, \nolinkurl{design_*.md},
-\nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md}, \nolinkurl{bench_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
+\nolinkurl{o1_bounded_rules.tex}, which build from that folder; numerical notes \nolinkurl{n1_numerics.md} to
+\nolinkurl{n3_mnist.md}; each reviewed note ends with its review log; literature notes \nolinkurl{lit_*.md}; design
+panel and benchmark: \nolinkurl{design_*.md}, \nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md},
+\nolinkurl{bench_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
 checks of the theory notes and attackers' scripts in \nolinkurl{checks/}, numerical studies in
 \nolinkurl{experiments/}, the benchmark in \nolinkurl{bench/}). Result files: \nolinkurl{adam/results/}; the
 figure scripts of the report (\nolinkurl{paper/adam/report/figs/}) read these files. Log, brief and benchmark

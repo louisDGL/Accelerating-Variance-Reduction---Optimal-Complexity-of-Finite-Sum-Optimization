@@ -567,3 +567,50 @@ against the proceedings. None of these changes a number.
 **A3.5 One cell of the development gate (finding X1).** The gate cell that repeats the damping ablation with the
 stratified polar form at multiplier 40 was run across the change of `run.py` of 23:33: its tuned runs carry the
 multiplier, its default runs do not. Its default track is ignored; the decision of rule G3 did not use this cell.
+
+### Amendment 4 — 2026-12-23, 09:24 CET
+
+Written before any method of the second round exists. Nothing above is edited.
+
+**A4.1 The registered verdict stands.** The candidate frozen by Amendment 2, `wcs_polar_strat`, was run on the
+held-out datasets (stage A complete for 12 of 13 held-out datasets and for MNIST, stage B for 9 of 10 dense ones). By
+the criteria of Section 7 its claim of an improvement over the state of the art fails at stage A (several datasets
+with a ratio above 1.25 in passes, failures on protein, w8a and sensorless, not applicable to sparse data). This is
+the result of the registered experiment and it is reported as such whatever follows.
+
+**A4.2 Second round, at the user's request (23 Dec 2026, about 09:10).** The user asked to adapt the method until it
+gives better results on most of the datasets of the stage A table, and asked for a multi-agent workflow. From this
+amendment on, the 13 held-out datasets and MNIST are **development data** for every method designed after it
+("second-round methods"): their designers read the stored results and curves of all methods on these datasets and
+run on them freely. A number obtained by a second-round method on these datasets is a development result and is
+labelled so wherever it is printed. It is not held-out evidence.
+
+**A4.3 The goal, read operationally (fixed now).** Stage A setting: scaled track, `lam = 1/n`, `b = 128`, target
+`1e-6`, tuned track, ten reporting seeds, a method reaches with at least 6 of 10 seeds. A second-round method is
+**better on a dataset** when the median of its passes **plus its matrix passes** is strictly below the median passes
+of the best published method on that dataset (denominator (i) as stored; the matrix passes of the published method
+are not added, which is the reading least favourable to the second-round method). Where no published method
+reaches, reaching counts as better. Where the second-round method fails or cannot run, it is not better. news20
+counts as not better unless both sides are run. **"Most"** means at least 8 of the 14 datasets (13 held-out and
+MNIST). Printed next to this count, each as its own count and whatever it gives: the same against the published
+methods and the study baselines together; at the target `1e-9`; at `lam = 1e-2/n` (stage B); in seconds; and the
+full criteria of Section 7 with the four denominators of Amendment 3.
+
+**A4.4 Rules for a second-round method.** One method file; at most two tuned hyperparameters, with the box and the
+default rule declared before its first run through the driver; every other constant the same on all datasets; no
+branch on the name of a dataset (rules may depend on `n`, `d`, `K`, `b`, `lam`, the density of the data, and on
+statistics of the data whose cost is counted). `core.py`, `run.py`, the engine `_wcs.py` and the 37 method files stay
+as frozen: new code goes in new files. Development runs are made in private copies of the harness
+(`adam/tools/dev_copy.sh`) and are never benchmark cells. The final method enters `adam/bench/methods/` with the role
+`candidate`, and a later amendment records its hash, box and default rule before its first run through the driver.
+
+**A4.5 What a second-round claim may say.** On these datasets: "after adaptation on these datasets, better on k of
+14". A claim beyond them needs **fresh datasets**: a list of datasets never opened by the study, fixed by name and
+source before the final method is run on any of them, on which the frozen final method and all methods to beat are
+run with the same procedure. Until that is done, no sentence of the report presents a second-round result as a
+held-out result.
+
+**A4.6 Methods to beat found missing.** If the second round finds a published method that is absent from the
+roster and would be stronger than its best on some dataset (for instance Newton's method with an exact Hessian on
+the datasets with few features), it is added with the role `published`, checked against its source, run on every
+dataset, and counted in the denominators from then on.
