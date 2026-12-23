@@ -135,11 +135,40 @@ def choose(c, mem_mb):
     return [n["name"] for n in alln if n["name"] not in keep], alln
 
 
-def wait_for_slot(max_wait_min, name=None):
+def choose_relay(c, mem_mb):
+    """For a job that starts later (--after): every idle node that now keeps the job's cores and memory free (the
+    unloaded ones and the loaded ones with the margin), this machine excluded. Slurm picks among them when the job
+    starts; a short list chosen now could be busy hours later and leave the job waiting past its deadline."""
+    alln = nodes()
+    keep = {n["name"] for n in alln if n["ok"] and n["cpus"] >= c and n["free_mb"] >= mem_mb}
+    keep |= {n["name"] for n in shared_fit(alln, c, mem_mb)}
+    if not keep:
+        return None, alln
+    return [n["name"] for n in alln if n["name"] not in keep], alln
+
+
+def counted_jobs():
+    """Jobs that count against the cap: all but the few jobs of the relay that hosts the detached session
+    (names adam-orch-*: one runs at a time, the others wait for it)."""
+    return [j for j in my_jobs() if not j[1].startswith("adam-orch-")]
+
+
+def is_relay(args):
+    """True for one of the five jobs of the relay that hosts the detached session: name orch-K and the command
+    `bash paper/adam/process/ops/night/host.sh K`, K from 1 to 5. Nothing else gets the relay's treatment."""
+    name, cmd = args.name or "", [a for a in (args.cmd or []) if a != "--"]
+    return bool(re.fullmatch(r"orch-[1-5]", name)) and cmd == ["bash", "paper/adam/process/ops/night/host.sh", name[-1]]
+
+
+def wait_for_slot(max_wait_min, name=None, relay=False):
     t0 = time.time()
-    while len(my_jobs()) >= cap(name):
+    if relay:
+        if len([j for j in my_jobs() if j[1].startswith("adam-orch-")]) >= 5:
+            sys.exit("cluster.py: five relay jobs already exist; no more is submitted")
+        return
+    while len(counted_jobs()) >= cap(name):
         if time.time() - t0 > 60 * max_wait_min:
-            sys.exit(f"cluster.py: {len(my_jobs())} jobs of this account are queued or running (cap {cap(name)}); "
+            sys.exit(f"cluster.py: {len(counted_jobs())} jobs of this account are queued or running (cap {cap(name)}); "
                      f"waited {max_wait_min} min. Retry later or run a smaller check locally.")
         time.sleep(15 + 10 * random.random())
 
@@ -163,8 +192,14 @@ def build(args, kind):
         return close, left
 
     window()                             # refuse at once when closed; the figures are taken again after the wait
-    wait_for_slot(args.max_wait, args.name)
-    excl, alln = choose(c, 1000 * mem_gb)
+    relay = is_relay(args)
+    if (args.name or "").startswith("orch-") and not relay:
+        sys.exit("cluster.py: the names orch-* are kept for the five relay jobs (orch-1..5 running night/host.sh)")
+    wait_for_slot(args.max_wait, args.name, relay)
+    after = getattr(args, "after", None)
+    if after is not None and str(after) not in {j[0] for j in my_jobs()}:
+        sys.exit(f"cluster.py: --after {after}: no such job of this account in the queue")
+    excl, alln = choose_relay(c, 1000 * mem_gb) if after is not None else choose(c, 1000 * mem_gb)
     if excl is None:
         sys.exit(f"cluster.py: no idle unloaded node with {c} cores and {mem_gb} GB free, and no loaded idle node "
                  f"with {c + SHARED_MARGIN} spare cores; lower -c or retry later")
@@ -179,9 +214,16 @@ def build(args, kind):
     deadline = (close - datetime.timedelta(minutes=compute_window.MARGIN)).strftime("%Y-%m-%dT%H:%M:%S")
     cmd = " ".join(shlex.quote(a) for a in args.cmd)
     inner = f"cd {shlex.quote(ROOT)} && {ENV} nice -n 19 {cmd}"
+    if relay:
+        # exec: the hosting script itself is the batch process, so that it receives Slurm's SIGTERM (cancel, limit)
+        # and can stop what it started before Slurm's SIGKILL
+        inner = f"cd {shlex.quote(ROOT)} && exec env {ENV} nice -n 19 {cmd}"
     name = "adam-" + (args.name or "job")
     opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {minutes} --deadline={deadline} --job-name={shlex.quote(name)} "
             f"--exclude={','.join(excl)}")
+    if after is not None:
+        # a fixed relay: this job starts when job `after` has ended, whatever its end state; it resubmits nothing
+        opts += f" --dependency=afterany:{int(after)}"
     if kind == "run":
         return f"TZ=Europe/Paris srun --quiet {opts} bash -c {shlex.quote(inner)}"
     os.makedirs(LOGDIR, exist_ok=True)
@@ -201,6 +243,8 @@ def main():
         p.add_argument("-n", "--name", default=None)
         p.add_argument("--mem-gb", type=int, default=0)
         p.add_argument("--max-wait", type=float, default=30, help="minutes to wait for a free slot under the cap")
+        p.add_argument("--after", type=int, default=None,
+                       help="job id of this account: start only when that job has ended (fixed relay of jobs)")
         p.add_argument("cmd", nargs=argparse.REMAINDER)
     a = ap.parse_args()
     if a.what == "nodes":
@@ -216,7 +260,8 @@ def main():
             print(f"  loaded idle nodes that keep room for a {c}-core job with 16 GB: {len(shared_fit(ns, c, 16000))}")
         return
     if a.what == "status":
-        js = my_jobs(); print(f"{len(js)} jobs (cap {cap()})")
+        js = my_jobs(); nr = len([j for j in js if j[1].startswith("adam-orch-")])
+        print(f"{len(js) - nr} jobs (cap {cap()})" + (f", and {nr} relay jobs that host the detached session" if nr else ""))
         for j in js:
             print("  " + " ".join(j))
         return

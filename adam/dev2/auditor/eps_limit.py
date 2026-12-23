@@ -51,7 +51,9 @@ def main():
             for seed in [int(s) for s in args.seeds.split(",")]:
                 r = harness.execute(prob, mod, dict(cfg), seed, budget=args.passes, stop_gap=1e-6)
                 p = core.passes_to(r["_rec"].points, 1e-6, args.passes)
-                out.append("not reached (final gap %.2g)" % r["final_gap_full"] if p is None else "%.3f" % p)
+                fg = r["final_gap_full"]                    # a string when the gap is not finite (diverged run)
+                fg = "%.2g" % fg if isinstance(fg, float) else str(fg)
+                out.append("not reached (final gap %s, %s)" % (fg, r["status"][:8]) if p is None else "%.3f" % p)
             print(f"{ds:10s} {name:18s} lr {cfg['lr']:.5g} eps_rel {cfg.get('eps_rel', eps):.5g}: passes to 1e-6, seeds "
                   f"{args.seeds}: {', '.join(out)}", flush=True)
 

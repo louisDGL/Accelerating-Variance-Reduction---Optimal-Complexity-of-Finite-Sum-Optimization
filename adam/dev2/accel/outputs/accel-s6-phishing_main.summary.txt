@@ -1,0 +1,7 @@
+# phishing lam main: n = 11055, d = 68, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 30 configurations
+  base b1=.9                   best lr 3.8     passes 9.0/9.0    mean   9.0  (reaching lrs: 1.9:52.0 3.8:9.0 7.6:36.0 15.2:34.5) rst 0/0 bmean -/- s 0/0
+  anchor .85 boost             best lr 3.8     passes 39.0/39.0  mean  39.0  (reaching lrs: 1.9:64.0 3.8:39.0) rst 0/0 bmean -/- s 0/0
+  anchor .7 boost              best lr 15.2    passes 31.0/30.0  mean  30.5  (reaching lrs: 0.95:75.0 1.9:69.5 3.8:51.0 7.6:35.0 15.2:30.5) rst 0/0 bmean -/- s 0/0
+  anchor auto .85 boost        best lr 3.8     passes 7.5/9.0    mean   8.2  (reaching lrs: 0.95:47.5 1.9:21.0 3.8:8.2 7.6:20.5 15.2:37.5) rst th0.00,0.00,0.18,0.14,0.00,0.00,0.00/th0.00,0.00,0.17,0.09,0.00,0.00,0.00,0.29,0.00 bmean -/- s 0/0
+  anchor auto .9 boost         best lr 3.8     passes 7.5/9.0    mean   8.2  (reaching lrs: 3.8:8.2) rst th0.00,0.00,0.19,0.16,0.00,0.00,0.00/th0.00,0.00,0.18,0.10,0.00,0.00,0.00,0.31,0.00 bmean -/- s 0/0
+  anchor auto .7 boost         best lr 3.8     passes 7.5/9.0    mean   8.2  (reaching lrs: 0.95:57.0 1.9:31.5 3.8:8.2 7.6:22.5 15.2:20.5) rst th0.00,0.00,0.15,0.10,0.00,0.00,0.00/th0.00,0.00,0.14,0.06,0.00,0.00,0.00,0.22,0.00 bmean -/- s 0/0

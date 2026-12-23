@@ -1,0 +1,10 @@
+curv base b1=.9                | {} | {"lr":[LRS]}
+curv hb .97 coupled            | {"beta1":0.97,"couple":true} | {"lr":[LRS]}
+curv nag .97 coupled           | {"beta1":0.97,"couple":true,"nag":true} | {"lr":[LRS]}
+curv nag .98 coupled           | {"beta1":0.98,"couple":true,"nag":true} | {"lr":[LRS]}
+curv nag .99 coupled           | {"beta1":0.99,"couple":true,"nag":true} | {"lr":[LRS]}
+curv anchor .6                 | {"anchor":0.6} | {"lr":[LRS]}
+curv anchor .8                 | {"anchor":0.8} | {"lr":[LRS]}
+curv anchor .9                 | {"anchor":0.9} | {"lr":[LRS]}
+curv nag .97 anchor .6         | {"beta1":0.97,"couple":true,"nag":true,"anchor":0.6} | {"lr":[LRS]}
+curv hb .97 anchor .6          | {"beta1":0.97,"couple":true,"anchor":0.6} | {"lr":[LRS]}

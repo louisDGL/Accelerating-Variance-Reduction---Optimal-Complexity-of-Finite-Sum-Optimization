@@ -1,0 +1,8 @@
+# w8a lam main: n = 49749, d = 300, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 49 configurations
+  base b1=.9                   no lr reaches on both seeds; best final gap 5.3e-06/5.4e-06 at lr 0.015
+  anchor .5                    no lr reaches on both seeds; best final gap 1.3e-06/1.6e-06 at lr 0.03
+  anchor .7                    no lr reaches on both seeds; best final gap 1.4e-06/1.8e-06 at lr 0.03
+  anchor .85                   best lr 0.06    passes 71.0/91.0  mean  81.0  (reaching lrs: 0.06:81.0) rst None/None bmean -/- s 21/25
+  anchor .95                   no lr reaches on both seeds; best final gap 7.1e-05/7.3e-05 at lr 0.0075
+  anchor .7 b1=.5              no lr reaches on both seeds; best final gap 3.8e-06/1.8e-06 at lr 0.03
+  anchor .7 nag .9             no lr reaches on both seeds; best final gap 1.4e-06/1.7e-06 at lr 0.03

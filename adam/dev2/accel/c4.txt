@@ -1,0 +1,5 @@
+curv base b1=.9                | {} | {"lr":[LRS]}
+curv nag .97 coupled           | {"beta1":0.97,"couple":true,"nag":true} | {"lr":[LRS]}
+curv nest .5-.97 rst           | {"nag":true,"couple":true,"blaw":"nesterov","beta_max":0.97,"restart":"est","beta1":0.5} | {"lr":[LRS]}
+curv const .9 rst              | {"nag":true,"couple":true,"restart":"est"} | {"lr":[LRS]}
+curv hb .97 anchor .6          | {"beta1":0.97,"couple":true,"anchor":0.6} | {"lr":[LRS]}

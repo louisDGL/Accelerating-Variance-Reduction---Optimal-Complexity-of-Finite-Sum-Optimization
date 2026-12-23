@@ -1,0 +1,183 @@
+codrna exact Newton from 0: gaps 2.2e-01 5.7e-02 8.9e-03 4.2e-04 1.4e-06
+codrna     K=2 d=8 blocks=1 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+2.00=4.00 | to 1e-9: 2+2.00=4.00
+codrna     K=2 d=8 blocks=1 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 2+1.00=3.00 | to 1e-9: 4+1.00=5.00
+codrna     K=2 d=8 blocks=1 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+codrna     K=2 d=8 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50 | to 1e-9: 3+0.75=3.75 ; 3+0.75=3.75 ; 3+0.75=3.75
+codrna     K=2 d=8 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 2+0.12=2.12 ; 2+0.12=2.12 ; 2+0.12=2.12 | to 1e-9: 3+0.19=3.19 ; 3+0.19=3.19 ; 3+0.19=3.19
+codrna     K=2 d=8 blocks=1 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; 2+0.25=2.25 ; 2+0.25=2.25 | to 1e-9: 4+0.25=4.25 ; 4+0.25=4.25 ; 4+0.25=4.25
+codrna     K=2 d=8 blocks=1 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 2+2.00=4.00
+codrna     K=2 d=8 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 3+1.00=4.00
+codrna     K=2 d=8 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 1+1.00=2.00 ; 1+1.00=2.00 ; 1+1.00=2.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+codrna     K=2 d=8 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 1+0.25=1.25 ; 1+0.25=1.25 ; 2+0.50=2.50 | to 1e-9: 2+0.50=2.50 ; 2+0.50=2.50 ; 3+0.75=3.75
+codrna     K=2 d=8 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 2+0.12=2.12 ; 2+0.12=2.12 ; 2+0.12=2.12 | to 1e-9: 3+0.19=3.19 ; 3+0.19=3.19 ; 3+0.19=3.19
+codrna     K=2 d=8 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 1+0.25=1.25 ; 1+0.25=1.25 ; 2+0.25=2.25 | to 1e-9: 3+0.25=3.25 ; 3+0.25=3.25 ; 3+0.25=3.25
+codrna     K=2 d=8 blocks=1 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+2.00=4.00 | to 1e-9: 2+2.00=4.00
+codrna     K=2 d=8 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 2+1.00=3.00 | to 1e-9: 3+1.00=4.00
+codrna     K=2 d=8 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+codrna     K=2 d=8 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 1+0.25=1.25 ; 1+0.25=1.25 ; 2+0.50=2.50 | to 1e-9: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50
+codrna     K=2 d=8 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 2+0.12=2.12 ; 2+0.12=2.12 ; 2+0.12=2.12 | to 1e-9: 3+0.19=3.19 ; 3+0.19=3.19 ; 3+0.19=3.19
+codrna     K=2 d=8 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 1+0.25=1.25 ; 1+0.25=1.25 ; 2+0.25=2.25 | to 1e-9: 3+0.25=3.25 ; 3+0.25=3.25 ; 3+0.25=3.25
+ijcnn1 exact Newton from 0: gaps 1.8e-01 5.9e-02 1.4e-02 1.4e-03 1.9e-05
+ijcnn1     K=2 d=22 blocks=1 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+2.00=4.00 | to 1e-9: 3+3.00=6.00
+ijcnn1     K=2 d=22 blocks=1 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 2+1.00=3.00 | to 1e-9: 4+1.00=5.00
+ijcnn1     K=2 d=22 blocks=1 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 3+3.00=6.00 ; 3+3.00=6.00 ; 3+3.00=6.00
+ijcnn1     K=2 d=22 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50 | to 1e-9: 3+0.75=3.75 ; 3+0.75=3.75 ; 3+0.75=3.75
+ijcnn1     K=2 d=22 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 2+0.12=2.12 ; 2+0.13=2.13 ; 2+0.13=2.13 | to 1e-9: 4+0.25=4.25 ; 3+0.19=3.19 ; 3+0.19=3.19
+ijcnn1     K=2 d=22 blocks=1 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; 2+0.25=2.25 ; 2+0.25=2.25 | to 1e-9: 4+0.25=4.25 ; 5+0.25=5.25 ; 5+0.25=5.25
+ijcnn1     K=2 d=22 blocks=1 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 2+2.00=4.00
+ijcnn1     K=2 d=22 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 3+1.00=4.00
+ijcnn1     K=2 d=22 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 1+1.00=2.00 ; 1+1.00=2.00 ; 1+1.00=2.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+ijcnn1     K=2 d=22 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 1+0.25=1.25 ; 1+0.25=1.25 ; 1+0.25=1.25 | to 1e-9: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50
+ijcnn1     K=2 d=22 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 2+0.12=2.12 ; 2+0.13=2.13 ; 2+0.13=2.13 | to 1e-9: 3+0.19=3.19 ; 3+0.19=3.19 ; 3+0.19=3.19
+ijcnn1     K=2 d=22 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 1+0.25=1.25 ; 1+0.25=1.25 ; 1+0.25=1.25 | to 1e-9: 3+0.25=3.25 ; 3+0.25=3.25 ; 3+0.25=3.25
+ijcnn1     K=2 d=22 blocks=1 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 2+2.00=4.00
+ijcnn1     K=2 d=22 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 3+1.00=4.00
+ijcnn1     K=2 d=22 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 1+1.00=2.00 ; 1+1.00=2.00 ; 1+1.00=2.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+ijcnn1     K=2 d=22 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 1+0.25=1.25 ; 1+0.25=1.25 | to 1e-9: 3+0.75=3.75 ; 2+0.50=2.50 ; 2+0.50=2.50
+ijcnn1     K=2 d=22 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 2+0.12=2.12 ; 2+0.13=2.13 ; 2+0.13=2.13 | to 1e-9: 3+0.19=3.19 ; 3+0.19=3.19 ; 3+0.19=3.19
+ijcnn1     K=2 d=22 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; 1+0.25=1.25 ; 1+0.25=1.25 | to 1e-9: 3+0.25=3.25 ; 3+0.25=3.25 ; 3+0.25=3.25
+phishing exact Newton from 0: gaps 2.2e-01 7.6e-02 2.3e-02 5.4e-03 9.6e-04 1.8e-04 2.6e-05
+phishing   K=2 d=68 blocks=1 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 4+4.00=8.00 | to 1e-9: 5+5.00=10.00
+phishing   K=2 d=68 blocks=1 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 17+1.00=18.00 | to 1e-9: -
+phishing   K=2 d=68 blocks=1 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 4+4.00=8.00 ; 4+4.00=8.00 ; 4+4.00=8.00 | to 1e-9: 5+5.00=10.00 ; 5+5.00=10.00 ; 5+5.00=10.00
+phishing   K=2 d=68 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 4+1.00=5.00 ; 4+1.00=5.00 ; 4+1.00=5.00 | to 1e-9: 5+1.25=6.25 ; 6+1.50=7.50 ; 6+1.50=7.50
+phishing   K=2 d=68 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 4+0.25=4.25 ; 4+0.25=4.25 ; - | to 1e-9: 12+0.76=12.76 ; 24+1.50=25.50 ; -
+phishing   K=2 d=68 blocks=1 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 18+0.25=18.25 ; 19+0.25=19.25 ; 15+0.25=15.25 | to 1e-9: - ; - ; -
+phishing   K=2 d=68 blocks=1 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+2.00=4.00 | to 1e-9: 3+3.00=6.00
+phishing   K=2 d=68 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 2+1.00=3.00 | to 1e-9: 5+1.00=6.00
+phishing   K=2 d=68 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 3+3.00=6.00 ; 3+3.00=6.00 ; 3+3.00=6.00
+phishing   K=2 d=68 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50 | to 1e-9: 4+1.01=5.01 ; 4+1.00=5.00 ; 3+0.75=3.75
+phishing   K=2 d=68 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 13+0.82=13.82 ; 3+0.19=3.19 ; 15+0.94=15.94 | to 1e-9: - ; 26+1.63=27.63 ; -
+phishing   K=2 d=68 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 3+0.25=3.25 ; 2+0.25=2.25 ; 2+0.25=2.25 | to 1e-9: 8+0.25=8.25 ; 4+0.25=4.25 ; 6+0.25=6.25
+phishing   K=2 d=68 blocks=1 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 2+2.00=4.00
+phishing   K=2 d=68 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+1.00=2.00 | to 1e-9: 4+1.00=5.00
+phishing   K=2 d=68 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 1+1.00=2.00 ; 1+1.00=2.00 ; 1+1.00=2.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+phishing   K=2 d=68 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 3+0.75=3.75 ; 2+0.50=2.50 | to 1e-9: 4+1.01=5.01 ; 5+1.25=6.25 ; 4+1.00=5.00
+phishing   K=2 d=68 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 5+0.32=5.32 ; 3+0.19=3.19 ; - | to 1e-9: 13+0.82=13.82 ; 24+1.50=25.50 ; -
+phishing   K=2 d=68 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; - ; - | to 1e-9: 6+0.25=6.25 ; - ; -
+mushrooms exact Newton from 0: gaps 1.9e-01 6.2e-02 2.2e-02 7.7e-03 2.6e-03 7.8e-04 2.0e-04 2.9e-05
+mushrooms  K=2 d=112 blocks=1 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 4+4.00=8.00 | to 1e-9: 5+5.00=10.00
+mushrooms  K=2 d=112 blocks=1 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 22+1.00=23.00 | to 1e-9: -
+mushrooms  K=2 d=112 blocks=1 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 4+4.00=8.00 ; 4+4.00=8.00 ; 4+4.00=8.00 | to 1e-9: 5+5.00=10.00 ; 5+5.00=10.00 ; 5+5.00=10.00
+mushrooms  K=2 d=112 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 4+1.00=5.00 ; 4+1.00=5.00 ; 4+0.99=4.99 | to 1e-9: 5+1.25=6.25 ; 5+1.25=6.25 ; 5+1.25=6.25
+mushrooms  K=2 d=112 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 5+0.31=5.31 ; 5+0.31=5.31 ; 4+0.25=4.25 | to 1e-9: 8+0.49=8.49 ; 11+0.68=11.68 ; 9+0.56=9.56
+mushrooms  K=2 d=112 blocks=1 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 23+0.25=23.25 ; 22+0.25=22.25 ; 23+0.25=23.25 | to 1e-9: - ; - ; -
+mushrooms  K=2 d=112 blocks=1 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 5+5.00=10.00 | to 1e-9: 7+7.00=14.00
+mushrooms  K=2 d=112 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+mushrooms  K=2 d=112 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 5+5.00=10.00 ; 5+5.00=10.00 ; 5+5.00=10.00 | to 1e-9: 7+7.00=14.00 ; 7+7.00=14.00 ; 7+7.00=14.00
+mushrooms  K=2 d=112 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 5+1.23=6.23 ; 5+1.25=6.25 ; 5+1.25=6.25 | to 1e-9: 7+1.73=8.73 ; 7+1.75=8.75 ; 7+1.76=8.76
+mushrooms  K=2 d=112 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 5+0.32=5.32 ; 8+0.50=8.50 ; 5+0.32=5.32 | to 1e-9: 10+0.62=10.62 ; 12+0.74=12.74 ; 9+0.57=9.57
+mushrooms  K=2 d=112 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+mushrooms  K=2 d=112 blocks=1 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 5+5.00=10.00 | to 1e-9: 8+8.00=16.00
+mushrooms  K=2 d=112 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+mushrooms  K=2 d=112 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 5+5.00=10.00 ; 5+5.00=10.00 ; 5+5.00=10.00 | to 1e-9: 8+8.00=16.00 ; 8+8.00=16.00 ; 8+8.00=16.00
+mushrooms  K=2 d=112 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 5+1.24=6.24 ; 5+1.26=6.26 ; 5+1.25=6.25 | to 1e-9: 8+1.99=9.99 ; 8+2.01=10.01 ; 7+1.75=8.75
+mushrooms  K=2 d=112 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 5+0.32=5.32 ; 9+0.55=9.55 ; 6+0.38=6.38 | to 1e-9: 10+0.62=10.62 ; 11+0.67=11.67 ; 10+0.62=10.62
+mushrooms  K=2 d=112 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+seismic exact Newton from 0: gaps 1.7e-01 6.8e-02 3.2e-02 1.5e-02 5.1e-03 7.2e-04 1.7e-05
+seismic    K=3 d=50 blocks=3 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+6.00=8.00 | to 1e-9: 3+9.00=12.00
+seismic    K=3 d=50 blocks=3 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 3+3.00=6.00 | to 1e-9: 6+3.00=9.00
+seismic    K=3 d=50 blocks=3 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 4+4.00=8.00 ; 4+4.00=8.00 ; 4+4.01=8.01
+seismic    K=3 d=50 blocks=3 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 3+0.75=3.75 ; 3+0.75=3.75 ; 3+0.75=3.75 | to 1e-9: 6+1.50=7.50 ; 6+1.50=7.50 ; 6+1.50=7.50
+seismic    K=3 d=50 blocks=3 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 19+1.19=20.19 ; 13+0.81=13.81 ; 7+0.44=7.44 | to 1e-9: 27+1.69=28.69 ; 20+1.25=21.25 ; 13+0.81=13.81
+seismic    K=3 d=50 blocks=3 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 4+0.25=4.25 ; 4+0.25=4.25 ; 4+0.25=4.25 | to 1e-9: 8+0.25=8.25 ; 9+0.25=9.25 ; 8+0.25=8.25
+seismic    K=3 d=50 blocks=3 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+6.00=8.00 | to 1e-9: 2+6.00=8.00
+seismic    K=3 d=50 blocks=3 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 2+3.00=5.00 | to 1e-9: 4+3.00=7.00
+seismic    K=3 d=50 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 3+3.00=6.00 ; 4+4.00=8.00 ; 3+3.00=6.00
+seismic    K=3 d=50 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 3+0.75=3.75 ; 3+0.75=3.75 ; 3+0.75=3.75 | to 1e-9: 5+1.25=6.25 ; 6+1.50=7.50 ; 5+1.25=6.25
+seismic    K=3 d=50 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 20+1.25=21.25 ; 6+0.38=6.38 ; 7+0.44=7.44 | to 1e-9: 28+1.75=29.75 ; 16+1.00=17.00 ; 13+0.81=13.81
+seismic    K=3 d=50 blocks=3 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 4+0.25=4.25 ; 6+0.25=6.25 ; 3+0.25=3.25 | to 1e-9: 12+0.25=12.25 ; 17+0.25=17.25 ; 8+0.25=8.25
+seismic    K=3 d=50 blocks=3 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+6.00=8.00 | to 1e-9: 3+9.00=12.00
+seismic    K=3 d=50 blocks=3 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 3+3.00=6.00 | to 1e-9: 7+3.00=10.00
+seismic    K=3 d=50 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 3+3.00=6.00 ; 4+4.00=8.00 ; 4+4.01=8.01
+seismic    K=3 d=50 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 3+0.75=3.75 ; 3+0.75=3.75 ; 3+0.75=3.75 | to 1e-9: 6+1.50=7.50 ; 5+1.25=6.25 ; 6+1.50=7.50
+seismic    K=3 d=50 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 6+0.38=6.38 ; 7+0.44=7.44 ; 6+0.38=6.38 | to 1e-9: 24+1.50=25.50 ; 18+1.13=19.13 ; 15+0.94=15.94
+seismic    K=3 d=50 blocks=3 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 3+0.25=3.25 ; 4+0.25=4.25 ; 4+0.25=4.25 | to 1e-9: 9+0.25=9.25 ; 9+0.25=9.25 ; 10+0.25=10.25
+connect4 exact Newton from 0: gaps 5.2e-02 4.0e-03 6.7e-05
+connect4   K=3 d=126 blocks=3 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 2+6.00=8.00 | to 1e-9: 3+9.00=12.00
+connect4   K=3 d=126 blocks=3 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 2+3.00=5.00 | to 1e-9: 5+3.00=8.00
+connect4   K=3 d=126 blocks=3 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00 | to 1e-9: 3+3.00=6.00 ; 3+3.00=6.00 ; 3+3.00=6.00
+connect4   K=3 d=126 blocks=3 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50 | to 1e-9: 4+1.00=5.00 ; 4+1.00=5.00 ; 4+1.00=5.00
+connect4   K=3 d=126 blocks=3 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 5+0.31=5.31 ; 4+0.25=4.25 ; 3+0.19=3.19 | to 1e-9: 8+0.50=8.50 ; 6+0.38=6.38 ; 9+0.56=9.56
+connect4   K=3 d=126 blocks=3 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; 3+0.25=3.25 ; 2+0.25=2.25 | to 1e-9: 5+0.25=5.25 ; 6+0.25=6.25 ; 5+0.25=5.25
+connect4   K=3 d=126 blocks=3 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 2+6.00=8.00
+connect4   K=3 d=126 blocks=3 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 3+3.00=6.00
+connect4   K=3 d=126 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 1+1.00=2.00 ; 1+1.00=2.00 ; 1+1.00=2.00 | to 1e-9: 3+3.00=6.00 ; 3+3.00=6.00 ; 3+3.00=6.00
+connect4   K=3 d=126 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 3+0.75=3.75 ; 2+0.50=2.50 ; 2+0.50=2.50 | to 1e-9: 5+1.25=6.25 ; 3+0.75=3.75 ; 3+0.75=3.75
+connect4   K=3 d=126 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 4+0.25=4.25 ; - ; 3+0.19=3.19 | to 1e-9: 8+0.50=8.50 ; - ; 10+0.63=10.63
+connect4   K=3 d=126 blocks=3 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; 2+0.25=2.25 ; 2+0.25=2.25 | to 1e-9: 8+0.25=8.25 ; 4+0.25=4.25 ; 4+0.25=4.25
+connect4   K=3 d=126 blocks=3 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 2+6.00=8.00
+connect4   K=3 d=126 blocks=3 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 3+3.00=6.00
+connect4   K=3 d=126 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 1+1.00=2.00 ; 1+1.00=2.00 ; 1+1.00=2.00 | to 1e-9: 2+2.00=4.00 ; 2+2.00=4.00 ; 2+2.00=4.00
+connect4   K=3 d=126 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 2+0.50=2.50 ; 2+0.50=2.50 ; 2+0.50=2.50 | to 1e-9: 4+1.00=5.00 ; 3+0.75=3.75 ; 3+0.75=3.75
+connect4   K=3 d=126 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: 3+0.19=3.19 ; 3+0.19=3.19 ; 3+0.19=3.19 | to 1e-9: 6+0.37=6.37 ; 5+0.31=5.31 ; 9+0.56=9.56
+connect4   K=3 d=126 blocks=3 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: 2+0.25=2.25 ; 3+0.25=3.25 ; 2+0.25=2.25 | to 1e-9: 7+0.25=7.25 ; 12+0.25=12.25 ; 4+0.25=4.25
+shuttle exact Newton from 0: gaps 1.7e-01 1.3e-01 4.0e-02 3.7e-02 3.5e-02 3.5e-02 2.6e-02 2.4e-02 1.8e-02 1.6e-02 1.5e-02 1.2e-02 8.2e-03 7.4e-03 7.1e-03 6.0e-03 5.7e-03 5.0e-03 4.1e-03 2.9e-03 2.7e-03 1.8e-03 6.7e-04 3.7e-04 3.0e-04 6.8e-05
+shuttle    K=7 d=9 blocks=21 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: - | to 1e-9: -
+shuttle    K=7 d=9 blocks=21 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+shuttle    K=7 d=9 blocks=21 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: - | to 1e-9: -
+shuttle    K=7 d=9 blocks=21 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+shuttle    K=7 d=9 blocks=21 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: - | to 1e-9: -
+shuttle    K=7 d=9 blocks=21 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+shuttle    K=7 d=9 blocks=21 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+shuttle    K=7 d=9 blocks=21 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: - | to 1e-9: -
+sensorless K=11 d=48 blocks=55 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+sensorless K=11 d=48 blocks=55 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: - | to 1e-9: -
+sensorless K=11 d=48 blocks=55 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+sensorless K=11 d=48 blocks=55 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+sensorless K=11 d=48 blocks=55 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein exact Newton from 0: gaps 8.6e-02 7.4e-03 5.2e-04 1.5e-04 4.4e-05
+protein    K=3 d=356 blocks=3 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 5+15.00=20.00 | to 1e-9: 7+21.00=28.00
+protein    K=3 d=356 blocks=3 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+protein    K=3 d=356 blocks=3 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 2+6.00=8.00
+protein    K=3 d=356 blocks=3 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 3+3.00=6.00
+protein    K=3 d=356 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 2+6.00=8.00
+protein    K=3 d=356 blocks=3 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: 1+3.00=4.00 | to 1e-9: 3+3.00=6.00
+protein    K=3 d=356 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+protein    K=3 d=356 blocks=3 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+w8a exact Newton from 0: gaps 3.5e-01 1.8e-01 9.0e-02 4.1e-02 1.7e-02 5.6e-03 1.6e-03 4.6e-04 1.2e-04 1.8e-05
+w8a        K=2 d=300 blocks=1 start path  gap0 1.000e-03 | exact   phi exact  | to 1e-6: 4+4.00=8.00 | to 1e-9: 6+6.00=12.00
+w8a        K=2 d=300 blocks=1 start path  gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+w8a        K=2 d=300 blocks=1 start path  gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 4+4.00=8.00 ; 4+4.00=8.00 ; 4+4.00=8.00 | to 1e-9: 6+6.00=12.00 ; 6+6.00=12.00 ; 6+6.00=12.00
+w8a        K=2 d=300 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 9+2.25=11.25 ; - ; 7+1.75=8.75 | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start path  gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start path  gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start rand0 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 4+4.00=8.00 | to 1e-9: 8+8.00=16.00
+w8a        K=2 d=300 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+w8a        K=2 d=300 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 4+4.00=8.00 ; 4+4.00=8.00 ; 4+4.00=8.00 | to 1e-9: 8+8.00=16.00 ; 8+8.00=16.00 ; 8+8.00=16.00
+w8a        K=2 d=300 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 11+2.75=13.75 ; 15+3.75=18.75 ; - | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start rand0 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start rand0 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start rand1 gap0 1.000e-03 | exact   phi exact  | to 1e-6: 6+6.00=12.00 | to 1e-9: 9+9.00=18.00
+w8a        K=2 d=300 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi exact  | to 1e-6: - | to 1e-9: -
+w8a        K=2 d=300 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 1.0    | to 1e-6: 6+6.00=12.00 ; 6+6.00=12.00 ; 6+6.00=12.00 | to 1e-9: 9+9.00=18.00 ; 9+9.00=18.00 ; 9+9.00=18.00
+w8a        K=2 d=300 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.25   | to 1e-6: 18+4.51=22.51 ; - ; 12+3.00=15.00 | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start rand1 gap0 1.000e-03 | sampled phi 0.0625 | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -
+w8a        K=2 d=300 blocks=1 start rand1 gap0 1.000e-03 | frozen  phi 0.25   | to 1e-6: - ; - ; - | to 1e-9: - ; - ; -

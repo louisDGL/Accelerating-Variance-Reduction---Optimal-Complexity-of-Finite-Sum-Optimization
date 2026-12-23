@@ -1,0 +1,19 @@
+# phishing lam ill: n = 11055, d = 68, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 126 configurations
+  base b1=.9                   best lr 0.8     passes 9.0/10.0   mean   9.5  (reaching lrs: 0.8:9.5) rst None/None bmean -/- s 0/0
+  base b1=.5                   best lr 0.8     passes 87.0/97.0  mean  92.0  (reaching lrs: 0.8:92.0) rst None/None bmean -/- s 1/1
+  nag const .9                 no lr reaches on both seeds; best final gap 1.1e-06/6.8e-07 at lr 0.8; one seed reaches at lr 0.8
+  hb const .97                 no lr reaches on both seeds; best final gap 2.0e-03/1.5e-03 at lr 0.05
+  nag const .95                no lr reaches on both seeds; best final gap 2.1e-06/2.8e-06 at lr 0.2
+  nag const .97                no lr reaches on both seeds; best final gap 1.3e-04/7.7e-05 at lr 0.05
+  nag const .99                no lr reaches on both seeds; best final gap 1.8e+00/1.6e+01 at lr 0.05
+  nag nest max.99 rst est      best lr 0.2     passes 16.0/17.0  mean  16.5  (reaching lrs: 0.2:16.5) rst 133/132 bmean 0.935/0.934 s 0/0
+  nag nest max.97 rst est      best lr 0.2     passes 20.0/18.0  mean  19.0  (reaching lrs: 0.2:19.0) rst 166/139 bmean 0.934/0.934 s 0/0
+  nag nest max.99 rst sag      no lr reaches on both seeds; best final gap 2.8e+00/2.2e+00 at lr 0.1
+  nag nest max.99 no rst       no lr reaches on both seeds; best final gap 2.8e+00/2.2e+00 at lr 0.1
+  nag nest max pass rst est    best lr 0.2     passes 16.0/17.0  mean  16.5  (reaching lrs: 0.2:16.5) rst 133/132 bmean 0.935/0.934 s 0/0
+  anchor .3 b1=.9              best lr 0.8     passes 12.0/12.0  mean  12.0  (reaching lrs: 0.8:12.0) rst None/None bmean -/- s 0/0
+  anchor .6 b1=.9              best lr 0.4     passes 16.0/18.0  mean  17.0  (reaching lrs: 0.4:17.0) rst None/None bmean -/- s 0/0
+  nag .97 anchor .5            no lr reaches on both seeds; best final gap 6.9e-04/2.6e-01 at lr 0.05
+  catalyst 3                   best lr 0.8     passes 9.0/10.0   mean   9.5  (reaching lrs: 0.8:9.5) rst None/None bmean -/- s 0/0
+  catalyst 10                  best lr 0.8     passes 9.0/10.0   mean   9.5  (reaching lrs: 0.8:9.5) rst None/None bmean -/- s 0/0
+  catalyst 30                  best lr 0.8     passes 9.0/10.0   mean   9.5  (reaching lrs: 0.8:9.5) rst None/None bmean -/- s 0/0

@@ -1,0 +1,6 @@
+base b1=.9                     | {} | {"lr":[LRS],"eps_rel":EPS}
+pjump .3 rst                   | {"pjump":0.3} | {"lr":[LRS],"eps_rel":EPS}
+pjump .6 rst                   | {"pjump":0.6} | {"lr":[LRS],"eps_rel":EPS}
+pjump 1 rst                    | {"pjump":1.0} | {"lr":[LRS],"eps_rel":EPS}
+pjump 2 rst                    | {"pjump":2.0} | {"lr":[LRS],"eps_rel":EPS}
+pjump .6 no rst                | {"pjump":0.6,"pjump_restart":false} | {"lr":[LRS],"eps_rel":EPS}

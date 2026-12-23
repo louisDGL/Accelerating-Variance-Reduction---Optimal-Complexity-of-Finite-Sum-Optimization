@@ -1,0 +1,307 @@
+[
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.95
+},
+"tag": "v1",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.13,
+"_rows_mult": 2.0
+},
+"tag": "rm2",
+"seeds": [
+4,
+5,
+6,
+7
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.1091,
+"_rows_mult": 2.0
+},
+"tag": "rm2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.1542,
+"_rows_mult": 2.0
+},
+"tag": "rm2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.03856,
+"_rows_mult": 2.0
+},
+"tag": "rm2",
+"seeds": [
+0,
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.03856,
+"_rows_mult": 4.0
+},
+"tag": "rm4",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.04585,
+"_rows_mult": 2.0
+},
+"tag": "rm2",
+"seeds": [
+0,
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.04585,
+"_rows_mult": 4.0
+},
+"tag": "rm4",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.05453,
+"_rows_mult": 2.0
+},
+"tag": "rm2",
+"seeds": [
+0,
+1,
+2,
+3,
+4,
+5
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.05453,
+"_rows_mult": 4.0
+},
+"tag": "rm4",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.03856
+},
+"tag": "rm8",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.05453
+},
+"tag": "rm8",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.06484
+},
+"tag": "rm8",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.0917,
+"_imp_share": 0.0
+},
+"tag": "imp0",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.0917
+},
+"tag": "v1",
+"seeds": [
+2,
+3
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.04585,
+"_imp_share": 0.0
+},
+"tag": "imp0",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.04585
+},
+"tag": "v1",
+"seeds": [
+2,
+3
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.05453,
+"_imp_share": 0.0
+},
+"tag": "imp0",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.05453
+},
+"tag": "v1",
+"seeds": [
+2,
+3
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.01621,
+"_imp_share": 0.0
+},
+"tag": "imp0",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.01621
+},
+"tag": "v1",
+"seeds": [
+2,
+3
+]
+}
+]

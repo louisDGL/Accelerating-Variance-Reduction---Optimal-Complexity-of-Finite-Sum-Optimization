@@ -1,0 +1,12 @@
+k.01-base        | {"rank":10,"source":"ritz","kappa":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-gcut2       | {"rank":10,"source":"ritz","kappa":0.01,"gcut":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-gate3       | {"rank":10,"source":"ritz","kappa":0.01,"gate":3.0} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-gate3-gcut2 | {"rank":10,"source":"ritz","kappa":0.01,"gate":3.0,"gcut":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-lag2        | {"rank":10,"source":"ritz","kappa":0.01,"lag":2} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-lag3-gate3  | {"rank":10,"source":"ritz","kappa":0.01,"lag":3,"gate":3.0} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-guard       | {"rank":10,"source":"ritz","kappa":0.01,"guard":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-guard-gate  | {"rank":10,"source":"ritz","kappa":0.01,"guard":1.0,"gate":3.0,"gcut":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-b10-gate    | {"rank":10,"source":"ritz","kappa":0.01,"max_boost":10.0,"gate":3.0,"gcut":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-b30-all     | {"rank":10,"source":"ritz","kappa":0.01,"max_boost":30.0,"gate":3.0,"gcut":0.01,"lag":2,"guard":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+k.01-r3-gate     | {"rank":3,"source":"ritz","kappa":0.01,"gate":3.0,"gcut":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+k.003-base       | {"rank":10,"source":"ritz","kappa":0.003} | {"lr":[0.8],"eps_rel":[16.0]}

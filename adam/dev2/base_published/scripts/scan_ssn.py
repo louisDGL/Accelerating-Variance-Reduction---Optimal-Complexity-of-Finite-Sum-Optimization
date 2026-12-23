@@ -42,16 +42,20 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--datasets"); ap.add_argument("--methods"); ap.add_argument("--cs", default="")
     ap.add_argument("--seeds", default="0,1"); ap.add_argument("--points", action="store_true")
-    ap.add_argument("--key", default="c")
+    ap.add_argument("--key", default="c"); ap.add_argument("--grid", default="")
     a = ap.parse_args()
     job_points = a.points
     jobs = []
     for ds in a.datasets.split(","):
         for m in a.methods.split(","):
-            cs = [None] if not a.cs else [float(x) for x in a.cs.split(",")]
-            for c in cs:
+            if a.grid:
+                cfgs = json.loads(a.grid)
+            else:
+                cs = [None] if not a.cs else [float(x) for x in a.cs.split(",")]
+                cfgs = [{} if c is None else {a.key: c} for c in cs]
+            for cfg in cfgs:
                 for s in a.seeds.split(","):
-                    jobs.append((ds, m, {} if c is None else {a.key: c}, int(s)))
+                    jobs.append((ds, m, cfg, int(s)))
     # biggest datasets first
     w = len(os.sched_getaffinity(0))
     print(f"{len(jobs)} runs on {w} workers", flush=True)

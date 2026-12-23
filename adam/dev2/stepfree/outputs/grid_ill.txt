@@ -1,0 +1,15 @@
+# seeds [0, 1, 2, 3], budget 60, lam ill, target 1e-06; passes + matrix passes per seed; one run per (cfg, seed)
+mushrooms  auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 15.0/16.0/22.0/16.0 gap 9.7e-07/8.6e-07/7.6e-07/8.6e-07 s 0.2/0.2/0.3/0.2
+mushrooms  visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes 25.0/25.0/27.0/25.0 gap 6.2e-07/6.7e-07/9.8e-07/8.9e-07 s 0.2/0.2/0.2/0.2
+phishing   auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 30.0/55.0/48.0/18.0 gap 9.9e-07/9.8e-07/9.8e-07/8.7e-07 s 0.5/1.0/0.9/0.3
+phishing   visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes -/-/-/-        gap 6.7e-06/6.5e-06/6.5e-06/6.4e-06 s 0.6/0.6/0.6/0.6
+codrna     auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 5.0/5.5/5.5/5.0 gap 5.3e-07/1.5e-07/4.5e-07/1.2e-07 s 0.4/0.5/0.5/0.4
+codrna     visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes 29.0/29.0/29.0/29.0 gap 9.3e-07/9.4e-07/9.0e-07/9.4e-07 s 1.3/1.2/1.3/1.3
+ijcnn1     auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 4.5/4.5/4.5/4.5 gap 8.1e-07/7.8e-07/8.8e-07/7.1e-07 s 0.3/0.3/0.3/0.3
+ijcnn1     visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes 4.5/4.5/4.5/3.5 gap 4.9e-08/6.2e-08/4.6e-08/7.4e-07 s 0.2/0.2/0.2/0.1
+seismic    auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 10.0/10.0/10.0/10.0 gap 5.5e-07/6.2e-07/7.3e-07/6.7e-07 s 1.4/1.4/1.4/1.4
+seismic    visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes 27.0/27.0/27.0/27.0 gap 7.7e-07/8.0e-07/7.7e-07/7.7e-07 s 2.1/2.1/2.1/2.0
+connect4   auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 6.0/6.0/6.0/6.0 gap 7.5e-07/8.6e-07/7.6e-07/6.5e-07 s 0.9/0.9/0.9/0.9
+connect4   visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes -/-/-/-        gap 4.0e-03/2.8e-03/3.6e-03/6.9e-03 s 3.2/2.0/3.3/2.2
+rcv1       auto           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes -/-/-/-        gap 3.5e-05/3.4e-05/3.5e-05/3.2e-05 s 39.3/36.5/39.4/38.9
+rcv1       visit_dflt     {"eps_rel": 1, "lr": 0.4}                      passes -/-/-/-        gap 1.5e-03/7.4e-04/7.4e-04/1.6e-03 s 25.8/25.4/24.7/16.7

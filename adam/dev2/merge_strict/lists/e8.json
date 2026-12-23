@@ -1,0 +1,387 @@
+[
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.2594,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3084,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3668,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.4362,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.5187,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.005,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.01,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.02,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.04,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.08,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.1,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.2,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.4,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.8,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.4,
+"eps_rel": 4.0
+},
+"tag": "ill-fisher-eps4",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.8,
+"eps_rel": 4.0
+},
+"tag": "ill-fisher-eps4",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "adam_visit",
+"cfg": {
+"lr": 1.6,
+"eps_rel": 4.0
+},
+"tag": "ill-fisher-eps4",
+"lam": "ill"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.2594,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3084,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3668,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.4362,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.5187,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.005,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.01,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.02,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.04,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.08,
+"_second": "curv",
+"_expo": 1.0
+},
+"tag": "ill-curv-p1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.1,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.2,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.4,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.8,
+"eps_rel": 1.0
+},
+"tag": "ill-fisher-eps1",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.4,
+"eps_rel": 4.0
+},
+"tag": "ill-fisher-eps4",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.8,
+"eps_rel": 4.0
+},
+"tag": "ill-fisher-eps4",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 1.6,
+"eps_rel": 4.0
+},
+"tag": "ill-fisher-eps4",
+"lam": "ill"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.2594,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3084,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3668,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.4362,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.5187,
+"eps_rel": 1.0
+},
+"tag": "eps1"
+}
+]

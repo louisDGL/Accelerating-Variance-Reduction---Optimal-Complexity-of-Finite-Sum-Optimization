@@ -1,0 +1,28 @@
+seismic {"rho":0.0337,"lr":1.76,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 5.57 = 5.5+0.07  1.3s
+seismic {"rho":0.0337,"lr":1.76,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 5.07 = 5.0+0.07  1.2s
+connect4 {"rho":0.763,"lr":0.44,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 4.66 = 4.5+0.16  1.8s
+connect4 {"rho":0.763,"lr":0.44,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 4.66 = 4.5+0.16  1.8s
+mushrooms {"rho":0.16,"lr":0.44,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 10.16 = 9.0+1.14  0.2s
+mushrooms {"rho":0.16,"lr":0.44,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 11.26 = 10.0+1.25  0.2s
+phishing {"rho":0.0025,"lr":0.7,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 7.08 = 6.5+0.57  0.3s
+phishing {"rho":0.0025,"lr":0.7,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 7.08 = 6.5+0.57  0.3s
+ijcnn1 {"rho":0.0019,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 2.57 = 2.5+0.07  0.2s
+ijcnn1 {"rho":0.0019,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 2.57 = 2.5+0.07  0.2s
+codrna {"rho":0.000186,"lr":0.278,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 2.56 = 2.5+0.06  0.2s
+codrna {"rho":0.000186,"lr":0.278,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 2.56 = 2.5+0.06  0.3s
+shuttle {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 6.07 = 6.0+0.07  1.2s
+shuttle {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 6.07 = 6.0+0.07  1.4s
+protein {"rho":0.000186,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 12.57 = 11.0+1.56  2.8s
+protein {"rho":0.000186,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 12.57 = 11.0+1.56  2.7s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 0: 18.10 = 17.0+1.10  6.2s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0,"_est":"zero"} seed 1: 18.10 = 17.0+1.10  6.2s
+w8a {"rho":0.002,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: no (final 4.5e-02, min 3.6e-04, passes 40.0, matrix 2.46)  13.0s
+w8a {"rho":0.002,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: no (final 2.8e-03, min 2.8e-04, passes 40.0, matrix 2.46)  13.2s
+w8a {"rho":0.0155,"lr":0.5,"_vlaw":true,"_dfloor":0} seed 0: 29.74 = 28.0+1.74  10.2s
+w8a {"rho":0.0155,"lr":0.5,"_vlaw":true,"_dfloor":0} seed 1: no (final 2.1e-04, min 3.5e-06, passes 40.0, matrix 2.46)  13.0s
+w8a {"rho":0.005,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: no (final 1.3e-04, min 1.2e-06, passes 40.0, matrix 2.46)  14.8s
+w8a {"rho":0.005,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: no (final 5.7e-04, min 6.7e-06, passes 40.0, matrix 2.46)  14.8s
+protein {"rho":0.002,"lr":0.7,"_vlaw":true,"_dfloor":0} seed 0: 12.54 = 11.0+1.54  2.5s
+protein {"rho":0.002,"lr":0.7,"_vlaw":true,"_dfloor":0} seed 1: 12.54 = 11.0+1.54  2.5s
+protein {"rho":0.002,"lr":0.7,"_dfloor":0} seed 0: 12.52 = 11.0+1.52  2.5s
+protein {"rho":0.002,"lr":0.7,"_dfloor":0} seed 1: 11.43 = 10.0+1.43  2.3s

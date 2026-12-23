@@ -1,0 +1,10 @@
+base b1=.9                     | {} | {"lr":[LRS],"eps_rel":EPS}
+kat .5 th2 .5                  | {"kat":0.5} | {"lr":[LRS],"eps_rel":EPS}
+kat .25 th2 .5                 | {"kat":0.25} | {"lr":[LRS],"eps_rel":EPS}
+kat .1 th2 .5                  | {"kat":0.1} | {"lr":[LRS],"eps_rel":EPS}
+kat .05 th2 .5                 | {"kat":0.05} | {"lr":[LRS],"eps_rel":EPS}
+kat .25 th2 .5 b1=0            | {"kat":0.25,"beta1":0.0} | {"lr":[LRS],"eps_rel":EPS}
+kat .1 th2 .5 b1=0             | {"kat":0.1,"beta1":0.0} | {"lr":[LRS],"eps_rel":EPS}
+kat .25 th2 0 b1=0             | {"kat":0.25,"kat2":0.0,"beta1":0.0} | {"lr":[LRS],"eps_rel":EPS}
+kat .1 th2 0 b1=0              | {"kat":0.1,"kat2":0.0,"beta1":0.0} | {"lr":[LRS],"eps_rel":EPS}
+base b1=0                      | {"beta1":0.0} | {"lr":[LRS],"eps_rel":EPS}

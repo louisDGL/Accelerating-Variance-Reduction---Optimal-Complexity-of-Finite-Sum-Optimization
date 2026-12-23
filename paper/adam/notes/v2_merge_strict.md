@@ -117,3 +117,85 @@ feed = `max(1024, rows_mult * D)`, `D` the dimension of the matrix: 8 in `adam_c
 Reading: fewer rows per feed lower the sum on connect4 (by 1.1), protein (by 3.0) and sensorless (the median of
 four seeds goes from 103 to 57, under the budget of 100), change nothing on four datasets, and make w8a less
 regular (one seed of two above the target 25 at this step). Tested further in E6.
+
+**Row statistics (22:54).** `python3 work/rowstats.py <13 datasets>`: `psi = 1 - (mean |x|^2)^2 / mean |x|^4`, the
+exponent `1 - psi/2`, the importance rows `round(b psi / 2)` and the shape picked by the rule (dense and `d <= 4b`).
+
+| dataset | n | d | K | psi | exponent | importance rows of 128 | shape |
+|---|---|---|---|---|---|---|---|
+| mushrooms | 8124 | 112 | 2 | 0.707 | 0.647 | 45 | full |
+| phishing | 11055 | 68 | 2 | 0.102 | 0.949 | 7 | full |
+| codrna | 59535 | 8 | 2 | 0.020 | 0.990 | 1 | full |
+| shuttle | 43500 | 9 | 7 | 0.940 | 0.530 | 60 | full |
+| ijcnn1 | 49990 | 22 | 2 | 0.258 | 0.871 | 16 | full |
+| protein | 17766 | 356 | 3 | 0.121 | 0.939 | 8 | Kronecker ((K-1) d = 712 > 512) |
+| w8a | 49749 | 300 | 2 | 0.951 | 0.524 | 61 | full |
+| seismic | 78823 | 50 | 3 | 0.653 | 0.674 | 42 | full |
+| connect4 | 67557 | 126 | 3 | 0.588 | 0.706 | 38 | full |
+| sensorless | 58509 | 48 | 11 | 0.995 | 0.503 | 64 | full |
+| rcv1 | 20242 | 47236 | 2 | 0.000 | (diagonal: 1/2) | 0 | diagonal (sparse) |
+| realsim | 72309 | 20958 | 2 | 0.0015 | (diagonal: 1/2) | 0 | diagonal (sparse) |
+| mnist | 60000 | 784 | 10 | 0.117 | (diagonal: 1/2) | 0 (7 by the matrix law) | diagonal (d > 4b) |
+
+**E4c (22:55). Version 1 as submitted, diagonal datasets, seeds 0, 1, 2.** `python3 work/exp.py work/e4c.json`
+(`ms_adam_one`: diagonal shape with the plain permutation, the burn-in, `eps_rel = 4`).
+mnist: 25, 21, 18, 15, **13, 13**, 19.5 passes for `lr` 0.436, 0.519, 0.617, 0.734, 0.872, 1.037, 1.234 (the three
+seeds equal up to one pass); default rule (0.8): 14 / 14 (a tie with the target, not a win). rcv1: 6.5, 6.0, 5.5,
+6.0, 6.5, 6.5, 7.0; default 6.0. realsim: 6.0 at 0.436, 5.5 from 0.519 to 0.872, 6.0 above; default 5.5.
+
+**E6, E7 (22:56 to 22:58). Rows per feed and importance share, more seeds.** `work/e6.json`, `work/e7.json`
+(`ms_adam_one`, matrix shape = `adam_curv_psi`, overrides `_rows_mult`, `_imp_share`).
+
+| w8a, `lr` | 2400 rows (rows_mult 8), seeds 0 to 3 | 1200 rows (4), seeds 0 to 3 | 1024 rows (2), seeds 0 to 5 |
+|---|---|---|---|
+| 0.0386 | 22.95, 24.03, 22.94, 22.95 | 21.03, 19.98, 21.02, 21.02 | 20.88, 26.07, 20.88, 20.88, 20.88, 20.88 |
+| 0.0459 | 20.79, 20.78, 20.78, 20.78 | 18.94, 28.33, 18.94, 18.94 | 23.99, 18.81, 17.77, 18.80, 18.81, 18.81 |
+| 0.0545 | 18.66, 18.66, 18.65, 18.66 | 16.85, 16.85, 16.85, 15.81 | 16.73, 49.90, 102.75, 16.73, 37.47, 16.73 |
+| 0.0648 | 15.42, 16.49, 27.26, 25.11 | | 96.52, 39.53, 25.03, 47.82 |
+| 0.0917 | | | not reached (4 seeds) |
+
+Reading (w8a; the target moved to 20.68 during the evening, see Section 5): the passes fall as the step grows until
+a threshold above which some seeds become slow, and that threshold comes earlier with fewer curvature rows. With
+2400 rows the step 0.0545 gives 18.66 on four seeds of four, below the new target, where the step selected by the
+registered procedure (0.0459) gives 20.78, above it by 0.1.
+Other datasets with 1024 rows flat (`_rows_mult: 2`), seeds 0 / 1: connect4 3.51 for `lr` 0.016 to 0.032 (4.58 with
+2016 rows); protein 10.27 at `lr` 0.0162, 12.44 at 0.0115 and 0.0229, 15.8 / 16.8 at 0.0081, 35 at 0.032 (13.24 with
+2848 rows); sensorless (all 55 Gram matrices), `lr` 0.13, eight seeds 0 to 7: 48.5, 48.5, 51.3, 51.2, 112.8, 45.6,
+48.5, 48.4; `lr` 0.109: 59.7, 54.1, 56.8, 70.7; `lr` 0.154: 76.4, 48.5, 82.0, 42.8; `lr` 0.26: 65, 154, 37, 48;
+`lr` 0.37: not reached. Not adopted: the edge form of the lineage cheapcurv does much better on sensorless (below),
+and its author reports that it needs the 3840 rows there.
+Importance share set to 0 in the matrix shape (`_imp_share: 0`), four seeds, against the share `psi/2`: codrna 2.72
+(same); ijcnn1 3.80 against 2.76 to 3.28; phishing 7.95, 8.54, 7.96, 9.15 against 7.37, 7.37, 7.37, 7.96; protein
+11.84 against 13.23 (better without). No rule "importance rows only above a dispersion" is supported: kept as is.
+
+**E8 (23:04). `eps_rel` 1 against 4 in the merged engine; the diagonal shape at `lam = 1e-2/n`.** `work/e8.json`.
+- `ms_adam_one` with `eps_rel: 1` (and the burn-in), seeds 0 / 1: mnist 17 / 17, 14 / 14, **13 / 12**, 14 / 13,
+  19 / 17 for `lr` 0.259, 0.308, 0.367, 0.436, 0.519; rcv1 7.0 / 7.5, 6.5, **6.0**, 6.5, 6.5; realsim 5.5 up to
+  0.436, 6.0 at 0.519. Level with `eps_rel = 4` (mnist 13, rcv1 5.5 to 6.0, realsim 5.5); 1 is the centre of
+  `adam_visit`'s box and is not a value I chose, so version 2 takes it.
+- `lam = 1e-2/n`, rcv1 and realsim, 100 passes, seeds 0 / 1 (`adam_visit` with overrides): **no diagonal form
+  reaches 1e-6.** Statistic of `adam_visit`, `eps_rel = 1`: rcv1 gap 6.6e-5, 1.3e-5 / 8.3e-6, 6e-4, 6e-3 at 100
+  passes for `lr` 0.1, 0.2, 0.4, 0.8; realsim 2.8e-5 at `lr` 0.1, **not-a-number after 8 to 10 passes** at 0.2,
+  0.4, 0.8. `eps_rel = 4`: rcv1 5e-5 (0.4), 2e-3 (0.8), 9e-3 (1.6); realsim 1.5e-6 (0.4, both seeds: the closest),
+  not-a-number or 4e-4 (0.8), not-a-number or 5e-3 (1.6). Curvature diagonal with exponent 1 (the form of E3):
+  diverges or stays at a gap above 0.2 for every step tried (0.005 to 0.08) on both datasets; smaller steps not
+  tried. The unified form of E3 does not rescue the diagonal shape at the small regularization.
+
+**E9 (23:07). Version 2.** `work/e9.json`; engine `_ms_one_v2.py` = `_cc_curv.py` of the lineage cheapcurv + the
+same patches (`work/make_engine.py`).
+- Matrix shape against `cc_curv_edge` (its submitted file, same switches), seeds 0 / 1, same `lr`: identical
+  figures on the seven datasets compared: connect4 3.62 / 4.17, mushrooms 9.55 / 9.54, protein 13.24 / 13.23,
+  seismic 5.32 / 5.32, sensorless 13.21 / 36.98 (`lr` 0.259), shuttle 4.94 / 14.92 (`lr` 1.23), w8a 60.65 / 28.36
+  (`lr` 0.0771, the step the evaluator's tuning selected for `cc_curv_edge`, entered here with four digits: the
+  ten reporting seeds of the evaluator give 14.3 to 16.5 on eight seeds, 27.3 and 40.2 on two: at this step w8a is
+  in the irregular regime of E7).
+- Diagonal shape (`eps_rel = 1`, burn-in), seeds 0, 1, 2: mnist 14, 14, 14 (`lr` 0.308); 13, 12, 12 (0.367); 14,
+  13, 13 (0.436); default rule (0.4) 13 / 12. rcv1 6.5 (0.308), 6.0 (0.367), 6.5 (0.436); default 6.0. realsim 5.5
+  (6.0 on one seed at 0.436); default 5.5.
+- **The guard of the table statistic.** realsim, `lam = 1e-2/n`, seed 0, `eps_rel = 1`, no burn-in (the estimator
+  of `adam_visit`): `adam_visit` ends in not-a-number after 9 to 10 passes at `lr` 0.2 and 0.4; the merged engine,
+  whose only functional difference there is `S = max(Tq, 0) n / n_seen` (the running sum of squared
+  back-projections is clipped at zero before the square root), runs the 100 passes: gap 2.2e-6 (`lr` 0.2) and
+  4.0e-4 (0.4). Reading (derived from the code, one seed): the table statistic is a running sum of differences;
+  where every row carrying a feature has a residual near zero, rounding leaves a small negative entry, and
+  `sqrt` of the averaged statistic is then not a number.

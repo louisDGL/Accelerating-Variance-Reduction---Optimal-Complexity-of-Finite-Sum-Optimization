@@ -1,0 +1,10 @@
+sec10-k1     | {"rank":10,"source":"secant","kappa":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+sec10-k.3    | {"rank":10,"source":"secant","kappa":0.3} | {"lr":[0.4,0.8],"eps_rel":[16.0]}
+sec10-k.1    | {"rank":10,"source":"secant","kappa":0.1} | {"lr":[0.8],"eps_rel":[16.0]}
+sec10-k.03   | {"rank":10,"source":"secant","kappa":0.03} | {"lr":[0.8],"eps_rel":[16.0]}
+sec5-k.3     | {"rank":5,"source":"secant","kappa":0.3} | {"lr":[0.8],"eps_rel":[16.0]}
+sec20-k.3    | {"rank":20,"source":"secant","kappa":0.3} | {"lr":[0.8],"eps_rel":[16.0]}
+sec20-k1     | {"rank":20,"source":"secant","kappa":1.0} | {"lr":[0.4,0.8],"eps_rel":[16.0]}
+sec10-k.3-b10 | {"rank":10,"source":"secant","kappa":0.3,"max_boost":10.0} | {"lr":[0.8],"eps_rel":[16.0]}
+sec10-k1-b1e4 | {"rank":10,"source":"secant","kappa":1.0,"max_boost":10000.0} | {"lr":[0.8],"eps_rel":[16.0]}
+sec10-k.3-e2.5 | {"rank":10,"source":"secant","kappa":0.3} | {"lr":[0.4,0.8],"eps_rel":[2.5]}

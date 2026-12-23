@@ -1,0 +1,315 @@
+[
+{
+"d": "mnist",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3084
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "mnist",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "mnist",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.4362
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "mnist",
+"m": "ms_adam_one_v2",
+"cfg": "default",
+"tag": "v2-default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.2594
+},
+"tag": "v2"
+},
+{
+"d": "sensorless",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 0.2594
+},
+"tag": "cc"
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.07711
+},
+"tag": "v2"
+},
+{
+"d": "w8a",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 0.07711
+},
+"tag": "cc"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3084
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.4362
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v2",
+"cfg": "default",
+"tag": "v2-default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3084
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.4362
+},
+"tag": "v2",
+"seeds": [
+0,
+1,
+2
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": "default",
+"tag": "v2-default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.2,
+"_burn": 0
+},
+"tag": "ill-v2-burn0",
+"lam": "ill",
+"seeds": [
+0
+]
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.2,
+"eps_rel": 1.0
+},
+"tag": "ill-visit",
+"lam": "ill",
+"seeds": [
+0
+],
+"budget": 20
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.4,
+"_burn": 0
+},
+"tag": "ill-v2-burn0",
+"lam": "ill",
+"seeds": [
+0
+]
+},
+{
+"d": "realsim",
+"m": "adam_visit",
+"cfg": {
+"lr": 0.4,
+"eps_rel": 1.0
+},
+"tag": "ill-visit",
+"lam": "ill",
+"seeds": [
+0
+],
+"budget": 20
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 1.234
+},
+"tag": "v2"
+},
+{
+"d": "shuttle",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 1.234
+},
+"tag": "cc"
+},
+{
+"d": "connect4",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.02293
+},
+"tag": "v2"
+},
+{
+"d": "connect4",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 0.02293
+},
+"tag": "cc"
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.01621
+},
+"tag": "v2"
+},
+{
+"d": "protein",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 0.01621
+},
+"tag": "cc"
+},
+{
+"d": "seismic",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0917
+},
+"tag": "v2"
+},
+{
+"d": "seismic",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 0.0917
+},
+"tag": "cc"
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.6169
+},
+"tag": "v2"
+},
+{
+"d": "mushrooms",
+"m": "cc_curv_edge",
+"cfg": {
+"lr": 0.6169
+},
+"tag": "cc"
+}
+]

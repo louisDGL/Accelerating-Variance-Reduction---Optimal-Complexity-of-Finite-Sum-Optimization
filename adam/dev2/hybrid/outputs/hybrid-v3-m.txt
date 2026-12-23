@@ -1,0 +1,3 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+mnist      {"phi": 0.25, "stages": 0} s0 | 11.00+ 2.51=13.51 | 16.00+ 3.77=19.77 |       -       | tail 6.26 | 119.77 s | 16 upd | bt 1 | last gap 3.47e-07 
+mnist      {"phi": 0.25, "stages": 3} s0 |  8.40+ 1.80=10.20 | 12.40+ 2.80=15.20 |       -       | tail 5.00 | 123.37 s | 14 upd | bt 5 | last gap 3.09e-07 

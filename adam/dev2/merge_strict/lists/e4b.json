@@ -1,0 +1,270 @@
+[
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.5187
+},
+"tag": "v1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.6169
+},
+"tag": "v1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.7336
+},
+"tag": "v1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.8724
+},
+"tag": "v1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.037
+},
+"tag": "v1"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.7336,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.8724,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.037,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "mnist",
+"m": "ms_adam_one",
+"cfg": "default",
+"tag": "v1-default",
+"seeds": [
+0
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.5187
+},
+"tag": "v1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.6169
+},
+"tag": "v1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.7336
+},
+"tag": "v1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.8724
+},
+"tag": "v1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.037
+},
+"tag": "v1"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.7336,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.8724,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.037,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one",
+"cfg": "default",
+"tag": "v1-default",
+"seeds": [
+0
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.5187
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.6169
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.7336
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.8724
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.037
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.7336,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.8724,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.037,
+"_burn": 0
+},
+"tag": "v1-burn0"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.3084
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.4362
+},
+"tag": "v1"
+},
+{
+"d": "realsim",
+"m": "ms_adam_one",
+"cfg": "default",
+"tag": "v1-default",
+"seeds": [
+0
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.04585
+},
+"tag": "v1"
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 1.234
+},
+"tag": "v1"
+},
+{
+"d": "protein",
+"m": "ms_adam_one",
+"cfg": {
+"lr": 0.01621
+},
+"tag": "v1"
+}
+]

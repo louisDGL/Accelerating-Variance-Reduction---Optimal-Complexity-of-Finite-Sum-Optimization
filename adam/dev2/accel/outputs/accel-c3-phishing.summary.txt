@@ -1,0 +1,9 @@
+# phishing lam main: n = 11055, d = 68, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 48 configurations
+  curv base b1=.9              best lr 0.046   passes 8.0/8.0    mean   8.0  (reaching lrs: 0.0115:22.9 0.023:13.2 0.046:8.0 0.092:8.0) rst None/None bmean -/- s 0/0
+  curv nag .97 coupled         best lr 0.0115  passes 9.1/9.1    mean   9.1  (reaching lrs: 0.0115:9.1 0.023:12.0 0.046:28.1) rst 0/0 bmean 0.970/0.970 s 0/0
+  curv nest .9-.97 rst         best lr 0.18    passes 6.2/6.2    mean   6.2  (reaching lrs: 0.0115:16.6 0.023:12.6 0.046:8.6 0.092:6.8 0.18:6.2 0.37:6.8) rst 113/115 bmean 0.910/0.909 s 0/0
+  curv nest .9-.99 rst         best lr 0.18    passes 6.2/6.2    mean   6.2  (reaching lrs: 0.0115:16.6 0.023:12.6 0.046:8.6 0.092:6.8 0.18:6.2 0.37:6.8) rst 113/115 bmean 0.910/0.909 s 0/0
+  curv nest .9-.97 no rst      best lr 0.0115  passes 10.8/10.8  mean  10.8  (reaching lrs: 0.0115:10.8 0.023:10.8 0.046:19.5) rst 0/0 bmean 0.968/0.968 s 0/0
+  curv nest .5-.97 rst         best lr 0.18    passes 6.8/6.8    mean   6.8  (reaching lrs: 0.0115:18.9 0.023:14.9 0.046:11.4 0.092:8.0 0.18:6.8 0.37:6.8) rst 100/100 bmean 0.686/0.685 s 0/0
+  curv nest .5-.99 rst         best lr 0.18    passes 6.8/6.8    mean   6.8  (reaching lrs: 0.0115:18.4 0.023:14.3 0.046:11.4 0.092:8.0 0.18:6.8 0.37:6.8) rst 100/100 bmean 0.686/0.685 s 0/0
+  curv const .9 rst            best lr 0.18    passes 6.8/6.2    mean   6.5  (reaching lrs: 0.0115:23.5 0.023:16.0 0.046:9.8 0.092:7.7 0.18:6.5 0.37:6.8) rst 117/114 bmean 0.900/0.900 s 0/0

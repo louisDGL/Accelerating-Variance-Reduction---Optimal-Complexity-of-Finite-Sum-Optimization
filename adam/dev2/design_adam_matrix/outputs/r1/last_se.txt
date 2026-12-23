@@ -1,0 +1,8 @@
+sensorless {"rho":0.124,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 24.95 = 23.0+1.95  34.3s
+sensorless {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 14.10 = 13.0+1.10  21.0s
+sensorless {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0,"_win_rows":40,"_share":0.4} seed 0: 17.35 = 13.0+4.35  47.3s
+sensorless {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0,"_win_rows":20,"_share":0.2} seed 0: 15.18 = 13.0+2.18  35.3s
+sensorless {"rho":0.0155,"lr":0.7,"_vlaw":true,"_dfloor":0,"_win_rows":20,"_share":0.2} seed 0: 19.86 = 17.0+2.86  35.3s
+sensorless {"rho":0.002,"lr":0.35,"_vlaw":true,"_dfloor":0,"_win_rows":20,"_share":0.2} seed 0: 14.01 = 12.0+2.01  31.3s
+sensorless {"rho":0.0155,"lr":0.35,"_dfloor":0,"_win_rows":20,"_share":0.2} seed 0: no (final 5.4e-05, min 1.2e-05, passes 40.0, matrix 6.78)  67.7s
+sensorless {"rho":0.0155,"lr":0.35,"_vlaw":true,"_win_rows":20,"_share":0.2} seed 0: 15.18 = 13.0+2.18  34.6s

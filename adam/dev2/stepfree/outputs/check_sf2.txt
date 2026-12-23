@@ -1,0 +1,4 @@
+mushrooms  PLAIN vs adam.py                     max |W - W_ref| = 0.000e+00 (max |W_ref| = 6.523e-01); gradients charged 76800 and 76800; checkpoints 17 and 17, max |gap - gap_ref| = 0.000e+00
+mushrooms  VISIT const vs _tas.py (adam_visit)  max |W - W_ref| = 0.000e+00 (max |W_ref| = 1.095e+00); gradients charged 76700 and 76700; checkpoints 17 and 17, max |gap - gap_ref| = 0.000e+00
+rcv1       PLAIN vs adam.py                     max |W - W_ref| = 0.000e+00 (max |W_ref| = 2.863e+00); gradients charged 76800 and 76800; checkpoints 7 and 7, max |gap - gap_ref| = 0.000e+00
+rcv1       VISIT const vs _tas.py (adam_visit)  max |W - W_ref| = 0.000e+00 (max |W_ref| = 4.934e+00); gradients charged 76726 and 76726; checkpoints 7 and 7, max |gap - gap_ref| = 0.000e+00

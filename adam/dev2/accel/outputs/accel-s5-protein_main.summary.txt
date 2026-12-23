@@ -1,0 +1,11 @@
+# protein lam main: n = 17766, d = 356, K = 3; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 60 configurations
+  base b1=.9                   no lr reaches on both seeds; best final gap 1.8e-05/1.8e-05 at lr 0.67
+  kat .5 th2 .5                no lr reaches on both seeds; best final gap 1.5e-06/1.4e-06 at lr 0.67
+  kat .25 th2 .5               best lr 0.34    passes 98.0/98.0  mean  98.0  (reaching lrs: 0.34:98.0) rst 0/0 bmean -/- s 7/7
+  kat .1 th2 .5                best lr 0.17    passes 75.0/75.0  mean  75.0  (reaching lrs: 0.17:75.0) rst 0/0 bmean -/- s 5/5
+  kat .05 th2 .5               best lr 0.17    passes 48.0/40.0  mean  44.0  (reaching lrs: 0.085:69.0 0.17:44.0) rst 0/0 bmean -/- s 3/3
+  kat .25 th2 .5 b1=0          no lr reaches on both seeds; best final gap 7.7e-05/7.8e-05 at lr 0.085
+  kat .1 th2 .5 b1=0           no lr reaches on both seeds; best final gap 7.3e-06/7.5e-06 at lr 0.085
+  kat .25 th2 0 b1=0           no lr reaches on both seeds; best final gap 7.7e-05/7.8e-05 at lr 0.085
+  kat .1 th2 0 b1=0            no lr reaches on both seeds; best final gap 8.2e-06/8.4e-06 at lr 0.085
+  base b1=0                    no lr reaches on both seeds; best final gap 1.7e-04/1.7e-04 at lr 0.17

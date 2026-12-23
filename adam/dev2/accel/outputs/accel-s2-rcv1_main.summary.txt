@@ -1,0 +1,19 @@
+# rcv1 lam main: n = 20242, d = 47236, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 126 configurations
+  base b1=.9                   best lr 0.48    passes 6.5/6.5    mean   6.5  (reaching lrs: 0.03:76.0 0.06:38.0 0.12:20.0 0.24:10.0 0.48:6.5 0.96:7.0 1.9:10.0) rst None/None bmean -/- s 5/5
+  base b1=.5                   best lr 0.48    passes 6.0/6.0    mean   6.0  (reaching lrs: 0.03:76.0 0.06:39.0 0.12:20.0 0.24:11.0 0.48:6.0 0.96:6.5 1.9:9.0) rst None/None bmean -/- s 4/4
+  nag const .9                 best lr 0.48    passes 6.5/6.5    mean   6.5  (reaching lrs: 0.03:76.0 0.06:38.0 0.12:20.0 0.24:10.0 0.48:6.5 0.96:7.0 1.9:9.0) rst 0/0 bmean 0.900/0.900 s 5/5
+  hb const .97                 best lr 0.06    passes 11.0/11.0  mean  11.0  (reaching lrs: 0.03:23.0 0.06:11.0 0.12:11.0 0.24:12.0 0.48:14.5) rst 0/0 bmean 0.970/0.970 s 8/8
+  nag const .95                best lr 0.24    passes 7.5/7.5    mean   7.5  (reaching lrs: 0.03:38.0 0.06:19.0 0.12:10.0 0.24:7.5 0.48:8.5 0.96:10.5) rst 0/0 bmean 0.950/0.950 s 6/6
+  nag const .97                best lr 0.12    passes 10.0/10.0  mean  10.0  (reaching lrs: 0.03:23.0 0.06:11.0 0.12:10.0 0.24:11.0 0.48:12.5) rst 0/0 bmean 0.970/0.970 s 8/8
+  nag const .99                no lr reaches on both seeds; best final gap 4.1e-03/5.2e-02 at lr 0.03
+  nag nest max.99 rst est      best lr 0.96    passes 9.0/9.0    mean   9.0  (reaching lrs: 0.03:13.5 0.06:14.0 0.12:10.0 0.24:10.5 0.48:10.0 0.96:9.0 1.9:9.5) rst 116/100 bmean 0.930/0.930 s 7/7
+  nag nest max.97 rst est      best lr 0.12    passes 9.0/9.0    mean   9.0  (reaching lrs: 0.03:23.0 0.06:12.0 0.12:9.0 0.24:9.0 0.48:10.0 0.96:9.0 1.9:9.5) rst 11/13 bmean 0.958/0.958 s 7/7
+  nag nest max.99 rst sag      best lr 1.9     passes 10.0/10.0  mean  10.0  (reaching lrs: 0.24:16.0 0.48:16.5 0.96:10.5 1.9:10.0) rst 118/122 bmean 0.925/0.925 s 8/8
+  nag nest max.99 no rst       no lr reaches on both seeds; best final gap 1.7e-02/2.4e-02 at lr 0.03
+  nag nest max pass rst est    best lr 0.96    passes 9.0/9.0    mean   9.0  (reaching lrs: 0.03:13.5 0.06:14.0 0.12:10.0 0.24:10.5 0.48:10.0 0.96:9.0 1.9:9.5) rst 116/100 bmean 0.930/0.930 s 7/7
+  anchor .3 b1=.9              best lr 0.48    passes 7.0/7.0    mean   7.0  (reaching lrs: 0.03:75.0 0.06:37.0 0.12:18.0 0.24:9.0 0.48:7.0 0.96:8.0 1.9:9.0) rst None/None bmean -/- s 6/6
+  anchor .6 b1=.9              best lr 0.96    passes 10.0/10.0  mean  10.0  (reaching lrs: 0.03:72.0 0.06:34.0 0.12:15.0 0.24:13.0 0.48:12.0 0.96:10.0 1.9:10.5) rst None/None bmean -/- s 9/9
+  nag .97 anchor .5            best lr 0.06    passes 13.0/13.0  mean  13.0  (reaching lrs: 0.03:20.0 0.06:13.0 0.12:15.0 0.24:20.0 0.48:18.5 0.96:22.0) rst 0/0 bmean 0.970/0.970 s 13/13
+  catalyst 3                   best lr 0.96    passes 9.0/9.0    mean   9.0  (reaching lrs: 0.03:77.0 0.06:40.0 0.12:21.0 0.24:12.0 0.48:10.0 0.96:9.0 1.9:9.0) rst None/None bmean -/- s 7/7
+  catalyst 10                  best lr 0.48    passes 16.0/16.0  mean  16.0  (reaching lrs: 0.03:75.0 0.06:38.0 0.12:21.0 0.24:17.0 0.48:16.0 0.96:16.0 1.9:16.5) rst None/None bmean -/- s 12/12
+  catalyst 30                  best lr 0.12    passes 30.0/30.0  mean  30.0  (reaching lrs: 0.03:63.0 0.06:34.5 0.12:30.0 0.24:30.0 0.48:30.0 0.96:30.0 1.9:30.0) rst None/None bmean -/- s 23/23

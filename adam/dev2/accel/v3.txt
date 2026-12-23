@@ -1,0 +1,7 @@
+base b1=.9                     | {} | {"lr":[LRS],"eps_rel":EPS}
+anchor .5                      | {"anchor":0.5} | {"lr":[LRS],"eps_rel":EPS}
+anchor .7                      | {"anchor":0.7} | {"lr":[LRS],"eps_rel":EPS}
+anchor .85                     | {"anchor":0.85} | {"lr":[LRS],"eps_rel":EPS}
+anchor .95                     | {"anchor":0.95} | {"lr":[LRS],"eps_rel":EPS}
+anchor .7 b1=.5                | {"anchor":0.7,"beta1":0.5} | {"lr":[LRS],"eps_rel":EPS}
+anchor .7 nag .9               | {"anchor":0.7,"accel":"nag"} | {"lr":[LRS],"eps_rel":EPS}

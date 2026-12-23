@@ -1,0 +1,4 @@
+r10-e2.5     | {"rank":10,"trace_log":true} | {"lr":[0.48],"eps_rel":[2.5]}
+r10-e16      | {"rank":10,"trace_log":true} | {"lr":[3.0],"eps_rel":[16.0]}
+r10-e100     | {"rank":10,"trace_log":true} | {"lr":[20.0],"eps_rel":[100.0]}
+r10-e1000    | {"rank":10,"trace_log":true} | {"lr":[200.0],"eps_rel":[1000.0]}

@@ -1,0 +1,36 @@
+mushrooms fc_slbfgs default
+mushrooms fc_slbfgs {"lr": 0.003}
+mushrooms fc_slbfgs {"lr": 0.01}
+mushrooms fc_slbfgs {"lr": 0.03}
+mushrooms fc_slbfgs {"lr": 0.1}
+mushrooms fc_slbfgs {"lr": 0.3}
+mushrooms fc_slbfgs {"lr": 1.0}
+mushrooms fc_slbfgs {"lr": 0.03, "_option": "II"}
+mushrooms fc_slbfgs {"lr": 0.1, "_option": "II"}
+phishing fc_slbfgs default
+phishing fc_slbfgs {"lr": 0.003}
+phishing fc_slbfgs {"lr": 0.01}
+phishing fc_slbfgs {"lr": 0.03}
+phishing fc_slbfgs {"lr": 0.1}
+phishing fc_slbfgs {"lr": 0.3}
+phishing fc_slbfgs {"lr": 1.0}
+phishing fc_slbfgs {"lr": 0.03, "_option": "II"}
+phishing fc_slbfgs {"lr": 0.1, "_option": "II"}
+rcv1 fc_slbfgs default
+rcv1 fc_slbfgs {"lr": 0.003}
+rcv1 fc_slbfgs {"lr": 0.01}
+rcv1 fc_slbfgs {"lr": 0.03}
+rcv1 fc_slbfgs {"lr": 0.1}
+rcv1 fc_slbfgs {"lr": 0.3}
+rcv1 fc_slbfgs {"lr": 1.0}
+rcv1 fc_slbfgs {"lr": 0.03, "_option": "II"}
+rcv1 fc_slbfgs {"lr": 0.1, "_option": "II"}
+ijcnn1 fc_slbfgs default
+ijcnn1 fc_slbfgs {"lr": 0.003}
+ijcnn1 fc_slbfgs {"lr": 0.01}
+ijcnn1 fc_slbfgs {"lr": 0.03}
+ijcnn1 fc_slbfgs {"lr": 0.1}
+ijcnn1 fc_slbfgs {"lr": 0.3}
+ijcnn1 fc_slbfgs {"lr": 1.0}
+ijcnn1 fc_slbfgs {"lr": 0.03, "_option": "II"}
+ijcnn1 fc_slbfgs {"lr": 0.1, "_option": "II"}

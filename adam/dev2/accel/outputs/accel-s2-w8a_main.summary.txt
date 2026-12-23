@@ -1,0 +1,19 @@
+# w8a lam main: n = 49749, d = 300, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 126 configurations
+  base b1=.9                   no lr reaches on both seeds; best final gap 5.3e-06/5.4e-06 at lr 0.015
+  base b1=.5                   no lr reaches on both seeds; best final gap 5.4e-06/5.5e-06 at lr 0.015
+  nag const .9                 no lr reaches on both seeds; best final gap 5.3e-06/5.4e-06 at lr 0.015
+  hb const .97                 no lr reaches on both seeds; best final gap 8.3e-06/8.5e-06 at lr 0.0037
+  nag const .95                no lr reaches on both seeds; best final gap 5.3e-06/5.4e-06 at lr 0.0075
+  nag const .97                no lr reaches on both seeds; best final gap 8.3e-06/8.5e-06 at lr 0.0037
+  nag const .99                no lr reaches on both seeds; best final gap 1.7e-05/1.7e-05 at lr 0.0009
+  nag nest max.99 rst est      no lr reaches on both seeds; best final gap 6.3e-06/7.5e-06 at lr 0.0037
+  nag nest max.97 rst est      no lr reaches on both seeds; best final gap 4.3e-06/4.3e-06 at lr 0.0075
+  nag nest max.99 rst sag      no lr reaches on both seeds; best final gap 1.5e-05/1.0e-05 at lr 0.0019
+  nag nest max.99 no rst       no lr reaches on both seeds; best final gap 1.7e-05/1.7e-05 at lr 0.0009
+  nag nest max pass rst est    no lr reaches on both seeds; best final gap 5.6e-06/6.2e-06 at lr 0.0019
+  anchor .3 b1=.9              no lr reaches on both seeds; best final gap 5.2e-06/5.3e-06 at lr 0.015
+  anchor .6 b1=.9              no lr reaches on both seeds; best final gap 1.4e-06/1.6e-06 at lr 0.03
+  nag .97 anchor .5            no lr reaches on both seeds; best final gap 1.8e-06/2.2e-06 at lr 0.0075
+  catalyst 3                   no lr reaches on both seeds; best final gap 5.3e-06/5.4e-06 at lr 0.015
+  catalyst 10                  no lr reaches on both seeds; best final gap 5.3e-06/5.4e-06 at lr 0.015
+  catalyst 30                  no lr reaches on both seeds; best final gap 5.2e-06/5.3e-06 at lr 0.015

@@ -1,0 +1,33 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+shuttle    {"phi": 0.0625, "stages": 0} s0 | 10.00+ 0.57=10.57 | 26.00+ 1.13=27.13 | 29.00+ 1.32=30.32 | tail 16.56 | 1.69 s | 24 upd | bt 8 | last gap 2.14e-10 
+shuttle    {"phi": 0.0625, "stages": 0} s1 | 22.00+ 0.82=22.82 | 30.00+ 1.33=31.33 | 32.00+ 1.45=33.45 | tail 8.50 | 2.50 s | 30 upd | bt 9 | last gap 4.16e-11 
+shuttle    {"phi": 0.25, "stages": 0} s0 | 19.00+ 3.25=22.25 | 27.00+ 5.25=32.25 | 28.00+ 5.50=33.50 | tail 10.00 | 1.95 s | 26 upd | bt 6 | last gap 2.46e-11 
+shuttle    {"phi": 0.25, "stages": 0} s1 | 13.00+ 2.76=15.76 | 18.00+ 4.01=22.01 | 19.00+ 4.26=23.26 | tail 6.25 | 1.46 s | 19 upd | bt 2 | last gap 3.55e-11 
+shuttle    {"phi": 1, "stages": 0} s0 | 21.00+14.00=35.00 | 29.00+21.99=50.99 | 31.00+23.99=54.99 | tail 15.99 | 2.17 s | 31 upd | bt 7 | last gap 4.27e-11 
+shuttle    {"phi": 1, "stages": 0} s1 | 20.00+13.98=33.98 | 27.00+20.98=47.98 | 28.00+21.98=49.98 | tail 14.00 | 2.10 s | 25 upd | bt 6 | last gap 1.19e-12 
+shuttle    {"phi": 0.25, "stages": 3} s0 | 39.88+ 4.42=44.30 | 54.88+ 7.18=62.05 | 59.88+ 7.93=67.81 | tail 17.76 | 3.41 s | 43 upd | bt 33 | last gap 1.60e-10 
+shuttle    {"phi": 0.25, "stages": 3} s1 | 44.38+ 4.16=48.53 | 52.38+ 6.41=58.78 | 56.38+ 7.41=63.78 | tail 10.25 | 2.67 s | 41 upd | bt 30 | last gap 1.34e-11 
+shuttle    {"phi": 1, "stages": 3} s0 | 55.38+19.65=75.03 | 88.38+38.66=127.03 | 94.38+41.66=136.04 | tail 52.00 | 4.32 s | 53 upd | bt 57 | last gap 2.17e-10 
+shuttle    {"phi": 1, "stages": 3} s1 | 45.88+16.60=62.48 | 54.88+24.59=79.46 | 57.88+27.60=85.47 | tail 16.99 | 2.75 s | 35 upd | bt 33 | last gap 3.24e-11 
+shuttle    {"phi": 0.0625, "stages": 6} s0 | 45.14+ 1.00=46.14 | 60.14+ 1.63=61.77 | 64.14+ 1.82=65.96 | tail 15.63 | 2.78 s | 48 upd | bt 53 | last gap 4.43e-11 
+shuttle    {"phi": 0.0625, "stages": 6} s1 | 72.20+ 1.31=73.51 | 87.20+ 1.99=89.19 | 89.20+ 2.12=91.32 | tail 15.69 | 4.12 s | 52 upd | bt 74 | last gap 9.63e-10 
+shuttle    {"phi": 0.25, "stages": 6} s0 | 59.73+ 4.49=64.23 | 69.73+ 6.74=76.48 | 71.73+ 7.24=78.98 | tail 12.25 | 2.96 s | 46 upd | bt 62 | last gap 9.38e-11 
+shuttle    {"phi": 0.25, "stages": 6} s1 | 51.23+ 4.47=55.70 | 69.23+ 7.47=76.71 | 74.23+ 8.22=82.46 | tail 21.00 | 3.22 s | 61 upd | bt 61 | last gap 5.09e-11 
+shuttle    {"phi": 1, "stages": 6} s0 | 45.42+13.95=59.37 | 60.42+26.95=87.37 | 66.42+30.96=97.38 | tail 28.00 | 3.04 s | 53 upd | bt 50 | last gap 1.69e-11 
+shuttle    {"phi": 1, "stages": 6} s1 | 26.67+11.89=38.56 | 42.67+22.89=65.56 | 45.67+25.89=71.56 | tail 27.00 | 2.46 s | 48 upd | bt 33 | last gap 6.84e-10 
+sensorless {"phi": 0.0625, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 29 upd | bt 67 | last gap 1.36e-02 
+sensorless {"phi": 0.0625, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 73 | last gap 1.81e-02 
+sensorless {"phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 32 upd | bt 70 | last gap 1.32e-02 
+sensorless {"phi": 0.25, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 29 upd | bt 71 | last gap 1.85e-02 
+sensorless {"phi": 1, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 32 upd | bt 68 | last gap 6.32e-03 
+sensorless {"phi": 1, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 72 | last gap 1.37e-02 
+sensorless {"phi": 0.25, "stages": 3} s0 |       -       |       -       |       -       | tail - | - s | 29 upd | bt 71 | last gap 4.50e-02 
+sensorless {"phi": 0.25, "stages": 3} s1 |       -       |       -       |       -       | tail - | - s | 33 upd | bt 71 | last gap 2.95e-02 
+sensorless {"phi": 1, "stages": 3} s0 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 73 | last gap 4.20e-02 
+sensorless {"phi": 1, "stages": 3} s1 |       -       |       -       |       -       | tail - | - s | 27 upd | bt 73 | last gap 8.33e-02 
+sensorless {"phi": 0.0625, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 28 upd | bt 119 | last gap 1.82e-01 
+sensorless {"phi": 0.0625, "stages": 6} s1 |       -       |       -       |       -       | tail - | - s | 26 upd | bt 113 | last gap 1.77e-01 
+sensorless {"phi": 0.25, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 27 upd | bt 105 | last gap 1.57e-01 
+sensorless {"phi": 0.25, "stages": 6} s1 |       -       |       -       |       -       | tail - | - s | 26 upd | bt 105 | last gap 1.46e-01 
+sensorless {"phi": 1, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 38 upd | bt 103 | last gap 1.19e-01 
+sensorless {"phi": 1, "stages": 6} s1 |       -       |       -       |       -       | tail - | - s | 33 upd | bt 94 | last gap 9.93e-02 

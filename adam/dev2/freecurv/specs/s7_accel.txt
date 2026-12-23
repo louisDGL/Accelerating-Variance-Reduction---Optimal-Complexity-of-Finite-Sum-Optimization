@@ -1,0 +1,41 @@
+phishing fc_visit_aa {"lr": 3.805, "eps_rel": 16.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 3.805, "eps_rel": 16.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 1.9025, "eps_rel": 16.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 1.9025, "eps_rel": 16.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 0.95125, "eps_rel": 16.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 0.95125, "eps_rel": 16.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.2, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.2, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.1, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.1, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.05, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.05, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+rcv1 fc_visit_aa {"lr": 0.4757, "eps_rel": 2.52, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+rcv1 fc_visit_aa {"lr": 0.4757, "eps_rel": 2.52, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.2378, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.2378, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.1189, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.1189, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.05945, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.05945, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.0841, "eps_rel": 0.397, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.0841, "eps_rel": 0.397, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.04205, "eps_rel": 0.397, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.04205, "eps_rel": 0.397, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.02102, "eps_rel": 0.397, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.02102, "eps_rel": 0.397, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+seismic fc_visit_aa {"lr": 0.6727, "eps_rel": 0.25, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+seismic fc_visit_aa {"lr": 0.6727, "eps_rel": 0.25, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+connect4 fc_visit_aa {"lr": 0.042, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+connect4 fc_visit_aa {"lr": 0.042, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+realsim fc_visit_aa {"lr": 0.2, "eps_rel": 0.0625, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+realsim fc_visit_aa {"lr": 0.2, "eps_rel": 0.0625, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+codrna fc_visit {"lr": 5.38, "eps_rel": 1.587}
+codrna fc_visit_aa {"lr": 5.38, "eps_rel": 1.587, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+codrna fc_visit_aa {"lr": 5.38, "eps_rel": 1.587, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+ijcnn1 fc_visit {"lr": 0.6727, "eps_rel": 1.587}
+ijcnn1 fc_visit_aa {"lr": 0.6727, "eps_rel": 1.587, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+ijcnn1 fc_visit_aa {"lr": 0.6727, "eps_rel": 1.587, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mnist fc_visit {"lr": 0.4, "eps_rel": 1.0}
+mnist fc_visit_aa {"lr": 0.4, "eps_rel": 1.0, "_accel": {"win": 0.5, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mnist fc_visit_aa {"lr": 0.4, "eps_rel": 1.0, "_accel": {"win": 1.0, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}

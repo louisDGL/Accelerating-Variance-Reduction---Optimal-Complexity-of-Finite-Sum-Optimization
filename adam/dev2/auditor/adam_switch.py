@@ -32,6 +32,19 @@ ENGINES = {
     "_tas": ("_tas", "run_tas", "PLAIN"),
     "_mf_engine.run_curv": ("_mf_engine", "run_curv", "ADAM"),
     "_mf_engine.run_tas": ("_mf_engine", "run_tas", "PLAIN"),
+    "_cc_curv": ("_cc_curv", "run_curv", "ADAM"),
+    "_mf_engine2.run_curv": ("_mf_engine2", "run_curv", "ADAM"),
+    "_mf_engine2.run_tas": ("_mf_engine2", "run_tas", "PLAIN"),
+    "_mf_engine3.run_curv": ("_mf_engine3", "run_curv", "ADAM"),
+    "_mf_engine3.run_tas": ("_mf_engine3", "run_tas", "PLAIN"),
+    "_zm_mf.run_curv": ("_zm_mf", "run_curv", "ADAM"),
+    "_zm_mf.run_tas": ("_zm_mf", "run_tas", "PLAIN"),
+    "_ms_one": ("_ms_one", "run_one", "ADAM"),
+    "_ms_one_v2": ("_ms_one_v2", "run_one", "ADAM"),
+    "_smp_tas": ("_smp_tas", "run_tas", "PLAIN"),
+    "_cc_curv_v3": ("_cc_curv_v3", "run_curv", "ADAM"),
+    "_acc_curv": ("_acc_curv", "run_curv", "ADAM"),
+    "_pol_curv": ("_pol_curv", "run_curv", "ADAM"),
 }
 
 

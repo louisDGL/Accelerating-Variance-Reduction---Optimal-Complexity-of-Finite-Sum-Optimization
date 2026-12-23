@@ -1,0 +1,24 @@
+seismic {"rho":0.0337,"lr":1.76,"_vlaw":true,"_dfloor":0} seed 0: 6.08 = 6.0+0.08  1.6s
+seismic {"rho":0.0337,"lr":1.76,"_vlaw":true,"_dfloor":0} seed 1: 5.58 = 5.5+0.08  1.5s
+connect4 {"rho":0.763,"lr":0.44,"_vlaw":true,"_dfloor":0} seed 0: 4.67 = 4.5+0.17  2.1s
+connect4 {"rho":0.763,"lr":0.44,"_vlaw":true,"_dfloor":0} seed 1: 4.67 = 4.5+0.17  2.1s
+mushrooms {"rho":0.16,"lr":0.44,"_vlaw":true,"_dfloor":0} seed 0: 9.02 = 8.0+1.01  0.2s
+mushrooms {"rho":0.16,"lr":0.44,"_vlaw":true,"_dfloor":0} seed 1: 10.11 = 9.0+1.10  0.2s
+phishing {"rho":0.0025,"lr":0.7,"_vlaw":true,"_dfloor":0} seed 0: 7.07 = 6.5+0.56  0.2s
+phishing {"rho":0.0025,"lr":0.7,"_vlaw":true,"_dfloor":0} seed 1: 7.07 = 6.5+0.56  0.1s
+ijcnn1 {"rho":0.0019,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 2.57 = 2.5+0.07  0.2s
+ijcnn1 {"rho":0.0019,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: 2.57 = 2.5+0.07  0.2s
+codrna {"rho":0.000186,"lr":0.278,"_vlaw":true,"_dfloor":0} seed 0: 2.06 = 2.0+0.06  0.1s
+codrna {"rho":0.000186,"lr":0.278,"_vlaw":true,"_dfloor":0} seed 1: 2.56 = 2.5+0.06  0.2s
+shuttle {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 7.09 = 7.0+0.08  1.5s
+shuttle {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: 7.09 = 7.0+0.09  1.6s
+protein {"rho":0.000186,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 12.54 = 11.0+1.54  2.8s
+protein {"rho":0.000186,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: 12.54 = 11.0+1.54  2.7s
+shuttle {"rho":0.002,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 8.10 = 8.0+0.10  1.8s
+shuttle {"rho":0.002,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: 7.60 = 7.5+0.09  1.6s
+shuttle {"rho":0.002,"lr":0.35,"_dfloor":0} seed 0: no (final 2.2e-05, min 2.2e-05, passes 40.0, matrix 0.50)  6.2s
+shuttle {"rho":0.002,"lr":0.35,"_dfloor":0} seed 1: no (final 5.3e-03, min 5.6e-06, passes 40.0, matrix 0.50)  5.8s
+seismic {"rho":0.0337,"lr":1.76,"_dfloor":0,"_est":"zero"} seed 0: 5.57 = 5.5+0.07  1.3s
+seismic {"rho":0.0337,"lr":1.76,"_dfloor":0,"_est":"zero"} seed 1: 5.07 = 5.0+0.07  1.2s
+connect4 {"rho":0.763,"lr":0.44,"_dfloor":0,"_est":"zero"} seed 0: 4.66 = 4.5+0.16  1.8s
+connect4 {"rho":0.763,"lr":0.44,"_dfloor":0,"_est":"zero"} seed 1: 4.66 = 4.5+0.16  1.4s

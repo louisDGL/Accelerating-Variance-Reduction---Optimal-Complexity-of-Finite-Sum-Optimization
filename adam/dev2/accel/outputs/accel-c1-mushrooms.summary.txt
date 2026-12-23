@@ -1,0 +1,9 @@
+# mushrooms lam main: n = 8124, d = 112, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 40 configurations
+  curv base b1=.9              best lr 0.62    passes 9.5/8.9    mean   9.2  (reaching lrs: 0.15:13.6 0.31:10.6 0.62:9.2) rst None/None bmean -/- s 0/0
+  curv b1=.5                   best lr 1.23    passes 7.0/7.6    mean   7.3  (reaching lrs: 0.15:14.8 0.31:10.6 0.62:8.2 1.23:7.3) rst None/None bmean -/- s 0/0
+  curv nag .9                  best lr 1.23    passes 8.2/11.2   mean   9.7  (reaching lrs: 0.15:13.5 0.31:10.6 0.62:10.3 1.23:9.7) rst None/None bmean -/- s 0/0
+  curv .95 coupled             best lr 0.15    passes 11.2/10.0  mean  10.6  (reaching lrs: 0.15:10.6 0.31:14.1) rst None/None bmean -/- s 0/0
+  curv nag .95 coupled         best lr 0.31    passes 9.5/13.6   mean  11.6  (reaching lrs: 0.15:11.8 0.31:11.6) rst None/None bmean -/- s 0/0
+  curv nag .97 coupled         best lr 0.15    passes 12.4/16.0  mean  14.2  (reaching lrs: 0.15:14.2) rst None/None bmean -/- s 0/0
+  curv anchor .3               best lr 0.31    passes 11.2/12.4  mean  11.8  (reaching lrs: 0.15:12.5 0.31:11.8 0.62:11.8 1.23:12.9) rst None/None bmean -/- s 0/0
+  curv anchor .6               best lr 0.15    passes 17.1/14.8  mean  16.0  (reaching lrs: 0.15:16.0 0.31:16.6) rst None/None bmean -/- s 0/0

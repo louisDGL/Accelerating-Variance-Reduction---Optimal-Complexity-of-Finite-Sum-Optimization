@@ -1,0 +1,9 @@
+# sensorless lam main: n = 58509, d = 48, K = 11; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 40 configurations
+  curv base b1=.9              best lr 0.26    passes 89.7/104.7 mean  97.2  (reaching lrs: 0.065:233.7 0.13:135.2 0.26:97.2) rst None/None bmean -/- s 8/9
+  curv b1=.5                   best lr 0.13    passes 138.8/131.4 mean 135.1  (reaching lrs: 0.065:229.8 0.13:135.1) rst None/None bmean -/- s 12/11
+  curv nag .9                  best lr 0.26    passes 89.6/97.0  mean  93.3  (reaching lrs: 0.065:229.8 0.13:135.1 0.26:93.3) rst None/None bmean -/- s 7/8
+  curv .95 coupled             best lr 0.13    passes 82.1/89.6  mean  85.8  (reaching lrs: 0.065:135.1 0.13:85.8) rst None/None bmean -/- s 7/7
+  curv nag .95 coupled         best lr 0.13    passes 89.7/82.1  mean  85.9  (reaching lrs: 0.065:135.2 0.13:85.9) rst None/None bmean -/- s 8/7
+  curv nag .97 coupled         best lr 0.13    passes 89.7/97.3  mean  93.5  (reaching lrs: 0.065:110.5 0.13:93.5) rst None/None bmean -/- s 8/8
+  curv anchor .3               best lr 0.26    passes 89.7/82.1  mean  85.9  (reaching lrs: 0.065:226.2 0.13:127.6 0.26:85.9) rst None/None bmean -/- s 8/7
+  curv anchor .6               best lr 0.26    passes 104.6/104.6 mean 104.6  (reaching lrs: 0.065:203.7 0.13:116.3 0.26:104.6 0.52:156.2) rst None/None bmean -/- s 9/9

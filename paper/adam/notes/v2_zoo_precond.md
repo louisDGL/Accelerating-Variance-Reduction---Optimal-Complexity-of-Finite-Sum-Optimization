@@ -5,14 +5,32 @@ result** (protocol, Amendment 4, A4.2). Status labels: proved, derived, numerica
 figures: "one run", "tuning seed 0" (design runs, never a reporting seed), "ten-seed median of the registered
 procedure" (the evaluator's, or mine through the driver of the private copy: said each time).
 
-## 0. Overview (updated as the work goes)
+## 0. Overview (state at 23:25; rewritten at the end)
 
-**Task.** (a) Write from their papers, as method files of role `published` (methods to beat, A6.2), four published
-variants of Adam that change the second moment: AdaHessian, Sophia, Shampoo, SOAP; submit them to the evaluator.
-(b) Feed the most promising one with the SAGA table with visit weights of `adam_visit` and submit it as a candidate
-with its true label.
-
-**State at the time of writing.** Section 7 (log) is the running record; this section is rewritten at the end.
+**What the lineage found.**
+1. *The four published variants of Adam that change the second moment, run as published (minibatch gradient, no
+   variance reduction), do not reach 1e-6 within 100 passes on any dataset but one* (evaluator, ten-seed medians of the
+   registered procedure): AdaHessian 0 of 11 datasets run reach, Sophia 0 of 10, Shampoo 0 of 11, SOAP 1 of 11
+   (mushrooms, 96.5 passes, 8/10 seeds). **None lowers a target** (Section 4.1). They are measured methods to beat
+   (A6.2) and they raise no bar, as the protocol expects of minibatch Adam (Section 6, item 12).
+2. *Fed with the visit-weighted SAGA table of `adam_visit`, the SOAP rotation is the published idea that works*: Adam
+   run in the eigenbasis of two exponential averages of `g g^T` and `g^T g` (Shampoo's factors of the estimator
+   itself, no data access, **no matrix pass**). In a pilot (tuning seed 0) it was the only one of the four that reached
+   1e-6 on mushrooms, phishing, ijcnn1 and w8a; table-fed Shampoo, Sophia and AdaHessian reached ijcnn1 only.
+3. **Best method: `zp_soap_visit` (label strict), evaluator's count 8 of 13 at lam = 1/n** (12 datasets run at 23:25,
+   MNIST pending): below the target on codrna 3.5, shuttle 57.5 (9/10), ijcnn1 4.5, protein 27, seismic 5.5, connect4
+   5.5, rcv1 6.5, realsim 6.0 (ten-seed medians of passes, zero matrix pass); not on mushrooms 25 (13.18), phishing
+   18.5 (12.54), w8a 30.5 (20.68), sensorless (fails). Its version 2 `zp_soapf_visit` (full-matrix rotation when
+   K d <= 600, beta2 = 1 - 4b/n) is at 8 of 9 run (phishing 12, shuttle 35, protein 20 (9/10), realsim 5.5 better than
+   version 1; mushrooms fails 5/10: the geometric cooldown freezes 5 seeds between 1.5e-6 and 2e-5).
+4. *Ingredients for the integrators* (Section 5): the SOAP rotation of the table estimator (a full-matrix metric for
+   free on K = 2 data, protein from failing to 27 and w8a from failing to 30.5 passes against the same estimator
+   without rotation, seed 0 pilot); the full-matrix version for small K d (shuttle 57.5 -> 35); the rule
+   beta2 = 1 - 4b/n (phishing 18.5 -> 12); the fast cooldowns (q = 0.37 selected on six datasets: the box of q should
+   reach lower).
+5. *What failed*: every published form without a table (item 1); table-fed AdaHessian and Sophia (diagonal
+   curvature: ijcnn1 only); the full-matrix rotation on protein (K d = 1068: 45 passes against 25 with the Kronecker
+   pair, seed 0) and on sensorless (gap 0.1); sensorless with every variant (best final gap 2e-4).
 
 ## 1. Sources read (rendered pages, PDFs downloaded from arXiv on 23 Dec 2026)
 
@@ -66,6 +84,47 @@ then eigendecomposed. No gauge projection for the published methods.
 
 **Check of the switch setting that is Adam** (`_zp_pub.PLAIN`: SOAP with the rotation off, minibatch, iid,
 (0.9, 0.999, 1e-8), schedule `inv`): see Section 7.
+
+## 3. Pilot on tuning seed 0 (design runs; one run per configuration; stall rule of the harness on)
+
+Command (one cluster job, private copy): `python3 work/pilot.py p1 mushrooms,phishing,ijcnn1,w8a both` (lr scans,
+ratio 4, seven values, the second hyperparameter at its centre; the table-fed versions with est "visit", gauge, and
+either a constant step or the cooldown q = 0.85). Summary: `python3 work/summ.py work/pilot_p1.jsonl`. Kind: one run
+per configuration, seed 0, development data.
+
+**Check of `_zp_pub.PLAIN` against `adam.py`** (same job; seed 10, lr 1e-3, 3 passes): largest absolute difference
+of the final iterates **0.0** on mushrooms (190 updates) and on rcv1 (474 updates), same gradients charged
+(24,320 and 60,672). Numerical, exact. (Also 0.0 for the setting `algo "adam"`.)
+
+**Published forms (minibatch gradient, no variance reduction): none reaches 1e-6** on the four datasets with any
+of the seven learning rates (as expected, and as the protocol says of minibatch Adam, Section 6 item 12). Smallest
+final gap over the scan (passes at the end of the run): AdaHessian (k = 1) 6.6e-4 mushrooms, 4.7e-4 phishing, 1.2e-4
+ijcnn1, 9.5e-3 w8a; Sophia 1.6e-5, 7.5e-4, 2.9e-4, 2.3e-3; Shampoo 2.2e-4, 6.1e-4, 9.0e-5, 1.7e-3; SOAP **2.7e-6**
+(mushrooms, lr 0.064, 43 passes), 1.2e-4, 5.1e-5, 9.9e-4. The best learning rates lay at or beyond the upper end of
+the boxes first declared for Sophia, Shampoo and SOAP; the centres were moved (Section 2 and the docstrings), in the
+baselines' favour, before submission.
+
+**Table-fed versions (visit table, gauge), same seed**: the SOAP rotation was the only published idea that reached
+1e-6 on all four datasets with the cooldown q = 0.85 (ijcnn1 7.5, mushrooms 21.0, phishing 25.0, w8a 39.0 passes, one
+run each at the best lr of the scan); table-fed Shampoo reached ijcnn1 in 3.5 passes but not mushrooms, phishing or
+w8a; table-fed Sophia reached ijcnn1 (6.5) and came to 1.0e-5 on w8a; table-fed AdaHessian reached ijcnn1 (7.5) only.
+Hence part (b) was done with SOAP.
+
+**Second pilot: table-fed SOAP over the 13 datasets** (`python3 work/pilot2.py <tag> <datasets> A|B|C`, seed 0, lr
+from 0.004 to 0.256 and q from 0.5 to 0.92, five lr x three q per grid; summary `python3 work/summ2.py
+'work/pilot_p[23]*.jsonl'`). Best configuration per dataset (passes to 1e-6, one run, seed 0; this is a per-dataset
+best of up to 30 configurations, i.e. an optimistic analogue of the registered tuning, not a reporting figure):
+
+| variant (beta1, beta2) | mush | phish | codrna | shuttle | ijcnn1 | protein | w8a | seismic | conn4 | sensl | rcv1 | realsim | mnist |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| target | 18.5 | 17.01 | 4.501 | 75 | 5.502 | 33 | 25 | 10 | 10 | none | 9.003 | 8 | 14 |
+| SOAP-visit (0.9, 0.99) | 24.0 | 17.0 | 3.5 | 81.0 | 5.5 | 25.0 | 30.0 | 6.5 | 7.5 | fail (3e-4) | 10.0 | 8.0 | 11.0 |
+| SOAP-visit (0.9, 0.95) | 12.0 | 9.0 | 4.5 | fail | 5.5 | 23.0 | fail | 6.5 | 11.0 | fail | (running) | | |
+| SOAP-visit (0.95, 0.98) | 19.0 | 18.0 | 5.5 | fail | 7.5 | 28.0 | 39.0 | 11.0 | 18.0 | fail | 13.0 | 8.0 | 12.0 |
+| same without rotation (0.9, 0.99) | 27.0 | 57.0 | 5.5 | 72.0 | 5.5 | fail | fail | 17.0 | 15.0 | fail | 12.0 | 8.0 | |
+
+The rotation is what reaches protein and w8a (without it: 1e-5 and 1e-6 final gaps at best); it costs nothing in
+passes (the factors are built from g, no data access). Numerical, seed 0 only.
 
 ## 7. Log (times of Paris)
 

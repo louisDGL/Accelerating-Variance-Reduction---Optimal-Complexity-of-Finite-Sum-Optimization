@@ -1,0 +1,32 @@
+== w8a: 732 runs
+  h_norm_b0_w      passes+matrix      11.65  matrix   1.15     3.14 s  seeds 2  {"_beta1": 0.0, "_exponent": 0.5, "_form": "norm", "lr": 0.16, "q": 0.5}
+  psi_norm_b0      passes+matrix      11.65  matrix   1.15     2.98 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "norm", "lr": 0.04, "q": 0.7}
+  p_norm_b0_w      passes+matrix      11.65  matrix   1.15     3.29 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "norm", "lr": 0.04, "q": 0.7}
+  f_b0             passes+matrix      11.65  matrix   1.15     3.43 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.7}
+  f_b5             passes+matrix      13.25  matrix   1.25      3.9 s  seeds 2  {"_beta1": 0.5, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.7}
+  f_b7             passes+matrix      13.79  matrix   1.29      4.1 s  seeds 2  {"_beta1": 0.7, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.7}
+  psi_norm_sig     passes+matrix      14.33  matrix   1.33     3.44 s  seeds 2  {"_exponent": "psi", "_form": "norm", "lr": 0.04, "q": 0.7}
+  p_norm_w         passes+matrix      14.33  matrix   1.33     3.85 s  seeds 2  {"_exponent": "psi", "_form": "norm", "lr": 0.04, "q": 0.7}
+  f_b9             passes+matrix      14.33  matrix   1.33      4.2 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.7}
+  psi_ratio        passes+matrix      14.33  matrix   1.33      4.1 s  seeds 2  {"_exponent": "psi", "_form": "ratio", "lr": 0.04, "q": 0.85}
+  half_polar       passes+matrix       16.5  matrix    1.5     5.22 s  seeds 2  {"_exponent": 0.5, "_form": "polar", "lr": 0.01, "q": 0.7}
+  psi_clip         passes+matrix      17.58  matrix   1.58     4.29 s  seeds 2  {"_exponent": "psi", "lr": 0.06}
+  psi_polar        passes+matrix      18.12  matrix   1.62     5.63 s  seeds 2  {"_exponent": "psi", "_form": "polar", "lr": 0.01, "q": 0.7}
+  norm_sig         passes+matrix      19.72  matrix   1.72     4.96 s  seeds 2  {"_form": "norm", "lr": 0.16, "q": 0.7}
+  norm_nu_lo       passes+matrix      20.26  matrix   1.76     4.39 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.0025, "q": 0.7}
+  norm_sig_b0      passes+matrix      20.78  matrix   1.78     4.81 s  seeds 2  {"_beta1": 0.0, "_form": "norm", "lr": 0.16, "q": 0.7}
+  1_norm_b0_w      passes+matrix      20.78  matrix   1.78      5.3 s  seeds 2  {"_beta1": 0.0, "_exponent": 1.0, "_form": "norm", "lr": 0.16, "q": 0.7}
+  ratio            passes+matrix       22.4  matrix    1.9     5.85 s  seeds 2  {"_form": "ratio", "lr": 0.64, "q": 0.7}
+  norm_nu          passes+matrix      25.12  matrix   2.11     5.65 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.01, "q": 0.7}
+  norm_sig_b0_x    passes+matrix      28.91  matrix    2.4     7.03 s  seeds 2  {"_beta1": 0.0, "_form": "norm", "lr": 2.56, "q": 0.7}
+  psi_clip_lo      FAILS, gap     2.708e-06  matrix      0     9.87 s  seeds 2  {"_exponent": "psi", "lr": 0.015}
+  lin_lo           FAILS, gap      5.61e-06  matrix   2.52      7.8 s  seeds 2  {"_clip": null, "lr": 0.002}
+  clip_lo          FAILS, gap     1.967e-05  matrix   2.52     8.47 s  seeds 2  {"lr": 0.002}
+  norm_sig_x       FAILS, gap     0.0001716  matrix   2.56     9.05 s  seeds 2  {"_form": "norm", "lr": 2.56, "q": 0.7}
+  trust            FAILS, gap       0.01933  matrix      0     6.54 s  seeds 2  {"_form": "trust", "lr": 0.5, "rho": 0.1}
+  clip_b0          FAILS, gap        0.2814  matrix      0      4.2 s  seeds 2  {"_beta1": 0.0, "lr": 0.03}
+  clip             FAILS, gap        0.3125  matrix      0     8.07 s  seeds 2  {"lr": 0.125}
+  psi_hyper        FAILS, gap         4.807  matrix      0      4.3 s  seeds 2  {"_exponent": "psi", "_form": "hyper", "_hyper_a": 0.01, "lr": 0.01}
+  hyper            FAILS, gap         6.706  matrix      0     4.23 s  seeds 2  {"_form": "hyper", "_hyper_a": 0.01, "lr": 1.0}
+  lin              FAILS, gap           inf  matrix      0     1.09 s  seeds 2  {"_clip": null, "lr": 0.25}
+  hyperlin         FAILS, gap           inf  matrix      0     1.06 s  seeds 2  {"_form": "hyperlin", "_hyper_a": 0.01, "lr": 0.03}

@@ -1,0 +1,19 @@
+# phishing lam main: n = 11055, d = 68, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 126 configurations
+  base b1=.9                   best lr 3.8     passes 9.0/9.0    mean   9.0  (reaching lrs: 1.9:52.0 3.8:9.0 7.6:36.0 15.2:34.5) rst None/None bmean -/- s 0/0
+  base b1=.5                   best lr 3.8     passes 24.0/23.0  mean  23.5  (reaching lrs: 1.9:55.0 3.8:23.5 7.6:24.0) rst None/None bmean -/- s 0/0
+  nag const .9                 best lr 3.8     passes 20.0/10.0  mean  15.0  (reaching lrs: 1.9:53.0 3.8:15.0 7.6:40.5 15.2:37.0) rst 0/0 bmean 0.900/0.900 s 0/0
+  hb const .97                 no lr reaches on both seeds; best final gap 1.4e-03/1.9e-03 at lr 0.24
+  nag const .95                best lr 1.9     passes 47.0/32.0  mean  39.5  (reaching lrs: 0.95:46.5 1.9:39.5 3.8:51.0 7.6:41.0) rst 0/0 bmean 0.950/0.950 s 1/1
+  nag const .97                no lr reaches on both seeds; best final gap 2.2e-04/6.7e-04 at lr 0.24
+  nag const .99                no lr reaches on both seeds; best final gap 5.0e-01/1.4e+00 at lr 0.48
+  nag nest max.99 rst est      best lr 0.95    passes 17.0/41.0  mean  29.0  (reaching lrs: 0.48:86.5 0.95:29.0 1.9:56.5 3.8:56.5) rst 67/130 bmean 0.942/0.951 s 0/1
+  nag nest max.97 rst est      best lr 0.95    passes 17.0/44.0  mean  30.5  (reaching lrs: 0.48:93.0 0.95:30.5 1.9:52.5 3.8:51.5) rst 73/92 bmean 0.941/0.956 s 0/1
+  nag nest max.99 rst sag      no lr reaches on both seeds; best final gap 1.4e-01/7.6e-01 at lr 0.24
+  nag nest max.99 no rst       no lr reaches on both seeds; best final gap 1.1e+01/7.6e-01 at lr 0.24
+  nag nest max pass rst est    best lr 0.95    passes 17.0/41.0  mean  29.0  (reaching lrs: 0.48:86.0 0.95:29.0 1.9:61.0 3.8:56.5) rst 67/132 bmean 0.942/0.951 s 0/1
+  anchor .3 b1=.9              best lr 3.8     passes 26.0/28.0  mean  27.0  (reaching lrs: 1.9:45.5 3.8:27.0 7.6:38.0 15.2:34.0) rst None/None bmean -/- s 1/0
+  anchor .6 b1=.9              best lr 1.9     passes 34.0/25.0  mean  29.5  (reaching lrs: 0.95:94.0 1.9:29.5 3.8:56.5 7.6:45.0 15.2:34.5) rst None/None bmean -/- s 1/1
+  nag .97 anchor .5            no lr reaches on both seeds; best final gap 8.7e-04/3.1e-03 at lr 0.24
+  catalyst 3                   best lr 3.8     passes 9.0/9.0    mean   9.0  (reaching lrs: 1.9:52.0 3.8:9.0 7.6:36.0 15.2:34.5) rst None/None bmean -/- s 0/0
+  catalyst 10                  best lr 3.8     passes 7.5/9.0    mean   8.2  (reaching lrs: 1.9:51.5 3.8:8.2 7.6:35.0 15.2:37.0) rst None/None bmean -/- s 0/0
+  catalyst 30                  best lr 3.8     passes 9.0/16.0   mean  12.5  (reaching lrs: 1.9:49.0 3.8:12.5 7.6:35.0 15.2:33.0) rst None/None bmean -/- s 0/0

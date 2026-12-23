@@ -1,0 +1,9 @@
+# w8a lam main: n = 49749, d = 300, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 48 configurations
+  curv base b1=.9              best lr 0.046   passes 20.8/20.8  mean  20.8  (reaching lrs: 0.0115:63.9 0.023:35.3 0.046:20.8) rst None/None bmean -/- s 7/7
+  curv nag .97 coupled         best lr 0.023   passes 15.4/15.4  mean  15.4  (reaching lrs: 0.0058:40.8 0.0115:23.5 0.023:15.4) rst 0/0 bmean 0.970/0.970 s 4/4
+  curv nest .9-.97 rst         best lr 0.092   passes 16.5/15.4  mean  15.9  (reaching lrs: 0.0058:52.6 0.0115:38.0 0.023:30.6 0.046:20.8 0.092:15.9) rst 1135/963 bmean 0.917/0.919 s 5/4
+  curv nest .9-.99 rst         best lr 0.092   passes 16.5/15.4  mean  15.9  (reaching lrs: 0.0058:46.6 0.0115:35.9 0.023:27.9 0.046:20.8 0.092:15.9) rst 1135/965 bmean 0.917/0.919 s 5/4
+  curv nest .9-.97 no rst      best lr 0.023   passes 15.4/17.6  mean  16.5  (reaching lrs: 0.0058:41.8 0.0115:24.0 0.023:16.5) rst 0/0 bmean 0.970/0.970 s 4/5
+  curv nest .5-.97 rst         best lr 0.18    passes 15.4/14.3  mean  14.9  (reaching lrs: 0.0058:56.8 0.0115:41.2 0.023:32.1 0.046:24.6 0.092:19.7 0.18:14.9) rst 1088/1129 bmean 0.720/0.705 s 4/4
+  curv nest .5-.99 rst         best lr 0.18    passes 15.4/14.3  mean  14.9  (reaching lrs: 0.0058:49.3 0.0115:40.2 0.023:32.7 0.046:24.6 0.092:19.7 0.18:14.9) rst 1088/1129 bmean 0.720/0.705 s 5/4
+  curv const .9 rst            best lr 0.18    passes 14.3/13.2  mean  13.8  (reaching lrs: 0.0115:67.1 0.023:39.7 0.046:26.2 0.092:18.7 0.18:13.8) rst 1088/1084 bmean 0.900/0.900 s 3/4

@@ -1,0 +1,35 @@
+== f_b0: (lr, q): datasets reached of 10, below target, geometric mean of total/target where reached; then the totals
+  (0.16, 0.5): reached 7, below 5, gm 0.709 | mushr 6.8 phish 9.8 codrn 6.1 ijcnn 6.9 shutt - seism 6.5 conne 7.8 prote - w8a 12.2 senso -
+  (0.04, 0.7): reached 7, below 5, gm 0.873 | mushr 15.9 phish 12.0 codrn 6.3 ijcnn 7.9 shutt - seism 6.8 conne 9.9 prote - w8a 11.7 senso -
+  (0.64, 0.7): reached 9, below 4, gm 1.179 | mushr 12.4 phish 21.2 codrn 16.7 ijcnn 16.3 shutt 13.2 seism 15.5 conne 18.1 prote 32.7 w8a 24.6 senso -
+  (0.64, 0.5): reached 6, below 4, gm 0.983 | mushr - phish 12.6 codrn 8.7 ijcnn 8.2 shutt - seism 8.3 conne 9.4 prote 18.0 w8a - senso -
+  (0.64, 0.3): reached 5, below 4, gm 0.678 | mushr - phish 7.4 codrn 5.0 ijcnn 5.4 shutt - seism 5.2 conne 5.8 prote - w8a - senso -
+  (0.16, 0.3): reached 4, below 4, gm 0.604 | mushr - phish 6.8 codrn 4.0 ijcnn 4.3 shutt - seism - conne 4.8 prote - w8a - senso -
+== f_b5: (lr, q): datasets reached of 10, below target, geometric mean of total/target where reached; then the totals
+  (0.04, 0.7): reached 8, below 5, gm 0.946 | mushr 10.6 phish 13.7 codrn 10.5 ijcnn 8.7 shutt - seism 8.3 conne 12.0 prote 23.5 w8a 13.3 senso -
+  (0.16, 0.5): reached 7, below 5, gm 0.745 | mushr 6.4 phish 10.9 codrn 7.1 ijcnn 7.4 shutt - seism 6.8 conne 8.1 prote 16.2 w8a - senso -
+  (0.16, 0.3): reached 6, below 5, gm 0.582 | mushr - phish 6.8 codrn 4.8 ijcnn 4.8 shutt - seism 6.0 conne 5.3 prote 10.8 w8a - senso -
+  (0.04, 0.5): reached 6, below 5, gm 0.696 | mushr - phish 8.8 codrn 5.3 ijcnn 5.4 shutt - seism 7.5 conne 6.3 prote 13.2 w8a - senso -
+  (0.64, 0.3): reached 6, below 4, gm 0.677 | mushr - phish 8.5 codrn 5.8 ijcnn 5.6 shutt - seism 5.7 conne 6.3 prote 13.2 w8a - senso -
+  (0.64, 0.7): reached 9, below 3, gm 1.246 | mushr 14.7 phish 24.1 codrn 16.7 ijcnn 17.8 shutt 12.2 seism 16.5 conne 19.7 prote 36.4 w8a 22.9 senso -
+== f_b7: (lr, q): datasets reached of 10, below target, geometric mean of total/target where reached; then the totals
+  (0.04, 0.7): reached 8, below 5, gm 0.948 | mushr 8.9 phish 14.8 codrn 7.9 ijcnn 9.5 shutt - seism 9.8 conne 13.0 prote 24.1 w8a 13.8 senso -
+  (0.16, 0.5): reached 7, below 5, gm 0.813 | mushr 7.6 phish 12.0 codrn 7.4 ijcnn 7.9 shutt - seism 7.0 conne 8.9 prote 18.0 w8a - senso -
+  (0.64, 0.7): reached 10, below 4, gm 1.105 | mushr 16.5 phish 25.3 codrn 18.7 ijcnn 17.8 shutt 12.7 seism 18.1 conne 20.7 prote 37.0 w8a 24.6 senso 21.8
+  (0.16, 0.7): reached 9, below 4, gm 1.117 | mushr 13.0 phish 20.0 codrn 15.1 ijcnn 14.2 shutt 17.4 seism 13.4 conne 18.1 prote 30.4 w8a 18.1 senso -
+  (0.64, 0.5): reached 7, below 4, gm 1.044 | mushr 9.6 phish 14.2 codrn 10.5 ijcnn 10.5 shutt - seism 9.8 conne 11.4 prote 20.5 w8a - senso -
+  (0.04, 0.5): reached 6, below 4, gm 0.702 | mushr - phish 8.3 codrn 5.8 ijcnn 5.9 shutt - seism 6.3 conne 6.6 prote 14.3 w8a - senso -
+== f_b9: (lr, q): datasets reached of 10, below target, geometric mean of total/target where reached; then the totals
+  (0.64, 0.7): reached 10, below 4, gm 1.148 | mushr 17.7 phish 29.3 codrn 19.2 ijcnn 20.4 shutt 12.7 seism 19.6 conne 22.2 prote 38.8 w8a 23.5 senso 18.7
+  (0.16, 0.7): reached 9, below 4, gm 1.169 | mushr 13.6 phish 21.8 codrn 16.7 ijcnn 15.7 shutt 13.2 seism 15.5 conne 18.6 prote 32.7 w8a 20.3 senso -
+  (0.04, 0.5): reached 6, below 4, gm 0.790 | mushr - phish 10.3 codrn 6.6 ijcnn 6.4 shutt - seism 6.8 conne 7.3 prote 15.6 w8a - senso -
+  (0.16, 0.5): reached 6, below 4, gm 1.032 | mushr - phish 12.6 codrn 9.4 ijcnn 9.0 shutt - seism 8.3 conne 9.9 prote 19.2 w8a - senso -
+  (0.16, 0.3): reached 5, below 4, gm 0.720 | mushr - phish 8.3 codrn 5.8 ijcnn 5.4 shutt - seism 5.2 conne 6.0 prote - w8a - senso -
+  (0.04, 0.7): reached 8, below 3, gm 1.099 | mushr 7.9 phish 17.8 codrn 13.1 ijcnn 11.6 shutt - seism 11.4 conne 14.0 prote 27.8 w8a 14.3 senso -
+== mixed: (lr, q): datasets reached of 10, below target, geometric mean of total/target where reached; then the totals
+  (0.16, 0.5): reached 8, below 6, gm 0.683 | mushr 6.8 phish 9.8 codrn 6.1 ijcnn 6.9 shutt - seism 6.8 conne 8.1 prote 16.2 w8a 12.2 senso -
+  (0.16, 0.3): reached 6, below 6, gm 0.554 | mushr - phish 6.8 codrn 4.0 ijcnn 4.3 shutt - seism 6.0 conne 5.3 prote 10.8 w8a - senso -
+  (0.16, 0.7): reached 9, below 5, gm 0.936 | mushr 7.0 phish 16.6 codrn 11.0 ijcnn 12.1 shutt 13.2 seism 12.9 conne 16.1 prote 29.2 w8a 21.3 senso -
+  (0.04, 0.7): reached 8, below 5, gm 0.893 | mushr 15.9 phish 12.0 codrn 6.3 ijcnn 7.9 shutt - seism 8.3 conne 12.0 prote 23.5 w8a 11.7 senso -
+  (0.64, 0.3): reached 6, below 5, gm 0.640 | mushr - phish 7.4 codrn 5.0 ijcnn 5.4 shutt - seism 5.7 conne 6.3 prote 13.2 w8a - senso -
+  (0.04, 0.5): reached 5, below 5, gm 0.667 | mushr - phish - codrn 3.8 ijcnn 4.6 shutt - seism 7.5 conne 6.3 prote 13.2 w8a - senso -

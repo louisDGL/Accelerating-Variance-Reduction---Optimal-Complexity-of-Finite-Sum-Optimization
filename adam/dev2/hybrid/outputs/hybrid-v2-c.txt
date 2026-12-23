@@ -1,0 +1,41 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+shuttle    {"phi": 0.25, "sampler": "multinomial", "stages": 0} s0 | 44.00+ 2.75=46.75 |       -       |       -       | tail - | - s | 32 upd | bt 37 | last gap 1.29e-04 
+shuttle    {"phi": 0.25, "sampler": "multinomial", "stages": 0} s1 | 25.00+ 1.70=26.70 | 32.00+ 2.26=34.26 | 37.00+ 2.68=39.68 | tail 7.56 | 0.76 s | 27 upd | bt 19 | last gap 1.98e-10 
+shuttle    {"phi": 0.25, "stages": 0} s0 | 36.00+ 3.25=39.25 | 43.00+ 4.50=47.50 | 45.00+ 5.00=50.00 | tail 8.25 | 1.70 s | 30 upd | bt 25 | last gap 1.49e-12 
+shuttle    {"phi": 0.25, "stages": 0} s1 | 52.00+ 4.25=56.25 |       -       |       -       | tail - | - s | 30 upd | bt 39 | last gap 5.29e-04 
+shuttle    {"hema": 0.5, "phi": 0.25, "stages": 0} s0 | 13.00+ 3.25=16.25 | 19.00+ 4.75=23.75 | 22.00+ 5.50=27.50 | tail 7.50 | 1.44 s | 22 upd | bt 0 | last gap 1.74e-11 
+shuttle    {"hema": 0.5, "phi": 0.25, "stages": 0} s1 | 13.00+ 3.26=16.26 | 19.00+ 4.76=23.76 | 22.00+ 5.51=27.51 | tail 7.50 | 1.49 s | 22 upd | bt 0 | last gap 9.30e-12 
+shuttle    {"hema": 0.5, "phi": 0.0625, "stages": 0} s0 | 12.00+ 0.76=12.76 | 19.00+ 1.20=20.20 | 22.00+ 1.38=23.38 | tail 7.44 | 1.42 s | 22 upd | bt 0 | last gap 9.12e-12 
+shuttle    {"hema": 0.5, "phi": 0.0625, "stages": 0} s1 | 13.00+ 0.82=13.82 | 19.00+ 1.20=20.20 | 22.00+ 1.39=23.39 | tail 6.38 | 1.49 s | 22 upd | bt 0 | last gap 1.50e-11 
+shuttle    {"hema": 0.5, "phi": 1, "stages": 0} s0 | 13.00+13.00=26.00 | 19.00+19.00=38.00 | 22.00+22.00=44.00 | tail 12.00 | 1.54 s | 22 upd | bt 0 | last gap 1.50e-11 
+shuttle    {"hema": 0.5, "phi": 1, "stages": 0} s1 | 13.00+12.98=25.98 | 19.00+18.99=37.99 | 22.00+21.99=43.99 | tail 12.01 | 1.53 s | 22 upd | bt 0 | last gap 2.55e-11 
+shuttle    {"phi": 0.25, "stages": 3} s0 | 53.63+ 3.66=57.29 | 56.63+ 4.67=61.29 | 58.63+ 5.17=63.79 | tail 4.00 | 1.89 s | 26 upd | bt 44 | last gap 6.91e-12 
+shuttle    {"phi": 0.25, "stages": 3} s1 | 31.88+ 2.66=34.53 | 38.88+ 3.66=42.53 | 40.88+ 4.16=45.03 | tail 8.00 | 1.39 s | 24 upd | bt 29 | last gap 2.01e-12 
+shuttle    {"hema": 0.5, "phi": 0.25, "stages": 3} s0 | 34.38+ 3.85=38.22 | 42.38+ 5.60=47.97 | 44.38+ 6.09=50.47 | tail 9.75 | 1.94 s | 30 upd | bt 21 | last gap 1.65e-10 
+shuttle    {"hema": 0.5, "phi": 0.25, "stages": 3} s1 | 40.88+ 3.84=44.72 | 47.88+ 5.59=53.47 | 49.88+ 6.09=55.97 | tail 8.75 | 2.06 s | 28 upd | bt 27 | last gap 4.81e-10 
+shuttle    {"phi": 0.25, "stages": 6} s0 | 56.61+ 3.23=59.84 |       -       |       -       | tail - | - s | 25 upd | bt 60 | last gap 5.22e-04 
+shuttle    {"phi": 0.25, "stages": 6} s1 | 53.86+ 3.71=57.57 |       -       |       -       | tail - | - s | 36 upd | bt 61 | last gap 2.08e-05 
+shuttle    {"hema": 0.5, "phi": 0.25, "stages": 6} s0 | 29.11+ 2.49=31.60 | 34.11+ 3.99=38.10 | 37.11+ 4.74=41.85 | tail 6.50 | 1.44 s | 33 upd | bt 27 | last gap 8.91e-11 
+shuttle    {"hema": 0.5, "phi": 0.25, "stages": 6} s1 | 31.73+ 3.24=34.97 | 52.73+ 6.99=59.73 | 54.73+ 7.50=62.23 | tail 24.76 | 2.47 s | 45 upd | bt 39 | last gap 9.44e-12 
+shuttle    {"hema": 0.5, "phi": 0.0625, "stages": 6} s0 | 36.17+ 0.75=36.92 | 41.17+ 1.13=42.30 | 44.17+ 1.32=45.49 | tail 5.38 | 1.62 s | 31 upd | bt 39 | last gap 2.42e-10 
+shuttle    {"hema": 0.5, "phi": 0.0625, "stages": 6} s1 | 53.95+ 1.00=54.95 |       -       |       -       | tail - | - s | 31 upd | bt 55 | last gap 4.77e-06 
+sensorless {"phi": 0.25, "sampler": "multinomial", "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 43 | last gap 1.83e-01 
+sensorless {"phi": 0.25, "sampler": "multinomial", "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 18 upd | bt 49 | last gap 4.45e-01 
+sensorless {"phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 14 upd | bt 41 | last gap 1.70e-01 
+sensorless {"phi": 0.25, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 15 upd | bt 44 | last gap 2.49e-01 
+sensorless {"hema": 0.5, "phi": 0.25, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 35 | last gap 2.48e-02 
+sensorless {"hema": 0.5, "phi": 0.25, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 37 | last gap 1.55e-02 
+sensorless {"hema": 0.5, "phi": 0.0625, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 40 | last gap 2.84e-02 
+sensorless {"hema": 0.5, "phi": 0.0625, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 35 | last gap 2.85e-02 
+sensorless {"hema": 0.5, "phi": 1, "stages": 0} s0 |       -       |       -       |       -       | tail - | - s | 24 upd | bt 37 | last gap 8.11e-03 
+sensorless {"hema": 0.5, "phi": 1, "stages": 0} s1 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 33 | last gap 1.63e-02 
+sensorless {"phi": 0.25, "stages": 3} s0 |       -       |       -       |       -       | tail - | - s | 17 upd | bt 47 | last gap 1.55e-01 
+sensorless {"phi": 0.25, "stages": 3} s1 |       -       |       -       |       -       | tail - | - s | 17 upd | bt 47 | last gap 9.06e-02 
+sensorless {"hema": 0.5, "phi": 0.25, "stages": 3} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 40 | last gap 5.14e-02 
+sensorless {"hema": 0.5, "phi": 0.25, "stages": 3} s1 |       -       |       -       |       -       | tail - | - s | 19 upd | bt 44 | last gap 9.75e-02 
+sensorless {"phi": 0.25, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 73 | last gap 1.21e-01 
+sensorless {"phi": 0.25, "stages": 6} s1 |       -       |       -       |       -       | tail - | - s | 19 upd | bt 70 | last gap 7.50e-02 
+sensorless {"hema": 0.5, "phi": 0.25, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 20 upd | bt 72 | last gap 1.93e-01 
+sensorless {"hema": 0.5, "phi": 0.25, "stages": 6} s1 |       -       |       -       |       -       | tail - | - s | 23 upd | bt 62 | last gap 1.25e-01 
+sensorless {"hema": 0.5, "phi": 0.0625, "stages": 6} s0 |       -       |       -       |       -       | tail - | - s | 21 upd | bt 76 | last gap 1.77e-01 
+sensorless {"hema": 0.5, "phi": 0.0625, "stages": 6} s1 |       -       |       -       |       -       | tail - | - s | 24 upd | bt 72 | last gap 1.15e-01 

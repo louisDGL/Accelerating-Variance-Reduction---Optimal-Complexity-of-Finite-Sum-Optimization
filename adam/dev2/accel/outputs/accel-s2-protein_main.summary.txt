@@ -1,0 +1,19 @@
+# protein lam main: n = 17766, d = 356, K = 3; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 126 configurations
+  base b1=.9                   no lr reaches on both seeds; best final gap 1.8e-05/1.8e-05 at lr 0.67
+  base b1=.5                   no lr reaches on both seeds; best final gap 7.7e-05/7.8e-05 at lr 0.34
+  nag const .9                 no lr reaches on both seeds; best final gap 1.8e-05/1.8e-05 at lr 0.67
+  hb const .97                 no lr reaches on both seeds; best final gap 2.0e-04/2.0e-04 at lr 0.04
+  nag const .95                no lr reaches on both seeds; best final gap 1.8e-05/1.8e-05 at lr 0.34
+  nag const .97                no lr reaches on both seeds; best final gap 1.0e-04/1.0e-04 at lr 0.085
+  nag const .99                no lr reaches on both seeds; best final gap 1.1e+01/1.1e+01 at lr 0.085
+  nag nest max.99 rst est      no lr reaches on both seeds; best final gap 4.9e-05/4.4e-05 at lr 0.17
+  nag nest max.97 rst est      no lr reaches on both seeds; best final gap 4.2e-05/4.2e-05 at lr 0.17
+  nag nest max.99 rst sag      no lr reaches on both seeds; best final gap 5.2e+00/6.9e+00 at lr 0.04
+  nag nest max.99 no rst       no lr reaches on both seeds; best final gap 1.0e+01/1.0e+01 at lr 0.085
+  nag nest max pass rst est    no lr reaches on both seeds; best final gap 4.9e-05/4.4e-05 at lr 0.17
+  anchor .3 b1=.9              no lr reaches on both seeds; best final gap 1.8e-05/1.8e-05 at lr 0.67
+  anchor .6 b1=.9              best lr 1.35    passes 99.0/99.0  mean  99.0  (reaching lrs: 1.35:99.0) rst None/None bmean -/- s 5/5
+  nag .97 anchor .5            no lr reaches on both seeds; best final gap 1.3e-02/1.8e-02 at lr 0.04
+  catalyst 3                   no lr reaches on both seeds; best final gap 1.8e-05/1.9e-05 at lr 0.67
+  catalyst 10                  no lr reaches on both seeds; best final gap 1.8e-05/1.8e-05 at lr 0.67
+  catalyst 30                  no lr reaches on both seeds; best final gap 1.6e-05/1.6e-05 at lr 0.67

@@ -1,0 +1,8 @@
+a1-g1            | {"rank":10,"source":"ritz","kappa":0.01,"guard":1.0,"agate":1.0} | {"lr":[0.4,0.8],"eps_rel":[16.0]}
+a3-g1            | {"rank":10,"source":"ritz","kappa":0.01,"guard":1.0,"agate":3.0} | {"lr":[0.8],"eps_rel":[16.0]}
+a1               | {"rank":10,"source":"ritz","kappa":0.01,"agate":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+a3               | {"rank":10,"source":"ritz","kappa":0.01,"agate":3.0} | {"lr":[0.8],"eps_rel":[16.0]}
+a1-g1-r5         | {"rank":5,"source":"ritz","kappa":0.01,"guard":1.0,"agate":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+a1-g1-r20        | {"rank":20,"source":"ritz","kappa":0.01,"guard":1.0,"agate":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+a1-g1-k.03       | {"rank":10,"source":"ritz","kappa":0.03,"guard":1.0,"agate":1.0} | {"lr":[0.8],"eps_rel":[16.0]}
+a3-g1-k.03       | {"rank":10,"source":"ritz","kappa":0.03,"guard":1.0,"agate":3.0} | {"lr":[0.8],"eps_rel":[16.0]}

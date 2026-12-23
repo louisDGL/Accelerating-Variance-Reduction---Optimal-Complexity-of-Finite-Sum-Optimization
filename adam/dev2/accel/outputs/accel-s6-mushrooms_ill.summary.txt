@@ -1,0 +1,7 @@
+# mushrooms lam ill: n = 8124, d = 112, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 30 configurations
+  base b1=.9                   best lr 0.48    passes 25.0/24.0  mean  24.5  (reaching lrs: 0.12:31.0 0.24:26.0 0.48:24.5) rst 0/0 bmean -/- s 0/0
+  anchor .85 boost             best lr 0.12    passes 42.0/40.0  mean  41.0  (reaching lrs: 0.12:41.0) rst 0/0 bmean -/- s 0/0
+  anchor .7 boost              best lr 0.24    passes 29.0/28.0  mean  28.5  (reaching lrs: 0.12:30.0 0.24:28.5) rst 0/0 bmean -/- s 0/0
+  anchor auto .85 boost        best lr 0.24    passes 22.0/23.0  mean  22.5  (reaching lrs: 0.12:24.0 0.24:22.5) rst th0.00,0.00,0.00,0.85,0.85,0.85,0.64,0.00,0.00,0.85,0.85,0.85/th0.00,0.00,0.35,0.65,0.85,0.85,0.78,0.22,0.00,0.00,0.81,0.85 bmean -/- s 0/0
+  anchor auto .9 boost         no lr reaches on both seeds; best final gap 1.2e-05/1.7e-05 at lr 0.12
+  anchor auto .7 boost         best lr 0.96    passes 22.0/23.0  mean  22.5  (reaching lrs: 0.12:25.0 0.24:23.5 0.48:23.0 0.96:22.5) rst th0.00,0.00,0.00,0.00,0.04,0.40,0.70,0.70,0.70,0.70,0.69,0.70/th0.00,0.00,0.23,0.00,0.57,0.70,0.70,0.61,0.31,0.08,0.60,0.70 bmean -/- s 0/0

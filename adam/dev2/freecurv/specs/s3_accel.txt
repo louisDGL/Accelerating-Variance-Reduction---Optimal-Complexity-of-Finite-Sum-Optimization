@@ -1,0 +1,54 @@
+protein fc_visit {"lr": 0.33635, "eps_rel": 0.63}
+protein fc_visit_aa {"lr": 0.33635, "eps_rel": 0.63, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+protein fc_visit_aa {"lr": 0.33635, "eps_rel": 0.63, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+protein fc_visit {"lr": 0.16817, "eps_rel": 0.63}
+protein fc_visit_aa {"lr": 0.16817, "eps_rel": 0.63, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+protein fc_visit_aa {"lr": 0.16817, "eps_rel": 0.63, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+protein fc_visit {"lr": 0.08409, "eps_rel": 0.63}
+protein fc_visit_aa {"lr": 0.08409, "eps_rel": 0.63, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+protein fc_visit_aa {"lr": 0.08409, "eps_rel": 0.63, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+w8a fc_visit {"lr": 0.00743, "eps_rel": 0.1575}
+w8a fc_visit_aa {"lr": 0.00743, "eps_rel": 0.1575, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+w8a fc_visit_aa {"lr": 0.00743, "eps_rel": 0.1575, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+w8a fc_visit {"lr": 0.00372, "eps_rel": 0.1575}
+w8a fc_visit_aa {"lr": 0.00372, "eps_rel": 0.1575, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+w8a fc_visit_aa {"lr": 0.00372, "eps_rel": 0.1575, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+w8a fc_visit {"lr": 0.00186, "eps_rel": 0.1575}
+w8a fc_visit_aa {"lr": 0.00186, "eps_rel": 0.1575, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+w8a fc_visit_aa {"lr": 0.00186, "eps_rel": 0.1575, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+phishing fc_visit {"lr": 1.9025, "eps_rel": 16.0}
+phishing fc_visit_aa {"lr": 1.9025, "eps_rel": 16.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 1.9025, "eps_rel": 16.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+phishing fc_visit {"lr": 0.95125, "eps_rel": 16.0}
+phishing fc_visit_aa {"lr": 0.95125, "eps_rel": 16.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 0.95125, "eps_rel": 16.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+phishing fc_visit {"lr": 0.47563, "eps_rel": 16.0}
+phishing fc_visit_aa {"lr": 0.47563, "eps_rel": 16.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+phishing fc_visit_aa {"lr": 0.47563, "eps_rel": 16.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+mushrooms fc_visit {"lr": 0.1, "eps_rel": 1.0}
+mushrooms fc_visit_aa {"lr": 0.1, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.1, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+mushrooms fc_visit {"lr": 0.05, "eps_rel": 1.0}
+mushrooms fc_visit_aa {"lr": 0.05, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.05, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+mushrooms fc_visit {"lr": 0.025, "eps_rel": 1.0}
+mushrooms fc_visit_aa {"lr": 0.025, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+mushrooms fc_visit_aa {"lr": 0.025, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+shuttle fc_visit {"lr": 0.1189, "eps_rel": 1.0}
+shuttle fc_visit_aa {"lr": 0.1189, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.1189, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+shuttle fc_visit {"lr": 0.05945, "eps_rel": 1.0}
+shuttle fc_visit_aa {"lr": 0.05945, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.05945, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+shuttle fc_visit {"lr": 0.02973, "eps_rel": 1.0}
+shuttle fc_visit_aa {"lr": 0.02973, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+shuttle fc_visit_aa {"lr": 0.02973, "eps_rel": 1.0, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+sensorless fc_visit {"lr": 0.04205, "eps_rel": 0.397}
+sensorless fc_visit_aa {"lr": 0.04205, "eps_rel": 0.397, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.04205, "eps_rel": 0.397, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+sensorless fc_visit {"lr": 0.02102, "eps_rel": 0.397}
+sensorless fc_visit_aa {"lr": 0.02102, "eps_rel": 0.397, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.02102, "eps_rel": 0.397, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}
+sensorless fc_visit {"lr": 0.01051, "eps_rel": 0.397}
+sensorless fc_visit_aa {"lr": 0.01051, "eps_rel": 0.397, "_accel": {"win": 0.25, "mem": 6, "reg": 0.001, "cmax": 30.0, "start": 2.0}}
+sensorless fc_visit_aa {"lr": 0.01051, "eps_rel": 0.397, "_accel": {"win": 0.25, "mem": 6, "reg": 0.01, "cmax": 30.0, "start": 2.0, "guard": true}}

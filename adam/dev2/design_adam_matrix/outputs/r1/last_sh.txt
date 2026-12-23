@@ -1,0 +1,16 @@
+shuttle {"rho":0.124,"lr":0.35} seed 0: 11.14 = 11.0+0.14  2.0s
+shuttle {"rho":0.124,"lr":0.35} seed 1: 11.14 = 11.0+0.14  3.1s
+shuttle {"rho":0.0155,"lr":0.35} seed 0: 8.10 = 8.0+0.10  1.4s
+shuttle {"rho":0.0155,"lr":0.35} seed 1: 7.59 = 7.5+0.09  2.2s
+shuttle {"rho":0.99,"lr":0.35} seed 0: 38.48 = 38.0+0.48  6.5s
+shuttle {"rho":0.99,"lr":0.35} seed 1: 40.50 = 40.0+0.50  7.1s
+shuttle {"rho":0.124,"lr":0.7} seed 0: 10.12 = 10.0+0.12  2.0s
+shuttle {"rho":0.124,"lr":0.7} seed 1: 9.11 = 9.0+0.11  1.8s
+shuttle {"rho":0.124,"lr":0.35,"_full_max":0} seed 0: 27.33 = 26.0+1.33  1.8s
+shuttle {"rho":0.124,"lr":0.35,"_full_max":0} seed 1: 27.33 = 26.0+1.33  1.8s
+shuttle {"rho":0.124,"lr":0.35,"_imp_share":0} seed 0: no (final 2.3e-03, min 2.3e-03, passes 40.0, matrix 0.50)  5.5s
+shuttle {"rho":0.124,"lr":0.35,"_imp_share":0} seed 1: no (final 1.1e-02, min 3.8e-03, passes 40.0, matrix 0.50)  5.8s
+shuttle {"rho":0.0155,"lr":0.7} seed 0: 7.09 = 7.0+0.08  1.9s
+shuttle {"rho":0.0155,"lr":0.7} seed 1: 8.10 = 8.0+0.10  1.8s
+shuttle {"rho":0.99,"lr":0.7} seed 0: 24.30 = 24.0+0.30  3.8s
+shuttle {"rho":0.99,"lr":0.7} seed 1: 24.30 = 24.0+0.30  3.8s

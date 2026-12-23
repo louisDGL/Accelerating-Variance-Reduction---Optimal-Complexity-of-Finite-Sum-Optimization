@@ -1,0 +1,33 @@
+dataset cfg seed | to 1e-3 (passes+matrix=sum) | to 1e-6 | to 1e-9 | tail 1e-3->1e-6 | seconds to 1e-6 | updates
+shuttle    {"hmem": 0, "m0frac": 1} s0 | 19.00+ 3.25=22.25 | 27.00+ 5.25=32.25 | 28.00+ 5.50=33.50 | tail 10.00 | 1.73 s | 26 upd | bt 6 | last gap 2.46e-11 
+shuttle    {"hmem": 0, "m0frac": 1} s1 | 13.00+ 2.76=15.76 | 18.00+ 4.01=22.01 | 19.00+ 4.26=23.26 | tail 6.25 | 1.27 s | 19 upd | bt 2 | last gap 3.55e-11 
+shuttle    {"hmem": 0.5, "m0frac": 1} s0 | 13.00+ 3.25=16.25 | 19.00+ 4.75=23.75 | 22.00+ 5.50=27.50 | tail 7.50 | 1.50 s | 22 upd | bt 0 | last gap 1.74e-11 
+shuttle    {"hmem": 0.5, "m0frac": 1} s1 | 13.00+ 3.26=16.26 | 19.00+ 4.76=23.76 | 22.00+ 5.51=27.51 | tail 7.50 | 1.50 s | 22 upd | bt 0 | last gap 9.30e-12 
+shuttle    {"hmem": 0.75, "m0frac": 1} s0 | 14.00+ 3.50=17.50 | 21.00+ 5.25=26.25 | 24.00+ 6.00=30.00 | tail 8.75 | 1.67 s | 24 upd | bt 0 | last gap 3.40e-11 
+shuttle    {"hmem": 0.75, "m0frac": 1} s1 | 14.00+ 3.51=17.51 | 21.00+ 5.26=26.26 | 24.00+ 6.01=30.01 | tail 8.75 | 1.66 s | 24 upd | bt 0 | last gap 1.23e-11 
+shuttle    {"hmem": 0, "m0frac": 0.25} s0 | 32.25+ 3.83=36.08 | 45.25+ 5.83=51.08 | 48.25+ 6.58=54.83 | tail 15.00 | 2.09 s | 36 upd | bt 23 | last gap 6.65e-11 
+shuttle    {"hmem": 0, "m0frac": 0.25} s1 | 53.75+ 4.56=58.31 | 58.75+ 6.07=64.82 | 61.75+ 6.82=68.57 | tail 6.50 | 2.33 s | 33 upd | bt 37 | last gap 2.19e-10 
+shuttle    {"hmem": 0, "m0frac": 0.0625} s0 | 39.81+ 2.95=42.77 | 54.81+ 5.46=60.28 | 60.81+ 6.96=67.77 | tail 17.51 | 2.11 s | 44 upd | bt 43 | last gap 1.87e-12 
+shuttle    {"hmem": 0, "m0frac": 0.0625} s1 | 48.81+ 3.44=52.25 | 61.81+ 5.93=67.75 | 63.81+ 6.19=70.00 | tail 15.50 | 2.33 s | 42 upd | bt 48 | last gap 6.78e-10 
+shuttle    {"hmem": 0, "m0frac": 0.015625} s0 | 50.61+ 3.23=53.84 | 61.61+ 5.25=66.86 | 65.61+ 6.49=72.10 | tail 13.01 | 2.13 s | 42 upd | bt 56 | last gap 5.57e-10 
+shuttle    {"hmem": 0, "m0frac": 0.015625} s1 | 51.86+ 3.71=55.57 | 70.86+ 7.22=78.08 | 76.86+ 7.72=84.58 | tail 22.50 | 2.82 s | 54 upd | bt 65 | last gap 5.97e-10 
+shuttle    {"hmem": 0.5, "m0frac": 0.015625} s0 | 49.11+ 3.48=52.59 | 77.11+ 6.74=83.85 | 78.11+ 7.24=85.35 | tail 31.26 | 2.90 s | 51 upd | bt 58 | last gap 8.06e-10 
+shuttle    {"hmem": 0.5, "m0frac": 0.015625} s1 | 49.73+ 3.99=53.73 | 76.73+ 8.25=84.98 | 81.73+ 9.25=90.98 | tail 31.26 | 3.34 s | 54 upd | bt 59 | last gap 1.17e-11 
+shuttle    {"hmem": 0.5, "m0frac": 0.0625} s0 | 61.19+ 4.66=65.84 | 89.19+ 8.41=97.59 | 93.19+ 9.41=102.60 | tail 31.75 | 3.58 s | 53 upd | bt 60 | last gap 2.03e-11 
+shuttle    {"hmem": 0.5, "m0frac": 0.0625} s1 | 38.94+ 3.62=42.55 | 53.94+ 6.11=60.05 | 56.94+ 6.86=63.80 | tail 17.50 | 2.42 s | 42 upd | bt 31 | last gap 3.59e-10 
+sensorless {"hmem": 0, "m0frac": 1} s0 |       -       |       -       |       -       | tail - | - s | 32 upd | bt 70 | last gap 1.32e-02 
+sensorless {"hmem": 0, "m0frac": 1} s1 |       -       |       -       |       -       | tail - | - s | 29 upd | bt 71 | last gap 1.85e-02 
+sensorless {"hmem": 0.5, "m0frac": 1} s0 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 72 | last gap 1.40e-02 
+sensorless {"hmem": 0.5, "m0frac": 1} s1 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 71 | last gap 1.05e-02 
+sensorless {"hmem": 0.75, "m0frac": 1} s0 |       -       |       -       |       -       | tail - | - s | 30 upd | bt 71 | last gap 1.06e-02 
+sensorless {"hmem": 0.75, "m0frac": 1} s1 |       -       |       -       |       -       | tail - | - s | 35 upd | bt 64 | last gap 5.18e-03 
+sensorless {"hmem": 0, "m0frac": 0.25} s0 |       -       |       -       |       -       | tail - | - s | 33 upd | bt 82 | last gap 8.71e-02 
+sensorless {"hmem": 0, "m0frac": 0.25} s1 |       -       |       -       |       -       | tail - | - s | 26 upd | bt 74 | last gap 4.45e-02 
+sensorless {"hmem": 0, "m0frac": 0.0625} s0 |       -       |       -       |       -       | tail - | - s | 27 upd | bt 92 | last gap 1.57e-01 
+sensorless {"hmem": 0, "m0frac": 0.0625} s1 |       -       |       -       |       -       | tail - | - s | 27 upd | bt 80 | last gap 3.51e-02 
+sensorless {"hmem": 0, "m0frac": 0.015625} s0 |       -       |       -       |       -       | tail - | - s | 27 upd | bt 111 | last gap 1.00e-01 
+sensorless {"hmem": 0, "m0frac": 0.015625} s1 |       -       |       -       |       -       | tail - | - s | 26 upd | bt 105 | last gap 5.56e-02 
+sensorless {"hmem": 0.5, "m0frac": 0.015625} s0 |       -       |       -       |       -       | tail - | - s | 25 upd | bt 106 | last gap 1.76e-01 
+sensorless {"hmem": 0.5, "m0frac": 0.015625} s1 |       -       |       -       |       -       | tail - | - s | 28 upd | bt 97 | last gap 1.29e-01 
+sensorless {"hmem": 0.5, "m0frac": 0.0625} s0 |       -       |       -       |       -       | tail - | - s | 27 upd | bt 87 | last gap 1.45e-01 
+sensorless {"hmem": 0.5, "m0frac": 0.0625} s1 |       -       |       -       |       -       | tail - | - s | 33 upd | bt 77 | last gap 5.04e-02 

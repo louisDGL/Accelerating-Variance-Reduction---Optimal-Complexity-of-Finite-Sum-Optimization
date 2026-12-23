@@ -1,0 +1,36 @@
+SVRN-HA and SN-HA (Derezinski, arXiv:2206.02702v2), lam = 1/n, tuning seeds 0 and 1, one run each.
+Command (root of the private copy of base_published, through adam/tools/cluster.py submit -c 12 -t 25):
+  python3 work/scan_ssn.py --datasets sensorless,shuttle,protein,w8a,seismic,connect4,codrna,ijcnn1,phishing,mushrooms \
+    --methods bp_svrn_ha,bp_sn_ha --key k --cs 1,4,16 --seeds 0,1
+k = Hessian sample size in units of (K-1)d (the paper's k = 4d is k = 4).
+Cell: passes + matrix passes at the first checkpoint with relative gap <= 1e-6 (passes, matrix passes),
+or 'gap G' = final relative gap when the budget of 100 passes ends first.
+
+## bp_svrn_ha
+| dataset | k=1 seed 0 | k=1 seed 1 | k=4 seed 0 | k=4 seed 1 | k=16 seed 0 | k=16 seed 1 |
+|---|---|---|---|---|---|---|
+| mushrooms | gap 3.4e-02 | gap 6.6e-01 | gap 2.7e-04 | gap 4.2e-04 | gap 6.5e-06 | gap 5.7e-06 |
+| phishing | 85.43 (85.17 + 0.265) | 79.71 (79.49 + 0.215) | 63.33 (62.54 + 0.787) | 53.44 (52.78 + 0.664) | 59.54 (56.68 + 2.85) | 57.49 (54.73 + 2.76) |
+| codrna | gap 5.5e-02 | 14.80 (14.8 + 0.000672) | 9.73 (9.731 + 0.00269) | 11.67 (11.66 + 0.00323) | 11.68 (11.66 + 0.0129) | 9.74 (9.731 + 0.0107) |
+| shuttle | gap 3.6e-02 | gap 3.6e-02 | gap 3.1e-02 | gap 2.4e-02 | gap 1.0e-02 | gap 9.7e-03 |
+| ijcnn1 | 37.88 (37.88 + 0.00528) | 41.90 (41.89 + 0.00572) | 15.92 (15.91 + 0.0141) | 13.93 (13.92 + 0.0123) | 13.97 (13.92 + 0.0493) | 13.97 (13.92 + 0.0493) |
+| protein | 38.64 (36.48 + 2.16) | 89.74 (84.33 + 5.41) | 61.18 (48.68 + 12.5) | 73.04 (58.13 + 14.9) | 102.34 (50.4 + 51.9) | 106.12 (52.26 + 53.9) |
+| w8a | gap 9.5e-01 | gap 9.7e-01 | gap 8.2e-01 | gap 9.9e-01 | gap 2.2e-01 | gap 2.3e-01 |
+| seismic | gap 8.6e-05 | gap 1.6e-04 | 78.08 (77.47 + 0.609) | 93.69 (92.96 + 0.731) | 85.90 (83.28 + 2.62) | 77.91 (75.54 + 2.38) |
+| connect4 | gap 9.8e-01 | gap 9.8e-01 | gap 1.1e-01 | gap 1.0e+00 | gap 8.5e-06 | 22.56 (20.95 + 1.61) |
+| sensorless | gap 3.7e-01 | gap 3.6e-01 | gap 3.9e-01 | gap 3.4e-01 | gap 1.7e-01 | gap 3.8e-01 |
+
+## bp_sn_ha
+| dataset | k=1 seed 0 | k=1 seed 1 | k=4 seed 0 | k=4 seed 1 | k=16 seed 0 | k=16 seed 1 |
+|---|---|---|---|---|---|---|
+| mushrooms | gap 4.1e-02 | gap 6.6e-01 | gap 4.0e-04 | gap 4.6e-04 | gap 5.9e-05 | gap 5.5e-05 |
+| phishing | gap 7.8e-06 | gap 7.8e-06 | gap 2.7e-06 | 96.29 (94 + 2.29) | 107.55 (98 + 9.55) | 105.35 (96 + 9.35) |
+| codrna | 39.00 (39 + 0.00417) | 37.00 (37 + 0.00363) | 23.01 (23 + 0.0118) | 25.01 (25 + 0.0129) | 27.06 (27 + 0.0559) | 23.05 (23 + 0.0473) |
+| shuttle | gap 4.4e-02 | gap 5.5e-02 | gap 3.6e-02 | gap 2.4e-02 | gap 3.5e-02 | gap 2.7e-02 |
+| ijcnn1 | 63.02 (63 + 0.0198) | 64.02 (64 + 0.0185) | 31.05 (31 + 0.0528) | 30.05 (30 + 0.051) | 28.19 (28 + 0.19) | 29.20 (29 + 0.197) |
+| protein | 37.61 (34 + 3.61) | gap 1.1e-06 | 95.78 (65 + 30.8) | 113.55 (77 + 36.5) | 194.00 (67 + 127) | 202.70 (70 + 133) |
+| w8a | gap 9.5e-01 | gap 9.7e-01 | gap 8.2e-01 | gap 9.9e-01 | gap 2.2e-01 | gap 5.4e-02 |
+| seismic | gap 1.2e-03 | gap 1.5e-03 | gap 5.5e-05 | gap 2.1e-04 | gap 9.1e-05 | gap 4.2e-05 |
+| connect4 | gap 9.8e-01 | gap 9.8e-01 | gap 1.1e-01 | gap 1.0e+00 | 13.97 (12 + 1.97) | 13.97 (12 + 1.97) |
+| sensorless | gap 3.7e-01 | gap 3.6e-01 | gap 3.9e-01 | gap 3.4e-01 | gap 2.3e-01 | gap 3.8e-01 |
+

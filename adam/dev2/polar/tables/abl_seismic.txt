@@ -1,0 +1,52 @@
+== seismic: 1140 runs
+  norm_sig_b0_x    passes+matrix      5.102  matrix  0.591     1.06 s  seeds 2  {"_beta1": 0.0, "_form": "norm", "lr": 0.16, "q": 0.3}
+  norm_sig_x       passes+matrix      5.102  matrix  0.591     1.03 s  seeds 2  {"_form": "norm", "lr": 0.16, "q": 0.3}
+  k1_psig_b0       passes+matrix      5.231  matrix   0.23     1.28 s  seeds 2  {"_beta1": 0.0, "_exponent": 1.0, "_form": "polar_sig", "_shape": "kron", "lr": 0.64, "q": 0.3}
+  f_b7             passes+matrix      5.231  matrix   0.23     1.31 s  seeds 2  {"_beta1": 0.7, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  kp_psig          passes+matrix      5.231  matrix   0.23     1.27 s  seeds 2  {"_exponent": "psi", "_form": "polar_sig", "_shape": "kron", "lr": 0.16, "q": 0.3}
+  f_b9             passes+matrix      5.231  matrix   0.23     1.28 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  kp_psig_b0       passes+matrix      5.231  matrix   0.23     1.27 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron", "lr": 0.64, "q": 0.3}
+  f_b0             passes+matrix      5.231  matrix   0.23     1.32 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.64, "q": 0.3}
+  ratio            passes+matrix      5.347  matrix  0.591     0.69 s  seeds 2  {"_form": "ratio", "lr": 0.16, "q": 0.5}
+  kh_psig_b0       passes+matrix      5.487  matrix  0.237     1.36 s  seeds 2  {"_beta1": 0.0, "_exponent": 0.5, "_form": "polar_sig", "_shape": "kron", "lr": 0.64, "q": 0.3}
+  kh_psig          passes+matrix      5.488  matrix  0.237     1.34 s  seeds 2  {"_exponent": 0.5, "_form": "polar_sig", "_shape": "kron", "lr": 0.16, "q": 0.3}
+  kp_norm_b0       passes+matrix      5.488  matrix  0.237     1.13 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "norm", "_shape": "kron", "lr": 0.64, "q": 0.3}
+  norm_sig_b0      passes+matrix      5.592  matrix  0.591    0.693 s  seeds 2  {"_beta1": 0.0, "_form": "norm", "lr": 0.04, "q": 0.7}
+  norm_sig         passes+matrix      5.592  matrix  0.591    0.695 s  seeds 2  {"_form": "norm", "lr": 0.04, "q": 0.5}
+  psi_norm_b0      passes+matrix      5.592  matrix  0.591     1.17 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "norm", "lr": 0.16, "q": 0.5}
+  psi_ratio        passes+matrix      5.592  matrix  0.591     1.17 s  seeds 2  {"_exponent": "psi", "_form": "ratio", "lr": 0.16, "q": 0.5}
+  psi_clip         passes+matrix      5.592  matrix  0.591      0.7 s  seeds 2  {"_exponent": "psi", "lr": 0.125}
+  f_b5             passes+matrix      5.744  matrix  0.243     1.41 s  seeds 2  {"_beta1": 0.5, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.64, "q": 0.3}
+  kron_clip        passes+matrix      5.744  matrix  0.243    0.672 s  seeds 2  {"_shape": "kron", "lr": 0.06}
+  clip_b0          passes+matrix      6.131  matrix   0.63    0.758 s  seeds 2  {"_beta1": 0.0, "lr": 0.03}
+  lin_lo           passes+matrix      6.131  matrix   0.63     1.52 s  seeds 2  {"_clip": null, "lr": 0.015}
+  clip_lo          passes+matrix      6.131  matrix   0.63     1.29 s  seeds 2  {"lr": 0.015}
+  psi_norm_sig     passes+matrix      6.131  matrix   0.63    0.795 s  seeds 2  {"_exponent": "psi", "_form": "norm", "lr": 0.04, "q": 0.5}
+  kron_norm_sig    passes+matrix      6.256  matrix  0.256    0.743 s  seeds 2  {"_form": "norm", "_shape": "kron", "lr": 0.04, "q": 0.5}
+  kron_psi_clip    passes+matrix      6.257  matrix  0.256     1.41 s  seeds 2  {"_exponent": "psi", "_shape": "kron", "lr": 0.25}
+  kron_half_polar_b0 passes+matrix      6.513  matrix  0.263     1.56 s  seeds 2  {"_beta1": 0.0, "_exponent": 0.5, "_form": "polar", "_shape": "kron", "lr": 0.04, "q": 0.5}
+  kron_psi_norm    passes+matrix      6.513  matrix  0.263     1.34 s  seeds 2  {"_exponent": "psi", "_form": "norm", "_shape": "kron", "lr": 0.04, "q": 0.5}
+  kron_half_clip   passes+matrix      6.513  matrix  0.263    0.768 s  seeds 2  {"_exponent": 0.5, "_shape": "kron", "lr": 0.5}
+  lin              passes+matrix      6.669  matrix  0.668    0.837 s  seeds 2  {"_clip": null, "lr": 0.03}
+  clip             passes+matrix      6.669  matrix  0.668    0.832 s  seeds 2  {"lr": 0.03}
+  kron_half_ratio  passes+matrix       6.77  matrix  0.269      1.4 s  seeds 2  {"_exponent": 0.5, "_form": "ratio", "_shape": "kron", "lr": 0.16, "q": 0.5}
+  kron_half_norm   passes+matrix       6.77  matrix  0.269     1.31 s  seeds 2  {"_exponent": 0.5, "_form": "norm", "_shape": "kron", "lr": 0.04, "q": 0.5}
+  kron_half_polar  passes+matrix      6.771  matrix  0.269    0.985 s  seeds 2  {"_exponent": 0.5, "_form": "polar", "_shape": "kron", "lr": 0.01, "q": 0.5}
+  half_polar       passes+matrix      6.939  matrix  0.688     1.68 s  seeds 2  {"_exponent": 0.5, "_form": "polar", "lr": 0.01, "q": 0.5}
+  kron_psi_polar   passes+matrix      7.027  matrix  0.275     1.65 s  seeds 2  {"_exponent": "psi", "_form": "polar", "_shape": "kron", "lr": 0.01, "q": 0.5}
+  psi_polar        passes+matrix      7.208  matrix  0.707     1.73 s  seeds 2  {"_exponent": "psi", "_form": "polar", "lr": 0.01, "q": 0.5}
+  psi_hyper        passes+matrix      7.478  matrix  0.726    0.918 s  seeds 2  {"_exponent": "psi", "_form": "hyper", "_hyper_a": 0.03, "lr": 1.0}
+  polar_lo         passes+matrix      7.747  matrix  0.746     1.81 s  seeds 2  {"_form": "polar", "lr": 0.0025, "q": 0.5}
+  kron_polar       passes+matrix      7.796  matrix  0.295      1.1 s  seeds 2  {"_form": "polar", "_shape": "kron", "lr": 0.01, "q": 0.5}
+  norm_nu_lo       passes+matrix      8.016  matrix  0.765     1.65 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.0025, "q": 0.5}
+  hyper            passes+matrix      8.554  matrix  0.803     1.07 s  seeds 2  {"_form": "hyper", "_hyper_a": 0.1, "lr": 1.0}
+  norm_nu          passes+matrix      8.554  matrix  0.804     1.05 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.01, "q": 0.5}
+  polar            passes+matrix      8.823  matrix  0.823     1.27 s  seeds 2  {"_form": "polar", "lr": 0.01, "q": 0.5}
+  kron_psi_polar_lo passes+matrix      9.335  matrix  0.334     2.19 s  seeds 2  {"_exponent": "psi", "_form": "polar", "_shape": "kron", "lr": 0.0025, "q": 0.7}
+  kron_polar_lo    passes+matrix      10.36  matrix  0.359     2.52 s  seeds 2  {"_form": "polar", "_shape": "kron", "lr": 0.0025, "q": 0.7}
+  kron_half_polar_b0_lo passes+matrix      13.44  matrix  0.437     3.13 s  seeds 2  {"_beta1": 0.0, "_exponent": 0.5, "_form": "polar", "_shape": "kron", "lr": 0.0025, "q": 0.85}
+  psi_clip_lo      passes+matrix      14.21  matrix   1.21     2.86 s  seeds 2  {"_exponent": "psi", "lr": 0.015}
+  kron_half_polar_lo passes+matrix      14.46  matrix  0.462     3.48 s  seeds 2  {"_exponent": 0.5, "_form": "polar", "_shape": "kron", "lr": 0.0025, "q": 0.85}
+  kron_half_clip_lo FAILS, gap     0.0008294  matrix      0     7.93 s  seeds 2  {"_exponent": 0.5, "_shape": "kron", "lr": 0.015}
+  trust            FAILS, gap       0.00107  matrix      0     3.84 s  seeds 2  {"_form": "trust", "lr": 0.5, "rho": 0.1}
+  hyperlin         FAILS, gap        0.7793  matrix    0.9     1.69 s  seeds 2  {"_form": "hyperlin", "_hyper_a": 0.03, "lr": 0.03}

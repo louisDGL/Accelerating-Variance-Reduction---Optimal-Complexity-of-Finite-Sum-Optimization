@@ -1,0 +1,11 @@
+# phishing lam ill: n = 11055, d = 68, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 60 configurations
+  base b1=.9                   best lr 0.8     passes 9.0/10.0   mean   9.5  (reaching lrs: 0.8:9.5) rst 0/0 bmean -/- s 0/0
+  kat .5 th2 .5                no lr reaches on both seeds; best final gap 1.1e-06/1.0e-06 at lr 0.4; one seed reaches at lr 0.4
+  kat .25 th2 .5               best lr 0.1     passes 18.0/18.0  mean  18.0  (reaching lrs: 0.1:18.0) rst 0/0 bmean -/- s 0/0
+  kat .1 th2 .5                no lr reaches on both seeds; best final gap 2.4e-05/2.0e-05 at lr 0.1
+  kat .05 th2 .5               no lr reaches on both seeds; best final gap 1.0e-04/9.0e-05 at lr 0.1
+  kat .25 th2 .5 b1=0          best lr 0.2     passes 13.0/13.0  mean  13.0  (reaching lrs: 0.2:13.0) rst 0/0 bmean -/- s 0/0
+  kat .1 th2 .5 b1=0           no lr reaches on both seeds; best final gap 1.1e-05/1.1e-05 at lr 0.1
+  kat .25 th2 0 b1=0           best lr 0.2     passes 76.0/87.0  mean  81.5  (reaching lrs: 0.2:81.5) rst 0/0 bmean -/- s 1/1
+  kat .1 th2 0 b1=0            best lr 0.1     passes 11.0/10.0  mean  10.5  (reaching lrs: 0.1:10.5) rst 0/0 bmean -/- s 0/0
+  base b1=0                    no lr reaches on both seeds; best final gap 1.0e-05/1.0e-05 at lr 0.2

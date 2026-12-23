@@ -1,0 +1,18 @@
+base b1=.9                     | {} | {"lr":[LRS],"eps_rel":EPS}
+base b1=.5                     | {"beta1":0.5} | {"lr":[LRS],"eps_rel":EPS}
+nag const .9                   | {"accel":"nag"} | {"lr":[LRS],"eps_rel":EPS}
+hb const .97                   | {"accel":"hb","beta1":0.97} | {"lr":[LRS],"eps_rel":EPS}
+nag const .95                  | {"accel":"nag","beta1":0.95} | {"lr":[LRS],"eps_rel":EPS}
+nag const .97                  | {"accel":"nag","beta1":0.97} | {"lr":[LRS],"eps_rel":EPS}
+nag const .99                  | {"accel":"nag","beta1":0.99} | {"lr":[LRS],"eps_rel":EPS}
+nag nest max.99 rst est        | {"accel":"nag","blaw":"nesterov","beta_max":0.99,"restart":"est"} | {"lr":[LRS],"eps_rel":EPS}
+nag nest max.97 rst est        | {"accel":"nag","blaw":"nesterov","beta_max":0.97,"restart":"est"} | {"lr":[LRS],"eps_rel":EPS}
+nag nest max.99 rst sag        | {"accel":"nag","blaw":"nesterov","beta_max":0.99,"restart":"sag"} | {"lr":[LRS],"eps_rel":EPS}
+nag nest max.99 no rst         | {"accel":"nag","blaw":"nesterov","beta_max":0.99} | {"lr":[LRS],"eps_rel":EPS}
+nag nest max pass rst est      | {"accel":"nag","blaw":"nesterov","beta_max":"pass","restart":"est"} | {"lr":[LRS],"eps_rel":EPS}
+anchor .3 b1=.9                | {"anchor":0.3} | {"lr":[LRS],"eps_rel":EPS}
+anchor .6 b1=.9                | {"anchor":0.6} | {"lr":[LRS],"eps_rel":EPS}
+nag .97 anchor .5              | {"accel":"nag","beta1":0.97,"anchor":0.5} | {"lr":[LRS],"eps_rel":EPS}
+catalyst 3                     | {"catalyst":3.0} | {"lr":[LRS],"eps_rel":EPS}
+catalyst 10                    | {"catalyst":10.0} | {"lr":[LRS],"eps_rel":EPS}
+catalyst 30                    | {"catalyst":30.0} | {"lr":[LRS],"eps_rel":EPS}

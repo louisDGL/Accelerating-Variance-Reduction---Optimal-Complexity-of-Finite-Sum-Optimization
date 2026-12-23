@@ -33,7 +33,10 @@ import _sf_law  # noqa: E402
 
 PLAIN = {"est": "minibatch", "init": "zero", "order": "iid", "second": "grad", "expo": 0.5, "beta1": 0.9,
          "beta2": 0.999, "bias": True, "eps": 1e-8, "eps_rel": None, "gauge": False, "sched": "inv", "rho_pow": 1.0,
-         "law": "const", "law_every": 8, "law_warm": 6, "law_smooth": 0.8, "law_kind": "rq", "probe": False, "vstat": False}
+         "law": "const", "law_every": 8, "law_warm": 6, "law_smooth": 0.8, "law_kind": "rq", "probe": False, "vstat": False,
+         "snr_target": 1.0, "snr_gain": 2.0, "snr_mem": 0.95, "snr_start": "early", "snr_cmax": None, "snr_c0": 0.4,
+         "snr_guard": True, "law_track": True,
+         "row_c1": 4.0, "row_c2": 0.3, "row_q": 1.0, "row_every": 0.125, "row_boost": 1.0, "row_trace": False, "row_energy": True}
 # adam_visit of design_adam_sparse (its FIXED), constant step
 VISIT = dict(PLAIN, est="visit", order="rr", second="fisher", beta2=0.99, eps=0.0, gauge=True, sched="geo")
 
@@ -71,7 +74,12 @@ def run(prob, cfg, seed, rec, opts):
     est, second = o["est"], o["second"]
     b1, b2, eps, expo = float(o["beta1"]), float(o["beta2"]), o["eps"], float(o["expo"])
     use_law = o["law"] == "curv"
-    lr0 = float(cfg["c"]) if use_law else float(cfg["lr"])
+    use_snr = o["law"] == "snr"
+    use_row = o["law"] == "row"
+    for k in ("snr_target", "snr_c0", "snr_gain", "snr_cmax", "row_c1", "row_c2", "row_q", "row_boost"):
+        if k in cfg:
+            o[k] = cfg[k]
+    lr0 = float(cfg["c"]) if use_law else (float(cfg.get("c", 1.0)) if (use_snr or use_row) else float(cfg["lr"]))
     q = float(cfg.get("q", 1.0))
     table = est != "minibatch"
     stat = second in ("fisher", "curv")
@@ -92,7 +100,12 @@ def run(prob, cfg, seed, rec, opts):
             Q = (np.ascontiguousarray(prob.full_backproject(_weights(prob, R, None, second), squared=True)) / n
                  if o["init"] == "full" else np.zeros((K, d)))
     law = None
-    if use_law or o["probe"]:
+    snr = None
+    rowlaw = None
+    if use_row:
+        rowlaw = _sf_law.RowLaw(prob, every=max(1, int(round(float(o["row_every"]) * n / b))), q=float(o["row_q"]),
+                                trace_bound=bool(o["row_trace"]))
+    if use_law or use_snr or use_row or o["probe"]:
         law = _sf_law.CurvatureLaw(prob, seed, every=o["law_every"], warm=o["law_warm"], smooth=o["law_smooth"],
                                    kind=o["law_kind"], gauge=bool(o["gauge"]))
     rec.note_memory((n * K + K * d if table else 0) + 2 * K * d + (K * d if stat else 0)
@@ -159,7 +172,7 @@ def run(prob, cfg, seed, rec, opts):
             e = float(o["eps_rel"]) * (float(pos_v.mean()) ** expo if pos_v.size else 0.0)
         else:
             e = float(eps)
-        if law is not None and e > 0 and law.due(t - 1) and rec.room(nb * (law.warm if t == 1 else 1)):
+        if law is not None and e > 0 and (law.due(t - 1) if (o["law_track"] or t == 1) else False) and rec.room(nb * (law.warm if t == 1 else 1)):
             pinv = den + e
             lam_t = law.update(t - 1, W, idx, cur, lambda Y: Y / pinv, lambda Z: Z * pinv)
             trace.append((prob.grads / n, law.rq, law.nr, law.value("rq"), law.value("nr"), lr))
@@ -170,6 +183,35 @@ def run(prob, cfg, seed, rec, opts):
         if use_law:
             lam_t = law.value()
             lr = lr / lam_t if lam_t else 0.0
+        if use_row:
+            lam_t = law.value()
+            Lrow = rowlaw.value(t - 1, R, seen) * rowlaw.pmean(1.0 / (den + e), bool(o["row_energy"]))
+            lr = lr / (lam_t / float(o["row_c1"]) + Lrow / (float(o["row_c2"]) * b))
+            if float(o["row_boost"]) > 1.0:
+                pd = 1.0 / (den + e)
+                if snr is None:
+                    snr = _sf_law.SnrLaw(n, b, b1, 1.0, target=o["snr_target"], gain=o["snr_gain"], mem=o["snr_mem"],
+                                         guard=False, lo=1.0, hi=float(o["row_boost"]))
+                s2 = rho * rho * _sf_law.batch_variance(prob, dres, delta, idx, pd)
+                lr = lr * snr.step(s2, float(np.vdot(mh * pd, mh)))
+            if t % 16 == 0:
+                vtrace.append((prob.grads / n, lr, lam_t, Lrow))
+        if use_snr:
+            pd = 1.0 / (den + e)
+            lam_t = law.value()
+            if snr is None:
+                snr = _sf_law.SnrLaw(n, b, b1, float(o["snr_c0"]) / lam_t, target=o["snr_target"], gain=o["snr_gain"],
+                                     mem=o["snr_mem"], cmax=o["snr_cmax"], guard=bool(o["snr_guard"]))
+            dloss = None
+            if n_seen >= n and t > n / b:
+                Pn, Po = prob.probabilities(cur, idx), prob.probabilities(old, idx)
+                dloss = float(np.mean(np.log(np.maximum((Po * (Po - old)).sum(axis=1), 1e-300))
+                                      - np.log(np.maximum((Pn * (Pn - cur)).sum(axis=1), 1e-300))))
+            s2 = rho * rho * _sf_law.batch_variance(prob, dres, delta, idx, pd)
+            lr = lr * snr.step(s2, float(np.vdot(mh * pd, mh)), lam_hat=lam_t, dloss=dloss,
+                               active=(o["snr_start"] == "early" or t > n / b))
+            if t % 16 == 0:
+                vtrace.append((prob.grads / n, lr, snr.snr, lam_t, snr.D))
         if e > 0:
             step = lr * mh / (den + e)
         else:

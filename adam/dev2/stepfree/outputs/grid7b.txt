@@ -1,0 +1,25 @@
+# seeds [0, 1], budget 30, lam main, target 1e-06; passes + matrix passes per seed; one run per (cfg, seed)
+rcv1       rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.2, "snr_gain": 1, "snr_target": 1} passes 7.0/7.0        gap 8.4e-07/8.0e-07 s 9.1/9.1
+rcv1       rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.2, "snr_gain": 1, "snr_target": 1} passes 7.0/7.0        gap 6.8e-07/6.2e-07 s 9.3/10.0
+rcv1       rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.4, "snr_gain": 1, "snr_target": 1} passes 7.0/6.5        gap 5.3e-07/9.6e-07 s 8.3/9.2
+rcv1       rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.4, "snr_gain": 1, "snr_target": 1} passes 7.0/6.5        gap 5.3e-07/9.6e-07 s 9.3/9.1
+rcv1       rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 6.5/6.5        gap 8.3e-07/7.8e-07 s 8.2/8.4
+rcv1       rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 6.5/6.5        gap 8.3e-07/7.8e-07 s 8.4/8.3
+rcv1       rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 1.6, "snr_gain": 1, "snr_target": 1} passes 7.5/7.5        gap 6.4e-07/6.8e-07 s 9.1/9.6
+rcv1       rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 1.6, "snr_gain": 1, "snr_target": 1} passes 7.5/7.5        gap 6.4e-07/6.8e-07 s 9.6/9.1
+realsim    rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.2, "snr_gain": 1, "snr_target": 1} passes 7.5/7.5        gap 5.8e-07/6.4e-07 s 12.7/12.7
+realsim    rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.2, "snr_gain": 1, "snr_target": 1} passes 7.5/7.5        gap 5.8e-07/6.4e-07 s 12.8/12.7
+realsim    rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.4, "snr_gain": 1, "snr_target": 1} passes 6.5/6.5        gap 5.9e-07/6.2e-07 s 10.9/11.3
+realsim    rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.4, "snr_gain": 1, "snr_target": 1} passes 6.5/6.5        gap 5.9e-07/6.2e-07 s 11.4/11.0
+realsim    rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 6.0/6.0        gap 7.2e-07/6.7e-07 s 9.9/9.9
+realsim    rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 6.0/6.0        gap 7.2e-07/6.7e-07 s 10.3/10.5
+realsim    rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 1.6, "snr_gain": 1, "snr_target": 1} passes 7.5/7.5        gap 4.1e-07/4.7e-07 s 12.9/12.3
+realsim    rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 1.6, "snr_gain": 1, "snr_target": 1} passes 7.5/7.5        gap 4.1e-07/4.7e-07 s 12.6/12.4
+mnist      rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.2, "snr_gain": 1, "snr_target": 1} passes -/-            gap 8.4e-05/8.4e-05 s 25.4/25.6
+mnist      rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.2, "snr_gain": 1, "snr_target": 1} passes -/-            gap 4.2e-06/4.2e-06 s 25.3/25.6
+mnist      rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.4, "snr_gain": 1, "snr_target": 1} passes -/-            gap 4.2e-06/4.2e-06 s 25.2/25.1
+mnist      rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.4, "snr_gain": 1, "snr_target": 1} passes 22.0/22.0      gap 8.4e-07/8.4e-07 s 18.7/18.8
+mnist      rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 22.0/22.0      gap 8.2e-07/7.9e-07 s 18.7/18.9
+mnist      rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 0.8, "snr_gain": 1, "snr_target": 1} passes 18.0/18.0      gap 9.5e-07/8.4e-07 s 15.0/14.9
+mnist      rowe           {"eps_rel": 1, "row_boost": 4, "row_c2": 1.6, "snr_gain": 1, "snr_target": 1} passes 17.0/17.0      gap 1.0e-06/9.3e-07 s 14.2/14.2
+mnist      rowe           {"eps_rel": 1, "row_boost": 8, "row_c2": 1.6, "snr_gain": 1, "snr_target": 1} passes 17.0/17.0      gap 1.0e-06/9.3e-07 s 14.0/13.9

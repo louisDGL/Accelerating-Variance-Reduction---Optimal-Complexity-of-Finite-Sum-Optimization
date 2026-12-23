@@ -1,0 +1,11 @@
+# rcv1 lam ill: n = 20242, d = 47236, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 30 configurations
+  base b1=.9                   best lr 0.8     passes 98.0/98.0  mean  98.0  (reaching lrs: 0.8:98.0) rst 0/0 bmean -/- s 106/105
+  nag const .9                 best lr 0.8     passes 98.0/98.0  mean  98.0  (reaching lrs: 0.8:98.0) rst 0/0 bmean 0.900/0.900 s 109/110
+  hb const .97                 no lr reaches on both seeds; best final gap 1.1e-03/1.0e-03 at lr 0.4
+  nag const .95                no lr reaches on both seeds; best final gap 1.2e-06/9.8e-07 at lr 0.4; one seed reaches at lr 0.4
+  nag const .97                no lr reaches on both seeds; best final gap 1.0e-03/1.0e-03 at lr 0.4
+  nag const .99                no lr reaches on both seeds; best final gap 1.8e-02/3.5e-02 at lr 0.4
+  nag nest max.99 rst est      no lr reaches on both seeds; best final gap 1.1e-06/2.1e-05 at lr 0.4
+  nag nest max.99 rst sag      no lr reaches on both seeds; best final gap 4.5e-02/5.1e-02 at lr 0.4
+  nag nest max.99 no rst       no lr reaches on both seeds; best final gap 4.5e-02/5.1e-02 at lr 0.4
+  catalyst 10                  best lr 0.8     passes 97.0/97.0  mean  97.0  (reaching lrs: 0.8:97.0) rst 0/0 bmean -/- s 50/57

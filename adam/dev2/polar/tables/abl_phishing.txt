@@ -1,0 +1,32 @@
+== phishing: 732 runs
+  norm_sig_b0_x    passes+matrix       6.49  matrix   1.23    0.173 s  seeds 2  {"_beta1": 0.0, "_form": "norm", "lr": 0.16, "q": 0.3}
+  1_norm_b0_w      passes+matrix       6.49  matrix   1.23    0.183 s  seeds 2  {"_beta1": 0.0, "_exponent": 1.0, "_form": "norm", "lr": 0.16, "q": 0.3}
+  p_norm_b0_w      passes+matrix      6.779  matrix   1.28    0.165 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "norm", "lr": 0.16, "q": 0.3}
+  f_b0             passes+matrix      6.779  matrix   1.28    0.112 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  psi_ratio        passes+matrix       6.78  matrix   1.28    0.176 s  seeds 2  {"_exponent": "psi", "_form": "ratio", "lr": 0.16, "q": 0.5}
+  f_b5             passes+matrix      6.783  matrix   1.28    0.122 s  seeds 2  {"_beta1": 0.5, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  psi_clip         passes+matrix       7.08  matrix   1.32    0.106 s  seeds 2  {"_exponent": "psi", "lr": 0.06}
+  ratio            passes+matrix       7.08  matrix   1.32    0.115 s  seeds 2  {"_form": "ratio", "lr": 0.16, "q": 0.5}
+  f_b7             passes+matrix      7.366  matrix   1.36    0.152 s  seeds 2  {"_beta1": 0.7, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  h_norm_b0_w      passes+matrix      7.961  matrix   1.45    0.211 s  seeds 2  {"_beta1": 0.0, "_exponent": 0.5, "_form": "norm", "lr": 0.64, "q": 0.3}
+  lin              passes+matrix      7.961  matrix   1.45    0.121 s  seeds 2  {"_clip": null, "lr": 0.06}
+  clip             passes+matrix      7.961  matrix   1.45    0.114 s  seeds 2  {"lr": 0.06}
+  clip_b0          passes+matrix      7.962  matrix   1.45    0.114 s  seeds 2  {"_beta1": 0.0, "lr": 0.06}
+  norm_sig_x       passes+matrix      8.253  matrix    1.5     0.23 s  seeds 2  {"_form": "norm", "lr": 0.16, "q": 0.3}
+  p_norm_w         passes+matrix      8.256  matrix    1.5      0.2 s  seeds 2  {"_exponent": "psi", "_form": "norm", "lr": 0.16, "q": 0.3}
+  f_b9             passes+matrix      8.256  matrix    1.5    0.157 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  norm_sig_b0      passes+matrix      8.841  matrix   1.58    0.135 s  seeds 2  {"_beta1": 0.0, "_form": "norm", "lr": 0.16, "q": 0.5}
+  norm_sig         passes+matrix      9.176  matrix   1.63    0.151 s  seeds 2  {"_form": "norm", "lr": 0.04, "q": 0.5}
+  psi_norm_b0      passes+matrix      9.804  matrix   1.71    0.259 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "norm", "lr": 0.16, "q": 0.5}
+  psi_norm_sig     passes+matrix      10.31  matrix   1.76    0.164 s  seeds 2  {"_exponent": "psi", "_form": "norm", "lr": 0.04, "q": 0.5}
+  half_polar       passes+matrix      11.99  matrix   1.98     0.34 s  seeds 2  {"_exponent": 0.5, "_form": "polar", "lr": 0.04, "q": 0.5}
+  psi_polar        passes+matrix      12.57  matrix   2.06    0.349 s  seeds 2  {"_exponent": "psi", "_form": "polar", "lr": 0.04, "q": 0.5}
+  norm_nu          passes+matrix      13.16  matrix   2.15    0.197 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.04, "q": 0.5}
+  lin_lo           passes+matrix      14.84  matrix   2.33    0.533 s  seeds 2  {"_clip": null, "lr": 0.015}
+  clip_lo          passes+matrix      14.84  matrix   2.33    0.375 s  seeds 2  {"lr": 0.015}
+  psi_clip_lo      passes+matrix      18.36  matrix   2.82    0.563 s  seeds 2  {"_exponent": "psi", "lr": 0.015}
+  trust            passes+matrix      20.62  matrix   3.12    0.317 s  seeds 2  {"_form": "trust", "lr": 0.125, "rho": 0.3}
+  norm_nu_lo       FAILS, gap      0.000144  matrix      0     1.11 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.0025, "q": 0.85}
+  hyperlin         FAILS, gap      0.002502  matrix      0    0.403 s  seeds 2  {"_form": "hyperlin", "_hyper_a": 0.01, "lr": 0.03}
+  hyper            FAILS, gap      0.005149  matrix      0    0.668 s  seeds 2  {"_form": "hyper", "_hyper_a": 0.01, "lr": 0.01}
+  psi_hyper        FAILS, gap      0.005693  matrix      0    0.427 s  seeds 2  {"_exponent": "psi", "_form": "hyper", "_hyper_a": 0.01, "lr": 0.01}

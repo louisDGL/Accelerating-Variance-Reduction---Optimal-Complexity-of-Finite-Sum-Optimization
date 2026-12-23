@@ -7,7 +7,14 @@ of figures: "one run", "seeds below 10" (design runs, never a reporting seed), "
 procedure" (`run.py tune` through the driver of the private copy: tuning on seeds 0 and 1, then seeds 10 to 19;
 read by `adam/tools/dev_score.py`).
 
-## 0. Overview
+## 0. Overview (state of the lineage after its second agent; written 23 Dec 2026, 23:30, PROVISIONAL: runs in progress)
+
+Part I below is the note of the first agent (method `adam_visit`), unchanged. Part II (Sections 8 onwards) is the
+work of the second agent. This overview is being completed; the sections of Part II hold what is established.
+
+# Part I — first agent of the lineage (23 Dec 2026, 19:32 to 21:15), unchanged
+
+## I.0 Overview of the first agent (as written on 23 Dec 2026 at 21:15; corrected by Part II where Section 0 says so)
 
 **The method.** `adam_visit` keeps Adam's three recurrences with `beta1 = 0.9`, `beta2 = 0.99`, the exponent one
 half and the bias corrections, and changes three things: (1) what feeds the first moment: a table estimator of SAGA
@@ -648,3 +655,185 @@ reached) and hardly at `b = 512` at this untuned step (19.0 against 20.0).
 - The three sign-like ladder files of Section 5.3 and the variants B to E were not re-run with the final engine.
 - Whether the visit weights help a method with a non-diagonal metric: not run (Section 3.2 is a proposal).
 - This note was not reviewed by anyone else.
+
+# Part II — second agent of the lineage (23 Dec 2026, 22:55 onwards)
+
+Same conventions as Part I: every figure is a development result (A4.2); kinds of figures and status labels as in
+the header of the note. All runs were made on the cluster through the tools of the private copy of the lineage
+(`python3 adam/tools/cluster.py run|submit -- ...`, the driver `adam/bench/drive.py`), from its root; the commands
+below are given without that prefix. Design runs use seeds below 10 only.
+
+## 8. Files of Part II
+
+Under `adam/dev2/design_adam_sparse/` (in the private copy: engine and method files in `adam/bench/methods/`,
+scripts and variant lists in `work/`):
+
+- Engine `_av_tas.py`: the engine `_tas.py` of Part I plus three switches (`replay`, `cap`, and the diagnostic
+  hooks `trace` and `probe`); the switches `visit2` and `rho_pow`, tried and dropped in Part I, are removed.
+- Method files: `av_lam.py` (**the method proposed by Part II**, submitted to the evaluator), `av_lam_v.py` (the
+  same without the replay block), `av_replay.py` (replay block, constant `lr`: the rung between `adam_visit` and
+  `av_lam`), `av_replay_cap.py` (`av_replay` with the step capped at `0.3 b/Lam_t`), `av_replay50.py` (replay share
+  1/2).
+- Scripts: `av_check.py` (rule 1a for the new engine), `av_explore.py` (design runs, a pool per dataset; every run
+  goes on to 1e-9 and reports whether the gap comes back after its first passage below 1e-6), `av_bias.py`
+  (numerical check of Proposition 1), `av_bias_table.py` (its summary). Variant lists `v20.txt` (mushrooms),
+  `v21.txt` (rcv1 at `lam = 1e-2/n`), `v22.txt` (news20). Printed outputs: `outputs/v20.out`, `outputs/v21.out`,
+  `outputs/v22.out`, `outputs/av_bias_<dataset>.out`.
+
+**Rule 1a for the new engine (numerical).** `python3 work/av_check.py mushrooms shuttle` (seed 3, `b = 128`, 600
+updates; iterates after the 600th update and recorded gaps compared): `_av_tas.PLAIN` against `adam.py`
+(`lr = 0.02`), `_av_tas.TABLE_ADAM` against `table_adam.py` (`(0.016, 0.75)`), and `_av_tas.ADAM_VISIT` (the new
+switches off) against `adam_visit.py` on its engine `_tas.py` (`(0.4, 1)`): largest difference of the iterates 0 and
+of the gaps 0 in the six comparisons (mushrooms, `K = 2`, and shuttle, `K = 7`), same gradients charged (76800 and
+76800; 84924 and 84924 on mushrooms, 120300 and 120300 on shuttle; 76188 and 76188, 76780 and 76780). Not checked:
+more than 600 updates, sparse data with the new engine.
+
+## 9. Proposition 1: table estimators under reshuffling (task item 5)
+
+### 9.1 Setting and statement
+
+Let `F(W) = (1/n) sum_{i=1..n} f_i(W) + R(W)` with `f_i` and `R` differentiable (here `R` is the ridge). A **table**
+is any family `T_1, ..., T_n` of arrays of the shape of `W`; `Gbar = (1/n) sum_i T_i`. (In the engine `T_i` is the
+gradient of `f_i` at the iterate of the last visit of row `i`, or zero before the first visit; the statements (i)
+to (iv) do not use this.)
+
+Consider one update inside a pass. Let `sigma` be the permutation of the pass. Let `P` (the "past") be everything
+drawn before the pass, the first `p` rows `sigma(1), ..., sigma(p)` of the pass, and any other random variable
+used so far. Write `V = {sigma(1), ..., sigma(p)}` (visited), `U` for its complement (not yet visited),
+`N = |U| = n - p >= 1`, `u = N/n`. The iterate `W` and the table `T` at this update are functions of `P`. The batch
+is `B = {sigma(p+1), ..., sigma(p+b')}`, `b' = min(b, N)`. Put
+
+    d_i = grad f_i(W) - T_i,      a = (1/N) sum_{i in U} d_i,      c = (1/(n-N)) sum_{i in V} d_i   (c = 0 if V is empty).
+
+**Hypothesis H.** Given `P`, the batch `B` is uniformly distributed among the subsets of `U` with `b'` elements.
+(True when `sigma` is uniform among the `n!` permutations and independent of what precedes the pass, and when the
+other random variables in `P` are drawn independently of `sigma(p+1), ..., sigma(n)` given the earlier ones: given
+`sigma(1..p)` the order of the remaining rows is then a uniform permutation of `U`. This is the stream `"rr"` of
+`core.batches`.)
+
+For a weight `rho` that is a function of `P`, let `g_rho = Gbar + grad R(W) + (rho/b') sum_{i in B} d_i`. The plain
+SAGA estimator is `g_1`; the estimator of `adam_visit` is `g_u`.
+
+**Proposition 1.**
+(i) (identity) `grad F(W) = Gbar + grad R(W) + u a + (1 - u) c`.
+(ii) (conditional bias) Under H, `E[g_rho | P] - grad F(W) = (rho - u) a - (1 - u) c`. For plain SAGA this is
+`(1 - u)(a - c)`; for the visit weight it is `-(1 - u) c`. If `|c| <= |a|/2` the second is not larger in norm than
+the first.
+(iii) (conditional variance) Under H and for `N >= 2`, the trace of the conditional covariance of `g_rho` is
+`rho^2 (1/b') (1 - b'/N) S2`, `S2 = (1/(N-1)) sum_{i in U} |d_i - a|^2`. At the same state the visit estimator has
+exactly `u^2` times the conditional variance of plain SAGA.
+(iv) (replay block: exact unbiasedness) Let `q` be a probability law on the rows with `q_i > 0` for every `i`, and
+`alpha` a number in `[0, 1]`, both functions of `P`; let `J_1, ..., J_m` (`m >= 1`) be drawn independently from `q`,
+independently of `B` given `P`. Define
+
+    g = Gbar + grad R(W) + (1 - alpha) (u/b') sum_{i in B} d_i
+        + (1/m) sum_{k=1..m} d_{J_k} / (n q_{J_k}) * (alpha if J_k in U, 1 if J_k in V).
+
+Then under H, `E[g | P] = grad F(W)`, and the trace of its conditional covariance is
+`(1 - alpha)^2 u^2 (1/b')(1 - b'/N) S2 + (1/m) [ sum_i w_i^2 |d_i|^2 / (n^2 q_i) - |alpha u a + (1 - u) c|^2 ]` with
+`w_i = alpha` on `U` and `1` on `V`.
+
+**Status: (i) to (iv) proved** (below; elementary). They say nothing about convergence.
+
+**Proof.** (i) `(1/n) sum_i grad f_i(W) = (1/n) sum_i T_i + (1/n) sum_{i in U} d_i + (1/n) sum_{i in V} d_i
+= Gbar + u a + (1 - u) c`, since `|U| = u n` and `|V| = (1 - u) n`; add `grad R(W)`.
+(ii) `W`, `T`, `rho`, `U` are functions of `P`, so the `d_i` are fixed given `P`. Under H each row of `U` belongs to
+`B` with probability `b'/N`, hence `E[(1/b') sum_{i in B} d_i | P] = a` and `E[g_rho | P] = Gbar + grad R(W) + rho a`;
+subtract (i). If `|c| <= |a|/2` then `|a - c| >= |a| - |c| >= |c|`.
+(iii) Given `P`, `(1/b') sum_{i in B} d_i` is the mean of a simple random sample without replacement of size `b'`
+from the `N` fixed arrays `(d_i)_{i in U}`; each coordinate of that mean has variance `(1/b')(1 - b'/N)` times the
+`(N-1)`-denominator variance of the coordinate over `U` (the classical formula for sampling without replacement);
+summing over the coordinates gives `(1/b')(1 - b'/N) S2`, and the factor `rho` gives `rho^2`.
+(iv) For one draw `J` from `q`: `E[ d_J/(n q_J) 1(J in V) | P ] = sum_{i in V} q_i d_i/(n q_i) = (1 - u) c`, and the
+same with `U`: `u a`. So the conditional mean of the last sum of `g` is `alpha u a + (1 - u) c`, that of the
+permutation term is `(1 - alpha) u a` by (ii), and the total is `u a + (1 - u) c`: conclude with (i). The two terms
+are conditionally independent, the first has the covariance of (iii) times `(1 - alpha)^2 u^2`, and the second is the
+mean of `m` independent copies of `xi = w_J d_J/(n q_J)`, whose covariance has the trace `E|xi|^2 - |E xi|^2`. QED.
+
+Remarks. (1) The weight that cancels the bias in (ii) is not available: it would need `c`. (2) (iv) is what the
+visit weight lacks: the part `(1 - u) c` of the correction, carried by the rows already refreshed in the pass, is
+estimated by the draws that fall in `V`. With `alpha = 0` the draws that fall in `U` only refresh the table. The
+engine uses `alpha = m/(b' + m)`, the share of the draws in the batch (a choice, not derived). (3) (iv) holds for
+any `q` positive everywhere; the engine takes `q_i = 1/(2n) + (1/2) w_i/sum(w)` with `w_i` the norm of the stored
+gradient, recomputed 8 times per pass (so `q` is a function of the past, as required).
+
+**A model for the size of the two biases (derived inside the model; the model itself is heuristic).** Assume that
+every `f_i` is quadratic with the same Hessian `H`, that every row was visited exactly once in the previous pass and
+that `T_i` is the gradient at the iterate of the last visit, that the iterate moves by the same vector `v` at every
+update, and that `b` divides `n`. At the position `s = p/n = 1 - u` of the pass, a row of `V` was refreshed
+`s n/(2b)` updates ago on average, and a row of `U` `(s + 1/2) n/b` updates ago on average (its position in the
+previous pass is uniform and independent of the present permutation). Hence, in expectation over the permutations,
+`a = (n/b)(s + 1/2) H v` and `c = (n/b)(s/2) H v`, and by (ii)
+
+    bias of plain SAGA = + (n/b) s(1 + s)/2 * H v,        bias of the visit weight = - (n/b) s^2/2 * H v.
+
+In this model the two biases have opposite signs (SAGA over-corrects, the visit weight lags), the ratio of their
+norms is `s/(1 + s) <= 1/2`, and the mean over a pass of the squared norms is in the ratio `(1/20)/(31/120)
+= 6/31 = 0.19`. The measurements of 9.2 show that the model gives the order of magnitude only.
+
+### 9.2 Numerical check (three datasets, seeds 0 and 1)
+
+`python3 work/av_bias.py mushrooms 0.2 1.0`, `... ijcnn1 0.673 1.587`, `... rcv1 0.476 2.52` (the configurations
+selected for `adam_visit`; seeds 0 and 1; 8 passes; one cluster job), then `python3 work/av_bias_table.py mushrooms
+ijcnn1 rcv1`. For each seed the engine is run twice, with the visit weight and with plain SAGA on the same
+permutations (zero table in both). Before every update a probe computes, with the whole data, `a`, `c`,
+`grad F(W)`, the two biases of (ii) and the variance of (iii); the counters of the problem are restored, so the
+trajectory is the one of the method. At three updates of the third pass per trajectory (`s` = 0.2, 0.5, 0.8) the
+formulas are compared with 4000 batches drawn in `U`, and the replay estimator of (iv), re-implemented from its
+formula in the script (96 permutation rows, 32 draws), with 4000 draws of its batch.
+
+| check | mushrooms | ijcnn1 | rcv1 |
+|---|---|---|---|
+| (i): largest entry of the difference of the two sides, over all updates | 1.1e-16 | 3.0e-16 | 8.9e-18 |
+| (iii): empirical variance / formula, 12 points per dataset | 0.924 to 1.028 | 0.963 to 1.014 | 0.991 to 1.006 |
+| (iv): distance of the empirical mean to the exact correction / its expected Monte Carlo error, 12 points | 0.30 to 1.24 | 0.85 to 1.60 | 0.96 to 1.05 |
+
+(ii) is checked through (i) and the Monte Carlo mean of the batch correction (its distance to `a` is 0.54 to 1.96 times
+the expected Monte Carlo error at the 36 points). So (i), (iii), (iv) hold numerically at the precision of the
+check. Then the sizes, as means over the updates of a pass of each quantity divided by `|grad F(W)|^2` at the same
+update, smallest and largest of the 14 pass-means (passes 2 to 8, two seeds):
+
+| dataset, trajectory | SAGA: bias^2 | SAGA: variance | visit: bias^2 | visit: variance | `<bias, grad F>/|grad F|^2`, SAGA | same, visit |
+|---|---|---|---|---|---|---|
+| mushrooms, visit | 0.17 to 68 | 2.2 to 370 | 0.011 to 0.8 | 0.66 to 140 | -0.54 to 0.30 | -0.27 to 0.07 |
+| mushrooms, SAGA | 0.21 to 32 | 2.0 to 400 | 0.13 to 0.42 | 0.6 to 170 | -0.29 to 0.14 | -0.32 to -0.06 |
+| ijcnn1, visit | 0.64 to 2.6 | 24 to 34 | 0.37 to 0.42 | 4.3 to 7.2 | -0.05 to 0.14 | -0.52 to -0.49 |
+| ijcnn1, SAGA | 0.28 to 0.57 | 11 to 14 | 0.34 to 0.46 | 2.4 to 4.7 | -0.11 to 0.05 | -0.51 to -0.44 |
+| rcv1, visit | 3.8 to 48 | 69 to 170 | 0.35 to 0.46 | 16 to 28 | -0.19 to 1.3 | -0.38 to -0.06 |
+| rcv1, SAGA | 2.3 to 7.0 | 34 to 92 | 0.36 to 0.97 | 7.7 to 28 | -0.16 to 0.12 | -0.52 to -0.36 |
+
+Reading (numerical; three datasets, two seeds, one configuration each, 8 passes):
+
+1. **Both estimators are dominated by their variance, not by their bias.** With `b = 128` the conditional variance
+   of the plain SAGA estimator under reshuffling is 2 to 400 times `|grad F|^2`; the visit weight divides it by 2.2
+   to 7.9 in the 84 pass-means (exactly `u^2` at each update, and the variance is larger late in the pass, where `u` is
+   small). **The overview of Part I ("the visit weight removes that part of the bias") names the smaller of the two
+   effects: what the visit weight buys is first a variance reduction.** Corrected here.
+2. The squared bias of the visit weight is below that of plain SAGA in 75 of the 84 pass-means: all 28 on rcv1
+   (by a factor 2.7 to 120), 26 of 28 on mushrooms (factor 0.65 to 400), 21 of 28 on ijcnn1 (14 of 14 along the
+   visit trajectory, factor 1.6 to 6.9; 7 of 14 along the SAGA trajectory, factor 0.62 to 1.6: no difference
+   there). The sum bias^2 + variance is lower for the visit weight in all 84, by a factor 2.1 to 9.7.
+3. **The bias of the visit weight is not small: about 0.6 `|grad F|` in norm on ijcnn1 and rcv1, and directed
+   against the gradient** (`<bias, grad F>/|grad F|^2` is -0.49 to -0.52 on ijcnn1, -0.06 to -0.38 on rcv1 along
+   its own trajectory). In expectation the visit estimator is therefore a gradient shortened by up to one half,
+   plus an orthogonal part: the weight acts partly as a step reduction that grows along the pass. Plain SAGA has no
+   such systematic shortening (-0.19 to 0.14 outside two pass-means).
+4. The constant-drift model is not accurate: by tenth of the pass the measured ratio of the two bias norms on
+   mushrooms is 0.03 to 0.22 along the visit trajectory of seed 0 and 0.16 to 1.2 along the SAGA trajectory of
+   seed 1, where the model gives 0.05 to 0.49 (`outputs/av_bias_mushrooms.out`). Order of magnitude only.
+5. The scalar weight that minimizes the one-step mean squared error is far below `u`: 0.03 to 0.24 on mushrooms,
+   0.06 to 0.12 on ijcnn1, 0.01 to 0.04 on rcv1 (mean `u`: 0.5). At that weight the estimator is nearly the table
+   mean and its bias is of the size of the gradient, so the one-step error is not the criterion that orders the
+   methods (Part I, 5.6: a weight `u^1.5` or `u^2` is worse than `u` on codrna). Not pursued.
+6. **The replay estimator of (iv) is unbiased and pays for it in variance late in the pass.** Mean squared error
+   of the replay estimator (96 + 32 rows) over that of the visit estimator (128 rows) at the same state: mushrooms
+   0.76 to 0.88 at `s = 0.2`, 0.62 to 0.79 at 0.5, 0.42 to 1.00 at 0.8; ijcnn1 0.93 to 1.03, 1.23 to 1.58, 2.4 to
+   4.4; rcv1 0.99 to 1.21, 1.6 to 4.7, 6.7 to 25 (four points each). On ijcnn1 and rcv1 the 32 importance draws
+   cost more variance than the bias they remove. Plain SAGA over visit at the same points: 1.5 to 1.6, 2.0 to 4.5,
+   6.4 to 28 over the three datasets.
+
+Not checked: other configurations, other seeds, more than 8 passes, `K > 2`; the bias and variance of the replay
+estimator along its own trajectory (the probe is not called by the replay path of the engine: the check of (iv)
+uses the states of the two other trajectories and a second implementation of the formula, not the engine's own
+lines); prior art for (ii) to (iv) (nothing read in Part II; Part I read one abstract).
+

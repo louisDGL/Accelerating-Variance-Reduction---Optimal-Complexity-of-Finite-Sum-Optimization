@@ -1,0 +1,22 @@
+# mf_merge3 against its parents (same seed, same cfg: the pairs of lines must agree), then sensorless and shuttle
+sensorless mf_merge3 0 1e-6 {"lr": 0.26}
+sensorless cc_curv_edge 0 1e-6 {"lr": 0.26}
+shuttle mf_merge3 0 1e-6 {"lr": 1.234}
+shuttle cc_curv_edge 0 1e-6 {"lr": 1.234}
+w8a mf_merge3 0 1e-6 {"lr": 0.0771}
+w8a cc_curv_edge 0 1e-6 {"lr": 0.0771}
+protein mf_merge3 0 1e-6 {"lr": 0.0162}
+protein cc_curv_edge 0 1e-6 {"lr": 0.0162}
+rcv1 mf_merge3 0 1e-6 {"lr": 0.4}
+rcv1 mf_merge1 0 1e-6 {"lr": 0.4}
+mnist mf_merge3 1 1e-6 default
+sensorless mf_merge3 1 1e-6 {"lr": 0.26}
+sensorless mf_merge3 2 1e-6 {"lr": 0.26}
+sensorless mf_merge3 3 1e-6 {"lr": 0.26}
+sensorless mf_merge3 0 1e-6 default
+sensorless mf_merge3 1 1e-6 default
+w8a mf_merge3 1 1e-6 {"lr": 0.0771}
+w8a mf_merge3 2 1e-6 {"lr": 0.0771}
+w8a mf_merge3 3 1e-6 {"lr": 0.0771}
+w8a mf_merge3 4 1e-6 {"lr": 0.0771}
+w8a mf_merge3 5 1e-6 {"lr": 0.0771}

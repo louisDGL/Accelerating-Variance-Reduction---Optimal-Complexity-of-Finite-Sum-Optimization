@@ -1,0 +1,6 @@
+base b1=.9                     | {} | {"lr":[LRS],"eps_rel":EPS}
+anchor .85 boost               | {"anchor":0.85,"boost":true} | {"lr":[LRS],"eps_rel":EPS}
+anchor .7 boost                | {"anchor":0.7,"boost":true} | {"lr":[LRS],"eps_rel":EPS}
+anchor auto .85 boost          | {"anchor":0.85,"boost":true,"anchor_auto":true} | {"lr":[LRS],"eps_rel":EPS}
+anchor auto .9 boost           | {"anchor":0.9,"boost":true,"anchor_auto":true} | {"lr":[LRS],"eps_rel":EPS}
+anchor auto .7 boost           | {"anchor":0.7,"boost":true,"anchor_auto":true} | {"lr":[LRS],"eps_rel":EPS}

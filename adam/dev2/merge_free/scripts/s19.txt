@@ -1,0 +1,9 @@
+# mf_merge4 as submitted: a few cells against the dev file with the override (must agree), the diagonal path, the default rule
+sensorless mf_merge4 0 1e-6 {"lr": 0.26}
+shuttle mf_merge4 4 1e-6 {"lr": 1.234}
+w8a mf_merge4 3 1e-6 {"lr": 0.0771}
+rcv1 mf_merge4 0 1e-6 default
+mnist mf_merge4 0 1e-6 default
+mushrooms mf_merge4 0 1e-6 default
+codrna mf_merge4 0 1e-6 default
+protein mf_merge4 0 1e-6 default

@@ -1,0 +1,91 @@
+# relative clipping radius (2, 3) against the third engine as is, lr of the parents' tuning, design seeds 0, 1, 2
+w8a mf_dev4 0 1e-6 {"lr": 0.0648}
+w8a mf_dev4 1 1e-6 {"lr": 0.0648}
+w8a mf_dev4 2 1e-6 {"lr": 0.0648}
+w8a mf_dev4 0 1e-6 {"lr": 0.0648, "_clip_rel": 2.0}
+w8a mf_dev4 1 1e-6 {"lr": 0.0648, "_clip_rel": 2.0}
+w8a mf_dev4 2 1e-6 {"lr": 0.0648, "_clip_rel": 2.0}
+w8a mf_dev4 0 1e-6 {"lr": 0.0648, "_clip_rel": 3.0}
+w8a mf_dev4 1 1e-6 {"lr": 0.0648, "_clip_rel": 3.0}
+w8a mf_dev4 2 1e-6 {"lr": 0.0648, "_clip_rel": 3.0}
+sensorless mf_dev4 0 1e-6 {"lr": 0.26}
+sensorless mf_dev4 1 1e-6 {"lr": 0.26}
+sensorless mf_dev4 2 1e-6 {"lr": 0.26}
+sensorless mf_dev4 0 1e-6 {"lr": 0.26, "_clip_rel": 2.0}
+sensorless mf_dev4 1 1e-6 {"lr": 0.26, "_clip_rel": 2.0}
+sensorless mf_dev4 2 1e-6 {"lr": 0.26, "_clip_rel": 2.0}
+sensorless mf_dev4 0 1e-6 {"lr": 0.26, "_clip_rel": 3.0}
+sensorless mf_dev4 1 1e-6 {"lr": 0.26, "_clip_rel": 3.0}
+sensorless mf_dev4 2 1e-6 {"lr": 0.26, "_clip_rel": 3.0}
+protein mf_dev4 0 1e-6 {"lr": 0.0162}
+protein mf_dev4 1 1e-6 {"lr": 0.0162}
+protein mf_dev4 2 1e-6 {"lr": 0.0162}
+protein mf_dev4 0 1e-6 {"lr": 0.0162, "_clip_rel": 2.0}
+protein mf_dev4 1 1e-6 {"lr": 0.0162, "_clip_rel": 2.0}
+protein mf_dev4 2 1e-6 {"lr": 0.0162, "_clip_rel": 2.0}
+protein mf_dev4 0 1e-6 {"lr": 0.0162, "_clip_rel": 3.0}
+protein mf_dev4 1 1e-6 {"lr": 0.0162, "_clip_rel": 3.0}
+protein mf_dev4 2 1e-6 {"lr": 0.0162, "_clip_rel": 3.0}
+shuttle mf_dev4 0 1e-6 {"lr": 1.234}
+shuttle mf_dev4 1 1e-6 {"lr": 1.234}
+shuttle mf_dev4 2 1e-6 {"lr": 1.234}
+shuttle mf_dev4 0 1e-6 {"lr": 1.234, "_clip_rel": 2.0}
+shuttle mf_dev4 1 1e-6 {"lr": 1.234, "_clip_rel": 2.0}
+shuttle mf_dev4 2 1e-6 {"lr": 1.234, "_clip_rel": 2.0}
+shuttle mf_dev4 0 1e-6 {"lr": 1.234, "_clip_rel": 3.0}
+shuttle mf_dev4 1 1e-6 {"lr": 1.234, "_clip_rel": 3.0}
+shuttle mf_dev4 2 1e-6 {"lr": 1.234, "_clip_rel": 3.0}
+connect4 mf_dev4 0 1e-6 {"lr": 0.0229}
+connect4 mf_dev4 1 1e-6 {"lr": 0.0229}
+connect4 mf_dev4 2 1e-6 {"lr": 0.0229}
+connect4 mf_dev4 0 1e-6 {"lr": 0.0229, "_clip_rel": 2.0}
+connect4 mf_dev4 1 1e-6 {"lr": 0.0229, "_clip_rel": 2.0}
+connect4 mf_dev4 2 1e-6 {"lr": 0.0229, "_clip_rel": 2.0}
+connect4 mf_dev4 0 1e-6 {"lr": 0.0229, "_clip_rel": 3.0}
+connect4 mf_dev4 1 1e-6 {"lr": 0.0229, "_clip_rel": 3.0}
+connect4 mf_dev4 2 1e-6 {"lr": 0.0229, "_clip_rel": 3.0}
+seismic mf_dev4 0 1e-6 {"lr": 0.0917}
+seismic mf_dev4 1 1e-6 {"lr": 0.0917}
+seismic mf_dev4 2 1e-6 {"lr": 0.0917}
+seismic mf_dev4 0 1e-6 {"lr": 0.0917, "_clip_rel": 2.0}
+seismic mf_dev4 1 1e-6 {"lr": 0.0917, "_clip_rel": 2.0}
+seismic mf_dev4 2 1e-6 {"lr": 0.0917, "_clip_rel": 2.0}
+seismic mf_dev4 0 1e-6 {"lr": 0.0917, "_clip_rel": 3.0}
+seismic mf_dev4 1 1e-6 {"lr": 0.0917, "_clip_rel": 3.0}
+seismic mf_dev4 2 1e-6 {"lr": 0.0917, "_clip_rel": 3.0}
+mushrooms mf_dev4 0 1e-6 {"lr": 0.617}
+mushrooms mf_dev4 1 1e-6 {"lr": 0.617}
+mushrooms mf_dev4 2 1e-6 {"lr": 0.617}
+mushrooms mf_dev4 0 1e-6 {"lr": 0.617, "_clip_rel": 2.0}
+mushrooms mf_dev4 1 1e-6 {"lr": 0.617, "_clip_rel": 2.0}
+mushrooms mf_dev4 2 1e-6 {"lr": 0.617, "_clip_rel": 2.0}
+mushrooms mf_dev4 0 1e-6 {"lr": 0.617, "_clip_rel": 3.0}
+mushrooms mf_dev4 1 1e-6 {"lr": 0.617, "_clip_rel": 3.0}
+mushrooms mf_dev4 2 1e-6 {"lr": 0.617, "_clip_rel": 3.0}
+phishing mf_dev4 0 1e-6 {"lr": 0.0917}
+phishing mf_dev4 1 1e-6 {"lr": 0.0917}
+phishing mf_dev4 2 1e-6 {"lr": 0.0917}
+phishing mf_dev4 0 1e-6 {"lr": 0.0917, "_clip_rel": 2.0}
+phishing mf_dev4 1 1e-6 {"lr": 0.0917, "_clip_rel": 2.0}
+phishing mf_dev4 2 1e-6 {"lr": 0.0917, "_clip_rel": 2.0}
+phishing mf_dev4 0 1e-6 {"lr": 0.0917, "_clip_rel": 3.0}
+phishing mf_dev4 1 1e-6 {"lr": 0.0917, "_clip_rel": 3.0}
+phishing mf_dev4 2 1e-6 {"lr": 0.0917, "_clip_rel": 3.0}
+codrna mf_dev4 0 1e-6 {"lr": 0.0459}
+codrna mf_dev4 1 1e-6 {"lr": 0.0459}
+codrna mf_dev4 2 1e-6 {"lr": 0.0459}
+codrna mf_dev4 0 1e-6 {"lr": 0.0459, "_clip_rel": 2.0}
+codrna mf_dev4 1 1e-6 {"lr": 0.0459, "_clip_rel": 2.0}
+codrna mf_dev4 2 1e-6 {"lr": 0.0459, "_clip_rel": 2.0}
+codrna mf_dev4 0 1e-6 {"lr": 0.0459, "_clip_rel": 3.0}
+codrna mf_dev4 1 1e-6 {"lr": 0.0459, "_clip_rel": 3.0}
+codrna mf_dev4 2 1e-6 {"lr": 0.0459, "_clip_rel": 3.0}
+ijcnn1 mf_dev4 0 1e-6 {"lr": 0.0545}
+ijcnn1 mf_dev4 1 1e-6 {"lr": 0.0545}
+ijcnn1 mf_dev4 2 1e-6 {"lr": 0.0545}
+ijcnn1 mf_dev4 0 1e-6 {"lr": 0.0545, "_clip_rel": 2.0}
+ijcnn1 mf_dev4 1 1e-6 {"lr": 0.0545, "_clip_rel": 2.0}
+ijcnn1 mf_dev4 2 1e-6 {"lr": 0.0545, "_clip_rel": 2.0}
+ijcnn1 mf_dev4 0 1e-6 {"lr": 0.0545, "_clip_rel": 3.0}
+ijcnn1 mf_dev4 1 1e-6 {"lr": 0.0545, "_clip_rel": 3.0}
+ijcnn1 mf_dev4 2 1e-6 {"lr": 0.0545, "_clip_rel": 3.0}

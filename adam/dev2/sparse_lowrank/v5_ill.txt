@@ -1,0 +1,10 @@
+ritz10-k.03   | {"rank":10,"source":"ritz","kappa":0.03} | {"lr":[0.4,0.8],"eps_rel":[16.0]}
+ritz10-k.1    | {"rank":10,"source":"ritz","kappa":0.1} | {"lr":[0.4,0.8],"eps_rel":[16.0]}
+ritz10-k.3    | {"rank":10,"source":"ritz","kappa":0.3} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz10-k.01   | {"rank":10,"source":"ritz","kappa":0.01} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz3-k.03    | {"rank":3,"source":"ritz","kappa":0.03} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz3-k.1     | {"rank":3,"source":"ritz","kappa":0.1} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz1-k.03    | {"rank":1,"source":"ritz","kappa":0.03} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz1-k.1     | {"rank":1,"source":"ritz","kappa":0.1} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz20-k.03   | {"rank":20,"source":"ritz","kappa":0.03} | {"lr":[0.8],"eps_rel":[16.0]}
+ritz10-k.03-b10 | {"rank":10,"source":"ritz","kappa":0.03,"max_boost":10.0} | {"lr":[0.8],"eps_rel":[16.0]}

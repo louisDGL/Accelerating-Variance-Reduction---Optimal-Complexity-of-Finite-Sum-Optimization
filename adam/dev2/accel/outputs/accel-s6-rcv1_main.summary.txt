@@ -1,0 +1,7 @@
+# rcv1 lam main: n = 20242, d = 47236, K = 2; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 30 configurations
+  base b1=.9                   best lr 0.48    passes 6.5/6.5    mean   6.5  (reaching lrs: 0.12:20.0 0.24:10.0 0.48:6.5 0.96:7.0 1.9:10.0) rst 0/0 bmean -/- s 6/6
+  anchor .85 boost             best lr 1.9     passes 15.0/15.0  mean  15.0  (reaching lrs: 0.12:32.0 0.24:26.0 0.48:20.0 0.96:15.5 1.9:15.0) rst 0/0 bmean -/- s 16/17
+  anchor .7 boost              best lr 0.96    passes 12.0/12.0  mean  12.0  (reaching lrs: 0.12:18.0 0.24:16.0 0.48:13.0 0.96:12.0 1.9:12.5) rst 0/0 bmean -/- s 13/13
+  anchor auto .85 boost        best lr 0.48    passes 6.5/6.5    mean   6.5  (reaching lrs: 0.24:10.0 0.48:6.5 0.96:7.0 1.9:11.0) rst th0.00,0.00,0.00,0.00,0.00,0.00/th0.00,0.00,0.00,0.00,0.00,0.00 bmean -/- s 6/6
+  anchor auto .9 boost         best lr 0.48    passes 6.5/6.5    mean   6.5  (reaching lrs: 0.24:10.0 0.48:6.5 0.96:7.0 1.9:12.5) rst th0.00,0.00,0.00,0.00,0.00,0.00/th0.00,0.00,0.00,0.00,0.00,0.00 bmean -/- s 6/6
+  anchor auto .7 boost         best lr 0.48    passes 6.5/6.5    mean   6.5  (reaching lrs: 0.12:14.0 0.24:10.0 0.48:6.5 0.96:7.0 1.9:10.0) rst th0.00,0.00,0.00,0.00,0.00,0.00/th0.00,0.00,0.00,0.00,0.00,0.00 bmean -/- s 6/6

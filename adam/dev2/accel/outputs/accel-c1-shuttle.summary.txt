@@ -1,0 +1,9 @@
+# shuttle lam main: n = 43500, d = 9, K = 7; seeds [0, 1], budget 100, target 1e-06; one run per (cfg, seed); 40 configurations
+  curv base b1=.9              best lr 1.23    passes 11.6/9.8   mean  10.7  (reaching lrs: 0.31:16.0 0.62:11.6 1.23:10.7) rst None/None bmean -/- s 0/0
+  curv b1=.5                   best lr 0.62    passes 12.6/12.6  mean  12.6  (reaching lrs: 0.31:16.0 0.62:12.6 1.23:20.5) rst None/None bmean -/- s 0/0
+  curv nag .9                  best lr 0.62    passes 11.6/11.7  mean  11.6  (reaching lrs: 0.31:15.5 0.62:11.6) rst None/None bmean -/- s 0/0
+  curv .95 coupled             best lr 0.62    passes 11.6/10.7  mean  11.1  (reaching lrs: 0.31:12.1 0.62:11.1) rst None/None bmean -/- s 0/0
+  curv nag .95 coupled         best lr 0.62    passes 12.6/10.7  mean  11.6  (reaching lrs: 0.31:13.3 0.62:11.6) rst None/None bmean -/- s 0/0
+  curv nag .97 coupled         best lr 0.31    passes 10.7/13.6  mean  12.1  (reaching lrs: 0.31:12.1) rst None/None bmean -/- s 0/0
+  curv anchor .3               best lr 1.23    passes 11.6/11.7  mean  11.6  (reaching lrs: 0.31:13.1 0.62:12.6 1.23:11.6) rst None/None bmean -/- s 0/0
+  curv anchor .6               best lr 2.5     passes 14.1/13.6  mean  13.8  (reaching lrs: 0.31:21.8 0.62:18.9 1.23:16.0 2.5:13.8) rst None/None bmean -/- s 0/0

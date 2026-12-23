@@ -97,3 +97,94 @@ def batch_variance(prob, dres, delta, idx, pdiag):
     second = float(np.vdot(np.ascontiguousarray(prob.backproject(dres * dres, idx, squared=True)), pdiag)) / nb
     mean2 = float(np.vdot(delta * pdiag, delta)) / (nb * nb)
     return max(second - mean2, 0.0) / max(nb - 1, 1)
+
+
+class SnrLaw:
+    """Step law driven by the free variance statistic: the step is raised while the momentum is mostly signal and
+    lowered when it is mostly noise.
+
+    With m_t = beta1 m_{t-1} + (1 - beta1) g_t and an estimator g_t of variance sigma2 (metric P), a momentum made of
+    noise alone has |m|^2_P = sigma2 (1 - beta1)/(1 + beta1). The law keeps running means S of sigma2_t
+    (batch_variance, no charge) and M of |mhat_t|^2_P and reads the signal-to-noise ratio of the momentum
+        snr_t = ((1 + beta1)/(1 - beta1)) * M / S - 1          (0: pure noise).
+    Update, once per step:  log eta += gain * (b/n) * clip(log(snr_t / target), -1, 1),
+    so the step changes by at most a factor exp(gain) per pass. lo, hi: bounds of eta (used when the law is a
+    multiplier of another law: eta0 = 1, lo = 1, hi = the largest boost). Optional cap eta <= cmax / lam_t (lam_t from
+    CurvatureLaw) and optional guard on the paired loss difference dloss (mean over the batch of the loss now minus
+    the loss of the same rows at their last visit, both read off the residuals at no charge): when its running mean
+    is positive the objective went up over the last pass and the step is lowered at three times the usual rate.
+    """
+
+    def __init__(self, n, b, beta1, eta0, target=1.0, gain=2.0, mem=0.95, start=20, cmax=None, guard=True,
+                 lo=None, hi=None):
+        self.lo = None if lo is None else float(np.log(lo))
+        self.hi = None if hi is None else float(np.log(hi))
+        self.rate = float(gain) * b / n
+        self.rmax = (1.0 + beta1) / (1.0 - beta1)
+        self.log_eta = float(np.log(eta0))
+        self.target, self.mem, self.start, self.cmax, self.guard = float(target), float(mem), int(start), cmax, guard
+        self.S = self.M = 0.0
+        self.D = 0.0
+        self.memD = 1.0 - 4.0 * b / n if n > 8 * b else 0.5         # paired loss difference: a quarter of a pass
+        self.k = 0
+        self.snr = None
+
+    def step(self, s2, mm, lam_hat=None, dloss=None, active=True):
+        a = self.mem
+        self.S = a * self.S + (1 - a) * s2
+        self.M = a * self.M + (1 - a) * mm
+        self.k += 1
+        if dloss is not None:
+            self.D = self.memD * self.D + (1 - self.memD) * dloss
+        if active and self.k >= self.start and self.S > 0 and self.M > 0:
+            self.snr = max(self.rmax * self.M / self.S - 1.0, 1e-3)
+            e = float(np.clip(np.log(self.snr / self.target), -1.0, 1.0))
+            if self.guard and dloss is not None and self.D > 0:
+                e = -3.0
+            self.log_eta += self.rate * e
+            if self.lo is not None:
+                self.log_eta = max(self.log_eta, self.lo)
+            if self.hi is not None:
+                self.log_eta = min(self.log_eta, self.hi)
+        if self.cmax is not None and lam_hat:
+            self.log_eta = min(self.log_eta, float(np.log(self.cmax / lam_hat)))
+        return float(np.exp(self.log_eta))
+
+
+class RowLaw:
+    """The largest per-sample smoothness read off the table at no charge:
+        L_row = q-quantile over the rows i of  h(p_i) |x_i|^2,   h(p) = min(max_k p_k, 1 - sum_k p_k^2),
+    an upper bound of the largest eigenvalue of diag(p) - p p^T (which is below diag(p) and below its trace; exact
+    for two classes and at the uniform p), p_i = the probabilities stored in the table (row never visited: the
+    uniform p), |x_i|^2 from prob.feature_stats() (free statistic; its time counts). Recomputed every `every`
+    updates (O(n K) flops). The engine multiplies it by the mean of the diagonal preconditioner: for a table
+    estimator on batches of b rows the step must stay below a multiple of b / L_row (the weight of one row in its
+    own batch), whatever the curvature of the mean objective.
+    trace_bound=True: h(p) = 1 - sum_k p_k^2 alone (the first version; K - 1 times too large at the uniform p)."""
+
+    def __init__(self, prob, every, q=1.0, trace_bound=False):
+        self.prob, self.every, self.q, self.trace_bound = prob, int(every), float(q), trace_bound
+        self.rows, cols = prob.feature_stats()
+        self.colw = cols * cols / float((cols * cols).sum())   # share of each feature in the mean squared row norm
+        self.L = None
+
+    def pmean(self, pdiag, energy=True):
+        """Scalar that stands for the diagonal preconditioner in x_i^T P x_i ~ |x_i|^2 pmean: the mean of P over the
+        classes and the features, each feature weighted by its share of the mean squared row norm (energy=True: a
+        feature that no row carries does not count; on data whose columns have the same mean square it is the plain
+        mean) or the plain mean (energy=False)."""
+        if energy:
+            return float(pdiag.mean(axis=0) @ self.colw)
+        return float(pdiag.mean())
+
+    def value(self, t, R, seen=None):
+        if self.L is None or t % self.every == 0:
+            P = self.prob.probabilities(R)
+            h = 1.0 - (P * P).sum(axis=1)
+            if not self.trace_bound:
+                np.minimum(h, P.max(axis=1), out=h)
+            if seen is not None:
+                h[~seen] = (1.0 - 1.0 / self.prob.K) if self.trace_bound else 1.0 / self.prob.K
+            v = h * self.rows
+            self.L = float(v.max() if self.q >= 1.0 else np.quantile(v, self.q))
+        return self.L

@@ -1,0 +1,21 @@
+targets read from the stored results of the repository, lam ill; development results (A4.2)
+
+== acc_visit_anchor (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  phishing    target 20 (table_adam)              method 27.5 [12, 38] 10/10          (passes 31, matrix 0, loop s 0.2253)  better: no  | with study baselines 20 (table_adam): no | 1e-9: not reached 0/10 against 52 (lbfgs): no | default track: 59 | {'lr': 0.9513656920021769, 'eps_rel': 1.5874010519681994}
+  protein     target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 1.3454342644059434, 'eps_rel': 1.5874010519681994}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 0 OF 13 DATASETS (2 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 0. At 1e-9: 0. Default track against the tuned published best: 0.
+
+== adam_visit (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  phishing    target 20 (table_adam)              method 21.5 [11, 80] 10/10          (passes 31, matrix 0, loop s 0.2772)  better: no  | with study baselines 20 (table_adam): no | 1e-9: not reached 0/10 against 52 (lbfgs): no | default track: not reached | {'lr': 0.8, 'eps_rel': 1.0}
+  protein     target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.6727171322029717, 'eps_rel': 0.6299605249474366}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 0 OF 13 DATASETS (2 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 0. At 1e-9: 0. Default track against the tuned published best: 0.
+
+== acc_curv_rst (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 20 (lbfgs)                   method 11.75 [8.856, 34.79] 10/10   (passes 10, matrix 5.791, loop s 0.1812)  better: YES | with study baselines 17 (saga_muon_rr): yes | 1e-9: 14.09 10/10 against 46 (lbfgs): yes | default track: 31.35 | {'lr': 8.299773149766462}
+  phishing    target 20 (table_adam)              method 7.96 [7.365, 9.135] 10/10    (passes 6.511, matrix 1.628, loop s 0.1305)  better: YES | with study baselines 20 (table_adam): yes | 1e-9: 11.98 10/10 against 52 (lbfgs): yes | default track: 10.81 | {'lr': 0.3668016172818685}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 2 OF 13 DATASETS (2 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 2. At 1e-9: 2. Default track against the tuned published best: 1.
+
+== adam_curv_psi (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 20 (lbfgs)                   method 13.51 [12.38, 29.96] 10/10   (passes 11.01, matrix 4.92, loop s 0.2145)  better: YES | with study baselines 17 (saga_muon_rr): yes | 1e-9: 18.29 10/10 against 46 (lbfgs): yes | default track: 78.67 | {'lr': 1.467206469127474}
+  phishing    target 20 (table_adam)              method 9.143 [7.374, 10.8] 10/10    (passes 7.512, matrix 1.798, loop s 0.1466)  better: YES | with study baselines 20 (table_adam): yes | 1e-9: 13.71 10/10 against 52 (lbfgs): yes | default track: 15.42 | {'lr': 0.09170040432046712}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 2 OF 13 DATASETS (2 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 2. At 1e-9: 2. Default track against the tuned published best: 1.

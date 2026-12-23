@@ -1,0 +1,5 @@
+mushrooms  ADAM vs adam.py            seed 3, 600 updates, cfg {'lr': 0.02}: max |W - W_ref| = 1.665e-16 (max |W_ref| = 6.523e-01); gradients charged 76800 and 76800; matrix passes 0 and 0; checkpoints 17 and 17, max |gap - gap_ref| = 1.735e-18
+mushrooms  psi switches vs _curv.py   seed 3, 600 updates, cfg {'lr': 0.1}: max |W - W_ref| = 0.000e+00 (max |W_ref| = 9.688e-01); gradients charged 94808 and 94808; matrix passes 2.669 and 2.669; checkpoints 19 and 19, max |gap - gap_ref| = 0.000e+00
+shuttle    ADAM vs adam.py            seed 3, 600 updates, cfg {'lr': 0.02}: max |W - W_ref| = 5.551e-16 (max |W_ref| = 2.968e+00); gradients charged 76800 and 76800; matrix passes 0 and 0; checkpoints 3 and 3, max |gap - gap_ref| = 3.469e-17
+shuttle    psi switches vs _curv.py   seed 3, 600 updates, cfg {'lr': 0.1}: max |W - W_ref| = 0.000e+00 (max |W_ref| = 9.696e+00); gradients charged 84477 and 84477; matrix passes 3.93 and 3.93; checkpoints 3 and 3, max |gap - gap_ref| = 0.000e+00
+done-check

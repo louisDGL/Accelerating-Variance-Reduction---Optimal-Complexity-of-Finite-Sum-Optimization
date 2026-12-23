@@ -4,7 +4,14 @@ Started 23 Dec 2026, 19:32. Every figure of this note is a **development result*
 the datasets were used to design the method. Status of each statement is given where it is made. The note is
 written as the work went (19:32 to 22:00); Sections 1 and 2 are the log, Sections 3 to 10 the deliverable.
 
-## 0. Overview
+## 0. Overview of the continuation (second agent of the lineage, 23 Dec 2026, from 22:55) — WRITTEN AS THE WORK GOES
+
+This section and Section 11 are the work of the second agent of the lineage; Sections 0b to 10 are the first agent's
+note, unchanged except for the title of its overview. Every figure is a development result (A4.2).
+
+(Being written; see Section 11 for the log with commands. The final overview replaces this paragraph.)
+
+## 0b. Overview of the first agent (19:32 to 22:00)
 
 **Result (development result, numerical, registered procedure, ten reporting seeds).** The method
 `table_adam_fisher` (one method file, one engine file `_amat.py`, two tuned numbers `rho` and `lr`) is printed by
@@ -656,3 +663,101 @@ What this ladder says:
 Nothing else in the repository was written by this agent; no file under `adam/bench/`, `adam/results/`,
 `adam/tools/` or `paper/adam/process/` of the repository was touched, and no git command that changes anything was
 run. In the private copy the frozen files (`core.py`, `run.py`, `_wcs.py`, the 37 method files) are unchanged.
+
+## 11. Continuation, round 1 of the second agent (23 Dec 2026, 22:55 onwards): log
+
+Work folder: the private copy of design_adam_matrix; files kept under `adam/dev2/design_adam_matrix/`: engines
+`_am_fis2.py`, `_am_fis3.py`, method files `am_fisher2.py`, `am_fisher3.py` (and later ones), scripts `par.py` (a
+pool of quick runs: `python3 work/par.py ENGINE SEEDS 'DATASET BUDGET JSON' ...`, which calls the engine's `RUN`
+with its `BASE` options and the `_option` overrides of the JSON), `sparse_grid.py`, `run_sparse.sh`, `one.sh`,
+`check_adam2.py`; printed outputs in `outputs/r1/`. Every run below went to the cluster through
+`python3 adam/tools/cluster.py submit|run ... -- <command>`; the command given is what follows the `--`.
+All runs of this section are **one run per seed on seeds below 10** (0 and 1 unless said), at hand-picked
+configurations (the configuration the registered tuning had selected for `table_adam_fisher`, or coarse values of
+its box): they are design runs, not figures of the registered procedure. Entries "a = p+m" are passes + matrix
+passes at the first checkpoint with a gap of at most 1e-6. Status: numerical.
+
+### 11.1 The batch law and the full matrix (engine `_am_fis2.py`, method `am_fisher2`, submitted at 23:02)
+
+Two changes to `_amat.py`, each one switch (the engine's DEFAULTS are still plain Adam: `python3 work/check_adam2.py
+mushrooms 3`, 190 updates, `lr` 1e-3 and 0.05, seeds 0 and 1: largest entrywise difference of the final iterates
+0.000e+00 in the four runs).
+
+1. **`imp_share = 0.5`: the batch law of `adam_curv_psi`** (lineage design_adam_curv, engine `_curv.py`, order
+   "strat"; its law and its constants taken as they are). Once the table is complete a batch is `b_perm` rows of
+   the permutation plus `b_imp = round(b psi/2)` independent draws from `p_i = 0.1/n + 0.9 a_i/sum(a)`,
+   `a_i = (kappa_i + mean kappa) |x_i|^2`, `kappa_i = 1 - |p_i|^2` at the table point; each distinct row j of the
+   batch has the weight `count_j/(n Q_j)`, `Q_j = (b_perm/b) 1[j unvisited]/u + (b_imp/b) p_j`. With `b_imp = 0`
+   this is the permutation weight of Section 4.1.
+2. **`full_max = 1024`: for K > 2 and K d <= 1024, one K d x K d matrix instead of K class blocks**, fed in the edge
+   form of the lineage cheapcurv (`diag(p) - p p^T = sum_{a != c} (1/2) p_a p_c (e_a - e_c)(e_a - e_c)^T`, proved in
+   its note) with **one ordered pair of classes per row**, drawn with probability `p_a p_c/kappa_i`: the term of a
+   row is `(1/2)(e_a - e_c)(e_a - e_c)^T (x) x_i x_i^T`. Unbiased (derived: rows drawn in proportion to `kappa_i`,
+   times `sum kappa/n`, give `(1/n) sum_i sum_{a != c} (1/2) p_a p_c (.)`, which is the Fisher matrix), positive
+   semi-definite, and one feed costs at most `b/n` matrix passes (one `prob.weighted_gram` per pair of classes
+   present, on the rows that drew it) against `K b/n` for the blocks and `K (K-1)/2 * b/n` for the exact full
+   matrix. The threshold 1024 keeps protein (K d = 1068) and mnist on the class blocks: **it was set looking at
+   these datasets** (protein's best figure was obtained with the blocks).
+
+`python3 work/par.py _am_fis2 0,1 ...` (outputs `last_sh.txt` is overwritten by later jobs of the same name; the
+figures below were read at 23:01 to 23:02):
+
+| dataset, configuration `(rho, lr)` | `_am_fis2` | no importance part (`_imp_share: 0`) | class blocks (`_full_max: 0`) |
+|---|---|---|---|
+| shuttle (0.0155, 0.35), seeds 0, 1 | **8.10, 7.59** | | |
+| shuttle (0.124, 0.35) | 11.14, 11.14 | no (2.3e-3, 1.1e-2 after 40 passes) | 27.33, 27.33 |
+| w8a (0.124, 0.35), seed 0 | 24.44 | no (1.2e-2) | same method (K = 2) |
+| w8a (0.0155, 0.35), seed 0 | no (3.3e-3, smallest gap 5.2e-4) | | |
+| sensorless (0.124, 0.35), seed 0 | 37.98 = 35+2.97 | no (6.6e-2) | no (3.3e-5) |
+| sensorless (0.0155, 0.35), seed 0 | no (4.7e-4) | | |
+
+So the importance part is what the three datasets lacked (as the diagnosis said), and the full matrix is worth a
+factor 2.5 on shuttle. Same runs on the datasets already reached, at the configuration selected for
+`table_adam_fisher`, seeds 0 and 1, `_am_fis2` against `_imp_share: 0, _full_max: 0` (the old method): seismic
+6.59, 6.08 against 5.20, 4.69 (**the importance part costs about one pass on seismic**; with the blocks and the
+importance part 5.68, 6.19); connect4 4.67, 4.67 against 5.91, 5.91; mushrooms 9.02, 10.11 against 10.15, 10.15;
+ijcnn1 2.57, 2.57 against 2.58, 2.58; phishing 6.54, 7.60; codrna 2.06, 2.06.
+
+### 11.2 The law of the curvature rows (`vlaw`), the diagonal floor, the zero table (engine `_am_fis3.py`)
+
+- **`dfloor = 0.5`** (the device `diag_floor` of `_curv.py`: the diagonal of V not below half the exact Fisher
+  diagonal at the table points, kept for free with `prob.backproject(squared=True)`). w8a (0.0155, 0.35), seeds 0
+  and 1: still not reached (final 5.9e-4 and 1.6e-4; smallest gaps 3.7e-6 and 1.1e-5 against 5.2e-4 without);
+  ijcnn1 3.07, 3.07 against 2.57; protein 11.43, 10.33 against 10.33, 10.33. With `vlaw` it changes nothing
+  (sensorless 15.18 with and without). **Not kept** (the switch stays in the engine, off).
+- **`vlaw`: the b rows of each `S_t` drawn from the law `p_i` of the batches, weights (curvature weight)/(n p_i)**,
+  instead of draws in proportion to the curvature weight alone. Reason (heuristic): the directions that few rows
+  carry are the ones the sampled V misses, and those rows have a large norm; `_curv.py` draws its curvature rows
+  from a law of the same family. `python3 work/par.py _am_fis3 0,1 ...` with `"_vlaw":true,"_dfloor":0`:
+  **w8a (0.0155, 0.35): 18.08, 20.20** (without: not reached); w8a (0.124, 0.7): 20.21, 20.21 (without: 20.21 and
+  35.04, the second after a blow-up from 1.4e-6 at pass 21); **sensorless (0.0155, 0.35), seed 0: 14.10 = 13+1.10**
+  (without: not reached; (0.124, 0.35): 24.95 against 37.98); shuttle (0.002, 0.35): 8.10, 7.60 (without: not
+  reached); shuttle (0.0155, 0.35): 7.09, 7.09. Datasets already reached: seismic 6.08, 5.58; connect4 4.67, 4.67;
+  mushrooms 9.02, 10.11; phishing 7.07, 7.07; ijcnn1 2.57, 2.57; codrna 2.06, 2.56; **protein 12.54, 12.54 against
+  10.33, 10.33 without** (a loss of two passes there, at a configuration selected for the old method).
+  A longer memory of V (`_win_rows: 40, _share: 0.4`) on w8a and sensorless gains nothing in passes and costs 3 to
+  4 matrix passes more (w8a 22.62, 21.37; sensorless 17.35).
+- **`est: zero`: the table starts at zero and the table estimator is used from the first update** (as in
+  `adam_visit` and, with a burn-in, `adam_curv_psi`), instead of a first pass of minibatch gradients with the step
+  `1/(1 + t/8)`: two constants less. With `vlaw`, seeds 0 and 1, against the first pass of minibatch gradients:
+  seismic 5.57, 5.07 against 6.08, 5.58; shuttle 6.07, 6.07 against 7.09, 7.09; w8a 18.10, 18.10 against 18.08,
+  20.20; connect4 4.66, 4.66 against 4.67, 4.67; phishing 7.08, 7.08 against 7.07, 7.07; ijcnn1 2.57 both; protein
+  12.57, 12.57 against 12.54, 12.54; **codrna 2.56, 2.56 against 2.06, 2.56; mushrooms 10.16, 11.26 against 9.02,
+  10.11** (worse on these two).
+
+### 11.3 Sparse data: the diagonal shape (engine `_am_fis3.py`, options `shape: diag, stat: tfisher, eps_rel`)
+
+`bash work/run_sparse.sh _am_fis3 rcv1|realsim 12 0` (96 configurations each, seed 0: exponent 1/2 or 1, table
+from zero or first pass of minibatch gradients, restarted or constant step, importance part or not, `rho` in
+{0.0155, 0.124}, `lr` in {0.175, 0.35, 0.7}; outputs `last_rc.txt`, `last_rs.txt`), then
+`python3 work/par.py _am_fis3 0,1 ...` with `lr` up to 2.8 (`last_sp.txt`). Second moment: the exponential average
+of the **exact diagonal of the Hessian at the table points**, `(1/n) sum_i p_ik (1 - p_ik) x_ij^2 + lam`, kept up to
+date with every row written (no charge); step `lr mhat/(sqrt(vhat) + rho mean sqrt(vhat))`.
+- Exponent 1 (a Jacobi-Newton step): **no configuration of the box reaches** 1e-6 in 12 passes on either dataset.
+- Exponent 1/2, constant step: rcv1 7.0 at `lr = 0.7` and **6.5 at `lr = 1.4`** for every `rho` in {0.002, 0.0155,
+  0.124}, both seeds, both estimators (target 9.0); realsim **5.5 at `lr = 0.7`** with the zero table and 6.0 with
+  the first pass of minibatch gradients (target 8.0), both seeds. With the step restarted at each pass: 10.0 on
+  realsim (worse). The importance part changes nothing there (the figures are identical with and without).
+These are the figures of `adam_visit` (6.5 and 5.5, evaluator), whose recipe this is up to the statistic (the model
+Fisher diagonal instead of the per-sample squared gradients): **the sparse branch is not a new result**, it is what
+lets one method file run on the 13 datasets.

@@ -1,0 +1,8 @@
+w8a {"rho":0.124,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 24.44 = 23.0+1.44  10.6s
+w8a {"rho":0.124,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: 23.38 = 22.0+1.38  10.3s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 0: 18.08 = 17.0+1.08  8.1s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":true,"_dfloor":0} seed 1: 20.20 = 19.0+1.20  9.0s
+w8a {"rho":0.124,"lr":0.7,"_vlaw":true,"_dfloor":0} seed 0: 20.21 = 19.0+1.20  9.7s
+w8a {"rho":0.124,"lr":0.7,"_vlaw":true,"_dfloor":0} seed 1: 20.21 = 19.0+1.20  9.6s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":true} seed 0: 18.09 = 17.0+1.08  9.0s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":true} seed 1: 20.20 = 19.0+1.20  9.6s
