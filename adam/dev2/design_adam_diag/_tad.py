@@ -27,6 +27,14 @@ Switches (a dict fixed per method file; a cfg key starting with "_" overrides on
             "mix"    g_t o g_t + (c h) o (c h), c = lr / gamma  (cfg["gamma"]): with expo 1/2 the step is
                      m / sqrt(v/lr^2 + h^2/gamma^2): at most lr per coordinate (Adam's normalized step) and at most
                      the diagonal Newton step gamma m / h; the second takes over when |g|/h < lr/gamma.
+            "tfisher" F_t, the per-sample second moment READ OFF THE TABLE: F = (1/n) sum_i r_ik^2 x_ij^2 over all the
+                     rows, r_i the stored residuals (note T4: it tends to the diagonal of the empirical Fisher
+                     matrix); kept exact by adding (cur^2 - old^2)^T X_B^2 / n at each update.
+            "noise"  g_t o g_t + c^2 F_t / b  (c = cfg["c"], default 1): the EXPECTED square of a raw minibatch
+                     gradient of size b, squared mean plus per-sample second moment over b, with the mean taken from
+                     the variance-reduced estimator and the second moment from the table. With expo 1/2 the step is
+                     Adam's normalized step while |g| is above the noise level of a minibatch and the linear step
+                     lr sqrt(b) m / (c sqrt(F)) below it (SAGA in the fixed diagonal metric sqrt(F)).
             Every statistic is computed from the residuals already charged for g_t (prob.backproject with
             squared=True: no extra gradient, its time is counted).
   expo      exponent on Vhat (1/2: Adam; 1 with feed "hess": a diagonal Newton step)
@@ -34,6 +42,21 @@ Switches (a dict fixed per method file; a cfg key starting with "_" overrides on
   beta1, beta2   numbers, or "cfg" (read cfg["beta1"] / cfg["beta2"]), or for beta2 "pass": 1 - b/n
   bias      bias corrections on/off
   schedule  "inv": eta_t = lr / (1 + t/t_0), t_0 = n/b (adam.py)   "geo": lr q^(t b/n) (table_adam)   "const": lr
+            "dual": eta_t = min(lr, k ||mhat_t||_1) (k = cfg["k"]; ||.||_1 = sum of the absolute entries): not a
+                    schedule but a function of the state. With Adam's ratio close to a sign this is the steepest
+                    descent step of the l-infinity norm, (dual norm of the gradient) x (sign), capped at lr: the
+                    step length follows the variance-reduced first moment down instead of a cooldown fixed in
+                    advance.
+            "gate" / "ctrl": closed-loop cooldown. rho_t = mean over the non-zero coordinates of |mhat| / sqrt(vhat)
+                    (Adam's own ratio; with beta1 = beta2 = 0.7 it is about 0.33 for sign-flipping noise and tends
+                    to 1 when the steps are too small to follow). "gate": eta is multiplied by q^(b/n) only at the
+                    updates where rho_t < theta. "ctrl": multiplied by q^(b/n) when rho_t < theta and divided by it
+                    otherwise, never above lr. theta is a fixed switch (0.37).
+  clip      "none", or "table": Vhat^(1/2) is clipped from above by (eta_t / lr) F_t^(1/2), F_t the per-sample
+            second moment read off the table (as in feed "tfisher"). The step is then
+            m x max(eta_t / sqrt(vhat), lr / sqrt(F_t)): never smaller than the linear step lr m / sqrt(F) (SAGA in the
+            fixed diagonal metric sqrt(F)), so that a fast cooldown cannot freeze the iterate. At the start
+            vhat = g^2 <= F (Jensen) and the clip is inactive.
   gauge     project the step on 1^T S = 0 (table_adam) or not (adam.py)
 
 The setting {"est": "mb", "order": "iid", "feed": "g2", "expo": 0.5, "eps": 1e-8, "beta1": 0.9, "beta2": 0.999,
@@ -59,13 +82,13 @@ import core  # noqa: E402
 import _wcs  # noqa: E402  (frozen: Sampler, Law, Metric are used unchanged)
 
 DEFAULTS = {"est": "mb", "order": "iid", "law": "curv", "alpha": 0.5, "feed": "g2", "expo": 0.5, "eps": 1e-8,
-            "beta1": 0.9, "beta2": 0.999, "bias": True, "schedule": "inv", "gauge": False}
+            "beta1": 0.9, "beta2": 0.999, "bias": True, "schedule": "inv", "gauge": False, "theta": 0.37, "clip": "none"}
 ADAM = dict(DEFAULTS)
 TABLE_ADAM = dict(DEFAULTS, est="saga", eps=0.0, beta1=0.7, beta2=0.7, schedule="geo", gauge=True)
 ESTS = ("mb", "saga", "lazy")
 ORDERS = ("iid", "rr", "iid_q", "sys_q", "strat")
-FEEDS = ("g2", "raw2", "fisher", "hess", "hess2", "mix")
-SCHEDULES = ("inv", "geo", "const")
+FEEDS = ("g2", "raw2", "fisher", "hess", "hess2", "mix", "noise", "tfisher")
+SCHEDULES = ("inv", "geo", "const", "dual", "gate", "ctrl")
 LAST = {}
 
 
@@ -103,15 +126,25 @@ def run_tad(prob, cfg, seed, rec, opts):
     expo, eps, bias, gauge, schedule = float(o["expo"]), float(o["eps"]), bool(o["bias"]), bool(o["gauge"]), o["schedule"]
     cmix = lr0 / float(cfg["gamma"]) if feed == "mix" else None
     t0 = n / b
+    kdual = float(cfg["k"]) if schedule == "dual" else None
+    lr_gate, qstep, theta = lr0, q ** (b / n), float(cfg.get("theta", o["theta"]))
+    trace = [] if cfg.get("trace") else None
     need_h = feed in ("hess", "hess2", "mix")
+    need_F = feed in ("noise", "tfisher") or o["clip"] == "table"
+    clip = o["clip"] == "table"
+    cn2 = float(cfg.get("c", 1.0)) ** 2 / b
+    if need_F and est == "mb":
+        raise KeyError("_tad: the feeds 'noise' and 'tfisher' and the clip 'table' need a table")
+    if o["clip"] not in ("none", "table") or (clip and expo != 0.5):
+        raise KeyError("_tad: clip is 'none' or 'table' (with expo 1/2)")
     weighted = order in ("iid_q", "sys_q", "strat")
 
     W = np.zeros((K, d))
     m, V = np.zeros_like(W), np.zeros_like(W)
-    R = Gbar = sampler = law = None
+    R = Gbar = sampler = law = F = None
     lazy_left = 0
     rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])
-    mem = 2 * W.size
+    mem = 2 * W.size + (W.size if need_F else 0)
 
     def make_sampler():
         s = _wcs.Sampler(prob, seed, b, order, o["alpha"], rng)
@@ -126,11 +159,14 @@ def run_tad(prob, cfg, seed, rec, opts):
     elif est == "saga":
         R = prob.full_residuals(W)                       # the table: one pass
         Gbar = prob.full_backproject(R) / n
+        F = prob.full_backproject(R * R, squared=True) / n if need_F else None
         sampler, law = make_sampler()
         mem += n * K + K * d + sampler.floats() + (law.floats() if law else 0)
     else:                                                # lazy: the first permutation fills the table
         R = np.zeros((n, K))
         Gbar = np.zeros((K, d))
+        F = np.zeros((K, d)) if need_F else None
+        seen = 0
         stream = core.batches(prob, seed, b, "rr")
         lazy_left = -(-n // b)
         mem += n * K + K * d + (3 * n if weighted else 0)
@@ -153,6 +189,10 @@ def run_tad(prob, cfg, seed, rec, opts):
             if lazy_left > 0:
                 Gbar += dlt / n
                 R[idx] = cur
+                if need_F:                               # running mean over the rows seen so far
+                    F += prob.backproject(cur * cur, idx, squared=True)
+                    seen += nb
+                    Fc = F / seen
         else:
             if sampler is None:                          # lazy: first update of the table phase
                 if order == "rr":
@@ -181,6 +221,11 @@ def run_tad(prob, cfg, seed, rec, opts):
                 g = Gbar + lam * W + both[:K] / nb
                 dlt = both[K:]
             raw = None
+            if need_F:
+                old = R[idx]
+                F += prob.backproject(cur * cur - old * old, idx, squared=True) / n
+                np.maximum(F, 0.0, out=F)
+                Fc = F
         # ---- the statistic S_t
         if need_h:
             P = prob.probabilities(cur, idx)
@@ -203,13 +248,19 @@ def run_tad(prob, cfg, seed, rec, opts):
             S = h
         elif feed == "hess2":
             S = h * h
-        else:                                            # "mix"
+        elif feed == "mix":
             S = g * g + (cmix * h) ** 2
+        elif feed == "tfisher":
+            S = Fc
+        else:                                            # "noise"
+            S = g * g + cn2 * Fc
         # ---- the step (order of the operations of adam.py)
         if schedule == "inv":
             lr = lr0 / (1.0 + t / t0)
         elif schedule == "geo":
             lr = lr0 * q ** (t * b / n) if q != 1.0 else lr0
+        elif schedule in ("gate", "ctrl"):
+            lr = lr_gate
         else:
             lr = lr0
         t += 1
@@ -222,13 +273,27 @@ def run_tad(prob, cfg, seed, rec, opts):
             vh = V / (1 - b2 ** t) if b2 > 0 else V
         else:
             mh, vh = m, V
+        if schedule == "dual":
+            lr = min(lr0, kdual * float(np.abs(mh).sum()))
         den = np.sqrt(vh) if expo == 0.5 else (vh if expo == 1.0 else vh ** expo)
+        if clip:                                         # Vhat clipped from above by (eta_t / eta_0)^2 F_t
+            np.minimum(den, (lr / lr0) * np.sqrt(Fc), out=den)
         if eps > 0:
             step = lr * mh / (den + eps)
         else:
             step = np.zeros_like(mh)
             np.divide(mh, den, out=step, where=den > 0)
             step *= lr
+        if trace is not None or schedule in ("gate", "ctrl"):
+            nz = int(np.count_nonzero(step))
+            ratio = float(np.abs(step).sum()) / (nz * lr) if nz and lr > 0 else 0.0   # mean |mhat| / sqrt(vhat)
+            if trace is not None:
+                trace.append((t, lr, ratio))
+            if ratio < theta:
+                if schedule in ("gate", "ctrl"):
+                    lr_gate *= qstep
+            elif schedule == "ctrl":
+                lr_gate = min(lr0, lr_gate / qstep)
         if gauge:
             core.gauge(step)
         # ---- table, mean, law
@@ -239,9 +304,14 @@ def run_tad(prob, cfg, seed, rec, opts):
                 law.refresh(idx, cur)
         if lazy_left > 0:
             lazy_left -= 1
+            if lazy_left == 0 and need_F:
+                F /= n                                   # the table is complete: F is its exact second moment
         W -= step
         if R is not None and remean and t % period == 0 and lazy_left == 0:
             Gbar[...] = prob.full_backproject(R) / n
+            if need_F:
+                F[...] = prob.full_backproject(R * R, squared=True) / n
         rec.after_update(W)
     LAST["updates"] = t
+    LAST["trace"] = trace
     return W

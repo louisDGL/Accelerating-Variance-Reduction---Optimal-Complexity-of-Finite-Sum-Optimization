@@ -1,0 +1,10 @@
+# mushrooms: n=8124 d=112 K=2; budget 30 passes; seeds 0, 1; rho in [0.0155, 0.124, 0.99, 7.92], lr in [0.35, 0.7, 1.4]
+final                                            best rho=0.124 lr=0.7: 9.04 and 10.15  (9/12 configurations reach on both seeds)
+g: table filled at W_0 (one pass first)          best rho=0.124 lr=0.7: 12.24 and 10.04  (9/12 configurations reach on both seeds)
+g: weight 1 of SAGA (no permutation weight)      best rho=0.124 lr=0.35: 15.65 and 14.54  (9/12 configurations reach on both seeds)
+g: + first-order correction (variant V9)         best rho=0.99 lr=0.35: 12.35 and 12.35  (12/12 configurations reach on both seeds)
+m: beta1 = 0                                     best rho=0.99 lr=0.35: 13.45 and 11.24  (2/12 configurations reach on both seeds)
+V: rows of the batch, not of the table           best rho=0.99 lr=0.35: 16.74 and 12.35  (6/12 configurations reach on both seeds)
+step: exponent 1/2 (Adam's), one matrix          best rho=0.124 lr=1.4: 16.74 and 14.54  (7/12 configurations reach on both seeds)
+step: no ratio <m,Pm>/s                          best rho=7.92 lr=0.35: 16.74 and 16.74  (1/12 configurations reach on both seeds)
+step: constant lr (no restart)                   best rho=7.92 lr=0.7: 12.35 and 14.54  (4/12 configurations reach on both seeds)

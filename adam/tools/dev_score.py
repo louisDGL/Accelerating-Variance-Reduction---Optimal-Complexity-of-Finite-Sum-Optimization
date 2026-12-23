@@ -95,16 +95,26 @@ def read_method(ds, lam, m):
     return out, ""
 
 
-def main():
-    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--methods", required=True); ap.add_argument("--lam", default="main", choices=("main", "ill"))
-    ap.add_argument("--targets-root", default=None)
-    a = ap.parse_args()
-    repo = Path(a.targets_root) if a.targets_root else repo_root()
-    sys.path.insert(0, str(repo / "adam" / "bench"))
-    import headline as H                                   # the registered reading of the stored results
-    tree = H.Tree(repo / "adam" / "results" / "bench", "scaled", a.lam, 128)
-    datasets = HELD_OUT + (["mnist"] if a.lam == "main" else [])
+def eval_base():
+    """Shared folder of the evaluation service of the second round (adam/tools/eval_queue.py, scoreboard.py)."""
+    return Path(os.environ.get("ADAM_DEV_BASE") or (Path.home() / "adam-study-v2")) / "_eval"
+
+
+def load_extra(lam):
+    """Targets lowered by published methods added during the second round (protocol A4.6 and A5.3), written by
+    adam/tools/scoreboard.py --baselines from the evaluator's tree: {dataset: {"v", "method", "v9", "method9"}},
+    each figure a ten-seed median of passes + matrix passes. Empty when the file does not exist."""
+    try:
+        d = json.loads((eval_base() / "extra_targets.json").read_text())
+        x = d.get(lam, {}) if isinstance(d, dict) else {}
+        return x if isinstance(x, dict) else {}
+    except (OSError, ValueError):
+        return {}
+
+
+def targets(H, tree, datasets, extra):
+    """Per dataset: the figures to beat at 1e-6 (published; published and study baselines) and at 1e-9, read from
+    the stored tree and lowered by the added baselines of `extra`."""
     pub = tree.beat_methods(("published",), None)
     both = tree.beat_methods(("published", "study-baseline"), None)
 
@@ -119,45 +129,91 @@ def main():
                 bv, bm = h["med"], m
         return bv, bm
 
+    out = {}
+    for ds in datasets:
+        t6, m6 = best(ds, pub, H.HEAD)
+        s6, sm6 = best(ds, both, H.HEAD)
+        t9, m9 = best(ds, pub, H.DEEP)
+        n_pub = sum(tree.cell(ds, x)["status"] == "ok" for x in pub)
+        lacking = sum(tree.cell(ds, x)["status"] not in ("ok", "na") for x in pub)
+        x = extra.get(ds) or {}
+        if isinstance(x.get("v"), (int, float)):
+            if x["v"] < t6:
+                t6, m6 = float(x["v"]), f"{x.get('method')}, added"
+            if x["v"] < s6:
+                s6, sm6 = float(x["v"]), f"{x.get('method')}, added"
+        if isinstance(x.get("v9"), (int, float)) and x["v9"] < t9:
+            t9, m9 = float(x["v9"]), f"{x.get('method9') or x.get('method')}, added"
+        out[ds] = {"t6": t6, "m6": m6, "s6": s6, "sm6": sm6, "t9": t9, "m9": m9, "n_pub": n_pub, "lacking": lacking}
+    return out
+
+
+def score(m, lam, datasets, tg):
+    """The printed rows and the counts of one method of THIS tree against the targets `tg`."""
+    res = {"method": m, "wins": 0, "wins2": 0, "wins9": 0, "wd": 0, "ran": 0, "rows": [], "per": {}}
+    for ds in datasets:
+        T = tg[ds]
+        t6, m6, s6, sm6, t9, m9, n_pub = T["t6"], T["m6"], T["s6"], T["sm6"], T["t9"], T["m9"], T["n_pub"]
+        c, why = read_method(ds, lam, m)
+        tgt = f"{g(t6)} ({m6})" if m6 else "none reaches"
+        if T["lacking"]:                   # A4.3: a dataset counts only if both sides are run (news20 on 23 Dec)
+            tgt, n_pub = f"INCOMPLETE ({T['lacking']} published cells lack)", 0
+        if c is None or c["tuned"] is None:
+            res["rows"].append(f"  {ds:<11} target {tgt:<28} method: {why or 'no tuned track'}")
+            res["per"][ds] = {"state": why or "no tuned track", "counted": n_pub > 0}
+            continue
+        res["ran"] += 1
+        r6, r9 = c["tuned"]["1e-6"], c["tuned"]["1e-9"]
+        better = bool(r6["reach"] and n_pub > 0 and r6["v"] < t6)
+        better2 = bool(r6["reach"] and n_pub > 0 and r6["v"] < s6)
+        better9 = bool(r9["reach"] and n_pub > 0 and r9["v"] < t9)
+        res["wins"] += better; res["wins2"] += better2; res["wins9"] += better9
+        dflt = c["default"]["1e-6"] if c["default"] else None
+        bd = bool(dflt and dflt["reach"] and n_pub > 0 and dflt["v"] < t6)
+        res["wd"] += bd
+        fig = (f"{g(r6['v'])} [{g(r6['lo'])}, {g(r6['hi'])}] {r6['k']}/10" if r6["reach"]
+               else f"not reached {r6['k']}/10")
+        res["rows"].append(
+            f"  {ds:<11} target {tgt:<28} method {fig:<28} (passes {g(r6['passes'])}, matrix {g(r6['matrix'])}, "
+            f"loop s {g(r6['sec'])})  better: {'YES' if better else 'no ':<3} | with study baselines "
+            f"{g(s6)} ({sm6}): {'yes' if better2 else 'no'} | 1e-9: {g(r9['v']) if r9['reach'] else 'not reached'} "
+            f"{r9['k']}/10 against {g(t9)} ({m9}): {'yes' if better9 else 'no'} | default track: "
+            f"{(g(dflt['v']) if dflt['reach'] else 'not reached') if dflt else 'none'} | "
+            f"{c['tuned']['cfg']}{' EDGE of the box' if c['tuned']['edge'] else ''}")
+        res["per"][ds] = {"state": "run", "counted": n_pub > 0, "reach": r6["reach"], "k": r6["k"],
+                          "v": r6["v"] if r6["reach"] else None, "passes": r6["passes"], "matrix": r6["matrix"],
+                          "sec": r6["sec"], "better": better, "better2": better2, "better9": better9,
+                          "better_default": bd, "reach9": r9["reach"], "k9": r9["k"],
+                          "v9": r9["v"] if r9["reach"] else None, "cfg": c["tuned"]["cfg"], "edge": c["tuned"]["edge"],
+                          "target": t6 if math.isfinite(t6) else None}
+    return res
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--methods", required=True); ap.add_argument("--lam", default="main", choices=("main", "ill"))
+    ap.add_argument("--targets-root", default=None)
+    a = ap.parse_args()
+    repo = Path(a.targets_root) if a.targets_root else repo_root()
+    sys.path.insert(0, str(repo / "adam" / "bench"))
+    import headline as H                                   # the registered reading of the stored results
+    tree = H.Tree(repo / "adam" / "results" / "bench", "scaled", a.lam, 128)
+    datasets = HELD_OUT + (["mnist"] if a.lam == "main" else [])
+    extra = load_extra(a.lam)
+    tg = targets(H, tree, datasets, extra)
+
     print(f"targets read from the stored results of the repository, lam {a.lam}; development results (A4.2)")
+    low = [f"{ds} {g(tg[ds]['t6'])} ({tg[ds]['m6']})" for ds in datasets if str(tg[ds]["m6"]).endswith(", added")]
+    if low:
+        print("targets lowered by published methods added in the second round (A4.6, A5.3; their figure is passes + "
+              "matrix passes, ten-seed median measured by the evaluator): " + "; ".join(low))
     for m in a.methods.split(","):
-        wins = wins2 = wins9 = wd = ran = 0
-        rows = []
-        for ds in datasets:
-            t6, m6 = best(ds, pub, H.HEAD)
-            s6, sm6 = best(ds, both, H.HEAD)
-            t9, m9 = best(ds, pub, H.DEEP)
-            n_pub = sum(tree.cell(ds, x)["status"] == "ok" for x in pub)
-            c, why = read_method(ds, a.lam, m)
-            tgt = f"{g(t6)} ({m6})" if m6 else "none reaches"
-            lacking = sum(tree.cell(ds, x)["status"] not in ("ok", "na") for x in pub)
-            if lacking:                    # A4.3: a dataset counts only if both sides are run (news20 on 23 Dec)
-                tgt, n_pub = f"INCOMPLETE ({lacking} published cells lack)", 0
-            if c is None or c["tuned"] is None:
-                rows.append(f"  {ds:<11} target {tgt:<28} method: {why or 'no tuned track'}")
-                continue
-            ran += 1
-            r6, r9 = c["tuned"]["1e-6"], c["tuned"]["1e-9"]
-            better = bool(r6["reach"] and n_pub > 0 and r6["v"] < t6)
-            better2 = bool(r6["reach"] and n_pub > 0 and r6["v"] < s6)
-            better9 = bool(r9["reach"] and n_pub > 0 and r9["v"] < t9)
-            wins += better; wins2 += better2; wins9 += better9
-            dflt = c["default"]["1e-6"] if c["default"] else None
-            wd += bool(dflt and dflt["reach"] and n_pub > 0 and dflt["v"] < t6)
-            fig = (f"{g(r6['v'])} [{g(r6['lo'])}, {g(r6['hi'])}] {r6['k']}/10" if r6["reach"]
-                   else f"not reached {r6['k']}/10")
-            rows.append(
-                f"  {ds:<11} target {tgt:<28} method {fig:<28} (passes {g(r6['passes'])}, matrix {g(r6['matrix'])}, "
-                f"loop s {g(r6['sec'])})  better: {'YES' if better else 'no ':<3} | with study baselines "
-                f"{g(s6)} ({sm6}): {'yes' if better2 else 'no'} | 1e-9: {g(r9['v']) if r9['reach'] else 'not reached'} "
-                f"{r9['k']}/10 against {g(t9)} ({m9}): {'yes' if better9 else 'no'} | default track: "
-                f"{(g(dflt['v']) if dflt['reach'] else 'not reached') if dflt else 'none'} | "
-                f"{c['tuned']['cfg']}{' EDGE of the box' if c['tuned']['edge'] else ''}")
+        r = score(m, a.lam, datasets, tg)
         print(f"\n== {m} (tuned track, passes + matrix passes to 1e-6, median of ten seeds)")
-        print("\n".join(rows))
-        print(f"  BETTER THAN THE BEST PUBLISHED METHOD ON {wins} OF {len(datasets)} DATASETS ({ran} run; goal at lam "
-              f"main: at least 8 of 14). Against published and study baselines together: {wins2}. At 1e-9: {wins9}. "
-              f"Default track against the tuned published best: {wd}.")
+        print("\n".join(r["rows"]))
+        print(f"  BETTER THAN THE BEST PUBLISHED METHOD ON {r['wins']} OF {len(datasets)} DATASETS ({r['ran']} run; "
+              f"goal at lam main: at least 8 of 14). Against published and study baselines together: {r['wins2']}. "
+              f"At 1e-9: {r['wins9']}. Default track against the tuned published best: {r['wd']}.")
     if tree.warnings:
         print(f"\n({len(tree.warnings)} warnings of headline.py on the stored tree; run headline.py status to read them)")
 

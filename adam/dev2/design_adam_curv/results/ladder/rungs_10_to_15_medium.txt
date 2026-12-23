@@ -1,0 +1,21 @@
+ladder on seismic: n 78823, d 50, K 3, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  10 exponent 1 - psi/2: adam_curv_psi, the proposed method        best lr 0.0849: seed 0: 5.00 + 0.59 = 5.59; seed 1: 5.00 + 0.59 = 5.59
+  11 proposed method with beta1 = 0                                best lr 0.17: seed 0: 5.00 + 0.59 = 5.59; seed 1: 5.00 + 0.59 = 5.59
+  12 proposed method with beta2 = 0 (last curvature only)          best lr 0.0849: seed 0: 5.00 + 0.59 = 5.59; seed 1: 5.00 + 0.59 = 5.59
+  13 proposed method with V frozen after update 0                  best lr 1.36: seed 0: 9.00 + 0.05 = 9.05; seed 1: 9.00 + 0.05 = 9.05
+  14 proposed method without the importance part                   best lr 0.0849: seed 0: 4.51 + 0.59 = 5.10; seed 1: 4.51 + 0.59 = 5.10
+  15 proposed method without the clipping                          best lr 0.0849: seed 0: 5.00 + 0.59 = 5.59; seed 1: 5.00 + 0.59 = 5.59
+ladder on connect4: n 67557, d 126, K 3, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  10 exponent 1 - psi/2: adam_curv_psi, the proposed method        best lr 0.0212: seed 0: 3.00 + 0.99 = 3.99; seed 1: 3.50 + 1.07 = 4.58
+  11 proposed method with beta1 = 0                                best lr 0.0424: seed 0: 3.50 + 1.08 = 4.58; seed 1: 3.50 + 1.08 = 4.58
+  12 proposed method with beta2 = 0 (last curvature only)          best lr 0.0212: seed 0: 3.50 + 1.08 = 4.58; seed 1: 3.50 + 1.07 = 4.58
+  13 proposed method with V frozen after update 0                  best lr 0.0849: seed 0: 3.00 + 0.11 = 3.11; seed 1: 3.00 + 0.11 = 3.11
+  14 proposed method without the importance part                   best lr 0.0106: seed 0: 4.00 + 1.16 = 5.16; seed 1: 4.00 + 1.16 = 5.16
+  15 proposed method without the clipping                          best lr 0.0212: seed 0: 3.00 + 0.99 = 3.99; seed 1: 3.50 + 1.07 = 4.58
+ladder on protein: n 17766, d 356, K 3, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  10 exponent 1 - psi/2: adam_curv_psi, the proposed method        best lr 0.0212: seed 0: 11.00 + 3.28 = 14.29; seed 1: 13.01 + 3.72 = 16.73
+  11 proposed method with beta1 = 0                                best lr 0.0212: seed 0: 10.10 + 3.13 = 13.24; seed 1: 11.00 + 3.28 = 14.28
+  12 proposed method with beta2 = 0 (last curvature only)          best lr 0.0106: seed 0: 12.05 + 3.58 = 15.63; seed 1: 11.00 + 3.28 = 14.28
+  13 proposed method with V frozen after update 0                  no lr of the grid reaches on both seeds; best lr 0.0424: smallest gaps 2.27e-06, 2.01e-06
+  14 proposed method without the importance part                   best lr 0.0212: seed 0: 8.00 + 2.54 = 10.54; seed 1: 8.00 + 2.54 = 10.54
+  15 proposed method without the clipping                          best lr 0.0212: seed 0: 11.00 + 3.28 = 14.29; seed 1: 13.01 + 3.72 = 16.73

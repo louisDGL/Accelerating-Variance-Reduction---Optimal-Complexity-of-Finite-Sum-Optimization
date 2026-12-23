@@ -1,0 +1,18 @@
+method adam_visit, lam main; development results (A4.2); printed by work/final_table.py
+| dataset | target (best published) | its loop s | method: median [min, max] | reach | seeds below target | leave after | loop s | passes to 1e-9 (reach) | default track | selected (lr, eps_rel) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mushrooms | 18.5 (saga_muon) | 0.0897 | **17.5 [17, 18]** | 8/10 | 8/10 | 8 | 0.129 | not reached (0/10) | not reached (1/10) | (0.2, 1) |
+| phishing | 17.01 (sketchysaga_ssn) | 0.0791 | **12 [7.509, 20]** | 10/10 | 8/10 | 0 | 0.09998 | not reached (0/10) | 23 (10/10) | (3.81, 16) |
+| codrna | 4.501 (sketchysaga_nys) | 0.067 | 4.501 [4.501, 5.501] | 10/10 | 0/10 | 0 | 0.265 | 7 (10/10) | 26 (10/10) | (5.38, 1.59) |
+| shuttle | 75 (nus_saga) | 1.57 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.238, 1) |
+| ijcnn1 | 5.502 (sketchysaga_ssn) | 0.0697 | **4 [3.502, 4.502]** | 10/10 | 10/10 | 0 | 0.1358 | 6 (10/10) | 4.502 (10/10) | (0.673, 1.59) |
+| protein | 47 (cov_saga) | 2 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.673, 0.63) |
+| w8a | 98.5 (table_adam) | 12.6 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.0149, 0.157) |
+| seismic | 10 (sketchysaga_ssn) | 0.391 | **5 [5, 5.5]** | 10/10 | 10/10 | 0 | 0.2529 | not reached (1/10) | 23 (10/10) | (0.673, 0.25) |
+| connect4 | 10 (cov_saga) | 0.659 | **5.5 [5, 5.5]** | 10/10 | 10/10 | 0 | 0.3017 | not reached (0/10) | not reached (0/10) | (0.042, 1) |
+| sensorless | none reaches | - | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.0841, 0.397) |
+| rcv1 | 9.003 (sketchysaga_nys) | 6.59 | **6.506 [6.506, 6.506]** | 10/10 | 10/10 | 0 | 5.276 | 10 (10/10) | 6.506 (10/10) | (0.476, 2.52) |
+| realsim | 8 (sketchysaga_nys) | 13.6 | **5.501 [5.501, 5.501]** | 10/10 | 10/10 | 0 | 3.293 | 11 (10/10) | 6 (10/10) | (0.2, 0.0625) |
+| news20 | incomplete | - | not run | | | | | | | |
+| mnist | 14 (sketchysaga_ssn) | 116 | **12.5 [12, 13]** | 10/10 | 10/10 | 0 | 4.017 | 22 (10/10) | 12 (10/10) | (0.673, 2.52) |
+better than the best published method on 8 of 14 datasets

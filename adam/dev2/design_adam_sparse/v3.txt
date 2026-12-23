@@ -1,0 +1,8 @@
+fisher e0 b.7/.7    | {"second":"fisher","beta1":0.7,"beta2":0.7,"eps":0.0} | {"lr":[0.1,0.4,1.6,6.4,25]}
+fisher e0 b.9/.99   | {"second":"fisher","beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.1,0.4,1.6,6.4,25]}
+fisher e0 b0/.99    | {"second":"fisher","beta1":0.0,"beta2":0.99,"eps":0.0} | {"lr":[0.1,0.4,1.6,6.4,25]}
+fisher er.1 b.9/.99 | {"second":"fisher","beta1":0.9,"beta2":0.99,"eps_rel":0.1} | {"lr":[0.1,0.4,1.6,6.4,25]}
+fisher er1 b.9/.99  | {"second":"fisher","beta1":0.9,"beta2":0.99,"eps_rel":1.0} | {"lr":[0.4,1.6,6.4,25,100]}
+curv x1 b.9/.99     | {"second":"curv","expo":1.0,"beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.01,0.04,0.16,0.64,2.5]}
+curv x.5 b.9/.99    | {"second":"curv","expo":0.5,"beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.01,0.04,0.16,0.64,2.5]}
+batch e0 b.9/.99    | {"second":"batch","beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.1,0.4,1.6,6.4,25]}

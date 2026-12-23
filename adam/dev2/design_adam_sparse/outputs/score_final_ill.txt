@@ -1,0 +1,17 @@
+targets read from the stored results of the repository, lam ill; development results (A4.2)
+
+== adam_visit (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 20 (lbfgs)                   method 25 [25, 26] 10/10            (passes 25, matrix 0, loop s 0.2023)  better: no  | with study baselines 17 (saga_muon_rr): no | 1e-9: not reached 0/10 against 46 (lbfgs): no | default track: 25 | {'lr': 0.47568284600108846, 'eps_rel': 2.5198420997897464}
+  phishing    target 20 (table_adam)              method 21.5 [11, 80] 10/10          (passes 31, matrix 0, loop s 0.3454)  better: no  | with study baselines 20 (table_adam): no | 1e-9: not reached 0/10 against 52 (lbfgs): no | default track: not reached | {'lr': 0.8, 'eps_rel': 1.0}
+  codrna      target 4.501 (sketchysaga_nys)      method 4.501 [4.501, 5.501] 10/10   (passes 4.501, matrix 0, loop s 0.1815)  better: no  | with study baselines 4.501 (sketchysaga_nys): no | 1e-9: 7 10/10 against 7.502 (sketchysaga_ssn): yes | default track: 29 | {'lr': 5.3817370576237735, 'eps_rel': 1.5874010519681994}
+  shuttle     target none reaches                 method: not run
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 4 [3.502, 4.502] 10/10       (passes 4, matrix 0, loop s 0.1382)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 6 10/10 against 10 (sketchysaga_ssn): yes | default track: 4.502 | {'lr': 0.6727171322029717, 'eps_rel': 1.5874010519681994}
+  protein     target none reaches                 method: not run
+  w8a         target none reaches                 method: not run
+  seismic     target 11 (sketchysaga_ssn)         method 5 [5, 5.5] 10/10             (passes 5, matrix 0, loop s 0.3564)  better: YES | with study baselines 11 (sketchysaga_ssn): yes | 1e-9: not reached 4/10 against 16 (sketchysaga_ssn): no | default track: 27 | {'lr': 0.8, 'eps_rel': 0.25}
+  connect4    target INCOMPLETE (17 published cells lack) method: not run
+  sensorless  target none reaches                 method: not run
+  rcv1        target INCOMPLETE (12 published cells lack) method 98 [98, 98] 7/10             (passes 98, matrix 0, loop s 58.76)  better: no  | with study baselines 48 (lbfgs): no | 1e-9: not reached 0/10 against 78 (lbfgs): no | default track: not reached | {'lr': 0.8, 'eps_rel': 16.0}
+  realsim     target INCOMPLETE (20 published cells lack) method: not run
+  news20      target INCOMPLETE (20 published cells lack) method: not run
+  BETTER THAN THE BEST PUBLISHED METHOD ON 2 OF 13 DATASETS (6 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 2. At 1e-9: 2. Default track against the tuned published best: 1.

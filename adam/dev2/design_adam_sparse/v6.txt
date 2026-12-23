@@ -1,0 +1,6 @@
+base b1=.9          | {} | {"lr":[0.1,0.2,0.4],"eps_rel":[1.0]}
+vmax b1=.9          | {"vmax":true} | {"lr":[0.1,0.2,0.4,0.8],"eps_rel":[1.0]}
+vmax b1=.5          | {"vmax":true,"beta1":0.5} | {"lr":[0.1,0.2,0.4,0.8],"eps_rel":[1.0]}
+vmax b1=.9 er.25    | {"vmax":true} | {"lr":[0.1,0.2,0.4,0.8],"eps_rel":[0.25]}
+vmax b1=.9 er4      | {"vmax":true} | {"lr":[0.2,0.4,0.8,1.6],"eps_rel":[4.0]}
+base b1=.5          | {"beta1":0.5} | {"lr":[0.1,0.2,0.4],"eps_rel":[1.0]}

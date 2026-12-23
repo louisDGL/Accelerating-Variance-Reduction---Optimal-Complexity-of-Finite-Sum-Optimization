@@ -1,0 +1,17 @@
+method adam_visit, lam ill; development results (A4.2); printed by work/final_table.py
+| dataset | target (best published) | its loop s | method: median [min, max] | reach | seeds below target | leave after | loop s | passes to 1e-9 (reach) | default track | selected (lr, eps_rel) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mushrooms | 20 (lbfgs) | 0.669 | 25 [25, 26] | 10/10 | 0/10 | 10 | 0.2023 | not reached (0/10) | 25 (10/10) | (0.476, 2.52) |
+| phishing | 20 (table_adam) | 0.138 | 21.5 [11, 80] | 10/10 | 5/10 | 0 | 0.3454 | not reached (0/10) | not reached (0/10) | (0.8, 1) |
+| codrna | 4.501 (sketchysaga_nys) | 0.109 | 4.501 [4.501, 5.501] | 10/10 | 0/10 | 0 | 0.1815 | 7 (10/10) | 29 (10/10) | (5.38, 1.59) |
+| shuttle | none reaches | - | not run | | | | | | | |
+| ijcnn1 | 5.502 (sketchysaga_ssn) | 0.114 | **4 [3.502, 4.502]** | 10/10 | 10/10 | 0 | 0.1382 | 6 (10/10) | 4.502 (10/10) | (0.673, 1.59) |
+| protein | none reaches | - | not run | | | | | | | |
+| w8a | none reaches | - | not run | | | | | | | |
+| seismic | 11 (sketchysaga_ssn) | 0.467 | **5 [5, 5.5]** | 10/10 | 10/10 | 0 | 0.3564 | not reached (4/10) | 27 (10/10) | (0.8, 0.25) |
+| connect4 | incomplete | 0.655 | not run | | | | | | | |
+| sensorless | none reaches | - | not run | | | | | | | |
+| rcv1 | incomplete | 3.4 | 98 [98, 98] | 7/10 | 0/10 | 0 | 58.76 | not reached (0/10) | not reached (0/10) | (0.8, 16) |
+| realsim | incomplete | - | not run | | | | | | | |
+| news20 | incomplete | - | not run | | | | | | | |
+better than the best published method on 2 of 13 datasets

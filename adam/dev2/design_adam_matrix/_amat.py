@@ -64,6 +64,15 @@ With the DEFAULTS below the function `run_amat` is plain minibatch Adam, the ari
   cls      class side of the kron shape. "kron": the accumulator C above. "max" / "trace": C is the fixed projector
            I - 11^T/K and the weight of row i in A is the largest eigenvalue ("max") or the trace ("trace") of
            diag(p_i) - p_i p_i^T, so that C (x) A is an upper bound of the Fisher matrix of the batch (equal for K = 2).
+           "blocks" (fast path only): V is K matrices A_1..A_K of size d x d, one per class,
+           A_k <- (1/b) sum_i 2 p_ik (1 - p_ik) x_i x_i^T: twice the class-diagonal blocks of the Fisher matrix.
+           diag(p) - p p^T <= 2 diag(p_k (1 - p_k)) (both sides of the difference are diagonally dominant), so the
+           block-diagonal matrix is an upper bound of the Fisher matrix; on the gauge subspace it is equal for
+           K = 2 (the K blocks are then the same matrix and the code is that of "max"). Row k of the step is
+           m_k (A_k + delta_k I)^-1, delta_k = lam + rho trace(A_k)/d; K calls of prob.weighted_gram per computed
+           S_t (K b/n matrix passes). With tabw the b rows of block k are drawn from the table in proportion to
+           2 p_ik (1 - p_ik) at the table's points (recomputed from the table: no stored weights). The correction
+           `taylor` is row k: (pos/n) tayc (W_t - Wbar)_k A_k, projected on the gauge subspace.
   fast     True: when expo = 1 and cls is "max" or "trace" the step is computed as m (A + delta I)^-1 with one
            Cholesky factorization per update of V and one K x d times d x d product per update (the whitened first
            moment is carried by its own recurrence between two updates of V); False: the eigenbasis form above.
@@ -72,6 +81,12 @@ With the DEFAULTS below the function `run_amat` is plain minibatch Adam, the ari
            (p_i = 1/K: the feature covariance times 1 - 1/K) on min(n, c d) rows drawn without replacement
            (prob.weighted_gram: that many rows / n matrix passes), and V has no bias correction.
   short    order "rr": the last block of a pass has n mod b < b rows; True multiplies its step by (rows / b).
+  restart  (sched "two", order "rr") c > 0: once the table is complete, lr_t = lr / (1 + s / (c n/b)), s = updates
+           made in the current permutation pass: a harmonic decay to lr/(1 + 1/c) restarted at each pass. Within a
+           pass the noise of the table estimator is set by the previous pass (the table), not by the current
+           iterate: large steps first, averaging afterwards.
+  share    c > 0: the memory of each d x d matrix of V holds min(win_rows d, c n / (number of matrices)) rows instead
+           of win_rows d, so that V costs at most about c matrix passes per pass (beta2 "rule" and `lag` use it).
   growth, cap_passes   when S_t is computed for the kron shape: at update t if t >= due; then
            due = min(max(t + 1, ceil(growth * (t + 1))), t + cap), cap = max(1, round(cap_passes * n/b)).
            growth = 1: every update. Option lag > 0: cap is also at most lag * n / (win_rows * d) updates, so that
@@ -96,7 +111,7 @@ DEFAULTS = {"est": "minibatch", "order": "iid", "shape": "diag", "stat": "grad2"
             "sched": "harmonic", "t0_passes": 1.0, "t0_updates": 8.0, "gauge": False,
             "growth": 1.0, "cap_passes": 1.0, "short": False, "lr1": None, "init_rows": 0, "tau": 0.0,
             "cls": "kron", "beta2s": None, "T0": 0.0, "win_rows": 20.0, "beta2_min": 0.5, "fast": True,
-            "snr": False, "permw": False, "taylor": False, "lag": 0.0, "tabw": False}
+            "snr": False, "permw": False, "taylor": False, "lag": 0.0, "tabw": False, "tayc": 1.0, "restart": 0.0, "share": 0.0}
 LAST = {}
 
 
@@ -137,8 +152,12 @@ def run_amat(prob, cfg, seed, rec, opts):
     lr0 = float(cfg["lr"])
     q = float(cfg.get("q", 1.0))
     rho = float(cfg.get("rho", 0.0))
-    if o["beta2"] == "rule":                            # memory long enough to hold about win_rows * d rows
-        o["beta2"] = max(float(o["beta2_min"]), 1.0 - b / (float(o["win_rows"]) * d))
+    nblk = K if (o["cls"] == "blocks" and K > 2) else 1  # number of d x d matrices in V
+    rmem = float(o["win_rows"]) * d                     # rows held by the memory of each matrix
+    if o["share"]:                                      # at most share * n rows per pass for the whole of V
+        rmem = min(rmem, float(o["share"]) * n / nblk)
+    if o["beta2"] == "rule":                            # memory long enough to hold about rmem rows
+        o["beta2"] = max(float(o["beta2_min"]), 1.0 - b / rmem)
     b1, b2, eps, expo = float(o["beta1"]), float(o["beta2"]), float(o["eps"]), float(o["expo"])
     est, shape, stat, sched = o["est"], o["shape"], o["stat"], o["sched"]
     t0 = float(o["t0_passes"]) * n / b
@@ -146,6 +165,11 @@ def run_amat(prob, cfg, seed, rec, opts):
     lr1 = lr0 if o["lr1"] is None else float(o["lr1"])
     tau = float(o["tau"]) if o["tau"] else 0.0
     cls = o["cls"]
+    if cls == "blocks" and K == 2:                      # two equal blocks: the form "max" (trace = 2 p (1 - p))
+        cls = "max"
+    blocks = cls == "blocks"
+    tayc = float(o["tayc"])
+    restart = float(o["restart"])
     b2s = None if o["beta2s"] is None else float(o["beta2s"])
     sg = 0.0
     T0 = float(o["T0"]) if o["T0"] else 0.0
@@ -158,9 +182,11 @@ def run_amat(prob, cfg, seed, rec, opts):
     Ahat, Ct, Wsum = None, np.eye(prob.K) - 1.0 / prob.K, np.zeros((prob.K, prob.d))
     Cacc, Cn = np.zeros((prob.K, prob.K)), 0
     fast = bool(o["fast"]) and shape == "kron" and expo == 1.0 and cls != "kron"
+    if blocks and not fast:
+        raise KeyError("_amat: cls 'blocks' needs the kron shape with expo 1 and fast True")
     cap = max(1, int(round(float(o["cap_passes"]) * n / b)))
     if o["lag"]:                                        # the memory of V (win_rows * d rows) spans `lag` passes
-        cap = max(1, min(cap, int(round(float(o["lag"]) * n / (float(o["win_rows"]) * d)))))
+        cap = max(1, min(cap, int(round(float(o["lag"]) * n / rmem))))
     growth = float(o["growth"])
 
     W = np.zeros((K, d))
@@ -190,6 +216,11 @@ def run_amat(prob, cfg, seed, rec, opts):
             rows0 = None if s0 >= n else np.sort(rng.choice(n, s0, replace=False))
             A += (1.0 - 1.0 / K) * prob.weighted_gram(rows0) / s0          # s0/n matrix passes
             C += (np.eye(K) - 1.0 / K) / max(K - 1, 1)
+        if blocks:                                      # K blocks; at W_0 they are equal: 2 (1/K)(1 - 1/K) covariance
+            Ak = np.zeros((K, d, d))
+            if s0:
+                Ak += (2.0 / K) * A[None, :, :]
+            mem += 2 * K * d * d                        # the blocks and their damped inverses
         if cls != "kron":
             C = np.eye(K) - 1.0 / K                     # the projector on the gauge subspace, not accumulated
         mem += 2 * d * d + 2 * K * K + K * d - W.size
@@ -197,9 +228,10 @@ def run_amat(prob, cfg, seed, rec, opts):
         mem += d * d + 2 * K * d                        # Ahat, the whitened first moment, the sum of the iterates
     wtab = None
     rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(3)[2])
-    if shape == "kron" and stat == "fisher" and o["tabw"] and table and cls != "kron":
+    if shape == "kron" and stat == "fisher" and o["tabw"] and table and cls != "kron" and not blocks:
         wtab = np.zeros(n)
         mem += n
+    tabw_blocks = blocks and bool(o["tabw"]) and table and stat == "fisher"
     rec.note_memory(mem)
     stream = core.batches(prob, seed, b, o["order"])
     period = max(1, round(n / b)) * core.REMEAN_PASSES
@@ -208,6 +240,7 @@ def run_amat(prob, cfg, seed, rec, opts):
     while not rec.stop and rec.room(b):
         idx = next(stream)
         nb = len(idx)
+        pos_before = pos
         cur = prob.residuals(W, idx)
         if est == "minibatch":
             g = prob.backproject(cur, idx) / nb + lam * W
@@ -215,7 +248,10 @@ def run_amat(prob, cfg, seed, rec, opts):
             dl = prob.backproject(cur - R[idx], idx)
             if permw:                                   # permutation order: the batch is drawn from the rows not yet
                 g = Gbar + lam * W + ((n - pos) / n) * dl / nb    # visited in this pass (n - pos of them)
-                if taylor and pos and Ahat is not None:  # visited rows: first-order correction of their staleness
+                if taylor and pos and blocks:
+                    tc = np.matmul((W - Wsum / pos)[:, None, :], Ak)[:, 0, :]
+                    g += (pos / n) * tayc * core.gauge(tc)
+                elif taylor and pos and Ahat is not None:  # visited rows: first-order correction of their staleness
                     g += (pos / n) * (Ct @ (W - Wsum / pos) @ Ahat)
                 if taylor:
                     Wsum += nb * W
@@ -226,6 +262,7 @@ def run_amat(prob, cfg, seed, rec, opts):
                         Wsum[...] = 0.0
             else:
                 g = Gbar + lam * W + dl / nb
+                pos = (pos + nb) % n if o["order"] == "rr" else 0
             Gbar += dl / n
             R[idx] = cur
         else:                                           # lazy table, first pass: Adam's minibatch gradient
@@ -245,7 +282,9 @@ def run_amat(prob, cfg, seed, rec, opts):
             lr = lr0
         else:                                           # "two"
             if filled:
-                if T0:
+                if restart:                             # harmonic decay restarted at each permutation pass
+                    lr = lr0 / (1.0 + (pos_before / b) / (restart * n / b))
+                elif T0:
                     lr = lr0 / (1.0 + (t - t_fill) / T0)
                 else:
                     lr = lr0 * q ** ((t - t_fill) * b / n) if q != 1.0 else lr0
@@ -277,7 +316,23 @@ def run_amat(prob, cfg, seed, rec, opts):
                 C += (1 - b2) * gg / max(float(np.trace(gg)), 1e-300)
                 nref += 1
             if t - 1 >= due:
-                if stat == "fisher":
+                if stat == "fisher" and blocks:
+                    Ak *= b2
+                    if tabw_blocks and filled:          # rows of block k drawn from the table in proportion to
+                        Pall = prob.probabilities(R)    # 2 p_ik (1 - p_ik) at the table's points (no feature access)
+                        Wall = 2.0 * Pall * (1.0 - Pall)
+                        for k in range(K):
+                            cum = np.cumsum(Wall[:, k])
+                            if cum[-1] > 0.0:
+                                draws = np.minimum(np.searchsorted(cum, rng.random(nb) * cum[-1], side="right"), n - 1)
+                                Ak[k] += (1 - b2) * ((cum[-1] / n) * prob.weighted_gram(draws) / nb)
+                    else:
+                        Pm = prob.probabilities(cur, idx)
+                        wk = 2.0 * Pm * (1.0 - Pm)
+                        for k in range(K):
+                            Ak[k] += (1 - b2) * (prob.weighted_gram(idx, wk[:, k]) / nb)
+                    nref += 1
+                elif stat == "fisher":
                     Pm = prob.probabilities(cur, idx)
                     if cls == "kron":
                         wgt = np.maximum(1.0 - np.einsum("ij,ij->i", Pm, Pm), 0.0)
@@ -301,7 +356,20 @@ def run_amat(prob, cfg, seed, rec, opts):
                         Cn += 1
                         Ct = Cacc / (1 - b2 ** Cn)
                 corr = (1 - b2 ** nref) if (o["bias"] and not s0) else 1.0
-                if fast:                                # expo 1, class side = projector: one d x d inverse
+                if blocks:                              # expo 1, one d x d inverse per class
+                    if corr != 1.0:
+                        raise KeyError("_amat: cls 'blocks' needs init_rows > 0 (no bias correction of V)")
+                    Pinv = np.empty((K, d, d))
+                    for k in range(K):
+                        Ah = Ak[k].copy()
+                        Ah[np.diag_indices(d)] += lam + rho * float(np.trace(Ak[k])) / d
+                        cf, info = sla.lapack.dpotrf(Ah, lower=1, overwrite_a=1)
+                        if info:
+                            raise np.linalg.LinAlgError("_amat: block not positive definite")
+                        Pi = sla.lapack.dpotri(cf, lower=1, overwrite_c=1)[0]
+                        Pinv[k] = np.tril(Pi) + np.tril(Pi, -1).T
+                    Dm = np.matmul(m[:, None, :], Pinv)[:, 0, :]
+                elif fast:                              # expo 1, class side = projector: one d x d inverse
                     Ah = A / corr
                     if taylor:
                         Ahat = Ah.copy()
@@ -321,7 +389,7 @@ def run_amat(prob, cfg, seed, rec, opts):
             else:
                 fresh = False
             if fast:
-                Gp = g @ Pinv
+                Gp = np.matmul(g[:, None, :], Pinv)[:, 0, :] if blocks else g @ Pinv
                 if not fresh:
                     Dm *= b1
                     Dm += (1 - b1) * Gp

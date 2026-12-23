@@ -1,0 +1,18 @@
+# ijcnn1: n=49990 d=22 K=2; budget 15 passes; seeds 0, 1; rho in [0.0155, 0.124, 0.99, 7.92], lr in [0.35, 0.7, 1.4]
+final                                            best rho=0.0155 lr=0.35: 2.58 and 2.58  (11/12 configurations reach on both seeds)
+g: minibatch (Adam's g_t)                        no configuration reaches 1e-6 on both seeds within 15 passes
+g: table filled at W_0 (one pass first)          best rho=0.0155 lr=0.35: 4.58 and 4.58  (11/12 configurations reach on both seeds)
+g: weight 1 of SAGA (no permutation weight)      best rho=0.0155 lr=0.35: 3.58 and 4.59  (10/12 configurations reach on both seeds)
+g: + first-order correction (variant V9)         best rho=0.0155 lr=0.7: 2.07 and 2.58  (11/12 configurations reach on both seeds)
+m: beta1 = 0                                     best rho=0.0155 lr=0.35: 3.58 and 3.58  (11/12 configurations reach on both seeds)
+V: frozen at V_0 (beta2 = 1)                     best rho=0.0155 lr=1.4: 4.08 and 4.59  (9/12 configurations reach on both seeds)
+V: one matrix, largest-eigenvalue weights (V9)   best rho=0.0155 lr=0.35: 2.58 and 2.58  (11/12 configurations reach on both seeds)
+# ijcnn1: n=49990 d=22 K=2; budget 15 passes; seeds 0, 1; rho in [0.0155, 0.124, 0.99, 7.92], lr in [0.35, 0.7, 1.4]
+V: rows of the batch, not of the table           best rho=0.0155 lr=0.35: 2.58 and 2.58  (11/12 configurations reach on both seeds)
+step: exponent 1/2 (Adam's), one matrix          best rho=0.0155 lr=0.35: 3.08 and 2.58  (12/12 configurations reach on both seeds)
+step: no ratio <m,Pm>/s                          best rho=0.124 lr=0.35: 3.58 and 3.58  (12/12 configurations reach on both seeds)
+step: no trust region (tau = 0)                  best rho=0.124 lr=0.35: 3.58 and 3.58  (12/12 configurations reach on both seeds)
+step: constant lr (no restart)                   best rho=0.0155 lr=0.35: 2.58 and 2.58  (12/12 configurations reach on both seeds)
+# ijcnn1: n=49990 d=22 K=2; budget 15 passes; seeds 0, 1; rho in [0.0155, 0.124, 0.99, 7.92], lr in [0.35, 0.7, 1.4]
+V: statistic g g^T (Adam's), one matrix          no configuration reaches 1e-6 on both seeds within 15 passes
+V: diagonal (Adam's shape), Fisher, expo 1       no configuration reaches 1e-6 on both seeds within 15 passes

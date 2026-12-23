@@ -1,0 +1,6 @@
+# ladder rungs on rcv1, exponent 1/2, Adam(0.7,0.7) eps=0 gauge geo (table_adam family)
+ta iid full          | {"est":"saga","init":"full","order":"iid","second":"grad","beta1":0.7,"beta2":0.7,"eps":0.0,"gauge":true,"sched":"geo"} | {"lr":[0.027],"q":[0.7]}
+ta rr full           | {"est":"saga","init":"full","order":"rr","second":"grad","beta1":0.7,"beta2":0.7,"eps":0.0,"gauge":true,"sched":"geo"} | {"lr":[0.027,0.054],"q":[0.7,0.6,0.5]}
+ta rr zero           | {"est":"saga","init":"zero","order":"rr","second":"grad","beta1":0.7,"beta2":0.7,"eps":0.0,"gauge":true,"sched":"geo"} | {"lr":[0.027,0.054],"q":[0.7,0.6,0.5]}
+ta visit zero        | {"est":"visit","init":"zero","order":"rr","second":"grad","beta1":0.7,"beta2":0.7,"eps":0.0,"gauge":true,"sched":"geo"} | {"lr":[0.027,0.054],"q":[0.7,0.6,0.5]}
+ta visit full        | {"est":"visit","init":"full","order":"rr","second":"grad","beta1":0.7,"beta2":0.7,"eps":0.0,"gauge":true,"sched":"geo"} | {"lr":[0.027,0.054],"q":[0.7,0.6,0.5]}

@@ -1,0 +1,18 @@
+method tas_fr0, lam main; development results (A4.2); printed by work/final_table.py
+| dataset | target (best published) | its loop s | method: median [min, max] | reach | seeds below target | leave after | loop s | passes to 1e-9 (reach) | default track | selected (lr, eps_rel) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mushrooms | 18.5 (saga_muon) | 0.0897 | 33 [31, 48] | 10/10 | 0/10 | 2 | 0.2465 | not reached (0/10) | not reached (0/10) | (0.05, 0.25) |
+| phishing | 17.01 (sketchysaga_ssn) | 0.0791 | **14 [12, 50]** | 10/10 | 8/10 | 0 | 0.1265 | not reached (0/10) | 39.5 (10/10) | (0.951, 1.59) |
+| codrna | 4.501 (sketchysaga_nys) | 0.067 | 6.75 [5.501, 7.501] | 10/10 | 0/10 | 3 | 0.2621 | 12 (10/10) | 29 (10/10) | (2.69, 0.63) |
+| shuttle | 75 (nus_saga) | 1.57 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.2, 1) |
+| ijcnn1 | 5.502 (sketchysaga_ssn) | 0.0697 | **4.502 [4.502, 5.502]** | 10/10 | 8/10 | 0 | 0.1498 | 9 (10/10) | 5.502 (10/10) | (0.673, 1) |
+| protein | 47 (cov_saga) | 2 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (2.69, 10.1) |
+| w8a | 98.5 (table_adam) | 12.6 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.00743, 0.157) |
+| seismic | 10 (sketchysaga_ssn) | 0.391 | **9 [9, 9]** | 10/10 | 10/10 | 0 | 0.3896 | not reached (1/10) | 27 (10/10) | (0.673, 0.0394) |
+| connect4 | 10 (cov_saga) | 0.659 | **9 [7.5, 10]** | 10/10 | 10/10 | 0 | 0.6086 | not reached (0/10) | not reached (0/10) | (0.042, 1) |
+| sensorless | none reaches | - | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.042, 0.25) |
+| rcv1 | 9.003 (sketchysaga_nys) | 6.59 | 10 [10, 10] | 10/10 | 0/10 | 0 | 8.604 | 16 (10/10) | 11 (10/10) | (0.238, 0.397) |
+| realsim | 8 (sketchysaga_nys) | 13.6 | **7.501 [7.501, 7.501]** | 10/10 | 10/10 | 0 | 9.476 | 13 (10/10) | 9 (10/10) | (0.238, 1) |
+| news20 | incomplete | - | not run | | | | | | | |
+| mnist | 14 (sketchysaga_ssn) | 116 | not run | | | | | | | |
+better than the best published method on 5 of 14 datasets

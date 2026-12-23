@@ -1,0 +1,18 @@
+targets read from the stored results of the repository, lam main; development results (A4.2)
+
+== adam_curv_q (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method: not run
+  phishing    target 17.01 (sketchysaga_ssn)      method: not run
+  codrna      target 4.501 (sketchysaga_nys)      method: not run
+  shuttle     target 75 (nus_saga)                method 69.37 [10.69, 147.9] 9/10    (passes 19, matrix 70.91, loop s 0.9753)  better: YES | with study baselines 28.5 (cov32_nus_m2): no | 1e-9: 114.8 8/10 against - (None): yes | default track: 11.68 | {'lr': 0.25}
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method: not run
+  protein     target 47 (cov_saga)                method 15.62 [15.6, 16.73] 10/10    (passes 12.05, matrix 3.725, loop s 1.655)  better: YES | with study baselines 47 (cov_saga): yes | 1e-9: 30.24 10/10 against - (None): yes | default track: not reached | {'lr': 0.028656376350145975}
+  w8a         target 98.5 (table_adam)            method 17.59 [17.58, 25.11] 10/10   (passes 16, matrix 2.111, loop s 6.143)  better: YES | with study baselines 98.5 (table_adam): yes | 1e-9: 33.19 10/10 against - (None): yes | default track: not reached | {'lr': 0.014328188175072988}
+  seismic     target 10 (sketchysaga_ssn)         method: not run
+  connect4    target 10 (cov_saga)                method: not run
+  sensorless  target none reaches                 method 112 [74.58, 215] 10/10       (passes 14.04, matrix 186, loop s 6.504)  better: YES | with study baselines - (None): yes | 1e-9: 211.2 10/10 against - (None): yes | default track: not reached | {'lr': 0.04819408829399815}
+  rcv1        target 9.003 (sketchysaga_nys)      method: not run
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method: not run
+  BETTER THAN THE BEST PUBLISHED METHOD ON 4 OF 14 DATASETS (4 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 3. At 1e-9: 4. Default track against the tuned published best: 1.

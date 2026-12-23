@@ -1,0 +1,2 @@
+first               | {"eps_anchor":"first"} | {"lr":[0.4],"eps_rel":[0.03,0.1,0.3,1.0,3.0]}
+first lr.8          | {"eps_anchor":"first"} | {"lr":[0.8],"eps_rel":[1.0,3.0]}

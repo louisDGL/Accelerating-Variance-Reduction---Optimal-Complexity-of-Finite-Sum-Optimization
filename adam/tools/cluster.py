@@ -35,7 +35,10 @@ import compute_window
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOGDIR = os.path.join(ROOT, "adam", "results", "logs")
-NIGHT_CAP = 26                        # simultaneous jobs of the account (orchestrator and watchdog included)
+NIGHT_CAP = 72                        # simultaneous jobs of the account (26 until 23 Dec 2026, 22:40; raised at the
+                                      # request of the owner of the study: about 130 idle nodes keep ten spare cores)
+EVAL_RESERVE = 28                     # more room for the jobs of the evaluator's copy (names dev-evaluator-...), so
+                                      # that the designers' sweeps cannot starve the measurements they wait for
 MAX_LOAD = 0.6                        # a node with a higher 1-minute load is considered in use
 SHARED_MARGIN = 2                     # cores left free beyond the job's on a node that other processes already load
 SHARED_MEM_MB = 8000                  # memory left free beyond the job's request on such a node
@@ -51,12 +54,12 @@ def minutes_left(now=None):
     return compute_window.minutes_left(now)
 
 
-def cap():
+def cap(name=None):
     if minutes_left() == 0:
         return 0
     if os.environ.get("ADAM_CLUSTER_CAP"):
         return int(os.environ["ADAM_CLUSTER_CAP"])
-    return NIGHT_CAP
+    return NIGHT_CAP + (EVAL_RESERVE if (name or "").startswith("dev-evaluator-") else 0)
 
 
 def my_jobs():
@@ -132,11 +135,11 @@ def choose(c, mem_mb):
     return [n["name"] for n in alln if n["name"] not in keep], alln
 
 
-def wait_for_slot(max_wait_min):
+def wait_for_slot(max_wait_min, name=None):
     t0 = time.time()
-    while len(my_jobs()) >= cap():
+    while len(my_jobs()) >= cap(name):
         if time.time() - t0 > 60 * max_wait_min:
-            sys.exit(f"cluster.py: {len(my_jobs())} jobs of this account are queued or running (cap {cap()}); "
+            sys.exit(f"cluster.py: {len(my_jobs())} jobs of this account are queued or running (cap {cap(name)}); "
                      f"waited {max_wait_min} min. Retry later or run a smaller check locally.")
         time.sleep(15 + 10 * random.random())
 
@@ -160,7 +163,7 @@ def build(args, kind):
         return close, left
 
     window()                             # refuse at once when closed; the figures are taken again after the wait
-    wait_for_slot(args.max_wait)
+    wait_for_slot(args.max_wait, args.name)
     excl, alln = choose(c, 1000 * mem_gb)
     if excl is None:
         sys.exit(f"cluster.py: no idle unloaded node with {c} cores and {mem_gb} GB free, and no loaded idle node "

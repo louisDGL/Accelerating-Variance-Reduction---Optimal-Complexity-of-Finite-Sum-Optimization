@@ -1,0 +1,74 @@
+{
+ "hsub4": {
+  "desc": "Hessian at W_ref on n/4 = 2763 uniform samples + lam I (0.25 matrix passes per block)",
+  "kappa": 2.8793699838986044,
+  "gd_iters_1e-06": 13,
+  "Li_max_over_median": 501.05378957244477
+ },
+ "hsub16": {
+  "desc": "Hessian at W_ref on n/16 = 690 uniform samples + lam I (0.0624 matrix passes per block)",
+  "kappa": 8.92652373364644,
+  "gd_iters_1e-06": 43,
+  "Li_max_over_median": 504.57477161737233
+ },
+ "hsub64": {
+  "desc": "Hessian at W_ref on n/64 = 172 uniform samples + lam I (0.0156 matrix passes per block)",
+  "kappa": 165.97252149298453,
+  "gd_iters_1e-06": 624,
+  "Li_max_over_median": 925.2304827317435
+ },
+ "hmid50": {
+  "desc": "exact Hessian at 0.50 W_ref (relative gap there 0.0712)",
+  "kappa": 19.97633492194604,
+  "gd_iters_1e-06": 101,
+  "Li_max_over_median": 200.93850986519107
+ },
+ "hmid90": {
+  "desc": "exact Hessian at 0.90 W_ref (relative gap there 0.00163)",
+  "kappa": 1.5586218850814029,
+  "gd_iters_1e-06": 6,
+  "Li_max_over_median": 212.55311028228596
+ },
+ "hmid99": {
+  "desc": "exact Hessian at 0.99 W_ref (relative gap there 1.48e-05)",
+  "kappa": 1.0423202884393428,
+  "gd_iters_1e-06": 2,
+  "Li_max_over_median": 262.19209715486176
+ },
+ "hbd90": {
+  "desc": "class-block-diagonal part of the exact Hessian at 0.90 W_ref (K = 2 blocks, K matrix passes; relative gap there 0.00163)",
+  "kappa": 1.876210422738176,
+  "gd_iters_1e-06": 6,
+  "Li_max_over_median": 198.64436468221805
+ },
+ "hbd100": {
+  "desc": "class-block-diagonal part of the exact Hessian at 1.00 W_ref (K = 2 blocks, K matrix passes; relative gap there 0)",
+  "kappa": 1.999931721530948,
+  "gd_iters_1e-06": 3,
+  "Li_max_over_median": 243.75859551002077
+ },
+ "hlev16": {
+  "desc": "Hessian at W_ref on s = n/16 = 690 samples drawn with prob. 1/2 uniform + 1/2 prop. to tr(C_i)|x_i|^2, importance-weighted (0.0624 matrix passes per block)",
+  "kappa": 3.657367125631331,
+  "gd_iters_1e-06": 16,
+  "Li_max_over_median": 243.75133310912366
+ },
+ "hlev4": {
+  "desc": "Hessian at W_ref on s = n/4 = 2763 samples drawn with prob. 1/2 uniform + 1/2 prop. to tr(C_i)|x_i|^2, importance-weighted (0.25 matrix passes per block)",
+  "kappa": 2.355004243538351,
+  "gd_iters_1e-06": 8,
+  "Li_max_over_median": 172.63598042497188
+ },
+ "ef": {
+  "desc": "empirical Fisher at W_ref + lam I (mean of g_i g_i^T without the lam W term)",
+  "kappa": 14.307448711201108,
+  "gd_iters_1e-06": 67,
+  "Li_max_over_median": 1208.1210854899196
+ },
+ "efsqrt": {
+  "desc": "(empirical Fisher at W_ref + lam I)^(1/2): full-matrix Adam's metric at the solution",
+  "kappa": 173.68469084252933,
+  "gd_iters_1e-06": 119,
+  "Li_max_over_median": 163.41187576113143
+ }
+}

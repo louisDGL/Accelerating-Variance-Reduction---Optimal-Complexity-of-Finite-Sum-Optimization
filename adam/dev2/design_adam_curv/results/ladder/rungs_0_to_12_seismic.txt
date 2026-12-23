@@ -1,0 +1,16 @@
+ladder on seismic: n 78823, d 50, K 3, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  0 plain Adam (switches ADAM)                               no lr of the grid reaches on both seeds; best lr 0.0424: smallest gaps 5.27e-04, 4.93e-04
+  1 + table estimator (table filled at W_0, iid batches)     best lr 0.0212: seed 0: 45.00 + 0.00 = 45.00; seed 1: 45.00 + 0.00 = 45.00
+  1c same, constant step                                     best lr 0.000663: seed 0: 71.00 + 0.00 = 71.00; seed 1: 69.00 + 0.00 = 69.00
+  2 + S = curvature diagonal, exponent 1/2                   best lr 0.339: seed 0: 16.00 + 0.00 = 16.00; seed 1: 18.00 + 0.00 = 18.00
+  2b same, exponent 1                                        best lr 0.0424: seed 0: 14.00 + 0.00 = 14.00; seed 1: 14.00 + 0.00 = 14.00
+  3 + S = curvature matrix on a schedule, exponent 1/2       best lr 0.0849: seed 0: 12.00 + 1.05 = 13.06; seed 1: 12.00 + 1.06 = 13.06
+  4 exponent 1                                               best lr 0.0053: seed 0: 13.00 + 1.13 = 14.13; seed 1: 12.00 + 1.06 = 13.06
+  5 + step shortened to a logit change of 1                  best lr 0.0053: seed 0: 13.00 + 1.13 = 14.13; seed 1: 12.00 + 1.06 = 13.06
+  6 + one permutation per pass, unvisited-fraction weight    best lr 0.0212: seed 0: 6.50 + 0.63 = 7.13; seed 1: 6.50 + 0.63 = 7.13
+  7 + empty table and burn-in (no initial pass)              best lr 0.0212: seed 0: 4.51 + 0.59 = 5.10; seed 1: 4.51 + 0.59 = 5.10
+  8 + importance part of the batch (adam_curv)               best lr 0.0212: seed 0: 5.00 + 0.59 = 5.59; seed 1: 5.00 + 0.59 = 5.59
+  9 adam_curv with exponent 1/2                              best lr 0.339: seed 0: 5.00 + 0.59 = 5.59; seed 1: 5.00 + 0.59 = 5.59
+  10 adam_curv with beta1 = 0                                best lr 0.0212: seed 0: 5.50 + 0.63 = 6.13; seed 1: 5.50 + 0.63 = 6.13
+  11 adam_curv with beta2 = 0 (last curvature only)          best lr 0.0106: seed 0: 5.50 + 0.63 = 6.13; seed 1: 5.50 + 0.63 = 6.13
+  12 adam_curv with V frozen after update 0                  best lr 1.36: seed 0: 7.00 + 0.05 = 7.05; seed 1: 7.00 + 0.05 = 7.05

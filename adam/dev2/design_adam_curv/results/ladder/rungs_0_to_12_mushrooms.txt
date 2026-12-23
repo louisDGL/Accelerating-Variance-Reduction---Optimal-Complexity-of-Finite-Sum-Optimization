@@ -1,0 +1,16 @@
+ladder on mushrooms: n 8124, d 112, K 2, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  0 plain Adam (switches ADAM)                               no lr of the grid reaches on both seeds; best lr 0.339: smallest gaps 7.17e-06, 5.36e-06
+  1 + table estimator (table filled at W_0, iid batches)     best lr 1.36: seed 0: 85.01 + 0.00 = 85.01; seed 1: 88.00 + 0.00 = 88.00
+  1c same, constant step                                     best lr 0.0424: seed 0: 54.00 + 0.00 = 54.00; seed 1: 55.01 + 0.00 = 55.01
+  2 + S = curvature diagonal, exponent 1/2                   best lr 0.339: seed 0: 37.00 + 0.00 = 37.00; seed 1: 39.00 + 0.00 = 39.00
+  2b same, exponent 1                                        best lr 0.0106: seed 0: 62.01 + 0.00 = 62.01; seed 1: 59.01 + 0.00 = 59.01
+  3 + S = curvature matrix on a schedule, exponent 1/2       best lr 0.679: seed 0: 15.01 + 3.04 = 18.05; seed 1: 14.00 + 2.85 = 16.86
+  4 exponent 1                                               best lr 0.0424: seed 0: 13.00 + 2.78 = 15.78; seed 1: 13.01 + 2.77 = 15.79
+  5 + step shortened to a logit change of 1                  best lr 0.0424: seed 0: 13.00 + 2.78 = 15.78; seed 1: 13.01 + 2.77 = 15.79
+  6 + one permutation per pass, unvisited-fraction weight    best lr 0.0849: seed 0: 8.01 + 1.84 = 9.85; seed 1: 9.00 + 1.93 = 10.93
+  7 + empty table and burn-in (no initial pass)              best lr 0.0849: seed 0: 7.62 + 1.97 = 9.60; seed 1: 10.01 + 2.36 = 12.36
+  8 + importance part of the batch (adam_curv)               best lr 0.0849: seed 0: 7.00 + 1.86 = 8.87; seed 1: 7.61 + 1.98 = 9.59
+  9 adam_curv with exponent 1/2                              best lr 1.36: seed 0: 9.01 + 2.17 = 11.18; seed 1: 10.01 + 2.37 = 12.38
+  10 adam_curv with beta1 = 0                                best lr 0.0849: seed 0: 8.01 + 1.98 = 10.00; seed 1: 8.01 + 1.99 = 10.00
+  11 adam_curv with beta2 = 0 (last curvature only)          best lr 0.0212: seed 0: 10.10 + 2.45 = 12.55; seed 1: 10.10 + 2.45 = 12.54
+  12 adam_curv with V frozen after update 0                  no lr of the grid reaches on both seeds; best lr 1.36: smallest gaps 9.61e-06, 5.80e-06

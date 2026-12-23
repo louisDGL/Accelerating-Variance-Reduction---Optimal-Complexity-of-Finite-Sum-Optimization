@@ -1,0 +1,29 @@
+orc_lin_href main {'lr': 0.0340783666457893} score [0, 31.5032, 31.3072], 24 configurations, extension 0, at edge {'lr': False}
+orc_nrm_hlev16 main {'lr': 0.004831372212266045, 'q': 0.85} score [0, 15.5111, 15.1638], 24 configurations, extension 0, at edge {'lr': False, 'q': False}
+orc_nrm_hlev16_nus main {'lr': 0.0024156861061330223, 'q': 0.9702362302755962} score [0, 21.0116, 20.6076], 28 configurations, extension 4, at edge {'lr': False, 'q': True}
+orc_nrm_hmid90 main {'lr': 0.002453810453148506, 'q': 0.85} score [0, 16.0153, 15.7074], 24 configurations, extension 0, at edge {'lr': False, 'q': False}
+orc_nrm_href main {'lr': 0.0020644252362029955, 'q': 0.85} score [0, 15.5111, 15.3611], 24 configurations, extension 0, at edge {'lr': False, 'q': False}
+orc_nrm_href_nus main {'lr': 0.03303080377924793, 'q': 0.85} score [0, 21.0066, 20.4685], 30 configurations, extension 6, at edge {'lr': False, 'q': False}
+orc_lin_href main {'lr': 0.0021298979153618314} score [0, 7.00171, 6.93778], 24 configurations, extension 0, at edge {'lr': False}
+orc_nrm_hlev16 main {'lr': 0.007471550735765589, 'q': 0.7} score [0, 9.50108, 9.03336], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_hlev16_nus main {'lr': 0.017770442590152508, 'q': 0.7} score [0, 16.5013, 16.2042], 34 configurations, extension 10, at edge {'lr': False, 'q': False}
+orc_nrm_hmid90 main {'lr': 0.0076409526251851574, 'q': 0.7} score [0, 9.50108, 9.05565], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href main {'lr': 0.006963075152134407, 'q': 0.7} score [0, 9.50108, 9.03661], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href_nus main {'lr': 0.016561077026433783, 'q': 0.7} score [0, 15.5014, 15.2456], 34 configurations, extension 10, at edge {'lr': False, 'q': False}
+orc_lin_href main {'lr': 0.002532889755177753} score [0, 9.0016, 8.69211], 28 configurations, extension 4, at edge {'lr': False}
+orc_nrm_hlev16 main {'lr': 0.009344265128929654, 'q': 0.6220236850315379} score [0, 10.0002, 9.49745], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_hlev16_nus main {'lr': 0.02222453315158993, 'q': 0.7} score [0, 17.0021, 16.3415], 34 configurations, extension 10, at edge {'lr': False, 'q': False}
+orc_nrm_hmid90 main {'lr': 0.009366433319664214, 'q': 0.6220236850315379} score [0, 10.0002, 9.50109], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href main {'lr': 0.008374344006416375, 'q': 0.6220236850315379} score [0, 10.0002, 9.48829], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href_nus main {'lr': 0.01674868801283275, 'q': 0.7} score [0, 17.5017, 16.6903], 34 configurations, extension 10, at edge {'lr': False, 'q': False}
+orc_lin_href main {'lr': 0.0021298979153618314} score [0, 9.5015, 8.97066], 28 configurations, extension 4, at edge {'lr': False}
+orc_nrm_hlev16 main {'lr': 0.0114159539815417, 'q': 0.6220236850315379} score [0, 10.0017, 9.51099], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_hlev16_nus main {'lr': 0.0456638159261668, 'q': 0.6220236850315379} score [0, 14.5007, 14.3249], 34 configurations, extension 10, at edge {'lr': False, 'q': False}
+orc_nrm_hmid90 main {'lr': 0.009799675465522784, 'q': 0.6220236850315379} score [0, 10.0017, 9.51153], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href main {'lr': 0.008851144416955531, 'q': 0.6220236850315379} score [0, 10.0017, 9.48435], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href_nus main {'lr': 0.035404577667822124, 'q': 0.6220236850315379} score [0, 14.0013, 13.6064], 34 configurations, extension 10, at edge {'lr': False, 'q': False}
+orc_nrm_hlev16_nus main {'lr': 0.0019092124471707633, 'q': 0.9625} score [0, 17.5007, 17.1813], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href_nus main {'lr': 0.0011947039033120483, 'q': 0.85} score [0, 19.0003, 18.1796], 24 configurations, extension 0, at edge {'lr': False, 'q': False}
+orc_nrm_hlev16_nus main {'lr': 0.011213639279612386, 'q': 0.925} score [0, 18.5001, 18.0922], 28 configurations, extension 4, at edge {'lr': False, 'q': False}
+orc_nrm_href main {'lr': 0.0008259234236406983, 'q': 0.811011842515769} score [0, 16.5009, 16.1154], 24 configurations, extension 0, at edge {'lr': False, 'q': False}
+orc_nrm_href_nus main {'lr': 0.00041296171182034913, 'q': 0.9527529606289422} score [0, 22.001, 21.3938], 28 configurations, extension 4, at edge {'lr': False, 'q': False}

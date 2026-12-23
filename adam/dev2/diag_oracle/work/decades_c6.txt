@@ -1,0 +1,9 @@
+connect4   orc_lin_hlev16         3.5 / 9.0 / 14.0       {'lr': 0.00358}
+connect4   orc_lin_hsub16         - / - / -              {'lr': 0.459}
+connect4   orc_lin_hmid90         3.5 / 9.0 / 14.0       {'lr': 0.00253}
+protein    orc_lin_hlev16         11.0 / 16.5 / 24.0     {'lr': 0.0811}
+protein    orc_lin_hsub16         12.0 / 21.5 / 35.5     {'lr': 0.125}
+protein    orc_lin_hmid90         12.0 / 21.5 / 44.0     {'lr': 0.0312}
+phishing   orc_lin_hlev16         11.0 / 19.5 / 24.0     {'lr': 0.0241}
+phishing   orc_lin_hsub16         9.0 / 12.0 / 18.0      {'lr': 0.0573}
+phishing   orc_lin_hmid90         10.5 / 20.0 / 25.0     {'lr': 0.0143}

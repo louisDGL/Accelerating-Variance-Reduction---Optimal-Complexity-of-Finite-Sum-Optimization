@@ -1,0 +1,5 @@
+fisher e0 b.9/.99   | {"second":"fisher","beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.05,0.2,0.8]}
+fisher er.3 b.9/.99 | {"second":"fisher","beta1":0.9,"beta2":0.99,"eps_rel":0.3} | {"lr":[0.1,0.4,1.6]}
+fisher er3 b.9/.99  | {"second":"fisher","beta1":0.9,"beta2":0.99,"eps_rel":3.0} | {"lr":[0.4,1.6,6.4]}
+curv x.5 b.9/.99    | {"second":"curv","expo":0.5,"beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.15,0.6,2.4]}
+curv x1 b.9/.99     | {"second":"curv","expo":1.0,"beta1":0.9,"beta2":0.99,"eps":0.0} | {"lr":[0.01,0.04,0.16]}

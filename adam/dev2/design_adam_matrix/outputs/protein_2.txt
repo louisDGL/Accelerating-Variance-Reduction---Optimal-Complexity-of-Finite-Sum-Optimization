@@ -1,0 +1,5 @@
+# protein: n=17766 d=356 K=3 lam=5.63e-05 engine=_amat base={'_cls': 'blocks', '_restart': 0.2, '_taylor': False, '_share': 0.1}
+{"rho":0.0155,"lr":0.7} -> 18.0+2.25 9.3s
+{"rho":0.124,"lr":0.7} -> no(2.8e-05) 14.6s
+{"rho":0.002,"lr":0.7} -> 9.0+1.35 4.8s
+{"rho":0.0155,"lr":0.7,"_share":0} -> 17.0+10.48 28.7s

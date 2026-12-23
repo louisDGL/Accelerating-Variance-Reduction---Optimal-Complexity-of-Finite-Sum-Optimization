@@ -679,3 +679,62 @@ take the allowed times from `adam/tools/compute_window.py`: nights from 18:00 to
 and the closure days of the school (25 Dec 2026 to 3 Jan 2027); every computation ends ten minutes before the
 allowed time does, and a queued job carries a Slurm deadline. This replaces the window 18:45 to 07:00 used until
 now, and it now covers local computations as well. It changes no number.
+
+### Amendment 6 — 2026-12-23, 22:55 CET
+
+Written before the evaluator of A6.3 has run anything and before any method of the widened family of A6.1 exists.
+State at this time: the four designers of Amendment 5 are still at work; their notes report development counts of
+8 to 10 datasets for four Adam-type methods (`tad_floor`, `table_adam_fisher`, `adam_curv_psi`, `adam_visit`),
+measured by the designers themselves and read by nobody else. Nothing above is edited.
+
+**A6.0 Three instructions of the user (about 22:20).** Use as many agents and as much of the cluster as the allowed
+times permit; other agents may study promising variants of Adam, "it is not necessary to stay strictly on Adam"; one
+agent does nothing but quantify and evaluate the performances, so that the other agents have a feedback loop.
+
+**A6.1 The family is widened; every method carries a label.** The goal and the count of A4.3 are unchanged (one
+method, better than the best published method on at least 8 of the 14 datasets, in practice 8 of 13). A method of
+the round now carries one of three labels, given by its author and checked by the evaluator:
+`strict`: an Adam-type method in the sense of A5.1, with its two requirements (a) and (b);
+`broad`: a variant of Adam in the sense the literature gives to the word: the step is shaped by at least one
+exponential average of gradient information (a first moment, or a second moment or curvature statistic used as a
+preconditioner), but the method leaves A5.1 somewhere (no first moment, a sign or polar step, a preconditioner that
+is not an averaged statistic, a recursive-momentum estimator, a step law of another kind);
+`other`: anything else (a hybrid with a deterministic second-order phase, a dual method, a quasi-Newton method).
+Rules 2 to 8 of A4.4 hold for every label (one method file, at most two tuned hyperparameters in a box of the
+registered shape and one default rule, no branch on a dataset name, counted primitives only, the count that decides
+is passes + matrix passes, deterministic given the seed, design decisions on seeds below 10). A `broad` or `other`
+method states in one sentence what it keeps of Adam and what it does not. **A statement about "Adam" may rest only
+on `strict` methods; every statement of a count names the label of its method.**
+
+**A6.2 Published variants of Adam and missing published methods join the methods to beat (extends A4.6).** Agents
+implement, from the papers, published variants of Adam (curvature or rotated second moments, momentum and
+second-moment laws, step laws without tuning, variance-reduced estimators inside Adam) and published methods the
+roster lacks. Each is written as a method file of role `published` with the tuning budget of the protocol (two tuned
+hyperparameters, every other constant at the value its paper recommends), is measured by the evaluator, and lowers
+the target of a dataset when its figure is below the stored one. As in A5.3 the figure of an added method is its
+passes **plus its matrix passes**, and its passes alone are printed next to it. A method added in this way is
+installed in the roster (after a reading of its file by another agent) before any claim is made.
+
+**A6.3 The evaluator.** One agent designs nothing. It keeps a private copy of the harness, takes the method files
+that the designers submit (`adam/tools/eval_queue.py`: a submitted file is immutable; a change is a new file name),
+reads each against the rules of A4.4 and its label, runs the registered procedure for it itself (tuning on seeds 0
+and 1, ten reporting seeds, every dataset the method can run), and publishes one scoreboard for all
+(`adam/tools/scoreboard.py`; copy in `paper/adam/notes/v2_scoreboard.md`) and one feedback file per submission. It
+also measures the added baselines of A6.2, and `scoreboard.py` writes the lowered targets to a file that
+`dev_score.py` reads in every private copy. **From now on the development count of a second-round method is the
+evaluator's, not its author's;** where the two differ both are reported with the reason. The designers keep their
+own quick loop (A5.2) between two submissions.
+
+**A6.4 Many tries on the same datasets.** Every submission stays on the scoreboard, the failed ones included. Any
+development count is reported with the number of submissions and of lineages measured by then ("the best of N
+submissions on 13 datasets"), and remains a development result (A4.2): only the fresh datasets of A4.5 and A4.7,
+run once on the frozen final method, can support a claim. **Choice of the final method, fixed now:** the method
+with the highest count on the scoreboard at `lam = 1/n` among those that pass the evaluator's reading of the rules;
+ties are broken by the count at `lam = 1e-2/n`, then by the count at 1e-9, then by the geometric mean of
+figure/target. If a `strict` method is within one dataset of the best, the `strict` method is the primary candidate
+and the other is reported as an arm. The choice is then frozen by an amendment (hash, box, default rule) before
+any fresh dataset is run.
+
+**A6.5 Cluster use.** The cap on simultaneous jobs of the account goes from 26 to 72, plus 28 reserved for the jobs
+of the evaluator's copy (`adam/tools/cluster.py`); one node per job, low priority, on cores that the node keeps
+free. The allowed times of A5.4 are unchanged.

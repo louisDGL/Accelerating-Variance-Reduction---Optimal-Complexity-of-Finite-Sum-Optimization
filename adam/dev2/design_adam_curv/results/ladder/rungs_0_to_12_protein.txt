@@ -1,0 +1,16 @@
+ladder on protein: n 17766, d 356, K 3, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  0 plain Adam (switches ADAM)                               no lr of the grid reaches on both seeds; best lr 0.00265: smallest gaps 1.15e-03, 1.08e-03
+  1 + table estimator (table filled at W_0, iid batches)     no lr of the grid reaches on both seeds; best lr 0.0212: smallest gaps 8.48e-05, 8.35e-05
+  1c same, constant step                                     no lr of the grid reaches on both seeds; best lr 0.000166: smallest gaps 1.02e-04, 9.93e-05
+  2 + S = curvature diagonal, exponent 1/2                   no lr of the grid reaches on both seeds; best lr 0.17: smallest gaps 1.02e-04, 1.03e-04
+  2b same, exponent 1                                        no lr of the grid reaches on both seeds; best lr 0.0212: smallest gaps 2.42e-04, 2.64e-04
+  3 + S = curvature matrix on a schedule, exponent 1/2       best lr 0.17: seed 0: 19.00 + 4.89 = 23.90; seed 1: 19.00 + 4.90 = 23.90
+  4 exponent 1                                               best lr 0.0212: seed 0: 14.01 + 3.72 = 17.73; seed 1: 13.10 + 3.57 = 16.67
+  5 + step shortened to a logit change of 1                  best lr 0.0212: seed 0: 14.01 + 3.72 = 17.73; seed 1: 13.10 + 3.57 = 16.67
+  6 + one permutation per pass, unvisited-fraction weight    best lr 0.0212: seed 0: 9.00 + 2.54 = 11.54; seed 1: 9.00 + 2.53 = 11.53
+  7 + empty table and burn-in (no initial pass)              best lr 0.0212: seed 0: 8.00 + 2.54 = 10.54; seed 1: 8.00 + 2.54 = 10.54
+  8 + importance part of the batch (adam_curv)               best lr 0.0212: seed 0: 11.01 + 3.28 = 14.29; seed 1: 12.04 + 3.57 = 15.62
+  9 adam_curv with exponent 1/2                              best lr 0.0849: seed 0: 47.09 + 11.55 = 58.64; seed 1: 48.00 + 11.70 = 59.70
+  10 adam_curv with beta1 = 0                                best lr 0.0212: seed 0: 11.00 + 3.28 = 14.29; seed 1: 10.10 + 3.13 = 13.23
+  11 adam_curv with beta2 = 0 (last curvature only)          best lr 0.0106: seed 0: 11.00 + 3.28 = 14.29; seed 1: 11.01 + 3.28 = 14.28
+  12 adam_curv with V frozen after update 0                  no lr of the grid reaches on both seeds; best lr 0.0424: smallest gaps 2.11e-06, 1.85e-06

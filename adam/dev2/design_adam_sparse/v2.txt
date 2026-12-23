@@ -1,0 +1,5 @@
+ta iid full     | {"est":"saga","init":"full","order":"iid"} | {"lr":[0.016,0.064,0.25],"q":[0.85,0.7]}
+ta rr full      | {"est":"saga","init":"full","order":"rr"} | {"lr":[0.016,0.064,0.25],"q":[0.85,0.7]}
+ta rr zero      | {"est":"saga","init":"zero","order":"rr"} | {"lr":[0.016,0.064,0.25],"q":[0.85,0.7]}
+ta visit zero   | {"est":"visit","init":"zero","order":"rr"} | {"lr":[0.016,0.064,0.25],"q":[0.85,0.7]}
+ta visit full   | {"est":"visit","init":"full","order":"rr"} | {"lr":[0.016,0.064,0.25],"q":[0.85,0.7]}

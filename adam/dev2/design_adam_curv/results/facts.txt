@@ -1,0 +1,11 @@
+codrna     n  59535 d    8 K  2 lam 1.680e-05 psi 0.020 exponent 0.990 b_imp   1 shape full (K-1)d     8 rows  1024 Grams/refresh  1 matrix passes/refresh 0.017 burn-in 32 updates/pass 465 default lr 0.0304
+phishing   n  11055 d   68 K  2 lam 9.046e-05 psi 0.102 exponent 0.949 b_imp   7 shape full (K-1)d    68 rows  1024 Grams/refresh  1 matrix passes/refresh 0.093 burn-in 21 updates/pass 86 default lr 0.0322
+mnist      n  60000 d  784 K 10 lam 1.000e-04 psi 0.117 exponent 0.942 b_imp   7 shape kron (K-1)d  7056 rows  6272 Grams/refresh  1 matrix passes/refresh 0.105 burn-in 32 updates/pass 469 default lr 0.0325
+protein    n  17766 d  356 K  3 lam 5.629e-05 psi 0.121 exponent 0.939 b_imp   8 shape kron (K-1)d   712 rows  2848 Grams/refresh  1 matrix passes/refresh 0.160 burn-in 32 updates/pass 139 default lr 0.0326
+ijcnn1     n  49990 d   22 K  2 lam 2.000e-05 psi 0.258 exponent 0.871 b_imp  16 shape full (K-1)d    22 rows  1024 Grams/refresh  1 matrix passes/refresh 0.020 burn-in 32 updates/pass 391 default lr 0.0359
+connect4   n  67557 d  126 K  3 lam 1.480e-05 psi 0.588 exponent 0.706 b_imp  38 shape full (K-1)d   252 rows  2016 Grams/refresh  3 matrix passes/refresh 0.090 burn-in 32 updates/pass 528 default lr 0.0451
+seismic    n  78823 d   50 K  3 lam 1.269e-05 psi 0.653 exponent 0.674 b_imp  42 shape full (K-1)d   100 rows  1024 Grams/refresh  3 matrix passes/refresh 0.039 burn-in 32 updates/pass 616 default lr 0.0472
+mushrooms  n   8124 d  112 K  2 lam 1.231e-04 psi 0.707 exponent 0.647 b_imp  45 shape full (K-1)d   112 rows  1024 Grams/refresh  1 matrix passes/refresh 0.126 burn-in 15 updates/pass 63 default lr 0.0490
+shuttle    n  43500 d    9 K  7 lam 2.299e-05 psi 0.940 exponent 0.530 b_imp  60 shape full (K-1)d    54 rows  1024 Grams/refresh 21 matrix passes/refresh 0.494 burn-in 32 updates/pass 340 default lr 0.0576
+w8a        n  49749 d  300 K  2 lam 2.010e-05 psi 0.951 exponent 0.524 b_imp  61 shape full (K-1)d   300 rows  2400 Grams/refresh  1 matrix passes/refresh 0.048 burn-in 32 updates/pass 389 default lr 0.0580
+sensorless n  58509 d   48 K 11 lam 1.709e-05 psi 0.995 exponent 0.503 b_imp  64 shape full (K-1)d   480 rows  3840 Grams/refresh 55 matrix passes/refresh 3.610 burn-in 32 updates/pass 457 default lr 0.0598

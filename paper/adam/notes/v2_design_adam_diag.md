@@ -1,19 +1,59 @@
 # Second round, design "diagonal Adam fed by a table" (agent design_adam_diag)
 
 Started 23 Dec 2026, 19:32. Every figure of this note is a **development result** (protocol, Amendment 4, A4.2): the
-datasets were used to design the method. Written as the work goes; "pending" marks what is not done yet.
+datasets were used to design the method. Written as the work went; finished at 22:05.
 
 ## 0. Overview
 
-pending (filled at the end)
+**Result.** The method proposed, `tad_floor`, is a diagonal Adam fed by a SAGA table. By the registered procedure
+(`python3 adam/tools/dev_score.py --methods tad_floor`, ten reporting seeds) it is strictly below the best published
+method on **8 of the 13 datasets counted** (mushrooms, shuttle, ijcnn1, w8a, connect4, rcv1, realsim, mnist), which is
+the goal of the round (8). Seven of the eight are obtained by the same method without its last ingredient
+(`tad_gate`: 7 of 13); the eighth, connect4, needs that ingredient, which is the weakest part of the design.
+
+**The method in four sentences.** Adam's three recurrences are kept entrywise with `beta1 = beta2 = 0.7`, exponent
+1/2 and no `eps`. The gradient fed to both moments is the SAGA table estimator; the table is filled during a first
+pass of plain Adam steps, and afterwards half of each batch walks through a permutation while the other half is
+drawn in proportion to the stored gradient norms. The step length is a geometric cooldown that pauses when Adam's own
+ratio `|mhat| / sqrt(vhat)` says the steps no longer follow the gradient. When the tuned cooldown factor `q` is above
+0.8, the per-sample second moment of the table is added to what feeds V, which makes the step linear in the first
+moment near the solution; two tuned hyperparameters, `lr` and `q` (Section 4).
+
+**What each change gives** (Section 10): plain Adam reaches 1e-6 on no dataset; fed by the table, on 7, better on
+none; with `table_adam`'s constants, on 10, better on none; with the batch law, better on 6; with the first pass used
+for steps, 7; with the gate, 7 and w8a on 10 seeds of 10 instead of 6; with the floor, 8.
+
+**Where a diagonal cannot follow** (Section 7): phishing, protein and sensorless (dense correlated features: on
+phishing every diagonal form tried is at least 2.4 times slower than the target, on protein and sensorless none
+reaches 1e-6); codrna and seismic are not won
+either (10 against 4.5; 19, or 10.0 against 10.0 with the floor form alone). It follows, against the expectation of
+the diagnosis notes, on shuttle, w8a, mushrooms and ijcnn1, where the lever was the batch law and the cooldown, not
+the metric.
+
+**Main caveats** (Section 8): the second hyperparameter selects one of two step forms, and the tuning uses the second
+form on two datasets only (connect4, and phishing where it fails); every constant and the choice among sixteen
+variant files were made on these thirteen datasets, partly on the reporting seeds; at 1e-9 the count is 2; nothing is
+proved; no fresh dataset was run.
 
 ## 1. Files
 
-- `adam/dev2/design_adam_diag/_tad.py`: the engine (Adam's three recurrences with switches; imports the frozen
-  `core.py` and `_wcs.py` unchanged). In the private copy it sits in `adam/bench/methods/`.
-- `adam/dev2/design_adam_diag/tad_x.py`: scratch method file (every switch overridable), used for the local runs.
-- `adam/dev2/design_adam_diag/q.py`: local runs on chosen seeds (`python3 work/q.py DATASET METHOD 'CFG;CFG' --seeds 0,1`).
-- `adam/dev2/design_adam_diag/check_adam.py`: the check of rule 1a.
+All under `adam/dev2/design_adam_diag/` (copies; in the private copy the engine and the method files sit in
+`adam/bench/methods/` and the scripts in `work/`). Result files are not copied (they name the nodes).
+
+- `tad_floor.py`: **the method proposed** (role candidate). `_tad.py`: its engine (Adam's three recurrences with
+  switches; imports the frozen `core.py` and `_wcs.py` unchanged), frozen at 20:32.
+- Ablation ladder: `tadL0.py` (the switches of plain Adam; not run, see Section 9), `tadL1.py` (Adam fed by the
+  table), `tadL2.py` (+ geometric cooldown), `tad_strat.py` (the switches of `table_adam.py` + stratified batches),
+  `tad_geo.py` (+ table filled during the first pass), `tad_gate.py` (+ gate; role candidate, the method without the
+  floor), then `tad_floor.py`. `tad_lazy.py` and `tad_gt.py` are earlier names of `tad_geo.py` and `tad_gate.py`
+  (same switches); `tad_floor_rep.py` is a replicate of `tad_floor.py`.
+- Variants that were not kept: `tad_ct.py`, `tad_iq.py`, `tad_cv.py`, `tad_fi.py`, `tad_nz.py`, `tad_nz4.py`,
+  `tad_nzb.py` (3.9).
+- `_tad_dev.py`: development copy of the engine with one more switch (`vrate`, 3.11), used by `tad_y.py` only.
+  `tad_x.py`, `tad_y.py`: scratch method files (every switch overridable by a cfg key), for the local runs.
+- Scripts: `check_adam.py` (rule 1a), `q.py` (runs on chosen seeds), `grid.py`, `best.py` (small grids on the tuning
+  seeds), `trace.py`, `vtrace.py` (traces of `rho_t`), `stats.py` (row-norm statistics), `secs.py` (loop seconds next
+  to the method beaten), `ladder.py` (the table of Section 10).
 
 ## 2. Check against plain Adam (rule 1a) — status: numerical
 
@@ -27,6 +67,14 @@ lam = 1/n, b = 128, 6 passes, seeds 10 and 3, `stop_gap = 0`).
 - Switches `_tad.TABLE_ADAM` (est saga, eps 0, beta1 = beta2 = 0.7, schedule geo, gauge) against
   `adam/bench/methods/table_adam.py`, `(lr, q) = (0.016, 0.75)`: 431 updates both; largest entrywise difference
   3.2e-15 and 3.5e-15 (largest entry 1.04); largest difference of the recorded gaps 1.0e-16.
+- Re-run on the frozen engine at 21:12: the same four figures. A second dataset with K = 7, at 21:36
+  (`... check_adam.py shuttle 3`, 3 passes, seeds 10 and 3): against `adam.py` 1019 updates both, largest entrywise
+  difference 7.8e-16 and 8.9e-16 (largest entry 3.69), recorded gaps differing by at most 3.5e-17; against
+  `table_adam.py` 679 updates both, 9.9e-15 and 1.2e-14 (largest entry 3.97), gaps differing by at most 3.1e-17.
+- The differences are rounding (the two codes do not add the terms in the same order); they are not zero. The
+  proposed file `tad_floor.py` has no value of its own hyperparameters that gives plain Adam: plain Adam is the
+  setting `_tad.ADAM` of the switches of its engine (file `tadL0.py`), and the ladder of Section 10 goes from that
+  setting to `tad_floor.py` one switch group at a time.
 
 ## 3. Log of the variants tried
 
@@ -71,4 +119,413 @@ note T4 predicts (`mu_inf = lam`).
 `strat`, law `gradnorm` 7.0 / 7.0. With the table filled during the first pass (`est lazy`) and `strat`/`gradnorm`:
 5.5 / 5.0.
 
-**3.5 onwards**: pending
+**3.5 First registered sweeps (cluster, `run.py tune`, ten reporting seeds; engine version before the switches
+`gate`, `ctrl`, `clip` were added, so these cells are superseded by the final sweep of Section 5).** Files `tad_strat`
+(`est saga`, `order strat`, `law gradnorm`, the rest as `table_adam`) and `tad_lazy` (the same with `est lazy`); box of
+`table_adam` (lr centred on 0.016, q on 0.85). Command: `python3 adam/bench/drive.py submit --stage A --methods
+tad_strat,tad_lazy --skip news20 --max-jobs 6 --cores 8 --minutes 60`, then `python3 adam/tools/dev_score.py --methods
+tad_lazy,tad_strat`. Median passes to 1e-6 (no matrix pass), seeds reaching, against the target:
+
+| dataset | target | `tad_strat` | `tad_lazy` | selected `(lr, q)` of `tad_lazy` |
+|---|---|---|---|---|
+| mushrooms | 18.5 | 6.5 (9/10) | 4.76 (10/10) | (0.032, 0.4) |
+| phishing | 17.0 | 41.5 (9/10) | 46.0 (10/10) | (0.0024, 0.925) |
+| codrna | 4.5 | 12 (10/10) | 10 (10/10) | (0.076, 0.7) |
+| shuttle | 75 | 19.5 (10/10) | 18 (10/10) | (0.512, 0.7) |
+| ijcnn1 | 5.5 | 10 (10/10) | 4.0 (10/10) | (0.054, 0.244), q at the edge of the values tried |
+| protein | 47 | fails (0/10) | fails (0/10) | (0.0034, 0.953) |
+| w8a | 98.5 | not run | 20 (6/10; the four other seeds end between 1e-6 and 5e-6) | (0.008, 0.7) |
+| seismic | 10 | not run | 23 (10/10) | (0.038, 0.811) |
+| connect4 | 10 | not run | 12 (10/10) | (0.0004, 0.762) |
+| sensorless | none reaches | not run | fails (0/10; 1e-3 in 41.5 passes); cell not stamped (the engine was edited during the job) | - |
+| rcv1 | 9.0 | not run | 6.5 (10/10) | (0.152, 0.244), q at the edge |
+| realsim | 8.0 | not run | 6.0 (10/10) | (0.054, 0.4) |
+| mnist | 14 | not run | 12 (10/10) | (0.0067, 0.7) |
+
+`tad_lazy`: better than the best published method on 7 of the 13 counted datasets (mushrooms, shuttle, ijcnn1, w8a,
+rcv1, realsim, mnist); not on phishing, codrna, protein, seismic, connect4, sensorless. The selected cooldowns freeze
+the iterate just below 1e-6 (rcv1: gap 4.7e-7 from pass 10 on; connect4 6e-7; w8a 4.9e-7), which is why 1e-9 is
+rarely reached and why w8a counts 6 seeds of 10 only.
+
+**3.6 Momentum pairs (no effect found).** ijcnn1, `tad_lazy` switches, grid `lr` in {0.02, 0.05, 0.15} x `q` in
+{0.25, 0.4}, best configuration per pair `(beta1, beta2)`, passes on seeds 0 / 1: (0.7, 0.7) 4.0 / 4.0; (0.5, 0.5)
+4.0 / 4.0; (0, 0.7) 4.0 / 4.0; (0.9, 0.9) 4.0 / 5.0; (0.9, 0.99) 5.0 / 5.5; (0.9, 0.7) 5.5 / 5.5. The first moment is
+not what makes the method fast on this dataset: `beta1 = 0` does as well.
+
+**3.7 A faster cooldown does not help codrna.** `tad_lazy` switches, `lr` in {0.03, 0.1, 0.3} x `q` in {0.15, 0.25,
+0.4, 0.55}: best 8.0 / 8.0 at (0.3, 0.55), 10 / 10 at (0.1, 0.55) and (0.3, 0.4); every `q <= 0.25` freezes above
+1e-4. Target 4.5.
+
+**3.8 Freeze detector, closed-loop cooldown, linear floor.** Trace of `rho_t` = mean of `|mhat| / sqrt(vhat)` on
+mushrooms (`tad_lazy` switches, `lr = 0.03`, seed 0; `python3 work/trace.py mushrooms ...`): 0.25 to 0.29 when the
+cooldown is slow (`q = 0.7`), 0.30 to 0.35 at the tuned `q = 0.4`, and it climbs 0.31, 0.44, 0.51, 0.66, 0.9, 1.0
+while the iterate freezes at gap 1.8e-4 (`q = 0.2`). For sign-flipping noise the value is about
+sqrt(2/pi) sqrt((1 - beta)/(1 + beta)) = 0.335 at beta = 0.7 (derived for Gaussian noise, heuristic here).
+- `schedule gate` (cool only while `rho_t < theta`), `q = 0.2`: `theta = 0.35`: 6.0 / 4.5 (lr 0.1), 6.0 / 6.0,
+  6.5 / 6.0; `theta >= 0.4` or `q = 0.05`: most runs still freeze (the gate holds the step, it never raises it).
+- `schedule ctrl` (cool while `rho_t < theta = 0.37`, warm up otherwise, never above `lr`), `lr = 0.03`: `q = 0.4`:
+  4.0 / 4.0 (open-loop cooldown: 4.5 / 5.0); `q = 0.2`: 8.0 / 5.0 (open loop: frozen at 1.8e-4).
+- `clip table` (the step never below the linear step `lr m / sqrt(F)`): diverges on mushrooms for `q` in {0.2, 0.4}
+  on both seeds (the per-sample second moment tends to zero on nearly separable data, so the linear step grows
+  without bound). Refuted.
+
+**3.9 Registered sweeps of the variants (cluster, `run.py tune`, ten reporting seeds; same box; development
+results).** Files: `tad_ct` (`tad_lazy` + `schedule ctrl`), `tad_iq` (`order iid_q` instead of `strat`), `tad_cv`
+(law `curv` instead of `gradnorm`), `tad_fi` (`feed tfisher`: V is the per-sample second moment `F_t` read off the
+table, so the step is linear, `eta_t mhat / sqrt(F_t)`), `tad_nz`, `tad_nz4`, `tad_nzb` (`feed noise`,
+`S_t = g_t^2 + c^2 F_t / b` with `c` = 1, 4, 11.3137 = sqrt(b)). Command per batch: `python3 adam/bench/drive.py
+submit --stage A --methods <files> --skip news20 --max-jobs <k> --cores 8 --minutes 60 --only <datasets>`, read with
+`python3 adam/tools/dev_score.py --methods <files>`. Median passes to 1e-6 (no matrix pass; "f" = fewer than 6 seeds
+reach, with the count; "-" = not run):
+
+| dataset (target) | `tad_lazy` | `tad_ct` | `tad_iq` | `tad_cv` | `tad_fi` | `tad_nz` (c = 1) | `tad_nz4` | `tad_nzb` |
+|---|---|---|---|---|---|---|---|---|
+| mushrooms (18.5) | 4.76 | 5.0 | - | - | 51.5 | 7.0 | 12 | 17.5 |
+| phishing (17.0) | 46.0 | 48 | 46 | 46 | f 0/10 | - | - | - |
+| codrna (4.5) | 10 | 9.0 | 9.5 | 8.0 | 5.75 | 5.75 | 6.0 | 6.25 |
+| shuttle (75) | 18 | 18 | - | - | f 0/10 | 49 (9/10) | f 0/10 | f 0/10 |
+| ijcnn1 (5.5) | 4.0 | 5.0 | - | - | 3.75 | 5.501 | 4.5 | 4.75 |
+| protein (47) | f 0/10 | f | f | f | f | - | - | - |
+| w8a (98.5) | 20 (6/10) | f 0/10 | - | - | f 0/10 | f 1/10 | f 0/10 | f 0/10 |
+| seismic (10.0) | 23 | 25 | 22.5 | 48.5 | 10.0 [10, 10] | 45.5 (9/10) | 10.0 [10, 22] | 10.0 [10, 15] (9/10) |
+| connect4 (10) | 12 | 12 | 30 | 12 | 7.25 | 13 | 7.5 | 5.75 |
+| sensorless (none) | f 0/10 | f | f | f | f | - | - | - |
+| rcv1 (9.0) | 6.5 | - | - | - | - | - | 7.5 | 7.76 |
+| realsim (8.0) | 6.0 | - | - | - | - | - | 6.0 | 5.5 |
+| mnist (14) | 12 | - | - | - | - | - | 13 | - (job cancelled) |
+
+Counts of `dev_score.py` ("better" = strictly below the target): `tad_nz4` 7 of the 10 datasets run (mushrooms,
+ijcnn1, seismic, connect4, rcv1, realsim, mnist), where seismic is a tie decided by 0.0015 pass (method 10.000 against
+10.00154); `tad_nzb` 6 of the 9 run (the same without mnist, not run); `tad_fi` 3 of 10 (ijcnn1, seismic by the same
+tie, connect4); `tad_nz` 3 of 7 (mushrooms, shuttle, ijcnn1 by 5.501 against 5.502).
+
+Reading (numerical for the figures, heuristic for the mechanism). Two step forms come out, and they win on
+different datasets:
+- the **normalized** form (`S_t = g_t^2`, Adam proper, on a fast cooldown) wins where a scale-free step is needed:
+  rare features (w8a, rcv1, realsim, mnist), rare classes (shuttle), nearly separable data (mushrooms);
+- the **linear** form (`F_t` in V: near the solution the step is `eta mhat / sqrt(F_t)`, SAGA with momentum in a
+  slowly varying diagonal metric) wins on dense data with correlated features, where the normalized step must use
+  a very small `lr` (connect4: selected `lr` 4.2e-4 for the normalized form, 0.15 for `tad_fi`) and then pays its
+  cooldown: connect4 7.25 against 12, seismic 10 against 23, codrna 5.75 against 10;
+- the linear form fails on shuttle and w8a: for a coordinate that few rows touch (rare feature, rare class),
+  `g^2 / (F / b)` is of order `b` times the fraction of rows concerned, so the coordinate stays below the floor and
+  moves with a small linear step from the first update on;
+- no weight `c` of the floor keeps both sets: `c = 1` already loses w8a (1/10) and gains nothing on connect4 (13),
+  `c >= 4` gains connect4 and loses shuttle and w8a; the value in between is the worst on seismic (45.5).
+The sampler changes little once it is weighted (`tad_iq`, `tad_cv`), except on connect4 (`iid_q` 30) and seismic (law
+`curv` 48.5). The two-way controller `tad_ct` loses w8a (0/10).
+
+**3.10 Gated cooldown (kept).** `tad_gt` = `tad_lazy` with `schedule gate`, `theta = 0.45`: the cooldown advances only
+at the updates where `rho_t < theta`. Registered sweeps on six datasets: mushrooms 4.01 (10/10; 1e-9 in 7.76, 9/10,
+against "not reached, 4/10" for the open-loop cooldown), ijcnn1 4.5, **w8a 18 [17, 20] with 10/10 seeds** (open loop:
+20, 6/10), codrna 12.5, seismic 24, connect4 12. The gate does not help the dense datasets (their limit is not the
+freeze) and makes the w8a result firm. `theta = 0.45` lies above the range 0.25 to 0.35 that `rho_t` takes on
+mushrooms while the iterate still follows (trace of 3.8) and below the values it takes when it freezes; it is the
+only value of the gate that went through the registered procedure (the local trials of 3.8 used 0.35 and above, and
+the two-way controller 0.37); it was not tuned further.
+The same switches in a second file (`tad_gate`, final sweep) selected another configuration on codrna, (0.054,
+0.622) instead of (0.032, 0.85), hence 10.0 instead of 12.5. The two jobs ran on different nodes; a difference of
+arithmetic between nodes is my guess, not established (the replicate of Section 5 gave identical cells on twelve
+pairs of different nodes).
+
+**3.11 Second moment frozen by a gate (refuted in the time available).** Development engine `_tad_dev.py` (the
+engine plus a switch `vrate`): constant `lr`, the rate of V is `(1 - beta2) a_t`, with `a_t` multiplied by `q^(b/n)`
+at the updates of the table phase where `rho_t < 0.45` (`gate`), and divided by it otherwise (`ctrl`); the ratio
+`mhat / sqrt(vhat)` clipped to [-1, 1]. Idea: once V stops following `g^2`, the step is linear in `m` in a metric
+that keeps Adam's per-coordinate scale. phishing, seed 0, 50 passes, `(lr, q)` in {(0.003, 0.4), (0.003, 0.7),
+(0.01, 0.7), (0.001, 0.4)} for both: no run reaches 1e-6; final gaps 1.2e-6 to 7.3e-4 (`python3 work/q.py phishing
+tad_y ...`); trace at (0.01, 0.4): `rho_t` is 0.28 from the first update of the table phase, so the gate closes at
+once and V freezes at the noise level of the first pass; the gap then wanders between 1e-5 and 7e-4
+(`python3 work/vtrace.py phishing ...`). One dataset, one seed, eight configurations: not a thorough test.
+
+## 4. The method proposed: `tad_floor` (and the rung before it, `tad_gate`)
+
+Files: `adam/dev2/design_adam_diag/tad_floor.py` (role candidate) and the engine `_tad.py`; in the private copy both
+sit in `adam/bench/methods/`. The second moment is a K x d array (a vector per class) throughout: nothing is a matrix.
+
+**Recurrences** (entrywise; `beta1 = beta2 = 0.7`, exponent 1/2, `eps = 0` with 0/0 counted as 0, both bias
+corrections, the step projected on the gauge `1^T step = 0`):
+
+    m_t = 0.7 m_{t-1} + 0.3 g_t
+    V_t = 0.7 V_{t-1} + 0.3 S_t,        S_t = g_t o g_t + s F_t,     s = 1 if q > 0.8, else 0
+    W_{t+1} = W_t - eta_t gauge( mhat_t / sqrt(Vhat_t) )
+
+- `g_t`: the SAGA table estimator, with the table filled **during** the first pass: the first `ceil(n/b)` batches are
+  the blocks of one permutation, `g_t` is the minibatch gradient there (a plain Adam step) and the residuals computed
+  for it are stored; afterwards `g_t = Gbar + lam W + (1/b) sum_draws w_i (r_i(W) - R_i) x_i^T`.
+- `F_t = (1/n) sum_i R_ik^2 x_ij^2`: the per-sample second moment read off the table (note T4; without the ridge
+  term), i.e. the expected square of a one-sample gradient at the stored residuals. It is kept exact by adding
+  `(new^2 - old^2)^T X_B^2 / n` when rows of the table are replaced, recomputed with the table mean every 10 passes,
+  and during the first pass it is the running mean over the rows seen. It uses residuals already charged.
+- **Sampling law** of the table phase: the sampler `strat` of the frozen engine `_wcs.py`, unchanged: half of the
+  batch walks through a permutation, half is drawn independently with probabilities proportional to
+  `|R_i| |x_i|` (law `gradnorm`: stored residual norm times row norm), with the unbiased weights `1/(n Q_i)`,
+  `Q_i = 1/(2n) + p_i / 2`. With b = 128: 64 rows from the permutation, 64 draws; the probabilities `p_i` are rebuilt
+  from the current table every `round(n / (20 b))` updates (20 times per pass); a row drawn several times is computed
+  once (read in `_wcs.py`, class `Sampler`).
+- **Schedules.** `s = 0`: gated geometric cooldown, `eta_0 = lr`, `eta_{t+1} = eta_t q^(b/n)` at the updates where
+  `rho_t` (mean over the non-zero entries of `|mhat_t| / sqrt(Vhat_t)`) is below `theta = 0.45`, `eta` kept
+  otherwise; the gate also acts during the first pass. `s = 1`: the ungated cooldown `eta_t = lr q^(t b/n)`.
+- **Tuned**: `lr` and `q`, in the box of `table_adam.py` (`lr` centred on 0.016, kind log; `q` centred on 0.85, kind
+  log1m). **Default rule**: `lr = 0.016`, `q = 0.75` (the default of `table_adam.py`; `s = 0`).
+- **Charges**: n gradients for the first pass, then the distinct rows of each batch; no matrix pass. **Memory**:
+  table and mean (`n K + K d`), `m`, `V` and `F` (`3 K d`), the sampler (`3 n`).
+- **Constants and their origin.** `beta1 = beta2 = 0.7`, `eps = 0`, bias corrections, gauge: those of
+  `table_adam.py` (note N3), not re-tuned (3.6: other pairs do not do better on ijcnn1). Split half / half of the
+  sampler: that of `_wcs.py`. **Chosen while looking at the stage A datasets**: the law `gradnorm` and the sampler
+  `strat` (3.4, mushrooms), the first pass that fills the table (3.4, 3.5), `theta = 0.45` (3.8, 3.10), the weight 1
+  of `F_t` (among `c^2 / b` with `c` = 1, 4, sqrt(b); 3.9) and the threshold 0.8 on `q`.
+
+**What the second tuned hyperparameter does, plainly.** `q` selects one of two step forms:
+- `q <= 0.8` (`s = 0`): Adam's normalized step on a fast gated cooldown. This is `tad_gate.py` exactly (checked on
+  mushrooms, seeds 10 and 11, `(lr, q) = (0.0381, 0.4)`: same 262 updates and the same final gaps 5.44e-7 and 9.81e-7
+  from both files; `python3 work/q.py mushrooms tad_floor|tad_gate ...`).
+- `q > 0.8` (`s = 1`): near the solution `g_t^2 << F_t` and the step is `eta_t mhat_t / sqrt(F_t)`: linear in the
+  first moment, in a slowly varying diagonal metric. This is the development file `tad_nzb.py` (the same statistic
+  written `g^2 + c^2 F / b` with `c = sqrt(b)`).
+The threshold lies between the two lower values of the coarse grid of `q` (0.7 and 0.85), so that each refinement of
+the registered tuning stays within one form (values tried by the tuning: 0.244, 0.4, 0.524, 0.622, 0.7, 0.762 on one
+side; 0.811, 0.85, 0.881, 0.906, 0.925, 0.94, 0.953, 0.9625, 0.97 on the other). A reader may count this as a
+categorical hyperparameter folded into `q`; Section 8 says what it costs and what it brings. What is given up: the
+normalized step on a slow cooldown (`q > 0.8`), which `tad_gate` selects on phishing (0.925), seismic (0.811) and
+protein (0.953).
+
+**What is new compared with round one**: (i) the batch law of the table-fed Adam (stratified, half proportional to
+the stored gradient norms) and the table filled during a first pass of plain Adam steps; (ii) the gate on the
+cooldown; (iii) the per-sample second moment of the table added to `S_t`, which turns the step linear near the
+solution. None of the three makes V a matrix.
+
+## 5. Final sweep and the table of `dev_score.py` (status: numerical; development results)
+
+Engine `_tad.py` frozen at 20:32 (md5 starting b6c0d8cd07b4), unchanged since; the check of Section 2 was re-run on it
+at 21:12 with the same figures. Every cell below was produced after that by the registered procedure
+(`run.py tune` through the driver of the private copy: tuning on seeds 0 and 1, then the ten reporting seeds 10 to
+19; "reach" = at least 6 seeds of 10). Commands: `python3 adam/bench/drive.py submit --stage A --methods tad_floor
+[,tad_gate,tad_geo] --skip news20 --max-jobs <k> --cores 8|16 --minutes 60 --only <datasets>` (13 jobs for
+`tad_floor`, 21:18 to 21:26), then `python3 adam/tools/dev_score.py --methods tad_floor`. Output, verbatim:
+
+```
+targets read from the stored results of the repository, lam main; development results (A4.2)
+== tad_floor (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method 4.013 [4.004, 6.508] 10/10   (passes 4.013, matrix 0, loop s 0.04526)  better: YES | with study baselines 16 (saga_muon_rr): yes | 1e-9: 7.756 9/10 against 42 (lbfgs): yes | default track: 6.005 | {'lr': 0.03805462768008707, 'q': 0.3999999999999999}
+  phishing    target 17.01 (sketchysaga_ssn)      method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 17 (cov32_srg): no | 1e-9: not reached 0/10 against 29.01 (sketchysaga_ssn): no | default track: not reached | {'lr': 0.6088740428813931, 'q': 0.9404724605511925} EDGE of the box
+  codrna      target 4.501 (sketchysaga_nys)      method 10 [10, 11] 10/10            (passes 10, matrix 0, loop s 0.6546)  better: no  | with study baselines 4.501 (sketchysaga_nys): no | 1e-9: 16 10/10 against 7.502 (sketchysaga_ssn): no | default track: 14 | {'lr': 0.05381737057623773, 'q': 0.6220236850315379}
+  shuttle     target 75 (nus_saga)                method 17.5 [17, 18] 10/10          (passes 18, matrix 0, loop s 0.9018)  better: YES | with study baselines 28.5 (cov32_nus_m2): yes | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.15221851072034828, 'q': 0.7}
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 4.502 [4.001, 5.502] 10/10   (passes 4.502, matrix 0, loop s 0.3399)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: not reached 0/10 against 10 (sketchysaga_ssn): no | default track: 10 | {'lr': 0.03805462768008707, 'q': 0.24404737006307597} EDGE of the box
+  protein     target 47 (cov_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 47 (cov_saga): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.019027313840043535, 'q': 0.76188984220477}
+  w8a         target 98.5 (table_adam)            method 18 [17, 20] 10/10            (passes 18, matrix 0, loop s 1.946)  better: YES | with study baselines 98.5 (table_adam): yes | 1e-9: not reached 0/10 against - (None): no | default track: 25.5 | {'lr': 0.002, 'q': 0.7}
+  seismic     target 10 (sketchysaga_ssn)         method 19 [14, 27] 8/10             (passes 18, matrix 0, loop s 2.072)  better: no  | with study baselines 10 (sketchysaga_ssn): no | 1e-9: not reached 0/10 against 16 (sketchysaga_ssn): no | default track: not reached | {'lr': 0.05381737057623773, 'q': 0.7}
+  connect4    target 10 (cov_saga)                method 7.5 [7.5, 7.502] 10/10       (passes 7.5, matrix 0, loop s 0.9945)  better: YES | with study baselines 9 (cov32_srg): yes | 1e-9: not reached 0/10 against 15.5 (cov_saga): no | default track: not reached | {'lr': 0.03805462768008707, 'q': 0.9702362302755962} EDGE of the box
+  sensorless  target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.4305389646099018, 'q': 0.7}
+  rcv1        target 9.003 (sketchysaga_nys)      method 6.505 [6.001, 7.002] 10/10   (passes 6.505, matrix 0, loop s 4.05)  better: YES | with study baselines 9.003 (sketchysaga_nys): yes | 1e-9: not reached 0/10 against 14 (sketchysaga_nys): no | default track: 12 | {'lr': 0.15221851072034828, 'q': 0.24404737006307597} EDGE of the box
+  realsim     target 8 (sketchysaga_nys)          method 6.001 [6, 6.001] 10/10       (passes 6.001, matrix 0, loop s 3.192)  better: YES | with study baselines 8 (sketchysaga_nys): yes | 1e-9: 10 10/10 against 13.03 (sketchysaga_nys): yes | default track: 11 | {'lr': 0.03805462768008707, 'q': 0.3999999999999999}
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method 12 [12, 12] 10/10            (passes 12, matrix 0, loop s 4.231)  better: YES | with study baselines 14 (sketchysaga_ssn): yes | 1e-9: not reached 0/10 against 22.5 (sketchysaga_ssn): no | default track: 16 | {'lr': 0.013454342644059432, 'q': 0.6220236850315379}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 8 OF 14 DATASETS (13 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 8. At 1e-9: 2. Default track against the tuned published best: 2.
+```
+
+**Count: `tad_floor` is strictly below the median passes of the best published method on 8 of the 13 datasets
+counted** (mushrooms, shuttle, ijcnn1, w8a, connect4, rcv1, realsim, mnist; news20 is not counted: 17 published cells
+lack). Against published and study baselines together: 8. At 1e-9: 2 (mushrooms, realsim). Default rule
+(`lr = 0.016, q = 0.75`) against the tuned published best: 2 (mushrooms 6.0, w8a 25.5). No matrix pass anywhere.
+Not better: phishing (no seed reaches), codrna (10 against 4.5), protein and sensorless (no seed reaches), seismic
+(19, 8/10, against 10).
+
+The form selected by the tuning: `s = 1` (`q > 0.8`) on connect4 (`q = 0.97`, the largest value tried) and on
+phishing (where it fails); `s = 0` on the eleven others. So seven of the eight wins are those of `tad_gate`, with the
+same selected configurations and the same medians (`python3 adam/tools/dev_score.py --methods tad_gate`: 7 of 13),
+and the eighth, connect4, comes from the floor.
+
+**Replicate of the whole sweep.** `tad_floor_rep.py` is the same code under another name (role arm); it was run by
+the same procedure in thirteen other jobs (21:25 for connect4, 21:47 to 21:56 for the twelve others; `python3
+adam/tools/dev_score.py --methods tad_floor_rep`): **8 of 13 again**, with the same selected configuration and the
+same passes to 1e-6 and to 1e-9 seed by seed on every one of the thirteen datasets (compared from the result files;
+the two cells ran on different nodes for twelve datasets, on the same node for mnist). The form `s = 0`
+was also run from `tad_gt` (six datasets) and `tad_gate` (thirteen): identical medians on the seven wins it shares
+with `tad_floor`; only codrna differs (`tad_gt` 12.5; `tad_gate`, `tad_floor`, `tad_floor_rep` 10.0: another
+configuration selected, see 3.10). This shows that the count is reproducible by the procedure on these nodes; it is
+not an independent confirmation (same data, same seeds).
+
+Loop seconds to 1e-6 (median over the seeds that reach; **pool timings**, the jobs ran on different nodes under
+different loads, not the timed track of the protocol), `tad_floor` against the best published method, on the eight
+datasets where it is better in passes (`python3 work/secs.py --mine tad_floor`):
+
+| dataset | best published method: passes + matrix passes, loop s | `tad_floor`: passes, loop s |
+|---|---|---|
+| mushrooms | `saga_muon` 18.5, 0.090 | 4.0, 0.045 |
+| shuttle | `nus_saga` 75, 1.57 | 17.5, 0.90 |
+| ijcnn1 | `sketchysaga_ssn` 5.56 (5.50 passes), 0.070 | 4.5, 0.34 |
+| w8a | `table_adam` 98.5 (6/10), 12.6 | 18, 1.95 |
+| connect4 | `cov_saga` 11 (10 passes), 0.66 | 7.5, 0.99 |
+| rcv1 | `sketchysaga_nys` 9.0, 6.6 | 6.5, 4.1 |
+| realsim | `sketchysaga_nys` 8.0, 13.6 | 6.0, 3.2 |
+| mnist | `sketchysaga_ssn` 19.2 (14 passes), 116 | 12, 4.2 |
+
+In these timings `tad_floor` is slower than the method it beats in passes on ijcnn1 (0.34 s against 0.070 s) and on
+connect4 (0.99 s against 0.66 s), faster on the six others. The timings are loose: in the replicate sweep the same
+runs took 0.25 s on ijcnn1, 0.66 s on connect4, 1.6 s on w8a, 4.3 s on realsim, 3.7 s on mnist and 12.0 s on rcv1
+(against 4.1 s above, and 6.6 s for the method beaten). What holds in both sweeps: slower on ijcnn1 (3.5 to 4.9
+times); faster on mushrooms (1.9 to 2.0 times), shuttle (1.7), w8a (6 to 8), realsim (3 to 4) and mnist (27 to 31);
+connect4 is slower or equal (0.99 s and 0.66 s against 0.66 s) and rcv1 changes side.
+
+## 6. Which of Adam's recurrences survive (rule 1b), plainly
+
+- **First moment**: survives unchanged (`beta1 = 0.7`, bias correction). It is not what makes the method fast: on
+  ijcnn1 `beta1 = 0` does as well (3.6; tuning seeds, one dataset).
+- **Second moment**: the recurrence survives with `beta2 = 0.7` (a window of about three updates, so V is close to
+  the current `S_t`); V is never frozen by the code and the exponent stays 1/2. What it estimates differs by form:
+  - `s = 0`: `S_t = g_t^2` with `g_t` variance-reduced. This is Adam's normalized step. Near the solution V is the
+    noise level of the table estimator and not a curvature (finding 1 of `paper/adam/notes/v2_diag_oracle.md`); the
+    step is sign-like with length `eta_t`, and the run reaches 1e-6 because `eta_t` is cooled, not because V
+    adapts. The selected cooldowns stop the iterate just below 1e-6: 1e-9 is reached on 2 datasets of 13.
+  - `s = 1`: near the solution `F_t >> g_t^2`, so V is the per-sample second moment of the table, which changes
+    slowly and does not vanish with the gradient: the normalization of Adam is switched off there and the step is
+    `eta_t mhat_t / sqrt(F_t)`, linear in `m` (SAGA with momentum in a diagonal metric, on a cooldown). In effect V is
+    frozen near the solution, although the recurrence keeps running.
+- **Step**: `P(V) = V^(-1/2)` entrywise, `eps = 0`, then the gauge projection. `eta_t` is a geometric cooldown, gated
+  by Adam's own ratio when `s = 0`.
+- **First pass**: plain minibatch Adam (reshuffled batches, `beta1 = beta2 = 0.7`), the table being filled on the way.
+- What is not Adam's: the estimator fed to both moments (a table), the law of the batches (weighted, with
+  importance weights), `F_t` (a statistic of the table, not of `g_t`), the gate, the gauge projection.
+
+## 7. Where a diagonal follows, and where it cannot (status: numerical for the figures, heuristic for the reasons)
+
+Figures: ten-seed registered medians of this note; "oracle" figures are those of
+`paper/adam/notes/v2_diag_oracle.md` (Section 7 of that note: exact Hessian at the solution, not charged).
+
+- **It follows where the diagnosis expected a matrix**: shuttle 17.5 (oracle Hessian metric 15.0, target 75), w8a 18
+  with 10/10 (oracle 24.0; exact Newton with its matrix passes 25, `paper/adam/notes/v2_diag_winners.md`), mushrooms
+  4.0 (oracle 17.0), ijcnn1 4.5 (best oracle 9.0), and rcv1, realsim, mnist (6.5, 6.0, 12; no oracle run). On these
+  the lever was not the metric: it was the batch law (rows drawn by stored gradient norm, half through a
+  permutation), the first pass used for steps, and a cooldown as fast as the gate allows (`q` = 0.24 to 0.7).
+- **connect4**: the normalized step needs `lr` = 4.2e-4, the smallest selected by `tad_gate` (4.8 times below w8a's
+  0.002, 360 times below the 0.15 of shuttle and rcv1; every coordinate moves by `lr` at once, and my reading is
+  that many of the d = 126 features are active in each row: the row density was not measured here), and then 12
+  passes; the linear floor form takes 7.5 (5.75 for
+  `tad_nzb`), below the target 10 and the oracle's 9.0. A diagonal follows, but not Adam's normalization.
+- **seismic**: normalized 19 to 24; the linear floor form 10.0 on its own (`tad_fi`, `tad_nz4`, `tad_nzb`), which is
+  the target (10.00154) to within 0.002 pass: a tie, not a win. In `tad_floor` the good configuration of the floor
+  form on seismic (`q` = 0.76 for `tad_nzb`) falls on the normalized side of the threshold, and the result is 19
+  (8/10). No oracle beats 10 there either (best 11.0).
+- **codrna**: normalized 10, linear floor form 5.75 to 6.25, target 4.5 (set by a method that spends no pass on
+  filling a table); the oracle with the exact Hessian needs 7.5. The limit is the first pass of a table method at
+  least as much as the diagonal.
+- **phishing**: the diagonal cannot follow. Normalized: 41 to 46 passes on a slow cooldown (`q` = 0.925), target
+  17.0; the linear floor form does not reach 1e-6 (`tad_fi` 0/10; `tad_floor`, which selects `s = 1` there, 0/10).
+  Oracle: 13.5 with the exact Hessian, and the diagonal oracle metrics fail. d = 68 dense correlated features.
+- **protein, sensorless**: the diagonal cannot follow: no file of this note reaches 1e-6 on any seed (sensorless:
+  1e-3 after 25 to 41 passes). Oracle: 15.0 and 16.5 with the exact Hessian (sensorless with batches drawn by
+  curvature in that metric); the one published method that reaches protein uses the full feature covariance.
+- Why (heuristic): on the scaled track every feature has unit mean square, so no diagonal improves the condition
+  number (the diagnosis measures at most a factor 1.25); what a diagonal can still do is (a) normalize, which
+  handles coordinates touched by few rows, and (b) set a per-coordinate noise scale, which makes a linear step safe.
+  Neither removes the correlations between dense features, which is what phishing, protein and sensorless need.
+
+## 8. Risks an attacker would raise
+
+1. **Two step forms behind one hyperparameter.** The eighth win (connect4) exists only because `q > 0.8` switches
+   the floor on; among the thirteen datasets the tuning selects that form twice (connect4, and phishing where it
+   fails). One may call this a categorical hyperparameter, or two methods in one file. Without the switch the count
+   is 7 (`tad_gate`); with the floor always on it is 7 of the 10 datasets run with `c = 4` (seismic by a tie; shuttle
+   and w8a fail) and 6 of 9 with `c = sqrt(b)`.
+2. **Cost of the switch.** `tad_floor` no longer reaches 1e-6 on phishing (0/10; `tad_gate` 46, 10/10) and reaches
+   on 8/10 seeds on seismic (19; `tad_gate` 24, 10/10): the slow normalized cooldowns are not available any more.
+3. **Development data and selection among variants.** All constants listed in Section 4 as "chosen on the stage A
+   datasets" were set on these thirteen datasets, and sixteen method files were compared through their ten-seed
+   registered medians (the reporting seeds), not only through the tuning seeds: the count 8 is optimistic by an
+   amount I cannot quantify. Under Amendment 4 it supports no claim without fresh datasets.
+4. **Margins.** ijcnn1: 4.5 against 5.5 with seeds from 4.0 to 5.5; mnist 12 against 14; connect4 7.5 against 10 (9
+   for the study baseline `cov32_srg`); realsim 6 against 8; rcv1 6.5 against 9. Checkpoints are every half pass up to
+   8 and every pass beyond.
+5. **Exact Newton (A4.6, A5.3).** By the count of passes plus matrix passes it sets 25 on w8a and 33 on protein
+   (`paper/adam/notes/v2_diag_winners.md`): w8a stays a win (18). If its passes alone were the figure to beat (the
+   harsher reading in that note: w8a 13, connect4 5, mushrooms 11), w8a and connect4 would be lost: 6 of 13.
+6. **Tuned for 1e-6.** The cooldown stops the iterate just below the target: at 1e-9 the count is 2. On ijcnn1,
+   rcv1 (`q` = 0.244) and connect4 (`q` = 0.97) the selected `q` is the last value tried on its side.
+7. **One cell was not reproduced**: the same switches selected two configurations on codrna (12.5
+   and 10.0, files `tad_gt` and `tad_gate`). The replicate of the whole sweep of `tad_floor` gave identical cells on
+   all thirteen datasets (Section 5), so this happened once in the cells I can compare; I did not find its cause.
+8. **Seconds.** Slower than the method beaten on ijcnn1 and connect4 (Section 5); pool timings only.
+9. **The gate acts during the first pass too**, where `rho_t` is low because of minibatch noise, not because the
+   iterate is near the solution: part of the cooldown is spent there. Not studied.
+10. **No theory.** Nothing here is proved: no convergence statement for the gated cooldown, the stratified law with
+    a normalized step, or the floor.
+
+## 9. What was not checked
+
+- Fresh datasets (stage B, anything outside stage A), `lam` ill, news20, batch sizes other than 128, the raw track.
+- The timed track of the protocol; the memory figures (only noted by the engine).
+- The floor form against `tad_nzb` cell by cell (the weight is `b/b = 1` here and 11.3137^2 / 128 there; on mushrooms
+  seeds 10 and 11 the passes are 16, 17 against 16, 19).
+- Other seeds than the registered ones (tuning 0 and 1, reporting 10 to 19): the replicate of Section 5 repeats the
+  same seeds. The cause of the one discrepancy between two files with the same switches (codrna, 3.10).
+- The four changes bundled in the rung `table_adam` of the ladder (Section 10) were not separated.
+- `tadL0.py` (the switches of plain Adam as a method file) was not run through the registered procedure: the stored
+  cells of `adam.py` are used as rung 0, on the strength of the numerical check of Section 2 (two datasets, two
+  seeds each, 6 and 3 passes).
+- Why the floor form fails on phishing; why the gap of the normalized form on connect4 falls in steps two passes
+  long (seen in the stored curves of `tad_lazy`, not studied); the mechanism given in 3.9 for shuttle and w8a (the
+  order of magnitude is derived, the causal reading was not tested).
+- A switch between the two forms that would read the data or the run instead of `q` (for example the share of
+  coordinates below the floor at the end of the first pass): not tried.
+- The frozen second moment of 3.11 beyond one dataset and one seed.
+- The oracle and winners notes were read at 21:00 (top findings and the deliverable table of the oracle note; top
+  findings of the winners note) and checked for changes at 21:31; I did not verify their figures.
+
+## 10. Ablation ladder from plain Adam to `tad_floor` (status: numerical; development results)
+
+Every rung is one method file run by the registered procedure on the thirteen datasets (ten reporting seeds), except
+`adam` and `table_adam`, whose stored cells of the repository are used (round one, same procedure). Each rung is
+tuned in its own box: `adam` and `tadL1` in the box of `adam.py` (`lr` centred on 1e-3), `tadL2` with `q` added
+(centred on 0.85), the others in the box of `table_adam.py`. Commands: `python3 adam/bench/drive.py submit --stage A
+--methods tad_strat,tadL1,tadL2 --skip news20 --max-jobs <k> --cores 8|16 --minutes 60 --only <datasets>` (13 jobs,
+21:24 to 21:44), then `python3 work/ladder.py` (which reads the cells as `dev_score.py` does). Passes + matrix passes
+to 1e-6 (no rung uses a matrix pass), median of ten seeds; "f k/10": fewer than 6 seeds reach; bold: strictly below
+the target (median passes of the best published method).
+
+| dataset (target) | `adam` | `tadL1` | `tadL2` | `table_adam` | `tad_strat` | `tad_geo` | `tad_gate` | `tad_floor` |
+|---|---|---|---|---|---|---|---|---|
+| mushrooms (18.5) | f 0/10 | f 0/10 | f 0/10 | 26.51 | **6.502** (9/10) | **4.757** | **4.013** | **4.013** |
+| phishing (17.01) | f 0/10 | f 0/10 | f 0/10 | 56.01 | 41.01 (9/10) | 46.01 | 46.01 | f 0/10 |
+| codrna (4.501) | f 0/10 | 11 | 11 | 12.5 | 12 | 10 | 10 | 10 |
+| shuttle (75) | f 0/10 | f 0/10 | f 0/10 | f 0/10 | **19.5** | **18** | **17.5** | **17.5** |
+| ijcnn1 (5.502) | f 0/10 | 10 | 10 | 10 | 10 | **4.001** | **4.502** | **4.502** |
+| protein (47) | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 |
+| w8a (98.5) | f 0/10 | f 0/10 | f 0/10 | 98.5 (6/10) | **22** (8/10) | **20** (6/10) | **18** | **18** |
+| seismic (10) | f 0/10 | 45 | 37 | 63.5 | 34 | 22.5 | 24 | 19 (8/10) |
+| connect4 (10) | f 0/10 | 74 | 66.5 (9/10) | 18.5 | 12.5 | 12 | 12 | **7.5** |
+| sensorless (none) | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 | f 0/10 |
+| rcv1 (9.003) | f 0/10 | 16.51 | 16.01 | 15 | **8.004** | **6.505** | **6.505** | **6.505** |
+| realsim (8) | f 0/10 | 17 | 15 | 15 | **7.501** | **6.001** | **6.001** | **6.001** |
+| mnist (14) | f 0/10 | 40 | 26 | 22 | **14** | **12** | **12** | **12** |
+| strictly below the target (datasets run) | 0 (13) | 0 (13) | 0 (13) | 0 (13) | 6 (13) | 7 (13) | 7 (13) | 8 (13) |
+
+What each rung changes, and what it gives:
+
+| rung | change from the rung before | datasets reaching 1e-6 | better than the target | main effects |
+|---|---|---|---|---|
+| `adam` | plain minibatch Adam (`beta` = 0.9, 0.999; `lr / (1 + t/t_0)`) | 0 | 0 | no dataset reaches 1e-6 |
+| `tadL1` | `g_t` = SAGA table estimator (table filled at `W_0`) | 7 | 0 | codrna 11, ijcnn1 10, rcv1 16.5, realsim 17, mnist 40, seismic 45, connect4 74 |
+| `tadL2` | geometric cooldown `lr q^passes`, `q` tuned | 7 | 0 | mnist 40 to 26, seismic 45 to 37, connect4 74 to 66.5 |
+| `table_adam` | `beta1 = beta2 = 0.7`, `eps = 0`, gauge projection, its own box (round one) | 10 | 0 | adds mushrooms 26.5, phishing 56, w8a 98.5 (6/10); connect4 18.5; seismic 37 to 63.5 |
+| `tad_strat` | stratified batches, half drawn by stored gradient norm | 11 | 6 | adds shuttle 19.5; mushrooms 6.5, w8a 22 (8/10), rcv1 8.0, realsim 7.5, connect4 12.5; mnist 14.001 against 14.00x (a tie counted as better) |
+| `tad_geo` | table filled during the first pass (plain Adam steps) | 11 | 7 | ijcnn1 10 to 4.0, mnist 14 to 12, rcv1 6.5, realsim 6.0, mushrooms 4.8, seismic 34 to 22.5; w8a 20 but 6/10 |
+| `tad_gate` | cooldown gated by `rho_t < 0.45` | 11 | 7 | w8a 18 with 10/10, mushrooms 4.0; ijcnn1 4.0 to 4.5; seismic 24 |
+| `tad_floor` | `F_t` added to `S_t` when `q > 0.8` | 10 | 8 | connect4 12 to 7.5; phishing 46 to "no seed reaches"; seismic 19 (8/10) |
+
+Reading: the table estimator is what lets Adam reach 1e-6 at all (0 to 7 datasets); the batch law is the largest
+single step in the count (0 to 6, shuttle and w8a among them); the first pass used for steps decides ijcnn1 and makes
+mnist a clear win; the gate makes w8a firm; the floor adds connect4 and removes phishing from the datasets reached.
+The rung `table_adam` bundles four changes (momentum pair, `eps`, gauge, box) that were not separated here.
+
+## 11. Operations
+
+- Jobs: all through the driver of the private copy; none is queued or running at the end (checked at 21:57).
+- At about 20:40 seven jobs of mine were queued or running for about 30 s, one above the cap of six; I cancelled
+  one of them (rcv1, `tad_nz`), which is why that cell does not exist. At 21:21 I cancelled a second job of mine
+  (mnist, `tad_nz4` and `tad_nzb`) after its `tad_nz4` cell was written, to free a slot: no `tad_nzb` cell on mnist.
+- The engine `_tad.py` was edited while one job ran (sensorless, `tad_lazy`, before 20:32): the driver did not stamp
+  that cell; it is superseded by the cells of `tad_geo`. No file was edited during the final, ladder or replicate
+  sweeps.
+- Nothing outside this note and `adam/dev2/design_adam_diag/` was written in the repository; no git command that
+  changes the repository was run.

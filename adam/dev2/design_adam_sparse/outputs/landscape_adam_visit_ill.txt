@@ -1,0 +1,16 @@
+| dataset | configurations tried | reaching 1e-6 | selected | tuning score | at the edge | wall s of the cell |
+|---|---|---|---|---|---|---|
+| mushrooms | 28 | 19 | lr 0.476, eps_rel 2.52 | [0, 24.5, 24.1285] | {'lr': False, 'eps_rel': False} | 5.1 |
+| phishing | 24 | 5 | lr 0.8, eps_rel 1 | [0, 9.5, 9.26307] | {'lr': False, 'eps_rel': False} | 10.5 |
+| codrna | 30 | 22 | lr 5.38, eps_rel 1.59 | [0, 4.5, 4.27111] | {'lr': False, 'eps_rel': False} | 14.0 |
+| shuttle | not run | | | | | |
+| ijcnn1 | 24 | 24 | lr 0.673, eps_rel 1.59 | [0, 4.0, 3.68895] | {'lr': False, 'eps_rel': False} | 3.0 |
+| protein | not run | | | | | |
+| w8a | not run | | | | | |
+| seismic | 28 | 24 | lr 0.8, eps_rel 0.25 | [0, 5.0, 4.98588] | {'lr': False, 'eps_rel': False} | 34.1 |
+| connect4 | not run | | | | | |
+| sensorless | not run | | | | | |
+| rcv1 | 28 | 1 | lr 0.8, eps_rel 16 | [0, 98.0, 97.5833] | {'lr': False, 'eps_rel': False} | 490.9 |
+| realsim | not run | | | | | |
+| news20 | not run | | | | | |
+| mnist | not run | | | | | |

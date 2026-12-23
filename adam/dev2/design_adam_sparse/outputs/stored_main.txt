@@ -1,0 +1,16 @@
+| dataset | adam | table_adam | adamsaga | saga_muon_rr | sketchysaga_nys | sketchysaga_ssn |
+|---|---|---|---|---|---|---|
+| mushrooms | not reached (0/10; - s) | 26.51 (10/10; 0.1219 s) | 63.5 (8/10; 0.2522 s) | 16 (10/10; 0.07728 s) | 32.1 (10/10; 0.1176 s) | not reached (5/10; 0.1459 s) |
+| phishing | not reached (0/10; - s) | 56.01 (10/10; 0.2588 s) | not reached (0/10; - s) | 35 (10/10; 0.1931 s) | 20.53 (10/10; 0.07457 s) | 17.33 (10/10; 0.07909 s) |
+| codrna | not reached (0/10; - s) | 12.5 (10/10; 0.2501 s) | 12 (10/10; 0.2261 s) | 14 (10/10; 0.5929 s) | 4.501 (10/10; 0.06702 s) | 4.542 (10/10; 0.07281 s) |
+| shuttle | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| ijcnn1 | not reached (0/10; - s) | 10 (10/10; 0.1707 s) | 11 (10/10; 0.1494 s) | 11 (10/10; 0.2247 s) | 6.501 (10/10; 0.09056 s) | 5.555 (10/10; 0.06967 s) |
+| protein | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| w8a | not reached (0/10; - s) | 98.5 (6/10; 12.55 s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| seismic | not reached (0/10; - s) | 63.5 (10/10; 2.958 s) | 62 (10/10; 2.564 s) | 18 (10/10; 0.7943 s) | 12 (10/10; 0.3552 s) | 10.21 (10/10; 0.3907 s) |
+| connect4 | not reached (0/10; - s) | 18.5 (10/10; 1.169 s) | not reached (0/10; - s) | 13 (10/10; 0.7785 s) | 12 (10/10; 0.759 s) | 17.39 (10/10; 1.537 s) |
+| sensorless | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| rcv1 | not reached (0/10; - s) | 15 (10/10; 7.415 s) | 19.5 (7/10; 6.844 s) | 10 (10/10; 5.025 s) | 9.003 (10/10; 6.588 s) | no cell |
+| realsim | not reached (0/10; - s) | 15 (10/10; 4.525 s) | 60 (10/10; 23.4 s) | 10 (10/10; 3.015 s) | 8 (10/10; 13.64 s) | no cell |
+| news20 | no cell | no cell | no cell | not reached (0/10; - s) | no cell | no cell |
+| mnist | not reached (0/10; - s) | 22 (10/10; 3.943 s) | 50 (10/10; 8.744 s) | 17 (10/10; 2.639 s) | 23 (10/10; 9.915 s) | 19.24 (10/10; 115.9 s) |

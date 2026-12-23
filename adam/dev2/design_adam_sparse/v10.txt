@@ -1,0 +1,8 @@
+fisher b1=.9        | {} | {"lr":[0.4],"eps_rel":[0.3]}
+fisher b1=.5        | {"beta1":0.5} | {"lr":[0.4],"eps_rel":[0.3]}
+fisher b1=.95       | {"beta1":0.95} | {"lr":[0.4],"eps_rel":[0.3]}
+batch b1=.9         | {"second":"batch"} | {"lr":[0.4],"eps_rel":[0.3]}
+curv x.5 b1=.9      | {"second":"curv"} | {"lr":[0.4,0.8],"eps_rel":[0.3]}
+grad b1=.9          | {"second":"grad"} | {"lr":[0.05,0.2],"eps_rel":[0.3]}
+fisher b2=.999      | {"beta2":0.999} | {"lr":[0.4],"eps_rel":[0.3]}
+fisher b2=.9        | {"beta2":0.9} | {"lr":[0.4],"eps_rel":[0.3]}

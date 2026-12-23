@@ -1,5 +1,5 @@
-"""Line-search trace of newton_exact (diagnostic): accepted step t per Newton iteration, and the largest change of a
-logit along the Newton direction, max_i |x_i^T (P_k - P_l)| over the rows (why the quadratic model fails)."""
+"""Line-search trace of newton_exact (diagnostic): accepted step t per Newton iteration and the gap after each
+iteration. (The largest change of a logit along the Newton direction was planned but is not computed.)"""
 import sys
 sys.path.insert(0, "adam/bench"); sys.path.insert(0, "adam/bench/methods")
 import numpy as np, core, newton_exact as NE

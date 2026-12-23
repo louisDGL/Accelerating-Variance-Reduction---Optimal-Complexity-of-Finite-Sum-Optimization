@@ -27,6 +27,8 @@ est     what g_t is
                      refreshed in this pass (whose entries are at most one pass old... in fact younger than the
                      pass). "visit" keeps the first term exactly and drops the second: rho = 1 at the first batch of
                      a pass (SAGA), rho = |B|/n at the last one (SAG).
+                     Switch rho_pow (tried, see the note): the weight is rho_t ** rho_pow (1: as derived).
+        "visit2"     (tried, see the note) "visit" with rho_t raised by a secant guess of the dropped term.
 init    "full": the table is filled at W_0 by one charged pass (as core.saga_run); "zero": T = 0, Gbar = 0, no
         pass charged. With "visit" and "zero" the first pass is  g_t = Gbar + rho_t * (minibatch gradient of the
         data term): the minibatch gradient at the first batch (plain Adam), the table mean at the end.
@@ -41,8 +43,16 @@ second  what S_t is
         "curv"    the diagonal of the Gauss-Newton/Hessian of the data term read off the table,
                   (1/n_seen) sum_{i seen} (p_i o (1 - p_i))^T (x_i o x_i), p_i = T_i + e_{y_i}, plus lam.
 expo    exponent of V in the step (Adam: 0.5).
+vmax    True: the step uses the entrywise largest V^_t seen so far instead of V^_t (the device of AMSGrad), so that
+        the preconditioner never grows when the second moment shrinks (near the minimizer the table second moment
+        shrinks with the residuals, while the curvature of the hardest rows does not). With a table the maximum is
+        taken from the moment every row has been visited once (before that, with a zero table, the statistic of a
+        rare feature seen in an early batch is an overestimate that must be allowed to decrease).
 beta1, beta2, bias (True: Adam's bias corrections), eps (added to V^ ** expo; 0: a 0/0 entry counts as 0),
-eps_rel (if not None: eps = eps_rel * sqrt(mean of V^ over the entries where V^ > 0) ** (2 expo), a relative damping),
+eps_rel (if not None, eps is set by a rule instead of a constant; eps_anchor "running": eps_t = eps_rel * (mean of
+        V^_t over the entries where V^_t > 0) ** expo, a damping relative to the present second moment; eps_anchor
+        "first": eps = eps_rel * (mean of V^_1 over all the entries) ** expo, computed at the first update and kept:
+        Adam's absolute eps written in units of the root mean second moment at W_0),
 gauge   True: the step is projected on 1^T S = 0 (softmax is invariant to W + 1 v^T), as table_adam.
 sched   "inv": eta_t = lr / (1 + t b / n) (the schedule of adam.py); "geo": eta_t = lr * q ** (t b / n), q = cfg["q"]
         (1 when absent); t = updates already made.
@@ -62,10 +72,12 @@ import core  # noqa: E402
 
 # the documented setting of the switches that IS plain minibatch Adam (adam.py: Kingma and Ba, Algorithm 1)
 PLAIN = {"est": "minibatch", "init": "zero", "order": "iid", "second": "grad", "expo": 0.5, "beta1": 0.9,
-         "beta2": 0.999, "bias": True, "eps": 1e-8, "eps_rel": None, "gauge": False, "sched": "inv"}
+         "beta2": 0.999, "bias": True, "vmax": False, "eps": 1e-8, "eps_rel": None, "eps_anchor": "running", "gauge": False,
+         "sched": "inv", "rho_pow": 1.0}
 # the setting that is the study's table_adam.py (Adam(0.7, 0.7) fed by the SAGA table, eps = 0, gauge, cooldown)
 TABLE_ADAM = {"est": "saga", "init": "full", "order": "iid", "second": "grad", "expo": 0.5, "beta1": 0.7,
-              "beta2": 0.7, "bias": True, "eps": 0.0, "eps_rel": None, "gauge": True, "sched": "geo"}
+              "beta2": 0.7, "bias": True, "vmax": False, "eps": 0.0, "eps_rel": None, "eps_anchor": "running",
+              "gauge": True, "sched": "geo", "rho_pow": 1.0}
 
 LAST = {}          # diagnostics of the last run of the process
 
@@ -81,7 +93,7 @@ def options(opts, cfg):
     for k in ("eps", "eps_rel"):
         if k in cfg:
             o[k] = cfg[k]
-    if o["est"] == "visit" and o["order"] != "rr":
+    if o["est"] in ("visit", "visit2") and o["order"] != "rr":
         raise ValueError("est 'visit' needs order 'rr'")
     if o["est"] == "minibatch" and o["second"] in ("fisher", "curv"):
         raise ValueError("second 'fisher'/'curv' read the table: est must be 'saga' or 'visit'")
@@ -98,6 +110,7 @@ def run_tas(prob, cfg, seed, rec, opts):
     stat = second in ("fisher", "curv")
     W = np.zeros((K, d))
     m, v = np.zeros_like(W), np.zeros_like(W)
+    vmax = np.zeros_like(W) if o["vmax"] else None
     R = mean = Q = seen = None
     n_seen = 0
     if table:
@@ -112,10 +125,11 @@ def run_tas(prob, cfg, seed, rec, opts):
         if stat:
             Q = (np.ascontiguousarray(prob.full_backproject(_weights(prob, R, None, second), squared=True)) / n
                  if o["init"] == "full" else np.zeros((K, d)))
-    rec.note_memory((n * K + K * d if table else 0) + 2 * K * d + (K * d if stat else 0))
+    rec.note_memory((n * K + K * d if table else 0) + 2 * K * d + (K * d if stat else 0) + (K * d if o["vmax"] else 0))
     period = max(1, round(n / b)) * core.REMEAN_PASSES
     stream = core.batches(prob, seed, b, o["order"])
-    t, pos = 0, 0
+    t, pos, e_first = 0, 0, None
+    Wc = Wp = None
     while not rec.stop and rec.room(b):
         idx = next(stream)
         nb = len(idx)
@@ -125,8 +139,22 @@ def run_tas(prob, cfg, seed, rec, opts):
         else:
             old = R[idx]
             delta = np.ascontiguousarray(prob.backproject(cur - old, idx))
-            if est == "visit":
+            if est in ("visit", "visit2"):
                 rho = (n - pos) / n
+                if o["rho_pow"] != 1.0:
+                    rho = rho ** float(o["rho_pow"])
+                if est == "visit2":
+                    # secant guess of the dropped term: the staleness of the rows refreshed in this pass is taken
+                    # as the share kappa of the staleness of the others, kappa = <W - Wc, W - Wp> / |W - Wp|^2
+                    # clipped to [0, 1] (Wc, Wp: mean iterate of this pass so far and of the previous pass)
+                    kappa = 0.0
+                    if Wp is not None and pos > 0:
+                        c = W - Wp
+                        cc = float(np.vdot(c, c))
+                        if cc > 0:
+                            kappa = min(1.0, max(0.0, float(np.vdot(W - Wc, c)) / cc))
+                    rho = rho + (1.0 - rho) * kappa
+                    Wc = W.copy() if pos == 0 else Wc + (nb / (pos + nb)) * (W - Wc)
                 g = mean + lam * W + (rho / nb) * delta
             else:
                 g = mean + lam * W + delta / nb
@@ -142,6 +170,8 @@ def run_tas(prob, cfg, seed, rec, opts):
             pos += nb
             if pos >= n:
                 pos = 0
+                if est == "visit2":
+                    Wp = Wc
         if o["sched"] == "inv":
             lr = lr0 / (1.0 + t / (n / b))
         else:
@@ -164,10 +194,18 @@ def run_tas(prob, cfg, seed, rec, opts):
             mh, vh = m / (1 - b1 ** t), v / (1 - b2 ** t)
         else:
             mh, vh = m, v
+        if vmax is not None and (not table or n_seen >= n):
+            np.maximum(vmax, vh, out=vmax)             # the largest V^ seen so far (as AMSGrad): P(V) never grows
+            vh = vmax
         den = np.sqrt(vh) if expo == 0.5 else (vh if expo == 1.0 else vh ** expo)
         if o["eps_rel"] is not None:
-            pos_v = vh[vh > 0]
-            e = float(o["eps_rel"]) * (float(pos_v.mean()) ** expo if pos_v.size else 0.0)
+            if o["eps_anchor"] == "first":             # Adam's absolute eps, in units of the first second moment
+                if e_first is None:
+                    e_first = float(o["eps_rel"]) * float(vh.mean()) ** expo
+                e = e_first
+            else:                                      # "running": relative to the present second moment
+                pos_v = vh[vh > 0]
+                e = float(o["eps_rel"]) * (float(pos_v.mean()) ** expo if pos_v.size else 0.0)
         else:
             e = float(eps)
         if e > 0:

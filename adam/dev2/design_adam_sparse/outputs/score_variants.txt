@@ -1,0 +1,69 @@
+targets read from the stored results of the repository, lam main; development results (A4.2)
+
+== adam_visit_e1 (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method 18 [17, 34] 9/10             (passes 18, matrix 0, loop s 0.1234)  better: YES | with study baselines 16 (saga_muon_rr): no | 1e-9: not reached 0/10 against 42 (lbfgs): no | default track: 45.5 | {'lr': 0.16817928305074292, 'eps_rel': 0.003937253280921478} EDGE of the box
+  phishing    target 17.01 (sketchysaga_ssn)      method 26 [11, 58] 10/10            (passes 27, matrix 0, loop s 0.2356)  better: no  | with study baselines 17 (cov32_srg): no | 1e-9: not reached 0/10 against 29.01 (sketchysaga_ssn): no | default track: 58.5 | {'lr': 0.8, 'eps_rel': 1.6}
+  codrna      target 4.501 (sketchysaga_nys)      method 5 [4, 5.501] 10/10           (passes 5, matrix 0, loop s 0.1866)  better: no  | with study baselines 4.501 (sketchysaga_nys): no | 1e-9: 7.501 10/10 against 7.502 (sketchysaga_ssn): yes | default track: 16 | {'lr': 5.3817370576237735, 'eps_rel': 0.6349604207872798}
+  shuttle     target 75 (nus_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 28.5 (cov32_nus_m2): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.16817928305074292, 'eps_rel': 0.25198420997897464}
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 4 [3.502, 4.502] 10/10       (passes 4, matrix 0, loop s 0.1289)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 6.502 10/10 against 10 (sketchysaga_ssn): yes | default track: 4.502 | {'lr': 0.23784142300054423, 'eps_rel': 0.003937253280921478} EDGE of the box
+  protein     target 47 (cov_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 47 (cov_saga): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.33635856610148585, 'eps_rel': 0.003937253280921478} EDGE of the box
+  w8a         target 98.5 (table_adam)            method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 98.5 (table_adam): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.014865088937534014, 'eps_rel': 0.015749013123685915} EDGE of the box
+  seismic     target 10 (sketchysaga_ssn)         method 5 [5, 5.5] 10/10             (passes 5, matrix 0, loop s 0.3438)  better: YES | with study baselines 10 (sketchysaga_ssn): yes | 1e-9: not reached 1/10 against 16 (sketchysaga_ssn): no | default track: 11 | {'lr': 0.6727171322029717, 'eps_rel': 0.06299605249474366}
+  connect4    target 10 (cov_saga)                method 5.5 [5.5, 6.5] 10/10         (passes 5.5, matrix 0, loop s 0.4266)  better: YES | with study baselines 9 (cov32_srg): yes | 1e-9: not reached 0/10 against 15.5 (cov_saga): no | default track: not reached | {'lr': 0.05946035575013606, 'eps_rel': 1.0079368399158986}
+  sensorless  target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.04204482076268573, 'eps_rel': 0.15874010519681994}
+  rcv1        target 9.003 (sketchysaga_nys)      method 6 [6, 6.506] 10/10           (passes 6, matrix 0, loop s 3.473)  better: YES | with study baselines 9.003 (sketchysaga_nys): yes | 1e-9: 10 10/10 against 14 (sketchysaga_nys): yes | default track: 6.506 | {'lr': 0.9513656920021769, 'eps_rel': 2.53984168314912} EDGE of the box
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method 13 [13, 14] 10/10            (passes 13, matrix 0, loop s 3.471)  better: YES | with study baselines 14 (sketchysaga_ssn): yes | 1e-9: 27 10/10 against 22.5 (sketchysaga_ssn): no | default track: 36.5 | {'lr': 0.2, 'eps_rel': 0.00625}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 6 OF 14 DATASETS (12 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 5. At 1e-9: 3. Default track against the tuned published best: 2.
+
+== adam_visit_q (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method 19 [18, 23] 10/10            (passes 19, matrix 0, loop s 0.1373)  better: no  | with study baselines 16 (saga_muon_rr): no | 1e-9: 30.5 10/10 against 42 (lbfgs): yes | default track: 19 | {'lr': 0.8, 'eps_rel': 4.0}
+  phishing    target 17.01 (sketchysaga_ssn)      method not reached 2/10             (passes 29, matrix 0, loop s 0.2823)  better: no  | with study baselines 17 (cov32_srg): no | 1e-9: not reached 0/10 against 29.01 (sketchysaga_ssn): no | default track: not reached | {'lr': 0.33635856610148585, 'eps_rel': 0.39685026299204984}
+  codrna      target 4.501 (sketchysaga_nys)      method 4.501 [4, 5.501] 10/10       (passes 4.501, matrix 0, loop s 0.184)  better: no  | with study baselines 4.501 (sketchysaga_nys): no | 1e-9: 6.75 10/10 against 7.502 (sketchysaga_ssn): yes | default track: not reached | {'lr': 3.8054627680087076, 'eps_rel': 0.6299605249474366}
+  shuttle     target 75 (nus_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 28.5 (cov32_nus_m2): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 2.6908685288118868, 'eps_rel': 1.0}
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 3.502 [3.502, 4.502] 10/10   (passes 3.502, matrix 0, loop s 0.1243)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 6.502 10/10 against 10 (sketchysaga_ssn): yes | default track: 4.502 | {'lr': 0.23784142300054423, 'eps_rel': 0.03937253280921478} EDGE of the box
+  protein     target 47 (cov_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 47 (cov_saga): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 2.6908685288118868, 'eps_rel': 0.6299605249474366}
+  w8a         target 98.5 (table_adam)            method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 98.5 (table_adam): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.05946035575013606, 'eps_rel': 0.0625}
+  seismic     target 10 (sketchysaga_ssn)         method 5 [4.5, 5] 10/10             (passes 5, matrix 0, loop s 0.3268)  better: YES | with study baselines 10 (sketchysaga_ssn): yes | 1e-9: not reached 0/10 against 16 (sketchysaga_ssn): no | default track: not reached | {'lr': 0.6727171322029717, 'eps_rel': 0.15749013123685915}
+  connect4    target 10 (cov_saga)                method 5.5 [4.5, 6.5] 10/10         (passes 5.5, matrix 0, loop s 0.5264)  better: YES | with study baselines 9 (cov32_srg): yes | 1e-9: not reached 0/10 against 15.5 (cov_saga): no | default track: 35 | {'lr': 0.04204482076268573, 'eps_rel': 0.6299605249474366}
+  sensorless  target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'lr': 0.6727171322029717, 'eps_rel': 0.39685026299204984}
+  rcv1        target 9.003 (sketchysaga_nys)      method: not run
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method: not run
+  BETTER THAN THE BEST PUBLISHED METHOD ON 3 OF 14 DATASETS (10 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 3. At 1e-9: 3. Default track against the tuned published best: 1.
+
+== adam_visit_e1b (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method 17 [16, 90] 10/10            (passes 17, matrix 0, loop s 0.1198)  better: YES | with study baselines 16 (saga_muon_rr): no | 1e-9: not reached 0/10 against 42 (lbfgs): no | default track: 41 | {'lr': 0.23784142300054423, 'eps_rel': 0.00625}
+  phishing    target 17.01 (sketchysaga_ssn)      method 23.5 [7.509, 29] 10/10       (passes 24, matrix 0, loop s 0.2054)  better: no  | with study baselines 17 (cov32_srg): no | 1e-9: not reached 0/10 against 29.01 (sketchysaga_ssn): no | default track: 46 | {'lr': 0.9513656920021769, 'eps_rel': 1.6}
+  codrna      target 4.501 (sketchysaga_nys)      method 4.501 [4, 5] 10/10           (passes 4.501, matrix 0, loop s 0.1677)  better: no  | with study baselines 4.501 (sketchysaga_nys): no | 1e-9: 7.501 10/10 against 7.502 (sketchysaga_ssn): yes | default track: 16 | {'lr': 1.3454342644059434, 'eps_rel': 0.009921256574801246}
+  shuttle     target 75 (nus_saga)                method: not run
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 4.502 [3.502, 4.502] 10/10   (passes 4.502, matrix 0, loop s 0.1424)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 6.502 10/10 against 10 (sketchysaga_ssn): yes | default track: 4.502 | {'lr': 0.23784142300054423, 'eps_rel': 0.06299605249474366}
+  protein     target 47 (cov_saga)                method: not run
+  w8a         target 98.5 (table_adam)            method: not run
+  seismic     target 10 (sketchysaga_ssn)         method: not run
+  connect4    target 10 (cov_saga)                method: not run
+  sensorless  target none reaches                 method: not run
+  rcv1        target 9.003 (sketchysaga_nys)      method 5.506 [5.506, 6] 10/10       (passes 5.506, matrix 0, loop s 3.217)  better: YES | with study baselines 9.003 (sketchysaga_nys): yes | 1e-9: 9 10/10 against 14 (sketchysaga_nys): yes | default track: 6 | {'lr': 0.8, 'eps_rel': 1.6}
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method: not run
+  BETTER THAN THE BEST PUBLISHED METHOD ON 3 OF 14 DATASETS (5 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 2. At 1e-9: 3. Default track against the tuned published best: 2.
+
+== adam_visit_b (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method not reached 2/10             (passes 17, matrix 0, loop s 0.128)  better: no  | with study baselines 16 (saga_muon_rr): no | 1e-9: not reached 0/10 against 42 (lbfgs): no | default track: not reached | {'lr': 0.23784142300054423, 'eps_rel': 0.25}
+  phishing    target 17.01 (sketchysaga_ssn)      method 30.5 [9, 35] 10/10           (passes 31, matrix 0, loop s 0.2161)  better: no  | with study baselines 17 (cov32_srg): no | 1e-9: not reached 0/10 against 29.01 (sketchysaga_ssn): no | default track: 38 | {'lr': 0.47568284600108846, 'eps_rel': 0.6299605249474366}
+  codrna      target 4.501 (sketchysaga_nys)      method 4.501 [4, 5] 10/10           (passes 4.501, matrix 0, loop s 0.1797)  better: no  | with study baselines 4.501 (sketchysaga_nys): no | 1e-9: 7.25 10/10 against 7.502 (sketchysaga_ssn): yes | default track: 27 | {'lr': 1.3454342644059434, 'eps_rel': 0.0625}
+  shuttle     target 75 (nus_saga)                method: not run
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 4.502 [3.502, 4.502] 10/10   (passes 4.502, matrix 0, loop s 0.154)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 6.502 10/10 against 10 (sketchysaga_ssn): yes | default track: 4.502 | {'lr': 0.47568284600108846, 'eps_rel': 1.0}
+  protein     target 47 (cov_saga)                method: not run
+  w8a         target 98.5 (table_adam)            method: not run
+  seismic     target 10 (sketchysaga_ssn)         method: not run
+  connect4    target 10 (cov_saga)                method: not run
+  sensorless  target none reaches                 method: not run
+  rcv1        target 9.003 (sketchysaga_nys)      method: not run
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method: not run
+  BETTER THAN THE BEST PUBLISHED METHOD ON 1 OF 14 DATASETS (4 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 1. At 1e-9: 2. Default track against the tuned published best: 1.

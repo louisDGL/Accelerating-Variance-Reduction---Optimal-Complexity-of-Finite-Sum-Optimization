@@ -1,0 +1,18 @@
+codrna     orc_lin_href_rr        5.5 / 10.0 / 14.0      {'lr': 0.115}
+codrna     orc_lin_hrefd          2.5 / 7.8 / 13.5       {'lr': 0.00465, 'rho': 0.000464}
+codrna     orc_lin_hrefd_rr       5.5 / 10.0 / 14.0      {'lr': 0.125, 'rho': 0.0001}
+ijcnn1     orc_lin_href_rr        5.5 / 11.0 / 14.0      {'lr': 0.136}
+ijcnn1     orc_lin_hrefd          3.5 / 9.0 / 14.0       {'lr': 0.00232, 'rho': 0.000464}
+ijcnn1     orc_lin_hrefd_rr       5.5 / 11.0 / 14.0      {'lr': 0.149, 'rho': 4.64e-05}
+seismic    orc_lin_href_rr        7.5 / 11.0 / 15.0      {'lr': 0.00852}
+seismic    orc_lin_hrefd          6.8 / 13.0 / 18.0      {'lr': 0.00465, 'rho': 0.000464}
+seismic    orc_lin_hrefd_rr       7.5 / 11.0 / 15.0      {'lr': 0.0186, 'rho': 0.000464}
+connect4   orc_lin_href_rr        4.5 / 10.0 / 14.0      {'lr': 0.0143}
+connect4   orc_lin_hrefd          3.5 / 9.0 / 14.0       {'lr': 0.00232, 'rho': 0.000464}
+connect4   orc_lin_hrefd_rr       4.5 / 10.0 / 14.0      {'lr': 0.0131, 'rho': 0.000464}
+phishing   orc_lin_href_rr        6.5 / 11.0 / 15.0      {'lr': 0.0341}
+phishing   orc_lin_hrefd          11.0 / 19.5 / 24.0     {'lr': 0.0186, 'rho': 0.000215}
+phishing   orc_lin_hrefd_rr       6.5 / 11.0 / 15.0      {'lr': 0.0526, 'rho': 4.64e-05}
+mushrooms  orc_lin_href_rr        - / - / -              {'lr': 0.0101}
+mushrooms  orc_lin_hrefd          20.0 / 30.5 / -        {'lr': 0.0312, 'rho': 0.001}
+mushrooms  orc_lin_hrefd_rr       - / - / -              {'lr': 0.0263, 'rho': 0.0464}

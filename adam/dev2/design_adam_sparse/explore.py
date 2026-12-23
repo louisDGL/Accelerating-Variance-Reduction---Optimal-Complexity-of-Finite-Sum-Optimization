@@ -23,6 +23,7 @@ ap.add_argument("--seeds", default="0,1")
 ap.add_argument("--budget", type=float, default=30)
 ap.add_argument("--target", type=float, default=1e-6)
 ap.add_argument("--curve", action="store_true")
+ap.add_argument("--full", action="store_true", help="run the whole budget (no stop at the target, no stall rule)")
 ap.add_argument("--base", default="{}")
 a = ap.parse_args()
 prob = core.load_problem(a.dataset)
@@ -43,7 +44,7 @@ for line in sys.stdin:
         cfg = dict(cfg0, **dict(zip(keys, combo)))
         out, gaps, secs, curves = [], [], [], []
         for s in seeds:
-            rec = core.Recorder(prob, budget=a.budget, stop_gap=a.target, stall=True)
+            rec = core.Recorder(prob, budget=a.budget, stop_gap=0.0 if a.full else a.target, stall=not a.full)
             try:
                 with np.errstate(all="ignore"):
                     _tas.run_tas(prob, cfg, s, rec, opts)
@@ -53,6 +54,8 @@ for line in sys.stdin:
             p = core.passes_to(rec.points, a.target, a.budget)
             out.append("-" if p is None else f"{p + rec.points[-1][3]:.1f}")
             gaps.append(rec.points[-1][2])
+            if a.full:
+                out[-1] += "(min %.0e)" % min(q[2] for q in rec.points)
             secs.append(rec.elapsed)
             curves.append(" ".join(f"{q[0]:.1f}:{q[2]:.1e}" for q in rec.points[1:]))
         print(f"{label:<26} {json.dumps({k: (float('%.4g' % v) if isinstance(v, float) else v) for k, v in cfg.items()}):<44} "

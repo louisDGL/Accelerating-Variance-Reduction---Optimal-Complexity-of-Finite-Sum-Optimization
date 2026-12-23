@@ -1,0 +1,16 @@
+| dataset | adam | table_adam | saga_muon_rr | sketchysaga_nys | sketchysaga_ssn | saga | lbfgs |
+|---|---|---|---|---|---|---|---|
+| mushrooms | not reached (0/10; - s) | 25.01 (10/10; 0.117 s) | 17 (10/10; 0.06358 s) | 49.01 (10/10; 0.1704 s) | 34.47 (7/10; 0.1979 s) | not reached (0/10; - s) | 20 (10/10; 0.6688 s) |
+| phishing | not reached (0/10; - s) | 20 (10/10; 0.1381 s) | 79 (10/10; 0.4333 s) | not reached (1/10; 0.5153 s) | 91.19 (10/10; 0.5415 s) | not reached (0/10; - s) | 41 (10/10; 0.6635 s) |
+| codrna | not reached (0/10; - s) | 12 (10/10; 0.4075 s) | 15 (10/10; 0.2497 s) | 4.501 (10/10; 0.1092 s) | 4.792 (10/10; 0.1185 s) | 14.5 (10/10; 0.2513 s) | 38 (10/10; 0.5178 s) |
+| shuttle | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| ijcnn1 | not reached (0/10; - s) | 10 (10/10; 0.2465 s) | 11 (10/10; 0.2144 s) | 6.002 (10/10; 0.1057 s) | 5.555 (10/10; 0.1144 s) | 10 (10/10; 0.2021 s) | 17 (10/10; 0.6659 s) |
+| protein | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| w8a | not reached (0/10; - s) | not reached (4/10; 4.146 s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| seismic | not reached (0/10; - s) | not reached (4/10; 4.159 s) | 20 (10/10; 0.8593 s) | 13 (10/10; 0.4023 s) | 11.23 (10/10; 0.4666 s) | 27 (10/10; 1.158 s) | 85 (10/10; 1.599 s) |
+| connect4 | not reached (0/10; - s) | no cell | no cell | no cell | no cell | no cell | 32 (10/10; 1.263 s) |
+| sensorless | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) | not reached (0/10; - s) |
+| rcv1 | not reached (0/10; - s) | no cell | no cell | no cell | no cell | no cell | 48 (10/10; 3.403 s) |
+| realsim | no cell | no cell | no cell | no cell | no cell | no cell | no cell |
+| news20 | no cell | no cell | no cell | no cell | no cell | no cell | no cell |
+| mnist | no cell | no cell | no cell | no cell | no cell | no cell | no cell |

@@ -1,0 +1,24 @@
+mushrooms  orc_nrm_href           9.0 / 17.0 / 40.0      {'lr': 0.00206, 'q': 0.85}
+mushrooms  orc_lin_href           19.0 / 52.5 / -        {'lr': 0.0341}
+mushrooms  orc_nrm_href_nus       17.0 / 21.0 / 41.0     {'lr': 0.033, 'q': 0.85}
+mushrooms  orc_nrm_hlev16_nus     19.0 / 21.0 / -        {'lr': 0.00242, 'q': 0.97}
+codrna     orc_nrm_href           1.5 / 10.0 / 15.0      {'lr': 0.00696, 'q': 0.7}
+codrna     orc_lin_href           3.0 / 7.5 / 13.0       {'lr': 0.00213}
+codrna     orc_nrm_href_nus       2.5 / 16.0 / 22.0      {'lr': 0.0166, 'q': 0.7}
+codrna     orc_nrm_hlev16_nus     3.5 / 17.0 / 22.0      {'lr': 0.0178, 'q': 0.7}
+ijcnn1     orc_nrm_href           2.5 / 10.0 / 15.0      {'lr': 0.00837, 'q': 0.622}
+ijcnn1     orc_lin_href           3.0 / 9.0 / 14.0       {'lr': 0.00253}
+ijcnn1     orc_nrm_href_nus       11.0 / 17.5 / 23.0     {'lr': 0.0167, 'q': 0.7}
+ijcnn1     orc_nrm_hlev16_nus     11.0 / 18.0 / 23.0     {'lr': 0.0222, 'q': 0.7}
+connect4   orc_nrm_href           2.8 / 10.0 / 17.0      {'lr': 0.00885, 'q': 0.622}
+connect4   orc_lin_href           3.5 / 9.0 / 14.0       {'lr': 0.00213}
+connect4   orc_nrm_href_nus       5.0 / 14.0 / 20.0      {'lr': 0.0354, 'q': 0.622}
+connect4   orc_nrm_hlev16_nus     7.5 / 14.0 / 20.0      {'lr': 0.0457, 'q': 0.622}
+sensorless orc_nrm_href           11.0 / 16.5 / 37.5     {'lr': 0.000826, 'q': 0.811}
+sensorless orc_lin_href           24.0 / 83.5 / -        {'lr': 0.000133}
+sensorless orc_nrm_href_nus       16.0 / 20.0 / 44.5     {'lr': 0.000413, 'q': 0.953}
+sensorless orc_nrm_hlev16_nus     15.0 / 19.0 / 53.5     {'lr': 0.0112, 'q': 0.925}
+shuttle    orc_nrm_href           11.0 / 15.0 / 39.5     {'lr': 0.000422, 'q': 0.85}
+shuttle    orc_lin_href           7.3 / 29.5 / 55.0      {'lr': 0.000532}
+shuttle    orc_nrm_href_nus       14.0 / 18.0 / 23.0     {'lr': 0.00119, 'q': 0.85}
+shuttle    orc_nrm_hlev16_nus     13.5 / 18.0 / 62.0     {'lr': 0.00191, 'q': 0.963}

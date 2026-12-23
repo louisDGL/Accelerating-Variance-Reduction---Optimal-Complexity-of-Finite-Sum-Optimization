@@ -1,0 +1,18 @@
+method tas_fr, lam main; development results (A4.2); printed by work/final_table.py
+| dataset | target (best published) | its loop s | method: median [min, max] | reach | seeds below target | leave after | loop s | passes to 1e-9 (reach) | default track | selected (lr, eps_rel) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| mushrooms | 18.5 (saga_muon) | 0.0897 | 35 [32, 49] | 10/10 | 0/10 | 2 | 0.2567 | not reached (0/10) | not reached (0/10) | (0.05, 0.25) |
+| phishing | 17.01 (sketchysaga_ssn) | 0.0791 | 21 [20, 25] | 10/10 | 0/10 | 0 | 0.1806 | not reached (0/10) | 91 (10/10) | (3.81, 6.35) |
+| codrna | 4.501 (sketchysaga_nys) | 0.067 | 11 [11, 12] | 10/10 | 0/10 | 0 | 0.4596 | 15 (10/10) | 31 (10/10) | (15.2, 6.35) |
+| shuttle | 75 (nus_saga) | 1.57 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.168, 0.63) |
+| ijcnn1 | 5.502 (sketchysaga_ssn) | 0.0697 | 11 [11, 11] | 10/10 | 0/10 | 0 | 0.3472 | 14 (10/10) | 11 (10/10) | (0.8, 1) |
+| protein | 47 (cov_saga) | 2 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (2.69, 10.1) |
+| w8a | 98.5 (table_adam) | 12.6 | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.00743, 0.157) |
+| seismic | 10 (sketchysaga_ssn) | 0.391 | 14 [14, 14] | 10/10 | 0/10 | 0 | 0.5793 | 52 (10/10) | 32 (10/10) | (0.951, 0.0625) |
+| connect4 | 10 (cov_saga) | 0.659 | 11 [11, 11] | 10/10 | 0/10 | 0 | 0.5675 | not reached (0/10) | not reached (0/10) | (0.042, 1) |
+| sensorless | none reaches | - | not reached | 0/10 | 0/10 | 0 | - | not reached (0/10) | not reached (0/10) | (0.05, 0.25) |
+| rcv1 | 9.003 (sketchysaga_nys) | 6.59 | 10 [10, 11] | 10/10 | 0/10 | 0 | 10.1 | 15 (10/10) | 12 (10/10) | (0.673, 6.35) |
+| realsim | 8 (sketchysaga_nys) | 13.6 | 11 [11, 11] | 10/10 | 0/10 | 0 | 5.995 | 16 (10/10) | 11 (10/10) | (0.238, 0.397) |
+| news20 | incomplete | - | not run | | | | | | | |
+| mnist | 14 (sketchysaga_ssn) | 116 | not run | | | | | | | |
+better than the best published method on 0 of 14 datasets

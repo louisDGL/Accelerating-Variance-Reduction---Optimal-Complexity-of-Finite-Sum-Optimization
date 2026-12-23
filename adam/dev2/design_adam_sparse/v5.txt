@@ -1,0 +1,7 @@
+A visit zero rr     | {"est":"visit","init":"zero","order":"rr"} | {"lr":[0.4,0.8],"eps_rel":[1.0]}
+B saga zero rr      | {"est":"saga","init":"zero","order":"rr"} | {"lr":[0.4,0.8],"eps_rel":[1.0]}
+C visit full rr     | {"est":"visit","init":"full","order":"rr"} | {"lr":[0.4,0.8],"eps_rel":[1.0]}
+D saga full rr      | {"est":"saga","init":"full","order":"rr"} | {"lr":[0.4,0.8],"eps_rel":[1.0]}
+E saga full iid     | {"est":"saga","init":"full","order":"iid"} | {"lr":[0.4,0.8],"eps_rel":[1.0]}
+F saga zero iid     | {"est":"saga","init":"zero","order":"iid"} | {"lr":[0.4,0.8],"eps_rel":[1.0]}
+G visit zero b1=0   | {"est":"visit","init":"zero","order":"rr","beta1":0.0} | {"lr":[0.4,0.8],"eps_rel":[1.0]}

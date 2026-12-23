@@ -4,7 +4,10 @@ Written on 23 Dec 2026 from 19:35, updated as the work goes (last update: see th
 datasets of stage A is a **development result** (protocol, Amendment 4, A4.2). Status labels: proved, derived,
 numerical, heuristic, open, refuted. "Stored table" = `python3 adam/bench/headline.py table --lam main --group all`
 (printed at 19:33; ten reporting seeds 10 to 19, median passes, matrix passes not added unless said). Scripts of
-this note: `adam/dev2/diag_winners/` (run from the root of a private copy of the harness).
+this note: a script named `work/X` below is `adam/dev2/diag_winners/scripts/X` (run from the root of a private copy
+of the harness); the printed outputs of the runs quoted are in `adam/dev2/diag_winners/outputs/` (those that went
+to the terminal were copied there from the session record; `tuning_view.py` and `figs.py` only read stored records
+and are reproduced by running them again).
 
 ## Top findings for the designers
 
@@ -16,7 +19,9 @@ this note: `adam/dev2/diag_winners/` (run from the root of a private copy of the
    figures to beat become 33 and 25 there. Elsewhere its sum loses (mushrooms 21, phishing 19, codrna 13, ijcnn1 13,
    seismic 33, connect4 17, shuttle 705) or it fails (sensorless). **Passes alone** (the harsher reading of A5.3) it
    is below the best published on six datasets: mushrooms 11 (< 18.5), phishing 10 (< 17.0), protein 9, w8a 13,
-   seismic 9 (< 10.0), connect4 5 (< 10.0). MNIST: job running (Section 3). Numerical.
+   seismic 9 (< 10.0), connect4 5 (< 10.0). MNIST: no figure (the registered run, job 1808, ran out of memory and
+   time; it cannot change the MNIST target by the count of A5.3, since one Hessian costs 45 matrix passes against
+   a target of 14.0; Section 3). Numerical.
 2. **The step of a variance-reduced method is set by the largest per-sample curvature, and a curvature metric makes
    that maximum worse unless the sampling follows it.** At the optimum `W*` (script `leverage.py`, Section 4), the
    factor by which uniform sampling at `b = 128` must shrink the step relative to the full-batch smoothness,
@@ -25,25 +30,45 @@ this note: `adam/dev2/diag_winners/` (run from the root of a private copy of the
    preconditioner gives) it is 458 (sensorless), 376 (w8a), 332 (shuttle), 92 (seismic), 52 (mushrooms), 50
    (connect4), 48 (protein), 15 (phishing), 5.6 (ijcnn1), 2.9 (codrna). With half-uniform, half-proportional
    sampling to the per-sample curvature **in the same metric** the factor drops to 1.1 to 9.0 (Newton metric) and
-   1.03 to 1.2 (Euclidean). Numerical (one point `W*` per dataset); the reading "this is why" is heuristic but is
-   backed by the ablation of finding 3.
-3. **Why SketchySAGA fails on shuttle, sensorless and w8a: uniform sampling in a Newton metric, with a step taken
-   from the average curvature.** Its step `1/(3 lambda_P)` uses the largest eigenvalue of the *batch-average*
+   1.03 to 1.2 (Euclidean). Numerical (one point `W*` per dataset); the reading "this is why" is heuristic, backed on
+   shuttle by the ablation of finding 3, and not sufficient on w8a and sensorless (same finding).
+3. **Why SketchySAGA fails: on shuttle, uniform sampling in a Newton metric (shown by ablation); on protein, a
+   rank-deficient Hessian batch; on w8a and sensorless, uniform sampling is part of it but not all of it (the
+   curvature law helps first, then the run blows up; the rest is open).** Its step `1/(3 lambda_P)`
+   uses the largest eigenvalue of the *batch-average*
    Hessian in the metric, not the per-sample maximum. Ablation on shuttle (private copy, seed 10, `work/
    sketchy_diag.py`): with the exact Hessian at the current iterate on all n rows **and** `lambda_P` on all n rows,
    the method still **diverges** at `rho = 1e-3` (36 passes) and `1e-4` (8 passes) with the published step, and at
-   the tuned `rho = 0.10` it stalls near 1e-3 as the published method does (gap 1.9e-3 after 99 passes against 2.6e-4
-   for the published subsampled form). So neither the sqrt(n) Hessian batch nor the noisy `lambda_P` is the cause on
-   shuttle; the tuning answers the instability with a large `rho` (0.10 to 0.26 on shuttle, 0.016 on w8a and
-   sensorless) and a small `step_scale` (0.088 on w8a and sensorless: the smallest values tried after the
-   extension), which turns the method into slow first-order SAGA in the flat directions. On **protein** the cause is
+   the tuned configuration (`rho = 0.10`, step scale 0.27) it ends at 1.9e-3 after 99 passes, no better than the
+   published subsampled form (2.6e-4 after 100 passes on this seed; output
+   `outputs/sketchy_ablations_and_nostall.out`). So neither the sqrt(n) Hessian batch nor the noisy `lambda_P` is
+   the cause on shuttle; the tuning answers the instability with a large `rho` (selected on shuttle 0.10 for SSN and
+   0.256 for NYS, on w8a and sensorless 0.016 for SSN, against a centre of 1e-3) and a small `step_scale` (SSN: 0.088
+   on w8a and sensorless, the smallest value of the extended grid; the refinement around it found nothing better),
+   which turns the method into slow first-order SAGA in the flat directions. **The sampling law is the
+   cause on shuttle** (ablation `work/ssn_is.py`, seed 10, exact metric `H(W) + 1e-3 I` and exact `lambda_P`
+   refreshed once per pass, table at zero, the published step times 0.27, the only change being the law of the
+   batches): with b independent draws proportional to the per-sample curvature in the metric (half uniform, weights
+   `1/(n p_i)`) the run reaches `1e-3`, `1e-6`, `1e-9` after 2.2, 10.0, 18.5 passes of batch gradients (753, 3401,
+   6290 updates); with uniform reshuffled batches it never reaches `1e-3` (gap 0.53 after 33 passes of batches). At
+   0.1 times the published step: `1e-6` after 57 total passes with the curvature law, `1e-3` never with uniform
+   batches. At the published step (1.0) both fail (curvature law: gap 3.8 after 25 passes of batches): the step must
+   also be about 3 times shorter than `1/(3 lambda_P)`. (In this diagnostic each refresh costs 3 passes and 42 matrix
+   passes on all rows, so its total passes, 41.7 to `1e-6`, are not a method's figure.) **On w8a and sensorless the
+   sampling law is not enough**: with the same construction both laws diverge or blow up on w8a at (0.27, `rho`
+   1e-3) and (0.27, 0.016) (curvature law: gap 0.0099 after 8 passes, then 4.9 at 100); on sensorless at the
+   shuttle settings (0.27, 1e-3; budget cut to 25 passes, `work/ssn_is_runs5.sh`) the curvature law brings the gap
+   to 0.016 after 8 passes and then blows up (0.96 at 15, 3 at 27), while uniform batches never go below 0.92; an
+   experiment with eight refreshes per pass on w8a is in Section 2. On **protein** the cause is
    different: the Hessian batch has `floor(sqrt(n)) = 133 < d = 356` rows, so the preconditioner is rank-deficient
    and its rho-part cancels against `lambda_P`: the gap after 100 passes is the same for rho from 6.25e-5 to 0.016
    at every step scale (tuning record; e.g. 4.50e-5, 4.48e-5, 4.69e-5 at scale 2.83): the method is first-order SAGA
    in most directions. Numerical.
 4. **What decides each hard dataset** (details in the table of Section 1): shuttle, sensorless: the sampling law
    (curvature-proportional sampling: `nus_saga` reaches shuttle at 75.0 with a step 7.4 times saga's; the study's
-   `cov32_nus_m2`, the same law in a rank-32 covariance metric with the norms in the metric, 28.5); protein: a
+   `cov32_nus_m2`, the same law in a rank-32 covariance metric with the norms in the metric, 28.5; in the exact
+   Newton metric the same law reaches `1e-6` on shuttle after 10 passes of batch gradients where uniform batches
+   never reach `1e-3`, finding 3); protein: a
    full-rank curvature metric (`cov_saga` with the full covariance, the only published method that reaches; exact
    Newton 9 passes); w8a: the flat directions of rare binary features: a scale-free step (the sign-like table-fed
    Adam is the only published method that reaches, at the end of the budget) or exact curvature (exact Newton, 13
@@ -64,9 +89,35 @@ this note: `adam/dev2/diag_winners/` (run from the root of a private copy of the
    curvature-weighted Gram of the features (or its class blocks), refreshed at the current iterate, not a diagonal
    (any exponent); the sampling must be proportional to the per-sample curvature measured in the metric of the step
    (`kappa_i |x_i|^2_{M^-1}`; the `curv_m2` law of `_wcs.py` is this product for a sketched metric), with the weights
-   `1/(n p_i)` in the table estimator; on codrna-like data (4.5 passes) the method must spend no pass on filling the
+   `1/(n p_i)` in the table estimator, and a step about three times shorter than `1/(3 lambda_P)` in that metric
+   (shuttle ablation); on w8a and sensorless a stochastic method in the exact Newton metric was not made to
+   converge here (on w8a exact Newton takes unit steps, 25 with its matrix passes): w8a is the dataset to test
+   early; on codrna-like data (4.5 passes) the method must spend no pass on filling the
    table (SketchySAGA starts the table at zero and spends 99 % of its passes on updates); on sparse data (rcv1,
    realsim) only matrix-free forms run, and the order of the samples matters there (Section 1).
+
+**Recommendations, most promising first** (inferences from the measurements above; none was run as an Adam-type
+method):
+1. Second moment = curvature-weighted Gram. Feed the `V` recurrence with `S_t = (1/|B|) sum_{i in B} kappa_i
+   x_i x_i^T` (`d x d`, one statistic for all classes) instead of squared gradients, and step with
+   `(V + delta I)^-1`; for K >= 3 use the class blocks `(1/|B|) sum_{i in B} p_ik (1 - p_ik) x_i x_i^T` (K
+   statistics). Expected condition number at the optimum (Section 4): 1 on the five binary datasets; for K = 3, 4.7
+   to 96 with the single Gram and 1.9 to 2.0 with class blocks; on shuttle and sensorless 3.8e3 and 9.3e3 with the
+   single Gram, 130 and 238 with class blocks; against no gain from any diagonal. Note for A5.1: exponent 1 is what
+   this computation supports for a linear step; the whitened sign and polar maps of round one use exponent 1/2
+   followed by a normalizing map, which this note did not analyse.
+2. Sampling proportional to the per-sample curvature in that metric, `p_i = 1/(2n) + kappa_i x_i^T (V + delta
+   I)^-1 x_i / (2 sum)`, weights `1/(n p_i)` in the table estimator. Expected: step penalty 1.3 to 4.9 instead of 332
+   to 458 on shuttle, w8a, sensorless (Section 4); with the exact metric this made shuttle converge, and helped w8a
+   and sensorless only in their first passes (finding 3).
+3. A step about three times shorter than SketchySAGA's `1/(3 lambda_P)` in the metric, the metric refreshed at
+   least once per pass at the current iterate.
+4. No pass spent on filling the table where the targets are 4.5 and 5.5 passes (codrna, ijcnn1): the fill is 18 to
+   22 % of those budgets.
+5. Keep a geometric cooldown as the safeguard of the tail: on w8a the table-fed Adam's tail rate is the cooldown's,
+   whatever the conditioning (Section 4, end).
+6. Test w8a early (new target 25, exact Newton with matrix passes), and sensorless: none of the stochastic
+   Newton-metric variants tried here converged on them.
 
 ## 1. Per dataset: the winner, why it wins, what an Adam-type method must contain to match it
 
@@ -90,6 +141,7 @@ one ingredient).
 | sensorless | none reaches `1e-6`. At `1e-3`: `cov32_nus_m2` 16, `nus_saga` 22, `table_adam_white` 44, `saga_muon` 47.5; `saga`, `cov_saga`, `cov32_saga`, SketchySAGA, L-BFGS, Newton-CG and `newton_exact` do not reach `1e-3` | 11 balanced classes; row-norm max/mean 1706; per-sample curvature max/mean 1686; pen. 87.7 / 458; cond 5.5e4 | importance sampling is what reaches `1e-3` (only the two methods with norm-proportional sampling do it within 22 passes); exact Newton is stuck in its damped phase (accepted steps 1/16 to 1/64 for 16 of its 18 iterations, gap 0.20 after 100 passes) | importance sampling in the metric (pen. 458 -> 4.3) and a class-structured metric (class blocks cond 238; curvature Gram 9.3e3; covariance 1.1e4 to 1.5e4): no method of the roster has both (open) |
 | rcv1 (sparse) | `sketchysaga_nys` 9.0; `saga_muon_rr` 10.0; `sag_ls` 13.0; `saga_muon` 14.0; `saga` 14.0; `table_adam` 15.0 | sparse text, d = 47236 | only matrix-free forms run; a rank-10 Nystrom curvature sketch with an automatic step and the table at zero wins; the order of the samples gains 4 passes for the polar recipe (`saga_muon` 14.0 -> `saga_muon_rr` 10.0) | matrix-free second moment (diagonal or sketched), reshuffled order, no fill pass |
 | realsim (sparse) | `sketchysaga_nys` 8.0; `saga_muon_rr` 10.0; `sag_ls` 13.0; `saga_muon` 14.0; `table_adam` 15.0 | sparse text, d = 20958 | as rcv1 | as rcv1 |
+| news20 (sparse) | incomplete (4 of 21 cells, `v2_targets.md`): none of the four reaches `1e-6`; at `1e-3` `saga_muon_rr` 76, `lbfgs` 82 | sparse text, d = 62061, K = 20 | not diagnosed here (the dense diagnostics and `newton_exact` do not run on sparse data) | the matrix-free forms of rcv1; counts as "not better" until both sides are run (A4.3) |
 | mnist | `sketchysaga_ssn` 14.0 (**with 5.6 matrix passes not added**, A4.3); `cov32_srg` 15.0; `saga_muon_rr` 17.0; `table_adam_white` 17.0; `cov_saga` 18.5; round one `wcs_polar_strat` 10.0 | pixels / 255, `lam n` = 6; covariance eigenvalues max/mean 340 (most anisotropic) | the whitening carries the gain (N3, reviewed: every whitened map 17 to 20); curvature sampling adds (`cov32_srg` 15.0, `wcs_polar_strat` 10.0) | a covariance or curvature metric plus curvature sampling; note that a method with matrix passes pays them here, SSN does not |
 
 The paired evidence for the order of the samples (polar recipe, same box, iid against one permutation per pass):
@@ -128,12 +180,15 @@ of order one in it, and lose nothing to a cooldown in the first passes. Uniform 
 **Failures** (stored tuning records, `work/tuning_view.py`; ablations in the private copy):
 - **shuttle**: uniform sampling in the Newton metric. Exact Hessian and exact `lambda_P` at every refresh (n rows
   each) diverge at `rho` 1e-3 and 1e-4 (finding 3); in the tuning every configuration with `rho = 6.25e-5`
-  diverged or stalled above 0.05, `rho = 1e-3` diverges from `step_scale` 1.41 on, and the selection goes to the
-  largest `rho` tried (0.10 to 0.26), where the method stalls near 1e-3.
+  diverged or stalled above 0.05, `rho = 1e-3` diverges from `step_scale` 1.41 on, and the selection moves to large
+  `rho` (selected 0.10 for SSN and 0.256 for NYS, against a centre of 1e-3; the extension and the refinement tried
+  up to 0.65), where every configuration ends near 1e-3.
 - **sensorless, w8a**: the same instability (pen. 458 and 376 in the Newton metric): the selected `step_scale` is
-  0.088, the smallest coarse value after the extension (the refinement tried 0.068 to 0.115), `rho = 0.016`; every
+  0.088, the smallest value of the extended grid (the refinement tried 0.068 to 0.115), `rho = 0.016`; every
   reporting seed ends between 6e-4 and 7e-3 (w8a) and 2e-3 to 4e-3 (sensorless) after 100 passes. On w8a the
-  Hessian batch (223 rows) is also smaller than `d = 300`.
+  Hessian batch (223 rows) is also smaller than `d = 300`. With the exact metric and curvature-proportional
+  sampling both datasets first improve faster than with uniform batches and then blow up (finding 3 and the w8a
+  bullet below; output `outputs/ssn_is_runs5.out` for sensorless).
 - **protein**: rank deficiency. `b_H = 133 < d = 356`: `H_S1` has rank at most 266 in the 712-dimensional gauge
   space; in the complement `P^-1 = 1/rho`, so `lambda_P` is of order `|H_S2|/rho` and the step of order `rho`: the
   update in the complement is `rho`-free and the update in the sampled row space is of order `rho` (derived,
@@ -144,6 +199,17 @@ of order one in it, and lose nothing to a cooldown in the first passes. Uniform 
   passes): configurations that the rule had cut reach at best `1e-3` (shuttle (0.177, 0.016): `1e-3` at 99 passes;
   (0.354, 0.256): 73; w8a (0.354, 0.016): 35; sensorless (0.354, 0.016): not `1e-3`), never `1e-6`. The reporting
   seeds, which run without the stall rule, never reach `1e-6` either.
+- **w8a with an exact metric** (`work/ssn_is.py`, seed 10, step 0.27 times the published one, `rho = 0.016`): with
+  the metric and `lambda_P` exact and refreshed once per pass, the curvature-proportional law reaches a gap of 0.0099
+  after 8 passes and then blows up (4.9 at 100 passes), the uniform law never goes below 0.23; with **eight
+  refreshes per pass** (`work/ssn_is_runs4.sh`, budget raised to 600 total passes because each refresh costs 2 to 3
+  passes here) the curvature-proportional law still diverges (gap 0.18 at 15 passes, 11 at 75, after only 2.8
+  passes of batches) and the uniform law does not converge (gap 0.2 at 4 passes, 5.3 at 15, 1.4 at the end: 34.8
+  passes of batches, 283 refreshes). At `rho = 1e-3` both laws diverge within 19 passes
+  (`outputs/ssn_is_runs2.out`). So on w8a neither the sampling law nor the refresh period makes SAGA in the exact
+  Newton metric converge at this step, whereas exact Newton accepts the unit step at every iteration (Section 3). Not
+  tested: smaller steps, a table filled at `W_0` instead of zero (with the table at zero the first pass is plain
+  importance-sampled SGD in a metric that amplifies the rare-feature directions by up to `1/rho`). Open.
 - **Divergence** is part of the picture only at small `rho` or large steps (configurations of the tuning with at
   least one diverged seed, SSN / NYS: shuttle 7 of 34 / 5 of 34, w8a 6 of 34 / 8 of 34, sensorless 1 of 34 / 0 of
   30, protein 0 of 30 / 3 of 34). Selected NYS configurations: shuttle (0.354, 0.256), w8a (0.115, 6.25e-5),
@@ -182,15 +248,23 @@ agree in passes, gaps, matrix passes and updates; numerical, development result)
 | seismic | 3 | 8 | 9 | 24 | 33 | [17] | 10 | 37 | 10.0 `sketchysaga_ssn` |
 | connect4 | 3 | 4 | 5 | 12 | 17 | [9] | 6 | 21 | 10.0 `cov_saga` |
 | sensorless | 11 | - | not reached (gap 0.196 after 100 passes, 18 iterations, 990 matrix passes) | | fails | | | | none reaches |
-| mnist | 10 | job 1808 running | | | | | | | 14.0 `sketchysaga_ssn` |
-| rcv1, realsim | 2 | not applicable (sparse; a `2d x 2d` Hessian with d = 47236 or 20958) | | | | | | | 9.0, 8.0 |
+| mnist | 10 | no result (job 1808: out of memory and time, see below) | | at least 45 per iteration | cannot be below 45 | | | | 14.0 `sketchysaga_ssn` |
+| rcv1, realsim, news20 | 2, 2, 20 | not applicable (sparse; a `Kd x Kd` Hessian with d = 47236, 20958, 62061) | | | | | | | 9.0, 8.0, none of the 4 cells run |
 
 **How it changes the figures to beat** (stage A, `1e-6`):
 - **By the count of A5.3** (its passes plus matrix passes): the best published figure becomes **33 on protein**
   (was 47.0, `cov_saga`, 7/10) and **25 on w8a** (was 98.5, `table_adam`, 6/10); no other dataset changes
   (sensorless stays "none reaches"; MNIST cannot change: at least 45 matrix passes per iteration).
 - **Passes alone** (the harsher reading A5.3 prints next to it): six targets fall: mushrooms 18.5 -> 11, phishing
-  17.0 -> 10, protein 47.0 -> 9, w8a 98.5 -> 13, seismic 10.0 -> 9, connect4 10.0 -> 5 (MNIST pending).
+  17.0 -> 10, protein 47.0 -> 9, w8a 98.5 -> 13, seismic 10.0 -> 9, connect4 10.0 -> 5 (MNIST unknown).
+- **MNIST** (`K d = 7840`): the registered run (job 1808, 16 cores, the ten seeds in parallel, submitted at 19:53)
+  did not finish: the log of the private copy reads "exit timeout, 5340 s" and "Detected 2 oom_kill events"
+  (presumably the ten processes, each holding a `7840 x 7840` Hessian and its factor; not checked). No figure is
+  reported. By the count of A5.3 it
+  could not have changed the target anyway (45 matrix passes per Newton iteration against 14.0). One Hessian costs
+  about 4.8 minutes on a workstation (45 weighted Grams at 6.1 s and a Cholesky factorization at 14 s,
+  `work/time_gram.py`, one run, `outputs/time_gram.out`). Not rerun: a run with fewer parallel seeds would not
+  have ended before the deadline of this note.
 - The frozen round-one candidate `wcs_polar_strat` (better on mushrooms, 8.5 + 0.49 matrix pass, and MNIST, by the
   table of `v2_targets.md`) keeps mushrooms under both readings (9.0 < 11).
 - At `1e-9`, `newton_exact` (sum) is below the best published on 5 of the 10 datasets run (mushrooms 23 against 42
@@ -202,9 +276,10 @@ seismic, connect4 the passes equal one plus the number of iterations, so **the u
 iteration** (derived from the counts); the gap falls by a factor 2 to 4 per iteration for the first 3 to 8
 iterations, then quadratically. Under the task's simpler reading (one matrix pass per Hessian) the multiclass sums
 are protein 17, seismic 17, connect4 9: connect4 (9 < 10.0) would join protein and w8a. With `work/newton_trace.py`
-(one run each): on shuttle the accepted steps are 1/8 to 1/64 for about 20 of its 30 iterations before the unit step
-is accepted (each costs `1 + log2(1/t)` passes and 21 matrix passes); on
-sensorless 1/16 to 1/64 for 16 of 18 iterations, with the gap still at 0.20. These are the two datasets with extreme
+(one run each; output `outputs/codrna_split_and_newton_trace.out`): on shuttle the accepted step is 1/8 to 1/64 at
+16 of its 30 iterations and 1/4 or 1/2 at 5 more, and the unit step is accepted from iteration 24 on (once 1/2);
+each iteration costs `1 + log2(1/t)` passes and 21 matrix passes, and the gap is still 2.7e-3 after 21 iterations;
+on sensorless the step is 1/16 to 1/64 at 16 of 18 iterations, with the gap still at 0.20. These are the two datasets with extreme
 rows (row-norm max/mean 367 and 1706): a direction computed from the average Hessian changes the logits of the
 outlying rows enough to break the quadratic model (heuristic reading; the largest logit change was not measured).
 
@@ -281,15 +356,25 @@ coordinate at the speed of the cooldown whatever its gradient (heuristic). `tabl
 
 ## 5. What was not checked
 
-- MNIST for `newton_exact` (job 1808 running at the time of writing; see the end of the note).
+- MNIST for `newton_exact`: the registered run ran out of memory and time (Section 3); passes alone are unknown
+  there.
 - The per-sample curvature and the condition numbers are computed at the optimum only, never along the path; the
   step penalty uses a large-n bound of the expected smoothness, not a measured stability limit.
-- The ablation that clears the Hessian batch and `lambda_P` of SketchySAGA was run on shuttle only (seed 10, one
-  run per setting), not on w8a or sensorless; the protein mechanism (rank deficiency) is an argument plus the
-  insensitivity to `rho` in the tuning record, not an ablation with `b_H >= d`.
+- The ablation that clears the Hessian batch and `lambda_P` of SketchySAGA (`work/sketchy_diag.py`) was run on
+  shuttle only, the sampling-law ablation (`work/ssn_is.py`) on shuttle, w8a and sensorless (sensorless with a
+  budget of 25 passes; seed 10, one run per setting in both ablations); the protein mechanism (rank deficiency) is
+  an argument plus the insensitivity to `rho` in the tuning record, not an ablation with `b_H >= d`. In
+  `ssn_is.py` the step multiplier was tried at 0.1, 0.27 and 1.0 (shuttle) and 0.27 (w8a, sensorless) only; why
+  the curvature law first helps and then blows up on w8a and sensorless (stale metric between refreshes, the table
+  at zero, or a step still too long) was not tested.
 - The heuristic reading of the reshuffling results (bounded staleness) was not tested.
 - No Adam-type method was run: the recommendations of finding 6 are inferences, not measurements.
-- Seconds: not compared (the loop seconds of `newton_exact` in the pool are 0.06 s to 33.8 s per run; its MNIST
-  run takes minutes per Hessian).
+- Seconds: not compared (the loop seconds of `newton_exact` in the pool are 0.06 s to 33.8 s per run; on MNIST one
+  Hessian takes about 4.8 minutes).
 - The two methods named in Section 3 were read in their abstracts only.
 - Stage B (`lam = 1e-2/n`) was not looked at.
+
+Last update: 23 Dec 2026, 21:30. No job of this agent is running or queued (jobs 1798 to 1808 ended; 1808, MNIST,
+without a result). Files of this note: `adam/dev2/diag_winners/newton_exact.py` (method),
+`adam/dev2/diag_winners/scripts/` (diagnostic scripts, run from the root of a private copy),
+`adam/dev2/diag_winners/outputs/` (their printed outputs).

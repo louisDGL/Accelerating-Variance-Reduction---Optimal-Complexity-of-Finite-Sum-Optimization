@@ -2,11 +2,55 @@
 
 Started 23 Dec 2026, 19:32. Every figure of this note is a **development result** (protocol, Amendment 4, A4.2):
 the datasets were used to design the method. Status of each statement is given where it is made. The note is
-written as the work goes; a section marked "pending" is not done.
+written as the work went (19:32 to 22:00); Sections 1 and 2 are the log, Sections 3 to 10 the deliverable.
 
 ## 0. Overview
 
-pending (filled at the end)
+**Result (development result, numerical, registered procedure, ten reporting seeds).** The method
+`table_adam_fisher` (one method file, one engine file `_amat.py`, two tuned numbers `rho` and `lr`) is printed by
+`python3 adam/tools/dev_score.py --methods table_adam_fisher` as **better than the best published method on 8 of
+the 14 datasets** (goal of the round: 8), passes + matrix passes to `1e-6`, median of ten seeds, all 10/10:
+
+| dataset | best published (median passes) | `table_adam_fisher` (passes + matrix passes) | of which matrix passes (median) |
+|---|---|---|---|
+| mushrooms | 18.5 (`saga_muon`) | 11.8 | 1.30 |
+| phishing | 17.01 (`sketchysaga_ssn`) | 7.08 | 0.57 |
+| codrna | 4.501 (`sketchysaga_nys`) | 2.562 | 0.06 |
+| ijcnn1 | 5.502 (`sketchysaga_ssn`) | 2.575 | 0.07 |
+| protein | 47 (`cov_saga`, 7/10) | 8.72 | 1.22 |
+| seismic | 10 (`sketchysaga_ssn`) | 4.692 | 0.19 |
+| connect4 | 10 (`cov_saga`) | 5.911 | 0.41 |
+| mnist | 14 (`sketchysaga_ssn`) | 9.325 | 1.33 |
+| shuttle | 75 (`nus_saga`) | not reached (0/10) | |
+| w8a | 98.5 (`table_adam`, 6/10) | not reached (0/10) | |
+| sensorless | none reaches | not reached (0/10) | |
+| rcv1, realsim, news20 | 9.003, 8, incomplete | cannot run (sparse data) | |
+
+**The method in five lines** (Section 3). Batches in permutation order. `g_t`: minibatch gradient during the first
+pass, while the table of residuals is filled (no pass is spent before the first update), then the table estimator
+with the correction weighted by `1 - pos/n` (the fraction of the pass that is left; derived in Section 4.1).
+`m_t`: Adam's, `beta1 = 0.9`. `V_t`: one `d x d` matrix per class, an exponential average of the class block of the
+Fisher matrix, `(1/b) sum_i 2 p_ik (1 - p_ik) x_i x_i^T`, computed on a subset of the updates from rows drawn from
+the table (an upper bound of the Hessian, proved in Section 4.2; exact for K = 2), plus a scalar second moment of
+the estimator in the basis where `V = I`. Step: `(A^k + delta_k I)^-1` on row k (**exponent 1**), times Adam's ratio
+`min(1, <mhat, P mhat>/shat)` and a trust factor, with a harmonic step restarted at each pass.
+
+**What survives of Adam** (Section 3.3): the first moment, and the form "exponential average of a second moment,
+then divide". Not the statistic (Fisher blocks, not squared gradients), not the shape, not the exponent, not the
+estimator after the first pass. It is as much a stochastic Newton method on a table estimator as an Adam.
+
+**What must be read with the count** (Sections 5.1, 6, 8): the datasets are development data and the count was the
+objective; the method fails on shuttle, w8a and sensorless, where it is worse than its first variant and, on w8a,
+than `table_adam` (group "published" of the harness, 98.5 with 6/10 seeds); it is slower in seconds than the method
+it beats on 5 of the 8 datasets (and on mnist, where it takes 52 s against 115 s for the method it beats,
+`table_adam` needs 3.9 s for its 22 passes); its default rule is not usable on protein and connect4;
+one of its components (rows of V drawn from the table) costs a pass on seismic and is kept for mushrooms only; with
+Adam's exponent 1/2 on the same matrix, phishing and ijcnn1 lose at most 2.65 passes and seismic none (mushrooms
+loses 4.4 to 7.7): on three of the four datasets of the ladder the exponent 1 is not where the gain comes from.
+
+**Checks** (Section 10): the engine with its default switches is plain Adam bit for bit (difference 0 against
+`adam.py`); the method's code path agrees to 7e-15 (K = 3) and 2e-13 (K = 2) with an independent implementation
+written from Section 3.1.
 
 ## 1. Hypothesis and first reading of the stored results (19:32 to 20:00)
 
@@ -90,4 +134,467 @@ unstable on seed 0 (bursts after the gap has reached `4e-6`).
 `rho = 0.124`, seeds 0 to 3: 10.0+1.64, 11.0+1.78, 11.0+1.78, 12.0+1.93 (target 18.5); with the rows of the current
 batch instead: two of the four seeds do not reach. phishing 6.5 to 9.0 (+0.6 to 0.7).
 
-**First registered sweep (20:20)**: `table_adam_fisher` as of V9, tuned `(rho, lr)`, six datasets. Results: Section 5.
+**First registered sweep (20:20 to 20:35)**: `table_adam_fisher` as of V9, tuned `(rho, lr)`, ten datasets (the
+mnist job was cancelled by me after 49 minutes without a result, to free its slot for the final file). Count printed
+by `dev_score.py`: 6 of 14 (mushrooms 11.64, phishing 7.08, codrna 2.059, ijcnn1 2.575, protein 11.02, connect4
+6.159); seismic 16.14 against 10; shuttle, w8a, sensorless not reached. Full table: Section 5.2.
+
+**V10, one matrix per class (20:35).** Reading of the seismic record: the selected `lr` is 2.8 and the gain per
+pass a factor 4. The largest-eigenvalue weight gives all classes the same matrix. Replaced, for K > 2, by K matrices
+with the weights `2 p_ik (1 - p_ik)` (class-diagonal blocks of the Fisher matrix, doubled: an upper bound, proved in
+Section 4.2), each with its own damping `lam + rho trace(A^k)/d`, each fed after the first pass by `b` rows drawn
+from the table in proportion to its own weights. seismic, seed 0, `rho = 0.0155`: 10.0+0.30 at `lr` 0.7, 1.0 and
+1.4 (V9: 15 to 16). shuttle and sensorless, seed 0: unstable for `rho <= 1` (gap between 1e-2 and 4e-2 on shuttle
+after 27 passes, 0.1 to 0.3 on sensorless), no better than V9 at `rho = 8`.
+
+**V11, the first-order correction of V7 dropped, the step restarted at each pass (20:40 to 20:48).** seismic, seed
+0, class blocks, `rho = 0.0155`, `lr = 1`: with the correction 10.0+0.30; **without it 6.5+0.23**, the gap being 5 to
+50 times lower in the middle of a pass than at its end; with `lr_t = lr/(1 + s/(c n/b))`, `s` = updates made in the
+current pass, and no correction: `c = 0.05`: 6.5+0.23, **`c = 0.2`: 5.5+0.21**, `c = 0.5`: 5.5+0.21, and the gap
+decreases at every half pass; with the correction the restart changes nothing (10 to 11). connect4, seeds 0 and 1,
+`rho = 1`, `lr = 0.35`: V9 6.5+0.17 and 5.5+0.15; blocks, restart 0.2, no correction 5.5+0.41 on both seeds;
+without restart and without correction 14.0+0.88 on both. Binary datasets, V9 configuration against "restart 0.2,
+no correction" (seeds 0, 1): mushrooms 10.0+1.64 and 11.0+1.78 against 9.0+1.50 twice; phishing 7.5+0.63 and
+8.0+0.66 against 7.5+0.63 and 9.0+0.73; codrna 2.0+0.06 twice against 2.5+0.06 twice; ijcnn1 2.0+0.07 and 2.5+0.07
+against 2.5+0.07 twice. Decision: the correction is dropped everywhere (one estimator for all K; it costs half a
+pass on codrna), `c = 0.2`. Status: numerical, two seeds; the values 0.05, 0.1, 0.2, 0.5 of `c` were compared on
+these datasets.
+
+**V12, a cap on the rows spent on V (21:00 to 21:10).** With K matrices the memory rule "10 d rows per matrix,
+spanning one pass" costs `10 K d / n` matrix passes per pass: 10.48 matrix passes for 17 passes on protein (seed 0)
+and 1.3 per pass on mnist. Rule changed to `R = min(10 d, 0.1 n / (number of matrices))` rows per matrix.
+protein, seed 0: 9.0+1.35 (`rho = 0.002`, `lr = 0.7`); mushrooms, seeds 0 and 1: 9.0+1.15 twice;
+**mnist, seed 0: 8.0+1.33 at `rho = 0.124`, `lr = 0.7`** and 10.0+1.52 at `rho = 1` (target 14), 133 s and 163 s
+of loop on the shared machine (the ten 784 x 784 inverses per update of V and the ten 784 x 784 products per
+step). Only the value 0.1 was tried.
+
+**Tried on the three datasets that are not reached (20:50 to 21:02), without success.** w8a (K = 2, 300 binary
+features, many of them rare), `rho = 0.124`, `lr = 0.7`, seed 0, 12 to 14 passes: memory of V of `10 d`, `40 d`,
+`160 d` rows: gap 2.1e-2, 1.2e-2, 1.5e-2 (the noise of V is not the cause); restart with `c = 0.02`: 3.8e-3;
+`rho = 1` with `c = 0.02`: 8.5e-4; trust radius `tau = 0.1`: no gain (1.2e-3 to 1.4e-2). shuttle (K = 7, d = 9),
+seed 0, 30 passes, class blocks with restart: 1.2e-1 (`rho` 0.124), 3.6e-3 (1), 2.0e-2 and 3.5e-3 (8); one matrix:
+1.6e-3 and 2.8e-3. The note `v2_diag_winners.md` (read at 21:20; its finding 2) gives a reason that fits: in the
+metric of the exact Hessian the largest per-sample curvature is 332 (shuttle), 376 (w8a), 458 (sensorless) times the
+mean at b = 128, against 2.9 to 92 on the datasets this method reaches; uniform batches in a Newton metric are then
+unstable unless the damping is large, which is what the tuning selects here (`rho` 3.6 to 10). Its remedy, batches
+drawn in proportion to the per-sample curvature in the metric, was **not implemented** (it changes the sampling law
+and the permutation estimator of Section 4.1; not enough time to re-run the suite).
+
+**Final registered sweep (21:11 to 21:21)**: `table_adam_fisher` as of V12, eleven datasets. Results: Section 5.1.
+
+## 3. The method as proposed: `table_adam_fisher` (engine `_amat.py`)
+
+One method file (`table_adam_fisher.py`, role "candidate") and one engine file (`_amat.py`), copies in
+`adam/dev2/design_adam_matrix/`. No branch on the dataset name; the only branch on the problem is "K = 2: one
+matrix, K > 2: K matrices" (for K = 2 the K matrices are equal). Data are read through `prob.residuals`,
+`prob.backproject`, `prob.probabilities` (no feature access) and `prob.weighted_gram` only.
+
+### 3.1 The three recurrences
+
+`W` is `K x d`, `W_0 = 0`; batches of `b = 128` rows in a fresh permutation of the rows at each pass (`order: rr`);
+`pos` = number of rows already visited in the current pass; `R` = table of the `n x K` residuals, `Gbar = R^T X / n`.
+
+1. **`g_t`.** First pass (the table is being filled): `g_t` = minibatch gradient of F (Adam's). Afterwards
+   `g_t = Gbar + lam W_t + (1 - pos/n) (cur - old)^T X_B / |B|`, then the table is updated
+   (`Gbar += (cur - old)^T X_B / n`, `R[B] = cur`). No pass is spent before the first update.
+2. **`m_t = beta1 m_{t-1} + (1 - beta1) g_t`**, `beta1 = 0.9`, bias-corrected (`mhat_t`). Unchanged from Adam.
+3. **`V_t`** = K matrices `A_t^k` of size `d x d` (one matrix for K = 2) and a scalar `s_t`.
+   - `A_t^k = beta2 A_{t-1}^k + (1 - beta2) S_t^k` on the updates where `S_t` is computed, `A_t^k = A_{t-1}^k`
+     otherwise. `S_t^k = (1/b) sum_i 2 p_ik (1 - p_ik) x_i x_i^T`. In the first pass the sum is over the current
+     batch; afterwards over `b` rows drawn with replacement from the table in proportion to `p_ik (1 - p_ik)`
+     (probabilities at the table's points, read from `R` without access to the features), times the mean weight,
+     which is unbiased for `(1/n) sum_i 2 p_ik (1 - p_ik) x_i x_i^T`. For K = 2: one matrix, weight
+     `1 - |p_i|^2 = 2 p (1 - p)`, which is the Hessian of the data term on the gauge subspace.
+   - `A_0^k` = the same statistic at `W_0` (`p = 1/K`) on `min(n, 10 d)` rows drawn without replacement; no bias
+     correction of `A`.
+   - Memory: `R_V = min(10 d, 0.1 n / (number of matrices))` rows per matrix; `beta2 = max(0.5, 1 - b/R_V)`;
+     `S_t` is computed at update 1; after a computation at update t the next one is at update
+     `min(ceil(1.2 t), t - 1 + c) + 1`, `c = min(round(n/(2b)), round(n/R_V))` (geometric spacing, then every c
+     updates), so that the memory spans about one pass.
+   - `s_t = 0.9 s_{t-1} + 0.1 <g_t, P_t g_t>`, bias-corrected (`shat_t`): the second moment of the estimator in the
+     basis where `V = I`, one number.
+4. **Step.** `P_t` acts row by row: row k of `M P_t` is `M_k (A_t^k + delta_k I)^-1`,
+   `delta_k = lam + rho trace(A_t^k)/d`. **Exponent 1, not 1/2.**
+   `W_{t+1} = W_t - lr_t * min(1, <mhat_t, P_t mhat_t>/shat_t) / sqrt(1 + shat_t/tau^2) * (mhat_t P_t)`, projected
+   on the gauge subspace (`1^T S = 0`); `tau = 1`.
+   `lr_t = 1/(1 + t/8)` in the first pass (t = updates made), and afterwards `lr / (1 + 5 s b/n)`, `s` = updates
+   made in the current pass (from `lr` to `lr/6` over a pass, restarted at each pass). The last block of a pass
+   (fewer than b rows) has its step multiplied by rows/b.
+
+Tuned (two): `rho`, box centred on 0.35 with ratio 8 (coarse values 0.0155, 0.124, 0.99, 7.92), and `lr`, centred
+on 0.7 with ratio 2 (0.35, 0.7, 1.4); registered procedure otherwise (refinement, one extension, seeds 0 and 1, then
+seeds 10 to 19). Default rule: `rho = 0.125`, `lr = 0.5` (one pair for every dataset).
+
+### 3.2 What is charged, memory, determinism
+
+- Passes: `prob.residuals` on each batch (b per update). No full pass is ever charged (no initial fill; the table
+  mean is recomputed from the table every 10 passes by `prob.full_backproject`, not charged, as in `core.saga_run`).
+- Matrix passes: `prob.weighted_gram` only: `min(n, 10 d)/n` for `A_0`, then `b/n` per matrix and per computed
+  `S_t` (K calls for K > 2). Medians over the ten seeds at the `1e-6` checkpoint (final cells): codrna 0.062,
+  ijcnn1 0.074, seismic 0.19, connect4 0.41, phishing 0.57, protein 1.22, mushrooms 1.30, mnist 1.33 matrix passes
+  (the column "matrix" of `dev_score.py` is not this median: it prints 1.745 for mushrooms, the largest of the
+  ten seeds).
+- Seconds not charged in passes: one Cholesky inverse of size d per matrix and per computed `S_t`, one product
+  `K x d` by `d x d` (K of them for K > 2) per update.
+- Memory (floats, `rec.note_memory`, as stored in the cells): mushrooms 63 132, phishing 47 725, codrna 178 885,
+  ijcnn1 151 650, protein 1 199 280, seismic 259 737, connect4 347 463, shuttle 306 290, w8a 422 255, sensorless
+  704 081, mnist 14 776 488 (118 MB; the table `n K`, the K matrices and their K inverses, `2 K d^2`, when K > 2).
+- Deterministic given the seed: batches from `core.batches(prob, seed, b, "rr")`; rows of `A_0` from
+  `SeedSequence(seed).spawn(2)[1]`; table draws from `SeedSequence(seed).spawn(3)[2]`.
+
+### 3.3 Which of Adam's recurrences survive (rule 1b), plainly
+
+- `m_t`: survives unchanged (`beta1 = 0.9`, bias correction).
+- `g_t`: Adam's minibatch gradient in the first pass only; afterwards a table (SAGA-type) estimator.
+- `V_t`: it is still an exponential average (`beta2` between 0.5 and 0.957 on the eleven datasets, **not frozen**),
+  but (i) of a different statistic: the Fisher matrix of the model on sampled rows, not the square of `g_t`; for this loss it is
+  the (block-diagonal part of the) Hessian, so the method is a **stochastic Newton-type method with a table
+  estimator** as much as an Adam; (ii) of matrix shape; (iii) updated on a subset of the updates only.
+- Exponent: **1, not 1/2**. Adam's square root survives only in the scalar factor `1/sqrt(1 + shat/tau^2)`, and
+  Adam's ratio `mhat^2/vhat` in the scalar factor `min(1, <mhat, P mhat>/shat)`.
+- Step schedule: not Adam's constant step: harmonic in the first pass, harmonic restarted at each pass afterwards.
+
+### 3.4 Constants, and where each comes from
+
+All of them are the same on every dataset. **All were chosen or adjusted while looking at the stage A datasets**
+(development data); none was swept by the registered procedure.
+
+| constant | value | origin |
+|---|---|---|
+| `beta1` | 0.9 | Adam's default; 0.5 tried first (V1), 0.9 kept with the ratio (V5) |
+| rows in the memory of a matrix | `min(10 d, 0.1 n / #matrices)` | 20 d then 10 d on phishing (V7); the cap 0.1 n with protein and mnist in view (V12, one value tried) |
+| floor of `beta2` | 0.5 | not swept (reached when `10 d < 2 b`: codrna, ijcnn1, shuttle) |
+| spacing of the updates of V | ratio 1.2, at most half a pass, at most `n/R_V` updates | ratio and half pass not swept; `n/R_V` after phishing and mushrooms (V8) |
+| rows of `A_0` | `min(n, 10 d)` | V3 (mushrooms diverged without it); not swept |
+| first pass | `lr_t = 1/(1 + t/8)` | chosen at V1, not swept |
+| restart | `lr/(1 + 5 s b/n)` | `c` in {0.05, 0.1, 0.2, 0.5} compared on seismic and the four binary datasets (V11) |
+| `tau` | 1 | not swept; 0.1 tried on w8a without gain |
+| memory of `s_t` | 0.9 | not swept |
+| boxes | `rho`: 0.35, ratio 8; `lr`: 0.7, ratio 2 | set after the first runs on codrna, ijcnn1, phishing, connect4 |
+| default rule | `rho = 0.125`, `lr = 0.5` | set at V9 from mushrooms and phishing; not revisited |
+
+## 4. Derivations
+
+### 4.1 The weight of the table correction in a permutation pass (derived)
+
+Let `c_i` be the gradient of sample i at `W_t` and `o_i` its table entry. In a permutation pass, given the past,
+the batch B is uniform over the set U of the `n - pos` rows not yet visited. SAGA's estimator
+`(1/n) sum_i o_i + (1/b) sum_{i in B} (c_i - o_i)` has conditional mean
+`(1/n) sum_i o_i + (1/(n - pos)) sum_{i in U} (c_i - o_i)`: the correction of the rows of U is counted
+`n/(n - pos)` times, and the visited rows are not corrected. With the weight `(n - pos)/n` on the correction, the
+conditional mean is `(1/n) [sum_{i visited} o_i + sum_{i in U} c_i]`: the full gradient, up to the staleness of
+the rows visited *in this pass*, `(1/n) sum_{i visited} (o_i - c_i)`, whose norm is at most
+`(pos/n) L max_s |W_t - W_s|` over the iterates `W_s` of the current pass (L: smoothness of the samples).
+Status: derived (the computation above); that the over-count is the cause of the rise of the gap in the second half
+of a pass with the weight 1 is numerical (V6: codrna 4.5 to 2.5, ijcnn1 4.5 to 3.5; ablation in Section 6).
+Prior art: not searched (see Section 9); I do not claim the weight is new.
+
+The first-order correction of the visited rows by the second moment itself (V7, `taylor`) is in the engine and is
+**not** in the method: with K > 2 it removes the gain inside a pass (seismic 10.0 against 5.5, V11). Why it hurts
+there and helps on codrna is open.
+
+### 4.2 The class blocks bound the Fisher matrix (proved)
+
+For p in the simplex let `M = diag(p) - p p^T` and `D = diag(p_k (1 - p_k))`. The matrix `2D - M` is symmetric, its
+diagonal entries are `p_k (1 - p_k) >= 0` and its off-diagonal entries are `p_k p_l >= 0`; the sum of the
+off-diagonal entries of row k is `p_k (1 - p_k)`, its diagonal entry. A symmetric diagonally dominant matrix with a
+nonnegative diagonal is positive semidefinite, so `M <= 2D`, and the Fisher matrix
+`(1/n) sum_i M_i (x) x_i x_i^T` is at most the block-diagonal matrix of the `A^k`. For K = 2 and `v = (u, -u)`:
+`v^T M v = 4 p (1 - p) u^2 = v^T (2D) v`: equality on the gauge subspace. For K > 2 the bound is not tight (at
+`p = 1/K` the ratio on the gauge subspace is `K / (2 (K - 1))`). The note `v2_diag_winners.md` (finding 5) measures
+at the optimum an effective condition number of 1.0 to 2.0 with class blocks for K <= 3, 130 on shuttle and 238 on
+sensorless (its computation, not mine).
+
+### 4.3 Why a step restarted at each pass (heuristic)
+
+After the first pass, the noise of `g_t` comes from the terms `c_i - o_i` of rows not yet visited, whose table
+entries date from the previous pass: its size is set by the error of the previous pass, not by the current error.
+With a constant step the iterate sits at a floor proportional to that noise for the whole pass (the staircase of V1:
+flat inside a pass, one drop per pass); a step that decreases inside the pass averages the noise, and the next pass
+starts with a better table and again a large step. Status: heuristic; numerical support on seismic (5.5 against 6.5,
+seed 0) and connect4 (5.5 and 5.5 against 14 and 14 without the first-order correction), ablation in Section 6.
+
+## 5. Results of the registered procedure (development results, A4.2)
+
+Procedure: `python3 adam/bench/drive.py submit --stage A --methods table_adam_fisher --skip news20 --only <datasets>`
+from the private copy (jobs 1980 to 1985, 1991 to 1994, 2020; 8 cores, 16 for mnist), i.e. `run.py tune`: coarse
+grid 4 x 3, refinement, one extension, tuning seeds 0 and 1, then the ten reporting seeds 10 to 19; then
+`python3 adam/tools/dev_score.py --methods table_adam_fisher`. Scaled track, `lam = 1/n` ("main"), `b = 128`, gap
+`1e-6`; "better" = median of passes + matrix passes strictly below the median passes of the best published method
+(whose own matrix passes are **not** added: the comparison is against me), reach = at least 6 of 10 seeds.
+
+### 5.1 Final file (V12), sweep of 21:11 to 21:21: the table printed by `dev_score.py`, verbatim
+
+```
+targets read from the stored results of the repository, lam main; development results (A4.2)
+== table_adam_fisher (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method 11.8 [9.036, 16.75] 10/10    (passes 11, matrix 1.745, loop s 0.1291)  better: YES | with study baselines 16 (saga_muon_rr): yes | 1e-9: 37.11 10/10 against 42 (lbfgs): yes | default track: 11.8 | {'rho': 0.16047570756081744, 'lr': 0.44097236746320556}
+  phishing    target 17.01 (sketchysaga_ssn)      method 7.08 [6.023, 8.138] 10/10    (passes 6.509, matrix 0.6289, loop s 0.06985)  better: YES | with study baselines 17 (cov32_srg): yes | 1e-9: 12.91 10/10 against 29.01 (sketchysaga_ssn): yes | default track: 9.726 | {'rho': 0.0025074329306377726, 'lr': 0.7}
+  codrna      target 4.501 (sketchysaga_nys)      method 2.562 [2.562, 2.562] 10/10   (passes 2.501, matrix 0.06154, loop s 0.103)  better: YES | with study baselines 4.501 (sketchysaga_nys): yes | 1e-9: 3.567 10/10 against 7.502 (sketchysaga_ssn): yes | default track: 5.575 | {'rho': 0.00018636606759416023, 'lr': 0.27779518409443493} EDGE of the box
+  shuttle     target 75 (nus_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 28.5 (cov32_nus_m2): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'rho': 10.270445283892316, 'lr': 0.27779518409443493}
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 2.575 [2.575, 3.581] 10/10   (passes 2.502, matrix 0.07866, loop s 0.08916)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 4.586 10/10 against 10 (sketchysaga_ssn): yes | default track: 3.078 | {'rho': 0.001933495104806966, 'lr': 0.35}
+  protein     target 47 (cov_saga)                method 8.72 [8.151, 10.35] 10/10    (passes 7.504, matrix 1.346, loop s 1.492)  better: YES | with study baselines 47 (cov_saga): yes | 1e-9: 12.56 10/10 against - (None): yes | default track: 77.45 | {'rho': 0.00018636606759416023, 'lr': 0.35}
+  w8a         target 98.5 (table_adam)            method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 98.5 (table_adam): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'rho': 3.6311507530228266, 'lr': 0.22048618373160278}
+  seismic     target 10 (sketchysaga_ssn)         method 4.692 [4.692, 5.711] 10/10   (passes 4.5, matrix 0.211, loop s 0.4835)  better: YES | with study baselines 10 (sketchysaga_ssn): yes | 1e-9: 7.75 10/10 against 16 (sketchysaga_ssn): yes | default track: 9.279 | {'rho': 0.033735861805798704, 'lr': 1.7638894698528222}
+  connect4    target 10 (cov_saga)                method 5.911 [4.854, 10.66] 10/10   (passes 5.5, matrix 0.661, loop s 0.6627)  better: YES | with study baselines 9 (cov32_srg): yes | 1e-9: 13.83 10/10 against 15.5 (cov_saga): yes | default track: not reached | {'rho': 0.7633554128656803, 'lr': 0.44097236746320556}
+  sensorless  target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'rho': 7.919595949289333, 'lr': 0.175}
+  rcv1        target 9.003 (sketchysaga_nys)      method: not run
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method 9.325 [8.762, 9.325] 10/10   (passes 8, matrix 1.325, loop s 52.12)  better: YES | with study baselines 14 (sketchysaga_ssn): yes | 1e-9: 14.81 10/10 against 22.5 (sketchysaga_ssn): yes | default track: 10.41 | {'rho': 0.26988689444638964, 'lr': 0.7}
+  BETTER THAN THE BEST PUBLISHED METHOD ON 8 OF 14 DATASETS (11 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 8. At 1e-9: 8. Default track against the tuned published best: 5.
+```
+
+**Count: 8 of 14** (mushrooms, phishing, codrna, ijcnn1, protein, seismic, connect4, mnist), all with 10/10 seeds.
+Not reached (0/10): shuttle, w8a, sensorless. Not run: rcv1, realsim, news20 (sparse: the method needs
+`prob.weighted_gram` and dense `d x d` matrices, it cannot run there; they count as "not better").
+Status: numerical, ten reporting seeds, registered tuning; **development results**: the method was designed on
+these datasets, the constants of Section 3.4 were adjusted on them, and two sweeps of this procedure were read
+before the last one (V9: six datasets, then four). No claim follows without fresh datasets (A4.2).
+
+Readings that go against the method, from the same table and the stored cells:
+- **Other targets.** The note `v2_diag_winners.md` (finding 1) reports that exact Newton with a line search, run by
+  the registered procedure, takes 33 (protein) and 25 (w8a) passes + matrix passes: by the count of Amendment 5
+  (A5.3) the figure to beat on protein is then 33, not 47 (8.72 is below both), and w8a stays lost. Round one's
+  `wcs_polar_strat` (not a published method) has 8.5 on mushrooms (stored table, matrix passes not added): this
+  method is **behind round one on mushrooms** (11.8) and ahead of it on mnist (9.325 against 10.0).
+- **Spread.** mushrooms `[9.036, 16.75]` and connect4 `[4.854, 10.66]` (the brackets printed by `dev_score.py`): on
+  connect4 one seed of ten (seed 12: 10.0+0.66) is above the target 10.
+- **Default track** (`rho = 0.125`, `lr = 0.5`, no tuning): below the tuned published best on 5 datasets (mushrooms
+  11.8, phishing 9.726, ijcnn1 3.078, seismic 9.279, mnist 10.41); codrna 5.575 (target 4.501), protein 77.45,
+  connect4 not reached. The method needs its tuning of `rho`: the selected values go from 1.9e-4 (codrna, protein)
+  to 0.76 (connect4), and on codrna the selected `rho` is at the edge of the tried values after the one extension.
+- **Seconds** (rule 8; median loop seconds at the `1e-6` checkpoint over the ten seeds, `python3 work/stored.py`;
+  the target's cells were run on other days and other nodes, so this is an indication, not a timing protocol):
+  mushrooms 0.128 s against 0.077 s (`saga_muon`); phishing 0.070 against 0.076 (`sketchysaga_ssn`); codrna 0.103
+  against 0.065 (`sketchysaga_nys`); ijcnn1 0.089 against 0.070 (`sketchysaga_ssn`); protein 1.48 against 2.0
+  (`cov_saga`, 7/10); seismic 0.465 against 0.371 (`sketchysaga_ssn`); connect4 0.654 against 0.632 (`cov_saga`);
+  mnist 49 (52.12 as printed by `dev_score.py`) against 115 (`sketchysaga_ssn`; `cov_saga` reaches in 10.5 s and
+  19.5 passes, `table_adam` in 3.9 s and 22 passes). **In seconds the method is slower than the method it beats in
+  passes on 5 of the 8 datasets** (mushrooms, codrna, ijcnn1, seismic, connect4), and on mnist it is 12 to 13 times
+  slower than `table_adam`.
+- **The three failures are worse than with V9**: final gaps of the ten seeds, V12 against V9: w8a 3.6e-5 to
+  1.3e-4 against 4.2e-6 to 1.1e-5; shuttle 1.9e-3 to 1.1e-2 against 2.9e-4 to 1.8e-3; sensorless 6.3e-3 to 1.7e-2
+  against 1.9e-3 to 3.1e-3.
+
+### 5.2 First variant (V9: one matrix with largest-eigenvalue weights, first-order correction, constant step), sweeps of 20:20 and 20:23, for the record
+
+Same procedure, the method file as it was then (kept as `adam/dev2/design_adam_matrix/v9/table_adam_fisher_v9.py`
+with its ten cells; with the final engine it runs through the same code path, the new switches being off, but the
+cells were produced by the engine of 20:20, which is not kept).
+
+```
+targets read from the stored results of the repository, lam main; development results (A4.2)
+== table_adam_fisher (tuned track, passes + matrix passes to 1e-6, median of ten seeds)
+  mushrooms   target 18.5 (saga_muon)             method 11.64 [11.64, 11.64] 10/10   (passes 10, matrix 1.642, loop s 0.2054)  better: YES | with study baselines 16 (saga_muon_rr): yes | 1e-9: 20.78 10/10 against 42 (lbfgs): yes | default track: 12.21 | {'rho': 1.2838056604865395, 'lr': 0.44097236746320556}
+  phishing    target 17.01 (sketchysaga_ssn)      method 7.08 [6.023, 7.08] 10/10     (passes 6.509, matrix 0.571, loop s 0.0714)  better: YES | with study baselines 17 (cov32_srg): yes | 1e-9: 9.726 10/10 against 29.01 (sketchysaga_ssn): yes | default track: 8.138 | {'rho': 0.02005946344510218, 'lr': 2.2223614727554795}
+  codrna      target 4.501 (sketchysaga_nys)      method 2.059 [2.059, 2.059] 10/10   (passes 2, matrix 0.05939, loop s 0.07952)  better: YES | with study baselines 4.501 (sketchysaga_nys): yes | 1e-9: 3.064 10/10 against 7.502 (sketchysaga_ssn): yes | default track: 4.571 | {'rho': 0.0025074329306377726, 'lr': 0.27779518409443493} EDGE of the box
+  shuttle     target 75 (nus_saga)                method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 28.5 (cov32_nus_m2): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'rho': 6.1068433029254425, 'lr': 1.7638894698528222}
+  ijcnn1      target 5.502 (sketchysaga_ssn)      method 2.575 [2.071, 3.076] 10/10   (passes 2.502, matrix 0.0761, loop s 0.09076)  better: YES | with study baselines 5.502 (sketchysaga_ssn): yes | 1e-9: 4.081 10/10 against 10 (sketchysaga_ssn): yes | default track: 2.575 | {'rho': 0.02005946344510218, 'lr': 0.7}
+  protein     target 47 (cov_saga)                method 11.02 [9.23, 12.22] 10/10    (passes 9, matrix 2.222, loop s 3.584)  better: YES | with study baselines 47 (cov_saga): yes | 1e-9: 14.62 10/10 against - (None): yes | default track: 45.83 | {'rho': 0.001933495104806966, 'lr': 0.7}
+  w8a         target 98.5 (table_adam)            method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines 98.5 (table_adam): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'rho': 10.270445283892316, 'lr': 0.5555903681888699}
+  seismic     target 10 (sketchysaga_ssn)         method 16.14 [14.13, 17.15] 10/10   (passes 16, matrix 0.1476, loop s 1.909)  better: no  | with study baselines 10 (sketchysaga_ssn): no | 1e-9: 26.2 10/10 against 16 (sketchysaga_ssn): no | default track: 24.19 | {'rho': 0.007092091314497708, 'lr': 2.8}
+  connect4    target 10 (cov_saga)                method 6.159 [5.14, 9.214] 10/10    (passes 6, matrix 0.2138, loop s 1.235)  better: YES | with study baselines 9 (cov32_srg): yes | 1e-9: 11.25 10/10 against 15.5 (cov_saga): yes | default track: not reached | {'rho': 0.7633554128656803, 'lr': 0.27779518409443493}
+  sensorless  target none reaches                 method not reached 0/10             (passes -, matrix 0, loop s -)  better: no  | with study baselines - (None): no | 1e-9: not reached 0/10 against - (None): no | default track: not reached | {'rho': 7.919595949289333, 'lr': 1.4}
+  rcv1        target 9.003 (sketchysaga_nys)      method: not run
+  realsim     target 8 (sketchysaga_nys)          method: not run
+  news20      target INCOMPLETE (17 published cells lack) method: not run
+  mnist       target 14 (sketchysaga_ssn)         method: not run
+  BETTER THAN THE BEST PUBLISHED METHOD ON 6 OF 14 DATASETS (10 run; goal at lam main: at least 8 of 14). Against published and study baselines together: 6. At 1e-9: 6. Default track against the tuned published best: 4.
+```
+
+Count 6 of 14. mnist: the job was cancelled after 49 minutes without a result.
+
+## 6. Ablation ladder from plain Adam
+
+Rule 1a asks for the path from plain Adam with one change per rung. It is given in two parts, because the first
+rungs do not share hyperparameters with the last ones (Adam's `lr` has another scale and no `rho`).
+
+### 6.1 From Adam to a table-fed Adam: stored registered cells (ten reporting seeds, read with `python3 work/stored.py <repository> adam table_adam table_adam_white`; passes + matrix passes to `1e-6`, median; a seed that does not reach counted as infinite)
+
+| dataset | `adam` (plain Adam) | `table_adam` (Adam fed by the table estimator, geometric cooldown) | `table_adam_white` (the same in a whitened basis) | `table_adam_fisher` V9 | `table_adam_fisher` final |
+|---|---|---|---|---|---|
+| mushrooms | not reached (0/10) | 26.51 | 30.01 | 11.64 | 11.8 |
+| phishing | not reached (0/10) | 56.01 | 45 | 7.08 | 7.08 |
+| codrna | not reached (0/10) | 12.5 | 12 | 2.059 | 2.562 |
+| ijcnn1 | not reached (0/10) | 10 | 11 | 2.575 | 2.575 |
+| protein | not reached (0/10) | not reached (0/10) | not reached (0/10) | 11.02 | 8.72 |
+| seismic | not reached (0/10) | 63.5 | 34 | 16.14 | 4.692 |
+| connect4 | not reached (0/10) | 18.5 | 12 | 6.159 | 5.911 |
+| mnist | not reached (0/10) | 22 | 18 | no result | 9.325 |
+| w8a | not reached (0/10) | 98.5 (6/10) | 101 (6/10) | not reached | not reached |
+| shuttle | not reached (0/10) | not reached | not reached | not reached | not reached |
+| sensorless | not reached (0/10) | not reached | not reached | not reached | not reached |
+
+`table_adam` (group "published" of the harness) and `table_adam_white` (study baseline) existed before this round
+(not mine). `table_adam` differs from Adam by the estimator, a geometric cooldown, `beta1 = beta2 = 0.7`, `eps = 0` and the gauge projection
+(its fixed options, read in the stored cell), so the first rung is not a single change. **w8a is reached by
+`table_adam` (6/10) and by no variant of mine**: on that dataset the changes made here lose.
+
+### 6.2 From the final method back, one switch at a time (tuning seeds 0 and 1; not the registered tuning)
+
+`bash adam/tools/calc.sh -t 5 python3 work/ladder.py DATASET BUDGET RHOS LRS [rungs]`: the final method with **one**
+switch put back; for each rung every `(rho, lr)` of the grid is run on seeds 0 and 1 and the configuration with the
+smallest mean of passes + matrix passes among those that reach `1e-6` on both seeds is printed. mushrooms and
+phishing: coarse grid of the registered box (4 x 3), budget 30 passes; ijcnn1: the same grid, 15 passes; seismic: `rho` in {0.0155,
+0.124}, `lr` in {0.7, 1.4}, 16 passes. Entries: the two seeds; in brackets the number of configurations that reach
+on both seeds. Outputs: `adam/dev2/design_adam_matrix/outputs/ladder_*.txt`. Status: numerical, two seeds, coarse
+grid: a difference of half a pass is within the grid of checkpoints.
+
+| one switch put back | mushrooms (K = 2) | phishing (K = 2) | ijcnn1 (K = 2) | seismic (K = 3) |
+|---|---|---|---|---|
+| none (final method) | 9.04, 10.15 [9/12] | 7.08, 7.08 [9/12] | 2.58, 2.58 [11/12] | 5.71, 5.71 [4/4] |
+| `g_t`: Adam's minibatch gradient (no table) | not run | none reaches | none reaches | none reaches |
+| `g_t`: table filled at `W_0` by one pass before the first update | 12.24, 10.04 [9/12] | 8.08, 8.61 [9/12] | 4.58, 4.58 [11/12] | 6.71, 6.71 [4/4] |
+| `g_t`: weight 1 of SAGA instead of `1 - pos/n` | 15.65, 14.54 [9/12] | 9.73, 9.73 [8/12] | 3.58, 4.59 [10/12] | 7.75, 7.75 [4/4] |
+| `g_t`: plus the first-order correction of V7 | 12.35, 12.35 [12/12] | 7.08, 8.14 [9/12] | 2.07, 2.58 [11/12] | 10.30, 9.28 [4/4] |
+| `m_t`: `beta1 = 0` | 13.45, 11.24 [2/12] | 7.61, 7.08 [6/12] | 3.58, 3.58 [11/12] | none reaches |
+| `V_t`: frozen at `V_0` (`beta2 = 1`) | not run | none reaches | 4.08, 4.59 [9/12] | none reaches |
+| `V_t`: one matrix, largest-eigenvalue weights (V9) | same method for K = 2 | same method | same method | 8.09, 8.09 [4/4] |
+| `V_t`: rows of the current batch instead of rows drawn from the table | 16.74, 12.35 [6/12] | 7.08, 7.08 [9/12] | 2.58, 2.58 [11/12] | **4.69, 4.69** [4/4] |
+| `V_t`: Adam's statistic `g_t^T g_t` (one matrix) | not run | none reaches | none reaches | none reaches |
+| `V_t`: Adam's diagonal shape (Fisher diagonal, exponent 1, `eps = 1e-8`, no `rho`) | not run | none reaches | none reaches | not run |
+| step: Adam's exponent 1/2 on the matrix (one matrix, no ratio) | 16.74, 14.54 [7/12] | 9.73, 7.61 [7/12] | 3.08, 2.58 [12/12] | 7.59, 7.59 [3/4] |
+| step: no ratio `<mhat, P mhat>/shat` | 16.74, 16.74 [1/12] | 7.08, 7.08 [7/12] | 3.58, 3.58 [12/12] | 10.30, 10.30 [1/4] |
+| step: no ratio and no trust factor (`tau = 0`) | not run | 7.08, 8.66 [7/12] | 3.58, 3.58 [12/12] | 11.32, 8.26 [1/4] |
+| step: constant `lr` after the first pass (no restart) | 12.35, 14.54 [4/12] | 8.14, 7.08 [10/12] | 2.58, 2.58 [12/12] | 6.73, 7.75 [4/4] |
+
+What the ladder says (numerical, within its limits):
+- **Necessary wherever run**: the table estimator (Adam's minibatch gradient never reaches `1e-6`) and the matrix
+  Fisher statistic (neither Adam's `g g^T` in matrix form nor a diagonal reaches); a V that is not frozen on
+  phishing and seismic (ijcnn1: 1.5 to 2 passes more).
+- **Worth up to 3 to 8 passes each** (differences seed by seed with the final method): no pass spent on filling
+  the table (-0.1 to 3.2), the permutation weight (1.0 to 6.6),
+  momentum (`beta1 = 0`: +0.3 on phishing in mean, +1.0 on ijcnn1, +1.1 to 4.4 on mushrooms with 2 of 12
+  configurations left, no reach on seismic), the ratio (0 on phishing, +1.0 on ijcnn1, +4.6 on seismic, +6.6 to 7.7
+  on mushrooms), the restart (0 to +1.1 on phishing, 0 on ijcnn1, +1.0 to 2.0 on seismic, +3.3 to 4.4 on
+  mushrooms), and on seismic the class blocks (2.4).
+- **Adam's exponent 1/2 on the same matrix** (that rung also drops the ratio, which the eigenbasis path does not
+  have, and keeps the trust factor): 0 to 2.65 passes more on phishing and ijcnn1, **4.4 to 7.7 more on mushrooms**;
+  on seismic, where it is run with one matrix, 7.59 against 8.09 for the exponent 1 with one matrix and 5.71 for the
+  final method. So the exponent 1 is not what the gain comes from on three of the four datasets; it is on mushrooms.
+- **Against the method as proposed**: drawing the rows of `S_t` from the table changes nothing on phishing and
+  ijcnn1 and **costs one pass on seismic** (5.71 against 4.69 with the rows of the batch). It is kept because of
+  mushrooms (+2.2 to 7.7 passes in the ladder, 6 of 12 configurations reach instead of 9): with the final method at its
+  selected configuration (`rho = 0.16`, `lr = 0.44`), seeds 0 to 3,
+  `python3 work/exp.py mushrooms 30 ...` gives 9.0+1.15, 9.0+1.15, 10.0+1.24, 8.0+1.04 with the table rows and
+  19.0+2.15, not reached (2.1e-3 after 30 passes), 20.0+2.25, 25.0+2.75 with the rows of the batch (connect4 and
+  protein at their selected configurations, seeds 0 and 1, passes: 6.0 and 5.5 against 5.5 and 5.5; 9.0 and 8.0
+  against 7.5 and 9.0). A rule that uses the table rows only where they are needed was not sought.
+- The first-order correction of V7 is half a pass better on one of the two seeds of ijcnn1, 0 to 1.1 worse on
+  phishing, 2.2 to 3.3 worse on mushrooms and 3.6 to 4.6 worse on seismic.
+
+## 7. What was tried and did not work (figures in the log of Section 2 unless given here)
+
+1. **Kronecker pair (A, C) with an accumulated class factor, K > 2** (V4): connect4 above gap 1 after 1.5 passes,
+   slow and noisy afterwards. Replaced by a fixed class side, then by class blocks.
+2. **V frozen (`beta2 = 1`)**: V4 (codrna 7.0 and not reached; ijcnn1 not reached in 10 passes) and Section 6
+   (phishing and seismic: no configuration of the grid reaches; ijcnn1 4.08 and 4.59 against 2.58).
+3. **Geometric cooldown after the first pass** (V2): freezes (phishing 3e-6 on one seed at `q = 0.5`).
+   **Harmonic cooldown over the whole run** (V5): the right half-life goes from 100 updates (codrna) to more than
+   1400 (phishing). A tuned pair (`rho`, half-life) with `lr = 1` was also tried and dropped (figures not kept).
+4. **A normalised step in a frozen covariance metric** (V3, the regime of round one): stalls at 2e-3 to 1e-2 on
+   mushrooms.
+5. **First-order correction of the visited rows by the second moment** (V7): half a pass better on codrna (2.0
+   against 2.5), but with K > 2 it removes the gain inside a pass: seismic 10.0+0.30 against 5.5+0.21 (seed 0, V11)
+   and, by the registered procedure with one matrix, 16.14 (V9) against 4.692 (final; the two differ by three
+   changes). Dropped; the reason is open.
+6. **One matrix for all classes with largest-eigenvalue weights** (V9): seismic 16.14 by the registered procedure;
+   on the tuning seeds, final method with this one change: 8.09 and 8.09 against 5.71 and 5.71 (Section 6).
+   **Adam's own statistic** (`g_t^T g_t` in matrix form) and **Adam's diagonal shape**: no configuration reaches on
+   phishing, ijcnn1 (and seismic for the first) (Section 6).
+7. **shuttle, w8a, sensorless: not reached by any variant.** Class blocks unstable for `rho <= 1` on shuttle and
+   sensorless; on w8a a memory of V of 10 d, 40 d, 160 d rows (2.1e-2, 1.2e-2, 1.5e-2 after 12 passes), a restart
+   with `c = 0.02` (3.8e-3 after 14 passes), `tau = 0.1` (1.2e-3 to 1.4e-2). The registered tuning ends on a large
+   damping (`rho` 3.6 to 10) where the method is a slow first-order table method; the final variant is worse there
+   than V9 (Section 5.1, last item). Sampling in proportion to the per-sample curvature in the metric, which the
+   diagnosis of `v2_diag_winners.md` designates, was not implemented.
+8. **An estimator using only the rows visited in the current pass** (SAG on the prefix of the pass): rejected on
+   paper (it has no correction term at the start of a pass, where the step is largest), not run.
+
+## 8. Risks
+
+1. **Development results only.** Twelve variants, about fifteen constants (Section 3.4) and two boxes were set on
+   the eleven dense datasets of stage A, and two registered sweeps were read before the last. The count 8 of 14 is
+   the objective that was optimised. Fresh datasets are needed for any claim (A4.2).
+2. **Is it Adam?** The first moment is Adam's. The second moment is an exponential average, but of the Fisher
+   (Hessian) blocks, with exponent 1: the step is a damped stochastic Newton step on a table estimator, with Adam's
+   momentum, a scalar Adam ratio and a restarted step. A reader may class it with SketchySAGA (Newton-type
+   preconditioner, table estimator, no fill pass) rather than with Adam; the differences from SketchySAGA as run
+   here (`sketchysaga_ssn.py`, read): the metric is an exponential average updated inside the pass from the table
+   instead of one batch Hessian per pass, class blocks instead of the full `K d x K d` matrix, momentum, the
+   permutation weight, the restart, the ratio and the trust factor. With Adam's exponent 1/2 on the same matrix
+   (tuning seeds, Section 6) the method still works on phishing, ijcnn1 and seismic and loses 4.4 to 7.7 passes on
+   mushrooms.
+3. **Seconds.** Slower than the method beaten on 5 of the 8 datasets, and 52 s on mnist (Section 5.1): K inverses of
+   size d per update of V and K products `d x d` per step; memory `2 K d^2` floats besides the table. It does not
+   scale to large `K d^2` and cannot run on sparse data (3 of the 14 datasets are lost by construction, so the
+   count cannot exceed 11).
+4. **It fails on 3 of the 11 dense datasets** (shuttle, w8a, sensorless). A published method reaches two of them
+   (shuttle: `nus_saga` 75; w8a: `table_adam` 98.5 with 6/10 seeds), and exact Newton reaches w8a in 25 (run of
+   another agent, `v2_diag_winners.md`).
+5. **Tuning.** `rho` is selected over four decades (1.9e-4 to 0.76); the default rule is far from the tuned value
+   on codrna, protein and connect4 (5.575, 77.45, not reached). On codrna the selected `rho` is at the edge of the
+   tried values.
+6. **Margins.** connect4: one seed of ten above the target; mushrooms: 9.0 to 16.75 for a target of 18.5, and
+   round one's method is better there (8.5).
+7. **Accounting.** A matrix pass is charged per call of `prob.weighted_gram` in proportion to the rows; K calls are
+   charged K times. The recomputation of the table mean every 10 passes is not charged (as in `core.saga_run`); the
+   median run reaches `1e-6` before pass 10 except on mushrooms (10.5 passes); it enters the `1e-9` figures of
+   mushrooms, phishing, protein, connect4 and mnist.
+8. **Prior art not searched.** The permutation weight of Section 4.1, sampling the rows of the curvature from the
+   table in proportion to their weight, and the step restarted at each pass may all exist; no source was opened for
+   them tonight. Nothing here is claimed as new beyond "not in the files of this repository that I read".
+
+## 9. What was not checked
+
+- Fresh datasets; other `lam`, other `b`; stage B; the gap `1e-9` beyond what `dev_score.py` prints (8 of 14 there
+  too); a timing protocol (the seconds above come from different nodes and days).
+- rcv1, realsim, news20: the method cannot run (dense `d x d` matrices).
+- The ladder of Section 6.2 is on the tuning seeds with a coarse grid only (no refinement), on mushrooms, phishing,
+  ijcnn1 and seismic (a 2 x 2 grid there; one rung not run on seismic, five on mushrooms); Section 6.1 comes from stored
+  registered cells. V9 on mnist was never obtained.
+- The check against an independent implementation (Section 10) covers the first 1.4 passes on seismic and 3 passes
+  on phishing, two seeds each; not K > 3, not `d` of the size of mnist, not the recomputation of the table mean at
+  pass 10.
+- `check_fast.py` (carried first moment against the eigenbasis form) was run on an early engine only, before
+  the switches `snr`, `permw`, `tabw`, `restart`, `share` and the class blocks existed; `check_blocks.py` replaces
+  it for the path of the method.
+- Determinism: two runs with the same seed in one process give the same iterate bit for bit (seismic 1847 updates,
+  phishing 434 updates, seed 3; 21:49); not checked across machines or BLAS builds.
+- Prior art (Section 8.8). The reason why the first-order correction hurts for K > 2 (Section 4.1).
+- Sensitivity to the constants of Section 3.4 other than the values quoted in the log.
+
+## 10. Checks, files, commands
+
+### 10.1 Checks run on the final engine (status: numerical)
+
+- **Rule 1a, plain Adam.** `bash adam/tools/calc.sh -t 3 python3 work/check_adam.py mushrooms 3` (21:10, after the
+  last change of the engine): the engine with its DEFAULTS (`est: minibatch`, `order: iid`, `shape: diag`,
+  `stat: grad2`, `expo: 0.5`, `beta1: 0.9`, `beta2: 0.999`, `bias: True`, `eps: 1e-8`, `sched: harmonic`,
+  `gauge: False`, every other switch off) against `adam/bench/methods/adam.py`, 190 updates, `lr = 1e-3` and `0.05`,
+  seeds 0 and 1: largest entrywise difference of the final iterates **0.000e+00** in the four runs, final gaps
+  equal (0.245838, 0.246386, 0.00137444, 0.00148103). At 19:50 the same check over 317 updates gave 0.
+- **The method against an independent implementation of Section 3.1** (`work/check_blocks.py`, 21:26: a direct
+  loop written from the description, one linear solve per class and per update, no Cholesky inverse, no carried
+  whitened moment). `python3 work/check_blocks.py seismic 1.4 0.0337 1.76` (K = 3): 862 updates of which 246 after
+  the table is complete, 26 updates of V, seeds 0 and 1: largest `|W_engine - W_reference|` = **4.2e-15 and
+  6.1e-15** (largest `|W|` about 4). `python3 work/check_blocks.py phishing 3 0.0025 0.7` (K = 2): 260 updates, 173
+  after the table is complete, 25 updates of V: **1.6e-13 and 4.7e-14**. So the code path of the method is the
+  algorithm of Section 3.1, to rounding, on these runs.
+- One run of the final file through the harness: `python3 adam/bench/run.py one --dataset seismic --method
+  table_adam_fisher --cfg '{"rho":0.0155,"lr":1.0}' --seed 0`: `1e-6` at 5.5 passes, `1e-9` at 7.5.
+
+### 10.2 Files (all under `adam/dev2/design_adam_matrix/`; in the private copy the two method files are in `adam/bench/methods/` and the scripts in `work/`)
+
+- `table_adam_fisher.py`: the method file (role "candidate"). `_amat.py`: its engine (the one new engine file).
+- `check_adam.py`, `check_blocks.py`, `check_fast.py`: the checks above (the last one on an earlier engine).
+- `exp.py` (quick runs), `ladder.py` (Section 6), `curves.py`, `tuning.py`, `stored.py` (read stored cells).
+- `cells/<dataset>.json`: the eleven result cells of the final sweep (the field `node` blanked);
+  `outputs/dev_score_final.txt`: the table of Section 5.1; `outputs/ladder_*.txt`: Section 6; `outputs/*_1.txt`,
+  `*_2.txt`: the development runs on w8a, shuttle, mnist, protein quoted in Section 2.
+- `v9/`: the method file of the first variant, its ten cells and its table (Section 5.2).
+
+Nothing else in the repository was written by this agent; no file under `adam/bench/`, `adam/results/`,
+`adam/tools/` or `paper/adam/process/` of the repository was touched, and no git command that changes anything was
+run. In the private copy the frozen files (`core.py`, `run.py`, `_wcs.py`, the 37 method files) are unchanged.

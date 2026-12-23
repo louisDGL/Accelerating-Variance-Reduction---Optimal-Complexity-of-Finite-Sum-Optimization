@@ -1,0 +1,16 @@
+Held-out seeds 2 to 9, proposed method adam_curv_psi at the lr selected by the registered tune (tuning seeds 0 and 1).
+Lines printed by four commands of the form
+  bash adam/tools/calc.sh -t 8 python3 work/fresh_seeds.py adam_curv_psi <datasets>
+on 23 Dec 2026 between 21:43 and 21:52 (copied from the terminal). Kind: one run per seed, not the registered procedure.
+Sum = passes + matrix passes at the first checkpoint at or below a relative gap of 1e-6, budget 100 passes.
+
+codrna     lr 0.04585 seeds 2 to 9: reach 8/8 | median of the sum 2.72 | sums per seed: 2.72 2.721 2.72 2.721 2.72 2.72 2.72 2.721
+phishing   lr 0.0917 seeds 2 to 9: reach 8/8 | median of the sum 8.544 | sums per seed: 7.369 7.959 7.963 9.134 9.135 8.546 8.543 8.556
+mushrooms  lr 0.6169 seeds 2 to 9: reach 8/8 | median of the sum 9.554 | sums per seed: 12.4 9.561 9.551 8.841 9.961 8.855 9.519 9.556
+ijcnn1     lr 0.05453 seeds 2 to 9: reach 8/8 | median of the sum 2.763 | sums per seed: 2.763 3.283 3.282 2.762 2.763 2.763 3.281 2.763
+seismic    lr 0.1091 seeds 2 to 9: reach 8/8 | median of the sum 5.591 | sums per seed: 5.592 5.593 5.591 5.102 5.102 5.591 5.591 5.591
+connect4   lr 0.02293 seeds 2 to 9: reach 8/8 | median of the sum 4.576 | sums per seed: 4.577 4.576 4.576 4.578 4.575 4.577 4.576 4.576
+shuttle    lr 1.234 seeds 2 to 9: reach 8/8 | median of the sum 11.18 | sums per seed: 9.759 51.42 10.67 49.48 10.69 10.71 34.17 11.65
+protein    lr 0.01621 seeds 2 to 9: reach 8/8 | median of the sum 13.23 | sums per seed: 13.23 13.23 13.24 13.23 13.24 13.22 13.22 13.21
+w8a        lr 0.04585 seeds 2 to 9: reach 8/8 | median of the sum 20.78 | sums per seed: 46.67 20.78 20.78 20.78 20.78 20.78 45.59 20.78
+sensorless lr 0.2594 seeds 2 to 9: reach 8/8 | median of the sum 89.59 | sums per seed: 89.41 271.8 89.6 89.59 131.5 81.72 112.1 81.99

@@ -1,0 +1,50 @@
+codrna: n 59535, d 8, K 2, lam 1.680e-05, psi 0.020, W at gap 2.83e-11 (lr 0.04585); eigenvalues of H + lam I from 3.109e-04 to 8.846e-01
+   p = 0.000: R =     6.931, 1 + R/b =    1.054, mean_i/max =     1.05, condition left  2.84e+03
+   p = 0.500: R =     19.03, 1 + R/b =    1.149, mean_i/max =      1.5, condition left      53.3
+   p = 0.990: R =     229.4, 1 + R/b =    2.792, mean_i/max =     7.52, condition left      1.08
+   p = 1.000: R =     242.6, 1 + R/b =    2.895, mean_i/max =      7.9, condition left         1
+phishing: n 11055, d 68, K 2, lam 9.046e-05, psi 0.102, W at gap 3.00e-10 (lr 0.0917); eigenvalues of H + lam I from 9.046e-05 to 2.650e+00
+   p = 0.000: R =     30.32, 1 + R/b =    1.237, mean_i/max =     1.98, condition left  2.93e+04
+   p = 0.500: R =     140.4, 1 + R/b =    2.097, mean_i/max =     6.47, condition left       171
+   p = 0.949: R =      1212, 1 + R/b =    10.47, mean_i/max =     31.6, condition left      1.69
+   p = 1.000: R =      1825, 1 + R/b =    15.26, mean_i/max =     38.8, condition left         1
+protein: n 17766, d 356, K 3, lam 5.629e-05, psi 0.121, W at gap 3.33e-10 (lr 0.01621); eigenvalues of H + lam I from 7.475e-05 to 8.393e+00
+   p = 0.000: R =      46.3, 1 + R/b =    1.362, mean_i/max =     13.1, condition left  1.12e+05
+   p = 0.500: R =     291.2, 1 + R/b =    3.275, mean_i/max =       76, condition left       335
+   p = 0.939: R =      3237, 1 + R/b =    26.29, mean_i/max =      403, condition left      2.02
+   p = 1.000: R =      6000, 1 + R/b =    47.87, mean_i/max =      514, condition left         1
+ijcnn1: n 49990, d 22, K 2, lam 2.000e-05, psi 0.258, W at gap 7.67e-10 (lr 0.05453); eigenvalues of H + lam I from 5.727e-03 to 2.744e-01
+   p = 0.000: R =     177.3, 1 + R/b =    2.385, mean_i/max =      7.8, condition left      47.9
+   p = 0.500: R =     272.1, 1 + R/b =    3.126, mean_i/max =     12.2, condition left      6.92
+   p = 0.871: R =       467, 1 + R/b =    4.649, mean_i/max =     18.6, condition left      1.65
+   p = 1.000: R =       583, 1 + R/b =    5.555, mean_i/max =       22, condition left         1
+connect4: n 67557, d 126, K 3, lam 1.480e-05, psi 0.588, W at gap 6.42e-10 (lr 0.02293); eigenvalues of H + lam I from 1.480e-05 to 9.278e+00
+   p = 0.000: R =     205.4, 1 + R/b =    2.605, mean_i/max =      3.4, condition left  6.27e+05
+   p = 0.500: R =      1012, 1 + R/b =    8.907, mean_i/max =     15.5, condition left       792
+   p = 0.706: R =      2132, 1 + R/b =    17.66, mean_i/max =     33.1, condition left      50.8
+   p = 1.000: R =      6313, 1 + R/b =    50.32, mean_i/max =      108, condition left         1
+seismic: n 78823, d 50, K 3, lam 1.269e-05, psi 0.653, W at gap 4.11e-10 (lr 0.1091); eigenvalues of H + lam I from 1.269e-05 to 1.413e+00
+   p = 0.000: R =     44.04, 1 + R/b =    1.344, mean_i/max =      3.1, condition left  1.11e+05
+   p = 0.500: R =     332.8, 1 + R/b =      3.6, mean_i/max =     10.7, condition left       334
+   p = 0.674: R =      1127, 1 + R/b =    9.806, mean_i/max =     19.5, condition left      44.3
+   p = 1.000: R = 1.166e+04, 1 + R/b =    92.12, mean_i/max =     80.8, condition left         1
+mushrooms: n 8124, d 112, K 2, lam 1.231e-04, psi 0.707, W at gap 4.89e-10 (lr 0.6169); eigenvalues of H + lam I from 1.231e-04 to 1.661e-02
+   p = 0.000: R =     711.8, 1 + R/b =    6.561, mean_i/max =     3.98, condition left       135
+   p = 0.500: R =      1373, 1 + R/b =    11.73, mean_i/max =     12.5, condition left      11.6
+   p = 0.647: R =      2090, 1 + R/b =    17.32, mean_i/max =     18.7, condition left      5.66
+   p = 1.000: R =      6524, 1 + R/b =    51.97, mean_i/max =     54.8, condition left         1
+shuttle: n 43500, d 9, K 7, lam 2.299e-05, psi 0.940, W at gap 1.52e-10 (lr 1.234); eigenvalues of H + lam I from 2.299e-05 to 3.958e-01
+   p = 0.000: R =      3962, 1 + R/b =    31.95, mean_i/max =     1.61, condition left  1.72e+04
+   p = 0.500: R =      8979, 1 + R/b =    71.15, mean_i/max =     3.52, condition left       131
+   p = 0.530: R =      9471, 1 + R/b =    74.99, mean_i/max =     3.78, condition left      97.9
+   p = 1.000: R = 4.241e+04, 1 + R/b =    332.3, mean_i/max =     20.3, condition left         1
+w8a: n 49749, d 300, K 2, lam 2.010e-05, psi 0.951, W at gap 8.62e-10 (lr 0.04585); eigenvalues of H + lam I from 2.010e-05 to 6.848e+00
+   p = 0.000: R =      1130, 1 + R/b =    9.832, mean_i/max =     1.77, condition left  3.41e+05
+   p = 0.500: R =      2905, 1 + R/b =     23.7, mean_i/max =     10.9, condition left       584
+   p = 0.524: R =      3181, 1 + R/b =    25.85, mean_i/max =     12.4, condition left       428
+   p = 1.000: R = 4.803e+04, 1 + R/b =    376.2, mean_i/max =      252, condition left         1
+sensorless: n 58509, d 48, K 11, lam 1.709e-05, psi 0.995, W at gap 7.00e-10 (lr 0.2594); eigenvalues of H + lam I from 1.709e-05 to 9.490e-01
+   p = 0.000: R =  1.11e+04, 1 + R/b =    87.73, mean_i/max =     6.58, condition left  5.55e+04
+   p = 0.500: R = 2.502e+04, 1 + R/b =    196.5, mean_i/max =       22, condition left       236
+   p = 0.503: R = 2.513e+04, 1 + R/b =    197.3, mean_i/max =     22.2, condition left       229
+   p = 1.000: R = 5.844e+04, 1 + R/b =    457.6, mean_i/max =      211, condition left         1

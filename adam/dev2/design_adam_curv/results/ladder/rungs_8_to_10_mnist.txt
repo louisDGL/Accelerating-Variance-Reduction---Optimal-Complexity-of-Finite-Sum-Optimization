@@ -1,0 +1,4 @@
+ladder on mnist: n 60000, d 784, K 10, b 128, budget 100 passes, target 1e-6, seeds 0 and 1, lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  8 + importance part of the batch (exponent 1: adam_curv of sweep 2) no lr of the grid reaches on both seeds; best lr 0.00265: smallest gaps 1.90e-05, 1.88e-05
+  9 same with exponent 1/2 (adam_curv_h)                           best lr 0.0849: seed 0: 28.04 + 5.37 = 33.41; seed 1: 28.03 + 5.37 = 33.40
+  10 exponent 1 - psi/2: adam_curv_psi, the proposed method        best lr 0.0053: seed 0: 99.00 + 17.02 = 116.02; seed 1: 99.00 + 17.01 = 116.01

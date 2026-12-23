@@ -1,0 +1,56 @@
+{
+ "hsub4": {
+  "desc": "Hessian at W_ref on n/4 = 12497 uniform samples + lam I (0.25 matrix passes per block)",
+  "kappa": 1.3015410396042955,
+  "gd_iters_1e-06": 4,
+  "Li_max_over_median": 65.79422527001518
+ },
+ "hsub16": {
+  "desc": "Hessian at W_ref on n/16 = 3124 uniform samples + lam I (0.0625 matrix passes per block)",
+  "kappa": 1.82414745603212,
+  "gd_iters_1e-06": 7,
+  "Li_max_over_median": 61.747310617981675
+ },
+ "hmid50": {
+  "desc": "exact Hessian at 0.50 W_ref (relative gap there 0.104)",
+  "kappa": 4.037627012791246,
+  "gd_iters_1e-06": 24,
+  "Li_max_over_median": 72.5675361832446
+ },
+ "hmid90": {
+  "desc": "exact Hessian at 0.90 W_ref (relative gap there 0.00256)",
+  "kappa": 1.2734616662965026,
+  "gd_iters_1e-06": 5,
+  "Li_max_over_median": 68.14316089171685
+ },
+ "hbd90": {
+  "desc": "class-block-diagonal part of the exact Hessian at 0.90 W_ref (K = 2 blocks, K matrix passes; relative gap there 0.00256)",
+  "kappa": 1.2744478914175554,
+  "gd_iters_1e-06": 5,
+  "Li_max_over_median": 68.13743005972141
+ },
+ "hlev16": {
+  "desc": "Hessian at W_ref on s = n/16 = 3124 samples drawn with prob. 1/2 uniform + 1/2 prop. to tr(C_i)|x_i|^2, importance-weighted (0.0625 matrix passes per block)",
+  "kappa": 1.4463475920280568,
+  "gd_iters_1e-06": 5,
+  "Li_max_over_median": 68.47894687942575
+ },
+ "hlev4": {
+  "desc": "Hessian at W_ref on s = n/4 = 12497 samples drawn with prob. 1/2 uniform + 1/2 prop. to tr(C_i)|x_i|^2, importance-weighted (0.25 matrix passes per block)",
+  "kappa": 1.2323423828270486,
+  "gd_iters_1e-06": 4,
+  "Li_max_over_median": 66.34245354546591
+ },
+ "ef": {
+  "desc": "empirical Fisher at W_ref + lam I (mean of g_i g_i^T without the lam W term)",
+  "kappa": 4.139978283422664,
+  "gd_iters_1e-06": 18,
+  "Li_max_over_median": 41.26928993454763
+ },
+ "efsqrt": {
+  "desc": "(empirical Fisher at W_ref + lam I)^(1/2): full-matrix Adam's metric at the solution",
+  "kappa": 8.25150301991097,
+  "gd_iters_1e-06": 45,
+  "Li_max_over_median": 51.29982665212318
+ }
+}
