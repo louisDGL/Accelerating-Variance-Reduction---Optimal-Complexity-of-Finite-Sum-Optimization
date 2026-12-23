@@ -1,0 +1,62 @@
+{
+ "scaled/main/codrna": {
+  "cores_of_the_node": 16,
+  "job_name": "bench-time-A-codrna",
+  "load_one_minute_after_the_start": 0.5,
+  "load_reported_before_submission": null,
+  "node": "node-035481",
+  "note": "submitted by hand before this tool existed: the load before the submission was not recorded; one minute after the start Slurm reported the load given here, which may include this one-process job",
+  "placed_by_the_fallback_rule": null,
+  "state_before_submission": null,
+  "submitted": "2026-12-23 00:30",
+  "unloaded": null
+ },
+ "scaled/main/ijcnn1": {
+  "cores_of_the_node": 24,
+  "job_name": "bench-time-A-ijcnn1",
+  "load_one_minute_after_the_start": 0.67,
+  "load_reported_before_submission": null,
+  "node": "node-28c027",
+  "note": "submitted by hand before this tool existed: the load before the submission was not recorded; one minute after the start Slurm reported the load given here, which may include this one-process job",
+  "placed_by_the_fallback_rule": null,
+  "state_before_submission": null,
+  "submitted": "2026-12-23 00:30",
+  "unloaded": null
+ },
+ "scaled/main/mushrooms": {
+  "cores_of_the_node": 16,
+  "job_name": "bench-time-A-mushrooms",
+  "load_one_minute_after_the_start": 0.5,
+  "load_reported_before_submission": null,
+  "node": "node-035481",
+  "note": "submitted by hand before this tool existed: the load before the submission was not recorded; one minute after the start Slurm reported the load given here, which may include this one-process job",
+  "placed_by_the_fallback_rule": null,
+  "state_before_submission": null,
+  "submitted": "2026-12-23 00:30",
+  "unloaded": null
+ },
+ "scaled/main/phishing": {
+  "cores_of_the_node": 28,
+  "job_name": "bench-time-A-phishing",
+  "load_one_minute_after_the_start": 1.08,
+  "load_reported_before_submission": null,
+  "node": "node-40dfe1",
+  "note": "submitted by hand before this tool existed: the load before the submission was not recorded; one minute after the start Slurm reported the load given here, which may include this one-process job",
+  "placed_by_the_fallback_rule": null,
+  "state_before_submission": null,
+  "submitted": "2026-12-23 00:30",
+  "unloaded": null
+ },
+ "scaled/main/shuttle": {
+  "cores_of_the_node": 16,
+  "job_name": "bench-time-A-shuttle",
+  "load_one_minute_after_the_start": 0.67,
+  "load_reported_before_submission": null,
+  "node": "node-e18e7d",
+  "note": "submitted by hand before this tool existed: the load before the submission was not recorded; one minute after the start Slurm reported the load given here, which may include this one-process job",
+  "placed_by_the_fallback_rule": null,
+  "state_before_submission": null,
+  "submitted": "2026-12-23 00:30",
+  "unloaded": null
+ }
+}

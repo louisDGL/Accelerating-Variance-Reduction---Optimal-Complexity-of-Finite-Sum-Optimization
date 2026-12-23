@@ -109,20 +109,20 @@ $\varepsilon\ge0$ [T2].
 $\varepsilon=0$ and $\bo<\sqrt{\bt}$, conditionally on three results of paper~II; its first crossover in $b\bt$ was
 withdrawn [T3].
 \item[H5] (A separable potential; the proof of paper~I extends.) Confirmed with changes: the potential is convex
-when $\bo=\bt$ \nat{p}, not convex for some $\bo>\bt$ ($\varepsilon=0$, bounded noise, $\bt<\frac12$) \nat{p}, and
-convex for $\bo<\bt$ by an open conjecture; ``line by line'' was refuted, and Steps~2 to~6 of that proof carry over
-[T1].
+when $\bo=\bt$ \nat{p}, not convex for some $\bo>\bt$ ($\varepsilon=0$, bounded noise, $\bt<\frac12$) \nat{p}; its
+convexity for $\bo<\bt$ ($\varepsilon=0$) is an open conjecture; ``line by line'' was refuted, and Steps~2 to~6 of that proof carry
+over [T1].
 \item[H6] (Two-moment structure for whitened matrix steps.) Confirmed with changes: true for isotropic covariance;
 the structure is \nat{p}, the law \nat{d}; $\bt=0$ gives the polar step only if $\bo=0$ [T6].
 \item[H7] (A SAGA table inside Adam.) (i) Confirmed with changes: a floor of order $\eta^2$ and a linear rate
 along a slow cooldown are \nat{p} under the conditions of \S\ref{sec:f5}; exact proportionality open [T4].
 (ii) Second moment of raw gradients. Read off the table, it tends to the empirical Fisher diagonal once the table
-converges, and frozen at the start it makes the step SAGA in a fixed metric with a linear rate: \nat{p} with
-Bach's table convention, \nat{d} otherwise [T4]. Built from raw minibatch gradients: \nat{n} only, linear
+converges, and frozen at the start it makes the step SAGA in a fixed metric with a linear rate: \nat{p} if the
+table stores whole component gradients (ridge term included), \nat{d} otherwise [T4]. Built from raw minibatch gradients: \nat{n} only, linear
 convergence for $\bt>0$ on N2's instances, divergence on MNIST [N2,~N3].
 \item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}: the constant is
 $C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps holds at a frozen probability: sign descent
-pushes down a class present in fewer than half of the batches, \nat{p} and published by Kar; that the probability
+pushes down a class present in fewer than half of the batches, \nat{p} and published \cite{ax2609_37535}; that the probability
 is driven to zero along the iterates is \nat{h} [O1].
 \item[H9] (An exact integral in one variable for $\phi$, lattice laws too.) Confirmed as stated, \nat{p}; classical
 device [T2].
