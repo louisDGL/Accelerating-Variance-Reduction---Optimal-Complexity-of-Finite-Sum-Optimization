@@ -1,0 +1,123 @@
+# scan1 (lineage base_published, 23 Dec 2026 ~22:45): python3 work/scan_ssn.py --datasets sensorless,shuttle,seismic,connect4,w8a,protein,codrna,ijcnn1,phishing,mushrooms --methods bp_ssn_bns,bp_ssn_uniform --cs 0.3125,1.25,5,20,80,320 --seeds 0,1
+# one cluster job (16 cores); tuning seeds 0 and 1; per run: passes + matrix passes at the first checkpoint at or below 1e-6 ('-' = not reached in 100 passes; final gap given); development results
+# dataset method c | seed0: sum (passes, matrix) | seed1: sum (passes, matrix) | final gaps
+codrna     bp_ssn_bns        0.3125 | - | - | 8.5e-02 5.3e-02
+codrna     bp_ssn_bns          1.25 | - | - | 4.0e-04 2.9e-03
+codrna     bp_ssn_bns             5 | 13.01 (13, 0.00836) | 18.01 (18, 0.00897) | 3.2e-07 5.4e-07
+codrna     bp_ssn_bns            20 | 7.02 (7, 0.0161) | 9.02 (9, 0.022) | 3.4e-07 1.8e-07
+codrna     bp_ssn_bns            80 | 7.07 (7, 0.0648) | 7.06 (7, 0.0642) | 8.0e-08 3.2e-07
+codrna     bp_ssn_bns           320 | 6.21 (6, 0.214) | 7.26 (7, 0.257) | 8.2e-07 9.4e-09
+codrna     bp_ssn_uniform    0.3125 | - | - | 1.4e-02 8.6e-02
+codrna     bp_ssn_uniform      1.25 | - | - | 4.3e-04 2.5e-02
+codrna     bp_ssn_uniform         5 | 45.02 (45, 0.0148) | 39.01 (39, 0.0134) | 8.6e-07 9.8e-07
+codrna     bp_ssn_uniform        20 | 8.02 (8, 0.0188) | 10.02 (10, 0.0215) | 2.2e-07 2.1e-07
+codrna     bp_ssn_uniform        80 | 7.06 (7, 0.0645) | 7.06 (7, 0.0645) | 1.9e-07 3.2e-07
+codrna     bp_ssn_uniform       320 | 7.26 (7, 0.258) | 7.26 (7, 0.258) | 2.0e-08 1.4e-08
+connect4   bp_ssn_bns        0.3125 | - | - | 8.4e-01 8.7e-01
+connect4   bp_ssn_bns          1.25 | - | - | 1.8e-03 3.6e-02
+connect4   bp_ssn_bns             5 | 7.34 (7, 0.336) | 16.44 (16, 0.443) | 2.7e-07 4.0e-07
+connect4   bp_ssn_bns            20 | 7.09 (6, 1.09) | 7.08 (6, 1.08) | 7.5e-08 3.1e-08
+connect4   bp_ssn_bns            80 | 8.26 (5, 3.26) | 8.24 (5, 3.24) | 5.2e-07 3.0e-07
+connect4   bp_ssn_bns           320 | 14.50 (5, 9.5) | 14.49 (5, 9.49) | 1.5e-07 1.9e-07
+connect4   bp_ssn_uniform    0.3125 | - | - | 8.1e-01 7.7e-01
+connect4   bp_ssn_uniform      1.25 | - | - | 9.8e-01 9.8e-01
+connect4   bp_ssn_uniform         5 | - | - | 1.0e+00 1.0e+00
+connect4   bp_ssn_uniform        20 | - | - | 8.4e-06 1.3e-05
+connect4   bp_ssn_uniform        80 | 8.58 (5, 3.58) | 8.58 (5, 3.58) | 7.6e-07 6.6e-07
+connect4   bp_ssn_uniform       320 | 17.00 (5, 12) | 17.00 (5, 12) | 1.9e-07 1.9e-07
+ijcnn1     bp_ssn_bns        0.3125 | - | - | 1.0e-01 5.2e-02
+ijcnn1     bp_ssn_bns          1.25 | - | - | 6.6e-01 3.9e-01
+ijcnn1     bp_ssn_bns             5 | 28.03 (28, 0.0316) | 17.04 (17, 0.0363) | 3.7e-07 2.5e-07
+ijcnn1     bp_ssn_bns            20 | 8.06 (8, 0.0631) | 8.06 (8, 0.0602) | 1.1e-07 1.0e-07
+ijcnn1     bp_ssn_bns            80 | 7.21 (7, 0.211) | 7.21 (7, 0.21) | 3.1e-07 2.6e-07
+ijcnn1     bp_ssn_bns           320 | 7.83 (7, 0.83) | 7.82 (7, 0.823) | 2.3e-08 3.4e-08
+ijcnn1     bp_ssn_uniform    0.3125 | - | - | 8.2e-02 4.0e-02
+ijcnn1     bp_ssn_uniform      1.25 | - | - | 3.5e-01 3.9e-01
+ijcnn1     bp_ssn_uniform         5 | 40.04 (40, 0.044) | 48.05 (48, 0.0462) | 4.6e-07 9.6e-07
+ijcnn1     bp_ssn_uniform        20 | 15.11 (15, 0.114) | 12.09 (12, 0.088) | 3.7e-07 7.5e-07
+ijcnn1     bp_ssn_uniform        80 | 8.25 (8, 0.246) | 8.25 (8, 0.246) | 1.7e-07 5.1e-08
+ijcnn1     bp_ssn_uniform       320 | 7.84 (7, 0.845) | 7.84 (7, 0.845) | 1.2e-07 1.8e-07
+mushrooms  bp_ssn_bns        0.3125 | - | - | 3.2e-02 1.1e-02
+mushrooms  bp_ssn_bns          1.25 | - | - | 1.4e-01 4.0e-01
+mushrooms  bp_ssn_bns             5 | 11.63 (11, 0.627) | 12.68 (12, 0.682) | 2.4e-07 2.4e-07
+mushrooms  bp_ssn_bns            20 | 13.19 (11, 2.19) | 13.13 (11, 2.13) | 5.4e-08 2.8e-08
+mushrooms  bp_ssn_bns            80 | 17.30 (11, 6.3) | 15.84 (10, 5.83) | 8.1e-09 9.1e-07
+mushrooms  bp_ssn_bns           320 | 20.41 (11, 9.41) | 20.40 (11, 9.4) | 6.5e-09 5.8e-09
+mushrooms  bp_ssn_uniform    0.3125 | - | - | 2.7e-03 6.1e-03
+mushrooms  bp_ssn_uniform      1.25 | - | - | 8.7e-02 2.0e-01
+mushrooms  bp_ssn_uniform         5 | - | - | 7.2e-03 6.5e-03
+mushrooms  bp_ssn_uniform        20 | 48.24 (43, 5.24) | 60.34 (54, 6.34) | 9.6e-07 7.9e-07
+mushrooms  bp_ssn_uniform        80 | 21.00 (11, 10) | 21.00 (11, 10) | 6.0e-09 6.0e-09
+mushrooms  bp_ssn_uniform       320 | 21.00 (11, 10) | 21.00 (11, 10) | 6.0e-09 6.0e-09
+phishing   bp_ssn_bns        0.3125 | - | - | 1.1e-01 2.1e-01
+phishing   bp_ssn_bns          1.25 | - | - | 9.9e-03 4.6e-05
+phishing   bp_ssn_bns             5 | 18.35 (18, 0.347) | 17.36 (17, 0.363) | 1.0e-06 4.9e-07
+phishing   bp_ssn_bns            20 | 9.98 (9, 0.977) | 9.97 (9, 0.97) | 8.6e-08 5.0e-07
+phishing   bp_ssn_bns            80 | 12.06 (9, 3.06) | 12.00 (9, 3) | 7.0e-07 3.0e-07
+phishing   bp_ssn_bns           320 | 15.86 (10, 5.86) | 15.86 (10, 5.86) | 1.8e-08 1.5e-08
+phishing   bp_ssn_uniform    0.3125 | - | - | 8.6e-02 6.1e-02
+phishing   bp_ssn_uniform      1.25 | - | - | 1.8e-01 1.9e-01
+phishing   bp_ssn_uniform         5 | 71.89 (71, 0.892) | 67.77 (67, 0.769) | 6.0e-07 6.0e-07
+phishing   bp_ssn_uniform        20 | 11.11 (10, 1.11) | 15.48 (14, 1.48) | 6.9e-07 2.1e-07
+phishing   bp_ssn_uniform        80 | 14.43 (10, 4.43) | 14.43 (10, 4.43) | 8.6e-08 3.2e-09
+phishing   bp_ssn_uniform       320 | 19.00 (10, 9) | 19.00 (10, 9) | 8.0e-09 8.0e-09
+protein    bp_ssn_bns        0.3125 | - | - | 2.3e-01 2.1e-01
+protein    bp_ssn_bns          1.25 | 76.22 (72, 4.22) | 105.27 (100, 5.27) | 3.4e-07 3.2e-07
+protein    bp_ssn_bns             5 | 39.86 (32, 7.86) | 48.93 (40, 8.93) | 9.9e-07 8.6e-07
+protein    bp_ssn_bns            20 | 34.98 (16, 19) | 47.19 (24, 23.2) | 6.9e-07 8.4e-07
+protein    bp_ssn_bns            80 | 32.18 (9, 23.2) | 28.33 (8, 20.3) | 9.1e-07 6.6e-07
+protein    bp_ssn_bns           320 | 32.84 (9, 23.8) | 32.83 (9, 23.8) | 6.2e-08 2.4e-07
+protein    bp_ssn_uniform    0.3125 | - | - | 2.0e-01 2.3e-01
+protein    bp_ssn_uniform      1.25 | - | - | 3.8e-03 5.1e-05
+protein    bp_ssn_uniform         5 | 15.41 (10, 5.41) | 17.01 (11, 6.01) | 9.0e-07 2.3e-07
+protein    bp_ssn_uniform        20 | 28.24 (9, 19.2) | 28.24 (9, 19.2) | 2.1e-07 8.6e-08
+protein    bp_ssn_uniform        80 | 33.00 (9, 24) | 33.00 (9, 24) | 7.4e-08 7.4e-08
+protein    bp_ssn_uniform       320 | 33.00 (9, 24) | 33.00 (9, 24) | 7.4e-08 7.4e-08
+seismic    bp_ssn_bns        0.3125 | - | - | 4.1e-01 3.3e-01
+seismic    bp_ssn_bns          1.25 | - | - | 3.4e-03 2.5e-02
+seismic    bp_ssn_bns             5 | 45.46 (45, 0.458) | 53.49 (53, 0.492) | 9.2e-07 5.9e-07
+seismic    bp_ssn_bns            20 | 12.84 (12, 0.841) | 12.82 (12, 0.826) | 6.1e-07 3.1e-07
+seismic    bp_ssn_bns            80 | 11.44 (9, 2.44) | 11.42 (9, 2.42) | 6.0e-07 9.7e-07
+seismic    bp_ssn_bns           320 | 17.90 (9, 8.9) | 17.90 (9, 8.9) | 3.9e-08 6.4e-08
+seismic    bp_ssn_uniform    0.3125 | - | - | 2.1e-01 3.1e-01
+seismic    bp_ssn_uniform      1.25 | - | - | 1.5e-01 1.2e-01
+seismic    bp_ssn_uniform         5 | 86.59 (86, 0.59) | 95.61 (95, 0.609) | 5.5e-07 7.7e-07
+seismic    bp_ssn_uniform        20 | 20.07 (19, 1.07) | 16.91 (16, 0.913) | 5.8e-07 8.4e-07
+seismic    bp_ssn_uniform        80 | 12.74 (10, 2.74) | 12.74 (10, 2.74) | 1.9e-07 3.2e-07
+seismic    bp_ssn_uniform       320 | 18.74 (9, 9.74) | 18.74 (9, 9.74) | 2.1e-07 1.7e-07
+sensorless bp_ssn_bns        0.3125 | - | - | 1.9e-01 1.8e-01
+sensorless bp_ssn_bns          1.25 | - | - | 1.7e-01 2.5e-01
+sensorless bp_ssn_bns             5 | - | - | 1.4e-01 1.6e-01
+sensorless bp_ssn_bns            20 | - | - | 1.7e-01 1.7e-01
+sensorless bp_ssn_bns            80 | - | - | 1.8e-01 1.8e-01
+sensorless bp_ssn_bns           320 | - | - | 2.0e-01 2.0e-01
+sensorless bp_ssn_uniform    0.3125 | - | - | 1.5e-01 1.2e-01
+sensorless bp_ssn_uniform      1.25 | - | - | 1.6e-01 2.1e-01
+sensorless bp_ssn_uniform         5 | - | - | 1.3e-01 1.4e-01
+sensorless bp_ssn_uniform        20 | - | - | 8.1e-02 2.3e-01
+sensorless bp_ssn_uniform        80 | - | - | 1.9e-01 1.3e-01
+sensorless bp_ssn_uniform       320 | - | - | 2.0e-01 2.0e-01
+shuttle    bp_ssn_bns        0.3125 | - | - | 6.7e-02 6.0e-02
+shuttle    bp_ssn_bns          1.25 | - | - | 5.2e-02 3.5e-02
+shuttle    bp_ssn_bns             5 | - | 75.56 (73, 2.56) | 1.8e-02 4.8e-07
+shuttle    bp_ssn_bns            20 | 80.37 (70, 10.4) | 81.99 (72, 9.99) | 9.7e-07 6.6e-07
+shuttle    bp_ssn_bns            80 | 76.44 (45, 31.4) | 34.66 (16, 18.7) | 4.2e-07 7.1e-07
+shuttle    bp_ssn_bns           320 | 136.16 (41, 95.2) | 199.80 (64, 136) | 8.0e-07 5.6e-08
+shuttle    bp_ssn_uniform    0.3125 | - | - | 4.8e-02 7.9e-02
+shuttle    bp_ssn_uniform      1.25 | - | - | 6.6e-02 3.0e-02
+shuttle    bp_ssn_uniform         5 | - | - | 4.6e-02 5.5e-02
+shuttle    bp_ssn_uniform        20 | - | - | 4.1e-02 3.7e-02
+shuttle    bp_ssn_uniform        80 | - | - | 2.9e-02 2.3e-02
+shuttle    bp_ssn_uniform       320 | - | - | 8.7e-04 3.4e-03
+w8a        bp_ssn_bns        0.3125 | - | - | 9.5e-02 5.9e-02
+w8a        bp_ssn_bns          1.25 | - | - | 9.7e-01 9.6e-01
+w8a        bp_ssn_bns             5 | - | - | 7.9e-01 2.8e-01
+w8a        bp_ssn_bns            20 | - | - | 2.8e-05 7.5e-06
+w8a        bp_ssn_bns            80 | 46.15 (44, 2.15) | 45.97 (44, 1.97) | 5.5e-07 7.1e-07
+w8a        bp_ssn_bns           320 | 36.15 (32, 4.15) | 39.35 (35, 4.35) | 6.2e-07 8.2e-07
+w8a        bp_ssn_uniform    0.3125 | - | - | 9.2e-02 1.0e-01
+w8a        bp_ssn_uniform      1.25 | - | - | 9.5e-01 9.4e-01
+w8a        bp_ssn_uniform         5 | - | - | 9.9e-01 9.9e-01
+w8a        bp_ssn_uniform        20 | - | - | 9.6e-01 9.9e-01
+w8a        bp_ssn_uniform        80 | - | - | 3.5e-03 6.4e-02
+w8a        bp_ssn_uniform       320 | 25.00 (13, 12) | 25.00 (13, 12) | 2.3e-08 2.3e-08

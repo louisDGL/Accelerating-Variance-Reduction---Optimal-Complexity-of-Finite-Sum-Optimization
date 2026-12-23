@@ -10,7 +10,8 @@ the targets from the stored results of the repository.
   --baselines   methods of this tree that are PUBLISHED methods added during the round (protocol A4.6, A5.3). Their
                 figures (passes + matrix passes) lower the targets where they are below the stored ones; the lowered
                 targets are written to the shared file extra_targets.json, which dev_score.py reads in every private
-                copy. They are not ranked. Give the full list at every call.
+                copy. They are not ranked. The list is kept from call to call, and every submission of the queue
+                whose label is "published" joins it by itself; --drop a,b removes a replaced file for good.
   --methods     the methods to rank (default: every method that has a result in this tree, is not a baseline and
                 is not a method of the stored roster).
 The table goes to the shared file SCOREBOARD_<lam>.md next to the queue (and to --out), with a machine-readable
@@ -37,49 +38,14 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--lam", default="main", choices=("main", "ill"))
     ap.add_argument("--baselines", default=None); ap.add_argument("--methods", default="")
+    ap.add_argument("--drop", default="", help="added baselines to leave out from now on (a replaced file)")
     ap.add_argument("--out", default="")
     a = ap.parse_args()
     base = D.eval_base()
     base.mkdir(parents=True, exist_ok=True)
     repo = D.repo_root()
-    sys.path.insert(0, str(repo / "adam" / "bench"))
-    import headline as H
-    tree = H.Tree(repo / "adam" / "results" / "bench", "scaled", a.lam, 128)
     datasets = D.HELD_OUT + (["mnist"] if a.lam == "main" else [])
 
-    xf = base / "extra_targets.json"
-    try:
-        allx = json.loads(xf.read_text())
-    except (OSError, ValueError):
-        allx = {}
-    if a.baselines is not None:
-        bl = [b for b in a.baselines.split(",") if b]
-        x = {}
-        for ds in datasets:
-            e = {"v": None, "method": None, "v9": None, "method9": None}
-            for b in bl:
-                c, _ = D.read_method(ds, a.lam, b)
-                if c is None or c["tuned"] is None:
-                    continue
-                r6, r9 = c["tuned"]["1e-6"], c["tuned"]["1e-9"]
-                if r6["reach"] and (e["v"] is None or r6["v"] < e["v"]):
-                    e["v"], e["method"] = r6["v"], b
-                if r9["reach"] and (e["v9"] is None or r9["v"] < e["v9"]):
-                    e["v9"], e["method9"] = r9["v"], b
-            if e["v"] is not None or e["v9"] is not None:
-                x[ds] = e
-        allx[a.lam] = x
-        allx["baselines_" + a.lam] = bl
-        write_atomic(xf, json.dumps(allx, indent=1))
-    bl = allx.get("baselines_" + a.lam, [])
-    tg = D.targets(H, tree, datasets, D.load_extra(a.lam))
-
-    roster = {f.stem for f in (repo / "adam" / "bench" / "methods").glob("*.py")}
-    if a.methods:
-        names = [m for m in a.methods.split(",") if m]
-    else:
-        names = sorted({f.stem for f in (D.ROOT / "adam" / "results" / "bench" / "scaled" / a.lam).glob("*/*.json")
-                        if "__" not in f.stem and not f.stem.startswith("_")} - roster - set(bl))
     who = {}
     for d in sorted((base / "inbox").glob("*/request.json")):
         try:
@@ -87,7 +53,41 @@ def main():
             who[r["method"]] = (r.get("lineage", "?"), r.get("tier", "?"))
         except (OSError, ValueError, KeyError):
             pass
+    xf = base / "extra_targets.json"
+    try:
+        allx = json.loads(xf.read_text())
+    except (OSError, ValueError):
+        allx = {}
+    # the added published baselines: those given now or earlier, and every submission of label "published"
+    dropped = sorted(set(allx.get("dropped_" + a.lam, [])) | {b for b in a.drop.split(",") if b})
+    bl = sorted((set(allx.get("baselines_" + a.lam, [])) | {b for b in (a.baselines or "").split(",") if b}
+                 | {m for m, (_, tier) in who.items() if tier == "published"}) - set(dropped))
+    x = {}
+    for ds in datasets:
+        e = {"v": None, "method": None, "v9": None, "method9": None}
+        for b in bl:
+            c, _ = D.read_method(ds, a.lam, b)
+            if c is None or c["tuned"] is None:
+                continue
+            r6, r9 = c["tuned"]["1e-6"], c["tuned"]["1e-9"]
+            if r6["reach"] and (e["v"] is None or r6["v"] < e["v"]):
+                e["v"], e["method"] = r6["v"], b
+            if r9["reach"] and (e["v9"] is None or r9["v"] < e["v9"]):
+                e["v9"], e["method9"] = r9["v"], b
+        if e["v"] is not None or e["v9"] is not None:
+            x[ds] = e
+    new_all = dict(allx)
+    new_all[a.lam], new_all["baselines_" + a.lam], new_all["dropped_" + a.lam] = x, bl, dropped
+    if new_all != allx:
+        write_atomic(xf, json.dumps(new_all, indent=1))
+    tg = D.apply_extra(D.stored_targets(repo, a.lam, datasets)[0], D.load_extra(a.lam))
 
+    roster = {f.stem for f in (repo / "adam" / "bench" / "methods").glob("*.py")}
+    if a.methods:
+        names = [m for m in a.methods.split(",") if m]
+    else:
+        names = sorted({f.stem for f in (D.ROOT / "adam" / "results" / "bench" / "scaled" / a.lam).glob("*/*.json")
+                        if "__" not in f.stem and not f.stem.startswith("_")} - roster - set(bl))
     try:                                   # verdicts of the auditor: {method: {"verdict": "pass|doubt|fail", "note": ...}}
         audit = json.loads((base / "audit.json").read_text())
     except (OSError, ValueError):

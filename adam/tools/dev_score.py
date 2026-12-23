@@ -112,9 +112,9 @@ def load_extra(lam):
         return {}
 
 
-def targets(H, tree, datasets, extra):
+def base_targets(H, tree, datasets):
     """Per dataset: the figures to beat at 1e-6 (published; published and study baselines) and at 1e-9, read from
-    the stored tree and lowered by the added baselines of `extra`."""
+    the stored tree with the functions of headline.py."""
     pub = tree.beat_methods(("published",), None)
     both = tree.beat_methods(("published", "study-baseline"), None)
 
@@ -136,15 +136,65 @@ def targets(H, tree, datasets, extra):
         t9, m9 = best(ds, pub, H.DEEP)
         n_pub = sum(tree.cell(ds, x)["status"] == "ok" for x in pub)
         lacking = sum(tree.cell(ds, x)["status"] not in ("ok", "na") for x in pub)
+        out[ds] = {"t6": t6, "m6": m6, "s6": s6, "sm6": sm6, "t9": t9, "m9": m9, "n_pub": n_pub, "lacking": lacking}
+    return out
+
+
+def tree_stamp(repo, lam):
+    """Number of stored result files of the stage and the date of the latest: the stored targets are read again
+    only when this changes."""
+    n, mt = 0, 0.0
+    for d in os.scandir(repo / "adam" / "results" / "bench" / "scaled" / lam):
+        if d.is_dir():
+            for f in os.scandir(d.path):
+                if f.name.endswith(".json"):
+                    n += 1
+                    mt = max(mt, f.stat().st_mtime)
+    return [n, round(mt, 3)]
+
+
+def stored_targets(repo, lam, datasets):
+    """(targets of base_targets, number of warnings of headline.py). Reading the stored tree takes about ten seconds
+    of one core and every agent of the round asks for it, so the answer is kept in the shared evaluation folder and
+    reused while the stored tree does not change (24 Dec 2026)."""
+    stamp, cache = tree_stamp(repo, lam), eval_base() / f"targets_cache_{lam}.json"
+    try:
+        c = json.loads(cache.read_text())
+        if c["stamp"] == stamp and c["datasets"] == datasets and c["repo"] == str(repo):
+            return ({ds: {k: (INF if v is None and k in ("t6", "s6", "t9") else v) for k, v in t.items()}
+                     for ds, t in c["tg"].items()}, c["warnings"])
+    except (OSError, ValueError, KeyError, TypeError, AttributeError):
+        pass
+    sys.path.insert(0, str(repo / "adam" / "bench"))
+    import headline as H                                   # the registered reading of the stored results
+    tree = H.Tree(repo / "adam" / "results" / "bench", "scaled", lam, 128)
+    tg = base_targets(H, tree, datasets)
+    try:
+        cache.parent.mkdir(parents=True, exist_ok=True)
+        tmp = Path(str(cache) + f".tmp{os.getpid()}")
+        tmp.write_text(json.dumps({"stamp": stamp, "datasets": datasets, "repo": str(repo), "warnings": len(tree.warnings),
+                                   "tg": {ds: {k: (None if isinstance(v, float) and not math.isfinite(v) else v)
+                                               for k, v in t.items()} for ds, t in tg.items()}}))
+        os.replace(tmp, cache)
+    except OSError:
+        pass
+    return tg, len(tree.warnings)
+
+
+def apply_extra(tg, extra):
+    """The targets lowered by the added baselines of `extra` (load_extra)."""
+    out = {}
+    for ds, t in tg.items():
+        t = dict(t)
         x = extra.get(ds) or {}
         if isinstance(x.get("v"), (int, float)):
-            if x["v"] < t6:
-                t6, m6 = float(x["v"]), f"{x.get('method')}, added"
-            if x["v"] < s6:
-                s6, sm6 = float(x["v"]), f"{x.get('method')}, added"
-        if isinstance(x.get("v9"), (int, float)) and x["v9"] < t9:
-            t9, m9 = float(x["v9"]), f"{x.get('method9') or x.get('method')}, added"
-        out[ds] = {"t6": t6, "m6": m6, "s6": s6, "sm6": sm6, "t9": t9, "m9": m9, "n_pub": n_pub, "lacking": lacking}
+            if x["v"] < t["t6"]:
+                t["t6"], t["m6"] = float(x["v"]), f"{x.get('method')}, added"
+            if x["v"] < t["s6"]:
+                t["s6"], t["sm6"] = float(x["v"]), f"{x.get('method')}, added"
+        if isinstance(x.get("v9"), (int, float)) and x["v9"] < t["t9"]:
+            t["t9"], t["m9"] = float(x["v9"]), f"{x.get('method9') or x.get('method')}, added"
+        out[ds] = t
     return out
 
 
@@ -195,12 +245,9 @@ def main():
     ap.add_argument("--targets-root", default=None)
     a = ap.parse_args()
     repo = Path(a.targets_root) if a.targets_root else repo_root()
-    sys.path.insert(0, str(repo / "adam" / "bench"))
-    import headline as H                                   # the registered reading of the stored results
-    tree = H.Tree(repo / "adam" / "results" / "bench", "scaled", a.lam, 128)
     datasets = HELD_OUT + (["mnist"] if a.lam == "main" else [])
-    extra = load_extra(a.lam)
-    tg = targets(H, tree, datasets, extra)
+    tg, n_warn = stored_targets(repo, a.lam, datasets)
+    tg = apply_extra(tg, load_extra(a.lam))
 
     print(f"targets read from the stored results of the repository, lam {a.lam}; development results (A4.2)")
     low = [f"{ds} {g(tg[ds]['t6'])} ({tg[ds]['m6']})" for ds in datasets if str(tg[ds]["m6"]).endswith(", added")]
@@ -214,8 +261,8 @@ def main():
         print(f"  BETTER THAN THE BEST PUBLISHED METHOD ON {r['wins']} OF {len(datasets)} DATASETS ({r['ran']} run; "
               f"goal at lam main: at least 8 of 14). Against published and study baselines together: {r['wins2']}. "
               f"At 1e-9: {r['wins9']}. Default track against the tuned published best: {r['wd']}.")
-    if tree.warnings:
-        print(f"\n({len(tree.warnings)} warnings of headline.py on the stored tree; run headline.py status to read them)")
+    if n_warn:
+        print(f"\n({n_warn} warnings of headline.py on the stored tree; run headline.py status to read them)")
 
 
 if __name__ == "__main__":
