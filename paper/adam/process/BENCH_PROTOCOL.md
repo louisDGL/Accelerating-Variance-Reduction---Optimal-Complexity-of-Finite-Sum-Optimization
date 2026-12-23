@@ -680,7 +680,10 @@ and the closure days of the school (25 Dec 2026 to 3 Jan 2027); every computatio
 allowed time does, and a queued job carries a Slurm deadline. This replaces the window 18:45 to 07:00 used until
 now, and it now covers local computations as well. It changes no number.
 
-### Amendment 6 — 2026-12-23, 22:55 CET
+### Amendment 6 — 2026-12-23, 22:31 CET
+
+(The header of this amendment first read 22:55, an error of the author about the clock; the commit that
+carries it, `155f4bb`, is dated 22:31. Corrected at 22:35; no other word is changed.)
 
 Written before the evaluator of A6.3 has run anything and before any method of the widened family of A6.1 exists.
 State at this time: the four designers of Amendment 5 are still at work; their notes report development counts of

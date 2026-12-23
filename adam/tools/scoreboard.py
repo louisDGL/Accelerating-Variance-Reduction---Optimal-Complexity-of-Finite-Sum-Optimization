@@ -88,6 +88,10 @@ def main():
         except (OSError, ValueError, KeyError):
             pass
 
+    try:                                   # verdicts of the auditor: {method: {"verdict": "pass|doubt|fail", "note": ...}}
+        audit = json.loads((base / "audit.json").read_text())
+    except (OSError, ValueError):
+        audit = {}
     counted = [ds for ds in datasets if not tg[ds]["lacking"]]
     rows = []
     for m in names:
@@ -128,11 +132,14 @@ def main():
           "study baselines together; 1e-9 = the same at a gap of 1e-9; dflt = default rule of the method against the "
           "tuned published best; reach = datasets reached; ratio = geometric mean of figure/target over the datasets "
           "where both reach (below 1 is better; it says how far a method is where the count does not move).", "",
-          "| # | method | lineage (tier) | better | +base | 1e-9 | dflt | reach | run | ratio | "
-          + " | ".join(SHORT[d] for d in counted) + " |", "|" + "---|" * (10 + len(counted))]
+          "Column rules: the auditor's reading of the method against the rules of the protocol (pass, doubt, fail; "
+          "empty = not read yet; reasons in paper/adam/notes/v2_audit.md).", "",
+          "| # | method | lineage (label) | rules | better | +base | 1e-9 | dflt | reach | run | ratio | "
+          + " | ".join(SHORT[d] for d in counted) + " |", "|" + "---|" * (11 + len(counted))]
     for i, s in enumerate(rows, 1):
         lin, tier = who.get(s["method"], ("?", "?"))
-        L.append(f"| {i} | `{s['method']}` | {lin} ({tier}) | **{s['wins']}** | {s['wins2']} | {s['wins9']} | {s['wd']} | "
+        s["audit"] = str((audit.get(s["method"]) or {}).get("verdict", "")) if isinstance(audit, dict) else ""
+        L.append(f"| {i} | `{s['method']}` | {lin} ({tier}) | {s['audit']} | **{s['wins']}** | {s['wins2']} | {s['wins9']} | {s['wd']} | "
                  f"{s['reached']} | {s['ran_counted']} | {D.g(s['geo']) if s['geo'] else '-'} ({s['n_ratio']}) | "
                  + " | ".join(cell(s, d) for d in counted) + " |")
     L += ["", "## Frontier: the best development figure on each dataset", "",
@@ -150,7 +157,7 @@ def main():
     write_atomic(base / f"scoreboard_{a.lam}.json", json.dumps(
         {"written": time.strftime("%Y-%m-%d %H:%M"), "lam": a.lam, "baselines": bl,
          "targets": {d: {"v": tg[d]["t6"] if math.isfinite(tg[d]["t6"]) else None, "method": tg[d]["m6"]} for d in counted},
-         "methods": [{k: s[k] for k in ("method", "wins", "wins2", "wins9", "wd", "reached", "ran_counted", "geo", "per")}
+         "methods": [{k: s[k] for k in ("method", "audit", "wins", "wins2", "wins9", "wd", "reached", "ran_counted", "geo", "per")}
                      | {"lineage": who.get(s["method"], ("?", "?"))[0], "tier": who.get(s["method"], ("?", "?"))[1]}
                      for s in rows]}, indent=1))
     if a.out:
