@@ -11,6 +11,11 @@ files give the same bytes.
   python3 adam/bench/bundle.py unpack [--force]             restores the raw files that are absent (all with --force)
   python3 adam/bench/bundle.py list                         one line per bundle
 After a fresh clone: `unpack`, then the commands of adam/bench/headline.py read the restored tree.
+
+`pack` exits non-zero, after packing what it can, when a folder was refused (private string) or a file is unreadable;
+it packs nothing when the scheduler does not give the list of machine names. A restored result file holds the same
+JSON as the original but not the same bytes (compact separators): the stamps of drive.py hash the canonical JSON, so
+a restored cell still counts. Files removed from the tree stay in an old bundle until the next `pack` of that folder.
 """
 import argparse
 import gzip
@@ -51,26 +56,40 @@ def private_strings(folder):
 
 def cmd_pack(a):
     OUT.mkdir(parents=True, exist_ok=True)
+    names = hostlabel.cluster_names()
+    if len(names) < 50:                    # without the list of machine names the check below would see nothing
+        sys.exit(f"bundle.py pack: the scheduler gave {len(names)} machine names (fewer than 50), so the check of "
+                 f"machine names cannot be trusted: nothing is packed")
     hostlabel.scrub([RES])                 # machine names in the "node" fields become pseudonyms
     n = changed = 0
+    refused, unreadable = [], []
     for track in ([a.track] if a.track else TRACKS):
         for folder in sorted((RES / track).glob("*/*")):
             if not folder.is_dir():
                 continue
             lam, dataset = folder.parts[-2], folder.parts[-1]
-            files = {}
+            files, stamps = {}, {}
             for f in sorted(folder.glob("*.json")):
                 if f.name == "_drive.json":
                     continue
-                files[f.name] = json.loads(f.read_text())
-            stamps = {f.stem: json.loads(f.read_text())
-                      for f in sorted((RES / "_stamps" / track / lam / dataset).glob("*.json"))}
+                try:
+                    files[f.name] = json.loads(f.read_text())
+                except (OSError, ValueError):          # a file cut short by a job that ran out of time
+                    unreadable.append(str(f.relative_to(ROOT)))
+            for f in sorted((RES / "_stamps" / track / lam / dataset).glob("*.json")):
+                try:
+                    stamps[f.stem] = json.loads(f.read_text())
+                except (OSError, ValueError):
+                    unreadable.append(str(f.relative_to(ROOT)))
             if not files:
                 continue
             bad = private_strings(folder)
             if bad:
+                old = OUT / f"{track}__{lam}__{dataset}.json.gz"
                 print(f"NOT PACKED {track}/{lam}/{dataset}: machine name, home path or login in "
-                      + ", ".join(os.path.basename(b) for b in bad))
+                      + ", ".join(os.path.basename(b) for b in bad)
+                      + (f"; the bundle {old.name} on disk is the OLD one" if old.exists() else ""))
+                refused.append(f"{track}/{lam}/{dataset}")
                 continue
             data = pack_bytes({"track": track, "lam": lam, "dataset": dataset, "files": files, "stamps": stamps})
             g = OUT / f"{track}__{lam}__{dataset}.json.gz"
@@ -80,6 +99,11 @@ def cmd_pack(a):
                 changed += 1
                 print(f"packed {g.name}: {len(files)} files, {len(stamps)} stamps, {len(data) // 1000} kB")
     print(f"{n} bundles, {changed} written")
+    for f in unreadable:
+        print(f"UNREADABLE, left out of its bundle: {f}")
+    if refused or unreadable:
+        sys.exit(f"bundle.py pack: {len(refused)} folder(s) not packed, {len(unreadable)} unreadable file(s): the "
+                 f"bundles do not hold the whole tree")
 
 
 def cmd_unpack(a):

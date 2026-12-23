@@ -19,7 +19,7 @@ command prints every method, the targets `1e-3` and `1e-9`, the selected configu
 | sensorless | 58509 | 48 | 11 | none reaches | - | - | fails (0/10) | all fail |
 | rcv1 (sparse) | 20242 | 47236 | 2 | `sketchysaga_nys` 9.0 | `sag_ls` 13.0 | `saga_muon_rr` 10.0 | does not run (sparse data) | - |
 | realsim (sparse) | 72309 | 20958 | 2 | `sketchysaga_nys` 8.0 | `sag_ls` 13.0 | `saga_muon_rr` 10.0 | does not run (sparse data) | - |
-| news20 (sparse) | 15935 | 62061 | 20 | none reaches | - | - | does not run (sparse data) | - |
+| news20 (sparse) | 15935 | 62061 | 20 | incomplete (4 of 21 cells) | - | - | does not run (sparse data) | - |
 | mnist | 60000 | 784 | 10 | `sketchysaga_ssn` 14.0 | `cov_saga` 18.5 | `cov32_srg` 15.0 | 10.0 | `wcs_polar_sysq` 12.0 |
 
 news20 (sparse, n = 15935, d = 62061, K = 20): 4 of 21 cells exist; three methods ran out of the two-hour limit of a job

@@ -736,4 +736,7 @@ without the hash; a result newer than its stamp given to `backfill` (refused). E
 result written with another indentation still counts.
 
 **Limits that remain.** The data files are not pinned (a change of the data would show through the reference value).
-`run.py`, frozen, does not write its result atomically. Findings B1 to B7 on `bundle.py` and D15, D16 are open.
+`run.py`, frozen, does not write its result atomically. On `bundle.py` (09:40): `pack` now exits non-zero when a folder
+is refused or a file is unreadable, names the old bundle left on disk, and packs nothing when the scheduler gives
+fewer than 50 machine names (findings B3, B5, B7); B1 and B6 are documented in its docstring; B2, B4 and the
+findings D15, D16 on the driver are open.
