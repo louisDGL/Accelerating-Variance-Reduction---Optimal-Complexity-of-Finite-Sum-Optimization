@@ -630,3 +630,52 @@ parameters), `cifar10`, `SVHN`, `epsilon` (size), `SUSY`, `HIGGS`, `url`, `kdd20
 datasets with fewer than 2,000 rows. The fresh list has no sparse text dataset: a second-round claim on sparse data
 therefore stays a development result. The files are not downloaded before the final method and its amendment are
 committed.
+
+### Amendment 5 — 2026-12-23, 19:26 CET
+
+Written before any method of the second round exists (the workflow launched at 09:28 ended with the session at 09:39
+and left no design, no diagnosis and no measurement). Nothing above is edited.
+
+**A5.1 The second-round method is an Adam-type method (precision given by the user at about 19:20).** The user
+specified that the goal of Amendment 4 is to be reached "with Adam, by changing the recurrence relation, possibly
+building on the work already produced", and that the feedback loop of the design is the comparison with the other
+methods of the stage A table. Operational reading, fixed now. A second-round method keeps the three recurrences of
+Adam (Kingma and Ba, 2015): a first-moment accumulator `m_t = beta1 m_{t-1} + (1 - beta1) g_t`; a second-moment
+accumulator `V_t = beta2 V_{t-1} + (1 - beta2) S_t`; a step `W_{t+1} = W_t - eta_t P(V_t) m_t` (with or without bias
+corrections). It may change: what `g_t` is (the minibatch gradient replaced by a table estimator of SAGA type, the
+law that draws the minibatch); what `S_t` is and its shape (the squared coordinates of the gradient replaced by
+another second-moment or curvature statistic; a diagonal, a low-rank part plus a diagonal, a Kronecker product;
+read from a table or computed with counted primitives); how `V_t` enters the step (exponent, damping, clipping,
+change of basis); the laws of `beta1`, `beta2` and `eta_t` (cooldown). Two requirements make the label honest:
+(a) a documented setting of the switches of the method file gives plain minibatch Adam, checked numerically against
+`adam/bench/methods/adam.py` (same iterates on one dataset), so that every change is one step of an ablation ladder
+that starts at Adam, and the ladder is measured on every dataset; (b) the description of the final method says
+plainly which of Adam's recurrences survive in its selected configurations: if `V` is frozen, if `beta1 = 0`, or if
+the exponent is not one half, the report says so and does not call the method Adam without that qualification. A
+method with no first-moment accumulator, or whose step does not use a second-moment accumulator, is outside the
+round. The rules of A4.4 and the count of A4.3 (at least 8 of 14 datasets) are unchanged. Starting points on record
+(stage A, tuned track, by A4.3): `table_adam` is better than the best published method on 0 of 14 datasets (it is
+itself the best published method on w8a), the frozen candidate `wcs_polar_strat` on 2 of 14.
+
+**A5.2 The feedback loop.** Every design iteration is scored by `adam/tools/dev_score.py` (new): the count of A4.3
+for a development method, computed from its ten-seed results in a private copy of the harness
+(`adam/tools/dev_copy.sh`) against the stored results of the repository read with the functions of
+`adam/bench/headline.py`; per seed it adds the matrix passes at the checkpoint that reaches the target to the passes
+of that checkpoint, and takes the median over the ten seeds with a failure counted as infinite. A dataset whose
+published cells are incomplete (news20) is not counted. Development sweeps over the datasets may be run as cluster
+jobs by the driver of the private copy (jobs named `adam-dev-<copy>-...`); they are never benchmark cells. The
+designers may look at every stored result and curve (A4.2): what this buys is a development result, nothing more.
+
+**A5.3 How an exact second-order method added under A4.6 is counted (written before any figure of such a method
+exists).** For a method whose main cost is the construction of Hessians (Newton's method with an exact Hessian),
+the column of passes alone is not a cost: it would make every Hessian free. For a method added under A4.6 the
+figure to beat is therefore its passes **plus its matrix passes**, the same count as A4.3 applies to the
+second-round method; its passes alone are printed next to it, and the count of datasets is given both ways. The
+methods already in the roster keep the reading of A4.3 (their matrix passes are not added). A reader who prefers
+the harsher reading finds both counts.
+
+**A5.4 When computations run.** The helper `adam/tools/cluster.py` and the new `adam/tools/calc.sh` (local runs)
+take the allowed times from `adam/tools/compute_window.py`: nights from 18:00 to 08:00, weekends, public holidays
+and the closure days of the school (25 Dec 2026 to 3 Jan 2027); every computation ends ten minutes before the
+allowed time does, and a queued job carries a Slurm deadline. This replaces the window 18:45 to 07:00 used until
+now, and it now covers local computations as well. It changes no number.

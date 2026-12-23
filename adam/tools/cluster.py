@@ -8,9 +8,10 @@ The nodes are shared workstations of unequal size that other people use, with or
     idle node that still has, beyond its present load, the cores of the job plus two and its memory plus 8 GB: the
     job then runs under `nice -n 19` on cores nobody uses (added 22 Dec 2026, 23:40; times measured on such a node
     are not protocol timings);
-  * submits jobs only in the night window, 18:45 to 07:00 local time (the cluster limits jobs during teaching
-    hours), with a time limit that ends before the window closes, and caps the number of simultaneous jobs of
-    this account;
+  * submits jobs only when remote computing is allowed (adam/tools/compute_window.py: nights from 18:00 to 08:00,
+    weekends, public holidays and the school's closure days; the cluster limits jobs during teaching hours), with
+    a time limit that ends ten minutes before the allowed time ends and a Slurm deadline that removes a job which
+    could no longer end by then, and caps the number of simultaneous jobs of this account;
   * always passes a memory request, runs the command under `nice -n 19` with single-threaded BLAS, and never asks for
     more than one node per job.
 
@@ -28,10 +29,12 @@ Environment: ADAM_CLUSTER_CAP overrides the cap on simultaneous jobs.
 """
 import argparse, datetime, math, os, random, re, shlex, socket, subprocess, sys, time
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import compute_window
+
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 LOGDIR = os.path.join(ROOT, "adam", "results", "logs")
 NIGHT_CAP = 26                        # simultaneous jobs of the account (orchestrator and watchdog included)
-WINDOW_OPEN, WINDOW_CLOSE = (18, 45), (7, 0)   # jobs only between 18:45 and 07:00 local time, every day
 MAX_LOAD = 0.6                        # a node with a higher 1-minute load is considered in use
 SHARED_MARGIN = 2                     # cores left free beyond the job's on a node that other processes already load
 SHARED_MEM_MB = 8000                  # memory left free beyond the job's request on such a node
@@ -43,15 +46,8 @@ def sh(cmd):
 
 
 def minutes_left(now=None):
-    """Whole minutes before the night window closes; 0 outside the window."""
-    now = now or datetime.datetime.now()
-    close = now.replace(hour=WINDOW_CLOSE[0], minute=WINDOW_CLOSE[1], second=0, microsecond=0)
-    start = now.replace(hour=WINDOW_OPEN[0], minute=WINDOW_OPEN[1], second=0, microsecond=0)
-    if now < close:
-        return int((close - now).total_seconds() // 60)
-    if now >= start:
-        return int((close + datetime.timedelta(days=1) - now).total_seconds() // 60)
-    return 0
+    """Whole minutes before the allowed time ends (compute_window.py); 0 when remote computing is not allowed."""
+    return compute_window.minutes_left(now)
 
 
 def cap():
@@ -147,14 +143,21 @@ def wait_for_slot(max_wait_min):
 def build(args, kind):
     c = max(1, args.cpus)
     mem_gb = args.mem_gb if args.mem_gb else min(48, max(4, 2 * c))
-    left = minutes_left() - 10           # ten minutes of margin: every job ends by 06:50
-    if left < 5:
-        sys.exit("cluster.py: outside the night window (18:45-07:00 local time) or less than 15 minutes before it "
-                 "closes: no job is submitted. Run a small check locally or wait for the evening.")
+    now = compute_window.now()
+    close = compute_window.closes_at(now)
+    left = minutes_left(now) - compute_window.MARGIN       # every job ends ten minutes before the allowed time ends
+    if close is None or left < 5:
+        sys.exit("cluster.py: remote computing is not allowed now, or less than 15 minutes of the allowed time are "
+                 "left (nights 18:00-08:00, weekends, public holidays, closure days): no job is submitted, and "
+                 "nothing is computed locally either. " + ("" if close is not None else
+                 f"It opens again at {compute_window.opens_at(now):%H:%M}."))
     minutes = min(120, args.minutes, left)
     if minutes < args.minutes:
-        print(f"cluster.py: time limit cut from {args.minutes} to {minutes} min so that the job ends before 06:50",
-              file=sys.stderr)
+        print(f"cluster.py: time limit cut from {args.minutes} to {minutes} min so that the job ends before the "
+              f"allowed time does", file=sys.stderr)
+    # a job that waits in the queue keeps its time limit: the deadline makes Slurm remove it once it could no
+    # longer end ten minutes before the allowed time ends
+    deadline = (close - datetime.timedelta(minutes=compute_window.MARGIN)).strftime("%Y-%m-%dT%H:%M:%S")
     wait_for_slot(args.max_wait)
     excl, alln = choose(c, 1000 * mem_gb)
     if excl is None:
@@ -163,7 +166,7 @@ def build(args, kind):
     cmd = " ".join(shlex.quote(a) for a in args.cmd)
     inner = f"cd {shlex.quote(ROOT)} && {ENV} nice -n 19 {cmd}"
     name = "adam-" + (args.name or "job")
-    opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {minutes} --job-name={shlex.quote(name)} "
+    opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {minutes} --deadline={deadline} --job-name={shlex.quote(name)} "
             f"--exclude={','.join(excl)}")
     if kind == "run":
         return f"srun --quiet {opts} bash -c {shlex.quote(inner)}"
@@ -189,7 +192,7 @@ def main():
     if a.what == "nodes":
         ns = nodes(); ok = [n for n in ns if n["ok"]]
         print(f"{len(ok)} usable nodes of {len(ns)} (idle, load <= {MAX_LOAD}); cap on simultaneous jobs now: {cap()}; "
-              f"minutes left in the night window: {minutes_left()}")
+              f"minutes left of the allowed time: {minutes_left()}")
         by = {}
         for n in ok:
             by.setdefault(n["cpus"], []).append(n)
