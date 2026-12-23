@@ -38,12 +38,13 @@ $\bo>0$, whose direction is $m_t/\abs{g_t}$ (note~T2). Papers~I and~II treat bot
 of a norm $\norm\cdot$: the sign for the $\ell_1$ norm, $x/\abs x$ for the Euclidean norm, the polar factor for the
 nuclear norm $\nnuc\cdot$. A \emph{median of $\xi$ for that norm} is a point of
 $-\argmin_G\E[\norm{G+\xi}-\norm\xi]$ (paper~I). The \emph{polar factor} of $U\diag(s)V^\top$ (a singular value
-decomposition, $s>0$) is $UV^\top$. A \emph{polar step} is $W-\eta\,\polar(\omega)$ for a gradient estimate
-$\omega$, and \emph{Muon} takes it on the momentum of each weight matrix (papers~I and~S). The \emph{matrix family}
-of note~T6
+decomposition, $s>0$) is $UV^\top$, and $\polar(0)=0$. A \emph{polar step} is $W-\eta\,\polar(\omega)$ for a
+gradient estimate $\omega$; \emph{Muon} takes it on the momentum of each weight matrix, with Newton--Schulz
+iterations in place of the exact polar factor (papers~I and~S). The \emph{matrix family} of note~T6
 (\S\ref{sec:f4}) is to the polar step what Adam is to sign descent \cite{ax2409_20325}: its \emph{whitened steps}
-multiply the momentum matrix by inverse powers of averages of $g_kg_k^\top$ and $g_k^\top g_k$. They are the polar
-step at $\bo=\bt=0$, and Adam's $m/\sqrt v$ for $1\times1$ matrices.
+multiply the momentum matrix by inverse powers of averages of $g_kg_k^\top$ and $g_k^\top g_k$. When the two powers
+add up to $\frac12$, as in the rules that T6 studies, these steps are the polar step at $\bo=\bt=0$ and Adam's
+$m/\sqrt v$ for $1\times1$ matrices.
 
 \paragraph{Finite sums.} Here $F(W)=\frac1n\sum_{i=1}^nf_i(W)$; in the ridge models of paper~S,
 $W\in\R^{K\times d}$ ($K$ classes, $d$ features) and $f_i(W)=\ell_i(Wx_i)+\frac\lambda2\nF W^2$. A \emph{SAGA table}
@@ -55,8 +56,8 @@ step and overwrites the entries of $B_t$. SAGA is the case $\vartheta=1$; $\vart
 minibatch gradient. \emph{Covariance-metric SAGA} (paper~S) takes the constant step $\gamma\,\omega_tP^{-1}$ in a fixed
 metric $P$ built from the feature covariance $\frac1n\sum_ix_ix_i^\top$; this is a plain step in the
 \emph{whitened} coordinates $WP^{1/2}$. The \emph{SAGA-Muon recipe} of paper~S is the table-fed polar step
-$W_{t+1}=W_t-\mathrm{lr}_0\,q^{tb/n}\,\polar(\omega_t)$. Its length does not depend on the size of $\omega_t$; the
-\emph{cooldown factor} $q\in(0,1)$ multiplies it once per pass, and $\mathrm{lr}_0$ and $q$ are tuned. One
+$W_{t+1}=W_t-\mathrm{lr}_0\,q^{tb/n}\,\polar(\omega_t)$. Its length does not depend on the size of $\omega_t$ and
+shrinks by the \emph{cooldown factor} $q\in(0,1)$ over each pass; $\mathrm{lr}_0$ and $q$ are tuned. One
 \emph{pass} is $n$ evaluations of sample gradients ($n/b$ table updates). The first fill of the table counts as
 one pass; polar factors and covariance matrices are not counted.
 

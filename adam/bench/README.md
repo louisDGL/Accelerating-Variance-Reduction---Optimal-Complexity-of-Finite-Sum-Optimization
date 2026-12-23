@@ -694,3 +694,46 @@ docstrings.
   by exact enumeration, refresh period, charges).
 - scikit-learn: see Section 14 (one epoch of `sag`/`saga` is exactly one pass: scikit-learn does no table-fill pass,
   contrary to an earlier sentence of the docstring of `sklearn_ref.py`).
+
+## 13. Hardening of the driver after its review (23 Dec 2026, 09:10 to 09:25)
+
+Written by the orchestrator, in answer to the open findings of the reader of `drive.py` (record:
+`paper/adam/notes/bench_check_driver.md`, findings D4 to D14). Status: implemented and tested by its author on a copy of
+the result tree (cases below); not yet read by an independent agent.
+
+**When a cell counts** (function `problems` of `drive.py`; `done` is "no problem"; `plan`, `work`, `submit` and `stale`
+all use it). All of the following must hold:
+
+1. the result file exists and is readable JSON;
+2. its content names the cell of its path (`dataset`, `lam_name`, `track`, `b`, `method`);
+3. it carries the reporting seeds 10 to 19, `override == {}` and `stall_rule_in_tuning == true`;
+4. a stamp exists, and its hashes of the method file, of the method files this one loads and of the engine equal the
+   present ones;
+5. the stamp holds the SHA-256 of the canonical JSON text of this result (keys sorted, no spaces), so a result
+   changed or replaced after its stamp does not count; the hash is unchanged by the bundles, which keep the JSON and
+   not the bytes;
+6. the result's reference value `fref` equals the one stored now under `adam/results/bench/ref/`.
+
+`core.py` and `run.py` are not in the rule: `stale` lists the cells produced by another version of them for a decision
+by hand, and must list nothing before a headline is computed. `stale` also lists every result file whose method file
+does not exist.
+
+**Transition.** The 807 stamps written before this change had no hash of their result. `drive.py backfill` added it
+where the result file was last modified no later than five seconds after the end of the minute recorded in the stamp
+(the stamp is written right after the run): all 807 qualified, none was refused. After the transition: stage A 453
+cells, stage B 354 cells, the same counts as before it; `stale` lists nothing for either stage.
+
+**Other changes.** `work`, `submit` and `refs` refuse to run when `ADAM_BENCH_OUT` is set. `work` goes on after a
+failure of one method and exits non-zero when a method failed or timed out. `submit` rejects an unknown role, skips a
+dataset whose reference file is unreadable, stops when `squeue` fails (an empty answer would free every claim), writes
+the track into claims and job names, and gives `work` the minutes that `cluster.py` will really grant. `freeze` also
+prints the hashes of `sklearn_ref.py`, `bundle.py`, `timing_jobs.py`, `cluster.py`, `hostlabel.py` and one hash of the
+reference values. The four wrong statements of the module docstring are corrected.
+
+**Cases run on the copy** (one cell, each change then undone): one value of the result changed; override set; five
+seeds; another dataset named inside; stall rule off; another `fref`; reference file removed; stamp removed; stamp
+without the hash; a result newer than its stamp given to `backfill` (refused). Each gives the expected reason. The same
+result written with another indentation still counts.
+
+**Limits that remain.** The data files are not pinned (a change of the data would show through the reference value).
+`run.py`, frozen, does not write its result atomically. Findings B1 to B7 on `bundle.py` and D15, D16 are open.

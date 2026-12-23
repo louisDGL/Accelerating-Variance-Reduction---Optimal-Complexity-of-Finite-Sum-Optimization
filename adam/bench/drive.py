@@ -1,7 +1,16 @@
 #!/usr/bin/env python3
-"""Driver of the benchmark runs (orchestrator's tool): which cells of a stage are done, and the two kinds of work
-that a cluster job does. It submits nothing by itself: jobs are submitted by hand or by an agent with
-adam/tools/cluster.py, one bounded batch at a time.
+"""Driver of the benchmark runs (orchestrator's tool): which cells of a stage are done, the two kinds of work that a
+cluster job does, and the submission of ONE bounded batch of such jobs per call (`submit`; it never waits, never
+loops and no job submits a job).
+
+When a cell counts as done (function `problems`, the single rule used by `plan`, `work`, `submit`, `stale` and by
+adam/bench/headline.py): its result file exists and is readable; its content names the cell of its path (dataset,
+lam, track, b, method), carries the reporting seeds 10 to 19, no diagnostic override and the stall rule of the
+tuning; a stamp exists; the stamp matches the present method file, the method files it loads and its engine; the
+stamp holds the hash of this very result (SHA-256 of its canonical JSON text); the result's reference value is the
+one stored now. A change of core.py or run.py does not make a cell stale by itself (these files also change for
+reasons that leave a method untouched): `stale` lists such cells for a decision by hand, and it must list nothing
+before a headline is computed. Versions of run.py compared by hand and found equivalent are in EQUIVALENT_RUN.
 
 Stages (Amendment 1, A1.11, of paper/adam/process/BENCH_PROTOCOL.md), all on the scaled track at b = 128:
   A: lam = 1/n ("main"), the 13 held-out datasets and mnist (development control)
@@ -10,23 +19,28 @@ Stages (Amendment 1, A1.11, of paper/adam/process/BENCH_PROTOCOL.md), all on the
 
 Commands (from the repository root):
   python3 adam/bench/drive.py plan  --stage A [--roles published,study-baseline] [--methods a,b]
-        prints, per dataset, the methods whose result file is missing or older than Amendment 1 (five seeds)
+        prints, per dataset, the methods whose cell is not done (no result, another code version, no stamp, ...)
   python3 adam/bench/drive.py refs  --stage A [--workers 16]
         inside a cluster job: computes the missing reference values of the stage, `workers` at a time
   python3 adam/bench/drive.py work  --dataset D --lam main [--track scaled] [--b 128] --methods a,b,c [--minutes 100]
         inside a cluster job: runs `run.py tune` for each method in turn (each tune uses every core of the job),
         skips the cells already done, and stops starting new ones when the time left is short
   python3 adam/bench/drive.py stale --stage A
-        lists the cells whose result was produced by another version of the code than the present one (SHA-256 of the
-        method file, of the method files it loads, of its engine, of core.py and of run.py, recorded per cell under
-        adam/results/bench/_stamps/); a cell without a stamp is not counted as done
+        lists the cells that have a result file but do not count as done, with the reason (another version of the
+        method file, of a method file it loads, of its engine, of core.py or of run.py; no stamp; a result changed
+        after its stamp; a content that does not match the path; another reference value), and the result files
+        whose method file no longer exists
   python3 adam/bench/drive.py backfill
-        one-time repair (23 Dec 2026): adds to the stamps written before that date the hashes of the method files
-        that a method file loads, for the cells that began after the last change of those files
-  python3 adam/bench/drive.py submit --stage A [--roles ..] [--methods ..] [--max-jobs 4] [--minutes 100] [--chunk 8]
-        submits ONE bounded batch of `work` jobs through adam/tools/cluster.py (one job per dataset and chunk of
-        methods, small datasets first, never two jobs for the same dataset and lam) and prints their ids; it does not
-        wait and does not loop
+        transition tool (23 Dec 2026), safe to run again: completes the stamps written by earlier versions of this
+        driver, (a) with the hashes of the method files that a method file loads, when those files were last
+        modified before the cell began, (b) with the hash of the result, when the result file was last modified no
+        later than five seconds after the end of the minute recorded in the stamp
+  python3 adam/bench/drive.py submit --stage A [--roles ..] [--methods ..] [--max-jobs 4] [--minutes 100] [--chunk 40]
+        submits ONE bounded batch of `work` jobs through adam/tools/cluster.py and prints their ids; it does not wait
+        and does not loop. One job per dataset and chunk of methods, small datasets first; a dataset of HEAVY, or any
+        dataset with --chunk below the number of its missing methods, gets several jobs that run at the same time on
+        different methods (a method is never given to two live jobs: see the claims)
+`work`, `submit` and `refs` refuse to run when ADAM_BENCH_OUT is set (run.py would then write the results elsewhere).
 """
 import argparse
 import ast
@@ -145,13 +159,21 @@ def read_stamp(dataset, lam, method, track="scaled", b=128):
         return None
 
 
+def canon_hash(obj):
+    """SHA-256 of the canonical JSON text of a result (keys sorted, no spaces). The bundles of adam/bench/bundle.py
+    keep the JSON of a result and not its bytes: this hash is unchanged by packing and unpacking."""
+    return hashlib.sha256(json.dumps(obj, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
+
+
 def stamp(dataset, lam, method, hashes, track="scaled", b=128):
-    """Records the hashes of the code that produced a cell, one small file per cell (several jobs may work on the
-    same dataset at once, on different methods)."""
+    """Records the hashes of the code that produced a cell and the hash of its result, one small file per cell
+    (several jobs may work on the same dataset at once, on different methods)."""
+    res = json.loads(result_file(dataset, lam, method, track, b).read_text())
     f = stamp_file(dataset, lam, method, track, b)
     f.parent.mkdir(parents=True, exist_ok=True)
     tmp = f.with_suffix(f".tmp{os.getpid()}")
-    tmp.write_text(json.dumps(dict(hashes, when=time.strftime("%Y-%m-%d %H:%M")), indent=1, sort_keys=True))
+    tmp.write_text(json.dumps(dict(hashes, result=canon_hash(res), when=time.strftime("%Y-%m-%d %H:%M")), indent=1,
+                              sort_keys=True))
     os.replace(tmp, f)
 
 
@@ -175,31 +197,60 @@ def differences(stamp_rec, now):
     return out
 
 
-def done(dataset, lam, method, track="scaled", b=128):
-    """True if the cell has a result produced under Amendment 1 (ten reporting seeds) and a stamp that matches the
-    present version of its method file, of the method files it loads and of its engine. A cell without a stamp is
-    not done (it was not produced by this driver, or a code file changed while it ran). A change of core.py or
-    run.py does not make a cell stale by itself (these files also change for reasons that leave a method
-    untouched): `stale` lists such cells for a decision by hand."""
-    f = result_file(dataset, lam, method, track, b)
-    if not f.exists():
-        return False
-    try:
-        d = json.loads(f.read_text())
-    except (OSError, ValueError):
-        return False
-    if len(d.get("reporting_seeds", [])) != REPORT_SEEDS:
-        return False
-    st = read_stamp(dataset, lam, method, track, b)
-    if st is None:
-        return False
-    return not [k for k in differences(st, code_hashes(method)) if k.startswith(KEYS)]
-
-
 def ref_file(dataset, lam, track="scaled"):
     if dataset == "mnist":
         return RES / "ref" / "mnist.json"
     return RES / "ref" / f"{dataset}__{track}__{lam}.json"
+
+
+def read_ref(dataset, lam, track="scaled"):
+    """The stored reference of a cell, or None when the file is absent, unreadable or without a reference value."""
+    try:
+        r = json.loads(ref_file(dataset, lam, track).read_text())
+    except (OSError, ValueError):
+        return None
+    return r if isinstance(r, dict) and isinstance(r.get("fref"), float) else None
+
+
+def problems(dataset, lam, method, track="scaled", b=128):
+    """Reasons why a cell does not count as done; an empty list means done. The conditions are those of the module
+    docstring; the hashes of core.py and run.py are NOT among them (see `stale`)."""
+    f = result_file(dataset, lam, method, track, b)
+    if not f.exists():
+        return ["no result"]
+    try:
+        d = json.loads(f.read_text())
+    except (OSError, ValueError):
+        return ["unreadable result"]
+    out = []
+    for k, v in (("dataset", dataset), ("lam_name", lam), ("track", track), ("b", b), ("method", method)):
+        if d.get(k) != v:
+            out.append("content: " + k)
+    if d.get("reporting_seeds") != list(range(10, 10 + REPORT_SEEDS)):
+        out.append("content: reporting seeds")
+    if d.get("override") != {}:                    # every ten-seed file stored on 23 Dec 2026 has this key
+        out.append("content: override")
+    if d.get("stall_rule_in_tuning") is not True:
+        out.append("content: stall rule")
+    st = read_stamp(dataset, lam, method, track, b)
+    if st is None:
+        return out + ["no stamp"]
+    if not (BENCH / "methods" / (method + ".py")).exists():
+        return out + ["no method file"]
+    out += [k for k in differences(st, code_hashes(method)) if k.startswith(KEYS)]
+    if "result" not in st:
+        out.append("stamp without the hash of the result")
+    elif st["result"] != canon_hash(d):
+        out.append("result changed after its stamp")
+    ref = read_ref(dataset, lam, track)
+    if ref is None or d.get("fref") != ref["fref"]:
+        out.append("reference")
+    return out
+
+
+def done(dataset, lam, method, track="scaled", b=128):
+    """True if the cell counts: see `problems` and the module docstring."""
+    return not problems(dataset, lam, method, track, b)
 
 
 def missing(stage, methods, track="scaled", b=128):
@@ -210,8 +261,24 @@ def missing(stage, methods, track="scaled", b=128):
     return rows
 
 
+ROLES = ("published", "study-baseline", "candidate", "arm")
+
+
+def parse_roles(text):
+    roles = set(text.split(",")) if text else None
+    if roles and roles - set(ROLES):
+        sys.exit(f"drive.py: unknown role(s) {sorted(roles - set(ROLES))}; the roles are {', '.join(ROLES)}")
+    return roles
+
+
+def refuse_redirect(what):
+    if os.environ.get("ADAM_BENCH_OUT"):
+        sys.exit(f"drive.py {what}: ADAM_BENCH_OUT is set, so run.py would write the results outside the benchmark "
+                 f"tree while this driver stamps and reads the tree itself: unset it")
+
+
 def cmd_plan(a):
-    roles = set(a.roles.split(",")) if a.roles else None
+    roles = parse_roles(a.roles)
     methods = all_methods(roles)
     if a.methods:
         keep = set(a.methods.split(","))
@@ -219,13 +286,14 @@ def cmd_plan(a):
     print(f"stage {a.stage}: {len(methods)} methods ({', '.join(sorted({r for _, r, _ in methods}))})")
     total = 0
     for dataset, lam, todo in missing(a.stage, methods, a.track, a.b):
-        ref = "ref ok" if ref_file(dataset, lam, a.track).exists() else "NO REF"
+        ref = "ref ok" if read_ref(dataset, lam, a.track) else "NO REF"
         total += len(todo)
         print(f"  {dataset:12s} {lam:5s} {ref:7s} missing {len(todo):2d}: {','.join(todo)}")
     print(f"missing cells: {total}")
 
 
 def cmd_refs(a):
+    refuse_redirect("refs")
     jobs = [(d, lam) for d, lam in STAGES[a.stage] if not ref_file(d, lam, a.track).exists()]
     print(f"{len(jobs)} reference values to compute, {a.workers} at a time", flush=True)
 
@@ -245,56 +313,74 @@ def cmd_refs(a):
 
 
 def cmd_work(a):
+    refuse_redirect("work")
     t_end = time.time() + 60 * a.minutes
     methods = a.methods.split(",")
-    longest = 0.0
+    longest, failed = 0.0, []
     for m in methods:
-        if done(a.dataset, a.lam, m, a.track, a.b):
-            print(f"work {a.dataset} {a.lam} {m}: already done", flush=True)
-            continue
-        left = t_end - time.time()
-        if left < max(240.0, 1.5 * longest):
-            print(f"work {a.dataset} {a.lam} {m}: NOT STARTED, {left:.0f} s left (longest so far {longest:.0f} s)",
-                  flush=True)
-            continue
-        t0 = time.time()
-        before = code_hashes(m)
-        cmd = [sys.executable, str(BENCH / "run.py"), "tune", "--dataset", a.dataset, "--method", m, "--lam", a.lam,
-               "--track", a.track, "--b", str(a.b)]
         try:
-            r = subprocess.run(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
-                               timeout=max(60.0, left - 60.0))
-            code, tail = r.returncode, " | ".join(r.stdout.strip().splitlines()[-3:])
-        except subprocess.TimeoutExpired:
-            code, tail = "timeout", ""
-        dt = time.time() - t0
-        longest = max(longest, dt)
-        if code == 0 and code_hashes(m) == before:
-            stamp(a.dataset, a.lam, m, before, a.track, a.b)
-        elif code == 0:
-            print(f"work {a.dataset} {a.lam} {m}: a code file changed during the run, the cell is NOT stamped "
-                  f"(it will be listed by `stale`)", flush=True)
-        print(f"work {a.dataset} {a.lam} {m}: exit {code}, {dt:.0f} s; {tail}", flush=True)
+            if done(a.dataset, a.lam, m, a.track, a.b):
+                print(f"work {a.dataset} {a.lam} {m}: already done", flush=True)
+                continue
+            left = t_end - time.time()
+            if left < max(240.0, 1.5 * longest):
+                print(f"work {a.dataset} {a.lam} {m}: NOT STARTED, {left:.0f} s left (longest so far {longest:.0f} s)",
+                      flush=True)
+                continue
+            t0 = time.time()
+            before = code_hashes(m)
+            cmd = [sys.executable, str(BENCH / "run.py"), "tune", "--dataset", a.dataset, "--method", m, "--lam",
+                   a.lam, "--track", a.track, "--b", str(a.b)]
+            try:
+                r = subprocess.run(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                                   timeout=max(60.0, left - 60.0))
+                code, tail = r.returncode, " | ".join(r.stdout.strip().splitlines()[-3:])
+            except subprocess.TimeoutExpired:
+                code, tail = "timeout", ""
+            dt = time.time() - t0
+            longest = max(longest, dt)
+            if code == 0 and code_hashes(m) == before:
+                stamp(a.dataset, a.lam, m, before, a.track, a.b)
+            elif code == 0:
+                print(f"work {a.dataset} {a.lam} {m}: a code file changed during the run, the cell is NOT stamped: it "
+                      f"does not count and will be run again by a later job", flush=True)
+            if code != 0:
+                failed.append(m)
+            print(f"work {a.dataset} {a.lam} {m}: exit {code}, {dt:.0f} s; {tail}", flush=True)
+        except Exception as e:                      # one method must not stop the others of the job
+            failed.append(m)
+            print(f"work {a.dataset} {a.lam} {m}: ERROR in the driver, {type(e).__name__}: {e}", flush=True)
+    if failed:
+        sys.exit(f"work {a.dataset} {a.lam}: {len(failed)} method(s) failed or timed out: {','.join(failed)}")
 
 
 def cmd_stale(a):
-    """Lists, for a stage, the cells whose result exists but whose stamp is absent or differs from the present code,
-    file by file."""
+    """Lists, for a stage, the cells that have a result file and do not count as done, with the reasons, then the
+    cells that count but were produced by another version of core.py or run.py (decision by hand), then the result
+    files whose method file no longer exists."""
     methods = all_methods(None)
+    names = {m for m, _, _ in methods}
     n_ok = n_bad = 0
     for dataset, lam in STAGES[a.stage]:
         for m, _, dense in methods:
             if not result_file(dataset, lam, m, a.track, a.b).exists():
                 continue
-            now = code_hashes(m)
+            why = problems(dataset, lam, m, a.track, a.b)
             rec = read_stamp(dataset, lam, m, a.track, a.b)
-            diff = ["no stamp"] if rec is None else differences(rec, now)
-            if diff:
+            if not why and rec is not None:
+                why = [k for k in differences(rec, code_hashes(m)) if not k.startswith(KEYS)]
+            if why:
                 n_bad += 1
-                print(f"  {dataset:12s} {lam:5s} {m:20s} differs: {', '.join(diff)}"
+                print(f"  {dataset:12s} {lam:5s} {m:20s} differs: {', '.join(why)}"
                       + ("" if rec is None else f" (run {rec.get('when')})"))
             else:
                 n_ok += 1
+        folder = RES / a.track / lam / dataset
+        for f in sorted(folder.glob("*.json")) if folder.is_dir() else []:
+            m = f.stem.split("__b")[0]
+            if not f.name.startswith("_") and m not in names:
+                n_bad += 1
+                print(f"  {dataset:12s} {lam:5s} {f.stem:20s} differs: no method file of this name")
     print(f"stage {a.stage}: {n_ok} cells produced by the present code, {n_bad} listed above")
 
 
@@ -317,6 +403,21 @@ def cmd_freeze(a):
     for f in sorted((BENCH / "methods").glob("_*.py")) + [BENCH / "core.py", BENCH / "run.py", BENCH / "drive.py",
                                                            BENCH / "headline.py"]:
         print(f"- `{f.relative_to(ROOT)}`: `{sha(f)}`")
+    tools = ROOT / "adam" / "tools"
+    for f in [BENCH / "sklearn_ref.py", BENCH / "bundle.py", BENCH / "timing_jobs.py", tools / "cluster.py",
+              tools / "hostlabel.py"]:
+        if f.exists():
+            print(f"- `{f.relative_to(ROOT)}`: `{sha(f)}`")
+    refs = []
+    for f in sorted((RES / "ref").glob("*.json")):
+        try:
+            refs.append(f"{f.name}: {json.loads(f.read_text())['fref']!r}")
+        except (OSError, ValueError, KeyError):
+            refs.append(f"{f.name}: unreadable")
+    print(f"- reference values, {len(refs)} files of `adam/results/bench/ref/` (SHA-256 of the sorted lines "
+          f"\"file: fref\"): `{hashlib.sha256(chr(10).join(refs).encode()).hexdigest()}`")
+    print("- the data files are not pinned by this command (they are downloaded copies outside the repository; a "
+          "change of the data changes the reference value, which every cell is compared with)")
     print()
     print("Method files loaded by another method file (a cell is stale when one of them changes): "
           + "; ".join(f"`{f.stem}` <- {', '.join(deps_of(f.stem))}" for f in sorted((BENCH / "methods").glob("*.py"))
@@ -344,19 +445,33 @@ def cmd_backfill(a):
     """Adds the keys "dep:<name>" to the stamps written before the driver recorded them. A key is added only if the
     file it names was last modified before the cell began (modification time of the result file minus the wall time
     it records, with a margin of two minutes); otherwise the stamp is left as it is and the cell is rerun."""
-    n_add = n_ok = n_refused = 0
+    n_add = n_ok = n_refused = n_res = 0
     for f in sorted((RES / "_stamps").glob("*/*/*/*.json")):
         track, lam, dataset = f.parts[-4], f.parts[-3], f.parts[-2]
         method, b = (f.stem.split("__b")[0], int(f.stem.split("__b")[1])) if "__b" in f.stem else (f.stem, 128)
         if not (BENCH / "methods" / (method + ".py")).exists():
             continue
         rec = json.loads(f.read_text())
+        res = result_file(dataset, lam, method, track, b)
+        if "result" not in rec:                     # (b) hash of the result, for the stamps of earlier versions
+            try:
+                end = time.mktime(time.strptime(rec["when"], "%Y-%m-%d %H:%M")) + 60.0
+                if res.stat().st_mtime > end + 5.0:
+                    raise ValueError("result written after its stamp")
+                rec["result"] = canon_hash(json.loads(res.read_text()))
+                rec["backfilled_result"] = (time.strftime("%Y-%m-%d %H:%M") + ": hash of the result added; the "
+                                            "result file was last modified before the end of the stamp's minute")
+                tmp = f.with_suffix(f".tmp{os.getpid()}")
+                tmp.write_text(json.dumps(rec, indent=1, sort_keys=True))
+                os.replace(tmp, f)
+                n_res += 1
+            except (OSError, ValueError, KeyError) as e:
+                print(f"  NOT repaired: {dataset} {lam} {method}: no hash of the result added ({e})")
         now = code_hashes(method)
         lacking = [k for k in now if k.startswith(("dep:", "engine:")) and k not in rec]
         if not lacking:
             n_ok += 1
             continue
-        res = result_file(dataset, lam, method, track, b)
         try:
             began = res.stat().st_mtime - float(json.loads(res.read_text()).get("wall_seconds", 0.0))
         except (OSError, ValueError):
@@ -375,48 +490,67 @@ def cmd_backfill(a):
         tmp.write_text(json.dumps(rec, indent=1, sort_keys=True))
         os.replace(tmp, f)
         n_add += 1
-    print(f"{n_add} stamps completed, {n_ok} needed nothing, {n_refused} not repaired")
+    print(f"{n_add} stamps completed with dependencies, {n_ok} needed none, {n_refused} not repaired; "
+          f"{n_res} stamps completed with the hash of their result")
 
 
 HEAVY = {"mnist": 4, "news20": 2, "realsim": 3, "rcv1": 4, "covtype": 4, "covtype_bin": 4, "usps": 8}   # methods per job
 CLAIMS = RES / "_claims"                # one file per submitted job: the methods it was given
 
 
-def claimed(dataset, lam, b, queued):
-    """Methods of this dataset already given to a job that is still queued or running."""
+def claimed(dataset, lam, b, queued, track="scaled"):
+    """Methods of this cell family already given to a job that is still queued or running. A claim written before
+    23 Dec 2026 has no track: it is a claim of the scaled track."""
     out = set()
     for f in CLAIMS.glob("*.json"):
         try:
             c = json.loads(f.read_text())
         except (OSError, ValueError):
             continue
-        if (c["dataset"], c["lam"], c["b"]) == (dataset, lam, b) and ("adam-" + c["name"]) in queued:
+        if ((c["dataset"], c["lam"], c["b"], c.get("track", "scaled")) == (dataset, lam, b, track)
+                and ("adam-" + c["name"]) in queued):
             out.update(c["methods"])
     return out
+
+
+def live_jobs():
+    """Names of this account's queued or running jobs; stops if the scheduler cannot be asked (an empty answer
+    would free every claim and let two jobs work on the same cell)."""
+    r = subprocess.run(["squeue", "-h", "-u", str(os.getuid()), "-o", "%j"], stdout=subprocess.PIPE,
+                       stderr=subprocess.PIPE, text=True)
+    if r.returncode != 0:
+        sys.exit(f"drive.py submit: squeue failed ({r.stderr.strip()[:200]}): nothing is submitted")
+    return {l.strip() for l in r.stdout.splitlines() if l.strip()}
 
 
 def cmd_submit(a):
     """One bounded batch of jobs. A dataset of HEAVY is split into several jobs that run at the same time on
     different methods; the others get one job with every missing method."""
+    refuse_redirect("submit")
     sys.path.insert(0, str(ROOT / "adam" / "tools"))
     import cluster
-    roles = set(a.roles.split(",")) if a.roles else None
+    roles = parse_roles(a.roles)
     methods = all_methods(roles)
     if a.methods:
         keep = set(a.methods.split(","))
         methods = [m for m in methods if m[0] in keep]
     only = set(a.only.split(",")) if a.only else None
     skip = set(a.skip.split(",")) if a.skip else set()
-    queued = {j[1] for j in cluster.my_jobs()}
+    queued = live_jobs()
     CLAIMS.mkdir(parents=True, exist_ok=True)
+    granted = min(120, int(a.minutes) + 8, cluster.minutes_left() - 10)     # what cluster.py will grant
+    if granted < 20:
+        print("less than 30 minutes left in the night window: nothing is submitted")
+        return
+    work_minutes = granted - 8
     sent = 0
     for dataset, lam, todo in missing(a.stage, methods, a.track, a.b):
         if not todo or (only and dataset not in only) or dataset in skip:
             continue
-        if not ref_file(dataset, lam, a.track).exists():
-            print(f"{dataset} {lam}: no reference value, skipped")
+        if read_ref(dataset, lam, a.track) is None:
+            print(f"{dataset} {lam}: no readable reference value, skipped")
             continue
-        busy = claimed(dataset, lam, a.b, queued)
+        busy = claimed(dataset, lam, a.b, queued, a.track)
         todo = [m for m in todo if m not in busy]
         if busy:
             print(f"{dataset} {lam}: {len(busy)} methods already in queued or running jobs")
@@ -424,7 +558,8 @@ def cmd_submit(a):
         while todo and sent < a.max_jobs:
             chunk, todo = todo[:size], todo[size:]
             k = 0
-            base = f"bench-{a.stage}-{dataset}-{lam}" + ("" if a.b == 128 else f"-b{a.b}")
+            base = (f"bench-{a.stage}-{dataset}-{lam}" + ("" if a.track == "scaled" else f"-{a.track}")
+                    + ("" if a.b == 128 else f"-b{a.b}"))
             while (CLAIMS / f"{base}-{k}.json").exists():       # never reuse a name: the log of a job is kept
                 k += 1
             name = f"{base}-{k}"
@@ -437,17 +572,17 @@ def cmd_submit(a):
                 print(f"submitted {sent} job(s)")
                 return
             cmd = [sys.executable, str(ROOT / "adam" / "tools" / "cluster.py"), "submit", "-c", str(c), "-t",
-                   str(int(a.minutes) + 8), "-n", name, "--mem-gb", str(mem), "--max-wait", "1", "--", "python3",
+                   str(granted), "-n", name, "--mem-gb", str(mem), "--max-wait", "1", "--", "python3",
                    "adam/bench/drive.py",
                    "work", "--dataset", dataset, "--lam", lam, "--track", a.track, "--b", str(a.b), "--methods",
-                   ",".join(chunk), "--minutes", str(a.minutes)]
+                   ",".join(chunk), "--minutes", str(work_minutes)]
             r = subprocess.run(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
             out = r.stdout.strip().splitlines()
             print(f"{dataset} {lam}: {len(chunk)} methods ({','.join(chunk)}), {c} cores -> job "
                   f"{out[-1] if out else '?'} ({name})")
             if r.returncode == 0:
                 (CLAIMS / f"{name}.json").write_text(json.dumps(
-                    {"name": name, "dataset": dataset, "lam": lam, "b": a.b, "methods": chunk,
+                    {"name": name, "dataset": dataset, "lam": lam, "b": a.b, "track": a.track, "methods": chunk,
                      "when": time.strftime("%Y-%m-%d %H:%M")}))
                 queued.add("adam-" + name)
                 sent += 1
