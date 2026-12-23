@@ -10,12 +10,13 @@ Table~\ref{tab:process} says, note by note, what the contradiction phase of
 Section~\methodref{sec:method-conduct}{``Conduct of the study''} changed; N1 has no row because no review of it is
 recorded. The reviewed entries of the log mark $17$ statements or
 results as refuted, withdrawn or restricted (O1:~$2$; N3:~$1$; T1:~$4$; T2:~$2$; T3:~$2$; T4:~$2$; T6:~$4$). The
-entries of N2 and T5 use none of these words; the table also draws on the review logs, which list more.
+entries of N2 and T5 use none of these words. The table draws on these entries and on the review logs, which list
+more.
 
 \begin{table}[!t]
-\caption{The nine reviewed notes. First column: note, Finding, counts of the line ``Review'' of its entry in the
-log (a/b/c: findings of the auditor and of the attacker, verdicts, for T3 points, of the prior-art referee; +1: a
-finding of the editor), claim. Sources of every cell: that entry and the review log that ends the note.}\label{tab:process}
+\caption{The nine reviewed notes. First column: note, Finding, counts from its log entry (a/b/c:
+auditor's and attacker's findings, verdicts, for T3 points, of the prior-art referee; +1: an editor's finding),
+claim.}\label{tab:process}
 \centering\footnotesize
 \setlength{\tabcolsep}{3pt}
 \begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.2\textwidth}Y>{\raggedright\arraybackslash}p{0.27\textwidth}@{}}
@@ -72,15 +73,15 @@ No \nat{p} statement refuted. Withdrawn: ``cool down slower than the memory of $
 accuracy; the falls of $(0.9,0.9)$ explained by unbounded ages. Now conditional: the floor exactly proportional
 to $\eta^2$ in law. Now \nat{d}: convergence of the refreshed table metric; linear rate without bias corrections.
 Novelty: transfers of published mechanisms. &
-The critical cooldown; the stationary law of the rescaled chain; $\bo^2\ge\bt$; $\varepsilon>0$ near the minimizer. The induction
-from the theory notes of paper~S was not rerun. \\\addlinespace[1pt]
+The critical cooldown; the stationary law of the rescaled chain; $\bo^2\ge\bt$; $\varepsilon>0$ near the minimizer. Not rerun: the inductions
+from paper~S's notes. \\\addlinespace[1pt]
 \textbf{T5}, \S\ref{sec:f3}; 13/5/17. Rare classes: thresholds, the scaling law for random arrivals, the collapse
 law, remedies. &
-No statement tagged \nat{p} found wrong. Remedies re-ranked (the order of ADOPT is first only as
+No statement tagged \nat{p} found wrong. Remedies re-ranked (ADOPT is first only as
 $\eta/\nu\to0$, $\nu$ the mean count of the class per batch); ``collapse at $\kappa=2$'' withdrawn
 ($\kappa=(1-\bt)/\nu$); the AMSGrad claim lowered from \nat{d} to \nat{h} and
 \nat{n}; exponent for binomial counts corrected; scaling identity presented as known. Added: existence of a zero;
-the rest condition with all logits trained, which the one-logit tables do not describe. &
+the rest condition with all logits trained, not described by the one-logit tables. &
 Uniqueness of the zero. The editor's additions were read by the final checker only. Iteration simulated at one
 batch size, at most three settings per rule, one softmax design. \\\addlinespace[1pt]
 \textbf{T6}, \S\ref{sec:f4}; 9/2/11. Whitened matrix steps with memory: two-moment structure, first-order law,
@@ -117,16 +118,16 @@ over [T1].
 the structure is \nat{p}, the law \nat{d}; $\bt=0$ gives the polar step only if $\bo=0$ [T6].
 \item[H7] (A SAGA table inside Adam.) (i) Confirmed with changes: a floor of order $\eta^2$ and a linear rate
 along a slow cooldown are \nat{p} under the conditions of \S\ref{sec:f5}; exact proportionality open [T4].
-(ii) Second moment of raw gradients. Read off the table, it tends to the empirical Fisher diagonal once the table
-converges, and frozen at the start it makes the step SAGA in a fixed metric with a linear rate at batch one:
-\nat{p} if the table stores whole component gradients (ridge term included), \nat{d} otherwise [T4]. Built from raw
+(ii) $v$ from raw gradients. Read off the table, it tends to the empirical Fisher diagonal once the table
+converges; frozen at the start, it makes the step SAGA in a fixed metric, linear at batch one:
+\nat{p} if the table stores whole component gradients (ridge term included), \nat{d} otherwise [T4]. From raw
 minibatch gradients: \nat{n} only, linear convergence for $\bt>0$ at a small constant rate on N2's instances,
 divergence on MNIST [N2,~N3].
 \item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}: the constant is
 $C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps holds at a frozen probability: sign descent
 pushes down a class present in fewer than half of the batches, \nat{p} and published \cite{ax2609_37535}; that the probability
 is driven to zero along the iterates is \nat{h} [O1].
-\item[H9] (At $\varepsilon=0$, an exact integral in one variable for $\phi$, lattice laws too.) Confirmed as stated, \nat{p}; classical
+\item[H9] (At $\varepsilon=0$, $\phi$ is an integral in one variable, for any noise law.) Confirmed as stated, \nat{p}; classical
 device [T2].
 \item[H10] (A potential when $\bo=\bt$.) Confirmed as stated, \nat{p} [T1]; its bound on $\abs m/\sqrt v$ is
 published [T2].
@@ -136,20 +137,19 @@ becomes $-\ln P(K=0)$, $K$ the count (\S\ref{sec:f3}); the constant is \nat{d} [
 \end{description}
 
 \paragraph{Limits of the process.} Such a review cannot certify four things. First, authors, referees, editors and
-checkers are AI agents of the same model family: an error that these models make consistently can pass every
+checkers are AI agents of one model family: an error that these models make consistently can pass every
 stage. Second, no human referee and no proof assistant has read a proof. ``Reviewed'' covers what the review logs
-list, and each log lists what stayed unreviewed: the statements added by an editor, the cited results that
-nobody re-proved, the scripts of some referees that are not in the repository. Third, a numerical statement holds
+list, and each log lists what stayed unreviewed: an editor's additions, cited results that nobody
+re-proved, some referees' scripts, absent from the repository. Third, a numerical statement holds
 for the design that its note lists: the laws, the parameter values and the seeds that were run, one draw of each
 synthetic instance, one real dataset in Findings~1 to~5. Fourth, the sources were read by agents. The reading
 status of each is recorded, but nobody reviewed the searches or the four literature notes: ``not found in print''
-is therefore not a claim of priority. Each contradiction phase lasted between $30$ and $80$ minutes (timestamps of
-the log).
+is therefore not a claim of priority. Each contradiction phase lasted between $30$ and $80$ minutes (log timestamps).
 
 \paragraph{Reproducibility.} All paths are relative to the root of the repository. Notes:
 \nolinkurl{paper/adam/notes/} (theory notes \nolinkurl{t1_convergence.tex} to \nolinkurl{t6_matrix_family.tex} and
 \nolinkurl{o1_bounded_rules.tex}, which build from that folder; numerical notes \nolinkurl{n1_numerics.md} to
-\nolinkurl{n3_mnist.md}; each reviewed note ends with its review log; literature notes \nolinkurl{lit_*.md}; design
+\nolinkurl{n3_mnist.md}; literature notes \nolinkurl{lit_*.md}; design
 panel and benchmark: \nolinkurl{design_*.md}, \nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md},
 \nolinkurl{bench_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
 checks of the theory notes and attackers' scripts in \nolinkurl{checks/}, numerical studies in
