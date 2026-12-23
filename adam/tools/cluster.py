@@ -10,8 +10,9 @@ The nodes are shared workstations of unequal size that other people use, with or
     are not protocol timings);
   * submits jobs only when remote computing is allowed (adam/tools/compute_window.py: nights from 18:00 to 08:00,
     weekends, public holidays and the school's closure days; the cluster limits jobs during teaching hours), with
-    a time limit that ends ten minutes before the allowed time ends and a Slurm deadline that removes a job which
-    could no longer end by then, and caps the number of simultaneous jobs of this account;
+    a time limit that ends ten minutes before the allowed time ends and a Slurm deadline (read in the time of
+    Paris) that removes a job which could no longer end by then, and caps the number of simultaneous jobs of this
+    account;
   * always passes a memory request, runs the command under `nice -n 19` with single-threaded BLAS, and never asks for
     more than one node per job.
 
@@ -143,36 +144,46 @@ def wait_for_slot(max_wait_min):
 def build(args, kind):
     c = max(1, args.cpus)
     mem_gb = args.mem_gb if args.mem_gb else min(48, max(4, 2 * c))
-    now = compute_window.now()
-    close = compute_window.closes_at(now)
-    left = minutes_left(now) - compute_window.MARGIN       # every job ends ten minutes before the allowed time ends
-    if close is None or left < 5:
-        sys.exit("cluster.py: remote computing is not allowed now, or less than 15 minutes of the allowed time are "
-                 "left (nights 18:00-08:00, weekends, public holidays, closure days): no job is submitted, and "
-                 "nothing is computed locally either. " + ("" if close is not None else
-                 f"It opens again at {compute_window.opens_at(now):%H:%M}."))
-    minutes = min(120, args.minutes, left)
-    if minutes < args.minutes:
-        print(f"cluster.py: time limit cut from {args.minutes} to {minutes} min so that the job ends before the "
-              f"allowed time does", file=sys.stderr)
-    # a job that waits in the queue keeps its time limit: the deadline makes Slurm remove it once it could no
-    # longer end ten minutes before the allowed time ends
-    deadline = (close - datetime.timedelta(minutes=compute_window.MARGIN)).strftime("%Y-%m-%dT%H:%M:%S")
+    if args.minutes < 1:
+        sys.exit("cluster.py: a time limit below one minute is refused (Slurm reads 0 as no limit)")
+
+    def window():
+        now = compute_window.now()
+        close = compute_window.closes_at(now)
+        left = minutes_left(now) - compute_window.MARGIN   # every job ends ten minutes before the allowed time ends
+        if close is None or left < 5:
+            opens = compute_window.opens_at(now)
+            sys.exit("cluster.py: remote computing is not allowed now, or less than 15 minutes of the allowed time "
+                     "are left (nights 18:00-08:00, weekends, public holidays, closure days): no job is submitted, "
+                     "and nothing is computed locally either."
+                     + (f" It opens again at {opens:%H:%M}." if close is None and opens is not None else ""))
+        return close, left
+
+    window()                             # refuse at once when closed; the figures are taken again after the wait
     wait_for_slot(args.max_wait)
     excl, alln = choose(c, 1000 * mem_gb)
     if excl is None:
         sys.exit(f"cluster.py: no idle unloaded node with {c} cores and {mem_gb} GB free, and no loaded idle node "
                  f"with {c + SHARED_MARGIN} spare cores; lower -c or retry later")
+    close, left = window()               # after the wait for a slot, so that the limit and the deadline are current
+    minutes = min(120, args.minutes, left)
+    if minutes < args.minutes:
+        print(f"cluster.py: time limit cut from {args.minutes} to {minutes} min so that the job ends before the "
+              f"allowed time does", file=sys.stderr)
+    # a job that waits in the queue keeps its time limit: the deadline makes Slurm remove it once it could no
+    # longer end ten minutes before the allowed time ends. Slurm reads the string in the time zone of the
+    # submitting process, hence TZ below.
+    deadline = (close - datetime.timedelta(minutes=compute_window.MARGIN)).strftime("%Y-%m-%dT%H:%M:%S")
     cmd = " ".join(shlex.quote(a) for a in args.cmd)
     inner = f"cd {shlex.quote(ROOT)} && {ENV} nice -n 19 {cmd}"
     name = "adam-" + (args.name or "job")
     opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {minutes} --deadline={deadline} --job-name={shlex.quote(name)} "
             f"--exclude={','.join(excl)}")
     if kind == "run":
-        return f"srun --quiet {opts} bash -c {shlex.quote(inner)}"
+        return f"TZ=Europe/Paris srun --quiet {opts} bash -c {shlex.quote(inner)}"
     os.makedirs(LOGDIR, exist_ok=True)
     log = os.path.join(LOGDIR, (args.name or "job") + ".log")
-    return f"sbatch --parsable {opts} -o {shlex.quote(log)} --open-mode=truncate --wrap {shlex.quote(inner)}"
+    return f"TZ=Europe/Paris sbatch --parsable {opts} -o {shlex.quote(log)} --open-mode=truncate --wrap {shlex.quote(inner)}"
 
 
 def main():

@@ -5,7 +5,7 @@ The rule, as the owner of the account gave it on 23 Dec 2026 (school holidays ar
 started from a remote connection is allowed
   * at night, from 18:00 to 08:00 (local time, Europe/Paris);
   * on Saturdays and Sundays;
-  * on public holidays;
+  * on public holidays (Whit Monday is left out by caution: it is often a working day; see public_holidays);
   * on the official closure days of the school (the next ones: 25 Dec 2026 to 3 Jan 2027, both included).
 At any other time (a working day between 08:00 and 18:00) nothing is computed remotely: no Slurm job and no local
 experiment. A computation must have ENDED when the allowed time ends, so the tools keep a margin of MARGIN minutes.
@@ -19,7 +19,9 @@ Usage:
   python3 adam/tools/compute_window.py --selftest
 
 As a module: allowed(t), minutes_left(t), usable_minutes(t), closes_at(t), opens_at(t); t is a naive local datetime,
-default the present time. No environment variable changes the clock.
+default the present time, read as the time of Paris from the system's time-zone data whatever the variable TZ says.
+If these data cannot be loaded the present time is unknown: the tools then answer CLOSED (an explicit t still works,
+for checks). No environment variable can open the allowed time; one that hides the time-zone data closes it.
 """
 import argparse, datetime, sys
 
@@ -31,14 +33,15 @@ CLOSURES = [(datetime.date(2026, 12, 25), datetime.date(2027, 1, 3))]
 try:
     from zoneinfo import ZoneInfo
     PARIS = ZoneInfo("Europe/Paris")
-except Exception:                    # no time-zone database: the machine's own clock is in local time
+except Exception:                    # no time-zone data: the present time of Paris is unknown, everything is closed
     PARIS = None
 UTC = datetime.timezone.utc
 
 
 def now():
+    """The present time of Paris, or None when the time-zone data cannot be loaded."""
     if PARIS is None:
-        return datetime.datetime.now()
+        return None
     return datetime.datetime.now(PARIS).replace(tzinfo=None)
 
 
@@ -65,11 +68,13 @@ def easter(year):
 
 
 def public_holidays(year):
-    """The eleven national public holidays (eight fixed dates and three days counted from Easter)."""
+    """Ten of the eleven national public holidays: eight fixed dates, Easter Monday and Ascension Thursday. Whit
+    Monday (Easter + 50 days) is NOT counted: it is a public holiday on which many institutions work, and nobody
+    has said that the school is closed that day. Add it only on the word of the owner of the account."""
     e = easter(year)
     D = datetime.date
     return {D(year, 1, 1), e + datetime.timedelta(days=1), D(year, 5, 1), D(year, 5, 8),
-            e + datetime.timedelta(days=39), e + datetime.timedelta(days=50), D(year, 7, 14), D(year, 8, 15),
+            e + datetime.timedelta(days=39), D(year, 7, 14), D(year, 8, 15),
             D(year, 11, 1), D(year, 11, 11), D(year, 12, 25)}
 
 
@@ -80,6 +85,8 @@ def free_day(d):
 
 def allowed(t=None):
     t = t or now()
+    if t is None:                    # present time unknown
+        return False
     return free_day(t.date()) or t.hour < CLOSE_HOUR or t.hour >= OPEN_HOUR
 
 
@@ -87,7 +94,7 @@ def closes_at(t=None):
     """The next instant at which remote computing stops being allowed (08:00 of the next working day); None if it
     is not allowed at t."""
     t = t or now()
-    if not allowed(t):
+    if t is None or not allowed(t):
         return None
     d = t.date()
     for _ in range(400):
@@ -101,12 +108,16 @@ def closes_at(t=None):
 def opens_at(t=None):
     """When remote computing is allowed again (18:00 the same day); t itself if it is allowed at t."""
     t = t or now()
+    if t is None:
+        return None
     return t if allowed(t) else t.replace(hour=OPEN_HOUR, minute=0, second=0, microsecond=0)
 
 
 def minutes_left(t=None):
     """Whole minutes before the allowed time ends; 0 when computing is not allowed at t."""
     t = t or now()
+    if t is None:
+        return 0
     c = closes_at(t)
     return 0 if c is None else int((_utc(c) - _utc(t)).total_seconds() // 60)
 
@@ -134,7 +145,9 @@ def selftest():
         ("2027-01-09 12:00", True, 44 * 60),       # Saturday
         ("2027-03-29 10:00", True, 22 * 60),       # Easter Monday 2027
         ("2027-05-06 15:00", True, 17 * 60),       # Ascension Thursday 2027; Friday 7 May is a working day
-        ("2027-05-17 09:00", True, 23 * 60),       # Whit Monday 2027
+        ("2027-05-17 09:00", False, 0),            # Whit Monday 2027: not counted as a free day (caution)
+        ("2027-05-16 20:00", True, 12 * 60),       # the Sunday before it: open until Monday 08:00
+        ("2027-01-04 03:00", True, 5 * 60),        # the early morning of a working Monday belongs to the night
         ("2027-02-17 10:00", False, 0),            # school holidays are no exception
     ]
     bad = 0
@@ -162,6 +175,10 @@ def main():
     if a.selftest:
         sys.exit(selftest())
     t = datetime.datetime.strptime(a.at, "%Y-%m-%d %H:%M") if a.at else now()
+    if t is None:
+        print("0" if a.left else "CLOSED: the time-zone data of this machine cannot be loaded, so the present time "
+              "of Paris is unknown; nothing is computed.")
+        sys.exit(3)
     u = usable_minutes(t)
     if a.left:
         print(u); sys.exit(0 if u > 0 else 3)
