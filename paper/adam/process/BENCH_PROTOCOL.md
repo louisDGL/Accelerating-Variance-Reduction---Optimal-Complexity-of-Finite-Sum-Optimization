@@ -614,3 +614,19 @@ held-out result.
 roster and would be stronger than its best on some dataset (for instance Newton's method with an exact Hessian on
 the datasets with few features), it is added with the role `published`, checked against its source, run on every
 dataset, and counted in the denominators from then on.
+
+**A4.7 The fresh datasets, fixed by a rule (added at 09:32, while the diagnosis agents run and before any second-round
+method exists).** Rule: every classification dataset of the LIBSVM collection (training file) with at least 2,000
+rows and at most 400,000, at most 100 classes, at most 10^6 parameters (features times classes, or features when
+there are two classes), a dense matrix of at most 1 GB in double precision, that the study has not opened and that
+is not built from the same raw data as a dataset the study has opened. Written from the orchestrator's knowledge of
+the collection's index, **sizes to be confirmed at download**: `skin_nonskin`, `svmguide1`, `madelon`, `gisette`,
+`poker`, `dna`, `segment`, `webspam` (unigram version). A dataset that turns out to break the rule when it is
+downloaded is dropped for that reason, stated; one that the rule admits and that this list forgot is added; no
+dataset is dropped or added for a reason that depends on a result. Excluded by the rule and why: `a1a` to `a8a`,
+`w1a` to `w7a`, the test files, `acoustic` and `combined` (same raw data as `a9a`, `w8a`, `seismic`),
+`news20.binary` and `rcv1.multiclass` (same corpora as `news20`, `rcv1`), `aloi` and `sector` (classes,
+parameters), `cifar10`, `SVHN`, `epsilon` (size), `SUSY`, `HIGGS`, `url`, `kdd2010`, `avazu`, `criteo` (rows), the
+datasets with fewer than 2,000 rows. The fresh list has no sparse text dataset: a second-round claim on sparse data
+therefore stays a development result. The files are not downloaded before the final method and its amendment are
+committed.
