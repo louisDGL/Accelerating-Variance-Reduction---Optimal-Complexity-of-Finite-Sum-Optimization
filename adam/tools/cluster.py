@@ -10,6 +10,7 @@ The nodes are shared workstations of unequal size that other people use, with or
   * counts apart, and places apart, the long series (the evaluator's jobs dev-evaluator-... and the official ones
     bench-...) and the jobs of everybody else: FAST machines of the pool are closed to the series, so that an agent's
     small experiment does not wait behind them (Slurm gives all jobs the same priority here, --nice changes nothing);
+    a machine of the pool can also be kept empty for the timings (command `quiet`);
   * submits jobs only when remote computing is allowed (adam/tools/compute_window.py: nights from 18:00 to 08:00,
     weekends, public holidays and the school's closure days; the cluster limits jobs during teaching hours), with
     a time limit that ends ten minutes before the allowed time ends and a Slurm deadline (read in the time of
@@ -26,7 +27,9 @@ Usage (from the repository root):
         detached (sbatch): prints the job id; log in adam/results/logs/NAME.log (overwritten by a job of the same name)
   python3 adam/tools/cluster.py wait JOBID [JOBID ...]         # block until these jobs have left the queue
   python3 adam/tools/cluster.py lane N                        # keep N pool machines for the jobs outside the series
-  --alone (run, submit): a whole machine that nobody loads, for timings
+  python3 adam/tools/cluster.py quiet N                       # keep N pool machines for the timings (--alone) only
+  --alone (run, submit): a whole machine that nobody loads, for timings; when a machine is kept for them, the job
+        waits in the queue until our other jobs have left it
 
 Jobs of 8 cores (the default) pack three to a machine; ask for more only when the program really uses them.
 Inside a job, size a worker pool with len(os.sched_getaffinity(0)).
@@ -53,6 +56,7 @@ SERIES = ("bench-", "dev-evaluator-", "dev-proxies-")   # names of the long seri
 SERIES_CAP = 48                       # jobs of the series, queued or running, counted apart
 SHORT_EXTRA = 8                       # more room for the short blocking runs (run, at most 10 minutes)
 FAST = 4                              # machines of the pool closed to the series (changed by the command `lane`)
+                                      # and none kept for the timings (changed by the command `quiet`)
 BUSY, BUSY_BACK = 10, 4               # no new job of ours starts on a pool machine on which other people use more than
                                       # BUSY cores, until they use at most BUSY_BACK (more than the 8 cores of one of
                                       # our jobs: the load that Slurm reports still counts it for a minute or two after
@@ -90,7 +94,7 @@ def cap(name=None, short=False):
 
 
 def my_jobs():
-    out = sh(f"squeue -h -u {os.getuid()} -o '%i|%j|%T|%M|%l|%C|%N'")
+    out = sh(f"squeue -h -u {os.getuid()} -o '%i|%j|%T|%M|%l|%C|%N|%k'")
     return [l.split("|") for l in out.splitlines() if l.strip()]
 
 
@@ -122,6 +126,17 @@ def fast_machines():
     """Machines of the pool closed to the series."""
     names = set(read_pool())
     return [x for x in read_file().get("fast", []) if x in names]
+
+
+def quiet_machines():
+    """Machines of the pool kept for the timings."""
+    names = set(read_pool())
+    return [x for x in read_file().get("quiet", []) if x in names]
+
+
+def is_alone(job):
+    """True for a job that asked for a whole machine (option --alone), which puts this word in the job's comment."""
+    return len(job) > 7 and job[7] == "alone"
 
 
 def just_ended(seconds=240):
@@ -176,11 +191,12 @@ def nodes():
     return res
 
 
-def pool(alln, lane=None, prefer=None):
+def pool(alln, lane=None, prefer=None, quiet=None):
     """The machines this account may use now: at most POOL_SIZE names. The ones on which our jobs run stay; the others
     stay while they respond, other people use at most BUSY cores there and leave POOL_SPARE; free places go to the
-    machines with the most spare cores (the most powerful ones that nobody loads). FAST of them are closed to the series; `lane` changes
-    this number and chooses them again, `prefer` names the ones to take first.
+    machines with the most spare cores (the most powerful ones that nobody loads). FAST of them are closed to the
+    series; `lane` changes this number and chooses them again, `prefer` names the ones to take first. `quiet` changes
+    the number of machines kept for the timings: the ones on which we use the fewest cores, and nobody else any.
     When the pool changes, the exclusion lists of our waiting jobs are changed accordingly, so that no job can start
     outside the pool."""
     lock, t0 = POOL_FILE + ".lock", time.time()
@@ -211,21 +227,28 @@ def pool(alln, lane=None, prefer=None):
         # pool when the last one has ended. The limit to come back is lower than the limit to be put aside.
         past = set(before.get("busy", []))
         busy = [x for x in keep if x in by and by[x]["others"] > (BUSY_BACK if x in past else BUSY)]
+        # the machines kept for the timings: the same as before while nobody else uses them
+        nq = int(before.get("quiet_n", 0)) if quiet is None else quiet
+        calm = lambda x: x in by and x not in busy and by[x]["others"] <= 1
+        still = [x for x in before.get("quiet", []) if x in keep and calm(x)][:nq]
+        more = sorted((x for x in keep if x not in still and calm(x)), key=lambda x: (by[x]["own"], by[x]["cpus"], x))
+        still += more[:max(0, nq - len(still))]
         # the machines closed to the series: the same as before while they stay in the pool and nobody loads them,
         # completed with the ones on which the series use the fewest cores
         want = int(before.get("lane", FAST)) if lane is None else lane
         first = (prefer or []) if lane is not None else before.get("fast", [])
-        fast = [x for x in first if x in keep and x not in busy][:want]
-        rest = sorted((x for x in keep if x not in fast and x not in busy and x in by), key=lambda x: (by[x]["series"], x))
+        fast = [x for x in first if x in keep and x not in busy and x not in still][:want]
+        rest = sorted((x for x in keep if x not in fast and x not in busy and x not in still and x in by),
+                      key=lambda x: (by[x]["series"], x))
         fast += rest[:max(0, want - len(fast))]
-        new = {"machines": keep, "fast": fast, "busy": busy, "lane": want}
-        if alln and (lane is not None
-                     or any(set(new[k]) != set(before.get(k, [])) for k in ("machines", "fast", "busy"))):
+        new = {"machines": keep, "fast": fast, "busy": busy, "quiet": still, "lane": want, "quiet_n": nq}
+        if alln and (lane is not None or quiet is not None
+                     or any(set(new[k]) != set(before.get(k, [])) for k in ("machines", "fast", "busy", "quiet"))):
             tmp = f"{POOL_FILE}.{os.getpid()}"
             with open(tmp, "w") as f:
                 json.dump(dict(new, written=time.strftime("%Y-%m-%d %H:%M:%S")), f)
             os.replace(tmp, POOL_FILE)
-            place_waiting(alln, set(keep) - set(busy), fast)
+            place_waiting(alln, set(keep) - set(busy), fast, still)
         return keep
     finally:
         try:
@@ -234,13 +257,17 @@ def pool(alln, lane=None, prefer=None):
             pass
 
 
-def place_waiting(alln, usable, fast):
+def place_waiting(alln, usable, fast, quiet=()):
     """Gives every waiting job the machines its group may use now: the machines of the pool that other people do not
-    load, less the ones closed to the series for a job of the series. Nothing is ever allowed outside the pool; when
-    nothing is left for a job, its list stays as it was."""
+    load, less the ones closed to the series for a job of the series, less the ones kept for the timings, which are the
+    only ones for a timing. Nothing is ever allowed outside the pool; when nothing is left for a job, its list stays
+    as it was."""
     for j in my_jobs():
         if j[2] == "PENDING":
-            allowed = set(usable) - (set(fast) if is_series(j[1]) else set())
+            if is_alone(j) and quiet:
+                allowed = set(usable) & set(quiet)
+            else:
+                allowed = set(usable) - set(quiet) - (set(fast) if is_series(j[1]) else set())
             if not allowed:
                 continue
             excl = ",".join(n["name"] for n in alln if n["name"] not in allowed)
@@ -254,11 +281,20 @@ def shared_fit(alln, c, mem_mb):
 
 def choose(c, mem_mb, alone=False, name=None):
     """Names to exclude so that Slurm places the job on a machine of the pool, now or when one gets free: any of them,
-    less the ones closed to the series for a job of the series. `alone` (timings): only machines that nobody loads and
-    on which none of our jobs runs."""
+    less the ones closed to the series for a job of the series and the ones kept for the timings. `alone` (timings):
+    the machines kept for them (the job waits there until our other jobs have ended), or, when none is kept, only
+    machines that nobody loads and on which none of our jobs runs."""
     alln = nodes()
-    fit = [n for n in alln if n["ok"] and n["own"] == 0 and n["load"] <= MAX_LOAD] if alone else shared_fit(alln, c, mem_mb)
-    closed = set(read_file().get("busy", [])) | (set(fast_machines()) if is_series(name) else set())
+    quiet, closed = set(quiet_machines()), set(read_file().get("busy", []))
+    if alone and quiet:
+        fit = [n for n in alln if n["ok"] and n["name"] in quiet and n["others"] <= 1]
+    elif alone:
+        fit = [n for n in alln if n["ok"] and n["own"] == 0 and n["load"] <= MAX_LOAD]
+    else:
+        fit = shared_fit(alln, c, mem_mb)
+        closed |= quiet
+    if is_series(name) and not (alone and quiet):
+        closed |= set(fast_machines())
     fit = [n for n in fit if n["name"] not in closed]
     if not fit:
         return None, alln
@@ -317,6 +353,9 @@ def build(args, kind):
         sys.exit("cluster.py: no machine of the pool is free of any load now; retry later" if alone else
                  f"cluster.py: no machine of the pool can hold a job of {c} cores; lower -c (default {JOB_CORES}) or "
                  f"retry later")
+    if alone and quiet_machines():
+        print("cluster.py: a machine of the pool is kept for the timings; this job starts there as soon as our other "
+              "jobs have left it", file=sys.stderr)
     close, left = window()               # after the wait for a slot, so that the limit and the deadline are current
     minutes = min(120, args.minutes, left)
     if minutes < args.minutes:
@@ -336,7 +375,7 @@ def build(args, kind):
     opts = (f"-N1 -n1 -c {c} --mem={mem_gb}G -t {minutes} --deadline={deadline} --job-name={shlex.quote(name)} "
             f"--exclude={','.join(excl)}")
     if alone:
-        opts += " --exclusive"
+        opts += " --exclusive --comment=alone"
     if after is not None:
         # a fixed relay: this job starts when job `after` has ended, whatever its end state; it resubmits nothing
         opts += f" --dependency=afterany:{int(after)}"
@@ -352,6 +391,7 @@ def main():
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("nodes"); sub.add_parser("status")
     l = sub.add_parser("lane"); l.add_argument("machines", type=int)
+    q = sub.add_parser("quiet"); q.add_argument("machines", type=int)
     w = sub.add_parser("wait"); w.add_argument("ids", nargs="+"); w.add_argument("--max-min", type=float, default=115)
     for k in ("run", "submit"):
         p = sub.add_parser(k)
@@ -369,8 +409,12 @@ def main():
     if a.what == "lane":
         pool(nodes(), lane=max(0, min(POOL_SIZE - 1, a.machines)))
         a.what = "nodes"
+    if a.what == "quiet":
+        pool(nodes(), quiet=max(0, min(POOL_SIZE // 2, a.machines)))
+        a.what = "nodes"
     if a.what == "nodes":
         ns = nodes(); ok, fast, busy = [n for n in ns if n["ok"]], set(fast_machines()), set(read_file().get("busy", []))
+        still = set(quiet_machines())
         print(f"pool: {len(ok)} machines (at most {POOL_SIZE}; {sum(1 for n in ns if n['up'])} of {len(ns)} respond); "
               f"cap on queued and running jobs: {cap()}, series {SERIES_CAP}; minutes left of the allowed time: "
               f"{minutes_left()}")
@@ -378,6 +422,7 @@ def main():
             print(f"  {n['cpus']:2d} cores: ours {n['own']:2d} (series {n['series']:2d}), other people {n['others']:2d}, "
                   f"spare {n['spare']:2d}, free memory {n['free_mb'] / 1000:.0f} GB"
                   + ("   closed to the series" if n["name"] in fast else "")
+                  + ("   kept for the timings" if n["name"] in still else "")
                   + ("   used by other people: no new job" if n["name"] in busy else ""))
         return
     if a.what == "status":
@@ -388,7 +433,7 @@ def main():
               f"on {len(machines(js))} machines (at most {POOL_SIZE})"
               + (f"; {nr} relay jobs that host the detached session" if nr else ""))
         for j in js:
-            print("  " + " ".join(j))
+            print("  " + " ".join(j[:7]))
         return
     if a.what == "wait":
         t0 = time.time(); ids = set(a.ids)

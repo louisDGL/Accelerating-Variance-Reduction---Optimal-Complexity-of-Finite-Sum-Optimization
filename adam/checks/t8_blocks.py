@@ -14,11 +14,12 @@ Printed per dataset (one point W*, no optimizer run):
           one permutation: median, largest; the lower bound max(1, d_eff/(b (K-1))).
   line 3  importance rows with q_i = 1/(2n) + tr(P_1 C_i)/(2 n d_eff): largest term; the method's law q_i = 1/(2n) +
           a_i/(2 sum a), a_i = (kappa_i + mean kappa)|x_i|^2: largest term B_q; s = 8 D rows drawn from it.
-  line 4  sampled V (5 draws of s = 8 D rows, edge form with two pairs per row in expectation): smallest and largest
-          eigenvalue of (H + lam I)^(-1/2) (V + lam I) (H + lam I)^(-1/2), without and with the floor 1/2 of the diagonal.
+  line 4  sampled V at W* (edge form with two pairs per row in expectation; 5 draws, 3 if D > 300): smallest and largest
+          eigenvalue of (H + lam I)^(-1/2) (V + lam I) (H + lam I)^(-1/2), for one feed of 8 D rows and for the state after
+          6 feeds with beta2 = 1/2 and the floor 1/2 of the exact diagonal, 8 D rows and max(1024, 8 D) rows.
   line 5  exponents p = 0, 1/4, 1/2, 3/4, 1: k_max(p) = max over the NB blocks of the largest eigenvalue of
           P^(1/2) (H_B + lam I) P^(1/2) divided by the smallest eigenvalue of P^(1/2) (H + lam I) P^(1/2), for the exact
-          metric, for the metric of one sampled V with the floor, and the same with single rows in place of blocks
+          metric, for the last sampled V of line 4, and the same with single rows in place of blocks
           (exact metric).
 Usage: python3 adam/checks/t8_blocks.py [dataset ...]
 """
@@ -183,8 +184,10 @@ def one(ds):
     ia, ic = np.triu_indices(K, 1)
     half = E * hl ** -0.5
     Hd = np.diag(H)
-    ex, exf, Vkeep = [], [], None
-    for rep in range(5):
+    s2 = int(min(n, max(1024, 8 * D)))
+
+    def draw(s):
+        """One sampled curvature term: s draws from qm, at most two pairs per row in expectation (edge form)."""
         cnt = np.bincount(rng.choice(n, s, p=qm / qm.sum()), minlength=n)
         rows = np.flatnonzero(cnt)
         w = cnt[rows] / (s * n * qm[rows])
@@ -202,19 +205,34 @@ def one(ds):
                 Xs = X[rows[sel]]
                 q = Q[ia[l]] - Q[ic[l]]
                 V += np.einsum("a,c,jk->ajck", q, q, Xs.T @ (Xs * U[sel, l][:, None]))
-        V = V.reshape(D, D)
-        e = np.linalg.eigvalsh(half.T @ (V + lam * np.eye(D)) @ half)
-        ex.append((e[0], e[-1]))
-        Vf = V.copy()
+        return V.reshape(D, D)
+
+    def floored(V):
+        V = V.copy()
         di = np.diag_indices(D)
-        Vf[di] = np.maximum(Vf[di], 0.5 * Hd)
-        e = np.linalg.eigvalsh(half.T @ (Vf + lam * np.eye(D)) @ half)
-        exf.append((e[0], e[-1]))
-        Vkeep = Vf
-    ex, exf = np.array(ex), np.array(exf)
-    out.append(f"   sampled V, 5 draws, eigenvalues relative to H + lam I: smallest {ex[:, 0].min():.3g} (median "
-               f"{np.median(ex[:, 0]):.3g}), largest {ex[:, 1].max():.3g}; with the floor {exf[:, 0].min():.3g} (median "
-               f"{np.median(exf[:, 0]):.3g}), {exf[:, 1].max():.3g}")
+        V[di] = np.maximum(V[di], 0.5 * Hd)
+        return V
+
+    def ema(s, feeds=6):
+        """V after `feeds` feeds at W* with beta2 = 1/2 and the bias correction."""
+        V = np.zeros((D, D))
+        for _ in range(feeds):
+            V = 0.5 * V + 0.5 * draw(s)
+        return V / (1 - 0.5 ** feeds)
+
+    def ext(V):
+        e = np.linalg.eigvalsh(half.T @ (V + lam * np.eye(D)) @ half)
+        return e[0], e[-1]
+    parts, Vkeep = [], None
+    for name, fn in ((f"one feed of 8 D = {s} rows", lambda: draw(s)), (f"6 feeds of 8 D rows, beta2 = 1/2, floor", lambda: floored(ema(s))),
+                     (f"6 feeds of max(1024, 8 D) = {s2} rows, floor", lambda: floored(ema(s2)))):
+        ex = []
+        for rep in range(3 if D > 300 else 5):
+            Vkeep = fn()
+            ex.append(ext(Vkeep))
+        ex = np.array(ex)
+        parts.append(f"{name}: [{ex[:, 0].min():.3g}, {ex[:, 1].max():.3g}] (median of the smallest {np.median(ex[:, 0]):.3g})")
+    out.append("   V + lam I relative to H + lam I, extreme eigenvalues over the draws: " + "; ".join(parts))
     # exponents
     hv, Ev = np.linalg.eigh(Vkeep)
     hv = np.maximum(hv, 0) + lam
@@ -231,12 +249,37 @@ def one(ds):
     f = lambda v: " ".join(f"{x:.3g}" for x in v)
     out.append(f"   k_max at p = 0, 1/4, 1/2, 3/4, 1: exact metric {f(rx)} | sampled V {f(rv)} | single rows, exact metric {f(rs)}")
     out.append(f"   [{time.time() - t0:.1f} s]")
-    return "\n".join(out)
+    return "\n".join(out), (ds, psi, rx, rv, n / B)
+
+
+# passes + matrix passes to 1e-6 at the fixed exponents 1 and 1/2, everything else equal, lr tuned for each: ten-seed
+# medians of the registered procedure, copied from the table of item 18 of paper/adam/notes/v2_design_adam_curv.md
+MEASURED = {"codrna": (2.72, 3.238), "phishing": (7.369, 9.126), "protein": (13.23, 48.63), "ijcnn1": (3.282, 3.022),
+            "connect4": (4.576, 4.577), "seismic": (5.592, 5.103), "mushrooms": (8.889, 9.74), "shuttle": (12.66, 11.63),
+            "w8a": (34.83, 18.66), "sensorless": (207.2, 97.05)}
+
+
+def ranks(v):
+    r = np.empty(len(v))
+    r[np.argsort(v)] = np.arange(len(v))
+    return r
 
 
 if __name__ == "__main__":
     from multiprocessing import Pool
     names = sys.argv[1:] or ALL
     with Pool(min(len(names), len(os.sched_getaffinity(0)))) as pool:
-        for r in pool.imap(one, names):
+        rows = []
+        for r, info in pool.imap(one, names):
             print(r, flush=True)
+            rows.append(info)
+    if len(rows) > 3:
+        print("ratio (exponent 1/2)/(exponent 1): measured passes + matrix passes | k_max exact metric | k_max sampled V | psi")
+        M = []
+        for ds, psi, rx, rv, nb in rows:
+            m = MEASURED[ds][1] / MEASURED[ds][0]
+            M.append((m, rx[2] / rx[4], rv[2] / rv[4], psi))
+            print(f"   {ds:11s} {m:6.3f} | {M[-1][1]:8.3g} | {M[-1][2]:8.3g} | {psi:.3f}")
+        M = np.array(M)
+        for j, name in ((1, "k_max exact"), (2, "k_max sampled"), (3, "psi")):
+            print(f"   rank correlation of the measured ratio with {name}: {np.corrcoef(ranks(M[:, 0]), ranks(M[:, j]))[0, 1]:.2f}")

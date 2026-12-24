@@ -6,12 +6,16 @@ visit-weighted table with a first moment (Theorem 8) and a search for the larges
 (B) The inequality of the theorem on random ridge least squares and logistic problems, from an empty table, at the
     step of the theorem, orders: cyclic, sorted by norm, a fresh permutation per pass, greedy adversarial (the unvisited
     block that gives the largest objective after its step); constant metrics (identity, Newton) and metrics redrawn
-    at every update. Printed: the largest value over T of D_T / bound(T).
+    at every update; in every other run two random extra rows are rewritten before each update. Printed: the largest
+    value over T of D_T / bound(T).
 (C) Largest stable step, cyclic order, least squares, no momentum: theta = gamma N L_B at which the spectral radius of the
     map of one pass first exceeds 1; the smallest value found by a random search with local improvement, for the
     visit weight and for the weight one.
+(D) Identical rows (one direction, curvature 1, so L_B = 1) in the SAME order at every pass: spectral radius of the map of
+    one pass at a fixed step per pass theta = gamma N and at a fixed step per update x = gamma, N growing; root of the
+    characteristic equation of the limit delay equation for the weight one.
 
-Usage (from the repository root, on the cluster): python3 adam/checks/t7_linear.py [--part abc]   (under a minute each)
+Usage (from the repository root, on the cluster): python3 adam/checks/t7_linear.py [--part abcd]   (under a minute each)
 """
 import argparse
 import math
@@ -136,7 +140,8 @@ def one_b(args):
     # ---- the method
     W0 = rng.normal(size=D) * rng.choice([0.0, 1.0, 5.0])
     W, m = W0.copy(), np.zeros(D)
-    J, G0 = np.zeros((n, D)), g(W0, al)
+    J, G0, empty = np.zeros((n, D)), g(W0, al), np.ones(n)
+    refresh = seed % 2 == 1                            # every other instance: two random extra rows per update
     star = lambda v: max(float(v @ P @ v) for P in fam)
     Ds, xi = [F(W0) - Fs], []
     # number of updates: enough for a factor e^-3 of the theorem, at most 3000
@@ -148,6 +153,9 @@ def one_b(args):
         for j in range(N):
             P = fam[int(rng.integers(len(fam)))]
             u = n - j * b
+            if refresh:                                # extra rows rewritten at the current iterate before the estimator
+                ex = rng.integers(0, n, 2)
+                J[ex], empty[ex] = g(W, ex), 0.0
             pick = 0
             if order == "greedy":
                 vals = []
@@ -156,12 +164,15 @@ def one_b(args):
                     vals.append(F(W - gam * P @ (beta * m + (1 - beta) * gg)))
                 pick = int(np.argmax(vals))
             B = left.pop(pick)
-            if t < N:
+            if t < N:                                  # sum of c_i G_i(W_0) / n over the rows whose entry is still empty
                 U = np.concatenate([B] + left)
-                xi.append(star((u / n) * (G0[B].mean(0) - G0[U].mean(0))))
+                ci = np.zeros(n)
+                ci[U] = -1.0
+                ci[B] += u / b
+                xi.append(star((ci * empty) @ G0 / n))
             G = g(W, B)
             gg = J.mean(0) + lam * W + (u / n) * (G - J[B]).mean(0)
-            J[B] = G
+            J[B], empty[B] = G, 0.0
             m = beta * m + (1 - beta) * gg
             W = W - gam * P @ m
             Ds.append(F(W) - Fs)
@@ -170,18 +181,21 @@ def one_b(args):
     Ds = np.array(Ds)
     bound = (1 - gam * mu) ** np.arange(len(Ds)) * C0
     ok = Ds > 1e-12 * max(1.0, abs(Fs))
-    return kind, order, metric, beta, float((Ds / bound)[ok].max()), float(Ds.max() / Ds[0]) if Ds[0] > 0 else 0.0
+    late = ok & (np.arange(len(Ds)) >= 2 * N)
+    return kind, order, metric, beta, float((Ds / bound)[ok].max()), float((Ds / bound)[late].max()) if late.any() else 0.0
 
 
 def part_b(pool):
     jobs = [(k, o, m, be, s) for k in ("ls", "logistic") for o in ("cyclic", "sorted", "fresh", "greedy")
             for m in ("identity", "newton", "moving") for be in (0.0, 0.9) for s in range(20)]
     res = pool.map(one_b, jobs, chunksize=4)
-    print(f"(B) {len(jobs)} runs: largest D_T / bound(T) over T and over the runs of a line (must be <= 1)")
+    print(f"(B) {len(jobs)} runs: largest D_T / bound(T) over all T (must be <= 1; T = 0 included, where it is D_0/C_0) / over "
+          "T >= 2N, and over the runs of a line")
     for k in ("ls", "logistic"):
         for o in ("cyclic", "sorted", "fresh", "greedy"):
             print(f"    {k:9s} {o:7s} " + "  ".join(
-                f"{m} b1={be}: {max(r[4] for r in res if r[:4] == (k, o, m, be)):.3f}"
+                f"{m} b1={be}: {max(r[4] for r in res if r[:4] == (k, o, m, be)):.3f}/"
+                f"{max(r[5] for r in res if r[:4] == (k, o, m, be)):.3f}"
                 for m in ("identity", "newton", "moving") for be in (0.0, 0.9)))
     assert max(r[4] for r in res) <= 1 + 1e-9
 
@@ -253,9 +267,46 @@ def part_c(pool, w):
         f"{crit(np.ones((N, 1)), 'one', np.linspace(0.2, 4 * N, 400)) / N:.3f} N" for N in (4, 16, 64)))
 
 
+# ---------------------------------------------------------------- (D)
+def rad_same(N, gam, weight):
+    """Identical rows, one direction, curvature 1, b = 1, cyclic order; state (W, J_1, ..., J_N)."""
+    M = np.eye(N + 1)
+    Jbar = M[1:].sum(0) / N
+    for j in range(N):
+        d = M[0] - M[1 + j]
+        g = Jbar + (1 - j / N if weight == "visit" else 1.0) * d
+        Jbar = Jbar + d / N
+        M[1 + j] = M[0].copy()
+        M[0] = M[0] - gam * g
+    return float(np.abs(np.linalg.eigvals(M)).max())
+
+
+def part_d(pool):
+    from scipy.optimize import brentq
+    print("(D) identical rows, same order at every pass: spectral radius of one pass")
+    ths, xs, Ns = (1, 2, 4, 8, 16, 20, 32, 64), (0.05, 0.1, 0.25, 0.5, 1.0), (16, 64, 128, 256, 512)
+    for wt in ("visit", "one"):
+        print(f"    {wt}, fixed step per pass theta = gamma N L_B:   " + " ".join(f"{t:>6}" for t in ths))
+        r = pool.starmap(rad_same, [(N, t / N, wt) for N in Ns for t in ths], chunksize=1)
+        for i, N in enumerate(Ns):
+            print(f"        N = {N:4d}                                      " + " ".join(f"{v:6.3f}" for v in r[i * len(ths):(i + 1) * len(ths)]))
+        print(f"    {wt}, fixed step per update x = gamma L_B:       " + " ".join(f"{x:>6}" for x in xs))
+        r = pool.starmap(rad_same, [(N, x, wt) for N in Ns for x in xs], chunksize=1)
+        for i, N in enumerate(Ns):
+            print(f"        N = {N:4d}                                      " + " ".join(f"{v:6.3f}" for v in r[i * len(xs):(i + 1) * len(xs)]))
+        lo, hi = 10.0, 30.0
+        for _ in range(12):
+            mid = 0.5 * (lo + hi)
+            lo, hi = (lo, mid) if rad_same(512, mid / 512, wt) > 1 else (mid, hi)
+        print(f"        critical theta at N = 512: {hi:.2f}")
+    om = brentq(lambda w: w - math.pi - 2 * math.atan(w), 4, 6.2)
+    print(f"    weight one, limit N -> infinity: s^2 + c (1 + s)(1 - e^-s) = 0 has the root i omega, omega = {om:.4f}, at "
+          f"c = {om ** 2 / (2 * math.sin(om / 2) * math.sqrt(1 + om ** 2)):.3f}")
+
+
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
-    ap.add_argument("--part", default="abc")
+    ap.add_argument("--part", default="abcd")
     a = ap.parse_args()
     nw = len(os.sched_getaffinity(0))
     if "a" in a.part:
@@ -265,3 +316,5 @@ if __name__ == "__main__":
             part_b(pool)
         if "c" in a.part:
             part_c(pool, nw)
+        if "d" in a.part:
+            part_d(pool)

@@ -1,0 +1,295 @@
+% Note T8 of the Adam study (second round): the second moment with model labels. Agent th_curvature, 24 December 2026.
+% Build from this folder: pdflatex -output-directory=<a build folder outside the repository> t8_curvature_moment.tex
+% Numbers: adam/checks/t8_floor.py, adam/checks/t8_local.py, adam/checks/t8_blocks.py (run from the repository root).
+\input{preamble}
+\providecommand{\deff}{d_{\mathrm{eff}}}
+\providecommand{\lmax}{\lambda_{\max}}
+\providecommand{\lmin}{\lambda_{\min}}
+\providecommand{\Ws}{W_\ast}
+\providecommand{\ws}{w_\ast}
+\begin{document}
+\begin{center}
+{\large\bfseries T8. The second moment with model labels: why the step converges at a constant learning rate}\\[2pt]
+{\small Adam study, second round, agent th\_curvature, 24 December 2026. Not yet reviewed by another agent.}
+\end{center}
+
+\section*{0. Overview}
+
+\paragraph{What was asked.} The methods of the second round that win most datasets keep Adam's three recurrences and
+change two inputs: $g_t$ comes from a table of residuals, and the second moment averages, instead of $g_t^2$, the second
+moment of the per-sample gradient \emph{with the label drawn from the model}, which for softmax regression is the
+Hessian of the loss. The task: prove or refute the explanation in use (with the squared gradient the step does not
+vanish at a constant learning rate $\eta$; with the curvature it does), and examine the rules on the shape of $V$, the
+exponent and the number of sampled rows.
+
+\paragraph{What was found.} Tags: \status{p} proved here with a complete proof, \status{d} derived, \status{n} numerical,
+\status{h} heuristic, \status{o} open.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item \status{p} \emph{Squared gradient, $\epsilon=0$, constant $\eta$: a floor of order $\eta$ for every $\bo,\bt$}
+(Theorem~\ref{thm:floor}). With exact gradients of a $\mu$-strongly convex, $L$-smooth function, either Adam converges to the
+minimizer or $\limsup\norm{w_t-\ws}\ge\frac{1-\bo}{2(1+\bo)}\frac\mu L\eta$; no condition $\bo^2<\bt$ is needed. The constant
+is attained in dimension one. The first alternative holds only on a Lebesgue-null set of initial states
+$(w_1,m_0,v_0)$. The same dichotomy holds almost surely with a SAGA table (Theorem~\ref{thm:table}); this answers an
+open point of note T4.
+\item \emph{Correction to the usual sentence ``the step keeps a size of order $\eta$''} \status{n}. The floor is a limsup. For
+$\bt=0.999$ Adam with a perfect gradient looks linearly convergent for thousands of steps (down to $10^{-121}$ in the
+example of Section~\ref{sec:floor}) and then jumps back to a distance of order $\eta$, when $v$ has forgotten the old
+gradients.
+\item \status{p} \emph{Curvature second moment: the solution is a rest point for every permutation and every sampled $V$}
+(Proposition~\ref{prop:rest}), and \emph{the whole method converges linearly at a constant $\eta$, for every
+realization} (Theorem~\ref{thm:global}), for $\eta$ below an explicit bound. The proof uses one property of $V$: the metric
+$(V+\lambda I)^{-p}$ stays between two positive constants. That is what the squared gradient lacks. The explicit bound is
+useless in practice ($5\cdot10^{-15}$ on the test instance, where $\eta=0.2$ works).
+\item \status{p} \emph{Local rate with exact gradients} (Theorem~\ref{thm:local}): heavy ball on the eigenvalues
+$h_j^{1-p}$ of the preconditioned Hessian, stable iff $\eta\max_jh_j^{1-p}<2(1+\bo)/(1-\bo)$. With $\bo=0.9$ the best rate is
+$\sqrt{\bo}$ per update for $p=1$ always, \emph{and for Adam's $p=\frac12$ as soon as the condition number is at most
+$2.08\cdot10^6$}, which holds on the ten datasets examined. Locally and without noise, Adam's exponent costs nothing.
+\item \emph{Block noise} (Section~\ref{sec:blocks}). \status{p} The largest curvature $L_B$ of a block in the metric
+$(H+\lambda I)^{-1}$ is at most $1+O(\sqrt t+t)$, $t=(\ell+1)\log(D/\alpha)/b$, where $\ell$ is the largest row leverage,
+and it is never more than $n/b$. The second bound \textbf{refutes the derivation of the shape rule
+$(K-1)d\le4b$ from $L_B$}: in that metric the certificate of SAGA per pass does not depend on the data at all. What grows
+with $D=(K-1)d$ is the price of the matrix, of order $D/n$ passes per feed \status{d}.
+\item \emph{Exponent} (Section~\ref{sec:expo}). \status{p} With the exact Hessian in the metric, every condition number per row
+or per block is nonincreasing in $p$ on $[0,1]$: \textbf{the ``trade-off between conditioning and the weight of single
+rows'' does not exist at that level}, $p=1$ is always best. A preference for a smaller exponent can only come from the error of
+$V$; the measurements agree with this only in part.
+\item \emph{Sampled curvature} (Section~\ref{sec:sampled}). \textbf{Refuted}: ``$8D$ rows give $V$ within constant factors
+with high probability''. A factor $\log D$ is missing in general (counterexample), and the law in use is not the
+leverage law. SAMPLEDSUMMARY
+The edge form with two pairs per row is unbiased \status{p} (proof of the lineage cheapcurv, checked).
+\end{enumerate}
+
+\paragraph{What is left.} The usual start $m_0=v_0=0$ in Theorem~\ref{thm:floor}~(b); a proof with practical constants (local
+convergence of the method with its table at the $\eta$ in use); a prediction of the exponent.
+
+\section{Setting}\label{sec:setting}
+
+$F(W)=\frac1n\sum_i\ell_i(Wx_i)+\frac\lambda2\nF W^2$, softmax loss, $r_i(W)=p_i(W)-e_{y_i}$, $g_i(W)=r_i(W)x_i^\top$. The
+iterates stay in the gauge subspace $\{\ones^\top W=0\}$, of dimension $D=(K-1)d$, identified with $\R^D$; $\norm\cdot$ is the
+Euclidean norm. $L_i=\frac12\norm{x_i}^2$ is a Lipschitz constant of $g_i$, $\bar L$ and $L_{\max}$ are its mean and largest
+value. The \emph{curvature of row $i$} is $C_i(W)=(\diag p_i-p_ip_i^\top)\otimes x_ix_i^\top$ restricted to the gauge subspace; it
+is the second moment of $(p_i-e_c)x_i^\top$ under $c\sim p_i$ and the Hessian of $\ell_i(Wx_i)$. $H(W)=\frac1n\sum_iC_i(W)$,
+$H_\ast=H(\Ws)$, $h_1\ge\dots\ge h_D\ge\lambda$ the eigenvalues of $H_\ast+\lambda I$, $\kappa=h_1/h_D$.
+
+\paragraph{The method.} A table of residuals $R_i$, started at $0$; at update $t$ some rows may be refreshed
+($R_i\leftarrow r_i(W_t)$: curvature rows, importance rows); then, with $B_t$ the next block of a fresh permutation per pass and
+$u_t$ the number of rows not yet visited in the pass,
+\begin{gather}
+g_t=\tfrac1n\textstyle\sum_iR_ix_i^\top+\lambda W_t+\frac{u_t}n\frac1{\abs{B_t}}\sum_{i\in B_t}(r_i(W_t)-R_i)x_i^\top,\qquad
+R_i\leftarrow r_i(W_t)\ (i\in B_t),\label{eq:est}\\
+m_t=\bo m_{t-1}+(1-\bo)g_t,\qquad W_{t+1}=W_t-\eta P_tm_t,\qquad P_t=c_t(\hat V_t+\lambda I)^{-p},\label{eq:step}
+\end{gather}
+$c_t=1/(1-\bo^t)$ the bias correction, $\hat V_t$ the bias-corrected exponential average of sampled matrices $S_k\succeq0$ with
+$\E S_k=H(W)$ (or, for the diagonal shape, the diagonal of the curvature at the table points, with the projection on the
+gauge subspace). Adam's choice is $\hat V_t=\diag$ of the average of $g_t^2$, $p=\frac12$, and $\epsilon$ in place of $\lambda$.
+
+\section{The squared gradient: a floor of order $\eta$}\label{sec:floor}
+
+Here $F:\R^N\to\R$ is any $\mu$-strongly convex function with an $L$-Lipschitz gradient, $\ws$ its minimizer,
+$G_t=\nabla F(w_t)$, and
+\begin{equation}\label{eq:adam}
+m_t=\bo m_{t-1}+(1-\bo)G_t,\quad v_t=\bt v_{t-1}+(1-\bt)G_t^2,\quad w_{t+1}=w_t-\eta c_t\,m_t/\sqrt{v_t}\quad(t\ge1),
+\end{equation}
+coordinate by coordinate, $\bo,\bt\in[0,1)$, $\eta>0$ constant, $c_t=1$ (no bias correction) or
+$c_t=\sqrt{1-\bt^t}/(1-\bo^t)$. A coordinate with $v_{t,i}=0$ does not move, and $v_{0,i}=0$ is allowed only with $m_{0,i}=0$. In both
+cases $c_t\to1$ and $c_t\ge c_-:=\sqrt{1-\bt}$.
+
+\begin{theorem}[Adam with exact gradients has a floor]\label{thm:floor}\status{p}
+(a) For every initial state, either $w_t\to\ws$ or
+\[
+\limsup_{t\to\infty}\norm{w_t-\ws}\ \ge\ a_\eta:=\frac{1-\bo}{2(1+\bo)}\,\frac\mu L\,\eta .
+\]
+(b) If $\bo=0$, $w_t\to\ws$ only if $w_t=\ws$ for all large $t$. If $\bo>0$ and $\bt>0$, the set of initial states
+$(w_1,m_0,v_0)\in\R^N\times\R^N\times(0,\infty)^N$ from which $w_t\to\ws$ has Lebesgue measure zero, and on every such orbit
+$\norm{w_{t+1}-\ws}/\norm{w_t-\ws}\to0$ unless $w_t=\ws$ for all large $t$.
+\end{theorem}
+\begin{proof}
+Write $e_t=\norm{w_t-\ws}$, $\sigma_t=\max_i\sqrt{v_{t,i}}$. In every coordinate $m_t=\sqrt{v_t}\,(w_t-w_{t+1})/(\eta c_t)$ (both sides are
+$0$ where $v_{t,i}=0$), and $(1-\bo)G_t=m_t-\bo m_{t-1}$. With $\norm{G_t}\ge\mu e_t$,
+\begin{equation}\label{eq:key}
+(1-\bo)\mu e_t\le\frac{\sigma_t}{\eta c_t}(e_t+e_{t+1})+\bo\frac{\sigma_{t-1}}{\eta c_{t-1}}(e_{t-1}+e_t)\qquad(t\ge2).
+\end{equation}
+
+\emph{(a)} Let $E=\limsup e_t<\infty$. As $v_t$ is an exponential average of $G_s^2$ and $\abs{G_{s,i}}\le Le_s$,
+$\limsup\sigma_t\le LE$. Take the limsup in \eqref{eq:key}: $(1-\bo)\mu E\le2(1+\bo)LE^2/\eta$, so $E=0$ or $E\ge a_\eta$.
+
+\emph{(b), first part.} Let $w_t\to\ws$; then $\sigma_t\to0$ and \eqref{eq:key} reads $e_t\le\delta_t(\bo e_{t-1}+e_{t+1})$ with
+$\delta_t\to0$. Let $\delta_t\le\frac13$ for $t\ge t_0$. If $e_{t+1}\ge e_t$ and $e_{t+1}>0$ for some $t\ge t_0$, then
+$e_{t+1}\le\frac13(e_t+e_{t+2})\le\frac13(e_{t+1}+e_{t+2})$ gives $e_{t+2}\ge2e_{t+1}$, and by induction $e$ increases for ever,
+which is impossible. So for $t\ge t_0$ either $e_s=0$ for all $s\ge t$ or $0<e_{t+1}<e_t$, and then
+$e_t\le\frac{\delta_t}{1-\delta_t}\bo e_{t-1}$: this proves the superlinear decrease. For $\bo=0$ it gives $e_t\le\delta_te_{t+1}$, which
+contradicts $e_{t+1}<e_t$ unless $e_t=0$.
+
+\emph{(b), measure zero.} Let $0<\bo,\bt<1$. Use the state $x_t=(w_t,m_t,s_t)$, $s_t=\sqrt{v_t}\in(0,\infty)^N$, and
+$u_t=m_t/s_t=(w_t-w_{t+1})/(\eta c_t)$. Put $A=\frac2{(1-\bo)\mu}$, $M=2LA$, $\sigma=\min\{\frac{\eta c_-}{6A},\frac1{2M}\}$, and for
+$T\ge1$ let $\mathcal E_T$ be the set of states $x_T$ whose orbit satisfies, for all $t\ge T$ and all $i$,
+\[
+s_{t,i}\le\sigma\qquad\text{and}\qquad\abs{u_{t,i}}\le\bt^{(t-T)/2}s_{T,i}.
+\]
+\emph{Every orbit with $w_t\to\ws$ is in $\mathcal E_T$ for $T$ large}: $s_t\to0$; and $s_{T,i}\bt^{(t-T)/2}\ge\bt^{t/2}s_{0,i}$, while
+$\abs{u_{t,i}}\le(e_t+e_{t+1})/(\eta c_-)$ decreases faster than any geometric sequence by the first part.
+\emph{For given $(w_T,s_T)$ there is at most one $m_T$ with $x_T\in\mathcal E_T$}: let $x,x'$ be two orbits in $\mathcal E_T$ with the
+same $(w_T,s_T)$ and $\Delta m_T\ne0$ ($\Delta$: difference of the two). We show by induction for $t\ge T$
+\begin{equation}\label{eq:cone}
+\norm{\Delta w_t}\le A\norm{\Delta m_t},\qquad\norm{\Delta s_t}\le M\norm{\Delta m_t},\qquad
+\norm{\Delta m_{t+1}}\ge2\norm{\Delta m_t}.
+\end{equation}
+At $t=T$ the first two hold. From the identity $\frac ms-\frac{m'}{s'}=\frac1s(\Delta m-u'\Delta s)$ and
+$\abs{u'_{t,i}}\le\bt^{(t-T)/2}s_{T,i}\le s_{t,i}$ (the two orbits share $s_T$, and $s_{t,i}\ge\bt^{(t-T)/2}s_{T,i}$),
+\[
+\Big\|\frac{m_t}{s_t}-\frac{m_t'}{s_t'}\Big\|\ge\Big\|\frac{\Delta m_t}{s_t}\Big\|-\norm{\Delta s_t}
+\ge\Big(\frac1\sigma-M\Big)\norm{\Delta m_t}\ge\frac1{2\sigma}\norm{\Delta m_t},
+\]
+so $\norm{\Delta w_{t+1}}\ge\big(\frac{\eta c_-}{2\sigma}-A\big)\norm{\Delta m_t}\ge2A\norm{\Delta m_t}$. Strong monotonicity gives
+$\norm{\Delta G_{t+1}}\ge\mu\norm{\Delta w_{t+1}}$, hence
+$\norm{\Delta m_{t+1}}\ge(1-\bo)\mu\norm{\Delta w_{t+1}}-\bo\norm{\Delta m_t}\ge(\frac2A-\frac1{2A})\norm{\Delta w_{t+1}}
+\ge\frac1A\norm{\Delta w_{t+1}}\ge2\norm{\Delta m_t}$: the first and third relations. Finally
+$s_{t+1,i}=\norm{(\sqrt{\bt}s_{t,i},\sqrt{1-\bt}G_{t+1,i})}_2$, so by the triangle inequality
+$\norm{\Delta s_{t+1}}\le\norm{\Delta s_t}+L\norm{\Delta w_{t+1}}\le\big(\frac M2+LA\big)\norm{\Delta m_{t+1}}=M\norm{\Delta m_{t+1}}$. This
+proves \eqref{eq:cone}, so $\norm{\Delta m_t}\to\infty$; but $\abs{m_{t,i}}=\abs{u_{t,i}}s_{t,i}\le\sigma s_{T,i}$ in $\mathcal E_T$, a
+contradiction.
+$\mathcal E_T$ is a Borel set (countably many closed conditions on continuous functions of $x_T$) that meets every line parallel to
+the axes of $m$ through a given $(w_T,s_T)$ in at most one point, so it is null by Fubini's theorem. The map
+$(w_1,m_0,v_0)\mapsto(w_T,m_T,v_T)$ is injective with a locally Lipschitz inverse (given $(w_{t+1},m_{t+1},v_{t+1})$, compute
+$G_{t+1}$, then $m_t=(m_{t+1}-(1-\bo)G_{t+1})/\bo$, $v_t=(v_{t+1}-(1-\bt)G_{t+1}^2)/\bt$, $w_t=w_{t+1}+\eta c_tm_t/\sqrt{v_t}$), so the preimage of a
+null set is null, and the set of the statement is contained in a countable union of null sets.
+\end{proof}
+
+\begin{theorem}[the same with a table]\label{thm:table}\status{p}
+Replace $G_t$ in \eqref{eq:adam} by the SAGA estimator $\omega_t$ (\eqref{eq:est} with $u_t=n$) on the problem of
+Section~\ref{sec:setting}, with independent uniform batches of $b$ distinct rows, $F$ $\mu$-strongly convex on the gauge subspace, any
+initial table. Almost surely, either $W_t\to\Ws$ or $\limsup\nF{W_t-\Ws}\ge\frac{(1-\bo)\mu}{2(1+\bo)C}\eta$ with
+$C=\lambda+\bar L+2L_{\max}$.
+\end{theorem}
+\begin{proof}
+Let $E=\limsup e_t<\infty$. Almost surely every row is drawn infinitely often, so the points $\phi_i$ at which the table entries
+were written satisfy $\limsup_t\max_i\norm{\phi_i-\Ws}\le E$. As $\frac1n\sum_ig_i(\Ws)+\lambda\Ws=0$,
+$\omega_t=\lambda(W_t-\Ws)+\frac1n\sum_i(g_i(\phi_i)-g_i(\Ws))+\frac1b\sum_{B_t}(g_i(W_t)-g_i(\phi_i))$, hence $\limsup\norm{\omega_t}\le CE$ and
+$\limsup\sigma_t\le CE$. As before $(1-\bo)\omega_t=m_t-\bo m_{t-1}$ gives $(1-\bo)\limsup\norm{\omega_t}\le2(1+\bo)CE^2/\eta$. Let
+$a>\limsup\norm{\omega_t}$ be rational. The events $\{\norm{\omega_t}>a\}$ occur finitely often, so by L\'evy's extension of the
+Borel--Cantelli lemma their conditional probabilities given the past are summable. These probabilities are multiples of
+$1/\binom nb$, so for $t$ large \emph{no} batch would give $\norm{\omega_t}>a$; the mean of $\omega_t$ over the batches is
+$\nabla F(W_t)$, so $\norm{\nabla F(W_t)}\le a$. Hence $\mu E\le\limsup\norm{\nabla F(W_t)}\le\limsup\norm{\omega_t}$, and
+$(1-\bo)\mu E\le2(1+\bo)CE^2/\eta$.
+\end{proof}
+
+\paragraph{Numerical check} (\texttt{t8\_floor.py}; $\eta=0.01$) \status{n}. FLOORCHECK
+
+\paragraph{What $\epsilon>0$ does.} With $\sqrt v+\epsilon$ in the denominator and $\sqrt v\ll\epsilon$ the step is $(\eta/\epsilon)m_t$: heavy
+ball in the Euclidean metric. Bock and Weiss \cite{bw21} prove local exponential convergence when
+$(\eta/\epsilon)\lmax(\nabla^2F(\ws))<2(1+\bo)/(1-\bo)$ (Corollary III.4, denominator $\sqrt{v+\epsilon^2}$). Read as a bound on $\epsilon$:
+$\epsilon>\epsilon_c=\eta\lmax\frac{1-\bo}{2(1+\bo)}$. On a rotated quadratic with eigenvalues $1,3,10$, from a start at distance
+$10^{-3}\eta$, the limit is sharp for the three pairs tested: at $1.02\,\epsilon_c$ the distance is $0$ in double precision after
+$2\cdot10^5$ steps, at $0.98\,\epsilon_c$ it is $4\cdot10^{-3}$ to $1.2\cdot10^{-2}$ times $\eta$ \status{n}. So $\epsilon$ restores
+convergence by giving up the preconditioner: what is left is momentum with one scalar step.
+
+\paragraph{Prior art.} Bock and Weiss \cite{bw22} (eq.~(4)) found the 2-cycle of amplitude $\eta\frac{1-\bo}{2(1+\bo)}$ of Adam
+without bias correction on $cw^2/2$, and conclude that Adam ``does not converge globally'' (Theorem~2, p.~7: some starts converge
+to the cycle). Their amplitude is exactly $a_\eta$ for $\mu=L$, so the constant of Theorem~\ref{thm:floor}~(a) cannot be
+improved when $\mu=L$. Ma, Wu and E and Bai et al.\ (quoted in the literature note \texttt{lit\_vr\_adaptive.md}, not
+reopened here) describe the oscillation and the loss spikes on $x^2/2$. A lower bound valid for every start,
+every $(\bo,\bt)$ and every strongly convex $F$, the null set, and the version with a table were not found in the sources of
+that note; the search was not extended tonight. Note T4 proves the matching upper bound $O(\eta^2)$ on the objective gap for
+$\bo^2<\bt$ and bounded ages.
+
+\section{The curvature second moment: rest point and global linear convergence}\label{sec:global}
+
+\begin{proposition}[rest point]\label{prop:rest}\status{p}
+Start \eqref{eq:est}--\eqref{eq:step} at $W=\Ws$, $R_i=r_i(\Ws)$ for all $i$, $m=0$, and any $\hat V\succeq0$. Then $W_t=\Ws$, $m_t=0$ and the
+table does not change, for every choice of the blocks, of the refreshed rows and of the matrices $S_k$. Conversely a state with
+$W_t=W$ for all $t$ under every order of the blocks has $W=\Ws$.
+\end{proposition}
+\begin{proof}
+All corrections $r_i(\Ws)-R_i$ vanish, so $g_t=\nabla F(\Ws)=0$, $m_t=0$, $P_tm_t=0$ whatever $P_t$, and the entries written are the
+entries present. Conversely, after one pass $R_i=r_i(W)$ and $g_t=\nabla F(W)$ for all later $t$, so $m_t\to\nabla F(W)$; $P_t$ is
+invertible, so $W_{t+1}=W_t$ forces $m_t=0$, hence $\nabla F(W)=0$.
+\end{proof}
+Contrast: Adam on minibatch gradients settles where the \emph{mean step} vanishes, a point displaced at first order by the skewness
+of the noise (note T2), and note O1 shows that every bounded rule with finite memory has this defect or is blind. Here the noise
+vanishes at $\Ws$ (table), and the noise of $V$ multiplies $m=0$. \status{n} From that start, five passes of the method with an
+arbitrary $V$ move $W$ by exactly $0$ (three seeds, $p=\frac12$ and $1$), and minibatch Adam at $\eta=10^{-2}$, $10^{-3}$ moves by up to
+$0.28$ and $0.032$ (\texttt{t8\_local.py}, part B, $n=600$, $D=12$, $b=8$).
+
+\begin{theorem}[global linear convergence at a constant learning rate]\label{thm:global}\status{p}
+Let $F$ be $\mu$-strongly convex ($\mu\ge\lambda$) and consider \eqref{eq:est}--\eqref{eq:step} with \emph{any} symmetric
+matrices $P_t$ such that $p_-I\preceq P_t\preceq p_+I$ on the gauge subspace, $0<p_-\le p_+<\infty$, any blocks, any
+factors $u_t/n\in[0,1]$ and any extra refreshes, provided that from some update $T_0$ on every table entry has been written at one
+of the last $\mathcal A\ge1$ updates. Let $C=\lambda+\bar L+2L_{\max}$. If
+\[
+0<\eta\le\bar\eta:=\frac{(1-\bo)\,\mu}{8\mathcal A\,C^2\,p_+}\sqrt{\frac{p_-}{p_+}},
+\]
+then for every realization there is $M<\infty$ with $F(W_t)-F(\Ws)\le M\theta^t$ for all $t$, $\theta=1-\frac{\eta p_-\mu}2$.
+\end{theorem}
+\begin{proof}
+$D_t=F(W_t)-F(\Ws)$, $G_t=\nabla F(W_t)$ ($C$-Lipschitz in $W$), $e_t=\norm{W_t-\Ws}\le\sqrt{2D_t/\mu}$, $\varepsilon_t=m_t-G_t$.
+\emph{Descent.} $C\eta p_+\le1$ and $2\inner{G_t}{P_tm_t}=\norm{G_t}_{P_t}^2+\norm{m_t}_{P_t}^2-\norm{\varepsilon_t}_{P_t}^2$,
+$\norm{P_tm_t}^2\le p_+\norm{m_t}_{P_t}^2$ give
+\begin{equation}\label{eq:desc}
+D_{t+1}\le D_t-\eta\inner{G_t}{P_tm_t}+\tfrac C2\eta^2\norm{P_tm_t}^2\le D_t-\tfrac\eta2p_-\norm{G_t}^2+\tfrac\eta2p_+\norm{\varepsilon_t}^2
+\le(1-\eta p_-\mu)D_t+\tfrac\eta2p_+\norm{\varepsilon_t}^2 .
+\end{equation}
+\emph{Constants.} $\mu\le C$ and the bound on $\eta$ give $\eta p_-\mu\mathcal A\le\frac18(1-\bo)$, so
+$\theta^{-\mathcal A/2}\le2/\sqrt3$ and $\bo/\sqrt\theta\le\frac{2\bo}{1+\bo}$ (as $\sqrt\theta\ge\theta\ge\frac{1+\bo}2$). Put
+$a=\frac2{\sqrt3}C\sqrt{2/\mu}$, $\Gamma=\frac4{\sqrt3}ap_+C\mathcal A$, $c_\varepsilon=\frac{2\Gamma}{1-\bo}$. Then
+$c_\varepsilon=\frac{16\sqrt2}3\frac{C^2p_+\mathcal A}{\sqrt\mu(1-\bo)}\le\frac{8C^2p_+\mathcal A}{\sqrt\mu(1-\bo)}$, so $\eta\le\bar\eta$ implies
+$p_+c_\varepsilon^2\eta^2\le p_-\mu$.
+\emph{Induction.} Let $T=T_0+2\mathcal A$ and let $M$ be so large that for $s\le T$
+\[
+D_s\le M\theta^s,\qquad\norm{m_s}\le2a\sqrt M\theta^{s/2},\qquad\norm{\varepsilon_s}\le c_\varepsilon\eta\sqrt M\theta^{s/2}
+\]
+(finitely many conditions). Suppose the three hold up to $t-1\ge T$, and the first up to $t$. The table at update $t$ holds values
+$g_i(W_s)$ with $t-\mathcal A\le s<t$ (entries refreshed at $t$ itself hold $g_i(W_t)$), and as in the proof of Theorem~\ref{thm:table}
+$\norm{g_t}\le C\max_{t-\mathcal A\le s\le t}e_s\le C\sqrt{2M/\mu}\,\theta^{(t-\mathcal A)/2}\le a\sqrt M\theta^{t/2}$. So
+$\norm{m_t}\le\big(\frac{4\bo}{1+\bo}+1-\bo\big)a\sqrt M\theta^{t/2}\le2a\sqrt M\theta^{t/2}$, because
+$4\bo+1-\bo^2\le2+2\bo$. Next, $g_t-G_t=\frac1n\sum_i(g_i(\phi_i)-g_i(W_t))+\frac{u_t}n\frac1{\abs{B_t}}\sum_{B_t}(g_i(W_t)-g_i(\phi_i))$ gives
+\[
+\norm{g_t-G_t}\le C\sum_{s=t-\mathcal A}^{t-1}\norm{W_{s+1}-W_s}\le C\eta p_+\sum_{s=t-\mathcal A}^{t-1}\norm{m_s}
+\le2aC\eta p_+\mathcal A\,\theta^{-\mathcal A/2}\sqrt M\theta^{t/2}\le\Gamma\eta\sqrt M\theta^{t/2},
+\]
+and $\norm{G_{t-1}-G_t}\le C\eta p_+\norm{m_{t-1}}\le\Gamma\eta\sqrt M\theta^{t/2}$ as well. From
+$\varepsilon_t=\bo\varepsilon_{t-1}+\bo(G_{t-1}-G_t)+(1-\bo)(g_t-G_t)$,
+$\norm{\varepsilon_t}\le\big(\frac{2\bo}{1+\bo}c_\varepsilon+\Gamma\big)\eta\sqrt M\theta^{t/2}\le c_\varepsilon\eta\sqrt M\theta^{t/2}$, because
+$c_\varepsilon\frac{1-\bo}{1+\bo}=\frac{2\Gamma}{1+\bo}\ge\Gamma$. Finally \eqref{eq:desc} gives
+$D_{t+1}\le\big(1-\eta p_-\mu+\frac\eta2p_+c_\varepsilon^2\eta^2\big)M\theta^t\le M\theta^{t+1}$.
+\end{proof}
+
+\begin{corollary}[the method of the study]\label{cor:method}\status{p}
+Let $V$ hold any of the shapes (full matrix, class blocks, diagonal), with $0\preceq\hat V_t\preceq\Lambda I$ for a constant $\Lambda$.
+Then the theorem applies with $p_-=(\Lambda+\lambda)^{-p}$, $p_+=\lambda^{-p}/(1-\bo)$, $\mathcal A=2\lceil n/b\rceil-1$: at a constant
+$\eta\le\bar\eta$ the method converges linearly to the exact minimizer for every seed, every clock of the feeds, every $\bt$, and every
+error of the sampled curvature. The bound $\Lambda$ exists for the sampled matrices in use.
+\end{corollary}
+\begin{proof}
+$x\mapsto(x+\lambda)^{-p}$ is decreasing and $1\le c_t\le1/(1-\bo)$; for a diagonal or block shape followed by the projection $\Pi$ on the
+gauge subspace, $\Pi(\hat V+\lambda I)^{-p}\Pi$ has the same bounds on that subspace. In a fresh permutation per pass a row visited at the
+first block of one pass is visited at the last block of the next at the latest, $2\lceil n/b\rceil-1$ updates later; extra refreshes only
+shorten the ages, and all rows are written after one pass. A feed is $\sum_kw_kq_kq_k^\top\otimes x_kx_k^\top$ with finitely many terms and
+weights bounded by a function of $n,b,K$, because the sampling probabilities are at least $1/(2n)$; the floor on the diagonal is a
+bounded change, and $\hat V_t$ is a convex combination of feeds.
+\end{proof}
+
+\paragraph{What it gives and what it does not.} It separates the two second moments by one property. In Adam
+$P_t=\diag(v_t)^{-1/2}$, $v_t\to0$ along a converging run, and no $p_+$ exists: Theorem~\ref{thm:floor} shows that convergence is then lost, not
+only the proof. It does not say that the curvature is a \emph{good} metric: any bounded metric converges, random ones
+included. \status{n} On the instance of \texttt{t8\_local.py} (part D) a metric drawn at random at every update, with eigenvalues between
+$0.2$ and $5$ and $\eta=0.1$, converges as the theorem says, slowly: relative squared distance $6.6\cdot10^{-7}$ and
+$2.7\cdot10^{-6}$ after 80 passes on two seeds. The bound $\bar\eta$ is $4.9\cdot10^{-15}$ there; it certifies the
+mechanism, not the speed. The proof is the delayed-gradient argument of the incremental aggregated gradient method (G\"urb\"uzbalaban,
+Ozdaglar and Parrilo \cite{iag}, Theorem~3.3: global linear convergence with bounded delays at a constant step), with a variable
+metric and momentum added.
+
+\begin{center}\small
+\begin{tabular}{@{}llccccc@{}}
+\toprule
+second moment (same estimator, constant $\eta$) & $\eta$ & 5 passes & 10 & 20 & 40 & 80\\
+\midrule
+curvature, sampled, $p=\frac12$ & $0.2$ & $6\cdot10^{-4}$ & $1\cdot10^{-6}$ & $2\cdot10^{-11}$ & $3\cdot10^{-23}$ & $3\cdot10^{-30}$\\
+curvature, sampled, $p=1$ & $0.05$ & $4\cdot10^{-4}$ & $5\cdot10^{-7}$ & $2\cdot10^{-12}$ & $9\cdot10^{-24}$ & $4\cdot10^{-30}$\\
+squared gradient (Adam's, $\epsilon=0$, $\bt=0.999$) & $10^{-2}$ & $5\cdot10^{-3}$ & $1\cdot10^{-5}$ & $5\cdot10^{-12}$ & $2\cdot10^{-17}$ &
+$\mathbf{2\cdot10^{-3}}$\\
+squared gradient & $10^{-3}$ & $5\cdot10^{-1}$ & $2\cdot10^{-1}$ & $6\cdot10^{-2}$ & $2\cdot10^{-3}$ & $2\cdot10^{-11}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+{\small Table 1. $\nF{W-\Ws}^2/\nF\Ws^2$, median of 8 seeds, $n=600$, $D=12$, $b=8$, $\bo=0.9$, start at $0$ with an empty table
+(\texttt{t8\_local.py}, part C). The third row shows the return of the floor after an apparent linear convergence.}

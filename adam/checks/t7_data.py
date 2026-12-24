@@ -118,12 +118,14 @@ def run(args):
             m = BETA * m + (1 - BETA) * g
             t += 1
             z = z - lr / (1 - BETA ** t) * (P @ m)
-            if t % every == 0 or j == N - 1:
+            if probe != "rate" and (t % every == 0 or j == N - 1):
                 gap = (pr["F"](z) - pr["Fs"]) / scale
                 pts.append((k + min(1.0, (j + 1) * b / n), gap))
                 if not np.isfinite(gap) or gap > 1e6:
                     return ds, est, c, seed, np.inf, out, np.nan
         ends.append((k + 1.0, dist(z) / d0))
+        if not np.isfinite(ends[-1][1]) or ends[-1][1] > 1e6:
+            return ds, est, c, seed, np.inf, out, np.nan
         if (probe == "rate" and ends[-1][1] < 1e-22) or (not probe and pts[-1][1] < 1e-8):
             break
     x = np.inf
@@ -136,7 +138,7 @@ def run(args):
     return ds, est, c, seed, x, out, rate
 
 
-def limit_rate(pr, p, c, est, m=4000):
+def limit_rate(pr, p, c, est, m=600):
     """Nats per pass of the slowest direction in the limit of many blocks, ridge included (it carries no staleness)."""
     cu = pr["h"] * (pr["h"] + pr["lam"]) ** -p * c                    # curvature of the data term per pass
     cl = pr["lam"] * (pr["h"] + pr["lam"]) ** -p * c
@@ -189,8 +191,7 @@ def part_a(pool, data, seeds, p=1.0):
             print(f"      {e:10s}   " + " ".join(row) + f"   {fmt(bst)}")
 
 
-def part_d(pool, data, seeds, p=1.0):
-    cs = (0.25, 0.5, 1, 2, 4, 8, 16)
+def part_d(pool, data, seeds, p=1.0, cs=(0.25, 0.5, 1, 2, 4, 8, 16)):
     ests = ("visit", "one", "indep")
     jobs = [(ds, e, c, p, s, 40, "rate") for ds in data for e in ests for c in cs for s in range(seeds)]
     jobs.sort(key=lambda j: -PR[j[0]]["n"])
@@ -268,6 +269,7 @@ if __name__ == "__main__":
     ap.add_argument("--data", default="phishing,codrna,ijcnn1")
     ap.add_argument("--seeds", type=int, default=5)
     ap.add_argument("--expo", type=float, default=1.0)
+    ap.add_argument("--cs", default="0.25,0.5,1,2,4,8,16", help="steps per pass of part d")
     a = ap.parse_args()
     data = a.data.split(",")
     for ds in data:
@@ -279,6 +281,6 @@ if __name__ == "__main__":
             part_b(pool, data, a.seeds, a.expo)
             model_ratio()
         if "d" in a.part:
-            part_d(pool, data, a.seeds, a.expo)
+            part_d(pool, data, a.seeds, a.expo, tuple(float(x) for x in a.cs.split(",")))
         if "a" in a.part:
             part_a(pool, data, a.seeds, a.expo)

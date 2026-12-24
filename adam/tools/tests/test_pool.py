@@ -34,6 +34,21 @@ c.pool(cur, lane=0); assert c.fast_machines() == [] and allowed(1) == set(p2)
 c.pool(cur, lane=2); assert len(c.fast_machines()) == 2 and allowed(1) == set(p2) - set(c.fast_machines())
 c.pool(cur, lane=2, prefer=[p2[7], p2[8]]); assert c.fast_machines() == [p2[7], p2[8]]
 c.pool(cur); assert len(c.fast_machines()) == 2                   # the size of the lane is kept
+# a machine kept for the timings: closed to every other job, the only one for a timing, replaced when others use it
+jobs.append(["5", "adam-speed-t", "PENDING", "0:00", "1:00", "28", "", "alone"])
+jobs[1].append("(null)")                                           # the comment of a job that is not a timing
+c.pool(cur, quiet=1); q = c.quiet_machines(); f = c.fast_machines()
+assert len(q) == 1 and q[0] not in f and len(f) == 2 and ix[q[0]]["own"] == 0 and allowed(5) == set(q)
+assert allowed(1) == set(p2) - set(f) - set(q) == allowed(3) and allowed(2) == set(p2) - set(q)
+calls.clear(); c.pool(cur); assert c.quiet_machines() == q and not calls    # nothing changed: nothing is touched
+keep_nodes, c.nodes = c.nodes, lambda: [dict(x, ok=x["name"] in p2) for x in cur]
+free_for = lambda **k: {x["name"] for x in cur} - set(c.choose(8, 8000, **k)[0])
+assert free_for(alone=True, name="speed-t") == set(q) and q[0] not in free_for(name="thinned") | free_for(name="bench-x")
+ix[q[0]].update(own=16, spare=12); assert free_for(alone=True, name="speed-t") == set(q)    # it waits for our own jobs
+ix[q[0]].update(own=0, others=6, spare=22); assert c.choose(8, 8000, True, "speed-t")[0] is None    # other people there
+c.pool(cur); assert c.quiet_machines() != q and len(c.quiet_machines()) == 1 and allowed(5) == set(c.quiet_machines())
+ix[q[0]].update(others=0, spare=28); c.pool(cur, quiet=0); assert c.quiet_machines() == [] and allowed(2) == set(p2)
+c.nodes = keep_nodes; jobs.pop()
 C = [n(f"a{i:02d}", own=8, series=8) for i in range(14)]           # more machines held than allowed: nothing is added
 p3 = c.pool(C); assert len(p3) == 14 and not (set(p3) - {x["name"] for x in C})
 E = [n("a00", others=14), n("a01", others=12, own=8, series=8)] + [n(f"a{i:02d}") for i in range(2, 9)]
@@ -49,4 +64,4 @@ assert len(c.counted_jobs("bench-x")) == 2 and len(c.counted_jobs("probe")) == 1
 assert c.cap("bench-x") == 48 and c.cap("dev-thinned-A") == 24 and c.cap("x", short=True) == 32
 c.minutes_left = lambda now=None: 0
 assert c.cap("bench-x") == 0 and c.cap("x", short=True) == 0
-print("pool, lane and caps: all constructed cases pass")
+print("pool, lane, timings and caps: all constructed cases pass")
