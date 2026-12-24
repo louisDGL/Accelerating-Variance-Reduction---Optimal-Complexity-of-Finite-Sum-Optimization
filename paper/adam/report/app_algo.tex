@@ -1,0 +1,37 @@
+% APPENDIX, DETAILS OF THE ALGORITHM. Source: the engine _ct_adam.py (docstring, DENSE, DIAGONAL) and the method file ct_adam.py.
+This appendix completes Section~\ref{sec:algo}: the rules that the text only names, the diagonal shape, every constant, and what is charged. The reference is the code of the method, whose documentation states the same rules.
+
+\paragraph{Order of the rows.} Each pass follows a fresh random order. A row that was read again before its turn is skipped when its turn comes, so that $u$ in \eqref{eq:algo-g} always counts the rows not yet read in the pass.
+The batch keeps $b$ rows: the rows read again take the place of new ones, up to half of the batch. When the lengths of the rows differ, a share of the batch rereads rows drawn in proportion to curvature times squared length. This share is $\frac14\psi$, where
+$\psi=1-(\sum_i|x_i|^2)^2/(n\sum_i|x_i|^4)$ is zero for rows of equal length.
+
+\paragraph{Move of the logits.} Let $T$ be the sum over the updates of the root mean square change of the logits of the training set, estimated with the second moment of the data and with each class weighted by its mean probability. Let $T_i$ be its value at the last visit of row $i$. The estimated move of the row is
+$q_i(T-T_i)$. The factor $q_i$ is the relative length $|x_i|$ of the row times a global ratio, or the ratio observed at the last visit of the row when that is larger. The row is read again once the estimated move exceeds
+$\log(1+1/\sqrt{\min(1,2k_i)})$. The rows concerned are looked for fifty times per pass, the most outdated first.
+
+\paragraph{First pass.} The second moment is not averaged over time: at each refresh, $V=(1-w)\,\frac n{n_s}\Hbar+w\,\rho\,V_0$, where $n_s$ is the number of rows seen, $V_0=\frac1K I\otimes\widehat\Sigma$, $\widehat\Sigma$ is the second moment of the data estimated on $\max(b,2d)$ rows with its exact diagonal,
+$\rho$ gives both terms the same trace, and $w=D/(D+n_s)$. The step uses $(V+\max(\lambda,1/n_s)I)^{-p}$, scaled by the mean eigenvalue so that its units do not depend on $p$, with $p=1-\frac12/(1+n_s/(100D))$. The refreshes follow updates $1,2,4,\dots$ and then come twenty times per pass. An update moves the logits by at most $3/t$ in root mean square.
+
+\paragraph{Diagonal shape.} For sparse data or $D>1024$, $\theta=0$ and $V\leftarrow\bt V+(1-\bt)S$, where $S$ is the diagonal of the mean curvature at the points of the table; the step is $\eta\,\hat m/\sqrt{\hat V+\lambda}$, with $\hat m$, $\hat V$ corrected for their bias as in Adam. The residual written in the table is not the one computed at $W$, but the residual that the row would have after its own step (one Newton step of
+the implicit equation, as dual coordinate methods do). From the second pass on, a row whose curvature $a_i=k_i|x_i|^2$ is below the average takes part in one pass out of $1+\frac12\log(\bar a/a_i)$. The learning rate is $\eta=1.5\,\kappa\,b/s$, where $s$ is the mean over the rows of $\sum_{j}x_{ij}^2P_{j}$ and $P$ is the inverse square root of the diagonal of $V$ at the start: one update then moves the logits of a row of average length by $1.5$ times its residual.
+
+\begin{table}[h]\centering\small
+\caption{Constants of \algo{}. $\kappa$ is the only hyperparameter tuned in the benchmark. The other constants are the same on every dataset. They were chosen on the development data, except the radius, whose formula comes from note T9.}\label{tab:algo-const}
+\begin{tabular}{@{}p{0.45\textwidth}ll@{}}\toprule
+Constant & Dense shape & Diagonal shape\\\midrule
+$\kappa$, factor of the learning rate (tuned; default) & $1$ & $1$\\
+learning rate at $\kappa=1$ & $\min(\frac12,5b/n)$ & $1.5\,b/s$\\
+$\bo$, $\bt$ & $\frac12$, $\frac12$ & $0.9$, $\frac12$\\
+exponent of $V$ & $\frac12\to1$ in the first pass, then $1$ & $\frac12$\\
+steps of the first pass & $5/(t+2D/b)$, at most $1$ & as later\\
+rows for the second moment of the data & $\max(b,2d)$ & none\\
+largest error of a stored residual, relative & $\frac12$ & not used\\
+rows read again, share of the batch & at most $\frac12$ & none\\
+change of curvature that is paid & above $30\,\%$ & not used\\
+class pairs paid per row read & at most $\max(\frac14,25D/n)$ & none\\
+refreshes of $V$ per pass & $20$ & every update\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{What is charged.} One gradient per row read. One $n$-th of a matrix pass per class pair and row whose curvature is added to $\Hbar$, and per row used for the second moment of the data. The products that turn residuals into gradients are not charged, here and for every other method of the benchmark, because they are the second half of a gradient already
+paid. Our method uses this rule more than a plain table method does: by an equivalent of $0.93$ to $1.00$ pass per charged pass, measured on an earlier version of the engine.

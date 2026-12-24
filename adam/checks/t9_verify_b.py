@@ -330,7 +330,7 @@ if "order" in PARTS:
     from mpmath import mp, mpf, exp as mexp, sqrt as msqrt, log10 as mlog
     mp.dps = 1500
 
-    def two_class_run(n, N, passes, kind, seed, fresh_metric=False):
+    def two_class_run(n, N, passes, kind, seed, fresh_metric=False, gam=1.0, b1=0.0, b2=0.0):
         r = np.random.default_rng(seed)
         X = [(mpf(float(a)), mpf(float(c))) for a, c in r.normal(size=(n, 2))]
         y = [int(v) for v in r.random(n) < 1 / (1 + np.exp(-r.normal(size=n)))]
@@ -362,7 +362,7 @@ if "order" in PARTS:
             q = (ws[0] + mpf(float(r.normal())) / 20, ws[1] + mpf(float(r.normal())) / 20)
             p = pr(q, x)
             tab.append((q[0] * x[0] + q[1] * x[1], p, p * (1 - p)))
-        order, dig = r.permutation(n), []
+        order, dig, m, V, t = r.permutation(n), [], [mpf(0), mpf(0)], None, 0
         for ps in range(passes):
             if ps and kind == "fresh":
                 order = r.permutation(n)
@@ -387,7 +387,15 @@ if "order" in PARTS:
                     H[0] += c * x[0] * x[0] / n
                     H[1] += c * x[0] * x[1] / n
                     H[2] += c * x[1] * x[1] / n
-                s = newton_dir(g, H)
+                if gam != 1.0 or b1 or b2:                                        # the averages of Adam
+                    t += 1
+                    m = [b1 * mi + (1 - b1) * gi for mi, gi in zip(m, g)]
+                    V = [3 * h for h in H] if V is None else V                    # a second moment that starts far from the solution's
+                    V = [b2 * vi + (1 - b2) * hi for vi, hi in zip(V, H)]
+                    c = mpf(gam) / (1 - mpf(b1) ** t)
+                    s = newton_dir([c * mi for mi in m], V)
+                else:
+                    s = newton_dir(g, H)
                 w = (w[0] - s[0], w[1] - s[1])
             err = msqrt((w[0] - ws[0]) ** 2 + (w[1] - ws[1]) ** 2)
             dig.append(float(-mlog(err)) if err > 0 else math.inf)
@@ -413,6 +421,16 @@ if "order" in PARTS:
                   + " ".join(f"{v:.3f}" for v in tail) + (f" | bound of the corollary 2^(N/(N+1)) = {2 ** (N / (N + 1)):.3f}, root of rho^(N+1) = 2^(N-1)(rho+1): {worst_rate(N):.3f}" if kind == "same" else f" | bound of the corollary {math.sqrt(2):.3f}"))
         dg = two_class_run(12, N, 13, "same", 0, fresh_metric=True)
         print(f"     N={N} same order, rows of the block also refreshed in the metric before the step: " + " ".join(f"{dg[k + 1] / dg[k]:.3f}" for k in range(len(dg) - 5, len(dg) - 1)))
+    out = []
+    for gam, b1, b2 in ((0.3, 0.0, 0.0), (0.3, 0.5, 0.5), (0.1, 0.5, 0.5), (0.5, 0.9, 0.0), (0.5, 0.5, 0.9)):
+        N, ps = 4, 400 if b1 == 0.9 else 60                                      # slow oscillation: a longer run
+        dg = two_class_run(12, N, ps, "fresh", 1, gam=gam, b1=b1, b2=b2)
+        T = 1 + b1 - gam * (1 - b1)
+        rho = math.sqrt(b1) if T * T < 4 * b1 else (T + math.sqrt(T * T - 4 * b1)) / 2
+        out.append(f"({gam},{b1},{b2}) {10 ** (-(dg[-1] - dg[len(dg) // 2]) / (N * (len(dg) - 1 - len(dg) // 2))):.4f} vs {rho:.4f}")
+    print("     softmax with the averages, N=4, fresh orders, V_0 three times too large: rate per update over the second half of 60 passes (400 for beta1 0.9) against rho_lin (gamma, beta1, beta2): " + "; ".join(out))
+    dg = two_class_run(12, 4, 9, "fresh", 1, b2=0.5, gam=1.0)
+    print("     gamma 1, beta1 0, beta2 0.5: digits at the end of each pass " + " ".join(f"{v:.0f}" for v in dg))
     say("order: done")
 
 

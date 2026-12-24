@@ -43,11 +43,12 @@ Largest stable step? & $c=1.594/r$, that is $\mathrm{lr}=1.594\,b/\Deff$ for sma
 Flat from $1.7$ to $0.2/r$? & Not flat, but good everywhere: the gap is divided by at least $12$ per pass for small $r$, $8$ at $r=1/32$. A narrow valley at $c_0$, a bump near $4.5$, a wide second valley at $c=1.14\,r^{-2/5}$. & \textsc{d}\\
 Unequal rows? & Three numbers: $\rs$ (spectral radius of the row-to-row matrix) at $c_0$; for long steps $\ro$, the same matrix without its diagonal, which is close to the sum of squares $D/n_{\rm eff}$ \emph{only if} the directions of the rows are isotropic given their lengths, and can be many times larger when a few rows are alone in some directions; and a separate threshold when one row holds more than about $45\,\%$ of a direction. & \textsc{d}\\
 Exponent $p<1$? & $\Deff=\tr(VP)$ is the right count for long steps, for every $p$ (Gaussian rows); the gain in $\sqrt r$ at $c_0$ is lost. & \textsc{d}\\\midrule
-Radius of a stored row? & Error at most $s(e^R-1)$ for the residual, $s(e^R-1-R)$ with its curvature, $R$ the range of the change of the logits, $s\le\sqrt{\kappa_i/2}$: sharp. The radius is $\log(1+2\eta/\sqrt{2\kappa_i})$ for an error $\eta$ in the metric of the step: the logarithm of the engine is right, its slope should be $\frac12$. & \textsc{p}\\
-Does it matter? & On eight small development problems the rule with slope $\frac12$ needs $10\,\%$ fewer passes than the engine's in geometric mean, $12$ to $32\,\%$ on the three where the radius binds (Table~\ref{tab:test}). & \textsc{n}\\
+Radius of a stored row? & Error at most $s(e^R-1)$ for the residual, $s(e^R-1-R)$ with its curvature, $R$ the range of the change of the logits, $s\le\sqrt{\kappa_i/2}$; the constant is sharp while $\varepsilon(e^R-1)$ is small ($\varepsilon$: mass outside the likeliest class). The radius is $\log(1+2\eta/\sqrt{2\kappa_i})$ for an error $\eta$ in the metric of the step: the logarithm of the engine is right, its slope should be $\frac12$. & \textsc{p}\\
+Does it matter? & On eight small development problems the rule with slope $\frac12$ needs $10\,\%$ fewer passes than the engine's in geometric mean ($6\,\%$ without sensorless2k), $12$ to $32\,\%$ on the three where the radius binds; its constant was chosen on the same runs (Table~\ref{tab:test}). & \textsc{n}\\
 Does storing curvature help? & For balanced rows only; for confident rows the radius does not change. & \textsc{p}\\
 Error of the whole estimate? & Not more than the root mean square of the errors of the rows, whatever $n$, $D$ and the data (Proposition~\ref{prop:whole}). & \textsc{p}\\
-Local theorem? & One pass takes the distance $d$ (of the point \emph{and} the table) to at most $(1-\gamma)^Nd+Kd^2$, $K$ explicit. Order two per pass for a full step, no averages. & \textsc{p}\\
+Local theorem? & One pass takes the distance of the point to at most $(1-\gamma)^Nd+Kd^2$, $K$ explicit, $d$ the distance of the point \emph{and} of the table before the pass; the table itself follows one update later (same order) or one pass later (fresh orders). For a full step without averages the number of digits doubles every $N+1$ updates (same order), every two passes at the latest (fresh ones). & \textsc{p}\\
+Tolerance, regression coefficient, rows read again? & Linear convergence for every tolerance below $\frac12$ if the step is small enough, with an explicit condition (Theorem~\ref{thm:tol}); the default step of the method does not satisfy it. & \textsc{p}\\
 With $\bo$, $\bt$, $\mathrm{lr}<1$? & Linear, at the larger root of $z^2-(1+\bo-\gamma(1-\bo))z+\bo$ per update, independent of the data; superlinear only for $\gamma=1$, $\bo=0$. & \textsc{p}\\
 \bottomrule\end{tabular}
 \end{center}
@@ -354,6 +355,7 @@ These are consequences inside the model of Section~\ref{sec:model} (exact and fi
 \end{enumerate}
 
 \section{Part B: one row}\label{sec:row}
+\emph{Part B was checked line by line by a second reader, with scripts of their own (\texttt{adam/checks/t9\_verify\_b.py}); what was changed is listed in \texttt{v3\_verify\_t9b.md}. Section~\ref{sec:tol} is new and has had no second reader.}
 
 \paragraph{Notation.} Logits $z\in\R^K$, $p=\operatorname{softmax}(z)$, residual $p-y$, curvature $C(z)=\diag p-pp^\top$, $\kappa=\tr C=1-|p|^2$ (the mark of confidence of the engine), $\varepsilon=1-\max_jp_j$. For a change $\delta$ of the logits, $R=\rg(\delta)=\max_j\delta_j-\min_j\delta_j$ (constants do not matter),
 $p'=\operatorname{softmax}(z+\delta)$. An error $e$ of the residual ($\sum_je_j=0$) is measured in the metric of the step, $\nc e{C^+}^2=e^\top C(z)^+e=\sum_je_j^2/p_j$: what matters is $H^{-1}e$, not $e$; for instance $\nc{p'-p}{C^+}^2=\chi^2(p'\|p)$. Let
@@ -380,16 +382,22 @@ Exact value: $\{\sqrt{\operatorname{Var}Y}\le t\,\E Y\}$ is a convex cone, so th
 (f) By (a) $|p'_j-p_j|\le p_j(e^R-1)$; sum over all classes but the first; the first one carries minus this sum. For the second claim let $u_j=\log(p'_j/p_j)$ and $g=\log\E e^{\delta-\E\delta}\in[0,R^2/8]$ (Hoeffding): $p'_j/p_j-1-(\delta_j-\E\delta)=(e^{u_j}-1-u_j)-g$ lies in $[-\frac{R^2}8,\omega(R)]$, and $\frac{R^2}8\le\omega(R)$; sum in the same way.
 \end{proof}
 
+\paragraph{The largest error for a given $\kappa$} \status{p}. The first bound of (b) exceeds the truth as soon as $\varepsilon e^R$ is of the order of one. Over all rows with a given $\kappa$ (any number of classes) and all moves of range $R$ the largest value of $\nc{p'-p}{C(z)^+}$ is exactly
+\begin{equation}\label{eq:exact}
+\frac{\sqrt{a(1-a)}\,(e^R-1)}{1+a(e^R-1)},\quad a=\tfrac12\big(1-\sqrt{1-2\kappa}\big),\quad\text{if }\kappa\le\tfrac12\text{ and }a\le\frac1{1+e^R};\qquad\sinh(R/2)\ \text{otherwise.}
+\end{equation}
+Indeed the error is at most $\max f(a')$ over the masses $a'$ of sets of classes (proof of (b)), each of which satisfies $2a'(1-a')\le\kappa$ because $|p|^2\le a'^2+(1-a')^2$; every $a'$ with $2a'(1-a')\le\kappa$ is reached by splitting classes; and $f$ increases up to $1/(1+e^R)$, where it equals $\sinh(R/2)$.
+
 \section{How the errors of the rows add up}\label{sec:whole}
 
-\begin{proposition}[two bounds]\label{prop:whole}\status{p} Let $H=\frac1n\sum_iC_i\otimes x_ix_i^\top+\lambda I$ with $C_i\succeq0$, $e_i$ in the range of $C_i$, $a_i\in\R$, and $S_i=\max_{a\ne c}\nc{(e_a-e_c)x_i^\top}{H^{-1}}$ (the sensitivity of the row: the largest change of a difference of two of its logits under a move of unit length). Then
+\begin{proposition}[two bounds]\label{prop:whole}\status{p} Let $H=\frac1n\sum_iC_i\otimes x_ix_i^\top+\lambda I$ with $C_i\succeq0$, $e_i$ in the range of $C_i$, $a_i\in\R$, and $S_i=\max_{a\ne c}\nc{(e_a-e_c)x_i^\top}{H^{-1}}$ (the sensitivity of the row: the largest change of a difference of two of its logits under a move of unit length). If $\lambda=0$, $H^{-1}$ is the inverse on the range of $H$. Then, the second bound for $e_i$ of sum zero (always the case for the softmax),
 \begin{align}
 \Big\|\frac1n\sum_ia_i\,e_ix_i^\top\Big\|^2_{H^{-1}}&\le\frac1n\sum_ia_i^2\,\nc{e_i}{C_i^+}^2,\label{eq:whole}\\
 \Big\|\frac1n\sum_ia_i\,e_ix_i^\top\Big\|_{H^{-1}}&\le\frac1n\sum_i|a_i|\,S_i\,\tfrac12|e_i|_1 .\label{eq:whole2}
 \end{align}
 \end{proposition}
 \begin{proof} \eqref{eq:whole}: let $J:W\mapsto n^{-1/2}(C_i^{1/2}Wx_i)_i$, so $H=J^\top J+\lambda I$, and $\xi=n^{-1/2}(a_i(C_i^+)^{1/2}e_i)_i$. The left side is $\xi^\top J(J^\top J+\lambda I)^{-1}J^\top\xi\le|\xi|^2$, the right side.
-\eqref{eq:whole2}: a vector $e$ of sum zero is $\sum_{a\neq c}\pi_{ac}(e_a-e_c)$ with $\pi\ge0$ and $\sum\pi=\frac12|e|_1$; triangle inequality.
+\eqref{eq:whole2}: a vector $e$ of sum zero is $\sum_{a\neq c}\pi_{ac}(e_a-e_c)$ (here $e_a$, $e_c$ are the basis vectors of $\R^K$, as in $S_i$) with $\pi\ge0$ and $\sum\pi=\frac12|e|_1$; triangle inequality.
 \end{proof}
 The first bound says that the errors of the rows do not add up: whatever $n$, $D$, the data and the conditioning, the whole is not worse than the root mean square of its rows, each in its own metric. The second counts the mass that each row has moved. On random problems (\texttt{t9\_radius.py}, part R3) the second is up to $3.7$ times larger than the first when all rows move a little, and hundreds of times smaller when many confident rows have changed class.
 
@@ -419,18 +427,18 @@ So \emph{the form of the engine's rule}, read a row again when its logits have m
 \[
 \nc{p'-p}{C^+}\le e^{\tau_0}2^{-\tau_0-1/2}\,\kappa^{1/2-\tau_0}\qquad(\kappa\le\tfrac12):
 \]
-at most $0.824$ for every $\kappa$ if $\tau_0=\frac12$, and unbounded as $\kappa\to0$ if $\tau_0>\frac12$. With $\tau_0=1$ a confident row of two classes may have moved $40\,\%$ of its mass when it is read again, and $68\,\%$ if the movement is measured by $L$, as in the engine ($R\le2L$; $\varepsilon e^{L}=e/4$): no protection. The bounds are sharp (Section~\ref{sec:checksB}).
+at most $0.824$ for every $\kappa$ if $\tau_0=\frac12$, and unbounded as $\kappa\to0$ if $\tau_0>\frac12$. With $\tau_0=1$ a confident row of two classes may have moved $40\,\%$ of its mass when it is read again, and $68\,\%$ if the movement is measured by $L$, as in the engine ($R\le2L$; $\varepsilon e^{L}=e/4$): no protection. These are upper bounds; Table~\ref{tab:radius} gives the exact largest error \eqref{eq:exact}, which is the same up to $1\,\%$ for confident rows if $\tau_0\le0.7$ and smaller by a factor $1.7$ if $\tau_0=1$: the conclusion does not change.
 
 \begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}
-\caption{Radius in the range $R$ of the change of the logits, and the largest error $\nc{\cdot}{C^+}$ that Proposition~\ref{prop:row}(b) allows when the engine's radius is used. \texttt{t9\_radius.py}, part R2.}\label{tab:radius}
+\caption{Radius in the range $R$ of the change of the logits, and the exact largest error $\nc{\cdot}{C^+}$, equation \eqref{eq:exact}, when the engine's radius is used. \texttt{t9\_radius.py}, part R2; last three columns \texttt{t9\_verify\_b.py}, part \texttt{row}.}\label{tab:radius}
 \begin{tabular}{rrrrrrrrrrr}\toprule
 & \multicolumn{2}{c}{residual kept, (A)} & \multicolumn{2}{c}{with curvature} & \multicolumn{3}{c}{engine, $\tau_0(1+\log\frac1{2\kappa})$} & \multicolumn{3}{c}{error allowed by it}\\
 $\kappa$ & $\eta=0.5$ & $\eta=1$ & $\eta=0.5$ & $\eta=1$ & $\tau_0=0.5$ & 0.7 & 1 & 0.5 & 0.7 & 1\\\midrule
-0.5 & 0.69 & 1.10 & 1.15 & 1.51 & 0.50 & 0.70 & 1.00 & 0.32 & 0.51 & 0.86\\
-0.05 & 1.43 & 1.99 & 1.78 & 2.26 & 1.65 & 2.31 & 3.30 & 0.67 & 1.44 & 4.14\\
-$10^{-2}$ & 2.09 & 2.72 & 2.34 & 2.89 & 2.46 & 3.44 & 4.91 & 0.75 & 2.13 & 9.54\\
-$10^{-4}$ & 4.27 & 4.96 & 4.33 & 4.99 & 4.76 & 6.66 & 9.52 & 0.82 & 5.52 & 96\\
-$10^{-6}$ & 6.56 & 7.26 & 6.57 & 7.26 & 7.06 & 9.89 & 14.1 & 0.82 & 13.9 & 961\\
+0.5 & 0.69 & 1.10 & 1.15 & 1.51 & 0.50 & 0.70 & 1.00 & 0.25 & 0.36 & 0.52\\
+0.05 & 1.43 & 1.99 & 1.78 & 2.26 & 1.65 & 2.31 & 3.30 & 0.60 & 1.17 & 2.48\\
+$10^{-2}$ & 2.09 & 2.72 & 2.34 & 2.89 & 2.46 & 3.44 & 4.91 & 0.72 & 1.85 & 5.69\\
+$10^{-4}$ & 4.27 & 4.96 & 4.33 & 4.99 & 4.76 & 6.66 & 9.52 & 0.81 & 5.32 & 57\\
+$10^{-6}$ & 6.56 & 7.26 & 6.57 & 7.26 & 7.06 & 9.89 & 14.1 & 0.82 & 13.8 & 572\\
 \bottomrule\end{tabular}\end{table}
 
 \paragraph{What the kept curvature brings.} \emph{It enlarges the radius of balanced rows only}: $0.69\to1.15$ at $\kappa=0.5$, and $2\eta\to2\sqrt\eta$ there for a small tolerance. If $R_1$ is the radius with curvature and $R_0$ the one without, $R_1-R_0=\log\big(1+\frac{R_1}{1+\eta\sqrt{2/\kappa}}\big)\to0$ as $\kappa\to0$: for a confident row it adds nothing, because the curvature of a row with
@@ -453,11 +461,11 @@ S=\max_i\sup_{\|\Delta\|\le1}\rg(\Delta x_i)=\max_{i,\,a\ne c}\nc{(e_a-e_c)x_i^\
 \end{equation}
 the largest change of a difference of two logits of a row under a move of unit length.
 
-\begin{theorem}[one update]\label{thm:local}\status{p} Let $N=n/b\ge2$, $\gamma\in(0,1]$, any order of the rows within the passes. If $S\,d_t\le\frac14$,
+\begin{theorem}[one update]\label{thm:local}\status{p} Let $N=n/b\ge2$ be an integer, $\gamma\in(0,1]$, any order of the rows within the passes. From here on $K$ is the constant below, no longer the number of classes. If $S\,d_t\le\frac14$,
 \begin{equation}\label{eq:one}
 \|e_{t+1}\|\le(1-\gamma)\|e_t\|+\gamma K\,d_t^2,\qquad K=3.34\,S+1.35\,\sqrt{N-1}\,S^2 .
 \end{equation}
-If the block is drawn at random among the rows not yet visited, the same holds for $\E[\|e_{t+1}\|^2|\mathrm{past}]^{1/2}$ with $\max(1,\Deff/b)$ in place of $N-1$.
+If the block is drawn at random among the rows not yet visited, the same holds for $\E[\|e_{t+1}\|^2|\mathrm{past}]^{1/2}$ with $\max(1,\Deff/b)$ in place of $N-1$, $\Deff$ being that of $H_t$ (Corollary~\ref{cor:whole}).
 \end{theorem}
 \begin{proof} The logits of row $i$ at $W^i$ and at $\Ws+se_t$ differ by a vector of range at most $S\,(d_t+s\|e_t\|)\le2Sd_t$, those at $W^i$ and $\Ws$ by at most $Sd_t$. By Proposition~\ref{prop:row}(a), with $a=Sd_t$: $e^{-a}H_\ast\preceq H_t\preceq e^aH_\ast$, and $\bar H=\int_0^1\nabla^2F(\Ws+se_t)ds$ satisfies
 $-(e^{2a}-1)H_t\preceq\bar H-H_t\preceq(e^{2a}-1)H_t$. Write $e_{t+1}=(1-\gamma)e_t+\gamma H_t^{-1}(H_t-\bar H)e_t+\gamma H_t^{-1}(\nabla F(W_t)-g_t)$, using $\nabla F(W_t)=\bar He_t$.
@@ -466,10 +474,12 @@ $\frac1n\sum_ia_i^2=1-\frac1N+\frac1N(\frac ub-1)^2\le N-1$. Propositions~\ref{p
 \end{proof}
 
 \begin{corollary}[full steps, no averages: order two per pass]\label{cor:quad}\status{p} Let $\gamma=1$, $Sd_0\le\frac14$ and $Kd_0<1$. Then $\|e_t\|\le Kd_0^2$ for all $t\ge1$, and as soon as every row has been met again at one of these points, $K\,d\le(Kd_0)^2$: after $N+1$ updates (a pass and one update) if the order is the same at every pass, after $2N$ updates (two passes) at most for arbitrary permutations.
-So the convergence is superlinear, with an exponent that doubles every pass for a repeated order, and at least every two passes for fresh permutations.
+So the convergence is superlinear: the number of digits doubles at least every $N+1$ updates for a repeated order, that is by a factor $2^{N/(N+1)}$ per pass, and at least every two passes for fresh permutations.
 \end{corollary}
-\begin{proof} $d_t\le d_0$ by induction since $Kd_0<1$; so $\|e_{t+1}\|\le Kd_0^2$. The rows met at update $0$ store $W_0$, all later ones a point at distance at most $Kd_0^2$. In a repeated order the rows of the first block are met again at update $N$; for arbitrary permutations at the latest at update $2N-1$.
+\begin{proof} $d_t\le d_0$ by induction since $Kd_0<1$; so $\|e_{t+1}\|\le Kd_0^2$. The rows met at update $0$ store $W_0$, all later ones a point at distance at most $Kd_0^2$. In a repeated order the rows of the first block are met again at update $N$; for arbitrary permutations at the latest at update $2N-1$. At the end of such a cycle the hypotheses hold again with the new $d$.
 \end{proof}
+\emph{It is not two per pass}, even for a repeated order: at the last update of a pass the gradient of the block is exact, but $H_t$ still holds its old curvatures. If the numbers of digits increase, the terms of the proof give at worst a factor $\rho$ per pass with $\rho^{N+1}=2^{N-1}(\rho+1)$: $1.769$, $1.835$, $1.872$ for $N=2,3,4$, $1.93$ for $N=8$ \status{d}.
+In multiple precision (\texttt{t9\_verify\_b.py}, part \texttt{order}; three seeds each, last four passes) the factor is $1.78$ to $1.79$, $1.83$ to $1.87$ and $1.89$ to $1.90$ for a repeated order, $1.74$, $1.75$ to $1.78$ and $1.75$ to $1.81$ for fresh ones; it is $2.00$ for a repeated order if the rows of the block are refreshed in $H_t$ too before the step, as NIM does (one seed) \status{n}.
 
 \begin{corollary}[shorter steps]\label{cor:short}\status{p} If $\gamma<1$, $Sd_0\le\frac14$ and $Kd_0\le1$: $\|e_N\|\le(1-\gamma)^N\|e_0\|+K\,d_0^2$ after one pass.
 \end{corollary}
@@ -480,21 +490,67 @@ This is the statement asked for: \emph{quadratic in the distance before the pass
 \begin{equation}\label{eq:roots}
 z^2-\big(1+\bo-\gamma(1-\bo)\big)z+\bo=0 .
 \end{equation}
-From a start close enough to $\Ws$ (point, table and $V_0$), $\limsup_t\|e_t\|^{1/t}\le\rho_{\rm lin}<1$, whatever the data, $n$, $b$, the conditioning and the order; for quadratic losses $\rho_{\rm lin}$ is exact. One has $\rho_{\rm lin}=\sqrt{\bo}$ if $\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}\le\gamma\le1$, and $\rho_{\rm lin}=1-\gamma$ if $\bo=0$. So the convergence is superlinear for $\gamma=1$, $\bo=0$, and in no other case can it be guaranteed: for quadratics the rate is then exactly $\rho_{\rm lin}>0$. $\bt$ plays no part in the linear rate.
+From a start close enough to $\Ws$ (point, table and $V_0$), $\limsup_t\|e_t\|^{1/t}\le\rho_{\rm lin}<1$, whatever the data, $n$, $b$, the conditioning and the order; for quadratic losses it is attained: by every start other than $\Ws$ if $V_0=H_\ast$, by almost every one otherwise. One has $\rho_{\rm lin}=\sqrt{\bo}$ if $\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}\le\gamma\le1$, and $\rho_{\rm lin}=1-\gamma$ if $\bo=0$. So the convergence is superlinear for $\gamma=1$, $\bo=0$, and in no other case can it be guaranteed: for quadratics the rate is then exactly $\rho_{\rm lin}>0$. $\bt$ plays no part in the linear rate.
 \end{theorem}
-\begin{proof} State $(e_t,\mu_{t-1})$ with $\mu=H_\ast^{-1}m$. If $g_t=H_\ast e_t$, $V_t=H_\ast$ and without bias correction, it is multiplied by the $2\times2$ matrix with rows $(1-\gamma(1-\bo),-\gamma\bo)$ and $(1-\bo,\bo)$, of trace $1+\bo-\gamma(1-\bo)$ and determinant $\bo$: \eqref{eq:roots}. For quadratic losses the kept curvature is exact and these equalities hold.
-In general, by the proof of Theorem~\ref{thm:local}, $\|H_\ast^{-1}g_t-e_t\|\le K'\max_{t-2N\le s\le t}\|e_s\|^2$ once every row has been met, and $V_t$ differs from $H_\ast$ by a relative amount at most $v_t=C\big(\bt^{\,t'}v_0+\sum_j\bt^jd_{t-j}\big)$, $t'$ the number of refreshes. So in a norm adapted to the matrix the state $u_t$ satisfies
+\begin{proof} State $(e_t,\mu_{t-1})$ with $\mu=H_\ast^{-1}m$. If $g_t=H_\ast e_t$, $V_t=H_\ast$ and without bias correction, it is multiplied by the $2\times2$ matrix with rows $(1-\gamma(1-\bo),-\gamma\bo)$ and $(1-\bo,\bo)$, of trace $1+\bo-\gamma(1-\bo)$ and determinant $\bo$: \eqref{eq:roots}. For quadratic losses the kept curvature is exact, $g_t=H_\ast e_t$, and only the bias correction (and $V_0$) differs from this by terms that vanish geometrically. If the roots are complex both have modulus $\sqrt{\bo}$ and every nonzero solution has this rate. If they are real, $r_1\ge r_2$, and $V_t=H_\ast$: each coordinate obeys $e_{t+1}=e_t(1-\gamma q_t)$ with $q_t=\hat m_t/e_t$, $q_0=1$,
+$q_{t+1}=w_tq_t/(1-\gamma q_t)+1-w_t$ and $w_t=\bo\frac{1-\bo^{t+1}}{1-\bo^{t+2}}\le\bo$; since $1-\gamma\ge r_1$ (the polynomial is $\bo\gamma^2\ge0$ at $1-\gamma$, and $1-\gamma\ge\sqrt{\bo}$), $1\le q_t\le(1-r_1)/\gamma$ by induction, so no factor is below $r_1$. For another $V_0$ the starts of a faster solution form a proper subspace.
+In general, by the proof of Theorem~\ref{thm:local}, $\|H_\ast^{-1}g_t-e_t\|\le K'\max_{t-2N\le s\le t}\|e_s\|^2$ once every row has been met, and $V_t$ differs from $H_\ast$ by a relative amount at most $v_t=C\big(\bt^{\,t'}v_0+\sum_j\bt^jd_{t-j}\big)$, $t'$ the number of refreshes. ($V_0$ need not be close to $H_\ast$: any positive semi-definite $V_0$ will do if $V$ is refreshed at the first update, since then $V_t\succeq(1-\bt)\min_sH_s$ and $\bt^{\,t'}v_0\to0$; the size of the region then depends on $V_0$.) So in a norm adapted to the matrix the state $u_t$ satisfies
 $|u_{t+1}|\le(\rho_{\rm lin}+\epsilon)|u_t|+C(d_t+v_t+\bo^t)\max_{t-2N\le s\le t}|u_s|$. Choose $T$ with $C\bo^T$ small; on the first $T$ updates $|u|$ grows by a bounded factor; so for a start close enough the bracket is below any given $\epsilon'$ from $T$ on, and $|u_t|$ decreases geometrically at a rate that tends to $\rho_{\rm lin}+\epsilon$ as $\epsilon'\to0$. Then the bracket tends to zero, hence the limsup, for every $\epsilon$.
 \end{proof}
 With $\gamma=1$, $\bo=0$ and $\bt>0$ the convergence stays superlinear, but the memory of the first second moments leaves a factor of the order of $\bt^{\,t'}$ at each update: $\log\|e_t\|$ is then of the order of $-t^2$ at best instead of $-2^{t/N}$. \status{d}
 
 \paragraph{If the curvatures are not kept exactly.} The engine pays the change of a curvature only when it exceeds $30\,\%$. The error of a prediction is then of the first order again ($(C_i-U_i)\delta_i$ is added to $\epsilon_i$) and the local rate is linear, of the kind of Section~\ref{sec:mean} with $r_N\le\tau^2r$ for a relative accuracy $\tau$ (two classes): for $\tau=0.3$, $r=1/124$ the best factor would be about $0.479\,r_N^{3/4}\simeq0.002$ per pass. \status{h}
 
+\subsection{A theorem with tolerance, regression coefficient and rows read again}\label{sec:tol}
+\emph{Written by the checker of part B; its proof has not been read by anyone else.} The method that the study runs (engine \texttt{\_ctadam}, function \texttt{run\_dense}) is not covered by the theorems above in five points: a coefficient $\theta_t\in[0,1]$ multiplies the predicted changes; rows are read again out of turn; the curvature $U_i$ counted for a row is not $C_i$ (changes below $30\,\%$ are ignored, and beyond a budget the payments are sampled); $\gamma\le\frac12$;
+and the first pass has another metric and step. The next statement covers the first three, for the passes after the first.
+
+\paragraph{Setting.} The table holds for each row the exact $z_i$, $r_i$ of its last reading at the point $W^i$, and \emph{any} symmetric matrix $U_i$ with $U_i\mathbf 1=0$. With $\delta_i=W_tx_i-z_i$,
+\[
+g_t=\frac1n\sum_i\big[r_i+\theta_tU_i\delta_i\big]x_i^\top+\lambda W_t+\frac1n\sum_ic_i\big[p(W_tx_i)-p(z_i)-\theta_tU_i\delta_i\big]x_i^\top,
+\]
+$c_i=u_t/|B_t|$ for the new rows $B_t$ of the block ($u_t$ rows not yet read in this pass, $B_t$ included), $c_i=1$ for the other rows read at this update, $c_i=0$ for the rest. Let $A^2\ge\frac1n\sum_i(1-c_i)^2$ at all updates; $A^2=\max(1,\frac n{\min|B_t|}-1)$ will do (minimum over the updates with $B_t\ne\emptyset$): a row read again out of turn adds no error, it only makes the block smaller.
+Let every row be read at least once in any $Q$ successive updates, $D_t=\max_i\|W_t-W^i\|$, and let $\vartheta$ be such that $-\vartheta C_i\preceq C_i-\theta_tU_i\preceq\vartheta C_i$ for all $i$, $t$. It is finite near $\Ws$ if the $U_i$ are bounded; $\vartheta=1-\theta(1-\tau)$ if $\theta_t\ge\theta$ and $-\tau C_i\preceq U_i-C_i\preceq\tau C_i$; $\vartheta=1$ if $0\preceq U_i\preceq 2C_i$. The step is $W_{t+1}=W_t-\gamma V_t^{-1}\hat m_t$, with $\hat m_t$ as in Theorem~\ref{thm:avg}.
+
+\begin{theorem}[tolerance]\label{thm:tol}\status{p, second reader needed}\\
+(a) With $a=S\max_i\|W^i-\Ws\|$: $\displaystyle\nc{g_t-\nabla F(W_t)}{H_\ast^{-1}}\le e^{a/2}\,\frac A2\,\big(\vartheta\,SD_t+\omega(SD_t)\big)$.\\
+(b) Let $0<\gamma\le\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}$ and $(1-\tau_V)H_\ast\preceq V_t\preceq(1+\tau_V)H_\ast$ with $\tau_V<\frac12$, up to errors that vanish when the points of the table tend to $\Ws$ and $t\to\infty$. If
+\begin{equation}\label{eq:gain}
+\vartheta\,A\,S\,\min(1,Q\gamma)<1-2\tau_V,
+\end{equation}
+then $e_t\to0$ geometrically from every start (point and table) close enough to $\Ws$, for every order and every choice of the rows read again.\\
+(c) If $\vartheta_t\to0$ and $\tau_V=0$ (all changes paid, $\theta_t\to1$), then $\limsup\|e_t\|^{1/t}\le\rho_{\rm lin}$ for every $\gamma\in(0,1]$, as in Theorem~\ref{thm:avg}.
+\end{theorem}
+\begin{proof}
+(a) $\nabla F(W_t)-g_t=\frac1n\sum_i(1-c_i)\epsilon_ix_i^\top$ with $\epsilon_i=\big[p(W_tx_i)-p(z_i)-C_i\delta_i\big]+(C_i-\theta_tU_i)\delta_i$. The range of $\delta_i$ is at most $SD_t$. In the norm $\nc\cdot{C_i^+}$ the bracket is at most $\frac12\omega(SD_t)$ (Proposition~\ref{prop:row}(c)) and the rest at most $\vartheta(\delta_i^\top C_i\delta_i)^{1/2}\le\frac12\vartheta SD_t$. Conclude by \eqref{eq:whole} with the matrix $H_T=\frac1n\sum_iC_i\otimes x_ix_i^\top+\lambda I$ and $H_T\preceq e^aH_\ast$.
+
+(b) Let $E_t=H_\ast^{-1}g_t-e_t$ and $L=\frac12\vartheta AS$. By (a) and $\|H_\ast^{-1}\nabla F(W_t)-e_t\|=O(\|e_t\|^2)$, $\|E_t\|\le(L+o(1))D_t+o(1)\|e_t\|$, where $o(1)$ is as small as we like in a small enough neighbourhood of $\Ws$. With $\mu_t=\bo\mu_{t-1}+(1-\bo)(e_t+E_t)$ the step is $e_{t+1}=e_t-\gamma\mu_t+f_t$, and since $\|V_t^{-1}H_\ast-I\|\le\frac{\tau_V}{1-\tau_V}+o(1)$, $\|f_t\|\le\gamma\big(\frac{\tau_V}{1-\tau_V}+o(1)\big)\|\mu_t\|$ (the bias correction is part of the $o(1)$ for $t$ large). Eliminate $\mu$:
+\[
+e_{t+1}-\big(1+\bo-\gamma(1-\bo)\big)e_t+\bo e_{t-1}=-\gamma(1-\bo)E_t+f_t-\bo f_{t-1}.
+\]
+For such $\gamma$ the roots of \eqref{eq:roots} are real with $\bo\le r_2\le r_1<1$ ($r_1r_2=\bo$). So the response of $-e$ to a unit impulse of $E$, $\gamma(1-\bo)\frac{r_1^j-r_2^j}{r_1-r_2}$ after $j$ updates, and that of $e$ to a unit impulse of $f$, $\frac{(r_1-\bo)r_1^{j-1}-(r_2-\bo)r_2^{j-1}}{r_1-r_2}$, are nonnegative; their sums over $j\ge1$ are the values of the transfer functions at $z=1$: $1$ and $1/\gamma$.
+Let $G_e$, $G_E$, $G_\mu$ be the suprema of $r^{-s}\|e_s\|$, $r^{-s}\|E_s\|$, $r^{-s}\|\mu_s\|$ over $T\le s\le t$, with $r<1$. The responses and the weights of $\mu$ decrease geometrically, so for $r$ close to one, up to $o(1)$ and to a constant times the size of the start, $G_e\le G_E+\frac{\tau_V}{1-\tau_V}G_\mu$ and $G_\mu\le G_e+G_E$.
+First bound of $D_t$: $D_t\le\|e_t\|+\max_{t-Q\le s<t}\|e_s\|$, hence $G_E\le2L\,G_e$. Second bound: $D_t\le\sum_{t-Q\le s<t}\|W_{s+1}-W_s\|$ and $\|W_{s+1}-W_s\|\le\frac\gamma{1-\tau_V}\|\mu_s\|$, hence $G_E\le q\,(G_e+G_E)$ with $q=\frac{LQ\gamma}{1-\tau_V}$, that is $G_E\le\frac q{1-q}G_e$ if $q<1$. So $G_E\le\chi G_e$ with $\chi$ the smaller of the two factors, and
+$G_e\le\big[\chi+\frac{\tau_V}{1-\tau_V}(1+\chi)\big]G_e+{\rm const}$. The bracket is below one if and only if $1+\chi<2(1-\tau_V)$, that is $\chi<1-2\tau_V$: for the first factor $2L<1-2\tau_V$, for the second $2LQ\gamma<1-2\tau_V$; this is \eqref{eq:gain}. Then $G_e$ is bounded by a constant times the size of the start, uniformly in $t$.
+The start is chosen so small that the first $T$ updates (each multiplies the size of point and table by a bounded factor) and this bound never leave the neighbourhood where the $o(1)$ are small enough.
+
+(c) The proof of Theorem~\ref{thm:avg} applies with $C\vartheta_t$ added to its bracket.
+\end{proof}
+
+\paragraph{What it says about the method, and what it does not.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{The smallest honest statement}: $\gamma=\mathrm{kappa}\cdot\min(\frac12,5b/n)$ is the step of the method and $Q\le8n/b+O(1)$ whatever it does (each update advances by at least $b/4$ rows in the order of the pass), so for every problem there is a value of the hyperparameter \texttt{kappa} below which the dense method, once its first pass is over and its point and table are close to $\Ws$, converges geometrically, for every tolerance and sampling of the payments that keep $\tau_V<\frac12$, every $\theta_t\in[0,1]$ and every choice of the rows read again. This assumes that the bound on the travel of a step is then inactive (it was at every step of the twenty runs below the distance $10^{-5}$).
+\item \emph{It does not cover the default step.} Measured on five development problems (px\_shuttle2k, px\_connect2k, px\_codrna3k, px\_protein2k, phishing; two seeds): $S=25$ to $2066$, $A=4.8$ to $12.3$, so with $\vartheta=1$ (weights not yet paid) \eqref{eq:gain} asks for steps more than a thousand times smaller than the default; and $Sd\le\frac14$, needed by Theorem~\ref{thm:local}, holds only below gaps of the loss of about $5\cdot10^{-5}$ (px\_codrna3k), $10^{-6}$ (phishing) and $7\cdot10^{-9}$ to $5\cdot10^{-8}$ (the others): the local theorems describe the last digits only. Besides, with fewer than 29 updates per pass the default $\gamma$ exceeds the threshold $0.17$ of (b). The condition is sufficient, far from necessary: on small random problems the runs at the default step converge although \eqref{eq:gain} is violated by factors of $5$ to $53$ \status{n}.
+\item The hypothesis on the metric holds: at the end of the ten runs with the default constants the eigenvalues of $H_\ast^{-1}V$ are between $0.79$ and $1.35$. The tolerance of $30\,\%$ does \emph{not} hold row by row, because the budget binds: up to three quarters of the weights that are not negligible are off by more \status{n}.
+\item \emph{Consequence for the last digits.} With the default constants the distance decreases, from $10^{-5}$ to $10^{-11}$, by $0.87$ to $0.91$ per update on the four small problems and $0.96$ to $0.97$ on phishing, against $\rho_{\rm lin}=0.707$ and $0.938$: linear, as (b) allows, and slower than Theorem~\ref{thm:avg}, because the curvatures are frozen within the tolerance. With all changes paid it is $0.76$ to $0.85$, and $0.943$ to $0.947$ \status{n}.
+\item The regression keeps a memory: its two sums are averages with the weight $0.8$ per update of quantities of the order of $\|e_t\|^2$. If $\rho_{\rm lin}^2<0.8$ (with $\bo=\frac12$: $\gamma>0.093$, fewer than about 54 updates per pass at the default) the first updates near $\Ws$ keep the largest weight for ever, and $\theta_t$ tends to a number that is in general below one, so (c) does not apply even with exact payments \status{d}. Measured with all changes paid: $\theta_t$ between $0.91$ and $0.99$ at the end in seven of the eight runs on the small problems \status{n}. Setting $\theta_t=1$ after the first pass made no clear difference with the default constants (4 runs of 10 faster).
+\end{itemize}
+
 \section{A small test of the radius rules}\label{sec:test}
 \status{n} The engine \texttt{\_ig4} in the setting of the integration brief (learning rate $0.25$, $\bo=\bt=0.5$, nothing tuned), with \emph{only the formula of the radius changed}. The engine measures the movement of row $i$ as (travel since its last visit) $\times\,\ell_i$, $\ell_i$ its measured sensitivity, and compares it with the radius. In the code, with \texttt{kap} for $\kappa_i$ and \texttt{ell} for $\ell_i$, rule (A) is the line \texttt{ra = np.log1p(2*eta*np.sqrt(0.5/kap))/ell} in place of \texttt{ra = tau0*(1+np.maximum(0,np.log(0.5/kap)))/ell}. Eight development problems.
 
 \begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{3.2pt}
-\caption{Cost (passes over the data plus passes for the curvature) to a gap of $10^{-6}$, checkpoints every eighth of a pass: median and, in brackets, worst seed, over 12 seeds (4 on sensorless2k; $^\dagger$: 6). A dash: not reached within 20 passes. Development figures; $\eta$ was chosen on the same problems.}\label{tab:test}
+\caption{Cost (passes over the data plus passes for the curvature) to a gap of $10^{-6}$, checkpoints every eighth of a pass: median and, in brackets, worst seed, over 12 seeds (4 on sensorless2k; $^\dagger$: 6), the same seeds for all rules. A dash: not reached within 20 passes (the runs on sensorless2k were longer). Development figures; $\eta$ was chosen on the same problems.}\label{tab:test}
 \resizebox{\textwidth}{!}{\begin{tabular}{lrrrrrrrr}\toprule
 radius & shuttle2k & w8a2k & codrna3k & connect2k & protein2k & sensorless2k & phishing & mushrooms\\\midrule
 engine, $\tau_0=0.5$ & 10.2 (11.0) & 9.8 (17.7) & 3.1 (3.7) & 10.8 (12.1) & 12.2 (12.8) & 78.9 (87.9) & 3.6 (3.9) & 3.6 (5.4)\\
@@ -511,17 +567,17 @@ no rule & -- (--)$^\dagger$ & -- (--)$^\dagger$ & 4.9 (5.0)$^\dagger$ & 13.4 (--
 \bottomrule\end{tabular}}\end{table}
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
 \item \emph{A rule is needed} (without it most seeds fail on two problems), \emph{and so is the logarithm}: a constant radius costs $24$ and $45\,\%$ more than the engine's on shuttle2k and w8a2k, where confident rows matter; it is slightly better ($-8\,\%$) on connect2k and protein2k, where they do not.
-\item \emph{The slope $\frac12$ allows a larger radius for balanced rows}. With $\eta=1.5$ against the engine's $\tau_0=0.7$ the medians change by $-12\,\%$ (shuttle2k), $-17\,\%$ (w8a2k), $-32\,\%$ (sensorless2k, every seed), $-8$ to $+5\,\%$ on the five others (not significant, but a larger $\eta$ does cost on codrna3k: $+14\,\%$ for $\eta=2$); geometric mean $0.90$, and $0.88$ at the gap $10^{-3}$. The worst seed on w8a2k goes from $17.8$ to $11.2$.
-With the slope of the engine the same gain on sensorless2k ($\tau_0=1$) costs $25\,\%$ on w8a2k: \emph{no $\tau_0$ is good on both}.
+\item \emph{The slope $\frac12$ allows a larger radius for balanced rows}. With $\eta=1.5$ against the engine's $\tau_0=0.7$ the medians change by $-12\,\%$ (shuttle2k; 11 seeds of 12 faster), $-17\,\%$ (w8a2k; 10 of 12), $-32\,\%$ (sensorless2k; 4 of 4) and $-7\,\%$ (protein2k; 12 of 12), and by $-8$ to $+6\,\%$ on the four others, with no clear sign (a larger $\eta$ does cost on codrna3k: $+14\,\%$ for $\eta=2$, all 12 seeds slower). Geometric mean $0.90$, but $0.94$ without sensorless2k; $0.88$ at the gap $10^{-3}$; $0.91$ against $\tau_0=1$, the best single constant of the engine's rule. The worst seed on w8a2k goes from $17.8$ to $11.2$.
+With the slope of the engine a gain of $25\,\%$ on sensorless2k ($\tau_0=1$) costs $25\,\%$ on w8a2k (8 seeds of 12 slower): \emph{none of the three $\tau_0$ is good on both}. The constant $\eta=1.5$ was chosen among seven on these very runs, against three values of $\tau_0$: the gain is an optimistic estimate, and nothing here confirms it on other data.
 \item Rule (B) with the measured sensitivity is not better than (A).
-\item Two seeds each on the larger sets ($\bo=0.9$; $\tau_0=0.7$ against $\eta=1.5$): shuttle $13.3$, $12.2$ against $10.9$, $10.9$; protein $10.3$, $10.0$ against $9.5$, $9.0$; seismic $7.0$, $7.1$ against $6.6$, $6.9$; connect4 $7.4$, $7.5$ against $7.1$, $7.1$; codrna $2.9$, $2.9$ against $2.9$, $2.9$; ijcnn1 $3.2$, $3.3$ against $3.3$, $3.3$. On w8a one seed of two fails with either rule,
+\item Two seeds each on the larger sets, too few to conclude about differences of this size ($\bo=0.9$; $\tau_0=0.7$ against $\eta=1.5$): shuttle $13.3$, $12.2$ against $10.9$, $10.9$; protein $10.3$, $10.0$ against $9.5$, $9.0$; seismic $7.0$, $7.1$ against $6.6$, $6.9$; connect4 $7.4$, $7.5$ against $7.1$, $7.1$; codrna $2.9$, $2.9$ against $2.9$, $2.9$; ijcnn1 $3.2$, $3.3$ against $3.3$, $3.3$. On w8a one seed of two fails with either rule,
 and sensorless is not solved within 24 passes by either: there every step is cut by the bound on the travel, so the path is too long for this engine, whatever the radius.
 \end{itemize}
 
 
 \section{What part B says about the engine}\label{sec:engineB}
 \begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
-\item \emph{The averages, not the table, set the last digits.} The linear part of the gap is multiplied per pass by $\rho_{\rm lin}^{2N}$. With $\bo=0.5$ and $\gamma=0.25$: $2^{-N}$, that is $1.5\cdot10^{-5}$ for $N=16$ blocks per pass, harmless. With $\bo=0.9$ and $N=16$: $0.19$, a serious loss. With $\bo=0.5$, $\gamma=0.02$, $N=400$: $7\cdot10^{-8}$, harmless.
+\item \emph{With exact curvatures the averages, not the table, set the last digits} (with the tolerance of the engine the table does: Section~\ref{sec:tol}). The linear part of the gap is multiplied per pass by $\rho_{\rm lin}^{2N}$. With $\bo=0.5$ and $\gamma=0.25$: $2^{-N}$, that is $1.5\cdot10^{-5}$ for $N=16$ blocks per pass, harmless. With $\bo=0.9$ and $N=16$: $0.19$, a serious loss. With $\bo=0.5$, $\gamma=0.02$, $N=400$: $7\cdot10^{-8}$, harmless.
 Rule: for a factor $10^{-5}$ per pass take $\bo\le10^{-5/N}$ ($0.49$, $0.89$, $0.97$ for $N=16$, 100, 400) and $\gamma\ge\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}\simeq\frac{1-\bo}4$, which is $\gamma N\ge2.9$; without momentum $\gamma N\ge5.8$ is needed. \status{d}
 \item \emph{The radius should have the slope $\frac12$ in $\log\frac1{\kappa_i}$ and a larger constant}: $\log(1+\frac{2\eta}{\sqrt{2\kappa_i}})/\ell_i$ in place of $\tau_0(1+\log\frac1{2\kappa_i})/\ell_i$. \status{p} for the form of the guarantee; $\eta$ is a constant to choose, and $\eta=1.5$ was the best compromise in the test of Section~\ref{sec:test} \status{n}.
 \item Storing curvature does not protect against confident rows that change class; reading them again does. \status{p} (Table~\ref{tab:radius})
@@ -529,11 +585,11 @@ Rule: for a factor $10^{-5}$ per pass take $\bo\le10^{-5/N}$ ($0.49$, $0.89$, $0
 
 \section{Comparison with NIM and SVRN}\label{sec:nim}
 \textbf{NIM} (A.~Rodomanov, D.~Kropotov, \emph{A superlinearly-convergent proximal Newton-type method for the optimization of finite sums}, ICML 2016, PMLR 48; formulas read on the pages of the paper) keeps for each function a second-order model at the point of its last visit, moves to the minimizer of the mean model (full step) and visits the functions in a cyclic order.
-Its Theorem~1 (p.~4): from a start within $\mu_f/(2M_f)$ of the solution, $\|x_k-x_\ast\|\le z_k$ with $z_{k+1}\le q_kz_k$ and $q_k=(1-\frac3{4n})^{2^{\lceil k/n\rceil-1}}$ (the brackets are misprinted in the paper; I read a ceiling): the exponent doubles at every epoch, as in Corollary~\ref{cor:quad} for a repeated order.
-Its Section~4.2 (p.~5) shows on an example that with functions drawn \emph{with replacement} the rate is at most linear in mean, and that the cyclic order is quadratic per epoch. Differences: (i) the direction \eqref{eq:alg2} also uses the error of the rows of the block, with the visit weight; NIM refreshes these rows before the step, which amounts to $\frac1n$ in place of $\frac u{nb}$ (the weight of SAG): locally both are of the second order;
+Its Theorem~1 (p.~4): if its $n$ initial points are within $\mu_f/(2M_f)$ of the solution and each step is solved exactly, $\|x_k-x_\ast\|\le z_k$ with $z_{k+1}\le q_kz_k$ and $q_k=(1-\frac3{4n})^{2^{\lceil k/n\rceil-1}}$ (the brackets are misprinted in the paper; I read a ceiling): the exponent doubles at every epoch; in Corollary~\ref{cor:quad}, for a repeated order, it takes one update more, because $H_t$ holds the old curvature of the block.
+Its Section~4.2 (p.~5) shows on an example that with functions drawn \emph{with replacement} the rate is at most linear in mean, and that the cyclic order is quadratic per epoch. Differences: (i) the direction \eqref{eq:alg2} also uses the error of the rows of the block, with the visit weight; NIM refreshes these rows before the step, in the model and in its matrix, which amounts to $\frac1n$ in place of $\frac u{nb}$ (the weight of SAG): locally both are of the second order;
 (ii) permutations, fresh at every pass, keep the superlinear rate (each row is met at least once every $2N$ updates), unlike draws with replacement; (iii) the constant: strong convexity and Lipschitz Hessians in NIM, the single number $S$ here, invariant under linear changes of the features (up to the ridge); (iv) \eqref{eq:roots}: any first moment or step below one makes the rate linear. No claim of novelty: Theorem~\ref{thm:local} is the standard analysis of an incremental Newton method with the self-concordance of the softmax loss.
 
-\textbf{SVRN} (M.~Derezi\'nski, arXiv:2206.02702) takes variance-reduced gradients with a full gradient at the start of each stage and an approximate Newton metric. Its factor of the gap per stage of two passes is $(1-\frac1{2\alpha})^{n/m}+\tilde O(\kappa/m)$, at best $\tilde O(\kappa/n)$, with $\kappa$ the usual condition number (Theorem~3 and the discussion, pp.~7--8);
+\textbf{SVRN} (M.~Derezi\'nski, arXiv:2206.02702) takes variance-reduced gradients with a full gradient at the start of each stage and an approximate Newton metric. Its factor of the gap per stage of two passes is, with high probability, $(1-\frac1{2\alpha})^{n/m}+\tilde O(\kappa/m)$ ($m$ the size of the block, $\alpha$ the accuracy of the metric), at best $\tilde O(\kappa/n)$, with $\kappa$ the usual condition number (Theorem~3 and the discussion, pp.~7--8);
 for least squares with rows drawn by leverage it is $O(d\log(n/d)/n)$ in expectation (p.~23). Part A finds $0.037\,D/n$ every two passes for the table with permutations at its best step and rows of equal leverage: \emph{the same order}, without the logarithm. The square root per pass is therefore neither an improvement over it nor a loss; what is specific here is the table (no full gradient), the permutations and the constants. \status{d}
 
 \section{Checks}\label{sec:checksB}
@@ -543,7 +599,7 @@ All scripts were written from the statements; random data; nothing here is a ben
 \item \textbf{Part A, second script} (\texttt{t9\_verify\_a.py}, written from the statements at the review). The identities, the closed forms and the constants again; Lemma~\ref{lem:subset}: largest ratio $0.32$ in 3000 cases; Theorem~\ref{thm:one}, worst case over the start and the table (an eigenvalue problem), 22 cases with $n=6$ to $128$, $c=1.7$ and $6$: no growth with $n$,
 far below the constants ($\E|h|^2/(rG)$ at most $1.94$ at $c=1.7$ and $267$ at $c=6$); Theorem~\ref{thm:two} on rows with $\mathcal R=rI$; the recursion \eqref{eq:rec}, \eqref{eq:long} and both valleys with another code; the corrections marked in Sections~\ref{sec:heavy} to \ref{sec:step}.
 \item \textbf{Proposition~\ref{prop:row}} (\texttt{t9\_radius.py}, 305\,618 pairs $(z,\delta)$, 2 to 10 classes, $\varepsilon$ down to $10^{-16}$, $R$ up to 20): no violation; the largest ratio of each side to its bound is $1.000000$ for every inequality of (a) to (d) and (f); the exact value in (b) is attained and never exceeded.
-\item \textbf{Theorem~\ref{thm:local}} (\texttt{t9\_local.py}, 260 digits, $n=24$, $D=4$, $N=8$): no violation of \eqref{eq:one} in 18 runs (three problems, $S=6.5$, 10.9, 21.2; three kinds of order; $\gamma=1$ and $0.25$); the largest constant met is $0.023\,K$, so the size of the region is very pessimistic.
+\item \textbf{Theorem~\ref{thm:local}} (\texttt{t9\_local.py}, 260 digits, $n=24$, $D=4$, $N=8$): no violation of \eqref{eq:one} in 18 runs (three problems, $S=6.5$, 10.9, 21.2; three kinds of order; $\gamma=1$ and $0.25$); the largest constant met is $0.023\,K$, so the size of the region is very pessimistic (hill climbing over the points of the table, second reader: $0.09\,K$).
 Digits of $\|e\|$ after each pass, $\gamma=1$, first problem: same order $1.3$, 3.5, 5.8, 10.9, 22.1, 44.0, 87.4; fresh permutations 1.3, 3.6, 7.2, 13.3, 22.6, 41.7, 75.5; order reversed at every other pass 1.3, 4.0, 6.1, 13.1, 19.7, 40.2, 60.6.
 On the three problems the digits are multiplied per pass by $1.7$ to $2.0$ for the same order ($1.99$ to $2.00$ at the end), by $1.5$ to $2.1$ for fresh ones, and by about $3$ every two passes for the reversed one (better than the bound, 2).
 \item \textbf{Theorem~\ref{thm:avg}}, measured factor per update against $\rho_{\rm lin}$, first problem (the two others agree within $0.0006$), for $(\gamma,\bo,\bt)$: $(0.25,0,0)$ $0.7500$ against $0.7500$; $(0.25,0.5,0)$ $0.7074$ against $0.7071$; $(0.05,0.5,0)$ $0.9471$ against $0.9470$; $(0.25,0.9,0)$ $0.9535$ against $0.9487$ (few updates); $(1,0.5,0)$ $0.7071$ against $0.7071$; $(0.25,0.5,0.5)$ $0.7074$ against $0.7071$. $(1,0,0.5)$: digits 1.3, 3.4, 7.1, 11.4, 22.0, 35.1: superlinear, slower than with $\bt=0$.
@@ -557,7 +613,7 @@ On the three problems the digits are multiplied per pass by $1.7$ to $2.0$ for t
 \item Mean-square factors are dominated by rare orders and by the heaviest rows; a typical run is better. A setting that is unstable in Table~\ref{tab:heavy} may behave well for the first passes: the factor over passes 0 to 4 was smaller than over passes 4 to 8 at every long step.
 \item My first formula for unequal rows and long steps used $\rs$ and was wrong: it announced instability at steps where the simulation converged. The diagonal had to be removed ($\ro$).
 \item I first took the slope $1$ of the engine's radius for granted; it is right for the absolute error only.
-\item Theorem~\ref{thm:local} needs $S\,d\le\frac14$, and $S^2\ge2nh_i/\kappa_i$ for every row ($h_i$ its leverage, $\sum_ih_i=\Deff$): even with equal, balanced rows ($\kappa_i=\frac12$) the region starts at a gap of $1/(128\,\Deff)$ at best, and it is much smaller when some row is nearly alone in a direction. Nothing is said about how the iterates get there.
+\item Theorem~\ref{thm:local} needs $S\,d\le\frac14$, and $S^2\ge2nh_i/\kappa_i$ for every row ($h_i$ its leverage, $\sum_ih_i=\Deff$): even with equal, balanced rows ($\kappa_i=\frac12$) the region of \eqref{eq:one} starts at a gap of $1/(128\,\Deff)$ at best, and it is much smaller when some row is nearly alone in a direction. Corollaries~\ref{cor:quad} and \ref{cor:short} also need $Kd_0\le1$ with $K\ge1.35\sqrt{N-1}\,S^2$, that is a gap below $1/(58\,(N-1)\Deff^2)$ at best. Nothing is said about how the iterates get there.
 \end{itemize}
 
 \section{Commands}

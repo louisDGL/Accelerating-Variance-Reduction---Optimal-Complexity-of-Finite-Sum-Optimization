@@ -8,15 +8,18 @@ methods to beat. Three points help to read it.
 
 \paragraph{All of them are implementations of this study.} None is the authors' code, except that L-BFGS calls SciPy. They share the data
 access, the count of passes and the tuning of our method. The published form is kept as far as the problem allows; the
-changes are in italics in the table. Where a source treats one sample per step, or two classes, the
+main changes are in italics in the table. Where a source treats one sample per step, or two classes, the
 version for $b=128$ and $K$ classes is ours: the sources and what was changed are in the notes \nolinkurl{bench_*.md}, \nolinkurl{v2_*.md} and
 \nolinkurl{v3_audit_published.md} of \nolinkurl{paper/adam/notes/}. Several forms of one method were run so that a weak form
-does not make the comparison easy.
+does not make the comparison easy. The mark $^\circ$ means that no reading by a second agent was on record when the table was generated.
 
 \paragraph{Not every method runs everywhere.} The methods marked $^{\mathrm{d}}$ need dense data, and two of the three dual
 implementations treat two classes only. A method that cannot run on a dataset sets no figure there.
+The batch has $128$ rows except where the table says otherwise: dual coordinate descent and one form of NIM update after every row, and the full-gradient methods use all the rows.
 
 \paragraph{What this list is not.} It was made by agents from the literature that they found, then completed when a missing method
 was noticed. A stronger published method may exist; NIM, which now sets several targets, was found late.
+Two groups of methods run in the first round are left out: nine variants that this study assembled from published pieces, and the solvers of
+scikit-learn, which update after every row.
 
 \tablefile{tab_roster}

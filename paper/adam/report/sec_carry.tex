@@ -1,57 +1,56 @@
 % Section "carry" of the report of the Adam study: what the results of the three papers of the project become for Adam,
 % in one page, and why this leads to a change of the recurrence. Sources: the five sections sec_f1 ... sec_f5 (now
 % parts of the appendix), themselves checked against the reviewed entries of paper/adam/process/STATUS.md.
-% No figure here that is not in one of these sections, except the floor of Adam with exact gradients (note T8, thm:floor).
+% No figure here that is not in one of these sections, except the floor of Adam (note T8, thm:floor and thm:table).
 % Macro: \carryref{label}{fallback} prints a reference when the label exists (whole report) and the fallback words when
 % the section is built alone.
 \providecommand{\carryref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
 
 The three papers of the project study steps whose length does not depend on the size of the gradient: the sign of the
-gradient and Muon's polar factor. They show that such steps, fed with noisy gradients, settle next to the minimizer
-and not at it (paper~I); that this displacement never settles when the noise takes values on a lattice (paper~II); and
-that with a table of stored gradients the minimizer becomes the only fixed point (paper~S). Adam is the smooth relative of these steps: it divides an average
-of the gradients by the root of an average of their squares. Table~\ref{tab:carry} says what each result becomes;
-statements, hypotheses and evidence are in Appendix~\carryref{app:findings}{(Findings 1 to 5)}.
+gradient, and Muon's polar factor (the gradient matrix with its nonzero singular values set to one). They show three things.
+Fed with noisy gradients, such steps settle near the minimizer, in general not at it (paper~I). When the noise takes its values on a regular grid, a
+\emph{lattice}, the displacement of sign descent follows no limit law, however large the batch (paper~II). With a table that stores one gradient per row, the
+minimizer becomes the only fixed point (paper~S). Adam is a smooth relative of these steps: it divides an average
+of the gradients by the root of an average of their squares. Table~\ref{tab:carry} says what each result becomes for Adam.
+Complete statements and evidence are in Appendix~\carryref{app:findings}{(Findings 1 to 5)}.
 
 \begin{table}[h]
-\caption{What the results of the three papers become for Adam. $\Gs$ is the true gradient at the point where Adam
-settles ($\Gs=0$ would be the minimizer), $\sigma^2$ and $\kappa_3$ the variance and the mean cube of the noise of one
-sample, $b$ the batch size, $c=(1-\bo)(1-\bt)/(1-\bo\bt)$. Status tags: \nat{p} proved, \nat{d} derived, \nat{n}
+\caption{What the results of the three papers become for Adam. The \emph{mean step} is the average step of Adam when the true gradient is held
+fixed; $\Gs$ is a true gradient at which it vanishes ($\Gs=0$: no displacement). $\sigma^2$ and $\kappa_3$: variance and mean cube of the noise of one
+sample; $b$: batch size; $c=(1-\bo)(1-\bt)/(1-\bo\bt)$. Tags: \nat{p} proved, \nat{d} derived, \nat{n}
 numerical.}\label{tab:carry}
 \centering\footnotesize\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.05}
-\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.23\textwidth}Y>{\raggedright\arraybackslash}p{0.13\textwidth}@{}}
+\begin{tabularx}{\textwidth}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}Y>{\raggedright\arraybackslash}p{0.12\textwidth}@{}}
 \toprule
 For sign or polar steps & For Adam & Where\\
 \midrule
 They converge, to a displaced point (I) &
-For additive noise, a strongly convex loss with Lipschitz gradient and decreasing steps: with $\bo=\bt$, Adam converges for every
-centred noise law of finite variance, to the point where the gradient minimizes an explicit convex function \nat{p}. With
-$\bo\ne\bt$ the limit can depend on the start; examples were found for $\bt\le10^{-4}$ only \nat{n}. &
+Setting: noise whose law does not depend on the iterate, strongly convex loss with Lipschitz gradient, decreasing steps. If $\bo=\bt$, Adam
+converges for every centred noise law of finite variance, to a point where the gradient minimizes an explicit convex function \nat{p}. If
+$\bo\ne\bt$, the mean step can vanish at several points, and the start can decide between them; such laws were found for $\bt\le10^{-4}$ only \nat{n}. &
 Finding~1, Thms.~\carryref{thm:f1-A}{A}, \carryref{thm:f1-BC}{B--C}\\
 The displacement is explicit, of order $1/b$ (I) &
-In one coordinate, for the zero of the mean step: $\Gs\approx c\,\kappa_3/(2\sigma(\sigma+\varepsilon))$ when $\bt$ is
-close to one (\nat{p}, $\bo\le\bt$, $16$ moments), and $\Gs\approx C(\bo,\bt)\,\kappa_3/(\sigma^2b)$ for large batches
-(\nat{p} for bounded noise, $\varepsilon=0$ and $\bo^2<\bt$, conditional on paper~II; \nat{d} otherwise). As $\bt\to1$ the
-displacement vanishes in proportion to $c$. &
+In one coordinate, $\Gs\approx c\,\kappa_3/(2\sigma(\sigma+\varepsilon))$ when $b=1$ and $\bt$ is
+close to one (\nat{p}, $\bo\le\bt$, $16$ finite moments; how close is not explicit). For large batches and $\varepsilon=0$, $\Gs\approx C(\bo,\bt)\,\kappa_3/(\sigma^2b)$
+(\nat{p} for bounded noise and $\bo^2<\bt$, conditional on paper~II; \nat{d} for other laws with a density). At fixed $\bo$ the first
+displacement vanishes like $1-\bt$. &
 Finding~2, Thms.~\carryref{thm:f2-fixed}{fixed law}, \carryref{thm:f2-A}{large batches}\\
-On a lattice it never settles (II) &
-The memory of the squares smooths the lattice: for every fixed $\bt>\bo^2$, bounded noise and $\varepsilon=0$, the law above
-holds at large batches \nat{p}, conditional on paper~II. &
+On a lattice, sign descent has no such law (II) &
+The memory of the squares smooths the lattice: the large-batch law above holds for lattice noise too (\nat{p}, same hypotheses, conditional on paper~II). &
 Finding~2\\
-Rare events (not in the papers) &
-With the other logits frozen and $\varepsilon=0$, a class seen on average less than $2.6$ to $5.0$ times $1-\bt$ per batch
-(four pairs of memories, $b=512$) is predicted at least $10\%$ below its frequency \nat{n}; as it gets rarer its
-predicted probability falls faster than any power of its count \nat{p}. With $\varepsilon>0$ the fall stops at a floor. &
+Rare classes (not in the papers) &
+Adam predicts a rare class too rarely. With the other logits frozen and $\varepsilon=0$, the loss is at least $10\%$ of its frequency when the class appears
+on average less than $2.6$ to $5.0$ times $1-\bt$ per batch, depending on the memories (\nat{n}, four pairs, $b=512$). As the class gets rarer, its predicted probability
+falls faster than any power of its mean count per batch (\nat{p}, $\bo^2<\bt$). With $\varepsilon>0$ the fall stops at a floor \nat{p}. &
 Finding~3\\
-For matrices, two third moments decide (I) &
-For isotropic noise covariance, the same two moments, with coefficients that depend on the memories \nat{p}; the resulting law
-is \nat{d}. &
+For matrices, two third moments of the noise decide (I) &
+For Shampoo-type steps, the matrix relatives of Adam, and noise of isotropic covariance: the same two moments, with coefficients that depend on the
+memories (\nat{p}, $\varepsilon=0$, $\bo^2<\bt$). The resulting law of the displacement is \nat{d}. &
 Finding~4\\
-A table and a cooldown repair it (S) &
-Fed by a table, Adam has the minimizer as its only fixed point \nat{p}; that the iterates are attracted to it is not
-claimed. At a constant step size $\eta$ the gap ends below a level of order $\eta^2$, and a slowly decreasing step size
-gives a linear rate from a start matched to the step size (\nat{p}, medium confidence; $\varepsilon=0$, bias corrections,
-$\bo^2<\bt$, table entries of bounded age). &
+A table and a shrinking step size repair it (S) &
+Fed by a table, Adam has the minimizer as its only fixed point \nat{p}; this does not say that the iterates go there. At a constant step size $\eta$ the gap ends
+below a level of order $\eta^2$. A slowly decreasing step size gives a linear rate from a start matched to it. (Both: \nat{p}, medium confidence;
+$\varepsilon=0$, bias corrections, $\bo^2<\bt$, table entries of bounded age.) &
 Finding~5, Thm.~\carryref{thm:f5-adam}{table}\\
 \bottomrule
 \end{tabularx}
@@ -59,20 +58,22 @@ Finding~5, Thm.~\carryref{thm:f5-adam}{table}\\
 
 \paragraph{Why the recurrence has to change.} Two facts decide the design of Section~\carryref{sec:algo}{4}.
 
-\emph{First, a bounded step fed with noisy gradients is displaced for some noise.} A theorem of Hoeffding (1977), read for update
-rules, says that a rule with bounded steps that uses the last $k$ gradients is either displaced for some centred noise or
-takes no step at all on a problem without noise (Theorem~\carryref{thm:f5-o1}{of Finding~5}, \nat{p}). It covers Adam with
-its averages cut after $k$ gradients; Adam itself, whose memories are infinite, is covered by the laws of Finding~2 instead: for $\bo\le\bt$ and
-$\bt$ close to one, a longer memory makes its displacement smaller, but not zero when $\kappa_3\ne0$. The repair must act on what enters
-the rule, not on the rule: this is the role of the table of gradients.
+\emph{First, a rule with bounded steps is displaced by some noise.} Take a rule with bounded steps that uses the last $k$ gradients. Read for such rules, a theorem of
+Hoeffding (1977) leaves two cases: either the mean step at the minimizer is not zero for some centred noise, or the rule takes no step when its $k$ gradients are
+equal, as they are without noise (Theorem~\carryref{thm:f5-o1}{of Finding~5}, \nat{p}). This covers Adam with
+its averages cut after $k$ gradients. Adam itself has infinite memories, and Finding~2 covers it instead: for $\bo\le\bt$ and
+$\bt$ close to one, a longer memory makes the displacement smaller, but not zero when $\kappa_3\ne0$. The repair must therefore act on the gradients that enter
+the rule, not on the rule. This is the role of the table.
 
-\emph{Second, the table alone is not enough for Adam.} Once the noise is gone, the gradient that enters Adam vanishes at
-the minimizer, and so does the average of its squares. The quotient does not. Even with exact gradients, for a smooth and strongly
-convex loss, $\varepsilon=0$ and a constant step size $\eta$, the iterates keep returning to a distance of at least a constant times $\eta$
-from the minimizer, except from a set of starts of measure zero when $\bo>0$ (\nat{p}, note~T8). Paper~S and Finding~5 get below this level by shrinking the
-step size on a schedule, which adds a hyperparameter and makes the schedule set the speed. In the MNIST runs of
-Finding~5 (five seeds, gap $10^{-6}$ in absolute value), Adam fed by a table with such a schedule and $\bo=\bt=0.7$ needs $23$ passes, against
-$21$ for Muon's polar step tuned in the same way; AdamSAGA, with a constant step size and $\varepsilon=10^{-8}$, does not get there
-\nat{n}. With whitened features, and the memories $(0.9,0.99)$, Adam needs $18$: the gain comes from the
-metric \nat{h}. The natural repair is to divide by a quantity that does \emph{not} vanish at the minimizer: the curvature
+\emph{Second, the table alone is not enough for Adam.} With a table the noise dies out near the minimizer. The gradient that enters Adam then vanishes there, and so does the average of its
+squares, but their quotient does not. Take exact gradients, a smooth and strongly
+convex loss, $\varepsilon=0$ and a constant step size $\eta$. Either Adam converges to the minimizer, or its iterates return for ever to a distance of at least a constant times $\eta$
+from it (\nat{p}, note~T8, partly known in print). For $\bo>0$ the first case has measure zero among the initial states with $v_0>0$ \nat{p}; the usual start
+$m_0=v_0=0$ is not covered \nat{o}. Paper~S and Finding~5 get below this level by shrinking the
+step size on a schedule. This adds a hyperparameter, and the schedule then sets the speed.
+
+The MNIST runs of Finding~5 show the cost (\nat{n}, median passes over five seeds to an absolute gap of $10^{-6}$). Adam fed by a table, with such a schedule and $\bo=\bt=0.7$, needs $23$ passes;
+Muon's polar step, tuned in the same way, needs $21$. AdamSAGA, with the constant step size $0.002$ and $\varepsilon=10^{-8}$, does not get there in $65$. With features decorrelated by their
+covariance matrix and the memories $(0.9,0.99)$, Adam needs $18$, but more seconds than Muon's step. We read this gain in passes as the effect of the metric, the matrix that scales the step
+\nat{h}. The natural repair is to divide by a quantity that does \emph{not} vanish at the minimizer: the curvature
 of the loss instead of the squared gradient.

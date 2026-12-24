@@ -1,22 +1,87 @@
-% SECTION 4, THE ALGORITHM: plan (1.5 pages). Source: notes/v3_integration.md Section 1 (one candidate: at_table2), docstring of
-% the FROZEN method file and of its engine; prior art: notes/v3_prior_art_integration.md. Check every constant against the frozen file.
-%
-% 4.1 One table for both moments (half a page).
-%   Row i keeps, from its last visit: residual R_i, log-probabilities l_i, curvature C_i (weights p_a p_c per pair of classes).
-%   Kept with the table: Gbar = mean R_i x_i^T, H = mean C_i (x) x_i x_i^T, c = mean (C_i l_i) x_i^T. Memory per row: say it.
-%   First moment: m <- beta1 m + (1-beta1) g,  g = Gbar + lam W + theta (H[W] - c) + (u/n) mean_{i in B} e_i x_i^T,
-%     e_i = r_i(W) - R_i - theta C_i (l_i(W) - l_i);  u = rows not yet visited in this pass (explain u/n in one sentence: T7 prop:mean).
-%   Second moment: V <- beta2 V + (1-beta2) H.   Step: W <- W - eta (V + lam I)^{-1} m/(1-beta1^t), eta = kappa min(1/2, 10 b/n).
-%   Compare with Adam line by line (a two-column table: quantity, Adam, here): mean over time / over rows; squared gradient /
-%   curvature; square root / exponent one after the first pass; epsilon / lam.
-% 4.2 Algorithm box (algorithm environment is not in preamble.tex: use a tabular or \fbox as in paper_saga_to_muon.tex).
-%   Two shapes chosen from sizes only: matrix if the data are dense and D = (K-1) d <= 1024, diagonal otherwise.
-% 4.3 What needs care, one short paragraph each: (a) the first pass (V scaled to n rows, shrunk towards the second moment of the data,
-%   exponent growing from 1/2 to 1, step 5/(t + 2D/b)); (b) when a row is too old: radius of validity ra_i (T9 prop:row, cor:radius: the
-%   logarithm is proved, the slope of the engine is not the proved one); (c) which rows are drawn and how a sampled curvature is charged.
-%   Label each rule: proved / derived / heuristic.
-% 4.4 Constants: a table with value, role, where it was chosen (all on development data), and the ONE tuned hyperparameter with its box
-%   and its default. Cost of one update in gradients and matrix passes, as charged by the harness.
-% 4.5 Closest published methods: NIM is the special case theta = 1, weight b/n, beta1 = beta2 = 0, exponent 1, complete payment of the
-%   curvature (derived, notes/v3_prior_art_integration.md Section 1.1); CIAG, SUCAG; IVON-PoCoMo; MB-SVRP; StingyCD for the radius.
-[To be written.]
+% SECTION 4, THE ALGORITHM. Source: the engine _ct_adam.py and the method file ct_adam.py (docstring and code); prior art:
+% notes/v3_prior_art_integration.md; validity radius: notes/t9_rate_and_validity.tex, part B; visit weight: note T7. Details: app_algo.tex.
+\providecommand{\algo}{CT-Adam}
+\providecommand{\Hbar}{\mathcal H}
+
+\subsection{The idea: average over the rows, not over time}\label{sec:algo-idea}
+
+Adam keeps two running averages. The first one, $m$, averages the gradients of the batches and removes part of their noise.
+The second one, $V$, averages the squares of these gradients and sets the length of the step in each direction. Both
+averages run over \emph{time}: a batch seen long ago has almost no weight left. When the training set is finite, there is another
+way to average, over the \emph{rows}. Our method keeps a table with one entry per training row, and both averages of Adam read this table. We call it
+\algo{}, for curvature-table Adam. Its loop is the loop of Adam; what enters the two averages is different.
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.19\textwidth}p{0.31\textwidth}p{0.42\textwidth}@{}}\toprule
+& Adam & \algo{} (dense data)\\\midrule
+$m$ averages & the gradient of the batch & the gradient of the whole training set, as predicted by the table and corrected on the batch\\
+$V$ averages & the squares of its entries & the mean curvature of the loss at the points of the table\\
+an old row & is forgotten at the rate $\bo$ or $\bt$ & keeps the weight $1/n$ until its next visit\\
+step & $\eta\,m/(\sqrt V+\varepsilon)$ & $\eta\,(V+\lambda I)^{-1}m$; Adam's square root is used during the first pass only\\
+memory & two numbers per unknown & a few $D\times D$ matrices, $D=(K-1)d$, and $K(K+3)/2$ numbers per row\\\bottomrule
+\end{tabular}
+\end{center}
+
+Two lines of this comparison must be stressed. First, after the first pass the step divides by $V$ and not by its square root. It is then a damped
+Newton step taken along a first moment, and it is closer to an incremental Newton method than to the usual Adam
+(Section~\ref{sec:algo-related}). Second, the averages over time have little left to do: with a table, setting $\bo=0$ or changing $\bt$ makes no difference that we can measure, and
+a long memory, $\bo=0.9$, slows the method down on small training sets (Section~\ref{sec:results}). We keep the three recurrences of Adam so that plain Adam is one setting of the same loop: fed with batch
+gradients and their squares, our code returns exactly the iterates of the plain Adam of the benchmark ($400$ updates, two problems, two seeds).
+
+\subsection{What the table holds and what it predicts}\label{sec:algo-table}
+
+Let $p_i=\operatorname{softmax}(Wx_i)$ be the predicted probabilities of row $i$. The gradient of its loss is $r_ix_i^\top$ with the residual $r_i=p_i-e_{y_i}$, and the curvature of its
+loss in the logits is the matrix $C(p_i)=\diag(p_i)-p_ip_i^\top$. At each visit the table stores, for the row, its
+residual $R_i$, the logarithms $\ell_i$ of its probabilities and its curvature $C_i$. Three means over the $n$ rows are kept up to date:
+\begin{equation}\label{eq:algo-means}
+G=\frac1n\sum_iR_ix_i^\top,\qquad \Hbar[W]=\frac1n\sum_iC_iWx_ix_i^\top,\qquad h=\frac1n\sum_iC_i\ell_ix_i^\top .
+\end{equation}
+To first order in the change of the logits since the last visits, the gradient of $F$ at \emph{any} point $W$ is $G+\Hbar[W]-h+\lambda W$. This prediction reads no data. The rows
+of the batch then correct it. Let $u$ be the number of rows not visited yet in the current pass, and $B$ a batch of $b$ of them:
+\begin{equation}\label{eq:algo-g}
+g=G+\lambda W+\theta\,(\Hbar[W]-h)+\frac un\cdot\frac1b\sum_{i\in B}\Big(r_i(W)-R_i-\theta\,C_i\big(\log p_i(W)-\ell_i\big)\Big)x_i^\top .
+\end{equation}
+The bracket is what the batch says minus what the table predicted for the batch. The factor $u/n$, the \emph{visit weight}, applies this correction to the rows whose
+entries are old, and only to them: the entries written earlier in the pass are recent. The coefficient $\theta\in[0,1]$ measures how well the
+prediction works: it is the slope of the regression of the observed changes of the residuals on the predicted ones, and equals one when the prediction is exact.
+A row that is read again before its turn corrects only its own entry, so its bracket enters $g$ with the weight $1/n$.
+
+\begin{center}
+\fbox{\begin{minipage}{0.95\textwidth}\small
+\textbf{\algo{}, one update} (dense data, $D\le1024$). \emph{State:} $W$; Adam's averages $m$, $V$; the table $(R_i,\ell_i,C_i)$ and its means $G$, $\Hbar$, $h$.
+\begin{enumerate}[leftmargin=1.6em,itemsep=0pt,topsep=2pt]
+\item Choose the rows: the next rows of the random order of this pass, and up to half a batch of rows whose entry is out of date (Section~\ref{sec:algo-care}).
+\item Compute their residuals at $W$, form $g$ by \eqref{eq:algo-g}, and write the new entries in the table.
+\item $m\leftarrow\bo m+(1-\bo)\,g$ \quad and, twenty times per pass, \quad $V\leftarrow\bt V+(1-\bt)\,\Hbar$.
+\item $W\leftarrow W-\eta\,(V+\lambda I)^{-1}\,m/(1-\bo^t)$, \quad $\eta=\kappa\min(\frac12,\,5b/n)$, shortened if more than $b$ rows would go out of date at once.
+\end{enumerate}
+The tuned hyperparameter is $\kappa$; its default is $1$. $\bo=\bt=\frac12$. In the first pass, $V$ and $\eta$ follow the rules of Section~\ref{sec:algo-care}.
+\end{minipage}}
+\end{center}
+
+\paragraph{Two shapes.} A $D\times D$ matrix is too large for text data, where $D$ is in the tens of thousands. For sparse data, or when $D>1024$, $V$ is a diagonal as in Adam, with the square root of Adam at every
+update, and the table keeps no curvature ($\theta=0$). The diagonal is the exact mean curvature of each coordinate at the points of the table. The choice between the two shapes
+depends on the sizes only. Appendix~\ref{app:algo} describes the diagonal shape.
+
+\subsection{Three rules that need care}\label{sec:algo-care}
+
+\paragraph{When is an entry out of date?} A stored residual is wrong once the logits of its row have moved too far. How far depends on the row: a row classified with confidence has a small
+curvature, and its residual changes little. Note T9 bounds the error, measured in the metric of the step. To keep it below $\frac12$, the logits of row $i$ may move by
+$\log\!\big(1+1/\sqrt{2k_i}\big)$ with $k_i=1-|p_i|^2$. The method does not recompute the logits of every row to check this. It measures the length of the path of $W$ and the
+ratio between this length and the move of the logits, learnt on the rows that are read twice. A row whose estimated move exceeds its radius is read again. The formula of the radius
+comes from a proof; the estimate of the move is a heuristic.
+
+\paragraph{The first pass.} At the start the table is empty and $V$ would rest on a few rows. During the first pass, $V$ is the curvature of the rows seen so far, averaged with the second moment of the
+data, which counts as $D$ rows; the exponent of $V$ grows from Adam's $\frac12$ to $1$ as rows come in; and the steps are longer, $\eta_t=5/(t+2D/b)$. These rules are heuristic, and each was chosen on the development datasets.
+
+\paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays for at most
+$\max(\frac14,25D/n)$ class pairs per row read; beyond this limit it draws the updates at random, without bias.
+
+Appendix~\ref{app:algo} lists every constant. All of them were set on the development datasets, whose results are therefore not evidence for new data; the constants are frozen before the test on fresh datasets.
+
+\subsection{Closest published methods}\label{sec:algo-related}
+
+The table itself is not new. The incremental Newton method NIM of Rodomanov and Kropotov~\cite{rodomanov2016superlinearly} already stores the gradient and the curvature of each row at its last visit. With $\theta=1$, the weight $b/n$ instead of
+$u/n$, no average over time, no row read twice in a pass and every curvature paid, the update above is, after the first pass, NIM with batches (derived here). NIM is one of the methods to beat, in four forms. Using such a table to correct a batch gradient is the idea of the methods CIAG and SUCAG~\cite{ax1710_08936,ax1803_08198}.
+Variance reduction inside a loop of Adam's type, with a snapshot instead of a table, exists in IVON-PoCoMo~\cite{ax2512_01930}, and with a Hessian of a batch and momentum in MB-SVRP~\cite{ax1706_07001}. Rereading what has moved too far is the principle of StingyCD~\cite{johnson2017stingycd} for coordinate descent.
+Three parts were not found by the searches of this study: the visit weight on such a table, entries refreshed according to the distance travelled, and an exponent of $V$ that grows with the number of rows seen.
