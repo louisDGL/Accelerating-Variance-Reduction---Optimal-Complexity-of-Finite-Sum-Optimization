@@ -1,0 +1,7 @@
+== mushrooms_m3: 220 runs
+  m3k              passes+matrix      6.796  matrix   1.52    0.162 s  seeds 2  {"lr": 0.16, "q": 0.5}
+  m3fl2            passes+matrix      6.796  matrix   1.52    0.149 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.16, "q": 0.5}
+  m3fl5            passes+matrix      6.796  matrix   1.52    0.145 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.16, "q": 0.5}
+  m3b9             passes+matrix      7.948  matrix   1.69     0.18 s  seeds 2  {"_beta1": 0.9, "lr": 0.04, "q": 0.7}
+  m3fl2b9          passes+matrix      7.948  matrix   1.69    0.188 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.04, "q": 0.7}
+  m3clip           passes+matrix      8.851  matrix   1.84    0.198 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 1.0}

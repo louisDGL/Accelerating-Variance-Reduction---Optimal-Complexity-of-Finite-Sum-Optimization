@@ -1,0 +1,8 @@
+w8a {"rho":0.0155,"lr":0.35} seed 0: no (final 1.6e-04, min 1.6e-04, passes 40.0, matrix 2.53)  15.4s
+w8a {"rho":0.0155,"lr":0.35} seed 1: no (final 4.8e-03, min 2.4e-05, passes 40.0, matrix 2.53)  16.2s
+w8a {"rho":0.0155,"lr":0.35,"_imp_unvis":false} seed 0: 17.04 = 16.0+1.03  5.5s
+w8a {"rho":0.0155,"lr":0.35,"_imp_unvis":false} seed 1: no (final 6.8e-05, min 7.5e-06, passes 40.0, matrix 2.47)  13.4s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":false} seed 0: no (final 2.6e-01, min 2.4e-03, passes 40.0, matrix 2.53)  12.0s
+w8a {"rho":0.0155,"lr":0.35,"_vlaw":false} seed 1: no (final 2.6e-02, min 5.7e-03, passes 40.0, matrix 2.53)  15.7s
+w8a {"rho":0.124,"lr":0.7} seed 0: no (final 3.9e-05, min 3.9e-05, passes 40.0, matrix 2.53)  15.2s
+w8a {"rho":0.124,"lr":0.7} seed 1: no (final 1.1e-05, min 1.1e-05, passes 40.0, matrix 2.53)  15.2s

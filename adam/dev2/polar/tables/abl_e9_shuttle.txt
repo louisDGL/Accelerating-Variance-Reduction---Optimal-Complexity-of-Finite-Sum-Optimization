@@ -1,0 +1,6 @@
+== shuttle_e9: 120 runs
+  f_b9             passes+matrix       15.3  matrix  0.793     1.18 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.64, "q": 0.5}
+  psi_clip         passes+matrix      17.18  matrix   9.17      0.6 s  seeds 2  {"_exponent": "psi", "lr": 1.0}
+  f_b5             passes+matrix      23.12  matrix   1.12     1.76 s  seeds 2  {"_beta1": 0.5, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.64, "q": 0.7}
+  kron_psi_clip    FAILS, gap     3.071e-08  matrix      0     3.73 s  seeds 2  {"_exponent": "psi", "_shape": "kron", "lr": 0.25}
+  psi_clip_lo      FAILS, gap     2.619e-05  matrix      0     4.22 s  seeds 2  {"_exponent": "psi", "lr": 0.015}

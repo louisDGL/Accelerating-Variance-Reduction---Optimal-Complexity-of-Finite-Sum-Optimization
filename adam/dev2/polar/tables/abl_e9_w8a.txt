@@ -1,0 +1,4 @@
+== w8a_e9: 60 runs
+  f_b0             passes+matrix      24.57  matrix   2.07     8.22 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.7}
+  psi_clip         passes+matrix      33.18  matrix   2.68     8.67 s  seeds 2  {"_exponent": "psi", "lr": 0.06}
+  psi_clip_lo      FAILS, gap     1.166e-07  matrix      0     13.8 s  seeds 2  {"_exponent": "psi", "lr": 0.015}

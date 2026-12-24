@@ -17,6 +17,7 @@ import run as R  # noqa: E402
 import _zp_pub  # noqa: E402
 import _zp_pub2  # noqa: E402
 import _zp_pub3  # noqa: E402
+import _zp_pub4  # noqa: E402
 
 PROBS = {}
 
@@ -35,7 +36,7 @@ class Mod:
         self.opts = opts
 
     def run(self, prob, cfg, seed, rec):
-        eng = {2: _zp_pub2, 3: _zp_pub3}.get(self.opts.get("engine"), _zp_pub)
+        eng = {2: _zp_pub2, 3: _zp_pub3, 4: _zp_pub4}.get(self.opts.get("engine"), _zp_pub)
         return eng.run_zp(prob, cfg, seed, rec, self.opts)
 
 

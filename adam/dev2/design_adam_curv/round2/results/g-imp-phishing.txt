@@ -1,0 +1,7 @@
+grid on phishing: n 11055, d 68, K 2, b 128, sparse False, budget 40 passes, target 1e-6, seeds (0, 1), lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  g1 p=3/4, importance part only if psi >= 1/2               [full] best lr 0.17: seed 0: 7.01 + 1.54 = 8.55 (0.1 s); seed 1: 7.00 + 1.54 = 8.54 (0.1 s) | lr reaching on all seeds: 0.0212 to 0.679 (6)
+  g2 p=3/4, importance part by the old rule                  [full] best lr 0.17: seed 0: 6.01 + 1.37 = 7.37 (0.2 s); seed 1: 6.00 + 1.36 = 7.37 (0.1 s) | lr reaching on all seeds: 0.0212 to 0.17 (4)
+  g3 p=1, imp only if psi >= 1/2                             [full] best lr 0.0424: seed 0: 6.50 + 1.45 = 7.96 (0.1 s); seed 1: 7.01 + 1.54 = 8.54 (0.1 s) | lr reaching on all seeds: 0.0053 to 0.339 (7)
+  g4 p=1/2, imp only if psi >= 1/2                           [full] best lr 0.339: seed 0: 7.01 + 1.54 = 8.54 (0.1 s); seed 1: 7.01 + 1.54 = 8.54 (0.1 s) | lr reaching on all seeds: 0.0849 to 1.36 (5)
+  g5 p=3/4, imp only if psi >= 1/2, beta1 = 0                [full] best lr 0.17: seed 0: 5.50 + 1.28 = 6.78 (0.1 s); seed 1: 5.51 + 1.27 = 6.78 (0.1 s) | lr reaching on all seeds: 0.0212 to 0.679 (6)
+  g6 p=3/4, imp only if psi >= 1/2, beta1 = 0.97             [full] best lr 0.0424: seed 0: 25.01 + 4.26 = 29.27 (0.3 s); seed 1: 11.00 + 2.15 = 13.16 (0.2 s) | lr reaching on all seeds: 0.0106 to 0.0424 (3)

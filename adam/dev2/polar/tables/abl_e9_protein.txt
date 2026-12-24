@@ -1,0 +1,6 @@
+== protein_e9: 120 runs
+  f_b5             passes+matrix      18.02  matrix   4.02     3.79 s  seeds 2  {"_beta1": 0.5, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.64, "q": 0.3}
+  psi_clip_lo      passes+matrix      21.04  matrix   4.54     3.54 s  seeds 2  {"_exponent": "psi", "lr": 0.015}
+  kron_psi_clip    passes+matrix      21.04  matrix   4.54     3.53 s  seeds 2  {"_exponent": "psi", "_shape": "kron", "lr": 0.015}
+  f_b9             passes+matrix      24.05  matrix   5.05     4.79 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.5}
+  psi_clip         passes+matrix      35.77  matrix   7.26      5.7 s  seeds 2  {"_exponent": "psi", "lr": 0.03}

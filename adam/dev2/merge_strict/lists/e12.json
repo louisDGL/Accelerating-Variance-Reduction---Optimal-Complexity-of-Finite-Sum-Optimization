@@ -1,0 +1,647 @@
+[
+{
+"d": "sensorless",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.218129,
+"_diag_floor": 0.9974
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.2594,
+"_diag_floor": 0.9974
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.30848,
+"_diag_floor": 0.9974
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.366847,
+"_diag_floor": 0.9974
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.436257,
+"_diag_floor": 0.9974
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.054524,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.06484,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.077108,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.091698,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.109047,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.013631,
+"_diag_floor": 0.5606
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.01621,
+"_diag_floor": 0.5606
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.019277,
+"_diag_floor": 0.5606
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.022924,
+"_diag_floor": 0.5606
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.038555,
+"_diag_floor": 0.5101
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.04585,
+"_diag_floor": 0.5101
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.054525,
+"_diag_floor": 0.5101
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.064842,
+"_diag_floor": 0.5101
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.07711,
+"_diag_floor": 0.5512
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0917,
+"_diag_floor": 0.5512
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.10905,
+"_diag_floor": 0.5512
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.129683,
+"_diag_floor": 0.5512
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.045854,
+"_diag_floor": 0.6289
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.05453,
+"_diag_floor": 0.6289
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.064847,
+"_diag_floor": 0.6289
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.077117,
+"_diag_floor": 0.6289
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "seismic",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.07711,
+"_diag_floor": 0.8262
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "seismic",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0917,
+"_diag_floor": 0.8262
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "seismic",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.10905,
+"_diag_floor": 0.8262
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "seismic",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.129683,
+"_diag_floor": 0.8262
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "connect4",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.019282,
+"_diag_floor": 0.7942
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "connect4",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.02293,
+"_diag_floor": 0.7942
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "connect4",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.027269,
+"_diag_floor": 0.7942
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "connect4",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.032428,
+"_diag_floor": 0.7942
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.518749,
+"_diag_floor": 0.8533
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.6169,
+"_diag_floor": 0.8533
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.733622,
+"_diag_floor": 0.8533
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.872428,
+"_diag_floor": 0.8533
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 1.037666,
+"_diag_floor": 0.9699
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 1.234,
+"_diag_floor": 0.9699
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 1.467482,
+"_diag_floor": 0.9699
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 1.74514,
+"_diag_floor": 0.9699
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 2.075332,
+"_diag_floor": 0.9699
+},
+"tag": "floor(1+psi)/2",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0771,
+"_diag_floor": 0.5
+},
+"tag": "v2 1e-9",
+"seeds": [
+0,
+1
+],
+"stop": 1e-09
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0917,
+"_diag_floor": 0.5
+},
+"tag": "v2 1e-9",
+"seeds": [
+0,
+1
+],
+"stop": 1e-09
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0771,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2 1e-9",
+"seeds": [
+0,
+1
+],
+"stop": 1e-09
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.0917,
+"_diag_floor": 0.9756
+},
+"tag": "floor(1+psi)/2 1e-9",
+"seeds": [
+0,
+1
+],
+"stop": 1e-09
+}
+]

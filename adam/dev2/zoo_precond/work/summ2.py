@@ -5,8 +5,8 @@ import json
 import sys
 from collections import defaultdict
 
-TARGET = {"mushrooms": 18.5, "phishing": 17.01, "codrna": 4.501, "shuttle": 75, "ijcnn1": 5.502, "protein": 33,
-          "w8a": 25, "seismic": 10, "connect4": 10, "sensorless": 1e9, "rcv1": 9.003, "realsim": 8, "mnist": 14}
+TARGET = {"mushrooms": 13.18, "phishing": 12.54, "codrna": 4.501, "shuttle": 74.61, "ijcnn1": 5.502, "protein": 32.75,
+          "w8a": 20.68, "seismic": 10, "connect4": 7.085, "sensorless": 1e9, "rcv1": 9.003, "realsim": 8, "mnist": 14}
 ORDER = list(TARGET)
 rows = []
 for pat in sys.argv[1:]:

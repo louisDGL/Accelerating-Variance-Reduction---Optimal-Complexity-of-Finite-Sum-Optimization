@@ -1,0 +1,6 @@
+sensorless {"rho":0.0155,"lr":0.35} seed 0: no (final 3.2e-03, min 2.4e-05, passes 40.0, matrix 3.40)  37.3s
+sensorless {"rho":0.0155,"lr":0.35,"_imp_unvis":false} seed 0: 14.05 = 13.0+1.05  12.7s
+sensorless {"rho":0.0155,"lr":0.35,"_vlaw":false} seed 0: no (final 3.4e-02, min 2.1e-03, passes 40.0, matrix 3.39)  26.9s
+sensorless {"rho":0.124,"lr":0.35} seed 0: no (final 8.4e-05, min 6.9e-06, passes 40.0, matrix 3.40)  31.8s
+sensorless {"rho":0.002,"lr":0.35} seed 0: no (final 9.2e-03, min 4.4e-04, passes 40.0, matrix 3.41)  27.4s
+sensorless {"rho":0.0155,"lr":0.7} seed 0: no (final 4.5e-03, min 1.5e-04, passes 40.0, matrix 3.40)  37.3s

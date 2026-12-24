@@ -1,0 +1,28 @@
+{"ds": "mushrooms", "cfg": "est", "nsigma2_est": 2184.3236243174874, "charged_passes": 0.6302314130969966, "beta_eso": 35.135430295250636}
+{"ds": "phishing", "cfg": "est", "nsigma2_est": 5308.608288948181, "charged_passes": 0.4631388511985527, "beta_eso": 61.97939684244789}
+{"ds": "phishing", "cfg": {"beta": 2.0}, "status": "diverged", "hit6": null, "final": [1.50285, 0.1513, 74.24, 0.0, 113], "beta": 2.0, "fallbacks": 8924, "cfg_used": {"beta": 2.0}}
+{"ds": "phishing", "cfg": {"beta": 1.5}, "status": "diverged", "hit6": null, "final": [1.51296, 0.2338, 182.0, 0.0, 112], "beta": 1.5, "fallbacks": 9883, "cfg_used": {"beta": 1.5}}
+{"ds": "rcv1", "cfg": "est", "nsigma2_est": 467.88511528722273, "charged_passes": 0.25293943286236537, "beta_eso": 3.9294209595117477}
+{"ds": "codrna", "cfg": "est", "nsigma2_est": 56909.5388536278, "charged_passes": 0.08599983203157806, "beta_eso": 122.39927494223016}
+{"ds": "mushrooms", "cfg": {"beta": 2.0}, "status": "stopped: reached 1e-09", "hit6": [9.00003, 0.1069, 5.235e-07, 0.0, 576], "final": [32.00003, 0.4042, 8.569e-10, 0.0, 2048], "beta": 2.0, "fallbacks": 1, "cfg_used": {"beta": 2.0}}
+{"ds": "w8a", "cfg": "est", "nsigma2_est": 3939.999974253279, "charged_passes": 0.10291664154053348, "beta_eso": 11.055740868580976}
+{"ds": "realsim", "cfg": "est", "nsigma2_est": 932.4354939952968, "charged_passes": 0.07080723008200915, "beta_eso": 2.6359504859407354}
+{"ds": "ijcnn1", "cfg": "est", "nsigma2_est": 5570.910089455156, "charged_passes": 0.10242048409681936, "beta_eso": 15.150684777867225}
+{"ds": "mushrooms", "cfg": {"beta": 1.5}, "status": "stopped: reached 1e-09", "hit6": [7.50422, 0.1047, 7.774e-07, 0.0, 480], "final": [32.00003, 0.4697, 7.585e-10, 0.0, 2048], "beta": 1.5, "fallbacks": 1, "cfg_used": {"beta": 1.5}}
+{"ds": "rcv1", "cfg": {"beta": 1.5}, "status": "stopped: reached 1e-09", "hit6": [5.50588, 0.7252, 1.633e-07, 0.0, 875], "final": [8.0, 1.008, 8.3e-10, 0.0, 1272], "beta": 1.5, "fallbacks": 0, "cfg_used": {"beta": 1.5}}
+{"ds": "rcv1", "cfg": {"beta": 2.0}, "status": "stopped: reached 1e-09", "hit6": [5.50588, 0.7026, 3.503e-07, 0.0, 875], "final": [9.0, 1.087, 3.59e-10, 0.0, 1431], "beta": 2.0, "fallbacks": 0, "cfg_used": {"beta": 2.0}}
+{"ds": "mushrooms", "cfg": "default", "status": "complete", "hit6": null, "final": [99.99261, 1.465, 9.562e-06, 0.0, 6359], "beta": 35.135430295250636, "fallbacks": 0, "cfg_used": {"beta": 35.135430295250636}}
+{"ds": "codrna", "cfg": {"beta": 1.5}, "status": "diverged", "hit6": null, "final": [1.50066, 1.497, 24.83, 0.0, 663], "beta": 1.5, "fallbacks": 18362, "cfg_used": {"beta": 1.5}}
+{"ds": "codrna", "cfg": {"beta": 2.0}, "status": "diverged", "hit6": null, "final": [1.50081, 1.559, 37.78, 0.0, 662], "beta": 2.0, "fallbacks": 18912, "cfg_used": {"beta": 2.0}}
+{"ds": "rcv1", "cfg": "default", "status": "stopped: reached 1e-09", "hit6": [9.00543, 1.128, 3.449e-07, 0.0, 1391], "final": [15.00543, 1.853, 5.794e-10, 0.0, 2345], "beta": 3.9294209595117477, "fallbacks": 0, "cfg_used": {"beta": 3.9294209595117477}}
+{"ds": "phishing", "cfg": "default", "status": "complete", "hit6": null, "final": [99.99575, 2.098, 0.02687, 0.0, 8659], "beta": 61.97939684244789, "fallbacks": 0, "cfg_used": {"beta": 61.97939684244789}}
+{"ds": "realsim", "cfg": {"beta": 1.5}, "status": "stopped: reached 1e-09", "hit6": [5.50096, 1.719, 1.997e-07, 0.0, 3108], "final": [9.0, 2.288, 3.69e-10, 0.0, 5085], "beta": 1.5, "fallbacks": 0, "cfg_used": {"beta": 1.5}}
+{"ds": "realsim", "cfg": {"beta": 2.0}, "status": "stopped: reached 1e-09", "hit6": [5.50096, 1.869, 5.886e-07, 0.0, 3108], "final": [10.0, 2.636, 7.057e-10, 0.0, 5650], "beta": 2.0, "fallbacks": 0, "cfg_used": {"beta": 2.0}}
+{"ds": "realsim", "cfg": "default", "status": "stopped: reached 1e-09", "hit6": [6.50096, 2.021, 5.725e-07, 0.0, 3633], "final": [12.00015, 2.977, 4.492e-10, 0.0, 6740], "beta": 2.6359504859407354, "fallbacks": 0, "cfg_used": {"beta": 2.6359504859407354}}
+{"ds": "ijcnn1", "cfg": {"beta": 2.0}, "status": "diverged", "hit6": null, "final": [20.00062, 4.564, 10.43, 0.0, 7777], "beta": 2.0, "fallbacks": 21908, "cfg_used": {"beta": 2.0}}
+{"ds": "ijcnn1", "cfg": {"beta": 1.5}, "status": "diverged", "hit6": null, "final": [16.00185, 6.212, 16.56, 0.0, 6191], "beta": 1.5, "fallbacks": 33418, "cfg_used": {"beta": 1.5}}
+{"ds": "codrna", "cfg": "default", "status": "complete", "hit6": null, "final": [99.99878, 6.873, 0.009468, 0.0, 46557], "beta": 122.39927494223016, "fallbacks": 794, "cfg_used": {"beta": 122.39927494223016}}
+{"ds": "ijcnn1", "cfg": "default", "status": "complete", "hit6": null, "final": [99.99892, 7.708, 0.005942, 0.0, 39059], "beta": 15.150684777867225, "fallbacks": 65, "cfg_used": {"beta": 15.150684777867225}}
+{"ds": "w8a", "cfg": "default", "status": "complete", "hit6": null, "final": [99.99921, 8.886, 0.0258, 0.0, 38847], "beta": 11.055740868580976, "fallbacks": 6327, "cfg_used": {"beta": 11.055740868580976}}
+{"ds": "w8a", "cfg": {"beta": 2.0}, "status": "complete", "hit6": null, "final": [99.99806, 9.413, 0.01441, 0.0, 38891], "beta": 2.0, "fallbacks": 4049, "cfg_used": {"beta": 2.0}}
+{"ds": "w8a", "cfg": {"beta": 1.5}, "status": "complete", "hit6": null, "final": [99.99762, 10.43, 0.01379, 0.0, 38891], "beta": 1.5, "fallbacks": 3962, "cfg_used": {"beta": 1.5}}

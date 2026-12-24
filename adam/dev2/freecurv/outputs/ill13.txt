@@ -1,0 +1,48 @@
+rcv1       fc_visit_aa  {"lr": 0.1, "eps_rel": 3.0} | s0: 1e-3 20.0 1e-6  64.0 fin 9.8e-07@64 152.2s  {"jumps": 56, "undone": 1, "fast": 5} | s1: 1e-3 19.0 1e-6  64.0 fin 9.5e-07@64 153.2s  {"jumps": 56, "undone": 1, "fast": 5}
+rcv1       fc_visit_aa  {"lr": 0.1, "eps_rel": 1.0} | s0: 1e-3 18.0 1e-6  65.0 fin 9.9e-07@65 156.0s  {"jumps": 59, "undone": 0, "fast": 5} | s1: 1e-3 18.0 1e-6  64.0 fin 9.5e-07@64 152.5s  {"jumps": 58, "undone": 0, "fast": 5}
+rcv1       fc_visit_aa  {"lr": 0.1, "eps_rel": 0.3} | s0: 1e-3 19.0 1e-6  71.0 fin 9.6e-07@71 167.1s  {"jumps": 63, "undone": 1, "fast": 5} | s1: 1e-3 19.0 1e-6  71.0 fin 9.4e-07@71 168.5s  {"jumps": 63, "undone": 1, "fast": 5}
+rcv1       fc_visit     {"lr": 0.1, "eps_rel": 0.3} | s0: 1e-3 32.0 1e-6     - fin 5.3e-05@100 208.2s  {} | s1: 1e-3 32.0 1e-6     - fin 5.4e-05@100 211.1s  {}
+rcv1       fc_visit     {"lr": 0.1, "eps_rel": 1.0} | s0: 1e-3 36.0 1e-6     - fin 6.6e-05@100 210.7s  {} | s1: 1e-3 36.0 1e-6     - fin 6.6e-05@100 211.3s  {}
+rcv1       fc_visit     {"lr": 0.1, "eps_rel": 3.0} | s0: 1e-3 50.0 1e-6     - fin 1.2e-04@100 210.8s  {} | s1: 1e-3 50.0 1e-6     - fin 1.2e-04@100 211.7s  {}
+rcv1       fc_visit_aa  {"lr": 0.2, "eps_rel": 3.0} | s0: 1e-3 14.0 1e-6  48.0 fin 8.4e-07@48 112.8s  {"jumps": 41, "undone": 0, "fast": 6} | s1: 1e-3 14.0 1e-6  47.0 fin 9.4e-07@47 112.0s  {"jumps": 40, "undone": 0, "fast": 6}
+rcv1       fc_visit     {"lr": 0.2, "eps_rel": 0.3} | s0: 1e-3 17.0 1e-6     - fin 1.2e-04@100 212.0s  {} | s1: 1e-3 17.0 1e-6     - fin 3.9e-05@100 214.6s  {}
+rcv1       fc_visit     {"lr": 0.2, "eps_rel": 1.0} | s0: 1e-3 19.0 1e-6     - fin 1.3e-05@100 209.6s  {} | s1: 1e-3 19.0 1e-6     - fin 8.3e-06@100 208.2s  {}
+rcv1       fc_visit_aa  {"lr": 0.2, "eps_rel": 0.3} | s0: 1e-3 16.0 1e-6     - fin 8.7e-05@100 237.3s  {"jumps": 45, "undone": 18, "fast": 17} | s1: 1e-3 16.0 1e-6     - fin 1.8e-04@100 235.8s  {"jumps": 51, "undone": 19, "fast": 9}
+rcv1       fc_visit     {"lr": 0.2, "eps_rel": 3.0} | s0: 1e-3 26.0 1e-6     - fin 1.2e-05@100 208.0s  {} | s1: 1e-3 26.0 1e-6     - fin 1.2e-05@100 208.6s  {}
+rcv1       fc_visit_aa  {"lr": 0.2, "eps_rel": 1.0} | s0: 1e-3 15.0 1e-6     - fin 5.2e-05@100 234.0s  {"jumps": 36, "undone": 16, "fast": 30} | s1: 1e-3 15.0 1e-6     - fin 9.7e-06@100 234.6s  {"jumps": 46, "undone": 15, "fast": 22}
+rcv1       fc_visit     {"lr": 0.4, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin 2.1e-03@100 210.4s  {} | s1: 1e-3    - 1e-6     - fin 3.0e-03@100 210.5s  {}
+rcv1       fc_visit     {"lr": 0.4, "eps_rel": 1.0} | s0: 1e-3 13.0 1e-6     - fin 6.3e-04@100 210.2s  {} | s1: 1e-3 15.0 1e-6     - fin 1.3e-03@100 209.1s  {}
+rcv1       fc_visit_aa  {"lr": 0.4, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin 2.4e-03@100 234.7s  {"jumps": 47, "undone": 20, "fast": 11} | s1: 1e-3    - 1e-6     - fin 3.3e-03@100 233.5s  {"jumps": 44, "undone": 20, "fast": 14}
+rcv1       fc_visit_aa  {"lr": 0.4, "eps_rel": 1.0} | s0: 1e-3 23.0 1e-6     - fin 9.6e-04@100 237.3s  {"jumps": 47, "undone": 20, "fast": 11} | s1: 1e-3 14.0 1e-6     - fin 1.1e-03@100 235.2s  {"jumps": 50, "undone": 21, "fast": 7}
+rcv1       fc_visit     {"lr": 0.4, "eps_rel": 3.0} | s0: 1e-3 15.0 1e-6     - fin 7.7e-05@100 208.6s  {} | s1: 1e-3 15.0 1e-6     - fin 1.8e-04@100 209.9s  {}
+rcv1       fc_visit_aa  {"lr": 0.4, "eps_rel": 3.0} | s0: 1e-3 11.0 1e-6     - fin 1.3e-04@100 235.6s  {"jumps": 42, "undone": 18, "fast": 20} | s1: 1e-3 11.0 1e-6     - fin 2.7e-04@100 237.0s  {"jumps": 41, "undone": 18, "fast": 22}
+rcv1       fc_visit     {"lr": 0.8, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin 1.6e-02@100 210.7s  {} | s1: 1e-3    - 1e-6     - fin 1.5e-02@100 210.8s  {}
+rcv1       fc_visit     {"lr": 0.8, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin 6.3e-03@100 208.6s  {} | s1: 1e-3    - 1e-6     - fin 8.4e-03@100 209.8s  {}
+rcv1       fc_visit_aa  {"lr": 0.8, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin 1.3e-02@100 230.7s  {"jumps": 43, "undone": 20, "fast": 15} | s1: 1e-3    - 1e-6     - fin 1.6e-02@100 229.7s  {"jumps": 36, "undone": 19, "fast": 24}
+realsim    fc_visit_aa  {"lr": 0.1, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin nan@9 29.7s DIV {"jumps": 2, "undone": 0, "fast": 5} | s1: 1e-3    - 1e-6     - fin nan@9 28.6s DIV {"jumps": 2, "undone": 0, "fast": 5}
+rcv1       fc_visit     {"lr": 0.8, "eps_rel": 3.0} | s0: 1e-3    - 1e-6     - fin 1.9e-03@100 207.2s  {} | s1: 1e-3    - 1e-6     - fin 2.7e-03@100 209.2s  {}
+rcv1       fc_visit_aa  {"lr": 0.8, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin 6.0e-03@100 229.4s  {"jumps": 49, "undone": 19, "fast": 11} | s1: 1e-3    - 1e-6     - fin 9.6e-03@100 227.7s  {"jumps": 48, "undone": 20, "fast": 10}
+realsim    fc_visit_aa  {"lr": 0.1, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@10 30.1s DIV {"jumps": 3, "undone": 0, "fast": 5} | s1: 1e-3    - 1e-6     - fin nan@10 30.2s DIV {"jumps": 3, "undone": 0, "fast": 5}
+rcv1       fc_visit_aa  {"lr": 0.8, "eps_rel": 3.0} | s0: 1e-3    - 1e-6     - fin 1.4e-03@100 222.9s  {"jumps": 44, "undone": 22, "fast": 10} | s1: 1e-3    - 1e-6     - fin 3.3e-03@100 221.6s  {"jumps": 43, "undone": 22, "fast": 11}
+realsim    fc_visit     {"lr": 0.2, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@10 26.0s DIV {} | s1: 1e-3    - 1e-6     - fin nan@10 26.7s DIV {}
+realsim    fc_visit_aa  {"lr": 0.2, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@9 26.6s DIV {"jumps": 2, "undone": 0, "fast": 5} | s1: 1e-3    - 1e-6     - fin nan@9 26.0s DIV {"jumps": 2, "undone": 0, "fast": 5}
+realsim    fc_visit     {"lr": 0.1, "eps_rel": 0.3} | s0: 1e-3 24.0 1e-6     - fin 1.3e-05@100 275.6s  {} | s1: 1e-3 23.0 1e-6     - fin 1.4e-05@100 271.4s  {}
+realsim    fc_visit_aa  {"lr": 0.1, "eps_rel": 3.0} | s0: 1e-3 21.0 1e-6  59.0 fin 9.8e-07@59 172.5s  {"jumps": 53, "undone": 0, "fast": 5} | s1: 1e-3 21.0 1e-6  59.0 fin 9.6e-07@59 171.0s  {"jumps": 53, "undone": 0, "fast": 5}
+realsim    fc_visit_aa  {"lr": 0.2, "eps_rel": 3.0} | s0: 1e-3    - 1e-6     - fin nan@10 29.4s DIV {"jumps": 3, "undone": 0, "fast": 5} | s1: 1e-3    - 1e-6     - fin nan@10 29.8s DIV {"jumps": 3, "undone": 0, "fast": 5}
+realsim    fc_visit     {"lr": 0.1, "eps_rel": 1.0} | s0: 1e-3 34.0 1e-6     - fin 2.8e-05@100 266.0s  {} | s1: 1e-3 34.0 1e-6     - fin 2.8e-05@100 259.3s  {}
+realsim    fc_visit     {"lr": 0.4, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@9 23.1s DIV {} | s1: 1e-3    - 1e-6     - fin nan@9 24.3s DIV {}
+realsim    fc_visit_aa  {"lr": 0.4, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@9 26.1s DIV {"jumps": 2, "undone": 0, "fast": 5} | s1: 1e-3    - 1e-6     - fin nan@9 26.2s DIV {"jumps": 2, "undone": 0, "fast": 5}
+realsim    fc_visit     {"lr": 0.1, "eps_rel": 3.0} | s0: 1e-3 65.0 1e-6     - fin 2.2e-04@100 264.4s  {} | s1: 1e-3 65.0 1e-6     - fin 2.2e-04@100 261.8s  {}
+realsim    fc_visit     {"lr": 0.8, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin nan@9 23.1s DIV {} | s1: 1e-3    - 1e-6     - fin nan@9 23.8s DIV {}
+realsim    fc_visit_aa  {"lr": 0.4, "eps_rel": 3.0} | s0: 1e-3    - 1e-6     - fin nan@9 26.6s DIV {"jumps": 2, "undone": 0, "fast": 5} | s1: 1e-3    - 1e-6     - fin nan@9 26.5s DIV {"jumps": 2, "undone": 0, "fast": 5}
+realsim    fc_visit     {"lr": 0.2, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin nan@9 23.7s DIV {} | s1: 1e-3 12.0 1e-6     - fin 8.9e-05@100 260.7s  {}
+realsim    fc_visit     {"lr": 0.8, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@8 21.1s DIV {} | s1: 1e-3    - 1e-6     - fin nan@8 20.5s DIV {}
+realsim    fc_visit_aa  {"lr": 0.8, "eps_rel": 1.0} | s0: 1e-3    - 1e-6     - fin nan@8 23.6s DIV {"jumps": 1, "undone": 1, "fast": 4} | s1: 1e-3    - 1e-6     - fin nan@8 23.0s DIV {"jumps": 1, "undone": 1, "fast": 4}
+realsim    fc_visit_aa  {"lr": 0.8, "eps_rel": 0.3} | s0: 1e-3    - 1e-6     - fin nan@9 25.9s DIV {"jumps": 3, "undone": 1, "fast": 3} | s1: 1e-3    - 1e-6     - fin nan@9 26.8s DIV {"jumps": 2, "undone": 1, "fast": 3}
+phishing   fc_visit     {"lr": 1.9025, "eps_rel": 16.0} | s0: 1e-3  3.5 1e-6     - fin 1.7e-05@100 2.3s  {} | s1: 1e-3  3.5 1e-6     - fin 1.7e-05@100 2.1s  {}
+phishing   fc_visit_aa  {"lr": 1.9025, "eps_rel": 16.0} | s0: 1e-3  3.5 1e-6  33.0 fin 9.2e-07@33 0.7s  {"jumps": 16, "undone": 1, "fast": 14} | s1: 1e-3  3.5 1e-6  38.0 fin 5.9e-07@38 0.8s  {"jumps": 19, "undone": 1, "fast": 16}
+phishing   fc_visit     {"lr": 3.805, "eps_rel": 16.0} | s0: 1e-3  3.5 1e-6     - fin 6.2e-06@100 2.2s  {} | s1: 1e-3  3.5 1e-6     - fin 5.9e-06@100 2.2s  {}
+phishing   fc_visit     {"lr": 7.61, "eps_rel": 16.0} | s0: 1e-3  4.5 1e-6  10.0 fin 9.3e-07@10 0.3s  {} | s1: 1e-3  3.5 1e-6  12.0 fin 2.7e-07@12 0.3s  {}
+phishing   fc_visit_aa  {"lr": 3.805, "eps_rel": 16.0} | s0: 1e-3  3.5 1e-6  22.0 fin 6.5e-07@22 0.5s  {"jumps": 5, "undone": 0, "fast": 16} | s1: 1e-3  3.5 1e-6  22.0 fin 7.9e-07@22 0.7s  {"jumps": 6, "undone": 0, "fast": 15}
+phishing   fc_visit_aa  {"lr": 7.61, "eps_rel": 16.0} | s0: 1e-3  4.5 1e-6  10.0 fin 9.3e-07@10 0.2s  {"jumps": 0, "undone": 0, "fast": 9} | s1: 1e-3  3.5 1e-6  12.0 fin 2.7e-07@12 0.3s  {"jumps": 0, "undone": 0, "fast": 11}
+mushrooms  fc_visit     {"lr": 0.1, "eps_rel": 1.0} | s0: 1e-3  9.0 1e-6  29.0 fin 9.9e-07@29 0.6s  {} | s1: 1e-3  9.0 1e-6  29.0 fin 9.5e-07@29 0.6s  {}

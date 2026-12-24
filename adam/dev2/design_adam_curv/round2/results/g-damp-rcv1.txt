@@ -1,0 +1,11 @@
+grid on rcv1: n 20242, d 47236, K 2, b 128, sparse True, budget 30 passes, target 1e-6, seeds (0, 1), lr grid 0.005, 0.01, 0.02, 0.04, 0.08, 0.16, 0.32, 0.64, 1.28, 2.56, 5.12, 10.2, 20.5, 41
+  f1 p=1/2, no imp, damp 0.1                                 [diagt] best lr 1.28: seed 0: 6.01 + 0.00 = 6.01 (3.7 s); seed 1: 6.01 + 0.00 = 6.01 (3.7 s) | lr reaching on all seeds: 0.16 to 5.12 (6)
+  f2 damp 0.3                                                [diagt] best lr 1.28: seed 0: 6.01 + 0.00 = 6.01 (3.7 s); seed 1: 6.01 + 0.00 = 6.01 (3.7 s) | lr reaching on all seeds: 0.32 to 5.12 (5)
+  f3 damp 1                                                  [diagt] best lr 1.28: seed 0: 6.01 + 0.00 = 6.01 (3.7 s); seed 1: 5.51 + 0.00 = 5.51 (3.3 s) | lr reaching on all seeds: 0.32 to 5.12 (5)
+  f4 damp 4                                                  [diagt] best lr 2.56: seed 0: 6.01 + 0.00 = 6.01 (3.5 s); seed 1: 6.01 + 0.00 = 6.01 (3.5 s) | lr reaching on all seeds: 0.32 to 10.2 (6)
+  f5 damp 1, beta1 = 0                                       [diagt] best lr 1.28: seed 0: 5.51 + 0.00 = 5.51 (2.9 s); seed 1: 5.51 + 0.00 = 5.51 (3.0 s) | lr reaching on all seeds: 0.32 to 5.12 (5)
+  f6 damp 1, beta1 = 0.5                                     [diagt] best lr 1.28: seed 0: 5.51 + 0.00 = 5.51 (3.2 s); seed 1: 5.51 + 0.00 = 5.51 (3.2 s) | lr reaching on all seeds: 0.32 to 5.12 (5)
+  f7 damp 1, p = 1                                           [diagt] best lr 0.02: seed 0: 6.01 + 0.00 = 6.01 (3.5 s); seed 1: 6.51 + 0.00 = 6.51 (3.7 s) | lr reaching on all seeds: 0.005 to 0.08 (5)
+  f8 damp 0.3, p = 3/4                                       [diagt] best lr 0.16: seed 0: 6.51 + 0.00 = 6.51 (4.2 s); seed 1: 6.51 + 0.00 = 6.51 (4.2 s) | lr reaching on all seeds: 0.02 to 0.64 (6)
+  f9 damp 0, beta1 = 0.5                                     [diagt] best lr 1.28: seed 0: 5.51 + 0.00 = 5.51 (3.2 s); seed 1: 5.51 + 0.00 = 5.51 (3.2 s) | lr reaching on all seeds: 0.16 to 5.12 (6)
+  f10 damp 0, p = 1/4                                        [diagt] best lr 10.2: seed 0: 6.01 + 0.00 = 6.01 (3.9 s); seed 1: 6.01 + 0.00 = 6.01 (3.9 s) | lr reaching on all seeds: 2.56 to 41 (5)

@@ -1,0 +1,36 @@
+mushrooms  fc_slbfgs      {"lr": 0.1336304740915424}                                             seed 0: 1e-3     -  1e-6          -  final 1.34e+05 at 8.7 passes, 0.0335 s, diverged
+mushrooms  fc_slbfgs      {"lr": 0.003}                                                          seed 0: 1e-3     -  1e-6          -  final 3.90e-02 at 59.4 passes, 0.2164 s, complete
+mushrooms  fc_slbfgs      {"lr": 0.01}                                                           seed 0: 1e-3  39.2  1e-6          -  final 4.43e-06 at 59.4 passes, 0.2332 s, complete
+mushrooms  fc_slbfgs      {"lr": 0.03}                                                           seed 0: 1e-3  15.0  1e-6          -  final 1.76e+02 at 44.6 passes, 0.1732 s, diverged
+mushrooms  fc_slbfgs      {"lr": 0.1}                                                            seed 0: 1e-3     -  1e-6          -  final 3.07e+01 at 9.0 passes, 0.03331 s, diverged
+mushrooms  fc_slbfgs      {"lr": 0.3}                                                            seed 0: 1e-3     -  1e-6          -  final 5.53e+01 at 3.0 passes, 0.00972 s, diverged
+mushrooms  fc_slbfgs      {"lr": 1.0}                                                            seed 0: 1e-3     -  1e-6          -  final 1.50e+06 at 2.5 passes, 0.00732 s, diverged
+mushrooms  fc_slbfgs      {"lr": 0.03, "_option": "II"}                                          seed 0: 1e-3     -  1e-6          -  final 1.14e+02 at 21.0 passes, 0.08175 s, diverged
+mushrooms  fc_slbfgs      {"lr": 0.1, "_option": "II"}                                           seed 0: 1e-3     -  1e-6          -  final 1.61e+01 at 10.0 passes, 0.03675 s, diverged
+phishing   fc_slbfgs      {"lr": 0.17149835700746086}                                            seed 0: 1e-3     -  1e-6          -  final 6.83e+02 at 3.5 passes, 0.01504 s, diverged
+phishing   fc_slbfgs      {"lr": 0.003}                                                          seed 0: 1e-3     -  1e-6          -  final 7.84e-03 at 59.6 passes, 0.2345 s, complete
+phishing   fc_slbfgs      {"lr": 0.01}                                                           seed 0: 1e-3  27.1  1e-6   54.0+0.0  final 7.81e-07 at 54.0 passes, 0.2163 s, stopped: reached 1e-06
+phishing   fc_slbfgs      {"lr": 0.03}                                                           seed 0: 1e-3  12.8  1e-6   35.0+0.0  final 7.62e-07 at 35.0 passes, 0.1564 s, stopped: reached 1e-06
+phishing   fc_slbfgs      {"lr": 0.1}                                                            seed 0: 1e-3  10.0  1e-6          -  final 1.44e+01 at 18.1 passes, 0.07836 s, diverged
+phishing   fc_slbfgs      {"lr": 0.3}                                                            seed 0: 1e-3     -  1e-6          -  final 1.32e+02 at 2.5 passes, 0.007989 s, diverged
+phishing   fc_slbfgs      {"lr": 1.0}                                                            seed 0: 1e-3     -  1e-6          -  final 7.36e+04 at 2.0 passes, 0.006275 s, diverged
+phishing   fc_slbfgs      {"lr": 0.03, "_option": "II"}                                          seed 0: 1e-3  18.1  1e-6   42.0+0.0  final 8.78e-07 at 42.0 passes, 0.1637 s, stopped: reached 1e-06
+phishing   fc_slbfgs      {"lr": 0.1, "_option": "II"}                                           seed 0: 1e-3  14.0  1e-6          -  final 4.21e+02 at 22.0 passes, 0.08532 s, diverged
+rcv1       fc_slbfgs      {"lr": 1.0}                                                            seed 0: 1e-3     -  1e-6          -  final 5.47e+02 at 2.0 passes, 0.1518 s, diverged
+rcv1       fc_slbfgs      {"lr": 0.003}                                                          seed 0: 1e-3  35.0  1e-6   59.8+0.0  final 7.82e-07 at 59.8 passes, 8.779 s, complete
+rcv1       fc_slbfgs      {"lr": 0.01}                                                           seed 0: 1e-3  14.0  1e-6   23.0+0.0  final 3.74e-07 at 23.0 passes, 5.815 s, stopped: reached 1e-06
+rcv1       fc_slbfgs      {"lr": 0.03}                                                           seed 0: 1e-3  10.0  1e-6   20.9+0.0  final 9.84e-07 at 20.9 passes, 5.241 s, stopped: reached 1e-06
+rcv1       fc_slbfgs      {"lr": 0.1}                                                            seed 0: 1e-3  18.0  1e-6          -  final 8.53e-05 at 59.8 passes, 9.342 s, complete
+rcv1       fc_slbfgs      {"lr": 0.3}                                                            seed 0: 1e-3     -  1e-6          -  final 1.16e+01 at 13.1 passes, 3.09 s, diverged
+rcv1       fc_slbfgs      {"lr": 1.0}                                                            seed 0: 1e-3     -  1e-6          -  final 5.47e+02 at 2.0 passes, 0.1486 s, diverged
+rcv1       fc_slbfgs      {"lr": 0.03, "_option": "II"}                                          seed 0: 1e-3  11.0  1e-6   26.0+0.0  final 3.15e-07 at 26.0 passes, 6.087 s, stopped: reached 1e-06
+rcv1       fc_slbfgs      {"lr": 0.1, "_option": "II"}                                           seed 0: 1e-3  15.0  1e-6   33.0+0.0  final 7.11e-07 at 33.0 passes, 5.436 s, stopped: reached 1e-06
+ijcnn1     fc_slbfgs      {"lr": 0.30151107042208464}                                            seed 0: 1e-3     -  1e-6          -  final 7.11e+01 at 1.5 passes, 0.01944 s, diverged
+ijcnn1     fc_slbfgs      {"lr": 0.003}                                                          seed 0: 1e-3  17.0  1e-6   27.0+0.0  final 3.86e-07 at 27.0 passes, 0.5914 s, stopped: reached 1e-06
+ijcnn1     fc_slbfgs      {"lr": 0.01}                                                           seed 0: 1e-3   6.5  1e-6   11.0+0.0  final 5.85e-07 at 11.0 passes, 0.2438 s, stopped: reached 1e-06
+ijcnn1     fc_slbfgs      {"lr": 0.03}                                                           seed 0: 1e-3   6.0  1e-6   13.0+0.0  final 9.03e-07 at 13.0 passes, 0.2748 s, stopped: reached 1e-06
+ijcnn1     fc_slbfgs      {"lr": 0.1}                                                            seed 0: 1e-3   5.5  1e-6   14.0+0.0  final 1.22e-07 at 14.0 passes, 0.3123 s, stopped: reached 1e-06
+ijcnn1     fc_slbfgs      {"lr": 0.3}                                                            seed 0: 1e-3     -  1e-6          -  final 8.08e+01 at 1.5 passes, 0.01634 s, diverged
+ijcnn1     fc_slbfgs      {"lr": 1.0}                                                            seed 0: 1e-3     -  1e-6          -  final 1.30e+05 at 1.5 passes, 0.01804 s, diverged
+ijcnn1     fc_slbfgs      {"lr": 0.03, "_option": "II"}                                          seed 0: 1e-3   6.0  1e-6   14.0+0.0  final 5.22e-08 at 14.0 passes, 0.3057 s, stopped: reached 1e-06
+ijcnn1     fc_slbfgs      {"lr": 0.1, "_option": "II"}                                           seed 0: 1e-3   5.5  1e-6   14.0+0.0  final 9.43e-07 at 14.0 passes, 0.3086 s, stopped: reached 1e-06

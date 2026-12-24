@@ -36,7 +36,7 @@ def one(job):
     except Exception as e:  # noqa
         return (d, mname, tag, cfg, seed, "error " + repr(e)[:200])
     rec.finish()
-    hit = next((p for p in rec.points if p[2] <= 1e-6), None)
+    hit = next((p for p in rec.points if p[2] <= stop), None)   # first checkpoint at or below the stop gap
     if hit:
         s = "%.2f (%.1f+%.2f) %.1fs" % (hit[0] + hit[3], hit[0], hit[3], hit[1])
     else:

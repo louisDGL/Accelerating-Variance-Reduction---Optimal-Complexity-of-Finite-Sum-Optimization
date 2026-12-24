@@ -106,6 +106,14 @@ def groups(K):
         add("1_norm_b0_w", {"_exponent": 1.0, "_form": "norm", "_beta1": 0.0}, radw)
         add("p_norm_w", {"_exponent": "psi", "_form": "norm"}, radw)
     # ---- fifth batch: the candidate form (shape kron2, exponent psi, form polar_sig) for four values of beta1
+    # ---- sixth batch (with --method pol_mf3_psig): the merged engine of merge_free with the step forms
+    add("m3k", {}, radw)
+    add("m3b9", {"_beta1": 0.9}, radw)
+    add("m3norm", {"_form": "norm"}, radw)
+    add("m3clip", {"_form": "clip", "_beta1": 0.9}, lin + lo)       # = mf_merge3 on the same seeds
+    add("m3fl2", {"_floor_gain": 0.02}, radw)                       # seventh batch: the linear floor of the length
+    add("m3fl5", {"_floor_gain": 0.05}, radw)
+    add("m3fl2b9", {"_floor_gain": 0.02, "_beta1": 0.9}, radw)
     mn = [{"lr": x, "q": y} for x in (0.04, 0.16, 0.64) for y in (0.5, 0.7, 0.85)]
     add("mn_h", {"_shape": "kron2", "_exponent": 0.5, "_form": "polar_sig", "_beta1": 0.9}, mn)
     add("mn_p", {"_shape": "kron2", "_exponent": "psi", "_form": "polar_sig", "_beta1": 0.9}, mn)
@@ -127,7 +135,10 @@ G = {}
 def work(task):
     name, cfg, seed = task
     prob = G["prob"]
-    mod = types.SimpleNamespace(SPEC={"name": "abl"}, run=lambda pr, c, s, rec: _pol_curv.run_curv(pr, c, s, rec, BASE))
+    if G.get("method"):                               # a method file of the copy, with cfg overrides ("_key")
+        mod = runmod.load_method(G["method"])
+    else:
+        mod = types.SimpleNamespace(SPEC={"name": "abl"}, run=lambda pr, c, s, rec: _pol_curv.run_curv(pr, c, s, rec, BASE))
     r = runmod.execute(prob, mod, cfg, seed, budget=G["budget"], stop_gap=G["stop"], stall=True)
     hit = None
     for p in r["points"]:
@@ -147,11 +158,12 @@ def main():
     ap.add_argument("--budget", type=float, default=40.0)
     ap.add_argument("--seeds", default="0,1")
     ap.add_argument("--tag", default="")
+    ap.add_argument("--method", default="")                  # run this method file instead of the engine with BASE
     ap.add_argument("--stop", type=float, default=1e-6)      # the target gap (the runs stop there; "hit" is at it)
     a = ap.parse_args()
     prob = core.load_problem(a.dataset, "main", "scaled")
     prob.b = 128
-    G["prob"], G["budget"], G["stop"] = prob, a.budget, a.stop
+    G["prob"], G["budget"], G["stop"], G["method"] = prob, a.budget, a.stop, a.method
     gr = groups(prob.K)
     table = {"main": MAIN2 if prob.K == 2 else MAINK, "sup": SUP2 if prob.K == 2 else SUPK,
              "lo": LO2 if prob.K == 2 else LOK, "b5": "f_b0,f_b5,f_b7,f_b9",

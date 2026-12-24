@@ -124,20 +124,71 @@ LAWS2 = {
     },
 }
 
+# round 3: the heavy-tailed datasets (w8a, sensorless, shuttle), finer multipliers, seeds 0 to 7
+LAWS3 = {
+    "curv": {
+        "base(strat)": {},
+        "mix-curv-psi-visit": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="visit"),
+        "mix-curv-psi-fl.03": L(law="mix", score="curv", share=0.5, share_rule="psi", floor=0.03),
+        "mix-curv-psi-fl.03-visit": L(law="mix", score="curv", share=0.5, share_rule="psi", floor=0.03,
+                                      weights="visit"),
+        "mix-curv-.625": L(law="mix", score="curv", share=0.625, share_rule="fixed"),
+        "mix-curv-.75": L(law="mix", score="curv", share=0.75, share_rule="fixed"),
+        "mix-curv-.75-visit": L(law="mix", score="curv", share=0.75, share_rule="fixed", weights="visit"),
+        "lev8": dict(L(law="mix", score="curv", share=0.5, share_rule="psi"), _law_rank=8, **LEV),
+        "levK": dict(L(law="mix", score="curv", share=0.5, share_rule="psi"), _law_rank="K", **LEV),
+        "lev20": dict(L(law="mix", score="curv", share=0.5, share_rule="psi"), _law_rank=20, **LEV),
+        "levK-visit": dict(L(law="mix", score="curv", share=0.5, share_rule="psi", weights="visit"), _law_rank="K",
+                           **LEV),
+    },
+    "tas": {},
+}
+# round 4: the diagonal design at the configuration that the registered tuning selects for smp_visit_mix (--base)
+V = dict(share=0.5, share_rule="psi", weights="visit")
+LAWS4 = {
+    "curv": {
+        "base(strat)": {},
+        "mix-curv-psi-visit": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="visit"),
+        "cap1": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=1.0),
+        "cap2": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=2.0),
+        "cap4": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=4.0),
+        "cap8": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=8.0),
+        "cap2-fl.03": L(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=2.0, floor=0.03),
+        "cap2-pmax": L(law="mix", score="curv", share=0.5, share_rule="psimax", share_min=0.25, weights="cap",
+                       wmax=2.0),
+    },
+    "tas": {
+        "mix-curv-psi-visit": T(law="mix", score="curv", **V),                       # smp_visit_mix
+        "cap1": T(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=1.0),
+        "cap2": T(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=2.0),
+        "cap4": T(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=4.0),
+        "cap8": T(law="mix", score="curv", share=0.5, share_rule="psi", weights="cap", wmax=8.0),
+        "rrw": T(law="rrw"),                                                         # adam_visit
+        "mix-curv-psi": T(law="mix", score="curv", share=0.5, share_rule="psi"),     # exactly unbiased weights
+        "mix-curv-psi-refresh": T(law="mix", score="curv", share=0.5, share_rule="psi", weights="refresh"),
+        "mix-resid-psi-visit": T(law="mix", score="resid", **V),
+        "mix-norm-psi-visit": T(law="mix", score="norm", **V),
+        "mix-curv-psi-visit-fl.03": T(law="mix", score="curv", floor=0.03, **V),
+        "mix-curv-psi-visit-fl.3": T(law="mix", score="curv", floor=0.3, **V),
+        "mix-curv-1psi-visit": T(law="mix", score="curv", share=1.0, share_rule="psi", weights="visit"),
+        "mix-curv-.25psi-visit": T(law="mix", score="curv", share=0.25, share_rule="psi", weights="visit"),
+    },
+}
+
 G = {}
 
 
 def make_mod(engine):
     if engine == "curv":
         import adam_curv_psi
-        import _smp_curv
+        import _smp_curv_v2 as _smp_curv
         fixed = dict(adam_curv_psi.FIXED)
 
         def runm(prob, cfg, seed, rec):
             return _smp_curv.run_curv(prob, cfg, seed, rec, fixed)
     else:
         import adam_visit
-        import _smp_tas
+        import _smp_tas_v2 as _smp_tas
         fixed = dict(adam_visit.FIXED, law=None)
 
         def runm(prob, cfg, seed, rec):
@@ -153,7 +204,7 @@ def work(task):
     for p in r["points"]:
         if p[0] > core.BUDGET + 1e-9:
             break
-        if p[2] <= 1e-6:
+        if isinstance(p[2], float) and p[2] <= 1e-6:      # a diverged run stores its gap as a string
             fig = p[0] + p[3]
             ip = harness.interpolated_passes(r["points"], 1e-6)       # log-linear crossing, finer than a checkpoint
             fin = (ip if ip is not None else p[0]) + p[3]
@@ -173,12 +224,13 @@ def main():
     ap.add_argument("--mults", default="0.5,1,2")
     ap.add_argument("--laws", default="")
     ap.add_argument("--round", type=int, default=1)
+    ap.add_argument("--base", default="")        # "lr" or "lr,eps_rel": replaces the entry of the table LR
     ap.add_argument("--lam", default="main")
     ap.add_argument("--extra", default="")       # python dict literal of further overrides applied to every line
     a = ap.parse_args()
     seeds = [int(s) for s in a.seeds.split(",")]
     mults = [float(s) for s in a.mults.split(",")]
-    laws = (LAWS if a.round == 1 else LAWS2)[a.engine]
+    laws = {1: LAWS, 2: LAWS2, 3: LAWS3, 4: LAWS4}[a.round][a.engine]
     if a.laws:
         laws = {k: laws[k] for k in a.laws.split(",")}
     extra = eval(a.extra) if a.extra else {}
@@ -186,6 +238,9 @@ def main():
     prob.b = 128
     G["prob"], G["mod"] = prob, make_mod(a.engine)
     base = LR[a.engine][a.dataset]
+    if a.base:
+        bv = [float(x) for x in a.base.split(",")]
+        base = bv[0] if a.engine == "curv" else tuple(bv)
     tasks = []
     for name, ov in laws.items():
         for mu in mults:

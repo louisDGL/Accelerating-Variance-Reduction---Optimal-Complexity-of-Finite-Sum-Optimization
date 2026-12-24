@@ -1,0 +1,17 @@
+# s25: sanity of mf_merge5 (= mf_dev7 with its own docstring): default rule and one tuned value
+mushrooms mf_merge5 0 1e-6 default
+mushrooms mf_dev7 0 1e-6 default
+sensorless mf_merge5 0 1e-6 {"lr": 0.21810154653305155}
+w8a mf_merge5 0 1e-6 {"lr": 0.07711054127039704}
+rcv1 mf_merge5 0 1e-6 default
+mnist mf_merge5 0 1e-6 default
+protein mf_merge5 0 1e-6 default
+codrna mf_merge5 0 1e-6 default
+shuttle mf_merge5 0 1e-6 default
+sensorless mf_merge5 0 1e-6 default
+w8a mf_merge5 0 1e-6 default
+connect4 mf_merge5 0 1e-6 default
+phishing mf_merge5 0 1e-6 default
+seismic mf_merge5 0 1e-6 default
+ijcnn1 mf_merge5 0 1e-6 default
+realsim mf_merge5 0 1e-6 default

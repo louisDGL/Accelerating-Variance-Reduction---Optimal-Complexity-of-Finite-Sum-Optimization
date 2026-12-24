@@ -18,12 +18,13 @@ ARGS = sys.argv[1:]
 PASSES = float(ARGS[ARGS.index("--passes") + 1]) if "--passes" in ARGS else 40.0
 SEEDS = [int(s) for s in (ARGS[ARGS.index("--seeds") + 1] if "--seeds" in ARGS else "0,1").split(",")]
 STOP = float(ARGS[ARGS.index("--stop") + 1]) if "--stop" in ARGS else 1e-6
+LAM = ARGS[ARGS.index("--lam") + 1] if "--lam" in ARGS else "main"
 
 
 def work(job):
     ds, method, cfg, seed, tag = job
     try:
-        prob = core.load_problem(ds)
+        prob = core.load_problem(ds, lam=LAM)
         prob.b = 128
         mod = R.load_method(method)
         r = R.execute(prob, mod, cfg, seed, budget=PASSES, stop_gap=STOP)

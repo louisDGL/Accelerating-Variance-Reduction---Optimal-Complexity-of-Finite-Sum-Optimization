@@ -1,0 +1,8 @@
+== seismic_m3: 260 runs
+  m3norm           passes+matrix       4.56  matrix  0.304    0.823 s  seeds 2  {"_form": "norm", "lr": 0.16, "q": 0.3}
+  m3fl2            passes+matrix      4.823  matrix  0.312    0.841 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.16, "q": 0.3}
+  m3k              passes+matrix      4.823  matrix  0.312     1.09 s  seeds 2  {"lr": 0.16, "q": 0.3}
+  m3fl5            passes+matrix      4.824  matrix  0.313    0.892 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.16, "q": 0.3}
+  m3clip           passes+matrix       5.07  matrix  0.314    0.818 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 0.125}
+  m3b9             passes+matrix      5.308  matrix  0.307     1.16 s  seeds 2  {"_beta1": 0.9, "lr": 0.16, "q": 0.3}
+  m3fl2b9          passes+matrix      5.308  matrix  0.307    0.989 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.16, "q": 0.3}

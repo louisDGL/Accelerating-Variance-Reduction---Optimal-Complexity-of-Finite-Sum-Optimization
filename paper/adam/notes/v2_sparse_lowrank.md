@@ -316,3 +316,59 @@ norm of the corresponding row of that antisymmetric part in the Ritz basis. rcv1
 34 / 40 / 49 / 54); `agate = 3` with the guard 69 / 99 / 84 / 90; `agate = 1` without the guard 41 / 70 / - / 85.
 It makes the windows of 5 and 20 pairs reach (41 / 53 / 57 / 52 and 60 / 71 / 74 / 89, where they failed) but is
 worse than the reference at 10 pairs, and `kappa = 0.03` still fails. Not kept.
+
+### 5.7 Where the boost does not help: the hard dense datasets but one, and news20 - numerical
+
+Hard dense datasets at `lam = 1/n` (seeds 0 / 1, grid lr in {0.2, 0.8, 3.2} x `eps_rel` in {1, 16}, command
+`bash work/hard.sh`, output `outputs/x12_hard_dense.out`; adam_visit fails on all four by the evaluator, 0/10):
+- protein: adam_visit reaches in none of the six configurations (best final gap 1.9e-5); with the boost four of
+  six reach: 34 / 34 at (3.2, 16), 46 / 44 at (0.8, 1), 54 / 61 at (0.2, 1), - / 74 at (0.8, 16). The target there is
+  32.75, so this is "reaches", not "better" (the matrix methods of the round need 9 to 13).
+- shuttle, w8a, sensorless: no configuration of the grid reaches, with or without the boost (the evaluator's tuning
+  of `sl_adam_ritz` does find a configuration that reaches on w8a: Section 6).
+
+news20 at `lam = 1/n`, one run each, seed 0, 45 passes (`outputs/x11_news20_single_runs.out`; about 25 s per pass):
+adam_visit at (0.025, 1): gap 3.7e-2 at 8 passes, 5.5e-3 at 30, 3.9e-3 at 45; with the boost, same configuration:
+2.2e-2 at 8, 5.7e-3 at 30, 3.4e-3 at 45; with the boost at lr 0.05 and 0.1: plateaus at 1.2e-2 and 3.3e-2. The boost
+is ahead during the first ten passes and level afterwards: the plateau of adam_visit on news20 is not a
+conditioning effect (the agent design_adam_sparse attributes it to the bias left by the visit weights), and the
+boost does not touch it. Nothing reaches 1e-3 in 45 passes. One seed: no claim.
+
+## 6. Ten-seed figures of the registered procedure
+
+### 6.1 The evaluator's figures at `lam = 1/n` (the ones that count; read at 23:31)
+
+Command: `(cd <the evaluator's copy> && python3 adam/tools/dev_score.py --methods sl_adam_ritz,sl_adam_nys,adam_visit)`.
+Ten-seed medians of passes + matrix passes to 1e-6 (no method here has a matrix pass), `[min, max]`, seeds reaching;
+targets as lowered by the published methods added during the evening. "-": cell not run yet at that time.
+
+| dataset | target | adam_visit (strict) | `sl_adam_nys` (strict) | `sl_adam_ritz` (broad) |
+|---|---|---|---|---|
+| mushrooms | 13.18 | 17.5 [17, 18] 8/10 | 19.55 [19.01, 48] | 16 [16, 17] 10/10 |
+| phishing | 12.54 | 12 [7.5, 20] yes | 12.51 [7.51, 26.01] yes | 12.5 [9, 13] yes |
+| codrna | 4.501 | 4.501 (tie) | 4.002 [3.5, 4.5] yes | 4.501 (tie) |
+| shuttle | 74.61 | fails 0/10 | fails 0/10 | fails 0/10 |
+| ijcnn1 | 5.502 | 4 yes | 4.502 yes | 4 yes |
+| protein | 32.75 | fails 0/10 | fails 0/10 | - |
+| w8a | 20.68 | fails 0/10 | fails 0/10 | **49 [44, 59] 10/10** (reaches, not better) |
+| seismic | 10 | 5 yes | 5.001 yes | 4.5 yes |
+| connect4 | 7.085 | 5.5 yes | 5.501 yes | 5 yes |
+| sensorless | none reaches | fails 0/10 | fails 0/10 | fails 0/10 |
+| rcv1 | 9.003 | 6.506 yes | **7.003** [7.003, 7.003] yes | 6.506 yes |
+| realsim | 8 | 5.501 yes | **6.001** [6.001, 6.001] yes | 5.501 yes |
+| mnist | 14 | 12.5 yes | - | - |
+| count (better / run) | | 7 / 13 | 7 / 12 | 6 / 11 |
+
+At 1e-9 (same command): `sl_adam_ritz` reaches with 10 seeds of 10 on phishing (24; adam_visit 0/10; target 15.84),
+seismic (15.5, below the target 16; adam_visit 1/10) and connect4 (79; adam_visit 0/10; target 8.9), and is level
+with adam_visit on rcv1 (10) and better on realsim (10 against 11). Loop seconds to 1e-6 (medians printed by the
+same command, the evaluator's nodes): rcv1 adam_visit 4.4 s, `sl_adam_nys` 14.0 s, `sl_adam_ritz` 9.0 s (stored
+`sketchysaga_nys`: 6.5 s); realsim 7.1 s, 13.8 s, 8.8 s (stored `sketchysaga_nys`: 12.0 s).
+
+**Reading.** (1) The sketch of Section 3 costs exactly what Section 3.1 predicted on the sparse datasets: plus half
+a pass on rcv1 and on realsim, and two to three times the seconds; it changes no failure into a success. Its one
+counted gain over adam_visit, codrna (4.0 against a tie at 4.5), is within the spread of the seeds ([3.5, 4.5]) and
+I do not attribute it to the low-rank part. (2) The boost of Section 5 is neutral on the short runs (rcv1, realsim,
+ijcnn1, codrna), makes mushrooms reach with ten seeds (16 against 17.5 with eight; the target moved to 13.18 during
+the evening, so neither is better), reaches on w8a where adam_visit fails, and extends three datasets to 1e-9. Its
+count at 1e-6 is that of adam_visit minus mnist and protein, which were not yet run.

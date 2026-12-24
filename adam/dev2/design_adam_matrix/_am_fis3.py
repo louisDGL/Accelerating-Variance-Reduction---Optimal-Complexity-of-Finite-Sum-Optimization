@@ -520,6 +520,8 @@ def run_amat(prob, cfg, seed, rec, opts):
                     else:
                         Pm = prob.probabilities(cur, idx)
                         wk = 2.0 * Pm * (1.0 - Pm)
+                        if coef is not None:            # batch with importance draws: the weights of its rows
+                            wk *= coef[:, None]
                         for k in range(K):
                             Ak[k] += (1 - b2) * (prob.weighted_gram(idx, wk[:, k]) / nb)
                     nref += 1
@@ -542,6 +544,8 @@ def run_amat(prob, cfg, seed, rec, opts):
                         draws = np.minimum(np.searchsorted(cum, rng.random(nb) * cum[-1], side="right"), n - 1)
                         A += (1 - b2) * ((cum[-1] / n) * prob.weighted_gram(draws) / nb)
                     else:
+                        if coef is not None:            # batch with importance draws: the weights of its rows
+                            wgt = wgt * coef
                         A += (1 - b2) * (prob.weighted_gram(idx, wgt) / nb)
                     nref += 1
                     if taylor and K > 2:                # class factor of the correction: mean C_i / mean weight
@@ -652,7 +656,8 @@ BASE = {"est": "lazy", "order": "rr", "shape": "kron", "stat": "fisher", "expo":
         "win_rows": 10.0, "beta2_min": 0.5, "bias": True, "sched": "two", "lr1": 1.0, "t0_updates": 8.0, "T0": 0.0,
         "gauge": True, "growth": 1.2, "cap_passes": 0.5, "lag": 1.0, "short": True, "init_rows": 10, "tau": 1.0,
         "cls": "blocks", "beta2s": 0.9, "snr": True, "permw": True, "taylor": False, "tabw": True, "fast": True,
-        "restart": 0.2, "share": 0.1, "imp_share": 0.5, "full_max": 1024, "dfloor": 0.5}
+        "restart": 0.2, "share": 0.1, "imp_share": 0.5, "full_max": 1024, "vlaw": True}
+BASE["est"] = "zero"
 
 
 def RUN(prob, cfg, seed, rec):

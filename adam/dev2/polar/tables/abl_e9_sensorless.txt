@@ -1,0 +1,2 @@
+== sensorless_e9: 40 runs
+  f_b9             passes+matrix       56.4  matrix    1.9     7.26 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.85}

@@ -91,8 +91,9 @@ Published side. For each dataset the published methods rerun are the three with 
 `sketchysaga_ssn`, `cov_saga`, `cov_saga_box2`; sensorless none (no published method reaches on the reporting
 seeds; none was rerun, which favours the candidates there). The fresh-seed target of a dataset is the smallest
 figure among these rerun methods: an upper bound of the target that a rerun of all 45 published methods would give
-(this favours the candidates; the fourth published method is at least 14 % above the third on every dataset but
-codrna, mnist and connect4).
+(this favours the candidates; on the reporting seeds the best published method that was NOT rerun is at least 19 %
+above the target on every dataset, the closest being protein, 39.1 against 32.75, so a change of holder is
+unlikely: heuristic).
 
 Figure of a run: candidates and added baselines passes + matrix passes, roster methods passes alone (A4.3, A5.3,
 A6.2). A cell reaches when at least 60 % of its seeds reach (12 of 20; 6 of 10); the median counts a failed seed as

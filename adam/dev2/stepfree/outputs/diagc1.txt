@@ -1,0 +1,73 @@
+# engine of adam_curv_psi; seeds 0, 1; budget 40; passes + matrix passes to 1e-6 per seed; 'tuned' = lr selected by the evaluator's tuning of adam_curv_psi (tracker on, charged), 'default' = 0.03 * 2^psi (no tracker), 'law' = eta = c / lam_t
+mushrooms  tuned    None   passes+matrix 10.0/10.0    gap 1.1e-07/8.8e-07 | lam_t first 0.743, second half median 0.584 (nr 0.908); lr*lam_t 0.36; psi 0.71
+mushrooms  default  None   passes+matrix 30.2/31.4    gap 9.7e-07/9.0e-07
+mushrooms  law      0.03   passes+matrix 39.3/-       gap 9.3e-07/1.0e-06
+mushrooms  law      0.06   passes+matrix 29.9/19.3    gap 7.6e-07/9.2e-07
+mushrooms  law      0.12   passes+matrix 17.0/15.7    gap 5.9e-07/2.7e-07
+mushrooms  law      0.25   passes+matrix 8.8/26.4     gap 8.6e-07/1.2e-07
+mushrooms  law      0.5    passes+matrix 17.0/32.1    gap 2.3e-07/1.9e-08
+mushrooms  law      1.0    passes+matrix 25.2/19.2    gap 4.4e-07/7.8e-07
+mushrooms  law      2.0    passes+matrix -/-          gap 7.4e-02/8.3e-03
+phishing   tuned    None   passes+matrix 7.9/7.3      gap 4.5e-07/6.4e-07 | lam_t first 0.997, second half median 0.947 (nr 1.51); lr*lam_t 0.0868; psi 0.10
+phishing   default  None   passes+matrix 10.8/9.1     gap 2.0e-07/6.5e-07
+phishing   law      0.03   passes+matrix 9.0/7.9      gap 2.7e-07/6.2e-07
+phishing   law      0.06   passes+matrix 7.9/9.0      gap 4.6e-07/9.8e-08
+phishing   law      0.12   passes+matrix 10.7/18.8    gap 9.9e-07/2.5e-07
+phishing   law      0.25   passes+matrix -/-          gap 1.4e+00/1.0e+00
+phishing   law      0.5    passes+matrix -/-          gap 1.6e+00/1.8e+00
+phishing   law      1.0    passes+matrix -/-          gap 1.3e+00/1.7e+00
+phishing   law      2.0    passes+matrix -/-          gap 1.3e+00/1.3e+00
+codrna     tuned    None   passes+matrix 2.7/2.7      gap 1.8e-07/5.2e-08 | lam_t first 0.763, second half median 0.871 (nr 0.933); lr*lam_t 0.04; psi 0.02
+codrna     default  None   passes+matrix 2.7/2.7      gap 1.6e-07/8.1e-08
+codrna     law      0.03   passes+matrix 2.7/2.7      gap 7.1e-07/9.5e-08
+codrna     law      0.06   passes+matrix 2.7/2.7      gap 8.3e-08/1.1e-07
+codrna     law      0.12   passes+matrix 4.3/4.3      gap 9.1e-07/1.0e-07
+codrna     law      0.25   passes+matrix -/-          gap 7.1e-01/4.5e-03
+codrna     law      0.5    passes+matrix -/-          gap 2.5e+00/1.2e+01
+codrna     law      1.0    passes+matrix -/-          gap 7.9e-01/9.0e-01
+codrna     law      2.0    passes+matrix -/-          gap 1.4e+00/2.9e+00
+ijcnn1     tuned    None   passes+matrix 3.3/3.3      gap 1.3e-07/1.1e-07 | lam_t first 1.24, second half median 0.834 (nr 1.07); lr*lam_t 0.0455; psi 0.26
+ijcnn1     default  None   passes+matrix 3.3/3.3      gap 1.0e-07/3.7e-08
+ijcnn1     law      0.03   passes+matrix 3.3/3.3      gap 8.6e-08/4.4e-08
+ijcnn1     law      0.06   passes+matrix 3.3/3.3      gap 2.1e-07/1.8e-07
+ijcnn1     law      0.12   passes+matrix 3.3/3.3      gap 6.6e-07/4.2e-07
+ijcnn1     law      0.25   passes+matrix 4.3/4.3      gap 3.5e-07/4.0e-07
+ijcnn1     law      0.5    passes+matrix 6.4/7.4      gap 8.5e-07/4.2e-07
+ijcnn1     law      1.0    passes+matrix -/-          gap 6.3e-01/3.9e-01
+ijcnn1     law      2.0    passes+matrix -/-          gap 1.2e+00/9.3e-01
+seismic    tuned    None   passes+matrix 6.1/5.6      gap 1.3e-07/9.0e-07 | lam_t first 1.37, second half median 0.956 (nr 1.07); lr*lam_t 0.104; psi 0.65
+seismic    default  None   passes+matrix 7.2/6.7      gap 1.9e-07/8.0e-07
+seismic    law      0.03   passes+matrix 8.3/8.3      gap 5.1e-07/3.8e-07
+seismic    law      0.06   passes+matrix 6.1/6.1      gap 5.6e-07/2.4e-07
+seismic    law      0.12   passes+matrix 6.1/6.1      gap 1.7e-07/2.3e-07
+seismic    law      0.25   passes+matrix 7.2/7.7      gap 8.9e-07/3.9e-07
+seismic    law      0.5    passes+matrix -/-          gap 1.9e-01/2.2e-01
+seismic    law      1.0    passes+matrix -/-          gap 2.0e-01/1.9e-01
+seismic    law      2.0    passes+matrix -/-          gap 1.8e-01/2.0e-01
+connect4   tuned    None   passes+matrix 4.6/4.6      gap 2.4e-07/4.3e-07 | lam_t first 5.39, second half median 1.19 (nr 2.74); lr*lam_t 0.0272; psi 0.59
+connect4   default  None   passes+matrix 4.6/4.6      gap 2.2e-07/2.4e-07
+connect4   law      0.03   passes+matrix 4.6/4.6      gap 4.2e-07/3.8e-07
+connect4   law      0.06   passes+matrix 4.6/4.6      gap 3.5e-07/5.5e-07
+connect4   law      0.12   passes+matrix 5.1/5.7      gap 9.9e-07/2.8e-07
+connect4   law      0.25   passes+matrix 6.8/6.8      gap 2.9e-07/6.8e-07
+connect4   law      0.5    passes+matrix -/-          gap 2.9e-01/4.1e-01
+connect4   law      1.0    passes+matrix -/-          gap 1.1e-01/3.2e-01
+connect4   law      2.0    passes+matrix -/-          gap 3.5e-01/3.1e-01
+shuttle    tuned    None   passes+matrix 14.1/10.2    gap 9.2e-07/3.0e-07 | lam_t first 0.563, second half median 62.9 (nr 64.9); lr*lam_t 77.6; psi 0.94
+shuttle    default  None   passes+matrix 56.8/56.8    gap 8.2e-07/7.6e-07
+shuttle    law      0.03   passes+matrix -/-          gap 5.0e-03/4.3e-03
+shuttle    law      0.06   passes+matrix -/-          gap 2.9e-03/2.7e-03
+shuttle    law      0.12   passes+matrix -/-          gap 1.6e-03/1.5e-03
+shuttle    law      0.25   passes+matrix -/-          gap 7.7e-04/6.8e-04
+shuttle    law      0.5    passes+matrix -/-          gap 2.4e-04/2.5e-04
+shuttle    law      1.0    passes+matrix -/-          gap 1.7e-05/3.5e-05
+shuttle    law      2.0    passes+matrix 59.2/-       gap 9.5e-07/1.4e-06
+protein    tuned    None   passes+matrix 13.0/13.0    gap 8.6e-07/7.7e-07 | lam_t first 10.4, second half median 0.99 (nr 2.27); lr*lam_t 0.016; psi 0.12
+protein    default  None   passes+matrix 24.1/36.4    gap 7.4e-07/3.0e-07
+protein    law      0.03   passes+matrix 23.9/19.0    gap 2.4e-07/4.2e-07
+protein    law      0.06   passes+matrix -/-          gap 1.7e+01/1.2e+01
+protein    law      0.12   passes+matrix -/-          gap 1.7e+01/1.6e+01
+protein    law      0.25   passes+matrix -/-          gap 1.5e+01/1.1e+01
+protein    law      0.5    passes+matrix -/-          gap 1.4e+01/1.5e+01
+protein    law      1.0    passes+matrix -/-          gap 1.2e+01/1.1e+01
+protein    law      2.0    passes+matrix -/-          gap 1.2e+01/1.2e+01

@@ -1,0 +1,7 @@
+== w8a_m3: 220 runs
+  m3fl2            passes+matrix      10.59  matrix   1.09     3.69 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.16, "q": 0.5}
+  m3k              passes+matrix      11.65  matrix   1.15     4.73 s  seeds 2  {"lr": 0.04, "q": 0.7}
+  m3fl5            passes+matrix      12.71  matrix   1.21     4.41 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.04, "q": 0.7}
+  m3b9             passes+matrix      14.33  matrix   1.33     4.95 s  seeds 2  {"_beta1": 0.9, "lr": 0.04, "q": 0.7}
+  m3fl2b9          passes+matrix      15.41  matrix   1.41     5.16 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.04, "q": 0.7}
+  m3clip           passes+matrix      17.58  matrix   1.58     5.22 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 0.06}

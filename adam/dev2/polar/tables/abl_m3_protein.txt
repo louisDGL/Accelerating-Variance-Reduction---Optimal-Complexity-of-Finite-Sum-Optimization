@@ -1,0 +1,8 @@
+== protein_m3: 260 runs
+  m3k              passes+matrix      10.84  matrix   2.69     2.67 s  seeds 2  {"lr": 0.16, "q": 0.3}
+  m3norm           passes+matrix      11.84  matrix   2.84     2.32 s  seeds 2  {"_form": "norm", "lr": 0.16, "q": 0.3}
+  m3fl2            passes+matrix      13.23  matrix   3.13     3.24 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.16, "q": 0.3}
+  m3fl2b9          passes+matrix      13.76  matrix   3.21     3.41 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.01, "q": 0.3}
+  m3clip           passes+matrix      13.76  matrix   3.21     2.73 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 0.015}
+  m3b9             passes+matrix      15.62  matrix   3.58     3.57 s  seeds 2  {"_beta1": 0.9, "lr": 0.04, "q": 0.5}
+  m3fl5            FAILS, gap     1.597e-05  matrix      0     8.25 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.0025, "q": 0.3}

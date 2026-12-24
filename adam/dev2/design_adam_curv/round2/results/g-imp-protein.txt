@@ -1,0 +1,7 @@
+grid on protein: n 17766, d 356, K 3, b 128, sparse False, budget 40 passes, target 1e-6, seeds (0, 1), lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  g1 p=3/4, importance part only if psi >= 1/2               [kron] best lr 0.0424: seed 0: 10.13 + 3.13 = 13.26 (2.7 s); seed 1: 9.00 + 2.83 = 11.83 (2.4 s) | lr reaching on all seeds: 0.0106 to 0.17 (5)
+  g2 p=3/4, importance part by the old rule                  [kron] best lr 0.0212: seed 0: 15.00 + 4.17 = 19.17 (4.0 s); seed 1: 16.00 + 4.46 = 20.46 (4.3 s) | lr reaching on all seeds: 0.0106 to 0.0424 (3)
+  g3 p=1, imp only if psi >= 1/2                             [kron] best lr 0.0212: seed 0: 8.00 + 2.54 = 10.54 (2.1 s); seed 1: 8.00 + 2.54 = 10.54 (2.1 s) | lr reaching on all seeds: 0.0053 to 0.0849 (5)
+  g4 p=1/2, imp only if psi >= 1/2                           [kron] best lr 0.17: seed 0: 18.00 + 4.90 = 22.90 (4.2 s); seed 1: 18.00 + 4.90 = 22.91 (4.2 s) | lr reaching on all seeds: 0.0849 to 0.339 (3)
+  g5 p=3/4, imp only if psi >= 1/2, beta1 = 0                [kron] best lr 0.0849: seed 0: 9.01 + 2.84 = 11.84 (2.3 s); seed 1: 9.00 + 2.83 = 11.83 (2.3 s) | lr reaching on all seeds: 0.0106 to 0.339 (6)
+  g6 p=3/4, imp only if psi >= 1/2, beta1 = 0.97             [kron] best lr 0.0212: seed 0: 14.04 + 4.02 = 18.06 (3.4 s); seed 1: 15.00 + 4.16 = 19.16 (3.5 s) | lr reaching on all seeds: 0.0106 to 0.0849 (4)

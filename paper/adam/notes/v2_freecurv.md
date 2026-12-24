@@ -7,7 +7,48 @@ procedure" (mine or the evaluator's: said each time).
 
 ## 0. Overview
 
-(Being written: see the end of the file for the state when the session stopped.)
+**Task.** Curvature at zero matrix passes: what a table-fed method sees for free (its iterates, its table
+corrections, its steps), used (i) as a secant-fed second moment inside Adam, (ii) as Anderson acceleration; plus a
+faithful SLBFGS as a published method to beat. Round 1 of the lineage, 22:38 to about 00:45.
+
+**What the lineage found, in one paragraph.** Neither free source of curvature lowers a figure of the leading
+methods at `lam = 1/n`. (1) The acceleration wrapper works where a method has a slow LINEAR tail and nowhere
+else: on the diagonal method `adam_visit` it turns two failures into reaches (w8a: 48.5 passes, 10 seeds of 10,
+the evaluator's figure; protein: 44 to 48 passes on seeds 0 and 1, mine) and brings the gap 1e-9 within reach on
+phishing, seismic, connect4 and mushrooms (the evaluator: 31, 16, 25 and 37.5 passes, 10/10, where `adam_visit`
+reaches on 0 or 1 seed of 10), without touching the datasets where the method is fast; but it never gets below a
+target that the base method misses, and on the leading method of the scoreboard (`ms_adam_one_v2`, 13 of 13) it
+is inert at `lam = 1/n` (identical runs on 11 datasets of 13, slightly worse on w8a and mushrooms). (2) The
+secant-fed matrix second moment is a valid second moment (stable, convergent, 4.5 passes on codrna) and is not
+competitive: it is a fourth-moment statistic of the features, slow to start and blind off the trajectory.
+(3) SLBFGS, implemented from the paper, is better than the best published method on 0 datasets (the evaluator,
+12 datasets) and lowers no target.
+
+**Best method of the lineage: `fc_visit_aa`, label broad** (`adam_visit` + the wrapper). Evaluator's count at
+23:28 with 12 of 13 datasets run (protein pending): **better on 7** (phishing 11, ijcnn1 4, seismic 5, connect4
+5.5, rcv1 6.5, realsim 5.5, mnist 12.5); at 1e-9: 6; default track: 5; reached: 10. For comparison `adam_visit`
+(strict) on the same scoreboard: 7, 5, 4, reached 9. It is NOT a candidate for the final method: the leaders are
+at 13 of 13.
+
+**Ingredients others can take (details in Section 6).**
+1. `_fc_accel.GradAnderson` (4 lines in any loop): Anderson acceleration on per-pass averages of (iterate, step),
+   with a trigger that leaves a fast method alone. Use it for tails: gap 1e-9, `lam = 1e-2/n`, a diagonal branch
+   on an ill-conditioned dense dataset. Three facts that cost me a round each: feed the STEP, not the gradient;
+   average over a whole pass, not a quarter; KEEP the history across jumps (no restart).
+2. `fc_slbfgs.py`: the published SLBFGS, measured; it is a method beaten everywhere.
+3. The secant statistic `S_t = (|B|/2)(y_t - y_{t-1})(y_t - y_{t-1})^T` normalised by an average of `<y_t, s_t>`
+   (`second = "secmat"`, `_center = "diff"` in `_fc_sec.py`): free, strict in form, not competitive as built.
+4. A negative fact worth keeping: on sparse data a secant-fed DIAGONAL adds nothing to the free exact diagonal of
+   the Hessian that `_tas.py` already has (derived, Section 2, item 4).
+
+**What failed.** The wrapper fed with raw gradients, with quarter-pass windows, with restarts, with a small cap
+on the coefficients, or without the trigger (it then costs half a pass to one pass on every fast dataset);
+the wrapper on shuttle and sensorless (no gain) and on mushrooms at 1e-6 (22 against 17.5, though 10 seeds of 10
+instead of 8); the secant matrix in six versions; an L-BFGS two-loop on the first moment was NOT built (reason in
+Section 2, item 2, and the wrapper is its multisecant equivalent on the same pairs).
+
+**At `lam = 1e-2/n`** (Section 6.7): the wrapper matters more there, with gains and losses; read the table before
+adopting it.
 
 ## 1. Where the files are
 

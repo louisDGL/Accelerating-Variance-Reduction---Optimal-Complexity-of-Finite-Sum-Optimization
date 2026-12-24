@@ -1,0 +1,4 @@
+== phishing_e9: 60 runs
+  f_b0             passes+matrix      9.806  matrix   1.72    0.171 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.3}
+  psi_clip         passes+matrix      10.81  matrix    1.8    0.183 s  seeds 2  {"_exponent": "psi", "lr": 0.06}
+  psi_clip_lo      passes+matrix      24.07  matrix   3.56    0.416 s  seeds 2  {"_exponent": "psi", "lr": 0.015}

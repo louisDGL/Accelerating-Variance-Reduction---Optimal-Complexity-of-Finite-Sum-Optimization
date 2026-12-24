@@ -1,0 +1,8 @@
+== connect4_m3: 260 runs
+  m3clip           passes+matrix      4.156  matrix  0.654     1.19 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 0.06}
+  m3b9             passes+matrix      4.184  matrix  0.682     1.43 s  seeds 2  {"_beta1": 0.9, "lr": 0.01, "q": 0.3}
+  m3fl2b9          passes+matrix      4.185  matrix  0.683     1.07 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.01, "q": 0.3}
+  m3fl5            passes+matrix      4.192  matrix  0.691     1.21 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.01, "q": 0.3}
+  m3fl2            passes+matrix      4.192  matrix  0.691     1.03 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.01, "q": 0.3}
+  m3k              passes+matrix      4.193  matrix  0.692     1.43 s  seeds 2  {"lr": 0.01, "q": 0.3}
+  m3norm           passes+matrix      4.194  matrix  0.693     1.22 s  seeds 2  {"_form": "norm", "lr": 0.01, "q": 0.3}

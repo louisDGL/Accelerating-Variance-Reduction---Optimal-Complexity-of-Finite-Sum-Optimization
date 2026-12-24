@@ -1,0 +1,9 @@
+grid on w8a: n 49749, d 300, K 2, b 128, sparse False, budget 40 passes, target 1e-6, seeds (0, 1), lr grid 0.000166, 0.000331, 0.000663, 0.00133, 0.00265, 0.0053, 0.0106, 0.0212, 0.0424, 0.0849, 0.17, 0.339, 0.679, 1.36, 2.72, 5.43
+  e1 psi rule (cc_curv_edge)                                 [full] best lr 0.0424: seed 0: 21.00 + 1.95 = 22.95 (7.0 s); seed 1: 20.00 + 1.86 = 21.86 (6.6 s) | lr reaching on all seeds: 0.0212 to 0.0424 (2)
+  e2 p=1/2                                                   [full] best lr 0.0849: seed 0: 14.00 + 1.42 = 15.42 (5.1 s); seed 1: 15.00 + 1.49 = 16.49 (5.4 s) | lr reaching on all seeds: 0.0424 to 0.0849 (2)
+  e3 p=3/4                                                   [full] best lr 0.0212: seed 0: 22.00 + 2.03 = 24.03 (7.5 s); seed 1: 15.00 + 1.49 = 16.49 (5.4 s) | lr reaching on all seeds: 0.0053 to 0.0212 (3)
+  e4 p=1/2, beta1 = 0                                        [full] best lr 0.0424: seed 0: 23.00 + 2.11 = 25.12 (7.8 s); seed 1: 23.00 + 2.11 = 25.11 (7.9 s) | lr reaching on all seeds: 0.0424 to 0.0849 (2)
+  e5 p=1/2, beta1 = 0.97                                     [full] best lr 0.0424: seed 0: 22.00 + 2.03 = 24.03 (7.5 s); seed 1: 23.00 + 2.11 = 25.11 (7.8 s) | lr reaching on all seeds: 0.0212 to 0.0424 (2)
+  e6 p=3/4, beta1 = 0                                        [full] best lr 0.0106: seed 0: 20.00 + 1.87 = 21.88 (6.9 s); seed 1: 19.00 + 1.79 = 20.79 (6.6 s) | lr reaching on all seeds: 0.0053 to 0.0106 (2)
+  e7 p=3/4, beta1 = 0.97                                     [full] best lr 0.0106: seed 0: 18.01 + 1.75 = 19.76 (6.1 s); seed 1: 18.01 + 1.74 = 19.75 (6.3 s) | lr reaching on all seeds: 0.0053 to 0.0212 (3)
+  e8 p=1                                                     [full] best lr 0.00133: seed 0: 30.00 + 2.70 = 32.70 (10.0 s); seed 1: 32.00 + 2.86 = 34.86 (10.7 s) | lr reaching on all seeds: 0.00133 to 0.00133 (1)

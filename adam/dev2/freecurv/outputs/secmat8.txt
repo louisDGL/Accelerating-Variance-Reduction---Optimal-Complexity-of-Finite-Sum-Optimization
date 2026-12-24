@@ -1,0 +1,78 @@
+shuttle    fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 2.7e+01@2 0.0s DIV {"ksec": 338}
+shuttle    fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.2e+01@2 0.0s DIV {"ksec": 338}
+shuttle    fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 2.7e+01@2 0.0s DIV {"ksec": 338}
+shuttle    fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.1e+01@2 0.0s DIV {"ksec": 338}
+shuttle    fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 25.0 1e-6     - fin 5.9e-06@40 1.4s  {"ksec": 13257}
+shuttle    fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 23.0 1e-6     - fin 1.9e-05@40 1.4s  {"ksec": 13257}
+shuttle    fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.5e-03@40 1.4s  {"ksec": 13257}
+shuttle    fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 28.0 1e-6     - fin 2.2e-05@40 1.4s  {"ksec": 13257}
+shuttle    fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 23.0 1e-6     - fin 2.0e-05@40 1.4s  {"ksec": 13257}
+phishing   fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 3.8e+01@2 0.0s DIV {"ksec": 42}
+phishing   fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 2.5e+01@2 0.0s DIV {"ksec": 85}
+shuttle    fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.6e-03@40 1.4s  {"ksec": 13257}
+shuttle    fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 40.0 1e-6     - fin 7.2e-04@40 1.4s  {"ksec": 13257}
+shuttle    fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 4.0e-03@40 1.4s  {"ksec": 13257}
+phishing   fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 3.7e+01@2 0.0s DIV {"ksec": 42}
+phishing   fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 2.4e+01@2 0.0s DIV {"ksec": 85}
+phishing   fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 20.0 1e-6  28.0 fin 9.1e-07@28 0.4s  {"ksec": 2347}
+phishing   fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 39.0 1e-6     - fin 8.9e-04@40 0.6s  {"ksec": 3390}
+phishing   fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 26.0 1e-6     - fin 3.6e-06@40 0.6s  {"ksec": 3390}
+phishing   fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 11.0 1e-6     - fin 9.2e-05@40 0.7s  {"ksec": 3390}
+mushrooms  fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 4.8e+02@2 0.0s DIV {"ksec": 62}
+phishing   fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 23.0 1e-6     - fin 1.3e-06@40 0.7s  {"ksec": 3390}
+mushrooms  fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.1e+01@2 0.0s DIV {"ksec": 62}
+phishing   fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 11.0 1e-6     - fin 8.3e-05@40 0.6s  {"ksec": 3390}
+phishing   fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 38.0 1e-6     - fin 8.4e-04@40 0.6s  {"ksec": 3390}
+phishing   fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 24.0 1e-6  39.0 fin 5.9e-07@39 0.6s  {"ksec": 3304}
+mushrooms  fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 4.6e+02@2 0.0s DIV {"ksec": 62}
+mushrooms  fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.0e+01@2 0.0s DIV {"ksec": 62}
+mushrooms  fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.6e-02@40 1.3s  {"ksec": 2493}
+codrna     fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  2.5 1e-6   4.5 fin 4.5e-07@5 0.1s  {"ksec": 1629}
+mushrooms  fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 2.6e-02@40 1.3s  {"ksec": 2493}
+mushrooms  fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 5.4e-03@40 1.3s  {"ksec": 2493}
+mushrooms  fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 3.9e-03@40 1.3s  {"ksec": 2493}
+mushrooms  fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 2.5e-02@40 1.3s  {"ksec": 2493}
+mushrooms  fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.4e-02@40 1.3s  {"ksec": 2493}
+mushrooms  fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 5.2e-03@40 1.2s  {"ksec": 2493}
+codrna     fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  3.0 1e-6   5.5 fin 2.2e-07@6 0.2s  {"ksec": 2095}
+codrna     fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  2.5 1e-6   5.5 fin 2.6e-07@6 0.2s  {"ksec": 2095}
+codrna     fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  3.0 1e-6   4.5 fin 8.1e-07@5 0.1s  {"ksec": 1629}
+mushrooms  fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 4.0e-03@40 1.3s  {"ksec": 2493}
+codrna     fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  3.0 1e-6   4.5 fin 5.5e-07@5 0.1s  {"ksec": 1629}
+codrna     fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  2.5 1e-6   4.5 fin 4.5e-07@5 0.1s  {"ksec": 1629}
+codrna     fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  2.5 1e-6   5.5 fin 2.4e-07@6 0.2s  {"ksec": 2095}
+codrna     fc_secmat    {"lr": 1.0, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  3.0 1e-6   5.5 fin 2.6e-07@6 0.2s  {"ksec": 2095}
+codrna     fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  2.5 1e-6   5.5 fin 2.7e-07@6 0.2s  {"ksec": 2095}
+codrna     fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  3.0 1e-6   4.5 fin 8.9e-07@5 0.1s  {"ksec": 1629}
+codrna     fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  3.0 1e-6   4.5 fin 5.5e-07@5 0.1s  {"ksec": 1629}
+codrna     fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  2.5 1e-6   5.5 fin 2.4e-07@6 0.2s  {"ksec": 2095}
+protein    fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 10.0 1e-6     - fin 1.8e-04@40 110.4s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 11.0 1e-6     - fin 2.2e-04@40 110.6s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 10.0 1e-6     - fin 1.7e-04@40 110.5s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  4.5 1e-6     - fin 3.6e-04@40 110.7s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 11.0 1e-6     - fin 2.0e-04@40 111.9s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  5.5 1e-6     - fin 2.7e-04@40 112.4s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  5.5 1e-6     - fin 2.6e-04@40 113.6s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3  5.5 1e-6     - fin 2.7e-04@40 114.2s  {"ksec": 5418}
+sensorless fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.4e-02@40 24.9s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.7e-02@40 26.0s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 2.0e-03@40 26.0s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 4.1e-03@40 26.1s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.7e-02@40 26.0s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 9.0e-03@40 25.9s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 6.7e-03@40 26.8s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 3.0e-02@40 25.9s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 2.9e-03@40 26.6s  {"ksec": 17859}
+sensorless fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 6.4e-03@40 27.1s  {"ksec": 17859}
+w8a        fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.7e-02@40 35.6s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.2e-03@40 35.4s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.1e+01@3 1.8s DIV {"ksec": 582}
+w8a        fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3 13.0 1e-6     - fin 1.8e-04@40 36.1s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 1.0, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 1.8e-02@40 36.7s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 5.0} | s0: 1e-3    - 1e-6     - fin 6.6e-03@40 36.3s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 0.3, "eps_rel": 0.003, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 2.0e-02@40 35.8s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 0.3, "eps_rel": 0.01, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 1.2e-03@40 34.6s  {"ksec": 15168}
+w8a        fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3 13.0 1e-6     - fin 1.7e-04@40 33.2s  {"ksec": 15168}
+protein    fc_secmat    {"lr": 0.3, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  4.5 1e-6     - fin 3.6e-04@40 106.7s  {"ksec": 5418}
+protein    fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3  5.5 1e-6     - fin 2.6e-04@40 106.7s  {"ksec": 5418}
+w8a        fc_secmat    {"lr": 1.0, "eps_rel": 0.03, "_center": "diff", "_mem_passes": 15.0} | s0: 1e-3    - 1e-6     - fin 5.9e-03@40 17.8s  {"ksec": 15168}

@@ -1,0 +1,4 @@
+== mnist_mn: 42 runs
+  mn_h             passes+matrix      14.71  matrix   2.71       94 s  seeds 2  {"_beta1": 0.9, "_exponent": 0.5, "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.5}
+  mn_hc            passes+matrix      23.99  matrix   3.99     77.8 s  seeds 2  {"_exponent": 0.5, "_shape": "kron2", "lr": 0.125}
+  mn_p             passes+matrix      38.56  matrix   6.06      168 s  seeds 2  {"_beta1": 0.9, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.7}

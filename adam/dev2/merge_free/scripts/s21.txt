@@ -1,0 +1,38 @@
+# s21 (lam ill): realsim default rule (guard of the diagonal statistic: mf_dev6 has it, mf_merge4 not);
+# shuttle and sensorless at the lr selected at lam ill for mf_merge3: mf_merge3, mf_merge4, mf_dev6
+realsim mf_merge4 0 1e-6 default
+realsim mf_dev6 0 1e-6 default
+realsim mf_merge4 1 1e-6 default
+realsim mf_dev6 1 1e-6 default
+realsim mf_merge4 2 1e-6 default
+realsim mf_dev6 2 1e-6 default
+sensorless mf_merge3 0 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge4 0 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_dev6 0 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge3 1 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge4 1 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_dev6 1 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge3 2 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge4 2 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_dev6 2 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge3 3 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge4 3 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_dev6 3 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge3 4 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_merge4 4 1e-6 {"lr": 0.21810154653305155}
+sensorless mf_dev6 4 1e-6 {"lr": 0.21810154653305155}
+shuttle mf_merge3 0 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge4 0 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_dev6 0 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge3 1 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge4 1 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_dev6 1 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge3 2 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge4 2 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_dev6 2 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge3 3 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge4 3 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_dev6 3 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge3 4 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_merge4 4 1e-6 {"lr": 0.12968395546510098}
+shuttle mf_dev6 4 1e-6 {"lr": 0.12968395546510098}

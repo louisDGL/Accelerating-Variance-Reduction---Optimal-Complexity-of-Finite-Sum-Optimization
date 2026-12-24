@@ -225,3 +225,30 @@ Reading. Same figures as with the engine `_tas.py` (Section 3): the two sparse d
 diagonal at Adam's exponent (6.5 and 6.0 against 9.0 and 8.0), **mnist is a tie at 14 in every variant** (15 on
 one seed with the refreshes), and the exponent 1 is twice slower on mnist. On mnist the first moment is worth 6
 passes; on the sparse data its removal gains half a pass.
+
+## 6. The engine of the lineage and its checks
+
+`_msi_one.py` (301 lines, 57 of them docstring; one function `run_msi`, one helper `edge_matrix`) is a rewrite, not a
+patch: one loop that holds the estimator, the two shapes of the second moment and the step, with 24 switches for
+the ladders. `_msi_two.py` is the same file with a third shape ("blocks") added by `work/make_two.py` (exact textual
+replacements). Checks, run on the cluster (`python3 adam/tools/cluster.py run -c 4 -t 9 -n merge_simple-q --
+python3 work/check.py`, then `work/check2.py`; each line compares two runs of the same seed to the last update):
+
+- **A5.1 (a), plain Adam.** The setting `_msi_one.PLAIN_ADAM` (estimator "minibatch", second "grad2", shape "diag",
+  exponent 0.5, `beta1` 0.9, `beta2` 0.999, bias corrections, eps 1e-8, schedule "inv", no gauge projection) against
+  `adam/bench/methods/adam.py`: phishing and mushrooms, 4 passes (345 and 253 updates), (`lr`, seed) = (0.02, 0),
+  (0.02, 10), (0.001, 1): largest entrywise difference of the final iterates **0** in the six cases (largest entry
+  0.09 to 0.74), recorded gaps equal at the 7 checkpoints. Same check for `_msi_two.py` (phishing, 3 passes): 0.
+- **The full shape against the engine of the lineage cheapcurv.** `_msi_one` with `clip = 1` against `_cc_curv.py`
+  with the fixed options of `cc_curv_edge.py` and the overrides `_exponent: 0.5, _burn: 0, _order: rr` (the setting
+  A5 of Section 2 with the clipping): phishing (K = 2, `lr` 0.3), connect4 (K = 3, 0.05), shuttle (K = 7, 0.05),
+  seeds 0 and 1, 5 passes (358, 2423 and 1599 updates): largest entrywise difference of the final iterates **0** in
+  the six cases, same matrix passes (1.19, 0.82, 0.51), same gaps at the 9 checkpoints. So without the importance
+  refreshes the full shape of this engine IS the engine of design_adam_curv and cheapcurv with a subset of its
+  switches: the two rewrites agree to the last bit, which checks both.
+- **`_msi_two` against `_msi_one`** on the shapes they share (shuttle and phishing full, rcv1 and mnist diagonal; 2
+  to 4 passes, seed 0): difference 0 in the four cases.
+- Not checked: the diagonal shape against `_tas.py` bit for bit (the two differ by design: a row not yet written
+  counts at `W_0` here, and is left out with a rescaling there; Sections 3 and 5 give the same figures to the
+  half pass on the three datasets). The unbiasedness of the edge sampling is the proof of the lineage cheapcurv
+  (its note, Section 2), not re-derived here beyond reading it.

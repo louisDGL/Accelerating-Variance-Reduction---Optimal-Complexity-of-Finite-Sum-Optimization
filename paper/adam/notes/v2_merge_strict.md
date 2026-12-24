@@ -8,13 +8,80 @@ work goes; Section 0 is kept up to date.
 
 ## 0. Overview
 
-(Filled at the end of the round; see the end of this file for the log in order.)
+**The task.** Build ONE strict Adam-type method for the 13 counted datasets from the four designs of the evening
+(`adam_curv_psi`, `table_adam_fisher`, `tad_floor`, `adam_visit`): one estimator, one batch law, one step law, a
+second moment whose shape follows a rule on the data dimensions, at most two tuned hyperparameters.
+
+**The result.** `ms_adam_one_v2` (label strict, ONE tuned hyperparameter, engine `_ms_one_v2.py`). Evaluator's
+count at `lam = 1/n`, gap 1e-6: **13 of 13** (feedback of 23:18, submission
+`1223-230800_merge_strict_ms_adam_one_v2`; ten seeds of ten reach on every dataset; no failed job). At a gap of
+1e-9: 10 of 13 (lost: w8a, connect4, mnist). Default rule instead of the tuned step: 12 of 13 (lost: mushrooms).
+Geometric mean of figure / target: 0.527 over the 12 datasets that have a target. Version 1 (`ms_adam_one`) had 12
+of 13 (w8a lost by 0.1). All of these are development results (A4.2): the method and its constants were adjusted
+on these datasets, and the count is not a confirmation. V3_LINE
+
+**What the method is** (Section 4). The estimator is a SAGA table that starts empty, read along a fresh
+permutation with visit weights, after `min(32, n/(4b))` plain minibatch steps. The first moment is Adam's. The second moment is a
+bias-corrected exponential average of a second moment of the per-sample gradient; one rule picks its shape: a
+matrix when the data are dense and `d <= 4 b` (10 datasets: the model-label second moment on sampled rows, with
+the exponent `1 - psi/2`, importance rows and clipping of `adam_curv_psi` and the edge form of `cc_curv_edge`), a
+diagonal otherwise (rcv1, realsim, mnist: the table statistic, exponent 1/2 and relative eps of `adam_visit`).
+It is a union of two code paths under a shape rule, not one formula: the one-formula candidate loses mnist (E3).
+Of the four designs it uses two (`adam_curv_psi`, `adam_visit`) plus the edge form of the lineage cheapcurv;
+`table_adam_fisher` and `tad_floor` contribute nothing to it.
+
+**Where the gain comes from** (ladder of Section 4, ten-seed medians, one tuning per rung). Plain Adam: 0 of 13.
+Only the estimator changed: 4 (codrna, ijcnn1, rcv1, realsim). Plus the table second moment with a relative eps: 7.
+Plus the matrix second moment under the shape rule: 11. Plus the exponent rule: 11 (protein 20.5 to 10.5). Plus
+the importance rows: 12 (shuttle, w8a, sensorless move most). Plus the edge form: 13.
+
+**What an integrator can take, most useful first.**
+1. The merged engine and its builder: `_ms_one_v2.py` is the cheapcurv engine with the table diagonal added by
+   asserted patches (`make_engine.py <base> <out> <entry point>`); the shape rule is one line; the matrix shape
+   gives the figures of `cc_curv_edge` on design seeds (E9) and the plain-Adam setting agrees with `adam.py` to
+   rounding on five datasets (largest entrywise difference 1.1e-15, Section 4).
+2. The guard `S = max(Tq, 0) n / n_seen` of the table statistic: without it the diagonal engine of `adam_visit`
+   ends in not-a-number on realsim at `lam = 1e-2/n` (E9, one seed, two steps).
+3. The burn-in also in the diagonal shape: rcv1 6.0 against 6.5 to 7.0 without (E4, design seeds); on the
+   scoreboard rcv1 is 6.005 here and 6.506 for the sister merge `mf_merge3`, whose diagonal shape is the path of
+   `adam_visit`, without burn-in (the other differences between the two files were not examined).
+4. No importance rows in the diagonal shape: with them the diagonal shape diverges on mnist (E4).
+5. The floor of `diag(V_hat)` raised with the dispersion, `(1 + psi)/2` instead of 1/2 (`ms_adam_one_v3`): removes
+   the slow seeds of w8a, shuttle and sensorless on design seeds (E10 to E14); cost: the default rule is slower
+   there. A constant floor of 1 breaks protein (Kronecker shape).
+6. The reading of the w8a figure (Section 5): 20.78 or 15.42 is decided by whether the coarse step 0.05 reaches
+   on the two tuning seeds; with the floor 0.5 w8a is irregular from `lr` 0.065 on.
+7. Rows per feed (E5, E15): 1024 rows instead of `8 D` are worth 3 passes on protein and 0.3 to 1 on connect4,
+   and make w8a irregular.
+
+**What did not work.** The one-formula diagonal (curvature statistic, exponent `1 - psi/2`): mnist 26 to 29
+passes against a target of 14 (E3). The Kronecker shape on sensorless and shuttle: not reached (E1). The batch law
+of the matrix shape in the diagonal shape: divergence on mnist (E4). Any diagonal form at `lam = 1e-2/n` on rcv1 and
+realsim: no run reaches 1e-6 in 100 passes (E8). A constant floor of 1: protein not reached or above 87 (E11).
+Fewer curvature rows: w8a irregular (E6, E15). Importance share 0 in the matrix shape: better on protein, worse on
+ijcnn1 and phishing, no rule supported (E7).
+
+**Limits to keep in mind.** The constants are many and were adjusted on these 13 datasets (the file lists whose
+they are); the shape threshold separates protein from mnist and nothing else; the w8a win depends on a tuning
+draw; ranges over the ten seeds are wide on w8a (14.3 to 40.2) and shuttle (4.4 to 29.7); nothing was run on
+fresh datasets, and `lam = 1e-2/n` is not measured for this method (Section 8).
 
 ## 1. Files
 
-- Private copy of the harness: made with `bash adam/tools/dev_copy.sh merge_strict`. Engine
-  `adam/bench/methods/_ms_one.py`, method files `adam/bench/methods/ms_*.py`, scripts in `work/`.
-- Kept in the repository: `adam/dev2/merge_strict/` (engine, method files, scripts, printed outputs as text).
+- Private copy of the harness: made with `bash adam/tools/dev_copy.sh merge_strict`. Engines
+  `adam/bench/methods/_ms_one.py` (version 1) and `_ms_one_v2.py` (versions 2 and 3), method files
+  `adam/bench/methods/ms_*.py`, scripts in `work/`.
+- Kept in the repository: `adam/dev2/merge_strict/`: the two engines, the three submitted method files
+  (`ms_adam_one.py`, `ms_adam_one_v2.py`, `ms_adam_one_v3.py`), the four rungs of the ladder (`ms_l1_table.py`,
+  `ms_l2_tablestat.py`, `ms_l3_matrix_half.py`, `ms_l4_psi.py`), the scripts (`exp.py` the pooled runner,
+  `check_adam.py`, `rowstats.py`, `sel.py`, `ladder_table.py`, `make_engine.py` which builds the merged engine from
+  an engine of the `_curv.py` family by asserted textual patches), the lists of runs (`lists/e1.json` to
+  `e15.json`) and the printed outputs as text (`outputs/`; E14 and E15 were run in the foreground and their
+  figures are in this note only).
+- Files of other lineages copied unchanged into the private copy (none was modified): `_curv.py`,
+  `adam_curv_psi.py` (design_adam_curv); `_tas.py`, `adam_visit.py` (design_adam_sparse); `_amat.py`,
+  `table_adam_fisher.py` (design_adam_matrix); `_tad.py`, `tad_floor.py` (design_adam_diag); `_cc_curv.py`,
+  `cc_curv_edge.py` (cheapcurv, from its submission in the queue).
 - Every command of this note is run from the root of the private copy, inside a cluster job
   (`python3 adam/tools/cluster.py submit -c 12 -t 20 -n merge_strict-<x> -- python3 work/exp.py work/<list>.json`).
   `work/exp.py` runs a list of (dataset, method file, cfg, seed) in a pool and prints, per run, passes + matrix
@@ -88,11 +155,11 @@ second moment, exponent 1/2, relative epsilon), which reaches the three.
 - Matrix shape: `ms_adam_one` gives the figures of `adam_curv_psi` to the last digit printed on the eight
   datasets compared (codrna 2.72 / 2.72, connect4 4.58 / 4.58, mushrooms 9.55 / 9.54, phishing 7.37 / 7.37, protein
   13.24 / 13.23, sensorless 89.65 / 89.52, shuttle 10.69 / 9.73, w8a 20.79 / 20.78): the code path is the same.
-- Diagonal shape with the batch law of the matrix shape (importance share `psi/2`): **diverges on mnist** (8
-  importance rows of 128; gap above 0.18 at 9 passes for the five steps 0.52 to 1.04, then not-a-number). Cause
-  (derived from the weights, not measured further): a row already visited in the pass is reached by the importance
-  part only, so its weight is at least `b / b_imp = 16`; with the long steps of the diagonal shape the table
-  correction of such a row is not small. Two bugs of mine were fixed on the way (a variable of the table statistic
+- Diagonal shape with the batch law of the matrix shape (importance share `psi/2`): **diverges on mnist** (7
+  importance rows of 128, see the row statistics below; gap above 0.18 at 9 passes for the five steps 0.52 to
+  1.04, then not-a-number). Cause (derived from the weights, not measured further): a row already visited in the
+  pass is reached by the importance part only, so its weight is at least `b / b_imp = 128 / 7 = 18`; with the long
+  steps of the diagonal shape the table correction of such a row is not small. Two bugs of mine were fixed on the way (a variable of the table statistic
   had the name of the mixture density; the probabilities of the batch were not computed when the importance share
   rounds to zero): the first runs of `e4.json` on the diagonal datasets are void.
 - Diagonal shape with the plain permutation (`_order: rr`), mnist: 15 / 15 (`lr` 0.734), 13 / 13 (0.872), 13 / 13
@@ -199,3 +266,255 @@ same patches (`work/make_engine.py`).
   4.0e-4 (0.4). Reading (derived from the code, one seed): the table statistic is a running sum of differences;
   where every row carrying a feature has a residual near zero, rounding leaves a small negative entry, and
   `sqrt` of the averaged statistic is then not a number.
+
+**E10, E11 (23:12 to 23:17). The floor of the diagonal of the matrix second moment.** `work/e10.json`,
+`work/e11.json`; `ms_adam_one_v2` with the override `_diag_floor`. The engine of design_adam_curv keeps
+`diag(V_hat)` at or above `diag_floor` times the exact diagonal of the curvature at the table points (that
+diagonal is kept up to date with every row written, at no charge); `adam_curv_psi`, `cc_curv_edge` and versions 1
+and 2 use 0.5.
+
+| w8a, `lr` | floor 0.5 (version 2), seeds 0 to 3 | floor 1.0, seeds 0 to 3 | floor 1.0, seeds 4 to 7 | floor 2.0, seeds 0 to 3 |
+|---|---|---|---|---|
+| 0.0545 | (E7, 2400 rows without the edge form: 18.66 on four seeds) | 20.78, 20.78, 20.78, 20.78 | | |
+| 0.0648 | 15.42, 16.49, 42.33, 22.95 | 18.66, 18.66, 18.65, 18.66 | | 52.0, 54.2, 52.0, 55.3 |
+| 0.0771 | 60.65, 28.36, 32.63, 15.41 | 16.50, 15.41, 16.49, 16.49 | 16.49, 16.50, 16.50, 16.49 | 44.5, 45.6, 44.5, 46.7 |
+| 0.0917 | 28.36, 18.65, 98.33, not reached | 14.33, 14.33, 14.33, 14.33 | 16.50, 15.41, 15.41, 15.41 | 38.0, 39.1, 37.0, 40.2 |
+| 0.1091 | | 13.25, 45.58, 67.08, 32.64 | | |
+
+Other datasets, floor 1.0 against 0.5 (seeds 0 / 1 unless said):
+- shuttle: floor 1.0, six seeds 0 to 5: 6.00, 5.46, 6.54, 5.46, 7.02, 6.54 (`lr` 1.04); 6.00, 5.46, 6.00, 7.54, 7.01,
+  5.99 (1.23); 6.00, 5.46, 5.46, 7.54, 5.46, 6.00 (1.47); 6.53, 5.99, 30.74, 4.94, 6.00, 42.31 (1.75). Floor 0.5 at
+  1.23, the same six seeds: 4.94, 14.92, 4.94, 4.41, 39.15, 39.14.
+- sensorless: floor 1.0, seeds 0 to 3: 24.6, 25.7, 23.5, 24.6 (`lr` 0.218); 23.6, 20.0, 22.3, 20.1 (0.259); 20.0,
+  20.0, 18.9, 17.7 (0.308); 24.5, 15.5, 15.5, 16.7 (0.367). Floor 0.5 at 0.259: 13.21, 36.98, 13.20, 14.35.
+- codrna: 3.76 / 4.79 at the step of version 2 and 3.76 to 4.79 for the four larger steps tried, against 2.72.
+  phishing: 8.55 / 8.55 against 7.37 / 7.37, and worse above (10.8 to 16.6; one run not reached at 0.183).
+  ijcnn1 3.28 to 3.80 against 3.28. connect4 4.17 (same). seismic 5.32 to 5.84 against 5.32. mushrooms 9.55 / 8.84
+  at 0.617, 8.85 / 8.85 at 0.734, irregular above (12.4, 23.0, one run not reached).
+- **protein (Kronecker shape): the floor 1.0 breaks it.** Not reached in 100 passes for `lr` 0.0115 to 0.0193
+  (gap 1.3e-6 to 1.2e-5), 115 / 120, 102 / 106 and 87 / 93 passes + matrix passes for 0.0229, 0.0273, 0.0324,
+  against 13.24 / 13.23 with the floor 0.5.
+
+Reading: with the floor 0.5 w8a, shuttle and sensorless have slow seeds from a step threshold that lies below the
+step the tuning selects (the evaluator's ten seeds of version 2: w8a 14.3 to 40.2, shuttle 4.4 to 29.7). With a
+floor of 1 the seeds agree within 2.2 on w8a (steps 0.0545 to 0.0917, four to eight seeds), 2.1 on shuttle (1.04 to
+1.47, six seeds) and 3.5 on sensorless (0.218 to 0.308, four seeds). The price: one pass on codrna and phishing,
+a slower sensorless at its best step (17.7 to 20.0 against 13.2 to 14.4 on the three regular seeds of four with
+the floor 0.5), and protein is broken. A floor of 2 is regular and slow.
+
+**E12 (23:23). A floor that follows the dispersion: `diag_floor = (1 + psi) / 2`.** `work/e12.json`; override
+`_diag_floor` set by hand to `(1 + psi) / 2` with four digits (codrna 0.51, phishing 0.55, protein 0.56, ijcnn1
+0.63, connect4 0.79, seismic 0.83, mushrooms 0.85, shuttle 0.97, w8a 0.98, sensorless 0.997), four steps around
+the step of version 2, seeds 0 / 1 (0 to 3 on w8a, shuttle, sensorless).
+- Unchanged at the step of version 2: codrna 2.72 / 2.72 (0.0386 to 0.0545), ijcnn1 3.28 (four steps), protein
+  13.24 / 13.23 (0.0162; 14.28 at 0.0136, 13.24 at 0.0193, 14.28 / 16.73 at 0.0229), seismic 5.32 (0.0917 to 0.130),
+  connect4 4.17 (0.0229 to 0.0324), mushrooms 9.56 / 9.55 (0.617; 8.85 / 11.18 at 0.734; 9.96 / 52.4 at 0.872).
+- phishing: 6.78 / 7.36 (0.0771), 8.55 / 8.54 (0.0917, where version 2 gives 7.37 / 7.37), 9.14 / 8.55 (0.109), 11.99
+  (0.130): a floor of 0.55 instead of 0.5 moves the figure by one checkpoint at a given step.
+- w8a, seeds 0 to 3: 20.79, 20.78, 20.78, 20.78 (0.0545); 18.66, 18.66, 18.65, 18.66 (0.0648); 16.50, 15.41, 16.49,
+  16.50 (0.0771); 15.42, 15.41, 14.33, 14.33 (0.0917); 13.25, 96.17, 14.33, 14.33 (0.109).
+- shuttle, seeds 0 to 3: 6.54, 5.46, 5.99, 5.46 (1.04); 19.14, 5.46, 5.46, 6.53 (1.23); 6.00, 9.65, 5.99, 9.65
+  (1.47); one run not reached at 1.75, two at 2.08.
+- sensorless, seeds 0 to 3: 22.4, 26.9, 25.7, 21.2 (0.218); 21.2, 21.2, 21.2, 18.9 (0.259); 20.0, 17.7, 18.9, 16.7
+  (0.308); 18.9, 23.5, 29.1, 15.5 (0.367); 38.2, 21.2, 15.5, 14.3 (0.436).
+- A remark on these figures: they are quantized by the checkpoints, and they are sensitive to the last digits of
+  a constant. w8a, floor 0.5, seeds 0 / 1: 60.65 / 28.36 at `lr` 0.07711 (E9 and E10, two jobs) and 27.27 / 24.03 at
+  `lr` 0.0771 (this job). w8a, floor rule, `lr` 0.0917, seed 1: 15.41 with 0.091698 and 20.78 with 0.0917.
+
+**E13 (23:27). The floor rule at a gap of 1e-9 and at `lam = 1e-2/n`.** `work/e13.json` (the runner prints the
+first checkpoint at or below the stop gap from this job on; before, it printed the 1e-6 checkpoint whatever the
+stop gap, so the four "1e-9" lines at the end of `outputs/e12.out` are 1e-6 figures).
+- w8a to 1e-9, seeds 0 to 3. Floor rule: 33.7, 32.6, 37.0, 32.6 (`lr` 0.0648); 29.4, 27.3, 33.7, 29.4 (0.0771);
+  28.4, 26.2, 30.5, 26.2 (0.0917). Floor 0.5: 33.7, 28.4, 34.8, 37.0; 32.6, 35.9, 31.6, 96.2; 39.1, 31.6 and two
+  runs not reached. The target at 1e-9 is 22.07: neither form is below it.
+- `lam = 1e-2/n`, seeds 0 / 1, the step of version 2 at `lam = 1/n` times 0.5, 1, 2. mushrooms: floor rule 19.4,
+  14.8 / 13.5, 13.5 / 14.8; floor 0.5: 19.4, 16.0, 14.7. seismic: 5.3 to 7.4 in both. w8a: floor rule 77.9 / 77.9
+  (0.0386), **42.3 / 42.3** (0.0771), not reached (0.154); floor 0.5: 63.9 / 63.9, not reached / 35.9, not reached.
+  shuttle: no run reaches 1e-6 in 100 passes (best gap 6e-5 to 2e-3, both floors). sensorless: floor 0.5 reaches on
+  one run of six (94.0 at 0.218, seed 0); floor rule on none (best gap 5.5e-6 at 0.436).
+
+**E14 (23:29). Version 3 as submitted** (`ms_adam_one_v3.py`: the floor rule computed in the method file, engine
+unchanged), `work/e14.json`, run in the foreground. Design seeds 0 / 1 (0 to 3 on three datasets), one step each.
+codrna 2.72 / 2.72 (0.0459; default rule 2.72 / 2.72); connect4 4.18 / 4.17 (0.0229); ijcnn1 3.28 / 3.28 (0.0545);
+mushrooms 9.56 / 9.55 (0.617; default 30.2 / 31.4); phishing 7.38 / 8.54 (0.0771); protein 13.24 / 13.23 (0.0162;
+default 26.8 / 36.4); seismic 5.84 / 5.32 (0.0917); sensorless 18.9, 16.7, 20.0, 17.7 (0.308; default 65.6 / 74.7);
+shuttle 6.54, 6.53, 5.46, 5.99 (1.04; default 48.7 / 43.4); w8a 15.42, 15.41, 15.41, 15.41 (0.0917; default 19.74 /
+19.74). Diagonal datasets, version 3 against version 2 at the same step: mnist 13 / 12 and 13 / 12 (0.367), rcv1
+6.01 / 6.01 and 6.01 / 6.01 (0.367), realsim 5.50 / 5.50 and 5.50 / 5.50 (0.308): the same code path.
+Reading: the default rule `lr = 0.03 * 2^psi` is slower with the floor rule on the heavy-tailed datasets (the
+evaluator's ten-seed default figures of version 2: w8a 18.66, shuttle 29.73, sensorless 38.36, protein 26.76).
+
+**E15 (23:31). Fewer curvature rows per feed with the floor rule** (`work/e15.json`, foreground; `ms_adam_one_v3`
+with `_rows_mult` 4 or 2 instead of 8; rows per feed = `max(1024, rows_mult * D)`).
+- connect4 (1024 rows in both cases): 4.91 / 4.90 (`lr` 0.0162), 3.85 / 3.84 (0.0229 and 0.0324), against 4.17 with
+  2016 rows. To 1e-9: 15.95 / 18.02 and 10.68 / 14.89 with 1024 rows, 14.59 / 14.58 and 12.38 / 11.27 with 2016
+  (`lr` 0.0229 and 0.0324): no gain at 1e-9 (target 8.915).
+- protein: 1424 rows (`rows_mult` 4): 12.89 / 14.05, 10.66 / 10.66, 12.89 / 12.90 for `lr` 0.0115, 0.0162, 0.0229;
+  1024 rows: 12.44 / 12.44, **10.27 / 9.16**, 12.44 / 13.55; against 13.24 with 2848 rows.
+- sensorless, seeds 0 to 3: 1920 rows: 21.9, 24.0, 19.7, 17.6 (0.259); 15.4, 16.5, 20.8, 16.5 (0.308); 16.5, 19.7,
+  16.5, 21.9 (0.367). 1024 rows: 15.8, 16.9, 17.9, 22.1 (0.259); 17.9, 22.1, 16.9, 18.9 (0.308); 32.5, 25.2, 22.1,
+  51.2 (0.367).
+- **w8a turns irregular again**, seeds 0 to 3: 1200 rows: 16.9, 30.4, 16.9, 15.8 (0.0648); 33.5, 14.8, 66.9, 21.0
+  (0.0771); 13.7, 42.9, not reached, 12.7 (0.0917). 1024 rows: 16.7, 31.3, 16.7, 16.7 (0.0648); 15.7, 15.7, 14.7,
+  14.7 (0.0771); 77.9, 42.6, 31.3, 46.8 (0.0917).
+Reading: fewer rows are worth 3 on protein and 0.3 on connect4 and w8a needs its 2400 rows even with the floor.
+No rule on the number of rows is proposed here (the lineage cheapcurv measures one: `cc_curv_rows2`).
+
+## 4. The method, its check against plain Adam, and the ladder (protocol A5.1 a)
+
+**The method (`ms_adam_one_v2`, label strict; the docstring of the file is the full statement).** One engine
+(`_ms_one_v2.py`), one tuned hyperparameter (`lr`), the three recurrences of Adam.
+- `g_t`, one estimator for all data: a SAGA table that starts empty, read on the next rows of a fresh permutation
+  per pass, the correction weighted by the share of the rows not yet visited in the pass; before that,
+  `min(32, n/(4b))` plain minibatch steps that are not written in the table. Batch 128.
+- `m_t = 0.9 m_{t-1} + 0.1 g_t` with the bias correction (Adam's).
+- `V`: a bias-corrected exponential average of a second moment of the per-sample gradient, whose **shape is
+  chosen by one rule on (d, b, density)**: a MATRIX if the data are dense and `d <= 4 b`, a DIAGONAL otherwise.
+  - Matrix shape (10 datasets): the label is drawn from the model (the Fisher matrix, equal to the Hessian of the
+    loss), on `max(1024, 8 D)` sampled rows at the current iterate; full on the gauge subspace if `(K-1) d <= 512`
+    (built in the edge form of the lineage cheapcurv: at most 2 class pairs per row), a Kronecker product
+    otherwise (protein); `beta2 = 0.5` per feed, feeds at updates 0, 8, 16, 32, ... and at least every half pass.
+    Charged: the residuals of the rows as gradients, the Gram matrices as matrix passes. In this shape
+    `round(b psi / 2)` rows of each batch are drawn by importance and weighted by the inverse mixture density.
+  - Diagonal shape (rcv1, realsim, mnist): the observed label, over the rows of the table (the statistic of
+    `adam_visit`), fed at every update with `beta2 = 0.99`, no charge.
+- Step: matrix shape `W <- W - c_t lr (V_hat + lam I)^(-p) m_hat` with `p = 1 - psi/2` and `c_t <= 1` clipping the
+  root-mean-square change of the logits to 1; diagonal shape `W <- W - lr m_hat / (sqrt(V_hat) + eps_t)` with
+  `eps_t = sqrt(mean of the positive entries of V_hat)`, projected on the gauge subspace.
+- `psi = 1 - (mean |x|^2)^2 / mean |x|^4` (no charge). Default rule: `lr = 0.03 * 2^psi` (matrix), 0.4 (diagonal).
+- What it is not: it is a union of two code paths under a shape rule, not one formula. E3 measured the one-formula
+  candidate (curvature statistic and exponent `1 - psi/2` in both shapes): it wins rcv1 and realsim and loses
+  mnist. The threshold `d <= 4 b` separates protein (d = 356) from mnist (d = 784) and any value between 2.8 b and
+  6.1 b gives the same shapes on the 13 datasets: it was adjusted on them.
+
+**Check against plain Adam (numerical).** Plain minibatch Adam is the setting `_ms_one_v2.ADAM` of the switches
+(estimator "minibatch", order "iid", second "grad2", shape "diag", exponent 0.5, beta1 0.9, beta2 0.999, bias
+correction, eps 1e-8, schedule "inv", no clipping, no gauge projection). Command (cluster job):
+`python3 work/check_adam.py _ms_one_v2 phishing shuttle rcv1`; it runs the engine in that setting and the roster
+file `adam/bench/methods/adam.py` at `lr_0 = 0.02` for 4 passes on seeds 0 and 10 and compares. Result
+(`outputs/chk2.out`; `outputs/chk.out` for the engine of version 1, same figures): the same number of updates
+(345, 1359, 632), the same gradients charged, 7 checkpoints; largest entrywise difference of the final iterates
+2.8e-16 and 2.2e-16 (phishing, largest entry 0.74), 8.9e-16 and 1.1e-15 (shuttle, largest entry 4.0), 6.7e-16 and
+4.4e-16 (rcv1, largest entry 2.8); largest difference of the recorded gaps 1.0e-16. Same check at 23:38 on mnist
+and protein (`python3 work/check_adam.py _ms_one_v2 mnist protein`, `outputs/chk3.out`): 1875 and 555 updates, the
+same gradients charged, largest entrywise difference 8.9e-16 and 7.8e-16 (mnist, largest entry 1.6), 1.4e-16 and
+1.9e-16 (protein, largest entry 0.40), largest difference of the recorded gaps 2.8e-16. Not checked: more than 4
+passes, another `lr_0`, the eight other datasets.
+
+**Ladder from plain Adam to the method** (ten-seed medians of the registered procedure, passes + matrix passes to
+1e-6; rungs 1 to 4 run in my private copy with `python3 adam/bench/drive.py submit --stage A --methods
+ms_l1_table,ms_l2_tablestat,ms_l3_matrix_half,ms_l4_psi --only <datasets>` and read with
+`python3 work/ladder_table.py <the evaluator's tree>`; rungs 5 and 6 are the evaluator's cells; rung 0 is read from
+the stored stage A results of the repository with `python3 adam/tools/dev_score.py --methods adam`). Each rung has
+one tuned `lr`. "fail" = fewer than six seeds of ten reach in 100 passes. On rcv1, realsim and mnist rungs 2 to 6
+are the same code path, so their cells are those of version 2.
+
+| rung | what is added | mush | phish | codrna | shuttle | ijcnn1 | protein | w8a | seismic | conn4 | sensl | rcv1 | realsim | mnist | below target |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| target | best published method | 13.18 | 12.54 | 4.501 | 74.61 | 5.502 | 32.75 | 20.68 | 10 | 7.085 | none | 9.003 | 8 | 14 | |
+| 0 `adam` | plain minibatch Adam | fail | fail | fail | fail | fail | fail | fail | fail | fail | fail | fail | fail | fail | 0 |
+| 1 `ms_l1_table` | only `g_t` changes: the table estimator with visit weights and burn-in | 72.51 | fail | 4.002 | fail | 3.502 | fail | fail | 28 | 36 | fail | 7.005 | 6 | 69.5 | 4 |
+| 2 `ms_l2_tablestat` | `V` fed by the per-sample second moment of the table, `beta2` 0.99, relative eps, gauge, constant step (the diagonal shape everywhere) | 17.51 (8/10) | 20.01 | 3.751 | fail | 3.502 | fail | fail | 5.5 | 5.5 | fail | 6.005 | 5.501 | 12 | 7 |
+| 3 `ms_l3_matrix_half` | shape rule: matrix `V` from the model-label second moment, `beta2` 0.5 per feed, clipping; exponent 1/2 | 11.77 | 8.552 | 2.722 | 65.88 | 3.542 | 20.46 | 29.94 | 5.104 | 5.164 | fail | 6.005 | 5.501 | 12 | 11 |
+| 4 `ms_l4_psi` | exponent `1 - psi/2` | 11.17 | 8.543 | 2.721 | 58.31 | 3.802 | 10.54 | 25.61 | 5.104 | 5.164 | fail | 6.005 | 5.501 | 12 | 11 |
+| 5 (`adam_curv_psi` cells) | importance rows, share `psi/2` | 9.546 | 7.374 | 2.72 | 14.76 | 3.283 | 13.22 | 20.78 | 5.591 | 4.576 | 104.6 | 6.005 | 5.501 | 12 | 12 |
+| 6 `ms_adam_one_v2` | edge form of the curvature feed | 9.546 | 7.374 | 2.72 | 5.994 | 3.283 | 13.22 | 15.42 | 5.32 | 4.176 | 16.12 | 6.005 | 5.501 | 12 | 13 |
+
+Reading of the ladder (development results, one tuning each):
+- Plain Adam reaches 1e-6 on no dataset in 100 passes. Changing only the estimator (rung 1) is already below the
+  target on codrna, ijcnn1, rcv1 and realsim: on these four the gain is variance reduction alone.
+- The second moment of the table with a relative eps (rung 2) adds seismic, connect4 and mnist.
+- The matrix second moment (rung 3) adds mushrooms, phishing, shuttle and protein; the exponent rule (rung 4)
+  halves protein (20.46 to 10.54) and changes no count; w8a and sensorless are still lost.
+- The importance rows (rung 5) are what the heavy-tailed datasets need (shuttle 58.3 to 14.8, w8a 25.6 to 20.8,
+  sensorless from fail to 104.6); they cost on protein (10.54 to 13.22) and seismic (5.10 to 5.59).
+- The edge form (rung 6) lowers the charge of the feeds for K > 2 (shuttle 14.8 to 6.0, sensorless 104.6 to 16.1)
+  and, through the tuning, w8a (see Section 5).
+- Rungs 1 to 4 were run in my copy only (not by the evaluator); the selected steps are in
+  `adam/dev2/merge_strict/outputs/ladder.txt`.
+
+## 5. Results (the evaluator's figures are the ones that count, A6.3)
+
+Targets: the best published method per dataset on the evaluator's scoreboard. They moved during the evening
+(published baselines added by the lineage base_published and measured by the evaluator: `bp_ssn_bns`,
+`bp_ssn_bns_c20`): w8a went from 25 to 20.68 after version 1 was designed.
+
+| | mush | phish | codrna | shuttle | ijcnn1 | protein | w8a | seismic | conn4 | sensl | rcv1 | realsim | mnist | count |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| target | 13.18 | 12.54 | 4.501 | 74.61 | 5.502 | 32.75 | 20.68 | 10 | 7.085 | none reaches | 9.003 | 8 | 14 | |
+| `ms_adam_one` (v1), evaluator | 9.546 | 7.374 | 2.72 | 14.76 | 3.283 | 13.22 | **20.78** | 5.591 | 4.576 | 104.6 | 6.005 | 5.501 | 13 | **12** |
+| `ms_adam_one_v2`, evaluator | 9.546 | 7.374 | 2.72 | 5.994 | 3.283 | 13.22 | 15.42 | 5.32 | 4.176 | 16.12 | 6.005 | 5.501 | 12 | **13** |
+| v2: range over the ten seeds | 8.84 to 9.96 | 7.36 to 8.55 | 2.72 | 4.40 to 29.68 | 2.76 to 3.28 | 11.83 to 13.24 | 14.33 to 40.17 | 5.32 | 3.63 to 4.18 | 14.36 to 22.32 | 6.005 to 6.506 | 5.501 | 12 to 13 | |
+| v2: selected `lr` | 0.617 | 0.0917 | 0.0459 | 1.23 | 0.0545 | 0.0162 | 0.0771 | 0.0917 | 0.0229 | 0.218 | 0.367 | 0.308 | 0.367 | |
+| v2 at 1e-9 (target) | 11.2 (14.37) | 13.16 (15.84) | 4.531 (7.502) | 19.14 (78.92) | 4.322 (10) | 19.17 (37) | **29.42 (22.07)** | 8.425 (16) | **10.73 (8.915)** | 24.54 (none) | 10.01 (14) | 9 (13.03) | **24 (22.5)** | 10 |
+| v2, default rule | **31.42** | 10.82 | 2.72 | 29.73 | 3.283 | 26.76 | 18.66 | 6.882 | 4.167 | 38.36 | 6.005 | 5.501 | 12 | 12 |
+
+- Version 1, submission `1223-225549_merge_strict_ms_adam_one` (feedback written 23:06): 12 of 13, w8a lost by 0.1
+  (20.78 against 20.68); with the study baselines 12; at 1e-9 10; default rule 12; ratio 0.5931; no failed job; ten
+  seeds of ten reach everywhere; sensorless at 104.6.
+- Version 2, submission `1223-230800_merge_strict_ms_adam_one_v2` (feedback written 23:18): **13 of 13**; with the
+  study baselines 13; at 1e-9 10 (lost: w8a, connect4, mnist); default rule 12 (lost: mushrooms); geometric mean of
+  figure / target 0.5269 over the 12 datasets that have a target; no failed job; no selection at the edge of the
+  box; ten seeds of ten reach everywhere. First line of the scoreboard written at 23:17, level on the count with
+  `mf_merge3` (lineage merge_free, strict; the same figures on twelve datasets, rcv1 6.506 against 6.005 here) and
+  `zm_mf_adan` (zoo_momentum, broad).
+- My own copy (`python3 adam/tools/dev_score.py --methods ms_adam_one_v2`): the three diagonal datasets only
+  (rcv1 6.005, realsim 5.501, mnist 12; "3 of 14, 3 run"); the evaluator found identical figures, seed counts and
+  selected configurations on these three. The ten matrix datasets of version 2 were not run in my copy (their code
+  path is `cc_curv_edge`, already measured by the evaluator).
+- **How w8a was won, plainly.** For K = 2 there is one class pair, so the edge form builds the same curvature
+  term (derived from the formula; not checked line by line in the code; at `lr` 0.0648 the two engines give the
+  same figures on seeds 0 and 1, 15.42 and 16.49, and different ones on the two slow seeds). The figure moved from
+  20.78 to 15.42 through the tuning (read in the evaluator's tuning records): for version 1 the coarse value
+  `lr = 0.05` did not reach on the tuning seeds, the coarse best was 0.0125 and its refinement ends at 0.0459, the
+  selected step; for version 2 the coarse value 0.05 reached and its refinement selected 0.0771, a step where
+  single seeds are slow (27.3 and 40.2 among the ten). The win on w8a is real as measured and it depends on that
+  draw; E10 to E13 are about making w8a regular.
+- The regularization `lam = 1e-2/n` (first tie-break, A6.4): the evaluator was submitting these jobs for version 2
+  at 23:18; no figure here yet. My design-seed runs (E8, E13): rcv1 and realsim are not reached by the diagonal
+  shape; w8a is reached (63.9 at a regular step).
+
+## 6. What survives of Adam (protocol A5.1 b)
+
+In every selected configuration: the three recurrences, `beta1 = 0.9`, the bias corrections, one step size.
+- Diagonal shape (rcv1, realsim, mnist): also the exponent 1/2, a diagonal `V` fed at every update, an eps. Not
+  Adam's: `g_t` (a table estimator), the statistic fed to `V` (the per-sample second moment of the table rows, not
+  the square of `g_t`), `beta2 = 0.99` instead of 0.999, the gauge projection, a constant step, and the size of
+  the eps: `eps_t` is the root of the mean second moment, so (derived from the formula) a coordinate whose second
+  moment is below the mean gets a step close to `lr m_hat / eps_t`, a momentum step with one global scale, and only
+  the coordinates above the mean are scaled down as in Adam.
+- Matrix shape (the ten other datasets): `V` is a matrix fed about twice per pass with a memory of one feed
+  (`beta2 = 0.5`), the exponent is `1 - psi/2` (0.50 on sensorless, 0.52 on w8a, 0.53 on shuttle, 0.94 on protein,
+  0.99 on codrna), there is no eps, the step is clipped. Near exponent 1 this is a subsampled Newton step on a table
+  estimator with momentum; calling it "Adam" rests on the recurrences only. The ladder says where the gain comes
+  from: rungs 1 and 2 (still Adam's shape) win 7 datasets, the matrix wins 4 more, the importance rows and the edge
+  form the last 2.
+
+## 7. Candidates and open points
+
+1. `ms_adam_one_v3` (submitted 23:32, id `1223-233207_merge_strict_ms_adam_one_v3`): version 2 with the floor rule
+   `(1 + psi) / 2` (E12 to E14). A regularity variant: no count gain expected, a slower default rule on the
+   heavy-tailed datasets. Its evaluator's figures are at the end of this section when they exist.
+2. Rows per feed (E5, E6, E15): 1024 rows are worth 3 passes on protein and 0.3 to 1 on connect4; w8a needs 2400.
+3. The diagonal shape at `lam = 1e-2/n` (E8): no diagonal form reaches 1e-6 on rcv1 and realsim in 100 passes.
+4. The class-block shape of `table_adam_fisher` (design_adam_matrix) for dense data with many features (mnist):
+   not built in this round.
+5. The losses at 1e-9 (w8a, connect4, mnist) and of the default rule (mushrooms: the rule gives 0.049 where the
+   tuning selects 0.617) were not worked on.
+6. The lineage accel submitted `acc_ms_gate` at 23:28, built on `ms_adam_one_v2` (one change in the matrix shape).
+
+## 8. Not checked
+
+- `lam = 1e-2/n` for versions 2 and 3 with the registered procedure (the evaluator was submitting these jobs at
+  23:18); only design-seed runs on five matrix datasets (E13) and on rcv1 and realsim (E8).
+- The ten matrix datasets of version 2 with the registered procedure in my own copy (they are the evaluator's
+  cells; on design seeds the figures equal those of `cc_curv_edge` on seven datasets, E9).
+- The ladder rungs 1 to 4 by the evaluator (my copy only), and a ladder rung for version 3.
+- The plain-Adam check on more than 4 passes, at another step, and on the eight datasets other than phishing,
+  shuttle, rcv1, mnist and protein.
+- That the edge form leaves the w8a update unchanged for K = 2 (derived, with one supporting observation).
+- Seconds: the count is in passes + matrix passes; the loop seconds of the evaluator's cells were not compared
+  with those of the published methods (v2, median loop seconds: 0.1 to 7.7 by dataset).
+- The cause of the slow seeds of w8a, shuttle and sensorless (the floor experiments show a remedy, not a cause).
+- The sensitivity of the count to the shape threshold other than by listing the shapes it gives.
+- Fresh datasets and fresh seeds: none. Every figure here is a development result.

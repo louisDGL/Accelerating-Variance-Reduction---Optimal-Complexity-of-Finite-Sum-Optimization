@@ -1,0 +1,287 @@
+[
+{
+"d": "mnist",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mnist",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mnist",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.30848
+},
+"tag": "v3",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "sensorless",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.3668
+},
+"tag": "v2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "rcv1",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.30844
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v2",
+"cfg": {
+"lr": 0.30844
+},
+"tag": "v2",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "realsim",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.091698
+},
+"tag": "v3",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "w8a",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.01621
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "protein",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 1.037666
+},
+"tag": "v3",
+"seeds": [
+0,
+1,
+2,
+3
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.04585
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "phishing",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.07711
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.6169
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "connect4",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.02293
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "ijcnn1",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.05453
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "seismic",
+"m": "ms_adam_one_v3",
+"cfg": {
+"lr": 0.0917
+},
+"tag": "v3",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "shuttle",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "mushrooms",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0,
+1
+]
+},
+{
+"d": "codrna",
+"m": "ms_adam_one_v3",
+"cfg": "default",
+"tag": "v3 default",
+"seeds": [
+0,
+1
+]
+}
+]

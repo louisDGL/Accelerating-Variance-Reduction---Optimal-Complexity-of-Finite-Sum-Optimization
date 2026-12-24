@@ -213,6 +213,38 @@ seismic, connect4; on mushrooms (psi 0.71) every reduced rule has one slow or fa
 datasets with psi of at least 0.94 four rows per dimension already cost seeds on shuttle and sensorless (w8a gains).
 Rule drawn from this table, FITTED on it: `s = max(256, 2 D) * 4^psi` (method file `cc_curv_rows`, Section 6).
 
+### 4d. Curvature rows taken from the gradient batches (list e16; engine `_cc_curv_v6.py`, switch `curv_rows` "batch")
+
+In `adam_curv_psi` and in the two methods above a feed of V draws its s rows from its own law and computes their
+residuals at the current iterate: s gradients per feed, charged as passes (on mushrooms 15 feeds of 1024 rows are
+1.9 passes out of 7.6; on protein 3.0 out of 10.1 before the rule of rows). The rows of the last gradient batches
+have fresh probabilities already. With the weights `1/|B|` for a permutation batch and `cnt_j / (|B| n Q'_j)`,
+`Q'_j = (b_perm/|B|)/n + (b_imp/|B|) p_j`, for a batch with an importance part (the density of the mixture when
+the permutation part is read as a uniform sample of all the rows: true marginally over the permutation, derived),
+a feed charges its Gram matrices only. The weights of the gradient estimator itself were not used: they condition
+on the rows already visited in the pass and put almost all the weight on the few importance draws at the end of a
+pass (derived from the formula of `_curv.py`; not measured).
+
+Sum = passes + matrix passes, one run per seed, seeds 0 to 3, `lr` of `adam_curv_psi`, on the configuration of
+`cc_curv_rows2`.
+
+| dataset | fresh rows (`cc_curv_rows2`) | batch rows | batch rows, a feed per quarter pass | batch rows, twice the rows |
+|---|---|---|---|---|
+| codrna | 2.72 x4 | 2.72 x4 | 2.80 2.79 2.79 3.32 | 2.92 x4 |
+| connect4 | 3.36 3.89 3.89 3.36 | 3.39 3.39 3.39 3.92 | 3.54 3.54 3.54 4.10 | 3.75 3.74 3.74 3.74 |
+| ijcnn1 | 2.76 2.76 2.76 3.28 | 2.77 x4 | 2.85 2.86 2.85 2.86 | 3.01 3.00 3.00 3.01 |
+| mushrooms | 9.96 8.84 12.40 9.56 | 9.60 14.74 8.98 8.33 | 6.74 16.11 14.56 6.74 | 10.92 13.22 10.93 10.16 |
+| phishing | 7.37 7.37 7.37 7.96 | 8.28 10.08 7.68 8.86 | 10.10 10.85 7.33 8.73 | 10.49 9.12 7.75 9.11 |
+| protein | 10.27 10.27 11.33 10.28 | 10.47 9.35 9.36 8.77 | 9.05 8.98 9.00 9.64 | 10.58 9.94 9.92 9.94 |
+| seismic | 5.32 5.32 5.32 4.83 | 5.37 5.37 5.36 4.84 | 5.00 5.54 5.54 5.00 | 5.69 5.69 5.15 5.15 |
+| sensorless | 39.26 24.50 12.04 25.64 | 13.57 12.40 11.24 14.73 | 14.02 15.34 14.02 16.76 | 14.52 14.51 18.48 13.18 |
+| shuttle | 5.47 4.93 14.92 4.93 | 4.47 17.28 11.92 5.00 | 6.96 8.08 8.68 5.25 | 6.56 8.23 5.43 4.86 |
+| w8a | 20.71 20.72 20.71 20.71 | 20.00 20.00 18.90 20.00 | 22.78 19.23 19.23 18.05 | 21.88 21.89 21.88 21.88 |
+
+Reading: equal on five datasets, lower on sensorless (at this `lr`, where the fresh rows are irregular: Section 5,
+item 13), protein and w8a, higher on phishing by about one, irregular on mushrooms and shuttle as every variant. The
+ten-seed figures are in Section 6 (`cc_curv_batch`).
+
 ## 5. What failed, with figures
 
 Kind: one run per seed, seeds 0 and 1 unless said, at the `lr` of `adam_curv_psi`, budget 40 passes.

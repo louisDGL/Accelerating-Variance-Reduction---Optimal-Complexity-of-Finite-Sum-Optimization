@@ -42,7 +42,10 @@ V2 = dict(BASE, beta1=0.9, engine=3, full_threshold=600, beta2_frac=0.25)
 SETS["G"] = {"g_gate20": dict(V2, sched="gate", theta=0.2), "g_gate30": dict(V2, sched="gate", theta=0.3),
              "g_ctrl20": dict(V2, sched="ctrl", theta=0.2), "g_ctrl30": dict(V2, sched="ctrl", theta=0.3)}
 LRS["G"] = [0.016, 0.032, 0.064, 0.128]
-QS = {"G": [0.5, 0.7, 0.85], "V2": [0.6, 0.7, 0.8], "R": [0.5, 0.6, 0.7, 0.8, 0.9], "F": [0.5, 0.6, 0.75, 0.85, 0.92], "FP": [0.6, 0.75, 0.85], "A": [0.75, 0.85, 0.92], "B": [0.6, 0.7, 0.8], "C": [0.5, 0.6, 0.7]}
+V2b = dict(BASE, beta1=0.9, full_threshold=600, beta2_frac=0.25)
+SETS["I"] = {"i_imp": dict(V2b, engine=4, est="visit_imp"), "i_base": dict(V2b, engine=2)}
+LRS["I"] = [0.008, 0.016, 0.032, 0.064]
+QS = {"I": [0.6, 0.75, 0.85], "G": [0.5, 0.7, 0.85], "V2": [0.6, 0.7, 0.8], "R": [0.5, 0.6, 0.7, 0.8, 0.9], "F": [0.5, 0.6, 0.75, 0.85, 0.92], "FP": [0.6, 0.75, 0.85], "A": [0.75, 0.85, 0.92], "B": [0.6, 0.7, 0.8], "C": [0.5, 0.6, 0.7]}
 
 
 def main():

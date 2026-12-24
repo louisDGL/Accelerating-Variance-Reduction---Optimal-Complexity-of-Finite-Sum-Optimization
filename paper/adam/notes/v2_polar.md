@@ -133,7 +133,23 @@ passes; "-" = no configuration reaches on both seeds within 40 passes; "n.r." = 
 grids of unequal size on two seeds, selected and scored on the same seeds: they rank forms, they are not
 estimates of what the registered procedure gives** (Section 6 has those).
 
-TABLE_ABL
+| dataset | linear p=1 | clip p=1 | clip p=psi | clip p=psi kron | ratio | norm p=1 b1=.9 | norm p=1 b1=0 | norm p=psi b1=0 | norm, norm of V | polar | polar kron | norm kron p=psi | polar_sig kron2 b1=0 | b1=.5 | b1=.7 | b1=.9 | sign-adapted |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| mushrooms | 10.6 | 10.6 | 8.9 | n.r. | 8.8 | 8.6 | 7.3 | 6.8 | 15.4 | 8.9 | n.r. | n.r. | 6.8 | 6.4 | 7.6 | 7.9 | 9.7 |
+| phishing | 8.0 | 8.0 | 7.1 | n.r. | 6.8 | 8.3 | 6.5 | 6.8 | 13.2 | 12.0 | n.r. | n.r. | 6.8 | 6.8 | 7.4 | 8.3 | - |
+| codrna | 2.7 | 2.7 | 2.7 | n.r. | 3.2 | 5.3 | 2.7 | 3.0 | 4.8 | 5.3 | n.r. | n.r. | 3.0 | 3.2 | 3.0 | 3.8 | 7.1 |
+| ijcnn1 | 3.0 | 3.0 | 3.3 | n.r. | 3.3 | 4.3 | 3.3 | 3.3 | 5.9 | 5.4 | n.r. | n.r. | 3.3 | 3.8 | 3.8 | 3.8 | 3.3 |
+| w8a | - | - | 17.6 | n.r. | 14.3 | 19.7 | 20.8 | 11.7 | 20.3 | 16.5 | n.r. | n.r. | 11.7 | 13.3 | 13.8 | 14.3 | - |
+| seismic | 6.1 | 6.1 | 5.6 | 6.3 | 5.3 | 5.1 | 5.1 | 5.6 | 8.0 | 6.9 | 6.8 | 5.5 | 5.2 | 5.7 | 5.2 | 5.2 | 7.5 |
+| connect4 | 4.3 | 4.3 | 4.6 | 3.2 | 4.6 | 4.6 | 4.6 | 5.5 | 6.3 | 6.3 | 4.8 | 3.7 | 3.7 | 4.2 | 3.7 | 3.7 | 5.2 |
+| protein | 13.8 | 13.8 | 13.8 | 13.8 | 14.3 | 16.2 | 10.7 | 11.8 | 14.3 | 15.6 | 15.6 | 10.7 | 10.1 (a) | 10.8 | 13.2 | 15.6 | - |
+| shuttle | 11.7 | 11.7 | 11.2 | - | 10.7 | 11.7 | 10.7 | 10.7 | 14.6 | 14.1 | 10.1 | 9.6 | 13.2 | 12.2 | 12.7 | 9.0 | - |
+| sensorless | 134.9 | 134.9 | 89.6 | - | 78.3 | 82.3 | 66.7 | 72.6 | 97.7 | 82.3 | 18.7 | 37.8 | 36.3 | 30.6 | 21.8 | 18.7 | - |
+
+(a) protein, `beta1 = 0`: the group of the last batch is incomplete for this cell (13 of 40 runs written; its best
+configuration complete on both seeds gives 18.0, which is what `python3 work/summary.py` prints). The cell shows
+the complete group of an earlier batch with the same options (shape Kronecker, which is what the shape rule gives
+for K = 3): 10.05 at (`lr`, `q`) = (0.16, 0.3).
 
 Reading, column by column (the shape is "full" up to dimension 512 and Kronecker beyond unless the column says
 Kronecker; `b1` is `beta1`):
@@ -180,14 +196,113 @@ diagonal shape (12, evaluator).
 
 Candidate form (Kronecker for K > 2, exponent rule, polar_sig), tuning seeds, columns `b1` of the table of
 Section 3: two classes: `beta1 = 0` is best or level on mushrooms (6.8; 6.4 at 0.5), phishing, codrna, ijcnn1, w8a
-(11.7 against 14.3 at 0.9); K = 3: level on seismic and connect4, protein best at 0.5 (10.8; 15.6 at 0.9); K = 7
+(11.7 against 14.3 at 0.9); K = 3: level on seismic and connect4, protein best at 0 and 0.5 (10.1 and 10.8; 13.2 at 0.7, 15.6 at 0.9); K = 7
 and 11: 0.9 is best (shuttle 9.0 against 12.2 to 13.2; sensorless 18.7 against 36.3 at 0). The rule
 `beta1 = 1 - 1/(K-1)` (0, 0.5, 0.83, 0.9 for K = 2, 3, 7, 11) was written **after** these runs: it is fitted on ten
 datasets and has one heuristic reason (the polar factor needs about K - 1 independent estimators to place K - 1
 singular directions; with one row there is nothing to place and the average only delays the step). `pol_psig_b9`
 is the arm without the rule.
 
-SECTION_6_7
+SECTION_6
+
+## 7. The weakness of the family: frozen runs, and the linear floor
+
+**7.1 The mechanism.** The normalized forms prescribe the length of the step, `lr q^passes` (root mean square
+change of the logits), whatever the estimator says. The path still available after `P` passes is the geometric sum
+`lr q^P / (1 - q^(b/n))`, about `lr q^P (n/b) / ln(1/q)`, in the same unit: it is finite. A run whose remaining
+distance exceeds it stops for good: the gap stays where it is ("frozen"). This is not a first-passage
+effect (no run leaves 1e-6 after reaching it). The registered tuning ranks configurations by passes to 1e-6 on two
+seeds, so it selects the fastest cooldown that still passes on those two seeds: the evaluator's selected `q` are
+0.01 (codrna), 0.06 (ijcnn1), 0.2 (phishing, seismic, connect4), 0.42 to 0.69 elsewhere.
+
+**7.2 What it costs (evaluator, ten reporting seeds).** `pol_psig_k`: w8a is counted with 6 seeds of 10 (the
+four others end between 1.2e-6 and 1.5e-5, auditor's reading); 1e-9 is not reached on codrna (0 of 10), w8a (3 of
+10), sensorless (0 of 10) and is reached by 6 seeds of 10 on shuttle and seismic. `pol_psig_b9`: phishing 6 of 10,
+codrna 9 of 10; 1e-9 on 4 datasets. The auditor's verdict on both files is "doubt, on the count, not on the
+rules" for this reason, and names the count at 1e-9 (7 and 4) as the honest measure. I agree with that reading.
+
+**7.3 Probe on eight fresh seeds** (seeds 2 to 9: design seeds, not the reporting seeds; `python3 work/robust.py
+<dataset> pol_mf3_psig _m3 m3k m3k+_floor_gain=0.005 m3k+_floor_gain=0.01 m3k+_floor_gain=0.02 m3clip`, cluster
+jobs `polar-rb-*`; table `adam/dev2/polar/tables/robust.txt`). Merged engine `_pol_mf3.py`. For each form the
+configuration is the best of the grid of Section 7.5 on the tuning seeds 0 and 1, **whose smallest `q` is 0.3**
+(`lr` in {0.0025, 0.01, 0.04, 0.16, 0.64}, `q` in {0.3, 0.5, 0.7, 0.85}; the floor columns of 7.4 reuse the
+configuration of the column without floor), then run once on seeds 2 to 9 with a budget of 60 passes and a stop at 1e-9.
+Median over the eight seeds of passes + matrix passes (largest value in brackets); "k/8" = seeds that reach.
+
+| dataset | polar_sig, 1e-6 | clip (= `mf_merge3`), 1e-6 | polar_sig, 1e-9 | clip, 1e-9 |
+|---|---|---|---|---|
+| mushrooms | 7.03 (9.98) | 8.85 (26.4) | 12.5 | 11.2 |
+| phishing | 6.19 (6.79) | 7.37 (7.96) | 10.3 | 12.0 |
+| codrna | 2.72 (3.76) | 2.72 (3.24) | 5.8 | 4.5 |
+| ijcnn1 | 3.28 (3.28) | 3.02 (3.28) | 5.9 | 4.3 |
+| w8a | 12.17 (13.25) | 17.58 (36.97) | 24.6 | 33.2 (7/8) |
+| seismic | 4.82 (4.82) | 5.32 (5.32) | 7.4 | 8.4 |
+| connect4 | 4.20 (4.75) | 4.16 (4.71) | 6.9 | 6.4 |
+| protein | 10.84 (11.84) | 13.76 (16.71) | **1/8** (worst final gap 5.6e-7) | 21.0 |
+| shuttle | 4.94 (4.95) | 6.50 (21.25) | 7.6 | 12.8 |
+| sensorless | 10.84 (13.13) | 14.36 (34.77) | 17.6 (7/8, worst final gap 2.3e-8) | 29.7 |
+
+All cells 8/8 unless said. Reading: with `q >= 0.3` the polar_sig step reaches 1e-6 on every fresh seed of every
+dataset; it is ahead of the clipped linear step on mushrooms, phishing, w8a, seismic, protein, shuttle,
+sensorless (by 0.5 to 5.4 passes at the median) and level or 0.3 behind on codrna, ijcnn1, connect4. The larger
+effect is on the **spread**: the clipped step has seeds at 21 to 37 on mushrooms, w8a, shuttle, sensorless; the
+normalized step has none above 13.3. At 1e-9 the picture is mixed: ahead on phishing, w8a, seismic, shuttle,
+sensorless, behind by 0.6 to 1.6 on mushrooms, codrna, ijcnn1, connect4, and frozen on protein. On sensorless the plain
+normalized step (`m3norm`) gives 13.14 (max 15.44) at 1e-6 and 17.65 at 1e-9 with 8/8.
+
+**7.4 The linear floor** (`floor_gain` of `_pol_mf3.py`, method `pol_mf3_fl`). Length
+`L_t = max(lr q^passes, min(gamma |N|_Sigma, lr))`: when the cooldown has shortened the step below `gamma` times
+the length of the linear step `N`, the length is that of the linear step with gain `gamma` (the direction stays
+the polar one). The method then ends as a linear method with a small gain and cannot freeze. Same probe:
+
+| dataset | gamma = 0 | 0.005 | 0.01 | 0.02 |
+|---|---|---|---|---|
+| protein, 1e-6 (median) | 10.84 | 10.84 | 11.82 | 13.75 |
+| protein, 1e-9 | 1/8 | 28.5 (8/8) | 21.0 (8/8) | 19.2 (8/8) |
+| codrna, 1e-6 | 2.72 | 2.72 | 3.24 | 3.24 |
+| w8a, 1e-9 | 24.6 | 25.7 | 24.0 | 25.1 |
+| sensorless, 1e-9 | 17.6 (7/8) | n.r. | 17.6 (7/8) | n.r. |
+
+The other cells of the probe do not move by more than 0.5 (mushrooms, phishing, ijcnn1, seismic, connect4,
+shuttle: medians identical to the second decimal for gamma <= 0.01). `gamma = 0.01` was **chosen on this probe** (ten
+datasets, seeds 2 to 9): it is a constant adjusted on the datasets of the study. It does not repair sensorless at
+1e-9 (one seed of eight ends at 1e-8). Evaluator's figures for the floor: Section 6.
+
+**7.5 The merged engine on the tuning seeds** (`python3 work/abl.py <dataset> --method pol_mf3_psig --tag _m3
+--groups m3k+m3b9+m3norm+m3clip+m3fl2+m3fl5+m3fl2b9`, `python3 work/summary.py _m3`; same reading rules as
+Section 3). Shapes of `mf_merge3`: full with the edge form of the curvature for K > 2 up to (K-1)d = 512,
+Kronecker up to d = 512.
+
+| dataset | clip (= mf_merge3) | norm, rule beta1 | polar_sig, rule beta1 | polar_sig, beta1 0.9 | rule + floor 0.02 | rule + floor 0.05 | 0.9 + floor 0.02 |
+|---|---|---|---|---|---|---|---|
+| mushrooms | 8.9 | n.r. | 6.8 | 7.9 | 6.8 | 6.8 | 7.9 |
+| phishing | 7.1 | n.r. | 6.8 | 8.3 | 6.8 | 6.2 | 8.3 |
+| codrna | 2.7 | n.r. | 3.0 | 3.8 | 2.7 | 2.7 | 3.8 |
+| ijcnn1 | 3.3 | n.r. | 3.3 | 3.8 | 3.3 | 3.3 | 3.8 |
+| w8a | 17.6 | n.r. | 11.7 | 14.3 | 10.6 | 12.7 | 15.4 |
+| seismic | 5.1 | 4.6 | 4.8 | 5.3 | 4.8 | 4.8 | 5.3 |
+| connect4 | 4.2 | 4.2 | 4.2 | 4.2 | 4.2 | 4.2 | 4.2 |
+| protein | 13.8 | 11.8 | 10.8 | 15.6 | 13.2 | - | 13.8 |
+| shuttle | 4.9 | 5.5 | 4.7 | 4.7 | 4.7 | 4.7 | 4.7 |
+| sensorless | 20.6 | 13.7 | 11.4 | 11.4 | 11.4 | n.r. | 11.4 |
+
+On sensorless the edge-form metric with the polar_sig step gives 11.4 where the clipped step gives 20.6 and the
+normalized step 13.7; in the Kronecker shape of `pol_psig_k` the same step gave 18.7: the better metric and the
+polar factor add up. On shuttle the gain is small on the two tuning seeds (4.7 against 4.9); the probe of 7.3
+shows it on the spread (largest of eight seeds 4.95 against 21.25).
+
+**7.6 Gap 1e-9 with a configuration selected for it** (tag `_e9`, tuning seeds, budget 60, engine `_pol_curv.py`,
+tables `adam/dev2/polar/tables/abl_e9_<dataset>.txt`): the polar_sig step in the Kronecker shape reaches 1e-9 on
+the ten dense datasets once `q` is selected for 1e-9 (w8a 24.6 against 33.2 for the clipped step; ijcnn1 5.9
+against 4.3; codrna 5.0 against 4.3; sensorless 56.4 in the Kronecker shape). So the failures at 1e-9 of the
+evaluator's cells come from the selection of `q` for 1e-6, not from the form.
+
+**7.7 Is the cooldown automatic?** No. What was tried: the sign-adapted radius (fails, Section 9); Adam's ratio
+with memory (does not cool, Section 0 item 4); the floor (removes the freezing, does not remove `q`). What the
+probe suggests and was **not** tested: fixing `q` at a single value in [0.3, 0.5] for all datasets together
+with the floor, leaving `lr` as the only tuned number (in the probe the selected `q` is 0.3 on seven datasets,
+0.5 on two, 0.7 on w8a).
+
 
 ## 8. Rounding and determinism
 

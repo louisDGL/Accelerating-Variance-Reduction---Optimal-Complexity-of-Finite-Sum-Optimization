@@ -1,0 +1,4 @@
+{"ds": "mushrooms", "seed": 0, "wall": 1.2, "hit6": null, "pts": [[0.0, 1.0]], "last": {"declined": false, "iters": 6346, "newton": 438591, "fallbacks": 0, "beta": 35.2528829476844, "nsigma2": 2191.835969953074}}
+{"ds": "rcv1", "seed": 0, "wall": 1.4, "hit6": [8.00553, 0.8837, 5.859e-07, 0.0, 1266], "pts": [[0.0, 1.0]], "last": {"declined": false, "iters": 2373, "newton": 382757, "fallbacks": 0, "beta": 3.80901220021156, "nsigma2": 448.69461373608016}}
+{"ds": "phishing", "seed": 0, "wall": 1.7, "hit6": null, "pts": [[0.0, 1.0]], "last": {"declined": false, "iters": 8636, "newton": 1472062, "fallbacks": 0, "beta": 62.529840283660924, "nsigma2": 5356.518539335338}}
+{"ds": "realsim", "seed": 0, "wall": 2.7, "hit6": [6.00091, 1.571, 9.209e-07, 0.0, 3390], "pts": [[0.0, 1.0], [5.0, 4.061e-06]], "last": {"declined": false, "iters": 7344, "newton": 1325695, "fallbacks": 0, "beta": 2.6155533859655464, "nsigma2": 920.8223167905254}}

@@ -1,0 +1,15 @@
+| rung | mushrooms | phishing | codrna | shuttle | ijcnn1 | protein | w8a | seismic | connect4 | sensorless | rcv1 | realsim | mnist |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 ms_l1_table | 72.51 | fail 0/10 | 4.002 | fail 0/10 | 3.502 | fail 0/10 | fail 0/10 | 28 | 36 | fail 0/10 | 7.005 | 6 | 69.5 |
+| 2 ms_l2_tablestat | 17.51 (8/10) | 20.01 | 3.751 | fail 0/10 | 3.502 | fail 0/10 | fail 0/10 | 5.5 | 5.5 | fail 0/10 | 6.005 | 5.501 | 12 |
+| 3 ms_l3_matrix_half | 11.77 | 8.552 | 2.722 | 65.88 | 3.542 | 20.46 | 29.94 | 5.104 | 5.164 | fail 0/10 | 6.005 | 5.501 | 12 |
+| 4 ms_l4_psi | 11.17 | 8.543 | 2.721 | 58.31 | 3.802 | 10.54 | 25.61 | 5.104 | 5.164 | fail 0/10 | 6.005 | 5.501 | 12 |
+| 5 (adam_curv_psi, evaluator) | 9.546 | 7.374 | 2.72 | 14.76 | 3.283 | 13.22 | 20.78 | 5.591 | 4.576 | 104.6 | 6.005 | 5.501 | 12 |
+| 6 ms_adam_one_v2 (cc_curv_edge, evaluator) | 9.546 | 7.374 | 2.72 | 5.994 | 3.283 | 13.22 | 15.42 | 5.32 | 4.176 | 16.12 | 6.005 | 5.501 | 12 |
+| 6 ms_adam_one_v2, evaluator's own cells | 9.546 | 7.374 | 2.72 | 5.994 | 3.283 | 13.22 | 15.42 | 5.32 | 4.176 | 16.12 | 6.005 | 5.501 | 12 |
+
+selected lr:
+  1 ms_l1_table: mushrooms 0.939, phishing 0.128, codrna 0.79, shuttle 0.0587, ijcnn1 0.0247, protein 0.0123, w8a 0.000917, seismic 0.032, connect4 0.00183, sensorless 0.0587, rcv1 0.0698, realsim 0.032, mnist 0.0174
+  2 ms_l2_tablestat: mushrooms 0.2, phishing 1.04, codrna 2.93, shuttle 0.218, ijcnn1 0.218, protein 0.872, w8a 0.0273, seismic 1.74, connect4 0.0459, sensorless 0.0648, rcv1 0.367, realsim 0.308, mnist 0.367
+  3 ms_l3_matrix_half: mushrooms 1.74, phishing 0.367, codrna 0.8, shuttle 0.0648, ijcnn1 0.13, protein 0.2, w8a 0.0324, seismic 0.308, connect4 0.0136, sensorless 0.0162, rcv1 0.367, realsim 0.308, mnist 0.367
+  4 ms_l4_psi: mushrooms 0.436, phishing 0.0917, codrna 0.0545, shuttle 0.0648, ijcnn1 0.0459, protein 0.0229, w8a 0.0324, seismic 0.109, connect4 0.0115, sensorless 0.0162, rcv1 0.367, realsim 0.308, mnist 0.367

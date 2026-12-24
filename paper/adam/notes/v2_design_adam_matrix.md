@@ -761,3 +761,63 @@ date with every row written (no charge); step `lr mhat/(sqrt(vhat) + rho mean sq
 These are the figures of `adam_visit` (6.5 and 5.5, evaluator), whose recipe this is up to the statistic (the model
 Fisher diagonal instead of the per-sample squared gradients): **the sparse branch is not a new result**, it is what
 lets one method file run on the 13 datasets.
+
+### 11.4 What the smoke test of `am_fisher3` showed, and the fourth engine (`_am_fis4.py`, method `am_fisher4`, submitted at 23:32)
+
+`am_fisher3` (est zero, importance part for every psi, `vlaw: True`, sparse branch) was **not submitted**: its smoke
+test (`bash work/one.sh am_fisher3 ...`, one run per cell) reached rcv1 (6.5), realsim (5.5), protein (10.0),
+sensorless (13.0 passes, seed 1), w8a (18.0, seed 2) but **failed on mnist** (gap 2.5e-4 after 100 passes at the
+configuration where `table_adam_fisher` needs 9.3). Ablation on mnist, seed 0, `(rho, lr) = (0.27, 0.7)`,
+`python3 work/par.py _am_fis3 0 'mnist 14 {...}'` (passes + matrix passes, or the final gap after 14 passes):
+
+| importance part (b_imp = 7 of 128, draws over all rows) | rows of V | table from zero | first pass of minibatch gradients |
+|---|---|---|---|
+| no | in proportion to the block weight (`tabw`) | 9.33 | 9.33 |
+| yes | `tabw` | 11.52 | 12.60 |
+| yes | from the batch law (`vlaw: True`) | no (3.3e-4) | no (1.6e-4) |
+
+Two causes, two changes (engine `_am_fis4.py`):
+1. **The batch law drawn for the total curvature is the wrong law for one class block** (mnist, protein): most
+   rows have a block weight near zero. `vlaw: "norm"`: the rows of each `S_t` are drawn with probability
+   proportional to `w_i (|x_i|^2 + mean |x|^2)`, `w_i` the curvature weight of the row **in the matrix that is fed**
+   (`kappa_i`, or `2 p_ik (1 - p_ik)` for block k), with the inverse-probability weight
+   `(sum_j w_j (|x_j|^2 + mean)/n) / (|x_i|^2 + mean) / b`. Unbiased (derived: inverse-probability weighting), the
+   weights are bounded by `(sum/n)/(mean |x|^2)/b`, and for rows of equal norm it is `tabw` exactly: no gate on psi.
+2. **A small importance part is noise.** With draws over all rows, a row already visited in the pass is reached
+   by the `b_imp` draws only and its weight is `b/b_imp` times that of a permutation row (18 on mnist). Two cures
+   were tried: (i) `imp_unvis`: draws among the rows not yet visited (weights of order one, target of the
+   permutation weight); (ii) `imp_min = 0.25`: no importance part at all when `b_imp < b/4`, i.e. psi < 1/2.
+   `python3 work/par.py _am_fis4 0,1 ...` (seed 0 only for mnist and sensorless), passes + matrix passes:
+
+| dataset `(rho, lr)` | draws among unvisited rows, `vlaw: norm` | draws over all rows, `vlaw: norm` | among unvisited, `tabw` |
+|---|---|---|---|
+| mnist (0.27, 0.7) | 10.41 (9.30 with a first pass of minibatch gradients) | 11.52 | 10.41 |
+| protein (1.9e-4, 0.35) | 9.26, 9.26 | 11.46, 10.37 | 9.26, 9.26 |
+| mushrooms (0.16, 0.44) | 7.96, 7.41 | 10.15, 11.24 (run of 23:31) | |
+| seismic (0.034, 1.76) | 6.58, 6.59 | 5.57, 5.07 | 6.59, 7.09 |
+| shuttle (0.0155, 0.35) | 12.15, 15.18 | **6.07, 6.07** | 15.18, no (2.5e-5) |
+| w8a (0.0155, 0.35) | no, no (1.6e-4, 4.8e-3) | 17.04, no (6.8e-5) | no, no |
+| sensorless (0.0155, 0.35) | no (3.2e-3) | **14.05** | no (3.4e-2) |
+| connect4 (0.76, 0.44) | 5.18, 5.18 | 4.66, 4.66 (run of 23:31) | |
+
+   The datasets with dispersed row norms need the draws over **all** rows (the estimator must also correct the
+   rows already visited); the others are better without. Kept: **(ii), the gate psi >= 1/2 with draws over all
+   rows** (one rule, one constant, **set looking at this table**; mushrooms, psi = 0.71, is on the wrong side of
+   it by 2 to 3 passes). With the gate: phishing, codrna, ijcnn1, protein and mnist have plain permutation batches.
+3. **Which law for the rows of V on w8a** (`python3 work/par.py _am_fis4 2,3,4,5,6,7 ...`, draws over all rows;
+   passes + matrix passes on seeds 2 to 7): at `(0.044, 0.35)` `vlaw: norm` 19.16, 19.16, 19.16, 21.28, 19.16, 21.28
+   and the batch law (`vlaw: True`) 21.28, 19.16, 19.16, 21.28, 19.16, 21.28 (target 20.68: **w8a is a marginal
+   dataset for this method**); at `(0.0155, 0.35)` `norm` reaches on 4 seeds of 6 (21.28, 19.16, 41.41, 19.16) and
+   the batch law on 6 of 6 (19.16, 20.22, 19.16, 19.16, 17.04, 40.35). `norm` is kept because it is the one that
+   also runs on mnist; at small damping it is the less stable of the two on w8a.
+
+`am_fisher4` = `_am_fis4.py` with: table from zero; importance part when psi >= 1/2, draws over all rows;
+`vlaw: norm`; full matrix when K > 2 and K d <= 1024, else class blocks; on sparse data the diagonal shape of 11.3.
+Check of rule 1a on this engine: `python3 work/check_adam4.py mushrooms 3`: difference 0.000e+00 in the four runs.
+Runs at 23:31 (`fis4_rg.txt`, `fis4_on.txt`; seeds 0 and 1 unless said, passes + matrix passes): shuttle (0.0155,
+0.35) 6.07, 6.07; seismic (0.034, 1.76) 5.57, 5.07; connect4 (0.76, 0.44) 4.66, 4.66 and **(0.124, 0.7) 3.10,
+3.11**; mushrooms (0.124, 0.7) 9.04, 9.04; phishing (0.0025, 0.7) 7.08, 9.73; ijcnn1 (0.0019, 0.35) 3.58, 2.58;
+codrna (1.9e-4, 0.28) 2.56, 2.56; protein (0.002, 0.7) 10.35, 10.35 and (1.9e-4, 0.35) seed 0: 8.0 passes; mnist
+(0.27, 0.7) seeds 0 and 1: 8.0 passes (matrix passes not printed by `run.py one`; 1.3 in the runs above); rcv1
+(0.0155, 1.4) seed 0: 6.5; realsim (0.0155, 0.7) seed 0: 5.5; sensorless (0.044, 0.35) seed 2: 16.0 passes and
+(0.0155, 0.35) seed 1: 36.0 passes (slow seed); w8a (0.044, 0.35) seed 1: 21.0 passes.

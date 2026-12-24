@@ -1,0 +1,12 @@
+== mnist: 198 runs
+  kron_half_polar  passes+matrix      15.36  matrix   2.81      101 s  seeds 2  {"_exponent": 0.5, "_form": "polar", "_shape": "kron", "lr": 0.04, "q": 0.5}
+  kron_half_clip   passes+matrix      23.99  matrix   3.99     98.1 s  seeds 2  {"_exponent": 0.5, "_shape": "kron", "lr": 0.125}
+  polar            FAILS, gap     5.004e-06  matrix      0      303 s  seeds 2  {"_form": "polar", "lr": 0.01, "q": 0.85}
+  norm_sig         FAILS, gap     1.616e-05  matrix      0      180 s  seeds 2  {"_form": "norm", "lr": 0.16, "q": 0.85}
+  norm_nu          FAILS, gap     2.274e-05  matrix      0      150 s  seeds 2  {"_clip_norm": "nu", "_form": "norm", "lr": 0.01, "q": 0.85}
+  ratio            FAILS, gap     4.864e-05  matrix      0      283 s  seeds 2  {"_form": "ratio", "lr": 0.64, "q": 0.85}
+  clip_b0          FAILS, gap       0.08568  matrix      0       77 s  seeds 2  {"_beta1": 0.0, "lr": 0.25}
+  hyper            FAILS, gap        0.2601  matrix      0     81.4 s  seeds 2  {"_form": "hyper", "_hyper_a": 0.01, "lr": 0.01}
+  psi_clip         FAILS, gap        0.9279  matrix      0     85.2 s  seeds 2  {"_exponent": "psi", "lr": 0.25}
+  clip             FAILS, gap        0.9649  matrix      0      119 s  seeds 2  {"lr": 0.03}
+  lin              FAILS, gap           inf  matrix      0     10.6 s  seeds 2  {"_clip": null, "lr": 1.0}

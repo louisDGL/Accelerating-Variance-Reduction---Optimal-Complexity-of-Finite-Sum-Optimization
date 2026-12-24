@@ -1,0 +1,4 @@
+== mushrooms_e9: 60 runs
+  psi_clip         passes+matrix       11.8  matrix   2.29    0.187 s  seeds 2  {"_exponent": "psi", "lr": 1.0}
+  f_b0             passes+matrix      12.49  matrix   2.42    0.209 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.16, "q": 0.5}
+  psi_clip_lo      FAILS, gap     7.617e-06  matrix      0     1.04 s  seeds 2  {"_exponent": "psi", "lr": 0.015}

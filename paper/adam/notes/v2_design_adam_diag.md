@@ -656,6 +656,30 @@ the minibatch gradient; switch `first = "visit"`) was tried in place of the plai
 (7 / 7 against 9 / 9) and w8a (16 / 16 against 18 / 17), worse on phishing (41 / 19 against 9 / 13) and ijcnn1
 (4 / 4 against 3.5 / 3.5); not kept, because phishing is the dataset on the edge of its target.
 
+### 14.1 Monte Carlo check of the weights (status: numerical)
+
+`python3 work/check_weights.py 150000 <floor>` (job `design_adam_diag-cw`, 23:27; no data: a law `p` proportional
+to a Gamma(1/2) variable plus a floor, `n = 400`, `b = 32`, a fixed vector `delta` with mean `mu`; 150000
+independent samplers; the mean over the samplers of `(1/b) sum_draws delta_i / (n Q_i)` at the update `k` of the
+first permutation, which has 25 updates). Two vectors: `delta` itself, and a "table-like" one that is zero on the
+rows the permutation has already passed (the situation of a table: fresh rows have a small correction), whose
+exact mean is `(1 - k b_u / n) mu`.
+
+| law floor 0.1 (`mu` = 0.08596) | k = 0 | k = 5 | k = 12 | k = 20 | k = 24 |
+|---|---|---|---|---|---|
+| exact mean of the table-like vector | 0.08596 | 0.06877 | 0.04470 | 0.01719 | 0.00344 |
+| weights of `_wcs.py` (`1/n`) | 0.08613 | 0.06501 | 0.03229 | -0.00041 | -0.01683 |
+| weights of `_ad_v.py` (`1[U]/n_U`) | 0.08613 | 0.06943 | 0.04323 | 0.01720 | 0.00346 |
+
+Standard errors 0.0019 to 0.0027. The weights `1/n` are off by 6 standard errors at mid-permutation and give the
+wrong sign at its end; the new weights agree with the exact value within one standard error at every `k`. With the
+floor 0.001 (heavier weights) the same picture: `1/n` gives 0.0352, 0.0018, -0.0156 against 0.0475, 0.0183, 0.0037
+at `k` = 12, 20, 24; the new weights 0.0457, 0.0182, 0.0037. For the vector that does not depend on the past both
+weightings are unbiased on average, as they must be; with the floor 0.1 all ten estimates are within 1.1 standard
+errors of `mu`; with the floor 0.001 the estimate at `k = 24` is 2.3 standard errors above `mu` for the old weights
+and 2.4 for the new ones, on the same random streams (my reading: a shared fluctuation of a heavy-tailed estimator
+whose standard error is itself unreliable; not established).
+
 ## 15. Grids on the tuning seeds (status: numerical; seeds 0 and 1; passes to 1e-6 on seed 0 / seed 1)
 
 Jobs `design_adam_diag-e1-*` (engine `_ad_u.py`, no `visit`; 23:02), `-e2-*` and `-e3-*` (engine `_ad_v.py`;
@@ -718,3 +742,108 @@ step there does not depend on V), averaged over the updates of each window of `n
 The tail is still the tail of `tad_gate`: where the run ends on the gated cooldown with a small `eta_t` it freezes
 between 1e-7 and 1e-9 (connect4, phishing, w8a, shuttle). The bound does not repair this, because near the solution
 the linear step is the smaller of the two. Task (2) of the lineage (a step law that keeps converging) is open.
+
+## 17. Submissions and the evaluator's figures (ten-seed medians of the registered procedure, the evaluator's runs)
+
+Two submissions, both label strict, both diagonal, no matrix pass, engine `_ad_v.py`:
+`1223-231456_design_adam_diag_ad_bound` (23:14) and `1223-231519_design_adam_diag_ad_gatev` (23:15).
+Read with `(cd <the evaluator's copy> && python3 adam/tools/dev_score.py --methods ad_bound,ad_gatev)` at 23:38;
+passes + matrix passes to 1e-6 (no matrix pass anywhere), [min, max] over the ten seeds, every cell 10/10 unless
+said; `*` = strictly below the target. `tad_gate`: the first agent's own registered sweep (Section 10; not
+re-measured by the evaluator), for the ladder.
+
+| dataset (target at 23:38) | `tad_gate` (first agent's sweep) | `ad_gatev` = + exact weights | `ad_bound` = + lower bound, q fixed | selected `(lr, gam)` of `ad_bound` |
+|---|---|---|---|---|
+| mushrooms (13.18) | 4.013* | 4.008* [3.5, 5.5] | 5.01* [4.5, 5.5] | (0.0095, 0.0016) |
+| phishing (12.54) | 46.01 | 44.01 [42, 49] | 16.51 [9.0, 29] | (0.0012, 1.0) |
+| codrna (4.501) | 10 | 8.001 [6.0, 14] | 5.002 [4.5, 7.5] | (0.027, 2.52) |
+| shuttle (74.61) | 17.5* | 17* [16, 18] | 17* [17, 18] | (0.152, 0.025) |
+| ijcnn1 (5.502) | 4.502* | 3.751* [3.5, 4.0] | 3.502* [3.0, 4.0] | (0.00059, 0.40) |
+| protein (32.75) | fails 0/10 | not finished at 23:38 | fails 0/10 | (0.032, 0.0625) |
+| w8a (20.68) | 18* | 16.5* [15, 21] | 17* [17, 19] | (0.0012, 9.7e-5), edge of the values tried |
+| seismic (10) | 24 | 23.5 [19, 32] | 8.5* [8, 9.0] | (0.0034, 1.0) |
+| connect4 (7.085) | 12 | 7.251 [7.0, 8.0] | 4.002* [4.0, 4.5] | (2.6e-5, 0.0625) |
+| sensorless (none reaches) | fails 0/10 | fails 0/10 | fails 0/10 | (0.512, 0.0039) |
+| rcv1 (9.003) | 6.505* | 6.003* [6.0, 6.5] | 6.004* [6.0, 6.0] | (0.00021, 0.40) |
+| realsim (8) | 6.001* | 6.001* [6.0, 6.0] | 5* [5.0, 5.0] | (0.0017, 0.40) |
+| mnist (14) | 12* | 11* [11, 12] | 12* [12, 13] | (0.0095, 0.0016) |
+| **better** | 7 | **7** (12 cells read) | **9** (13 cells) | |
+| at 1e-9 | 2 (as `tad_floor`) | 3 | **5** (mushrooms 13.0, ijcnn1 7.75, rcv1 10, realsim 13, mnist 22) | |
+| default rule against the tuned published best | 2 | 1 | **4** (mushrooms 6.5, ijcnn1 5.0, realsim 7.5, mnist 12) | |
+
+**Count of the evaluator: `ad_bound` is better than the best published method on 9 of the 13 counted datasets**
+(`dev_score.py` of the evaluator's copy: "9 of 14 datasets (13 run)", the same against published and study baselines
+together; 5 at 1e-9; default rule 4), as one of about fifty submissions of twenty lineages on these datasets
+(A6.4); `ad_gatev` on 7. Not better: phishing (16.5 against 12.54, seeds from 9 to 29), codrna (5.0 against 4.5),
+protein and sensorless (no seed reaches). Best figure of the scoreboard at the time of reading, to my knowledge
+(scoreboard of 23:17 plus these cells): connect4 4.002 (4.176 before), realsim 5.0 (5.501 before) for `ad_bound`,
+mnist 11 (12 before) for `ad_gatev`; mushrooms 4.008 equals the 4.013 of `tad_floor`.
+
+**The ladder inside the lineage** (each step one change, registered procedure; the first column comes from the
+first agent's copy, the two others from the evaluator's): the exact weights improve or leave unchanged every
+dataset that is reached (connect4 12 to 7.25, codrna 10 to 8, ijcnn1 4.5 to 3.75, w8a 18 to 16.5, mnist 12 to 11,
+rcv1 6.5 to 6.0, shuttle 17.5 to 17) and change no count (connect4 stops at 7.25 for a target of 7.085). The lower
+bound with `q` fixed adds seismic (23.5 to 8.5) and connect4 (7.25 to 4.0), brings phishing from 44 to 16.5 and
+codrna from 8 to 5 (neither a win), improves realsim (6 to 5), and costs mushrooms 4.0 to 5.0, mnist 11 to 12,
+w8a 16.5 to 17 (the price of the fixed `q` and of a non-zero `gam`).
+
+**Seconds** (loop seconds to 1e-6, median over the seeds, pool timings of the evaluator's jobs for `ad_bound` and of
+the stored or evaluator's cells for the method beaten: loose, not the timed track). Faster than the method beaten:
+w8a 2.7 s against 3.7 s (`bp_ssn_bns`). About equal: mushrooms 0.11 s (0.075 s in my copy) against 0.077 s
+(`bp_ssn_bns_c20`), rcv1 6.9 s against 6.6 s (`sketchysaga_nys`). Slower: ijcnn1 0.24 s against 0.070 s
+(`sketchysaga_ssn`), seismic 1.45 s against 0.39 s (`sketchysaga_ssn`), shuttle 1.47 s against 0.60 s
+(`bp_ssn_bns`), connect4 0.91 s (0.60 s in my copy) against 0.54 s (`bp_ssn_bns_c20`). realsim 8.8 s against 13.6 s
+and mnist 11.0 s against 116 s (stored cells of `sketchysaga_nys` and `sketchysaga_ssn`). So in seconds the method
+is better on 3 or 4 of its 9 datasets, not on 9. Per update it does one squared back-projection more than
+`tad_gate` (the statistic F), which the harness does not charge.
+
+## 18. `lam = 1e-2/n` (stage B), `ad_bound`, my own runs of the registered procedure
+
+`python3 adam/bench/drive.py submit --stage B --methods ad_bound --only <datasets> --max-jobs 5|6 --cores 8
+--minutes 60` (23:27 and 23:34), then `python3 adam/tools/dev_score.py --methods ad_bound --lam ill`.
+RESULTS_STAGE_B
+
+## 19. What was tried and did not work (status: numerical, tuning seeds unless said)
+
+- **Two-way controller in place of the gate, for the tail** (`schedule ctrl`: warm `eta` up when `rho_t >= theta`;
+  job `design_adam_diag-tail`, 60 passes, stop at 1e-9): passes to 1e-6 within one pass of the gate on the seven
+  datasets tried, and no run reaches 1e-9 that the gate does not reach (connect4 5.3e-8 against 6.2e-8 after 60
+  passes, w8a 2.8e-8 against 1.1e-7, shuttle and phishing unchanged; seismic 59 / 20 against none / 18).
+- **Momentum pairs** (job `design_adam_diag-b1`, `-b2`; `theta` scaled to the same multiple of the noise level of
+  `|mhat|/sqrt(vhat)`, 0.245): `(0.9, 0.9)` improves shuttle (12 / 12 against 17 / 17) and loses w8a (22 / 25
+  against 19 / 17 on the same grid, target 20.68); phishing 31 / 13 against 9 / 13; elsewhere within half a pass.
+  `(0.9, 0.99)`: w8a and mushrooms no longer reach. `(0.7, 0.7)` is kept.
+- **A faster fixed cooldown** (`q = 0.4`): shuttle and w8a no longer reach (Section 15).
+- **The first pass of `adam_visit`** (Section 14): helps seismic and w8a, hurts phishing and ijcnn1; not kept.
+- **A linear part on w8a**: any `gam >= 0.0156` costs seeds (Section 15); the method wins w8a only because its box
+  lets `gam` vanish (selected 9.7e-5, at the edge of the values tried).
+- **Not tried, for lack of time**: a low-rank or matrix metric in the bound (task 3: phishing, protein, sensorless
+  are not reached or not won by any diagonal form of this lineage; the lineages cheapcurv, merge_strict and
+  merge_free cover these datasets with a matrix second moment); a rule for `gam` or `lr` from statistics of the
+  data (the lineage stepfree reports that the curvature alone does not set the step of a table-fed Adam).
+
+## 20. Risks an attacker would raise, and what was not checked
+
+1. **Development data, many tries.** Every constant of `ad_bound` named in its docstring as chosen on these
+   datasets was chosen on them (`q = 0.7`, the box centres, the ratio 16), on seeds 0 and 1; the 9 is the count of
+   one submission among about fifty of twenty lineages on the same thirteen datasets. No fresh dataset was run.
+2. **Is it one form or a union?** One formula, no branch; but the selected configurations fall in two groups:
+   `gam` negligible (w8a 9.7e-5, mushrooms and mnist 0.0016, shuttle 0.025: the bound is never or almost never
+   active and the method is `tad_gate` with `q = 0.7`) and `lr` small with `gam` of order 0.1 to 1 (connect4,
+   ijcnn1, rcv1, realsim, seismic: the first passes are a linear table step). The tuning picks the group, as the
+   tuned `q` of `tad_floor` picked a form. The difference: both hyperparameters are step lengths of one formula,
+   the family is continuous, and four datasets (ijcnn1, connect4, realsim, rcv1) are better with both parts than
+   with either (Section 15). An auditor may still read `gam` as a switch.
+3. **Where the bound is active the step does not use V** (Section 16): on phishing, codrna, seismic for most of the
+   run; on ijcnn1 and connect4 for the first two or three passes of 3.5 and 4.
+4. **Margins.** seismic 8.5 against 10; w8a 17 [17, 19] against 20.68, with `gam` at the edge of the values
+   tried; mnist 12 [12, 13] against 14; the other six wins have a factor 1.5 or more.
+5. **The tail.** 1e-9 is reached on 5 datasets of 13; on connect4, w8a, shuttle and phishing the runs stall between
+   1e-7 and 1e-8 (Section 16); seismic needs 44.5 passes.
+6. **The weights of visited rows are unbounded** (`1/(n (b_c/b) p_i)`, Section 14): no defensive uniform share was
+   added; no failure was traced to it; not studied.
+7. **Seconds**: better on 3 or 4 datasets only (Section 17), pool timings.
+8. **Not checked**: the timed track; memory; news20; batch sizes other than 128; the raw track; the cells of
+   `ad_bound` in my copy against the evaluator's beyond mushrooms, phishing and ijcnn1 (identical figures on these
+   three); a proof of the unbiasedness of Section 14 (a derivation and a Monte Carlo check only); why phishing is so
+   irregular over the seeds (9 to 29 passes); the engine `_ad_u.py` against `adam.py` by the script (Section 13.1).

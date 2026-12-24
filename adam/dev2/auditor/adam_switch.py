@@ -45,6 +45,15 @@ ENGINES = {
     "_cc_curv_v3": ("_cc_curv_v3", "run_curv", "ADAM"),
     "_acc_curv": ("_acc_curv", "run_curv", "ADAM"),
     "_pol_curv": ("_pol_curv", "run_curv", "ADAM"),
+    "_mf_engine4.run_curv": ("_mf_engine4", "run_curv", "ADAM"),
+    "_mf_engine4.run_tas": ("_mf_engine4", "run_tas", "PLAIN"),
+    "_pol_mf3.run_curv": ("_pol_mf3", "run_curv", "ADAM"),
+    "_pol_mf3.run_tas": ("_pol_mf3", "run_tas", "PLAIN"),
+    "_acc_ms_gate": ("_acc_ms_gate", "run_one", "ADAM"),
+    "_zm_mf3.run_curv": ("_zm_mf3", "run_curv", "ADAM"),
+    "_zm_mf3.run_tas": ("_zm_mf3", "run_tas", "PLAIN"),
+    "_zm_m3x.run_curv": ("_zm_m3x", "run_curv", "ADAM"),
+    "_zm_m3x.run_tas": ("_zm_m3x", "run_tas", "PLAIN"),
 }
 
 

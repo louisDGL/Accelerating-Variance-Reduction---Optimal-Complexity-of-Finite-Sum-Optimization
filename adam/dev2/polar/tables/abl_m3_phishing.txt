@@ -1,0 +1,7 @@
+== phishing_m3: 220 runs
+  m3fl5            passes+matrix      6.192  matrix   1.19    0.124 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.16, "q": 0.3}
+  m3k              passes+matrix      6.779  matrix   1.28    0.147 s  seeds 2  {"lr": 0.16, "q": 0.3}
+  m3fl2            passes+matrix       6.78  matrix   1.28    0.142 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.16, "q": 0.3}
+  m3clip           passes+matrix       7.08  matrix   1.32    0.157 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 0.06}
+  m3b9             passes+matrix      8.256  matrix    1.5     0.19 s  seeds 2  {"_beta1": 0.9, "lr": 0.16, "q": 0.3}
+  m3fl2b9          passes+matrix      8.256  matrix    1.5    0.168 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.16, "q": 0.3}

@@ -1,0 +1,4 @@
+== ijcnn1_e9: 60 runs
+  psi_clip         passes+matrix      4.322  matrix  0.321    0.294 s  seeds 2  {"_exponent": "psi", "lr": 0.06}
+  f_b0             passes+matrix      5.883  matrix  0.382    0.459 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.04, "q": 0.3}
+  psi_clip_lo      passes+matrix      5.884  matrix  0.382    0.371 s  seeds 2  {"_exponent": "psi", "lr": 0.015}

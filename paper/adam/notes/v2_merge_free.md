@@ -142,7 +142,7 @@ The docstring of `mf_merge4.py` is the reference. In short:
   `_mf_engine4` with the same four lines each time: `run_tas` with the options `PLAIN`: 345 / 345 updates, 7 / 7
   checkpoints, largest entrywise difference of the final iterates 0 on both seeds, largest difference of the
   recorded gaps 0; `run_curv` with the options `ADAM`: 2.8e-16 and 2.2e-16 (largest entry 0.74), gaps 0 and
-  5.0e-17. Not run on `_mf_engine5`; `_mf_engine6`: CHECK6.
+  5.0e-17. Same four lines on `_mf_engine6` (23:29). Not run on `_mf_engine5`.
 - Equivalence with the parents (one run each, seed 0, stop at 1e-6; `s1.txt`, `s13.txt`): mushrooms `lr = 0.6`:
   7.57 + 1.95 = 9.52 for `mf_merge1` and for `adam_curv_psi`, last gap 1.66e-07 both; protein `lr = 0.0162`: 10.11 +
   3.13 = 13.24 both; rcv1 `lr = 0.4`: 6.51 for `mf_merge1` and for `adam_visit` at `eps_rel = 1`, last gap 6.25e-07
@@ -245,6 +245,49 @@ lengths of the steps taken so far; the absolute radius 1 of the parent stays. Tw
   (5.32), protein (13.23), phishing (7.67): unchanged to the digit.
 - Evaluator: MF4-EVAL
 
+### 4.5 `mf_merge5` (label broad): no first moment in the matrix shapes, no absolute radius
+
+Found by repeating the removals of one constant on `mf_merge4` (Section 6, last item). With the exact matrices of
+`mf_merge2`, `beta1 = 0` failed on sensorless (seed 0) and changed nothing else; with the edge form and the relative
+radius it is equal or better almost everywhere and it removes most of the spread between seeds. `mf_merge5` =
+`mf_merge4` with, in the matrix shapes, `beta1 = 0` (the step is `eta_t P(V_hat) g_t`) and no absolute clipping
+radius (the relative one stays), and with the guard of Section 5 in the diagonal shape. The diagonal shape keeps
+`beta1 = 0.9`. A method with no first moment is outside A5.1: **label broad** (A6.1).
+
+- Design seeds 0 to 9, one run per seed, `lr` fixed at the value the evaluator selected for `mf_merge3` (`s20.txt`,
+  `s23a.txt`; table in `outputs/s23_no_first_moment.txt`). Median (largest) over the ten seeds, `mf_merge4` ->
+  `mf_merge5`:
+
+| dataset | at 1e-6, `mf_merge4` | at 1e-6, `mf_merge5` | at 1e-9, `mf_merge4` | at 1e-9, `mf_merge5` |
+|---|---|---|---|---|
+| w8a | 15.41 (30.48) | 14.33 (25.11) | 29.93 (53.12) | 25.65 (47.71) |
+| shuttle | 6.00 (11.76) | 4.95 (4.96) | 9.65 (15.98) | 7.03 (8.62) |
+| mushrooms | 9.555 (17.09) | 8.57 (9.39) | 11.19 (20.65) | 11.21 (11.23) |
+| phishing | 7.96 (9.13) | 7.07 (8.55) | 13.71 (17.85) | 11.40 (11.99) |
+| sensorless | 14.37 (16.71) | 14.39 (15.53) | 24.02 (25.69) | 23.54 (24.57) |
+| protein | 13.23 (13.24) | 13.23 (14.28) | 19.82 (21.61) | 20.46 (21.61) |
+| connect4 | 4.17 (4.18) | 4.18 (4.19) | 11.28 (12.39) | 9.64 (12.39) |
+| seismic | 5.32 (5.32) | 5.32 (5.33) | 7.91 (8.43) | 7.91 (8.43) |
+| codrna | 2.72 (2.72) | 2.72 (2.72) | 4.79 (4.79) | 3.76 (4.27) |
+| ijcnn1 | 2.76 (3.28) | 3.28 (3.28): worse | 4.32 (4.32) | 4.32 (4.32) |
+
+- The range of `lr` widens (`s23b.txt`, seeds 0 to 2, `mf_merge5`): at 1.5 times that `lr`: w8a 12.17 three times,
+  sensorless 12.07, 10.91, 10.91, mushrooms 7.65, 7.65, 8.88, shuttle 8.09, 4.43, 4.95, phishing 8.55, 8.55, 9.80
+  (worse), protein 13.24, 14.28, 14.28; at that `lr` divided by 1.5: w8a 18.67, 18.66, 18.65, sensorless 18.95,
+  18.94, 18.94, protein 18.02 three times. `mf_merge4` was not run at these values; on w8a its parents fail on one
+  seed of two at `lr = 0.1` and on all at 0.15 (Section 4.3).
+- The absolute radius alone (`mf_dev9`: `mf_merge4` without it, `beta1 = 0.9`; `s23b.txt`, seeds 0 to 9): w8a,
+  protein, connect4, seismic, codrna, ijcnn1, phishing equal to `mf_merge4` on every seed; mushrooms largest 17.09
+  -> 9.96; sensorless median 14.37 -> 14.95, largest 16.71 -> 18.88; shuttle median 6.00 -> 6.26, largest 11.76 ->
+  9.65. Its removal is neutral within the spread; it was removed.
+- **The diagonal shape needs its first moment** (`mf_dev8`, `s24.txt`, seeds 0 and 1, `lr` of the registered
+  tuning): without it rcv1 6.00, 6.00 (with: 6.51, 6.51), realsim 5.50, 5.50 (equal), mnist NOT reached (gap 6.4e-3
+  and 6.3e-3 at 100 passes; with: 13.00, 12.00). So the first moment of Adam is what carries the dense
+  high-dimensional dataset in the diagonal shape, and it is what destabilizes the matrix shapes. Reading, not a
+  proved mechanism: with a curvature matrix as preconditioner the step is already near a Newton step and the
+  momentum only keeps a burst of the estimator alive for about ten updates.
+- Ten-seed medians of the registered procedure: MF5-CELLS
+
 ## 5. Stage B (`lam = 1e-2/n`), own copy
 
 Ten-seed medians of the registered procedure, own copy (`python3 adam/tools/dev_score.py --methods <method> --lam
@@ -269,7 +312,17 @@ and the evaluator's stage B scoreboard of 23:17 has the same two cells for `mf_m
 
 Reading: better than the best published method on the 8 datasets run in the matrix shapes (4 of them because no
 published method reaches), with two cells at 7 seeds of 10, just above the bar of 6; **the diagonal shape fails at
-this `lam`**. STAGEB-DESIGN
+this `lam`**. Two design checks at this `lam` (`s21.txt`, one run per seed; `outputs/s21_s24_s25_stageB_diag_sanity.txt`):
+- The relative radius changes nothing there: at the `lr` selected for `mf_merge3`, seeds 0 to 4, sensorless 95.11,
+  93.95, 96.23, 95.10, 102.97 (`mf_merge3`) against 95.11, 92.88, 93.96, 93.96, 95.12 (`mf_merge4`); shuttle 72.02,
+  74.15, 72.03, 70.97, 74.13 against 72.03, 73.10, 72.02, 70.97, 72.03. The 7 seeds of 10 are a matter of budget
+  (72 to 95 of the 100 allowed), not of bursts.
+- **A NaN of the diagonal shape, and its guard.** realsim with the default rule (`lr = 0.4`): `mf_merge4` ends in NaN
+  after 9 passes on seeds 0 and 1 ("diverged") and completes on seed 2 (gap 3.8e-4 at 100 passes). The table
+  statistic of the second moment is a running sum of differences of non-negative terms; rounding leaves it
+  slightly negative and the square root gives NaN (seen first by the lineage `merge_strict`). `_mf_engine6.py` clips
+  it at 0 where it enters the second moment: the three seeds complete (gaps 4.0e-4, 3.8e-4, 3.8e-4 at 100 passes).
+  The guard removes the NaN; it does not make the diagonal shape reach 1e-6 at this `lam`.
 
 ## 6. What was tried and did not work
 
@@ -282,7 +335,7 @@ All: design seeds, one run per seed, `lr` of the registered tuning of the parent
   on mushrooms, codrna, ijcnn1, and on w8a at 2.5.
 - **sensorless with exact matrices** (`s2.txt`, `s5.txt`; before the edge form): Kronecker shape: not reached (5e-6
   at 100); `rows_mult = 2`: fails on seed 0; curvature rows read from the table: 81.1, 80.9; `rows_mult = 4` with no
-  cap: 43.5, 45.5, 42.5, 36.5 (seeds 0 to 3), the best exact-matrix setting, still 2.7 times the edge form.
+  cap: 43.5, 45.5, 42.5, 36.5 (seeds 0 to 3), the best exact-matrix setting, still about 3 times the edge form on the same seeds and `lr` (13.21, 13.20, 17.71, 14.35; `s13.txt`).
 - **One `d x d` matrix per class ("blocks")** in place of the full or Kronecker shape (`s3.txt`): protein 19.90,
   25.12 against 13.24; sensorless 78.13, 33.44; shuttle 13.65, 13.66 against 11.64, 9.75; better on connect4 only
   (3.51 against 4.58). On mnist (`s4.txt`, seed 0) with the exponent of the rule (0.94): not reached at `lr` 0.02,
@@ -315,7 +368,15 @@ All: design seeds, one run per seed, `lr` of the registered tuning of the parent
   the seeds elsewhere, at a fixed `lr`. Not adopted on this evidence; the gains its authors report against
   `mf_merge1` (ten seeds, their copy, with a tune) are on the datasets that the edge form and the relative radius
   already moved. A tune of both was not run.
-- **Removal of one constant at a time.** REMOVALS
+- **Removal of one constant at a time from `mf_merge4`** (`s22.txt`, seeds 0 to 2, same `lr`; table in
+  `outputs/s22_removals_mf_merge4.txt`; the unchanged method on these seeds: w8a 15.42, 28.36, 15.41; sensorless
+  16.71, 14.37, 15.51; shuttle 5.46, 5.99, 6.53; mushrooms 9.55, 8.84, 11.17; phishing 7.37 three times; codrna
+  2.72; ijcnn1 2.76; protein 13.23; seismic 5.32; connect4 3.62, 4.17, 4.18). Burn-in 0: worse on codrna (4.27,
+  3.75, 3.75), phishing (9.81, 8.54, 9.80), ijcnn1 (3.28 three times): kept. Diagonal floor 0: better on seismic
+  (4.82 three times) and sensorless (14.35), worse on phishing (9.14, 7.96, 7.36) and one seed of w8a (34.80):
+  kept. Floor of the importance law 0: shuttle 11.76, 7.05, 5.99, phishing 7.96, 8.55, 7.37: kept. `rows0_mult = 1`:
+  within the spread but mushrooms 14.48 on one seed, protein 12.91 three times (better): kept, not enough evidence.
+  The two removals that held are in Section 4.5.
 
 ## 7. Ingredients
 

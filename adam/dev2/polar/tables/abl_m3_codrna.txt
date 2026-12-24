@@ -1,0 +1,7 @@
+== codrna_m3: 220 runs
+  m3fl5            passes+matrix       2.72  matrix   0.22    0.248 s  seeds 2  {"_floor_gain": 0.05, "lr": 0.01, "q": 0.3}
+  m3clip           passes+matrix       2.72  matrix   0.22    0.255 s  seeds 2  {"_beta1": 0.9, "_form": "clip", "lr": 0.06}
+  m3fl2            passes+matrix       2.72  matrix   0.22    0.256 s  seeds 2  {"_floor_gain": 0.02, "lr": 0.01, "q": 0.3}
+  m3k              passes+matrix      2.979  matrix  0.228      0.3 s  seeds 2  {"lr": 0.04, "q": 0.3}
+  m3b9             passes+matrix      3.756  matrix  0.254    0.402 s  seeds 2  {"_beta1": 0.9, "lr": 0.01, "q": 0.3}
+  m3fl2b9          passes+matrix      3.756  matrix  0.254    0.354 s  seeds 2  {"_beta1": 0.9, "_floor_gain": 0.02, "lr": 0.01, "q": 0.3}

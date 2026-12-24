@@ -11,6 +11,7 @@ sys.path.insert(0, os.path.join(ROOT, "adam", "bench"))
 sys.path.insert(0, os.path.join(ROOT, "adam", "bench", "methods"))
 import core  # noqa: E402
 import _zv_est  # noqa: E402
+import _zv_est2  # noqa: E402
 
 
 def load(name):
@@ -54,3 +55,10 @@ Wa, ca = one(prob, load("adam").run, {"lr": 0.02}, 3, 600)
 Wb, cb = one(prob, lambda p, c, s, rr: _zv_est.run_est(p, c, s, rr, _zv_est.PLAIN), {"lr": 0.02}, 3, 600)
 print(f"{ds:<10} PLAIN vs adam.py, seed 3, 600 updates: max |W - W_ref| = {np.abs(Wa - Wb).max():.3e}; gradients "
       f"{ca:g} and {cb:g}", flush=True)
+Wa, ca = one(prob, load("adam").run, {"lr": 0.02}, 3, 600)
+Wb, cb = one(prob, lambda p, c, s, rr: _zv_est2.run_est(p, c, s, rr, _zv_est2.PLAIN), {"lr": 0.02}, 3, 600)
+print(f"{ds:<10} _zv_est2.PLAIN vs adam.py, seed 3, 600 updates: max |W - W_ref| = {np.abs(Wa - Wb).max():.3e}; "
+      f"gradients {ca:g} and {cb:g}", flush=True)
+Wa, ca = one(prob, load("zv_vi").run, cfg, 3, U)
+Wb, cb = one(prob, lambda p, c, s, rr: _zv_est2.run_est(p, c, s, rr, dict(_zv_est2.BASE, est="visit_imp", imp_rule="cv1")), cfg, 3, U)
+print(f"{ds:<10} _zv_est2 (clip None) vs zv_vi, seed 3, {U} updates: max |W - W_ref| = {np.abs(Wa - Wb).max():.3e}", flush=True)

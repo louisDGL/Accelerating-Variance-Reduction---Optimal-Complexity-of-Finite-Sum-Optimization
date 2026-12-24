@@ -1,0 +1,13 @@
+# s24: diagonal shape without first moment (mf_dev8) against mf_dev7 (diagonal shape = mf_merge4's + guard), lam main
+rcv1 mf_dev7 0 1e-6 {"lr": 0.3668016172818685}
+rcv1 mf_dev8 0 1e-6 {"lr": 0.3668016172818685}
+rcv1 mf_dev7 1 1e-6 {"lr": 0.3668016172818685}
+rcv1 mf_dev8 1 1e-6 {"lr": 0.3668016172818685}
+realsim mf_dev7 0 1e-6 {"lr": 0.30844216508158817}
+realsim mf_dev8 0 1e-6 {"lr": 0.30844216508158817}
+realsim mf_dev7 1 1e-6 {"lr": 0.30844216508158817}
+realsim mf_dev8 1 1e-6 {"lr": 0.30844216508158817}
+mnist mf_dev7 0 1e-6 {"lr": 0.3668016172818685}
+mnist mf_dev8 0 1e-6 {"lr": 0.3668016172818685}
+mnist mf_dev7 1 1e-6 {"lr": 0.3668016172818685}
+mnist mf_dev8 1 1e-6 {"lr": 0.3668016172818685}

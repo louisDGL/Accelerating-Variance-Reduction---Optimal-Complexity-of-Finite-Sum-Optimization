@@ -4,7 +4,28 @@ Started 23 Dec 2026, 19:32. Every number of this note is a **development result*
 datasets were used to design the method. Status of each statement: numerical unless labelled otherwise. The note is
 written as the work goes; the overview is filled last.
 
-## 0. Overview
+## 0. Overview (round 2 of the lineage, written from 23:00; the overview of round 1 follows as Section 0b)
+
+**State at 23:40 (being filled as the work goes; Section 13 holds the evidence).** The second agent of the lineage
+inherited `adam_curv_psi` (evaluator's count: 9 of 13 once the targets moved: w8a 20.78 against the new 20.68, the
+sparse data cannot run, mnist fails). Proposed successor: **`ac_half`** (label strict; method file and engine
+`_ac_curv2.py` in `adam/dev2/design_adam_curv/round2/`; submitted to the evaluator at 23:34, id
+`1223-233442_design_adam_curv_ac_half`). It is `adam_curv_psi` with four changes:
+
+1. **Adam's own exponent 1/2 in every shape**; the rule `p = 1 - psi/2` (fitted on ten datasets, refuted on mnist)
+   is gone, and nothing replaces it.
+2. **A diagonal shape of the same second-moment statistic** (the model-label second moment of the per-sample
+   gradient, which is the Hessian): its exact diagonal over the table, `Dg_kj = (1/n) sum_i p_ik (1 - p_ik) x_ij^2`,
+   kept up to date for free with the rows written. Shape rule: full matrix if `(K-1) d <= 512`, Kronecker pair if
+   `d <= 512`, diagonal if the data are sparse or `d > 512`. It makes the method run on rcv1, realsim and mnist.
+3. The edge form of the full matrix of the lineage cheapcurv (at most 2 class pairs per row), unchanged.
+4. **The importance part of the batch only when `psi >= 1/2`** (it was `round(b psi/2)` rows for every psi). With a
+   few importance rows the weights of the rows already visited are `b/b_imp` times too heavy: this one change is
+   what lets the exponent 1/2 reach on protein and the diagonal shape reach on mnist.
+
+Figures so far: Section 13.
+
+## 0b. Overview of round 1 of the lineage (the first agent, 19:32 to 22:25; unchanged)
 
 **Proposed method: `adam_curv_psi`** (method file and engine `_curv.py` in `adam/dev2/design_adam_curv/`; exact
 description in Section 5). It keeps the three recurrences of Adam and changes what enters them:
@@ -877,3 +898,10 @@ Last update: 23 Dec 2026, 22:23. No job of this agent is running or queued (the 
 no local process is left. Cluster jobs of this agent in this round: sweep 1 (six datasets), sweep 2 (1919, 1921 to
 1925, 1938 to 1942), the variants with the exponents 1/2 and 3/4, the ladders (1958 to 1965, 2012 to 2014, 2054) and
 sweep 3 (2000 to 2005, 2007 to 2011).
+
+## 13. Round 2 of the lineage (second agent, from 22:55): log and evidence
+
+Every command is run from the root of the private copy of design_adam_curv, on the cluster through
+`adam/tools/cluster.py`. Kind of each figure is said where it is printed. Development results (A4.2).
+
+(being written)

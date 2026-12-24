@@ -1,0 +1,4 @@
+== codrna_e9: 60 runs
+  psi_clip         passes+matrix      4.272  matrix  0.271    0.326 s  seeds 2  {"_exponent": "psi", "lr": 0.06}
+  psi_clip_lo      passes+matrix      5.047  matrix  0.297    0.285 s  seeds 2  {"_exponent": "psi", "lr": 0.015}
+  f_b0             passes+matrix      5.047  matrix  0.297    0.455 s  seeds 2  {"_beta1": 0.0, "_exponent": "psi", "_form": "polar_sig", "_shape": "kron2", "lr": 0.01, "q": 0.3}

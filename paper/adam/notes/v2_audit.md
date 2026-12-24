@@ -18,6 +18,9 @@ of this note: 23:45.
 | `zm_mf_adan` (2) | broad (`mf_merge1` + Adan's extrapolation of the first moment) | **pass**, claim refuted | 13 at 23:17 | The gains credited to the extrapolation (w8a 16.5 against 20.78, shuttle 11.18 against 14.76) are differences of selected lr: at the same lr, ten seeds, the base has 17.04 and 15.42 on w8a (16.50 and 15.41 with the extrapolation) and 10.72 on shuttle (11.18). sensorless is counted at 118.1 passes + matrix passes (65.7 to 343 matrix passes at the hit), above 100 in sum: 12 without it (finding 12). |
 | `ms_adam_one` (2) | strict | **pass**, superseded | 12 at 23:17 | `adam_curv_psi` on the ten dense datasets (same cells) and a table diagonal with eps_rel = 4 on rcv1, realsim, mnist. w8a lost by 0.10, sensorless at 104.6, mnist 13 by one checkpoint (default rule: 14, a tie). |
 | `smp_visit_mix` (2) | strict in form (`adam_visit` + a mixed batch law) | **doubt** | 11 at 23:17 | mushrooms 13.01 against 13.18 is a first-passage win: eight seeds of ten leave 1e-6 after touching it, seven end the 100 passes above it. phishing 12.5 against 12.54 is won by 0.04 pass with five seeds of ten above the target (eps_rel = 16). 9 without these two; codrna by one checkpoint. |
+| `cc_curv_rows2` (2) | strict (as `cc_curv_edge`) | **pass** | 10 of 10 run at 23:17 | `cc_curv_edge` with a rule for the number of curvature rows, fitted on seeds 0 to 7 of these datasets. Real gain where the rule acts (protein 9.161 against 13.22, connect4 3.358 against 4.176). w8a 18.56 at another selected lr than `cc_curv_edge` (15.42) for a 7 % change of the rows (finding 12). |
+| `pol_psig_b9`, `pol_psig_k` (2) | broad (normalized polar step in a curvature metric) | **doubt** | 10 of 10 and 9 of 9 run at 23:17 | The tuned cooldown freezes the runs near the target (finding 13). `pol_psig_b9`: phishing counted with 6 seeds of 10, the four others frozen between 1.4e-6 and 3.4e-6; codrna with 9 of 10 and every final gap within a factor 10 of 1e-6: 8 without the two, 4 at 1e-9. `pol_psig_k`: w8a counted with 6 seeds of 10: 8 without it, 7 at 1e-9. |
+| `acc_curv_rst` (2) | strict, qualified by its own docstring ("a gated first moment, not Adam") | **pass** | 9 of 9 run at 23:17 | The first moment is zeroed at 10 to 28 % of the updates in the selected configurations. sensorless (139 passes + matrix passes, cell written after 23:17) is a first-passage cell: five seeds of ten end the 100 passes above 1e-6. Not to be counted. |
 | `mf_merge2` | strict (two branches) | **pass** | -, 12 | `mf_merge1` with a clock that spaces the refreshes of the matrix. 11 cells equal those of `mf_merge1` seed by seed. shuttle 9.825 is a gain. sensorless 82.82 (9 of 10 seeds) is a first-passage figure on three seeds: four seeds of ten end the 100 passes above 1e-6, where `mf_merge1` converged on ten; one run of it gave 49.0 on another node against 64.5 in the cell. The flags of `mf_merge1` stand. |
 | `mf_merge1` | strict (two branches) | **pass** | 12, 12 | Two unrelated algorithms (`adam_curv_psi` on dense data with d <= 512, `adam_visit` with eps_rel = 1 elsewhere) routed by a rule fitted on the 13 datasets. w8a is lost by 0.10 pass (20.78 against 20.68 of `bp_ssn_bns`), by an accident of the tuning (finding 9). sensorless is counted at 104.6 passes + matrix passes, above 100: 11 without it. On rcv1 and realsim the scalar limit, with no per-coordinate second moment, also beats the target. |
 | `cc_curv_edge` | strict (as `adam_curv_psi`) | **pass** | -, 10 | `adam_curv_psi` with a cheaper curvature matrix for K > 2 (at most two class pairs per row). A real gain where it acts: sensorless 16.12 with ten seeds converging, shuttle 5.994. The w8a win (15.42 against 20.68) does not come from the change: on binary data the file is `adam_curv_psi`, and the tuning gave it another lr after one coarse-grid run differed by rounding (finding 9). 9 without w8a. No cell on rcv1, realsim, mnist. |
@@ -104,11 +107,71 @@ What holds for all four designs (status: numerical, my own runs unless said):
    tuning with the refinement started from two coarse points, or with the linear algebra pinned to one kernel,
    would settle it (not done).
 
+10. **The count in seconds is not the count in passes** (incarnation 2; status: read in stored cells, indicative).
+   A4.3 asks for the count in seconds next to the count in passes, and Section 7 for a ratio in seconds below 1.
+   `python3 adam/dev2/auditor/seconds_count.py --published <repository> --dev <private copy of the evaluator>
+   --methods mf_merge3,ms_adam_one_v2,zm_mf_adan --added bp_ssn_bns,bp_ssn_bns_c20,newton_exact,bp_ssn_uniform`
+   reads the loop seconds stored in the cells (median over the ten seeds at the first checkpoint at or below 1e-6;
+   published side: the fastest method of role "published" that reaches on 6 seeds of 10). Seconds of `mf_merge3`
+   against that method: mushrooms 0.203 against 0.044 (subsampled Newton-CG; ratio 4.6), phishing 0.142 against
+   0.034 (4.2), codrna 0.189 against 0.035 (5.4), shuttle 0.376 against 0.591 (`bp_ssn_bns`; 0.64), ijcnn1 0.249
+   against 0.050 (5.0), protein 2.69 against 3.03 (`cov_saga`, 7 seeds of 10; 0.89), w8a 3.53 against 3.72
+   (`bp_ssn_bns`; 0.95), seismic 0.869 against 0.354 (`sketchysaga_nys`; 2.5), connect4 1.00 against 0.54
+   (`bp_ssn_bns_c20`; 1.9), sensorless 4.94 (alone to reach), rcv1 7.98 against 0.163 (subsampled Newton-CG; 49),
+   realsim 6.66 against 0.688 (9.7), mnist 7.29 against 3.9 (`table_adam`; 1.9). Strictly faster on **4 of 13**
+   (`ms_adam_one_v2`: 2 of 13; `zm_mf_adan`: 3 of 13). Limits, which are large: the stored seconds come from runs
+   inside a pool of workers, the two sides of a ratio ran on different nodes, and two cells of one algorithm
+   differ by a factor 1.8 (shuttle: 0.376 for `mf_merge3`, 0.679 for `ms_adam_one_v2`, same iterates). Only the
+   ratios far from 1 mean something: the leading methods are not faster on at least six datasets (ratios 4.2 to
+   49), where the fastest published method is a full-batch one whose arithmetic runs in compiled linear algebra
+   while a minibatch method pays the interpreter at every update. The protocol timing (`run.py time`: one node,
+   one core, three repetitions) has not been run for any second-round method. Until it is, no sentence about
+   time can be written, and "better on 13 of 13" must be read as "in passes + matrix passes".
+11. **w8a for the edge-form files: the cell is reproducible, two of its runs are not** (incarnation 2; status:
+   numerical, one rerun). I reran the w8a cell of `mf_merge3` by the registered procedure in my private copy, on
+   another node (`python3 adam/bench/run.py tune --dataset w8a --method mf_merge3 --lam main --track scaled
+   --b 128 --workers 8`): same selected lr (0.0771), same ten-seed median (15.42), 8 seeds of 10 below the target
+   20.68 as in the evaluator's cell. Seeds 13 and 14 give 105.87 and 59.56 where the evaluator has 40.17 and
+   27.27 (a third node gave 39.09 for seed 13), and seed 13 does not reach 1e-9 within 100 passes in my rerun (9
+   of 10 at 1e-9). The tuning scores differ by half a pass at lr 0.05, 0.0648, 0.0771 and the selection does not
+   move; the next lr of the grid (0.0917) fails on a tuning seed in both. All four tunings of files that carry
+   the edge-form code select 0.0771 (the evaluator's cells of `cc_curv_edge`, `mf_merge3`, `ms_adam_one_v2`,
+   whose tuning scores are equal although run on three nodes, and mine). So finding 9 is narrowed: the coin is in
+   the first form of the arithmetic (`adam_curv_psi`, `mf_merge1`, `mf_merge2`, `ms_adam_one`: one coarse-grid
+   run stopped by the stall rule, selected lr 0.0459, 20.78); the files of the edge form win w8a by the registered
+   procedure, reproducibly, at an lr next to the edge of stability. The default rule (lr 0.058) gives 18.66. At
+   1e-9 w8a is lost (29.42 against 22.07).
+12. **A gain measured between two tuned cells can be the lr, not the change** (incarnation 2; status: numerical,
+   ten seeds, one run each). `zm_mf_adan` is `mf_merge1` with Adan's extrapolation, and its request credits the
+   extrapolation with w8a 16.5 against 20.78 and shuttle 11.18 against 14.76. With both methods at the same lr
+   (`same_iterates.py`, seeds 10 to 19, medians of passes + matrix passes): w8a at lr 0.0459: 20.78 and 20.78; at
+   0.0648: 16.50 with, 17.04 without; at 0.0771: 15.41 with, 15.42 without; shuttle at 0.8724: 11.18 with, 10.72
+   without; at 1.2338: 11.18 with, 14.76 without. The tuning (two seeds, ranked by passes) picked 0.0459 and
+   1.2338 for the base and 0.0648 and 0.8724 for the variant. The same reading applies to every "A is B plus one
+   change" claim of the round whose two cells have different selected values: compare at equal configuration
+   before crediting the change (`cc_curv_rows2` against `cc_curv_edge` on w8a is another case: 18.56 at lr 0.0545
+   against 15.42 at 0.0771, for a change of 7 % in the number of curvature rows).
+
+13. **A tuned cooldown is tuned to the target of the count** (incarnation 2; status: read in the evaluator's
+   cells). The registered tuning ranks configurations by the passes to 1e-6. For a method whose step length is
+   prescribed by a schedule lr q^passes with q tuned (`pol_psig_b9`, `pol_psig_k`; the geometric schedule of
+   `smp_visit_mix` and `adam_visit` acts the same way), it selects the fastest cooldown that still passes under
+   1e-6 on the two tuning seeds; the runs then stop moving just under the target on some reporting seeds and
+   just above it on others. `pol_psig_b9` on codrna (q = 0.01: the step shrinks a hundred-fold per pass): nine
+   seeds end the 100 passes between 1.1e-7 and 6.3e-7, one at 3.0e-6, none reaches 1e-9; on phishing (q = 0.2):
+   four seeds end between 1.4e-6 and 3.4e-6 and the cell counts with six. `pol_psig_k` on w8a (q = 0.5): four
+   seeds end between 1.2e-6 and 1.5e-5, the cell counts with six. This is not a first passage (no run leaves
+   1e-6 after reaching it) and it is inside the rules; the published methods with a tuned schedule have the same
+   freedom. It is why the count at 1e-9 must be printed next to the count at 1e-6 (4 and 7 for the two files,
+   against 10 and 9), and why a cell at "6/10" is a coin.
+
 Scripts (all in `adam/dev2/auditor/`, run from the root of a private copy through `adam/tools/cluster.py`):
 `recount.py` (the recount and the determinism check), `adam_switch.py` (plain-Adam setting against `adam.py`, the two branches of `_mf_engine` included),
 `read_cells.py` (selected configurations, per-seed figures, comparison of two trees), `eps_limit.py` (scalar
 limit of `adam_visit`), `psi_table.py` (exponents of `adam_curv_psi`), `same_iterates.py` (two methods in one process, same configuration
-and seed), `baseline_sum_scan.py` (a hyperparameter of a baseline selected by passes + matrix passes).
+and seed), `baseline_sum_scan.py` (a hyperparameter of a baseline selected by passes + matrix passes),
+`seconds_count.py` (the count in seconds from the stored cells; reads files only), `last_diag.py` (the diagnostics an
+engine leaves after a run: restarts, clipped steps).
 
 ## Recounts
 
@@ -135,6 +198,15 @@ each. "same" = the harness counters equal my tally of the rows touched.
 | `mf_merge2` | shuttle, selected lr 1.0375, to the stop | 8.001425 | 6.160299 | same | identical |
 | `mf_merge2` | sensorless, selected lr 0.3084, seed 10 to the stop; seed 19, 100 passes | 32.000940; 99.999385 | 42.801672; 71.942778 | same | - |
 | `bp_ssn_bns_c20` | mushrooms, phishing, connect4, to the stop at 1e-9 | 13, 20, 8 | 2.513417, 1.475622, 1.516852 | matrix passes same; passes written by the frozen helper, as `newton_exact` | - |
+| `mf_merge3` (2) | sensorless, selected lr 0.2181, to the stop; rcv1, selected lr 0.3668, to the stop | 21.001726; 10.000000 | 3.536106; 0 | same | identical (both) |
+| `ms_adam_one_v2` (2) | rcv1, selected lr 0.3668, to the stop; mnist, selected lr 0.3668, to 1e-6; sensorless, selected lr 0.2181, to the stop | 10.005434; 13.000533; 21.001726 | 0; 0; 3.536106 | same | identical (rcv1) |
+| `ms_adam_one` (2) | rcv1, selected lr 0.6169, to the stop; mnist, selected lr 0.8724, to 1e-6; mushrooms, default, 8 passes | 10.005434; 13.000533; 7.993968 | 0; 0; 1.985352 | same | identical (rcv1, mushrooms) |
+| `zm_mf_adan` (2) | mushrooms, default, 8 passes; sensorless, selected lr 0.3668, to 1e-6 | 7.986952; 16.000513 | 1.989906; 108.123161 | same | identical (mushrooms) |
+| `smp_visit_mix` (2) | mushrooms, selected (0.6727, 0.3969), 100 passes; shuttle, selected (10.76, 2.52), to the stop; phishing, selected (3.805, 16), 25 passes | 99.989906; 31.002023; 24.994482 | 0 | same | identical (mushrooms) |
+| `cc_curv_rows2` (2) | protein, selected lr 0.0162, to the stop; connect4, selected lr 0.0273, to the stop | 13.004222; 7.501872 | 1.656704; 0.617686 | same | identical (connect4) |
+| `acc_curv_rst` (2) | mushrooms, selected lr 3.490, to the stop; shuttle, selected lr 2.075, to 1e-6 | 7.593304; 5.507862 | 1.955810; 7.115195 | same | identical (mushrooms) |
+| `pol_psig_b9` (2) | mushrooms, selected (0.0476, 0.634), to the stop; sensorless, selected (1.076, 0.6875), to 1e-6 | 14.015140; 21.001470 | 3.103767; 0.817908 | same | identical (mushrooms) |
+| `pol_psig_k` (2) | shuttle, selected (1.522, 0.415), to 1e-6 | 7.001862 | 0.467471 | same | - |
 
 Limits of the recount: one seed (10 unless said), mostly small datasets; for the four designs of the first evening
 only a few passes, and the selected configuration was recounted for `adam_curv_psi` on mushrooms only. The rows of
@@ -290,6 +362,95 @@ of `bp_ssn_bns`. Recounted on its three targets, seed 10, one run each: mushroom
 12.54, 7.085). Each target of this published method is now the smaller of two tracks, which favours the method to
 beat; the reason and what a selection by the sum would give are in finding 8. Six points in
 `audits/bp_ssn_bns_c20.md`. The paper was not opened by the auditor.
+
+## `mf_merge3` (merge_free) and `ms_adam_one_v2` (merge_strict): pass; one method in two writings (incarnation 2)
+
+Six points in the shared evaluation folder, `audits/mf_merge3.md` and `audits/ms_adam_one_v2.md`.
+
+- **What the files are** (status: read in the code, and numerical). `_mf_engine3.py` is `_cc_curv.py` (matrix
+  branch: 0 differing lines in `edge_terms`, `curvature_term`, `MatrixMoment`; error strings in `options` and
+  `run_curv`) and `_mf_engine.py` (diagonal branch and dispatcher: 0 differing lines). `_ms_one_v2.py` is
+  `_cc_curv.py` plus the lines marked "MS:" (shape rule, table statistic of the diagonal shape, relative eps). In
+  one process, same lr and seed, the two methods give final iterates equal to the last bit on sensorless (seeds
+  10, 11) and w8a (seeds 10, 13) (`same_iterates.py --a ms_adam_one_v2 --b mf_merge3`). The evaluator's cells of
+  the two files are equal on the ten dense datasets with d <= 512 (same selected lr, same tuning scores, same
+  hits, bit-equal final gaps, on different nodes) and equal to those of `cc_curv_edge`; on rcv1, realsim and
+  mnist `mf_merge3` has the cells of `mf_merge1`, and `ms_adam_one_v2` differs by its 32 burn-in steps (rcv1
+  6.005 against 6.506: one checkpoint; realsim 5.501 and mnist 12 for both).
+- **Label.** Plain Adam on both engines: 2.8e-17 (`run_curv`, `run_one` with ADAM), to the last bit (`run_tas`
+  with PLAIN); one run, mushrooms, seed 10, lr 1e-3, 3 passes. beta1 = 0.9, V fed, exponent 0.50 to 0.99 in the
+  matrix shapes and 1/2 in the diagonal shape. The shape rule of `ms_adam_one_v2` is "dense and d <= 4 b": equal
+  to the bound 512 at b = 128, different at the protocol's b = 16 and b = 1024 (not run).
+- **Accounting.** Recounts exact (table above), nothing new touches the data.
+- **Fragility.** No first-passage win in either file (every reporting run of the 26 cells goes on to 1e-9), ten
+  seeds of ten everywhere, no selected value at an edge. w8a: finding 11. mnist 12 against 14: two checkpoints.
+  Counts at 23:17, both files: 13 at 1e-6, 10 at 1e-9 (lost: w8a, connect4, mnist), 12 with the default rule
+  (lost: mushrooms 31.42 against 13.18). Seconds: finding 10.
+- **What stands of the earlier flags.** The shape rule (512, or 4 b) and the exponent rule were fitted on these
+  datasets; the parents were selected on the scoreboard, that is on the reporting seeds; in the matrix shapes the
+  method is in substance a subsampled Newton-type method on a table estimator with momentum. `ms_adam_one_v2` is
+  one engine with one estimator for both shapes, `mf_merge3` two engines behind a dispatcher.
+
+## `ms_adam_one` (merge_strict): pass, superseded (incarnation 2)
+
+`adam_curv_psi` on the ten dense datasets (the evaluator's cells are equal seed by seed) and a diagonal second
+moment read off the table with eps_rel = 4 and a burn-in on rcv1 (6.005), realsim (5.501), mnist (13; default rule
+14, not below the target). Plain Adam within 2.8e-17; recounts exact (table above). 12 at 23:17: w8a lost by 0.10,
+sensorless at 104.6. Six points in `audits/ms_adam_one.md`.
+
+## `zm_mf_adan` (zoo_momentum): pass on the rules, the claim refuted (incarnation 2)
+
+`mf_merge1` plus nine lines: in the matrix shapes the step uses mhat + 0.92 vhat, v the exponential average of
+the differences of the estimator (Adan). The label broad is right. Recounts exact, plain Adam checked. The gains
+that the request credits to the extrapolation are differences of selected lr (finding 12 and the table in
+`audits/zm_mf_adan.md`). sensorless: 118.1 passes + matrix passes (65.7 to 343 matrix passes at the hit; one seed
+ends above 1e-6; nine reach 1e-9), worse than the base (104.6). Count 13 by the letter of A4.3, 12 without
+sensorless.
+
+## `smp_visit_mix` (sampling): doubt (incarnation 2)
+
+`adam_visit` with round(b psi/2) importance rows per batch, weighted by the inverse density of the mixture when
+not yet visited in the pass and by 0 otherwise. Accounting exact (distinct rows charged once; the scores use the
+free row norms and the labels), plain Adam to the last bit, the evaluator reproduces the author on 9 cells. The
+doubt is on two cells of the 11: mushrooms (13.01 against 13.18) is a first passage: the gap passes below 1e-6
+after 11 to 13 passes, then eight seeds of ten leave it (41 to 76 of the 87 later checkpoints above 1e-6, worst
+gaps from 1.6e-4 to 0.36) and seven end the 100 passes above it; phishing (12.5 against 12.54) is the mean of two
+middle seeds at 10.0 and 15.0, five seeds are above the target, and the selected eps_rel is 16. Without them: 9.
+codrna (4.002 against 4.501) is won by one checkpoint. sensorless 69 on ten seeds, which end the 100 passes below
+1e-6 and never reach 1e-9. The note that the file cites for its design seeds (`v2_sampling.md`) did not exist at
+23:30. Six points in `audits/smp_visit_mix.md`.
+
+## `cc_curv_rows2` (cheapcurv): pass (incarnation 2)
+
+`cc_curv_edge` with max(1024, 2 * 4^psi * D) curvature rows per feed instead of max(1024, 8 D). The engine differs
+from `_cc_curv.py` by four switches, one of them used. Plain Adam within 2.8e-17, recounts exact, the author's
+cells of protein, w8a, connect4 and sensorless reproduced by the evaluator. Six cells equal those of
+`cc_curv_edge`; protein 9.161 (13.22), connect4 3.358 (4.176), sensorless 17.76 (16.12), w8a 18.56 (15.42; ten
+regular seeds between 17.48 and 19.63 at lr 0.0545, where `cc_curv_edge` has lr 0.0771 and two seeds with
+excursions). The rule is a third rule on the statistic psi fitted on these datasets (exponent, default lr, rows).
+Six points in `audits/cc_curv_rows2.md`.
+
+## `acc_curv_rst` (accel): pass, qualified (incarnation 2)
+
+`adam_curv_psi` with the estimator evaluated at a look-ahead point and the first moment set to zero whenever the
+inner product of the estimator and the last step is negative; no bias correction after the first restart. No new
+data access; recounts exact; plain Adam within 2.8e-17 with the switches off. Restarts counted in selected
+configurations (`last_diag.py`, runs to 1e-6, one run each): mushrooms 43 in 280 updates and 32 in 305, w8a 1143
+in 5020 and 1139 in 5744, protein 264 in 929: one every 3.5 to 9.5 updates; the selected lr is 2.8 to 5.7 times
+that of `adam_curv_psi`. The docstring says the method should be called "adam_curv_psi with a gated first
+moment", not Adam; the label strict holds in the sense of A5.1 only with that sentence. sensorless: per seed
+97.1, 96.9, 112.4, 165.8, 96.9, 173.2, 97.1, 222.3, 264.6, 165.6 passes + matrix passes; five seeds end the 100
+passes between 5.0e-5 and 1.1e-3: first passage, above the budget in sum, not to be counted. Six points in
+`audits/acc_curv_rst.md`.
+
+## `pol_psig_b9`, `pol_psig_k` (polar): doubt (incarnation 2)
+
+The engine is `_curv.py` plus a switch for the form of the step; both files take the polar factor of the whitened
+first moment, map it back and give it the length lr q^passes in root-mean-square change of the logits. Label
+broad, stated in one sentence by the docstring; `pol_psig_k` has beta1 = 1 - 1/(K-1), that is no first moment on
+binary data. Accounting exact (one Gram matrix per refresh; the SVD reads no data). Two tuned hyperparameters; the
+default rule lr = 0.16 * 4^(psi^8), q = 0.3 + 0.4 psi was fitted on ten of these datasets. The doubt is finding
+13: cells decided by where a frozen run lands. Six points in `audits/pol_psig_b9.md` (one file for both).
 
 ## What was not checked (incarnation 1)
 

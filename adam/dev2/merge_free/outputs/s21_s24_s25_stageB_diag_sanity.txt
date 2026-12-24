@@ -1,0 +1,46 @@
+s21 (lam = 1e-2/n): realsim with the default rule (mf_dev6 has the guard of the diagonal statistic, mf_merge4 not); sensorless and shuttle at the lr selected at this lam for mf_merge3; design seeds in seed order; stop at 1e-6
+realsim     mf_merge4                      1e-6:      -      -      -   1e-9:      -      -      -
+realsim     mf_dev6                        1e-6:      -      -      -   1e-9:      -      -      -
+sensorless  mf_merge3                      1e-6:  95.11  93.95  96.23  95.10 102.97   1e-9:      -      -      -      -      -
+sensorless  mf_merge4                      1e-6:  95.11  92.88  93.96  93.96  95.12   1e-9:      -      -      -      -      -
+sensorless  mf_dev6                        1e-6:  93.99  92.92  95.10  92.90  92.92   1e-9:      -      -      -      -      -
+shuttle     mf_merge3                      1e-6:  72.02  74.15  72.03  70.97  74.13   1e-9:      -      -      -      -      -
+shuttle     mf_merge4                      1e-6:  72.03  73.10  72.02  70.97  72.03   1e-9:      -      -      -      -      -
+shuttle     mf_dev6                        1e-6:  77.33      -  72.04  73.10  72.06   1e-9:      -      -      -      -      -
+realsim     mf_merge4        seed 0 cfg {"lr": 0.4}: 1e-06: - | 1e-09: - | last gap nan at 9.0+0.0 8.622s diverged
+realsim     mf_dev6          seed 0 cfg {"lr": 0.4}: 1e-06: - | 1e-09: - | last gap 0.0004 at 100.0+0.0 71.66s complete
+realsim     mf_merge4        seed 1 cfg {"lr": 0.4}: 1e-06: - | 1e-09: - | last gap nan at 9.0+0.0 7.435s diverged
+realsim     mf_dev6          seed 1 cfg {"lr": 0.4}: 1e-06: - | 1e-09: - | last gap 0.000382 at 100.0+0.0 72.64s complete
+realsim     mf_merge4        seed 2 cfg {"lr": 0.4}: 1e-06: - | 1e-09: - | last gap 0.000381 at 100.0+0.0 83.0s complete
+realsim     mf_dev6          seed 2 cfg {"lr": 0.4}: 1e-06: - | 1e-09: - | last gap 0.000381 at 100.0+0.0 83.22s complete
+
+s24 (lam main): diagonal shape without first moment (mf_dev8) against with (mf_dev7), seeds 0 and 1
+rcv1        mf_dev7          seed 0 cfg {"lr": 0.3668016172818685}: 1e-06: 6.51+0.00=6.51 (5.7s) | 1e-09: - | last gap 6.26e-07 at 6.5+0.0 5.702s stopped: reached 1e-06
+rcv1        mf_dev8          seed 0 cfg {"lr": 0.3668016172818685}: 1e-06: 6.00+0.00=6.00 (5.8s) | 1e-09: - | last gap 9.52e-07 at 6.0+0.0 5.755s stopped: reached 1e-06
+rcv1        mf_dev7          seed 1 cfg {"lr": 0.3668016172818685}: 1e-06: 6.51+0.00=6.51 (5.7s) | 1e-09: - | last gap 5.26e-07 at 6.5+0.0 5.661s stopped: reached 1e-06
+rcv1        mf_dev8          seed 1 cfg {"lr": 0.3668016172818685}: 1e-06: 6.00+0.00=6.00 (5.8s) | 1e-09: - | last gap 8.95e-07 at 6.0+0.0 5.751s stopped: reached 1e-06
+realsim     mf_dev7          seed 0 cfg {"lr": 0.30844216508158817}: 1e-06: 5.50+0.00=5.50 (7.1s) | 1e-09: - | last gap 7.47e-07 at 5.5+0.0 7.089s stopped: reached 1e-06
+realsim     mf_dev8          seed 0 cfg {"lr": 0.30844216508158817}: 1e-06: 5.50+0.00=5.50 (7.3s) | 1e-09: - | last gap 6.32e-07 at 5.5+0.0 7.286s stopped: reached 1e-06
+realsim     mf_dev7          seed 1 cfg {"lr": 0.30844216508158817}: 1e-06: 5.50+0.00=5.50 (7.2s) | 1e-09: - | last gap 7.58e-07 at 5.5+0.0 7.223s stopped: reached 1e-06
+realsim     mf_dev8          seed 1 cfg {"lr": 0.30844216508158817}: 1e-06: 5.50+0.00=5.50 (7.1s) | 1e-09: - | last gap 6.32e-07 at 5.5+0.0 7.086s stopped: reached 1e-06
+mnist       mf_dev7          seed 0 cfg {"lr": 0.3668016172818685}: 1e-06: 13.00+0.00=13.00 (4.3s) | 1e-09: - | last gap 5.16e-07 at 13.0+0.0 4.277s stopped: reached 1e-06
+mnist       mf_dev8          seed 0 cfg {"lr": 0.3668016172818685}: 1e-06: - | 1e-09: - | last gap 0.00639 at 100.0+0.0 26.99s complete
+mnist       mf_dev7          seed 1 cfg {"lr": 0.3668016172818685}: 1e-06: 12.00+0.00=12.00 (6.6s) | 1e-09: - | last gap 8.24e-07 at 12.0+0.0 6.62s stopped: reached 1e-06
+mnist       mf_dev8          seed 1 cfg {"lr": 0.3668016172818685}: 1e-06: - | 1e-09: - | last gap 0.00625 at 100.0+0.0 28.95s complete
+
+s25 (lam main): mf_merge5, seed 0, default rule (and two tuned values)
+mushrooms   mf_merge5 seed 0 default lr 0.04896: 28.01+5.75=33.76   (mf_dev7, same file but the docstring: 33.76)
+sensorless  mf_merge5 seed 0 lr 0.2181:          12.00+2.39=14.39
+w8a         mf_merge5 seed 0 lr 0.07711:         13.00+1.33=14.34
+rcv1        mf_merge5 seed 0 default lr 0.4:     6.51
+mnist       mf_merge5 seed 0 default lr 0.4:     13.00
+protein     mf_merge5 seed 0 default lr 0.03263: 18.00+4.90=22.91
+codrna      mf_merge5 seed 0 default lr 0.03042: 2.50+0.22=2.72
+shuttle     mf_merge5 seed 0 default lr 0.05755: 29.00+1.77=30.77
+sensorless  mf_merge5 seed 0 default lr 0.05979: 34.00+5.53=39.53
+w8a         mf_merge5 seed 0 default lr 0.05801: 16.00+1.58=17.58
+connect4    mf_merge5 seed 0 default lr 0.04511: 3.50+0.67=4.17
+phishing    mf_merge5 seed 0 default lr 0.03220: 10.00+1.98=11.98
+seismic     mf_merge5 seed 0 default lr 0.04716: 6.50+0.39=6.89
+ijcnn1      mf_merge5 seed 0 default lr 0.03587: 3.00+0.28=3.28
+realsim     mf_merge5 seed 0 default lr 0.4:     6.00

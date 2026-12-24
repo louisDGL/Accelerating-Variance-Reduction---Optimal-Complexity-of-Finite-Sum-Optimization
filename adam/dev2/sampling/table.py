@@ -25,7 +25,7 @@ dss = [d for d in ORDER if d in data]
 sys.path.insert(0, here)
 import abl  # the order of the laws as declared
 eng = "curv" if pre.startswith("curv") else "tas"
-decl = [l for l in (abl.LAWS2 if "r2" in pre else abl.LAWS)[eng] if l in laws]
+decl = [l for l in (abl.LAWS4 if "r4" in pre else abl.LAWS3 if "r3" in pre else abl.LAWS2 if "r2" in pre else abl.LAWS)[eng] if l in laws]
 laws = decl + [l for l in laws if l not in decl]
 nseed = max(len(v) for d in data.values() for l in d.values() for v in l.values())
 def cell(ds, law):
