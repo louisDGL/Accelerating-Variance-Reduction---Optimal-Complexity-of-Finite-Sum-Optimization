@@ -741,3 +741,44 @@ any fresh dataset is run.
 **A6.5 Cluster use.** The cap on simultaneous jobs of the account goes from 26 to 72, plus 28 reserved for the jobs
 of the evaluator's copy (`adam/tools/cluster.py`); one node per job, low priority, on cores that the node keeps
 free. The allowed times of A5.4 are unchanged.
+
+### Amendment 7 — 2026-12-24, 19:10 CET
+
+Written before the evaluator's figures of the submissions that were waiting at the end of the night of 23 December
+have been read (their runs started at 18:45 today and are still going), and before any second-round method has been
+measured on the seven datasets of stage C. The only use of those datasets in the second round so far: the auditor
+recounted the charges of four methods on pendigits and usps, for 8 to 12 passes at the default step. Nothing above is
+edited.
+
+**A7.1 Machines.** At most twelve machines are used at the same time, whatever the number of agents; the submission
+helper keeps the list of the machines in use and lets the other jobs wait. This replaces the caps of A6.5. It changes
+no number of the count in passes. Timings of the protocol (Section 4) are made on a machine that runs nothing else.
+
+**A7.2 Published dual coordinate methods.** The base_published lineage found that dual coordinate ascent for logistic
+regression is far below three targets (its author's own runs: mushrooms, rcv1, realsim). Two files: `bp_dcd_lr`, the
+sequential method as published (one row per update), and `bp_mbsdca`, its published mini-batch form at `b = 128`.
+Passes do not depend on the batch size, so both count as published methods to beat and both may lower a target: this
+is the reading least favourable to the second-round methods. The count without the batch-one method is printed next to
+it, because Section 2 fixes `b = 128` for the stochastic methods.
+
+**A7.3 Added published methods with a cost knob (the auditor's finding 8).** The registered tuning selects by passes
+alone while the figure that counts for an added method is passes + matrix passes. When the default value of the paper
+gives a lower counted figure than the tuned one, both tracks are kept as two files and the target is the lower of the
+two. No second-round method gets this second chance: its figure is that of the registered procedure.
+
+**A7.4 A transfer check before the freeze, on the seven datasets of stage C** (pendigits, satimage, letter, a9a, usps,
+covtype_bin, covtype: opened in the first round, used by no designer of the second round to choose anything). Runs:
+the registered procedure at `lam = 1/n` for every published method (roster and added ones) and for the finalists as
+they stand tonight, that is the three best strict methods and the best method of another label on the scoreboard
+rebuilt after tonight's runs. Printed: the count of A4.3 on these seven datasets, whatever it gives. What it is: a
+check of transfer to datasets that did not shape the method, weaker than the fresh datasets of A4.7 because the study
+had opened these files before. What it is not: a criterion of choice (the rule of A6.4 is unchanged) or a held-out
+result. If a method is changed after its stage C figures have been read, stage C becomes development data for the
+changed method, and the first figures are reported with the second ones.
+
+**A7.5 Closing time of the design.** Two more design questions are opened tonight: treating the influence of a row on
+its own residual implicitly inside the table estimator (the row-wise exact solve is what dual coordinate methods do
+and Adam-type methods do not), and visiting less often the rows whose curvature is negligible at the present iterate.
+Submissions to the evaluator close on 25 December at 14:00. The choice of A6.4 is then applied to the scoreboard as it
+stands, with the number of submissions and of lineages printed next to every count, and the freeze amendment is
+committed before any fresh dataset is downloaded.

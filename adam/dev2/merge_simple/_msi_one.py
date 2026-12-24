@@ -1,0 +1,301 @@
+"""Engine of the lineage merge_simple (second round, development): the smallest algorithm of the round. It is not a
+method file (no SPEC). One loop, three recurrences, each with the few switches its ablation ladder needs.
+
+    g_t      = Gbar + lam W_t + (u_t / n) (1/|B_t|) sum_{i in B_t} (r_i(W_t) - R_i) x_i^T        visit-weighted table
+    m_t      = beta1 m_{t-1} + (1 - beta1) g_t                                                   first moment
+    V_k      = beta2 V_{k-1} + (1 - beta2) S_k                                                   second moment
+    W_{t+1}  = W_t - lr (V_hat_k + lam I)^(-p) m_hat_t                                           the step
+
+The pieces, and whose they are:
+
+  estimator  "visit" (the estimator shared by the lineages design_adam_sparse, engine `_tas.py`, and
+             design_adam_curv, engine `_curv.py`, option rrw): a table R of the n residuals r_i = p_i - e_{y_i}
+             that starts at ZERO (no initial pass), with its mean Gbar = R^T X / n; the batches B_t are the
+             consecutive blocks of a fresh permutation per pass; u_t is the number of rows not yet visited in the
+             running pass before the batch (the batch is a uniform sample of those rows, so u_t/n is the weight of
+             its correction: SAGA's estimator at the first batch of a pass, SAG's at the last). After the batch:
+             R_i <- r_i(W_t), Gbar updated.
+             "minibatch": the minibatch gradient of F on the common independent batches (plain Adam).
+  second     what S is. "curv": the second moment of the per-sample gradient WITH THE LABEL DRAWN FROM THE MODEL,
+             E_{c ~ p_i}[(p_i - e_c)(p_i - e_c)^T] (x) x_i x_i^T = (diag(p_i) - p_i p_i^T) (x) x_i x_i^T (the Fisher
+             matrix of the sample; for softmax regression it is the Hessian of its loss: lineage design_adam_curv).
+             "grad2": the entrywise square of g_t (Adam).
+  shape      the shape in which V holds S. "full": the D x D matrix, D = (K-1) d, in an orthonormal basis Q of the
+             gauge subspace (softmax does not see W + 1 v^T). "diag": its diagonal, K x d. "auto": "full" when the
+             data are dense and D <= full_max, else "diag".
+             full: S_k is SAMPLED: s = min(n, max(rows, rows_mult D)) draws from q_i = 1/(2n) + a_i/(2 sum a),
+                   a_i = (kappa_i + law_lip mean(kappa)) |x_i|^2, kappa_i = 1 - |p_i|^2 at the table point of row i
+                   (trace of the curvature of the row), weights 1/(s n q_i); the residuals of the drawn rows are
+                   computed at the current iterate (one gradient per distinct row, charged) and written in the table
+                   as well. The class factor is built in the EDGE FORM of the lineage cheapcurv (proved identity:
+                   diag(p) - p p^T = sum_{a<c} p_a p_c (e_a - e_c)(e_a - e_c)^T), each row keeping at most `pairs`
+                   pairs in expectation by thresholded sampling (unbiased, positive weights), so that a feed costs
+                   at most pairs * s / n matrix passes (prob.weighted_gram on the rows that kept the pair; nothing
+                   is charged by hand). At update 0 every p_i is 1/K: S_0 = (I/K) (x) Sigma_s exactly, one Gram
+                   matrix on rows0_mult * s rows. V is fed at updates 0, first, 2 first, 4 first, ... (the distance
+                   is multiplied by `growth` until it reaches `cap` passes, or cost_mult times the matrix passes
+                   of one feed if that is more: cost-aware clock of the lineage merge_free) and does not move in
+                   between; beta2 is per feed.
+             diag: S_t is EXACT and free: the diagonal of the curvature at the table points,
+                   (1/n) sum_i p_ik (1 - p_ik) x_ij^2 (a row not yet written counts at W_0: p = 1/K), kept up to
+                   date with every row written by a squared back-projection of the rows already loaded (no charge
+                   in the harness, its time is counted); V is fed at every update.
+  floor      full shape: the diagonal of V_hat is raised to `floor` times that same exact table diagonal (in the
+             basis Q) before each factorization: it covers the coordinates that the sampled rows do not see.
+  expo       p of the step (V_hat + lam I)^(-p) m_hat (lam I: the exact curvature of the ridge term). 1/2 is Adam's.
+  beta1, beta2, bias, eps, schedule ("const" lr | "inv" lr/(1 + t b/n), the schedule of adam.py), gauge.
+  clip       None, or a radius: the step is shortened to that root-mean-square change of the logits (full shape).
+  imp        share of the batch replaced by importance REFRESHES (0: none): round(imp b) rows drawn from
+             imp_law * a_i/sum(a) + (1 - imp_law)/n (law recomputed every n/(20 b) updates) have their table
+             entries recomputed at W_t before the estimator is
+             formed (charged); the permutation part of the batch then has b - round(imp b) rows. "psi": the share
+             psi/2 of the lineage design_adam_curv, psi = 1 - (mean |x|^2)^2 / mean |x|^4.
+
+Plain minibatch Adam is the setting PLAIN_ADAM below (checked against adam/bench/methods/adam.py: same iterates).
+
+Random streams: batches from core.batches (the common stream of the harness); curvature rows, pairs and importance
+refreshes from np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1]). Deterministic given the seed.
+"""
+import math
+import os
+import sys
+
+import numpy as np
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import core  # noqa: E402
+
+DEFAULTS = {
+    "estimator": "visit", "second": "curv", "shape": "auto", "full_max": 512, "expo": 0.5,
+    "beta1": 0.9, "beta2": 0.5, "bias": True, "eps": 0.0, "schedule": "const", "gauge": True,
+    "rows": 1024, "rows_mult": 8.0, "rows0_mult": 4.0, "pairs": 2, "law_lip": 1.0,
+    "first": 8, "growth": 2.0, "cap": 0.5, "cost_mult": 0.0, "floor": 0.5, "clip": None, "imp": 0.0,
+    "imp_law": 0.9,
+}
+PLAIN_ADAM = {"estimator": "minibatch", "second": "grad2", "shape": "diag", "expo": 0.5, "beta1": 0.9,
+              "beta2": 0.999, "bias": True, "eps": 1e-8, "schedule": "inv", "gauge": False}
+LAST = {}                                              # diagnostics of the last run of this process
+
+
+def options(fixed, cfg):
+    """DEFAULTS, overridden by the method's fixed options, overridden by the cfg keys starting with "_"."""
+    o = dict(DEFAULTS)
+    for k, v in fixed.items():
+        if k not in DEFAULTS:
+            raise KeyError(f"_msi_one: unknown option {k!r}")
+        o[k] = v
+    for k, v in cfg.items():
+        if k.startswith("_"):
+            if k[1:] not in DEFAULTS:
+                raise KeyError(f"_msi_one: unknown override {k!r}")
+            o[k[1:]] = v
+    if o["estimator"] not in ("visit", "minibatch") or o["second"] not in ("curv", "grad2"):
+        raise KeyError("_msi_one: estimator or second not known")
+    if o["shape"] not in ("auto", "full", "diag") or o["schedule"] not in ("const", "inv"):
+        raise KeyError("_msi_one: shape or schedule not known")
+    if o["second"] == "grad2" and o["shape"] != "diag":
+        raise KeyError("_msi_one: second 'grad2' is the diagonal second moment of Adam (shape 'diag')")
+    if o["second"] == "curv" and o["estimator"] != "visit":
+        raise KeyError("_msi_one: second 'curv' reads the table (estimator 'visit')")
+    return o
+
+
+def edge_matrix(prob, rows, P, w, pairs, rng, Q):
+    """One sampled term S = sum_i w_i [Q^T (diag(p_i) - p_i p_i^T) Q] (x) x_i x_i^T, D x D with D = (K-1) d, built in
+    the edge form (lineage cheapcurv, `_cc_curv.curvature_term`): diag(p) - p p^T = sum_{a<c} p_a p_c (e_a - e_c)
+    (e_a - e_c)^T. With u = w_i p_ia p_ic and theta_i = (sum of the u of the row)/pairs, the pair (a, c) of row i is
+    kept with probability min(1, u/theta_i) and enters with the weight max(u, theta_i) (unbiased; every weight is
+    positive, so S stays positive semi-definite). One prob.weighted_gram per pair on the rows that kept it:
+    (number of kept items)/n matrix passes, charged by the harness. K = 2 has one pair, kept exactly."""
+    K, d = P.shape[1], prob.d
+    ia, ic = np.triu_indices(K, 1)
+    U = (P[:, ia] * P[:, ic]) * w[:, None]
+    if 0 < pairs < len(ia):
+        theta = U.sum(axis=1) / float(pairs)
+        keep = rng.random(U.shape) * theta[:, None] < U
+        U = np.maximum(U, theta[:, None])
+    else:
+        keep = U > 0
+    T = np.zeros((K - 1, K - 1, d, d))
+    for l in range(len(ia)):
+        sel = np.flatnonzero(keep[:, l])
+        if len(sel):
+            G = prob.weighted_gram(rows[sel], U[sel, l])           # len(sel)/n matrix passes, charged
+            q = Q[ia[l]] - Q[ic[l]]                                # Q^T (e_a - e_c)
+            T += np.multiply.outer(np.outer(q, q), G)
+    return np.ascontiguousarray(T.transpose(0, 2, 1, 3)).reshape((K - 1) * d, (K - 1) * d)
+
+
+def run_msi(prob, cfg, seed, rec, opts):
+    """One run with the fixed options `opts` and the tuned value cfg["lr"]. Returns the final iterate."""
+    o = options(opts, cfg)
+    n, K, d, lam, b = prob.n, prob.K, prob.d, prob.lam, prob.b
+    lr = float(cfg["lr"])
+    b1, b2, eps, bias, p = float(o["beta1"]), float(o["beta2"]), float(o["eps"]), bool(o["bias"]), float(o["expo"])
+    table, curv = o["estimator"] == "visit", o["second"] == "curv"
+    shape = o["shape"]
+    if shape == "auto":
+        shape = "full" if (not prob.sparse and (K - 1) * d <= int(o["full_max"])) else "diag"
+    full = shape == "full"
+    rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])
+    period = max(1, round(n / b))
+    imp = o["imp"]
+    if imp == "psi":                                   # share psi/2, psi = 1 - (mean |x|^2)^2 / mean |x|^4 in [0, 1):
+        r2 = prob.feature_stats()[0]                   # the dispersion of the squared row norms (design_adam_curv)
+        m1, m2 = float(r2.mean()), float((r2 * r2).mean())
+        imp = 0.5 * (1.0 - m1 * m1 / m2) if m2 > 0 else 0.0
+    b_imp = int(round(float(imp) * b)) if table else 0
+    stream = core.batches(prob, seed, b - b_imp, "rr" if table else "iid")
+
+    W, m = np.zeros((K, d)), np.zeros((K, d))
+    mem = 2 * K * d
+    R = Gbar = Cd = Dg = kap = rows2 = None
+    if table:
+        R, Gbar = np.zeros((n, K)), np.zeros((K, d))               # the empty table: no pass
+        mem += n * K + K * d
+    if curv:
+        # exact diagonal of the curvature at the table points (a row not yet written counts at W_0, p = 1/K), in the
+        # class basis (diag shape) or in the gauge basis Q (full shape); kept up to date with every row written
+        rows2, colrms = prob.feature_stats()                       # |x_i|^2, column rms (no charge; time counted)
+        Q = core.gauge_basis(K)
+        kap = np.full(n, 1.0 - 1.0 / K)                            # kappa_i = 1 - |p_i|^2 at the table point
+        if full:
+            Cd, Dg = np.full((n, K - 1), 1.0 / K), np.tile(colrms ** 2 / K, (K - 1, 1))
+        else:
+            c0 = (K - 1.0) / (K * K)
+            Cd, Dg = np.full((n, K), c0), np.tile(colrms ** 2 * c0, (K, 1))
+        mem += Cd.size + Dg.size + 2 * n
+
+    def write_rows(rows, cur):
+        """Rows `rows` enter the table with the residuals `cur` (computed at the current iterate): table mean,
+        kappa and the exact curvature diagonal follow. Returns the back-projected correction (new - old)^T X."""
+        dl = prob.backproject(cur - R[rows], rows)
+        Gbar[...] += dl / n
+        R[rows] = cur
+        if curv:
+            Pr = prob.probabilities(cur, rows)                     # no charge
+            if full:
+                PQ = Pr @ Q
+                cn = Pr @ (Q * Q) - PQ * PQ
+            else:
+                cn = Pr * (1.0 - Pr)
+            Dg[...] += prob.backproject(cn - Cd[rows], rows, squared=True) / n
+            Cd[rows] = cn
+            kap[rows] = np.maximum(1.0 - np.einsum("ij,ij->i", Pr, Pr), 0.0)
+        return dl
+
+    V = op = Sigma = v = None
+    s_rows, kfeed = 0, 0
+    if full:
+        D = (K - 1) * d
+        V = np.zeros((D, D))
+        s_rows = int(min(n, max(int(o["rows"]), round(float(o["rows_mult"]) * D))))
+        pairs_eff = min(int(o["pairs"]), K * (K - 1) // 2) if int(o["pairs"]) > 0 else K * (K - 1) // 2
+        cost = pairs_eff * s_rows / n                              # matrix passes of one feed (upper bound)
+        first, growth = max(1, int(o["first"])), float(o["growth"])
+        cap = max(1, int(round(max(float(o["cap"]), float(o["cost_mult"]) * cost) * period)))
+        next_feed, gap_feed = 0, first
+        mem += 2 * D * D + d * d
+    else:
+        v = np.zeros((K, d))
+        mem += K * d
+    rec.note_memory(mem)
+    diag = {"shape": shape, "rows": s_rows, "feeds": 0, "clipped": 0, "b_imp": b_imp}
+
+    def law(share):
+        a = (kap + float(o["law_lip"]) * kap.mean()) * rows2
+        sa = float(a.sum())
+        return np.full(n, 1.0 / n) if not sa > 0 else (1.0 - share) / n + a * (share / sa)
+
+    t, pos = 0, 0                                      # pos: rows of the running permutation already visited
+    Cimp = None
+    while not rec.stop and rec.room(b):
+        # ---- second moment, full shape: fed on the clock, from sampled rows
+        if full and t >= next_feed:
+            qlaw = law(0.5)
+            C = np.cumsum(qlaw)
+            s_now = s_rows if t else int(min(n, round(float(o["rows0_mult"]) * s_rows)))
+            draws = np.minimum(np.searchsorted(C, rng.random(s_now) * C[-1], side="right"), n - 1)
+            rows, cnt = np.unique(draws, return_counts=True)
+            wts = cnt / (s_now * n * qlaw[rows])
+            S = None
+            if t == 0:                                 # W_0 = 0: p_i = 1/K, S_0 = (I/K) (x) Sigma_s, one Gram matrix
+                Sigma = prob.weighted_gram(rows, wts)
+                S = np.zeros((K - 1, d, K - 1, d))
+                for a in range(K - 1):
+                    S[a, :, a, :] = Sigma / K
+                S = S.reshape(D, D)
+            elif rec.room(len(rows) + b):              # residuals at the current iterate: len(rows) gradients
+                cur = prob.residuals(W, rows)
+                write_rows(rows, cur)                  # the rows computed are written in the table as well
+                S = edge_matrix(prob, rows, prob.probabilities(cur, rows), wts, int(o["pairs"]), rng, Q)
+            if S is not None:
+                V *= b2
+                V += (1.0 - b2) * S
+                kfeed += 1
+                Vd = V * (1.0 / (1.0 - b2 ** kfeed) if (bias and b2 > 0) else 1.0)
+                if t and float(o["floor"]) > 0:
+                    di = np.diag_indices_from(Vd)
+                    Vd[di] = np.maximum(Vd[di], float(o["floor"]) * Dg.ravel())
+                h, E = np.linalg.eigh(Vd)
+                op = (E * (np.maximum(h, 0.0) + lam) ** -p) @ E.T
+            diag["feeds"] += 1
+            next_feed = t + gap_feed if t else first
+            if t:
+                gap_feed = min(cap, max(gap_feed + 1, int(round(gap_feed * growth))))
+        # ---- importance refreshes of the table (none when imp = 0)
+        if b_imp:
+            if t % max(1, round(n / (20 * b))) == 0:
+                Cimp = np.cumsum(law(float(o["imp_law"])))
+            ri = np.unique(np.minimum(np.searchsorted(Cimp, rng.random(b_imp) * Cimp[-1], side="right"), n - 1))
+            write_rows(ri, prob.residuals(W, ri))
+        # ---- the batch and g_t
+        idx = next(stream)
+        nb = len(idx)
+        cur = prob.residuals(W, idx)                   # one gradient per row, charged
+        if table:
+            if pos >= n:
+                pos = 0
+            u = n - pos                                # rows not yet visited in this pass
+            g = Gbar + lam * W                         # table mean BEFORE the batch is written
+            g += write_rows(idx, cur) * (u / n / nb)
+            pos += nb
+        else:
+            g = prob.backproject(cur, idx) / nb + lam * W
+        # ---- first moment
+        eta = lr / (1.0 + t / (n / b)) if o["schedule"] == "inv" else lr
+        t += 1
+        m *= b1
+        m += (1 - b1) * g
+        mh = m / (1 - b1 ** t) if (bias and b1 > 0) else m
+        # ---- second moment (diag shape: fed at every update) and the step
+        if full:
+            Mr = Q.T @ mh
+            N = Q @ (op @ Mr.ravel()).reshape(Mr.shape)
+            if o["clip"] is not None:
+                ln = math.sqrt(max(float(np.vdot(N @ Sigma, N)), 0.0))
+                if eta * ln > float(o["clip"]):
+                    eta = float(o["clip"]) / ln
+                    diag["clipped"] += 1
+            W -= eta * N
+        else:
+            v *= b2
+            if curv:
+                v += (1 - b2) * Dg
+            else:
+                v += (1 - b2) * g * g                  # the arithmetic of adam.py
+            vh = v / (1 - b2 ** t) if (bias and b2 > 0) else v
+            if curv:
+                vh = vh + lam
+            den = np.sqrt(vh) if p == 0.5 else vh ** p
+            S = eta * mh / (den + eps)
+            if o["gauge"]:
+                core.gauge(S)
+            W -= S
+        if table and t % (period * core.REMEAN_PASSES) == 0:
+            Gbar[...] = prob.full_backproject(R) / n   # drift control, as core.saga_run (not charged)
+        rec.after_update(W)
+    diag["updates"] = t
+    LAST.clear()
+    LAST.update(diag)
+    return W
