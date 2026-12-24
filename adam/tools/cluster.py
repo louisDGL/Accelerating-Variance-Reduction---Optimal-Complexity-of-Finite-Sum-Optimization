@@ -123,10 +123,25 @@ def fast_machines():
     return [x for x in read_file().get("fast", []) if x in names]
 
 
+def just_ended(seconds=240):
+    """{machine: cores of our jobs that ended there during the last `seconds`}: the load that Slurm reports (a mean
+    over a minute, refreshed every minute or two) still contains them."""
+    out, now = {}, datetime.datetime.now()
+    for line in sh(f"squeue -h -u {os.getuid()} -t CD,CA,F,TO,NF,DL,OOM,CG -o '%C|%N|%e'").splitlines():
+        c, name, end = (line.split("|") + ["", ""])[:3]
+        try:
+            old = (now - datetime.datetime.fromisoformat(end.strip())).total_seconds() > seconds
+        except ValueError:
+            old = False
+        if name and c.isdigit() and not old:
+            out[name] = out.get(name, 0) + int(c)
+    return out
+
+
 def nodes():
-    """All nodes as dicts. `others` is the number of cores that other people use there (their Slurm jobs or the load
-    beyond our own cores), `own` the cores of our running jobs, `spare` what is left; `ok` marks the machines of the
-    pool that respond (this machine is never one of them)."""
+    """All nodes as dicts. `others` is the number of cores that other people use there (their Slurm jobs, or the load
+    beyond the cores of our running jobs and of those that have just ended), `own` the cores of our running jobs,
+    `spare` what is left; `ok` marks the machines of the pool that respond (this machine is never one of them)."""
     here = socket.gethostname().split(".")[0]
     own, series = {}, {}
     for j in my_jobs():
@@ -135,7 +150,7 @@ def nodes():
             own[j[6]] = own.get(j[6], 0) + k
             if is_series(j[1]):
                 series[j[6]] = series.get(j[6], 0) + k
-    res, seen = [], set()
+    res, seen, ended = [], set(), just_ended()
     for line in sh("sinfo -h -N -o '%N|%c|%O|%e|%T|%C'").splitlines():
         p = line.split("|")
         if len(p) != 6 or p[0] in seen:
@@ -151,7 +166,7 @@ def nodes():
             load, free, up = 99.0, 0.0, False
         mine = own.get(name, 0)
         alloc = int(p[5].split("/")[0]) if p[5].split("/")[0].isdigit() else 0
-        others = max(0, alloc - mine, math.ceil(max(0.0, load - mine) - 0.6))
+        others = max(0, alloc - mine - ended.get(name, 0), math.ceil(max(0.0, load - mine - ended.get(name, 0)) - 0.6))
         res.append(dict(name=name, cpus=cpus, load=load, free_mb=free, state=state, up=up and name != here, own=mine,
                         series=series.get(name, 0), others=others, spare=max(0, cpus - mine - others), ok=False))
     names = set(pool(res))
@@ -162,8 +177,8 @@ def nodes():
 
 def pool(alln, lane=None, prefer=None):
     """The machines this account may use now: at most POOL_SIZE names. The ones on which our jobs run stay; the others
-    stay while they respond and other people leave them POOL_SPARE cores; free places go to the machines with the most
-    spare cores (the most powerful ones that nobody loads). FAST of them are closed to the series; `lane` changes
+    stay while they respond, other people use at most BUSY cores there and leave POOL_SPARE; free places go to the
+    machines with the most spare cores (the most powerful ones that nobody loads). FAST of them are closed to the series; `lane` changes
     this number and chooses them again, `prefer` names the ones to take first.
     When the pool changes, the exclusion lists of our waiting jobs are changed accordingly, so that no job can start
     outside the pool."""
@@ -185,10 +200,11 @@ def pool(alln, lane=None, prefer=None):
         by, before = {n["name"]: n for n in alln}, read_file()
         old = [x for x in before.get("machines", []) if isinstance(x, str)]
         held = [n["name"] for n in alln if n["own"] > 0]
-        keep = held + [x for x in old if x not in held and x in by and by[x]["up"] and by[x]["spare"] >= POOL_SPARE]
+        free = lambda n: n["up"] and n["spare"] >= POOL_SPARE and n["others"] <= BUSY
+        keep = held + [x for x in old if x not in held and x in by and free(by[x])]
         keep = keep[:max(POOL_SIZE, len(held))]
-        cand = sorted((n for n in alln if n["up"] and n["name"] not in keep and n["spare"] >= POOL_SPARE
-                       and n["free_mb"] >= 16000), key=lambda n: (-n["spare"], -n["cpus"], -n["free_mb"], n["name"]))
+        cand = sorted((n for n in alln if free(n) and n["name"] not in keep and n["free_mb"] >= 16000),
+                      key=lambda n: (-n["spare"], -n["cpus"], -n["free_mb"], n["name"]))
         keep += [n["name"] for n in cand[:max(0, POOL_SIZE - len(keep))]]
         # machines that other people load now: our running jobs end there, no new one starts; the machine leaves the
         # pool when the last one has ended. The limit to come back is lower than the limit to be put aside.

@@ -104,7 +104,7 @@ def part_a(X, Y, Ws):
             line = []
             for f in (0.02, 0.1, 0.5, 0.98, 1.02):
                 eta = f * lim
-                W, m, V = Ws + U, np.zeros((K, DIM)), Hs * 1.3
+                W, m, V = Ws + U * (1e-6 if f > 1 else 1.0), np.zeros((K, DIM)), Hs * 1.3
                 e = []
                 T = 1500
                 for t in range(T):
@@ -113,12 +113,11 @@ def part_a(X, Y, Ws):
                     V = 0.5 * V + 0.5 * curv(X, probs(X, W), unif)
                     W = W - eta * apply(power(V, p), m)
                     e.append(np.sqrt(((W - Ws) ** 2).sum()))
-                    if e[-1] < 1e-11 or e[-1] > 1e-2:
+                    if e[-1] < 1e-13 or e[-1] > 1e-2:
                         break
                 e = np.array(e)
-                t2 = len(e) - 1
-                t1 = t2 // 2
-                r = (e[t2] / e[t1]) ** (1.0 / (t2 - t1))
+                win = min(40, len(e) // 3)                     # envelope: the modes oscillate
+                r = (e[-win:].max() / e[-2 * win:-win].max()) ** (1.0 / win) if win >= 5 else (e[-1] / e[0]) ** (1.0 / (len(e) - 1))
                 line.append(f"{f}: {r:.4f}/{radius(kaps, b1, eta):.4f}")
             print(f"   p = {p}, b1 = {b1}: eta/limit: " + ", ".join(line))
 
@@ -221,8 +220,8 @@ def main():
     C = LAM + Li.mean() + 2 * Li.max()
     A = 2 * (N // 8) - 1
     bar = (1 - 0.9) * LAM * np.sqrt(pm / (pp / (1 - 0.9))) / (8 * A * C ** 2 * pp / (1 - 0.9))
-    r = [full_run(X, Y, Ws, "given", 1.0, 0.01, 80, s, check=CH, Pfun=Pr)[0] for s in range(2)]
-    print(f"D. random metric at every update, eigenvalues in [{pm}, {pp}], eta = 0.01: " + " | ".join(" ".join(f"{x:.1e}" for x in q) for q in r))
+    r = [full_run(X, Y, Ws, "given", 1.0, 0.1, 80, s, check=CH, Pfun=Pr)[0] for s in range(2)]
+    print(f"D. random metric at every update, eigenvalues in [{pm}, {pp}], eta = 0.1: " + " | ".join(" ".join(f"{x:.1e}" for x in q) for q in r))
     print(f"   eta_bar of Theorem 3 for these constants: {bar:.1e} (mu = lam, A = {A}, C = {C:.1f}); smallest eigenvalue of H* + lam I {hs[0]:.2e}, L {L:.2f}")
 
 

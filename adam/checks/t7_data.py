@@ -8,14 +8,16 @@ Estimators: visit (weight u/n, fresh permutation per pass), one (weight 1, fresh
 independent batches), cyclic (weight u/n, the SAME permutation at every pass).
 
 (A) Passes to a relative gap of 1e-6 (median over the seeds, crossing interpolated in log between checkpoints an eighth of a
-    pass apart; "-" if a seed does not reach within 30 passes) against c = lr n/b, next to the prediction of the limit
-    of many blocks (Theorem 6: quadratic model at the optimum, no sampling noise).
+    pass apart; "-" if a seed does not reach within 30 passes) against c = lr n/b.
+(D) Rate near the optimum, in nats per pass of |z - z_*|_H (least-squares slope over the ends of the passes at which the
+    squared distance relative to the start lies between 1e-8 and 1e-22, at most 40 passes; median over the seeds), next
+    to the rate of the limit of many blocks (no sampling noise; ridge included), worst direction.
 (B) Along the trajectory of "visit": exact conditional squared bias and variance (in the norm |g|_P^2) of the visit weight
     and of the weight one computed from the SAME table and iterate, by position in the pass, passes 2 to 4.
 (C) The step of the theorem against the steps selected by the registered tuning (evaluator's cells of msi_half_v2, exponent
     1/2, and adam_curv_psi, exponent 1 - psi/2).
 
-Usage (from the repository root, on the cluster): python3 adam/checks/t7_data.py --part abc --data phishing,codrna,ijcnn1
+Usage (from the repository root, on the cluster): python3 adam/checks/t7_data.py --part cb (or a, or d) --data phishing,codrna,ijcnn1
 """
 import argparse
 import math
@@ -69,6 +71,10 @@ def metric(pr, p):
     return (pr["E"] * (pr["h"] + pr["lam"]) ** -p) @ pr["E"].T
 
 
+def expit_neg(v):
+    return 1 / (1 + np.exp(np.clip(v, -700, 700)))
+
+
 def run(args):
     ds, est, c, p, seed, passes, probe = args
     pr = PR[ds]
@@ -82,6 +88,9 @@ def run(args):
     N = math.ceil(n / b)
     every = max(1, N // 8)
     pts, t, out = [(0.0, 1.0)], 0, []
+    Hq = (pr["E"] * (pr["h"] + lam)) @ pr["E"].T
+    dist = lambda z: float((z - pr["zs"]) @ Hq @ (z - pr["zs"]))
+    d0, ends = dist(z), []
     fixed = rng.permutation(n)
     L = np.linalg.cholesky(P)
     for k in range(passes):
@@ -89,8 +98,8 @@ def run(args):
         for j in range(N):
             B = rng.choice(n, b, replace=False) if est == "indep" else perm[j * b:(j + 1) * b]
             u = n - j * b
-            if probe and 1 <= k <= 3 and j % max(1, N // 24) == 0 and len(B) == b:
-                q = -s / (1 + np.exp(s * (A @ z)))
+            if probe is True and 1 <= k <= 3 and j % max(1, N // 24) == 0 and len(B) == b:
+                q = -s * expit_neg(s * (A @ z))
                 dv = (q - r)
                 U, V = perm[j * b:], perm[:j * b]
                 AL = A @ L
@@ -100,7 +109,7 @@ def run(args):
                 gr = L.T @ (A.T @ q / n + lam * z)
                 b1 = bias + (1 - u / n) * mU
                 out.append((j / N, bias @ bias, (u / n) ** 2 * sU, b1 @ b1, sU, gr @ gr))
-            q = -s[B] / (1 + np.exp(s[B] * (A[B] @ z)))
+            q = -s[B] * expit_neg(s[B] * (A[B] @ z))
             dl = (q - r[B]) @ A[B]
             wt = 1.0 if est in ("one", "indep") else u / n
             g = Jb + lam * z + wt / len(B) * dl
@@ -113,39 +122,34 @@ def run(args):
                 gap = (pr["F"](z) - pr["Fs"]) / scale
                 pts.append((k + min(1.0, (j + 1) * b / n), gap))
                 if not np.isfinite(gap) or gap > 1e6:
-                    return ds, est, c, seed, np.inf, out
-        if pts[-1][1] < 1e-8 and not probe:
+                    return ds, est, c, seed, np.inf, out, np.nan
+        ends.append((k + 1.0, dist(z) / d0))
+        if (probe == "rate" and ends[-1][1] < 1e-22) or (not probe and pts[-1][1] < 1e-8):
             break
     x = np.inf
     for (t0, g0), (t1, g1) in zip(pts, pts[1:]):
         if g1 <= 1e-6:
             x = t0 + (t1 - t0) * (math.log(g0) - math.log(1e-6)) / (math.log(g0) - math.log(max(g1, 1e-300)))
             break
-    return ds, est, c, seed, x, out
+    sel = np.array([e for e in ends if 1e-22 < e[1] < 1e-8])
+    rate = -0.5 * np.polyfit(sel[:, 0], np.log(sel[:, 1]), 1)[0] if len(sel) >= 2 else np.nan
+    return ds, est, c, seed, x, out, rate
 
 
-def limit_passes(pr, p, c, est, m=400):
-    """Passes to 1e-6 of the limit equations, direction by direction of the quadratic model at the optimum started at
-    z_0 = 0; ridge included (it carries no staleness). Runge-Kutta, m steps per pass."""
+def limit_rate(pr, p, c, est, m=4000):
+    """Nats per pass of the slowest direction in the limit of many blocks, ridge included (it carries no staleness)."""
     cu = pr["h"] * (pr["h"] + pr["lam"]) ** -p * c                    # curvature of the data term per pass
     cl = pr["lam"] * (pr["h"] + pr["lam"]) ** -p * c
-    m = max(m, int(20 * (cu + cl).max()))
-    x = pr["E"].T @ (0 - pr["zs"])
-    # the stationary point includes the ridge: mean of the data gradients at the optimum is -lam z_*; an empty table
-    # is off by that amount, O(lam), neglected here
-    H = pr["h"] + pr["lam"]
-    g0 = float(H @ x ** 2)
-    a = np.zeros_like(x)                                              # mean of the iterate over the previous pass (0: empty)
-    st = 1.0 / m
     if est == "indep":
-        f = lambda t, w, y: (-(cu + cl) * w, w)
-    elif est == "visit":
-        f = lambda t, w, y: (-cu * ((1 - t) * w + y) - cl * w, w)
-    else:
-        f = lambda t, w, y: (-cu * (w + y - t * a) - cl * w, w)
-    last = g0
-    for k in range(60):
-        y = np.zeros_like(x)
+        return float((cu + cl).min())
+    D, st = len(cu), 1.0 / m
+    maps = np.zeros((D, 2, 2))
+    for col, (w0, a) in enumerate(((1.0, 0.0), (0.0, 1.0))):
+        x, y = np.full(D, w0), np.zeros(D)
+        if est == "visit":
+            f = lambda t, w, y: (-cu * ((1 - t) * w + y) - cl * w, w)
+        else:
+            f = lambda t, w, y: (-cu * (w + y - t * a) - cl * w, w)
         for i in range(m):
             t = i * st
             k1 = f(t, x, y)
@@ -154,12 +158,10 @@ def limit_passes(pr, p, c, est, m=400):
             k4 = f(t + st, x + st * k3[0], y + st * k3[1])
             x = x + st / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0])
             y = y + st / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1])
-            gp = float(H @ x ** 2)
-            if gp <= 1e-6 * g0:
-                return k + (i + 1) * st
-            last = gp
-        a = y
-    return np.inf
+        maps[:, 0, col], maps[:, 1, col] = x, y
+    if est == "visit":
+        maps = maps[:, :1, :1]
+    return float(-np.log(np.abs(np.linalg.eigvals(maps)).max()))
 
 
 def fmt(x):
@@ -172,20 +174,41 @@ def part_a(pool, data, seeds, p=1.0):
     jobs = [(ds, e, c, p, s, 30, False) for ds in data for e in ests for c in cs for s in range(seeds)]
     jobs.sort(key=lambda j: -PR[j[0]]["n"])
     res = pool.map(run, jobs, chunksize=1)
-    print(f"(A) exponent {p}: passes to 1e-6, median of {seeds} seeds [prediction of the limit of many blocks]")
+    print(f"(A) exponent {p}: passes to 1e-6, median of {seeds} seeds")
     for ds in data:
         pr = PR[ds]
         print(f"  {ds}: n = {pr['n']}, d = {pr['d']}, blocks per pass {math.ceil(pr['n'] / b)}, psi = {pr['psi']:.3f}")
-        print("      c = lr n/b   " + " ".join(f"{c:>15}" for c in cs) + "    best")
+        print("      c = lr n/b   " + " ".join(f"{c:>6}" for c in cs) + "    best")
         for e in ests:
             row, bst = [], np.inf
             for c in cs:
                 v = [r[4] for r in res if r[:3] == (ds, e, c)]
                 md = float(np.median(v)) if np.all(np.isfinite(v)) else np.inf
                 bst = min(bst, md)
-                lim = limit_passes(pr, p, c, e) if e != "cyclic" else np.nan
-                row.append(fmt(md) + " " + (f"[{lim:6.2f}]" if np.isfinite(lim) else "        "))
-            print(f"      {e:10s}   " + " ".join(f"{x:>15}" for x in row) + f"   {fmt(bst)}")
+                row.append(fmt(md))
+            print(f"      {e:10s}   " + " ".join(row) + f"   {fmt(bst)}")
+
+
+def part_d(pool, data, seeds, p=1.0):
+    cs = (0.25, 0.5, 1, 2, 4, 8, 16)
+    ests = ("visit", "one", "indep")
+    jobs = [(ds, e, c, p, s, 40, "rate") for ds in data for e in ests for c in cs for s in range(seeds)]
+    jobs.sort(key=lambda j: -PR[j[0]]["n"])
+    res = pool.map(run, jobs, chunksize=1)
+    print(f"(D) exponent {p}: nats per pass near the optimum, median of {seeds} seeds [limit of many blocks]")
+    for ds in data:
+        pr = PR[ds]
+        ev = pr["h"] * (pr["h"] + pr["lam"]) ** -p
+        print(f"  {ds}: {math.ceil(pr['n'] / b)} blocks per pass; curvatures of the data term in the metric: "
+              f"{ev.min():.3f} to {ev.max():.3f}")
+        print("      c = lr n/b   " + " ".join(f"{c:>15}" for c in cs))
+        for e in ests:
+            row = []
+            for c in cs:
+                v = np.array([r[6] for r in res if r[:3] == (ds, e, c)])
+                row.append((f"{np.median(v):6.3f}" if np.all(np.isfinite(v)) else "     -")
+                           + f" [{limit_rate(pr, p, c, e):6.3f}]")
+            print(f"      {e:10s}   " + " ".join(f"{x:>15}" for x in row))
 
 
 def part_b(pool, data, seeds, p=1.0):
@@ -255,5 +278,7 @@ if __name__ == "__main__":
         if "b" in a.part:
             part_b(pool, data, a.seeds, a.expo)
             model_ratio()
+        if "d" in a.part:
+            part_d(pool, data, a.seeds, a.expo)
         if "a" in a.part:
             part_a(pool, data, a.seeds, a.expo)

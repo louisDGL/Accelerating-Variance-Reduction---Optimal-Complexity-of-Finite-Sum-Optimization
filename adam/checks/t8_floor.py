@@ -57,17 +57,35 @@ def part_a():
         row = []
         for b2 in (0.0, 0.5, 0.81, 0.9, 0.99, 0.999):
             T = 80000 if b2 == 0.999 else 6000
-            r = np.inf
+            r, under = np.inf, 0
             for half in (0, 1):
                 sel = np.arange(half * I // 2, (half + 1) * I // 2)
                 if b2 == 0.999:
                     sel = sel[::4]
                 big = adam_quadratic(H[sel], w0[sel].copy(), b1, b2, 0.01, T, bias=bool(half) and b2 > 0)
-                r = min(r, float((big / ((1 - b1) / (2 * (1 + b1)) * ratio[sel] * 0.01)).min()))
-            row.append(f"b2={b2}: {r:.4g}")
+                q = big / ((1 - b1) / (2 * (1 + b1)) * ratio[sel] * 0.01)
+                r = min(r, float(q[big >= 1e-290].min()) if (big >= 1e-290).any() else np.inf)
+                under += int((big < 1e-290).sum())
+            row.append(f"b2={b2}: {r:.4g}" + (f" ({under} underflows left out)" if under else ""))
             allmin = min(allmin, r)
         print(f"   b1={b1}: " + ", ".join(row), flush=True)
     print(f"   smallest ratio of all: {allmin:.6f}")
+    # the underflows (double precision reaches exactly 0 during a quiet phase): the same recursion with 30 digits and an
+    # unbounded exponent range
+    mp.dps = 30
+    for b1s, hs in (("0", "1"), ("0", "7"), ("0.5", "1"), ("0.5", "7")):
+        b1, b2, h, eta = mpf(b1s), mpf("0.999"), mpf(hs), mpf("0.01")
+        w, m, v, a = mpf("0.05"), mpf(0), mpf(0), eta * (1 - b1) / (2 * (1 + b1))
+        small, last, T = mpf(1), mpf(0), 60000
+        for t in range(T):
+            g = h * w
+            m = b1 * m + (1 - b1) * g
+            v = b2 * v + (1 - b2) * g * g
+            w -= eta * m / msqrt(v)
+            small = min(small, abs(w))
+            if t >= T // 2:
+                last = max(last, abs(w))
+        print(f"   30 digits, b1={b1s}, b2=0.999, h={hs}: smallest |w_t| 1e{float(mlog10(small)):.0f}, largest over the second half / bound = {float(last / a):.3f}", flush=True)
     # quiet phases for b2 = 0.999
     w, m, v, eta, b1, b2 = 0.05, 0.0, 0.0, 0.01, 0.9, 0.999
     a = eta * (1 - b1) / (2 * (1 + b1))

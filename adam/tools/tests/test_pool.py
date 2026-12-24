@@ -36,6 +36,9 @@ c.pool(cur, lane=2, prefer=[p2[7], p2[8]]); assert c.fast_machines() == [p2[7], 
 c.pool(cur); assert len(c.fast_machines()) == 2                   # the size of the lane is kept
 C = [n(f"a{i:02d}", own=8, series=8) for i in range(14)]           # more machines held than allowed: nothing is added
 p3 = c.pool(C); assert len(p3) == 14 and not (set(p3) - {x["name"] for x in C})
+E = [n("a00", others=14), n("a01", others=12, own=8, series=8)] + [n(f"a{i:02d}") for i in range(2, 9)]
+os.remove(c.POOL_FILE); json.dump({"machines": ["a00", "a01"]}, open(c.POOL_FILE, "w")); p5 = c.pool(E)
+assert "a00" not in p5 and "a01" in p5 and len(p5) == 8, p5         # loaded and without our jobs: it leaves at once
 D = [n(f"a{i:02d}", others=20) for i in range(5)] + [n(f"b{i:02d}", cpus=16) for i in range(4)]
 os.remove(c.POOL_FILE); p4 = c.pool(D); assert sorted(p4) == ["b00", "b01", "b02", "b03"], p4
 before = open(c.POOL_FILE).read(); c.pool([]); c.pool([], lane=3); assert open(c.POOL_FILE).read() == before   # sinfo silent: kept
