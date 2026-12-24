@@ -1,0 +1,1 @@
+{"F0": {"fresh": true, "ridge": 0.0, "imp": 0.25, "shr": 1.0, "cpp": 5.0, "beta1": 0.5, "trav": 1000.0, "met": "prior", "cal": "row", "tau0": 0.5, "rpu": 25.0, "dfix": true, "pfl": "min", "s0": 2.0}}

@@ -55,6 +55,9 @@ SERIES = ("bench-", "dev-evaluator-", "dev-proxies-")   # names of the long seri
                                       # evaluator and of the validation problems
 SERIES_CAP = 48                       # jobs of the series, queued or running, counted apart
 SHORT_EXTRA = 8                       # more room for the short blocking runs (run, at most 10 minutes)
+RELAY_LEGS = 18                       # jobs of at most two hours in the fixed relay that hosts the detached session asked
+                                      # by the owner of the study (24 Dec 2026): one runs, the others wait; the list is
+                                      # submitted once and nothing resubmits itself
 FAST = 4                              # machines of the pool closed to the series (changed by the command `lane`)
                                       # and none kept for the timings (changed by the command `quiet`)
 BUSY, BUSY_BACK = 10, 4               # no new job of ours starts on a pool machine on which other people use more than
@@ -303,17 +306,19 @@ def choose(c, mem_mb, alone=False, name=None):
 
 
 def is_relay(args):
-    """True for one of the five jobs of the relay that hosts the detached session: name orch-K and the command
-    `bash paper/adam/process/ops/night/host.sh K`, K from 1 to 5. Nothing else gets the relay's treatment."""
+    """True for one of the jobs of the fixed relay that hosts the detached session: name orch-K and the command
+    `bash paper/adam/process/ops/night/host.sh K`, K from 1 to RELAY_LEGS. Nothing else gets the relay's treatment."""
     name, cmd = args.name or "", [a for a in (args.cmd or []) if a != "--"]
-    return bool(re.fullmatch(r"orch-[1-5]", name)) and cmd == ["bash", "paper/adam/process/ops/night/host.sh", name[-1]]
+    m = re.fullmatch(r"orch-([1-9][0-9]?)", name)
+    return (bool(m) and int(m.group(1)) <= RELAY_LEGS
+            and cmd == ["bash", "paper/adam/process/ops/night/host.sh", m.group(1)])
 
 
 def wait_for_slot(max_wait_min, name=None, relay=False, short=False):
     t0 = time.time()
     if relay:
-        if len([j for j in my_jobs() if j[1].startswith("adam-orch-")]) >= 5:
-            sys.exit("cluster.py: five relay jobs already exist; no more is submitted")
+        if len([j for j in my_jobs() if j[1].startswith("adam-orch-")]) >= RELAY_LEGS:
+            sys.exit(f"cluster.py: {RELAY_LEGS} relay jobs already exist; no more is submitted")
         return
     while len(counted_jobs(name)) >= cap(name, short):
         if time.time() - t0 > 60 * max_wait_min:
@@ -343,7 +348,7 @@ def build(args, kind):
     window()                             # refuse at once when closed; the figures are taken again after the wait
     relay = is_relay(args)
     if (args.name or "").startswith("orch-") and not relay:
-        sys.exit("cluster.py: the names orch-* are kept for the five relay jobs (orch-1..5 running night/host.sh)")
+        sys.exit(f"cluster.py: the names orch-* are kept for the relay (orch-1..{RELAY_LEGS} running night/host.sh)")
     wait_for_slot(args.max_wait, args.name, relay, short=kind == "run" and args.minutes <= 10)
     after, alone = getattr(args, "after", None), getattr(args, "alone", False)
     if after is not None and str(after) not in {j[0] for j in my_jobs()}:

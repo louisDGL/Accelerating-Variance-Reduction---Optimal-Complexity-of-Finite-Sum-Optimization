@@ -1,0 +1,1 @@
+{"base": {}, "slope .5": {"slope": 0.5}, "slope .5 r .7": {"slope": 0.5, "radius": 0.7}, "at once": {"at_once": 1.0}, "pay 5": {"pay": 5.0}, "pay 10": {"pay": 10.0}, "pay 50": {"pay": 50.0}, "tol .5": {"tol": 0.5}}

@@ -3,6 +3,7 @@
 %   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{sec_f1}\def\seckey{f1}\input{section_test}"
 % (then bibtex on the .aux in the build folder with BIBINPUTS=. and pdflatex twice, if citations are to be resolved)
 \input{preamble}
+\InputIfFileExists{numbers}{}{}
 \graphicspath{{figs/}}
 \begin{document}
 \input{\secfile}

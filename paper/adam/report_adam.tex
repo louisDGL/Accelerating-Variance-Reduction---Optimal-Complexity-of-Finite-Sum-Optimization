@@ -1,9 +1,16 @@
-% Report of the Adam study: how far the results of the three papers of the project (the bias law of sign descent,
-% its discrete-noise version, and the SAGA-to-Muon paper) carry over to Adam, and the algorithm tested as a result.
-% Sections live in report/ (see report/GUIDE.md). Build: bash paper/adam/report/build.sh
+% Report of the Adam study: a table of residuals and curvatures, one entry per row, feeds both moments of Adam; and how
+% far the results of the three papers of the project (the bias law of sign descent, its discrete-noise version, and the
+% SAGA-to-Muon paper) carry over to Adam.
+% Sections live in report/ (see report/GUIDE.md). Numbers and tables: python3 paper/adam/report/make_numbers.py (writes
+% report/numbers.tex and report/tab_*.tex from the stored results). Build: bash paper/adam/report/build.sh
 \input{report/preamble}
 \graphicspath{{report/figs/}}
-\newcommand{\sectionfile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Section file #1 not written yet.]}\par}}
+\InputIfFileExists{report/numbers}{}{\typeout{MISSING report/numbers.tex: run make_numbers.py}}
+% \sectionfile{name} inputs report/name.tex; \tablefile{name} the same for a generated table.
+\newcommand{\sectionfile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Section file
+  \texttt{\detokenize{#1}} not written yet.]}\par}}
+\newcommand{\tablefile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Table
+  \texttt{\detokenize{#1}} not generated yet.]}\par}}
 
 \title{\vspace{-2.2em}PLACEHOLDER TITLE}
 \author{Project ``Accelerating Variance Reduction'': the Adam study\\ Statistical Learning Theory, UC Berkeley}
@@ -18,15 +25,16 @@
 \sectionfile{sec_intro}
 
 \section{Methodology}\label{sec:method}
-\sectionfile{sec_method}
+\sectionfile{sec_bench}
+
+\section{What carries over to Adam}\label{sec:carry}
+\sectionfile{sec_carry}
+
+\section{The algorithm}\label{sec:algo}
+\sectionfile{sec_algo}
 
 \section{Results}\label{sec:results}
-\sectionfile{sec_f1}
-\sectionfile{sec_f2}
-\sectionfile{sec_f3}
-\sectionfile{sec_f4}
-\sectionfile{sec_f5}
-\sectionfile{sec_f6}
+\sectionfile{sec_results}
 
 \section{Discussion}\label{sec:discussion}
 \sectionfile{sec_discussion}
@@ -38,12 +46,32 @@
 \end{multicols}
 
 \appendix
-\section{Secondary results and proof ideas}\label{app:details}
+\section{Tables of the benchmark}\label{app:tables}
+\sectionfile{app_tables}
+
+\section{The published methods}\label{app:roster}
+\sectionfile{app_roster}
+
+\section{Proofs for the algorithm}\label{app:proofs}
+\sectionfile{app_proofs}
+
+\section{Transfer to Adam: setting and statements examined}\label{app:setting}
+\sectionfile{app_setting}
+
+\section{Transfer to Adam: the five findings}\label{app:findings}
+\sectionfile{sec_f1}
+\sectionfile{sec_f2}
+\sectionfile{sec_f3}
+\sectionfile{sec_f4}
+\sectionfile{sec_f5}
+
+\section{Transfer to Adam: secondary results and proof ideas}\label{app:details}
 \sectionfile{app_f1}
 \sectionfile{app_f2}
 \sectionfile{app_f3}
 \sectionfile{app_f4}
 \sectionfile{app_f5}
-\sectionfile{app_f6}
+
+\section{Conduct and review of the study}\label{app:conduct}
 \sectionfile{app_process}
 \end{document}

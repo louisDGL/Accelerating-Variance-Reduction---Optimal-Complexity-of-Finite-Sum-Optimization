@@ -1,0 +1,1 @@
+{"base": {}, "guard": {"guard": 1.0}, "floor": {"floor_ridge": true}, "guard floor": {"guard": 1.0, "floor_ridge": true}, "g f c10": {"guard": 1.0, "floor_ridge": true, "c": 10.0}, "eta .5": {"eta": 0.5}, "guard eta .5": {"guard": 1.0, "eta": 0.5}}
