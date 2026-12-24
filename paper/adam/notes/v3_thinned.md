@@ -184,7 +184,7 @@ smallest figure among acc_ms_gate, ms_adam_one_v2, mf_merge4, mf_merge5, pol_mf3
 | sensorless | none reaches | 8.627 | 13.67 [11.95, 17.72] | 10 | 23.82 (10) | 17.75 (10) |
 | rcv1 | 5.5 | 6 | **5.003** [5.001, 5.005] | 10 | 7.504 (10) | 11 (10) |
 | realsim | 5.501 | 5.501 | **4.001** [4, 4.002] | 10 | 6.001 (10) | 6.001 (10) |
-| mnist (not counted; cell of th_log, same code path) | 14 | 12 | 10 [10, 11] | 10 | 19 (10) | 16 (10) |
+| mnist (cell of th_log, same code path in the diagonal shape) | 14 | 12 | 10 [10, 11] | 10 | 19 (10) | 16 (10) |
 
 Reading: th_log2 wins the most datasets but it is NOT the lowest method on the dense ones: the best leader, a different
 method from row to row, is lower on nine of the ten. The gain of th_log2 is on the sparse data, mnist and w8a. The log law is a
@@ -208,10 +208,13 @@ them were not checked one by one).
 | mushrooms | 17.13 (17.59) | 27.66 (28.09) | 10.44 (26.46) | 10.53 (13.94) | 11.31 (16.87) | 0.06 to 8 | 0.03 to 1 |
 | seismic | 20.50 (21.12) | 41.50 (43.10) | 16.70 (20.90) | 20.66 (28.77) | 20.44 (20.61) | 0.25 to 16 | 0.06 to 1 |
 | connect4 | 18.91 (19.82) | 30.59 (33.86) | 15.90 (16.04) | 17.33 (18.97) | 23.23 (23.42) | 0.13 to 2 | 0.13 to 2 |
+| w8a | 44.32 (57.14) | 79.52 (one seed fails) | 27.47 (35.90) | 49.69 (62.98) | 43.17 (51.21) | 0.5 to 1 | 0.25 to 1 |
 
-With 3,000 rows th_log2 is below acc_ms_gate on the seven datasets, at the best step (by 8 to 39 %) and at the default rule (by 24 to
-51 %). Part of it is thinning (best step: 29 % on phishing, 19 % on ijcnn1 and seismic, 8 % on connect4, 6 % on codrna, level on shuttle and
+With 3,000 rows th_log2 is below acc_ms_gate on the eight datasets that finished, at the best step (by 7 to 39 %) and at the default rule (by 23 to
+51 %). Part of it is thinning (best step: 44 % on w8a, 28 % on phishing, 19 % on ijcnn1 and seismic, 8 % on connect4, 6 % on codrna, level on shuttle and
 mushrooms); the rest is the cheaper curvature sample (acc_ms_gate draws at least 1,024 rows per feed, a third of these data) and the safeguards.
+sensorless, protein, rcv1 and realsim were in the list and did not finish in the time of the job.
+The stable range of th_log2 is NARROWER than that of acc_ms_gate on shuttle and w8a.
 
 ## 8. Not checked
 
