@@ -1,0 +1,4 @@
+{"t2 b5": {"fresh": true, "ridge": 1.0, "imp": 0.25, "shr": 1.0, "cpp": 10.0, "beta1": 0.5, "tau0": 2.0},
+ "t2 b5 thin2": {"fresh": true, "ridge": 1.0, "imp": 0.25, "shr": 1.0, "cpp": 10.0, "beta1": 0.5, "tau0": 2.0, "thin": 2.0},
+ "t2 b5 thin1": {"fresh": true, "ridge": 1.0, "imp": 0.25, "shr": 1.0, "cpp": 10.0, "beta1": 0.5, "tau0": 2.0, "thin": 1.0},
+ "t2 b9 thin2": {"fresh": true, "ridge": 1.0, "imp": 0.25, "shr": 1.0, "cpp": 10.0, "beta1": 0.9, "tau0": 2.0, "thin": 2.0}}

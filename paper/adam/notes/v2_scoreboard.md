@@ -1,6 +1,6 @@
 # Scoreboard of the second round, lam = main (development results, protocol A4.2)
 
-Written 24 Dec 2026, 22:12 by `adam/tools/scoreboard.py` from the evaluator's own runs of the registered procedure (tuning on seeds 0 and 1, then the ten reporting seeds). A figure is the median over the ten seeds of passes + matrix passes to a relative gap of 1e-6; `(k/10)` when not every seed reaches; `fail k/10` when fewer than six do; `-` when the cell was not run; `*` when the figure is strictly below the target. 13 datasets are counted (news20 not counted: published cells lack). The goal of the round is at least 8.
+Written 24 Dec 2026, 22:20 by `adam/tools/scoreboard.py` from the evaluator's own runs of the registered procedure (tuning on seeds 0 and 1, then the ten reporting seeds). A figure is the median over the ten seeds of passes + matrix passes to a relative gap of 1e-6; `(k/10)` when not every seed reaches; `fail k/10` when fewer than six do; `-` when the cell was not run; `*` when the figure is strictly below the target. 13 datasets are counted (news20 not counted: published cells lack). The goal of the round is at least 8.
 
 ## Targets (best published method; `added` = a published method added during the round, counted with its matrix passes)
 
@@ -79,17 +79,18 @@ Column rules: the auditor's reading of the method against the rules of the proto
 | 59 | `sf_visit_auto` | stepfree (strict) |  | **4** | 4 | 2 | 3 | 9 | 13 | 1.06 (9) | 19 | 15 | 5.002 | fail 0/10 | 3.502* | fail 0/10 | fail 0/10 | 6* | 5.751* | fail 0/10 | 6.506 | 5.501 | 14* |
 | 60 | `zp_visit_norot` | zoo_precond (strict) |  | **3** | 2 | 1 | 0 | 9 | 11 | 1.357 (9) | 24 | 51.5 | 5 | 47.5* | 4.502* | fail 0/10 | fail 0/10 | 15 | 5.5* | - | 6.506 | 6 | - |
 | 61 | `sd_gate` | sparse_dual (strict) |  | **3** | 3 | 3 | 3 | 3 | 3 | 0.782 (3) | - | - | - | - | - | - | - | - | - | - | 5* | 4.501* | 9* |
+| 62 | `sn_table3` | smalln (strict) |  | **2** | 2 | 3 | 2 | 3 | 3 | 0.6136 (3) | 8.393 | 6.237* | - | - | - | 9.969* | - | - | - | - | - | - | - |
 
 ## Frontier: the best development figure on each dataset
 
 | dataset | target | best development figure | method | methods below the target |
 |---|---|---|---|---|
 | mushrooms | 5.5 | 4.008 | `ad_gatev` | 3: ad_bound, ad_gatev, tad_floor |
-| phishing | 12.54 | 5.398 | `sd_lean` | 54: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
+| phishing | 12.54 | 5.398 | `sd_lean` | 55: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
 | codrna | 4.501 | 2.205 | `pol_mf3_psig` | 49: sd_lean, th_log2, sd_rho, sd_zero, pol_mf3_fl, pol_mf3_psig, mf_merge5, acc_ms_gate ... |
 | shuttle | 74.61 | 4.154 | `pol_mf3_fl` | 48: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
 | ijcnn1 | 5.502 | 2.556 | `sd_lean` | 59: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
-| protein | 32.75 | 8.368 | `sd_lean` | 46: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
+| protein | 32.75 | 8.368 | `sd_lean` | 47: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
 | w8a | 20.68 | 10.59 | `th_log2` | 34: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
 | seismic | 10 | 4.288 | `pol_mf3_fl` | 55: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
 | connect4 | 7.085 | 3.104 | `am_fisher4` | 56: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
@@ -98,4 +99,4 @@ Column rules: the auditor's reading of the method against the rules of the proto
 | realsim | 5.5 | 4.001 | `th_log2` | 8: sd_lean, th_log2, sd_rho, sd_zero, th_log, ad_bound, av_lam, sd_gate |
 | mnist | 14 | 8 | `zp_soapf_visit` | 42: sd_lean, th_log2, sd_rho, sd_zero, th_log, pol_mf3_fl, pol_mf3_psig, mf_merge5 ... |
 
-61 methods ranked. Every count above was computed on the datasets that were used to design the methods, by a number of tries that this table shows: it is not evidence on new data (protocol A4.5).
+62 methods ranked. Every count above was computed on the datasets that were used to design the methods, by a number of tries that this table shows: it is not evidence on new data (protocol A4.5).

@@ -1,0 +1,30 @@
+% Note T9 of the Adam study (second round): speed of the table method with an exact second moment, and validity of a stored row.
+% Agent th_rate (T9), night of 24 December 2026.  Build from this folder:
+%   pdflatex -output-directory=<a build folder outside the repository> t9_rate_and_validity.tex
+% Numbers: adam/checks/t9_rate.py, adam/checks/t9_radius.py, adam/checks/t9_local.py (commands in the last section).
+\input{preamble}
+\providecommand{\rs}{r_\ast}
+\providecommand{\ro}{r_\circ}
+\providecommand{\Deff}{D_{\mathrm{eff}}}
+\providecommand{\chis}{\chi^2}
+\providecommand{\Ws}{W_\ast}
+\providecommand{\Hs}{H_\ast}
+\providecommand{\rg}{\operatorname{rg}}
+\providecommand{\nc}[2]{\|#1\|_{#2}}
+\begin{document}
+\begin{center}
+{\large\bfseries T9. How fast the table method can go, and how long a stored row stays valid}\\[2pt]
+{\small Adam study, second round, agent th\_rate, 24 December 2026. Not reviewed.}
+\end{center}
+
+\setcounter{section}{-1}
+\section{Overview}
+
+\paragraph{What was asked.} Two statements to prove, correct or refute. \textbf{(A)} \emph{The rate law}: with an exact second moment and many
+updates per pass, the table estimator with the visit weight divides the gap at each pass by about $5\sqrt{1/r}$ at the best step, where $r$ measures the
+noise of the rows ($r=D/n$ for $n$ similar rows and $D$ unknowns), and the factor changes little when the step per pass $c$ goes from $1.7$ to $0.2/r$.
+\textbf{(B)} \emph{The validity radius}: how far the logits of a row may move before what the table stores for it is wrong, with and without its stored curvature;
+then a local convergence theorem for the table that stores curvatures. Tags: \status{p} proved here, \status{d} derived, \status{n} numerical, \status{h}
+heuristic, \status{o} open.
+@@OVERVIEW@@
+\end{document}
