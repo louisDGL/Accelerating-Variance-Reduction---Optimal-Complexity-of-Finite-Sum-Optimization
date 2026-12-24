@@ -59,9 +59,10 @@ The tuned hyperparameter is $\kappa$; its default is $1$. $\bo=\bt=\frac12$. In 
 \end{minipage}}
 \end{center}
 
-\paragraph{Two shapes.} A $D\times D$ matrix is too large for text data, where $D$ is in the tens of thousands. For sparse data, or when $D>1024$, $V$ is a diagonal as in Adam, with the square root of Adam at every
-update, and the table keeps no curvature ($\theta=0$). The diagonal is the exact mean curvature of each coordinate at the points of the table. The choice between the two shapes
-depends on the sizes only. Appendix~\ref{app:algo} describes the diagonal shape.
+\paragraph{Three shapes.} The update above stores and factors a $D\times D$ matrix. When the data are dense and $D>1024$, the same mean curvature is kept as one $d\times d$ matrix per pair of classes, and the step
+$(V+\lambda I)^{-1}m$ is computed approximately, by three conjugate-gradient steps that start from the previous solution and read no data. On sparse data, such as text, where $D$ is in the tens of thousands, $V$ is a diagonal as in Adam, with the square root of Adam at every
+update, and the table keeps no curvature ($\theta=0$); the diagonal is the exact mean curvature of each coordinate at the points of the table. The shape
+depends on the sizes and on the storage of the data only. Appendix~\ref{app:algo} describes the last two shapes.
 
 \subsection{Three rules that need care}\label{sec:algo-care}
 
@@ -72,7 +73,7 @@ ratio between this length and the move of the logits, learnt on the rows that ar
 comes from a proof. The estimate of the move is a heuristic: it averages over the pairs of classes, while the proof needs the largest move, so with more than two classes the bound is not guaranteed.
 
 \paragraph{The first pass.} At the start the table is empty and $V$ would rest on a few rows. During the first pass, $V$ is the curvature of the rows seen so far, averaged with the second moment of the
-data, which counts as $D$ rows; the exponent of $V$ grows from Adam's $\frac12$ to $1$ as rows come in; and the steps are longer, $\eta_t=5/(t+2D/b)$. These rules are heuristic, and each was chosen on the development datasets.
+data, which counts as $D$ rows; the exponent of $V$ starts at Adam's $\frac12$, grows as rows come in, and is $1$ after the pass; and the steps are longer, $\eta_t=5/(t+2D/b)$. These rules are heuristic, and each was chosen on the development datasets.
 
 \paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays on average for at most
 $\max(\frac14,25D/n)$ class pairs per row read, and never more than one; beyond this limit it draws the updates at random, without bias.

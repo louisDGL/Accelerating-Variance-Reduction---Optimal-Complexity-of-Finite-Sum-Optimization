@@ -1,13 +1,13 @@
 """Second reading of Theorem "tolerance" (Section 14.1 of note T9): random and adversarial tests, written from the statement.
 
-  python3 adam/checks/t9_second_reader.py --part bound,run,worst,mean [--seed S] [--effort E]
+  python3 adam/checks/t9_second_reader.py --part bound,run,worst,default,mean [--seed S] [--effort E]
 
-bound  part (a) and the version without S (Proposition "two weaker conditions"): largest ratio error / bound, random problems and hill climbing,
-       and the example that shows that (a) is nearly attained;
+bound  part (a) and the two bounds without S of Proposition "a condition without the data" (one update; sum over a pass): largest ratio
+       error / bound, random problems and hill climbing, and the example that shows that (a) is nearly attained;
 run    the full softmax iteration at 0.98 of the largest step allowed by each condition, with adversarial theta_t, kept curvatures U_i,
        metrics V_t, orders and rows read again: does the distance go below 1e-10 (start 0.02 / S)?
 worst  linearised iteration, one period: smallest step at which some choice of the errors of the kept curvatures makes it unstable,
-       against the step that the conditions allow;
+       against the step that the conditions allow, and the default step of the method on the worst example;
 mean   a metric that is right in the mean only (counter-example), and the sampled payments of the method near the solution."""
 import argparse
 import math
@@ -17,7 +17,7 @@ import sys
 import numpy as np
 
 ap = argparse.ArgumentParser()
-ap.add_argument("--part", default="bound,run,worst,mean")
+ap.add_argument("--part", default="bound,run,worst,default,mean")
 ap.add_argument("--seed", type=int, default=0)
 ap.add_argument("--effort", type=float, default=1.0)
 args = ap.parse_args()
@@ -50,6 +50,8 @@ class Problem:
             w = w - t * s
             if np.abs(s).max() < 1e-15:
                 break
+        for _ in range(6):                                                       # plain Newton steps: the line search stops at sqrt(rounding)
+            w = w - np.linalg.solve(self.hess(w), self.grad(w))
         self.w, self.H = w, self.hess(w)
         e, U = np.linalg.eigh(self.H)
         self.half, self.ihalf = (U * np.sqrt(e)) @ U.T, (U / np.sqrt(e)) @ U.T
@@ -106,6 +108,9 @@ def gradient(pb, w, T, U, theta, c):
     return np.einsum("ikd,ik->d", pb.J, r) / pb.n + pb.lam * w
 
 
+NOISE = 1e-13                                                                    # rounding of a difference of two gradients in the norm of H*^-1
+
+
 def omega(x):
     return math.expm1(x) - x
 
@@ -133,7 +138,7 @@ def part_bound():
             plen = sum(pb.norm(pts[j + 1] - pts[j]) for j in range(Q))
             bd_a = math.exp(a / 2) * A / 2 * (vt * pb.S * D + omega(pb.S * D))
             bd_b = math.exp(a / 2) * (vt * cb * plen + A / 2 * omega(pb.S * D))
-            return err / max(bd_a, 1e-300), err / max(bd_b, 1e-300)
+            return max(err - NOISE, 0.0) / max(bd_a, 1e-300), max(err - NOISE, 0.0) / max(bd_b, 1e-300)   # without the rounding of the gradients
 
         for which in (0, 1):
             z = {"steps": rng.normal(size=(Q + 1, pb.D)), "last": rng.integers(0, Q, n), "u": rng.uniform(0, 2, (n, K * (K - 1) // 2)), "c": rng.choice([0.0, 1.0, n / 2, n], n)}
@@ -158,6 +163,51 @@ def part_bound():
             else:
                 worst_b = max(worst_b, best)
     print(f"bound: largest ratio error/bound after hill climbing: (a) {worst_a:.4f}, without S {worst_b:.4f}  (above 1 = refuted)")
+    worst_c = 0.0
+    for case in range(int(20 * args.effort)):
+        N, b, K, d = int(rng.integers(2, 6)), int(rng.integers(1, 3)), int(rng.integers(2, 4)), int(rng.integers(1, 4))
+        n = N * b
+        pb = Problem(n, K, d, 10.0 ** rng.uniform(-3, -1), rng.uniform(0, 1.0))
+        size, np_ = 1e-6 / pb.S, K * (K - 1) // 2
+        c2 = math.sqrt(sum((j - 1.0) ** 2 for j in range(1, N + 1)))
+
+        def ratio(z):
+            unit = z["steps"] / max(np.linalg.norm(z["steps"], axis=1).max(), 1e-300)  # longest move: 1e-6 / S, so that the second order is negligible
+            pts = pb.w + np.cumsum(unit, 0) @ pb.ihalf.T * size                    # W_0, ..., W_{2N-1}
+            mv = [pb.norm(pts[j + 1] - pts[j]) for j in range(2 * N - 1)]
+            last, total, table = np.zeros(n, dtype=int), 0.0, 0.0
+            for t in range(2 * N):
+                B = z["o"][t // N][(t % N) * b:(t % N + 1) * b]
+                if t >= N:
+                    T, cc = pts[last], np.zeros(n)
+                    cc[B] = N - t % N
+                    C = pairs(softmax(np.einsum("ikd,id->ik", pb.J, T)))
+                    g = gradient(pb, pts[t], T, laplacian(K, C * z["u"][t - N]), 1.0, cc)
+                    total += np.linalg.norm(pb.ihalf @ (g - pb.grad(pts[t])))
+                    table += sum(mv[last.min():t])
+                last[B] = t
+            return total / max(np.abs(1 - z["u"]).max() * (table + c2 * sum(mv)), 1e-300)
+
+        z = {"steps": rng.normal(size=(2 * N, pb.D)), "u": rng.choice([0.0, 2.0], (N, n, np_)), "o": np.array([rng.permutation(n), rng.permutation(n)])}
+        best = ratio(z)
+        for it in range(int(300 * args.effort)):
+            y = {k: v.copy() for k, v in z.items()}
+            m = rng.integers(0, 4)
+            if m == 0:
+                y["steps"] = y["steps"] + 10.0 ** rng.uniform(-2, 0) * rng.normal(size=y["steps"].shape)
+            elif m == 1:
+                y["steps"][rng.integers(0, 2 * N)] *= rng.choice([0.0, 0.3, 3.0])
+            elif m == 2:
+                y["u"][tuple(rng.integers(0, k) for k in y["u"].shape)] = rng.choice([0.0, 2.0])
+            else:
+                i, j = rng.integers(0, n, 2)
+                q = rng.integers(0, 2)
+                y["o"][q][[i, j]] = y["o"][q][[j, i]]
+            v = ratio(y)
+            if v > best:
+                z, best = y, v
+        worst_c = max(worst_c, best)
+    print(f"bound: sum over a pass of the errors / bound without S (linear part, longest move 1e-6 / S): at most {worst_c:.4f}")
     # one balanced row (soft label 1/2, so w* = 0) holds almost all the curvature and is read first in the pass, b = 1, theta = 0, small move
     for n in (4, 16, 64):
         pb = Problem(n, 2, 1, 1e-9, 0.0)
@@ -242,7 +292,7 @@ def part_run():
         N = n // b
         kind = ["same", "fresh", "reversed"][case % 3]
         Q = N if kind == "same" else 2 * N - 1
-        A, cb = math.sqrt(max(1.0, N - 1.0)), max(1.0, N - 1.0)
+        A = math.sqrt(max(1.0, N - 1.0))
         policy = ["random", "ends", "theta", "greedy"][case % 4]
         vt = 1.0 if policy == "theta" else float(rng.choice([0.3, 1.0]))
         for cond in ("b", "weak"):
@@ -253,8 +303,8 @@ def part_run():
                 gam = min((1 - 2 * tau) / (vt * A * pb.S * Q), (1 - math.sqrt(b1)) / (1 + math.sqrt(b1)))
             else:
                 lo, hi = float(rng.uniform(0.2, 1.0)), float(rng.uniform(1.0, 3.0))
-                L = vt * min(0.5 * A * pb.S, cb)
-                gam = min(lo, lo ** 2 / ((lo + hi) * L * Q + hi * b1 / (1 - b1)))
+                Gam = vt * min(0.5 * A * pb.S * Q, Q + 2 * math.sqrt(sum((j - 1.0) ** 2 for j in range(1, N + 1))))
+                gam = min(lo, lo ** 2 / ((lo + hi) * Gam + hi * b1 / (1 - b1)))
             gam *= 0.98
             dist, peak = one_run(pb, b, gam, b1, vt, lo, hi, kind, policy, 0.02 / pb.S, int(40 / gam * hi / N) + 10)
             ok = dist[-1] < 1e-10
@@ -353,7 +403,8 @@ def part_worst():
         if kind == "reversed":
             order += [(n - 1 - t, n - t) for t in range(n)]
         Q = n if kind == "same" else 2 * n - 1
-        L = min(0.5 * math.sqrt(n - 1) * S, n - 1.0)
+        g_b = 1 / (math.sqrt(n - 1) * S * Q)
+        g_w = 1 / (2 * min(0.5 * math.sqrt(n - 1) * S * Q, Q + 2 * math.sqrt(sum((j - 1.0) ** 2 for j in range(1, n + 1)))))
         text = []
         for b1 in (0.0, 0.5):
             lin = Linear(x, C, order, b1)
@@ -363,9 +414,69 @@ def part_worst():
                     if lin.worst(g, mode, int(6 * args.effort)) >= 1.0:
                         hi = g
                         break
-                text.append("none" if hi is None else f"{hi * Q:.2f} (x{hi * 2 * L * Q:.0f})")
-        print(f"worst: n={n:2d} D={D} rows {rows:5s} order {kind:8s} S={S:5.2f} L={L:5.2f}; step x Q at instability (and ratio to 1/(2LQ)): "
+                text.append("none" if hi is None else f"{hi * Q:.2f} ({hi / g_b:.0f}, {hi / g_w:.0f})")
+        print(f"worst: n={n:2d} D={D} rows {rows:5s} order {kind:8s} S={S:5.2f}; step x Q at instability (ratio to condition (b), to the one without S): "
               f"beta1=0: any error in [-1,1] {text[0]}, theta_t in {{0,1}} {text[1]}; beta1=0.5: {text[2]}, {text[3]}", flush=True)
+
+
+def part_default():
+    """The default step min(1/2, 5 b / n) with theta_t in {0, 1} chosen by an adversary: two equal heavy rows of opposite labels (w* = 0) form one block."""
+    # the linear example of Proposition "with an arbitrary theta": factor per pass when the heavy block comes at a random place (fresh orders)
+    for N in (16, 32, 64, 128):
+        for theta in (0.0, 0.5, 0.8, 1.0):
+            text = []
+            for fixed in (True, False):
+                e, f, m, log = 1.0, 0.0, 0.0, 0.0
+                for q in range(2000):
+                    place = 0 if fixed else int(rng.integers(0, N))
+                    for t in range(N):
+                        c = float(N - t) if t == place else 0.0
+                        g = e - (1.0 - c) * (1.0 - theta) * (e - f)
+                        if t == place:
+                            f = e
+                        m = 0.5 * m + 0.5 * g
+                        e -= min(0.5, 5.0 / N) * m
+                    z = max(abs(e), abs(f), abs(m), 1e-300)
+                    e, f, m, log = e / z, f / z, m / z, log + math.log(z)
+                text.append(math.exp(log / 2000))
+            print(f"default: linear example, N = {N}, theta = {theta}: factor of the distance per pass {text[0]:.3g} (first at every pass), {text[1]:.3g} (random place)")
+    for N in (16, 32, 64):
+        x, order = np.full((N, 1), 1e-3), [(t, N - t) for t in range(N)]
+        x[0] = 1.0
+        x = x / math.sqrt(0.25 * float((x * x).sum()) / N)
+        lin, gam = Linear(x, np.full(N, 0.25), order, 0.5), min(0.5, 5.0 / N)
+        best, bphi = 0.0, None
+        for k in range(8):
+            phi = np.repeat(rng.choice([0.0, 1.0], (N, 1)), N, 1)
+            for it in range(30):
+                rho, g = lin.radius(phi, gam, True)
+                if rho > best:
+                    best, bphi = rho, phi
+                y = np.repeat((g.sum(1, keepdims=True) > 0) * 1.0, N, 1)
+                if (y == phi).all():
+                    break
+                phi = y
+        # the same sequence of theta in the full softmax iteration, block of 2 rows, start at distance 1e-6
+        n = 2 * N
+        pb = Problem(n, 2, 1, 1e-6, 0.0)
+        pb.X = np.full((n, 1), 1e-3)
+        pb.X[:2] = 1.0
+        pb.J, pb.Y = np.einsum("ka,id->ikad", pb.Q, pb.X).reshape(n, 2, 1), np.eye(2)[np.arange(n) % 2]
+        pb.w = np.zeros(1)
+        pb.H = pb.hess(pb.w)
+        for name, theta in (("adversarial", 1.0 - bphi[:, 0]), ("1", np.ones(N)), ("0", np.zeros(N))):
+            w, T, m, dist = np.array([1e-6]), np.zeros((n, 1)), np.zeros(1), []
+            for t in range(60 * N):
+                c = np.zeros(n)
+                B = np.arange(2 * (t % N), 2 * (t % N) + 2)
+                c[B] = N - t % N
+                g = gradient(pb, w, T, laplacian(2, pairs(softmax(np.einsum("ikd,id->ik", pb.J, T)))), theta[t % N], c)
+                m = 0.5 * m + 0.5 * g
+                T[B] = w
+                w = w - gam * m / (1 - 0.5 ** (t + 1)) / pb.H[0, 0]
+                dist.append(abs(float(w[0])))
+            print(f"worst: default step, N = {N}: spectral radius per pass {best:.3g} for the adversary; softmax iteration from 1e-6 with theta {name}: "
+                  f"largest distance in passes 1, 5, 20, 60: " + ", ".join(f"{max(dist[(q - 1) * N:q * N]):.1e}" for q in (1, 5, 20, 60)), flush=True)
 
 
 # ----------------------------------------------------------------------------------------------------------------------------------- mean
@@ -388,7 +499,7 @@ def part_mean():
             U = np.zeros(n)                                                      # worst start: nothing paid yet
             H = (X.T * new) @ X / n
             L = np.linalg.cholesky(H)
-            V, log = None, []
+            V, log, done, high = None, [], None, 0.0
             for ps in range(1, 61):
                 o, paid = rng.permutation(n), 0
                 for g_ in np.array_split(o, 20):
@@ -409,11 +520,14 @@ def part_mean():
                     U[g_] += ch
                     Ht = (X.T * U) @ X / n
                     V = Ht if V is None else 0.5 * V + 0.5 * Ht
+                high = max(high, U.max() / 0.25)
+                if done is None and (np.abs(U - new) <= tol * new).all():
+                    done = ps
                 if ps in (1, 4, 10, 30, 60):
                     ev = np.linalg.eigvalsh(np.linalg.solve(L, np.linalg.solve(L, V).T))
                     log.append(f"{ps}: {np.mean(np.abs(U - new) > tol * new):.2f} off, U/C up to {U.max() / 0.25:.0f}, V in [{ev[0]:.2f}, {ev[-1]:.2f}], {paid / n:.2f} paid")
-            print(f"mean: spread {spread}, {rule}: pass " + "; ".join(log), flush=True)
+            print(f"mean: spread {spread}, {rule}: all within the tolerance after pass {done}, largest U/C {high:.0f}; pass " + "; ".join(log), flush=True)
 
 
 for p in args.part.split(","):
-    {"bound": part_bound, "run": part_run, "worst": part_worst, "mean": part_mean}[p]()
+    {"bound": part_bound, "run": part_run, "worst": part_worst, "mean": part_mean, "default": part_default}[p]()

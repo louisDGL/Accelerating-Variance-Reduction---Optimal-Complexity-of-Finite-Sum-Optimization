@@ -5,7 +5,12 @@ Development note; every figure is a development result. "Cost" is passes + matri
 
 ## 0. Ready to take
 
-(to be filled)
+(first agent cut at 23:19, second agent from 23:33; this section is filled as the final runs come in)
+
+File: `adam/bench/methods/_ctadam_wide.py` of the private copy `integ_highd`, function `run_wide(prob, opts, seed, rec)`, test of use `is_wide(prob)`; it imports the
+table, the validity rule and the plain setting from `_ctadam.py`.
+
+TABLE_PLACEHOLDER
 
 ## 1. The question and the problems
 
@@ -72,3 +77,21 @@ R_i x_i^T; H = d x d matrices H_l = mean of U_il x_i x_i^T; c = mean of C_i l_i 
     8  W <- W - eta x, eta = lr, shortened so that the root mean square logit change of a pass is at most 5 (first pass: at least 3/t per step)
 
 theta: regression of the observed on the predicted residual changes. pbar: mean of x^T P x / |x|^2 (four random probes, no data). psi: dispersion of |x_i|^2.
+
+
+## 4. Second agent: the same idea on the parts of run_dense (from 23:33)
+
+All runs of this section: engine `_wide_lab*.py` (the clean engine with extra options), one seed per cell unless said, checkpoints every 1/8 pass, cost = passes + matrix passes to 1e-6.
+
+1. **run_dense's parts carry over as they are** (new rows, expired rows, long rows, theta, table, path length, c = 5, beta1 = beta2 = 0.5): seed 0, mnist 7.3, hd_prot 10.1, px_highd 12.8.
+   Changes made after that, each with its runs:
+2. **floor = 1 instead of 0.1** (changes of curvature below 0.3 x the mean item are not paid). hd_prot 10.3 -> 8.2, px_highd > 12.4 (not reached in the time) -> 10.6, mnist 6.9 -> 6.3 (seed 0, logs w1a, w1b, w1c).
+3. **Conjugate gradients carried from one update to the next.** The previous solution x and its product V[x] are kept: the new residual is known without a product, and 3 steps
+   per update do what 8 do from the same start (hd_prot 10.3 and 10.3; first agent: up to 10 steps from zero, 7 to 9 used). Without the steps: hd_prot 10.5, mnist not reached (1.2e-4 at cost 18), px_highd 5e-6 at 18.
+4. **In the first pass at most 1/5 of a batch may re-read rows.** With 1/2 only half the rows are seen after n gradients: gap after 0.98 pass 0.32 against 0.17 (hd_prot), 0.21 against 0.18 (px_highd), two seeds (`work/firstpass.py`).
+   ramp = 10 instead of 100 (exponent closer to 1 at the end of the pass; the matrix is d x d, known sooner): px_highd 0.21 -> 0.15, hd_prot 0.32 -> 0.29.
+5. **Path of at most 5 per pass.** Without it the engine runs away on the two hardest problems: hd_sens5 travels 660 in 14 passes and ends at 4e-2, with it 1e-6 at 10.7; hd_mnist20k (seed 0) falls from 6e-6 back to 1e-3 without it.
+   The cap "at most b expired rows per update" alone is not enough. 2 per pass is too short (hd_sens5 not reached, hd_mnist20k 16.9).
+6. Radius 0.7 against 0.5: 5 % faster on hd_mnist20k (12.8 / 12.8 against 13.5 / 13.8), equal on mnist and hd_prot, worse on hd_sens5 (0 of 2 against 1 of 2). 0.5 kept.
+7. c = 2 or 10 instead of 5: within 10 % everywhere it was tried (hd_prot, mnist, hd_mnist20k, px_highd): the step is flat there, as for run_dense.
+8. **hd_seis is not solved by any variant in 16 passes** (2e-3 to 5e-2 at cost 19 to 23, 8 variants, every step cut by the path limit); the gap still falls. Published methods with tuning stay at 2e-2 or above after 100 passes (section 2).

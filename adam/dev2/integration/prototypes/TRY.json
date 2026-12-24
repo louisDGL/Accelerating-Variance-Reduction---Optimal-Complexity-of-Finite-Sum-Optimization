@@ -1,0 +1,2 @@
+{"base": {}, "l.12": {"least": 0.125}, "l.05": {"least": 0.05}, "l.12p10": {"least": 0.125, "pay": 10}, "l.12top": {"least": 0.125, "top": 1}, "l.05top": {"least": 0.05, "top": 1},
+ "own": {"own": 1}, "own c10": {"own": 1, "c": 10}, "own l.12": {"own": 1, "least": 0.125}, "pr1": {"prior_rows": 1}, "l.05p10pr1": {"least": 0.05, "pay": 10, "prior_rows": 1}}
