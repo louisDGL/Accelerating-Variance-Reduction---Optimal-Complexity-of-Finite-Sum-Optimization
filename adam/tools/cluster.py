@@ -48,7 +48,8 @@ POOL_FILE = os.path.join(os.environ.get("ADAM_DEV_BASE") or os.path.join(os.path
                          "_eval", "pool.json")          # shared by all copies of the tools; machine names: not versioned
 JOB_CORES = 8                         # default size of a job: three of them share a machine of 28 cores
 QUEUE_CAP = 24                        # jobs of all agents together, queued or running, without the series
-SERIES = ("bench-", "dev-evaluator-") # names of the long series: official runs and runs of the evaluator
+SERIES = ("bench-", "dev-evaluator-", "dev-proxies-")   # names of the long series: official runs, runs of the
+                                      # evaluator and of the validation problems
 SERIES_CAP = 48                       # jobs of the series, queued or running, counted apart
 SHORT_EXTRA = 8                       # more room for the short blocking runs (run, at most 10 minutes)
 FAST = 4                              # machines of the pool closed to the series (changed by the command `lane`)

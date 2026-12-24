@@ -65,12 +65,15 @@ SEEN = ["pendigits", "satimage", "letter", "a9a", "usps", "covtype_bin", "covtyp
 SPARSE = {"rcv1", "realsim", "news20"}
 FRESH = ["svmguide1", "dna", "segment", "poker", "madelon", "skin_nonskin", "gisette", "smallnorb",
          "webspam"]                             # opened after the freeze of the second round only (A4.5, A4.7, A8.1)
+PROXIES = ["px_codrna3k", "px_shuttle2k", "px_sensorless2k", "px_connect2k", "px_protein2k", "px_w8a2k",
+           "px_highd"]                          # validation problems made from development data (make_proxies.py)
 APART = {"news20": "published cells lack", "gisette": "built from MNIST (A8.1)"}      # run, printed, never counted
 STAGES = {
     "A": [(d, "main") for d in HELD_OUT + ["mnist"]],
     "B": [(d, "ill") for d in HELD_OUT],
     "C": [(d, lam) for lam in ("main", "ill") for d in SEEN],
     "F": [(d, lam) for lam in ("main", "ill") for d in FRESH],
+    "P": [(d, "main") for d in PROXIES],
 }
 REPORT_SEEDS = 10                                                           # Amendment 1, A1.5
 
@@ -505,7 +508,7 @@ def cmd_backfill(a):
 
 
 HEAVY = {"mnist": 4, "news20": 2, "realsim": 3, "rcv1": 4, "covtype": 4, "covtype_bin": 4, "usps": 8, "webspam": 4,
-         "smallnorb": 4, "gisette": 4}                                                                 # methods per job
+         "smallnorb": 4, "gisette": 4, "px_highd": 2}                                                                 # methods per job
 CLAIMS = RES / "_claims"                # one file per submitted job: the methods it was given
 
 

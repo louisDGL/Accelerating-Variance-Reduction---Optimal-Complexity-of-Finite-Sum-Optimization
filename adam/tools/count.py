@@ -3,10 +3,11 @@
 below the best published method?
 
 Run from the root of the repository (or of the evaluator's copy):
-  python3 adam/tools/count.py --stage C|F|A|B --methods a,b [--lam main|ill] [--added x,y] [--without x,y]
+  python3 adam/tools/count.py --stage C|F|P|A|B --methods a,b [--lam main|ill] [--added x,y] [--without x,y]
                               [--root DIR] [--added-root DIR] [--out FILE]
 
   --stage       C = the seven datasets seen in the first round, F = the fresh datasets (opened after the freeze only),
+                P = the proxy problems (make_proxies.py; development data),
                 A and B = the held-out datasets of the first round (development data of the second one)
   --added       published methods added in the second round (A4.6, A5.3): counted with their matrix passes. Default:
                 the list kept by adam/tools/scoreboard.py in the shared evaluation folder
@@ -103,7 +104,7 @@ def report(rows, methods, stage, lam, skip, apart):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--stage", required=True, choices=("A", "B", "C", "F")); ap.add_argument("--methods", required=True)
+    ap.add_argument("--stage", required=True, choices=("A", "B", "C", "F", "P")); ap.add_argument("--methods", required=True)
     ap.add_argument("--lam", default="", choices=("", "main", "ill")); ap.add_argument("--added", default=None)
     ap.add_argument("--without", default=""); ap.add_argument("--root", default=""); ap.add_argument("--out", default="")
     a = ap.parse_args()
