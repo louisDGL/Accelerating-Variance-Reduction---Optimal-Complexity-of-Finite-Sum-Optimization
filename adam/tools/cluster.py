@@ -256,8 +256,9 @@ def build(args, kind):
             f"--exclude={','.join(excl)}")
     if alone:
         opts += " --exclusive"
-    if not relay and not (args.name or "").startswith("dev-evaluator-"):
-        opts += " --nice=200"          # inside our own queue the evaluator's jobs and the relay go first
+    if not relay and not (kind == "run" and args.minutes <= 10):
+        # inside our own queue: the short blocking runs and the relay first, then the evaluator's jobs, then the rest
+        opts += " --nice=100" if (args.name or "").startswith("dev-evaluator-") else " --nice=200"
     if after is not None:
         # a fixed relay: this job starts when job `after` has ended, whatever its end state; it resubmits nothing
         opts += f" --dependency=afterany:{int(after)}"
