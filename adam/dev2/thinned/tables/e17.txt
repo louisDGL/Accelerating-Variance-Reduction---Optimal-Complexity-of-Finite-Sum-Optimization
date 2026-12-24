@@ -1,0 +1,41 @@
+connect4   clip1                  1e-6   5.68 @0.0454 * 1e-9   9.07 @0.0454 * share 0.82
+connect4   lip.1                  1e-6   5.40 @0.0648   1e-9   9.11 @0.0648   share 0.83
+connect4   nogate                 1e-6    -             1e-9    -             share 0.82
+connect4   nothin                 1e-6   5.67 @0.0454 * 1e-9   8.97 @0.0454 * share 1.00
+connect4   res                    1e-6   6.34 @0.0454 * 1e-9   9.91 @0.0454 * share 0.76
+connect4   res-lip.03             1e-6   5.48 @0.0648   1e-9   9.75 @0.0648   share 0.77
+connect4   rows8                  1e-6   6.74 @0.0454 * 1e-9  10.56 @0.0454 * share 0.82
+connect4   th_log                 1e-6   5.68 @0.0454 * 1e-9   9.07 @0.0454 * share 0.82
+connect4   clip1          lr 0.0454  reach 8/8 median     5.68 max     6.29
+connect4   clip1          lr 0.0648  reach 7/8 median     5.34 max 1000000000.00
+connect4   clip1          lr 0.0914  reach 6/8 median     5.11 max 1000000000.00
+connect4   clip1          lr 0.13    reach 6/8 median     4.94 max 1000000000.00
+connect4   lip.1          lr 0.0454  reach 8/8 median     5.68 max     5.74
+connect4   lip.1          lr 0.0648  reach 8/8 median     5.40 max    26.08
+connect4   lip.1          lr 0.0914  reach 6/8 median     5.19 max 1000000000.00
+connect4   lip.1          lr 0.13    reach 7/8 median     5.04 max 1000000000.00
+connect4   nogate         lr 0.0454  reach 4/8 median 500000004.81 max 1000000000.00
+connect4   nogate         lr 0.0648  reach 1/8 median 1000000000.00 max 1000000000.00
+connect4   nogate         lr 0.0914  reach 0/8 median 1000000000.00 max 1000000000.00
+connect4   nogate         lr 0.13    reach 0/8 median 1000000000.00 max 1000000000.00
+connect4   nothin         lr 0.0454  reach 8/8 median     5.67 max     5.71
+connect4   nothin         lr 0.0648  reach 7/8 median     5.53 max 1000000000.00
+connect4   nothin         lr 0.0914  reach 6/8 median     5.36 max 1000000000.00
+connect4   nothin         lr 0.13    reach 6/8 median     5.27 max 1000000000.00
+connect4   res            lr 0.0454  reach 8/8 median     6.34 max     6.70
+connect4   res            lr 0.0648  reach 7/8 median     5.50 max 1000000000.00
+connect4   res            lr 0.0914  reach 6/8 median     5.24 max 1000000000.00
+connect4   res            lr 0.13    reach 5/8 median     4.93 max 1000000000.00
+connect4   res-lip.03     lr 0.0454  reach 8/8 median     6.32 max     6.49
+connect4   res-lip.03     lr 0.0648  reach 8/8 median     5.48 max     5.73
+connect4   res-lip.03     lr 0.0914  reach 7/8 median     5.19 max 1000000000.00
+connect4   res-lip.03     lr 0.13    reach 6/8 median     4.93 max 1000000000.00
+connect4   rows8          lr 0.0454  reach 8/8 median     6.74 max     6.89
+connect4   rows8          lr 0.0648  reach 7/8 median     6.33 max 1000000000.00
+connect4   rows8          lr 0.0914  reach 7/8 median     6.10 max 1000000000.00
+connect4   rows8          lr 0.13    reach 7/8 median     5.99 max 1000000000.00
+connect4   th_log         lr 0.0454  reach 8/8 median     5.68 max     6.29
+connect4   th_log         lr 0.0648  reach 7/8 median     5.34 max 1000000000.00
+connect4   th_log         lr 0.0914  reach 6/8 median     5.11 max 1000000000.00
+connect4   th_log         lr 0.13    reach 6/8 median     4.94 max 1000000000.00
+seconds of all the runs 2482

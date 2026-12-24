@@ -1,0 +1,11 @@
+sensorless cap.25                 1e-6  12.97 @0.616  * 1e-9  22.21 @0.308    share 0.68
+sensorless diag                   1e-6  12.92 @0.308    1e-9  19.52 @0.308    share 0.68
+sensorless growth1                1e-6  16.11 @0.616  * 1e-9  23.28 @0.616  * share 0.68
+sensorless th_log                 1e-6  11.81 @0.616  * 1e-9  17.70 @0.616  * share 0.69
+sensorless trace                  1e-6  12.49 @0.436    1e-9  19.43 @0.308    share 0.68
+w8a        cap.25                 1e-6   9.74 @0.109    1e-9  24.63 @0.154    share 0.21
+w8a        diag                   1e-6  12.55 @0.109    1e-9  24.71 @0.109    share 0.19
+w8a        growth1                1e-6  11.24 @0.109    1e-9  19.85 @0.154    share 0.21
+w8a        th_log                 1e-6  10.82 @0.109    1e-9  20.72 @0.109    share 0.22
+w8a        trace                  1e-6  11.65 @0.154    1e-9  18.24 @0.154    share 0.23
+seconds of all the runs 3167

@@ -77,7 +77,7 @@ def work(task):
         if (ds, src) not in ORA:
             ORA[ds, src] = oracle(prob) if src == "a" else oracle_lev(prob, src == "dlev")
         E.ORACLE[ds] = ORA[ds, src]
-    base = importlib.import_module("msi_half_v2").FIXED
+    base = importlib.import_module(opt.pop("base", "msi_half_v2")).FIXED
     t0 = time.time()
     try:
         rec = core.Recorder(prob, budget=budget, stop_gap=1e-9)
@@ -119,4 +119,9 @@ if __name__ == "__main__":
         det = "; ".join(f"{lr:.3g}: " + "/".join(f(x[4]).strip() for x in v) + " | " + "/".join(f(x[5]).strip() for x in v)
                         for lr, v in sorted(g.items()))
         print(f"{ds:<10} {lab:<22} 1e-6 {out[0]} 1e-9 {out[1]} share {sh:.2f}  [{det}]")
+    if len(sys.argv) > 3:                              # reaching counts and medians per lr
+        for (ds, lab), g in by.items():
+            for lr, v in sorted(g.items()):
+                a = sorted(x[4] if x[4] is not None else 1e9 for x in v)
+                print(f"{ds:<10} {lab:<14} lr {lr:<7.3g} reach {sum(x < 1e8 for x in a)}/{len(a)} median {np.median(a):8.2f} max {a[-1]:8.2f}")
     print("seconds of all the runs", round(sum(r[9] for r in res)))

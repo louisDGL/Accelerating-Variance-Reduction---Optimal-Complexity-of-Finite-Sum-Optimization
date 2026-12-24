@@ -1,0 +1,61 @@
+codrna     clip.3                 1e-6   2.30 @0.368  * 1e-9   3.24 @0.368  * share 0.69
+codrna     clip1                  1e-6   2.33 @0.368  * 1e-9   3.33 @0.368  * share 0.69
+codrna     th_log                 1e-6   2.33 @0.368  * 1e-9   3.33 @0.368  * share 0.69
+ijcnn1     clip.3                 1e-6   2.76 @0.616  * 1e-9   4.50 @0.616  * share 0.67
+ijcnn1     clip1                  1e-6   2.79 @0.616  * 1e-9   4.53 @0.434    share 0.67
+ijcnn1     th_log                 1e-6   2.79 @0.616  * 1e-9   4.53 @0.434    share 0.67
+phishing   clip.3                 1e-6   5.64 @0.0917   1e-9   8.61 @0.0917   share 0.58
+phishing   clip1                  1e-6   5.64 @0.0917   1e-9   8.61 @0.0917   share 0.58
+phishing   th_log                 1e-6   5.64 @0.0917   1e-9   8.61 @0.0917   share 0.58
+shuttle    clip.3                 1e-6   5.95 @0.7    * 1e-9   8.24 @1        share 0.54
+shuttle    clip1                  1e-6   5.58 @1        1e-9   8.22 @0.7    * share 0.54
+shuttle    th_log                 1e-6   5.57 @1        1e-9   8.42 @0.7    * share 0.54
+codrna     clip.3         lr 0.129   reach 8/8 median     2.42 max     3.10
+codrna     clip.3         lr 0.184   reach 8/8 median     2.35 max     2.41
+codrna     clip.3         lr 0.259   reach 8/8 median     2.36 max     2.43
+codrna     clip.3         lr 0.368   reach 8/8 median     2.30 max     2.52
+codrna     clip1          lr 0.129   reach 8/8 median     2.42 max     3.10
+codrna     clip1          lr 0.184   reach 8/8 median     2.35 max     2.41
+codrna     clip1          lr 0.259   reach 8/8 median     2.37 max     3.15
+codrna     clip1          lr 0.368   reach 8/8 median     2.33 max     2.48
+codrna     th_log         lr 0.129   reach 8/8 median     2.42 max     3.10
+codrna     th_log         lr 0.184   reach 8/8 median     2.35 max     2.41
+codrna     th_log         lr 0.259   reach 8/8 median     2.37 max     3.15
+codrna     th_log         lr 0.368   reach 8/8 median     2.33 max     2.48
+ijcnn1     clip.3         lr 0.216   reach 8/8 median     2.97 max     3.42
+ijcnn1     clip.3         lr 0.308   reach 8/8 median     2.89 max     2.97
+ijcnn1     clip.3         lr 0.434   reach 8/8 median     2.85 max     2.97
+ijcnn1     clip.3         lr 0.616   reach 8/8 median     2.76 max     2.83
+ijcnn1     clip1          lr 0.216   reach 8/8 median     2.97 max     3.42
+ijcnn1     clip1          lr 0.308   reach 8/8 median     2.87 max     2.94
+ijcnn1     clip1          lr 0.434   reach 8/8 median     2.88 max     3.01
+ijcnn1     clip1          lr 0.616   reach 8/8 median     2.79 max     2.88
+ijcnn1     th_log         lr 0.216   reach 8/8 median     2.97 max     3.42
+ijcnn1     th_log         lr 0.308   reach 8/8 median     2.87 max     2.94
+ijcnn1     th_log         lr 0.434   reach 8/8 median     2.88 max     3.01
+ijcnn1     th_log         lr 0.616   reach 8/8 median     2.79 max     2.88
+phishing   clip.3         lr 0.0642  reach 8/8 median     6.23 max     6.33
+phishing   clip.3         lr 0.0917  reach 8/8 median     5.64 max     5.71
+phishing   clip.3         lr 0.129   reach 8/8 median     6.31 max     6.65
+phishing   clip.3         lr 0.183   reach 8/8 median     6.90 max     7.33
+phishing   clip1          lr 0.0642  reach 8/8 median     6.23 max     6.33
+phishing   clip1          lr 0.0917  reach 8/8 median     5.64 max     5.71
+phishing   clip1          lr 0.129   reach 8/8 median     6.31 max     6.65
+phishing   clip1          lr 0.183   reach 8/8 median     6.90 max     7.33
+phishing   th_log         lr 0.0642  reach 8/8 median     6.23 max     6.33
+phishing   th_log         lr 0.0917  reach 8/8 median     5.64 max     5.71
+phishing   th_log         lr 0.129   reach 8/8 median     6.31 max     6.65
+phishing   th_log         lr 0.183   reach 8/8 median     6.90 max     7.33
+shuttle    clip.3         lr 0.7     reach 8/8 median     5.95 max     9.04
+shuttle    clip.3         lr 1       reach 8/8 median     6.16 max     7.75
+shuttle    clip.3         lr 1.41    reach 8/8 median     7.87 max    12.49
+shuttle    clip.3         lr 2       reach 8/8 median     8.70 max    11.74
+shuttle    clip1          lr 0.7     reach 8/8 median     5.76 max     7.58
+shuttle    clip1          lr 1       reach 8/8 median     5.58 max     6.44
+shuttle    clip1          lr 1.41    reach 8/8 median     6.99 max    16.72
+shuttle    clip1          lr 2       reach 8/8 median    12.83 max    28.64
+shuttle    th_log         lr 0.7     reach 8/8 median     5.74 max    10.74
+shuttle    th_log         lr 1       reach 8/8 median     5.57 max     6.97
+shuttle    th_log         lr 1.41    reach 8/8 median     9.41 max    12.41
+shuttle    th_log         lr 2       reach 8/8 median    18.31 max    30.20
+seconds of all the runs 434

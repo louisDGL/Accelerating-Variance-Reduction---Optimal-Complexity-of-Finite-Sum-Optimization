@@ -1,0 +1,1 @@
+python3 work/scr.py --methods sn_dev --inst $1 --lrs 0.1,0.2,0.4 --seeds 0,1,2,3 --all --out r13_$2.json --set '{}' --set '{"_t_beta2":0.5}' --set '{"_t_beta1":0.8}' --set '{"_t_beta1":0.0}' --set '{"_t_trav":8}' --set '{"_t_tol":0.5}' --set '{"_t_e0":1.0,"_t_tol":0.3}' --set '{"_t_theta":false}'

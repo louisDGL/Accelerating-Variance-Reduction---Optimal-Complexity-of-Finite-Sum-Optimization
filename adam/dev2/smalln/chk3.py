@@ -1,0 +1,7 @@
+import sys; sys.argv=["x"]; src=open("work/chk.py").read().split("P = {")[0]; exec(src)
+for ds,lr in (("ijcnn1",.1),("rcv1",.4)): cmp("sn_table3 = acc_ms_gate "+ds, go("sn_table3",None,{"lr":lr},ds), go("acc_ms_gate",None,{"lr":lr},ds))
+import _sn_gate; m = run.load_method("sn_table3")
+p = scr.getp("phishing"); r = R(p, 100); _sn_gate.run_small(p, {"lr": 1e-2}, 3, r, dict(m.TABLE, max_updates=0), _sn_gate.ADAM); a = (r.out, p.grads, p.matrix)
+cmp("plain Adam setting = adam.py phishing", a, go("adam", None, {"lr": 1e-2}, "phishing"))
+g=lambda k,c: go(k,None,c,"shuttle3000")
+cmp("charges of two runs of the same seed (deterministic)", g("sn_table3",{"lr":.25}), g("sn_table3",{"lr":.25}))

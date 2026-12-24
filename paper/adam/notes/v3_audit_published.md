@@ -21,9 +21,11 @@ correctly? Is a published method missing that would lower a target?
    by its authors on this very problem (binary ridge logistic regression, `lam = 1/n`, start 0). It is a table method
    with a running mean of the per-row Hessians: the closest published relative of our leaders' common core. Ten-seed
    medians of the registered procedure, my copy: phishing **9.018** (target 12.54), codrna **4.0** (4.501), ijcnn1
-   **4.0** (5.502), protein **18.01** (32.75). See Section 5 for w8a and connect4 with a tuned step length.
-5. **Effect on the counts** (Section 5.4): the leaders at 10 keep 10 except `ac_half` (protein) and `hyb_switch`
-   (phishing), now 9; `msi_half_v2`, the small strict algorithm, falls from 9 to 6.
+   **4.0** (5.502), protein **18.01** (32.75) with the paper's unit step; with its step length tuned, protein **16.0** and
+   w8a **13.004** (20.68).
+5. **Effect on the counts** (Section 5.4). With the unit step the leaders at 10 keep 10, except `ac_half` and
+   `hyb_switch` (9). With the tuned step w8a is lost by every leader but `pol_mf3_fl` (11.13): the strict leaders go from
+   10 to 9, `msi_half_v2` from 9 to 5. The goal of 8 is still met by several strict methods.
 
 **Failed / left.** NIM needs evaluator's cells and a reading by someone other than me: I wrote it. It cannot run on sparse
 data or mnist, and does not reach on shuttle and sensorless at any step length tried.
@@ -69,7 +71,7 @@ data or mnist, and does not reach on shuttle and sensorless at any step length t
 ## 3. Charges
 
 Command (root of the private copy, through `cluster.py`): `recount.py --method M --dataset D --cfg C --passes 100
---stop-gap 1e-6 --seed 10 [--twice]`. All runs stop at the evaluator's figure of seed 10.
+--stop-gap 1e-6 --seed 10 [--twice]`. The runs to the target give the evaluator's figure of seed 10.
 
 | method | dataset, configuration | harness | my tally | remark |
 |---|---|---|---|---|
@@ -143,3 +145,85 @@ cousin (Kovalev, Mishchenko, Richtarik, arXiv:1912.01597) from that paper's figu
 one random permutation kept for the whole run as the cycle, exact solve, b = 128, refusal when `K d > 4096`. Charge: one
 pass and `K(K-1)/2` matrix passes per pass over the rows; the linear solves cost seconds only, as for every Newton method
 of the roster.
+
+Checks (numerical): recount exact on phishing (8.0, seed 10, twice identical), protein (18.017), w8a (36.0, seed 10, twice
+identical) and connect4 (12.0); every run that reaches goes on to 1e-9 against the harness's reference value.
+
+### 5.3 Figures
+Registered procedure by the driver of my copy (`drive.py submit --stage A --methods bp_nim` or `bp_nim_step`, then
+`dev_score.py`), ten seeds, median [min, max], all 10 of 10. The evaluator has not run them.
+
+| dataset | target | unit step | tuned step (selected `alpha`) | at 1e-9 (best of the two; target) |
+|---|---|---|---|---|
+| mushrooms | 5.5 | 10 [10, 12] | the same (1.0) | 13.5 (14.37) |
+| phishing | 12.54 | **9.018** [8, 9.018] | not run | 10 (15.84) |
+| codrna | 4.501 | **4.0** [4, 4] | the same (1.0) | 5.002 (7.502) |
+| ijcnn1 | 5.502 | **4.0** [4, 5.004] | the same (1.0) | 6 (10) |
+| protein | 32.75 | **18.01** [14.01, 22.01] | **16.0** [14.01, 18.01] (0.545) | 21.01 (37) |
+| w8a | 20.68 | not reached | **13.004** [13.004, 42.0] (0.136) | 18 (22.07) |
+| seismic | 10 | 14 (default track) | 14 [14, 16] (1.0) | 16 (16) |
+| connect4 | 7.085 | not reached | 8 [8, 12] (0.115) | 12 (8.915) |
+| shuttle, sensorless | 74.61, none | not reached (seeds 0, 1; seed 0) | not reached at 0.5, 0.2, 0.1, 0.05, 0.02 (seed 0, 30 passes) | |
+
+The unit step on sensorless was not run. **Fragility on w8a**: seven seeds at 13.004, three with an excursion (26, 36, 42); the selected 0.136 is the last
+stable value of the grid (0.162 already costs 13.25 passes in the mean of the two tuning seeds, 0.229 fails). The target does not depend on it: on
+the tuning seeds every `alpha` from 0.020 to 0.136 needs 8 passes or fewer, so 16 or fewer in all.
+A fresh permutation per pass is slower than the cycle on all six datasets where the unit step reaches (seeds 0 and 1).
+
+At `lam = 1e-2/n`, seeds 0 and 1, one run each (development): codrna 4, 4; ijcnn1 4, 4; phishing 12, 12; mushrooms 14, 14;
+seismic 14, 14; w8a 18, 18 and connect4 8, 8 with `alpha` = 0.1; protein diverges with the unit step; shuttle fails.
+
+### 5.4 Counts with NIM among the targets
+Scoreboard of 24 Dec 19:08, figures unchanged, targets replaced (`adam/dev2/auditor/pub/counts.txt`, all methods at 8 or more):
+
+| method | label | today | with NIM, unit step | with NIM, tuned step | lost with the tuned step |
+|---|---|---|---|---|---|
+| `pol_mf3_fl` | broad | 10 | 10 | 10 | none |
+| `acc_ms_gate`, `ms_adam_one_v2`, `ms_adam_one_v3`, `mf_merge3`, `mf_merge4`, `zm_m3_xg`, `zm_mf_xg` | strict | 10 | 10 | 9 | w8a |
+| `mf_merge5`, `zm_mf_adan`, `pol_mf3_psig` | broad | 10 | 10 | 9 | w8a |
+| `ac_half` | strict | 10 | 9 | 8 | protein, w8a |
+| `hyb_switch` | other | 10 | 9 | 8 | phishing, w8a |
+| `am_fisher2`, `mf_merge1`, `mf_merge2`, `ms_adam_one` | strict | 9 | 9 | 9 | none |
+| `msi_half_v2` | strict | 9 | 6 | 5 | phishing, ijcnn1 (4.057), protein, w8a |
+| `msi_half` | strict | 8 | 5 | 4 | phishing, ijcnn1, protein, w8a |
+
+w8a is therefore the dataset to work on: a strict method needs a figure below 13.004 there.
+
+## 6. The two questions of fairness
+
+**A dual or primal-dual method for multinomial regression that would lower a K > 2 target?** None found.
+* Yu, Huang, Lin's method is the exact block-coordinate ascent on the multinomial dual. Section 4 gives its cost with the
+  best possible inner solver: far above every K > 2 target. Prox-SDCA for multiclass losses (Shalev-Shwartz and Zhang,
+  arXiv:1309.2375, text searched, not read in full) uses the same or a more conservative row step (heuristic).
+* Exponentiated gradient on the same dual: generally slower than the exact method in Yu, Huang, Lin's Figure 3, p. 24 (time).
+* Adaptive sampling of dual blocks (Le Priol, Piche, Lacoste-Julien, arXiv:1712.08577, text searched only): would have to
+  gain a factor above 2.5 on mnist and 10 on seismic. Not estimated further. Open.
+* Accelerated Prox-SDCA (same source): not run. Open.
+
+**Another published family?** NIM, above. Considered and not implemented:
+* SDNA (Qu, Richtarik, Takac, Fercoq, arXiv:1502.02268, extracted text consulted): exact block solves on the dual need the `b x b` Gram matrix of
+  each batch, that is `b/d` matrix passes per pass (derived): 1.1 on mushrooms, 1.9 on phishing at b = 128. To beat 5.5 on
+  mushrooms it would have to finish in 2.5 passes. Unlikely (heuristic).
+* Partial leverage scores of Xu et al. (Section 2): not estimated. Open.
+* SFO (Sohl-Dickstein et al., curves in the NIM paper's Figure 1): over 10 epochs on a9a and covtype there. No target.
+* SAN (arXiv:2106.10520): downloaded, not read. Open.
+
+## 7. Verdicts
+
+| method | verdict | targets | reason and flags |
+|---|---|---|---|
+| `bp_dcd_lr` | pass | mushrooms, rcv1 | faithful, reproduced independently; mushrooms: seeds 4.5 to 6.5, three of ten rise above 1e-6 again before converging; at 1e-9 mushrooms costs 22; batch one |
+| `bp_mbsdca` | pass | realsim | the target is the tuned, unsafe factor (default 6.501); on mushrooms two seeds of ten diverge (no target there) |
+| `bp_dcd_me` | pass | none | faithful; the weakness is the method's |
+| `bp_tron` | pass | none | charges exact |
+| `bp_dss_ncg` | pass | none | charges read; the function values are not an independent sum |
+| `bp_ssn_bns`, `_c20` | pass (kept) | phishing, shuttle, protein, w8a, connect4 | papers now opened: faithful |
+
+R1 (label, plain-Adam switch) does not apply to published methods. R3: no tuned number in `bp_dcd_lr`, `bp_dcd_me`,
+`bp_tron`; one in `bp_mbsdca`, `bp_ssn_bns`; two in `bp_dss_ncg`. R4: identical when run twice. R5: the evaluator's
+`bp_dcd_lr` cells equal its author's medians on mushrooms, rcv1 (5.5).
+
+## 8. Not checked
+`bp_nim` by another reader; evaluator's cells of `bp_nim`; NIM on stage C and with the registered procedure at `lam =
+1e-2/n`; `bp_nim_step` on phishing, shuttle, sensorless; the cells of `bp_dcd_me`, `bp_tron`, `bp_dss_ncg` still missing on
+shuttle, seismic, connect4, sensorless; `tron.cpp`; seconds.

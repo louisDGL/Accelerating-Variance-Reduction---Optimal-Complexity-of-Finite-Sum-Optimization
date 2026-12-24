@@ -4,6 +4,19 @@ sys.path.insert(0, "adam/bench"); sys.path.insert(0, "adam/bench/methods")
 import numpy as np, multiprocessing as mp, importlib, core
 spec = json.load(open(sys.argv[1]))
 probs = {}
+def load(d):
+    """name, name@ill, or "g49x<q>-<n>": MNIST digits 4 and 9, n rows, pixels plus q products of random pixel pairs, features
+    divided by their rms, lam = 1/n (a proxy of a dense dataset with d of the order of n; reference by core.reference)."""
+    if d.endswith("@ill"): return core.load_problem(d[:-4], "ill")
+    if not d.startswith("g49x"): return core.load_problem(d)
+    q, n = (int(x) for x in d[4:].split("-"))
+    m = core.load_problem("mnist"); X, y = m._X, m._y
+    k = np.flatnonzero((y == 4) | (y == 9)); rg = np.random.default_rng(0); k = rg.permutation(k)[:n]
+    X, y = X[k], (y[k] == 9).astype(int); X = X[:, X.any(0)]
+    if q: a = rg.integers(0, X.shape[1], (2, q)); X = np.hstack([X, X[:, a[0]] * X[:, a[1]]])
+    r = np.sqrt((X * X).mean(0)); X = np.ascontiguousarray(X[:, r > 0] / r[r > 0])
+    p = core.Problem(d, X, y, 1.0 / n); f = core.reference(p, 300, log=lambda *a: None); p.set_reference(f["fref"], f["cert"])
+    print(d, "n d K", p.n, p.d, p.K, "fref", f["fref"], "cert", f["cert"], flush=True); return p
 def job(a):
     d, mod, cfg, s, bud = a
     M = importlib.import_module(mod); pr = probs[d]
@@ -19,7 +32,7 @@ def job(a):
     return a, rec.points, rec.status, time.time() - t0, L.get("trace")
 if __name__ == "__main__":
     J = [(d, mod, cfg, s, spec.get("budget", 8)) for d, mod, cfg in spec["jobs"] for s in spec.get("seeds", [0, 1])]
-    for d in sorted({j[0] for j in J}): probs[d] = core.load_problem(d)
+    for d in sorted({j[0] for j in J}): probs[d] = load(d)
     n = len(os.sched_getaffinity(0)); out = {}
     with mp.Pool(n) as pool:
         for a, pts, st, sec, tr in pool.imap(job, J, chunksize=1):

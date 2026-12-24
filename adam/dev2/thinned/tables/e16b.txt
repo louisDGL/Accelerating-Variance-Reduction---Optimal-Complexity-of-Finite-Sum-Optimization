@@ -1,0 +1,16 @@
+w8a        clip.3                 1e-6  11.86 @0.109    1e-9  22.15 @0.109    share 0.24
+w8a        clip1                  1e-6  10.14 @0.154    1e-9  20.73 @0.109    share 0.24
+w8a        th_log                 1e-6  10.14 @0.154    1e-9  20.73 @0.109    share 0.24
+w8a        clip.3         lr 0.0763  reach 8/8 median    13.81 max    29.84
+w8a        clip.3         lr 0.109   reach 8/8 median    11.86 max    21.14
+w8a        clip.3         lr 0.154   reach 7/8 median    11.07 max 1000000000.00
+w8a        clip.3         lr 0.218   reach 2/8 median 1000000000.00 max 1000000000.00
+w8a        clip1          lr 0.0763  reach 8/8 median    13.75 max    29.84
+w8a        clip1          lr 0.109   reach 8/8 median    11.46 max    17.34
+w8a        clip1          lr 0.154   reach 8/8 median    10.14 max    31.95
+w8a        clip1          lr 0.218   reach 2/8 median 1000000000.00 max 1000000000.00
+w8a        th_log         lr 0.0763  reach 8/8 median    13.75 max    29.84
+w8a        th_log         lr 0.109   reach 8/8 median    11.46 max    17.34
+w8a        th_log         lr 0.154   reach 8/8 median    10.14 max    31.95
+w8a        th_log         lr 0.218   reach 3/8 median 1000000000.00 max 1000000000.00
+seconds of all the runs 1768

@@ -1,0 +1,9 @@
+sensorless r0-8-4                 1e-6  12.02 @0.617  * 1e-9  18.06 @0.436    share 0.69
+sensorless r1024-2-2              1e-6  11.98 @0.308    1e-9  21.23 @0.218    share 0.68
+sensorless r256-2-4               1e-6  10.91 @0.308    1e-9  21.06 @0.218    share 0.68
+sensorless r512-1-4               1e-6  12.08 @0.218    1e-9  27.05 @0.154  * share 0.68
+sensorless r512-2-2               1e-6  10.53 @0.436    1e-9  20.99 @0.218    share 0.68
+sensorless r512-2-4               1e-6  10.91 @0.308    1e-9  21.06 @0.218    share 0.68
+sensorless r512-2-4-clip          1e-6  10.89 @0.308    1e-9  18.77 @0.308    share 0.68
+sensorless r512-2-4-q.9           1e-6  10.76 @0.308    1e-9  19.92 @0.308    share 0.68
+seconds of all the runs 2199

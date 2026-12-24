@@ -1,0 +1,181 @@
+codrna     mult.25                1e-6   2.56 @0.552  * 1e-9   3.98 @0.552  * share 0.68
+codrna     mult.5                 1e-6   2.35 @0.552  * 1e-9   3.84 @0.552  * share 0.68
+codrna     pow2                   1e-6   2.28 @0.552  * 1e-9   3.88 @0.552  * share 0.68
+codrna     pow3                   1e-6   2.43 @0.552  * 1e-9   4.11 @0.552  * share 0.68
+codrna     sag                    1e-6    -             1e-9    -             share 0.23
+codrna     th_log                 1e-6   1.90 @0.552  * 1e-9   3.26 @0.552  * share 0.69
+connect4   mult.25                1e-6   8.23 @0.0648   1e-9  13.18 @0.0648   share 0.82
+connect4   mult.5                 1e-6   6.54 @0.0454 * 1e-9  10.55 @0.0454 * share 0.82
+connect4   pow2                   1e-6   6.39 @0.0454 * 1e-9   9.89 @0.0454 * share 0.82
+connect4   pow3                   1e-6   6.38 @0.0454 * 1e-9  11.81 @0.0454 * share 0.82
+connect4   sag                    1e-6    -             1e-9    -             share 0.79
+connect4   th_log                 1e-6   5.65 @0.0454 * 1e-9   9.11 @0.0454 * share 0.82
+mushrooms  mult.25                1e-6   9.54 @0.61   * 1e-9  18.58 @0.61   * share 0.55
+mushrooms  mult.5                 1e-6   8.46 @1.23     1e-9  13.35 @1.23     share 0.53
+mushrooms  pow2                   1e-6   8.00 @0.61   * 1e-9  12.03 @0.61   * share 0.53
+mushrooms  pow3                   1e-6   8.31 @1.23     1e-9  13.26 @0.872    share 0.53
+mushrooms  sag                    1e-6  11.44 @0.61   * 1e-9  24.83 @0.61   * share 0.58
+mushrooms  th_log                 1e-6   7.72 @0.61   * 1e-9  11.20 @0.61   * share 0.52
+phishing   mult.25                1e-6  13.06 @0.0642 * 1e-9  20.71 @0.0642 * share 0.47
+phishing   mult.5                 1e-6   8.02 @0.0642 * 1e-9  13.11 @0.0642 * share 0.57
+phishing   pow2                   1e-6   6.73 @0.0642 * 1e-9  10.48 @0.0642 * share 0.57
+phishing   pow3                   1e-6   7.97 @0.0642 * 1e-9  12.19 @0.0642 * share 0.57
+phishing   sag                    1e-6  24.75 @0.0642 * 1e-9    -             share 0.39
+phishing   th_log                 1e-6   5.64 @0.0917   1e-9   8.61 @0.0917   share 0.57
+shuttle    mult.25                1e-6   6.39 @0.56   * 1e-9   9.09 @1.13     share 0.54
+shuttle    mult.5                 1e-6   5.74 @1.13     1e-9   8.29 @1.13     share 0.54
+shuttle    pow2                   1e-6   5.83 @0.8      1e-9   8.82 @0.56   * share 0.54
+shuttle    pow3                   1e-6   5.98 @0.8      1e-9   8.48 @0.8      share 0.54
+shuttle    sag                    1e-6    -             1e-9    -             share 0.19
+shuttle    th_log                 1e-6   5.72 @1.13     1e-9   8.48 @0.56   * share 0.54
+codrna     mult.25        lr 0.129   reach 4/4 median     4.32 max     4.36
+codrna     mult.25        lr 0.184   reach 4/4 median     3.91 max     3.93
+codrna     mult.25        lr 0.259   reach 4/4 median     3.37 max     3.82
+codrna     mult.25        lr 0.368   reach 4/4 median     3.21 max     3.28
+codrna     mult.25        lr 0.552   reach 4/4 median     2.56 max     2.80
+codrna     mult.5         lr 0.129   reach 4/4 median     3.25 max     3.37
+codrna     mult.5         lr 0.184   reach 4/4 median     3.11 max     3.13
+codrna     mult.5         lr 0.259   reach 4/4 median     2.58 max     3.02
+codrna     mult.5         lr 0.368   reach 4/4 median     2.47 max     2.50
+codrna     mult.5         lr 0.552   reach 4/4 median     2.35 max     2.40
+codrna     pow2           lr 0.129   reach 4/4 median     3.19 max     3.47
+codrna     pow2           lr 0.184   reach 4/4 median     3.09 max     3.11
+codrna     pow2           lr 0.259   reach 4/4 median     2.59 max     3.04
+codrna     pow2           lr 0.368   reach 4/4 median     2.51 max     2.82
+codrna     pow2           lr 0.552   reach 4/4 median     2.28 max     2.33
+codrna     pow3           lr 0.129   reach 4/4 median     3.80 max     3.98
+codrna     pow3           lr 0.184   reach 4/4 median     3.20 max     3.22
+codrna     pow3           lr 0.259   reach 4/4 median     3.14 max     3.19
+codrna     pow3           lr 0.368   reach 4/4 median     2.73 max     3.16
+codrna     pow3           lr 0.552   reach 4/4 median     2.43 max     2.50
+codrna     sag            lr 0.129   reach 0/4 median 1000000000.00 max 1000000000.00
+codrna     sag            lr 0.184   reach 0/4 median 1000000000.00 max 1000000000.00
+codrna     sag            lr 0.259   reach 0/4 median 1000000000.00 max 1000000000.00
+codrna     sag            lr 0.368   reach 0/4 median 1000000000.00 max 1000000000.00
+codrna     sag            lr 0.552   reach 0/4 median 1000000000.00 max 1000000000.00
+codrna     th_log         lr 0.129   reach 4/4 median     2.64 max     3.10
+codrna     th_log         lr 0.184   reach 4/4 median     2.37 max     2.41
+codrna     th_log         lr 0.259   reach 4/4 median     2.37 max     2.44
+codrna     th_log         lr 0.368   reach 4/4 median     2.14 max     2.36
+codrna     th_log         lr 0.552   reach 4/4 median     1.90 max     2.11
+connect4   mult.25        lr 0.0454  reach 4/4 median     9.49 max     9.50
+connect4   mult.25        lr 0.0648  reach 4/4 median     8.23 max     8.31
+connect4   mult.25        lr 0.0914  reach 3/4 median     6.58 max 1000000000.00
+connect4   mult.25        lr 0.13    reach 3/4 median     7.85 max 1000000000.00
+connect4   mult.25        lr 0.194   reach 3/4 median     5.61 max 1000000000.00
+connect4   mult.5         lr 0.0454  reach 4/4 median     6.54 max     6.60
+connect4   mult.5         lr 0.0648  reach 3/4 median     6.32 max 1000000000.00
+connect4   mult.5         lr 0.0914  reach 3/4 median     5.36 max 1000000000.00
+connect4   mult.5         lr 0.13    reach 2/4 median 500000002.57 max 1000000000.00
+connect4   mult.5         lr 0.194   reach 3/4 median     4.95 max 1000000000.00
+connect4   pow2           lr 0.0454  reach 4/4 median     6.39 max     6.44
+connect4   pow2           lr 0.0648  reach 3/4 median     5.73 max 1000000000.00
+connect4   pow2           lr 0.0914  reach 3/4 median     5.11 max 1000000000.00
+connect4   pow2           lr 0.13    reach 3/4 median     5.10 max 1000000000.00
+connect4   pow2           lr 0.194   reach 3/4 median     4.97 max 1000000000.00
+connect4   pow3           lr 0.0454  reach 4/4 median     6.38 max     7.54
+connect4   pow3           lr 0.0648  reach 3/4 median     6.27 max 1000000000.00
+connect4   pow3           lr 0.0914  reach 3/4 median     6.15 max 1000000000.00
+connect4   pow3           lr 0.13    reach 2/4 median 500000002.59 max 1000000000.00
+connect4   pow3           lr 0.194   reach 3/4 median     5.04 max 1000000000.00
+connect4   sag            lr 0.0454  reach 0/4 median 1000000000.00 max 1000000000.00
+connect4   sag            lr 0.0648  reach 0/4 median 1000000000.00 max 1000000000.00
+connect4   sag            lr 0.0914  reach 0/4 median 1000000000.00 max 1000000000.00
+connect4   sag            lr 0.13    reach 0/4 median 1000000000.00 max 1000000000.00
+connect4   sag            lr 0.194   reach 0/4 median 1000000000.00 max 1000000000.00
+connect4   th_log         lr 0.0454  reach 4/4 median     5.65 max     5.74
+connect4   th_log         lr 0.0648  reach 3/4 median     5.31 max 1000000000.00
+connect4   th_log         lr 0.0914  reach 3/4 median     5.05 max 1000000000.00
+connect4   th_log         lr 0.13    reach 2/4 median 500000002.46 max 1000000000.00
+connect4   th_log         lr 0.194   reach 3/4 median     4.87 max 1000000000.00
+mushrooms  mult.25        lr 0.61    reach 4/4 median     9.54 max     9.87
+mushrooms  mult.25        lr 0.872   reach 4/4 median    10.08 max    10.61
+mushrooms  mult.25        lr 1.23    reach 4/4 median    10.47 max    10.51
+mushrooms  mult.25        lr 1.74    reach 4/4 median    10.47 max    10.51
+mushrooms  mult.25        lr 2.62    reach 4/4 median    10.47 max    10.51
+mushrooms  mult.5         lr 0.61    reach 4/4 median     8.88 max     9.15
+mushrooms  mult.5         lr 0.872   reach 4/4 median     8.69 max     8.86
+mushrooms  mult.5         lr 1.23    reach 4/4 median     8.46 max     9.09
+mushrooms  mult.5         lr 1.74    reach 4/4 median     8.46 max     9.09
+mushrooms  mult.5         lr 2.62    reach 4/4 median     8.46 max     9.09
+mushrooms  pow2           lr 0.61    reach 4/4 median     8.00 max     8.51
+mushrooms  pow2           lr 0.872   reach 4/4 median     8.27 max     8.72
+mushrooms  pow2           lr 1.23    reach 4/4 median     8.15 max     8.35
+mushrooms  pow2           lr 1.74    reach 4/4 median     8.15 max     8.35
+mushrooms  pow2           lr 2.62    reach 4/4 median     8.15 max     8.35
+mushrooms  pow3           lr 0.61    reach 4/4 median     8.75 max     8.79
+mushrooms  pow3           lr 0.872   reach 4/4 median     8.70 max     9.08
+mushrooms  pow3           lr 1.23    reach 4/4 median     8.31 max     8.60
+mushrooms  pow3           lr 1.74    reach 4/4 median     8.31 max     8.60
+mushrooms  pow3           lr 2.62    reach 4/4 median     8.31 max     8.60
+mushrooms  sag            lr 0.61    reach 4/4 median    11.44 max    12.52
+mushrooms  sag            lr 0.872   reach 4/4 median    13.06 max    15.50
+mushrooms  sag            lr 1.23    reach 4/4 median    18.16 max    19.22
+mushrooms  sag            lr 1.74    reach 4/4 median    18.16 max    19.22
+mushrooms  sag            lr 2.62    reach 4/4 median    18.16 max    19.22
+mushrooms  th_log         lr 0.61    reach 4/4 median     7.72 max     7.96
+mushrooms  th_log         lr 0.872   reach 4/4 median     8.04 max     8.55
+mushrooms  th_log         lr 1.23    reach 4/4 median     8.45 max    10.38
+mushrooms  th_log         lr 1.74    reach 4/4 median     8.45 max    10.38
+mushrooms  th_log         lr 2.62    reach 4/4 median     8.45 max    10.38
+phishing   mult.25        lr 0.0642  reach 4/4 median    13.06 max    13.21
+phishing   mult.25        lr 0.0917  reach 4/4 median    22.07 max    23.79
+phishing   mult.25        lr 0.129   reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   mult.25        lr 0.183   reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   mult.25        lr 0.275   reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   mult.5         lr 0.0642  reach 4/4 median     8.02 max     8.10
+phishing   mult.5         lr 0.0917  reach 4/4 median     9.71 max    10.39
+phishing   mult.5         lr 0.129   reach 4/4 median    11.33 max    11.83
+phishing   mult.5         lr 0.183   reach 4/4 median    13.41 max    13.84
+phishing   mult.5         lr 0.275   reach 4/4 median    11.11 max    12.20
+phishing   pow2           lr 0.0642  reach 4/4 median     6.73 max     6.84
+phishing   pow2           lr 0.0917  reach 4/4 median     7.25 max     8.20
+phishing   pow2           lr 0.129   reach 4/4 median     9.18 max     9.63
+phishing   pow2           lr 0.183   reach 4/4 median     9.83 max    10.24
+phishing   pow2           lr 0.275   reach 4/4 median     8.68 max     9.98
+phishing   pow3           lr 0.0642  reach 4/4 median     7.97 max     8.10
+phishing   pow3           lr 0.0917  reach 4/4 median     9.43 max    10.53
+phishing   pow3           lr 0.129   reach 4/4 median    13.30 max    14.64
+phishing   pow3           lr 0.183   reach 4/4 median    17.68 max    19.52
+phishing   pow3           lr 0.275   reach 4/4 median    13.39 max    15.99
+phishing   sag            lr 0.0642  reach 4/4 median    24.75 max    28.52
+phishing   sag            lr 0.0917  reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   sag            lr 0.129   reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   sag            lr 0.183   reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   sag            lr 0.275   reach 0/4 median 1000000000.00 max 1000000000.00
+phishing   th_log         lr 0.0642  reach 4/4 median     6.23 max     6.32
+phishing   th_log         lr 0.0917  reach 4/4 median     5.64 max     5.70
+phishing   th_log         lr 0.129   reach 4/4 median     6.39 max     6.65
+phishing   th_log         lr 0.183   reach 4/4 median     6.69 max     6.91
+phishing   th_log         lr 0.275   reach 4/4 median     6.87 max     7.10
+shuttle    mult.25        lr 0.56    reach 4/4 median     6.39 max     6.53
+shuttle    mult.25        lr 0.8     reach 4/4 median     6.83 max     8.94
+shuttle    mult.25        lr 1.13    reach 4/4 median     6.70 max     8.17
+shuttle    mult.25        lr 1.6     reach 4/4 median     6.70 max     8.17
+shuttle    mult.25        lr 2.4     reach 4/4 median     6.70 max     8.17
+shuttle    mult.5         lr 0.56    reach 4/4 median     6.15 max     6.56
+shuttle    mult.5         lr 0.8     reach 4/4 median     6.04 max     6.47
+shuttle    mult.5         lr 1.13    reach 4/4 median     5.74 max     6.11
+shuttle    mult.5         lr 1.6     reach 4/4 median     5.74 max     6.11
+shuttle    mult.5         lr 2.4     reach 4/4 median     5.74 max     6.11
+shuttle    pow2           lr 0.56    reach 4/4 median     6.07 max     6.83
+shuttle    pow2           lr 0.8     reach 4/4 median     5.83 max     6.42
+shuttle    pow2           lr 1.13    reach 4/4 median     5.93 max     7.70
+shuttle    pow2           lr 1.6     reach 4/4 median     5.93 max     7.70
+shuttle    pow2           lr 2.4     reach 4/4 median     5.93 max     7.70
+shuttle    pow3           lr 0.56    reach 4/4 median     6.33 max     9.32
+shuttle    pow3           lr 0.8     reach 4/4 median     5.98 max     6.41
+shuttle    pow3           lr 1.13    reach 4/4 median     6.23 max     6.63
+shuttle    pow3           lr 1.6     reach 4/4 median     6.23 max     6.63
+shuttle    pow3           lr 2.4     reach 4/4 median     6.23 max     6.63
+shuttle    sag            lr 0.56    reach 0/4 median 1000000000.00 max 1000000000.00
+shuttle    sag            lr 0.8     reach 0/4 median 1000000000.00 max 1000000000.00
+shuttle    sag            lr 1.13    reach 0/4 median 1000000000.00 max 1000000000.00
+shuttle    sag            lr 1.6     reach 0/4 median 1000000000.00 max 1000000000.00
+shuttle    sag            lr 2.4     reach 0/4 median 1000000000.00 max 1000000000.00
+shuttle    th_log         lr 0.56    reach 4/4 median     5.79 max     6.09
+shuttle    th_log         lr 0.8     reach 4/4 median     5.79 max    10.41
+shuttle    th_log         lr 1.13    reach 4/4 median     5.72 max     6.97
+shuttle    th_log         lr 1.6     reach 4/4 median     5.72 max     6.97
+shuttle    th_log         lr 2.4     reach 4/4 median     5.72 max     6.97
+seconds of all the runs 1291

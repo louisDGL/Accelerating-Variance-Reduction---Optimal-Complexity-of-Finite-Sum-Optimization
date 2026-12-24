@@ -58,6 +58,33 @@ def _uniq(a):
     return a[st], np.diff(np.append(st, len(a)))
 
 
+class Merge:
+    """The distinct rows of a permutation block and of a few importance draws, with their counts (None: all 1). Small
+    batches: sorted, as np.unique. Large ones: the block first, then the drawn rows that are not in it, found with a
+    stamp per row instead of a sort (same set, same counts; the order of the rows only moves the rounding)."""
+
+    def __init__(self, n, large):
+        self.k, self.large = 0, large
+        if large:
+            self.stamp, self.place = np.zeros(n, dtype=np.int64), np.zeros(n, dtype=np.int64)
+
+    def __call__(self, idx, draws):
+        if not self.large:
+            return _uniq(np.concatenate((idx, draws)))
+        self.k += 1
+        u, c = _uniq(draws)
+        self.stamp[idx] = self.k
+        self.place[idx] = np.arange(len(idx))
+        dup = self.stamp.take(u) == self.k
+        if c is None and not dup.any():
+            return np.concatenate((idx, u)), None
+        c = np.ones(len(u), dtype=np.int64) if c is None else c
+        cnt = np.ones(len(idx) + len(u) - int(dup.sum()), dtype=np.int64)
+        cnt[self.place.take(u[dup])] += c[dup]
+        cnt[len(idx):] = c[~dup]
+        return np.concatenate((idx, u[~dup])), cnt
+
+
 class Table:
     """The residual table R and what is read off it: kappa and the diagonal Dg of the curvature, both lazily."""
 
@@ -304,6 +331,7 @@ def _ms_matrix(prob, lr, seed, rec, o, burn):
     op = Operator(K1, d, p, lam)
     s_rows = int(min(n, max(int(o["rows"]), round(float(o["rows_mult"]) * D))))
     vis = np.zeros(n, dtype=bool) if b_imp else None
+    merge = Merge(n, b > 256)
     law_every = max(1, round(n / (int(o["law_per_pass"]) * b)))
     share = 1.0 - float(o["law_floor"])
     pairs = int(o["pairs"])
@@ -403,7 +431,7 @@ def _ms_matrix(prob, lr, seed, rec, o, burn):
                     seg0, seg_end = t, min(nxt, t + law_every - k)
                     draws = law.sample(Claw, rng.random((seg_end - t, b_imp)))
                 ntot = npart + b_imp
-                rows, cnt = _uniq(np.concatenate((idx, draws[t - seg0])))
+                rows, cnt = merge(idx, draws[t - seg0])
                 q = (b_imp / ntot) * plaw.take(rows)
                 q += ((npart / ntot) / (n - pos)) * (~vis.take(rows))
                 coef = (1.0 / n) / q if cnt is None else (cnt / n) / q
@@ -497,6 +525,7 @@ def _big_matrix(prob, lr, seed, rec, o):
     VA, VB = np.zeros((K1, K1)), np.zeros((d, d)) if not full else None
     op = Operator(K1, d, p, lam)
     vis = np.zeros(n, dtype=bool)
+    merge = Merge(n, b > 256)
     rec.note_memory(tab.floats() + 4 * K * d + 2 * D * D + d * d + 3 * n)
     cap = max(1, int(round(float(o["refresh_cap"]) * period)))
     gap, nxt = min(int(o["feed_first"]), cap), 0
@@ -510,7 +539,7 @@ def _big_matrix(prob, lr, seed, rec, o):
         npart = len(idx)
         ntot = npart + b_imp
         if b_imp:
-            rows, cnt = _uniq(np.concatenate((idx, law.sample(Claw, rng.random(b_imp)))))
+            rows, cnt = merge(idx, law.sample(Claw, rng.random(b_imp)))
             pl = plaw.take(rows)
             pl *= b_imp / ntot
             q = pl + ((npart / ntot) / (n - pos)) * (~vis.take(rows))

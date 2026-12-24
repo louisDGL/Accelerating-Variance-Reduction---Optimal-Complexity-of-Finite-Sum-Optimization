@@ -1,0 +1,9 @@
+protein    no-thin                1e-6  10.24 @0.0324   1e-9  15.18 @0.0324   share 1.00
+protein    th-L1                  1e-6  10.93 @0.0162   1e-9  27.20 @0.0458 * share 0.81
+protein    th-L3                  1e-6   9.70 @0.0324   1e-9  17.37 @0.0324   share 0.91
+protein    th_log                 1e-6  10.09 @0.0324   1e-9  21.70 @0.0458 * share 0.88
+w8a        no-thin                1e-6  13.60 @0.109    1e-9  24.52 @0.109    share 1.00
+w8a        th-L1                  1e-6  10.71 @0.109    1e-9  20.26 @0.109    share 0.16
+w8a        th-L3                  1e-6  10.84 @0.154    1e-9  17.84 @0.154    share 0.28
+w8a        th_log                 1e-6  10.82 @0.109    1e-9  20.72 @0.109    share 0.22
+seconds of all the runs 2082

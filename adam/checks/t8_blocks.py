@@ -14,6 +14,8 @@ Printed per dataset (one point W*, no optimizer run):
           one permutation: median, largest; the lower bound max(1, d_eff/(b (K-1))).
   line 3  importance rows with q_i = 1/(2n) + tr(P_1 C_i)/(2 n d_eff): largest term; the method's law q_i = 1/(2n) +
           a_i/(2 sum a), a_i = (kappa_i + mean kappa)|x_i|^2: largest term B_q; s = 8 D rows drawn from it.
+  line 3b rows heavy enough to limit the step at p = 1: share with eta lambda_max(P_1 C_i)/b >= 0.67 and 0.25 at eta = r_-
+          = 0.026, and the bound eta d_eff/(c b) on this share.
   line 4  sampled V at W* (edge form with two pairs per row in expectation; 5 draws, 3 if D > 300): smallest and largest
           eigenvalue of (H + lam I)^(-1/2) (V + lam I) (H + lam I)^(-1/2), for one feed of 8 D rows and for the state after
           6 feeds with beta2 = 1/2 and the floor 1/2 of the exact diagonal, 8 D rows and max(1024, 8 D) rows.
@@ -187,6 +189,9 @@ def one(ds):
     s = int(min(n, 8 * D))
     out.append(f"   largest term lambda_max(P_1 C_i)/(n q_i): uniform {ell:.1f}, half leverage {float((lm / (n * qlev)).max()):.1f} "
                f"(2 d_eff {2 * deff:.1f}), the method's law {Bq:.1f}; s = {s}, s/B_q {s / Bq:.1f}, log D {np.log(D):.1f}")
+    rm = (1 - np.sqrt(0.9)) / (1 + np.sqrt(0.9))
+    out.append(f"   heavy rows at eta = r_- = {rm:.4f}: share of the rows with eta lambda_max(P_1 C_i)/b >= c (bound eta d_eff/(c b)): " + ", ".join(
+        f"c = {c}: {(rm * lm / B >= c).mean():.2e} = {int((rm * lm / B >= c).sum())} rows ({rm * deff / (c * B):.2e})" for c in (0.67, 0.25)))
     # sampled V
     ia, ic = np.triu_indices(K, 1)
     half = E * hl ** -0.5
@@ -290,6 +295,10 @@ MEASURED = {"codrna": (2.72, 3.238), "phishing": (7.369, 9.126), "protein": (13.
             "w8a": (34.83, 18.66), "sensorless": (207.2, 97.05)}
 
 
+# the passes alone of the same cells (medians; files exponent_1/perseed_adam_curv.txt, exponent_half/perseed_adam_curv_h.txt)
+PASSES = {"mushrooms": (7.019, 7.786), "phishing": (6.004, 7.505), "codrna": (2.5, 3.001), "shuttle": (5.522, 5.001),
+          "ijcnn1": (3.002, 2.751), "protein": (10.1, 39.0), "w8a": (32.0, 17.0), "seismic": (5.001, 4.511),
+          "connect4": (3.501, 3.501), "sensorless": (28.0, 12.0)}
 # evaluator's ten-seed medians of acc_ms_gate (strict, the leader), scoreboard of 24 December 19:08
 GATE = {"mushrooms": 7.324, "phishing": 6.484, "codrna": 2.205, "shuttle": 5.992, "ijcnn1": 2.763, "protein": 10.84,
         "w8a": 17.04, "seismic": 5.305, "connect4": 5.253, "sensorless": 14.39}
@@ -338,5 +347,9 @@ if __name__ == "__main__":
         for i, r in enumerate(rows):
             print(f"   {r[0]:11s} {T1[i]:6.2f} {Th[i]:6.2f} {Tg[i]:6.2f} | {lb[i]:.3g} | {ls[i]:.3g} | {de[i]:.3g} | {r[13] / r[12]:.3f} + "
                   f"{(1 if r[0] in BINARY else 2) * r[13] / r[12]:.3f} | {ETA1[r[0]]}")
-        for nm, t in (("T(1)", T1), ("T(1/2)", Th), ("acc_ms_gate", Tg)):
+        P1, Ph = np.array([PASSES[r[0]][0] for r in rows]), np.array([PASSES[r[0]][1] for r in rows])
+        cm = np.array([r[7] for r in rows])
+        print(f"   passes alone, exponent 1/2 over exponent 1: " + " ".join(f"{r[0]} {a:.2f}" for r, a in zip(rows, Ph / P1)))
+        print(f"   rank correlation of this ratio with c_-: {rk(Ph / P1, cm):.2f}; of the measured T(1/2)/T(1) with ell/n: {rk(Th / T1, ls):.2f}")
+        for nm, t in (("T(1)", T1), ("T(1/2)", Th), ("acc_ms_gate", Tg), ("passes alone at p = 1", P1), ("passes alone at p = 1/2", Ph)):
             print(f"   rank correlation of {nm} with L_B b/n: {rk(t, lb):.2f}; with ell/n: {rk(t, ls):.2f}; with d_eff: {rk(t, de):.2f}")

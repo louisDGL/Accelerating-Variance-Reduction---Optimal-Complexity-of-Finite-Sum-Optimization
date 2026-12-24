@@ -1,0 +1,145 @@
+dataset module cfg | log10 gap at [1.5, 2.5, 3.5, 4.5, 5, 5.5, 6, 6.5] | passes+matrix to 1e-6 per seed | s
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -1.90  -2.61  -3.22  -3.79  -4.06  -4.33  -4.60  -4.86 | no/no | 35
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -2.03  -3.04  -4.03  -4.99  -5.45  -5.97  -6.46  -6.97 | 6.00/6.00 | 39
+rcv1 _sd_proto {"lr": 2, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -1.99  -2.95  -3.74  -4.54  -5.01  -5.29  -5.80  -6.04 | 6.51/6.51 | 37
+rcv1 _sd_proto {"lr": 4, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -1.73  -2.37  -2.93  -3.50  -4.21  -4.09  -4.70  -4.56 | no/no | 13
+rcv1 _sd_proto {"lr": 0.25, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   0.26   0.63   0.37   0.55  -0.29   0.40  -0.25   0.81 | no/no | 16
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   1.25    nan    nan    nan    nan    nan    nan    nan | no/no | 3
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   2.20    nan    nan    nan    nan    nan    nan    nan | no/no | 3
+rcv1 _sd_proto {"lr": 2, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   5.81    nan    nan    nan    nan    nan    nan    nan | no/no | 3
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -1.94  -2.67  -3.29  -3.86  -4.14  -4.41  -4.68  -4.94 | no/no | 17
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.24  -3.31  -4.37  -5.43  -5.94  -6.49  -6.99    nan | 5.51/5.51 | 26
+rcv1 _sd_proto {"lr": 2, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.54  -3.82  -4.97  -6.13  -6.70  -7.25    nan    nan | 4.51/4.51 | 27
+rcv1 _sd_proto {"lr": 4, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.55  -3.48  -4.38  -5.32  -5.88  -6.16  -6.70  -7.04 | 5.51/5.51 | 31
+rcv1 _sd_proto {"lr": 0.25, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   0.04   0.63   0.49   0.37  -0.36   0.44  -0.35   0.39 | no/no | 27
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   1.20    nan    nan    nan    nan    nan    nan    nan | no/no | 6
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   2.27    nan    nan    nan    nan    nan    nan    nan | no/no | 4
+rcv1 _sd_proto {"lr": 2, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   6.25    nan    nan    nan    nan    nan    nan    nan | no/no | 7
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -1.95  -2.70  -3.33  -3.91  -4.19  -4.46  -4.73  -4.99 | no/no | 15
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.30  -3.37  -4.40  -5.44  -5.94  -6.45  -6.97  -7.49 | 5.51/5.51 | 23
+rcv1 _sd_proto {"lr": 2, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.58  -3.60  -4.48  -5.35  -5.82  -6.23  -6.72  -7.11 | 5.51/5.51 | 22
+rcv1 _sd_proto {"lr": 4, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.36  -3.00  -3.59  -4.17  -4.53  -4.74  -5.11  -5.34 | no/no | 22
+rcv1 _sd_proto {"lr": 0.25, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   0.24   0.48   0.33   0.56  -0.38   0.39  -0.34   0.60 | no/no | 18
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   1.18    nan    nan    nan    nan    nan    nan    nan | no/no | 6
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   2.34    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+rcv1 _sd_proto {"lr": 2, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   5.58    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.23  -3.33  -4.19  -5.20  -5.23  -6.09  -6.17  -7.02 | 5.51/5.51 | 15
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.42  -3.56  -4.57  -5.69  -5.76  -6.74  -6.82  -7.77 | 5.51/5.51 | 15
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |  -2.05  -3.15  -3.97  -4.94  -4.98  -5.80  -5.88  -6.68 | 6.51/6.51 | 22
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |  -2.26  -3.44  -4.40  -5.50  -5.55  -6.51  -6.59  -7.53 | 5.51/5.51 | 21
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.32  -3.46  -4.39  -5.47  -5.50  -6.45  -6.52  -7.45 | 5.51/5.51 | 17
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.49  -3.61  -4.66  -5.75  -5.93  -6.79  -6.96  -7.82 | 5.51/5.51 | 15
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -2.12  -3.27  -4.15  -5.21  -5.23  -6.13  -6.21  -7.10 | 5.51/5.51 | 21
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -2.34  -3.54  -4.56  -5.69  -5.79  -6.75  -6.84  -7.78 | 5.51/5.51 | 20
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.39  -3.54  -4.52  -5.64  -5.68  -6.67  -6.73  -7.69 | 5.51/5.51 | 14
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.50  -3.54  -4.53  -5.48  -5.83  -6.40  -6.72  -7.31 | 5.51/5.51 | 14
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -2.17  -3.36  -4.29  -5.39  -5.42  -6.37  -6.44  -7.38 | 5.51/5.51 | 13
+rcv1 _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -2.40  -3.56  -4.59  -5.66  -5.88  -6.68  -6.88  -7.67 | 5.51/5.51 | 17
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -1.79  -2.52  -3.13  -3.71  -4.00  -4.28  -4.55  -4.82 | no/no | 17
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -1.91  -2.94  -3.89  -4.80  -5.16  -5.72  -6.09  -6.60 | 6.00/6.00 | 17
+rcv1 _sd_proto {"lr": 2, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -1.85  -2.76  -3.47  -4.20  -4.63  -4.92  -5.35  -5.64 | 7.00/7.00 | 12
+rcv1 _sd_proto {"lr": 4, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -1.54  -2.19  -2.81  -3.35  -3.93  -3.87  -4.35  -4.33 | no/no | 17
+rcv1 _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   0.00  -0.03  -0.04  -0.04  -1.05  -0.02  -1.01   0.00 | no/no | 17
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   0.52   0.58   0.63   0.61  -0.42   0.66  -0.34   0.63 | no/no | 15
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   1.01    nan    nan    nan    nan    nan    nan    nan | no/no | 3
+rcv1 _sd_proto {"lr": 2, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   1.41    nan    nan    nan    nan    nan    nan    nan | no/no | 4
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -1.85  -2.60  -3.22  -3.81  -4.09  -4.37  -4.65  -4.92 | no/no | 19
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.14  -3.22  -4.30  -5.35  -5.79  -6.44  -6.86  -7.48 | 5.51/5.51 | 18
+rcv1 _sd_proto {"lr": 2, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.49  -3.71  -4.84  -5.94  -6.42  -7.03    nan    nan | 5.00/5.00 | 15
+rcv1 _sd_proto {"lr": 4, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.50  -3.46  -4.32  -5.16  -5.57  -6.06  -6.50  -6.93 | 5.51/6.00 | 14
+rcv1 _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |  -0.85  -1.06  -1.56  -1.75  -2.48  -2.18  -2.75  -2.71 | no/no | 26
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   0.33   0.48   0.52   0.55  -0.57   0.56  -0.51   0.57 | no/no | 25
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   0.97   1.01    nan    nan    nan    nan    nan    nan | no/no | 9
+rcv1 _sd_proto {"lr": 2, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   1.44    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -1.87  -2.63  -3.28  -3.87  -4.16  -4.44  -4.71  -4.98 | no/no | 22
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.23  -3.29  -4.34  -5.39  -5.83  -6.42  -6.89  -7.47 | 5.51/5.51 | 23
+rcv1 _sd_proto {"lr": 2, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.56  -3.57  -4.45  -5.30  -5.70  -6.18  -6.60  -7.03 | 5.51/5.51 | 23
+rcv1 _sd_proto {"lr": 4, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.34  -2.99  -3.57  -4.15  -4.44  -4.73  -5.02  -5.31 | no/no | 25
+rcv1 _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |  -0.37  -0.51  -0.37  -0.56  -1.66  -0.67  -1.78  -0.68 | no/no | 25
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   0.39   0.49   0.55   0.62  -0.53   0.60  -0.49   0.62 | no/no | 24
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   0.94    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+rcv1 _sd_proto {"lr": 2, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   1.39    nan    nan    nan    nan    nan    nan    nan | no/no | 6
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |   0.17   0.55   0.68   0.19   0.61   0.43   0.00   0.27 | no/no | 14
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -0.33   0.53  -0.16   0.38   0.16   0.43   0.12   0.41 | no/no | 11
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |   0.12  -0.10   0.29   0.06   0.37   0.30   0.19   0.13 | no/no | 16
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |   0.18  -0.14   0.01   0.01   0.18  -0.04   0.61  -0.14 | no/no | 16
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |   0.21   0.57   0.60   0.18   0.39   0.37  -0.03   0.14 | no/no | 9
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -0.19   0.49   0.11   0.09   0.25   0.37   0.11   0.27 | no/no | 13
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |   0.14  -0.25   0.12   0.39   0.04   0.07   0.53   0.34 | no/no | 19
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -0.06  -0.09   0.09   0.15   0.20  -0.22  -0.16  -0.06 | no/no | 21
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |   0.23   0.55   0.42   0.14   0.15   0.29  -0.09  -0.03 | no/no | 13
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |   0.04   0.38   0.09   0.05   0.23   0.26   0.03  -0.02 | no/no | 16
+rcv1 _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |   0.18  -0.19   0.08   0.02   0.28   0.03   0.06   0.43 | no/no | 16
+rcv1 _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -0.14  -0.16   0.03  -0.56   0.09   0.08  -0.23  -0.14 | no/no | 20
+realsim _sd_proto {"lr": 0.25, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -2.07  -2.81  -3.41  -3.96  -4.23  -4.48  -4.74  -4.99 | no/no | 30
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -2.21  -3.26  -4.24  -5.22  -5.65  -6.18  -6.62  -7.14 | 5.50/5.50 | 30
+realsim _sd_proto {"lr": 1.0, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -2.23  -3.18  -4.06  -4.91  -5.38  -5.71  -6.18  -6.53 | 6.00/6.00 | 25
+realsim _sd_proto {"lr": 2.0, "beta1": 0, "imp": 0, "wt": "visit", "p": 0.5} |  -1.98  -2.66  -3.30  -3.92  -4.58  -4.53  -5.15  -5.08 | no/no | 26
+realsim _sd_proto {"lr": 0.25, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   0.53   0.70   0.72   0.84  -0.28   0.75  -0.29   0.81 | no/no | 21
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   1.03    nan    nan    nan    nan    nan    nan    nan | no/no | 6
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   2.07    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+realsim _sd_proto {"lr": 2, "beta1": 0, "imp": 0, "wt": "visit", "p": 1} |   5.79    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+realsim _sd_proto {"lr": 0.25, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.10  -2.85  -3.45  -4.01  -4.28  -4.53  -4.79  -5.04 | no/no | 26
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.34  -3.45  -4.50  -5.53  -6.01  -6.54  -7.03    nan | 5.00/5.50 | 23
+realsim _sd_proto {"lr": 1.0, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.64  -3.86  -5.04  -6.16  -6.65  -7.29    nan    nan | 4.50/4.50 | 21
+realsim _sd_proto {"lr": 2.0, "beta1": 0, "imp": 1, "wt": "visit", "p": 0.5} |  -2.71  -3.72  -4.67  -5.50  -6.05  -6.32  -6.80  -7.27 | 5.00/5.00 | 19
+realsim _sd_proto {"lr": 0.25, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   0.50   0.68   0.90   0.86  -0.24   0.83  -0.26   0.84 | no/no | 33
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   1.09    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   2.25    nan    nan    nan    nan    nan    nan    nan | no/no | 6
+realsim _sd_proto {"lr": 2, "beta1": 0, "imp": 1, "wt": "visit", "p": 1} |   6.49    nan    nan    nan    nan    nan    nan    nan | no/no | 5
+realsim _sd_proto {"lr": 0.25, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.11  -2.86  -3.48  -4.04  -4.31  -4.56  -4.82  -5.07 | no/no | 27
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.38  -3.49  -4.54  -5.57  -6.06  -6.57  -7.06    nan | 5.00/5.00 | 31
+realsim _sd_proto {"lr": 1.0, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.71  -3.79  -4.78  -5.66  -6.10  -6.55  -6.91  -7.41 | 5.00/5.00 | 30
+realsim _sd_proto {"lr": 2.0, "beta1": 0, "imp": 2, "wt": "visit", "p": 0.5} |  -2.63  -3.34  -3.99  -4.54  -4.92  -5.13  -5.47  -5.71 | 7.00/7.00 | 35
+realsim _sd_proto {"lr": 0.25, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   0.75   0.75   0.79   0.82  -0.22   0.75  -0.23   0.86 | no/no | 34
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   1.39    nan    nan    nan    nan    nan    nan    nan | no/no | 8
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   2.20    nan    nan    nan    nan    nan    nan    nan | no/no | 8
+realsim _sd_proto {"lr": 2, "beta1": 0, "imp": 2, "wt": "visit", "p": 1} |   6.37    nan    nan    nan    nan    nan    nan    nan | no/no | 8
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.45  -3.50  -4.38  -5.30  -5.36  -6.23  -6.27  -7.14 | 5.50/5.50 | 21
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.62  -3.71  -4.71  -5.75  -5.79  -6.77  -6.75  -7.75 | 5.50/5.50 | 19
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |  -2.19  -3.26  -4.10  -4.95  -5.00  -5.83  -5.88  -6.66 | 6.50/6.50 | 19
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |  -2.36  -3.51  -4.46  -5.43  -5.49  -6.43  -6.44  -7.37 | 5.50/5.50 | 18
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.54  -3.63  -4.58  -5.57  -5.63  -6.57  -6.57  -7.54 | 5.50/5.50 | 11
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.70  -3.73  -4.74  -5.74  -5.82  -6.69  -6.76  -7.58 | 5.50/5.50 | 14
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -2.24  -3.37  -4.27  -5.19  -5.24  -6.14  -6.17  -7.03 | 5.50/5.50 | 14
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -2.43  -3.62  -4.62  -5.66  -5.70  -6.69  -6.66  -7.68 | 5.50/5.50 | 20
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.61  -3.71  -4.69  -5.73  -5.77  -6.75  -6.74  -7.75 | 5.50/5.50 | 17
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.71  -3.65  -4.58  -5.43  -5.69  -6.25  -6.42  -6.99 | 5.50/5.50 | 17
+realsim _sd_proto {"lr": 0.5, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -2.28  -3.45  -4.40  -5.38  -5.43  -6.36  -6.38  -7.29 | 5.50/5.50 | 20
+realsim _sd_proto {"lr": 1, "beta1": 0, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -2.49  -3.66  -4.68  -5.71  -5.75  -6.71  -6.69  -7.64 | 5.50/5.50 | 25
+realsim _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -2.07  -2.80  -3.40  -3.95  -4.22  -4.48  -4.74  -4.99 | no/no | 24
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -2.22  -3.26  -4.24  -5.21  -5.61  -6.16  -6.56  -7.11 | 5.50/5.50 | 24
+realsim _sd_proto {"lr": 1.0, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -2.21  -3.14  -3.99  -4.82  -5.27  -5.59  -6.04  -6.40 | 6.00/6.00 | 21
+realsim _sd_proto {"lr": 2.0, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 0.5} |  -1.91  -2.59  -3.21  -3.85  -4.46  -4.31  -4.95  -4.95 | no/no | 37
+realsim _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   0.53   0.65   0.67   0.69  -0.41   0.68  -0.42   0.68 | no/no | 38
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   0.99   1.08    nan    nan    nan    nan    nan    nan | no/no | 12
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   1.40    nan    nan    nan    nan    nan    nan    nan | no/no | 8
+realsim _sd_proto {"lr": 2, "beta1": 0.9, "imp": 0, "wt": "visit", "p": 1} |   1.81    nan    nan    nan    nan    nan    nan    nan | no/no | 8
+realsim _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.10  -2.84  -3.45  -4.00  -4.27  -4.53  -4.79  -5.04 | no/no | 44
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.36  -3.46  -4.50  -5.54  -6.01  -6.56  -7.04    nan | 5.00/5.50 | 32
+realsim _sd_proto {"lr": 1.0, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.65  -3.88  -5.03  -6.13  -6.59  -7.23    nan    nan | 4.50/4.50 | 26
+realsim _sd_proto {"lr": 2.0, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 0.5} |  -2.70  -3.73  -4.65  -5.48  -5.99  -6.33  -6.75  -7.20 | 5.00/5.50 | 39
+realsim _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   0.54   0.67   0.70   0.76  -0.43   0.75  -0.43   0.73 | no/no | 51
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   1.01    nan    nan    nan    nan    nan    nan    nan | no/no | 16
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   1.38    nan    nan    nan    nan    nan    nan    nan | no/no | 10
+realsim _sd_proto {"lr": 2, "beta1": 0.9, "imp": 1, "wt": "visit", "p": 1} |   1.82    nan    nan    nan    nan    nan    nan    nan | no/no | 13
+realsim _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.10  -2.86  -3.47  -4.03  -4.31  -4.56  -4.82  -5.07 | no/no | 39
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.40  -3.49  -4.55  -5.58  -6.07  -6.59  -7.08    nan | 5.00/5.00 | 23
+realsim _sd_proto {"lr": 1.0, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.73  -3.81  -4.77  -5.66  -6.07  -6.54  -6.83  -7.41 | 5.00/5.00 | 27
+realsim _sd_proto {"lr": 2.0, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 0.5} |  -2.63  -3.35  -3.98  -4.55  -4.90  -5.15  -5.43  -5.71 | 7.00/no | 34
+realsim _sd_proto {"lr": 0.25, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   0.56   0.70   0.76   0.75  -0.40   0.75  -0.42   0.73 | no/no | 42
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   1.05    nan    nan    nan    nan    nan    nan    nan | no/no | 9
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   1.44    nan    nan    nan    nan    nan    nan    nan | no/no | 10
+realsim _sd_proto {"lr": 2, "beta1": 0.9, "imp": 2, "wt": "visit", "p": 1} |   1.84    nan    nan    nan    nan    nan    nan    nan | no/no | 10
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.31  -3.31  -3.90  -4.99  -4.99  -5.80  -5.40  -6.60 | 6.50/6.50 | 29
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.56  -3.57  -4.27  -5.35  -5.55  -6.28  -6.41  -6.99 | 5.50/5.50 | 23
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |  -2.12  -3.17  -3.97  -4.72  -4.77  -5.62  -5.43  -6.38 | 6.50/6.50 | 31
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1, "wt": "sag", "p": 1, "prec": "diag"} |  -2.30  -3.43  -4.37  -5.28  -5.41  -6.28  -6.39  -7.20 | 5.50/5.50 | 29
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.44  -3.49  -4.28  -5.31  -5.34  -6.26  -6.01  -7.11 | 5.50/5.50 | 25
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.65  -3.60  -4.43  -5.41  -5.68  -6.39  -6.45  -7.16 | 5.50/5.50 | 23
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -2.17  -3.28  -4.16  -5.01  -5.04  -5.96  -5.84  -6.78 | 6.50/6.50 | 32
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 1.5, "wt": "sag", "p": 1, "prec": "diag"} |  -2.38  -3.55  -4.55  -5.54  -5.62  -6.56  -6.57  -7.52 | 5.50/5.50 | 29
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.53  -3.59  -4.50  -5.51  -5.49  -6.49  -6.31  -7.33 | 5.50/5.50 | 24
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "scalar"} |  -2.68  -3.54  -4.37  -5.24  -5.55  -6.15  -6.15  -6.82 | 5.50/5.50 | 26
+realsim _sd_proto {"lr": 0.5, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -2.21  -3.37  -4.30  -5.22  -5.25  -6.22  -6.18  -7.07 | 5.50/5.50 | 17
+realsim _sd_proto {"lr": 1, "beta1": 0.9, "imp": 2, "wt": "sag", "p": 1, "prec": "diag"} |  -2.44  -3.60  -4.62  -5.60  -5.69  -6.56  -6.53  -7.51 | 5.50/5.50 | 10

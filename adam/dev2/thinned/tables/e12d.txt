@@ -1,0 +1,9 @@
+connect4   no-thin                1e-6   5.44 @0.0648   1e-9   8.80 @0.0648   share 1.00
+connect4   th-L1                  1e-6   6.14 @0.0648   1e-9   8.90 @0.0648   share 0.74
+connect4   th-L3                  1e-6   5.36 @0.0648   1e-9   8.50 @0.0648   share 0.86
+connect4   th_log                 1e-6   5.12 @0.0916 * 1e-9   8.84 @0.0916 * share 0.82
+seismic    no-thin                1e-6   6.60 @0.184    1e-9  10.13 @0.184    share 1.00
+seismic    th-L1                  1e-6   5.56 @0.13     1e-9   9.00 @0.13     share 0.73
+seismic    th-L3                  1e-6   5.98 @0.184    1e-9   9.23 @0.184    share 0.85
+seismic    th_log                 1e-6   5.81 @0.13     1e-9   9.48 @0.13     share 0.81
+seconds of all the runs 405

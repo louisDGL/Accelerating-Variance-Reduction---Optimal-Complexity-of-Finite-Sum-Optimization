@@ -1,0 +1,5 @@
+sensorless no-thin                1e-6  13.71 @0.436    1e-9  20.70 @0.436    share 1.00
+sensorless th-L1                  1e-6  12.28 @0.436    1e-9  18.11 @0.436    share 0.60
+sensorless th-L3                  1e-6  12.27 @0.436    1e-9  17.87 @0.436    share 0.74
+sensorless th_log                 1e-6  11.81 @0.616  * 1e-9  17.70 @0.616  * share 0.69
+seconds of all the runs 625

@@ -1,16 +1,20 @@
 % Note T8 of the Adam study (second round): the second moment with model labels. Agent th_curvature, 24 December 2026.
 % Build from this folder: pdflatex -output-directory=<a build folder outside the repository> t8_curvature_moment.tex
-% Numbers: adam/checks/t8_floor.py, adam/checks/t8_local.py, adam/checks/t8_blocks.py (run from the repository root).
+% Numbers: adam/checks/t8_floor.py, adam/checks/t8_local.py, adam/checks/t8_blocks.py (run from the repository root);
+% review: adam/checks/t8_verify_{floor,delay,static,data,oracle}.py.
 \input{preamble}
 \providecommand{\deff}{d_{\mathrm{eff}}}
 \providecommand{\lmax}{\lambda_{\max}}
 \providecommand{\lmin}{\lambda_{\min}}
 \providecommand{\Ws}{W_\ast}
+\providecommand{\Tr}{\operatorname{tr}}
+\providecommand{\Prb}{\mathbb P}
 \providecommand{\ws}{w_\ast}
 \begin{document}
 \begin{center}
 {\large\bfseries T8. The second moment with model labels: why the step converges at a constant learning rate}\\[2pt]
-{\small Adam study, second round, agent th\_curvature, 24 December 2026. Not yet reviewed by another agent.}
+{\small Adam study, second round, agent th\_curvature, 24 December 2026. Reviewed the same evening by agent vf\_curvature:
+corrections and verdicts in Section~\ref{sec:review}.}
 \end{center}
 
 \section*{0. Overview}
@@ -28,9 +32,9 @@ exponent and the number of sampled rows.
 \item \status{p} \emph{Squared gradient, $\epsilon=0$, constant $\eta$: a floor of order $\eta$ for every $\bo,\bt$}
 (Theorem~\ref{thm:floor}). With exact gradients of a $\mu$-strongly convex, $L$-smooth function, either Adam converges to the
 minimizer or $\limsup\norm{w_t-\ws}\ge\frac{1-\bo}{2(1+\bo)}\frac\mu L\eta$; no condition $\bo^2<\bt$ is needed. The constant
-is attained in dimension one. The first alternative holds only on a Lebesgue-null set of initial states
-$(w_1,m_0,v_0)$. The same dichotomy holds almost surely with a SAGA table (Theorem~\ref{thm:table}); this answers an
-open point of note T4.
+is attained when $\mu=L$. For $\bo>0$ the first alternative holds only on a Lebesgue-null set of initial states
+$(w_1,m_0,v_0)$, $v_0>0$. The same dichotomy holds almost surely with a SAGA table and independent batches (Theorem~\ref{thm:table}); this answers in part an
+open point of note T4 (convergence is not excluded there).
 \item \emph{Correction to the usual sentence ``the step keeps a size of order $\eta$''} \status{n}. The floor is a limsup. For
 $\bt=0.999$ Adam with a perfect gradient looks linearly convergent for thousands of steps (down to $10^{-121}$ in the
 example of Section~\ref{sec:floor}) and then jumps back to a distance of order $\eta$, when $v$ has forgotten the old
@@ -46,16 +50,22 @@ $\sqrt{\bo}$ per update for $p=1$ always, \emph{and for Adam's $p=\frac12$ as so
 $2.08\cdot10^6$}, which holds on the ten datasets examined. Locally and without noise, Adam's exponent costs nothing.
 \item \emph{Block noise} (Section~\ref{sec:blocks}). \status{p} The largest curvature $L_B$ of a block in the metric
 $(H+\lambda I)^{-1}$ is at most $1+O(\sqrt t+t)$, $t=(\ell+1)\log(D/\alpha)/b$, where $\ell$ is the largest row leverage,
-and it is never more than $n/b$. The second bound \textbf{refutes the derivation of the shape rule
-$(K-1)d\le4b$ from $L_B$}: in that metric the certificate of SAGA per pass does not depend on the data at all. What grows
-with $D=(K-1)d$ is the price of the matrix, of order $D/n$ passes per feed \status{d}.
+and it is never more than $n/b$. The \emph{derivation} of the shape rule $(K-1)d\le4b$ from $L_B$ is not valid: $D$ does not bound $L_B$, and
+in that metric the certificate of SAGA per pass is at most $e^{-3/16}$ whatever the data. This says nothing against the rule itself. What grows
+with $D=(K-1)d$ is the price of the matrix, of order $D/n$ passes per feed \status{d}. In the measured costs $L_B$ does matter: the largest $L_B$ of a permutation
+relative to $n/b$, equivalently the largest share $\ell/n$ of a direction carried by one row, orders the ten datasets as well as $\deff$ or better \status{n}. Such a direction has the
+stability limit $\eta L_B<2/(1+2\vartheta)$ \status{d}; refreshing the heavy rows twice more per pass raises its limit and its rate by
+factors $2$ to $5$ in a one-direction model, and there are few of them ($0$ to $1.6\,\%$ of the rows) \status{n}.
 \item \emph{Exponent} (Section~\ref{sec:expo}). \status{p} With the exact Hessian in the metric, every condition number per row
 or per block is nonincreasing in $p$ on $[0,1]$: \textbf{the ``trade-off between conditioning and the weight of single
-rows'' does not exist at that level}, $p=1$ is always best. A preference for a smaller exponent can only come from the error of
-$V$; the measurements agree with this only in part.
+rows'' does not exist at that level}, $p=1$ is never worse. So \emph{within these certificates} a preference for a smaller exponent can only come from the error of
+$V$. The certificates do \emph{not} predict the exponent that wins (rank correlation of the wrong sign, $-0.54$); the
+accuracy of $V$ orders the datasets better ($0.78$), but no better than $\ell$ or $\psi$ ($-0.78$, $-0.84$) \status{n}. The reviewer ran the deciding test with
+the exact Hessian as $V$: @@OV@@
 \item \emph{Sampled curvature} (Section~\ref{sec:sampled}). \textbf{Refuted}: ``$8D$ rows give $V$ within constant factors
-with high probability''. A factor $\log D$ is missing in general (counterexample), and the law in use is not the
-leverage law. SAMPLEDSUMMARY
+with high probability''. A factor $\log D$ is missing in general, also with the diagonal floor (counterexample, Proposition~\ref{prop:coupon}), and the law in use is not the
+leverage law \status{p}. Measured on ten datasets \status{n}: one feed of $8D$ rows is within a factor $6$ of the exact matrix on six
+of them, and its smallest relative eigenvalue is $0.0011$ on w8a, $0.0074$ on shuttle, $0.013$ on sensorless.
 The edge form with two pairs per row is unbiased \status{p} (proof of the lineage cheapcurv, checked).
 \end{enumerate}
 
@@ -90,16 +100,16 @@ $G_t=\nabla F(w_t)$, and
 \begin{equation}\label{eq:adam}
 m_t=\bo m_{t-1}+(1-\bo)G_t,\quad v_t=\bt v_{t-1}+(1-\bt)G_t^2,\quad w_{t+1}=w_t-\eta c_t\,m_t/\sqrt{v_t}\quad(t\ge1),
 \end{equation}
-coordinate by coordinate, $\bo,\bt\in[0,1)$, $\eta>0$ constant, $c_t=1$ (no bias correction) or
-$c_t=\sqrt{1-\bt^t}/(1-\bo^t)$. A coordinate with $v_{t,i}=0$ does not move, and $v_{0,i}=0$ is allowed only with $m_{0,i}=0$. In both
-cases $c_t\to1$ and $c_t\ge c_-:=\sqrt{1-\bt}$.
+coordinate by coordinate, $\eta>0$ constant, $c_t=1$ (no bias correction) or $c_t=\sqrt{1-\bt^t}/(1-\bo^t)$. We assume
+$0\le\bo<1$ and $0<\bt<1$, or $\bo=\bt=0$. A coordinate with $v_{t,i}=0$ does not move, and $v_{0,i}=0$ is allowed only with
+$m_{0,i}=0$, so that $v_{t,i}=0$ implies $m_{t,i}=0$. In both cases $c_t\to1$ and $c_t\ge c_-:=\sqrt{1-\bt}$.
 
 \begin{theorem}[Adam with exact gradients has a floor]\label{thm:floor}\status{p}
 (a) For every initial state, either $w_t\to\ws$ or
 \[
 \limsup_{t\to\infty}\norm{w_t-\ws}\ \ge\ a_\eta:=\frac{1-\bo}{2(1+\bo)}\,\frac\mu L\,\eta .
 \]
-(b) If $\bo=0$, $w_t\to\ws$ only if $w_t=\ws$ for all large $t$. If $\bo>0$ and $\bt>0$, the set of initial states
+(b) If $\bo=0$, $w_t\to\ws$ only if $w_t=\ws$ for all large $t$. If $\bo>0$, the set of initial states
 $(w_1,m_0,v_0)\in\R^N\times\R^N\times(0,\infty)^N$ from which $w_t\to\ws$ has Lebesgue measure zero, and on every such orbit
 $\norm{w_{t+1}-\ws}/\norm{w_t-\ws}\to0$ unless $w_t=\ws$ for all large $t$.
 \end{theorem}
@@ -116,9 +126,9 @@ $\limsup\sigma_t\le LE$. Take the limsup in \eqref{eq:key}: $(1-\bo)\mu E\le2(1+
 \emph{(b), first part.} Let $w_t\to\ws$; then $\sigma_t\to0$ and \eqref{eq:key} reads $e_t\le\delta_t(\bo e_{t-1}+e_{t+1})$ with
 $\delta_t\to0$. Let $\delta_t\le\frac13$ for $t\ge t_0$. If $e_{t+1}\ge e_t$ and $e_{t+1}>0$ for some $t\ge t_0$, then
 $e_{t+1}\le\frac13(e_t+e_{t+2})\le\frac13(e_{t+1}+e_{t+2})$ gives $e_{t+2}\ge2e_{t+1}$, and by induction $e$ increases for ever,
-which is impossible. So for $t\ge t_0$ either $e_s=0$ for all $s\ge t$ or $0<e_{t+1}<e_t$, and then
-$e_t\le\frac{\delta_t}{1-\delta_t}\bo e_{t-1}$: this proves the superlinear decrease. For $\bo=0$ it gives $e_t\le\delta_te_{t+1}$, which
-contradicts $e_{t+1}<e_t$ unless $e_t=0$.
+which is impossible. So for $t\ge t_0$ either $e_s=0$ for all $s>t$ or $0<e_{t+1}<e_t$, and then
+$e_t\le\frac{\delta_t}{1-\delta_t}\bo e_{t-1}$: this proves the superlinear decrease, and for $\bo=0$ it gives $e_t=0$, a
+contradiction, so only the first case is left. (In the first case $w_s=\ws$ for all $s>t$.)
 
 \emph{(b), measure zero.} Let $0<\bo,\bt<1$. Use the state $x_t=(w_t,m_t,s_t)$, $s_t=\sqrt{v_t}\in(0,\infty)^N$, and
 $u_t=m_t/s_t=(w_t-w_{t+1})/(\eta c_t)$. Put $A=\frac2{(1-\bo)\mu}$, $M=2LA$, $\sigma=\min\{\frac{\eta c_-}{6A},\frac1{2M}\}$, and for
@@ -157,8 +167,8 @@ null set is null, and the set of the statement is contained in a countable union
 
 \begin{theorem}[the same with a table]\label{thm:table}\status{p}
 Replace $G_t$ in \eqref{eq:adam} by the SAGA estimator $\omega_t$ (\eqref{eq:est} with $u_t=n$) on the problem of
-Section~\ref{sec:setting}, with independent uniform batches of $b$ distinct rows, $F$ $\mu$-strongly convex on the gauge subspace, any
-initial table. Almost surely, either $W_t\to\Ws$ or $\limsup\nF{W_t-\Ws}\ge\frac{(1-\bo)\mu}{2(1+\bo)C}\eta$ with
+Section~\ref{sec:setting}, with batches of $b$ distinct rows, uniform and independent of the past (not a permutation), any initial table, $m_0=v_0=0$, and $\mu$ the strong
+convexity constant of $F$ on $\R^{K\times d}$ (the coordinatewise step leaves the gauge subspace; $\mu\ge\lambda$). Almost surely, either $W_t\to\Ws$ or $\limsup\nF{W_t-\Ws}\ge\frac{(1-\bo)\mu}{2(1+\bo)C}\eta$ with
 $C=\lambda+\bar L+2L_{\max}$.
 \end{theorem}
 \begin{proof}
@@ -173,7 +183,17 @@ $\nabla F(W_t)$, so $\norm{\nabla F(W_t)}\le a$. Hence $\mu E\le\limsup\norm{\na
 $(1-\bo)\mu E\le2(1+\bo)CE^2/\eta$.
 \end{proof}
 
-\paragraph{Numerical check} (\texttt{t8\_floor.py}; $\eta=0.01$) \status{n}. FLOORCHECK
+\paragraph{Numerical check} (\texttt{t8\_floor.py}; $\eta=0.01$) \status{n}. (a) On random quadratics ($24$ pairs $(\bo,\bt)$, $240$ per pair, $60$ longer runs for $\bt=0.999$; dimension $1$ to $6$, condition number at most $100$) the ratio
+(largest distance over the second half of the run)$/a_\eta$ is never below $1.000000$, the value attained at $\bo=0$; for
+$\bo=0.9$ its smallest values are $3471$, $7.7$, $1.9$, $1.6$, $4.0$ and $9.5$ for $\bt=0$, $0.5$, $0.81$, $0.9$, $0.99$ and $0.999$
+($\bo^2=0.81$). $13$ runs at $\bt=0.999$ reached exactly $0$ by underflow and were left out; repeated with unbounded exponents they
+come back above the bound after a smallest distance of $10^{-357}$. For $w^2/2$ and Adam's usual $(0.9,0.999)$, $60000$ steps:
+smallest distance $1.1\cdot10^{-121}$, largest distance after step $20000$ equal to $0.26\eta$, $5549$ consecutive steps below
+$a_\eta$, only $6.6\,\%$ of the steps above it. (b) The exceptional orbits exist: found by bisection on $m_0$ in $500$-digit
+arithmetic, they fall as $10^{-7},10^{-10},10^{-13},\dots$ down to $10^{-49.7}$ in $14$ steps, at the ratio predicted by the linearized recursion. None was met among $4000$ (for $\bt=0.999$) or
+$20000$ random starts per pair, usual starts $m_0=v_0=0$ included (three pairs; smallest ratio to $a_\eta$ $2.87$). With a table
+(least squares, $n=40$, $d=5$, $24$ chains, four settings) the largest distance over the second half has medians $6.6\eta$ to $21\eta$: the floor is
+there, and the constant of Theorem~\ref{thm:table} is pessimistic by a factor of at least $7.6\cdot10^3$.
 
 \paragraph{What $\epsilon>0$ does.} With $\sqrt v+\epsilon$ in the denominator and $\sqrt v\ll\epsilon$ the step is $(\eta/\epsilon)m_t$: heavy
 ball in the Euclidean metric. Bock and Weiss \cite{bw21} prove local exponential convergence when
@@ -183,14 +203,20 @@ $10^{-3}\eta$, the limit is sharp for the three pairs tested: at $1.02\,\epsilon
 $2\cdot10^5$ steps, at $0.98\,\epsilon_c$ it is $4\cdot10^{-3}$ to $1.2\cdot10^{-2}$ times $\eta$ \status{n}. So $\epsilon$ restores
 convergence by giving up the preconditioner: what is left is momentum with one scalar step.
 
-\paragraph{Prior art.} Bock and Weiss \cite{bw22} (eq.~(4)) found the 2-cycle of amplitude $\eta\frac{1-\bo}{2(1+\bo)}$ of Adam
-without bias correction on $cw^2/2$, and conclude that Adam ``does not converge globally'' (Theorem~2, p.~7: some starts converge
-to the cycle). Their amplitude is exactly $a_\eta$ for $\mu=L$, so the constant of Theorem~\ref{thm:floor}~(a) cannot be
-improved when $\mu=L$. Ma, Wu and E and Bai et al.\ (quoted in the literature note \texttt{lit\_vr\_adaptive.md}, not
-reopened here) describe the oscillation and the loss spikes on $x^2/2$. A lower bound valid for every start,
-every $(\bo,\bt)$ and every strongly convex $F$, the null set, and the version with a table were not found in the sources of
-that note; the search was not extended tonight. Note T4 proves the matching upper bound $O(\eta^2)$ on the objective gap for
-$\bo^2<\bt$ and bounded ages.
+\paragraph{Prior art.} Bock and Weiss \cite{bw22} (eq.~(4), p.~5) found the 2-cycle of amplitude $\eta\frac{1-\bo}{2(1+\bo)}$ of Adam
+without bias correction on $cw^2/2$ and conclude that some starts do not converge (Theorem~2, p.~7). Their amplitude is exactly $a_\eta$
+for $\mu=L$, so the constant of Theorem~\ref{thm:floor}~(a) cannot be improved when $\mu=L$. Bai et al.\ \cite{bai}
+(p.~1 and Appendix~F.2, p.~27) describe on $x^2/2$ the apparent linear convergence followed by a ``loss spike'' and
+argue that the spike must occur (an argument on the linearized step, not a bound): the correction of item~2 of the overview is
+theirs for the quadratic. Their Appendix~F.1 (pp.~26--27) also finds, on $x^2/2$, that the fixed point $(m_t/x_t,v_t^{-1/2},x_t)=(1,0,x^\ast)$ is
+linearly unstable and concludes that Adam ``cannot converge'': the idea of Theorem~\ref{thm:floor}~(b) for the quadratic, without the
+exceptional orbits (which do converge) and without a measure statement. Toint \cite{toint} (p.~1) gives a nonconvex function on which Adam
+with exact gradients and a constant step diverges for every $(\bo,\bt)$ from one start. Dereich, Graeber and Jentzen \cite{dgj} (Theorem~1.2, p.~4) prove that Adam
+with $\epsilon>0$ and noisy gradients does not converge to any random variable in mean square when $\eta_t^2/b_t\not\to0$; there the cause is the
+noise, here the gradient is exact. A lower bound valid for every start, every $(\bo,\bt)$ and every strongly convex $F$ with a
+gradient without noise, the null set, and the version with a table were not found (three searches on 24 December, two of them by the reviewer, and the
+sources of the note \texttt{lit\_vr\_adaptive.md}). Note T4 has the matching upper bound $O(\eta^2)$ on the objective gap for
+$\bo^2<\bt$ and bounded ages: with exact gradients the two bounds hold together; with a table they do not cover the same orders (permutations there, independent batches here).
 
 \section{The curvature second moment: rest point and global linear convergence}\label{sec:global}
 
@@ -233,11 +259,12 @@ $\theta^{-\mathcal A/2}\le2/\sqrt3$ and $\bo/\sqrt\theta\le\frac{2\bo}{1+\bo}$ (
 $a=\frac2{\sqrt3}C\sqrt{2/\mu}$, $\Gamma=\frac4{\sqrt3}ap_+C\mathcal A$, $c_\varepsilon=\frac{2\Gamma}{1-\bo}$. Then
 $c_\varepsilon=\frac{16\sqrt2}3\frac{C^2p_+\mathcal A}{\sqrt\mu(1-\bo)}\le\frac{8C^2p_+\mathcal A}{\sqrt\mu(1-\bo)}$, so $\eta\le\bar\eta$ implies
 $p_+c_\varepsilon^2\eta^2\le p_-\mu$.
-\emph{Induction.} Let $T=T_0+2\mathcal A$ and let $M$ be so large that for $s\le T$
+\emph{Induction.} Let $T=T_0+\mathcal A$ and let $M$ be so large that for $s\le T$
 \[
 D_s\le M\theta^s,\qquad\norm{m_s}\le2a\sqrt M\theta^{s/2},\qquad\norm{\varepsilon_s}\le c_\varepsilon\eta\sqrt M\theta^{s/2}
 \]
-(finitely many conditions). Suppose the three hold up to $t-1\ge T$, and the first up to $t$. The table at update $t$ holds values
+(finitely many conditions); by \eqref{eq:desc} at $t=T$, as at the end of the proof, the first then holds at $T+1$. Suppose that
+the three hold up to $t-1\ge T$, and the first up to $t$. The table at update $t$ holds values
 $g_i(W_s)$ with $t-\mathcal A\le s<t$ (entries refreshed at $t$ itself hold $g_i(W_t)$), and as in the proof of Theorem~\ref{thm:table}
 $\norm{g_t}\le C\max_{t-\mathcal A\le s\le t}e_s\le C\sqrt{2M/\mu}\,\theta^{(t-\mathcal A)/2}\le a\sqrt M\theta^{t/2}$. So
 $\norm{m_t}\le\big(\frac{4\bo}{1+\bo}+1-\bo\big)a\sqrt M\theta^{t/2}\le2a\sqrt M\theta^{t/2}$, because
@@ -254,8 +281,10 @@ $D_{t+1}\le\big(1-\eta p_-\mu+\frac\eta2p_+c_\varepsilon^2\eta^2\big)M\theta^t\l
 \end{proof}
 
 \begin{corollary}[the method of the study]\label{cor:method}\status{p}
-Let $V$ hold any of the shapes (full matrix, class blocks, diagonal), with $0\preceq\hat V_t\preceq\Lambda I$ for a constant $\Lambda$.
-Then the theorem applies with $p_-=(\Lambda+\lambda)^{-p}$, $p_+=\lambda^{-p}/(1-\bo)$, $\mathcal A=2\lceil n/b\rceil-1$: at a constant
+Consider \eqref{eq:est}--\eqref{eq:step} with $0\le p\le1$, an empty table, a fresh permutation per pass cut into blocks of $b'$ rows (the last one may be
+shorter; $b'=b$ minus the number of importance rows of the update), and $V$ of any of the shapes (full matrix, class blocks, diagonal), with
+$0\preceq\hat V_t\preceq\Lambda I$ for a constant $\Lambda$.
+Then the theorem applies with $p_-=(\Lambda+\lambda)^{-p}$, $p_+=\lambda^{-p}/(1-\bo)$, $\mathcal A=2\lceil n/b'\rceil-1$: at a constant
 $\eta\le\bar\eta$ the method converges linearly to the exact minimizer for every seed, every clock of the feeds, every $\bt$, and every
 error of the sampled curvature. The bound $\Lambda$ exists for the sampled matrices in use.
 \end{corollary}
@@ -267,6 +296,9 @@ shorten the ages, and all rows are written after one pass. A feed is $\sum_kw_kq
 weights bounded by a function of $n,b,K$, because the sampling probabilities are at least $1/(2n)$; the floor on the diagonal is a
 bounded change, and $\hat V_t$ is a convex combination of feeds.
 \end{proof}
+\emph{Scope.} This is the recursion of the engine \texttt{\_msi\_two.py} (method \texttt{msi\_half\_v2}). A gate on the first moment, a look-ahead, a
+clipped or normalized step, a learning rate on a schedule, or importance rows \emph{mixed} in the estimator with weights $1/(nQ_j)$ are not covered as written:
+the theorem says nothing about \texttt{acc\_ms\_gate}, \texttt{pol\_mf3\_fl} or \texttt{adam\_curv\_psi}.
 
 \paragraph{What it gives and what it does not.} It separates the two second moments by one property. In Adam
 $P_t=\diag(v_t)^{-1/2}$, $v_t\to0$ along a converging run, and no $p_+$ exists: Theorem~\ref{thm:floor} shows that convergence is then lost, not
@@ -293,3 +325,321 @@ squared gradient & $10^{-3}$ & $5\cdot10^{-1}$ & $2\cdot10^{-1}$ & $6\cdot10^{-2
 \end{center}
 {\small Table 1. $\nF{W-\Ws}^2/\nF\Ws^2$, median of 8 seeds, $n=600$, $D=12$, $b=8$, $\bo=0.9$, start at $0$ with an empty table
 (\texttt{t8\_local.py}, part C). The third row shows the return of the floor after an apparent linear convergence.}
+
+\section{Local rate with exact gradients: the exponent costs nothing}\label{sec:local}
+
+\begin{theorem}[local spectrum]\label{thm:local}\status{p}
+Softmax regression with ridge $\lambda>0$, exact gradients, no bias correction, $p\in[0,1]$, $0\le\bo<1$, $0\le\bt<1$, $\eta>0$:
+\[
+m_t=\bo m_{t-1}+(1-\bo)\nabla F(W_t),\quad V_t=\bt V_{t-1}+(1-\bt)H(W_t),\quad W_{t+1}=W_t-\eta(V_t+\lambda I)^{-p}m_t .
+\]
+Put $\kappa_j=h_j^{1-p}$, let $\rho$ be the largest modulus of the roots of $z^2-(1+\bo-(1-\bo)\eta\kappa_j)z+\bo$, $j\le D$, and
+$r_-=\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=0pt,topsep=2pt]
+\item If $\eta\max_j\kappa_j<\frac{2(1+\bo)}{1-\bo}$, then $\rho<1$ and there is a neighbourhood of $(\Ws,0,H_\ast)$ from which $W_t\to\Ws$,
+$m_t\to0$, $V_t\to H_\ast$, with $\norm{W_t-\Ws}+\norm{m_t}=O(r^t)$ for every $r>\rho$, whatever $\bt$, and
+$\norm{V_t-H_\ast}=O(r^t)$ for every $r>\max(\rho,\bt)$. If the strict inequality is reversed the fixed point is unstable.
+\item $\rho\ge\sqrt{\bo}$, with equality iff $r_-\le\eta\kappa_j\le1/r_-$ for all $j$. An $\eta$ with $\rho=\sqrt{\bo}$ exists iff
+$\kappa^{1-p}\le r_-^{-2}$.
+\end{enumerate}
+\end{theorem}
+\begin{proof}
+Write $A=H_\ast+\lambda I$, $x=W-\Ws$, $U=V-H_\ast$. $H$ is analytic in $W$ and $M\mapsto(M+\lambda I)^{-p}$ is smooth near $H_\ast$, so one update
+maps $(x,m)$ to $(L_0+E_t)(x,m)$, where $L_0$ is the linear map $m_+=\bo m+(1-\bo)Ax$, $x_+=x-\eta A^{-p}m_+$, and
+$\norm{E_t}\le c(\norm{x_t}+\norm{U_t})$: the derivative of the metric is multiplied by $m_+$, which vanishes at the fixed point. $U$
+follows $U_+=\bt U+(1-\bt)O(\norm x)$. The linearization of the whole map is therefore block triangular, with eigenvalues $\bt$ (on the
+symmetric matrices $U$) and those of $L_0$. In an eigenvector of $A$ with eigenvalue $h$, $L_0$ acts on $(x,m)$ as
+$\begin{psmallmatrix}1-(1-\bo)\eta h^{1-p}&-\bo\eta h^{-p}\\(1-\bo)h&\bo\end{psmallmatrix}$, of trace $\tau=1+\bo-(1-\bo)\eta h^{1-p}$ and determinant $\bo$.
+(a) Both roots of $z^2-\tau z+\bo$ are in the open unit disc iff $\abs\tau<1+\bo$, which is the condition of the statement; if
+$\tau<-(1+\bo)$ one root is below $-1$ and the fixed point is unstable. In the stable case the spectral radius of the linearization is
+$\max(\rho,\bt)<1$, so all orbits started close enough converge, and $E_t\to0$; then
+$\norm{(x_t,m_t)}\le\prod_{s<t}\norm{L_0+E_s}_\bullet\norm{(x_0,m_0)}_\bullet$, with a norm for which $\norm{L_0}_\bullet<r$, gives the rate of
+$(x,m)$, and the recursion of $U$ gives the last claim. (b) The product of the two roots is $\bo$, so the larger modulus is at least
+$\sqrt{\bo}$, with equality iff the roots are not real and distinct, i.e.\ $\tau^2\le4\bo$, i.e.\
+$(1-\sqrt{\bo})^2\le(1-\bo)\eta\kappa_j\le(1+\sqrt{\bo})^2$; divide by $1-\bo$. The interval $[r_-,1/r_-]$ contains $\eta\kappa_j$ for all $j$ for some $\eta$
+iff $\max\kappa_j/\min\kappa_j=\kappa^{1-p}\le r_-^{-2}$.
+\end{proof}
+
+\paragraph{What it gives and what it does not.} For $\bo=0.9$: $r_-=0.0263$, stability limit $38$, $r_-^{-2}=1442$. So $p=1$
+($\kappa_j=1$) has the rate $\sqrt{0.9}$ per update for every $\eta\in[r_-,1/r_-]=[0.0264,37.9]$ (rounded inwards), and Adam's $p=\frac12$ has the same rate for a good $\eta$ as
+soon as $\sqrt\kappa\le1442$. On the ten datasets of Section~\ref{sec:blocks} $\sqrt\kappa\le792$ \status{n}. The rate costs $131$ updates for a factor
+$10^{-6}$ on the gap, i.e.\ $131\,b/n$ passes: $2.1$ passes on mushrooms and $1.5$ on phishing, small elsewhere. The theorem is local, has no
+minibatch noise, and does not say how $\eta$ must be reduced because of it. Remark \status{h}: the left end of the plateau gives a default at
+$p=1$, $\eta=r_-\approx0.026$; the $\eta$ selected by the registered tuning for the variant with $p=1$ (note
+\texttt{v2\_design\_adam\_curv.md}) is within a factor $3$ of it on eight of the ten datasets (exceptions: w8a $0.0017$, sensorless
+$0.0049$).
+
+\paragraph{Check} (\texttt{t8\_local.py}, part A) \status{n}. $30$ combinations $(p,\bo,\eta)$: measured and predicted rates agree to $0.0002$ when
+the dominant root is real, and to $0.0135$ when it is complex or double (beats of oscillating modes, transients); $2\,\%$ above the
+limit the iterates diverge at the predicted rates ($1.264$, $1.109$, $1.040$ for $\bo=0.9$, $0.5$, $0$).
+
+\paragraph{Prior art.} The spectrum of heavy ball is classical. Bock and Weiss \cite{bw21} (Theorem~III.2, p.~4) compute the same
+eigenvalues for Adam with $\epsilon$, whose limiting metric is a multiple of the identity; Cohen et al.\ \cite{eos} (p.~3) give the threshold
+$(2+2\bo)/((1-\bo)\eta)$ for the preconditioned Hessian with $V$ frozen; Dereich, Jentzen and Riekert \cite{djr} (Theorem~1.2, p.~4) show that
+Adam with $\epsilon>0$ reaches the rate $(\sqrt\chi-1)/(\sqrt\chi+1)$, $\chi$ the condition number, for tuned parameters. The case of a
+curvature-valued $V$, and the plateau condition $\kappa^{1-p}\le r_-^{-2}$, were not found; they are short consequences.
+
+\section{Block noise in the curvature metric, and the shape rule}\label{sec:blocks}
+
+$A=H(W)+\lambda I$ at a fixed $W$, $M_i=A^{-1/2}C_i(W)A^{-1/2}$, $\tau_i=\Tr M_i$ (the \emph{leverage} of row $i$), $\ell=\max_i\lmax(M_i)$,
+$\deff=\Tr(HA^{-1})$, $N=n/b$. For a block $B$ of $b$ rows, $L_B=\lmax\big(A^{-1/2}(\frac1b\sum_{i\in B}C_i+\lambda I)A^{-1/2}\big)$ is its
+curvature in the metric $A^{-1}$, in which the full loss has curvature $1$ in every direction. $\varphi(\delta)=(1+\delta)\log(1+\delta)-\delta$.
+
+\begin{proposition}[curvature of a block]\label{prop:blocks}\status{p}
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=0pt,topsep=2pt]
+\item $\frac1n\sum_i\tau_i=\deff\le D$, $\ell\le n$, and $L_B\le n/b$ for every block of $b$ distinct rows; and the block that contains a row attaining $\ell$ has $L_B\ge\ell/b$.
+\item If $b$ divides $n$: over the blocks of any partition into blocks of $b$ rows the mean of $L_B$ is at least $\max\{1,\deff/(b(K-1))\}$.
+\item For $B$ uniform among the sets of $b$ distinct rows, $\Prb(L_B\ge1+\delta)\le D\exp\big(-\frac{b\,\varphi(\delta)}{\ell+1}\big)$ for all
+$\delta>0$; so with probability at least $1-\alpha$, $L_B\le1+\sqrt{2t}+\frac{2t}3$, $t=\frac{\ell+1}b\log\frac D\alpha$. With $\alpha b/n$ in place of
+$\alpha$ the bound holds for all the complete blocks of a random permutation together ($A$ and the blocks independent).
+\item If the block is made of $b$ independent rows of law $q$ with $q_i\ge\frac12\big(\frac1n+\frac{\tau_i}{n\deff}\big)$ and weights $1/(nq_i)$, (c) holds with
+$2\deff+1$ in place of $\ell+1$.
+\end{enumerate}
+\end{proposition}
+\begin{proof}
+(a) $\frac1n\sum_iM_i=A^{-1/2}HA^{-1/2}=I-\lambda A^{-1}\preceq I$: take the trace; $M_i\preceq nI$; and
+$\frac1b\sum_BM_i+\lambda A^{-1}\preceq\frac nb(I-\lambda A^{-1})+\lambda A^{-1}\preceq\frac nbI$; and $L_B\ge\lmax(M_i)/b$ for $i\in B$. (b) The mean of the block matrices is $I$ and $\lmax$ is convex. Also
+$L_B\ge\lmax(\frac1b\sum_BM_i)$, which is at least the trace divided by the rank, at most $b(K-1)$, and the mean of these traces is
+$\deff$. (c) The matrices $X_i=M_i+\lambda A^{-1}$ are positive semidefinite, $\lmax(X_i)\le\ell+1$ and their mean is $I$. The matrix Chernoff bound for sampling
+without replacement (Tropp \cite{tr11}, Theorem~2.2, p.~4) gives the first claim. $\varphi(\delta)\ge\frac{\delta^2}{2+2\delta/3}$, and
+$\delta^2=t(2+\frac{2\delta}3)$ is solved by $\delta=\frac t3+\sqrt{\frac{t^2}9+2t}\le\sqrt{2t}+\frac{2t}3$. Each block of a random permutation is a uniform set.
+(d) $\lmax(M_i)/(nq_i)\le\tau_i/(nq_i)\le2\deff$; use the version for independent terms (Tropp \cite{tr12}, Theorem~1.1, p.~3).
+\end{proof}
+
+\begin{corollary}[no shape rule from $L_B$]\label{cor:shape}\status{p}
+Let $F$ be a quadratic $\frac1N\sum_kf_k$ over $N=n/b$ \emph{fixed} blocks with ridge, and $P=A^{-1}$ its exact inverse Hessian. SAGA over the $N$
+blocks (independent uniform indices, full block gradients in the table) in the metric $P$ with step $1/(4N)$ contracts its Lyapunov
+function in expectation by $1-\frac3{16N}$ per update, hence by a factor of at most $e^{-3/16}$ per pass, whatever the data, $D$ and $\ell$.
+(With the actual $R^2=\max_kL_{B_k}$ in place of $N$ the same proposition gives a factor between $e^{-1/3}$ and $e^{-3/16}$, up to $O(1/N)$: a small $L_B$ gains little.)
+\end{corollary}
+\begin{proof}
+Proposition~5.9 of Bach's book in the metric $P$, as quoted and transported in note T4 (proposition on the raw metric, part~(c)): with
+$R^2\ge\max_kL_{B_k}$ and step $1/(4R^2)$ the factor is $1-\min\{\frac1{3N},\frac{3\mu_P}{16R^2}\}$, here with $\mu_P=1$ and, by (a), $R^2=N$. (The proof rests on that proposition, quoted and not reproved; on $20$ random quadratics the exact expected
+contraction was computed and satisfies the bound, \texttt{t8\_verify\_static.py}, part 3.)
+\end{proof}
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrrrrrrrr@{}}
+\toprule
+ & $n$ & $D$ & $n/b$ & $\sqrt\kappa$ & $\deff$ & $\ell/n$ & \multicolumn{2}{c}{$L_B$: median, max} & feed & $c_-$\\
+\midrule
+codrna & 59535 & 8 & 465 & 53.3 & 7.9 & 0.004 & 1.8 & 3.3 & .02+.02 & 0.82\\
+phishing & 11055 & 68 & 86 & 171 & 38.8 & 0.17 & 5.0 & 21.6 & .09+.09 & 0.60\\
+w8a & 49749 & 300 & 389 & 584 & 252 & 0.97 & 55.3 & 375 & .05+.05 & 0.13\\
+protein & 17766 & 712 & 139 & 335 & 692 & 0.34 & 13.2 & 47.5 & .32+.64 & 0.61\\
+connect4 & 67557 & 252 & 528 & 792 & 166 & 0.09 & 8.4 & 59.5 & .03+.06 & 0.49\\
+ijcnn1 & 49990 & 22 & 391 & 6.9 & 22.0 & 0.01 & 3.0 & 5.8 & .02+.02 & 0.78\\
+mushrooms & 8124 & 112 & 63 & 11.6 & 54.8 & 0.80 & 6.7 & 51.2 & .13+.13 & 0.58\\
+seismic & 78823 & 100 & 616 & 334 & 97.4 & 0.15 & 9.1 & 91.6 & .01+.03 & 0.27\\
+shuttle & 43500 & 54 & 340 & 131 & 34.9 & 0.97 & 2.0 & 331 & .02+.05 & 0.10\\
+sensorless & 58509 & 480 & 457 & 236 & 268 & 1.00 & 22.7 & 457 & .07+.13 & 0.02\\
+\bottomrule
+\end{tabular}\\[3pt]
+\begin{minipage}{\linewidth}{\small Table 2. At the minimizer of the ten problems ($\lambda=1/n$, $b=128$, development data; \texttt{t8\_blocks.py}, recomputed by \texttt{t8\_verify\_data.py}) \status{n}. $L_B$: on \emph{all} the complete blocks of one
+permutation (the first version looked at $60$ blocks and missed the largest value on shuttle, seismic and connect4). Feed: price in passes of $\max(1024,8D)$ curvature rows, gradients plus at most two pairs per row for the matrix. $c_-$:
+smallest eigenvalue of $V+\lambda I$ relative to $A$ after six feeds (Section~\ref{sec:sampled}; smallest of $5$ draws, $3$ for $D>300$).}\end{minipage}
+\end{center}
+
+\paragraph{The shape rule.} The rule in use (full matrix iff $(K-1)d\le512=4b$) was justified by ``$L_B\approx1+D/b$ must stay bounded''. Three facts about this \emph{derivation} (not about the usefulness of the rule).
+(i) \status{p} An upper bound of $L_B$ through $D$ alone does not exist: it needs balanced leverages, and $\ell$ can be close to $n$ for
+every $D$. Shuttle has $D=54$ and $L_B$ up to $331$;
+protein has $D=712$ and at most $47.5$ (one permutation). (ii) \status{p} Even the worst $L_B$ costs little in the certificate per pass (Corollary~\ref{cor:shape}):
+this is a statement about a worst-case bound for fixed blocks and independent indices. It does not say that $L_B$ is harmless in practice, and the
+next paragraph shows that $L_B$ orders the measured costs.
+(iii) \status{d} What does grow with $D$ is the price of a feed of $8D$ rows: $8D/n$ gradient passes and at most $16D/n$ matrix passes, $0.32+0.64$ passes on
+protein against at most $0.26$ in all on each of the nine others. So a rule of the form ``full matrix iff $D/n$ is below a constant'' is what the
+argument supports, not a comparison of $D$ with $b$; the two agree on the ten datasets, where only protein is excluded.
+The Chernoff bound is valid and loose: $14$ on codrna, $61$ on phishing, but $1028$ on w8a, worse than the trivial $n/b=389$.
+
+\paragraph{What orders the datasets.} \status{n} Rank correlations over the ten datasets with the cost to $10^{-6}$ (ten-seed medians, registered procedure,
+development data; gradient passes plus matrix passes, in brackets gradient passes alone): with $\ell/n$, the largest share of a direction carried by
+a single row, $0.94$ $[0.84]$ at $p=1$ and $0.90$ $[0.76]$ at $p=\frac12$; with $\deff$, $0.73$ $[0.76]$ and $0.75$ $[0.78]$; for the submitted method
+\texttt{acc\_ms\_gate} $0.84$ and $0.76$. This is $L_B$ again, not a rival of it: a block that contains the heaviest row has $L_B\ge\ell/b$, the largest $L_B$ of a
+permutation is within a factor $1.8$ of $\ell/b$ on the ten datasets, and its ratio to the worst case $n/b$ has the same ranks as $\ell/n$, hence the same correlations.
+Unnormalized, the largest $L_B$ gives $0.76$, $0.68$ and $0.65$, and $D$ itself $0.76$, $0.77$ and $0.79$ (\texttt{t8\_verify\_data.py}, on the passes plus matrix
+passes). Ten points and several predictors: exploratory; $\ell/n$, $\deff$ and $D$ are not separated. The next computation says why a heavy row must matter.
+
+\paragraph{A direction carried by one block.} \status{d} Let one block carry a direction alone ($L_B=N$), visited cyclically, with correction factor
+$\vartheta=u_t/n$, and let $N\to\infty$ with $a=\eta L_B$ fixed and $\bo=0$. Between two visits the table moves the iterate by $-a$ times the value stored,
+so $x_{k+1}=x_k-ax_k-a\vartheta(x_k-x_{k-1})$, and the Jury conditions on $z^2-(1-a-a\vartheta)z-a\vartheta$ reduce to
+\begin{equation}\label{eq:oneblock}
+\eta L_B<\frac2{1+2\vartheta}:
+\end{equation}
+$\frac23$ for SAGA ($\vartheta=1$), up to $2$ when the visit weight is small. The recursion simulated with $N=200$ gives the same limits within $1\,\%$ for
+$\bo=0$ and up to $11\,\%$ higher for $\bo=0.9$ \status{n}. 
+
+\paragraph{Heavy rows, the visit weight and extra refreshes} (\texttt{t8\_local.py}, part G) \status{n}. The same direction with fresh permutations, the visit weight,
+$\bo=0.9$, curvature $1$ in all and a share $c$ of it in one block of $N$ (the rest follows the iterate exactly), with $c$ and $N$ of four datasets; without
+and with two extra refreshes per pass of the table entry of that block, as the curvature rows and importance rows of the method do:
+\begin{center}\small
+\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & & \multicolumn{3}{c}{no extra refresh} & \multicolumn{3}{c}{two extra refreshes per pass}\\
+$c$, $N$ of & tuned $\eta$, $p=1$ & largest stable $\eta$ & best $\eta$ & rate & largest stable $\eta$ & best $\eta$ & rate\\
+\midrule
+mushrooms & 0.078 & 0.028 & 0.013 & $-0.90$ & 0.126 & 0.020 & $-2.0$\\
+w8a & 0.0017 & 0.0032 & 0.0016 & $-0.66$ & 0.011 & 0.0045 & $-2.8$\\
+shuttle & 0.028 & 0.0035 & 0.0020 & $-0.66$ & 0.013 & 0.0050 & $-2.7$\\
+sensorless & 0.0049 & 0.0025 & 0.0014 & $-0.65$ & 0.0089 & 0.0045 & $-2.8$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Rate: mean logarithmic growth of the state per pass at the best $\eta$ ($48$ chains). Three readings. The largest stable $\eta$ is below the
+$r_-=0.026$ of the noiseless plateau on three of the four: there the heavy row, not the conditioning, sets the learning rate. The tuned $\eta$ of the
+method is above the first limit on three datasets (not w8a), and below the second on three (not shuttle, $0.028$ against $0.013$; with four
+extra refreshes the limit there is $0.028$): this is compatible with the reading that the extra refreshes make it stable, and does not prove it
+\status{h}. And two refreshes per pass multiply the attainable rate per pass by $2.2$ to $4.4$. The heavy rows are few \status{p}: as
+$\frac1n\sum_i\lmax(M_i)\le\deff$, the share of the rows with $\eta\lmax(M_i)/b\ge c_0$ is at most $\eta\deff/(c_0b)$. Counted at $\Ws$ with
+$\eta=r_-$ and $c_0=0.67$ (the SAGA limit in \eqref{eq:oneblock}) \status{n}: no row on codrna, phishing and ijcnn1, $3$ on mushrooms, $9$ on protein, $21$ on seismic, $37$ on
+shuttle, $60$ on connect4, $233$ ($0.4\,\%$) on sensorless and $791$ ($1.6\,\%$) on w8a. Refreshing all of them four times per pass
+costs at most $6.4\,\%$ of a pass. Not tested in a method.
+
+\section{The exponent}\label{sec:expo}
+
+For a metric $P\succ0$ and matrices $C_{(1)},\dots,C_{(q)}\succeq0$ (the curvatures of the rows, or of the blocks with the ridge) put
+$k(P)=\max_k\lmax(P^{1/2}C_{(k)}P^{1/2})/\lmin(P^{1/2}AP^{1/2})$: the ratio $R^2/\mu$ that enters every certificate of variance-reduced
+methods in the metric $P$.
+
+\begin{proposition}[no trade-off with the exact metric]\label{prop:expo}\status{p}
+(a) $p\mapsto k(A^{-p})$ is nonincreasing on $[0,1]$. (b) If $c_-A\preceq V+\lambda I\preceq c_+A$ with $0<c_-\le c_+$, then for $p\in[0,1]$
+\[
+k\big((V+\lambda I)^{-p}\big)\le\Big(\frac{c_+}{c_-}\Big)^p\,k(A^{-p}).
+\]
+\end{proposition}
+\begin{proof}
+(a) Let $\mu=\lmin(A)$ and $B=A/\mu\succeq I$. For $p\le1$, $\lmin(A^{1-p})=\mu^{1-p}$, so
+$k(A^{-p})=\mu^{p-1}\max_k\lmax(C_{(k)}^{1/2}A^{-p}C_{(k)}^{1/2})=\mu^{-1}\max_k\lmax(C_{(k)}^{1/2}B^{-p}C_{(k)}^{1/2})$, and $B^{-p}$ decreases with $p$ in the
+order of symmetric matrices. (b) By the L\"owner--Heinz inequality ($0\le p\le1$) $c_-^pA^p\preceq(V+\lambda I)^p\preceq c_+^pA^p$, so $P=(V+\lambda I)^{-p}$ satisfies
+$c_+^{-p}A^{-p}\preceq P\preceq c_-^{-p}A^{-p}$; the numerator $\lmax(C^{1/2}PC^{1/2})$ is at most $c_-^{-p}$ times, and the denominator
+$\lmin(A^{1/2}PA^{1/2})$ at least $c_+^{-p}$ times, its value at $A^{-p}$.
+\end{proof}
+
+\paragraph{What it gives.} The note \texttt{v2\_design\_adam\_curv.md} (Section~7b) reads its table as ``lowering the exponent trades conditioning for a smaller
+penalty of uniform sampling''. The two factors do move in opposite directions, because the penalty is divided there by
+the largest eigenvalue in the metric; but their \emph{product}, which is what the certificates contain, never prefers $p<1$: with $R(p)$
+that note's normalized row curvature, $R(p)\kappa^{1-p}$ is $k(A^{-p})$ for the rows, so $(1+R(p)/b)\,\kappa^{1-p}$ is nonincreasing by~(a). With the exact
+curvature Adam's exponent has no advantage in any certificate of the form $k(P)$. This is a statement about worst-case bounds, not about run times. By (b) an advantage in these
+bounds can only come from the error of $V$, and the bound
+$(c_+/c_-)^pk(A^{-p})$ weighs that error more heavily at $p=1$. For the full gradient ($k(A^{-p})=\kappa^{1-p}$) the bound prefers $p=1$ iff
+$c_+/c_-\le\kappa$.
+
+\paragraph{Confrontation with the measured passes} \status{n}. $T(\frac12)/T(1)$, ratio of the ten-seed medians, is $0.47$ on sensorless, $0.54$ on w8a, between $0.91$ and
+$1.24$ on seven datasets and $3.7$ on protein. Its rank correlation with the certificate's ratio $k(A^{-1/2})/k(A^{-1})$ is $-0.54$, and with the ratio
+of passes in a quadratic model $-0.54$ (exact metric), $-0.43$ (sampled $V$): \textbf{the wrong sign; the certificates do not predict the exponent}.
+With the accuracy $c_-$ of the sampled $V$ (last column of Table~2) it is $+0.78$ (the same for gradient passes alone): $p=\frac12$ wins on w8a, sensorless, shuttle and seismic,
+the four datasets with $c_-<0.3$, and on one other, ijcnn1 ($0.92$). This is what (b) suggests, on ten points and after several predictors: a
+hypothesis \status{h}. The correlation does not single out the accuracy of $V$: $\ell$ gives $-0.78$ and $\psi$ gives $-0.84$ (permutation $p$-values $0.011$, $0.011$, $0.004$, uncorrected
+for the number of predictors tried; \texttt{t8\_verify\_data.py}), and sensorless, shuttle and w8a are extreme in all three. The rule $p=1-\psi/2$ of the note cited above is not a consequence of anything proved here; it was fitted on these ten
+datasets ($-0.84$ with $\psi$) and its authors report that it failed on mnist.
+
+@@ORACLE@@
+
+\paragraph{Prior art.} (a) is elementary and was not searched for beyond the PROMISE paper; (b) uses only L\"owner--Heinz (classical, no source reopened).
+Frangella et al.\ \cite{promise} (Definition~13, p.~25, Lemma~14 and Proposition~15, p.~26) bound the analogue of $\ell$ at $p=1$ (``dissimilarity'') by
+$\min\{n,1+\kappa_{\max}\}$ and derive the batch size from it; they do not treat other exponents.
+
+\section{Sampled curvature}\label{sec:sampled}
+
+A feed draws $s$ rows independently with law $q$ and forms $V=\frac1s\sum_{k\le s}\frac1{nq_{i_k}}C_{i_k}$. The size of its largest term in the
+metric $A^{-1}$ is $B_q=\max_i\lmax(M_i)/(nq_i)$.
+
+\begin{proposition}[accuracy of one feed]\label{prop:sampled}\status{p}
+$\E V=H$, and for $0<\delta<1$, with $\varphi(-\delta)=(1-\delta)\log(1-\delta)+\delta\le1$,
+\[
+\Prb\big(V+\lambda I\not\succeq(1-\delta)A\big)\le De^{-s\varphi(-\delta)/(B_q+1)},\qquad
+\Prb\big(V+\lambda I\not\preceq(1+\delta)A\big)\le De^{-s\varphi(\delta)/(B_q+1)} .
+\]
+If $q_i\ge\frac12\big(\frac1n+\frac{\tau_i}{n\deff}\big)$ then $B_q\le2\deff$, and
+$s\ge\frac{2\deff+1}{0.108}\log\frac{2D}\alpha$ gives $\frac12A\preceq V+\lambda I\preceq\frac32A$ except with probability at most $\alpha$.
+\end{proposition}
+\begin{proof}
+Unbiasedness is immediate. The terms $\frac1{nq_i}M_i+\lambda A^{-1}$ are positive semidefinite, bounded by $B_q+1$, of mean $I$: apply the two
+Chernoff bounds of \cite{tr12}, Theorem~1.1. For the mixture, $\lmax(M_i)/(nq_i)\le\tau_i/(nq_i)\le2\deff$. For
+$\delta=\frac12$ the exponents are $\varphi(\frac12)=0.1082$ and $\varphi(-\frac12)=0.1534$; the smaller one with the union bound gives the
+last claim.
+\end{proof}
+
+\begin{proposition}[``$8D$ rows are enough'' is false]\label{prop:coupon}\status{p}
+For every $D\ge2$ there is a softmax problem with $K=2$, $d=D$, in which all rows have the same leverage and, for the uniform (hence also the leverage) law, $s$ draws miss at
+least one of $D$ orthogonal directions, on which then $V=0$, with probability at least $E/(1+E)$, $E=D(1-\frac1D)^s$. For $s=8D$, $E\sim e^{-8}D$; the
+probability tends to $1$ as $D\to\infty$ as soon as $s\le(1-\varepsilon)D\log D$, $\varepsilon>0$ fixed.
+\end{proposition}
+\begin{proof}
+Take $n=2D$ rows, each basis vector $e_j$ twice, once with each label. Then $\Ws=0$, and the $C_i$ at $\Ws$ are proportional to $e_je_j^\top$. Let $Z$ be the
+number of indices $j$ never drawn: $\E Z=E$ and $\E Z(Z-1)=D(D-1)(1-\frac2D)^s\le E^2$, so by Cauchy--Schwarz
+$\Prb(Z\ge1)\ge(\E Z)^2/\E Z^2\ge E/(1+E)$.
+\end{proof}
+\emph{The floor of the method does not repair this in general.} The methods raise the diagonal of $\hat V$ to half the exact diagonal; this repairs the example as
+stated, where the missed directions are coordinates. If $D$ is a power of two, replace $e_j$ by the $j$-th row of the $D\times D$ Hadamard matrix (each row twice, both
+labels): the leverages are still equal, and every sampled $V$ has \emph{exactly} the diagonal of $H$, so the floor never acts and the missed directions keep $V=0$ \status{p}.
+Averaging several feeds does lower the probability of a miss.
+
+\paragraph{What it gives for $s=8D$.} Under the half-leverage law the exponent of the lower tail is at most
+$8D/(2\deff+1)\approx4$ when $\deff\approx D$, for every $\delta$: the bound is empty for $D\ge e^4\approx55$, and Proposition~\ref{prop:coupon} says that this is
+not an artefact. Exact probability that a direction is missed (inclusion--exclusion, \texttt{t8\_verify\_static.py}, part 6): $0.020$ for $D=64$ and $0.157$ for $D=512$, against the
+lower bounds $0.0198$ and $0.1456$. The law in use, $q_i=\frac1{2n}+\frac{a_i}{2\sum a}$ with $a_i$ the class curvature (plus its mean) times $\norm{x_i}^2$, is a leverage
+law in the Euclidean metric, not in the metric $A^{-1}$: its largest term $B_q$ is $305$ on mushrooms and $121$ on ijcnn1 (against $2\deff=110$ and $44$),
+but $7.9\cdot10^3$ on seismic, $8.0\cdot10^3$ on sensorless and $6.2\cdot10^4$ on w8a. On w8a this is more than $n$ and more than the $\ell=4.8\cdot10^4$ of \emph{uniform}
+sampling, which has the better guarantee on that dataset only \status{n}.
+
+\paragraph{Measured accuracy} (\texttt{t8\_blocks.py}; $5$ draws, $3$ for $D>300$; edge form) \status{n}. Smallest and largest eigenvalue of $V+\lambda I$
+relative to $A$, one feed of $8D$ rows: within $[0.18,4.04]$ on codrna, phishing, protein, connect4, ijcnn1 and mushrooms; $[0.060,8.5]$ on seismic,
+$[0.013,4.0]$ on sensorless, $[0.0074,4.9]$ on shuttle and $[0.0011,26]$ on w8a. Averaging feeds ($\bt=\frac12$, six feeds of at least
+$1024$ rows, floor on the diagonal) raises the smallest value to $0.13$ on w8a, $0.27$ on seismic and $0.096$ on shuttle, but only to
+$0.021$ on sensorless. The error has no effect on the fixed point (Proposition~\ref{prop:rest}) nor on convergence at small $\eta$
+(Theorem~\ref{thm:global}); it changes the rate: an error $c_-$ multiplies the effective step by up to $c_-^{-p}$ in the missed
+directions, which bounds the usable $\eta$.
+
+\paragraph{The edge form.} \status{p} (proof of \texttt{v2\_cheapcurv.md}, Section~2, checked line by line.) $\diag(p)-pp^\top=\sum_{a<c}p_ap_c(e_a-e_c)(e_a-e_c)^\top$: compare
+entries, using $\sum_cp_c=1$ on the diagonal. For the pairs of one row with weights $u_l\ge0$ and $\theta=\frac12\sum_lu_l>0$, keep pair $l$ independently
+with probability $\pi_l=\min(1,u_l/\theta)$ and weight $u_l/\pi_l=\max(u_l,\theta)$: the expected matrix is exact, every sample is positive semidefinite
+and keeps the gauge subspace, and the expected number of pairs kept is at most $\sum_lu_l/\theta=2$. Two reservations: the budget of two pairs
+holds in expectation, not surely; and a kept light pair receives the weight $\theta$, so the largest term can exceed $B_q$ by a factor that
+is not bounded when $A$ is very different on the two class directions. Proposition~\ref{prop:sampled} is then to be read with that larger term.
+
+\paragraph{Prior art.} Sampling by leverage with $O(\deff\log D)$ rows is standard, and the coupon-collector obstruction too; we claim neither. In PROMISE
+\cite{promise} (pp.~25--26) the batch-size rule is for gradients drawn uniformly, and importance sampling is left to later work.
+
+\section{Consequences for the methods}\label{sec:use}
+
+All \status{h} unless marked; none was tested on the benchmark in this note.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
+\item \emph{How to state the explanation in the report.} ``Adam's step cannot vanish at a constant learning rate because its metric
+$v_t^{-1/2}$ blows up as fast as the gradient vanishes (with $\epsilon=0$: floor of order $\eta$, proved, even without noise, outside a null set of states). With model labels the metric
+stays bounded, the solution is a rest point for every sampling order, and the method converges linearly at a constant $\eta$ (proved for $\eta$ far below the values in use).''
+Not: ``because the curvature is a better metric'': any bounded metric has the property. Not: ``the iterates stay at distance $\eta$'': for
+$\bt=0.999$ they may come much closer for thousands of steps.
+\item \emph{Use the leverage in the metric at hand}, $\tau_i=\Tr(PC_i)$, for the curvature rows and the importance rows: it is what the bounds contain, it is
+computable from $P$ and the table without a gradient (at a cost of order $nd^2$ operations per class pair for a full matrix, not counted here), and the law in use is far from it on w8a, seismic and sensorless. For $p=1$ the
+leverage law with $18.5\,(\deff+\frac12)\log(2D/\alpha)$ rows has a guarantee.
+\item \emph{Heavy rows}: when $\eta\lmax(M_i)/b$ is of order one ($\tau_i$ is an upper bound of $\lmax(M_i)$), one row decides the stability. Refresh every such row at fixed times, two to
+four times per pass, instead of drawing importance rows at random: at most $1.6\,\%$ of the rows on the ten datasets, so at most $6.4\,\%$
+of a pass. This is the first thing to test.
+\item \emph{Default learning rate}: $\eta\approx0.026$ at $p=1$ with $\bo=0.9$, reduced on data with heavy rows.
+\item \emph{Shape}: the argument on the price of a feed supports comparing $D/n$ with a constant; the ten datasets do not separate this from the rule in use.
+@@EXPO@@
+\end{enumerate}
+
+\paragraph{Open.} \status{o} (i) Theorem~\ref{thm:floor}~(b) for the usual start $m_0=v_0=0$, a null set of states; the runs show no exception. (ii) Whether $W_t\to\Ws$ has
+probability zero with a table (Theorem~\ref{thm:table} leaves it possible). (iii) Convergence of the full method with constants of the order of those in use.
+(iv) A stability criterion for several heavy rows. (v) The exponent.
+
+\paragraph{Not checked.} No optimizer was run on the benchmark for this note; measured passes are quoted from \texttt{v2\_design\_adam\_curv.md} (designer's figures) and from the
+evaluator's scoreboard of 24 December, 19:08. The spectra are at $\Ws$ only, with exact $H_\ast$; mnist, realsim, rcv1 and the oracle datasets were not
+examined. \texttt{t8\_blocks.py} takes four to six minutes on eight cores for the ten datasets (the solve on sensorless is slow; one
+dataset can be run alone), more than the one minute asked for a check.
+
+\begin{thebibliography}{99}\small
+\bibitem{bai} Z. Bai, J. Zhao, Z. Zhou, Z.-Q. J. Xu, Y. Zhang. Towards understanding Adam convergence on highly degenerate polynomials. arXiv:2603.09581. Read: p.~1; Appendix~F (rendered pp.~26--27).
+\bibitem{bw21} S. Bock, M. Weiss. Local convergence of adaptive gradient descent optimizers. arXiv:2102.09804. Read: p.~4 (rendered).
+\bibitem{bw22} S. Bock, M. Weiss. Non-convergence and limit cycles in the Adam optimizer. arXiv:2210.02070. Read: pp.~5, 7 (rendered).
+\bibitem{djr} S. Dereich, A. Jentzen, A. Riekert. Sharp higher order convergence rates for the Adam optimizer. arXiv:2504.19426. Read: Theorem~1.2, p.~4 (rendered).
+\bibitem{dgj} S. Dereich, R. Graeber, A. Jentzen. Non-convergence of Adam and other adaptive stochastic gradient descent optimization methods for non-vanishing learning rates. arXiv:2407.08100v2. Read: abstract; Theorem~1.2, p.~4 (rendered).
+\bibitem{eos} J. M. Cohen et al. Adaptive gradient methods at the edge of stability. arXiv:2207.14484. Read: p.~3 (rendered).
+\bibitem{iag} M. G\"urb\"uzbalaban, A. Ozdaglar, P. Parrilo. Convergence rate of incremental aggregated gradient algorithms. arXiv:1506.02081. Read: Theorem~3.3, pp.~8--9 (rendered).
+\bibitem{promise} Z. Frangella, P. Rathore, S. Zhao, M. Udell. PROMISE: preconditioned stochastic optimization methods by incorporating scalable curvature estimates. arXiv:2309.02014. Read: pp.~12--14, 22, 25--27 (pp.~25--26 rendered).
+\bibitem{toint} Ph. L. Toint. Divergence of the ADAM algorithm with fixed-stepsize: a (very) simple example. arXiv:2308.00720. Read: p.~1.
+\bibitem{tr11} J. A. Tropp. Improved analysis of the subsampled randomized Hadamard transform. arXiv:1011.1595. Read: Theorem~2.2, p.~4 (rendered).
+\bibitem{tr12} J. A. Tropp. User-friendly tail bounds for sums of random matrices. arXiv:1004.4389. Read: Theorem~1.1, p.~3 (rendered).
+\end{thebibliography}
+\end{document}

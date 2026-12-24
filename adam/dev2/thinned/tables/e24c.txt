@@ -1,0 +1,31 @@
+sensorless hv1                    1e-6  11.89 @0.74     1e-9  18.48 @0.74     share 0.68
+sensorless hv10                   1e-6  12.76 @0.522    1e-9  22.24 @0.522    share 0.68
+sensorless hv3                    1e-6  12.76 @0.522    1e-9  20.02 @0.522    share 0.68
+w8a        hv1                    1e-6  13.00 @0.154    1e-9    -             share 0.24
+w8a        hv10                   1e-6  10.24 @0.154    1e-9  18.42 @0.154    share 0.24
+w8a        hv3                    1e-6  10.24 @0.154    1e-9  19.34 @0.154    share 0.24
+sensorless hv1            lr 0.37    reach 3/4 median    14.90 max 1000000000.00
+sensorless hv1            lr 0.522   reach 4/4 median    13.32 max    15.86
+sensorless hv1            lr 0.74    reach 4/4 median    11.89 max    13.95
+sensorless hv1            lr 1.48    reach 4/4 median    19.60 max    22.26
+sensorless hv10           lr 0.37    reach 4/4 median    14.60 max    21.64
+sensorless hv10           lr 0.522   reach 4/4 median    12.76 max    15.86
+sensorless hv10           lr 0.74    reach 4/4 median    19.39 max    23.88
+sensorless hv10           lr 1.48    reach 1/4 median 1000000000.00 max 1000000000.00
+sensorless hv3            lr 0.37    reach 4/4 median    14.90 max    24.47
+sensorless hv3            lr 0.522   reach 4/4 median    12.76 max    15.86
+sensorless hv3            lr 0.74    reach 3/4 median    15.47 max 1000000000.00
+sensorless hv3            lr 1.48    reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        hv1            lr 0.109   reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        hv1            lr 0.154   reach 4/4 median    13.00 max    14.76
+w8a        hv1            lr 0.218   reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        hv1            lr 0.436   reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        hv10           lr 0.109   reach 4/4 median    11.48 max    17.34
+w8a        hv10           lr 0.154   reach 4/4 median    10.24 max    10.50
+w8a        hv10           lr 0.218   reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        hv10           lr 0.436   reach 0/4 median 1000000000.00 max 1000000000.00
+w8a        hv3            lr 0.109   reach 4/4 median    11.48 max    17.34
+w8a        hv3            lr 0.154   reach 4/4 median    10.24 max    10.50
+w8a        hv3            lr 0.218   reach 0/4 median 1000000000.00 max 1000000000.00
+w8a        hv3            lr 0.436   reach 1/4 median 1000000000.00 max 1000000000.00
+seconds of all the runs 2986

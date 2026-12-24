@@ -1,0 +1,29 @@
+codrna     cost4                  1e-6   2.36 @0.184    1e-9   3.42 @0.184    share 0.69
+codrna     r0-2                   1e-6   2.35 @0.184    1e-9   3.63 @0.26   * share 0.69
+codrna     tab                    1e-6   2.57 @0.26   * 1e-9   3.94 @0.26   * share 0.68
+codrna     tab-cost4              1e-6   2.57 @0.26   * 1e-9   3.94 @0.26   * share 0.68
+codrna     tab-first16            1e-6   2.56 @0.26   * 1e-9   3.91 @0.26   * share 0.68
+codrna     tab-r0-2               1e-6   2.37 @0.26   * 1e-9   3.93 @0.26   * share 0.68
+codrna     th_log                 1e-6   2.36 @0.184    1e-9   3.42 @0.184    share 0.69
+mushrooms  cost4                  1e-6   7.41 @1.74   * 1e-9  10.60 @0.872    share 0.52
+mushrooms  r0-2                   1e-6   7.55 @1.74   * 1e-9  11.23 @0.872    share 0.49
+mushrooms  tab                    1e-6   7.26 @0.617    1e-9  10.40 @0.872    share 0.61
+mushrooms  tab-cost4              1e-6   7.26 @0.617    1e-9  10.40 @0.872    share 0.61
+mushrooms  tab-first16            1e-6   7.42 @1.23     1e-9  10.45 @1.23     share 0.62
+mushrooms  tab-r0-2               1e-6   7.08 @0.872    1e-9  10.09 @0.617    share 0.62
+mushrooms  th_log                 1e-6   7.41 @1.74   * 1e-9  10.60 @0.872    share 0.52
+phishing   cost4                  1e-6   5.65 @0.0917   1e-9   8.62 @0.0917   share 0.59
+phishing   r0-2                   1e-6   5.57 @0.0917   1e-9   8.22 @0.0648   share 0.59
+phishing   tab                    1e-6   5.89 @0.13     1e-9   8.67 @0.183  * share 0.62
+phishing   tab-cost4              1e-6   5.89 @0.13     1e-9   8.67 @0.183  * share 0.62
+phishing   tab-first16            1e-6   5.50 @0.183  * 1e-9   8.67 @0.183  * share 0.62
+phishing   tab-r0-2               1e-6   5.38 @0.183  * 1e-9   8.77 @0.183  * share 0.62
+phishing   th_log                 1e-6   5.65 @0.0917   1e-9   8.62 @0.0917   share 0.59
+shuttle    cost4                  1e-6   5.40 @1.23     1e-9   7.82 @1.23     share 0.54
+shuttle    r0-2                   1e-6   5.36 @0.872    1e-9   8.01 @0.872    share 0.54
+shuttle    tab                    1e-6   6.10 @1.74     1e-9   8.94 @1.23     share 0.55
+shuttle    tab-cost4              1e-6   6.10 @1.74     1e-9   8.94 @1.23     share 0.55
+shuttle    tab-first16            1e-6   6.55 @1.23     1e-9   9.53 @0.872    share 0.55
+shuttle    tab-r0-2               1e-6   5.94 @2.47   * 1e-9   8.73 @1.23     share 0.55
+shuttle    th_log                 1e-6   5.40 @1.23     1e-9   7.82 @1.23     share 0.54
+seconds of all the runs 401

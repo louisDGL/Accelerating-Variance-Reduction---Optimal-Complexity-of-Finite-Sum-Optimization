@@ -1,0 +1,17 @@
+mushrooms  r0-8-4                 1e-6   8.30 @1.75   * 1e-9  12.14 @0.617    share 0.54
+mushrooms  r1024-2-2              1e-6   8.72 @0.872    1e-9  12.17 @0.872    share 0.52
+mushrooms  r256-2-4               1e-6   7.12 @0.617    1e-9  10.27 @0.617    share 0.50
+mushrooms  r512-1-4               1e-6   7.37 @0.872    1e-9  10.70 @1.23     share 0.52
+mushrooms  r512-2-2               1e-6   7.63 @0.617    1e-9  11.13 @0.617    share 0.51
+mushrooms  r512-2-4               1e-6   7.37 @0.872    1e-9  10.70 @1.23     share 0.52
+mushrooms  r512-2-4-clip          1e-6   7.47 @1.75   * 1e-9  11.00 @1.75   * share 0.51
+mushrooms  r512-2-4-q.9           1e-6   7.42 @1.75   * 1e-9  10.72 @0.617    share 0.51
+phishing   r0-8-4                 1e-6   5.65 @0.0917   1e-9   8.62 @0.0917   share 0.57
+phishing   r1024-2-2              1e-6   6.52 @0.0917   1e-9   9.10 @0.0917   share 0.58
+phishing   r256-2-4               1e-6   5.27 @0.0917   1e-9   8.09 @0.0917   share 0.57
+phishing   r512-1-4               1e-6   5.60 @0.0917   1e-9   8.37 @0.0648 * share 0.57
+phishing   r512-2-2               1e-6   5.53 @0.0917   1e-9   8.22 @0.0917   share 0.57
+phishing   r512-2-4               1e-6   5.60 @0.0917   1e-9   8.37 @0.0648 * share 0.57
+phishing   r512-2-4-clip          1e-6   5.60 @0.0917   1e-9   8.37 @0.0648 * share 0.57
+phishing   r512-2-4-q.9           1e-6   5.46 @0.13     1e-9   8.25 @0.0917   share 0.57
+seconds of all the runs 150

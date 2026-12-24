@@ -476,11 +476,11 @@ lowered by the dual coordinate methods). Every figure is a development result (A
 
 | method | label | verdict | count | what a referee would attack |
 |---|---|---|---|---|
-| `acc_ms_gate` | strict by the letter (3.2) | **pass**, qualified | 10 | The first moment is reset at 10 to 61 % of the updates in the selected configurations (median age 1 or 2 updates on 6 of 10 matrix datasets, 3 to 13 on the others); the docstring says "every 5 to 25 updates". At the lr of `ms_adam_one_v2` the gate is level or worse on 7 of 10 datasets; what it buys is a much wider range of lr. |
+| `acc_ms_gate` | strict by the letter (3.2) | **pass**, qualified | 10 | The first moment is reset at 10 to 61 % of the updates in the selected configurations (median age 1 or 2 updates on 6 of 10 matrix datasets, 3 to 13 on the others); the docstring says "every 5 to 25 updates". At the lr of `ms_adam_one_v2` the gate is worse on 7 of 10 datasets, level on 1, better on 2; what it buys is a much wider range of lr. |
 | `mf_merge4` | strict | **pass** | 10 | The shuttle gain over `ms_adam_one_v2` (4.936 against 5.994) is below the resolution of a median; the gain in regularity is real (no failure at 1.5 times the selected lr on six datasets). |
 | `mf_merge5` | broad | **pass** | 10 | No first moment in the matrix shapes. The most regular of the nine on mushrooms and shuttle. |
 | `pol_mf3_fl` | broad | **pass** | 10 | The floor removes the freezing of finding 13: every reporting run ends below 1e-6, the count at 1e-9 is 10. The step needs its cooldown, so q is a real hyperparameter. |
-| `zm_m3_xg` | strict | **pass** | 10 | At equal lr (same selected value in both cells) the gain over `mf_merge3` is one checkpoint on connect4 and two on sensorless, and shuttle is worse by one. |
+| `zm_m3_xg` | strict | **pass** | 10 | At equal lr (same selected value in both cells) the gain over `mf_merge3` is 0.27 on connect4 and 1.75 on sensorless, and shuttle is worse by 1.04: the size of the noise (3.3). |
 | `ac_half` | strict, exponent 1/2 | **pass**, one cell void | 10, **9 in substance** | mnist is counted for 0.0008 pass (14.00053 against 14.00133): both reach at the checkpoint of 14 passes; a tie. |
 | `msi_half_v2` | strict, exponent 1/2 | **doubt** | 9 of 12 run | connect4 (5.816 against 7.085) does not survive a change of lr of 1 %: medians 9.92, 5.82, 8.54, 28.3 at four values within 1 % (target lost at three). mushrooms 7 of 10, w8a 9 of 10, four datasets with the default rule. |
 | `am_fisher4` | strict, exponent 1 on dense data | **pass** | 8 of 12 run | Two hyperparameters whose selected values cover four orders of magnitude (rho from 1.1e-4 to 1.28), three cells at an edge; sensorless: nine seeds of ten leave 1e-6 after the hit. |
@@ -498,4 +498,287 @@ the whole scoreboard:
 16. **Wins and losses by a rounding of the checkpoint** (3.6; read in the scoreboard): `ac_half`, `msi_half_noimp` and
     `sf_visit_auto` are counted on mnist for 0.001 pass or less.
 
+**Recommendation**: `mf_merge4` as the strict candidate, `acc_ms_gate` second; what would break first is in 3.7.
+
 **Failed or missing**: see 3.8.
+
+### 3.1 Recounts, determinism, plain Adam, reproduction (R1, R2, R4, R5)
+
+- **Plain Adam** (`adam_switch.py`, mushrooms, seed 10, lr 1e-3, 3 passes). With the options of plain Adam the engines
+  give the iterates of `adam.py`: within 2.8e-17 for `_acc_ms_gate`, `_mf_engine4`, `_mf_engine6`, `_pol_mf3`,
+  `_zm_m3x`, `_ac_curv2`; to the last bit for the diagonal (`run_tas`) branches, `_am_fis4` and `_msi_two`. The
+  recorded gaps are identical in every case. `ms_adam_one_v3` runs the engine `_ms_one_v2.py` unchanged, checked in
+  incarnation 2.
+- **Recount** (`recount.py --twice`, selected configuration, seed 10, to a gap of 1e-9; one run per line, done twice).
+  Eighteen runs, two datasets per method: my tally of rows loaded and of matrix rows equals the counters of the
+  harness exactly; no direct read of the data, no write to a counter, no back-projection on rows not loaded; the two
+  executions are identical. Figures as passes + matrix passes at the stop:
+
+| method | run 1 | run 2 |
+|---|---|---|
+| `acc_ms_gate` | shuttle 8.001885 + 0.589011 | connect4 6.500822 + 0.955001 |
+| `mf_merge4` | sensorless 18.000684 + 3.149293 | mushrooms 9.004431 + 2.171837 |
+| `mf_merge5` | shuttle 6.017839 + 0.531678 | mushrooms 7.004431 + 1.857336 |
+| `pol_mf3_fl` | protein 14.003546 + 4.008499 | sensorless 11.001025 + 2.132698 |
+| `zm_m3_xg` | sensorless 20.047634 + 3.466151 | mushrooms 8.015387 + 1.964796 |
+| `ac_half` | shuttle 19.002437 + 1.191908 | rcv1 10.005434 + 0 |
+| `msi_half_v2` | sensorless 22.000530 + 3.696098 | rcv1 10 + 0 |
+| `am_fisher4` | shuttle 7.500920 + 0.084276 | rcv1 10 + 0 |
+| `ms_adam_one_v3` | mushrooms 48.015140 + 8.985598 | sensorless 29.000769 + 4.624468 |
+
+- **Reproduction.** Submitted and installed files have the same hashes. Where the author has cells of their own, they
+  equal the evaluator's seed by seed for `mf_merge5` (10 datasets), `ac_half` (8), `msi_half_v2` (5), `zm_m3_xg` (5 of
+  6; w8a 17.04 against 16.5, eight seeds equal), `am_fisher4` (6 of 7; shuttle 5.562 against 5.563, two seeds equal).
+  `acc_ms_gate`, `mf_merge4`, `pol_mf3_fl` and `ms_adam_one_v3` have no author cell to compare: for them R5 rests on
+  the seed 10 recount, which gives the evaluator's end state.
+- **Hyperparameters.** One tuned (lr), except `pol_mf3_fl` (lr, q) and `am_fisher4` (rho, lr). Everything else is a
+  constant fitted on the thirteen datasets that are then scored: the exponent rule 1 - psi/2, the size threshold 512 or
+  4b, the curvature rows (max(1024, 8 D), or 8 per dimension), the feed at most every half pass, the importance share
+  psi/2, the floor, the burn-in 32, the clip. The docstrings say so. This is allowed for development and is the reason
+  to weigh the fresh datasets more than any count here.
+
+### 3.2 `acc_ms_gate`: what the gate is, how often it fires, what it buys
+
+**The rule.** The step is taken at a look-ahead point and the first moment is set to zero when the inner product of the
+new gradient estimate with the last step is negative.
+
+**Is the first moment still a moment? By the letter yes, in effect the gate is a step-length law** (proved, from the
+code of `AccelLaw`). After the first reset the bias correction is dropped. Let k be the number of updates since the
+last reset and s_k = 1 - 0.9^k. Then m_k = s_k * mbar_k, with mbar_k the bias-corrected moment restarted at the
+reset. So the step lr * m_k is that of a strict Adam recurrence with beta1_t = 1 - 0.1/s_k (0 at k = 1, tending to
+0.9) and step size eta_t = lr * s_k (0.1 lr at k = 1, tending to lr). The strict label holds. A paper must say
+"restarted", and must say that a restart divides the step by ten.
+
+**How often** (`gate_law.py`, seeds 10 and 11, selected lr, to 1e-6; two runs, not medians). "Shortening" is the mean
+of s_k over the updates.
+
+| dataset | resets per update | median age | shortening |
+|---|---|---|---|
+| mushrooms | 0.17, 0.10 | 6, 13 | 0.54, 0.66 |
+| sensorless | 0.13, 0.14 | 7 to 9 | 0.59, 0.56 |
+| w8a | 0.22, 0.19 | 4 to 6 | 0.42, 0.48 |
+| protein | 0.31, 0.31 | 3 | 0.31, 0.32 |
+| phishing | 0.40, 0.33 | 2, 2 | 0.23, 0.26 |
+| shuttle | 0.40, 0.39 | 2, 2 | 0.25, 0.26 |
+| codrna | 0.39, 0.42 | 2, 2 | 0.25, 0.24 |
+| connect4 | 0.42, 0.39 | 2 | 0.27, 0.31 |
+| ijcnn1 | 0.51, 0.49 | 1, 2 | 0.18, 0.18 |
+| seismic | 0.61, 0.61 | 1 | 0.15 |
+
+The docstring sentence "every 5 to 25 updates" is wrong at the selected configurations of at least six datasets. On
+seismic and ijcnn1 the method has almost no memory of past gradients and runs at a sixth of its nominal lr. A second
+slip, harmless: the docstring says the look-ahead point equals W right after a restart; in the code the next update
+already uses the look-ahead of the step just taken.
+
+**Equal lr** (`equal_lr.py`, seeds 10 to 19, ten-seed medians of passes + matrix passes to 1e-6; use of the reporting
+seeds allowed for this check only). First pair: the lr selected for `ms_adam_one_v2`; last pair: the lr selected for
+the gate (up to rounding, see 3.3). "x (k/10)": k seeds reach.
+
+| dataset | lr of v2: gate / v2 | lr of the gate: gate / v2 |
+|---|---|---|
+| mushrooms | 8.85 / 9.55 | 7.32 / x (1/10) |
+| phishing | 7.07 / 7.37 | 6.19 / x (0/10) |
+| codrna | 2.72 / 2.72 | same lr |
+| shuttle | 6.26 / 4.94 | 5.99 / x (1/10) |
+| ijcnn1 | 3.28 / 2.76 | 2.76 / 3.54 |
+| seismic | 7.39 / 5.32 | 5.06 / x (0/10) |
+| connect4 | 5.01 / 4.18 | 5.25 / 4.98 |
+| protein | 14.28 / 13.23 | 11.34 / x (0/10) |
+| w8a | 20.78 / 15.96 | 17.58 / x (0/10) |
+| sensorless | 16.73 / 14.37 | 15.53 / 33.05 |
+
+At the lr of v2 the gate is better on 2 datasets, level on 1, worse on 7. **The gain does not survive at equal lr; it
+is a gain in the range of admissible lr**: its selected lr is 1.7 to 9.5 times that of v2 on nine datasets of ten,
+values at which v2 mostly fails. That gain is real: at the default rule
+the cells are mushrooms 14.2 against 31.4, shuttle 12.8 against 29.7, protein 13.2 against 26.8, sensorless 17.8
+against 38.4. The default rule of the gate is three times that of v2, a factor adjusted on these datasets. Not
+separated: the look-ahead from the reset.
+
+**The w8a edge.** The cell is 17.04 with 9 seeds of 10; seed 13 ends at 2.8e-2. With the lr rounded to 0.1297 the same
+seed reaches at 45.6 and the cell is 10 of 10. The tuning table has a failure below the selected value (0.0917, one
+seed) and both seeds fail at the next value above (0.154). At lr 0.174: 8 of 10, median 32.1. On seeds 2 to 9 within
+1 % of the selected lr all 32 runs reach, 4 of them above twice the median. The win stands (17 to 20 against 20.68)
+with a small margin: the largest of the four medians is 19.7.
+
+### 3.3 Finding 14: the resolution of a cell
+
+**Rounding the lr.** My first equal-lr runs used values rounded to three or four digits (relative change below 2e-4).
+Ten-seed medians, cell of the evaluator, then the same seeds at the rounded lr:
+
+| method, dataset | cell | lr rounded |
+|---|---|---|
+| `ms_adam_one_v2` shuttle | 5.994 | 4.936 |
+| `ms_adam_one_v2` ijcnn1 | 3.283 | 2.763 |
+| `acc_ms_gate` codrna | 2.205 | 2.720 |
+| `acc_ms_gate` phishing | 6.484 | 6.192 |
+| `acc_ms_gate` seismic | 5.305 | 5.061 |
+| `ms_adam_one_v3` mushrooms | 55.32 (7 of 10) | 8.857 (10 of 10) |
+
+A ranking difference of one checkpoint (0.25 to 1 pass) between two methods is therefore noise unless it repeats on
+many datasets. In particular the shuttle gain of `mf_merge4` over `ms_adam_one_v2` (4.936 against 5.994) is of this size.
+
+**Jitter** (`jitter.py`, seeds 2 to 9, lr multiplied by 0.99, 0.999, 1.001, 1.01: 32 runs pooled; then lr times 1.5:
+8 runs). Selected lr rounded to four digits. Entry: pooled median / 90 % quantile / runs above twice the median,
+failures included; then the median at 1.5
+with the seeds reaching when fewer than 8, x for no median.
+
+| method | mushrooms | shuttle | w8a | sensorless | connect4 |
+|---|---|---|---|---|---|
+| `mf_merge4` | 9.55/12.4/0; 8.85 | 4.94/7.0/1; 6.26 | 16.5/34.8/4; 24.6 | 13.2/16.7/0; 16.1 | 4.18/4.18/0; 4.17 |
+| `acc_ms_gate` | 7.92/27.8/8; 20.1 | 5.99/11.8/3; 7.03 | 17.6/42.3/4; x (4/8) | 15.5/21.2/0; 16.1 | 5.25/5.25/0; 5.24 |
+| `ms_adam_one_v2` | 9.55/14.7/2; 8.85 | 5.46/27.6/9; x (2/8) | 16.5/51.0/7; 66.0 (5/8) | 15.5/25.7/2; 18.8 | 4.18/4.18/0; 4.17 |
+| `zm_m3_xg` | 8.88/12.4/3; 24.9 | 5.46/18.1/6; x (3/8) | 16.5/28.4/3; 27.8 (7/8) | 14.4/17.7/1; 18.9 | 4.18/4.18/0; 4.17 |
+| `ac_half` | 9.96/11.2/0; 9.52 | 5.46/21.3/5; 44.4 (6/8) | 17.6/37.0/6; 37.5 (5/8) | 14.4/25.7/2; 25.1 | 4.17/4.17/0; 4.16 |
+| `msi_half_v2` | 12.0/14.4/1; x (2/8) | 6.74/12.4/3; 12.4 | 15.4/28.4/1; x (0/8) | 15.5/15.5/0; 16.1 | **7.19/40.9/11**; x (4/8) |
+| `ms_adam_one_v3` | **11.8/inf/15**; x (4/8) | 18.6/68.7/8; x (0/8) | 16.5/41.3/4; 36.4 (7/8) | 17.7/25.7/0; x (4/8) | 4.16/4.16/0; 4.16 |
+| `mf_merge5` (broad) | 7.04/8.26/0; 7.65 | 4.43/4.95/0; 4.95 | 13.8/22.9/2; 39.7 | 12.1/14.4/0; 16.0 | 4.19/4.19/0; 4.18 |
+| `pol_mf3_fl` (broad) | 7.03/9.58/0; 7.64 | 4.41/4.94/0; 4.42 | 11.1/17.6/2; 11.7 | 8.63/10.9/3; 9.19 | 4.18/4.18/0; 4.73 |
+
+On phishing every run of every method reaches. Reading:
+
+- `mf_merge4` is the only strict method with 8 seeds of 8 at 1.5 times its selected lr on all six datasets. The
+  relative clip costs nothing visible and removes most failures; at 2.4 times the selected lr on mushrooms one seed of
+  ten still fails.
+- The tuning selects the lr by passes alone and so sits close to the edge: the first tuning value that fails is 1.19
+  times the selected one on at least one dataset for `acc_ms_gate`, `ms_adam_one_v2`, `ms_adam_one_v3`, `ac_half`,
+  `msi_half_v2` and `mf_merge5`; the smallest ratio is 1.41 for `zm_m3_xg` and 1.68 for `mf_merge4`.
+- `msi_half_v2` on connect4: medians 9.92, 5.82, 8.54, 28.3 at 0.99, 0.999, 1.001, 1.01. The target is 7.085; the cell
+  is 5.816. This win is chance, hence the **doubt**.
+- **A correction to finding 11 of the previous incarnation**: the w8a win of `ms_adam_one_v2` and `mf_merge3` (15.42)
+  is not safe either. The four medians are 15.4, 18.1, 35.3, 18.6: one of four loses the target.
+
+### 3.4 `ms_adam_one_v3`: why 55 passes and 7 seeds of 10 on mushrooms
+
+The selected lr, 1.4672, lies inside the zone where runs diverge at random. The tuning table (seeds 0 and 1) reads:
+0.8724 [7.0, fail], 1.2338 [6.5, fail], **1.4672 [6.5, 7.0]**, 2.07 [fail, fail]. Two lucky seeds selected a value whose
+lower neighbours each fail on one seed. Around it (seeds 2 to 9, within 1 %) 10 runs of 32 fail; at 1.4672 instead
+of 1.467206 the ten reporting seeds all reach, with median 8.857. The floor (1 + psi)/2, the one change from v2,
+is not the cause: at equal lr v3, v2 and `mf_merge4` are alike on mushrooms (0.6169: 9.55 for the three). The cause is
+that a grid with two seeds, ranked by passes, has no penalty for being next to a failure. Shuttle is the same story
+(11.24; at 1.7448 the runs range from 4.9 to 79.2). The method is lawful and brings nothing that `mf_merge4` lacks.
+
+**`pol_mf3_fl`: does the tuned cooldown buy the count (finding 13)?** No longer. The step length is lr * q^passes with
+a floor. At the lr selected with the tuned q (ten seeds, `equal_lr.py`): q = 1 reaches on no seed on codrna, seismic,
+w8a and mushrooms, because a step of fixed length cannot settle; q = 0.5 gives codrna 6.34 against 2.205 and seismic
+7.89 against 4.288 at that unchanged lr. When lr is chosen again for q = 0.5 (tuning table, two seeds, passes alone)
+codrna needs 3.0, phishing 8.1, shuttle 5.3, ijcnn1 4.0, protein 8.6, w8a 10.5, seismic 5.0, connect4 4.25: under the
+targets with room. So a cooldown is necessary, its tuned value buys one to three passes, not the count. The floor
+answers the freezing: at 1e-9 the count is still 10, with shuttle 8 of 10, sensorless 9 of 10 and 10 of 10 elsewhere.
+What remains to say in a paper: two tuned hyperparameters, no first moment when K = 2, and a floor gain (0.01) and
+default fitted on ten of these datasets.
+
+### 3.5 Finding 15: small n (numerical, subsets of development datasets)
+
+The smallest dataset of stage A has 8,124 rows. Several fresh datasets have 2,000 to 7,000. I opened no fresh dataset:
+`small_n.py` draws a fixed random subset of a stage A dataset, sets lam = 1/n, tunes lr on ten values a factor 2 apart
+(seeds 0 and 1) and reports the median over seeds 2 to 9 of passes + matrix passes to 1e-6, tuned, then at the default
+rule in parentheses.
+
+| | codrna | w8a | protein | sensorless |
+|---|---|---|---|---|
+| n, d, K | 3089, 8, 2 | 2000, 271, 2 | 2000, 356, 3 | 2310, 48, 11 |
+| `newton_exact` | 11 | 23 | **29** | 505 |
+| `bp_ssn_bns_c20` | **7.31** | **16.7** | 29.7 | 470 |
+| `bp_dcd_lr` | 22 | not reached | not reached | not reached |
+| `acc_ms_gate` | 8.12 (10.95) | 45.4 (131, 7/8) | 81.3 (82.9) | **31.9** (45.4) |
+| `ms_adam_one_v2` | 14.3 (20.2) | 38.2 (0/8) | 65.3 (0/8) | 40.5 (112) |
+| `mf_merge4` | 14.3 (20.2) | 38.2 (0/8) | 65.3 (0/8) | 40.5 (112) |
+| `ac_half` | 31.7 (0/8) | 47.8 (0/8) | not reached | 104 (0/8) |
+| `msi_half_v2` | 15.2 (65.7) | 56.2 (0/8) | not reached | 85.0 (0/8) |
+
+With two or three classes every strict leader loses to a subsampled or exact Newton method; with eleven classes they
+win because K(K-1)/2 = 55 matrix passes per Hessian ruin Newton in this cost (in passes alone Newton needs 10). Matrix
+rows are 30 to 48 % of the cost of the gate, v2 and `mf_merge4` there. The default rule of every one except the gate
+fails on the small w8a and protein subsets.
+
+A fifth subset, mnist with 6,000 rows (d = 655 after removing empty features, K = 10), goes to the diagonal shape of
+the leaders: `acc_ms_gate`, `ms_adam_one_v2`, `mf_merge4` and `ac_half` reach 1e-6 on no seed at any lr tried,
+`msi_half_v2` on one seed of eight. The problem is hard for everyone: `newton_exact` ends the 100 passes at a gap of
+6.2e-3 (20 iterations with backtracking, seed 2), `bp_dcd_lr` does not reach, `bp_ssn_bns_c20` stops at its start point
+without a step (cause not looked for). `mf_merge4` at lr 0.1 oscillates between 9e-3 and 2.0e-2 from pass 66 on (seed
+2, one run). The reference value is certified (gradient norm 1e-16). So on the full mnist 12 passes are enough, on
+a tenth of it 100 are not.
+
+**Which constant breaks first** (`const_sens.py`: one untuned constant changed at a time, both sides retuned over lr
+times 1/2, 1, 2, seeds 2 to 5, best four-seed median; no selection of a variant is meant, and the best of 23 variants
+is optimistic).
+
+| | `mf_merge4`: codrna, w8a, protein, sensorless | `acc_ms_gate`: the same |
+|---|---|---|
+| as submitted | 13.0, 39.0, 67.1, 40.6 | 7.48, 44.5, 81.3, 31.9 |
+| curvature rows 256 or 2 per dimension | 8.68, 39.1, 83.3, 29.2 | 5.15, 39.1, 72.6, 25.3 |
+| feed at most once per pass (half as often) | 10.6, 35.1, 57.0, 33.4 | 7.04, 37.6, 59.6, 28.8 |
+| feed twice as often | 19.3, 57.4, 96.2, 65.9 | 9.75, 54.0, 103, 40.7 |
+| no importance rows | 13.0, 91.3, 48.8, 44.3 | 7.67, 50.1, 60.9, 33.6 |
+| exponent 1/2 everywhere | 134, 49.3, none, 92.7 | 34.4, 46.9, none, 41.4 |
+| exponent 1 everywhere | 13.7, none, 96.6, 42.8 | 7.69, none, 77.6, 32.1 |
+| beta1 = 0 | 11.9, 47.7, 154, 39.3 | 9.52, 47.9, 155, none |
+| clip 0.5 or 2 | 13.0, 40 to 41, 66 to 70, 40 to 41 | 7.3 to 7.5, 42 to 44, 77 to 84, 32 to 33 |
+
+- **The feed schedule is mis-set at small n**: feeding half as often improves all eight cases (by 6 to 27 %), feeding
+  twice as often worsens all eight. It never closes the gap to Newton on w8a and protein.
+- **The exponent rule is needed and is the largest risk**: a fixed exponent 1/2 never reaches on protein and costs a
+  factor 2.3 to 10 on codrna and sensorless with `mf_merge4`; a fixed exponent 1 never reaches on w8a. A new dataset
+  where psi misjudges the case can therefore fail outright, not just slow down.
+- The clip, the burn-in and a floor of 0 move these medians by 16 % at most; the floor at 1 costs 48 % on protein with
+  `mf_merge4`.
+
+### 3.6 Finding 16: ties counted as wins or losses
+
+The board compares medians without a tolerance. On mnist `ac_half` has 14.00053 and the target 14.00133: both reach at
+the checkpoint of 14 passes and the difference is the charge of a few rows. It is a tie, so `ac_half` has 9 in
+substance. `msi_half_noimp` and `sf_visit_auto` (14.0) gain the same void cell; `msi_half` (14.0018) loses it. In the
+other direction codrna 4.5010 against 4.5007 is counted as a loss for several visit-weight methods. On phishing
+`smp_visit_mix`, `sl_adam_ritz`, `av_lam`, `zm_tv_fc`, `sl_adam_nys` win by 0.04 or less. Proposal: call a tie any
+difference below half a checkpoint interval, and count it for nobody.
+
+### 3.7 One page: which strict method would I trust on fresh datasets?
+
+**`mf_merge4`.** Not because of its figures: at 10 of 13 it is level with `ms_adam_one_v2`, `mf_merge3`, `zm_m3_xg` and
+`acc_ms_gate` within the resolution of 3.3. Because it is the least likely to fail: every one of its 48 runs at 1.5
+times the selected lr reaches, the first failing tuning value is at least 1.68 times the selected one, no tuning table
+has a failure below the selected value, and all four w8a medians within 1 % of the lr hold the target (4 of the 32 runs are above
+twice the median, and at 1.5 times the lr w8a is lost at 24.6). A fresh dataset is judged after a
+tuning with two seeds, so distance from the edge matters more than half a pass.
+
+**`acc_ms_gate` second**, and first if the default rule counts or if small datasets dominate: it accepts a much
+larger lr, and it alone among the five strict methods of 3.5 keeps a working default on the small subsets. Against it:
+excursions on mushrooms (8 runs of 32 above twice the median) and w8a, no gain at equal lr, and a longer sentence
+needed to defend the label.
+
+**Not the others.** `ms_adam_one_v3`: superseded. `zm_m3_xg`: gains of the size of the noise and shuttle fails at 1.5.
+`ac_half`: 9 in substance, 6 at 1e-9 and by default, fails on the small protein subset. `msi_half_v2`: doubt.
+If broad labels are allowed, `pol_mf3_fl` has a pooled median and a 90 % quantile as low as any strict method
+(to 0.02) on the six datasets of 3.3, at the price of a second hyperparameter.
+
+**What I expect to break, in order.**
+
+1. *The cost of curvature on small n* (2,000 to 7,000 rows, K = 2 or 3): max(1024, 8 D) rows every half pass. This is
+   a loss of the target to subsampled Newton, not a failure to converge (numerical, 3.5).
+2. *The default rule for lr* on the same datasets: 1.6 to 14 times too small for `mf_merge4` (numerical, 3.5; worst on w8a, 0.057 against a tuned 0.8). A tuning grid centred on it must extend upwards.
+3. *The exponent rule* 1 - psi/2, fitted on ten datasets: if psi is misleading, no lr reaches (numerical for the two
+   extremes, 3.5; that a fresh dataset does this is open).
+4. *The size threshold* (512, or 4b): a dataset with 500 features takes 500 by 500 factors and asks for 4,000
+   curvature rows per feed, more rows than a set of 2,000 has; one with 5,000 dense features falls to the diagonal
+   shape, which was fitted on rcv1, realsim
+   and mnist, two of which are sparse (heuristic, not run).
+
+**Proposed actions**: freeze `mf_merge4` as the strict candidate; do not freeze on a difference of one checkpoint; let
+the tuning rule prefer, among values within one checkpoint of the best, the one with no failing neighbour, for every
+method including the published ones; report large-n and small-n fresh datasets separately.
+
+### 3.8 Not checked
+
+- lam = 1e-2/n: none of the nine has a cell on that board. mnist: no cell for `msi_half_v2` and `am_fisher4`.
+- The protocol timing. The seconds stored with the cells are indicative only; by them `acc_ms_gate` is faster than the
+  fastest published method on 2 datasets of 13, `mf_merge4` on 3, `pol_mf3_fl` on 2, `ac_half` on 1, `msi_half_v2` on
+  3 of 12, and on several easy datasets they are many times slower.
+- Jitter for `am_fisher4`; equal-lr comparisons of `mf_merge5`, `ac_half`, `am_fisher4` with their parents; the
+  look-ahead without the gate; unbiasedness of the estimators by simulation (I read the code only); the authors'
+  ablation ladders; b other than 128.
+- Small n for the broad methods, `am_fisher4` and `zm_m3_xg`. No fresh or stage C dataset was opened. Subsets of
+  large datasets need not behave as naturally small ones.
+- The jitter of the published methods: the ties and edges of 3.3 and 3.6 were looked for on our side only.
+
+Scripts: `adam/dev2/auditor/adam_switch.py`, `recount.py`, `equal_lr.py`, `gate_law.py`, `jitter.py`, `small_n.py`,
+`const_sens.py`.

@@ -1,0 +1,21 @@
+sensorless hr2                    1e-6  12.01 @0.74     1e-9  19.53 @0.522    share 0.68
+sensorless hr4                    1e-6  12.30 @0.522    1e-9  19.53 @0.522    share 0.68
+w8a        hr2                    1e-6  10.14 @0.154    1e-9  17.22 @0.154    share 0.24
+w8a        hr4                    1e-6  10.14 @0.154    1e-9  17.22 @0.154    share 0.24
+sensorless hr2            lr 0.37    reach 6/6 median    12.96 max    21.64
+sensorless hr2            lr 0.522   reach 6/6 median    12.30 max    15.86
+sensorless hr2            lr 0.74    reach 6/6 median    12.01 max    22.64
+sensorless hr2            lr 1.48    reach 5/6 median    21.12 max 1000000000.00
+sensorless hr4            lr 0.37    reach 6/6 median    12.96 max    21.64
+sensorless hr4            lr 0.522   reach 6/6 median    12.30 max    15.86
+sensorless hr4            lr 0.74    reach 6/6 median    14.11 max    22.64
+sensorless hr4            lr 1.48    reach 1/6 median 1000000000.00 max 1000000000.00
+w8a        hr2            lr 0.109   reach 5/6 median    11.50 max 1000000000.00
+w8a        hr2            lr 0.154   reach 6/6 median    10.14 max    10.50
+w8a        hr2            lr 0.218   reach 3/6 median 500000010.09 max 1000000000.00
+w8a        hr2            lr 0.436   reach 0/6 median 1000000000.00 max 1000000000.00
+w8a        hr4            lr 0.109   reach 6/6 median    11.50 max    18.43
+w8a        hr4            lr 0.154   reach 6/6 median    10.14 max    10.50
+w8a        hr4            lr 0.218   reach 5/6 median    21.83 max 1000000000.00
+w8a        hr4            lr 0.436   reach 0/6 median 1000000000.00 max 1000000000.00
+seconds of all the runs 3094

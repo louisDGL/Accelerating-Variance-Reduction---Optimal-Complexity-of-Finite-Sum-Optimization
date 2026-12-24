@@ -1,0 +1,16 @@
+connect4   0gate-clip             1e-6   5.48 @0.0648   1e-9   8.90 @0.0648   share 1.00
+connect4   log2                   1e-6   4.94 @0.0458   1e-9   8.86 @0.0458   share 0.82
+connect4   log2-clip              1e-6   4.94 @0.0458   1e-9   8.86 @0.0458   share 0.82
+connect4   log2-gate              1e-6   5.41 @0.0648   1e-9   9.03 @0.0648   share 0.82
+connect4   log2-gate-clip         1e-6   5.41 @0.0648   1e-9   9.03 @0.0648   share 0.82
+seismic    0gate-clip             1e-6   6.60 @0.183    1e-9  10.48 @0.0917   share 1.00
+seismic    log2                   1e-6   4.90 @0.0917   1e-9   8.20 @0.0917   share 0.81
+seismic    log2-clip              1e-6   4.90 @0.0917   1e-9   8.20 @0.0917   share 0.81
+seismic    log2-gate              1e-6   5.78 @0.13     1e-9   9.16 @0.13     share 0.81
+seismic    log2-gate-clip         1e-6   5.78 @0.13     1e-9   9.16 @0.13     share 0.81
+sensorless 0gate-clip             1e-6  13.73 @0.617    1e-9  20.62 @0.617    share 1.00
+sensorless log2                   1e-6  11.23 @0.308    1e-9  17.72 @0.308    share 0.68
+sensorless log2-clip              1e-6  13.43 @0.308    1e-9  19.77 @0.308    share 0.68
+sensorless log2-gate              1e-6  12.82 @0.436    1e-9  19.92 @0.436    share 0.68
+sensorless log2-gate-clip         1e-6  12.42 @0.436    1e-9  17.78 @0.436    share 0.68
+seconds of all the runs 2580

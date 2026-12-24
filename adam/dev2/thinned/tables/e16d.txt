@@ -1,0 +1,16 @@
+protein    clip.3                 1e-6  10.16 @0.0323   1e-9  21.63 @0.0458 * share 0.88
+protein    clip1                  1e-6  10.16 @0.0323   1e-9  21.63 @0.0458 * share 0.88
+protein    th_log                 1e-6  10.16 @0.0323   1e-9  21.63 @0.0458 * share 0.88
+protein    clip.3         lr 0.016   reach 8/8 median    11.01 max    12.91
+protein    clip.3         lr 0.0229  reach 8/8 median    10.87 max    11.22
+protein    clip.3         lr 0.0323  reach 8/8 median    10.16 max    10.56
+protein    clip.3         lr 0.0458  reach 8/8 median    10.88 max    12.07
+protein    clip1          lr 0.016   reach 8/8 median    11.01 max    12.91
+protein    clip1          lr 0.0229  reach 8/8 median    10.87 max    11.22
+protein    clip1          lr 0.0323  reach 8/8 median    10.16 max    10.56
+protein    clip1          lr 0.0458  reach 8/8 median    10.88 max    12.07
+protein    th_log         lr 0.016   reach 8/8 median    11.01 max    12.91
+protein    th_log         lr 0.0229  reach 8/8 median    10.87 max    11.22
+protein    th_log         lr 0.0323  reach 8/8 median    10.16 max    10.56
+protein    th_log         lr 0.0458  reach 8/8 median    10.88 max    12.07
+seconds of all the runs 2009

@@ -1,0 +1,8 @@
+protein    cost4                  1e-6   9.45 @0.0324   1e-9  23.17 @0.0162   share 0.88
+protein    r0-2                   1e-6   8.89 @0.0229   1e-9  22.85 @0.0162   share 0.88
+protein    tab                    1e-6  10.07 @0.0324   1e-9  26.08 @0.0115 * share 0.88
+protein    tab-cost4              1e-6   9.26 @0.0458 * 1e-9  23.02 @0.0115 * share 0.88
+protein    tab-first16            1e-6   9.32 @0.0458 * 1e-9  23.36 @0.0229   share 0.88
+protein    tab-r0-2               1e-6   9.29 @0.0324   1e-9  22.55 @0.0162   share 0.88
+protein    th_log                 1e-6  10.09 @0.0324   1e-9  21.70 @0.0458 * share 0.88
+seconds of all the runs 2177

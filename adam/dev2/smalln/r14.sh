@@ -1,0 +1,1 @@
+python3 work/scr.py --methods sn_dev --inst $1 --lrs 0.1,0.2,0.4 --seeds 0,1,2,3 --all --out r14_$2.json --set '{"_t_beta2":0.5,"_t_trav":8}' --set '{"_t_beta2":0.7}' --set '{"_t_beta2":0.85}' --set '{"_t_beta2":0.85,"_t_trav":8}' --set '{"_t_beta2":0.7,"_t_e0":1.0}' --set '{"_t_beta2":0.5,"_t_e0":0.3}' --set '{"_t_beta2":0.7,"_t_trav":3}' --set '{"_t_beta2":0.5,"_t_beta1":0.3}' 

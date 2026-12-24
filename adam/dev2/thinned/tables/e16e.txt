@@ -1,0 +1,11 @@
+connect4   th_log                 1e-6   5.68 @0.0454 * 1e-9   9.11 @0.0454 * share 0.82
+seismic    th_log                 1e-6   5.81 @0.13     1e-9   9.16 @0.13     share 0.81
+connect4   th_log         lr 0.0454  reach 8/8 median     5.68 max     5.74
+connect4   th_log         lr 0.0648  reach 7/8 median     5.34 max 1000000000.00
+connect4   th_log         lr 0.0914  reach 6/8 median     5.07 max 1000000000.00
+connect4   th_log         lr 0.13    reach 6/8 median     4.92 max 1000000000.00
+seismic    th_log         lr 0.091   reach 8/8 median     5.91 max     6.03
+seismic    th_log         lr 0.13    reach 8/8 median     5.81 max     5.93
+seismic    th_log         lr 0.183   reach 8/8 median     5.83 max     5.97
+seismic    th_log         lr 0.26    reach 8/8 median     6.05 max     8.10
+seconds of all the runs 311

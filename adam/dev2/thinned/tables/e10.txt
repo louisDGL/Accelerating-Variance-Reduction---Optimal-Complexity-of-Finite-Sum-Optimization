@@ -1,0 +1,5 @@
+mnist      0diag                  1e-6  14.00 @0.2    * 1e-9    -             share 1.00
+mnist      blk-log2-psi           1e-6   9.73 @0.02   * 1e-9  16.15 @0.02   * share 0.66
+mnist      diag-log1              1e-6   9.88 @0.283    1e-9  18.02 @0.4    * share 0.56
+mnist      diag-log2              1e-6   9.99 @0.283    1e-9  21.41 @0.283    share 0.66
+seconds of all the runs 1633

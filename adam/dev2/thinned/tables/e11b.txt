@@ -1,0 +1,9 @@
+shuttle    r0-8-4                 1e-6   5.40 @1.23     1e-9   7.82 @1.23     share 0.54
+shuttle    r1024-2-2              1e-6   5.66 @1.23     1e-9   8.43 @0.872  * share 0.54
+shuttle    r256-2-4               1e-6   5.41 @0.872  * 1e-9   8.06 @0.872  * share 0.54
+shuttle    r512-1-4               1e-6   5.40 @1.74     1e-9   7.51 @1.74     share 0.54
+shuttle    r512-2-2               1e-6   5.49 @0.872  * 1e-9   7.87 @1.23     share 0.54
+shuttle    r512-2-4               1e-6   5.40 @1.74     1e-9   7.51 @1.74     share 0.54
+shuttle    r512-2-4-clip          1e-6   6.01 @0.872  * 1e-9   8.44 @0.872  * share 0.54
+shuttle    r512-2-4-q.9           1e-6   5.32 @1.23     1e-9   8.00 @0.872  * share 0.54
+seconds of all the runs 405

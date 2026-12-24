@@ -75,13 +75,13 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import core  # noqa: E402
 
 DEFAULTS = {
-    "estimator": "visit", "second": "curv", "shape": "auto", "full_max": 512, "expo": 0.5,
+    "estimator": "visit", "second": "curv", "shape": "auto", "full_max": 512, "block_max": None, "expo": 0.5,
     "beta1": 0.9, "beta2": 0.5, "bias": True, "eps": 0.0, "schedule": "const", "gauge": True,
     "rows": 1024, "rows_mult": 8.0, "rows0_mult": 4.0, "pairs": 2, "law_lip": 1.0,
     "first": 8, "growth": 2.0, "cap": 0.5, "cost_mult": 0.0, "floor": 0.5, "clip": None, "imp": 0.0,
     "imp_law": 0.9,
     "thin": 0.0, "thin_pow": 1.0, "thin_floor": 0.1, "thin_w": "ht", "thin_draw": "poisson", "thin_src": "table",
-    "thin_from": 1, "gate": False, "row_share": 0.5, "thin_law": "lin", "thin_cap": 1.0,
+    "thin_from": 1, "gate": False, "rows_frac": None, "rows_lo": 2.0, "row_share": 0.5, "thin_law": "lin", "thin_cap": 1.0,
 }
 PLAIN_ADAM = {"estimator": "minibatch", "second": "grad2", "shape": "diag", "expo": 0.5, "beta1": 0.9,
               "beta2": 0.999, "bias": True, "eps": 1e-8, "schedule": "inv", "gauge": False}
@@ -172,7 +172,7 @@ def run_msi(prob, cfg, seed, rec, opts):
     if shape == "auto":
         if not prob.sparse and (K - 1) * d <= int(o["full_max"]):
             shape = "full"
-        elif not prob.sparse and d <= int(o["full_max"]):
+        elif not prob.sparse and d <= int(o["block_max"] or o["full_max"]):
             shape = "blocks"
         else:
             shape = "diag"
@@ -235,7 +235,10 @@ def run_msi(prob, cfg, seed, rec, opts):
     if mat:
         D = (K - 1) * d if full else d                             # side of the matrices that the rows estimate
         V = np.zeros((D, D)) if full else np.zeros((K, d, d))
-        s_rows = int(min(n, max(int(o["rows"]), round(float(o["rows_mult"]) * D))))
+        per = float(o["rows_mult"]) * D                            # rows of one feed: rows_mult per dimension, but no
+        if o["rows_frac"]:                                         # more than n/rows_frac unless that is below rows_lo
+            per = min(per, max(float(o["rows_lo"]) * D, n / float(o["rows_frac"])))         # per dimension
+        s_rows = int(min(n, max(int(o["rows"]), round(per))))
         pairs_eff = min(int(o["pairs"]), K * (K - 1) // 2) if int(o["pairs"]) > 0 else K * (K - 1) // 2
         cost = pairs_eff * s_rows / n                              # matrix passes of one feed (upper bound)
         first, growth = max(1, int(o["first"])), float(o["growth"])

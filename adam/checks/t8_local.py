@@ -12,8 +12,14 @@ softmax instance (n = 600, d = 6, K = 3, lam = 1/n, features of unequal scales, 
   D  Theorem 3 says the metric does not matter for convergence: P_t drawn at random at every update, independent
      of everything, with eigenvalues between p_- and p_+; and the constant eta_bar of the theorem next to the eta used.
   E  the counterexample of Section 7 to "8 D rows are enough": D orthogonal directions of equal leverage.
-Usage: python3 adam/checks/t8_local.py
+  F  a direction carried by one block: largest stable eta L_B of the table recursion against the formula of Section 5.
+  G  the same with fresh permutations, the visit weight of the method and a share c of the direction in one block (the
+     rest follows w exactly): largest eta with a negative growth rate, next to r_- (left end of the plateau at p = 1);
+     without and with 2 or 4 extra refreshes of the block per pass (the table entry is recomputed, as for curvature rows).
+Usage: python3 adam/checks/t8_local.py [G]      (G: this part alone)
 """
+import sys
+
 import numpy as np
 
 N, DIM, K = 600, 6, 3
@@ -194,6 +200,46 @@ def one_c(a):
 CH = (5, 10, 20, 40, 80)
 
 
+def part_g():
+    def growth(etas, NB, c, b1, extra, chains=48, passes=250, seed=9):
+        """Growth rate per pass of |(w, z, m)|, mean over the chains, last 200 passes; one entry per eta."""
+        fresh = {(q * NB) // extra for q in range(extra)} if extra else set()
+        rng = np.random.default_rng(seed)
+        e = etas[:, None]
+        w, z, m = np.ones((len(etas), chains)), np.ones((len(etas), chains)), np.zeros((len(etas), chains))
+        tot = np.zeros(len(etas))
+        for k in range(passes):
+            pos = rng.integers(0, NB, chains)                  # place of the block in this pass
+            for j in range(NB):
+                if j in fresh:
+                    z = w.copy()
+                g = c * z + (1 - c) * w
+                hit = np.nonzero(pos == j)[0]
+                if len(hit):
+                    g[:, hit] += (NB - j) / NB * NB * c * (w[:, hit] - z[:, hit])
+                    z[:, hit] = w[:, hit]
+                m = b1 * m + (1 - b1) * g
+                w = w - e * m
+            q = np.maximum(np.maximum(np.abs(w), np.abs(z)), np.abs(m)) + 1e-300
+            w, z, m = w / q, z / q, m / q
+            if k >= 50:
+                tot += np.log(q).mean(1)
+        return tot / (passes - 50)
+    rm = (1 - np.sqrt(0.9)) / (1 + np.sqrt(0.9))
+    print("G. share c of a direction (curvature 1) in one block of N, fresh permutations, visit weight: largest stable eta, "
+          f"eta L_B, best eta and growth rate per pass there; left end of the plateau r_- = {rm:.4f}")
+    etas = np.geomspace(5e-4, 0.5, 61)
+    for name, NB, c in (("mushrooms", 63, 0.806), ("w8a", 389, 0.965), ("shuttle", 340, 0.975), ("sensorless", 457, 0.996), ("protein", 139, 0.343)):
+        line = []
+        for b1, extra in ((0.0, 0), (0.9, 0), (0.9, 2), (0.9, 4)):
+            r = growth(etas, NB, c, b1, extra)
+            bad = np.nonzero(r >= 0)[0]
+            i = bad[0] - 1 if len(bad) else len(etas) - 1
+            k = int(np.argmin(r))
+            line.append(f"b1 {b1}, {extra} extra: {etas[i]:.4f}, {etas[i] * NB * c:.2f}, best {etas[k]:.4f} ({r[k]:.3f})")
+        print(f"   {name} (N {NB}, c {c}): " + "; ".join(line), flush=True)
+
+
 def main():
     from multiprocessing import Pool
     import os
@@ -234,7 +280,34 @@ def main():
         miss = np.mean([len(np.unique(rng.integers(0, DD, 8 * DD))) < DD for _ in range(4000)])
         print(f"E. D = {DD} orthogonal rows of equal leverage, 8 D uniform draws: share of 4000 trials with a direction never drawn {miss:.3f} "
               f"(1 - exp(-D exp(-8)) = {1 - np.exp(-DD * np.exp(-8)):.3f})")
+    # F
+    def grows(a, th, b1, NB=200, passes=400):
+        """One direction carried by one block of NB (curvature NB there, mean curvature 1), cyclic order, step a/NB."""
+        eta, w, z, m, big = a / NB, 1.0, 1.0, 0.0, []
+        for k in range(passes):
+            for j in range(NB):
+                g = z                                          # table mean (the block's entry is NB z, divided by NB)
+                if j == 0:
+                    g += th * NB * (w - z)
+                    z = w
+                m = b1 * m + (1 - b1) * g
+                w -= eta * m
+            big.append(abs(w) + abs(z))
+            if big[-1] > 1e6:
+                return True
+        return big[-1] > big[passes // 2]
+    print("F. one direction carried by one block out of 200, cyclic visits: largest stable eta L_B against 2/(1 + 2 theta)")
+    for b1 in (0.0, 0.9):
+        line = []
+        for th in (0.0, 0.25, 0.5, 0.75, 1.0):
+            lo, hi = 0.05, 4.0
+            for _ in range(12):
+                mid = 0.5 * (lo + hi)
+                lo, hi = (lo, mid) if grows(mid, th, b1) else (mid, hi)
+            line.append(f"theta {th}: {lo:.3f}/{2 / (1 + 2 * th):.3f}")
+        print(f"   b1 = {b1}: " + ", ".join(line))
+    part_g()
 
 
 if __name__ == "__main__":
-    main()
+    part_g() if sys.argv[1:] == ["G"] else main()

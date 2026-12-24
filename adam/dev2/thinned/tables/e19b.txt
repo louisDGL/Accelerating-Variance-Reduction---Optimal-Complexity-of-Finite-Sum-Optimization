@@ -1,0 +1,9 @@
+sensorless lip.1                  1e-6  13.26 @0.305  * 1e-9  20.04 @0.305  * share 0.75
+sensorless res                    1e-6  11.90 @0.615  * 1e-9  18.04 @0.615  * share 0.63
+sensorless lip.1          lr 0.305   reach 6/6 median    13.26 max    13.70
+sensorless lip.1          lr 0.436   reach 6/6 median    13.54 max    18.64
+sensorless lip.1          lr 0.615   reach 5/6 median    12.64 max 1000000000.00
+sensorless res            lr 0.305   reach 6/6 median    12.99 max    14.16
+sensorless res            lr 0.436   reach 6/6 median    12.61 max    15.75
+sensorless res            lr 0.615   reach 6/6 median    11.90 max    14.05
+seconds of all the runs 574

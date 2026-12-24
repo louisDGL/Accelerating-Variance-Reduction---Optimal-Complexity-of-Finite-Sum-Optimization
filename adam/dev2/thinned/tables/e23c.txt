@@ -1,0 +1,49 @@
+sensorless f0                     1e-6  12.54 @0.42   * 1e-9  18.02 @0.42   * share 0.68
+sensorless match                  1e-6  11.99 @0.42   * 1e-9    -             share 0.68
+sensorless match-sh.1             1e-6    -             1e-9    -             share 0.68
+sensorless sh.1                   1e-6    -             1e-9    -             share 0.68
+sensorless sh.25                  1e-6    -             1e-9    -             share 0.68
+sensorless shauto                 1e-6  25.02 @0.6      1e-9    -             share 0.68
+w8a        f0                     1e-6  11.27 @0.109  * 1e-9  20.88 @0.109  * share 0.24
+w8a        match                  1e-6  11.71 @0.109  * 1e-9    -             share 0.23
+w8a        match-sh.1             1e-6    -             1e-9    -             share 0.23
+w8a        sh.1                   1e-6  10.68 @0.156    1e-9    -             share 0.24
+w8a        sh.25                  1e-6  15.50 @0.109  * 1e-9    -             share 0.24
+w8a        shauto                 1e-6   9.91 @0.156    1e-9    -             share 0.24
+sensorless f0             lr 0.42    reach 4/4 median    12.54 max    16.13
+sensorless f0             lr 0.6     reach 3/4 median    11.79 max 1000000000.00
+sensorless f0             lr 0.8     reach 3/4 median    18.46 max 1000000000.00
+sensorless match          lr 0.42    reach 4/4 median    11.99 max    16.46
+sensorless match          lr 0.6     reach 1/4 median 1000000000.00 max 1000000000.00
+sensorless match          lr 0.8     reach 1/4 median 1000000000.00 max 1000000000.00
+sensorless match-sh.1     lr 0.42    reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless match-sh.1     lr 0.6     reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless match-sh.1     lr 0.8     reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless sh.1           lr 0.42    reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless sh.1           lr 0.6     reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless sh.1           lr 0.8     reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless sh.25          lr 0.42    reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless sh.25          lr 0.6     reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless sh.25          lr 0.8     reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless shauto         lr 0.42    reach 0/4 median 1000000000.00 max 1000000000.00
+sensorless shauto         lr 0.6     reach 4/4 median    25.02 max    28.31
+sensorless shauto         lr 0.8     reach 3/4 median    25.47 max 1000000000.00
+w8a        f0             lr 0.109   reach 4/4 median    11.27 max    11.58
+w8a        f0             lr 0.156   reach 3/4 median    17.70 max 1000000000.00
+w8a        f0             lr 0.208   reach 3/4 median    16.70 max 1000000000.00
+w8a        match          lr 0.109   reach 4/4 median    11.71 max    17.58
+w8a        match          lr 0.156   reach 2/4 median 500000011.63 max 1000000000.00
+w8a        match          lr 0.208   reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        match-sh.1     lr 0.109   reach 2/4 median 500000009.28 max 1000000000.00
+w8a        match-sh.1     lr 0.156   reach 1/4 median 1000000000.00 max 1000000000.00
+w8a        match-sh.1     lr 0.208   reach 0/4 median 1000000000.00 max 1000000000.00
+w8a        sh.1           lr 0.109   reach 3/4 median    16.16 max 1000000000.00
+w8a        sh.1           lr 0.156   reach 4/4 median    10.68 max    23.39
+w8a        sh.1           lr 0.208   reach 2/4 median 500000006.06 max 1000000000.00
+w8a        sh.25          lr 0.109   reach 4/4 median    15.50 max    17.03
+w8a        sh.25          lr 0.156   reach 3/4 median    12.77 max 1000000000.00
+w8a        sh.25          lr 0.208   reach 0/4 median 1000000000.00 max 1000000000.00
+w8a        shauto         lr 0.109   reach 3/4 median    11.64 max 1000000000.00
+w8a        shauto         lr 0.156   reach 4/4 median     9.91 max    13.68
+w8a        shauto         lr 0.208   reach 3/4 median    17.35 max 1000000000.00
+seconds of all the runs 2340

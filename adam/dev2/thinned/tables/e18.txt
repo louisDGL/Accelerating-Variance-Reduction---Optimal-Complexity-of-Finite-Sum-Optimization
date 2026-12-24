@@ -1,0 +1,76 @@
+codrna     lip.1                  1e-6   2.59 @0.259    1e-9   4.03 @0.368  * share 0.74
+codrna     res                    1e-6   2.43 @0.368  * 1e-9   3.67 @0.259    share 0.62
+codrna     th_log                 1e-6   2.32 @0.368  * 1e-9   3.47 @0.368  * share 0.68
+ijcnn1     lip.1                  1e-6   2.94 @0.616  * 1e-9   4.70 @0.434    share 0.73
+ijcnn1     res                    1e-6   2.77 @0.308    1e-9   4.66 @0.308    share 0.58
+ijcnn1     th_log                 1e-6   2.79 @0.616  * 1e-9   4.50 @0.616  * share 0.67
+mushrooms  lip.1                  1e-6   7.44 @1.23     1e-9  10.81 @1.23     share 0.62
+mushrooms  res                    1e-6   7.70 @0.61   * 1e-9  11.24 @0.61   * share 0.51
+mushrooms  th_log                 1e-6   7.72 @0.61   * 1e-9  11.20 @0.61   * share 0.51
+phishing   lip.1                  1e-6   5.95 @0.0917   1e-9   8.96 @0.0917   share 0.68
+phishing   res                    1e-6   5.83 @0.0917   1e-9   8.67 @0.0917   share 0.53
+phishing   th_log                 1e-6   5.67 @0.0917   1e-9   8.62 @0.0917   share 0.58
+shuttle    lip.1                  1e-6   5.54 @1        1e-9   8.16 @1        share 0.63
+shuttle    res                    1e-6   5.41 @1        1e-9   7.74 @1        share 0.47
+shuttle    th_log                 1e-6   5.60 @0.7    * 1e-9   8.38 @0.7    * share 0.54
+codrna     lip.1          lr 0.129   reach 6/6 median     2.63 max     2.71
+codrna     lip.1          lr 0.184   reach 6/6 median     2.63 max     2.68
+codrna     lip.1          lr 0.259   reach 6/6 median     2.59 max     2.66
+codrna     lip.1          lr 0.368   reach 6/6 median     2.60 max     2.69
+codrna     res            lr 0.129   reach 6/6 median     2.45 max     2.85
+codrna     res            lr 0.184   reach 6/6 median     2.44 max     2.48
+codrna     res            lr 0.259   reach 6/6 median     2.48 max     2.89
+codrna     res            lr 0.368   reach 6/6 median     2.43 max     2.50
+codrna     th_log         lr 0.129   reach 6/6 median     2.40 max     3.10
+codrna     th_log         lr 0.184   reach 6/6 median     2.36 max     2.41
+codrna     th_log         lr 0.259   reach 6/6 median     2.37 max     3.15
+codrna     th_log         lr 0.368   reach 6/6 median     2.32 max     2.48
+ijcnn1     lip.1          lr 0.216   reach 6/6 median     3.03 max     3.18
+ijcnn1     lip.1          lr 0.308   reach 6/6 median     2.97 max     2.99
+ijcnn1     lip.1          lr 0.434   reach 6/6 median     2.96 max     2.98
+ijcnn1     lip.1          lr 0.616   reach 6/6 median     2.94 max     3.02
+ijcnn1     res            lr 0.216   reach 6/6 median     3.27 max     3.34
+ijcnn1     res            lr 0.308   reach 6/6 median     2.77 max     3.27
+ijcnn1     res            lr 0.434   reach 6/6 median     2.79 max     3.06
+ijcnn1     res            lr 0.616   reach 6/6 median     2.84 max     3.11
+ijcnn1     th_log         lr 0.216   reach 6/6 median     2.97 max     3.42
+ijcnn1     th_log         lr 0.308   reach 6/6 median     2.89 max     2.94
+ijcnn1     th_log         lr 0.434   reach 6/6 median     2.89 max     3.01
+ijcnn1     th_log         lr 0.616   reach 6/6 median     2.79 max     2.82
+mushrooms  lip.1          lr 0.61    reach 6/6 median     7.70 max     8.87
+mushrooms  lip.1          lr 0.872   reach 6/6 median     7.65 max     8.28
+mushrooms  lip.1          lr 1.23    reach 6/6 median     7.44 max    10.24
+mushrooms  lip.1          lr 1.74    reach 6/6 median     7.44 max    10.24
+mushrooms  res            lr 0.61    reach 6/6 median     7.70 max     8.91
+mushrooms  res            lr 0.872   reach 6/6 median     7.97 max     9.60
+mushrooms  res            lr 1.23    reach 6/6 median     7.83 max     8.99
+mushrooms  res            lr 1.74    reach 6/6 median     7.83 max     8.99
+mushrooms  th_log         lr 0.61    reach 6/6 median     7.72 max     8.99
+mushrooms  th_log         lr 0.872   reach 6/6 median     8.04 max    10.14
+mushrooms  th_log         lr 1.23    reach 6/6 median     8.11 max    10.38
+mushrooms  th_log         lr 1.74    reach 6/6 median     8.11 max    10.38
+phishing   lip.1          lr 0.0642  reach 6/6 median     6.56 max     6.84
+phishing   lip.1          lr 0.0917  reach 6/6 median     5.95 max     6.30
+phishing   lip.1          lr 0.129   reach 6/6 median     6.33 max     6.48
+phishing   lip.1          lr 0.183   reach 6/6 median     6.99 max     7.52
+phishing   res            lr 0.0642  reach 6/6 median     6.08 max     6.42
+phishing   res            lr 0.0917  reach 6/6 median     5.83 max     5.97
+phishing   res            lr 0.129   reach 6/6 median     6.56 max     6.64
+phishing   res            lr 0.183   reach 6/6 median     7.07 max     9.03
+phishing   th_log         lr 0.0642  reach 6/6 median     6.23 max     6.33
+phishing   th_log         lr 0.0917  reach 6/6 median     5.67 max     5.71
+phishing   th_log         lr 0.129   reach 6/6 median     6.31 max     6.65
+phishing   th_log         lr 0.183   reach 6/6 median     6.69 max     7.33
+shuttle    lip.1          lr 0.7     reach 6/6 median     5.80 max     6.15
+shuttle    lip.1          lr 1       reach 6/6 median     5.54 max     8.60
+shuttle    lip.1          lr 1.41    reach 6/6 median     5.54 max     8.60
+shuttle    lip.1          lr 2       reach 6/6 median     5.54 max     8.60
+shuttle    res            lr 0.7     reach 6/6 median     6.77 max    11.38
+shuttle    res            lr 1       reach 6/6 median     5.41 max    10.11
+shuttle    res            lr 1.41    reach 6/6 median     5.41 max    10.11
+shuttle    res            lr 2       reach 6/6 median     5.41 max    10.11
+shuttle    th_log         lr 0.7     reach 6/6 median     5.60 max    10.74
+shuttle    th_log         lr 1       reach 6/6 median     5.72 max     6.97
+shuttle    th_log         lr 1.41    reach 6/6 median     5.72 max     6.97
+shuttle    th_log         lr 2       reach 6/6 median     5.72 max     6.97
+seconds of all the runs 474

@@ -59,7 +59,7 @@ def cmd_submit(a):
     for d in a.datasets.split(","):
         name = f"bench-time-{a.tag}-{d}-{a.lam}" + ("" if a.b == 128 else f"-b{a.b}")
         cmd = [sys.executable, str(ROOT / "adam" / "tools" / "cluster.py"), "submit", "--alone", "-c", "2", "-t",
-               str(a.minutes), "-n", name, "--mem-gb", str(a.mem_gb), "--max-wait", "1", "--", "python3",
+               str(a.minutes), "-n", name, "--mem-gb", str(a.mem_gb), "--max-wait", "9", "--", "python3",
                "adam/bench/timing_jobs.py", "work", "--dataset", d, "--lam", a.lam, "--track", a.track, "--b", str(a.b),
                "--minutes", str(a.minutes), "--chunk", str(a.chunk)] + (["--methods", a.methods] if a.methods else [])
         r = subprocess.run(cmd, cwd=str(ROOT), stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)

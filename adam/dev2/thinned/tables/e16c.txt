@@ -1,0 +1,16 @@
+sensorless clip.3                 1e-6  12.54 @0.436    1e-9  19.39 @0.436    share 0.68
+sensorless clip1                  1e-6  12.53 @0.436    1e-9  20.03 @0.305  * share 0.68
+sensorless th_log                 1e-6  12.47 @0.436    1e-9  19.89 @0.305  * share 0.68
+sensorless clip.3         lr 0.305   reach 8/8 median    13.48 max    14.14
+sensorless clip.3         lr 0.436   reach 8/8 median    12.54 max    19.69
+sensorless clip.3         lr 0.615   reach 7/8 median    12.63 max 1000000000.00
+sensorless clip.3         lr 0.872   reach 3/8 median 1000000000.00 max 1000000000.00
+sensorless clip1          lr 0.305   reach 8/8 median    13.39 max    13.83
+sensorless clip1          lr 0.436   reach 8/8 median    12.53 max    20.65
+sensorless clip1          lr 0.615   reach 7/8 median    11.94 max 1000000000.00
+sensorless clip1          lr 0.872   reach 3/8 median 1000000000.00 max 1000000000.00
+sensorless th_log         lr 0.305   reach 8/8 median    13.22 max    13.61
+sensorless th_log         lr 0.436   reach 8/8 median    12.47 max    20.61
+sensorless th_log         lr 0.615   reach 7/8 median    18.01 max 1000000000.00
+sensorless th_log         lr 0.872   reach 1/8 median 1000000000.00 max 1000000000.00
+seconds of all the runs 1600

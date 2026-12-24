@@ -351,6 +351,11 @@ def run_msi(prob, cfg, seed, rec, opts):
             g = Gbar + lam * W                         # table mean BEFORE the batch is written
             if own > 0:                                # implicit own-row residual: what is applied is what is stored
                 rho = (own * lr * u / n / nb * pbar) * rows2[idx]
+                if o["own_stat"] == "oracle" and full:     # DIAGNOSIS ONLY: exact x^T P x, not charged
+                    Xb = np.asarray(prob._block(idx)); K1 = K - 1
+                    A4 = op.reshape(K1, d, K1, d)
+                    lev = sum(np.einsum("ij,jk,ik->i", Xb, A4[a_, :, a_, :], Xb) for a_ in range(K1)) / K1
+                    rho = own * lr * u / n / nb * lev
                 Pr = prob.probabilities(cur, idx)
                 if TRACE is not None and t % max(1, period // 4) == 0:
                     hh = 1.0 - (Pr * Pr).sum(axis=1)

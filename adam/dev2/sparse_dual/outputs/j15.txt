@@ -1,0 +1,18 @@
+g49x0-6000 n d K 6000 604 2 fref 0.031175443638533168 cert 5.739052527639795e-29
+g49x2500-6000 n d K 6000 2522 2 fref 0.004497628370007853 cert 3.911226255331138e-30
+dataset module cfg | log10 gap at [4, 8, 16, 24, 32] | passes+matrix to 1e-6 per seed | s
+g49x0-6000 sd_x {"lr": 0.01, "_shape": "diag"} |  -1.00  -1.14  -1.29  -1.38  -1.44 | no/no | 7
+g49x0-6000 sd_x {"lr": 0.03, "_shape": "diag"} |  -1.25  -1.39  -1.55  -1.66  -1.74 | no/no | 8
+g49x0-6000 sd_x {"lr": 0.1, "_shape": "diag"} |  -0.24   0.46   0.44   0.23   0.44 | no/no | 6
+g49x0-6000 sd_x {"lr": 0.3, "_shape": "diag"} |   1.09    nan    nan    nan    nan | no/no | 1
+g49x0-6000 sd_x {"lr": 0.1, "_shape": "full", "_cost_mult": 2.0} |  -1.32  -1.62  -2.08  -2.55  -3.05 | no/no | 12
+g49x0-6000 sd_x {"lr": 0.3, "_shape": "full", "_cost_mult": 2.0} |  -1.63  -2.21  -3.19  -4.31  -5.54 | 45.97/45.96 | 12
+g49x0-6000 sd_x {"lr": 1, "_shape": "full", "_cost_mult": 2.0} |  -0.41  -0.18   0.59    nan    nan | no/no | 14
+g49x0-6000 sd_x {"lr": 3, "_shape": "full", "_cost_mult": 2.0} |   0.37   0.76    nan    nan    nan | no/no | 7
+g49x0-6000 _sd_rhom {"c": 0.15, "_full_max": 1024, "_dmax_mult": 8.0, "_shape": "full"} |  -1.01  -1.27  -1.62  -1.89  -2.13 | no/no | 23
+g49x0-6000 _sd_rhom {"c": 0.3, "_full_max": 1024, "_dmax_mult": 8.0, "_shape": "full"} |  -1.24  -1.57  -2.06  -2.50  -2.93 | no/no | 22
+g49x0-6000 _sd_rhom {"c": 0.6, "_full_max": 1024, "_dmax_mult": 8.0, "_shape": "full"} |  -1.43  -1.90  -2.73  -3.55  -4.35 | no/no | 15
+g49x2500-6000 sd_x {"lr": 0.01, "_shape": "diag"} |  -1.23  -1.45  -1.70  -1.87  -2.01 | no/no | 18
+g49x2500-6000 sd_x {"lr": 0.03, "_shape": "diag"} |  -1.16  -0.25  -0.47  -0.51  -0.91 | no/no | 15
+g49x2500-6000 sd_x {"lr": 0.1, "_shape": "diag"} |   0.50   0.67   0.27   0.44   0.35 | no/no | 12
+g49x2500-6000 sd_x {"lr": 0.3, "_shape": "diag"} |    nan    nan    nan    nan    nan | no/no | 1
