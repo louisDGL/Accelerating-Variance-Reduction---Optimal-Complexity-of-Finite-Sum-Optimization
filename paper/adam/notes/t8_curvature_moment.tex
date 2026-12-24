@@ -33,9 +33,10 @@ exponent and the number of sampled rows.
 (Theorem~\ref{thm:floor}). With exact gradients of a $\mu$-strongly convex, $L$-smooth function, either Adam converges to the
 minimizer or $\limsup\norm{w_t-\ws}\ge\frac{1-\bo}{2(1+\bo)}\frac\mu L\eta$; no condition $\bo^2<\bt$ is needed. The constant
 is attained when $\mu=L$. For $\bo>0$ the first alternative holds only on a Lebesgue-null set of initial states
-$(w_1,m_0,v_0)$, $v_0>0$. The same dichotomy holds almost surely with a SAGA table and independent batches (Theorem~\ref{thm:table}); this answers in part an
+$(w_1,m_0,v_0)$, $v_0>0$. \emph{The null set is a published result} (Paiva \cite{paiva}, Theorem~15, for every $C^2$ loss with a locally Lipschitz Hessian, at any non-degenerate critical point), and the floor is known in special cases
+(Bock and Weiss \cite{bw22}, Fong and Yang \cite{fy}); see the prior art in Section~\ref{sec:floor}. With $\epsilon=0$ too, the same dichotomy holds almost surely with a SAGA table and independent batches (Theorem~\ref{thm:table}); this answers in part an
 open point of note T4 (convergence is not excluded there).
-\item \emph{Correction to the usual sentence ``the step keeps a size of order $\eta$''} \status{n}. The floor is a limsup. For
+\item \emph{Correction to the usual sentence ``the step keeps a size of order $\eta$''} \status{n}. The floor ($\epsilon=0$) is a limsup. For
 $\bt=0.999$ Adam with a perfect gradient looks linearly convergent for thousands of steps (down to $10^{-121}$ in the
 example of Section~\ref{sec:floor}) and then jumps back to a distance of order $\eta$, when $v$ has forgotten the old
 gradients.
@@ -61,7 +62,7 @@ or per block is nonincreasing in $p$ on $[0,1]$: \textbf{the ``trade-off between
 rows'' does not exist at that level}, $p=1$ is never worse. So \emph{within these certificates} a preference for a smaller exponent can only come from the error of
 $V$. The certificates do \emph{not} predict the exponent that wins (rank correlation of the wrong sign, $-0.54$); the
 accuracy of $V$ orders the datasets better ($0.78$), but no better than $\ell$ or $\psi$ ($-0.78$, $-0.84$) \status{n}. The reviewer ran the deciding test with
-the exact Hessian as $V$: @@OV@@
+the exact Hessian as $V$: the advantage of $p=\frac12$ disappears on w8a and sensorless, which agrees with the explanation \status{n}.
 \item \emph{Sampled curvature} (Section~\ref{sec:sampled}). \textbf{Refuted}: ``$8D$ rows give $V$ within constant factors
 with high probability''. A factor $\log D$ is missing in general, also with the diagonal floor (counterexample, Proposition~\ref{prop:coupon}), and the law in use is not the
 leverage law \status{p}. Measured on ten datasets \status{n}: one feed of $8D$ rows is within a factor $6$ of the exact matrix on six
@@ -93,7 +94,9 @@ $c_t=1/(1-\bo^t)$ the bias correction, $\hat V_t$ the bias-corrected exponential
 $\E S_k=H(W)$ (or, for the diagonal shape, the diagonal of the curvature at the table points, with the projection on the
 gauge subspace). Adam's choice is $\hat V_t=\diag$ of the average of $g_t^2$, $p=\frac12$, and $\epsilon$ in place of $\lambda$.
 
-\section{The squared gradient: a floor of order $\eta$}\label{sec:floor}
+\section{The squared gradient: a floor of order $\eta$ when $\epsilon=0$}\label{sec:floor}
+
+\emph{The floor of order $\eta$ is stated in this whole note for $\epsilon=0$.} With $\epsilon>0$ the opposite can hold: for $\bo=0$ and $\eta<2\epsilon/L$ the minimizer of a strongly convex smooth function is globally asymptotically stable for RMSProp (Dimitrieski et al.\ \cite{dim}, Theorem~1).
 
 Here $F:\R^N\to\R$ is any $\mu$-strongly convex function with an $L$-Lipschitz gradient, $\ws$ its minimizer,
 $G_t=\nabla F(w_t)$, and
@@ -128,7 +131,7 @@ $\delta_t\to0$. Let $\delta_t\le\frac13$ for $t\ge t_0$. If $e_{t+1}\ge e_t$ and
 $e_{t+1}\le\frac13(e_t+e_{t+2})\le\frac13(e_{t+1}+e_{t+2})$ gives $e_{t+2}\ge2e_{t+1}$, and by induction $e$ increases for ever,
 which is impossible. So for $t\ge t_0$ either $e_s=0$ for all $s>t$ or $0<e_{t+1}<e_t$, and then
 $e_t\le\frac{\delta_t}{1-\delta_t}\bo e_{t-1}$: this proves the superlinear decrease, and for $\bo=0$ it gives $e_t=0$, a
-contradiction, so only the first case is left. (In the first case $w_s=\ws$ for all $s>t$.)
+contradiction, so only the first case is left.
 
 \emph{(b), measure zero.} Let $0<\bo,\bt<1$. Use the state $x_t=(w_t,m_t,s_t)$, $s_t=\sqrt{v_t}\in(0,\infty)^N$, and
 $u_t=m_t/s_t=(w_t-w_{t+1})/(\eta c_t)$. Put $A=\frac2{(1-\bo)\mu}$, $M=2LA$, $\sigma=\min\{\frac{\eta c_-}{6A},\frac1{2M}\}$, and for
@@ -186,7 +189,7 @@ $(1-\bo)\mu E\le2(1+\bo)CE^2/\eta$.
 \paragraph{Numerical check} (\texttt{t8\_floor.py}; $\eta=0.01$) \status{n}. (a) On random quadratics ($24$ pairs $(\bo,\bt)$, $240$ per pair, $60$ longer runs for $\bt=0.999$; dimension $1$ to $6$, condition number at most $100$) the ratio
 (largest distance over the second half of the run)$/a_\eta$ is never below $1.000000$, the value attained at $\bo=0$; for
 $\bo=0.9$ its smallest values are $3471$, $7.7$, $1.9$, $1.6$, $4.0$ and $9.5$ for $\bt=0$, $0.5$, $0.81$, $0.9$, $0.99$ and $0.999$
-($\bo^2=0.81$). $13$ runs at $\bt=0.999$ reached exactly $0$ by underflow and were left out; repeated with unbounded exponents they
+($\bo^2=0.81$). $13$ runs at $\bt=0.999$ reached exactly $0$ by underflow and were left out; four runs of the same kind in dimension one ($\bo=0$, $0.5$; $h=1$, $7$), with unbounded exponents,
 come back above the bound after a smallest distance of $10^{-357}$. For $w^2/2$ and Adam's usual $(0.9,0.999)$, $60000$ steps:
 smallest distance $1.1\cdot10^{-121}$, largest distance after step $20000$ equal to $0.26\eta$, $5549$ consecutive steps below
 $a_\eta$, only $6.6\,\%$ of the steps above it. (b) The exceptional orbits exist: found by bisection on $m_0$ in $500$-digit
@@ -213,9 +216,19 @@ linearly unstable and concludes that Adam ``cannot converge'': the idea of Theor
 exceptional orbits (which do converge) and without a measure statement. Toint \cite{toint} (p.~1) gives a nonconvex function on which Adam
 with exact gradients and a constant step diverges for every $(\bo,\bt)$ from one start. Dereich, Graeber and Jentzen \cite{dgj} (Theorem~1.2, p.~4) prove that Adam
 with $\epsilon>0$ and noisy gradients does not converge to any random variable in mean square when $\eta_t^2/b_t\not\to0$; there the cause is the
-noise, here the gradient is exact. A lower bound valid for every start, every $(\bo,\bt)$ and every strongly convex $F$ with a
-gradient without noise, the null set, and the version with a table were not found (three searches on 24 December, two of them by the reviewer, and the
-sources of the note \texttt{lit\_vr\_adaptive.md}). Note T4 has the matching upper bound $O(\eta^2)$ on the objective gap for
+noise, here the gradient is exact.
+
+\emph{Part (b) is known.} Paiva \cite{paiva} (Theorem~15, p.~10; Theorem~13 for the quadratic): for $f:\R^n\to\R$ of class $C^2$ with a locally Lipschitz Hessian, $\epsilon=0$, $\bo\in[0,1)$, $\bt\in(0,1)$ and any deterministic step sizes between two positive constants, the
+set of initial states with $v>0$ from which $w_t$ converges to a given non-degenerate critical point has Lebesgue measure zero. The outline of the proof is the same as here: two orbits that share all but one block of the state separate by a factor $2$ per step, then Fubini, then
+preimages. Theorem~\ref{thm:floor}~(b) is a variant: it asks for no second derivative, but for strong convexity; Paiva's result covers saddles and needs no convexity. Remark~14 there also reports the apparent convergence (down to $10^{-120}$, then a return), and says that the theorem gives nothing on how close a typical trajectory comes.
+
+\emph{Part (a) is known in special cases.} With $c=\frac{1-\bo}{1+\bo}$ and $w_t=c\eta\lambda/(\sqrt{v_t}+\epsilon)$ (the case of dimension one), Fong and Yang \cite{fy} prove $\liminf w_t\le2$ for $\bo=0$ on rank-one quadratics when $c\eta\lambda>2\epsilon$ and the iterate never vanishes (Theorem~3.2, p.~5), and, for a weighted mean of the $w_{i,t}$ on
+diagonal quadratics, $0<\bo$, $\bo^2<\bt$, under a condition they verify at $(0.9,0.999)$, for every trajectory that does not converge to $0$ (Theorem~3.4, p.~7). Since $v_t$ averages past squared gradients, this gives $\limsup\norm{w_t-\ws}\ge\frac c2\eta-\epsilon/\lambda$ in dimension one, and $\ge\frac c2\eta-\epsilon/\min_i\lambda_i$ on those diagonal quadratics
+\status{d}: as $\epsilon\to0$, the constant $a_\eta$ at $\mu=L$. They state it for the curvature, not for the distance. Their Theorem~3.5 (p.~7) covers functions that are not quadratic for $\bo=0$ ($C^2$, bounded Hessian, coercive gradient, nondegenerate stationary points, $\epsilon>0$, trajectories that reach no stationary point
+in finite time): $\liminf W'_t\le2+C_f\epsilon/\eta$ with $W'_t=\eta\,\frac{g^\top D_t^{-1}\bar H_tD_t^{-1}g}{g^\top D_t^{-1}g}\ge\eta\mu/\max_i(\sqrt{v_i}+\epsilon)$ when $F$ is $\mu$-strongly convex, hence
+$\limsup\norm{w_t-\ws}\ge\frac{\mu\eta}{L(2+C_f\epsilon/\eta)}-\frac\epsilon L$ \status{d}: as $\epsilon\to0$, $a_\eta$ at $\bo=0$, with the factor $\mu/L$. So what was not found is part (a) with momentum ($\bo>0$) for functions that are not quadratic, for every
+$(\bo,\bt)$ and every start at $\epsilon=0$, and the version with a table (Theorem~\ref{thm:table}); searches
+of 24 December, listed in the note \texttt{v3\_prior\_art\_theorems.md}, Section~7. Note T4 has the matching upper bound $O(\eta^2)$ on the objective gap for
 $\bo^2<\bt$ and bounded ages: with exact gradients the two bounds hold together; with a table they do not cover the same orders (permutations there, independent batches here).
 
 \section{The curvature second moment: rest point and global linear convergence}\label{sec:global}
@@ -291,7 +304,7 @@ error of the sampled curvature. The bound $\Lambda$ exists for the sampled matri
 \begin{proof}
 $x\mapsto(x+\lambda)^{-p}$ is decreasing and $1\le c_t\le1/(1-\bo)$; for a diagonal or block shape followed by the projection $\Pi$ on the
 gauge subspace, $\Pi(\hat V+\lambda I)^{-p}\Pi$ has the same bounds on that subspace. In a fresh permutation per pass a row visited at the
-first block of one pass is visited at the last block of the next at the latest, $2\lceil n/b\rceil-1$ updates later; extra refreshes only
+first block of one pass is visited at the last block of the next at the latest, $2\lceil n/b'\rceil-1$ updates later; extra refreshes only
 shorten the ages, and all rows are written after one pass. A feed is $\sum_kw_kq_kq_k^\top\otimes x_kx_k^\top$ with finitely many terms and
 weights bounded by a function of $n,b,K$, because the sampling probabilities are at least $1/(2n)$; the floor on the diagonal is a
 bounded change, and $\hat V_t$ is a convex combination of feeds.
@@ -301,14 +314,16 @@ clipped or normalized step, a learning rate on a schedule, or importance rows \e
 the theorem says nothing about \texttt{acc\_ms\_gate}, \texttt{pol\_mf3\_fl} or \texttt{adam\_curv\_psi}.
 
 \paragraph{What it gives and what it does not.} It separates the two second moments by one property. In Adam
-$P_t=\diag(v_t)^{-1/2}$, $v_t\to0$ along a converging run, and no $p_+$ exists: Theorem~\ref{thm:floor} shows that convergence is then lost, not
+with $\epsilon=0$, $P_t=\diag(v_t)^{-1/2}$, $v_t\to0$ along a converging run, and no $p_+$ exists: Theorem~\ref{thm:floor} shows that convergence is then lost, not
 only the proof. It does not say that the curvature is a \emph{good} metric: any bounded metric converges, random ones
 included. \status{n} On the instance of \texttt{t8\_local.py} (part D) a metric drawn at random at every update, with eigenvalues between
 $0.2$ and $5$ and $\eta=0.1$, converges as the theorem says, slowly: relative squared distance $6.6\cdot10^{-7}$ and
 $2.7\cdot10^{-6}$ after 80 passes on two seeds. The bound $\bar\eta$ is $4.9\cdot10^{-15}$ there; it certifies the
 mechanism, not the speed. The proof is the delayed-gradient argument of the incremental aggregated gradient method (G\"urb\"uzbalaban,
 Ozdaglar and Parrilo \cite{iag}, Theorem~3.3: global linear convergence with bounded delays at a constant step), with a variable
-metric and momentum added.
+metric and momentum added. The property used, a metric between two positive constants, is the one of the published analyses of scaled variance reduction: Moritz, Nishihara and Jordan \cite{mnj} (Lemma~4 and Theorem~7: SVRG with stochastic L-BFGS, linear in expectation) and Sadiev et al.\ \cite{sad} (Theorem~2: SARAH with
+an exponential average of Hutchinson estimates of the Hessian's diagonal, without a first moment). Jia et al.\ \cite{jia} announce global convergence, with a rate, for the proximal incremental aggregated gradient with uniformly bounded positive definite scaling matrices, hence for delayed gradients in a moving metric (abstract only: their theorem may contain
+the case $\bo=0$). Linear dependence on the condition number and on the delay, for every order: Vanli et al.\ \cite{vgo}, Zhu et al.\ \cite{zhm}. Theorem~\ref{thm:global} is a combination of these known arguments; what was not found is the version with a fixed first moment $\bo<1$ and an explicit step.
 
 \begin{center}\small
 \begin{tabular}{@{}llccccc@{}}
@@ -532,7 +547,26 @@ hypothesis \status{h}. The correlation does not single out the accuracy of $V$: 
 for the number of predictors tried; \texttt{t8\_verify\_data.py}), and sensorless, shuttle and w8a are extreme in all three. The rule $p=1-\psi/2$ of the note cited above is not a consequence of anything proved here; it was fitted on these ten
 datasets ($-0.84$ with $\psi$) and its authors report that it failed on mnist.
 
-@@ORACLE@@
+\paragraph{The deciding test: the exact Hessian as $V$} (reviewer; \texttt{t8\_verify\_oracle.py}) \status{n}. An analysis run, not a method and not the engine of the study: the estimator
+\eqref{eq:est} with curvature rows and importance rows refreshed in the table, and $V$ either the exact Hessian at the current iterate or the sampled average (whole rows, $\bt=\frac12$,
+floor). The rows drawn and their price are the same laws in both arms. Gradient passes to a relative gap of $10^{-6}$ (matrix passes not counted), $\eta$ tuned on seeds $0$ and $1$ for each arm on a grid of ratio
+$2^{1/4}$ around the best power of two (protein: powers of two only); median [smallest, largest] of seeds $2$ to $6$; $\infty$: not reached in $60$ passes.
+\begin{center}\small
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+ & exact, $p=\frac12$ & exact, $p=1$ & sampled, $p=\frac12$ & sampled, $p=1$\\
+\midrule
+w8a & 31.75 [28.25, 47.00] & 18.50 [17.25, 22.00] & 27.75 [12.75, 30.00] & 30.75 [27.25, 36.50]\\
+sensorless & 11.25 [11.00, 12.25] & 9.50 [8.25, $\infty$] & 11.75 [11.50, 19.50] & 17.75 [15.00, $\infty$]\\
+shuttle & 6.75 [6.51, 7.25] & 6.25 [6.25, 6.75] & 10.50 [5.25, 14.50] & 8.25 [6.25, $\infty$]\\
+protein & 18.50 [17.01, 21.00] & 8.37 [8.00, 8.50] & 17.75 [17.00, 17.76] & 9.51 [9.50, 10.26]\\
+\bottomrule
+\end{tabular}
+\end{center}
+With the exact Hessian $p=1$ has the smaller median on all four, with disjoint ranges on w8a and protein; on sensorless one of its five seeds fails. With the sampled $V$ $p=\frac12$ is better on sensorless; on
+w8a and shuttle the reporting seeds do not separate the exponents (tuning seeds: $13.9$ against $29.1$ and $5.3$ against $6.1$; at the best power of two the w8a medians are $16.75$ and $26.75$). The test could have refuted the explanation and
+did not. Limits: five seeds, four datasets, tuned values next to the edge of stability, where some runs also change with the machine (the same configuration gave $11.00$ and $9.50$ for the
+median of sensorless, exact, $p=1$). At $p=\frac12$ the exact $V$ is not faster than the sampled one on w8a.
 
 \paragraph{Prior art.} (a) is elementary and was not searched for beyond the PROMISE paper; (b) uses only L\"owner--Heinz (classical, no source reopened).
 Frangella et al.\ \cite{promise} (Definition~13, p.~25, Lemma~14 and Proposition~15, p.~26) bound the analogue of $\ell$ at $p=1$ (``dissimilarity'') by
@@ -617,29 +651,68 @@ four times per pass, instead of drawing importance rows at random: at most $1.6\
 of a pass. This is the first thing to test.
 \item \emph{Default learning rate}: $\eta\approx0.026$ at $p=1$ with $\bo=0.9$, reduced on data with heavy rows.
 \item \emph{Shape}: the argument on the price of a feed supports comparing $D/n$ with a constant; the ten datasets do not separate this from the rule in use.
-@@EXPO@@
+\item \emph{Exponent}: the evidence is for ``$p=1$ when $V$ is accurate, $p=\frac12$ when it is not'', now with the test of Section~\ref{sec:expo} on its side \status{n}. It suggests to spend on
+the accuracy of $V$ in the directions of the heavy rows (leverage in the metric at hand) if $p=1$ is wanted on w8a and sensorless.
 \end{enumerate}
 
 \paragraph{Open.} \status{o} (i) Theorem~\ref{thm:floor}~(b) for the usual start $m_0=v_0=0$, a null set of states; the runs show no exception. (ii) Whether $W_t\to\Ws$ has
 probability zero with a table (Theorem~\ref{thm:table} leaves it possible). (iii) Convergence of the full method with constants of the order of those in use.
 (iv) A stability criterion for several heavy rows. (v) The exponent.
 
-\paragraph{Not checked.} No optimizer was run on the benchmark for this note; measured passes are quoted from \texttt{v2\_design\_adam\_curv.md} (designer's figures) and from the
-evaluator's scoreboard of 24 December, 19:08. The spectra are at $\Ws$ only, with exact $H_\ast$; mnist, realsim, rcv1 and the oracle datasets were not
-examined. \texttt{t8\_blocks.py} takes four to six minutes on eight cores for the ten datasets (the solve on sensorless is slow; one
-dataset can be run alone), more than the one minute asked for a check.
+\paragraph{Prior art corrected} (agent pa\_integration, 24 December, late evening; prose and citations only, no statement or proof touched). The earlier text said that the null set of Theorem~\ref{thm:floor}~(b) had not been found in print: it is Theorem~15 of Paiva \cite{paiva}. Added: $\epsilon=0$ wherever the floor
+is stated, the special cases of Fong and Yang, and the credits of Theorem~\ref{thm:global}. The derivation of the floor from their two theorems was checked by the reviewer. No proof of a cited paper was checked.
 
-\begin{thebibliography}{99}\small
+\paragraph{Not checked.} No method was run on the benchmark by the registered procedure for this note (the runs of Section~\ref{sec:expo} are the reviewer's analysis runs); measured passes are quoted from \texttt{v2\_design\_adam\_curv.md} (designer's figures) and from the
+evaluator's scoreboard of 24 December, 19:08. The spectra are at $\Ws$ only, with exact $H_\ast$; mnist, realsim, rcv1 and the oracle datasets were not
+examined. \texttt{t8\_blocks.py} takes four to six minutes on eight cores, more than the one minute asked for a check.
+
+\section{Review log}\label{sec:review}
+{\footnotesize
+
+Reviewer: agent vf\_curvature, 24 December 2026, evening. Each statement was derived again before its proof was read, then the proof was read line by line. The author's scripts \texttt{t8\_floor.py} and
+\texttt{t8\_local.py} were run again: same output for the first, the numbers of the note for the second. New scripts, written without the author's code: \texttt{t8\_verify\_floor.py}, \texttt{\_delay}, \texttt{\_static}, \texttt{\_data} (a few minutes at most, except
+\texttt{\_data} on the five larger datasets), \texttt{\_oracle} ($10$ to $40$ minutes per dataset).
+\begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=2pt]
+\item Theorem~\ref{thm:floor} (a): \textbf{confirmed}. $18000$ chains on non-quadratic functions ($d\le3$): smallest ratio $1.0008$; a local search on quadratics finds nothing below $1$; inequality \eqref{eq:key} holds at every
+update ($0.9992$ at most). The two-sided match holds only for $\mu=L$ and one active coordinate.
+\item Theorem~\ref{thm:floor} (b): \textbf{confirmed} by hand; one missing case added ($e_t>0=e_{t+1}$). Not tested numerically by the reviewer. The null set is in the space of states with $v_0>0$: the usual start is not covered.
+\item Theorem~\ref{thm:table}: \textbf{confirmed}; the independence of the batches from the past is essential and now stated (a permutation is not covered). Ridge softmax, $n=6$, six settings, $64$ chains: smallest ratio to the bound $52$.
+\item Proposition~\ref{prop:rest}: \textbf{confirmed}.
+\item Theorem~\ref{thm:global}: \textbf{confirmed}, all constants recomputed. With a metric chosen at every update to maximize the next objective value ($24$ small problems, ages up to $\mathcal A=5$) the decay is about $4$ times the certified rate or more (logarithmic scale)
+at $\bar\eta$, and up to $1000\,\bar\eta$ nothing diverges.
+\item Corollary~\ref{cor:method}: \textbf{corrected}: $\mathcal A$ depends on the number $b'$ of permutation rows per block, not on $b$; the scope is now stated (the leaders of the scoreboard with a gate, a clip or a normalized step are outside).
+\item Theorem~\ref{thm:local}: \textbf{confirmed}; the spectral radius of a numerical Jacobian of the full map $(W,m,V)$ agrees within $10^{-9}$ in $48$ cases. End points of the plateau corrected.
+\item Proposition~\ref{prop:blocks}: \textbf{confirmed}; ``$b$ divides $n$'' added in (b), complete blocks in (c), $L_B\ge\ell/b$ added. The random test of (c) is weak: the bound is loose there.
+\item Corollary~\ref{cor:shape}: \textbf{confirmed given} Bach's Proposition~5.9, which is quoted and not reproved. The sentence drawn from it (``refutes the derivation'') was \textbf{an over-claim} as worded: a certificate that does not see
+$L_B$ does not show that $L_B$ is harmless, and the first version did not report that its own script printed a rank correlation of $0.94$ between $L_B\,b/n$ and the cost at $p=1$ ($0.92$ for \texttt{acc\_ms\_gate}).
+\item Table~2: recomputed in another basis from the stored minimizers; $\sqrt\kappa$, $\deff$, $\ell$ and the heavy rows agree. $L_B$ \textbf{corrected} (all blocks): shuttle $331$ instead of $184$, seismic $92$ instead of $28$, connect4 $59$ instead of $39$. The columns ``feed'' and $c_-$ were not recomputed.
+\item One heavy block: limit \eqref{eq:oneblock} \textbf{confirmed} by the exact matrix product ($N=5000$, within $0.05\,\%$). Table of the extra refreshes \textbf{corrected}: the share of shuttle was $0.54$, from the $60$ blocks; it is $0.975$. With it the tuned $\eta$ of shuttle is
+\emph{above} the limit with two refreshes, so ``below the second limit on all four'' is \textbf{refuted}.
+\item Proposition~\ref{prop:expo}: \textbf{confirmed} ($400$ random cases). ``Can only come from the error of $V$'' restricted to the certificates; the deciding test was run (Section~\ref{sec:expo}). The reviewer tried to build a quadratic with exact metric where $p=\frac12$ is faster (two families) and did not find one.
+\item Propositions~\ref{prop:sampled} and \ref{prop:coupon}, edge form: \textbf{confirmed}; the counterexample was repaired against the diagonal floor of the methods (Hadamard version), and the measured shares replaced by exact probabilities.
+\item Citations: the pages of the ten sources of the first version, and pp.~5 and 7 of \cite{fy}, were read rendered; the statements are as described. Added: Theorem~3.5 of \cite{fy}, which gives part (a) of Theorem~\ref{thm:floor} for $\bo=0$ beyond quadratics (the previous text said this was not found); Appendix~F.1 of \cite{bai}, close to Theorem~\ref{thm:floor}~(b) for $x^2/2$, and \cite{toint}. Page numbers of \cite{promise} corrected.
+\item \emph{Not checked}: Paiva \cite{paiva} (the file could not be opened by the reviewer) and the other sources added by the agent pa\_integration; the measured costs of the methods against the raw cells for \texttt{acc\_ms\_gate}; the note T4 and Bach's book; the edge-form sampling error; L\"owner--Heinz (classical).
+\end{itemize}}
+
+\begin{thebibliography}{99}\footnotesize\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \bibitem{bai} Z. Bai, J. Zhao, Z. Zhou, Z.-Q. J. Xu, Y. Zhang. Towards understanding Adam convergence on highly degenerate polynomials. arXiv:2603.09581. Read: p.~1; Appendix~F (rendered pp.~26--27).
 \bibitem{bw21} S. Bock, M. Weiss. Local convergence of adaptive gradient descent optimizers. arXiv:2102.09804. Read: p.~4 (rendered).
 \bibitem{bw22} S. Bock, M. Weiss. Non-convergence and limit cycles in the Adam optimizer. arXiv:2210.02070. Read: pp.~5, 7 (rendered).
+\bibitem{dim} N. Dimitrieski, M. C. Honecker, C. Scherer, C. Ebenbauer. Global stability and step size robustness of RMSProp. arXiv:2603.15823. Read: p.~2 (rendered).
 \bibitem{djr} S. Dereich, A. Jentzen, A. Riekert. Sharp higher order convergence rates for the Adam optimizer. arXiv:2504.19426. Read: Theorem~1.2, p.~4 (rendered).
 \bibitem{dgj} S. Dereich, R. Graeber, A. Jentzen. Non-convergence of Adam and other adaptive stochastic gradient descent optimization methods for non-vanishing learning rates. arXiv:2407.08100v2. Read: abstract; Theorem~1.2, p.~4 (rendered).
 \bibitem{eos} J. M. Cohen et al. Adaptive gradient methods at the edge of stability. arXiv:2207.14484. Read: p.~3 (rendered).
+\bibitem{fy} Y. Fong, H. Yang. Adam at the edge of stability: adaptive feedback, provable oscillation, and gradient reversal. arXiv:2608.20638v2. Read: pp.~5, 7 (rendered).
 \bibitem{iag} M. G\"urb\"uzbalaban, A. Ozdaglar, P. Parrilo. Convergence rate of incremental aggregated gradient algorithms. arXiv:1506.02081. Read: Theorem~3.3, pp.~8--9 (rendered).
+\bibitem{jia} Z. Jia, J. Hou, Z. Shi, S. Yue. An inexact variable metric variant of incremental aggregated forward-backward method for the large-scale composite optimization problem. Optimization 74 (2024), 2297--2331. Read: abstract only.
+\bibitem{mnj} P. Moritz, R. Nishihara, M. I. Jordan. A linearly-convergent stochastic L-BFGS algorithm. arXiv:1508.02087. Read: pp.~3--4 (rendered).
+\bibitem{paiva} G. Paiva. The period-two orbit of Adam: from exact stability to chaos. Zenodo preprint, version 2, 15 November 2026, doi:10.5281/zenodo.24254692 (no sign of peer review). Read: p.~10 (rendered).
 \bibitem{promise} Z. Frangella, P. Rathore, S. Zhao, M. Udell. PROMISE: preconditioned stochastic optimization methods by incorporating scalable curvature estimates. arXiv:2309.02014. Read: pp.~12--14, 22, 25--27 (pp.~25--26 rendered).
+\bibitem{sad} A. Sadiev et al. Stochastic gradient methods with preconditioned updates. arXiv:2206.00285. Read: p.~7 (rendered).
 \bibitem{toint} Ph. L. Toint. Divergence of the ADAM algorithm with fixed-stepsize: a (very) simple example. arXiv:2308.00720. Read: p.~1.
 \bibitem{tr11} J. A. Tropp. Improved analysis of the subsampled randomized Hadamard transform. arXiv:1011.1595. Read: Theorem~2.2, p.~4 (rendered).
 \bibitem{tr12} J. A. Tropp. User-friendly tail bounds for sums of random matrices. arXiv:1004.4389. Read: Theorem~1.1, p.~3 (rendered).
+\bibitem{vgo} N. D. Vanli, M. G\"urb\"uzbalaban, A. Ozdaglar. A stronger convergence result on the proximal incremental aggregated gradient method. arXiv:1611.08022. Read: Corollary~3.5, p.~5 (rendered).
+\bibitem{zhm} F. Zhu, R. W. Heath Jr., A. Mitra. A short and unified convergence analysis of the SAG, SAGA, and IAG algorithms. arXiv:2602.05304v2. Read: pp.~5, 7, 8 (rendered).
 \end{thebibliography}
 \end{document}

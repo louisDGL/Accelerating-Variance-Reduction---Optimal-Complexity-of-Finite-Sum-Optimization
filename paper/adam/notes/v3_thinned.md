@@ -19,7 +19,7 @@ passes visit fewer rows?
    by 33 % (Section 4) and changes little elsewhere.
 4. The method `th_log2` (strict; Sections 4 and 5) puts these on the common core with the exponent rule 1 - psi/2 and the gate
    of the lineage accel, and adds two safeguards against the edge of stability. In my registered runs it is below the
-   target on 12 of the 13 datasets measured (Section 6): **rcv1 5.003 and realsim 4.001, which all twelve tied leaders lose,
+   target on 12 of the 13 datasets measured (Section 6; the mnist cell was run under the name th_log): **rcv1 5.003 and realsim 4.001, which all twelve tied leaders lose,
    are won; mushrooms (8.043 against 5.5) is lost.**
 
 **Failed**: one visit law replacing the importance share psi/2; weights 1/pi_i; every change of the visit weight; shrinking
@@ -186,6 +186,8 @@ smallest figure among acc_ms_gate, ms_adam_one_v2, mf_merge4, mf_merge5, pol_mf3
 | realsim | 5.501 | 5.501 | **4.001** [4, 4.002] | 10 | 6.001 (10) | 6.001 (10) |
 | mnist (cell of th_log, same code path in the diagonal shape) | 14 | 12 | 10 [10, 11] | 10 | 19 (10) | 16 (10) |
 
+The evaluator's cells of th_log2 that exist at 22:07 (phishing, ijcnn1, protein, seismic) are identical to these.
+
 Reading: th_log2 wins the most datasets but it is NOT the lowest method on the dense ones: the best leader, a different
 method from row to row, is lower on nine of the ten. The gain of th_log2 is on the sparse data, mnist and w8a. The log law is a
 change of the row order and can be put into the other engines; that was not done.
@@ -209,12 +211,15 @@ them were not checked one by one).
 | seismic | 20.50 (21.12) | 41.50 (43.10) | 16.70 (20.90) | 20.66 (28.77) | 20.44 (20.61) | 0.25 to 16 | 0.06 to 1 |
 | connect4 | 18.91 (19.82) | 30.59 (33.86) | 15.90 (16.04) | 17.33 (18.97) | 23.23 (23.42) | 0.13 to 2 | 0.13 to 2 |
 | w8a | 44.32 (57.14) | 79.52 (one seed fails) | 27.47 (35.90) | 49.69 (62.98) | 43.17 (51.21) | 0.5 to 1 | 0.25 to 1 |
+| sensorless | 63.06 (63.17) | fails | 23.36 (23.58) | 23.63 (24.91) | 29.88 (30.85) | 0.13 to 4 | 0.25 to 1 |
+| realsim | 24.15 (24.31) | **10.52** (12.74) | 8.47 (8.53) | 8.73 (9.69) | 10.52 (12.74) | 0.25 to 1 | 0.25 to 16 |
 
-With 3,000 rows th_log2 is below acc_ms_gate on the eight datasets that finished, at the best step (by 7 to 39 %) and at the default rule (by 23 to
-51 %). Part of it is thinning (best step: 44 % on w8a, 28 % on phishing, 19 % on ijcnn1 and seismic, 8 % on connect4, 6 % on codrna, level on shuttle and
+With 3,000 rows th_log2 is below acc_ms_gate on the ten datasets that finished at the best step (by 7 to 39 %), and at the default rule on
+the nine dense ones (by 23 to 51 % where acc_ms_gate reaches), not on realsim: the default 0.4 of the diagonal shape is too small there (24.15
+against 10.52), as it is on rcv1 (11 passes against 5.003 tuned). Part of it is thinning (best step: 44 % on w8a, 28 % on phishing, 19 % on ijcnn1 and seismic, 8 % on connect4, 6 % on codrna, level on shuttle and
 mushrooms); the rest is the cheaper curvature sample (acc_ms_gate draws at least 1,024 rows per feed, a third of these data) and the safeguards.
-sensorless, protein, rcv1 and realsim were in the list and did not finish in the time of the job.
-The stable range of th_log2 is NARROWER than that of acc_ms_gate on shuttle and w8a.
+protein and rcv1 were in the list and did not finish in the time of the job.
+The stable range of th_log2 is NARROWER than that of acc_ms_gate on shuttle, w8a and realsim.
 
 ## 8. Not checked
 
