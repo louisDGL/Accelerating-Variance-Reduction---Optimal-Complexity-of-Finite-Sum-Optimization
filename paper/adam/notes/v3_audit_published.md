@@ -62,7 +62,8 @@ data or mnist, and does not reach on shuttle and sensorless at any step length t
 * **`bp_ssn_bns`: faithful** to Algorithm 1 p. 7 and (9) p. 8, inside the line search (11a) to (11c), p. 10 of the second
   paper. The papers use conjugate gradients to 1e-6, the code an exact solve: not weaker. Xu et al. take unit steps from
   `w = 0` with no line search (footnote 10, p. 16); an accepted unit trial costs nothing more, since its residuals give
-  the next gradient. **Not implemented: the paper's second law, partial leverage scores** ((10), p. 8; refreshed every 10
+  the next gradient (corrected on 25 Dec: except at the last iterate, where the trial costs one full pass; `bp_ssn_unit` without line search reaches
+  1e-6 at 6.08 instead of 7.08 on connect4, see `v3_check_baselines_a.md`). **Not implemented: the paper's second law, partial leverage scores** ((10), p. 8; refreshed every 10
   iterations, p. 16). In its Figure 3 it needs the same sample size as the block-norm law and is not faster. Open for w8a.
 * **`bp_tron`: faithful**, with (8) to (10) p. 631, Algorithm 2 p. 632, constants p. 635. `tron.cpp` not opened by me.
 * **`bp_dss_ncg`: faithful** to Algorithms 5.1 and 5.2. Small difference: the code applies the test (3.9) to the first

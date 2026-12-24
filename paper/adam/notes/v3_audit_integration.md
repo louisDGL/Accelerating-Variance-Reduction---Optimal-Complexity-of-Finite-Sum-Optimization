@@ -53,7 +53,7 @@ Source read on the rendered pages 2 to 7 of the proceedings PDF.
 **Faithful.** Model (3), step `x = alpha argmin m + (1 - alpha) x` (p. 2), H, u, g and their updates (6), (7) (p. 3), Algorithm 1 (p. 4), empty start without subtraction (third strategy,
 Section 4.1), cyclic order (4.2), scalars instead of points for linear models (4.3), unit step, start 0, lam = 1/n, l2 term (p. 6). The softmax form is right (derived again: C l with l the
 log-probabilities equals C z with z the logits, C kills constants). Second implementation (`nim_var.py`, other coordinates, written from the paper's formulas; I had read `_bp_nim.py` before, so it is not blind): the
-same figures as `bp_nim` on phishing (fine 8.24 and 8.26, seeds 0 and 1). The inner solve is exact where the paper uses conjugate gradients: in its favour.
+same figures as `bp_nim` on phishing (fine 8.24 and 8.26, seeds 0 and 1). The inner solve is exact where the paper uses conjugate gradients. (Corrected on 25 Dec: this is not always in its favour; with the authors' inexact solver connect4 and w8a are reached where the exact solve fails, and codrna, ijcnn1 and seismic are slower; see `v3_check_baselines_a.md`, finding 2.)
 
 **Charged like our methods.** One gradient per row, one Gram item per row and pair of classes, K columns of free back-projection per row. Equal to `newton_exact` and `bp_ssn_bns`. One asymmetry
 is a design difference and not an accounting one: F pays a Gram item only when a weight has moved enough and at most one per row; NIM pays all K(K-1)/2 at every visit. The paper treats two classes only, so

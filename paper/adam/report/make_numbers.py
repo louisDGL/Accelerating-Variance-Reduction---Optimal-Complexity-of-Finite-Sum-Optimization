@@ -205,6 +205,8 @@ def notes(rows):
         out.append("$^\\dagger$ printed, not counted (" + "; ".join(
             f"{tex(d)}: {'some published cells were not run' if 'lack' in drive.APART[d] else 'built from MNIST'}"
             for d in apart) + ").")
+    if "mnist" in rows:
+        out.append("MNIST keeps the setting of paper~S at every $\\lambda$: pixels divided by 255 and $\\lambda=10^{-4}$.")
     if lack:
         out.append("$^\\ddagger$ some published cells are missing: in the total, but ours cannot be called better.")
     return " ".join(out)
@@ -308,7 +310,7 @@ def roster_table(files, read, added_root):
          "\\begin{longtable}{@{}>{\\raggedright\\arraybackslash}p{0.21\\textwidth}>{\\raggedright\\arraybackslash}p{0.42\\textwidth}"
          ">{\\raggedright\\arraybackslash}p{0.19\\textwidth}>{\\raggedright\\arraybackslash}p{0.11\\textwidth}@{}}",
          "\\caption{The methods to beat: one line per implementation. \\emph{Tuned}: the hyperparameters tuned on each dataset ("
-         "at most two); every other constant has one value on all the datasets. $^\\circ$: not read by a second agent when this table "
+         "at most two); every other constant has one value on all the datasets. $^\\circ$: no reading by a second agent on record when this table "
          "was made. $^\\ast$: judged and tuned at the gap $10^{-3}$ only. $^{\\mathrm{d}}$: dense data only.}\\label{tab:roster}\\\\",
          "\\toprule", "method & what it does & tuned & reference\\\\", "\\midrule", "\\endfirsthead",
          "\\toprule", "method & what it does & tuned & reference\\\\", "\\midrule", "\\endhead", "\\bottomrule", "\\endfoot"]

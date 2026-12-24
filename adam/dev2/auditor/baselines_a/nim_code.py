@@ -45,9 +45,9 @@ def run(prob, cfg, seed, rec):
                 return w
             r = prob.residuals(w, idx); P = prob.probabilities(r, idx)
             z = np.log(np.maximum(P, 1e-300)); pz = P * z
-            q = pz - P * pz.sum(axis=1, keepdims=True)                      # row coefficients of H_i(v) v
+            q = pz - P * pz.sum(1, keepdims=True)                      # row coefficients of H_i(v) v
             un = P[:, ia] * P[:, ib]
-            D = np.concatenate([r - Rt[idx], q - S[idx]], axis=1)
+            D = np.concatenate([r - Rt[idx], q - S[idx]], 1)
             B = prob.backproject(D, idx) / n
             g += B[:K]; u += B[K:]
             for l in range(L):
