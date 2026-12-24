@@ -1,12 +1,289 @@
-% APPENDIX, PROOFS FOR THE ALGORITHM: plan. Sources: notes/t7_visit_table.tex, t8_curvature_moment.tex, t9_rate_and_validity.tex. They use
-% notes/preamble.tex, whose macros (\status{}, \nP, \nc, \LB, \Deff ...) are not in report/preamble.tex. Take only the statements
-% that Section 5 cites, with ALL their hypotheses, and give each new labels (alg-...).
-% 1. The estimator. T7 prop:mean (conditional mean and variance), prop:speed (iterate moving at constant speed). Known: the bias of SAGA
-%    under reshuffling (Ying, Yuan, Sayed), the weight of sampling without replacement (Raj).
-% 2. Convergence for any order of the rows: T7 thm:lin, cor:level, cor:newton; counter-example of the large step: prop:axis.
-% 3. The curvature second moment: T8 thm:floor, thm:table, thm:global, cor:method, thm:local.
-% 4. Speed per pass: T9 thm:one, cor:half, thm:two.  5. Age of a row: T9 prop:row, prop:whole, cor:radius.
-% 6. Local convergence: T9 thm:local, cor:quad, thm:avg.
-% Status on 24 Dec: T7 and T8 are reviewed (their last section says what was corrected); T9 says "Not reviewed" at its top: until a
-% review log is added, its statements may not carry the tag [p] of Section 2 ("read line by line by an agent who did not write it").
-[To be written.]
+% APPENDIX, PROOFS FOR THE ALGORITHM. Sources: notes/t8_curvature_moment.tex (first subsection), notes/t9_rate_and_validity.tex (the other three).
+% Labels: alg-... . Statements are those of the notes or weaker ones; symbols changed: step eta (gamma in T9), tolerance tau (eta in T9),
+% constant L_S (K in T9). Macros added with \providecommand: \Ws, \nw{A}{M} (norm of A in the metric M), \rg (range of a vector).
+\providecommand{\Ws}{W_\ast}
+\providecommand{\nw}[2]{\left\|#1\right\|_{#2}}
+\providecommand{\rg}{\operatorname{rg}}
+% proofs of this appendix in small type
+\newenvironment{algproof}{\par\small\begin{proof}}{\end{proof}}
+
+This appendix proves the statements about the algorithm on which Section~\ref{sec:results} relies. Each statement carries all its hypotheses, and the text after it says
+what it does not cover. The tag \nat{p} means that an agent who did not write the proof has read it line by line; no human has.
+
+\paragraph{Setting.} $F(W)=\frac1n\sum_{i\le n}\ell_i(Wx_i)+\frac\lambda2\nF W^2$ is the softmax loss with ridge $\lambda>0$, and $\Ws$ is its minimizer. For logits $z\in\R^K$ write
+$p(z)=\operatorname{softmax}(z)$ and $C(z)=\diag p(z)-p(z)p(z)^\top$. The gradient of the loss of row $i$ is $g_i(W)=(p(Wx_i)-e_{y_i})x_i^\top$, and its curvature is the map
+$W\mapsto C(Wx_i)Wx_ix_i^\top$, written $C(Wx_i)\otimes x_ix_i^\top$. The columns of all matrices $W$ have sum zero; this space has dimension $D=(K-1)d$, and every $C(z)$ is positive definite on the vectors of sum zero. For a positive
+definite map $M$ let $\nw AM^2=\inner A{M[A]}$; for $e\in\R^K$ of sum zero let $\nw e{C^+}^2=e^\top C^+e$ with the pseudo-inverse $C^+$. $\norm\cdot$ is the Euclidean norm unless the text says otherwise.
+A pass is cut into blocks of $b$ rows, and $N=n/b$ is an integer.
+
+\subsection{Adam's second moment leaves a floor, a curvature does not}\label{sec:alg-floor}
+
+Here Adam receives exact gradients. Let $F:\R^q\to\R$ be any $\mu$-strongly convex function with an $L$-Lipschitz gradient, $w_\ast$ its minimizer, $G_t=\nabla F(w_t)$ and, coordinate by coordinate,
+\begin{equation}\label{eq:alg-adam}
+m_t=\bo m_{t-1}+(1-\bo)G_t,\qquad v_t=\bt v_{t-1}+(1-\bt)G_t^2,\qquad w_{t+1}=w_t-\eta\,c_t\,m_t/\sqrt{v_t}\qquad(t\ge1),
+\end{equation}
+with $\eta>0$ constant, $\varepsilon=0$, and $c_t=1$ or $c_t=\sqrt{1-\bt^t}/(1-\bo^t)$ (bias correction). We assume $0\le\bo<1$ and $0<\bt<1$, or $\bo=\bt=0$. A coordinate with $v_{t,i}=0$ does not move, and
+$v_{0,i}=0$ is allowed only with $m_{0,i}=0$.
+
+\begin{theorem}[Adam with exact gradients has a floor; \nat{p}]\label{thm:alg-floor}
+For every initial state $(w_1,m_0,v_0)$ of \eqref{eq:alg-adam}, either $w_t\to w_\ast$ or $\displaystyle\limsup_{t\to\infty}\norm{w_t-w_\ast}\ge\frac{1-\bo}{2(1+\bo)}\,\frac\mu L\,\eta$.
+If $w_t\to w_\ast$, then either $w_t=w_\ast$ for all large $t$, or $\bo>0$ and $\norm{w_{t+1}-w_\ast}/\norm{w_t-w_\ast}\to0$.
+\end{theorem}
+\begin{algproof}
+Let $e_t=\norm{w_t-w_\ast}$ and $\sigma_t=\max_i\sqrt{v_{t,i}}$. Note that $c_t\to1$, and that $v_{t,i}=0$ implies $m_{t,i}=0$. In every coordinate $m_t=\sqrt{v_t}\,(w_t-w_{t+1})/(\eta c_t)$, and $(1-\bo)G_t=m_t-\bo m_{t-1}$. As $\norm{G_t}\ge\mu e_t$, for $t\ge2$
+\begin{equation}\label{eq:alg-key}
+(1-\bo)\mu e_t\le\frac{\sigma_t}{\eta c_t}(e_t+e_{t+1})+\bo\frac{\sigma_{t-1}}{\eta c_{t-1}}(e_{t-1}+e_t).
+\end{equation}
+\emph{Floor.} Let $E=\limsup e_t$; if $E=\infty$ there is nothing to prove. Since $v_t$ is an exponential average of the $G_s^2$ and $\abs{G_{s,i}}\le Le_s$, $\limsup\sigma_t\le LE$. The limsup of \eqref{eq:alg-key} is
+$(1-\bo)\mu E\le2(1+\bo)LE^2/\eta$: either $E=0$ or $E$ is at least the stated bound.
+
+\emph{Convergent runs.} If $w_t\to w_\ast$, then $\sigma_t\to0$ and \eqref{eq:alg-key} gives $e_t\le\delta_t(\bo e_{t-1}+e_{t+1})$ with $\delta_t\to0$. Let $\delta_t\le\frac13$ for $t\ge t_0$. If $e_{t+1}\ge e_t$ and $e_{t+1}>0$ for some $t\ge t_0$, then
+$e_{t+1}\le\frac13(e_t+e_{t+2})\le\frac13(e_{t+1}+e_{t+2})$, so $e_{t+2}\ge2e_{t+1}$, and by induction $e$ increases for ever, which is impossible. So for $t\ge t_0$ either $e_s=0$ for all $s>t$, or $0<e_{t+1}<e_t$ and then $e_t\le\frac{\delta_t}{1-\delta_t}\bo e_{t-1}$.
+The second case is the superlinear decrease, and it is impossible if $\bo=0$.
+\end{algproof}
+\emph{Meaning.} The step divides by the size of the recent gradients, so it does not shrink when they do: the iterates are pushed back to a distance of order $\eta$. A run that escapes must converge faster than any geometric sequence.
+Note T8 also proves that for $\bo>0$ and $v_0>0$ the initial states of such runs have Lebesgue measure zero, a result already published by Paiva for smooth losses (Zenodo preprint 24254692). \emph{Limits.} The floor is a limsup: with $\bt=0.999$ Adam can look convergent for thousands of steps before it jumps back \nat{n}.
+With $\varepsilon>0$ the floor can disappear. Special cases are published: Bock and Weiss (arXiv:2210.02070) found the cycle that attains the constant when $\mu=L$.
+
+\medskip
+For the positive side, the gradient comes from a table that stores a gradient $R_i=g_i(\varphi_i)$ for each row, where $\varphi_i$ is the point at which the row was last read. At update $t$ some rows may first be read again; then, with a block $B_t$ and a weight $\omega_t\in[0,1]$ (the visit weight $u/n$ is one choice),
+\begin{equation}\label{eq:alg-est}
+g_t=\frac1n\sum_iR_i+\lambda W_t+\frac{\omega_t}{\abs{B_t}}\sum_{i\in B_t}\big(g_i(W_t)-R_i\big),\quad m_t=\bo m_{t-1}+(1-\bo)g_t,\quad W_{t+1}=W_t-\eta P_tm_t ,
+\end{equation}
+and the rows of $B_t$ are written. This is \eqref{eq:algo-g} with $\theta=0$. The symmetric maps $P_t$ are arbitrary for the moment.
+
+\begin{theorem}[a metric between two bounds removes the floor; \nat{p}]\label{thm:alg-global}
+Let $F$ be the loss of the setting, $\mu\ge\lambda$ its constant of strong convexity, $\bar L$ and $L_{\max}$ the mean and the largest of the numbers $L_i=\frac12\norm{x_i}^2$, and $C=\lambda+\bar L+2L_{\max}$. In \eqref{eq:alg-est} let $0\le\bo<1$ and $p_-I\preceq P_t\preceq p_+I$ for all $t$, with $0<p_-\le p_+<\infty$. Suppose that from some update $T_0$ on
+every entry of the table was written at one of the last $a\ge1$ updates. If
+\[
+0<\eta\le\frac{(1-\bo)\,\mu}{8\,a\,C^2p_+}\sqrt{\frac{p_-}{p_+}},\qquad\text{then}\qquad F(W_t)-F(\Ws)\le M\,\rho^t\ \text{ for all }t,\quad\rho=1-\tfrac12\eta p_-\mu,
+\]
+with a finite $M$ that depends on the run. The blocks, the weights $\omega_t$ and the rows read again are arbitrary; no randomness is used.
+
+In particular, let $P_t=c_t(V_t+\lambda I)^{-p}$ with $0\le p\le1$, $1\le c_t\le1/(1-\bo)$ and $V_t$ any weighted average of mean curvatures $\frac1n\sum_iC(z_i)\otimes x_ix_i^\top$. Then $0\preceq V_t\preceq\bar LI$, and the theorem applies with $p_-=(\bar L+\lambda)^{-p}$ and $p_+=\lambda^{-p}/(1-\bo)$. With one permutation of the $N$ blocks per pass, $a=2N-1$.
+\end{theorem}
+\begin{algproof}
+Let $D_t=F(W_t)-F(\Ws)$, $G_t=\nabla F(W_t)$, $e_t=\norm{W_t-\Ws}\le\sqrt{2D_t/\mu}$ and $\varepsilon_t=m_t-G_t$. Each $g_i$ is $L_i$-Lipschitz because $C(z)\preceq\frac12I$, and $\mu\le C$.
+
+\emph{Descent.} As $C\eta p_+\le1$, $2\inner{G_t}{P_tm_t}=\nw{G_t}{P_t}^2+\nw{m_t}{P_t}^2-\nw{\varepsilon_t}{P_t}^2$ and $\norm{P_tm_t}^2\le p_+\nw{m_t}{P_t}^2$,
+\begin{equation}\label{eq:alg-desc}
+D_{t+1}\le D_t-\eta\inner{G_t}{P_tm_t}+\tfrac C2\eta^2\norm{P_tm_t}^2\le D_t-\tfrac\eta2p_-\norm{G_t}^2+\tfrac\eta2p_+\norm{\varepsilon_t}^2\le(1-\eta p_-\mu)D_t+\tfrac\eta2p_+\norm{\varepsilon_t}^2 .
+\end{equation}
+\emph{Constants.} The bound on $\eta$ gives $\eta p_-\mu a\le\frac18(1-\bo)$, so $\rho^{-a/2}\le2/\sqrt3$ and, as $\sqrt\rho\ge\rho\ge\frac{1+\bo}2$, $\bo/\sqrt\rho\le\frac{2\bo}{1+\bo}$. Put $\alpha=\frac2{\sqrt3}C\sqrt{2/\mu}$, $\Gamma=\frac4{\sqrt3}\alpha p_+Ca$ and $\gamma=\frac{2\Gamma}{1-\bo}$. Then
+$\gamma=\frac{16\sqrt2}3\frac{C^2p_+a}{\sqrt\mu(1-\bo)}\le\frac{8C^2p_+a}{\sqrt\mu(1-\bo)}$, so $p_+\gamma^2\eta^2\le p_-\mu$.
+
+\emph{Induction.} Let $T=T_0+a$, and let $M$ be so large that for all $s\le T$
+\[
+D_s\le M\rho^s,\qquad\norm{m_s}\le2\alpha\sqrt M\,\rho^{s/2},\qquad\norm{\varepsilon_s}\le\gamma\eta\sqrt M\,\rho^{s/2}.
+\]
+By \eqref{eq:alg-desc}, as in the last line of the induction, the first bound then holds at $T+1$. Suppose the three hold up to $t-1\ge T$ and the first up to $t$. The entries used at update $t$ are values $g_i(W_s)$ with $t-a\le s\le t$. Since $\frac1n\sum_ig_i(\Ws)+\lambda\Ws=0$,
+$g_t=\lambda(W_t-\Ws)+\frac1n\sum_i(g_i(\varphi_i)-g_i(\Ws))+\frac{\omega_t}{\abs{B_t}}\sum_{B_t}(g_i(W_t)-g_i(\varphi_i))$, so
+$\norm{g_t}\le C\max_{t-a\le s\le t}e_s\le C\sqrt{2M/\mu}\,\rho^{(t-a)/2}\le\alpha\sqrt M\rho^{t/2}$. Hence $\norm{m_t}\le\big(\frac{4\bo}{1+\bo}+1-\bo\big)\alpha\sqrt M\rho^{t/2}\le2\alpha\sqrt M\rho^{t/2}$, because $4\bo+1-\bo^2\le2+2\bo$. Next,
+$g_t-G_t=\frac1n\sum_i(g_i(\varphi_i)-g_i(W_t))+\frac{\omega_t}{\abs{B_t}}\sum_{B_t}(g_i(W_t)-g_i(\varphi_i))$ gives
+\[
+\norm{g_t-G_t}\le C\sum_{s=t-a}^{t-1}\norm{W_{s+1}-W_s}\le C\eta p_+\sum_{s=t-a}^{t-1}\norm{m_s}\le2\alpha C\eta p_+a\,\rho^{-a/2}\sqrt M\rho^{t/2}\le\Gamma\eta\sqrt M\rho^{t/2},
+\]
+and $\norm{G_{t-1}-G_t}\le C\eta p_+\norm{m_{t-1}}\le\Gamma\eta\sqrt M\rho^{t/2}$. From $\varepsilon_t=\bo\varepsilon_{t-1}+\bo(G_{t-1}-G_t)+(1-\bo)(g_t-G_t)$,
+$\norm{\varepsilon_t}\le\big(\frac{2\bo}{1+\bo}\gamma+\Gamma\big)\eta\sqrt M\rho^{t/2}\le\gamma\eta\sqrt M\rho^{t/2}$, because $\gamma\frac{1-\bo}{1+\bo}=\frac{2\Gamma}{1+\bo}\ge\Gamma$. Finally \eqref{eq:alg-desc} gives
+$D_{t+1}\le(1-\eta p_-\mu+\frac\eta2p_+\gamma^2\eta^2)M\rho^t\le M\rho^{t+1}$.
+
+\emph{Particular case.} $C(z)\preceq\frac12I$ bounds $V_t$, and $x\mapsto(x+\lambda)^{-p}$ is nonincreasing. A row read in the first block of a pass is read in the last block of the next one at the latest, $2N-1$ updates later.
+\end{algproof}
+\emph{Meaning.} One property separates the two second moments. A curvature stays bounded, and with the ridge it stays away from zero, when the gradients vanish; the mean square of the gradients tends to zero with them, and its inverse root has no upper bound. \emph{Limits.} The theorem does not say that the curvature is a \emph{good} metric, since any bounded metric passes.
+Its step is useless in practice: $5\cdot10^{-15}$ on a test problem where $\eta=0.2$ works \nat{n}. It covers $\theta=0$ only, not the dense shape of the method.
+
+\subsection{The error made by an old row, and the radius}\label{sec:alg-radius}
+
+For a vector $\delta$ let $\rg(\delta)=\max_j\delta_j-\min_j\delta_j$ be its range, the largest change of a difference of two logits when the logits move by $\delta$. For a row with probabilities $p=p(z)$ let
+\[
+k=1-\norm p^2,\qquad s=\tfrac12\sqrt{\min(1,2k)},\qquad\omega(R)=e^R-1-R .
+\]
+An error $e$ of the stored residual matters through $H^{-1}$, so it is measured by $\nw e{C(z)^+}$.
+
+\begin{proposition}[how fast a row goes out of date; \nat{p}]\label{prop:alg-row}
+Let $z,\delta\in\R^K$, $R=\rg(\delta)$, $p=p(z)$, $p'=p(z+\delta)$. Then (a) $e^{-R}C(z)\preceq C(z+\delta)\preceq e^RC(z)$; (b) $\nw{p'-p}{C(z)^+}\le s\,(e^R-1)$; (c) $(\delta^\top C(z)\delta)^{1/2}\le sR$ and $\nw{p'-p-C(z)\delta}{C(z)^+}\le s\,\omega(R)$.
+\end{proposition}
+\begin{algproof}
+(a) $p'_j/p_j=e^{\delta_j}/\sum_lp_le^{\delta_l}\in[e^{-R},e^R]$, and $v^\top C(z)v=\min_c\sum_jp_j(v_j-c)^2$.
+(b) Let $Y_j=e^{\delta_j-\min\delta}\in[1,e^R]$, with mean $\E Y\ge1$ and variance $\Var Y$ under $p$. Then $p'_j/p_j=Y_j/\E Y$ and $\nw{p'-p}{C^+}^2=\sum_j(p'_j-p_j)^2/p_j=\Var Y/(\E Y)^2\le\Var Y$. The variance is convex in $Y$, so on the box $[1,e^R]^K$ it is largest at a vertex, where it equals $q(1-q)(e^R-1)^2$ with $q$ the
+mass of a set of classes. Now $q(1-q)\le\frac14$, and $\norm p^2\le q^2+(1-q)^2$ gives $q(1-q)\le k/2$; so $q(1-q)\le s^2$.
+(c) The same argument on $\delta$ gives $\delta^\top C(z)\delta=\Var\delta\le s^2R^2$. Next, $p'-p-C(z)\delta=\int_0^1(C(z+t\delta)-C(z))\delta\,dt$, and by (a) the matrix in the integral is between $\pm(e^{Rt}-1)C(z)$. As $-\alpha C\preceq A\preceq\alpha C$ implies $\nw{A\delta}{C^+}\le\alpha(\delta^\top C\delta)^{1/2}$, the norm is at most $sR\int_0^1(e^{Rt}-1)dt=s\,\omega(R)$.
+\end{algproof}
+
+\begin{proposition}[the errors of the rows do not add up; \nat{p}]\label{prop:alg-whole}
+Let $C_i=C(z_i)$, $H=\frac1n\sum_iC_i\otimes x_ix_i^\top+\lambda I$ with $\lambda>0$, $a_i\in\R$ and $e_i\in\R^K$ of sum zero. Then
+$\displaystyle\Big\|\frac1n\sum_ia_ie_ix_i^\top\Big\|^2_{H^{-1}}\le\frac1n\sum_ia_i^2\,\nw{e_i}{C_i^+}^2 .$
+\end{proposition}
+\begin{algproof}
+Let $J:W\mapsto n^{-1/2}(C_i^{1/2}Wx_i)_i$, so that $H=J^\top J+\lambda I$, and $\xi=n^{-1/2}(a_i(C_i^+)^{1/2}e_i)_i$. The left side is $\xi^\top J(J^\top J+\lambda I)^{-1}J^\top\xi\le\norm\xi^2$, which is the right side.
+\end{algproof}
+
+\begin{corollary}[the radius; \nat{p}]\label{cor:alg-radius}
+Let $\tau>0$. The table holds for each row its logits $z_i$ at the last visit and its residual, either alone ($\theta=0$) or with its exact curvature $C_i=C(z_i)$ ($\theta=1$). Let $k_i=1-\norm{p(z_i)}^2$, let $H$ be the matrix of Proposition~\ref{prop:alg-whole}, and suppose that at the present point $W$ every row satisfies
+\begin{equation}\label{eq:alg-radius}
+\rg(Wx_i-z_i)\ \le\ \log\big(1+2\tau/\sqrt{\min(1,2k_i)}\,\big).
+\end{equation}
+Then the gradient predicted by the table alone is wrong by at most $\tau$ in the norm $\nw\cdot{H^{-1}}$.
+\end{corollary}
+\begin{algproof}
+Let $e_i$ be the true residual of row $i$ minus the predicted one, and $R_i$ the left side of \eqref{eq:alg-radius}. By Proposition~\ref{prop:alg-row}(b), or (c) and $\omega(R)\le e^R-1$, $\nw{e_i}{C_i^+}\le s_i(e^{R_i}-1)\le\tau$. Proposition~\ref{prop:alg-whole} with $a_i=1$ gives the claim.
+\end{algproof}
+\emph{Meaning.} The method uses the radius \eqref{eq:alg-radius} with $\tau=\frac12$: a row classified with confidence ($k_i$ small) may move further, by a radius that grows like $\frac12\log(1/k_i)$. The bound does not depend on $n$, $D$ or the data. The correction by the batch adds a sampling noise, which is not counted here. Near $\Ws$, $\frac12\nw{\nabla F(W)}{H^{-1}}^2$ is about the gap of the loss, so an error of $\frac12$ is a coarse guarantee: it corresponds to a gap of about $\frac18$.
+
+\emph{Where the guarantee stops.} The corollary asks for the range of the change of the logits of \emph{every} row. The method does not compute it: it multiplies the path of $W$ by a ratio learnt on the rows read twice (Appendix~\ref{app:algo}). This estimate is a root mean square over the classes. With $K>2$ it is thus an average over the pairs of classes, while
+the range is the largest over the pairs, so a row can leave its radius without being noticed. With $K=2$ there is one pair, but its move is still estimated and not computed. In addition, the number of rows read again at each update is limited, the stored curvatures are exact only up to a tolerance, and $\theta$ can lie between $0$ and $1$. So the corollary justifies the \emph{form} of the rule. It is not a guarantee for the running method.
+
+\subsection{Speed per pass of a table of gradients}\label{sec:alg-speed}
+
+This subsection concerns a \emph{model}, and not the dense shape of the method: the losses are quadratic, the metric is the exact curvature and does not move, there is no first moment, no row is read out of turn, and the table stores \emph{gradients without curvature}. On a quadratic, a table that also stores the exact curvature, used with $\theta=1$, makes no error at all.
+
+\paragraph{Model.} $\nabla f_i(W)=H_iW-c_i$ on $\R^D$ with $H_i\succeq0$, $H=\frac1n\sum_iH_i\succ0$, $n\ge2$. The step is $W\leftarrow W-\eta H^{-1}g$ with the visit weight and an independent uniform permutation of the rows at every pass, cut into $N=n/b$ blocks. Every row has been read once before the first pass considered. Put $c=\eta N$ (the step summed over a pass),
+$x=H^{1/2}(W-\Ws)$ and $M_i=H^{-1/2}H_iH^{-1/2}$. Then $\frac1n\sum_iM_i=I$, and the gap is $F(W)-F(\Ws)=\frac12\norm x^2$. Let $y_i$ be the value of $x$ at the last reading of row $i$ before the pass, $B_0,\dots,B_{N-1}$ the blocks, $V_k$ the rows of the blocks before $B_k$, $U_k$ the other rows, $\zeta_k=\abs{U_k}/n=1-k/N$, and $\tau_i$ the number of the block of row $i$. In
+these variables the pass is $z_0=x$, $z_{k+1}=z_k-\frac cNg_k$ with
+\begin{equation}\label{eq:alg-pass}
+g_k=\frac1n\sum_{i\in V_k}M_iz_{\tau_i}+\frac1n\sum_{i\in U_k}M_iy_i+\zeta_k\frac1b\sum_{i\in B_k}M_i(z_k-y_i),
+\end{equation}
+and the next pass starts from $x'=z_N$ and $y'_i=z_{\tau_i}$. Two numbers measure the noise: $r=\nop{\frac1{n^2}\sum_iM_i^2}\in[\frac1n,1]$, which is $D/n$ for rows of rank one and equal leverage, and the \emph{energy of the table} $\Theta=\frac1{n^2}\sum_i\norm{M_iy_i}^2$. The \emph{mean path} is the pass without noise: $\phi_0=1$ and
+$\phi_{k+1}=\phi_k-\frac cN\big(\frac1N\sum_{j<k}\phi_j+\zeta_k\phi_k\big)$; its end value $\phi_N$ depends on $c$ and $N$ only.
+
+\begin{theorem}[a factor of order $\sqrt r$ per pass at the best step; \nat{p}]\label{thm:alg-half}
+In this model let $x_k$, $\Theta_k$ be the values of $x$ and $\Theta$ at the start of pass $k$, and $\varrho=\limsup_k(\E\norm{x_k}^2+\E\Theta_k)^{1/k}$, which bounds the factor of the mean gap per pass. There is a nondecreasing function $\mathcal K(c)$ of $c$ alone such that, if $r(1+\log N)^2\le1$, then
+$\varrho\le\big(\abs{\phi_N(c)}+\mathcal K(c)\,r^{1/4}\big)^2$. In particular $\varrho\le\mathcal K(c)^2\sqrt r$ if $\phi_N(c)=0$.
+\end{theorem}
+The zero of $\phi_N$ used here is $c=1$, $1.17$, $1.42$, $1.65$, $1.69$ for $N=1,2,5,30,100$ \nat{n}, and it tends to $1.708$ as $N\to\infty$; along these steps $\mathcal K(1.71)$ serves for all $N$.
+\begin{algproof}
+$\langle\cdot\rangle_B$ is the mean over the rows of $B$, and expectations in Steps 1 to 5 are given the past of the pass.
+
+\emph{Step 1, splitting.} Let $\bar S=\frac1n\sum_iM_iy_i$ and $\xi_j=\langle M_i(z_j-y_i)\rangle_{B_j}-(z_j-\bar S)$. As $\frac1N\langle\cdot\rangle_{B_j}=\frac1n\sum_{B_j}$, \eqref{eq:alg-pass} reads $g_k=\frac1N\sum_{j<k}(z_j+\xi_j)+\zeta_k(z_k+\xi_k)$. This recursion is linear, so
+\begin{equation}\label{eq:alg-split}
+z_k=\phi_kx+\frac1N\sum_{j<k}R_{kj}\xi_j,\qquad\abs{\phi_k}\le e^{2c},\qquad\abs{R_{kj}}\le C_R\zeta_j,\quad C_R=2ce^{2c},
+\end{equation}
+where the numbers $R_{kj}$ depend on $c$ and $N$ only. Indeed the weight of $z_m$ in $\frac cN\sum_{l<k}g_l$ is at most $\frac cN(\zeta_m+\frac{N-1-m}N)\le\frac{2c}N$, so $\abs{\phi_k}\le1+\frac{2c}N\sum_{m<k}\abs{\phi_m}\le e^{2c}$. The direct effect of $\xi_j$, times $N$, is $c\zeta_j$ at update $j$ and $\frac cN$ at each later one, in all at most $2c\zeta_j$, and it is amplified by at most $e^{2c}$ in the same way.
+
+\emph{Step 2, sums over a random order.} Let $a_i(j)$ be vectors with $\sum_ia_i(j)=0$ for each $j$. Then
+$\E\norm{\frac1n\sum_ia_i(\tau_i)}^2\le\frac n{n-1}\,\frac1{n^2}\sum_i\frac1N\sum_j\norm{a_i(j)}^2$. Indeed, for $i\ne i'$, $\Prob(\tau_i=j,\tau_{i'}=j')=\frac n{(n-1)N^2}-\frac{1[j=j']}{N(n-1)}$; expand the square, use $\sum_{i'\ne i}a_{i'}(j)=-a_i(j)$, and drop the negative term $-\frac n{(n-1)N^2}\sum_i\norm{\sum_ja_i(j)}^2$.
+
+\emph{Step 3, feedback of the noise.} Let $\delta_j=\langle M_i\rangle_{B_j}-I$ and let $w_j$ depend only on the past of block $j$. Then
+\begin{equation}\label{eq:alg-feed}
+\E\Big\|\frac1N\sum_{j<k}R_{kj}\delta_jw_j\Big\|^2\le\frac{4C_R^2}N\sum_{j<k}\zeta_j\E\norm{w_j}^2 .
+\end{equation}
+To see it put $\bar M_j=I+\delta_j\succeq0$. By Cauchy--Schwarz $\norm{\sum_j\alpha_j\bar M_jw_j}^2\le\nop{\sum_j\bar M_j}\sum_j\alpha_j^2\inner{w_j}{\bar M_jw_j}$, where $\sum_{j<k}\bar M_j\preceq NI$, and given the past of block $j$ the mean of $\bar M_j$ is $\langle M_i\rangle_{U_j}\preceq\zeta_j^{-1}I$. With $\alpha_j=R_{kj}/N$ the part of $\bar M_j$ is at most $\frac{C_R^2}N\sum_j\zeta_j\E\norm{w_j}^2$, and so is the part of $I$.
+By Gronwall's lemma, if $w_k=f_k+\frac1N\sum_{j<k}R_{kj}\delta_jw_j$ for all $k$, then $\max_k\E\norm{w_k}^2\le2e^{8C_R^2}\max_k\E\norm{f_k}^2$.
+
+\emph{Step 4, one pass.} Let $G=r\norm x^2+\Theta$ and $v_i(j)=M_i(\phi_jx-y_i)-(\phi_jx-\bar S)$. Then $\sum_iv_i(j)=0$ and $\frac1{n^2}\sum_i\norm{v_i(j)}^2\le\frac1{n^2}\sum_i\norm{M_i(\phi_jx-y_i)}^2\le2e^{4c}G$. With $w_k=z_k-\phi_kx$ one has $\xi_j=\langle v_i(j)\rangle_{B_j}+\delta_jw_j$, so by \eqref{eq:alg-split} $w_k=f_k+\frac1N\sum_{j<k}R_{kj}\delta_jw_j$ with $f_k=\frac1n\sum_iR_{k\tau_i}v_i(\tau_i)$ ($R_{kj}=0$ for $j\ge k$).
+Step~2 gives $\E\norm{f_k}^2\le4C_R^2e^{4c}G$, and Step~3 then gives
+\begin{equation}\label{eq:alg-w}
+\E\norm{w_k}^2\le C_1G\quad\text{for all }k\le N,\qquad C_1=8C_R^2e^{4c+8C_R^2}.
+\end{equation}
+
+\emph{Step 5, the table after the pass.} $\Theta'=\frac1{n^2}\sum_i\norm{M_iz_{\tau_i}}^2$ with $z_{\tau_i}=\phi_{\tau_i}x+w_{\tau_i}$. The first part contributes at most $2e^{4c}r\norm x^2$. Given the past of block $j$, $B_j$ is uniform in $U_j$, so $\E\frac1{n^2}\sum_{B_j}\norm{M_iw_j}^2\le\frac b{\abs{U_j}}r\,\E\norm{w_j}^2$, and $\sum_jb/\abs{U_j}\le1+\log N$. So
+$\E\Theta'\le2e^{4c}r\norm x^2+2r(1+\log N)C_1G$.
+
+\emph{Step 6, conclusion.} Let $\bar x=(\E\norm x^2)^{1/2}$ and $\bar y=r^{-1/4}(\E\Theta)^{1/2}$ at the start of a pass, $\bar x'$, $\bar y'$ at its end. By Minkowski's inequality, \eqref{eq:alg-w} at $k=N$ and Step~5,
+\[
+\bar x'\le\abs{\phi_N}\bar x+\sqrt{C_1}\,(\sqrt r\,\bar x+r^{1/4}\bar y),\qquad
+\bar y'\le\sqrt2\,e^{2c}r^{1/4}\bar x+r^{-1/4}\sqrt{2r(1+\log N)C_1}\,(\sqrt r\,\bar x+r^{1/4}\bar y).
+\]
+Since $r\le1$ and $r(1+\log N)\le\sqrt r$, every coefficient except $\abs{\phi_N}$ is at most a constant times $r^{1/4}$. So the norm of $(\bar x,\bar y)$ is multiplied by at most $\abs{\phi_N}+\mathcal K(c)r^{1/4}$ per pass, and $\E\norm x^2+\E\Theta\le\bar x^2+\bar y^2$.
+\end{algproof}
+\emph{Meaning.} With the visit weight and the step at which the mean path of a pass ends at the minimizer, the gap is divided at each pass by at least a constant times $\sqrt{n/D}$ for rows of equal leverage, whatever the conditioning. \emph{Limits.} The constant $\mathcal K(c)$ is far too large to be used. The theorem is about the model above only. It says how fast a table \emph{without} curvature can be; it does not predict the speed of \algo{}.
+
+\subsection{Local convergence of the table that keeps curvatures}\label{sec:alg-local}
+
+\paragraph{Algorithm.} The table holds for each row the logits $z_i=W^ix_i$ and the residual at the point $W^i$ of its last reading, and a symmetric matrix $U_i$ with $U_i\ones=0$, the \emph{kept curvature}. It is exact if $U_i=C_i:=C(z_i)$. With $\delta_i=W_tx_i-z_i$ and $\theta_t\in[0,1]$,
+\begin{equation}\label{eq:alg-tab}
+g_t=\frac1n\sum_i\big[p(z_i)-e_{y_i}+\theta_tU_i\delta_i\big]x_i^\top+\lambda W_t+\frac1n\sum_ic_i\big[p(W_tx_i)-p(z_i)-\theta_tU_i\delta_i\big]x_i^\top .
+\end{equation}
+Here $c_i=u_t/\abs{B_t}$ for the \emph{new} rows $B_t$ of the update, $u_t$ being the number of rows not yet read in the pass ($B_t$ included); $c_i=1$ for the rows read again out of turn, and $c_i=0$ for the others. This is \eqref{eq:algo-g}. The step is $W_{t+1}=W_t-\eta V_t^{-1}\hat m_t$, where
+$\hat m_t=m_t/(1-\bo^t)$, $m_t=\bo m_{t-1}+(1-\bo)g_t$, and $V_t$ is a positive definite metric in which the ridge is included.
+
+\paragraph{Notation.} From here on $\norm\cdot$ is the norm $\nw\cdot{H_\ast}$ for matrices $W$, with $H_\ast=\nabla^2F(\Ws)$. Let $H_t=\frac1n\sum_iC_i\otimes x_ix_i^\top+\lambda I$, $e_t=W_t-\Ws$ and $d_t=\max(\norm{e_t},\max_i\norm{W^i-\Ws})$, the distance of the point \emph{and of the table}. Let $S=\max_i\sup_{\norm\Delta\le1}\rg(\Delta x_i)$, the largest change of a difference of two logits under a move of unit length.
+
+\begin{theorem}[exact curvatures; \nat{p}]\label{thm:alg-local}
+In \eqref{eq:alg-tab} let $U_i=C_i$, $\theta_t=1$, $V_t=H_t$, $\bo=0$, $0<\eta\le1$, $N=n/b\ge2$. Each pass reads every row once, by blocks of $b$ rows, in any order. Put $L_S=3.34\,S+1.35\sqrt{N-1}\,S^2$. If $Sd_t\le\frac14$, then
+\begin{equation}\label{eq:alg-one}
+\norm{e_{t+1}}\le(1-\eta)\norm{e_t}+\eta L_S\,d_t^2 .
+\end{equation}
+Let a pass start at $t=0$ with $Sd_0\le\frac14$ and $L_Sd_0\le1$. Then after this pass $\norm{e_N}\le(1-\eta)^N\norm{e_0}+L_Sd_0^2$. If moreover $\eta=1$ and $L_Sd_0<1$, then $L_Sd_{2N}\le(L_Sd_0)^2$: the convergence is superlinear, and the number of digits of $L_Sd$ doubles at least every two passes.
+\end{theorem}
+\begin{algproof}
+Let $a=Sd_t\le\frac14$. The logits of row $i$ at $W^i$ and at $\Ws$ differ by a vector of range at most $a$, those at $W^i$ and at $\Ws+qe_t$, $0\le q\le1$, by at most $2a$. By Proposition~\ref{prop:alg-row}(a), $e^{-a}H_\ast\preceq H_t\preceq e^aH_\ast$, and $\bar H=\int_0^1\nabla^2F(\Ws+qe_t)dq$ satisfies $-(e^{2a}-1)H_t\preceq\bar H-H_t\preceq(e^{2a}-1)H_t$. As $\nabla F(W_t)=\bar He_t$,
+\[
+e_{t+1}=(1-\eta)e_t+\eta H_t^{-1}(H_t-\bar H)e_t+\eta H_t^{-1}(\nabla F(W_t)-g_t).
+\]
+The second term without $\eta$ has norm at most $e^{a/2}(e^{2a}-1)\nw{e_t}{H_t}\le e^a(e^{2a}-1)d_t\le3.34\,a\,d_t$. For the third, $\nabla F(W_t)-g_t=\frac1n\sum_i(1-c_i)\epsilon_ix_i^\top$ with $\epsilon_i=p(W_tx_i)-p(z_i)-C_i\delta_i$, and with $u$ rows not yet read
+$\frac1n\sum_i(1-c_i)^2=1-\frac1N+\frac1N(\frac ub-1)^2\le N-1$. Propositions~\ref{prop:alg-row}(c), with $s\le\frac12$, and \ref{prop:alg-whole} bound its norm by $e^{a/2}\sqrt{N-1}\,\frac12\omega(2a)\le1.35\sqrt{N-1}\,a^2$. This is \eqref{eq:alg-one}.
+If $L_Sd_0\le1$, \eqref{eq:alg-one} gives $\norm{e_{t+1}}\le d_t$, so $d_t\le d_0$ by induction. Summing $\eta L_Sd_0^2(1-\eta)^j$ over $j$ gives the bound after one pass. If $\eta=1$, $\norm{e_t}\le L_Sd_0^2$ for $t\ge1$. Only the rows of update $0$ store $W_0$, and they are read again at update $2N-1$ at the latest. So $d_{2N}\le L_Sd_0^2$, and the argument starts again from there.
+\end{algproof}
+
+\begin{proposition}[the averages of Adam set the last digits; \nat{p}]\label{prop:alg-avg}
+Let the losses be quadratic, so that $C_i$ does not depend on the point, and let $U_i=C_i$, $\theta_t=1$, $V_t=H_\ast$, $0\le\bo<1$, $0<\eta\le1$, with $m_t$ in place of $\hat m_t$. Let $\rho$ be the larger modulus of the roots of $z^2-(1+\bo-\eta(1-\bo))z+\bo$.
+Then $\rho<1$ and $\limsup_t\norm{e_t}^{1/t}\le\rho$ from every start, whatever the data and the order of the rows. If $\bo=0$, $\rho=1-\eta$; if $\eta\ge\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}$, $\rho=\sqrt{\bo}$.
+\end{proposition}
+\begin{algproof}
+The table is exact, so $g_t=H_\ast e_t$. With $\mu_t=H_\ast^{-1}m_t$, the pair $(e_t,\mu_{t-1})$ is multiplied at each update by the matrix with rows $(1-\eta(1-\bo),-\eta\bo)$ and $(1-\bo,\bo)$, whose characteristic polynomial is the one above. At $z=1$ and $z=-1$ it equals $\eta(1-\bo)>0$ and $2+2\bo-\eta(1-\bo)>0$, and the product of the roots is $\bo<1$; so $\rho<1$.
+The roots are complex or double, of modulus $\sqrt{\bo}$, when $1+\bo-\eta(1-\bo)\le2\sqrt{\bo}$.
+\end{algproof}
+\emph{Meaning.} With exact curvatures the data play no part in this rate. A long memory has a price: with $\bo=0.9$, $\rho\ge\sqrt{0.9}\simeq0.949$ per update, which weighs when a pass has few updates. Note T9 proves the same bound for the softmax loss near $\Ws$, with the averaged $V$ of Adam.
+
+\medskip
+The method itself keeps a curvature that is only approximately right, estimates $\theta_t$, and reads rows out of turn. The next theorem allows all this.  Its hypotheses are:
+\begin{enumerate}[label=(H\arabic*),leftmargin=2.6em,itemsep=0pt,topsep=2pt]
+\item The updates are grouped in passes of at most $P$ updates. In each pass every row is read at least once, and it is counted as new at most once. $Q$ is a number such that every row is read at least once in any $Q$ successive updates ($Q=2P-1$ will do).
+\item $-\vartheta C_i\preceq C_i-\theta_tU_i\preceq\vartheta C_i$ for all rows and all updates, for a number $\vartheta$. For instance $\vartheta=1$ if $0\preceq\theta_tU_i\preceq2C_i$.
+\item $v_-H_\ast\preceq V_t\preceq v_+H_\ast$ at every update, with $0<v_-\le v_+<\infty$.
+\item $\Omega$ is an upper bound, over the passes, of $\big(\sum_t(u_t/\abs{B_t}-1)^2\big)^{1/2}$, the sum being over the updates of the pass that read new rows.
+\end{enumerate}
+The bounds must hold at every update, not in the mean, as long as the state stays near $\Ws$. Apart from this, $\theta_t$, $U_i$, $V_t$, the order and the rows read again may depend on the past and on the block in any way.
+
+\begin{theorem}[with tolerance, any $\theta_t$ and rows read again; \nat{p}]\label{thm:alg-tol}
+Assume (H1) to (H4), $0\le\bo<1$, and put $\Gamma=\vartheta(Q+2\Omega)$. If $0<\eta\le v_-$ and
+\begin{equation}\label{eq:alg-weak}
+\eta\Big[(v_-+v_+)\,\Gamma+v_+\frac{\bo}{1-\bo}\Big]<v_-^2,
+\end{equation}
+then $e_t\to0$ geometrically from every start (point, table and first moment) close enough to $\Ws$, the first moment being close to zero.
+\end{theorem}
+\begin{algproof}
+Let $\Delta_t=W_{t+1}-W_t$, $\Lambda_t=\sum_{t-Q\le q<t}\norm{\Delta_q}$, $\mu_t=H_\ast^{-1}m_t$ and $E_t=H_\ast^{-1}g_t-e_t$. By (H1), for $t\ge Q$ the table points are among $W_{t-Q},\dots,W_{t-1}$, so $\norm{W_t-W^i}\le\Lambda_t$. We write $o(1)$ for quantities that are as small as we like if the points and the table stay in a small enough neighbourhood of $\Ws$ and $t\ge T$ with $T\ge Q$ large; $T$ and the neighbourhood do not depend on the start, which is chosen after them. Note that $u_t\ge\abs{B_t}$.
+
+\emph{One update.} $\nabla F(W_t)-g_t=\frac1n\sum_i(1-c_i)\epsilon_ix_i^\top$ with $\epsilon_i=[p(W_tx_i)-p(z_i)-C_i\delta_i]+(C_i-\theta_tU_i)\delta_i$. By Proposition~\ref{prop:alg-row}(c) and (H2), $\nw{\epsilon_i}{C_i^+}\le\frac12\omega(S\Lambda_t)+\vartheta\abs{C_i^{1/2}\delta_i}$ (Euclidean norm on $\R^K$). Also $\norm{H_\ast^{-1}\nabla F(W_t)-e_t}=o(1)\norm{e_t}$ and $H_t\preceq(1+o(1))H_\ast$. So Proposition~\ref{prop:alg-whole} gives
+$\norm{E_t}\le\vartheta\big(\frac1n\sum_i(1-c_i)^2\abs{C_i^{1/2}\delta_i}^2\big)^{1/2}+o(1)(\Lambda_t+\norm{e_t})$. Now $\delta_i=\sum_q\Delta_qx_i$, the sum running from the last reading of row $i$ to $t-1$, and $\frac1n\sum_i\abs{C_i^{1/2}\Delta x_i}^2\le(1+o(1))\norm\Delta^2$ for every $\Delta$; so by Minkowski's inequality $(\frac1n\sum_i\abs{C_i^{1/2}\delta_i}^2)^{1/2}\le(1+o(1))\Lambda_t$. The factor $(1-c_i)^2$
+is $1$ for the rows not read, $0$ for those read again and $(\frac{u_t}{\abs{B_t}}-1)^2$ for the new ones. With $\nu_t^2=\frac1n\sum_{i\in B_t}\abs{C_i^{1/2}\delta_i}^2$ (and $\nu_t=0$ if there is no new row),
+\[
+\norm{E_t}\le\vartheta\Big(\Lambda_t+\big(\tfrac{u_t}{\abs{B_t}}-1\big)\nu_t\Big)+o(1)(\Lambda_t+\norm{e_t}).
+\]
+\emph{One pass.} A row that is new in a pass is new once, and its last reading was in the previous pass or later. Minkowski's inequality again, now with an end point that depends on the row, gives $\sum_t\nu_t^2\le(1+o(1))\big(\sum_q\norm{\Delta_q}\big)^2$, with $t$ in the pass and $q$ in the pass and the previous one. By Cauchy--Schwarz $\sum_t(\frac{u_t}{\abs{B_t}}-1)\nu_t\le(1+o(1))\,\Omega\sum_q\norm{\Delta_q}$.
+
+\emph{Sums.} For a sequence $x$ let $G_x=\sum_{T\le q\le t}\varrho^{-q}\norm{x_q}$ with $\varrho<1$ close to one. In the next inequalities we leave out two kinds of terms: a constant times the size of the start, and $G_e+G_E+G_\mu+G_\Delta$ times a factor that is $o(1)$ or tends to zero as $\varrho\to1$ (the delays are bounded by (H1), so $\varrho^{-q}$ changes by a factor close to one over a delay). None of these factors depends on $t$. Each $\Delta_q$ is counted in $Q$ of the $\Lambda_t$ and in two passes, so
+$G_E\le\Gamma G_\Delta$. By (H3) $G_\Delta\le\frac\eta{v_-}G_\mu$, and $\mu_t=\bo\mu_{t-1}+(1-\bo)(e_t+E_t)$ gives $G_\mu\le G_e+G_E$. Hence $G_\mu\le G_e/(1-q_0)$ with $q_0=\Gamma\eta/v_-$, which is below one by \eqref{eq:alg-weak}.
+
+\emph{The point.} $M_t=V_t^{-1}H_\ast$ is symmetric for the scalar product of $H_\ast$, with eigenvalues in $[1/v_+,1/v_-]$, and up to the bias correction, which is $o(1)$, $e_{t+1}=(I-\eta M_t)e_t-\eta M_t(\mu_t-e_t)$. As $\eta\le v_-$, $\norm{e_{t+1}}\le(1-\frac\eta{v_+})\norm{e_t}+\frac\eta{v_-}\norm{\mu_t-e_t}$, so $G_e\le\frac{v_+}{v_-}G_{\mu-e}$. Finally
+$\mu_t-e_t=\sum_{j\ge0}(1-\bo)\bo^j(e_{t-j}-e_t+E_{t-j})$, $\norm{e_{t-j}-e_t}\le\sum_{1\le l\le j}\norm{\Delta_{t-l}}$ and $\sum_j(1-\bo)\bo^jj=\frac{\bo}{1-\bo}$ give $G_{\mu-e}\le(\Gamma+\frac{\bo}{1-\bo})\frac\eta{v_-}G_\mu$. Together
+\[
+G_e\le\frac{v_+}{v_-}\,\frac\eta{v_-}\,\frac{\Gamma+\frac{\bo}{1-\bo}}{1-q_0}\,G_e+\text{(terms left out)},
+\]
+and the factor of $G_e$ is below one exactly when \eqref{eq:alg-weak} holds. So, for $\varrho$ close enough to one and a small enough neighbourhood, $G_e$ is at most a constant times the size of the start, uniformly in $t$, and $\norm{e_t}\le\varrho^tG_e$. The first $T$ updates multiply the size of the state by a bounded factor; a start small enough therefore never leaves the neighbourhood, and the bound holds for all $t$.
+\end{algproof}
+
+\begin{corollary}[the dense shape of the method, near the minimizer; \nat{p}]\label{cor:alg-method}
+Consider the first shape of \algo{} (dense data, $D\le1024$) after its first pass, with $\bo=\frac12$, $\eta=\kappa\min(\frac12,\frac{5b}n)$ and $\lambda>0$. Assume that the kept curvatures satisfy $0\preceq U_i\preceq\bar u I$ at every update for a constant $\bar u$, that $0\preceq V\preceq\bar uI$ at the end of the first pass, that a pass has at most $P$ updates, and that the rule that shortens a step is not active.
+Then there is $\bar\kappa>0$, depending on the problem, $\bar u$ and $P$, such that for every $\kappa<\bar\kappa$ the method converges geometrically to $\Ws$ from every start (point, table and first moment) close enough to $\Ws$ in the sense of Theorem~\ref{thm:alg-tol}, for every $\theta_t\in[0,1]$, every order of the rows and every choice of the rows read again. How close depends on the problem, on $\bar u$, on $P$ and on $\kappa$.
+\end{corollary}
+\begin{algproof}
+In a pass a row is read in its turn, or out of turn and then skipped, so (H1) holds, and (H4) holds with $\Omega=n\sqrt P$. The metric of the step is an average of matrices between $0$ and a fixed multiple of $I$, plus $\lambda I$; so (H3) holds with $v_-=\lambda/\lambda_{\max}(H_\ast)$ and a finite $v_+$. Near $\Ws$ there is $c_0>0$ with $C_i\succeq c_0I$ on the vectors of sum zero, so $C_i\succeq C_i-\theta_tU_i\succeq(1-\bar u/c_0)C_i$ and (H2) holds with $\vartheta=\max(1,\bar u/c_0)$. None of these numbers depends on $\kappa$, and the left side of \eqref{eq:alg-weak} tends to zero with $\kappa$.
+\end{algproof}
+\emph{Meaning.} Near the minimizer, the approximations of the method (tolerance on the curvatures, estimated $\theta$, rows read again) do not create a floor: with a short enough constant step the iterates go to $\Ws$ itself.
+
+\emph{What it does not say.} (1) \emph{The default step is not covered.} In the most favourable case (exact metric $v_-=v_+=1$, $\vartheta=1$, $\bo=\frac12$, no row read again, so $Q=2N-1$ and $\Omega^2=\frac16(N-1)N(2N-1)$), \eqref{eq:alg-weak} asks for $\kappa$ below about $1/75$, $1/101$, $1/135$, $1/161$ for $N=24$, $50$, $100$, $150$, while the default is $\kappa=1$; rows read again before their turn increase $\Omega$ and lower these values. Another sufficient condition of note T9, which uses $S$, asks (with $\vartheta=1$) for steps more than a thousand times shorter than the default
+on five development problems \nat{n}. (2) \emph{The start is not covered.} The theorem gives no size for the neighbourhood. For Theorem~\ref{thm:alg-local}, $Sd\le\frac14$ holds on the same problems only below gaps of the loss of about $7\cdot10^{-9}$ to $5\cdot10^{-5}$, depending on the problem \nat{n}. These statements describe the last digits only, and nothing here says how the iterates get there. (3) \emph{The bound $\bar u$ depends on the first pass.} Every curvature that the method writes after the first pass is exact (Appendix~\ref{app:algo}), hence at most $\frac12I$. But the first pass draws its updates of $U_i$ at random and divides them by their probability. The values it leaves stay until they are replaced; that they are nonnegative is assumed, and we have no bound for them by a constant of the problem.
+(4) The first pass, the wide shape (approximate solution of the linear system) and the diagonal shape (exponent $\frac12$, no curvature in the table) are outside.
+
+\begin{proposition}[an arbitrary $\theta_t$ forces a short step; \nat{p}]\label{prop:alg-nec}
+Take quadratic losses, $\lambda=0$, $V_t=H_\ast$, $\bo=0$, $\theta_t=0$, $\eta>0$, the same order of the $N\ge2$ blocks, of equal size, at every pass, and no row read again. Let the rows of the first block hold all the curvature. Then the iteration converges to $\Ws$ from every start if and only if $\eta<\frac2{3N-2}$.
+\end{proposition}
+\begin{algproof}
+Let $e$ and $f$ be the errors at the start of a pass and of the previous one; in the first pass, $f=H_\ast^{-1}\frac1n\sum_iC_i(W^i-\Ws)x_ix_i^\top$. The other blocks have constant gradients, whose sum with those of the first block vanishes at $\Ws$. The first direction is $Ne-(N-1)f$ (weight $u/b=N$, table point $f$), and the $N-1$ others are $e$. So the error after the pass is $(1-\eta(2N-1))e+\eta(N-1)f$. The roots of
+$z^2-(1-\eta(2N-1))z-\eta(N-1)$ are inside the unit circle if and only if $\eta(N-1)<1$ and the polynomial is positive at $1$ and at $-1$, where it equals $\eta N$ and $2-\eta(3N-2)$; the last condition implies the first.
+\end{algproof}
+The default step $\min(\frac12,\frac5N)$ is above $\frac2{3N-2}$ for every $N\ge3$. So, for $\bo=0$, no theorem that allows every $\theta_t\in[0,1]$ and every order can reach it on quadratic losses; note T9 extends this to the softmax loss near $\Ws$. For $\bo=\frac12$, the value of the method, the same divergence was computed on examples and not proved in general \nat{n}.
+With $\theta_t=1$ and exact curvatures the quadratic example converges at the default step. A guarantee there would have to use how the method estimates $\theta_t$, which no statement here does.

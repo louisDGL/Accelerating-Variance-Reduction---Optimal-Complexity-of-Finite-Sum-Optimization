@@ -75,8 +75,8 @@ comes from a proof. The estimate of the move is a heuristic: it averages over th
 \paragraph{The first pass.} At the start the table is empty and $V$ would rest on a few rows. During the first pass, $V$ is the curvature of the rows seen so far, averaged with the second moment of the
 data, which counts as $D$ rows; the exponent of $V$ starts at Adam's $\frac12$, grows as rows come in, and is $1$ after the pass; and the steps are longer, $\eta_t=5/(t+2D/b)$. These rules are heuristic, and each was chosen on the development datasets.
 
-\paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays on average for at most
-$\max(\frac14,25D/n)$ class pairs per row read, and never more than one; beyond this limit it draws the updates at random, without bias.
+\paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays for at most
+$\max(\frac14,25D/n)$ class pairs per row read, and never more than one on average. When more changes are waiting, the largest are paid first. While the table is being filled, the choice is instead a random draw without bias, so that $V$ has the right size from the start.
 
 Appendix~\ref{app:algo} lists every constant. All of them were set on the development datasets, whose results are therefore not evidence for new data; the constants are frozen before the test on fresh datasets.
 

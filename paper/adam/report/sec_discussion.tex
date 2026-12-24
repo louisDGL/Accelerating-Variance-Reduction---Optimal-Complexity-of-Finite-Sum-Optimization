@@ -1,10 +1,15 @@
-% SECTION 6, DISCUSSION: plan (half a page).
-% D1. What the study shows, in two sentences, separated: development result, fresh result.
-% D2. Is it still Adam? Two moments, bias correction and a step per update are Adam's; the averages over rows, the curvature and the
-%     exponent one are not. State it as in Section 4.5: closer to an incremental Newton method (NIM) with Adam's averages.
-% D3. What would refute the main claim: a published method not in Table~\ref{tab:roster}; another accounting (matrix passes weighted
-%     by time); datasets with D > 1024 where only the diagonal shape runs.
-% D4. What stays open: global convergence at the steps used; the first pass; a table for non-convex models (rows change
-%     their curvature); streaming data (no table).
-% D5. What carries over to Adam, in one paragraph: conclusions of Section~\ref{sec:carry}.
-[To be written.]
+% SECTION 6, DISCUSSION (half a page to one page). No new figure here. Sources: sec_results.tex, sec_algo.tex, app_proofs.tex, sec_carry.tex.
+\paragraph{Is it still Adam?} The loop is: two averages, one step per update along the first divided by the second. With the feed of plain Adam the same code returns Adam's iterates. But the two parts of Adam that give it its name and its character, averages that adapt over time and the square root of a squared gradient, play no role once
+the first pass is over. \algo{} is best described as an incremental Newton method written in Adam's recurrences. What Adam contributes is the form: one step per batch, constant memory besides the table, and a first pass that starts with a damped, square-rooted step as Adam does.
+
+\paragraph{Where the gain comes from.} Three facts of the ablation agree. Without the curvature in the table, the method stops converging fast. Without the rule that reads old rows again, some datasets are lost. Without the averages over time, nothing changes. The table of residuals removes the noise of the batches, as in SAG and SAGA; the stored curvature tells how each
+stored residual has aged and gives the metric of the step. Both come from the same visit to the row, so the second one costs few passes.
+
+\paragraph{What would refute the main claim.} The claim is a count against a list of published methods, closed on a given date. A published method that is missing from Table~\ref{tab:roster}, or a stronger form of one that is there, could change it: this happened during the study, when a form of sub-sampled Newton without line search lowered the figure to beat on connect-4 from
+$7.1$ to $6.1$. Another accounting could change it too. We count one pass for $n$ gradients and one for $n$ rows added to a curvature matrix; an account in seconds favours cheap updates and large machines differently (Section~\ref{sec:results}).
+
+\paragraph{What stays open.} The convergence proof is local and asks for steps $75$ to $280$ times shorter than the default ones. A proof for the default step would have to use how the coefficient $\theta$ is estimated, since for a badly chosen $\theta$ the default step can diverge (Appendix~\ref{app:proofs}). Nothing is proved about the first pass, whose rules are heuristic, nor about the diagonal shape. For more than two
+classes the rule that decides when to read a row again is guided by the theorem but not covered by it. Outside convex models, the curvature of a row can be negative, and a row can change for reasons that its own logits do not show; whether a table of curvatures helps there is unknown to us. With a stream of data there is no table at all.
+
+\paragraph{What the three papers bring to Adam.} Their main statement survives: a step whose length does not follow the size of the gradient is displaced by the noise, and a table repairs it. For Adam the displacement has an explicit first-order law, it needs an asymmetric noise, and long memories make it small. The specific point about Adam is that the repair is incomplete:
+with the squared gradient as second moment, a constant step size leaves a floor even without noise. Replacing the squared gradient by the curvature removes this floor, and this change of the recurrence is what made the difference in our experiments.

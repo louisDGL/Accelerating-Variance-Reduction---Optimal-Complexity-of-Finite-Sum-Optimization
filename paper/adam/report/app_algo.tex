@@ -19,6 +19,9 @@ $30\,\%$ of the mean curvature per class direction. At most a fifth of a batch i
 \paragraph{Diagonal shape.} For sparse data, $\theta=0$ and $V\leftarrow\bt V+(1-\bt)S$, where $S$ is the diagonal of the mean curvature at the points of the table; the step is $\eta\,\hat m/\sqrt{\hat V+\lambda}$, with $\hat m$, $\hat V$ corrected for their bias as in Adam. The residual written in the table is not the one computed at $W$, but the residual that the row would have after its own step (one Newton step of
 the implicit equation, as dual coordinate methods do). From the second pass on, a row whose curvature $a_i=k_i|x_i|^2$ is below the average takes part in one pass out of $1+\frac12\log(\bar a/a_i)$. The learning rate is $\eta=1.5\,\kappa\,b/s$, where $s$ is the mean over the rows of $\sum_{j}x_{ij}^2P_{j}$ and $P$ is the inverse square root of the diagonal of $V$ at the start: one update then moves the logits of a row of average length by $1.5$ times its residual.
 
+\paragraph{Which curvature is paid.} The changes of curvature are looked at twenty times per pass, on the rows read since the last time. A change is measured by its absolute value times $|x_i|^2$. If more changes pass the threshold than the budget allows, there are two cases. As long as some row has not been read, or nothing has been paid, each change is kept with a probability
+proportional to its size (at most one) and divided by this probability, so that $\Hbar$ is right on average. Afterwards the largest changes are written in full and the others wait for the next visit of their row. Every curvature written after the first pass is then exact, which the convergence result of Appendix~\ref{app:proofs} needs. On the development data (four to eight seeds) this second rule reaches a gap of $10^{-9}$ sooner than a random draw on most datasets, by $10$ to $20\,\%$ on the larger ones, and later on shuttle at the small ridge, by about $20\,\%$.
+
 \begin{table}[h]\centering\small
 \caption{Constants of \algo{}. $\kappa$ is the only hyperparameter tuned in the benchmark. The other constants are the same on every dataset. They were chosen on the development data, except the radius, whose formula comes from note T9.}\label{tab:algo-const}
 \begin{tabular}{@{}p{0.30\textwidth}lll@{}}\toprule
@@ -34,7 +37,7 @@ largest error of a stored residual, relative & $\frac12$ & same & not used\\
 rows read again, share of the batch & at most $\frac12$ & at most $\frac15$ & none\\
 longest move of the logits in one pass & no limit & $5$ & no limit\\
 change of curvature that is paid & above $30\,\%$, or to zero below $10^{-12}$ & same & not used\\
-class pairs paid per row read, on average & at most $\min(1,\max(\frac14,25D/n))$ & same & none\\
+class pairs paid per row read & at most $\min(1,\max(\frac14,25D/n))$ & same & none\\
 refreshes of $V$ per pass & $20$ & $20$, after the first pass & every update\\
 \bottomrule\end{tabular}
 \end{table}
