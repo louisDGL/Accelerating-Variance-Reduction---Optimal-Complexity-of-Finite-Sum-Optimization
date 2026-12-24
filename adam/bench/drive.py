@@ -64,7 +64,8 @@ HELD_OUT = ["mushrooms", "phishing", "codrna", "shuttle", "ijcnn1", "protein", "
 SEEN = ["pendigits", "satimage", "letter", "a9a", "usps", "covtype_bin", "covtype"]   # seen during the design (A1.1)
 SPARSE = {"rcv1", "realsim", "news20"}
 FRESH = ["svmguide1", "dna", "segment", "poker", "madelon", "skin_nonskin", "gisette", "smallnorb",
-         "webspam"]                             # opened after the freeze of the second round only (A4.5, A4.7)
+         "webspam"]                             # opened after the freeze of the second round only (A4.5, A4.7, A8.1)
+APART = {"news20": "published cells lack", "gisette": "built from MNIST (A8.1)"}      # run, printed, never counted
 STAGES = {
     "A": [(d, "main") for d in HELD_OUT + ["mnist"]],
     "B": [(d, "ill") for d in HELD_OUT],

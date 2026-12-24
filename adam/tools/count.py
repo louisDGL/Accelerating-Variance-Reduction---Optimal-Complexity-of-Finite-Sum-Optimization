@@ -14,7 +14,7 @@ Run from the root of the repository (or of the evaluator's copy):
                 dual method; A7.2)
   --root        tree that holds the results of the methods to count and of the added methods (default: this tree)
 The published methods of the first roster are read from the repository with the registered reader (headline.py); their
-matrix passes are not added (rule of A4.3, in their favour). A figure is the median over the ten reporting seeds of
+matrix passes are not added (rule of A4.3, in their favour). Datasets of drive.APART are printed and never counted. A figure is the median over the ten reporting seeds of
 passes + matrix passes to the target; a method reaches with at least six seeds of ten. A dataset on which a published
 cell lacks is marked and is not counted as better.
 """
@@ -71,8 +71,8 @@ def verdict(row, m, t, tk, mk, skip=()):
     return r["v"], r["k"], row["base"]["n_pub"] > 0 and not row["base"]["lacking"] and r["v"] < best(row, t, tk, mk, skip)[0]
 
 
-def report(rows, methods, stage, lam, skip):
-    n = len(rows)
+def report(rows, methods, stage, lam, skip, apart):
+    n = sum(ds not in apart for ds in rows)
     L = [f"# Count of A4.3, stage {stage}, lam = {lam}", "",
          f"Written {time.strftime('%d %b %Y, %H:%M')} by `adam/tools/count.py`. Figure: median over ten seeds of passes "
          f"(+ matrix passes for the counted methods and for the added published ones) to the target; `*` = strictly "
@@ -83,12 +83,14 @@ def report(rows, methods, stage, lam, skip):
         wins, wins2, ran = {m: 0 for m in methods}, {m: 0 for m in methods}, {m: 0 for m in methods}
         for ds, row in rows.items():
             v, bm = best(row, t, tk, mk)
-            note = f"; {row['base']['lacking']} published cells lack" if row["base"]["lacking"] else ""
+            note = f"; not counted: {apart[ds]}" if ds in apart else ""
+            note += f"; {row['base']['lacking']} published cells lack" if row["base"]["lacking"] else ""
             note += f"; {len(row['absent'])} added cells lack" if row["absent"] else ""
             cells = []
             for m in methods:
                 f, k, w = verdict(row, m, t, tk, mk)
-                wins[m] += w; wins2[m] += verdict(row, m, t, tk, mk, skip)[2]; ran[m] += f is not None
+                if ds not in apart:
+                    wins[m] += w; wins2[m] += verdict(row, m, t, tk, mk, skip)[2]; ran[m] += f is not None
                 cells.append("not run" if f is None else f"fail {k}/10" if math.isinf(f) else
                              f"{D.g(f)}{'*' if w else ''}" + ("" if k == 10 else f" ({k}/10)"))
             L.append(f"| {ds} | {D.g(v) + ' (' + bm + ')' if bm else 'none reaches'}{note} | " + " | ".join(cells) + " |")
@@ -109,7 +111,7 @@ def main():
     sys.path.insert(0, str(repo / "adam" / "bench"))
     import drive
     lam = a.lam or ("ill" if a.stage == "B" else "main")
-    sets = [d for d, l in drive.STAGES[a.stage] if l == lam and d != "news20"]
+    sets = [d for d, l in drive.STAGES[a.stage] if l == lam]
     if not sets:
         sys.exit(f"count.py: stage {a.stage} has no dataset at lam {lam}")
     if a.added is None:
@@ -121,7 +123,7 @@ def main():
         added = [x for x in a.added.split(",") if x]
     methods = [m for m in a.methods.split(",") if m]
     rows = table(methods, sets, lam, added, repo, a.root or D.ROOT)
-    text = report(rows, methods, a.stage, lam, tuple(x for x in a.without.split(",") if x))
+    text = report(rows, methods, a.stage, lam, tuple(x for x in a.without.split(",") if x), drive.APART)
     print(text)
     if a.out:
         Path(a.out).write_text(text + "\n")

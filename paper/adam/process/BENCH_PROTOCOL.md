@@ -782,3 +782,43 @@ and Adam-type methods do not), and visiting less often the rows whose curvature 
 Submissions to the evaluator close on 25 December at 14:00. The choice of A6.4 is then applied to the scoreboard as it
 stands, with the number of submissions and of lineages printed next to every count, and the freeze amendment is
 committed before any fresh dataset is downloaded.
+
+### Amendment 8 — 2026-12-24, 19:36 CET
+
+Written before any fresh dataset is downloaded, before any submission of tonight's designers has been measured and
+before any second-round method has a figure on stage C. Nothing above is edited.
+
+**A8.1 The fresh list, corrected by its own rule.** Today the index of the LIBSVM collection was read (names, numbers
+of rows, of features and of classes; no data file) to apply the rule of A4.7 mechanically. Two corrections.
+*Added:* `smallnorb`, the version of smallNORB whose images are reduced to 32 x 32 pixels (24,300 rows, 2,048
+features, 5 classes, 0.4 GB as a dense matrix): it satisfies the rule and the list had forgotten it. *Not counted:*
+`gisette`, which breaks the rule because it is built from the same raw data as MNIST, which the study has opened
+("Gisette (GS) is a handwritten digit dataset based on MNIST", arXiv:2012.05266v3, Section VII-A, read in its HTML
+version; the UCI page describes digits 4 and 9 centred in images of 28 x 28 pixels; the original technical report
+could not be opened). It is run all the same and printed apart, so that this exclusion hides nothing. The counted
+list has **eight datasets**: `skin_nonskin`, `svmguide1`, `madelon`, `poker`, `dna`, `segment`, `webspam` (unigram
+version), `smallnorb`. Entries of the index with 2,000 to 400,000 rows that stay out, and why: `aloi` (1,000
+classes); `cifar10`, `SVHN`, the full `smallNORB`, `epsilon` (more than 1 GB); `LEDGAR`, `SCOTUS`, `sector`, the
+trigram `webspam` (more than 10^6 parameters or more than 1 GB); `imdb-sentiment`, `imdb-rating` (raw texts, no
+feature matrix is distributed); `a2a` to `a8a`, `w1a` to `w7a`, `acoustic`, `combined`, `news20.binary`, the second
+`news20` and `rcv1.multiclass` (raw data already opened). A dataset is still dropped at download if its true size
+breaks the rule, with the reason stated.
+
+**A8.2 The count on the fresh datasets, fixed now.** The rule of A4.3 at `lam = 1/n`: the frozen method is better on
+a dataset when its median of passes + matrix passes to 1e-6 is strictly below that of the best published method
+(roster and added ones), or when it reaches the target and no published method does. "Most" means **at least 5 of the
+8**. Printed next to it, whatever they give: the count at `lam = 1e-2/n`, at 1e-9, with the default rule instead of
+the tuned value, without the batch-one method (A7.2), and the row of `gisette`. The arms of the freeze amendment, if
+any, are printed apart and never replace the primary method.
+
+**A8.3 What was known of these datasets.** Their sizes: A4.7 was written from the orchestrator's knowledge of the
+collection, and the index was read today. Four of the eight have fewer than 25 updates per pass at `b = 128`
+(`svmguide1`, `madelon`, `dna`, `segment`), and the orchestrator knew it when it opened, tonight, a design question
+on few updates per pass (the two development datasets concerned are mushrooms and phishing). No value, label or
+statistic of a fresh dataset has been read by any agent of the study.
+
+**A8.4 Order of the events, enforced by the tools.** `adam/tools/get_data.py` refuses to download these nine files
+until `adam/bench/frozen_v2.json` exists, lists the SHA-256 of the frozen files, matches them on disk and is committed
+as it stands on the branch of the study. Then: download, reference values, all published methods and the frozen
+method with the registered procedure, once. A cell that fails for a technical reason (time limit, machine) is run
+again with the same code, and the log says so.
