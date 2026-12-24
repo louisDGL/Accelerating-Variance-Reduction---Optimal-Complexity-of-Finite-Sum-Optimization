@@ -229,7 +229,7 @@ def pool(alln, lane=None, prefer=None, quiet=None):
         busy = [x for x in keep if x in by and by[x]["others"] > (BUSY_BACK if x in past else BUSY)]
         # the machines kept for the timings: the same as before while nobody else uses them
         nq = int(before.get("quiet_n", 0)) if quiet is None else quiet
-        calm = lambda x: x in by and x not in busy and by[x]["others"] <= 1
+        calm = lambda x: x in by and by[x]["up"] and x not in busy and by[x]["others"] <= 1
         still = [x for x in before.get("quiet", []) if x in keep and calm(x)][:nq]
         more = sorted((x for x in keep if x not in still and calm(x)), key=lambda x: (by[x]["own"], by[x]["cpus"], x))
         still += more[:max(0, nq - len(still))]

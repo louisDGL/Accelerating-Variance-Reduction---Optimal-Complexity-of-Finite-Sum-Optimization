@@ -1,0 +1,15 @@
+rcv1       log1                   1e-6   4.51 @1.47     1e-9   7.15 @1.47     share 0.67
+rcv1       log2                   1e-6   4.88 @1.04     1e-9   7.72 @1.04     share 0.76
+rcv1       log2-b.5               1e-6   4.48 @1.47     1e-9   6.93 @1.47     share 0.76
+rcv1       log2-b0                1e-6   4.47 @1.47     1e-9   6.88 @1.47     share 0.76
+rcv1       log2-th.3              1e-6   4.61 @1.47     1e-9   7.20 @2.08   * share 0.58
+rcv1       log2-th3               1e-6   5.27 @1.04     1e-9   8.39 @1.04     share 0.89
+rcv1       log3                   1e-6   5.03 @1.04     1e-9   7.80 @1.04     share 0.81
+realsim    log1                   1e-6   3.58 @1.04     1e-9   5.60 @1.04     share 0.56
+realsim    log2                   1e-6   3.86 @0.734    1e-9   5.98 @0.734    share 0.65
+realsim    log2-b.5               1e-6   3.82 @1.04     1e-9   5.94 @0.734    share 0.65
+realsim    log2-b0                1e-6   3.81 @1.04     1e-9   5.95 @0.734    share 0.65
+realsim    log2-th.3              1e-6   3.60 @1.04     1e-9   5.38 @1.04     share 0.52
+realsim    log2-th3               1e-6   4.23 @0.734    1e-9   6.76 @0.734    share 0.76
+realsim    log3                   1e-6   4.06 @0.734    1e-9   6.35 @0.734    share 0.71
+seconds of all the runs 1635

@@ -7,6 +7,9 @@
     equation; the spectral radius of the two-dimensional map of the weight-one estimator under reshuffling; exp(-c) for
     independent batches.
 (C) The visit-weighted method itself on random quadratics with n rows, n growing at fixed c: distance to the limit.
+(D) Linear convergence with a fresh permutation per pass at steps per pass beyond the critical one of a repeated order
+    (Corollary 7 against Proposition 8): identical rows of curvature 1, b = 1, N rows; nats per pass of |W| in root mean
+    square and of the typical (median) run, over passes 5 to 25, 40 runs; next to the limit -log|q(c)|.
 
 Usage (from the repository root, on the cluster): python3 adam/checks/t7_meanfield.py      (about 20 s)
 """
@@ -175,3 +178,38 @@ for c in (1.0, 3.0):
         line.append((n, math.sqrt(np.mean(np.square(err)))))
     print(f"    c = {c}: " + ", ".join(f"n={a}: {x:.4f}" for a, x in line)
           + f"; slope of log error in log n {np.polyfit(np.log([a for a, _ in line]), np.log([x for _, x in line]), 1)[0]:.2f}")
+
+
+# ---------------------------------------------------------------- (D)
+def fresh(N, c, runs, passes, same, seed=5):
+    """runs independent copies at once; W and the table entries are numbers (curvature 1, optimum 0)."""
+    r = np.random.default_rng([seed, N])
+    W, J, Jb = np.ones(runs), np.zeros((runs, N)), np.zeros(runs)
+    J[:] = 1.0                                                     # table filled at W_0 (the empty one has J = 0 = optimum)
+    Jb[:] = 1.0
+    a, out = np.arange(runs), [np.abs(W)]
+    fixed = np.argsort(r.random((runs, N)), axis=1)
+    for k in range(passes):
+        perm = fixed if same else np.argsort(r.random((runs, N)), axis=1)
+        for j in range(N):
+            i = perm[:, j]
+            d = W - J[a, i]
+            g = Jb + (1 - j / N) * d
+            Jb = Jb + d / N
+            J[a, i] = W
+            W = W - c / N * g
+        Jb = J.mean(1)
+        out.append(np.abs(W))
+    return np.array(out)
+
+
+print("(D) identical rows, visit weight: nats per pass, root mean square / median run; [limit]; negative: divergence")
+for c in (8.0, 32.0, 64.0):
+    line = []
+    for N in (32, 128, 512, 2048):
+        o = fresh(N, c, 40, 25, False) + 1e-300
+        s = fresh(N, c, 2, 25, True) + 1e-300
+        rms = np.sqrt((o ** 2).mean(1))
+        line.append(f"N={N}: {math.log(rms[5] / rms[25]) / 20:.3f} / {math.log(np.median(o[5]) / np.median(o[25])) / 20:.3f}"
+                    f" (same order {math.log(np.median(s[5]) / np.median(s[25])) / 20:+.3f})")
+    print(f"    c = {c:4.0f} [{-math.log(abs(q(c))):.3f}]  " + "; ".join(line))

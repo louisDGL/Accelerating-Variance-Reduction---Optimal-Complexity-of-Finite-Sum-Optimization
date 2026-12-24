@@ -11,6 +11,7 @@ softmax instance (n = 600, d = 6, K = 3, lam = 1/n, features of unequal scales, 
      half pass) at p = 1/2 and 1, and with the squared gradient of the same estimator (Adam's V, eps = 0) at two eta.
   D  Theorem 3 says the metric does not matter for convergence: P_t drawn at random at every update, independent
      of everything, with eigenvalues between p_- and p_+; and the constant eta_bar of the theorem next to the eta used.
+  E  the counterexample of Section 7 to "8 D rows are enough": D orthogonal directions of equal leverage.
 Usage: python3 adam/checks/t8_local.py
 """
 import numpy as np
@@ -89,6 +90,10 @@ def radius(kaps, b1, eta):
 
 
 def part_a(X, Y, Ws):
+    for b1 in (0.9, 0.5):
+        r = (1 - np.sqrt(b1)) / (1 + np.sqrt(b1))
+        print(f"constants, b1 = {b1}: r_- = {r:.5f}, 1/r_- = {1 / r:.3f}, stability limit {2 * (1 + b1) / (1 - b1):.1f}, plateau width 1/r_-^2 = {r ** -2:.1f}, "
+              f"its square {r ** -4:.4g}, updates for a factor 1e-6 on the gap at rate b1: {np.log(1e6) / np.log(1 / b1):.1f}")
     print("A. exact gradients, V_t = b2 V + (1 - b2) S(W_t), b2 = 0.5: measured rate of |W_t - W*| / predicted")
     unif = np.full(N, 1.0 / N)
     Hs = curv(X, probs(X, Ws), unif)
@@ -223,6 +228,12 @@ def main():
     r = [full_run(X, Y, Ws, "given", 1.0, 0.1, 80, s, check=CH, Pfun=Pr)[0] for s in range(2)]
     print(f"D. random metric at every update, eigenvalues in [{pm}, {pp}], eta = 0.1: " + " | ".join(" ".join(f"{x:.1e}" for x in q) for q in r))
     print(f"   eta_bar of Theorem 3 for these constants: {bar:.1e} (mu = lam, A = {A}, C = {C:.1f}); smallest eigenvalue of H* + lam I {hs[0]:.2e}, L {L:.2f}")
+    # E
+    rng = np.random.default_rng(5)
+    for DD in (64, 512):
+        miss = np.mean([len(np.unique(rng.integers(0, DD, 8 * DD))) < DD for _ in range(4000)])
+        print(f"E. D = {DD} orthogonal rows of equal leverage, 8 D uniform draws: share of 4000 trials with a direction never drawn {miss:.3f} "
+              f"(1 - exp(-D exp(-8)) = {1 - np.exp(-DD * np.exp(-8)):.3f})")
 
 
 if __name__ == "__main__":

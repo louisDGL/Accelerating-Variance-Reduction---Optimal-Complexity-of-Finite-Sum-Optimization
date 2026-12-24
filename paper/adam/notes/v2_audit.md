@@ -462,3 +462,40 @@ unbiasedness of the weighted estimators; the pages of the papers behind `bp_ssn_
 `ms_adam_one`, `zm_mf_adan`, `mf_merge3`, `hyb_grow2`, `hyb_grow` and every later submission; the added baselines
 that set no target; the ten-seed figure of a baseline tuned by passes + matrix passes (five seeds and a coarse
 grid here); the cause of the differences between nodes; the unbiasedness of the edge sampling by simulation.
+
+## Incarnation 3 (24 Dec 2026, from 19:11): the new leaders
+
+### 0. Overview
+
+**Asked.** Read `acc_ms_gate`, `mf_merge4`, `mf_merge5`, `pol_mf3_fl`, `zm_m3_xg`, `ac_half`, `msi_half_v2`,
+`am_fisher4`, `ms_adam_one_v3` against the rules, try to break their figures, and say which strict method at 10 of 13
+to trust on fresh datasets. Counts are those of the scoreboard of 24 Dec 19:08 (54 methods of 23 lineages, targets
+lowered by the dual coordinate methods). Every figure is a development result (A4.2).
+
+**Found.**
+
+| method | label | verdict | count | what a referee would attack |
+|---|---|---|---|---|
+| `acc_ms_gate` | strict by the letter (3.2) | **pass**, qualified | 10 | The first moment is reset at 10 to 61 % of the updates in the selected configurations (median age 1 or 2 updates on 6 of 10 matrix datasets, 3 to 13 on the others); the docstring says "every 5 to 25 updates". At the lr of `ms_adam_one_v2` the gate is level or worse on 7 of 10 datasets; what it buys is a much wider range of lr. |
+| `mf_merge4` | strict | **pass** | 10 | The shuttle gain over `ms_adam_one_v2` (4.936 against 5.994) is below the resolution of a median; the gain in regularity is real (no failure at 1.5 times the selected lr on six datasets). |
+| `mf_merge5` | broad | **pass** | 10 | No first moment in the matrix shapes. The most regular of the nine on mushrooms and shuttle. |
+| `pol_mf3_fl` | broad | **pass** | 10 | The floor removes the freezing of finding 13: every reporting run ends below 1e-6, the count at 1e-9 is 10. The step needs its cooldown, so q is a real hyperparameter. |
+| `zm_m3_xg` | strict | **pass** | 10 | At equal lr (same selected value in both cells) the gain over `mf_merge3` is one checkpoint on connect4 and two on sensorless, and shuttle is worse by one. |
+| `ac_half` | strict, exponent 1/2 | **pass**, one cell void | 10, **9 in substance** | mnist is counted for 0.0008 pass (14.00053 against 14.00133): both reach at the checkpoint of 14 passes; a tie. |
+| `msi_half_v2` | strict, exponent 1/2 | **doubt** | 9 of 12 run | connect4 (5.816 against 7.085) does not survive a change of lr of 1 %: medians 9.92, 5.82, 8.54, 28.3 at four values within 1 % (target lost at three). mushrooms 7 of 10, w8a 9 of 10, four datasets with the default rule. |
+| `am_fisher4` | strict, exponent 1 on dense data | **pass** | 8 of 12 run | Two hyperparameters whose selected values cover four orders of magnitude (rho from 1.1e-4 to 1.28), three cells at an edge; sensorless: nine seeds of ten leave 1e-6 after the hit. |
+| `ms_adam_one_v3` | strict | **pass**, superseded | 10 | mushrooms 55.32 (7 of 10): the tuning chose an lr inside the zone of failures, where two tuning seeds passed by luck (3.4). |
+
+No accounting breach: 18 recounts at the selected configurations to the stop, all exact (3.1). Three findings bear on
+the whole scoreboard:
+
+14. **A ten-seed median is not defined to better than about one checkpoint, and near the edge of stability it is not
+    defined at all** (3.3; numerical). A relative change of lr below 2e-4, which means nothing, moves a median by up
+    to 1.06, and moves the cell of `ms_adam_one_v3` on mushrooms from 55.32 with 7 seeds of 10 to 8.857 with 10.
+15. **On problems with 2,000 to 3,000 rows and two or three classes every strict leader I ran loses to subsampled
+    Newton** (3.5; numerical, subsets of development datasets). This is the regime of several fresh datasets of
+    A4.7. The counts of the stage A table do not show it because its smallest dataset has 8,124 rows.
+16. **Wins and losses by a rounding of the checkpoint** (3.6; read in the scoreboard): `ac_half`, `msi_half_noimp` and
+    `sf_visit_auto` are counted on mnist for 0.001 pass or less.
+
+**Failed or missing**: see 3.8.

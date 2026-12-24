@@ -1,7 +1,7 @@
 % Note T7 of the Adam study: the visit-weighted table estimator. Agent th_estimator, 24 December 2026.
 % Status: written by its author, not yet read by a referee. Build from this folder:
 %   pdflatex -output-directory=<build folder outside the repository> t7_visit_table.tex
-% Numbers: adam/checks/t7_identities.py, t7_meanfield.py, t7_linear.py, t7_data.py (commands in Section 8).
+% Numbers: adam/checks/t7_identities.py, t7_meanfield.py, t7_linear.py, t7_peritem.py, t7_data.py (Section 9).
 \input{preamble}
 \providecommand{\bi}{\beta}
 \providecommand{\LB}{L_{\mathcal B}}
@@ -26,15 +26,16 @@ convergence for every order of the rows, (f) what holds for the large steps used
 \paragraph{What was found.}
 \begin{enumerate}[leftmargin=1.6em,itemsep=1pt,topsep=2pt]
 \item (a) and the variance formula of (b) hold as stated, for \emph{any} table (Proposition~\ref{prop:mean}) \status{p}. The
-empty table needs neither an initial pass nor a renormalization.
-\item The factor $1/3$ of (b) is only the sampling part. With the ages of the rows taken into account the variance is smaller
-than SAGA's by a factor up to $8.8$, and both the variance and the squared bias are about $5$ times smaller than with weight one under
-reshuffling (Proposition~\ref{prop:speed}) \status{p, in a model}.
-\item What sets the speed is the bias, not the variance. On quadratics, when the number of blocks per pass grows at a fixed
+empty table needs neither an initial pass nor a renormalization. The empty table under reshuffling and the bias formula for weight one are published (Ying, Yuan, Sayed); the weight is the
+classical one of sampling without replacement (Section~\ref{sec:prior}).
+\item The factor $1/3$ of (b) is only the sampling part. In a model with the ages of the rows, the variance is at least $8.8$ times smaller
+than SAGA's; against weight one under reshuffling the squared bias is $5.2$ times and the variance $3$ to $5.1$ times smaller (Proposition~\ref{prop:speed}) \status{p, in a model}.
+\item When a pass has many blocks, what sets the speed is the bias, not the variance. On quadratics, when the number of blocks per pass grows at a fixed
 step per pass $c$, a direction of curvature $h$ is multiplied at each pass by exactly $q(ch)=F'(\sqrt{ch/2})$, $F$ Dawson's
 integral (Theorem~\ref{thm:limit}) \status{p}. This factor is below $1$ in absolute value for \emph{every} step, is at most $0.285$ as soon as
 $ch\ge0.982$, and vanishes at $ch=1.708$ \status{n}. With weight one the same limit never contracts faster than $1/e$ per pass
 \status{d, n}. On codrna and ijcnn1 the measured rates of both estimators follow these two curves (Table~\ref{tab:rate}).
+Consequence: with fresh permutations and quadratic losses the method converges linearly in mean square at any fixed step per pass, once $N$ is large enough (Corollary~\ref{cor:fresh}) \status{p}.
 \item (c) is proved, with its variance (Proposition~\ref{prop:mix}) \status{p}.
 \item (d) is proved with one correction of vocabulary: with the scalar step $b/(\lambda u)$ the method is the \emph{undamped} dual-free
 SDCA in blocks; the published mini-batch SDCA is obtained by replacing the residual by the one at the implicitly moved margin
@@ -45,14 +46,14 @@ at every update in an arbitrary way (Theorem~\ref{thm:lin}) \status{p}. In the m
 the count does not contain the conditioning of the data.
 \item (f) The theorem's step is $168$ to $4618$ times smaller than the selected ones on three datasets
 (Table~\ref{tab:gap}). For a worst-case statement this scale cannot be improved in order: with identical rows visited in the \emph{same} order at
-every pass the method is unstable as soon as the step per pass exceeds $19.4/\LB$ \status{n}. On the three datasets a repeated permutation indeed fails at the
-steps at which a fresh one works. A theorem on the steps used in practice must use the freshness of the permutation; it is
-\status{o}, except in the limit of item~3.
+every pass the method is unstable as soon as the step per pass exceeds $19.3/\LB$ \status{n}. On the three datasets a repeated permutation indeed fails at the
+steps at which a fresh one works. A theorem on the steps used in practice must use the freshness of the permutation; Corollary~\ref{cor:fresh} does so at a fixed step per pass, and
+a fixed step per \emph{update}, uniformly in $N$, is \status{o} (Conjecture~\ref{conj:update}, with numerical support up to $N=1024$).
 \end{enumerate}
 
 \paragraph{What failed, what is left.} The limit theorem has no noise; it does not predict the largest useful step, and at the best step
 of each the gain of the visit weight over the weight one is small in the controlled runs ($1.01$ to $1.14$, Table~\ref{tab:passes}), smaller than in
-the harness. The mixture weights of (c) are not covered by the convergence theorem. No statement here is about the leading methods with
+the harness, and on phishing at small steps the visit weight has no advantage at all. The mixture weights of (c) are not covered by the convergence theorem. No statement here is about the leading methods with
 their step laws: only about their estimator, first moment and metric.
 
 \section{Setting}\label{sec:set}
@@ -73,7 +74,7 @@ variances $\sigma^2_U(D)=\langle|D-\langle D\rangle_U|^2\rangle_U$.
 \begin{proposition}[conditional mean and variance]\label{prop:mean}\status{p}
 Let the pass follow a uniformly random permutation independent of everything before it, and let ``past'' mean all that was drawn before the
 block $B$. Let $J$ and $W$ be any functions of the past (in particular rows may have been rewritten in the table for any other reason, if the choice of these rows uses only the
-past). For the visit weight,
+past and draws independent of the order of the unvisited rows, which are then counted in the past). For the visit weight,
 \[
 \E[g\mid\text{past}]=\nabla F(W)-\frac1n\sum_{i\in V}D_i,\qquad
 \E\big[|g-\E g|^2\mid\text{past}\big]=\Big(\frac un\Big)^2\frac1b\,\frac{u-b}{u-1}\,\sigma_U^2(D)\quad(u\ge2).
@@ -105,7 +106,7 @@ So \emph{if} $\sigma_U^2(D)$ were the same as over all rows, the visit weight wo
 are older. The next model takes the ages into account.
 
 \begin{proposition}[iterate moving at constant speed]\label{prop:speed}\status{p} Let time $t$ be counted in passes and let $D_i=a_ih_i$ with $a_i$ the time since the last
-visit of row $i$ and fixed vectors $h_i$, $\bar h=\frac1n\sum h_i$, $\sigma_h^2=\frac1n\sum|h_i-\bar h|^2$ (gradients linear in $W$, $W$ moving at a constant velocity $v$, $h_i=H_iv$).
+visit of row $i$ and bounded vectors $h_i$ fixed before the orders are drawn, $\bar h=\frac1n\sum h_i$, $\sigma_h^2=\frac1n\sum|h_i-\bar h|^2$ (gradients linear in $W$, $W$ moving at a constant velocity $v$, $h_i=H_iv$).
 Let $n\to\infty$ with $b$ fixed, after at least one pass (reshuffling) or in the stationary regime (independent batches). At the visited fraction $\tau$ of a pass, the bias and $b$ times the
 variance converge in probability to
 \begin{center}\small\begin{tabular}{@{}lccc@{}}\toprule
@@ -154,20 +155,20 @@ g=z+\frac ubq,\qquad z^+=(I-\lambda P)z+\Big(I-\frac{\lambda u}bP\Big)q .
 \end{equation}
 (i) If $z=0$ and $P=\frac b{\lambda u}I$ then $z^+=0$. Started at $W=0$, $J=0$, the method with this step keeps $W=\frac1{\lambda n}\sum_i\alpha_i$ with $\alpha_i=-J_i$: it is a block
 method on the dual variables, $\alpha_i\leftarrow-J_i^+$ for $i\in B$.\\
-(ii) With $J_i^+=G_i(W)$ it is, for $b=1$, the update of Dual-Free SDCA (Shalev-Shwartz) at the value $\beta=1$ of its damping $\beta=\eta\lambda n$; with $J_i^+=J_i+s(G_i(W)-J_i)$ and the step $s\,b/(\lambda u)$ on the
-correction $G_i(W)-J_i$ it is the same method at $\beta=s$.\\
+(ii) With $J_i^+=G_i(W)$ it is, for $b=1$, the update of Dual-Free SDCA (Shalev-Shwartz) at the value $\beta=1$ of its damping $\beta=\eta\lambda n$; with $J_i^+=J_i+s(G_i(W)-J_i)$, $0<s\le1$, it is
+the same method at $\beta=s$.\\
 (iii) For $f_i(W)=\phi_i(\langle x_i,W\rangle)$, $J_i=-a_ix_i$, let $J_i^+=\phi_i'(m_i)x_i$ with $m_i$ the solution of $m_i=\langle x_i,W\rangle+\frac{v_i}{\lambda n}(-\phi_i'(m_i)-a_i)$. Then the method
 is Algorithm~1 of Tak\'a\v c, Richt\'arik and Srebro with the weights $v_i\ge0$, run on the blocks of a permutation.
 \end{proposition}
 \begin{proof} $\frac un\frac1b\sum_BD_i=\frac ubq$ gives $g$. Then $z^+=\lambda W-\lambda Pg+\bar J+q=z-\lambda P(z+\frac ubq)+q$. (i) $I-\frac{\lambda u}bP=0$. (ii) For $z=0$ the step is $-\frac b{\lambda u}\frac ubq=-\frac1\lambda q$,
 i.e.\ $W^+=W-\frac1{\lambda n}\sum_B(G_i(W)+\alpha_i)$, $\alpha_i^+=-G_i(W)$; Dual-Free SDCA reads $\alpha_i^+=\alpha_i-\eta\lambda n(\nabla\phi_i(w)+\alpha_i)$, $w^+=w-\eta(\nabla\phi_i(w)+\alpha_i)$, which is
-this at $\eta\lambda n=1$, and with $J^+=J+s(G-J)$ one has $q=\frac sn\sum_B(G_i+\alpha_i)$, $\eta\lambda n=s$. (iii) Line 7 of the algorithm maximizes the concave function
+this at $\eta\lambda n=1$; with $J^+=J+s(G-J)$ one has $q=\frac sn\sum_B(G_i+\alpha_i)$, i.e.\ $\eta\lambda n=s$. (iii) Line 7 of the algorithm maximizes the concave function
 $\delta\mapsto-\phi_i^*(-a_i-\delta)-\frac{v_i}{2\lambda n}\delta^2-w^\top x_i\delta$; its optimality condition is $w^\top x_i+\frac{v_i}{\lambda n}\delta\in\partial\phi_i^*(-a_i-\delta)$, i.e.\ $-(a_i+\delta)=\phi_i'(w^\top x_i+\frac{v_i}{\lambda n}\delta)$, which is
 the equation of $m_i$ with $a_i^+=a_i+\delta=-\phi_i'(m_i)$ (unique solution: $m+\frac{v_i}{\lambda n}\phi_i'(m)$ is increasing). By (i), $W^+=\frac1{\lambda n}\sum_ia_i^+x_i$, line 5.
 \end{proof}
 \noindent \emph{Consequences.} (1) $z$ is the gradient of $F$ rebuilt from the table; a dual method keeps it at zero, a primal method lets it relax. By \eqref{eq:z} any other step (a constant one, a metric, a first moment) leaves the dual
-manifold $z=0$ at the first update at which $q\neq\frac{\lambda u}bPq$. (2) The dual step $\frac b{\lambda u}$ is between $b$ and $n$ for $\lambda=1/n$, in every direction, far above
-$1/L$: explicit residuals are used without damping, and Shalev-Shwartz's theorem needs $\eta\le1/(L+\lambda n)$, i.e.\ $\beta<1$. What makes such a step possible in (iii) is the implicit margin, which damps each row by its own curvature
+manifold $z=0$ at the first update at which $q\neq\frac{\lambda u}bPq$. (2) The dual step $\frac b{\lambda u}$ is between $b$ and $n$ for $\lambda=1/n$, in every direction, above $1/L$ as soon as
+$L>1/b$: explicit residuals are used without damping, and Shalev-Shwartz's theorem needs $\eta\le1/(L+\lambda n)$, i.e.\ $\beta<1$. What makes such a step possible in (iii) is the implicit margin, which damps each row by its own curvature
 $v_i\phi_i''/(\lambda n)$. (3) Adam with a curvature metric does the opposite: explicit residuals and a step damped direction by direction. The two corrections are different objects: one is per row, the other per direction.
 
 \section{Many blocks per pass: the exact speed}\label{sec:limit}
@@ -205,6 +206,15 @@ $Y_{\zeta\zeta}-c\zeta Y_\zeta+cY=0$, of which $Y=\zeta$ is a solution. Put $Y=\
 $\int_\zeta^1s^{-2}e^{cs^2/2}ds$ by parts, $x=x(k)\big[1-c\,e^{-c/2}\int_\zeta^1e^{cs^2/2}ds\big]$. At $\zeta=0$ the bracket is $1-c\,e^{-c/2}\int_0^1e^{cs^2/2}ds=1-2xF_{\rm D}(x)$ with $x=\sqrt{c/2}$. Finally $0<xF_{\rm D}(x)\le e^{-x^2}\int_0^xxe^{xs}ds=1-e^{-x^2}<1$, so $-1<q<1$.
 \end{proof}
 
+\begin{corollary}[fresh permutations: linear convergence at any step per pass]\label{cor:fresh}\status{p} Same hypotheses, $\lambda=0$, $H\succ0$ (a ridge stored in the rows is allowed), $c>0$ fixed, $\bar q=\max_h|q(ch)|<1$ over the eigenvalues $h$ of $P^{1/2}HP^{1/2}$. For every
+$q'\in(\bar q,1)$ there is $N_0$, depending on $q',c,\Lambda,P,H$ and $\dim E$ only, such that for $N\ge N_0$ and every $b$: $\E|W_{kN}-W_\ast|^2\le C'q'^{2k}$ for all $k$.
+\end{corollary}
+\begin{proof} Take $P=I$. After the first pass $J_i=G_i(W_\ast)+H_i(W_{s_i}-W_\ast)$ for all $i$, and $\sum_iG_i(W_\ast)=0$: the recursion is linear and homogeneous in $\tilde W=W-W_\ast$ and the $\tilde W_{s_i}$. Let $e_k=|\tilde W_{kN}|$ and $M_k=\max_{kN\le t\le(k+1)N}|\tilde W_t|$; $\E M_0^2<\infty$ by the bounds of the previous proof. That proof, on the single pass
+$k+1$ and given the past, applies with every bound multiplied by $M_k$ (all entries of the table are at most $\Lambda M_k$ away from $G_i(W_\ast)$): the path of the pass differs from the solution $\tilde w$ of \eqref{eq:ode} started at $\tilde W_{(k+1)N}$ by at most $\varepsilon_{k+1}$ in maximum norm, $\E[\varepsilon_{k+1}^2|\text{past}]\le\eta^2M_k^2$, $\eta^2=C(\frac1n+\frac1{N^2})$.
+In each eigendirection the bracket of the closed form decreases from $1$ to $q(ch)>-1$ along the pass, so $|\tilde w|\le e_{k+1}$ and its end is at most $\bar qe_{k+1}$. Hence $e_{k+2}\le\bar qe_{k+1}+\varepsilon_{k+1}$ and $M_{k+1}\le e_{k+1}+\varepsilon_{k+1}$, and by Minkowski the pair of root mean squares of $(e_{k+1},M_k)$ is multiplied at each pass by at most the matrix
+$\binom{\bar q\ \ \eta}{1\ \ \eta}$ (entrywise), whose spectral radius tends to $\bar q$ as $\eta\to0$.
+\end{proof}
+
 \paragraph{Numbers \status{n}.} $q$ vanishes at $c_0=1.70807$; its minimum is $-0.28475$, at $c=4.512$; $|q(c)|\le0.28475$ for all $c\ge0.98107$. So, in the limit, any step per pass $c\ge0.982/\mu_P$, \emph{however large}, contracts every direction of curvature at least $\mu_P$
 by $1.256$ nats per pass: $5.5$ passes for a factor $10^{-6}$ in $F-F_\ast$, whatever the largest curvature.
 
@@ -226,26 +236,44 @@ ijcnn1 & visit & .264 [.262] & .561 [.552] & 1.35 [1.29] & 2.06 [2.58] & 1.16 [1
 \end{tabular}
 \end{table}
 
-\paragraph{Check on data.} Table~\ref{tab:rate}: up to $c=1$ the measured rates are within $5\,\%$ of the limit for both reshuffled estimators, and the non-monotone shape of $-\log|q|$ is visible.
+\paragraph{Check on data.} Table~\ref{tab:rate}: the measured rates are within $5\,\%$ of the limit for weight one at every $c$ and for the visit weight up to $c=1$; beyond, the visit weight is $10\,\%$ (codrna) to $27\,\%$ (ijcnn1) below at worst, and the non-monotone shape of $-\log|q|$ is visible. The first moment does not change the limit (its memory, $10$ updates, is a vanishing share of a pass \status{d}). With Adam's exponent, $P=(H_\ast+\lambda I)^{-1/2}$, whose curvatures spread from $0.017$ to $0.94$ on codrna, the rates at $c=16$, $64$, $256$ are $0.301$, $1.19$, $1.36$ against $0.296$, $1.26$, $1.35$ for the visit weight and $0.269$, $0.687$, $0.935$ against $0.248$, $0.641$, $0.913$ for weight one (same command with \texttt{-{}-expo 0.5 -{}-data codrna,ijcnn1 -{}-cs 1,4,16,64,256,1024}).
 On phishing ($N=87$, $d=68$, $\LB=12$ in this metric) the limit is \emph{not} reached for $c\ge2$: the measured rates are $0.55$ to $1.03$ nats with the visit weight and $0.39$ to $0.75$ with weight one; the noise dominates there.
 
-@@TABPASSES@@
+\begin{table}[t]\centering\small
+\caption{Passes to a relative gap of $10^{-6}$ in the same laboratory setting as Table~\ref{tab:rate}, median of five seeds (0 to 4), interpolated between checkpoints an eighth of a pass apart; ``--'': some seed does not reach in 30 passes. ``Same order'': visit weight, one permutation repeated at every pass.
+\texttt{t7\_data.py -{}-part a}.}\label{tab:passes}
+\begin{tabular}{@{}llccccccccc@{}}\toprule
+ & $c$ & $0.5$ & $1$ & $2$ & $4$ & $8$ & $16$ & $32$ & $64$ & best\\\midrule
+phishing & visit & -- & 20.48 & 12.86 & 7.78 & 7.23 & 10.07 & -- & -- & 7.23\\
+ & one & -- & 20.25 & 12.88 & 7.29 & 7.35 & 16.51 & -- & -- & 7.29\\
+ & indep. & 25.31 & 17.23 & 10.88 & 8.72 & 10.05 & 14.26 & -- & -- & 8.72\\
+ & same order & 26.30 & 18.10 & 11.22 & 15.08 & -- & -- & -- & -- & 11.22\\\midrule
+codrna & visit & 6.88 & 4.80 & 2.55 & 2.47 & 2.22 & 2.06 & 2.08 & 2.10 & 2.06\\
+ & one & 12.48 & 7.29 & 4.61 & 2.45 & 2.18 & 2.14 & 2.31 & 3.09 & 2.14\\
+ & indep. & 9.97 & 5.61 & 4.80 & 5.45 & 5.79 & 6.18 & 6.51 & 6.62 & 4.80\\
+ & same order & 10.67 & 5.94 & 3.32 & 6.21 & 20.73 & -- & -- & -- & 3.32\\\midrule
+ijcnn1 & visit & 8.97 & 4.84 & 2.71 & 3.44 & 3.15 & 3.02 & 3.03 & 3.42 & 2.71\\
+ & one & 12.92 & 7.64 & 4.63 & 3.25 & 3.11 & 3.09 & 3.54 & 4.29 & 3.09\\
+ & indep. & 10.31 & 6.15 & 6.22 & 6.55 & 6.83 & 6.87 & 7.91 & 9.13 & 6.15\\
+ & same order & 10.79 & 5.94 & 4.11 & 7.10 & 27.83 & -- & -- & -- & 4.11\\\bottomrule
+\end{tabular}
+\end{table}
 
 \paragraph{What this explains and what it does not.} The factor $1.25$ to $1.66$ of v2\_sampling lies inside the range of the equal-step ratios of the limit ($1$ to $2.2$ for $ch\le1$), and Table~\ref{tab:passes} reproduces it at equal moderate steps ($c\le2$ on
-codrna and ijcnn1: ratios $1.4$ to $1.8$). At the best step of each estimator the gain of these controlled runs is only $1.01$, $1.04$ and $1.14$: the target is reached in two or three passes, and the first pass, where the two estimators are alike for large $c$, weighs most. In the harness the metric is estimated along
+codrna and ijcnn1: ratios $1.4$ to $1.8$). At the best step of each estimator the gain of these controlled runs is only $1.01$, $1.04$ and $1.14$: the target is reached in two or three passes, and the first pass, where the two estimators are alike for large $c$, weighs most \status{h}. On phishing the two weights are level at every step up to $c=8$, and for $c\le2$ the independent batches are faster than both. In the harness the metric is estimated along
 the run and the step is limited by other things than the estimator; I did not reproduce the harness figure from the model.
 
 \section{The same order at every pass: why no worst-case theorem can use large steps}\label{sec:same}
 
 \begin{proposition}\label{prop:same} Identical rows ($H_i=H$ of rank one with $\|P^{1/2}HP^{1/2}\|=1$, so $\LB=\mu=1$ on that direction), the same permutation at every pass, no momentum, step per update $\gamma=\theta/N$.\\
-\status{n} Visit weight: the matrix of one pass (order $N+1$) has spectral radius above $1$ for $\theta=20$, $32$, $64$ at $N=128$, $256$, $512$; the critical $\theta$ at $N=512$ is @@CRITV@@.\\
-\status{d} Weight one: as $N\to\infty$ the iterate follows $w'(t)=-\theta\,[\int_{t-1}^tw+w(t)-w(t-1)]$, whose characteristic equation $s^2+\theta(1+s)(1-e^{-s})=0$ has a purely imaginary root at $\theta=@@CRITO@@$.
+\status{n} Visit weight: the matrix of one pass (order $N+1$) has spectral radius above $1$ for $\theta=20$, $32$, $64$ at $N=128$, $256$, $512$; the critical $\theta$ at $N=512$ is $19.3$.\\
+\status{d} Weight one: as $N\to\infty$ the iterate follows $w'(t)=-\theta\,[\int_{t-1}^tw+w(t)-w(t-1)]$, whose characteristic equation $s^2+\theta(1+s)(1-e^{-s})=0$ has a purely imaginary root at $\theta=17.70$.
 \end{proposition}
 \noindent\emph{Derivation of the second line.} Every row was last visited exactly one pass ago or since; $\bar J\to\int_{t-1}^tw$ and $D_B=w(t)-w(t-1)$. For $w=e^{st}$, $s=-\theta(1-e^{-s})(1+\frac1s)$. With $s=i\omega$ the equation is $\omega^2=\theta(1+i\omega)(1-e^{-i\omega})$; the argument of the right-hand side vanishes for
-$\omega=\pi+2\arctan\omega$, i.e.\ $\omega=@@OMEGA@@$, and $\theta=\omega^2/(2\sin(\omega/2)\sqrt{1+\omega^2})$. $\square$
+$\omega=\pi+2\arctan\omega$, i.e.\ $\omega=5.950$, and $\theta=\omega^2/(2\sin(\omega/2)\sqrt{1+\omega^2})$. $\square$
 
-\medskip Consequence: a step $\gamma=x/\LB$ per update with $x$ independent of $N$ is unstable for this order once $N\gtrsim20/x$. A convergence theorem that holds for \emph{all} orders must therefore take $\gamma=O(1/(N\LB))$, as Theorem~\ref{thm:lin} does; the two constants, $1/2$ and $19.4$, leave a factor $39$. A fresh permutation removes this
-instability (Theorem~\ref{thm:limit}: $|q|<1$ for every $c$). On data, line ``same order'' of Table~\ref{tab:passes}: with one permutation repeated at every pass the method fails from $c=8$ (phishing) or $16$ (codrna, ijcnn1) on, while the steps selected by the tuning of adam\_curv\_psi are $c=8$, $21$ and $21$.
+\medskip Consequence: a step $\gamma=x/\LB$ per update with $x$ independent of $N$ is unstable for this order once $N\gtrsim20/x$. A convergence theorem that holds for \emph{all} orders must therefore take $\gamma=O(1/(N\LB))$, as Theorem~\ref{thm:lin} does; the two constants, $1/2$ and $19.3$, leave a factor $39$ for one-dimensional identical rows. A fresh permutation removes this
+instability for $N$ large (Corollary~\ref{cor:fresh}). For identical rows, $b=1$ and $c=32$ (resp.\ $64$) the repeated order diverges and the fresh one converges, at $1.27$, $1.88$, $2.38$ (resp.\ $0.93$, $1.63$, $2.27$) nats per pass for $N=128$, $512$, $2048$ (limit $3.36$, resp.\ $4.11$); at $N=32$ and $c=64$, two steps $1/\LB$ per update, the fresh one diverges too \status{n}. On data, line ``same order'' of Table~\ref{tab:passes}: with one permutation repeated at every pass the method fails from $c=8$ (phishing) or $16$ (codrna, ijcnn1) on, while the steps selected by the tuning of adam\_curv\_psi are $c=8$, $21$ and $21$.
 
 \section{Linear convergence for every order (statement e)}\label{sec:lin}
 
@@ -256,8 +284,9 @@ m_{t+1}=\bi m_t+(1-\bi)g_t,\qquad W_{t+1}=W_t-\gamma_tP_tm_{t+1},\qquad0<\gamma\
 \end{equation}
 $g_t$ given by \eqref{eq:g}, $P_t$ symmetric positive definite, chosen in any way. Before an update any additional rows may be rewritten in the table at the current iterate (importance refreshes, curvature rows). Constants: $S=N+\frac\bi{1-\bi}$; $\chi=1$ if $P_t$ is constant, $\chi=2$ otherwise; $\nP g\ast=\sup_t\nP g{P_t}$;
 \[
-\Xi^2=\frac1N\sum_{t<N}\nP{\xi_t}\ast^2,\qquad\xi_t=\frac1n\sum_{i\in\mathcal E_t}\Big(\frac ub1[i\in B_t]-1\Big)G_i(W_0),\qquad\mathcal E_t\text{: rows whose entry is still empty when }g_t\text{ is formed}.
+\Xi^2=\frac1N\sum_{t<N}\nP{\xi_t}\ast^2,\qquad\xi_t=\frac1n\sum_{i\in\mathcal E_t}\Big(\frac ub1[i\in B_t]-1\Big)G_i(W_0),
 \]
+where $\mathcal E_t$ is the set of the rows whose entry is still empty when $g_t$ is formed.
 Without refreshes $\xi_t=\frac un(\langle G(W_0)\rangle_{B_t}-\langle G(W_0)\rangle_{U_t})$: the sampling error of the first pass at the starting point, and nothing else.
 
 \begin{theorem}[worst case over the orders]\label{thm:lin}\status{p} Let $0<\mu\le\LB$ and let $\mathcal W$ be a convex set that contains the iterates and the minimizer $W_\ast$, such that for all $W\in\mathcal W$, all $t$ and all blocks $B$ met,
@@ -326,7 +355,7 @@ $(1-\gamma\mu)^{kN}\le e^{-\gamma\mu kN}$ and $\frac SN=1+\frac{\bi b}{(1-\bi)n}
 \begin{corollary}[hypotheses on the starting level set only]\label{cor:level}\status{p} The conclusion holds if \eqref{eq:hyp} is assumed only for $W$ in $\mathcal S=\{F-F_\ast\le C_0\}$ (for every $P_t$ and every block).
 \end{corollary}
 \begin{proof} $\mathcal S$ is convex and contains $W_0$ and $W_\ast$. Suppose $W_0,\dots,W_t\in\mathcal S$ and let $s\in[0,1]$ be such that $W_t+s'\Delta_t\in\mathcal S$ for $s'\le s$. The one-step inequality with the last step $s\gamma_t\le\gmax$, without its gradient term, and the summation above give
-$F(W_t+s\Delta_t)-F_\ast\le\rho^t\big[D_0+\frac{\gmax}2(1+\frac1\alpha)\sum_{t'\le t}\rho^{-t'}\zeta_{t'}^2\big]\le\rho^tC_0$. If $t\ge1$ this is $<C_0$. If $t=0$, no path enters $\epsilon_0$: $\nP{\epsilon_0}{P_0}\le\zeta_0$ and the left side is $\le D_0+\frac{\gmax}2\zeta_0^2-c_1|s\Delta_0|^2$ with $c_1>0$, which is $<C_0$ unless $\Delta_0=0$. So the largest such $s$ cannot be
+$F(W_t+s\Delta_t)-F_\ast\le\rho^t\big[D_0+\frac{\gmax}2(1+\frac1\alpha)\sum_{t'\le t}\rho^{-(t'+1)}\zeta_{t'}^2\big]\le\rho^tC_0$. If $t\ge1$ this is $<C_0$. If $t=0$, no path enters $\epsilon_0$: $\nP{\epsilon_0}{P_0}\le\zeta_0$ and the left side is $\le D_0+\frac{\gmax}2\zeta_0^2-c_1|s\Delta_0|^2$ with $c_1>0$, which is $<C_0$ unless $\Delta_0=0$. So the largest such $s$ cannot be
 smaller than $1$, by continuity of $F$.
 \end{proof}
 
@@ -340,7 +369,7 @@ $4a^2\ell(1+\frac{\bi b}{(1-\bi)n})\log\frac{C_0}\epsilon$ passes suffice, howev
 \begin{remark}[random order, first pass]\label{rem:first}\status{p} If the first permutation is uniform, there are no refreshes and the metric is constant, $\E\,\Xi^2=\frac13(1-N^{-2})\frac{S_G^2}b$ with $S_G^2=\frac1{n-1}\sum_i\nP{G_i(W_0)-\langle G(W_0)\rangle}P^2$: indeed $\langle G\rangle_B-\langle G\rangle_U$ has second moment $(\frac1b-\frac1u)S_G^2$ and
 $\frac1N\sum_j(\frac un)^2(\frac1b-\frac1u)=\frac1{3b}(1-N^{-2})$. This term, inside the logarithm, is the whole price of the empty table.
 \end{remark}
-\begin{remark}[weight one]\label{rem:one}\status{p} For a constant metric the theorem holds for SAGA's weight, any order and any table with $\LB$ replaced by $2\LB$ in the step (so $4\LB/\mu$ in the count) and $\xi_t=\langle G(W_0)\rangle_{B_t}-\frac un\langle G(W_0)\rangle_{U_t}$, or $\xi_t=0$ if the table is filled at $W_0$. Same proof: now $A_r^+\preceq(1-\frac1N)\LB P^{-1}$, the row and
+\begin{remark}[weight one]\label{rem:one}\status{p} For a constant metric the theorem holds for SAGA's weight and any order with $\LB$ replaced by $2\LB$ in the step (so $4\LB/\mu$ in the count) and $\xi_t=\langle G(W_0)\rangle_{B_t}-\frac un\langle G(W_0)\rangle_{U_t}$, or $\xi_t=0$ if the table is filled at $W_0$. Same proof: now $A_r^+\preceq(1-\frac1N)\LB P^{-1}$, the row and
 column sums of the new weights $1-\frac1N$ (all $r$ of the two passes) are at most $(2N-1)(1-\frac1N)\le2(N-1)$, and the rest is unchanged. For the empty table $\xi_t$ is not centred: it contains the bias $(1-\frac un)\langle G(W_0)\rangle_U$. So the worst-case theory separates the two weights by a factor $2$ only.
 \end{remark}
 \begin{remark}[bias correction, limits of the statement]\label{rem:bias} Adam's bias correction is the step law $\gamma_t=\gamma/(1-\bi^{t+1})\in[\gamma,\gamma/(1-\bi)]$, covered with $\gmax=\gamma/(1-\bi)$, at the price of a factor $1/(1-\bi)$ in the count \status{p}; I did not remove this factor. The theorem covers the estimator, first moment, refreshes and any curvature metric of
@@ -363,12 +392,16 @@ ijcnn1 & msi\_half\_v2 & $0.5$ & $.076$ & $2.36$ & $5.30\cdot10^{-4}$ & $.308$ &
 \end{table}
 
 \paragraph{The gap, plainly.} The selected steps are $0.18$ to $4.9$ times $1/\LB$ \emph{per update}, the theorem allows $1/(2\LB)$ \emph{per pass}: a factor $168$ to $4618$ (Table~\ref{tab:gap}). The theorem's count of passes per factor $10^{-6}$ is $117$ to $592$ for adam\_curv\_psi and $881$ to $1.2\cdot10^4$ for msi\_half\_v2 on these datasets, where the methods
-need about $2$ to $10$. The theorem certifies that the mechanism is sound for every order and that a curvature metric removes the conditioning; it does not explain the speed. Theorem~\ref{thm:limit} does explain it when $N$ is large, but only as a limit.
+need $2.72$ to $7.37$ and $3.52$ to $10.04$ (evaluator's ten-seed medians, passes + matrix passes). The theorem certifies that the mechanism is sound for every order and that a curvature metric removes the conditioning; it does not explain the speed. Theorem~\ref{thm:limit} describes it when $N$ is large, for quadratics and as a limit.
 
-\paragraph{What is known.} (1) With \emph{independent} batches, SAGA with the step $\frac1{3L}$ per update converges linearly; a fixed metric is a change of variables. This does not apply to a permutation. (2) For all orders the scale $1/(N\LB)$ is forced (Proposition~\ref{prop:same}, numerical). (3) For random reshuffling the published rates I read use steps $O(1/(Ln))$ or smaller. (4) In the
-limit $N\to\infty$ at fixed step per pass every step works (Theorem~\ref{thm:limit}).
-\paragraph{What is open \status{o}.} For a fresh permutation per pass, a step $x/\LB$ per update with $x$ independent of $N$, on quadratics: is the visit-weighted method contractive in mean square for $x$ below an absolute constant, and at which rate? The limit theorem suggests $O(1+\LB/\mu\cdot b/n)$ passes, the rate of independent SAGA; the missing piece is a bound of the noise term,
-whose variance depends on the ages of the unvisited rows in the previous pass, uniformly in $N$. The data do not contradict it: with the metric at the optimum, steps up to $c=64$ (codrna: $x=0.5$) still reach $10^{-6}$.
+\paragraph{What is known.} (1) With \emph{independent} draws, SAGA with the step $\frac1{3L}$ per update converges linearly (Defazio et al., Section 2, text; $L$ per row); a fixed metric is a change of variables. This does not apply to a permutation. (2) For all orders the scale $1/(N\LB)$ is forced (Proposition~\ref{prop:same}, numerical). (3) For random reshuffling the published rates I read use steps $O(1/(Ln))$ or smaller. (4) For quadratics and
+fresh permutations every fixed step per pass works if $N$ is large enough (Corollary~\ref{cor:fresh}); its $N_0$ is not explicit and grows with $c$.
+\begin{conjecture}\label{conj:update}\status{o} For quadratics, a fresh uniform permutation per pass and a constant step $\gamma\le\frac1{2\LB}$ per update (no momentum), the visit-weighted method converges linearly in mean square, by at least $\min(c_1,c_2N\gamma\mu)$ nats per pass with
+absolute constants $c_1,c_2>0$, whatever $N$.
+\end{conjecture}
+\noindent \emph{Support} \status{n}: \texttt{t7\_peritem.py}, five families of rows (identical; Gaussian; four axes; one row per axis, $\LB/\mu=N$; Gaussian with log-normal lengths), $N=16$ to $1024$, $24$ runs, root mean square over passes 6 to 30. At $\gamma\LB=\frac12$ every family converges and the rate shows no decay in $N$
+(identical rows $0.77$, $0.86$, $0.93$, $0.94$ nats per pass for $N=16$, $64$, $256$, $1024$; four axes $0.81$, $0.72$, $0.86$, $0.94$; one row per axis $0.51$, $0.50$, $0.50$ up to $N=256$). At $\gamma\LB=1$ one family fails (one row per axis, $N=256$: $-0.02$), at $1.5$ several do. Independent SAGA (table filled at $W_0$) at the same step is never faster by more than $0.003$ nats and, at $\gamma\LB=\frac12$ and $N\ge256$, is $1.4$ to $3.8$ times slower; at $\gamma\LB=1$ it is at its stability
+limit on identical rows. \emph{What is missing} for a proof: a bound, uniform in $N$, of the noise caused by the unequal ages of the unvisited rows; the pass is not a Markov step in $W$ alone, and the usual Lyapunov function of SAGA uses an unbiased estimator. A repeated order must be excluded by the proof (Proposition~\ref{prop:same}).
 
 \section{Numerical checks}\label{sec:num}
 
@@ -377,22 +410,35 @@ All run from the repository root as cluster jobs; every figure of the note is pr
 \item \texttt{t7\_identities.py}: Propositions~\ref{prop:mean}, \ref{prop:mix} by enumeration of every batch on random tables (largest deviation $9\cdot10^{-16}$ and $7\cdot10^{-15}$); Corollary~\ref{cor:avg} ($0.33334$ for $N=465$, $b=128$); Proposition~\ref{prop:dual} on a three-class problem, six passes
 ($|\lambda W+\bar J|\le4\cdot10^{-17}$, distance to the dual iterates $8\cdot10^{-17}$; recursion \eqref{eq:z} with a random metric $6\cdot10^{-17}$); Remark~\ref{rem:first} by enumeration of the $720$ orders of six rows.
 \item \texttt{t7\_meanfield.py}: Proposition~\ref{prop:speed} on simulated permutations ($n=4096$, $b=16$: $0.0501$ against $0.05$ and $0.710$ against $0.711$ for the visit weight; $0.265$ against $0.258$ and $3.43$ against $3.58$ for weight one; independent batches: mean squared age $1.93$ against $2$); $q$ against a Runge--Kutta integration (equal to five digits); distance of the
-method to the limit on random quadratics with $n=512$ to $32768$, $b=8$: slope $-0.52$ in $\log n$ (Theorem~\ref{thm:limit} gives $-\frac12$).
-\item \texttt{t7\_linear.py}: Lemma~\ref{lem:ker} for twelve pairs $(N,\bi)$ (weighted column sums at most $1.84\,(S-1)$, bound $e(S-1)$); Theorem~\ref{thm:lin} on $960$ random least-squares and logistic problems with cyclic, sorted, fresh and adversarial orders, constant and moving metrics, $\bi\in\{0,0.9\}$, half of them with refreshes: @@THMCHECK@@; search for unstable
-cyclic instances with rank-one rows in the plane: the smallest unstable $\gamma N\LB$ found is $2.0$ at $N=2$ and @@SEARCH@@; Proposition~\ref{prop:same}.
+method to the limit on random quadratics with $n=512$ to $32768$, $b=8$: slope $-0.52$ in $\log n$ (Theorem~\ref{thm:limit}: at most of order $n^{-1/2}$ in root mean square); Corollary~\ref{cor:fresh} on identical rows.
+\item \texttt{t7\_linear.py}: Lemma~\ref{lem:ker} for twelve pairs $(N,\bi)$ (weighted column sums at most $1.84\,(S-1)$, bound $e(S-1)$); Theorem~\ref{thm:lin} on $960$ random least-squares and logistic problems with cyclic, sorted, fresh and adversarial orders, constant and moving metrics, $\bi\in\{0,0.9\}$, half of them with refreshes: the largest value of $(F(W_T)-F_\ast)/\text{bound}(T)$ is $1.000$ at $T=0$ (where the bound is $C_0$ and nothing is tested) and $0.976$ over $T\ge2N$, so the inequality holds in all runs (values near $1$ come from runs that have hardly moved after two passes; they say nothing on sharpness); search for unstable
+cyclic instances with rank-one rows in the plane: the smallest unstable $\gamma N\LB$ found is $2.0$ at $N=2$ and $13.6$ at $N=32$ (a random search, not a bound); Proposition~\ref{prop:same}.
+\item \texttt{t7\_peritem.py}: Conjecture~\ref{conj:update}.
 \item \texttt{t7\_data.py}: Tables~\ref{tab:rate} to \ref{tab:mse}. The metric is frozen at the solution: these are laboratory runs on the estimator, not a method.
 \end{itemize}
 
-@@TABMSE@@
+\begin{table}[t]\centering\small
+\caption{Exact conditional squared bias and variance (norm $\nP\cdot P^2$, in units of $\nP{\nabla F}P^2$ at the same point) of the visit weight and of weight one, computed from the \emph{same} table and iterate along the trajectory of the visit weight, passes 2 to 4, five seeds, medians over the points; ratio one/visit of
+bias$^2$ + variance: geometric mean over the pass, then by quarter of the pass. Laboratory setting of Table~\ref{tab:rate}. For exchangeable $D_i$ the variances have the ratio $(n/u)^2$, geometric mean $e^2=7.4$. \texttt{t7\_data.py -{}-part b}.}\label{tab:mse}
+\begin{tabular}{@{}llcccccl@{}}\toprule
+ & $c$ & bias$^2$ visit & bias$^2$ one & var.\ visit & var.\ one & ratio & by quarter\\\midrule
+phishing & 2 & .0030 & .108 & .166 & .654 & 5.20 & 1.32\ \ 2.84\ \ 8.11\ \ 29.3\\
+ & 8 & .198 & .202 & 1.24 & 4.05 & 3.47 & 1.31\ \ 2.54\ \ 5.33\ \ 9.40\\
+codrna & 2 & .107 & 21.6 & 2.73 & 16.6 & 10.3 & 1.52\ \ 5.73\ \ 24.1\ \ 74.3\\
+ & 8 & 1.20 & .886 & 1.74 & 10.9 & 3.09 & 1.33\ \ 2.44\ \ 4.51\ \ 7.24\\
+ijcnn1 & 2 & .118 & 17.2 & 9.29 & 45.4 & 7.53 & 1.38\ \ 3.69\ \ 13.7\ \ 61.2\\
+ & 8 & 1.10 & .989 & 5.11 & 32.9 & 4.14 & 1.32\ \ 2.62\ \ 6.25\ \ 16.5\\\bottomrule
+\end{tabular}
+\end{table}
 
 \section{Prior art}\label{sec:prior}
 
 Sources opened for this note (formulas read on the rendered pages, except where ``text'' is written).
 \begin{itemize}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
-\item \emph{Weights between SAG and SAGA.} Defazio, Bach, Lacoste-Julien, arXiv:1407.0202, p.~3 (text): the family $\alpha(X-Y)+\E Y$, SAG for $\alpha=1/n$, SAGA for $\alpha=1$. Driggs, Liang, Sch\"onlieb, arXiv:1906.01133, p.~4: B-SAGA with a constant weight $1/\theta$. A weight that follows the position in the permutation, chosen to make the unvisited stratum exact, was not
-found in these sources. Schmidt, Le Roux, Bach, arXiv:1309.2388, Section 4.2 (text): normalization of an empty table by the number of rows seen; Defazio et al., Section 4 (text), cite it as a heuristic.
-\item \emph{Reshuffled and cyclic variance reduction.} Park and Ryu, arXiv:1810.11167, Theorem~1, p.~3: cyclic SAGA, $f_i$ strongly convex, factor $1-\frac1{368\kappa^2}$ per pass at the step $\frac\mu{130\sqrt{n(n+1)}L^2}$. Ying, Yuan, Sayed, arXiv:1708.01383, Theorem~1, p.~4: SAGA under reshuffling, about $(L/\mu)^2\log\frac1\epsilon$. Malinovsky, Sailanbayev, Richt\'arik, arXiv:2104.09342,
-Table~1 and Theorems 1, 2, p.~5: SVRG under reshuffling, $\kappa\log\frac1\epsilon$ passes if $n\gtrsim\kappa$ with steps at most $\frac1{\sqrt2Ln}$, $\kappa^{3/2}$ in general. Huang, Yuan, Mao, Yin, arXiv:2104.12112, Table~1 (text): order $\kappa$ for a damped Finito and for the incremental aggregated gradient.
+\item \emph{Weights between SAG and SAGA.} Defazio, Bach, Lacoste-Julien, arXiv:1407.0202, p.~3 (text): the family $\alpha(X-Y)+\E Y$, SAG for $\alpha=1/n$, SAGA for $\alpha=1$. Driggs, Liang, Sch\"onlieb, arXiv:1906.01133, p.~4: B-SAGA with a constant weight $1/\theta$. Kool, van Hoof, Welling, arXiv:2002.06043, Eqs.\ (13)--(14), p.~4: the ``sum-and-sample'' identity, visited terms with their exact weight and $1-\sum_{\text{visited}}p$ on the new draw. With $p=1/n$ this is the visit weight; in the first pass \eqref{eq:g} is their estimator with stale visited
+terms. Its use in a table method was not found in these sources, nor by the literature reader of the study (note v3\_prior\_art). Schmidt, Le Roux, Bach, arXiv:1309.2388, Section 4.2 (text): normalization of an empty table by the number of rows seen; Defazio et al., Section 4 (text), cite it as a heuristic.
+\item \emph{Reshuffled and cyclic variance reduction.} Park and Ryu, arXiv:1810.11167, Theorem~1, p.~3: cyclic SAGA, $f_i$ strongly convex, factor $1-\frac1{368\kappa^2}$ per pass at the step $\frac\mu{130\sqrt{n(n+1)}L^2}$. Ying, Yuan, Sayed, arXiv:1708.01383: SAGA under reshuffling started from an empty table (p.~2, text), its conditional mean, Eq.~(16), p.~3 (Proposition~\ref{prop:mean} for weight one, $b=1$), and Theorem~1, p.~4: about $(L/\mu)^2\log\frac1\epsilon$. Malinovsky, Sailanbayev, Richt\'arik, arXiv:2104.09342,
+Table~1 and Theorems 1, 2, p.~5: SVRG under reshuffling, $\kappa\log\frac1\epsilon$ passes if $n\gtrsim\kappa$ with steps at most $\frac1{\sqrt2Ln}$, $\kappa^{3/2}$ in general. Huang, Yuan, Mao, Yin, arXiv:2104.12112, Table~1, p.~2: order $\kappa$ passes for a damped Finito and for the proximal incremental aggregated gradient, $\kappa^2$ and more for SAGA.
 \item \emph{Delayed gradients.} Vanli, G\"urb\"uzbalaban, Ozdaglar, arXiv:1611.08022, Corollary~3.5, p.~5: the proximal incremental aggregated gradient method reaches $\epsilon$ in $49\,Q(K+1)\log(F_0/\epsilon)$ iterations, $Q$ the condition number and $K$ the largest delay. Theorem~\ref{thm:lin} is of this family: same order, same idea (the decrease of $F$ pays for the
 squared steps of the delay window; their Lemma~3.1). What is added: the visit weight (and SAGA's) in place of the aggregated gradient, block constants in a metric that may change at every update, Adam's first moment, the empty table, explicit constants. I did not find an $O(\kappa)$ statement for cyclic SAGA in the sources above; Remark~\ref{rem:one} gives one.
 \item \emph{Dual methods.} Shalev-Shwartz, arXiv:1502.06177, p.~2 (algorithm and Theorem~1); Tak\'a\v c, Richt\'arik, Srebro, arXiv:1507.08322, Algorithm~1, p.~4. The primal--dual relation $W=\frac1{\lambda n}\sum\alpha_i$ is theirs; the reading of the visit weight as the weight that makes the step $b/(\lambda u)$ stay on it was not found.
@@ -402,6 +448,6 @@ squared steps of the delay window; their Lemma~3.1). What is added: the visit we
 \section{What this gives and what it does not}
 
 \emph{It gives:} a proof that the common core (empty table, visit weight, first moment, curvature metric that moves, refreshes) is sound for every order of the rows if the step per pass is small; the exact law of its speed when a pass has many blocks, which orders the three estimators as the experiments do; the reason why the permutation must be fresh; the exact place of the dual methods.
-\emph{Practical readings} \status{h}: draw a new permutation at each pass; the useful scale of the step is per pass, $c=\mathrm{lr}\cdot n/b\approx1.7$ divided by the smallest curvature that matters in the metric, where the limit factor vanishes; beyond it the factor stays below $0.285$ and only the noise sets the limit.
+\emph{Practical readings} \status{h}: draw a new permutation at each pass; the useful scale of the step is per pass, $c=\mathrm{lr}\cdot n/b\approx1.7$ divided by the smallest curvature that matters in the metric, where the limit factor vanishes; beyond it the factor stays below $0.285$ and only the noise sets the limit (best steps of Table~\ref{tab:passes}: $c=2$ to $16$).
 \emph{It does not give:} a rate at the selected steps, a prediction of the best step, a statement on the count of passes of any method of the scoreboard, or a comparison with the dual methods at a finite $N$.
 \end{document}

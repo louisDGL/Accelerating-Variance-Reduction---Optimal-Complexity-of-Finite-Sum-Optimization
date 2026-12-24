@@ -1,0 +1,11 @@
+sensorless 0base                  1e-6  14.27 @0.218    1e-9  23.99 @0.218    share 1.00
+sensorless 0base-noimp            1e-6    -             1e-9    -             share 1.00
+sensorless orc-lin                1e-6  14.34 @0.218    1e-9  24.05 @0.218    share 0.70
+sensorless tab-lin                1e-6  14.38 @0.218    1e-9  24.00 @0.218    share 0.70
+sensorless tab-lin-ht             1e-6  15.56 @0.218    1e-9  25.65 @0.218    share 0.70
+sensorless tab-lininf-noimp       1e-6    -             1e-9    -             share 0.74
+sensorless tab-log2               1e-6  15.10 @0.218    1e-9  24.93 @0.218    share 0.69
+sensorless tab-log4               1e-6  14.67 @0.218    1e-9  24.22 @0.218    share 0.77
+sensorless tab-mix1               1e-6  14.69 @0.218    1e-9  23.96 @0.218    share 0.76
+sensorless tab-mixinf-noimp       1e-6    -             1e-9    -             share 1.00
+seconds of all the runs 1686

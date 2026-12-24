@@ -1,0 +1,21 @@
+mushrooms  0base                  1e-6  10.50 @2.07     1e-9  14.58 @2.07     share 1.00
+mushrooms  cred-ht-1              1e-6   9.57 @4.15   * 1e-9  16.81 @2.07     share 0.39
+mushrooms  cred-ht-1-sqrt         1e-6  10.20 @2.07     1e-9  14.13 @2.07     share 0.53
+mushrooms  cred-ht-2              1e-6  10.20 @2.07     1e-9  15.89 @1.04   * share 0.53
+mushrooms  cred-ht-4              1e-6  10.34 @2.07     1e-9  14.91 @1.04   * share 0.68
+mushrooms  cred-none-1            1e-6  10.36 @2.07     1e-9  16.30 @2.07     share 0.39
+mushrooms  cred-none-2            1e-6  10.70 @2.07     1e-9  15.47 @2.07     share 0.53
+mushrooms  cred-none-4            1e-6  10.21 @2.07     1e-9  14.67 @2.07     share 0.68
+mushrooms  pois-ht-1              1e-6   9.66 @4.15   * 1e-9  19.07 @2.07     share 0.39
+mushrooms  pois-none-1            1e-6  10.43 @2.07     1e-9  17.63 @2.07     share 0.39
+phishing   0base                  1e-6   9.11 @0.519    1e-9  16.33 @0.519    share 1.00
+phishing   cred-ht-1              1e-6  15.68 @0.519    1e-9  22.74 @0.519    share 0.42
+phishing   cred-ht-1-sqrt         1e-6  11.48 @0.519    1e-9  19.24 @0.519    share 0.49
+phishing   cred-ht-2              1e-6  12.17 @0.259  * 1e-9  20.96 @0.519    share 0.49
+phishing   cred-ht-4              1e-6  11.47 @0.519    1e-9  20.38 @0.519    share 0.56
+phishing   cred-none-1            1e-6  11.04 @1.04   * 1e-9  18.37 @1.04   * share 0.42
+phishing   cred-none-2            1e-6  11.10 @1.04   * 1e-9  16.88 @1.04   * share 0.49
+phishing   cred-none-4            1e-6  11.27 @1.04   * 1e-9  17.38 @0.519    share 0.56
+phishing   pois-ht-1              1e-6  16.26 @1.04   * 1e-9  29.61 @1.04   * share 0.42
+phishing   pois-none-1            1e-6  13.40 @1.04   * 1e-9  28.38 @1.04   * share 0.42
+seconds of all the runs 162

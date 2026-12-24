@@ -1,0 +1,31 @@
+mushrooms  0base                  1e-6  10.89 @2.07     1e-9  15.07 @2.07     share 1.00
+mushrooms  0base-noimp            1e-6  11.39 @1.04   * 1e-9  15.32 @1.04   * share 1.00
+mushrooms  orc-lin                1e-6  10.80 @2.07     1e-9  15.62 @2.07     share 0.61
+mushrooms  tab-lin                1e-6  11.05 @2.07     1e-9  15.53 @1.04   * share 0.56
+mushrooms  tab-lin-ht             1e-6  10.80 @2.07     1e-9  15.42 @1.04   * share 0.56
+mushrooms  tab-lininf-noimp       1e-6  11.93 @1.04   * 1e-9  19.20 @1.04   * share 0.93
+mushrooms  tab-log2               1e-6  11.74 @1.04   * 1e-9  16.06 @1.04   * share 0.33
+mushrooms  tab-log4               1e-6  11.62 @2.07     1e-9  15.21 @1.04   * share 0.43
+mushrooms  tab-mix1               1e-6  10.87 @2.07     1e-9  14.62 @2.07     share 0.60
+mushrooms  tab-mixinf-noimp       1e-6  11.49 @1.04   * 1e-9  15.70 @1.04   * share 1.00
+phishing   0base                  1e-6   8.58 @0.519    1e-9  15.79 @0.519    share 1.00
+phishing   0base-noimp            1e-6   8.85 @0.519    1e-9  16.13 @0.519    share 1.00
+phishing   orc-lin                1e-6   8.47 @0.519    1e-9  15.66 @1.04   * share 0.65
+phishing   tab-lin                1e-6   8.11 @0.519    1e-9  15.77 @0.519    share 0.65
+phishing   tab-lin-ht             1e-6   7.99 @0.519    1e-9  15.39 @1.04   * share 0.65
+phishing   tab-lininf-noimp       1e-6  10.67 @0.519    1e-9  19.30 @0.519    share 0.81
+phishing   tab-log2               1e-6   8.02 @0.519    1e-9  15.07 @1.04   * share 0.57
+phishing   tab-log4               1e-6   8.21 @0.519    1e-9  15.76 @0.519    share 0.68
+phishing   tab-mix1               1e-6   8.01 @0.519    1e-9  15.75 @0.519    share 0.69
+phishing   tab-mixinf-noimp       1e-6  14.35 @0.259  * 1e-9  33.19 @0.259  * share 1.00
+shuttle    0base                  1e-6   8.68 @0.519    1e-9  11.57 @0.519    share 1.00
+shuttle    0base-noimp            1e-6    -             1e-9    -             share 1.00
+shuttle    orc-lin                1e-6   6.73 @0.519    1e-9  10.02 @0.519    share 0.61
+shuttle    tab-lin                1e-6   6.15 @0.519    1e-9   9.46 @0.519    share 0.61
+shuttle    tab-lin-ht             1e-6  10.01 @0.259  * 1e-9  14.06 @0.519    share 0.61
+shuttle    tab-lininf-noimp       1e-6  10.31 @0.259  * 1e-9  17.38 @0.259  * share 0.84
+shuttle    tab-log2               1e-6   6.20 @0.519    1e-9   9.57 @0.519    share 0.55
+shuttle    tab-log4               1e-6   6.36 @0.519    1e-9   9.69 @0.519    share 0.67
+shuttle    tab-mix1               1e-6   6.06 @0.519    1e-9   9.82 @0.519    share 0.66
+shuttle    tab-mixinf-noimp       1e-6  18.93 @0.259  * 1e-9  24.77 @0.259  * share 1.00
+seconds of all the runs 1022

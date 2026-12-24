@@ -1,0 +1,26 @@
+codrna     0gate-clip             1e-6   2.22 @0.0918   1e-9   4.07 @0.184  * share 1.00
+codrna     log2                   1e-6   2.14 @0.13     1e-9   3.57 @0.0918   share 0.68
+codrna     log2-clip              1e-6   2.14 @0.13     1e-9   3.57 @0.0918   share 0.68
+codrna     log2-gate              1e-6   2.33 @0.184  * 1e-9   3.23 @0.184  * share 0.69
+codrna     log2-gate-clip         1e-6   2.33 @0.184  * 1e-9   3.23 @0.184  * share 0.69
+ijcnn1     0gate-clip             1e-6   3.52 @0.218  * 1e-9   5.00 @0.218  * share 1.00
+ijcnn1     log2                   1e-6   3.14 @0.218  * 1e-9   4.74 @0.154    share 0.66
+ijcnn1     log2-clip              1e-6   3.14 @0.218  * 1e-9   4.74 @0.154    share 0.66
+ijcnn1     log2-gate              1e-6   2.96 @0.218  * 1e-9   4.80 @0.218  * share 0.66
+ijcnn1     log2-gate-clip         1e-6   2.96 @0.218  * 1e-9   4.80 @0.218  * share 0.66
+mushrooms  0gate-clip             1e-6   8.06 @0.872    1e-9  11.87 @0.872    share 1.00
+mushrooms  log2                   1e-6   9.36 @0.872    1e-9  13.56 @0.872    share 0.38
+mushrooms  log2-clip              1e-6   9.69 @0.872    1e-9  14.16 @0.872    share 0.37
+mushrooms  log2-gate              1e-6   8.15 @1.75     1e-9  11.85 @1.75     share 0.53
+mushrooms  log2-gate-clip         1e-6   8.27 @0.872    1e-9  11.96 @1.23     share 0.52
+phishing   0gate-clip             1e-6   6.91 @0.0648 * 1e-9   9.73 @0.0648 * share 1.00
+phishing   log2                   1e-6   6.38 @0.0648 * 1e-9  10.09 @0.0648 * share 0.57
+phishing   log2-clip              1e-6   6.38 @0.0648 * 1e-9  10.09 @0.0648 * share 0.57
+phishing   log2-gate              1e-6   5.60 @0.0917   1e-9   8.61 @0.0917   share 0.57
+phishing   log2-gate-clip         1e-6   5.60 @0.0917   1e-9   8.61 @0.0917   share 0.57
+shuttle    0gate-clip             1e-6   6.16 @1.23     1e-9   8.86 @1.23     share 1.00
+shuttle    log2                   1e-6    -             1e-9    -             share 0.52
+shuttle    log2-clip              1e-6    -             1e-9    -             share 0.54
+shuttle    log2-gate              1e-6   5.49 @1.23     1e-9   7.83 @1.23     share 0.54
+shuttle    log2-gate-clip         1e-6   5.38 @0.872  * 1e-9   9.16 @0.872  * share 0.54
+seconds of all the runs 654

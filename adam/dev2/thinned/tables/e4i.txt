@@ -1,0 +1,11 @@
+w8a        0base                  1e-6  15.05 @0.0771   1e-9  31.82 @0.0771   share 1.00
+w8a        0base-noimp            1e-6  26.49 @0.0386 * 1e-9    -             share 1.00
+w8a        orc-lin                1e-6  13.47 @0.0771   1e-9  32.17 @0.0771   share 0.52
+w8a        tab-lin                1e-6  13.78 @0.0771   1e-9  31.72 @0.0771   share 0.52
+w8a        tab-lin-ht             1e-6  15.68 @0.0771   1e-9  32.04 @0.0771   share 0.52
+w8a        tab-lininf-noimp       1e-6  22.88 @0.0771   1e-9  37.05 @0.0771   share 0.96
+w8a        tab-log2               1e-6  14.63 @0.0771   1e-9  31.69 @0.0771   share 0.24
+w8a        tab-log4               1e-6  14.69 @0.0771   1e-9  31.84 @0.0771   share 0.34
+w8a        tab-mix1               1e-6  13.97 @0.0771   1e-9  31.90 @0.0771   share 0.54
+w8a        tab-mixinf-noimp       1e-6  25.23 @0.0386 * 1e-9    -             share 1.00
+seconds of all the runs 1640

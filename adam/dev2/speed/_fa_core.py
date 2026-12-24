@@ -28,6 +28,7 @@ BIG (switches for b > 128; at b = 128 they change nothing):
   shape_b    the shape rule d <= dmax_mult * b is read at this batch size (128), so that the shape does not move with b;
   first_cap  the first feed after update 0 is at most `cap` (half a pass) updates away;
   beta1_law  "const": beta1 as given; "passes": beta1 ** (b / 128), the memory of the first moment is constant in rows.
+  law_per_pass   refreshes of the importance law per pass (20 in the original).
 """
 import math
 import os
@@ -39,7 +40,7 @@ from scipy.linalg.blas import daxpy, dscal
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 import core  # noqa: E402
 
-BIG = {"shape_b": 128, "first_cap": True, "beta1_law": "const"}
+BIG = {"shape_b": 128, "first_cap": True, "beta1_law": "const", "law_per_pass": 20}
 LAST = {}
 
 
@@ -303,7 +304,7 @@ def _ms_matrix(prob, lr, seed, rec, o, burn):
     op = Operator(K1, d, p, lam)
     s_rows = int(min(n, max(int(o["rows"]), round(float(o["rows_mult"]) * D))))
     vis = np.zeros(n, dtype=bool) if b_imp else None
-    law_every = max(1, round(n / (20 * b)))
+    law_every = max(1, round(n / (int(o["law_per_pass"]) * b)))
     share = 1.0 - float(o["law_floor"])
     pairs = int(o["pairs"])
     rec.note_memory(tab.floats() + 4 * K * d + 2 * D * D + d * d + 4 * n)

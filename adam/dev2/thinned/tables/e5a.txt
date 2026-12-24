@@ -1,0 +1,36 @@
+codrna     0base                  1e-6   2.44 @0.0918 * 1e-9   4.13 @0.0649   share 1.00
+codrna     0base-b0               1e-6   2.49 @0.0918 * 1e-9   4.11 @0.0649   share 1.00
+codrna     log1                   1e-6   2.18 @0.0918 * 1e-9   3.69 @0.0918 * share 0.58
+codrna     log2                   1e-6   2.30 @0.0918 * 1e-9   3.73 @0.0918 * share 0.68
+codrna     log2-b0                1e-6   2.35 @0.0918 * 1e-9   3.86 @0.0918 * share 0.67
+codrna     log2-th.5              1e-6   2.55 @0.0918 * 1e-9   4.02 @0.0918 * share 0.60
+codrna     log3                   1e-6   2.40 @0.0918 * 1e-9   3.53 @0.0918 * share 0.73
+ijcnn1     0base                  1e-6   3.65 @0.109  * 1e-9   5.90 @0.109  * share 1.00
+ijcnn1     0base-b0               1e-6   3.59 @0.109  * 1e-9   5.88 @0.109  * share 1.00
+ijcnn1     log1                   1e-6   3.28 @0.109  * 1e-9   5.84 @0.109  * share 0.55
+ijcnn1     log2                   1e-6   3.35 @0.109  * 1e-9   4.93 @0.109  * share 0.66
+ijcnn1     log2-b0                1e-6   3.45 @0.109  * 1e-9   5.11 @0.109  * share 0.65
+ijcnn1     log2-th.5              1e-6   3.49 @0.0771   1e-9   5.26 @0.0771   share 0.57
+ijcnn1     log3                   1e-6   3.33 @0.109  * 1e-9   4.86 @0.109  * share 0.72
+mushrooms  0base                  1e-6   9.48 @0.617    1e-9  13.86 @0.617    share 1.00
+mushrooms  0base-b0               1e-6   8.61 @0.617    1e-9  11.89 @0.617    share 1.00
+mushrooms  log1                   1e-6   9.99 @0.872    1e-9  14.96 @0.436    share 0.34
+mushrooms  log2                   1e-6   9.70 @0.872    1e-9  13.94 @0.872    share 0.44
+mushrooms  log2-b0                1e-6   8.98 @0.872    1e-9  12.18 @0.872    share 0.51
+mushrooms  log2-th.5              1e-6   9.68 @0.872    1e-9  14.83 @0.872    share 0.39
+mushrooms  log3                   1e-6   9.38 @0.872    1e-9  13.70 @0.872    share 0.52
+phishing   0base                  1e-6   7.31 @0.0459 * 1e-9  12.14 @0.0459 * share 1.00
+phishing   0base-b0               1e-6   5.83 @0.0917   1e-9   9.43 @0.0917   share 1.00
+phishing   log1                   1e-6   5.67 @0.0648   1e-9  10.10 @0.0648   share 0.49
+phishing   log2                   1e-6   6.41 @0.0648   1e-9  10.37 @0.0459 * share 0.58
+phishing   log2-b0                1e-6   4.94 @0.0917   1e-9   7.68 @0.0917   share 0.59
+phishing   log2-th.5              1e-6   6.21 @0.0648   1e-9   9.96 @0.0648   share 0.52
+phishing   log3                   1e-6   6.56 @0.0648   1e-9  10.06 @0.0459 * share 0.64
+shuttle    0base                  1e-6  12.95 @0.617  * 1e-9  16.34 @0.617  * share 1.00
+shuttle    0base-b0               1e-6   8.82 @0.617  * 1e-9  13.50 @0.617  * share 1.00
+shuttle    log1                   1e-6  13.39 @0.617  * 1e-9  27.49 @0.617  * share 0.43
+shuttle    log2                   1e-6   5.52 @0.617  * 1e-9  11.26 @0.617  * share 0.54
+shuttle    log2-b0                1e-6   6.34 @0.617  * 1e-9  11.21 @0.617  * share 0.53
+shuttle    log2-th.5              1e-6   7.29 @0.617  * 1e-9  10.61 @0.617  * share 0.48
+shuttle    log3                   1e-6   9.02 @0.617  * 1e-9  14.59 @0.617  * share 0.60
+seconds of all the runs 1708

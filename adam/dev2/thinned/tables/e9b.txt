@@ -1,0 +1,11 @@
+protein    0gate-clip             1e-6  14.80 @0.0648 * 1e-9  21.09 @0.0648 * share 1.00
+protein    log2                   1e-6  13.89 @0.0458   1e-9  22.82 @0.0648 * share 0.88
+protein    log2-clip              1e-6  13.89 @0.0458   1e-9  22.82 @0.0648 * share 0.88
+protein    log2-gate              1e-6  13.91 @0.0458   1e-9  20.74 @0.0648 * share 0.88
+protein    log2-gate-clip         1e-6  13.91 @0.0458   1e-9  20.74 @0.0648 * share 0.88
+w8a        0gate-clip             1e-6  13.76 @0.109    1e-9  25.74 @0.109    share 1.00
+w8a        log2                   1e-6  14.18 @0.109    1e-9  20.29 @0.109    share 0.22
+w8a        log2-clip              1e-6  14.18 @0.109    1e-9  20.29 @0.109    share 0.23
+w8a        log2-gate              1e-6   9.04 @0.218    1e-9  14.10 @0.218    share 0.22
+w8a        log2-gate-clip         1e-6   9.04 @0.218    1e-9  14.10 @0.218    share 0.22
+seconds of all the runs 2635

@@ -1,0 +1,35 @@
+codrna     0base                  1e-6   3.13 @1.74   * 1e-9   4.81 @1.74   * share 1.00
+codrna     a-ht-0.5-f0.5          1e-6   3.19 @3.49     1e-9   5.53 @3.49     share 0.63
+codrna     a-ht-1-f0.33           1e-6   3.56 @1.74   * 1e-9   5.63 @3.49     share 0.60
+codrna     a-ht-1-f0.5            1e-6   3.03 @3.49     1e-9   5.31 @3.49     share 0.69
+codrna     a-ht-2-f0.5            1e-6   3.15 @1.74   * 1e-9   5.11 @3.49     share 0.75
+codrna     a-none-0.5-f0.5        1e-6   2.85 @3.49     1e-9   5.41 @3.49     share 0.63
+codrna     a-none-1-f0.33         1e-6   3.01 @3.49     1e-9   4.99 @3.49     share 0.60
+codrna     a-none-1-f0.5          1e-6   2.94 @3.49     1e-9   4.67 @3.49     share 0.69
+codrna     a-none-2-f0.5          1e-6   2.87 @3.49     1e-9   4.71 @1.74   * share 0.75
+codrna     lev-ht-0.5-f0.5        1e-6   3.20 @3.49     1e-9   7.47 @3.49     share 0.61
+codrna     lev-ht-1-f0.33         1e-6   3.44 @3.49     1e-9   5.57 @3.49     share 0.60
+codrna     lev-ht-1-f0.5          1e-6   3.18 @3.49     1e-9   5.38 @3.49     share 0.69
+codrna     lev-ht-2-f0.5          1e-6   3.15 @1.74   * 1e-9   4.87 @3.49     share 0.76
+codrna     lev-none-0.5-f0.5      1e-6   3.21 @3.49     1e-9   6.98 @3.49     share 0.61
+codrna     lev-none-1-f0.33       1e-6   2.94 @3.49     1e-9   4.72 @3.49     share 0.60
+codrna     lev-none-1-f0.5        1e-6   2.74 @3.49     1e-9   4.65 @3.49     share 0.68
+codrna     lev-none-2-f0.5        1e-6   2.90 @1.74   * 1e-9   4.48 @3.49     share 0.76
+ijcnn1     0base                  1e-6   3.58 @0.308    1e-9   5.87 @0.308    share 1.00
+ijcnn1     a-ht-0.5-f0.5          1e-6   3.55 @0.617  * 1e-9   8.67 @0.617  * share 0.60
+ijcnn1     a-ht-1-f0.33           1e-6   3.91 @0.617  * 1e-9   6.61 @0.617  * share 0.57
+ijcnn1     a-ht-1-f0.5            1e-6   3.40 @0.617  * 1e-9   5.44 @0.617  * share 0.66
+ijcnn1     a-ht-2-f0.5            1e-6   3.73 @0.308    1e-9   5.55 @0.617  * share 0.75
+ijcnn1     a-none-0.5-f0.5        1e-6   3.33 @0.617  * 1e-9   6.46 @0.617  * share 0.60
+ijcnn1     a-none-1-f0.33         1e-6   3.29 @0.617  * 1e-9   5.26 @0.617  * share 0.57
+ijcnn1     a-none-1-f0.5          1e-6   3.00 @0.617  * 1e-9   5.06 @0.617  * share 0.66
+ijcnn1     a-none-2-f0.5          1e-6   3.20 @0.308    1e-9   4.82 @0.308    share 0.75
+ijcnn1     lev-ht-0.5-f0.5        1e-6   3.39 @0.617  * 1e-9   6.60 @0.617  * share 0.60
+ijcnn1     lev-ht-1-f0.33         1e-6   3.96 @0.617  * 1e-9   6.39 @0.617  * share 0.58
+ijcnn1     lev-ht-1-f0.5          1e-6   3.43 @0.617  * 1e-9   5.35 @0.617  * share 0.67
+ijcnn1     lev-ht-2-f0.5          1e-6   3.56 @0.308    1e-9   5.73 @0.617  * share 0.76
+ijcnn1     lev-none-0.5-f0.5      1e-6   3.19 @0.617  * 1e-9   6.06 @0.617  * share 0.60
+ijcnn1     lev-none-1-f0.33       1e-6   3.30 @0.617  * 1e-9   5.33 @0.617  * share 0.58
+ijcnn1     lev-none-1-f0.5        1e-6   3.30 @0.617  * 1e-9   5.15 @0.617  * share 0.67
+ijcnn1     lev-none-2-f0.5        1e-6   3.22 @0.308    1e-9   5.09 @0.308    share 0.76
+seconds of all the runs 301

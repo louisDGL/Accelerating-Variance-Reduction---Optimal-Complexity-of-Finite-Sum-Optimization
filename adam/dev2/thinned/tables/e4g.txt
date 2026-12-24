@@ -1,0 +1,11 @@
+protein    0base                  1e-6  19.89 @0.218    1e-9  36.76 @0.218    share 1.00
+protein    0base-noimp            1e-6  19.46 @0.218    1e-9  36.79 @0.218    share 1.00
+protein    orc-lin                1e-6  19.06 @0.218    1e-9  36.14 @0.218    share 0.82
+protein    tab-lin                1e-6  19.15 @0.218    1e-9  36.54 @0.218    share 0.81
+protein    tab-lin-ht             1e-6  19.23 @0.218    1e-9  36.85 @0.218    share 0.81
+protein    tab-lininf-noimp       1e-6  19.46 @0.218    1e-9  35.38 @0.218    share 0.62
+protein    tab-log2               1e-6  19.23 @0.218    1e-9  36.49 @0.218    share 0.87
+protein    tab-log4               1e-6  19.43 @0.218    1e-9  36.79 @0.218    share 0.92
+protein    tab-mix1               1e-6  19.25 @0.218    1e-9  36.50 @0.218    share 0.88
+protein    tab-mixinf-noimp       1e-6  19.30 @0.218    1e-9  36.40 @0.218    share 1.00
+seconds of all the runs 1483

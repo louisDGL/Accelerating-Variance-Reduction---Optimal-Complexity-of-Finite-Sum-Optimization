@@ -1,0 +1,11 @@
+rcv1       0base                  1e-6   5.89 @1.04     1e-9   9.38 @1.04     share 1.00
+rcv1       cred-ht-1              1e-6  10.99 @1.04     1e-9  17.03 @1.04     share 0.60
+rcv1       cred-ht-1-sqrt         1e-6   8.71 @2.08   * 1e-9  12.10 @2.08   * share 0.72
+rcv1       cred-ht-2              1e-6  10.62 @1.04     1e-9  17.13 @1.04     share 0.75
+rcv1       cred-ht-4              1e-6  11.31 @1.04     1e-9  17.13 @1.04     share 0.86
+rcv1       cred-none-1            1e-6   7.60 @2.08   * 1e-9  12.64 @2.08   * share 0.60
+rcv1       cred-none-2            1e-6   8.93 @2.08   * 1e-9  12.79 @2.08   * share 0.75
+rcv1       cred-none-4            1e-6   9.51 @2.08   * 1e-9  12.84 @1.04     share 0.86
+rcv1       pois-ht-1              1e-6  25.95 @2.08   * 1e-9  43.15 @1.04     share 0.60
+rcv1       pois-none-1            1e-6  24.50 @2.08   * 1e-9  41.05 @2.08   * share 0.60
+seconds of all the runs 1223

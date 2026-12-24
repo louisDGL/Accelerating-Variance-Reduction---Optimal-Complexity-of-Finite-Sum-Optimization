@@ -1,0 +1,17 @@
+mushrooms  lev-ht-0.5             1e-6  10.06 @2.07     1e-9  16.55 @4.15   * share 0.32
+mushrooms  lev-ht-1               1e-6  10.00 @2.07     1e-9  15.94 @2.07     share 0.47
+mushrooms  lev-ht-2               1e-6  10.02 @2.07     1e-9  14.92 @1.04   * share 0.63
+mushrooms  lev-ht-4               1e-6  11.29 @2.07     1e-9  14.85 @2.07     share 0.79
+mushrooms  lev-none-0.5           1e-6  10.40 @4.15   * 1e-9  15.98 @2.07     share 0.32
+mushrooms  lev-none-1             1e-6  10.19 @2.07     1e-9  14.41 @2.07     share 0.47
+mushrooms  lev-none-2             1e-6  10.26 @2.07     1e-9  14.22 @2.07     share 0.63
+mushrooms  lev-none-4             1e-6  11.57 @2.07     1e-9  15.06 @1.04   * share 0.79
+phishing   lev-ht-0.5             1e-6  11.52 @0.519    1e-9  19.50 @0.519    share 0.33
+phishing   lev-ht-1               1e-6  10.40 @0.519    1e-9  16.77 @0.519    share 0.43
+phishing   lev-ht-2               1e-6  11.77 @1.04   * 1e-9  17.24 @1.04   * share 0.51
+phishing   lev-ht-4               1e-6  12.69 @0.519    1e-9  19.65 @0.519    share 0.60
+phishing   lev-none-0.5           1e-6  13.83 @0.259  * 1e-9  31.41 @0.259  * share 0.33
+phishing   lev-none-1             1e-6   9.63 @0.519    1e-9  16.04 @0.519    share 0.43
+phishing   lev-none-2             1e-6  10.46 @0.519    1e-9  15.05 @1.04   * share 0.51
+phishing   lev-none-4             1e-6  10.68 @1.04   * 1e-9  16.12 @1.04   * share 0.60
+seconds of all the runs 182

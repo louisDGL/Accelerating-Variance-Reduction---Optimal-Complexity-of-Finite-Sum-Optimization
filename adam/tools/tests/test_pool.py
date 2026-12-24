@@ -47,6 +47,8 @@ assert free_for(alone=True, name="speed-t") == set(q) and q[0] not in free_for(n
 ix[q[0]].update(own=16, spare=12); assert free_for(alone=True, name="speed-t") == set(q)    # it waits for our own jobs
 ix[q[0]].update(own=0, others=6, spare=22); assert c.choose(8, 8000, True, "speed-t")[0] is None    # other people there
 c.pool(cur); assert c.quiet_machines() != q and len(c.quiet_machines()) == 1 and allowed(5) == set(c.quiet_machines())
+q2 = c.quiet_machines()[0]; ix[q2].update(up=False, own=8); c.pool(cur); assert c.quiet_machines() != [q2]   # it stopped
+ix[q2].update(up=True, own=0); c.pool(cur, quiet=0); c.pool(cur, quiet=1)
 ix[q[0]].update(others=0, spare=28); c.pool(cur, quiet=0); assert c.quiet_machines() == [] and allowed(2) == set(p2)
 c.nodes = keep_nodes; jobs.pop()
 C = [n(f"a{i:02d}", own=8, series=8) for i in range(14)]           # more machines held than allowed: nothing is added

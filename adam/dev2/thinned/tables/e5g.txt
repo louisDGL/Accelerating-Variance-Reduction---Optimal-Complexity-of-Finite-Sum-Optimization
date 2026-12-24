@@ -1,0 +1,8 @@
+protein    0base                  1e-6  16.34 @0.0324 * 1e-9  22.05 @0.0324 * share 1.00
+protein    0base-b0               1e-6  17.77 @0.0324 * 1e-9  23.66 @0.0324 * share 1.00
+protein    log1                   1e-6  13.97 @0.0324 * 1e-9  31.11 @0.0324 * share 0.82
+protein    log2                   1e-6  14.90 @0.0324 * 1e-9  23.37 @0.0324 * share 0.88
+protein    log2-b0                1e-6  16.24 @0.0324 * 1e-9  25.21 @0.0324 * share 0.88
+protein    log2-th.5              1e-6  15.04 @0.0324 * 1e-9  24.39 @0.0324 * share 0.72
+protein    log3                   1e-6  15.44 @0.0324 * 1e-9  21.61 @0.0324 * share 0.91
+seconds of all the runs 409

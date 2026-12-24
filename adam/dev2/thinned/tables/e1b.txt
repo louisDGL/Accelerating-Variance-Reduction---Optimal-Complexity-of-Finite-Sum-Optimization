@@ -1,0 +1,21 @@
+codrna     0base                  1e-6   3.13 @1.74   * 1e-9   4.81 @1.74   * share 1.00
+codrna     cred-ht-1              1e-6   6.69 @1.74   * 1e-9  11.71 @1.74   * share 0.50
+codrna     cred-ht-1-sqrt         1e-6   6.39 @1.74   * 1e-9   9.16 @1.74   * share 0.60
+codrna     cred-ht-2              1e-6   7.65 @1.74   * 1e-9  13.45 @3.49     share 0.61
+codrna     cred-ht-4              1e-6   7.51 @1.74   * 1e-9  10.92 @1.74   * share 0.70
+codrna     cred-none-1            1e-6   5.82 @1.74   * 1e-9   8.03 @3.49     share 0.50
+codrna     cred-none-2            1e-6   6.65 @1.74   * 1e-9   9.25 @6.98   * share 0.61
+codrna     cred-none-4            1e-6   6.86 @6.98   * 1e-9   9.68 @3.49     share 0.70
+codrna     pois-ht-1              1e-6  11.63 @3.49     1e-9  26.42 @3.49     share 0.50
+codrna     pois-none-1            1e-6   7.79 @3.49     1e-9  24.95 @3.49     share 0.50
+ijcnn1     0base                  1e-6   3.58 @0.308    1e-9   5.87 @0.308    share 1.00
+ijcnn1     cred-ht-1              1e-6   7.14 @0.617  * 1e-9  11.43 @0.308    share 0.48
+ijcnn1     cred-ht-1-sqrt         1e-6   6.12 @0.617  * 1e-9   9.17 @0.308    share 0.59
+ijcnn1     cred-ht-2              1e-6   7.04 @0.617  * 1e-9  11.40 @0.308    share 0.61
+ijcnn1     cred-ht-4              1e-6   7.45 @0.617  * 1e-9  11.89 @0.154  * share 0.71
+ijcnn1     cred-none-1            1e-6   4.90 @0.617  * 1e-9   7.99 @0.617  * share 0.48
+ijcnn1     cred-none-2            1e-6   5.39 @0.617  * 1e-9   9.16 @0.617  * share 0.61
+ijcnn1     cred-none-4            1e-6   4.88 @0.617  * 1e-9  10.01 @0.617  * share 0.71
+ijcnn1     pois-ht-1              1e-6   6.98 @0.617  * 1e-9  19.41 @0.617  * share 0.48
+ijcnn1     pois-none-1            1e-6   5.07 @0.617  * 1e-9  17.42 @0.617  * share 0.48
+seconds of all the runs 373

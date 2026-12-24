@@ -1,0 +1,11 @@
+connect4   0base                  1e-6   5.28 @0.0771   1e-9  21.25 @0.0771   share 1.00
+connect4   cred-ht-1              1e-6  10.64 @0.0771   1e-9  20.66 @0.0771   share 0.68
+connect4   cred-ht-1-sqrt         1e-6   6.06 @0.0771   1e-9  19.88 @0.0771   share 0.78
+connect4   cred-ht-2              1e-6   7.57 @0.0771   1e-9  20.79 @0.0771   share 0.83
+connect4   cred-ht-4              1e-6   7.24 @0.0771   1e-9  20.60 @0.0771   share 0.92
+connect4   cred-none-1            1e-6   6.50 @0.0771   1e-9  19.91 @0.0771   share 0.68
+connect4   cred-none-2            1e-6   5.65 @0.0771   1e-9  20.16 @0.0771   share 0.83
+connect4   cred-none-4            1e-6   5.75 @0.0386 * 1e-9  23.12 @0.0386 * share 0.92
+connect4   pois-ht-1              1e-6  10.40 @0.0771   1e-9  24.28 @0.0771   share 0.68
+connect4   pois-none-1            1e-6   6.73 @0.0771   1e-9  24.07 @0.0771   share 0.68
+seconds of all the runs 819

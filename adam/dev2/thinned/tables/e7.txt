@@ -1,0 +1,41 @@
+codrna     rows1-q.9              1e-6   3.08 @0.0649 * 1e-9   4.23 @0.0649 * share 1.00
+codrna     rows2-q.9-b2.8         1e-6   3.13 @0.0325   1e-9   5.19 @0.0325   share 1.00
+codrna     rows2-q0.5             1e-6   2.95 @0.0649 * 1e-9   4.23 @0.0649 * share 1.00
+codrna     rows2-q0.9             1e-6   2.75 @0.0649 * 1e-9   4.18 @0.0649 * share 1.00
+codrna     rows4-q0.5             1e-6   3.01 @0.0649 * 1e-9   4.15 @0.0649 * share 1.00
+codrna     rows4-q0.9             1e-6   2.36 @0.0649 * 1e-9   4.12 @0.0649 * share 1.00
+codrna     rows8-q0.5             1e-6   2.43 @0.0649 * 1e-9   4.13 @0.0649 * share 1.00
+codrna     rows8-q0.9             1e-6   2.50 @0.0649 * 1e-9   4.15 @0.0649 * share 1.00
+mushrooms  rows1-q.9              1e-6   7.43 @0.436    1e-9  11.37 @0.308    share 1.00
+mushrooms  rows2-q.9-b2.8         1e-6  13.17 @0.872  * 1e-9  15.68 @0.872  * share 1.00
+mushrooms  rows2-q0.5             1e-6   7.63 @0.436    1e-9  11.36 @0.308    share 1.00
+mushrooms  rows2-q0.9             1e-6   7.34 @0.617    1e-9  10.99 @0.617    share 1.00
+mushrooms  rows4-q0.5             1e-6   8.38 @0.436    1e-9  12.46 @0.308    share 1.00
+mushrooms  rows4-q0.9             1e-6   8.03 @0.617    1e-9  11.79 @0.617    share 1.00
+mushrooms  rows8-q0.5             1e-6   9.42 @0.617    1e-9  13.69 @0.617    share 1.00
+mushrooms  rows8-q0.9             1e-6   9.26 @0.617    1e-9  13.37 @0.617    share 1.00
+phishing   rows1-q.9              1e-6   6.84 @0.0321 * 1e-9  10.74 @0.0321 * share 1.00
+phishing   rows2-q.9-b2.8         1e-6   7.45 @0.13   * 1e-9  11.66 @0.0917   share 1.00
+phishing   rows2-q0.5             1e-6   7.12 @0.0459   1e-9  11.06 @0.0321 * share 1.00
+phishing   rows2-q0.9             1e-6   7.06 @0.0459   1e-9  10.87 @0.0321 * share 1.00
+phishing   rows4-q0.5             1e-6   7.47 @0.0459   1e-9  10.47 @0.0321 * share 1.00
+phishing   rows4-q0.9             1e-6   7.35 @0.0459   1e-9  10.27 @0.0321 * share 1.00
+phishing   rows8-q0.5             1e-6   7.31 @0.0459   1e-9  11.58 @0.0321 * share 1.00
+phishing   rows8-q0.9             1e-6   7.15 @0.0648   1e-9  11.11 @0.0321 * share 1.00
+protein    rows1-q.9              1e-6   9.28 @0.0229 * 1e-9  13.25 @0.0162   share 1.00
+protein    rows2-q.9-b2.8         1e-6  17.65 @0.0229 * 1e-9  23.98 @0.0229 * share 1.00
+protein    rows2-q0.5             1e-6  10.58 @0.0229 * 1e-9  15.48 @0.0229 * share 1.00
+protein    rows2-q0.9             1e-6  10.22 @0.0229 * 1e-9  15.19 @0.0229 * share 1.00
+protein    rows4-q0.5             1e-6  13.57 @0.0229 * 1e-9  17.76 @0.0229 * share 1.00
+protein    rows4-q0.9             1e-6  13.03 @0.0229 * 1e-9  17.79 @0.0229 * share 1.00
+protein    rows8-q0.5             1e-6  19.99 @0.0229 * 1e-9  26.87 @0.0229 * share 1.00
+protein    rows8-q0.9             1e-6  19.75 @0.0229 * 1e-9  25.95 @0.0229 * share 1.00
+shuttle    rows1-q.9              1e-6    -             1e-9    -             share 1.00
+shuttle    rows2-q.9-b2.8         1e-6   9.27 @0.617    1e-9  12.75 @0.617    share 1.00
+shuttle    rows2-q0.5             1e-6    -             1e-9    -             share 1.00
+shuttle    rows2-q0.9             1e-6  16.59 @0.432  * 1e-9  19.30 @0.432  * share 1.00
+shuttle    rows4-q0.5             1e-6   7.38 @0.432  * 1e-9  16.40 @0.432  * share 1.00
+shuttle    rows4-q0.9             1e-6   6.07 @0.432  * 1e-9  15.49 @0.432  * share 1.00
+shuttle    rows8-q0.5             1e-6   5.69 @0.432  * 1e-9   8.70 @0.432  * share 1.00
+shuttle    rows8-q0.9             1e-6   8.50 @0.432  * 1e-9  11.44 @0.432  * share 1.00
+seconds of all the runs 2303

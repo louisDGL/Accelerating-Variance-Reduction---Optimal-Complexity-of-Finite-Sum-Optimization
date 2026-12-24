@@ -1,0 +1,21 @@
+connect4   0base                  1e-6   5.28 @0.0771   1e-9  21.25 @0.0771   share 1.00
+connect4   0base-noimp            1e-6   6.66 @0.0386 * 1e-9  28.75 @0.0386 * share 1.00
+connect4   orc-lin                1e-6   4.90 @0.0771   1e-9  19.90 @0.0771   share 0.76
+connect4   tab-lin                1e-6   5.95 @0.0771   1e-9  19.89 @0.0771   share 0.76
+connect4   tab-lin-ht             1e-6   5.95 @0.0771   1e-9  19.82 @0.0771   share 0.76
+connect4   tab-lininf-noimp       1e-6   8.64 @0.0771   1e-9  21.38 @0.0771   share 0.66
+connect4   tab-log2               1e-6   5.15 @0.0771   1e-9  20.09 @0.0771   share 0.82
+connect4   tab-log4               1e-6   5.34 @0.0771   1e-9  21.26 @0.0771   share 0.89
+connect4   tab-mix1               1e-6   5.57 @0.0771   1e-9  19.95 @0.0771   share 0.84
+connect4   tab-mixinf-noimp       1e-6   5.32 @0.0771   1e-9  19.26 @0.0771   share 1.00
+seismic    0base                  1e-6   5.29 @0.183    1e-9   9.13 @0.183    share 1.00
+seismic    0base-noimp            1e-6   4.54 @0.367  * 1e-9   7.63 @0.183    share 1.00
+seismic    orc-lin                1e-6   5.08 @0.183    1e-9   7.84 @0.183    share 0.75
+seismic    tab-lin                1e-6   4.97 @0.183    1e-9   7.86 @0.183    share 0.75
+seismic    tab-lin-ht             1e-6   5.15 @0.183    1e-9   8.47 @0.183    share 0.75
+seismic    tab-lininf-noimp       1e-6   5.49 @0.367  * 1e-9  14.41 @0.183    share 0.67
+seismic    tab-log2               1e-6   4.77 @0.183    1e-9   7.93 @0.183    share 0.81
+seismic    tab-log4               1e-6   4.87 @0.183    1e-9   7.93 @0.183    share 0.88
+seismic    tab-mix1               1e-6   4.82 @0.183    1e-9   8.10 @0.183    share 0.83
+seismic    tab-mixinf-noimp       1e-6   4.41 @0.367  * 1e-9   6.88 @0.367  * share 1.00
+seconds of all the runs 1279

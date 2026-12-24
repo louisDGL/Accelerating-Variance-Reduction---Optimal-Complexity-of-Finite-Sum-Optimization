@@ -6,7 +6,7 @@ import sys,os,json,glob,re,math,time
 sys.path.insert(0,"adam/bench"); sys.path.insert(0,"adam/bench/methods"); sys.path.insert(0,"adam/tools")
 import numpy as np, core, run as RUN, hostlabel
 print("machine", hostlabel.label(), hostlabel.cpu(), "load before %.2f"%os.getloadavg()[0], "cores", os.cpu_count(), flush=True)
-pat=re.compile(sys.argv[2] if len(sys.argv)>2 else ".")
+pat=re.compile(sys.argv[2] if len(sys.argv)>2 else ".*")
 order=lambda f:(int(f.split("__b")[1]) if "__b" in f else 128,f)
 for ds in sys.argv[1].split(","):
     prob=core.load_problem(ds); rows=[]
