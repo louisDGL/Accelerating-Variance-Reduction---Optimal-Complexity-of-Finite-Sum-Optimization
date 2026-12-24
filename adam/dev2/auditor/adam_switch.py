@@ -54,6 +54,11 @@ ENGINES = {
     "_zm_mf3.run_tas": ("_zm_mf3", "run_tas", "PLAIN"),
     "_zm_m3x.run_curv": ("_zm_m3x", "run_curv", "ADAM"),
     "_zm_m3x.run_tas": ("_zm_m3x", "run_tas", "PLAIN"),
+    "_mf_engine6.run_curv": ("_mf_engine6", "run_curv", "ADAM"),
+    "_mf_engine6.run_tas": ("_mf_engine6", "run_tas", "PLAIN"),
+    "_ac_curv2": ("_ac_curv2", "run_curv", "ADAM"),
+    "_am_fis4": ("_am_fis4", "run_amat", None),
+    "_msi_two": ("_msi_two", "run_msi", "PLAIN_ADAM"),
 }
 
 
