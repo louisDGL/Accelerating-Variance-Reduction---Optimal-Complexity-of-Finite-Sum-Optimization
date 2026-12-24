@@ -5,6 +5,7 @@ Usage (from the repository root):
     python3 adam/tools/get_data.py            # fetch every dataset that is missing
     python3 adam/tools/get_data.py list       # print what is present (n, d, K, feature scales)
     python3 adam/tools/get_data.py a9a w8a    # fetch the named datasets only
+    python3 adam/tools/get_data.py fresh      # fetch the fresh datasets of the second round (see below)
 
 Source: the LIBSVM dataset collection (Chang and Lin),
 https://www.csie.ntu.edu.tw/~cjlin/libsvmtools/datasets/ . The files are text in the svmlight format; they are
@@ -15,10 +16,18 @@ parsed as data (sklearn.datasets.load_svmlight_file), never executed. Output: ad
 `X_shape` of a scipy CSR matrix instead of `X`. `load(name)` returns (X, y) for both kinds. The folder adam/data/ is
 not versioned (see adam/.gitignore); rerun this script to rebuild it. MNIST is not fetched here: the study uses the
 copy of the SAGA-to-Muon paper (_scratch/neurips_review/repro/data/mnist.npz).
+
+The datasets of FRESH are the final test of the second round (BENCH_PROTOCOL.md, A4.5 and A4.7). They are fetched only
+after the final method is frozen: `fetch` refuses them until adam/bench/frozen_v2.json exists, names the SHA-256 of the
+frozen files, matches the files on disk, and is committed as it stands on the branch of the study.
 """
 import bz2
+import hashlib
 import io
+import json
+import lzma
 import os
+import subprocess
 import sys
 import urllib.request
 
@@ -52,12 +61,49 @@ SETS = {
     "realsim": ("binary/real-sim.bz2", "real-sim, binary, 20,958 features, sparse"),
     "news20": ("multiclass/news20.bz2", "20 newsgroups, 20 classes, 62,061 features, sparse"),
 }
+# never opened before the freeze of the final method; all dense in the harness
+FRESH = {
+    "skin_nonskin": ("binary/skin_nonskin", "skin segmentation, binary, 3 features"),
+    "svmguide1": ("binary/svmguide1", "astroparticle data, binary, 4 features"),
+    "madelon": ("binary/madelon", "artificial data of a feature selection challenge, binary, 500 features"),
+    "gisette": ("binary/gisette_scale.bz2", "digits 4 and 9 with distractors, binary, 5,000 features"),
+    "webspam": ("binary/webspam_wc_normalized_unigram.svm.xz", "web spam, unigram counts, binary, 254 features"),
+    "poker": ("multiclass/poker.bz2", "poker hands, 10 classes, 10 features"),
+    "dna": ("multiclass/dna.scale", "splice junctions, 3 classes, 180 features"),
+    "segment": ("multiclass/segment.scale", "statlog image segmentation, 7 classes, 19 features"),
+    "smallnorb": ("multiclass/smallNORB-32x32.xz", "toy images, 5 classes, 2,048 features (downsampled version)"),
+}
+SETS.update(FRESH)
 SPARSE = {"rcv1", "realsim", "news20"}
 HERE = os.path.dirname(os.path.abspath(__file__))
+ROOT = os.path.dirname(os.path.dirname(HERE))
 DATA = os.path.join(os.path.dirname(HERE), "data")
+FROZEN, BRANCH = "adam/bench/frozen_v2.json", "adam-generalization"
+
+
+def frozen_problem():
+    """None when the final method of the second round is frozen, else the reason why it is not."""
+    f = os.path.join(ROOT, FROZEN)
+    if not os.path.exists(f):
+        return "the final method is not frozen (%s does not exist)" % FROZEN
+    raw = open(f, "rb").read()
+    files = json.loads(raw).get("files") or {}
+    if not files:
+        return "%s names no file" % FROZEN
+    for rel, h in files.items():
+        g = os.path.join(ROOT, rel)
+        if not os.path.exists(g) or hashlib.sha256(open(g, "rb").read()).hexdigest() != h:
+            return "%s is not the frozen version" % rel
+    r = subprocess.run(["git", "-C", ROOT, "show", "%s:%s" % (BRANCH, FROZEN)], stdout=subprocess.PIPE,
+                       stderr=subprocess.DEVNULL)
+    if r.returncode != 0 or r.stdout != raw:
+        return "%s is not committed as it stands on the branch %s" % (FROZEN, BRANCH)
+    return None
 
 
 def fetch(name):
+    if name in FRESH and frozen_problem():
+        raise RuntimeError("fresh dataset, not fetched: " + frozen_problem())
     from sklearn.datasets import load_svmlight_file
     rel, _ = SETS[name]
     url = BASE + rel
@@ -66,6 +112,8 @@ def fetch(name):
         raw = r.read()
     if rel.endswith(".bz2"):
         raw = bz2.decompress(raw)
+    elif rel.endswith(".xz"):
+        raw = lzma.decompress(raw)
     try:
         X, y = load_svmlight_file(io.BytesIO(raw))
     except ValueError:                       # some files put spaces between "index:" and the value
@@ -118,7 +166,7 @@ def main():
         for name in SETS:
             print(describe(name))
         return
-    names = args or list(SETS)
+    names = [x for a in args for x in (FRESH if a == "fresh" else [a])] or [x for x in SETS if x not in FRESH]
     for name in names:
         if name not in SETS:
             print("%-12s unknown dataset" % name)

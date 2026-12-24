@@ -63,10 +63,13 @@ HELD_OUT = ["mushrooms", "phishing", "codrna", "shuttle", "ijcnn1", "protein", "
             "sensorless", "rcv1", "realsim", "news20"]                       # 13 untouched datasets (A1.2)
 SEEN = ["pendigits", "satimage", "letter", "a9a", "usps", "covtype_bin", "covtype"]   # seen during the design (A1.1)
 SPARSE = {"rcv1", "realsim", "news20"}
+FRESH = ["svmguide1", "dna", "segment", "poker", "madelon", "skin_nonskin", "gisette", "smallnorb",
+         "webspam"]                             # opened after the freeze of the second round only (A4.5, A4.7)
 STAGES = {
     "A": [(d, "main") for d in HELD_OUT + ["mnist"]],
     "B": [(d, "ill") for d in HELD_OUT],
     "C": [(d, lam) for lam in ("main", "ill") for d in SEEN],
+    "F": [(d, lam) for lam in ("main", "ill") for d in FRESH],
 }
 REPORT_SEEDS = 10                                                           # Amendment 1, A1.5
 
@@ -500,7 +503,8 @@ def cmd_backfill(a):
           f"{n_res} stamps completed with the hash of their result")
 
 
-HEAVY = {"mnist": 4, "news20": 2, "realsim": 3, "rcv1": 4, "covtype": 4, "covtype_bin": 4, "usps": 8}   # methods per job
+HEAVY = {"mnist": 4, "news20": 2, "realsim": 3, "rcv1": 4, "covtype": 4, "covtype_bin": 4, "usps": 8, "webspam": 4,
+         "smallnorb": 4, "gisette": 4}                                                                 # methods per job
 CLAIMS = RES / "_claims"                # one file per submitted job: the methods it was given
 
 

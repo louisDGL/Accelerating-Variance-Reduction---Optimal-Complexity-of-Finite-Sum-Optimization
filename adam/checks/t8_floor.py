@@ -2,28 +2,29 @@
 """Note T8 (paper/adam/notes/t8_curvature_moment.tex), Section 2: Adam with the squared gradient and exact or table
 gradients, eps = 0, constant learning rate eta: the floor. Parts (all run by default):
   A  the lower bound limsup |w_t - w*| >= (1-b1)/(2(1+b1)) (mu/L) eta of Theorem 1 on random strongly convex quadratics
-     in dimension 1 to 6 (rotated axes), for 24 pairs (b1, b2): smallest ratio measured / bound over 40 instances per
-     pair, largest distance over the second half of 6000 steps; and the 2-cycle of Bock and Weiss (d = 1): ratio 1.
+     in dimension 1 to 6 (rotated axes), for 24 pairs (b1, b2): smallest ratio measured / bound over the instances of
+     the pair, largest distance over the second half of the run; the quiet phases of (0.9, 0.999); and the 2-cycle of
+     Bock and Weiss (d = 1): ratio 1.
   B  dimension 1: the exceptional starts. For fixed (w_1, v_0) the unique m_0 of Theorem 1 (b) is found by bisection in
-     120-digit arithmetic; printed: log10 |w_t| along this orbit and w_{t+1}/w_t over -b1 s_t/((1-b1) h eta)
-     (the leading term); 20000 random starts and 20000 usual starts (m_0 = v_0 = 0): number that end below the bound.
+     500-digit arithmetic; printed: log10 |w_t| along this orbit and w_{t+1}/w_t over -b1 s_t/((1-b1) h eta)
+     (the leading term); random starts and usual starts (m_0 = v_0 = 0): smallest ratio to the bound.
   C  eps > 0: relative distance after 200000 steps at eps = f * eps_c, eps_c = eta L (1-b1)/(2(1+b1)), f = 1.1 and 0.9, from a
      start at distance 1e-3 eta.
   D  the table version (Theorem 2): least squares, SAGA estimator, independent uniform batches: smallest ratio measured
      / bound over 24 chains per setting.
-Usage: python3 adam/checks/t8_floor.py
+Usage: python3 adam/checks/t8_floor.py [A] [B] [C] [D]
 """
 import numpy as np
 from mpmath import mp, mpf, sqrt as msqrt, log10 as mlog10
 
 
 def adam_quadratic(H, w, b1, b2, eta, T, eps=0.0, m=None, v=None, bias=False):
-    """w: (chains, N), minimizer 0. Returns the largest |w_t| over the second half of the run, per chain."""
+    """w: (chains, N), minimizer 0; H: (N, N) or one matrix per chain. Largest |w_t| over the second half, per chain."""
     m = np.zeros_like(w) if m is None else m
     v = np.zeros_like(w) if v is None else v
     big = np.zeros(len(w))
     for t in range(T):
-        g = w @ H
+        g = np.einsum("cij,cj->ci", H, w) if H.ndim == 3 else w @ H
         m = b1 * m + (1 - b1) * g
         v = b2 * v + (1 - b2) * g * g
         den = np.sqrt(v) + eps
@@ -38,31 +39,53 @@ def adam_quadratic(H, w, b1, b2, eta, T, eps=0.0, m=None, v=None, bias=False):
 
 def part_a():
     rng = np.random.default_rng(1)
-    print("A. smallest ratio (largest distance over the second half)/(bound), 40 random quadratics per pair, eta = 0.01, kappa up to 100")
+    print("A. smallest ratio (largest distance over the second half)/(bound), 240 random quadratics per pair (dimension 1 to 6,")
+    print("   kappa up to 100, bias corrections on one half), eta = 0.01; steps: 6000, and 80000 for b2 = 0.999")
+    I, N = 240, 6
+    H = np.zeros((I, N, N))
+    w0 = np.zeros((I, N))
+    ratio = np.zeros(I)
+    for k in range(I):
+        nn = 1 + k % 6
+        O = np.linalg.qr(rng.normal(size=(nn, nn)))[0]
+        ev = np.exp(rng.uniform(0, np.log(100), nn))
+        H[k, :nn, :nn] = (O * ev) @ O.T
+        w0[k, :nn] = 0.05 * rng.normal(size=nn)
+        ratio[k] = ev.min() / ev.max()
     allmin = np.inf
     for b1 in (0.0, 0.5, 0.9, 0.95):
         row = []
-        for b2 in (0.0, 0.5, 0.9, 0.99, 0.999, 0.81):
+        for b2 in (0.0, 0.5, 0.81, 0.9, 0.99, 0.999):
+            T = 80000 if b2 == 0.999 else 6000
             r = np.inf
-            for k in range(40):
-                N = 1 + k % 6
-                O = np.linalg.qr(rng.normal(size=(N, N)))[0]
-                ev = np.exp(rng.uniform(0, np.log(100), N))
-                H = (O * ev) @ O.T
-                bias = bool(k % 2) and b2 > 0
-                w = 0.05 * rng.normal(size=(4, N))
-                big = adam_quadratic(H, w, b1, b2, 0.01, 6000, bias=bias)
-                bound = (1 - b1) / (2 * (1 + b1)) * ev.min() / ev.max() * 0.01
-                r = min(r, float((big / bound).min()))
-            row.append(f"b2={b2}: {r:.3g}")
+            for half in (0, 1):
+                sel = np.arange(half * I // 2, (half + 1) * I // 2)
+                if b2 == 0.999:
+                    sel = sel[::4]
+                big = adam_quadratic(H[sel], w0[sel].copy(), b1, b2, 0.01, T, bias=bool(half) and b2 > 0)
+                r = min(r, float((big / ((1 - b1) / (2 * (1 + b1)) * ratio[sel] * 0.01)).min()))
+            row.append(f"b2={b2}: {r:.4g}")
             allmin = min(allmin, r)
-        print(f"   b1={b1}: " + ", ".join(row))
+        print(f"   b1={b1}: " + ", ".join(row), flush=True)
     print(f"   smallest ratio of all: {allmin:.6f}")
+    # quiet phases for b2 = 0.999
+    w, m, v, eta, b1, b2 = 0.05, 0.0, 0.0, 0.01, 0.9, 0.999
+    a = eta * (1 - b1) / (2 * (1 + b1))
+    ab = []
+    for t in range(60000):
+        m = b1 * m + (1 - b1) * w
+        v = b2 * v + (1 - b2) * w * w
+        w -= eta * m / np.sqrt(v)
+        ab.append(abs(w))
+    ab = np.array(ab)
+    up = np.flatnonzero((ab[1:] >= a) & (ab[:-1] < a))
+    quiet = np.diff(up)
+    print(f"   d = 1, h = 1, (0.9, 0.999): over 60000 steps |w_t| is above the bound at a share {float((ab >= a).mean()):.4f} of the steps; smallest "
+          f"|w_t| {ab.min():.1e}, largest after step 20000 {ab[20000:].max() / eta:.2f} eta; longest time below the bound {int(quiet.max())} steps")
     # 2-cycle, d = 1: w = +-a, a = eta (1-b1)/(2(1+b1))
     for b1, b2, c in ((0.9, 0.999, 1.0), (0.5, 0.9, 3.0)):
-        eta = 0.01
         a = eta * (1 - b1) / (2 * (1 + b1))
-        w, m, v = a, None, (c * a) ** 2
+        w, v = a, (c * a) ** 2
         m = -(1 - b1) / (1 + b1) * c * a                       # m_{t-1} of the cycle
         ws = []
         for t in range(4):
@@ -88,12 +111,12 @@ def orbit(m0, w0, v0, h, b1, b2, eta, T):
 
 
 def part_b():
-    mp.dps = 400
+    mp.dps = 500
     for b1s, b2s in (("0.9", "0.999"), ("0.9", "0.99"), ("0.5", "0.9"), ("0.9", "0.5")):
         b1, b2, h, eta = mpf(b1s), mpf(b2s), mpf(1), mpf("0.01")
-        w0, v0 = mpf("0.0003"), mpf("1e-8")                     # sqrt(v0) = 1e-4: below the scale h eta of Theorem 1
+        w0, v0 = mpf("1e-7"), mpf("1e-12")                      # sqrt(v0) = 1e-6: far below the scale h eta of Theorem 1
         # the exit side is monotone in m0: bisection on the sign of the first |w| > 10 |w0|
-        T = 14
+        T = 40
 
         def side(m0):
             ws, _ = orbit(m0, w0, v0, h, b1, b2, eta, T)
@@ -103,7 +126,7 @@ def part_b():
             return 0, T
         lo, hi = mpf(-1), mpf(1)
         sl, sh = side(lo)[0], side(hi)[0]
-        for _ in range(1300):
+        for _ in range(1600):
             mid = (lo + hi) / 2
             s, _t = side(mid)
             if s == 0:
@@ -117,18 +140,18 @@ def part_b():
         lg = [float(mlog10(abs(x))) if x != 0 else -999 for x in ws]
         k = int(np.argmin(lg))
         rat = [float(ws[t + 1] / ws[t] / (-b1 * ss[t] / ((1 - b1) * h * eta))) for t in range(1, max(2, min(k - 1, 8)))]
-        print(f"B. b1={b1s} b2={b2s}: end signs {sl} {sh}, m0 = {float(m0):.12g}; log10|w_t|: " + " ".join(f"{x:.1f}" for x in lg[:k + 1])
+        print(f"B. b1={b1s} b2={b2s}: end signs {sl} {sh}, m0 = {float(m0):.12g}; log10|w_t|: " + " ".join(f"{x:.1f}" for x in lg[:min(k, 14) + 1])
               + " | ratio to the leading term: " + " ".join(f"{x:.4f}" for x in rat))
     rng = np.random.default_rng(2)
-    for b1, b2 in ((0.9, 0.999), (0.9, 0.99), (0.5, 0.9)):
+    for b1, b2, T, C in ((0.9, 0.999, 60000, 4000), (0.9, 0.99, 4000, 20000), (0.5, 0.9, 4000, 20000)):
         H = np.eye(1)
         eta = 0.01
         bound = eta * (1 - b1) / (2 * (1 + b1))
-        w = 0.05 * rng.normal(size=(20000, 1))
-        a = adam_quadratic(H, w, b1, b2, eta, 4000)
-        c = adam_quadratic(H, w, b1, b2, eta, 4000, m=0.05 * rng.normal(size=(20000, 1)), v=(0.05 * rng.normal(size=(20000, 1))) ** 2)
-        print(f"   b1={b1} b2={b2}: 20000 usual starts, smallest ratio to the bound {float(a.min() / bound):.4f}, median {float(np.median(a) / bound):.3g}; "
-              f"20000 random (w, m, v): {float(c.min() / bound):.4f}, median {float(np.median(c) / bound):.3g}")
+        w = 0.05 * rng.normal(size=(C, 1))
+        a = adam_quadratic(H, w, b1, b2, eta, T)
+        c = adam_quadratic(H, w, b1, b2, eta, T, m=0.05 * rng.normal(size=(C, 1)), v=(0.05 * rng.normal(size=(C, 1))) ** 2)
+        print(f"   b1={b1} b2={b2}, {T} steps: {C} usual starts, smallest ratio to the bound {float(a.min() / bound):.4f}, median {float(np.median(a) / bound):.3g}; "
+              f"{C} random (w, m, v): {float(c.min() / bound):.4f}, median {float(np.median(c) / bound):.3g}")
 
 
 def part_c():
@@ -183,7 +206,17 @@ def part_d():
 
 
 if __name__ == "__main__":
-    part_a()
-    part_b()
-    part_c()
-    part_d()
+    import os
+    import sys
+    parts = {"A": part_a, "B": part_b, "C": part_c, "D": part_d}
+    want = sys.argv[1:] or list(parts)
+    pids = []
+    for k in want:                                             # one process per part
+        pid = os.fork()
+        if pid == 0:
+            parts[k]()
+            sys.stdout.flush()
+            os._exit(0)
+        pids.append(pid)
+    for p in pids:
+        os.waitpid(p, 0)
