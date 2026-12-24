@@ -68,7 +68,7 @@ depends on the sizes and on the storage of the data only. Appendix~\ref{app:algo
 
 \paragraph{When is an entry out of date?} A stored residual is wrong once the logits of its row have moved too far. How far depends on the row: a row classified with confidence has a small
 curvature, and its residual changes little. Note T9 bounds the error, measured in the metric of the step: it stays below $\frac12$ as long as no difference between two logits of row $i$ moves by more than
-$\log\!\big(1+1/\sqrt{2k_i}\big)$, with $k_i=1-|p_i|^2$. The method does not recompute the logits of every row to check this. It measures the length of the path of $W$ and the
+$\log\!\big(1+1/\sqrt{\min(1,2k_i)}\big)$, with $k_i=1-|p_i|^2$. The method does not recompute the logits of every row to check this. It measures the length of the path of $W$ and the
 ratio between this length and the move of the logits, learnt on the rows that are read twice. A row whose estimated move exceeds its radius is read again. The formula of the radius
 comes from a proof. The estimate of the move is a heuristic: it averages over the pairs of classes, while the proof needs the largest move, so with more than two classes the bound is not guaranteed.
 
@@ -76,7 +76,7 @@ comes from a proof. The estimate of the move is a heuristic: it averages over th
 data, which counts as $D$ rows; the exponent of $V$ starts at Adam's $\frac12$, grows as rows come in, and is $1$ after the pass; and the steps are longer, $\eta_t=5/(t+2D/b)$. These rules are heuristic, and each was chosen on the development datasets.
 
 \paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays for at most
-$\max(\frac14,25D/n)$ class pairs per row read, and never more than one on average. When more changes are waiting, the largest are paid first. While the table is being filled, the choice is instead a random draw without bias, so that $V$ has the right size from the start.
+$\max(\frac14,25D/n)$ class pairs per row read, and never more than one on average. When more changes are waiting, the largest are paid first, and the weights that must become zero come on top. While the table is being filled, the choice is instead a random draw without bias, so that $V$ has the right size from the start.
 
 Appendix~\ref{app:algo} lists every constant. All of them were set on the development datasets, whose results are therefore not evidence for new data; the constants are frozen before the test on fresh datasets.
 

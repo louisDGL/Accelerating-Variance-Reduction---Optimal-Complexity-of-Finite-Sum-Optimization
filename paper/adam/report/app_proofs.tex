@@ -41,9 +41,9 @@ $(1-\bo)\mu E\le2(1+\bo)LE^2/\eta$: either $E=0$ or $E$ is at least the stated b
 $e_{t+1}\le\frac13(e_t+e_{t+2})\le\frac13(e_{t+1}+e_{t+2})$, so $e_{t+2}\ge2e_{t+1}$, and by induction $e$ increases for ever, which is impossible. So for $t\ge t_0$ either $e_s=0$ for all $s>t$, or $0<e_{t+1}<e_t$ and then $e_t\le\frac{\delta_t}{1-\delta_t}\bo e_{t-1}$.
 The second case is the superlinear decrease, and it is impossible if $\bo=0$.
 \end{algproof}
-\emph{Meaning.} The step divides by the size of the recent gradients, so it does not shrink when they do: the iterates are pushed back to a distance of order $\eta$. A run that escapes must converge faster than any geometric sequence.
+\emph{Meaning.} The step divides by the size of the recent gradients, so it does not shrink when they do: the iterates come back again and again to a distance of at least a constant times $\eta$. A run that escapes must reach $w_\ast$ exactly or converge faster than any geometric sequence.
 Note T8 also proves that for $\bo>0$ and $v_0>0$ the initial states of such runs have Lebesgue measure zero, a result already published by Paiva for smooth losses (Zenodo preprint 24254692). \emph{Limits.} The floor is a limsup: with $\bt=0.999$ Adam can look convergent for thousands of steps before it jumps back \nat{n}.
-With $\varepsilon>0$ the floor can disappear. Special cases are published: Bock and Weiss (arXiv:2210.02070) found the cycle that attains the constant when $\mu=L$.
+With $\varepsilon>0$ the floor can disappear. Special cases are published: Bock and Weiss (arXiv:2210.02070) found the cycle that attains the constant when $\mu=L$, and on diagonal quadratics the floor follows from the bounds of Fong and Yang (arXiv:2608.20638) \nat{d}.
 
 \medskip
 For the positive side, the gradient comes from a table that stores a gradient $R_i=g_i(\varphi_i)$ for each row, where $\varphi_i$ is the point at which the row was last read. At update $t$ some rows may first be read again; then, with a block $B_t$ and a weight $\omega_t\in[0,1]$ (the visit weight $u/n$ is one choice),
@@ -90,7 +90,7 @@ $D_{t+1}\le(1-\eta p_-\mu+\frac\eta2p_+\gamma^2\eta^2)M\rho^t\le M\rho^{t+1}$.
 \emph{Particular case.} $C(z)\preceq\frac12I$ bounds $V_t$, and $x\mapsto(x+\lambda)^{-p}$ is nonincreasing. A row read in the first block of a pass is read in the last block of the next one at the latest, $2N-1$ updates later.
 \end{algproof}
 \emph{Meaning.} One property separates the two second moments. A curvature stays bounded, and with the ridge it stays away from zero, when the gradients vanish; the mean square of the gradients tends to zero with them, and its inverse root has no upper bound. \emph{Limits.} The theorem does not say that the curvature is a \emph{good} metric, since any bounded metric passes.
-Its step is useless in practice: $5\cdot10^{-15}$ on a test problem where $\eta=0.2$ works \nat{n}. It covers $\theta=0$ only, not the dense shape of the method.
+Its step is useless in practice: $5\cdot10^{-15}$ on a test problem where $\eta=0.2$ works \nat{n}. It covers $\theta=0$ only, not the dense shape of the method. The argument is the known one for delayed gradients (G\"urb\"uzbalaban, Ozdaglar and Parrilo, arXiv:1506.02081), with a moving metric and a first moment added.
 
 \subsection{The error made by an old row, and the radius}\label{sec:alg-radius}
 
@@ -119,19 +119,19 @@ Let $J:W\mapsto n^{-1/2}(C_i^{1/2}Wx_i)_i$, so that $H=J^\top J+\lambda I$, and 
 \end{algproof}
 
 \begin{corollary}[the radius; \nat{p}]\label{cor:alg-radius}
-Let $\tau>0$. The table holds for each row its logits $z_i$ at the last visit and its residual, either alone ($\theta=0$) or with its exact curvature $C_i=C(z_i)$ ($\theta=1$). Let $k_i=1-\norm{p(z_i)}^2$, let $H$ be the matrix of Proposition~\ref{prop:alg-whole}, and suppose that at the present point $W$ every row satisfies
+Let $\tau>0$. The table holds for each row its logits $z_i$ at the last visit and its residual, and predicts that the residual has changed by $\theta\,C(z_i)(Wx_i-z_i)$ with some $\theta\in[0,1]$ ($\theta=0$: the stored residual alone; $\theta=1$: the exact curvature in full). Let $k_i=1-\norm{p(z_i)}^2$, let $H$ be the matrix of Proposition~\ref{prop:alg-whole}, and suppose that at the present point $W$ every row satisfies
 \begin{equation}\label{eq:alg-radius}
 \rg(Wx_i-z_i)\ \le\ \log\big(1+2\tau/\sqrt{\min(1,2k_i)}\,\big).
 \end{equation}
 Then the gradient predicted by the table alone is wrong by at most $\tau$ in the norm $\nw\cdot{H^{-1}}$.
 \end{corollary}
 \begin{algproof}
-Let $e_i$ be the true residual of row $i$ minus the predicted one, and $R_i$ the left side of \eqref{eq:alg-radius}. By Proposition~\ref{prop:alg-row}(b), or (c) and $\omega(R)\le e^R-1$, $\nw{e_i}{C_i^+}\le s_i(e^{R_i}-1)\le\tau$. Proposition~\ref{prop:alg-whole} with $a_i=1$ gives the claim.
+Let $e_i$ be the true residual of row $i$ minus the predicted one, and $R_i$ the left side of \eqref{eq:alg-radius}. Proposition~\ref{prop:alg-row}(b) for $\theta=0$, (c) and $\omega(R)\le e^R-1$ for $\theta=1$, and convexity in $\theta$ give $\nw{e_i}{C_i^+}\le s_i(e^{R_i}-1)\le\tau$. Proposition~\ref{prop:alg-whole} with $a_i=1$ gives the claim.
 \end{algproof}
 \emph{Meaning.} The method uses the radius \eqref{eq:alg-radius} with $\tau=\frac12$: a row classified with confidence ($k_i$ small) may move further, by a radius that grows like $\frac12\log(1/k_i)$. The bound does not depend on $n$, $D$ or the data. The correction by the batch adds a sampling noise, which is not counted here. Near $\Ws$, $\frac12\nw{\nabla F(W)}{H^{-1}}^2$ is about the gap of the loss, so an error of $\frac12$ is a coarse guarantee: it corresponds to a gap of about $\frac18$.
 
 \emph{Where the guarantee stops.} The corollary asks for the range of the change of the logits of \emph{every} row. The method does not compute it: it multiplies the path of $W$ by a ratio learnt on the rows read twice (Appendix~\ref{app:algo}). This estimate is a root mean square over the classes. With $K>2$ it is thus an average over the pairs of classes, while
-the range is the largest over the pairs, so a row can leave its radius without being noticed. With $K=2$ there is one pair, but its move is still estimated and not computed. In addition, the number of rows read again at each update is limited, the stored curvatures are exact only up to a tolerance, and $\theta$ can lie between $0$ and $1$. So the corollary justifies the \emph{form} of the rule. It is not a guarantee for the running method.
+the range is the largest over the pairs, so a row can leave its radius without being noticed. With $K=2$ there is one pair, but its move is still estimated and not computed. In addition, the number of rows read again at each update is limited, and the kept curvatures are not the exact ones (tolerance, limited payments). So the corollary justifies the \emph{form} of the rule. It is not a guarantee for the running method.
 
 \subsection{Speed per pass of a table of gradients}\label{sec:alg-speed}
 
@@ -146,11 +146,11 @@ g_k=\frac1n\sum_{i\in V_k}M_iz_{\tau_i}+\frac1n\sum_{i\in U_k}M_iy_i+\zeta_k\fra
 and the next pass starts from $x'=z_N$ and $y'_i=z_{\tau_i}$. Two numbers measure the noise: $r=\nop{\frac1{n^2}\sum_iM_i^2}\in[\frac1n,1]$, which is $D/n$ for rows of rank one and equal leverage, and the \emph{energy of the table} $\Theta=\frac1{n^2}\sum_i\norm{M_iy_i}^2$. The \emph{mean path} is the pass without noise: $\phi_0=1$ and
 $\phi_{k+1}=\phi_k-\frac cN\big(\frac1N\sum_{j<k}\phi_j+\zeta_k\phi_k\big)$; its end value $\phi_N$ depends on $c$ and $N$ only.
 
-\begin{theorem}[a factor of order $\sqrt r$ per pass at the best step; \nat{p}]\label{thm:alg-half}
+\begin{theorem}[a factor of at most the order of $\sqrt r$ per pass; \nat{p}]\label{thm:alg-half}
 In this model let $x_k$, $\Theta_k$ be the values of $x$ and $\Theta$ at the start of pass $k$, and $\varrho=\limsup_k(\E\norm{x_k}^2+\E\Theta_k)^{1/k}$, which bounds the factor of the mean gap per pass. There is a nondecreasing function $\mathcal K(c)$ of $c$ alone such that, if $r(1+\log N)^2\le1$, then
 $\varrho\le\big(\abs{\phi_N(c)}+\mathcal K(c)\,r^{1/4}\big)^2$. In particular $\varrho\le\mathcal K(c)^2\sqrt r$ if $\phi_N(c)=0$.
 \end{theorem}
-The zero of $\phi_N$ used here is $c=1$, $1.17$, $1.42$, $1.65$, $1.69$ for $N=1,2,5,30,100$ \nat{n}, and it tends to $1.708$ as $N\to\infty$; along these steps $\mathcal K(1.71)$ serves for all $N$.
+The zero of $\phi_N$ used here is $c=1$, $1.17$, $1.42$, $1.65$, $1.69$ for $N=1,2,5,30,100$, and it tends to $1.708$ as $N\to\infty$; it stayed below $1.71$ for every $N$ computed (up to $3000$) \nat{n}, and there $\mathcal K(1.71)$ serves for all $N$.
 \begin{algproof}
 $\langle\cdot\rangle_B$ is the mean over the rows of $B$, and expectations in Steps 1 to 5 are given the past of the pass.
 
@@ -186,7 +186,7 @@ $\E\Theta'\le2e^{4c}r\norm x^2+2r(1+\log N)C_1G$.
 \]
 Since $r\le1$ and $r(1+\log N)\le\sqrt r$, every coefficient except $\abs{\phi_N}$ is at most a constant times $r^{1/4}$. So the norm of $(\bar x,\bar y)$ is multiplied by at most $\abs{\phi_N}+\mathcal K(c)r^{1/4}$ per pass, and $\E\norm x^2+\E\Theta\le\bar x^2+\bar y^2$.
 \end{algproof}
-\emph{Meaning.} With the visit weight and the step at which the mean path of a pass ends at the minimizer, the gap is divided at each pass by at least a constant times $\sqrt{n/D}$ for rows of equal leverage, whatever the conditioning. \emph{Limits.} The constant $\mathcal K(c)$ is far too large to be used. The theorem is about the model above only. It says how fast a table \emph{without} curvature can be; it does not predict the speed of \algo{}.
+\emph{Meaning.} With the visit weight and the step at which the mean path of a pass ends at the minimizer, the mean gap is divided per pass, in the long run, by at least a constant times $\sqrt{n/D}$ for rows of rank one and equal leverage, whatever the conditioning. \emph{Limits.} The constant $\mathcal K(c)$ is far too large to be used. The theorem is an upper bound on the factor, and about the model above only: it concerns a table \emph{without} curvature and does not predict the speed of \algo{}.
 
 \subsection{Local convergence of the table that keeps curvatures}\label{sec:alg-local}
 
@@ -222,7 +222,7 @@ Then $\rho<1$ and $\limsup_t\norm{e_t}^{1/t}\le\rho$ from every start, whatever 
 \end{proposition}
 \begin{algproof}
 The table is exact, so $g_t=H_\ast e_t$. With $\mu_t=H_\ast^{-1}m_t$, the pair $(e_t,\mu_{t-1})$ is multiplied at each update by the matrix with rows $(1-\eta(1-\bo),-\eta\bo)$ and $(1-\bo,\bo)$, whose characteristic polynomial is the one above. At $z=1$ and $z=-1$ it equals $\eta(1-\bo)>0$ and $2+2\bo-\eta(1-\bo)>0$, and the product of the roots is $\bo<1$; so $\rho<1$.
-The roots are complex or double, of modulus $\sqrt{\bo}$, when $1+\bo-\eta(1-\bo)\le2\sqrt{\bo}$.
+The roots are complex or double, of modulus $\sqrt{\bo}$, when $1+\bo-\eta(1-\bo)$, which is at least $2\bo\ge0$, is at most $2\sqrt{\bo}$.
 \end{algproof}
 \emph{Meaning.} With exact curvatures the data play no part in this rate. A long memory has a price: with $\bo=0.9$, $\rho\ge\sqrt{0.9}\simeq0.949$ per update, which weighs when a pass has few updates. Note T9 proves the same bound for the softmax loss near $\Ws$, with the averaged $V$ of Adam.
 
@@ -266,17 +266,18 @@ and the factor of $G_e$ is below one exactly when \eqref{eq:alg-weak} holds. So,
 \end{algproof}
 
 \begin{corollary}[the dense shape of the method, near the minimizer; \nat{p}]\label{cor:alg-method}
-Consider the first shape of \algo{} (dense data, $D\le1024$) after its first pass, with $\bo=\frac12$, $\eta=\kappa\min(\frac12,\frac{5b}n)$ and $\lambda>0$. Assume that the kept curvatures satisfy $0\preceq U_i\preceq\bar u I$ at every update for a constant $\bar u$, that $0\preceq V\preceq\bar uI$ at the end of the first pass, that a pass has at most $P$ updates, and that the rule that shortens a step is not active.
-Then there is $\bar\kappa>0$, depending on the problem, $\bar u$ and $P$, such that for every $\kappa<\bar\kappa$ the method converges geometrically to $\Ws$ from every start (point, table and first moment) close enough to $\Ws$ in the sense of Theorem~\ref{thm:alg-tol}, for every $\theta_t\in[0,1]$, every order of the rows and every choice of the rows read again. How close depends on the problem, on $\bar u$, on $P$ and on $\kappa$.
+Consider the first shape of \algo{} (dense data, $D\le1024$) after its first pass, with $\bo=\frac12$, $\eta=\kappa\min(\frac12,\frac{5b}n)$ and $\lambda>0$. Let $\bar u$ and $P$ be constants, fixed before $\kappa$. Assume that the kept curvatures satisfy $0\preceq U_i\preceq\bar u I$ at every update, that $0\preceq V\preceq\bar uI$ at the end of the first pass, that a pass has at most $P$ updates, and that the rule that shortens a step is not active.
+Then there is $\bar\kappa>0$, depending on the problem, $\bar u$ and $P$, such that for every $\kappa<\bar\kappa$ the method converges geometrically to $\Ws$ from every start (point, table and first moment) close enough to $\Ws$ in the sense of Theorem~\ref{thm:alg-tol}, for every $\theta_t\in[0,1]$, every order of the rows, every choice of the rows read again and every rule that decides which curvatures are paid, as long as these bounds hold. How close depends on the problem, on $\bar u$, on $P$ and on $\kappa$.
 \end{corollary}
 \begin{algproof}
-In a pass a row is read in its turn, or out of turn and then skipped, so (H1) holds, and (H4) holds with $\Omega=n\sqrt P$. The metric of the step is an average of matrices between $0$ and a fixed multiple of $I$, plus $\lambda I$; so (H3) holds with $v_-=\lambda/\lambda_{\max}(H_\ast)$ and a finite $v_+$. Near $\Ws$ there is $c_0>0$ with $C_i\succeq c_0I$ on the vectors of sum zero, so $C_i\succeq C_i-\theta_tU_i\succeq(1-\bar u/c_0)C_i$ and (H2) holds with $\vartheta=\max(1,\bar u/c_0)$. None of these numbers depends on $\kappa$, and the left side of \eqref{eq:alg-weak} tends to zero with $\kappa$.
+In a pass a row is read in its turn, or out of turn and then skipped, so (H1) holds ($P=n$ always serves, since an update advances by at least one row in the order of the pass), and (H4) holds with $\Omega=n\sqrt P$. Whenever $V$ is refreshed, and even if the mean curvature is multiplied by a bounded factor before it enters $V$, the metric of the step is an average of matrices between $0$ and a fixed multiple of $I$, plus $\lambda I$; so (H3) holds with $v_-=\lambda/\lambda_{\max}(H_\ast)$ and a finite $v_+$. Near $\Ws$ there is $c_0>0$ with $C_i\succeq c_0I$ on the vectors of sum zero, so $C_i\succeq C_i-\theta_tU_i\succeq(1-\bar u/c_0)C_i$ and (H2) holds with $\vartheta=\max(1,\bar u/c_0)$. None of these numbers depends on $\kappa$, and the left side of \eqref{eq:alg-weak} tends to zero with $\kappa$.
 \end{algproof}
 \emph{Meaning.} Near the minimizer, the approximations of the method (tolerance on the curvatures, estimated $\theta$, rows read again) do not create a floor: with a short enough constant step the iterates go to $\Ws$ itself.
 
-\emph{What it does not say.} (1) \emph{The default step is not covered.} In the most favourable case (exact metric $v_-=v_+=1$, $\vartheta=1$, $\bo=\frac12$, no row read again, so $Q=2N-1$ and $\Omega^2=\frac16(N-1)N(2N-1)$), \eqref{eq:alg-weak} asks for $\kappa$ below about $1/75$, $1/101$, $1/135$, $1/161$ for $N=24$, $50$, $100$, $150$, while the default is $\kappa=1$; rows read again before their turn increase $\Omega$ and lower these values. Another sufficient condition of note T9, which uses $S$, asks (with $\vartheta=1$) for steps more than a thousand times shorter than the default
-on five development problems \nat{n}. (2) \emph{The start is not covered.} The theorem gives no size for the neighbourhood. For Theorem~\ref{thm:alg-local}, $Sd\le\frac14$ holds on the same problems only below gaps of the loss of about $7\cdot10^{-9}$ to $5\cdot10^{-5}$, depending on the problem \nat{n}. These statements describe the last digits only, and nothing here says how the iterates get there. (3) \emph{The bound $\bar u$ depends on the first pass.} Every curvature that the method writes after the first pass is exact (Appendix~\ref{app:algo}), hence at most $\frac12I$. But the first pass draws its updates of $U_i$ at random and divides them by their probability. The values it leaves stay until they are replaced; that they are nonnegative is assumed, and we have no bound for them by a constant of the problem.
-(4) The first pass, the wide shape (approximate solution of the linear system) and the diagonal shape (exponent $\frac12$, no curvature in the table) are outside.
+\emph{What it does not say.} (1) \emph{The default step is not covered.} In the most favourable case (exact metric $v_-=v_+=1$, $\vartheta=1$, $\bo=\frac12$, no row read again, so $Q=2N-1$ and $\Omega^2=\frac16(N-1)N(2N-1)$), \eqref{eq:alg-weak} asks for $\kappa$ below about $1/75$, $1/101$, $1/135$, $1/161$ for $N=24$, $50$, $100$, $150$, while the default is $\kappa=1$; with rows read again before their turn $\Omega$ is no longer bounded by a function of $N$, and these values are in general lower. Another sufficient condition of note T9, which uses $S$, asks (with $\vartheta=1$) for steps more than a thousand times shorter than the default
+on five development problems \nat{n}. (2) \emph{The start is not covered.} The theorem gives no size for the neighbourhood. For Theorem~\ref{thm:alg-local}, $Sd\le\frac14$ holds on the same problems only below gaps of the loss of about $7\cdot10^{-9}$ to $5\cdot10^{-5}$, depending on the problem \nat{n}. These statements describe the last digits only, and nothing here says how the iterates get there. (3) \emph{The bound $\bar u$ is an assumption, and it depends on how curvature is paid.} The method keeps one weight per pair of classes, $U_i=\sum_{a<c}U_{i,ac}(e_a-e_c)(e_a-e_c)^\top$, and pays weight by weight. A weight written at its exact value $p_ap_c$ is at most $\frac14$; if all are, even at different visits, $U_i\preceq\frac K4I$. (For $K>2$ such a $U_i$ need not be the curvature at any single point, and the bound $\frac12I$ of a true curvature can fail.)
+A weight drawn at random and divided by its probability, as in the first pass, stays nonnegative in the code but can be much larger, and we have no useful bound for it. If every payment after the first pass is exact (Appendix~\ref{app:algo}), $\bar u$ is thus set by what the first pass leaves; if changes are still drawn at random later, the bound has to be assumed at every update, and the corollary holds only for the runs in which it does.
+(4) The first pass, the wide shape (approximate solution of the linear system) and the diagonal shape (exponent $\frac12$, no curvature in the table) are outside. The rule that shortens a step is inactive near $\Ws$ if the ratios $q_i$ of Appendix~\ref{app:algo} stay bounded: the longest step allowed is then bounded below, while the steps tend to zero.
 
 \begin{proposition}[an arbitrary $\theta_t$ forces a short step; \nat{p}]\label{prop:alg-nec}
 Take quadratic losses, $\lambda=0$, $V_t=H_\ast$, $\bo=0$, $\theta_t=0$, $\eta>0$, the same order of the $N\ge2$ blocks, of equal size, at every pass, and no row read again. Let the rows of the first block hold all the curvature. Then the iteration converges to $\Ws$ from every start if and only if $\eta<\frac2{3N-2}$.

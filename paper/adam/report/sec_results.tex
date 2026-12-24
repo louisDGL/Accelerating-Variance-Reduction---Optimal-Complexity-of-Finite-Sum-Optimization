@@ -1,25 +1,44 @@
-% SECTION 5, RESULTS: plan (3 pages with two tables). Every figure from numbers.tex or tab_*.tex (make_numbers.py); figures of
-% stages A, B, C, P are called DEVELOPMENT RESULTS in the text and in the captions.
-%
-% 5.1 Development datasets. Table~\ref{tab:dev} (below). Text: \WinsDevMain{} of \CountedDevMain{} (run: \RanDevMain{}), default rule
-%   \WinsDevMainDefault{}; ratio \RatioDevMain{}, worst \RatioWorstDevMain{}; gap 1e-9 \WinsDevMainNine{}, gap 1e-3 \WinsDevMainThree{} (say
-%   if it loses there); small lambda \WinsDevIll{} of \CountedDevIll{}. Name each dataset lost, with both figures. Seeds that fail.
-%   Always with it: what a development result is worth (best of \NumSubmissions{} submissions, constants chosen on these data).
-% 5.2 Fresh test. Table~\ref{tab:fresh}. One run of the frozen method. \WinsFreshMain{} of \CountedFreshMain{}, both lambdas; the
-%   count without the method of batch one; the uncounted dataset; published cells not run. If the count falls below the development
-%   one, say so first.
-% 5.3 Theory: three statements with their hypotheses, one sentence of meaning each, proofs in Appendix~\ref{app:proofs}:
-%   (i) thm:floor / thm:table of T8 (the floor of Adam and its removal); (ii) cor:half of T9 (gap per pass <= K sqrt(r) for the best step;
-%   needs r (1+log(n/b))^2 <= 1; quadratic sums, exact metric, no averages); (iii) thm:local / cor:quad or thm:avg of T9 (softmax,
-%   near the minimizer, any order of the rows). Say what is NOT covered: first pass, diagonal shape, sampled curvature, global claim.
-% 5.4 Ablation: remove one ingredient at a time, same tuning: visit weight (u/n -> 1 and -> b/n), curvature in the second moment (->
-%   squared gradients of the table), theta = 0, first moment (beta1 = 0), radius of validity, first-pass rules. Needs runs; the table
-%   needs a list of method files (make_numbers.py reads any method: --method). Include NIM's setting of the engine as one arm.
-% 5.5 Time: seconds from the same cells (dev_score key "sec"); say that the time of the published methods is that of this
-%   project's implementations. Matrix shape: cost D^3 per solve.
-% 5.6 Limits: one model (L2 softmax regression, smooth, strongly convex); b = 128; table in memory; D <= 1024 for the matrix shape;
-%   passes, not time; list of published methods closed on one date.
-[To be written.]
+% SECTION 5, RESULTS. Every figure of the benchmark comes from numbers.tex and tab_*.tex (make_numbers.py), the ablation from tab_ablation.tex (make_ablation.py).
+% Sentences that name a dataset depend on the version of the method: read them again after each run of make_numbers.py.
+The cost of a method on a dataset is the number of passes over the data, products with curvature matrices included, before the relative gap falls below a target. We take the median over ten seeds, and we count the datasets on which \algo{} is strictly below \emph{every} tuned
+published method (Section~\ref{sec:method}). The evidence comes in two kinds, which should not be read in the same way. The results on the development datasets show what the method became after many trials on them. The results on fresh datasets show what it does elsewhere.
+
+\subsection{Development datasets}\label{sec:res-dev}
+For $\lambda=1/n$ and a gap of $10^{-6}$, \algo{} is ahead on \WinsDevMain{} of \CountedDevMain{} datasets (Table~\ref{tab:dev}). It needs \RatioDevMain{} times the cost of the best other method, as a geometric mean over the \RatioCountDevMain{} datasets where another method reaches the target; the worst ratio is \RatioWorstDevMain{}.
+Tuning matters little: with the default constant $\kappa=1$ on every dataset, the count is \WinsDevMainDefault{} and the mean ratio \RatioDevMainDefault{}.
+
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
+\item \emph{High accuracy.} At a gap of $10^{-9}$, \algo{} is ahead on \WinsDevMainNine{} datasets of \CountedDevMain{}, with a mean ratio of \RatioDevMainNine{}.
+\item \emph{Low accuracy.} At a gap of $10^{-3}$ it is ahead on \WinsDevMainThree{} of \CountedDevMain{}, with a mean ratio of \RatioDevMainThree{} and a worst ratio of \RatioWorstDevMainThree{}. The advantage is smaller there, because most of the cost is the first pass, which every method has to pay.
+\item \emph{A ridge a hundred times smaller.} The problem is then harder for every method. \algo{} is ahead on \WinsDevIll{} of \CountedDevIll{} datasets at $10^{-6}$ and on \WinsDevIllNine{} at $10^{-9}$ (Table~\ref{tab:dev-ill}).
+\end{itemize}
+
+\noindent These figures are the best of \NumSubmissions{} submissions of \NumLineages{} families of methods, and the constants of \algo{} were chosen on these data. Such a selection flatters the result. This is why the study ends with a test on other data.
+
+\subsection{Fresh datasets}\label{sec:res-fresh}
+\ifnum\RanFreshMain>0
+The method, its constants and the list of competitors were frozen and published in the repository before the fresh datasets were downloaded. Every method was then run once, with the registered tuning. For $\lambda=1/n$ and a gap of $10^{-6}$, \algo{} is ahead on \WinsFreshMain{} of \CountedFreshMain{} datasets (Table~\ref{tab:fresh}), with a mean ratio of
+\RatioFreshMain{}; for the small ridge, on \WinsFreshIll{} of \CountedFreshIll{}. At $10^{-9}$ the counts are \WinsFreshMainNine{} and \WinsFreshIllNine{}. The protocol had fixed in advance that at least five wins of eight would confirm the claim.
+\else [The fresh test has not been run: the method must be frozen first.]\fi
+
+\subsection{Which part does the work?}\label{sec:res-ablation}
+Table~\ref{tab:ablation} removes or changes one part of the method at a time.
+
+[Text to be written once the ablation of the final version is complete.]
+
+\subsection{Time}\label{sec:res-time}
+[To be written from the runs made alone on a machine.] A pass of \algo{} costs more time than a pass of Adam: the dense shape solves a system of size $D=(K-1)d$ twenty times per pass, at a cost that grows like $D^3$.
+
+\subsection{Limits of the evidence}\label{sec:res-limits}
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
+\item \emph{One model.} All the results concern multinomial logistic regression with a ridge.
+\item \emph{One batch size.} The comparison is made at $b=128$, except for methods that are defined with $b=1$ and are run that way.
+\item \emph{Passes, not seconds.} The count is made in passes. The times are those of our own implementations of the published methods.
+\item \emph{A list of competitors closed on a date.} The list has \NumPublished{} methods (Table~\ref{tab:roster}). Each file was read against its paper by someone who had not written it.
+\item \emph{Wide dense data.} When the number of unknowns is comparable with the number of rows, the method can fail. We built such problems on purpose, with random features and products of features, and some runs do not reach $10^{-6}$ (Appendix~\ref{app:algo}).
+\item \emph{Selection.} The development figures above come after a selection among many versions.
+\end{itemize}
 
 \tablefile{tab_dev}
 \tablefile{tab_fresh}
+\tablefile{tab_ablation}

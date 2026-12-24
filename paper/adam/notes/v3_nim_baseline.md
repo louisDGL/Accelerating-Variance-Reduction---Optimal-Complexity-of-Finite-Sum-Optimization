@@ -60,9 +60,9 @@ Every variant, cost to 1e-6:
 | w8a | fail (1/10) | 13 | 0.1363 | 12 | 1.297 | 12 | not measured | 12 |
 | seismic | 14 | 14 | 1 | 12 | 24.68 | 18 | not measured | 16 |
 | connect4 | fail (0/10) | 8 | 0.1146 | 8 | 3.084 | 10 | not measured | 8 |
-| sensorless | fail (0/10) | not measured | - | not measured | - | not measured | not measured | fail (0/10) |
+| sensorless | fail (0/10) | fail (0/10) | 0.0001583 | not measured | - | not measured | not measured | fail (0/10) |
 
-`bp_nim_b1` was run only where one factorization per row is affordable: mushrooms, phishing, codrna, ijcnn1 (and shuttle, Section 7).
+`bp_nim_b1` was run only where one factorization per row is affordable: mushrooms, phishing, codrna, ijcnn1 (shuttle was tried and timed out, Section 7).
 
 ## 4. Stage B (lam = 1e-2/n)
 
@@ -71,9 +71,9 @@ Every variant, cost to 1e-6:
 | mushrooms | 4 (bp_dcd_lr) | 18 (bp_dcd_lr) | `bp_nim` | 6 (8/10) / 14 (8/10) / 20 (8/10) | none | no | 6 (8/10) / 14 (8/10) / 20 (8/10) | no | no |
 | phishing | 19.02 (bp_ssn_uniform) | 22.3 (bp_ssn_uniform) | `bp_nim_sgd` | 6 (6/10) / 9.509 (6/10) / 12.51 (6/10) | gam 69.79 | no | 6 / 13.02 / 16 | **yes** | yes, 12.51 (bp_nim_sgd) |
 | codrna | 4.501 (sketchysaga_nys) | 7.502 (sketchysaga_ssn) | `bp_nim_b1` | 3 / 3 / 4 | none | no | 3 / 3 / 4 | **yes** | yes, 4 (bp_nim_b1) |
-| shuttle | 514 (bp_ssn_uniform) | 558 (bp_ssn_uniform) | `bp_nim_step` | 242 / 528 (7/10) / 594 (7/10) | alpha 0.003582 | no | fail (0/10) / fail (0/10) / fail (0/10) | no | no |
+| shuttle | 134.5 (bp_ssn_bns) | 144.7 (bp_ssn_bns) | `bp_nim_step` | 242 / 528 (7/10) / 594 (7/10) | alpha 0.003582 | no | fail (0/10) / fail (0/10) / fail (0/10) | no | no |
 | ijcnn1 | 5.502 (sketchysaga_ssn) | 9.08 (bp_ssn_unit_c20) | `bp_nim_b1` | 3 / 3 / 4 | none | no | 3 / 3 / 4 | **yes** | yes, 4 (bp_nim_b1) |
-| protein | 36.9 (bp_ssn_bns) | 53 (bp_ssn_uniform) | `bp_nim_sgd` | 10.02 / 20 / 30.01 | gam 83 | no | 10.02 / 26.01 / 36 | **yes** | yes, 30.01 (bp_nim_sgd) |
+| protein | 36 (bp_ssn_unit) | 51.98 (bp_ssn_unit) | `bp_nim_sgd` | 10.02 / 20 / 30.01 | gam 83 | no | 10.02 / 26.01 / 36 | **yes** | yes, 30.01 (bp_nim_sgd) |
 | w8a | 24.91 (bp_ssn_bns) | 29.48 (bp_ssn_bns) | `bp_nim_sgd` | 7.004 / 16 / 24 | gam 1.297 | no | 8 / 16 / 24 | **yes** | yes, 24 (bp_nim_step) |
 | seismic | 11 (sketchysaga_ssn) | 16 (sketchysaga_ssn) | `bp_nim_sgd` | 8 / 12 / 14 | gam 24.68 | no | 14 / 18 / 20 | no | yes, 14 (bp_nim_sgd) |
 | connect4 | 6.085 (bp_ssn_unit_c20) | 7.915 (bp_ssn_unit_c20) | `bp_nim_step` | 6.001 / 8 / 12 | alpha 0.1146 | no | fail (0/10) / fail (0/10) / fail (0/10) | no | no |
@@ -117,11 +117,12 @@ those six seeds; the next audited figure is 12 (`bp_nim`, 10 of 10). (b) With th
 | px_w8a2k | fail (0/10) | 24 | 0.08105 | 16 | 0.5453 | 16 (9/10) | fail (0/10) | fail (2/10) |
 | px_highd | fail (0/10) | fail (0/10) | 0.0009766 | fail (0/10) | 0.007812 | fail (0/10) | not measured | fail (0/10) |
 
-`bp_nim_b1` was run on four of these problems; it reaches 1e-6 only on px_codrna3k.
+The 23 roster methods have no cell on these problems: "best other published" is the best of the added baselines measured there. `bp_nim_b1` was run on four of the problems (not on px_sensorless2k, px_protein2k: too slow in
+seconds) and reaches 1e-6 only on px_codrna3k.
 
 ## 6. Stage C (measured only, nothing designed on it)
 
-lam = 1/n, then lam = 1e-2/n. Most of the other added baselines have no cell here, so the first two columns rest mainly on the stored roster.
+lam = 1/n, then lam = 1e-2/n. The other added baselines have no cell here (the comparison is with the stored roster only), and at lam = 1e-2/n nothing else is stored at all, so no comparison is possible there.
 
 | dataset | best other published at 1e-6 | at 1e-9 | best NIM (tuned track) | tuned: 1e-3 / 1e-6 / 1e-9 | selected | edge | default: 1e-3 / 1e-6 / 1e-9 | new target at 1e-6 | at 1e-9 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -130,17 +131,33 @@ lam = 1/n, then lam = 1e-2/n. Most of the other added baselines have no cell her
 | letter | 10.01 (sketchysaga_ssn) | 18 (sketchysaga_ssn) | `bp_nim` | 652 / 816.1 / 978 | none | no | 652 / 816.1 / 978 | no | no |
 | a9a | 19 (nus_saga) | 71 (lbfgs) | `bp_nim_sgd` | 3.006 / 7.503 / 14 | gam 5.187 | no | 4 / 9.006 / 14 | **yes** | yes, 12 (bp_nim) |
 | usps | 95.01 (saga_muon) | none reaches | not measured | | | | | | |
-| covtype_bin | 88 (table_adam) | none reaches | not measured | | | | | | |
-| covtype | none reaches | none reaches | not measured | | | | | | |
+| covtype_bin | 88 (table_adam); 10 roster cells lack | none reaches; 10 roster cells lack | `bp_nim_sgd` | 3 (9/10) / 6 (9/10) / 12 (9/10) | gam 5.187 | no | 4 / 7 / 12 | **yes** | yes, 12 (bp_nim) |
+| covtype | none reaches; 10 roster cells lack | none reaches; 10 roster cells lack | not measured | | | | | | |
 
 | dataset | best other published at 1e-6 | at 1e-9 | best NIM (tuned track) | tuned: 1e-3 / 1e-6 / 1e-9 | selected | edge | default: 1e-3 / 1e-6 / 1e-9 | new target at 1e-6 | at 1e-9 |
 |---|---|---|---|---|---|---|---|---|---|
-| pendigits | none reaches | none reaches | `bp_nim` | 161.6 / 253.6 / 276 | none | no | 161.6 / 253.6 / 276 | **yes** | yes, 276 (bp_nim) |
-| satimage | none reaches | none reaches | `bp_nim` | 48 / 64 / 80 | none | no | 48 / 64 / 80 | **yes** | yes, 80 (bp_nim) |
-| letter | none reaches | none reaches | not measured | | | | | | |
-| a9a | none reaches | none reaches | `bp_nim_sgd` | 3.006 / 8.503 / 18 | gam 6.169 | no | 4 / 10 / 20 | **yes** | yes, 18 (bp_nim_step) |
-| usps | none reaches | none reaches | not measured | | | | | | |
-| covtype_bin | none reaches | none reaches | not measured | | | | | | |
-| covtype | none reaches | none reaches | not measured | | | | | | |
+| pendigits | no other cell stored | no other cell stored | `bp_nim` | 161.6 / 253.6 / 276 | none | no | 161.6 / 253.6 / 276 | - | - |
+| satimage | no other cell stored | no other cell stored | `bp_nim` | 48 / 64 / 80 | none | no | 48 / 64 / 80 | - | - |
+| letter | no other cell stored | no other cell stored | `bp_nim` | 652 / 978 / 1143 | none | no | 652 / 978 / 1143 | - | - |
+| a9a | no other cell stored | no other cell stored | `bp_nim_sgd` | 3.006 / 8.503 / 18 | gam 6.169 | no | 4 / 10 / 20 | - | - |
+| usps | no other cell stored | no other cell stored | none reaches (`bp_nim`) | fail (0/10) / fail (0/10) / fail (0/10) | none | no | fail (0/10) / fail (0/10) / fail (0/10) | - | - |
+| covtype_bin | no other cell stored | no other cell stored | `bp_nim_sgd` | 4 (9/10) / 7 (9/10) / 14.5 (9/10) | gam 8.724 | no | 4 / 8 / 15 | - | - |
+| covtype | no other cell stored | no other cell stored | not measured | | | | | | |
 
-TAIL
+NIM lowers the stored target on the two binary problems (a9a, and covtype_bin where ten roster cells lack) and is far behind on the problems with many classes, where the curvature charge grows as K(K-1)/2.
+
+## 7. Missing, running, and what was not possible
+- **Not affordable, no figure:** `bp_nim_b1` on shuttle (lam = 1/n: stopped at its time limit after 6540 s without a result; not submitted at lam = 1e-2/n; it reaches 1e-6 on no seed of px_shuttle2k) and on protein, w8a, seismic,
+  connect4, sensorless; `bp_nim_sgd` on sensorless (stopped after 21 minutes: its 2,300-row version took 824 s, so the full set would need about 25 times that). On px_sensorless2k that variant fails (3/10).
+- **sensorless, lam = 1/n:** `bp_nim_step` reaches 1e-3 on 7 seeds of 10 (cost 5488) and 1e-6 on none; the table shows `bp_nim`, which fails too.
+- **Still running when this note was closed:** sensorless at lam = 1e-2/n with `bp_nim_step`; usps at lam = 1/n with `bp_nim`, then `bp_nim_step`; usps at lam = 1e-2/n with `bp_nim_step`.
+- **Not submitted:** covtype (581,012 rows, seven classes); letter and usps with `bp_nim_sgd`; `bp_nim_b1` on stage C.
+
+## 8. Effect on the scoreboard, and reservations
+- With all the baselines of tonight the leaders at lam = 1/n go from 12 to 11 datasets (`sd_lean`, `sd_rho`, `sd_zero` lose w8a; `th_log2` loses phishing); 27 ranked methods have at least 8, against 42 before. At 1e-9 the losses are larger
+  (`th_log2` 12 to 8). The new scoreboard also contains three baselines added by another agent (`bp_nim_pub`, `bp_ssn_unit`, `bp_ssn_unit_c20`), so the change is not due to NIM alone.
+- The figures of the stored roster are passes without their matrix passes (rule A4.3, in their favour); NIM's include them.
+- "Best NIM" is the best of four variants on the reporting seeds, hence slightly optimistic for NIM.
+- **Files.** The methods have role `published` and are kept with the other added baselines in `adam/dev2/base_published/`. They were **not** put in `adam/bench/methods/`: none of the added baselines is there, and the registered
+  reader takes every published file of that folder as part of the roster. Without cells in the stored results, NIM would then be counted as "published cells lack" on the dense datasets, and those datasets would leave the count. Installing it in the roster (A6.2) needs
+  the files and their result cells together.
