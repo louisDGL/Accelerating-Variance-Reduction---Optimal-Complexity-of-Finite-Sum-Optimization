@@ -15,11 +15,11 @@ does not make the comparison easy. The mark $^\circ$ means that no reading by a 
 
 \paragraph{Not every method runs everywhere.} The methods marked $^{\mathrm{d}}$ need dense data, and two of the three dual
 implementations treat two classes only. A method that cannot run on a dataset sets no figure there.
-The batch has $128$ rows except where the table says otherwise: dual coordinate descent and one form of NIM update after every row, and the full-gradient methods use all the rows.
+The batch has $128$ rows except where the table says otherwise: dual coordinate descent and one form of NIM update after every row, the full-gradient methods use all the rows, and dynamic-sample Newton-CG lets its sample grow.
 
 \paragraph{What this list is not.} It was made by agents from the literature that they found, then completed when a missing method
 was noticed. A stronger published method may exist; NIM, which now sets several targets, was found late.
-Two groups of methods run in the first round are left out: nine variants that this study assembled from published pieces, and the solvers of
-scikit-learn, which update after every row.
+Nine variants that this study assembled from published pieces in its first round are left out. The protocol also registers two
+solvers of scikit-learn, which update after every row; they were tried on two datasets, outside the benchmark, and set no figure.
 
 \tablefile{tab_roster}

@@ -22,10 +22,10 @@ memory & two numbers per unknown & a few $D\times D$ matrices, $D=(K-1)d$, and $
 \end{tabular}
 \end{center}
 
-Two lines of this comparison must be stressed. First, after the first pass the step divides by $V$ and not by its square root. It is then a damped
+Three points must be stressed. First, after the first pass the step divides by $V$ and not by its square root. It is then a damped
 Newton step taken along a first moment, and it is closer to an incremental Newton method than to the usual Adam
 (Section~\ref{sec:algo-related}). Second, the averages over time have little left to do: with a table, setting $\bo=0$ or changing $\bt$ makes no difference that we can measure, and
-a long memory, $\bo=0.9$, slows the method down on small training sets (Section~\ref{sec:results}). We keep the three recurrences of Adam so that plain Adam is one setting of the same loop: fed with batch
+a long memory, $\bo=0.9$, slows the method down on small training sets (Section~\ref{sec:results}). Third, $V$ is recomputed from the rows seen so far during the first pass, and only then averaged over time. We keep the three recurrences of Adam so that plain Adam is one setting of the same loop: fed with batch
 gradients and their squares, our code returns exactly the iterates of the plain Adam of the benchmark ($400$ updates, two problems, two seeds).
 
 \subsection{What the table holds and what it predicts}\label{sec:algo-table}
@@ -66,16 +66,16 @@ depends on the sizes only. Appendix~\ref{app:algo} describes the diagonal shape.
 \subsection{Three rules that need care}\label{sec:algo-care}
 
 \paragraph{When is an entry out of date?} A stored residual is wrong once the logits of its row have moved too far. How far depends on the row: a row classified with confidence has a small
-curvature, and its residual changes little. Note T9 bounds the error, measured in the metric of the step. To keep it below $\frac12$, the logits of row $i$ may move by
-$\log\!\big(1+1/\sqrt{2k_i}\big)$ with $k_i=1-|p_i|^2$. The method does not recompute the logits of every row to check this. It measures the length of the path of $W$ and the
+curvature, and its residual changes little. Note T9 bounds the error, measured in the metric of the step: it stays below $\frac12$ as long as no difference between two logits of row $i$ moves by more than
+$\log\!\big(1+1/\sqrt{2k_i}\big)$, with $k_i=1-|p_i|^2$. The method does not recompute the logits of every row to check this. It measures the length of the path of $W$ and the
 ratio between this length and the move of the logits, learnt on the rows that are read twice. A row whose estimated move exceeds its radius is read again. The formula of the radius
-comes from a proof; the estimate of the move is a heuristic.
+comes from a proof. The estimate of the move is a heuristic: it averages over the pairs of classes, while the proof needs the largest move, so with more than two classes the bound is not guaranteed.
 
 \paragraph{The first pass.} At the start the table is empty and $V$ would rest on a few rows. During the first pass, $V$ is the curvature of the rows seen so far, averaged with the second moment of the
 data, which counts as $D$ rows; the exponent of $V$ grows from Adam's $\frac12$ to $1$ as rows come in; and the steps are longer, $\eta_t=5/(t+2D/b)$. These rules are heuristic, and each was chosen on the development datasets.
 
-\paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays for at most
-$\max(\frac14,25D/n)$ class pairs per row read; beyond this limit it draws the updates at random, without bias.
+\paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays on average for at most
+$\max(\frac14,25D/n)$ class pairs per row read, and never more than one; beyond this limit it draws the updates at random, without bias.
 
 Appendix~\ref{app:algo} lists every constant. All of them were set on the development datasets, whose results are therefore not evidence for new data; the constants are frozen before the test on fresh datasets.
 

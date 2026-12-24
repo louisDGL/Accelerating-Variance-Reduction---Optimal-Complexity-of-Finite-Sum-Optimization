@@ -427,7 +427,7 @@ So \emph{the form of the engine's rule}, read a row again when its logits have m
 \[
 \nc{p'-p}{C^+}\le e^{\tau_0}2^{-\tau_0-1/2}\,\kappa^{1/2-\tau_0}\qquad(\kappa\le\tfrac12):
 \]
-at most $0.824$ for every $\kappa$ if $\tau_0=\frac12$, and unbounded as $\kappa\to0$ if $\tau_0>\frac12$. With $\tau_0=1$ a confident row of two classes may have moved $40\,\%$ of its mass when it is read again, and $68\,\%$ if the movement is measured by $L$, as in the engine ($R\le2L$; $\varepsilon e^{L}=e/4$): no protection. These are upper bounds; Table~\ref{tab:radius} gives the exact largest error \eqref{eq:exact}, which is the same up to $1\,\%$ for confident rows if $\tau_0\le0.7$ and smaller by a factor $1.7$ if $\tau_0=1$: the conclusion does not change.
+at most $0.824$ for every $\kappa$ if $\tau_0=\frac12$, and unbounded as $\kappa\to0$ if $\tau_0>\frac12$. With $\tau_0=1$ a confident row of two classes may have moved $40\,\%$ of its mass when it is read again, and $68\,\%$ if the movement is measured by $L$, as in the engine ($R\le2L$; $\varepsilon e^{L}=e/4$): no protection. These are upper bounds; Table~\ref{tab:radius} gives the exact largest error \eqref{eq:exact}, which for $\kappa\le10^{-4}$ is lower by at most $1\,\%$ if $\tau_0=0.5$, $4\,\%$ if $\tau_0=0.7$, and by a factor $1.7$ if $\tau_0=1$: the conclusion does not change.
 
 \begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}
 \caption{Radius in the range $R$ of the change of the logits, and the exact largest error $\nc{\cdot}{C^+}$, equation \eqref{eq:exact}, when the engine's radius is used. \texttt{t9\_radius.py}, part R2; last three columns \texttt{t9\_verify\_b.py}, part \texttt{row}.}\label{tab:radius}
@@ -473,7 +473,7 @@ The second term has $\|H_t^{-1}(H_t-\bar H)e_t\|\le e^{a/2}(e^{2a}-1)\nc{e_t}{H_
 $\frac1n\sum_ia_i^2=1-\frac1N+\frac1N(\frac ub-1)^2\le N-1$. Propositions~\ref{prop:row}(c) (with $s\le\frac12$) and \ref{prop:whole} give the bound $e^{a/2}\sqrt{N-1}\,\frac12\omega(2a)\le1.35\sqrt{N-1}\,a^2$. In mean square use Corollary~\ref{cor:whole} instead.
 \end{proof}
 
-\begin{corollary}[full steps, no averages: order two per pass]\label{cor:quad}\status{p} Let $\gamma=1$, $Sd_0\le\frac14$ and $Kd_0<1$. Then $\|e_t\|\le Kd_0^2$ for all $t\ge1$, and as soon as every row has been met again at one of these points, $K\,d\le(Kd_0)^2$: after $N+1$ updates (a pass and one update) if the order is the same at every pass, after $2N$ updates (two passes) at most for arbitrary permutations.
+\begin{corollary}[full steps, no averages: order two per pass and one update]\label{cor:quad}\status{p} Let $\gamma=1$, $Sd_0\le\frac14$ and $Kd_0<1$. Then $\|e_t\|\le Kd_0^2$ for all $t\ge1$, and as soon as every row has been met again at one of these points, $K\,d\le(Kd_0)^2$: after $N+1$ updates (a pass and one update) if the order is the same at every pass, after $2N$ updates (two passes) at most for arbitrary permutations.
 So the convergence is superlinear: the number of digits doubles at least every $N+1$ updates for a repeated order, that is by a factor $2^{N/(N+1)}$ per pass, and at least every two passes for fresh permutations.
 \end{corollary}
 \begin{proof} $d_t\le d_0$ by induction since $Kd_0<1$; so $\|e_{t+1}\|\le Kd_0^2$. The rows met at update $0$ store $W_0$, all later ones a point at distance at most $Kd_0^2$. In a repeated order the rows of the first block are met again at update $N$; for arbitrary permutations at the latest at update $2N-1$. At the end of such a cycle the hypotheses hold again with the new $d$.
