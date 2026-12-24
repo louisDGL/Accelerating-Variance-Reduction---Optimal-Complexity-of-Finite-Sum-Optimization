@@ -14,7 +14,7 @@
 \begin{document}
 \begin{center}
 {\large\bfseries T9. How fast the table method can go, and how long a stored row stays valid}\\[2pt]
-{\small Adam study, second round, agent th\_rate, 24 December 2026. Not reviewed.}
+{\small Adam study, second round, agent th\_rate, 24 December 2026. Part A was checked and corrected by a second agent the same night (note \texttt{v3\_verify\_t9a.md}).}
 \end{center}
 
 \setcounter{section}{-1}
@@ -26,19 +26,23 @@ the matrix of curvature. $D$ is the number of unknowns, $n$ of rows, $b$ of rows
 \paragraph{What was asked.} Two statements to prove, correct or refute. \textbf{(A)} \emph{The rate law}: with an exact second moment and many updates per pass, the gap is divided at each pass by about $5\sqrt{1/r}$ at the best step, and the factor changes little when $c$ goes from $1.7$ to $0.2/r$.
 \textbf{(B)} \emph{The validity radius}: how far the logits of a row may move before what the table stores for it is wrong; then a local convergence theorem for the table that stores curvatures.
 
+\paragraph{Distance between part A and the method.} Part A is about a model: quadratics, the second moment equal to the exact curvature and fixed, \emph{no first moment}, every row already visited once, blocks of fresh rows only, and a table that keeps \emph{gradients}. The engine has a first moment and an average of the second one,
+a curvature refreshed from the table, a first pass of its own, a bounded step, expired rows read again; and its table also keeps the curvature of every row, so on a quadratic, with the full correction, it would have none of the noise that the law in $\sqrt r$ describes (Section~\ref{sec:mean} with $N_i=0$). Part A explains how the step should depend on $n$, $b$ and $D$ near the solution;
+none of its constants is a guarantee for the engine.
+
 \paragraph{What was found.} Tags: \status{p} proved here, \status{d} derived (a formal computation, checked by simulation), \status{n} numerical, \status{h} heuristic, \status{o} open.
 
 \medskip
 \begin{center}\small
 \begin{tabular}{@{}p{0.27\textwidth}p{0.60\textwidth}l@{}}\toprule
 Question & Answer & \\\midrule
-Exponent one half? & Yes. For any rows, at the best step ($c_0=1.708$) the factor of the gap per pass is at most a constant times $\sqrt r$, the constant depending on nothing else, as soon as $r(1+\log\frac nb)^2\le1$ (Corollary~\ref{cor:half}). & \textsc{p}\\
-Constant? & For rows of equal weight the factor is $0.1934\sqrt r\,(1+o(1))$: the gap is divided by $5.17\sqrt{1/r}$ (Theorem~\ref{thm:two}). The square root is a factor $r$ every \emph{two} passes. & \textsc{p}\\
+Exponent one half? & Yes. For any rows, at the best step (the zero of the mean factor $\phi_N$ of a pass; it tends to $c_0=1.708$ for many blocks) the factor of the gap per pass is at most a constant times $\sqrt r$, the constant depending on nothing else, as soon as $r(1+\log\frac nb)^2\le1$ (Corollary~\ref{cor:half}). & \textsc{p}\\
+Constant? & For isotropic rows of equal weight the factor at this step is $0.1934\sqrt r\,(1+o(1))$ when $r\log^2N\to0$ \emph{and} $nr\to\infty$ (many unknowns): the gap is divided by $5.17\sqrt{1/r}$ (Theorem~\ref{thm:two}). The square root is a factor $r$ every \emph{two} passes. & \textsc{p}\\
 Recursion for all $c$, $r$? & A $3\times3$ matrix per pass, equation \eqref{eq:rec}; within $0.14$ nat of simulation for $r\le1/32$. & \textsc{d}\\
 Largest stable step? & $c=1.594/r$, that is $\mathrm{lr}=1.594\,b/\Deff$ for small blocks, never above $2$; with blocks of any size $\mathrm{lr}=\kappa'b/(b+\Deff)$, $\kappa'<1.6$ to $2$ (Section~\ref{sec:long}). & \textsc{d}\\
 Flat from $1.7$ to $0.2/r$? & Not flat, but good everywhere: the gap is divided by at least $12$ per pass for small $r$, $8$ at $r=1/32$. A narrow valley at $c_0$, a bump near $4.5$, a wide second valley at $c=1.14\,r^{-2/5}$. & \textsc{d}\\
-Unequal rows? & Three numbers: $\rs$ (spectral radius of the row-to-row matrix) at $c_0$; the sum of squares, $D/n_{\rm eff}$, for long steps; and a separate threshold when one row holds more than about $45\,\%$ of a direction. & \textsc{d}\\
-Exponent $p<1$? & $\Deff=\tr(VP)$ is the right count for long steps, for every $p$; the gain in $\sqrt r$ at $c_0$ is lost. & \textsc{d}\\\midrule
+Unequal rows? & Three numbers: $\rs$ (spectral radius of the row-to-row matrix) at $c_0$; for long steps $\ro$, the same matrix without its diagonal, which is close to the sum of squares $D/n_{\rm eff}$ \emph{only if} the directions of the rows are isotropic given their lengths, and can be many times larger when a few rows are alone in some directions; and a separate threshold when one row holds more than about $45\,\%$ of a direction. & \textsc{d}\\
+Exponent $p<1$? & $\Deff=\tr(VP)$ is the right count for long steps, for every $p$ (Gaussian rows); the gain in $\sqrt r$ at $c_0$ is lost. & \textsc{d}\\\midrule
 Radius of a stored row? & Error at most $s(e^R-1)$ for the residual, $s(e^R-1-R)$ with its curvature, $R$ the range of the change of the logits, $s\le\sqrt{\kappa_i/2}$: sharp. The radius is $\log(1+2\eta/\sqrt{2\kappa_i})$ for an error $\eta$ in the metric of the step: the logarithm of the engine is right, its slope should be $\frac12$. & \textsc{p}\\
 Does it matter? & On eight small development problems the rule with slope $\frac12$ needs $10\,\%$ fewer passes than the engine's in geometric mean, $12$ to $32\,\%$ on the three where the radius binds (Table~\ref{tab:test}). & \textsc{n}\\
 Does storing curvature help? & For balanced rows only; for confident rows the radius does not change. & \textsc{p}\\
@@ -152,9 +156,9 @@ at most $\frac2{n^2}\sum_{i\in V_j}\frac1j\sum_l|A_ja_i(l)|^2$ after multiplicat
 
 \emph{Table.} $\E\frac1{n^2}\sum_i\phi_{\tau_i}^2|M_ix|^2=C_N\langle x,\mathcal Rx\rangle$, and $\E\frac1{n^2}\sum_{i\in B_j}|M_iw_j|^2=\frac b{n^2|U_j|}\E\sum_{U_j}|M_iw_j|^2\le\frac{b}{|U_j|}r\,\E|w_j|^2$, with $\sum_jb/|U_j|\le1+\log N$ and $\E|w_j|^2\le2(K_1+K_2)G$ ($r\le1$).
 \end{proof}
-The constants are of no practical use ($K_R=104$ at $c=1.7$; in the limit $N\to\infty$ the sharp bound is $|R(\zeta,\sigma)|\le2c\sigma$); the point is what they do \emph{not} depend on: $n$, $N$, $D$, the largest leverage, the conditioning.
+The constants are of no practical use ($K_R=104$ at $c=c_0$; in the limit $N\to\infty$ the sharp bound is $|R(\zeta,\sigma)|\le2c\sigma$); the point is what they do \emph{not} depend on: $n$, $N$, $D$, the largest leverage, the conditioning.
 
-\begin{corollary}[the exponent one half, for any rows]\label{cor:half}\status{p} Let $\varrho=\limsup_k\big(\E|x_k|^2+\E\Theta_k\big)^{1/k}$ be the factor of the gap per pass. There is $K$ depending on $c$ only with $\varrho\le\big(|\phi_N|+Kr^{1/4}\big)^2$ as soon as $r(1+\log N)^2\le1$, where $\phi_N=q(c)+O(1/N)$. So at a zero of $\phi_N$, near $c_0=1.70807$, $\varrho\le K^2\sqrt r$.
+\begin{corollary}[the exponent one half, for any rows]\label{cor:half}\status{p} Let $\varrho=\limsup_k\big(\E|x_k|^2+\E\Theta_k\big)^{1/k}$ be the factor of the gap per pass. There is $K$ depending on $c$ only with $\varrho\le\big(|\phi_N|+Kr^{1/4}\big)^2$ as soon as $r(1+\log N)^2\le1$, where $\phi_N=q(c)+O(1/N)$. So at a zero of $\phi_N$ in $[1,c_0]$, $\varrho\le K^2\sqrt r$ with one $K$ for all $N$ (it is at $1$, $1.17$, $1.42$, $1.65$, $1.69$ for $N=1$, 2, 5, 30, 100 \status{n} and tends to $c_0=1.70807$); at $c_0$ itself $\varrho\le K^2(\frac1N+r^{1/4})^2$.
 \end{corollary}
 \begin{proof} Let $s=(\E|x|^2)^{1/2}$ and $t=r^{-1/4}(\E\Theta)^{1/2}$. Theorem~\ref{thm:one} and Minkowski's inequality give $s'\le|\phi_N|s+\sqrt{K_3}\,(\sqrt rs+r^{1/4}t)$ and $t'\le r^{-1/4}\big[\sqrt{2C_Nr}\,s+\sqrt{2r(1+\log N)K_3}\,(\sqrt rs+r^{1/4}t)\big]$. All coefficients but $|\phi_N|$ are at most $Kr^{1/4}$.
 \end{proof}
@@ -168,7 +172,7 @@ $\varepsilon=(1+\log N)^{1/2}r^{1/4}+(nr)^{-1/2}+|\phi_N|\,r^{-1/4}$. There are 
 \]
 As $N\to\infty$, $C_N\to C(c)=\int_0^1\phi(\zeta;1)^2d\zeta$ and $\Lambda_N\to\Lambda_1(c)=\int_0^1\big(\tfrac d{d\sigma}q(c\sigma^2)\big)^2d\sigma-(1-q(c))^2$. At the zero $c_0=1.70807$ of $q$, $C=0.25886$, $\Lambda_1=0.14455$ and
 \begin{equation}\label{eq:law}
-\varrho\simeq0.19344\,\sqrt r\ :\qquad\text{the gap is divided by }5.17\,\sqrt{1/r}\text{ per pass}\quad(r\to0).
+\varrho\simeq0.19344\,\sqrt r\ :\qquad\text{the gap is divided by }5.17\,\sqrt{1/r}\text{ per pass}\quad(\varepsilon\to0).
 \end{equation}
 For a general $\mathcal R\succeq r_-I$ the same proof gives $\sqrt{C_N\Lambda_Nr_-}\,(1-K'\varepsilon)\le\varrho\le\sqrt{C_N\Lambda_Nr}\,(1+K'\varepsilon)$, $K'$ depending on $c$ and $r/r_-$.
 \end{theorem}
@@ -186,6 +190,9 @@ At the start $\theta_0=\sqrt r\,s_0$, so $\nu_1\ge\frac12r^{1/4}\sqrt{\alpha\bet
 $r^{1/4}\nu_k\le K(s_{k+1}+r^{1/4}s_k)$. The limits are Lemma~\ref{lem:closed}, with $\int_0^1R(0,\sigma)d\sigma=q(c)-1$. The values are numerical (\texttt{t9\_rate.py -{}-part id}).
 \end{proof}
 
+\paragraph{Few unknowns.} The condition $nr\to\infty$ is needed. If $nr$ stays bounded, $\frac1n|S|^2$ is not small against $\Theta$, and to leading order $\varrho\simeq\sqrt{\Lambda_N(C_Nr-\bar\phi^2/n)}$ with $\bar\phi=0.4257$ at $c_0$ \status{d}: below \eqref{eq:law} by $0.60$, $0.22$, $0.05$ in natural logarithm for $nr=1$, 2, 8.
+Rows with $\mathcal R=rI$ exactly, step at the zero of $\phi_N$: $-5.74$ (this formula $-5.67$, law $-5.45$) for $D=2$, $n=4096$; $-4.82$ ($-4.81$, $-4.76$) for $D=8$, $n=4096$; $-4.79$ ($-4.77$, $-4.76$) for $D=32$, $n=16384$ \status{n} (\texttt{t9\_verify\_a.py -{}-part two}).
+
 \paragraph{Where the square root comes from.} At $c_0$ the mean path ends at the solution, so the end point of a pass is pure noise. The noise of a pass comes from the \emph{table it inherits}: $|x_{k+1}|^2\simeq\Lambda_1\,\Theta_k$; and the table a pass leaves is wrong in proportion to the \emph{distance it started from}:
 $\Theta_{k+1}\simeq Cr\,|x_k|^2$. So $|x_{k+2}|^2\simeq C\Lambda_1r\,|x_k|^2=0.0374\,r\,|x_k|^2$: the gap loses a factor $1/r$ every \emph{two} passes. A full gradient at the start of a pass would remove the inherited noise and make the factor of this pass $O(r)$, at the price of one more pass: the same order.
 
@@ -193,7 +200,7 @@ $\Theta_{k+1}\simeq Cr\,|x_k|^2$. So $|x_{k+2}|^2\simeq C\Lambda_1r\,|x_k|^2=0.0
 
 \section{The recursion per pass, at any step}\label{sec:closed}
 
-\paragraph{Statement \status{d}.} Isotropic rows ($\mathcal R=rI$, that is $\frac1{n^2}\sum_i|M_iv|^2=r|v|^2$ for every $v$), many blocks. The only step that is not proved is the
+\paragraph{Statement \status{d}.} Isotropic rows ($\mathcal R=rI$, that is $\frac1{n^2}\sum_i|M_iv|^2=r|v|^2$ for every $v$), many blocks, many unknowns (terms in $\frac1n$ are dropped against $r$, as in Theorem~\ref{thm:two}). Apart from that, the step that is not proved is the
 closure: \emph{the curvature of a row is taken independent of the points at which this row is read}, which forgets the influence of a row on its own later residuals (its leverage, of the order of $r$). At the start of a pass let
 $E=\E|x|^2$, $M=\E|y|^2$ and $X=\E\langle x,y\rangle$, $y$ being a table point drawn at random. With $R(\zeta,\sigma)=0$ for $\sigma<\zeta$, the second moment $P(\zeta,\zeta')=\E\langle z(\zeta),z(\zeta')\rangle$ of the path is the solution of
 \begin{equation}\label{eq:rec}
@@ -252,7 +259,7 @@ The other two cases: $D=16$, $b=16$: 1.855 against 1.856; $n=4096$, $D=64$, $b=1
 \end{table}
 
 \paragraph{How flat the factor is.} For $r\to0$ and fixed $c$ the factor is $q(c)^2$, which is at most $0.0811$ for $c\ge c_0$ (at $c=4.51$); for $c=\kappa/r$ it is $\rho(\kappa)$, $0.0536$ at $\kappa=0.2$. So between $c_0$ and $0.2/r$ the gap is divided at every pass by at least $12$ in the limit ($-2.5$ in natural logarithm), $11$ at $r=1/124$, $8$ at $r=1/32$ (Table~\ref{tab:small}),
-which confirms the numerical statement, but the curve is not flat: a narrow valley at $c_0$ (half of the logarithm is lost at $c=4$), a bump of height $-2.5$ near $c=4.5$, then a wide valley. \status{d}
+which confirms the numerical statement, but the curve is not flat: a narrow valley at $c_0$ (half of the logarithm is lost at $c=4$ for $r=1/821$), a bump of height $-2.5$ near $c=4.5$, then a wide valley. \status{d}
 
 \paragraph{The second valley \status{d}.} For $1\ll c\ll1/r$ one has $\Lambda_1(c)\simeq\frac{I}{\sqrt2}\sqrt c$ with $I=\int_0^\infty F''^2=\frac{3\pi^{3/2}}{8\sqrt2}$, $C\simeq\frac1{2c}$, and the table feeds itself inside a pass with the gain $\frac{cr}4$ of \eqref{eq:long}. The recursion becomes $E'=r\Lambda_1M$, $M'=CE+\frac{cr}4M$, so
 \[
@@ -272,12 +279,15 @@ $p_i=\frac{c\zeta}2\sum_{l}Q^\circ_{il}\,(p_l+m_l)$ with $Q^\circ_{il}=(a_i^\top
 \begin{equation}\label{eq:ro}
 \ro\le\min\big(\rs,\ \max_ih_i(1-h_i)\big)\le\tfrac14\ \text{\status{p}},\qquad \ro=\frac{\sum_lv_lh_l(1-h_l)}{\sum_lv_l}\simeq\frac1D\sum_lh_l^2(1-h_l)\le r_1=\frac D{n_{\rm eff}},
 \end{equation}
-where $v\ge0$ is the leading eigenvector of $Q^\circ$ (the column sums of $Q^\circ$ are $h_l-h_l^2$), and the approximation is $v\propto h$, right to leading order when the directions of the rows are isotropic given their lengths. So \emph{for long steps the count with the squares, $n_{\rm eff}=(\sum h)^2/\sum h^2$, is the right one},
-and it errs on the safe side. In Table~\ref{tab:heavy} the largest stable step is within $1$ to $7\,\%$ of the formula for four distributions of weights, although $\rs$ is up to $2.7$ times $\ro$ there.
+where $v\ge0$ is the leading eigenvector of $Q^\circ$ (the column sums of $Q^\circ$ are $h_l-h_l^2$), and the approximation is $v\propto h$, right to leading order when the directions of the rows are isotropic given their lengths. So \emph{for long steps and such rows the count with the squares, $n_{\rm eff}=(\sum h)^2/\sum h^2$, is the right one},
+and it errs on the safe side.
+
+\emph{It is not safe in general} (correction made at the review): $r_1$ is a mean over the directions, $\ro$ is close to their maximum. Take 400 Gaussian rows alone in 4 directions and 32\,368 others in 28 other directions: the largest leverage is only $0.041$, $r_1=0.0027$, $\ro=0.0145$. At $c\,r_1=0.1$ and $0.2$ the logarithm of the factor is $-1.60$ and $-0.57$ (formula with $r_1$: $-3.65$ and $-2.93$; with $\ro$: $-1.79$ and $-0.82$),
+and at $c\,r_1=0.5$ the method diverges. With 40 rows in place of 400 (largest leverage $0.27$, 124 other directions, $\ro=13.6\,r_1$) it diverges from $c\,r_1=0.1$ on \status{n} (\texttt{t9\_verify\_a.py -{}-part heavy}). The number to use is $\ro$ itself (power method on $Q^\circ$) or its bound $\max_ih_i(1-h_i)$, with a margin when some leverage is large: in the second example the method diverges at $c\,\ro=1.36$, where the formula with $\ro$ still announces $-0.39$. In Table~\ref{tab:heavy} the largest stable step is within $1$ to $7\,\%$ of the formula for four distributions of weights, although $\rs$ is up to $2.7$ times $\ro$ there.
 
 \paragraph{(iii) One very heavy row: a threshold of its own \status{d}.} Let one row carry the share $w$ of the curvature of some direction and many small rows the rest. Its place in the order is the only thing that is random, and the second moment over a pass is that of a random $2\times2$ matrix (state: the point, and the point of the last visit of the heavy row).
-The largest stable $c$ is $1$ for $w=1$ (note T7, Proposition~21: factor $1.0165$ at $c=1$), about $1.1$, $1.6$ and $2.9$ for $w=0.9$, $0.7$ and $0.5$; for $w\le0.4$ none was found: between $c_0$ and $c=40$ the factor is at most $e^{-0.39}$ for $w=0.4$, $e^{-1.06}$ for $0.3$, $e^{-1.74}$ for $0.2$, $e^{-2.31}$ for $0.1$ \status{n} (120 blocks; direct simulations with 400 rows and 8000 orders agree within $0.11$ in seven cases, \texttt{-{}-part one}).
-Near $c_0$ it behaves like $0.193\,w$, as Theorem~\ref{thm:two} says for $r=w^2$. In words: \emph{a direction of which one row holds more than about $45\,\%$ of the curvature makes every long step unstable, whatever $\Deff$ says}; below $30\,\%$ it costs speed but not stability.
+The largest stable $c$ is $1$ for $w=1$ (note T7, Proposition~21: factor $1.0165$ at $c=1$), about $1.1$, $1.6$ and $2.9$ for $w=0.9$, $0.7$ and $0.5$; for $w\le0.4$ none was found: between $c_0$ and $c=40$ the factor is at most $e^{-0.37}$ for $w=0.4$, $e^{-1.06}$ for $0.3$, $e^{-1.74}$ for $0.2$, $e^{-2.31}$ for $0.1$ \status{n} (120 blocks; direct simulations with 400 rows and 8000 orders agree within $0.11$ in seven cases, \texttt{-{}-part one}).
+At the zero of $\phi_N$ it behaves like $0.193\,w$ as $w\to0$, as Theorem~\ref{thm:two} says for $r=w^2$ ($1.02$, $1.10$ and $1.37$ times this value for $w=0.003$, $0.03$ and $0.1$). In words: \emph{a direction of which one row holds more than about $45\,\%$ of the curvature makes every long step unstable, whatever $\Deff$ says}; below $30\,\%$ it costs speed but not stability.
 
 \begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{2.8pt}
 \caption{Rows of unequal weight: $a_i$ Gaussian, weights log-normal with parameter $\sigma$, $D=32$, 8 data sets, passes 4 to 8, logarithm of the factor of the gap (mean over the data sets, so the worst one dominates). Formula: \eqref{eq:block} with $\ro$. \texttt{t9\_rate.py -{}-part heavy}.}\label{tab:heavy}
@@ -301,7 +311,8 @@ $-3.94$ and $-3.74$ ($0.12$), $-2.83$ and $-3.10$ ($0.23$). So the law with $\rs
 \section{Exponent $p<1$, wrong scale of the second moment}\label{sec:p}
 Let the step be $W\leftarrow W-\mathrm{lr}\,Pg$ with a fixed $P$ (for instance $V^{-p}$), $h_1,\dots,h_D$ the eigenvalues of $A=P^{1/2}HP^{1/2}$ and $c=\mathrm{lr}\,n/b$.
 
-\paragraph{Short steps \status{p} in the limit of many blocks.} In mean square a direction cannot do better than its mean, so $\varrho\ge\max_jq(ch_j)^2$ (note T7, Theorem~6, and Jensen's inequality). The factor $\sqrt r$ of the first valley needs $q(ch_j)=0$ for all $j$ at once: \emph{it is lost as soon as the curvatures in the metric are spread}.
+\paragraph{Short steps \status{p} in the limit of note T7, Theorem~6} (many blocks, $D$ and the norms of the rows bounded, hence $r\to0$). Over any fixed number of passes the direction $j$ is multiplied, in mean square, by $q(ch_j)^2$ per pass, so the slowest one gives $\max_jq(ch_j)^2$. For $r>0$ the inequality $\varrho\ge\max_j\phi_N(ch_j)^2$ is \emph{not} proved \status{o}: the mean of a pass is not $\phi_Nx$
+but has a term of order $r$ more, because the rows are drawn without replacement (the term $h_k$ of Theorem~\ref{thm:one} has a mean). No counterexample was met in 150 random cases with all orders enumerated ($n=5$, one unknown), nor with one heavy row \status{n}. The factor $\sqrt r$ of the first valley needs $q(ch_j)=0$ for all $j$ at once: \emph{it is lost as soon as the curvatures in the metric are spread}.
 What survives is a bound that does not depend on the spread: if $ch_j\ge1$ for all $j$, then $\max_jq(ch_j)^2\le0.0811$.
 
 \paragraph{Long steps \status{d}.} If all $ch_j\gg1$ and no $h_j$ dominates the sum, the stationary second moment for Gaussian rows is a multiple of the identity, $P(\zeta)=p\,I$ with $p=\frac{\mathrm{lr}\,\zeta}{2b}\tr(A)(p+m)$, and \eqref{eq:long} holds with
@@ -312,24 +323,33 @@ So $\Deff=\tr(VP)$ is the right count of unknowns for every exponent $p$ (and ev
 $-2.71$, $-1.72$, $-0.59$, $-0.11$, $0.68$ (formula $-2.90$, $-1.81$, $-0.67$, $-0.17$, $0.84$); over a factor 100 ($\tr VP=14.1$), $\kappa=0.2$, 0.5, 1: $-2.53$, $-1.62$, $-0.19$ ($-2.88$, $-1.74$, $-0.30$); by interpolation unstable from $\kappa=1.23$ and $1.02$ on (less than $1.594$ because $b$ is not small against $\tr VP$). Short steps, $c=1.708$ times 1, the square root of the spread and the spread: $-0.50$, $-1.37$, $-2.59$ for a factor 10
 ($2\log\max|q|$: $-0.35$, $-1.21$, $-2.51$). \texttt{t9\_rate.py -{}-part expo}.
 
-\paragraph{Consequence.} With an inexact second moment the step has to serve the smallest curvature in the metric, $ch_{\min}\ge1$, and the noise, $c\,\tr(A)/n\le0.3$ or so. Both hold for some $c$ if and only if $n\ge3.3\sum_jh_j/h_{\min}$: then the factor per pass is at most about $0.08$, whatever the spread. \status{d}
+\paragraph{Consequence.} With an inexact second moment the step has to serve the smallest curvature in the metric, $ch_{\min}\ge1$, and the noise, $c\,\tr(A)/n\le0.3$ or so. Both hold for some $c$ if and only if $n\ge3.3\sum_jh_j/h_{\min}$. The value $0.08$ (the maximum of $q^2$ on $c\ge1$, and $\rho(0.3)$) is the limit for small $r$ only \status{d}; at the threshold itself the noise adds to it: simulation, $D=32$, curvatures spread over 1, 10 and 100: factor $0.17$, $0.18$ and $0.13$ at the threshold, and $0.07$ to $0.20$ over the allowed steps when $n$ is 4 to 16 times larger \status{n} (\texttt{t9\_verify\_a.py -{}-part expo}).
 
 \section{When the table also knows some curvature}\label{sec:mean}
-\paragraph{A curvature stored for every row, wrong by $N_i$ \status{d}.} Let the table store for row $i$ a curvature $\hat M_i$ with $\sum_i\hat M_i=\sum_iM_i$, and let the prediction $\hat M_i(z-y_i)$ be added to its gradient (one mean curvature for all rows is the case $\hat M_i=I$). With $N_i=M_i-\hat M_i$ and $\xi_j=\langle N_i(z_j-y_i)\rangle_{B_j}$, the algebra of Lemma~\ref{lem:split} gives
+\paragraph{A curvature stored for every row, wrong by $N_i$ \status{d}.} Let the table store for row $i$ a curvature $\hat M_i$ with $\sum_i\hat M_i=\sum_iM_i$, and let the prediction $\hat M_i(z-y_i)$ be added to its gradient (one mean curvature for all rows is the case $\hat M_i=I$). With $N_i=M_i-\hat M_i$, $S_N=\frac1n\sum_iN_iy_i$ and $\xi_j=\langle N_i(z_j-y_i)\rangle_{B_j}+S_N$ (mean zero over the rows), the algebra of Lemma~\ref{lem:split} gives
 $g_k=z_k+\frac1N\sum_{j<k}\xi_j+\zeta_k\xi_k$: the mean path is that of Newton's method, $\phi=e^{-c(1-\zeta)}$, and
 \[
 R(\zeta,\sigma)=-1+(1-c\sigma)e^{-c(\sigma-\zeta)},\qquad C=\tfrac{1-e^{-2c}}{2c},\qquad\Lambda_1=\tfrac1{4c}\big[1-(2c^2-2c+1)e^{-2c}\big]-e^{-2c},
 \]
 with $r$ replaced by $r_N=\|\frac1{n^2}\sum_iN_i^2\|$.
-No oscillation, so no valley to aim at, and $\Lambda_1$ now \emph{decreases} with $c$. For $1\ll c\ll1/r_N$, $\varrho\simeq\frac{cr_N}8+\sqrt{(\frac{cr_N}8)^2+\frac{r_N}{8c^2}}$, least at $c=(\frac8{3r_N})^{1/4}$ with $\varrho=\frac38(\frac83)^{1/4}r_N^{3/4}=0.479\,r_N^{3/4}$. For one mean curvature ($r_N=r-\frac1n$), simulation at the best $c$ against this law:
-$-5.59$ at $c=7$ ($-5.37$) for $r=1/456$, $-4.56$ at $c=5$ ($-4.36$) for $1/124$, $-3.50$ at $c=3.5$ ($-3.33$) for $1/32$ (8 seeds, passes 2 to 8, \texttt{-{}-part mean}); the plain table at its best $c$ gives $-4.71$, $-4.02$, $-3.26$. The long-step limit \eqref{eq:long} is the same with $r_N$.
+No oscillation, so no valley to aim at, and $\Lambda_1\simeq\frac1{4c}$ now \emph{decreases} for large $c$.
+
+\emph{Long steps} (corrected at the review: the first version said that \eqref{eq:long} holds with $r_N$; it does not). The path now relaxes at the rate $c$ and not $c\zeta$, while the noise keeps the weight $\zeta$. With $\kappa=cr_N$ the stationarity relation is $2cP=c^2\zeta^2r_N(P+M)$, so
+\begin{equation}\label{eq:longmean}
+P(\zeta)=M\,\frac{a\zeta^2}{1-a\zeta^2},\qquad\varrho=\frac{\operatorname{artanh}\sqrt a}{\sqrt a}-1=\frac a3+\frac{a^2}5+\dots,\qquad a=\frac\kappa2,
+\end{equation}
+and $a=\frac{\mathrm{lr}\,Nr_N}{2-\mathrm{lr}}$ when $\mathrm{lr}=c/N$ is not small; stable for $a<0.917$, that is $\kappa<1.834$ in place of $1.594$. Simulation (one mean curvature, $n=8192$, $D=16$, $b=1$; \eqref{eq:longmean}; \eqref{eq:long}): $-2.28$ ($-2.30$; $-1.89$) at $\kappa=0.5$, $-1.36$ ($-1.35$; $-0.95$) at $1$, $-0.50$ ($-0.54$; $-0.16$) at $1.5$, $-0.05$ ($-0.11$; $0.21$) at $1.7$, unstable at $1.9$ \status{n} (\texttt{t9\_verify\_a.py -{}-part mean}).
+
+\emph{Best step.} The table feeds itself inside a pass with the gain $\frac{cr_N}6$ and not $\frac{cr_N}4$, so for $1\ll c\ll1/r_N$, $\varrho\simeq\frac{cr_N}{12}+\sqrt{(\frac{cr_N}{12})^2+\frac{r_N}{8c^2}}$, least at $c=(6/r_N)^{1/4}$ with $\varrho=\frac14\,6^{1/4}r_N^{3/4}=0.391\,r_N^{3/4}$ (first version: $0.479$). For one mean curvature ($r_N=r-\frac1n$), simulation at the best $c$ against this law:
+$-5.59$ at $c=7$ ($-5.57$ at $7.3$) for $r=1/456$, $-4.56$ at $c=5$ ($-4.57$ at $5.2$) for $1/124$, $-3.50$ at $c=3.5$ ($-3.53$ at $3.7$) for $1/32$ (8 seeds, passes 2 to 8, \texttt{-{}-part mean}); the plain table at its best $c$ gives $-4.71$, $-4.02$, $-3.26$.
 
 \paragraph{Curvature known for some rows only \status{d}.} If the share $w$ of the curvature is read through the table and the rest at the present point, the mean factor is $q_w(c)=1-\frac cw\int_{1-w}^1e^{-c(1-s^2)/(2w)}ds$. Its first zero moves from $1.708$ ($w=1$) to $1.791$, $1.939$, $2.130$, $2.292$ for $w=0.9$, $0.75$, $0.6$, $0.5$, and the largest $|q_w|$ beyond it falls from $0.285$ to $0.240$, $0.182$, $0.132$, $0.103$.
 
 \section{What part A says about the step}\label{sec:step}
+These are consequences inside the model of Section~\ref{sec:model} (exact and fixed second moment, no first moment, filled table of gradients), not statements about the engine.
 \begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
-\item $\mathrm{lr}=\kappa'\,b/(b+\Deff)$ with $\Deff=\tr(VP)$, computed with the squares of the leverages when rows are unequal ($\Deff\cdot n/n_{\rm eff}$, that is $\sum_ih_i^2\,n/D$ in place of $D$). In the limit of many blocks $\kappa'=0.2$ divides the gap by $19$ per pass, $0.5$ by $6.6$, $1$ by $2.6$, and $1.6$ is the limit of stability. The best long step is $\kappa'=1.14\,r^{3/5}$, that is $0.14$, $0.06$, $0.02$ for $r=1/32$, $1/124$, $1/821$; there $\kappa'=0.2$ costs nothing, $0.2$ and $1.2$ nats per pass against it. \status{d}
-\item If the second moment is right within $20\,\%$ in every direction and $r\le1/32$, $\mathrm{lr}=1.7\,b/n$ is faster than $\kappa'=0.2$; if some direction has less than half of its curvature in the metric ($ch<0.85$), it is slower. \status{d}
+\item $\mathrm{lr}=\kappa'\,b/(b+\Deff)$ with $\Deff=\tr(VP)$ for rows of equal weight. When rows are unequal, $n\ro$ takes the place of $\Deff$; the count with the squares of the leverages ($\sum_ih_i^2\,n/D$) estimates it only if the directions of the rows do not depend on their weight, and is too small, hence \emph{unsafe}, when a few rows are alone in some directions (Section~\ref{sec:heavy}). In the limit of many blocks $\kappa'=0.2$ divides the gap by $19$ per pass, $0.5$ by $6.6$, $1$ by $2.6$, and $1.6$ is the limit of stability. The best long step is $\kappa'=1.14\,r^{3/5}$, that is $0.14$, $0.06$, $0.02$ for $r=1/32$, $1/124$, $1/821$; there $\kappa'=0.2$ costs nothing, $0.2$ and $1.2$ nats per pass against it. \status{d}
+\item If the second moment is right within $20\,\%$ in every direction and $r\le1/32$, $\mathrm{lr}=1.7\,b/n$ is faster than $\kappa'=0.2$ (curvatures uniform in $[0.8,1.2]$: $-3.19$ against $-2.07$ at $r=1/32$, $-4.35$ against $-3.43$ at $1/819$); if one direction has half of its curvature in the metric or less ($ch\le0.85$), it is slower when $r$ is small ($-2.07$ against $-3.39$ at $1/819$) and about equal at $r=1/32$ ($-2.22$ against $-2.05$). \status{d}, figures \status{n}
 \item Before a long step, look at the largest leverage: if one row holds more than about $0.45$ of a direction, store its curvature, or visit it more often. \status{d}
 \end{enumerate}
 
@@ -520,6 +540,8 @@ for least squares with rows drawn by leverage it is $O(d\log(n/d)/n)$ in expecta
 All scripts were written from the statements; random data; nothing here is a benchmark.
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
 \item \textbf{Part A} (\texttt{t9\_rate.py}). Identity \eqref{eq:split} on random matrices: $4\cdot10^{-16}$. $R_{kj}$ against \eqref{eq:phi}: the difference halves from $N=200$ to $400$. Lemma~\ref{lem:hoeff} by enumeration of the $720$ orders of 6 rows: equal to $10$ digits. Lemma~\ref{lem:subset}: largest ratio met $0.11$ (constant $34$). Tables~\ref{tab:small} to \ref{tab:heavy}.
+\item \textbf{Part A, second script} (\texttt{t9\_verify\_a.py}, written from the statements at the review). The identities, the closed forms and the constants again; Lemma~\ref{lem:subset}: largest ratio $0.32$ in 3000 cases; Theorem~\ref{thm:one}, worst case over the start and the table (an eigenvalue problem), 22 cases with $n=6$ to $128$, $c=1.7$ and $6$: no growth with $n$,
+far below the constants ($\E|h|^2/(rG)$ at most $1.94$ at $c=1.7$ and $267$ at $c=6$); Theorem~\ref{thm:two} on rows with $\mathcal R=rI$; the recursion \eqref{eq:rec}, \eqref{eq:long} and both valleys with another code; the corrections marked in Sections~\ref{sec:heavy} to \ref{sec:step}.
 \item \textbf{Proposition~\ref{prop:row}} (\texttt{t9\_radius.py}, 305\,618 pairs $(z,\delta)$, 2 to 10 classes, $\varepsilon$ down to $10^{-16}$, $R$ up to 20): no violation; the largest ratio of each side to its bound is $1.000000$ for every inequality of (a) to (d) and (f); the exact value in (b) is attained and never exceeded.
 \item \textbf{Theorem~\ref{thm:local}} (\texttt{t9\_local.py}, 260 digits, $n=24$, $D=4$, $N=8$): no violation of \eqref{eq:one} in 18 runs (three problems, $S=6.5$, 10.9, 21.2; three kinds of order; $\gamma=1$ and $0.25$); the largest constant met is $0.023\,K$, so the size of the region is very pessimistic.
 Digits of $\|e\|$ after each pass, $\gamma=1$, first problem: same order $1.3$, 3.5, 5.8, 10.9, 22.1, 44.0, 87.4; fresh permutations 1.3, 3.6, 7.2, 13.3, 22.6, 41.7, 75.5; order reversed at every other pass 1.3, 4.0, 6.1, 13.1, 19.7, 40.2, 60.6.
@@ -529,8 +551,9 @@ On the three problems the digits are multiplied per pass by $1.7$ to $2.0$ for t
 
 \section{What is not proved, and what failed}\label{sec:limits}
 \begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
-\item The recursion \eqref{eq:rec}, the long-step formula \eqref{eq:long}, its constant $1.594$, the second valley and Sections~\ref{sec:heavy} to \ref{sec:mean} are derivations checked by simulation, not theorems. What is proved for long steps is only that at any \emph{fixed} $c>0$ the method is stable for $r$ small enough, with a bad constant (Corollary~\ref{cor:half}).
-\item Part A is about quadratics with the exact second moment, no first moment, and a table already filled. The first pass, the errors of the second moment and the change of the curvature along the path are outside; so are the engine's bound on the step, regression coefficient and extra re-reading.
+\item The recursion \eqref{eq:rec}, the long-step formula \eqref{eq:long}, its constant $1.594$, the second valley and Sections~\ref{sec:heavy} to \ref{sec:mean} are derivations checked by simulation, not theorems. What is proved for long steps is only that at any \emph{fixed} $c>0$ the method is stable for enough blocks and $r$ small enough, with a bad constant (Corollary~\ref{cor:half}).
+\item Errors of the first version of part A, found at the review: the long-step limit of a table that knows a mean curvature (Section~\ref{sec:mean}: $1.594$ in place of $1.834$, $0.479$ in place of $0.391$); the count with the squares called safe for any unequal rows (Section~\ref{sec:heavy}); a lower bound by the mean tagged proved for every $r$ (Section~\ref{sec:p}); the factor $0.08$ announced down to the threshold in $n$ (same section).
+\item Part A is about quadratics with the exact second moment, no first moment, and a table of gradients already filled; the engine's table also keeps curvatures (Section~\ref{sec:mean} is the nearer model). The first pass, the errors of the second moment and the change of the curvature along the path are outside; so are the engine's bound on the step, regression coefficient and extra re-reading.
 \item Mean-square factors are dominated by rare orders and by the heaviest rows; a typical run is better. A setting that is unstable in Table~\ref{tab:heavy} may behave well for the first passes: the factor over passes 0 to 4 was smaller than over passes 4 to 8 at every long step.
 \item My first formula for unequal rows and long steps used $\rs$ and was wrong: it announced instability at steps where the simulation converged. The diagonal had to be removed ($\ro$).
 \item I first took the slope $1$ of the engine's radius for granted; it is right for the absolute error only.

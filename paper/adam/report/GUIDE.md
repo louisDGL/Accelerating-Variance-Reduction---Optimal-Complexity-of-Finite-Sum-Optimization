@@ -25,6 +25,11 @@ that somebody in the study actually read.
 | `paper/adam/report/refs_<key>.bib` | the BibTeX entries it cites |
 | `paper/adam/report/figs/make_fig_<key>.py` | script of its figure; writes `figs/fig_<key>.pdf` and prints the numbers quoted in the text |
 
+Generated files, never edited by hand: `numbers.tex` (macros) and `tab_*.tex`, written by `make_numbers.py` (its header explains
+the options and the names of the macros; words on the published methods are in `roster.py`). In the final report the first round
+(`app_setting.tex`, `sec_f1` to `sec_f5`, `app_f1` to `app_f5`) is in the appendix; the body is `sec_intro`, `sec_bench`, `sec_carry`,
+`sec_algo`, `sec_results`, `sec_discussion`.
+
 Shared files, not to be edited by section authors: `preamble.tex`, `section_test.tex`, `merge_bib.py`, `build.sh`,
 `GUIDE.md`, `../report_adam.tex`. If you need a macro that is missing, define it with `\providecommand` at the top of
 your section file and say so in your final message.

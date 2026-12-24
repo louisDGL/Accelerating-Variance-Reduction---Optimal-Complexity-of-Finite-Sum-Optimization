@@ -12,8 +12,14 @@ Run from the root of the repository (about twenty seconds of one core):
   --added-root  tree that holds their results and their method files (default: --root)
   --out         folder of the files written (default: the folder of this script)
 
+Macros: \\<What><Stage><Lambda><Gap><Track> with What = Wins, Ran, Reach, AllSeeds (counted datasets on which our method is
+better, was run, reaches the gap, reaches it with ten seeds of ten), Ratio (geometric mean of our figure over the best
+published one, on the RatioCount datasets where both reach), RatioWorst (largest, rounded up); Stage = Dev, Transfer, Small, Fresh;
+Lambda = Main (1/n), Ill (1e-2/n); Gap = Three, nothing (1e-6), Nine; Track = nothing (tuned), Default (our default against
+the TUNED published best). Then \\Counted<Stage><Lambda>, \\OurMethod, \\Num..., \\Dev... (sizes): see numbers.tex.
+
 It writes numbers.tex (macros), tab_dev.tex (table of the body), tab_<stage>_<lam>.tex (tables of the appendix; stages
-A = development, C = transfer check, P = small problems, F = fresh; a stage without a result of our method gives a
+A and B = development, C = transfer check, P = small problems, F = fresh; a stage without a result of our method gives a
 table that says so) and tab_roster.tex. The rule of the count is that of adam/tools/count.py (table, best, verdict) and
 adam/tools/dev_score.py (read_method); this script adds the target 1e-3, the default tracks and the layout, nothing else.
 A figure is the median over ten seeds of passes + matrix passes (matrix passes are not added for the methods of the
@@ -95,7 +101,7 @@ def sizes(tree, ds, roots, lam, names):
 
 def stage_rows(stage, lam, method, root, added, added_root):
     """{dataset: row} with the row of count.table completed by the target 1e-3, the default tracks and the sizes."""
-    sets = [d for d, l in drive.STAGES[stage] if l == lam]
+    sets = [d for s in ("AB" if stage == "A" else stage) for d, l in drive.STAGES[s] if l == lam]     # A: lambda = 1/n, B: 1e-2/n
     if not sets:
         return {}
     tree = tree_of(lam)
@@ -136,8 +142,13 @@ def target(row, t):
 
 
 def comparable(ds, row):
-    """The dataset counts: not set apart, and every published cell of the first list is there."""
-    return ds not in drive.APART and row["base"]["n_pub"] > 0 and not row["base"]["lacking"]
+    """The dataset is in the denominator (as in count.py: every dataset that is not set apart)."""
+    return ds not in drive.APART
+
+
+def complete(row):
+    """Every published cell of the first list is there; otherwise our method is never called better (count.verdict)."""
+    return row["base"]["n_pub"] > 0 and not row["base"]["lacking"]
 
 
 def better(row, method, t, track):
@@ -145,14 +156,14 @@ def better(row, method, t, track):
         tk, mk = next((a, b) for x, a, b in TARGETS if x == t)
         return C.verdict(row, method, t, tk, mk)[2]
     v, _ = ours(row, method, t, "default")                  # our default rule against the TUNED published best
-    return v is not None and math.isfinite(v) and v < target(row, t)[0]
+    return complete(row) and v is not None and math.isfinite(v) and v < target(row, t)[0]
 
 
 def aggregate(rows, method, t, track):
     cnt = [r for ds, r in rows.items() if comparable(ds, r)]
     ran = [r for r in cnt if ours(r, method, t, track)[0] is not None]
     ratio = [ours(r, method, t, track)[0] / target(r, t)[0] for r in ran
-             if math.isfinite(ours(r, method, t, track)[0]) and math.isfinite(target(r, t)[0])]
+             if complete(r) and math.isfinite(ours(r, method, t, track)[0]) and math.isfinite(target(r, t)[0])]
     return {"counted": len(cnt), "ran": len(ran), "wins": sum(better(r, method, t, track) for r in ran),
             "reach": sum(math.isfinite(ours(r, method, t, track)[0]) for r in ran),
             "all_seeds": sum(ours(r, method, t, track)[1] == 10 for r in ran),
@@ -183,19 +194,19 @@ def cell_best(vm, names=True):
 def mark(ds, row):
     if ds in drive.APART:
         return "$^\\dagger$"
-    return "" if comparable(ds, row) else "$^\\ddagger$"
+    return "" if complete(row) else "$^\\ddagger$"
 
 
 def notes(rows):
     out = []
     apart = [ds for ds in rows if ds in drive.APART]
-    lack = [ds for ds, r in rows.items() if ds not in drive.APART and not comparable(ds, r)]
+    lack = [ds for ds, r in rows.items() if ds not in drive.APART and not complete(r)]
     if apart:
         out.append("$^\\dagger$ printed, not counted (" + "; ".join(
             f"{tex(d)}: {'some published cells were not run' if 'lack' in drive.APART[d] else 'built from MNIST'}"
             for d in apart) + ").")
     if lack:
-        out.append("$^\\ddagger$ some published cells are missing: not counted.")
+        out.append("$^\\ddagger$ some published cells are missing: in the total, but ours cannot be called better.")
     return " ".join(out)
 
 
@@ -206,8 +217,9 @@ def full_table(stage, lam, rows, method, name):
         return (f"\\par\\noindent\\emph{{[Not run yet: \\OurMethod{{}} on the {words}, {LAMS[lam]}.]}}\\par\n")
     L = ["\\begin{table}[htbp]",
          f"\\caption{{{kind}: \\OurMethod{{}} and the best published method on each of the {words}, {LAMS[lam]}, $b=128$. Passes plus matrix "
-         "passes to three relative gaps, median over ten seeds. \\emph{Best}: smallest figure of a published method, tuned "
-         "or with its default rule, whichever method that is. Bold: strictly below the best \\emph{tuned} published figure. In brackets: seeds "
+         "passes to three relative gaps, median over ten seeds. \\emph{Best}: smallest figure of a method to beat (Table~\\ref{tab:roster}), tuned "
+         "or with its default rule. Bold: strictly below the best \\emph{tuned} figure. Last line: counted datasets on which ours is "
+         "better than the best tuned figure, of those on which it was run. In brackets: seeds "
          f"that reach the gap, when fewer than ten do; fewer than six is a failure; ``--'': not run. {notes(rows)}}}"
          f"\\label{{tab:{key.lower()}-{lam}}}",
          "\\centering\\scriptsize\\setlength{\\tabcolsep}{2.5pt}",
@@ -232,23 +244,25 @@ def body_table(stage, rows, ill, method):
     key, words, kind = STAGE[stage]
     if not rows or all(r["mine"][method] is None for r in rows.values()):
         return f"\\par\\noindent\\emph{{[Not run yet: \\OurMethod{{}} on the {words}.]}}\\par\n"
+    lack = {ds: r for ds, r in ill.items() if ds not in drive.APART and not complete(r)}      # for the note of the caption
     L = ["\\begin{table}[t]",
          f"\\caption{{{kind}: the {words}. Passes plus matrix passes, median over ten seeds, $b=128$. "
-         "\\emph{Best published}: smallest figure of a tuned published method, whichever method that is. Bold: strictly below it. In "
+         "\\emph{Best}: smallest figure of a tuned method to beat (Table~\\ref{tab:roster}). Bold: strictly below it. Last line: "
+         "counted datasets on which ours is better, of those on which it was run. In "
          "brackets: seeds that reach the gap, when fewer than ten do; ``--'': not run. "
-         f"{notes(rows)}}}\\label{{tab:{key.lower()}}}",
+         f"{notes({**rows, **lack})}}}\\label{{tab:{key.lower()}}}",
          "\\centering\\footnotesize\\setlength{\\tabcolsep}{3.5pt}", "\\begin{tabular}{@{}lrrrlrrrrrr@{}}", "\\toprule",
          f" & & & & \\multicolumn{{3}}{{c}}{{{LAMS['main']}, gap {POW['1e-6']}}} & \\multicolumn{{2}}{{c}}{{{LAMS['main']}, {POW['1e-9']}}} & "
          f"\\multicolumn{{2}}{{c}}{{{LAMS['ill']}, {POW['1e-6']}}}\\\\",
          "\\cmidrule(lr){5-7}\\cmidrule(lr){8-9}\\cmidrule(l){10-11}",
-         "dataset & rows & features & classes & best published & ours & default & best & ours & best & ours\\\\", "\\midrule"]
+         "dataset & rows & features & classes & best & ours & default & best & ours & best & ours\\\\", "\\midrule"]
     for ds, r in rows.items():
         n, d, k = r["size"] or (0, 0, 0)
         i = ill.get(ds)
         L.append(" & ".join([
             tex(SHORT_DS.get(ds, ds)) + mark(ds, r), thousands(n), thousands(d), str(k), cell_best(target(r, "1e-6")),
             cell_ours(r, method, "1e-6", "tuned"), cell_ours(r, method, "1e-6", "default"), cell_best(target(r, "1e-9"), False),
-            cell_ours(r, method, "1e-9", "tuned"), cell_best(target(i, "1e-6"), False) if i else "--",
+            cell_ours(r, method, "1e-9", "tuned"), cell_best(target(i, "1e-6"), False) + ("" if complete(i) or ds in drive.APART else "$^\\ddagger$") if i else "--",
             cell_ours(i, method, "1e-6", "tuned") if i else "--"]) + "\\\\")
     a, b, c = (aggregate(rows, method, t, k) for t, k in (("1e-6", "tuned"), ("1e-6", "default"), ("1e-9", "tuned")))
     e = aggregate(ill, method, "1e-6", "tuned") if ill else {"wins": 0, "ran": 0}
@@ -272,13 +286,18 @@ def published_files(added):
     return [m for m in tree.beat_methods(("published",), None)] + [b for b in added if b not in tree.roster]
 
 
-def read_files(files):
-    """Files read by an agent other than their author: note named in roster.py, or a verdict 'pass' of the auditor."""
+def verdicts():
+    """{method file: verdict of the auditors}, empty when there is no record."""
     try:
-        audit = json.loads((D.eval_base() / "audit.json").read_text())
+        return {m: (v or {}).get("verdict") for m, v in json.loads((D.eval_base() / "audit.json").read_text()).items()}
     except (OSError, ValueError):
-        audit = {}
-    return {m for m in files if R.ROSTER[m]["read"] or (audit.get(m) or {}).get("verdict") == "pass"}
+        return {}
+
+
+def read_files(files):
+    """Files read by an agent other than their author: note named in roster.py, or a verdict 'pass' of the auditors."""
+    v = verdicts()
+    return {m for m in files if R.ROSTER[m]["read"] or v.get(m) == "pass"}
 
 
 def roster_table(files, read, added_root):
@@ -366,7 +385,7 @@ def main():
                 macro["Reach" + p] = str(g["reach"])
                 macro["AllSeeds" + p] = str(g["all_seeds"])
                 macro["Ratio" + p] = "--" if g["geo"] is None else f"{g['geo']:.2f}"
-                macro["RatioWorst" + p] = "--" if g["worst"] is None else f"{math.ceil(100 * g['worst'] - 1e-9) / 100:.2f}"
+                macro["RatioWorst" + p] = "--" if g["worst"] is None else f"{math.ceil(1000 * g['worst'] - 1e-9) / 1000:.3f}"
                 macro["RatioCount" + p] = str(g["n_ratio"])
         macro["Counted" + STAGE[s][0] + {"main": "Main", "ill": "Ill"}[l]] = str(aggregate(r, a.method, "1e-6", "tuned")["counted"])
         tables[f"tab_{STAGE[s][0].lower()}_{l}"] = full_table(s, l, r, a.method, a.name)
@@ -391,6 +410,8 @@ def main():
         "DevFeaturesMin": thousands(min(v[1] for v in lib)), "DevFeaturesMax": thousands(max(v[1] for v in lib)),
         "DevClassesMin": min(v[2] for v in lib), "DevClassesMax": max(v[2] for v in lib)})
     macro.update(queue_numbers())
+    v = list(verdicts().values())
+    macro.update({"NumAuditPass": v.count("pass"), "NumAuditDoubt": v.count("doubt")})
     text = head + "".join(f"\\providecommand{{\\{k}}}{{}}\\renewcommand{{\\{k}}}{{{v}}}\n" for k, v in sorted(macro.items()))
     for f, t in [("numbers", text)] + [(k, head + v) for k, v in tables.items()]:
         tmp = out / f"{f}.tex.tmp{os.getpid()}"

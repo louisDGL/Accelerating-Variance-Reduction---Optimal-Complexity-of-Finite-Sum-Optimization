@@ -1,0 +1,22 @@
+% Appendix "The published methods" of the report of the Adam study (the \section line is in report_adam.tex). The table is
+% generated: words in report/roster.py, tuned hyperparameters from the SPEC of each method file, by report/make_numbers.py.
+% Sources: the method files, notes bench_methods_*.md, bench_check_*.md, v2_base_published.md, v2_zoo_*.md, v2_stepfree.md,
+% v2_freecurv.md, v3_audit_published.md; bibliography refs_roster.bib.
+Table~\ref{tab:roster} lists the \NumFiles{} implementations that our method is compared with: \NumPublishedFiles{} of \NumPublished{} published
+methods and \NumFilesProject{} of \NumProjectMethods{} earlier methods of this project, which the protocol registered among the
+methods to beat. Three points help to read it.
+
+\paragraph{All of them are implementations of this study.} None is the authors' code, except that L-BFGS calls SciPy. They share the data
+access, the count of passes and the tuning of our method. The published form is kept as far as the problem allows; the
+changes are in italics in the table. Where a source treats one sample per step, or two classes, the
+version for $b=128$ and $K$ classes is ours: the sources and what was changed are in the notes \nolinkurl{bench_*.md}, \nolinkurl{v2_*.md} and
+\nolinkurl{v3_audit_published.md} of \nolinkurl{paper/adam/notes/}. Several forms of one method were run so that a weak form
+does not make the comparison easy.
+
+\paragraph{Not every method runs everywhere.} The methods marked $^{\mathrm{d}}$ need dense data, and two of the three dual
+implementations treat two classes only. A method that cannot run on a dataset sets no figure there.
+
+\paragraph{What this list is not.} It was made by agents from the literature that they found, then completed when a missing method
+was noticed. A stronger published method may exist; NIM, which now sets several targets, was found late.
+
+\tablefile{tab_roster}

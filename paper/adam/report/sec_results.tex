@@ -1,0 +1,25 @@
+% SECTION 5, RESULTS: plan (3 pages with two tables). Every figure from numbers.tex or tab_*.tex (make_numbers.py); figures of
+% stages A, B, C, P are called DEVELOPMENT RESULTS in the text and in the captions.
+%
+% 5.1 Development datasets. Table~\ref{tab:dev} (below). Text: \WinsDevMain{} of \CountedDevMain{} (run: \RanDevMain{}), default rule
+%   \WinsDevMainDefault{}; ratio \RatioDevMain{}, worst \RatioWorstDevMain{}; gap 1e-9 \WinsDevMainNine{}, gap 1e-3 \WinsDevMainThree{} (say
+%   if it loses there); small lambda \WinsDevIll{} of \CountedDevIll{}. Name each dataset lost, with both figures. Seeds that fail.
+%   Always with it: what a development result is worth (best of \NumSubmissions{} submissions, constants chosen on these data).
+% 5.2 Fresh test. Table~\ref{tab:fresh}. One run of the frozen method. \WinsFreshMain{} of \CountedFreshMain{}, both lambdas; the
+%   count without the method of batch one; the uncounted dataset; published cells not run. If the count falls below the development
+%   one, say so first.
+% 5.3 Theory: three statements with their hypotheses, one sentence of meaning each, proofs in Appendix~\ref{app:proofs}:
+%   (i) thm:floor / thm:table of T8 (the floor of Adam and its removal); (ii) cor:half of T9 (gap per pass <= K sqrt(r) for the best step;
+%   needs r (1+log(n/b))^2 <= 1; quadratic sums, exact metric, no averages); (iii) thm:local / cor:quad or thm:avg of T9 (softmax,
+%   near the minimizer, any order of the rows). Say what is NOT covered: first pass, diagonal shape, sampled curvature, global claim.
+% 5.4 Ablation: remove one ingredient at a time, same tuning: visit weight (u/n -> 1 and -> b/n), curvature in the second moment (->
+%   squared gradients of the table), theta = 0, first moment (beta1 = 0), radius of validity, first-pass rules. Needs runs; the table
+%   needs a list of method files (make_numbers.py reads any method: --method). Include NIM's setting of the engine as one arm.
+% 5.5 Time: seconds from the same cells (dev_score key "sec"); say that the time of the published methods is that of this
+%   project's implementations. Matrix shape: cost D^3 per solve.
+% 5.6 Limits: one model (L2 softmax regression, smooth, strongly convex); b = 128; table in memory; D <= 1024 for the matrix shape;
+%   passes, not time; list of published methods closed on one date.
+[To be written.]
+
+\tablefile{tab_dev}
+\tablefile{tab_fresh}

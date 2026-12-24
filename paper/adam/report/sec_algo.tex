@@ -1,0 +1,22 @@
+% SECTION 4, THE ALGORITHM: plan (1.5 pages). Source: notes/v3_integration.md Section 1 (one candidate: at_table2), docstring of
+% the FROZEN method file and of its engine; prior art: notes/v3_prior_art_integration.md. Check every constant against the frozen file.
+%
+% 4.1 One table for both moments (half a page).
+%   Row i keeps, from its last visit: residual R_i, log-probabilities l_i, curvature C_i (weights p_a p_c per pair of classes).
+%   Kept with the table: Gbar = mean R_i x_i^T, H = mean C_i (x) x_i x_i^T, c = mean (C_i l_i) x_i^T. Memory per row: say it.
+%   First moment: m <- beta1 m + (1-beta1) g,  g = Gbar + lam W + theta (H[W] - c) + (u/n) mean_{i in B} e_i x_i^T,
+%     e_i = r_i(W) - R_i - theta C_i (l_i(W) - l_i);  u = rows not yet visited in this pass (explain u/n in one sentence: T7 prop:mean).
+%   Second moment: V <- beta2 V + (1-beta2) H.   Step: W <- W - eta (V + lam I)^{-1} m/(1-beta1^t), eta = kappa min(1/2, 10 b/n).
+%   Compare with Adam line by line (a two-column table: quantity, Adam, here): mean over time / over rows; squared gradient /
+%   curvature; square root / exponent one after the first pass; epsilon / lam.
+% 4.2 Algorithm box (algorithm environment is not in preamble.tex: use a tabular or \fbox as in paper_saga_to_muon.tex).
+%   Two shapes chosen from sizes only: matrix if the data are dense and D = (K-1) d <= 1024, diagonal otherwise.
+% 4.3 What needs care, one short paragraph each: (a) the first pass (V scaled to n rows, shrunk towards the second moment of the data,
+%   exponent growing from 1/2 to 1, step 5/(t + 2D/b)); (b) when a row is too old: radius of validity ra_i (T9 prop:row, cor:radius: the
+%   logarithm is proved, the slope of the engine is not the proved one); (c) which rows are drawn and how a sampled curvature is charged.
+%   Label each rule: proved / derived / heuristic.
+% 4.4 Constants: a table with value, role, where it was chosen (all on development data), and the ONE tuned hyperparameter with its box
+%   and its default. Cost of one update in gradients and matrix passes, as charged by the harness.
+% 4.5 Closest published methods: NIM is the special case theta = 1, weight b/n, beta1 = beta2 = 0, exponent 1, complete payment of the
+%   curvature (derived, notes/v3_prior_art_integration.md Section 1.1); CIAG, SUCAG; IVON-PoCoMo; MB-SVRP; StingyCD for the radius.
+[To be written.]

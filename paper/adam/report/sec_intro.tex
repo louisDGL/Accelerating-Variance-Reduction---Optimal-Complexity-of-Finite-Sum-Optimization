@@ -1,0 +1,24 @@
+% SECTION 1, INTRODUCTION: plan (one page). Overview first; no name of an ingredient before the reader needs it.
+%
+% P1. The question. Adam estimates two averages of the gradient, its mean and its mean square, by averaging over TIME: old
+%     gradients count with exponentially small weights. That is the only choice when the data are a stream. With a finite
+%     training set the averages can be taken over the ROWS, which never forgets a row. What does Adam become, and is it faster?
+% P2. Why Adam needs it: two facts of Section 3, one sentence each. (a) With bounded gradient noise and beta1 <= beta2 the mean step of
+%     Adam vanishes away from the minimizer, to first order in the skewness of the noise (thm:f2-A). (b) Even with exact gradients and a
+%     constant learning rate, dividing by the root of the mean square keeps the iterates at a distance of the minimizer
+%     (note T8, thm:floor). A table removes the noise; a curvature second moment removes the floor.
+% P3. The method in three sentences, with the displayed update of two lines (first moment, second moment). Say at once that after the
+%     first pass the step is a damped Newton step with a first moment: Adam's square root acts only during part of the first pass
+%     (notes/v3_prior_art_integration.md, message 2), and that NIM (rodomanov2016superlinearly) is the closest published relative.
+% P4. What was found, as three bullets with a summarizing title each:
+%     - Benchmark. Development result: \WinsDevMain{} of \CountedDevMain{} datasets (Table~\ref{tab:dev}), ratio \RatioDevMain{};
+%       fresh test: \WinsFreshMain{} of \CountedFreshMain{} (Table~\ref{tab:fresh}). Say which result is which kind of evidence.
+%     - Theory. One pass divides the gap by at least a constant over sqrt(r) when the metric is exact (T9 cor:half); global linear
+%       convergence for small steps (T7 thm:lin, T8 thm:global). Name the model: quadratic sums, or the hypotheses of each.
+%     - What does not hold: datasets lost, time, need of the table (memory K+1 to K^2/2 numbers per row), dense limit D <= 1024.
+% P5. Related work in five sentences: SAG, SAGA (tables of gradients); NIM, CIAG, SUCAG (tables with curvature); IVON-PoCoMo (variance
+%     reduction inside an Adam-like loop, with a snapshot); AdamSAGA, VRAdam; Sophia, AdaHessian (curvature in the second moment).
+%     Sources and allowed / forbidden sentences: notes/v3_prior_art*.md; BibTeX: adam/dev2/prior_art/refs_v3*.bib (copy the entries
+%     used into report/refs_algo.bib and run merge_bib.py). "Not found by our searches" is the strongest wording allowed.
+% P6. Plan of the report, one sentence per section.
+[To be written.]

@@ -1,13 +1,13 @@
-% Appendix part of the section "method" of the report of the Adam study: how the study was conducted and what its
-% review changed. Sources: paper/adam/process/STATUS.md (section "Reviewed results", one entry per note; sections
+% Appendix "Conduct and review of the study" of the report of the Adam study: how the study was conducted and what its
+% review changed (first round: table and fate of the hypotheses; second round: one paragraph, to be completed at the end). Sources: paper/adam/process/STATUS.md (section "Reviewed results", one entry per note; sections
 % "Design panel" and "Log"), the review log at the end of each note of paper/adam/notes/, and Section 4 of
 % paper/adam/process/BRIEF.md (working hypotheses H1 to H11 and the dated corrections that follow them).
-% Macro added with \providecommand (not in preamble.tex), as in sec_method.tex: \methodref{label}{fallback}.
+% Macro added with \providecommand (not in preamble.tex), as in app_setting.tex: \methodref{label}{fallback}.
 \providecommand{\methodref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
 \subsection{How the study was conducted and what its review changed}\label{app:process}
 
-Table~\ref{tab:process} says, note by note, what the contradiction phase of
-Section~\methodref{sec:method-conduct}{``Conduct of the study''} changed; N1 has no row because no review of it is
+Table~\ref{tab:process} says, note by note, what the contradiction phase of the first round
+(Section~\methodref{sec:method-conduct}{``Conduct of the first round''}) changed; N1 has no row because no review of it is
 recorded. The reviewed entries of the log mark $17$ statements or
 results as refuted, withdrawn or restricted (O1:~$2$; N3:~$1$; T1:~$4$; T2:~$2$; T3:~$2$; T4:~$2$; T6:~$4$). The
 entries of N2 and T5 use none of these words. The table draws on these entries and on the review logs, which list
@@ -41,7 +41,8 @@ cells; costs in passes only. \\\addlinespace[1pt]
 \textbf{N3}, \S\ref{sec:f5}; one referee, 8. MNIST: no coordinate\-wise step in pixel coordinates beats
 SAGA-Muon; whitening carries the gain~\nat{h}. &
 Refuted and removed: ``Adam$(\beta,\beta)$ stalls near $10^{-9}$'' (an effect of the selected cooldown). Harness
-found correct; ranking confirmed under equal local budgets; time factors corrected (in time no whitened method
+found correct; ranking confirmed under equal local budgets (grids centred on the
+results of the first, unequal tuning); time factors corrected (in time no whitened method
 beats SAGA-Muon). &
 One dataset, one $\lambda$, one batch size; one timing each; the L-BFGS reference was not recomputed. \\\addlinespace[1pt]
 \textbf{T1}, \S\ref{sec:f1}; 7/2/15+1. A convex potential when $\bo=\bt$; theorems for $\bo^2<\bt$; examples
@@ -49,7 +50,7 @@ with three zeros. &
 No proof found wrong. Refuted or withdrawn: ``three zeros only for $\bt\le10^{-5}$''; ``boundedness is assumed
 in the literature and proved here''; ``the proof of paper~I carries over line by line''; the first targeted
 search, redone. One tag lowered from \nat{d} to \nat{h} (mechanism of the several zeros). &
-Monotonicity conjecture for $\bo\le\bt$; $\varepsilon=0$ with $\bo\ne\bt$ and atoms; Theorem~C at
+Monotonicity conjecture for $\bo\le\bt$, $\varepsilon=0$; $\varepsilon=0$ with $\bo\ne\bt$ and atoms; Theorem~C at
 $\varepsilon=0$ (\nat{d}, no written proof); random search ($13\,813$ cases) not rerun. \\\addlinespace[1pt]
 \textbf{T2}, \S\ref{sec:f2}; 9/4/15. First-order law of the rest point: leading term as $\bt\to1$; constant
 $C(\bo,\bt)$ for large batches. &
@@ -59,8 +60,8 @@ its case $\varepsilon>0$ had been tagged \nat{p} on a sketch). Withdrawn:
 law in $\varepsilon$ was retagged \nat{d}; one tag was narrowed at the final check. &
 The large-batch law stays \nat{d}. Open: $b\to\infty$ jointly with $\bt\to1$; $\bo>\bt$; explicit constants;
 uniqueness of the zero off the diagonal. Only the final checker read the editor's proofs. \\\addlinespace[1pt]
-\textbf{T3}, \S\ref{sec:f2}; 8/5/5. Discrete noise: for $\bt>0$ the memory of $v$ restores the law that fails
-for sign descent. &
+\textbf{T3}, \S\ref{sec:f2}; 8/5/5. Discrete bounded noise, $\varepsilon=0$: for $\bt>\bo^2$ the memory
+of $v$ restores the law that fails for sign descent. &
 No statement tagged \nat{p} refuted, no tag lowered at the final check. Theorem~B restated for $\bo\le\bt$ (its
 first hypothesis excluded the diagonal). Withdrawn: ``the lattice is visible if and only if $b\bt$ is below
 $(h/2\pi\sigma)^2$''; an agreement quoted as evidence for the without-replacement factor. A paper must not claim
@@ -106,8 +107,8 @@ median end at $\bt=0$ holds only for $\bo=0$ [T2; brief].
 \nat{p} for bounded noise, $\varepsilon=0$ and $\bo^2<\bt$, conditionally on paper~II [T3]. Refuted in part: at
 $\bt=0$ with $\bo>0$ the constant is not that of sign descent with momentum [brief].
 \item[H3] (A law in $1-\bt$ for any $b$.) Confirmed, restricted: \nat{p} for $\bo\le\bt$, $16$ moments,
-$\varepsilon\ge0$ [T2].
-\item[H4] (The memory of $v$ replaces Cram\'er's condition for $\bt>0$.) Confirmed with changes: \nat{p} for
+$\varepsilon\ge0$ and $1-\bt$ below a threshold that is not explicit [T2].
+\item[H4] (The memory of $v$ replaces Cram\'er's condition for $\bt>0$.) Confirmed with changes: \nat{p} for bounded noise,
 $\varepsilon=0$ and $\bo<\sqrt{\bt}$, conditionally on three results of paper~II; its first crossover in $b\bt$ was
 withdrawn [T3].
 \item[H5] (A separable potential; the proof of paper~I extends.) Confirmed with changes: the potential is convex
@@ -123,8 +124,8 @@ converges; frozen at the start, it makes the step SAGA in a fixed metric, linear
 \nat{p} if the table stores whole component gradients (ridge term included), \nat{d} otherwise [T4]. From raw
 minibatch gradients: \nat{n} only, linear convergence for $\bt>0$ at a small constant rate on N2's instances,
 divergence on MNIST [N2,~N3].
-\item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}: the constant is
-$C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps holds at a frozen probability: sign descent
+\item[H8] (Rare events: a deficit of about $c/(2b\pi)$.) Confirmed with a change, \nat{n}, on ten settings and for
+$b\pi\ge1.25(1-\bt)$: the constant is $C(\bo,\bt)$, not $c/2$ [T2; brief]. Its sentence on sign-type steps holds at a frozen probability: sign descent
 pushes down a class present in fewer than half of the batches, \nat{p} and published \cite{ax2609_37535}; that the probability
 is driven to zero along the iterates is \nat{h} [O1].
 \item[H9] (At $\varepsilon=0$, $\phi$ is an integral in one variable, for any noise law.) Confirmed as stated, \nat{p}; classical
@@ -135,6 +136,16 @@ published [T2].
 $\bo<\sqrt{\bt}$ below an integrability threshold, with two-sided bounds; in its exponent the mean count per batch
 becomes $-\ln P(K=0)$, $K$ the count (\S\ref{sec:f3}); the constant is \nat{d} [T5].
 \end{description}
+
+\paragraph{The second round.} It looked for the algorithm of Section~\methodref{sec:algo}{on the algorithm} and was organized differently
+(Section~\methodref{sec:bench-conduct}{on the conduct of the study}). \emph{Measurement}: an evaluator that designed nothing ran the
+registered procedure on the submitted files. \emph{Audit}: other agents recounted the charges and read the best methods and
+published methods that set a target against the rules and the sources; at the time of writing the record holds
+\NumAuditPass{} favourable verdicts and \NumAuditDoubt{} doubts, and \NumFilesNotRead{} of the \NumFiles{} implementations to beat have no recorded
+reading by a second agent. \emph{Theory}: three notes, T7 (the estimator that weighs the correction of the table by the rows not yet
+visited), T8 (the curvature as second moment) and T9 (speed per pass, age of a row). T7 and T8 were reviewed by one agent each and
+corrected in place; T9 has no recorded review yet. \emph{Prior art}: four notes; the closest published method, NIM
+\cite{rodomanov2016superlinearly}, was found during this round and added to the methods to beat, which lowered several targets.
 
 \paragraph{Limits of the process.} Such a review cannot certify four things. First, authors, referees, editors and
 checkers are AI agents of one model family: an error that these models make consistently can pass every
@@ -151,7 +162,8 @@ is therefore not a claim of priority. Each contradiction phase lasted between $3
 \nolinkurl{o1_bounded_rules.tex}, which build from that folder; numerical notes \nolinkurl{n1_numerics.md} to
 \nolinkurl{n3_mnist.md}; literature notes \nolinkurl{lit_*.md}; design
 panel and benchmark: \nolinkurl{design_*.md}, \nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md},
-\nolinkurl{bench_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
+\nolinkurl{bench_*.md}; second round: \nolinkurl{t7_visit_table.tex}, \nolinkurl{t8_curvature_moment.tex},
+\nolinkurl{t9_rate_and_validity.tex}, \nolinkurl{v2_*.md}, \nolinkurl{v3_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
 checks of the theory notes and attackers' scripts in \nolinkurl{checks/}, numerical studies in
 \nolinkurl{experiments/}, the benchmark in \nolinkurl{bench/}). Result files: \nolinkurl{adam/results/}, read by the
 figure scripts of the report (\nolinkurl{paper/adam/report/figs/}). Log, brief and benchmark

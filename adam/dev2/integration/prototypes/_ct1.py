@@ -1,0 +1,421 @@
+"""Engine of CT-Adam ("curvature-table Adam"): Adam whose two averages are fed by a table with one entry per training row.
+
+(DOCSTRING TO BE COMPLETED)"""
+import math
+import os
+import sys
+
+import numpy as np
+import scipy.linalg
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+import core  # noqa: E402
+
+D_MAX = 1024
+PLAIN = {"lr": 1e-3, "beta1": 0.9, "beta2": 0.999, "eps": 1e-8}
+DENSE = {"kappa": 1.0, "c": 5.0, "beta1": 0.5, "beta2": 0.5,
+         "prior_rows": 2.0, "prior": 1.0, "ramp": 100.0, "first": 5.0, "start": 3.0, "guard": 0.0,
+         "tol": 0.3, "floor": 0.1, "floor_ridge": False, "pay": 25.0, "eta": 0.5, "again": 0.5, "long": 0.25, "refresh": 20, "check": 50}
+DIAGONAL = {"kappa": 1.0, "c": 1.5, "beta1": 0.9, "beta2": 0.5, "implicit": 1.0, "law": 2.0}
+LAST = {}
+
+
+def options(default, given):
+    unknown = set(given or {}) - set(default)
+    if unknown:
+        raise KeyError(f"ct_adam: unknown option {sorted(unknown)}")
+    return {**default, **(given or {})}
+
+
+def adam(prob, rec, feed):
+    """Adam (Kingma and Ba, Algorithm 1). The feed gives the two quantities that are averaged, g_t and S_t, and the length of the step."""
+    W, m, V, t = np.zeros((prob.K, prob.d)), np.zeros((prob.K, prob.d)), None, 0
+    while not rec.stop and rec.room(prob.b):
+        g = feed.gradient(W)
+        t += 1
+        m = feed.beta1 * m + (1.0 - feed.beta1) * g
+        V = feed.second_moment(V, g)                                    # beta2 V + (1 - beta2) S_t
+        W = W - feed.step(m / (1.0 - feed.beta1 ** t), V)
+        rec.after_update(W)
+    return W
+
+
+class Minibatch:
+    """Plain Adam: g_t is the gradient of a batch, S_t its square."""
+
+    def __init__(self, prob, seed, rec, given=None):
+        self.p, self.o, self.t = prob, options(PLAIN, given), 0
+        self.beta1, self.stream = self.o["beta1"], core.batches(prob, seed, prob.b, "iid")
+        rec.note_memory(3 * prob.K * prob.d)
+
+    def gradient(self, W):
+        idx = next(self.stream)
+        self.t += 1
+        return self.p.backproject(self.p.residuals(W, idx), idx) / len(idx) + self.p.lam * W
+
+    def second_moment(self, V, g):
+        b2 = self.o["beta2"]
+        return b2 * (0.0 if V is None else V) + (1.0 - b2) * g * g
+
+    def step(self, m, V):
+        lr = self.o["lr"] / (1.0 + (self.t - 1) * self.p.b / self.p.n)
+        return lr * m / (np.sqrt(V / (1.0 - self.o["beta2"] ** self.t)) + self.o["eps"])
+
+
+def dispersion(norm2):
+    """psi = 1 - (mean)^2 / mean of squares of the squared row norms: 0 when all rows have the same norm."""
+    m4 = float((norm2 * norm2).mean())
+    return 1.0 - float(norm2.mean()) ** 2 / m4 if m4 > 0 else 0.0
+
+
+def thinned(change, old, size, budget, rng):
+    """Keeps about `budget` of the changes: change j with probability min(1, size_j / threshold), divided by it (unbiased). The probability is
+    raised where needed so that old + change stays nonnegative."""
+    s = np.sort(size[size > 0])[::-1]
+    room, tail = budget - np.arange(len(s)), np.cumsum(s[::-1])[::-1]
+    th = np.where(room > 0, tail / np.maximum(room, 1e-300), np.inf)
+    j = np.flatnonzero(s <= th)
+    pr = np.minimum(1.0, size / (th[j[0]] if len(j) else s[-1]))
+    pr = np.maximum(pr, np.where((change < 0) & (old > 0), -change / np.maximum(old, 1e-300), 0.0))
+    return np.where(rng.random(size.shape) < pr, change / np.maximum(pr, 1e-300), 0.0)
+
+
+class Table:
+    """The entries (R, l, U) of the n rows and the three means G, H, h."""
+
+    def __init__(self, prob, norm2, o, rng):
+        n, K, d = prob.n, prob.K, prob.d
+        self.p, self.norm2, self.o, self.rng = prob, norm2, o, rng
+        self.Q = core.gauge_basis(K)                                    # orthonormal basis of the class directions that change the loss
+        self.a, self.c = np.triu_indices(K, 1)
+        self.E = np.zeros((len(self.a), K))
+        self.E[np.arange(len(self.a)), self.a], self.E[np.arange(len(self.a)), self.c] = 1.0, -1.0
+        self.EQ = self.E @ self.Q
+        self.R, self.l, self.U = np.zeros((n, K)), np.full((n, K), -math.log(K)), np.zeros((n, len(self.a)))
+        self.G, self.h, self.H = np.zeros((K, d)), np.zeros((K, d)), np.zeros(((K - 1) * d,) * 2)
+        self.k = np.full(n, 1.0 - 1.0 / K)                              # 1 - |p_i|^2
+        self.weight = norm2 / (2.0 * K)                                 # curvature x squared norm of a row, per class direction
+        self.weight_sum = float(self.weight.sum())
+        self.psum = np.zeros(K)                                         # sum of the stored probabilities of the rows seen
+        self.seen, self.nseen = np.zeros(n, dtype=bool), 0
+        self.waiting, self.paid = [], 0
+        self.share = min(1.0, max(0.25, o["pay"] * (K - 1) * d / n))
+
+    def predicted(self, dl, idx):
+        """C_i (l_i(W) - l_i) for the rows idx."""
+        return ((dl @ self.E.T) * self.U[idx]) @ self.E
+
+    def model(self, W):
+        """H[W] - h."""
+        K1, d = self.p.K - 1, self.p.d
+        return self.Q @ (self.H @ (self.Q.T @ W).ravel()).reshape(K1, d) - self.h
+
+    def write(self, idx, res, lp, dG, dh):
+        P, n = np.exp(lp), self.p.n
+        self.psum += P.sum(0) - np.exp(self.l[idx[self.seen[idx]]]).sum(0)
+        self.G += dG / n
+        self.h += dh / n
+        self.R[idx], self.l[idx] = res, lp
+        self.k[idx] = np.maximum(1.0 - (P ** 2).sum(1), 0.0)
+        new = self.norm2[idx] * 0.5 * self.k[idx] / (self.p.K - 1)
+        self.weight_sum += float((new - self.weight[idx]).sum())
+        self.weight[idx] = new
+        self.nseen += int(np.count_nonzero(~self.seen[idx]))
+        self.seen[idx] = True
+        self.waiting.append(idx)
+
+    def pay(self):
+        """The curvature counted in H follows the stored one on the rows read since the last call (charged)."""
+        if not self.waiting:
+            return
+        p, o, idx = self.p, self.o, np.unique(np.concatenate(self.waiting))
+        self.waiting = []
+        P, n2 = np.exp(self.l[idx]), self.norm2[idx][:, None]
+        new = P[:, self.a] * P[:, self.c]
+        change = new - self.U[idx]
+        size = np.abs(change) * n2
+        floor = p.n * p.lam if o["floor_ridge"] else min(o["floor"] * self.weight_sum / p.n, p.n * p.lam)
+        small = size <= o["tol"] * np.maximum(new * n2, floor)
+        change[small], size[small] = 0.0, 0.0
+        budget = self.share * len(idx)
+        if np.count_nonzero(size) > budget:
+            change = thinned(change, self.U[idx], size, budget, self.rng)
+        K1, d = p.K - 1, p.d
+        used = [j for j in range(len(self.a)) if change[:, j].any()]
+        if used:
+            grams = []
+            for j in used:
+                s = np.flatnonzero(change[:, j])
+                grams.append(p.weighted_gram(idx[s], change[s, j] / p.n).ravel())
+                self.paid += len(s)
+            blocks = np.einsum("la,lc->lac", self.EQ[used], self.EQ[used]).reshape(len(used), -1).T @ np.array(grams)
+            self.H += blocks.reshape(K1, K1, d, d).transpose(0, 2, 1, 3).reshape(K1 * d, K1 * d)
+            self.h += p.backproject(((self.l[idx] @ self.E.T) * change) @ self.E, idx) / p.n
+            self.U[idx] += change
+
+
+class Validity:
+    """Which stored rows are too old to be trusted, in terms of the distance travelled by their logits."""
+
+    def __init__(self, n, norm2, eta):
+        self.eta, self.travel, self.speed, self.limit = eta, 0.0, 0.0, math.inf
+        self.base = np.sqrt(norm2 / norm2.mean())                       # relative length of a row
+        self.own, self.at, self.twice = np.zeros(n), np.zeros(n), np.zeros(n, dtype=bool)
+        self.num = self.den = 0.0
+        self.ratio = 1.0
+
+    def observe(self, idx, moved):
+        """Rows read for the second time or more: their logits have moved by `moved` while the path grew by travel - at."""
+        dist = self.travel - self.at[idx]
+        self.own[idx] = moved / np.maximum(dist, 1e-12)
+        self.twice[idx] = True
+        self.num = 0.95 * self.num + 0.05 * float((moved ** 2).mean())
+        self.den = 0.95 * self.den + 0.05 * float(((self.base[idx] * dist) ** 2).mean())
+        if self.den > 0:
+            self.ratio = math.sqrt(self.num / self.den)
+
+    def expired(self, k, seen, b, ahead, most):
+        """The rows that will have left their radius within `ahead` updates (at most `most`, the worst first); sets the longest step allowed."""
+        rows = np.flatnonzero(seen)
+        q = np.maximum(self.ratio * self.base[rows], np.where(self.twice[rows], self.own[rows], 0.0))
+        r = np.log1p(2.0 * self.eta / np.sqrt(np.clip(2.0 * k[rows], 2e-12, 1.0))) / np.maximum(q, 1e-12)
+        self.limit = b / max(float((1.0 / r).sum()), 1e-300)
+        over = self.travel + ahead * self.speed - self.at[rows] - r
+        j = np.flatnonzero(over > 0)
+        if len(j) > most:
+            j = j[np.argpartition(-(over[j] / r[j]), most)[:most]]
+        return rows[j]
+
+
+class DenseTable:
+    """Dense data, D = (K-1) d <= D_MAX: g_t and S_t = H (a D x D matrix) read off the table."""
+
+    def __init__(self, prob, seed, rec, given=None):
+        o = self.o = options(DENSE, given)
+        n, K, d, b = prob.n, prob.K, prob.d, prob.b
+        self.p, self.D, self.t = prob, (K - 1) * d, 0
+        self.lr = min(0.5, o["kappa"] * min(0.5, o["c"] * b / n))
+        self.beta1, self.rng = o["beta1"], np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])
+        self.norm2, rms = prob.feature_stats()                          # |x_i|^2 and the root mean squares of the features: free
+        self.T, self.val = Table(prob, self.norm2, o, self.rng), Validity(n, self.norm2, o["eta"])
+        rec.note_memory(2 * n * K + n * len(self.T.a) + 6 * n + 4 * K * d + 4 * self.D ** 2 + d * d)
+        # the prior: the second moment of the data, from about prior_rows * d rows, at least b (charged), with its exact diagonal (free)
+        s0 = min(n, max(b, int(round(o["prior_rows"] * d))))
+        pr = np.minimum(1.0, s0 * (0.5 / n + 0.5 * self.norm2 / self.norm2.sum())) if s0 < n else np.ones(n)
+        rows = np.flatnonzero(self.rng.random(n) < pr)
+        Sigma = prob.weighted_gram(rows, 1.0 / (n * pr[rows]))
+        self.Sigma = Sigma + np.diag(np.maximum(rms ** 2 - np.diag(Sigma), 0.0))
+        self.V0 = np.kron(np.eye(K - 1) / K, self.Sigma)
+        self.per_pass = max(1, round(n / b))
+        self.refresh, self.check = max(1, round(n / (o["refresh"] * b))), max(1, round(n / (o["check"] * b)))
+        self.n_long = int(round(b * o["long"] * dispersion(self.norm2)))
+        self.order, self.todo, self.left, self.pos, self.first = self.rng.permutation(n), np.ones(n, dtype=bool), n, 0, True
+        self.queue, self.n_again = np.zeros(0, dtype=np.int64), 0
+        self.theta, self.tn, self.td = 1.0, 0.0, 0.0
+        self.next_refresh = self.next_check = self.shortened = self.reread = 0
+        self.solve = self.root = None
+
+    def rows(self):
+        """The rows of this update: (new rows of the pass, rows read again: expired ones and long ones)."""
+        n, b, o, T, t = self.p.n, self.p.b, self.o, self.T, self.t
+        while True:
+            if self.pos >= n:
+                self.pos, self.left, self.first, self.order = 0, n, False, self.rng.permutation(n)
+                self.todo[:] = True
+            if t >= self.next_check and T.nseen:
+                self.queue = self.rng.permutation(self.val.expired(T.k, T.seen, b, self.check, int(o["again"] * b * self.check)))
+                self.n_again, self.next_check = min(int(o["again"] * b), math.ceil(len(self.queue) / self.check)), t + self.check
+                self.reread += len(self.queue)
+            extra, self.queue = self.queue[:self.n_again], self.queue[self.n_again:]
+            if self.n_long:
+                if t % self.refresh == 0:
+                    law = T.weight + T.weight_sum / self.norm2.sum() * self.norm2
+                    self.law = np.cumsum(0.1 / n + 0.9 * law / law.sum())
+                draw = np.searchsorted(self.law, self.rng.random(self.n_long) * self.law[-1], side="right")
+                extra = np.union1d(extra, np.minimum(draw, n - 1))
+            self.left -= int(np.count_nonzero(self.todo[extra]))
+            self.todo[extra] = False
+            block = self.order[self.pos:self.pos + max(1, b - len(extra))]
+            self.pos += len(block)
+            new = block[self.todo[block]]
+            self.todo[new] = False
+            if len(new) + len(extra):
+                return new, extra
+
+    def gradient(self, W):
+        prob, T, n, K, d = self.p, self.T, self.p.n, self.p.K, self.p.d
+        if self.t and self.t % (self.per_pass * core.REMEAN_PASSES) == 0:
+            T.G[...] = prob.full_backproject(T.R) / n                   # rounding control, as core.saga_run
+        new, extra = self.rows()
+        idx, nb = np.concatenate([new, extra]), len(new)
+        # what these rows say, compared with what the table predicts
+        res = prob.residuals(W, idx)                                    # charged: one gradient per row
+        lp = np.log(np.maximum(prob.probabilities(res, idx), 1e-300))
+        dr, dl, old = res - T.R[idx], lp - T.l[idx], T.seen[idx]
+        pred = T.predicted(dl, idx)
+        if old.any():
+            i = idx[old]
+            P = 0.5 * (np.exp(lp[old]) + np.exp(T.l[i]))
+            w2 = np.maximum(P[:, T.a] * P[:, T.c], 1e-300)              # moves of the pairs of classes that share the probability of the row
+            self.val.observe(i, np.sqrt((w2 * (dl[old] @ T.E.T) ** 2).sum(1) / w2.sum(1)))
+            wt = self.norm2[i][:, None]
+            self.tn = 0.8 * self.tn + 0.2 * float((dr[old] * pred[old] * wt).sum())
+            self.td = 0.8 * self.td + 0.2 * float((pred[old] ** 2 * wt).sum())
+            self.theta = min(1.0, max(0.0, self.tn / self.td)) if self.td > 0 else self.theta
+        # the estimate, then the table
+        g = T.G + prob.lam * W + self.theta * T.model(W)
+        both = np.hstack([dr, pred])
+        B = prob.backproject(both[:nb], idx[:nb]) if nb else np.zeros((2 * K, d))
+        A = prob.backproject(both[nb:], idx[nb:]) if len(extra) else np.zeros((2 * K, d))
+        if nb:
+            g += (B[:K] - self.theta * B[K:]) * (self.left / n / nb)
+            self.left -= nb
+        g += (A[:K] - self.theta * A[K:]) / n
+        T.write(idx, res, lp, A[:K] + B[:K], A[K:] + B[K:])
+        self.val.at[idx] = self.val.travel
+        self.t += 1
+        return g
+
+    def second_moment(self, V, g):
+        """20 times per pass, and at updates 1, 2, 4, ...: V = beta2 V + (1 - beta2) H; in the first pass, H of the rows seen and the prior."""
+        o, T, D, lam, u = self.o, self.T, self.D, self.p.lam, self.t - 1
+        if u < self.next_refresh and not (self.root is not None and not self.first):
+            return V
+        T.pay()
+        p, ridge = 1.0, lam
+        if self.first:
+            w0 = o["prior"] * D / (o["prior"] * D + T.nseen)
+            V = T.H * (self.p.n / T.nseen)
+            V = (1.0 - w0) * V + (w0 * float(np.trace(V)) / float(np.trace(self.V0))) * self.V0
+            p = 1.0 - 0.5 / (1.0 + (u + 1) * self.p.b / (o["ramp"] * D)) if o["ramp"] > 0 else 1.0
+            ridge = max(lam, o["guard"] / T.nseen)
+        else:
+            V = o["beta2"] * V + (1.0 - o["beta2"]) * T.H
+        self.solve = self.root = None
+        if p == 1.0:
+            try:
+                M = V.copy()
+                M[np.diag_indices(D)] += ridge
+                self.solve = scipy.linalg.cho_factor(M, lower=True, overwrite_a=True, check_finite=False)
+            except np.linalg.LinAlgError:
+                pass
+        if self.solve is None:
+            e, X = np.linalg.eigh(0.5 * (V + V.T))
+            e = np.maximum(e, 0.0) + ridge
+            self.root = (X * (e ** -p * float(e.mean()) ** (p - 1.0))) @ X.T
+        self.next_refresh = u + min(self.refresh, max(1, u))
+        return V
+
+    def step(self, m, V):
+        o, T, val, t = self.o, self.T, self.val, self.t
+        eta = max(self.lr, min(1.0, o["first"] / (t + 2.0 * self.D / self.p.b))) if self.first and o["first"] > 0 else self.lr
+        mh = (T.Q.T @ m).ravel()
+        N = self.root @ mh if self.solve is None else scipy.linalg.cho_solve(self.solve, mh, check_finite=False)
+        N = T.Q @ N.reshape(self.p.K - 1, self.p.d)
+        length = eta * math.sqrt(max(2.0 * float((T.psum / T.nseen) @ ((N @ self.Sigma) * N).sum(1)), 0.0))
+        most = min(1.0, max(val.limit, o["start"] / t if self.first else 0.0))
+        if length > most:
+            eta, length, self.shortened = eta * most / length, most, self.shortened + 1
+        val.travel += length
+        val.speed = 0.7 * val.speed + 0.3 * length
+        return eta * N
+
+    def report(self):
+        return {"updates": self.t, "shortened": self.shortened, "theta": self.theta, "reread": self.reread / self.p.n, "paid": self.T.paid / self.p.n,
+                "travel": self.val.travel, "ratio": self.val.ratio, "clipped": self.shortened, "paid_per_row": self.reread / self.p.n}
+
+
+def own_correction(P, T, rho):
+    """(I + rho (diag p - p p^T))^(-1) (p - t), row by row: the change of the residual once the row has moved its own logits (one Newton step)."""
+    r = rho[:, None]
+    a = 1.0 / (1.0 + r * P)
+    x = a * (P - T)
+    return x + r * a * P * (P * x).sum(1, keepdims=True) / (a * P).sum(1, keepdims=True)
+
+
+class DiagonalTable:
+    """Sparse data, or D > D_MAX: the table keeps no curvature of the rows; S_t is the exact diagonal of the mean curvature at the table points."""
+
+    def __init__(self, prob, seed, rec, given=None):
+        o = self.o = options(DIAGONAL, given)
+        n, K, d, b = prob.n, prob.K, prob.d, prob.b
+        self.p, self.t, self.beta1 = prob, 0, o["beta1"]
+        self.norm2, rms = prob.feature_stats()
+        c0 = (K - 1.0) / (K * K)
+        self.R, self.G = np.zeros((n, K)), np.zeros((K, d))
+        self.C, self.S = np.full((n, K), c0), np.tile(rms ** 2 * c0, (K, 1))     # p (1 - p) of every row, and its mean against x^2
+        self.tr = float(self.S.sum())
+        self.pbar = float((self.S / np.sqrt(self.S + prob.lam)).sum()) / self.tr  # mean of x_i^T P x_i / |x_i|^2 in the metric P of the step
+        self.lr = o["kappa"] * o["c"] * b / (self.pbar * float(self.norm2.mean()))   # a row of mean length moves its own logits by c times its residual
+        rec.note_memory(2 * n * K + 5 * K * d + 2 * n)
+        self.rng, self.credit = np.random.default_rng([seed, 77]), None
+        self.order, self.pos, self.per_pass = self.rng.permutation(n), 0, max(1, round(n / b))
+
+    def rows(self):
+        n, b, o = self.p.n, self.p.b, self.o
+        if self.pos >= len(self.order):
+            self.pos, self.order = 0, self.rng.permutation(n)
+            if o["law"] > 0:                                            # a row of small curvature takes part in fewer rounds
+                a = self.C.sum(1) * self.norm2
+                freq = 1.0 / (1.0 + np.maximum(0.0, -np.log(np.maximum(a / a.mean(), 1e-300))) / o["law"])
+                self.credit = (self.rng.random(n) if self.credit is None else self.credit) + freq
+                take = self.credit >= 1.0
+                self.credit -= take
+                self.order = self.order[take[self.order]]
+        idx = self.order[self.pos:self.pos + b]
+        weight = (len(self.order) - self.pos) / n / len(idx)            # (rows of this round not yet visited) / n
+        self.pos += len(idx)
+        return idx, weight
+
+    def gradient(self, W):
+        prob, n = self.p, self.p.n
+        if self.t and self.t % (self.per_pass * core.REMEAN_PASSES) == 0:
+            self.G[...] = prob.full_backproject(self.R) / n
+        idx, weight = self.rows()
+        res = prob.residuals(W, idx)
+        P, old = prob.probabilities(res, idx), self.R[idx]
+        new = old + own_correction(P, P - (res - old), (self.o["implicit"] * self.lr * weight * self.pbar) * self.norm2[idx])
+        dG = prob.backproject(new - old, idx)
+        g = self.G + prob.lam * W + weight * dG
+        self.G += dG / n
+        self.R[idx] = new
+        Pn = prob.probabilities(new, idx)
+        cn = Pn * (1.0 - Pn)
+        self.S += prob.backproject(cn - self.C[idx], idx, squared=True) / n
+        self.tr += float((cn - self.C[idx]).sum(1) @ self.norm2[idx]) / n
+        self.C[idx] = cn
+        self.t += 1
+        return g
+
+    def second_moment(self, V, g):
+        b2 = self.o["beta2"]
+        return b2 * (0.0 if V is None else V) + (1.0 - b2) * np.maximum(self.S, 0.0)
+
+    def step(self, m, V):
+        den = np.sqrt(V / (1.0 - self.o["beta2"] ** self.t) + self.p.lam)
+        s = self.lr * m / den
+        core.gauge(s)
+        self.pbar = float((self.S / den).sum()) / max(self.tr, 1e-300)
+        return s
+
+    def report(self):
+        return {"updates": self.t}
+
+
+def feed(prob, seed, rec, given=None):
+    """The shape of the second moment depends on the sizes only."""
+    dense = not prob.sparse and (prob.K - 1) * prob.d <= D_MAX
+    return (DenseTable if dense else DiagonalTable)(prob, seed, rec, given)
+
+
+def run(prob, seed, rec, given=None):
+    f = feed(prob, seed, rec, given)
+    W = adam(prob, rec, f)
+    LAST.clear()
+    LAST.update(f.report())
+    return W
+
+
+def run_mc(prob, cfg, seed, rec, opt):
+    """Entry of the development driver."""
+    return run(prob, seed, rec, {k: v for k, v in opt.items() if k != "dbg"})

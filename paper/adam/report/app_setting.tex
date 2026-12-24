@@ -1,11 +1,14 @@
-% Section "method" of the report of the Adam study: body of Section 2, "Methodology" (the \section line is in
-% report_adam.tex). Sources: paper/adam/report/GUIDE.md (common notation), paper/adam/process/BRIEF.md (Sections 2
+% Appendix "Transfer to Adam: setting and statements examined" of the report of the Adam study (the \section line is in
+% report_adam.tex): setting, statements, conduct and status words of the first round. Sources: paper/adam/report/GUIDE.md (common notation), paper/adam/process/BRIEF.md (Sections 2
 % to 4), paper/adam/process/STATUS.md (sections "Reviewed results", "Design panel", "Log"), the notes of
 % paper/adam/notes/ with their review logs, and the sources of the three papers (paper/bias_law/icml/twomoment.tex,
 % paper/bias_law/colt/discrete.tex with theory/bias_law/shared/statements.tex, paper/paper_saga_to_muon.tex).
 % Macro added with \providecommand (not in preamble.tex): \methodref{label}{fallback} prints a reference to a label
 % of the appendix part app_process.tex when that label exists, and the fallback words when the section is built alone.
 \providecommand{\methodref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
+
+This appendix and the next two hold the first round of the study: which statements of the three papers of the project carry
+over to Adam. Section~\methodref{sec:carry}{on what carries over} summarizes them.
 
 \subsection{Setting}\label{sec:method-setting}
 
@@ -17,7 +20,7 @@ $1-\bt^t$) are left out unless stated, and $0/0=0$ when $\varepsilon=0$. RMSprop
 $m=\sum_kw_kg_k$ and $v=\sum_ku_kg_k^2$, where $g_k$ is the gradient $k$ steps ago (\emph{lag} $k$),
 $w_k=(1-\bo)\bo^k$ and $u_k=(1-\bt)\bt^k$; we write $c=\sum_kw_ku_k=(1-\bo)(1-\bt)/(1-\bo\bt)$.
 
-Most of the report works in the \emph{frozen gradient model}: the true gradient is held at a value $G$ and
+Most of the findings work in the \emph{frozen gradient model}: the true gradient is held at a value $G$ and
 $g_k=G+\xi_k$. The noise $\xi_k$ is centred, i.i.d.\ from step to step, and its law does not depend on the iterate
 (\emph{additive} noise); $\sigma^2$ and $\kappa_3$ are its variance and third cumulant (the mean cube, a measure of
 skewness). With a batch of size $b$ it is the mean of $b$ independent samples, and the large-batch laws use the
@@ -63,8 +66,10 @@ shrinks by the \emph{cooldown factor} $q\in(0,1)$ over each pass; $\mathrm{lr}_0
 \subsection{The statements to transfer}\label{sec:method-statements}
 
 Table~\ref{tab:method} lists the statements of the three papers whose fate under Adam the study examined. It
-gives no verdict: whether a statement transfers is said in the findings and in the Discussion. Rare classes
-(note~T5, \S\ref{sec:f3}), an extreme case of row~I.2, and the tests of candidates (\S\ref{sec:f6}) have no row.
+gives no verdict: whether a statement transfers is said in Section~\methodref{sec:carry}{on what carries over} and in the
+findings (Appendix~\methodref{app:findings}{on the findings}). Rare classes
+(note~T5, \S\ref{sec:f3}), an extreme case of row~I.2, and the tests of candidate algorithms
+(\S\methodref{sec:results}{on the results}) have no row.
 
 \begin{table}[t]
 \caption{The statements whose fate under Adam the study examined, with the names, numbers and (in italics)
@@ -133,13 +138,11 @@ N3; \S\ref{sec:f5} \\
 \end{tabularx}
 \end{table}
 
-\subsection{Conduct of the study}\label{sec:method-conduct}
+\subsection{Conduct of the first round}\label{sec:method-conduct}
 
 All the work of the study, proofs included, was done by AI agents (Claude models, Anthropic) directed by an
 orchestrating agent, at the request of a student of the project. No human referee has read the proofs. The study
-started on 21 December 2026, and nine of its ten notes of results were reviewed on 22 December. From 22 December,
-compute jobs ran on the school's cluster of workstations at night only, because the cluster limits jobs during
-teaching hours. The log of the study is \nolinkurl{paper/adam/process/STATUS.md}.
+started on 21 December 2026, and nine of its ten notes of results were reviewed on 22 December. The log of the study is \nolinkurl{paper/adam/process/STATUS.md}.
 
 \emph{(1) Literature.} The first wave wrote four literature notes, recording how each source was read (on a rendered page, as
 extracted text, from its abstract only or as quoted elsewhere); nobody reviewed them.
@@ -167,12 +170,14 @@ out. The entries mark $17$ statements or results as refuted, withdrawn or restri
 
 \emph{(4) Design panel.} Ten agents turned the results into candidate algorithms: four designers, each with a
 prototype; one critic per design, who reran it; two judges. Both judges concluded that no design deserves to be
-called a new algorithm with an important impact on the state of the art. Two finalists were retained.
+called a new algorithm with an important impact on the state of the art. Two finalists were retained. The algorithm of
+Section~\methodref{sec:algo}{on the algorithm} comes from a second round
+(Section~\methodref{sec:bench-conduct}{on the conduct of the second round}).
 
 \emph{(5) Benchmark.} Its protocol (\nolinkurl{paper/adam/process/BENCH_PROTOCOL.md}) was committed before the
 design panel returned. Its first dated amendment reports apart the seven registered datasets, out of sixteen,
-that designers and critics had run before they knew of it. The benchmark is presented with Finding~6
-(\S\ref{sec:f6}).
+that designers and critics had run before they knew of it. Section~\methodref{sec:method}{on the methodology} describes the
+benchmark and its later amendments.
 
 \emph{(6) Report.} Each section has an author and an independent verifier, who checks it against the reviewed
 notes (Findings~1, 2, 3 and~5: $115$ findings, about $100$ corrections; Finding~4: $24$ and $18$).
