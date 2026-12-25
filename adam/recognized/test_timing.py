@@ -86,7 +86,7 @@ def tests():
     # 5. one problem from end to end, with a plugged entry, a targeted configuration, an absolute target; then export
     T.METHOD_DIRS = [PROTO, FAIR] + T.METHOD_DIRS
     T.LIB_TOTAL = T.LIB_NEXT = T.LIB_LONG = 1.0
-    T.SEEDS = T.SEEDS[:3]
+    T.SEEDS, T.QUICK, T.LONG = T.SEEDS[:3], 20.0, 60.0
     item = plan(["mushrooms"])[0]
     item["entries"] = item["entries"][:2] + [
         {"stack": "compiled", "label": "gd", "entry": "adam/recognized/test_timing.py:entry_example", "cfg": {"lr": 0.01}},
@@ -115,6 +115,20 @@ def tests():
     two = T.serve_all([{"name": "a", "targets": [1e-2]}, {"name": "a", "targets": ["0.001", "1e-06"]}, {"name": "b"}],
                       {"0.01": 1e-2, "0.001": 1e-3, "1e-06": 1e-6, "abs:0.0001": 2e-3})
     assert two[1]["targets"] == ["0.001", "1e-06", "abs:0.0001"] and "targets" not in two[2]
+    # the plan made from result files (invented lines on an opened suite)
+    with tempfile.TemporaryDirectory() as d:
+        T.OUT = Path(d) / "timing"
+        (Path(d) / "libsvm").mkdir()
+        cfg = {"lr": 0.1, "sched": "exp", "a": 0.9, "b": 32}
+        lines = [{"problem": "lib_mushrooms", "lam_name": "main", "method": "saga", "track": "tuned", "cfg": {"lr": 1.0}}] + [
+            {"problem": "lib_mushrooms", "lam_name": "main", "method": "adam_star", "track": "tuned", "cfg": dict(cfg, lr=0.1 if t > 1e-4 else 0.2),
+             "choice": {"target": t, "unit": u}} for t in (1e-2, 1e-3, 1e-6) for u in ("passes", "seconds")]
+        (Path(d) / "libsvm" / "x.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
+        sys.argv = ["timing.py", "plan", "--suite", "libsvm", "--status", "opened", "--methods", "saga", "--plan", str(Path(d) / "p.json")]
+        T.main()
+        e = {i["problem"]: i["entries"] for i in json.loads((Path(d) / "p.json").read_text())}["lib_mushrooms"]
+        assert [(x["stack"], x["label"]) for x in e] == [("numpy", "ct_adam10"), ("numpy", "saga")] + [
+            (s, m) for s in ("numpy", "compiled") for m in ("adam_star@0.01,0.001", "adam_star@1e-06")], e
     # 6. the parts share the problems without loss
     P = [{"problem": f"p{i}", "weight": w} for i, w in enumerate((9, 1, 5, 5, 2, 7, 3))]
     parts = [T.part_of(P, f"{k}/3") for k in (1, 2, 3)]

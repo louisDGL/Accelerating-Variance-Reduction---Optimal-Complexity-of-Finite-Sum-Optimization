@@ -140,7 +140,8 @@ def test_counters():
     steps = [(lambda: p.full_backproject(p.full_residuals(W)), 0, 2 * n * d * K), (lambda: p.full_backproject(R), 1, n * d * K),
              (lambda: p.backproject(p.residuals(W, idx), idx), 0, 2 * b * d * K), (p.feature_stats, 1, n * d),
              (lambda: p.weighted_gram(idx), 0, b * d * d), (lambda: p.gram_matvec(np.ones(d)), 1 - 1 / K, 2 * n * d),
-             (lambda: p.project(np.ones((d, 2 * K))), 0, 2 * n * d * K),
+             (lambda: p.project(np.ones((d, 2 * K))), 0, 2 * n * d * K), (lambda: p.project(np.ones(d), idx), 0, b * d),
+             (lambda: p.project(np.ones(d), idx + 1), (1 - 0.5 / K) * b / n, b * d),
              (lambda: p.full_backproject(p.hess_vec_residuals(W, W)), 0, 3 * n * d * K)]
     for i, (f, other, mults) in enumerate(steps):
         p.other = p.mults = 0.0                                      # the pairing of the gradients goes on from step to step
@@ -150,9 +151,9 @@ def test_counters():
     try:
         r = suite.execute(p, suite.load_method("saga"), None, 10)
         q = r["points"][-1]
-        # default rule of saga: feature_stats (one read) and ten products with a sample of 2,048 rows; then the mean recomputed every ten passes
+        # default rule of saga: feature_stats (one read) and ten products with one sample of 2,048 rows, read once; then the mean recomputed every ten passes
         means = q[4] // (round(n / b) * core.REMEAN_PASSES)
-        assert abs(q[5] - (1 + 10 * 2048 / n * (1 - 1 / K) + means)) < 0.01, (q, means)
+        assert abs(q[5] - (1 + 2048 / n * (1 - 1 / K) + means)) < 0.01, (q, means)
         assert abs((q[6] - p.fref) / (p.f0 - p.fref) - q[2]) < 1e-3 * q[2], q
         for m in ("lbfgs", "newton_cg", "bp_tron", "newton_exact"):   # full gradients only: nothing besides
             mod = suite.load_method(m)
@@ -162,7 +163,7 @@ def test_counters():
         assert suite.execute(p, suite.load_method("saga"), None, 10)["points"][-1][0] > 199
     finally:
         core.checkpoint_grid, core.Recorder, suite.harness.execute = suite.GRIDS["bench"], suite.Recorder.__mro__[1], suite._execute
-    return f"eight primitives; SAGA reads the data {q[0]:.0f} times for its gradients and {q[5]:.2f} times besides; budget by suite"
+    return f"ten uses of the primitives; SAGA reads the data {q[0]:.0f} times for its gradients and {q[5]:.2f} times besides; budget by suite"
 
 
 def test_merge():

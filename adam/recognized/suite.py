@@ -26,7 +26,7 @@ What comes from where:
   * other reads (design, Section 5: "every other full read, one each"), counted by CountingProblem: the column statistics and row norms
     (`feature_stats`) are one read; a back-projection of all the rows is one read (a recomputed mean) unless a gradient or a
     Hessian-vector product of all the rows was charged since the previous one, outside the primitives for batches; `gram_matvec` and `project`, which the harness charges less than one gradient per row, are completed to
-    one read of the rows they use;
+    one read of the rows they use, unless the previous primitive used the same rows;
   * F at every recorded point, in full precision, so that gaps can be recomputed if a lower value is ever found (design, Section 5);
   * multiplications of the data primitives (products with rows, back-projections, matrices of products of columns): a LOWER BOUND of the
     arithmetic of Section 5, since the work of a method on its own arrays, or on prob._X read directly, is not seen from here;
@@ -104,6 +104,11 @@ class CountingProblem(core.Problem):
             return (self._X if idx is None else self._block(idx)).nnz
         return (self.n if idx is None else len(idx)) * self.d
 
+    def _new(self, idx):
+        """Rows to read, as a part of n: 0 for the rows that the last primitive used (they are in memory)."""
+        c = self._cache_idx
+        return 1.0 if idx is None else 0.0 if c is not None and np.array_equal(c, idx) else len(idx) / self.n
+
     def residuals(self, W, idx):
         out = super().residuals(W, idx)
         self.mults += self._entries(idx) * self.K
@@ -137,14 +142,14 @@ class CountingProblem(core.Problem):
         return super().weighted_gram(idx, w)
 
     def gram_matvec(self, v, idx=None):
-        self.other += (1 - 1 / self.K) * (1.0 if idx is None else len(idx) / self.n)
+        self.other += (1 - 1 / self.K) * self._new(idx)
         self.mults += 2 * self._entries(idx)
         self._in_batches += (self.n if idx is None else len(idx)) / self.K
         return super().gram_matvec(v, idx)
 
     def project(self, V, idx=None):
         r = 1 if np.ndim(V) == 1 else np.shape(V)[1]
-        self.other += max(0.0, 1 - r / (2 * self.K)) * (1.0 if idx is None else len(idx) / self.n)
+        self.other += max(0.0, 1 - r / (2 * self.K)) * self._new(idx)
         self.mults += self._entries(idx) * r
         self._in_batches += (self.n if idx is None else len(idx)) * r / (2 * self.K)
         return super().project(V, idx)

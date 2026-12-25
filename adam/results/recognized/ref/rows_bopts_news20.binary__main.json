@@ -1,0 +1,15 @@
+{
+ "dataset": "bopts_news20.binary",
+ "lam_name": "main",
+ "lam": 0.00010002000400080016,
+ "n": 19996,
+ "d": 1355191,
+ "K": 2,
+ "f0": 0.6931471805599452,
+ "fref": 0.0026727252128506754,
+ "cert": 8.015811605248296e-17,
+ "grad_norm": 1.2662870992208638e-10,
+ "newton_steps": 5,
+ "seconds": 623.7849316596985,
+ "how": "optsuites.row_newton: exact Newton steps in the space of the rows"
+}

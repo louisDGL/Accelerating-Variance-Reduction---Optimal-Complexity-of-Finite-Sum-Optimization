@@ -86,7 +86,8 @@ MORE_TARGETS = {"bopt": ("opt:0.0001", "opt:1e-06", "opt:1e-10"), "bopts": ("opt
 SEEDS = tuple(range(10, 20))                # the reporting seeds of the harness
 REPS, REPS_SECONDS, REPS_MAX = 3, 0.2, 25   # repetitions of a run: at least 3 and until 0.2 s (design, Section 5), at most 25
 QUICK, LONG, FEW = 1.0, 20.0, 3             # wall seconds of the first run of an entry: above QUICK its first runs are the timed ones (one per seed);
-                                            # above LONG also, and on the first FEW seeds only
+                                            # above LONG also, and on the first FEW seeds only; above HUGE on the first seed only
+HUGE = 100.0
 ROUNDS = 3                                  # timed fits of the library: one series after each of the first ROUNDS seeds
 SEED = 10                                   # scikit-learn's random_state
 BUDGET = 100                                # passes (design, Section 5)
@@ -451,7 +452,7 @@ def time_problem(item, box):
             e, k = entries[j], keys[j]
             mine = {t: x for t, x in ts.items() if t in (e.get("targets") or ts)}
             wall = got[k][0]["wall"] if got[k] else 0.0
-            if mine and not (i >= FEW and wall > LONG):
+            if mine and i < (1 if wall > HUGE else FEW if wall > LONG else len(SEEDS)):
                 got[k].append(dict(timed_run(prob, e, mine, seed, lambda w: max(w, wall) > QUICK), seed=seed))
         for s in lib_rows if i < ROUNDS else ():
             done = {}                                                      # two targets may be reached by the same limit
@@ -704,7 +705,7 @@ def main():
     p = sub.add_parser("submit")
     p.add_argument("--plan", required=True); p.add_argument("--name", required=True); p.add_argument("--parts", type=int, required=True)
     p.add_argument("--only", required=True); p.add_argument("--minutes", type=int, default=110); p.add_argument("--mem-gb", type=int, default=12)
-    p.add_argument("--out-dir", default=str((OUT / "jobs").relative_to(ROOT))); p.add_argument("--methods-dir", action="append", default=[])
+    p.add_argument("--out-dir", default="adam/results/recognized/timing/jobs"); p.add_argument("--methods-dir", action="append", default=[])
     for x in ("table", "compare", "export"):
         p = sub.add_parser(x); p.add_argument("files", nargs="+")
     p.add_argument("--to", default=str(OUT / "timing.jsonl"))

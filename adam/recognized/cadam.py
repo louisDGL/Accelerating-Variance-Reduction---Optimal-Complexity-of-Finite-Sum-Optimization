@@ -11,7 +11,7 @@ paper/adam/notes/v3_recognized_benchmarks.md, Sections 4 and 5. Written on the s
 CONFIG: the dictionary of adam_star.config: lr, sched, a, b, avg, lazy, warm, beta1, beta2, eps (missing ones: DEFAULT below). With t the updates
 already made, U = ceil(n/b) the updates of a pass and p = t/U, the step of the next update is
     const lr | sqrt lr/sqrt(t+1) | exp lr a^p | cos lr (1 + cos(pi p/a))/2 | lin lr (1 - p/a)       a = horizon in passes; the run ends there
-times min(1, (t+1)/(warm U)) if warm > 0. avg = "none" or "ema1": exponential average A += (W - A)/U after every update, divided by
+times min(1, (t+1)/(warm U)) if warm > 0. Optional keys: dtype ("float64", the default, or "float32"), form, blas, wait (see `plan` and `fastest`). avg = "none" or "ema1": exponential average A += (W - A)/U after every update, divided by
 1 - (1 - 1/U)^t (time constant one pass, bias corrected as in Algorithm 1).
 
 CONVENTIONS: W starts at 0; one fresh permutation per pass, cut in blocks of b rows; the last block of a pass is shorter when b does not divide n and its
@@ -20,7 +20,7 @@ update (start at 0, opposite residuals), so the iterates are the same.
 
 WHAT MAKES IT FAST (all versions give the same iterates up to rounding, except dtype "float32" and lazy)
   * rows are read where they are, eight at a time, scores and gradient while the rows are in the first cache, the next rows are asked for in advance;
-    large K d: rows copied by blocks and dgemm of scipy's OpenBLAS;  * square root and division by Newton steps from single precision;
+    many classes: rows copied by blocks and dgemm of scipy's OpenBLAS;  * square root and division by Newton steps from single precision;
   * matrices with many zeros are used in CSR form;  * large sparse problems ("wait"): a column that no row of the batch touches follows a recursion
     of its own (only the ridge moves it), so it is left alone and brought up to date, all missed updates in a row, when a batch needs it: same
     iterates, less traffic with the memory;  * permutations by a small generator in C (perm="numpy": the stream of core.batches).
@@ -121,7 +121,7 @@ def prepare(prob, form, dtype):
             D.update(X=X, ldx=d)
             if dtype == "float32":
                 ld = (d + 7) // 8 * 8
-                raw = np.zeros(n * ld + 16, dtype=np.float32)
+                raw = np.empty(n * ld + 16, dtype=np.float32)
                 D["X"] = raw[(-raw.ctypes.data % 64) // 4:][:n * ld]
                 so.to_float(_ptr(X), n, d, _ptr(D["X"]), ld)
                 D["ldx"] = ld
@@ -146,23 +146,33 @@ def density(prob):
     return prob._cadam_density
 
 
+def touched(prob, b):
+    """Mean share of the columns that a batch of b rows touches (sparse data)."""
+    if "_cadam_cols" not in prob.__dict__:
+        prob._cadam_cols = np.bincount(prob._X.indices, minlength=prob.d) / prob.n
+    return float((1.0 - (1.0 - np.minimum(prob._cadam_cols, 1.0)) ** b).mean())
+
+
 def plan(prob, b, dtype="float64"):
-    """Which loops: {"form", "blas", "wait"} (rule fixed on measured seconds, see test_cadam.py, command `plans`)."""
-    K, d = (1 if prob.K == 2 else prob.K), prob.d
-    if isinstance(prob._X, np.ndarray) and density(prob) > 0.1:
-        return {"form": "dense", "blas": int(K * d > 16000 and b >= 32), "wait": 0}
-    return {"form": "csr", "blas": 0, "wait": int(K * d * 24 > 2 ** 21)}
+    """Which loops: {"form", "blas", "wait"}. Rule fixed on measured seconds (test_cadam.py plans); `fastest` measures instead."""
+    K, d, sp = (1 if prob.K == 2 else prob.K), prob.d, not isinstance(prob._X, np.ndarray)
+    lanes = 4 if dtype == "float64" else 8                 # numbers per vector; cost of a nonzero number in CSR, of a number in a row, in vectors
+    csr = density(prob) * (1.25 if K == 1 else (K + 7) // 8 * 8 / lanes + 1.0)
+    if not sp and csr > 0.9 * K / lanes:
+        return {"form": "dense", "blas": int(K >= 64 and b >= 64 and lanes == 4), "wait": 0}
+    return {"form": "csr", "blas": 0, "wait": int(sp and K * d * 96 // lanes > 2 ** 21 and touched(prob, b) < 0.3)}
 
 
 # ------------------------------------------------------------------ one run
-def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False, dtype="float64", perm="c", grid=None, upp=None, unit=48,
+def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False, dtype=None, perm="c", grid=None, upp=None, unit=48,
              repeats=1, screen=False, **force):
     """As `run`; returns {"points", "W", "A", "status", "plan", "setup"}. force: form, blas, wait of `plan`. upp: updates per pass seen by the
     schedule (default ceil(n/b)). repeats: number of clock-only runs when timed (the median of each point is kept).
     screen (tuning, float32): F is computed from scores in single precision while the gap is above 1e-4 (error of F about 1e-8 to 1e-7)."""
     cfg = dict(DEFAULT, **(config or {}))
     so, n, b = lib(), prob.n, int(min(cfg["b"], prob.n))
-    pl = dict(plan(prob, b, dtype), **force)
+    dtype = dtype or cfg.get("dtype", "float64")
+    pl = dict(plan(prob, b, dtype), **{k: cfg[k] for k in ("form", "blas", "wait") if k in cfg}, **force)
     if cfg["lazy"]:
         pl.update(form="csr", wait=0, blas=0)
     D = prepare(prob, pl["form"], dtype)
@@ -215,6 +225,21 @@ def run(problem, config=None, seed=0, budget=100, targets=TARGETS, timed=False, 
     """Points [passes, seconds, gap of the last iterate, gap of the average (nan if not asked), updates] at the checkpoints of the design. The run
     stops when the gap is at or below the smallest target (timed: of the iterate that the configuration uses; otherwise: of both)."""
     return run_full(problem, config, seed, budget, targets, timed, **kw)["points"]
+
+
+def fastest(problem, cfg, seed, targets, budget=100, repeats=3, dtypes=("float64", "float32")):
+    """`cfg` with the version of the loops (keys dtype, form, blas, wait) that takes it in the smallest measured time to the smallest target, conversion of
+    the data included. To be called alone on a machine, before the timed runs. Returns (config, {version: seconds})."""
+    col, res = (2 if dict(DEFAULT, **cfg)["avg"] == "none" else 3), {}
+    forms = [("csr", 0, 0), ("csr", 0, 1)] if not isinstance(problem._X, np.ndarray) else [("dense", 0, 0), ("dense", 1, 0)] + \
+        ([("csr", 0, 0)] if density(problem) < 0.6 else [])
+    for t in dtypes:
+        for f in forms:
+            v = dict(zip(("form", "blas", "wait"), f), dtype=t)
+            pts = run_full(problem, dict(cfg, **v), seed, budget, targets, True, repeats=repeats)["points"]
+            res[(t,) + f] = (next((p[1] for p in pts if p[col] <= min(targets)), np.inf), v)
+    best = min(res.values(), key=lambda x: x[0])
+    return dict(cfg, **best[1]), {k: v[0] for k, v in res.items()}
 
 
 def timing_entry(problem, cfg, seed, targets):
@@ -286,7 +311,7 @@ def _work(job):
             for u, unit in enumerate((1.0, sp)):
                 if unit > 0:
                     k = np.partition(sc[:, :, u].reshape(-1, T), G["keep"] - 1, axis=0)[G["keep"] - 1]
-                    lim = np.maximum(lim, 2 * k / unit - (prev[0] if prev else 0.0))
+                    lim = np.maximum(lim, 2 * k / unit - (np.where(np.isfinite(prev[0]), prev[0], 0.0) if prev else 0.0))
             want &= lim > 0
             budget = min(budget, float(np.max(np.where(want, lim, 0.0))) * (1 + 1e-9)) if len(prev) < 2 else budget
         if not want.any() or budget < 0.05:

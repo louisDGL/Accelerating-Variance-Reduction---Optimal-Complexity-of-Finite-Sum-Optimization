@@ -2,6 +2,7 @@
 """Checks and timings of the compiled Adam (cadam.c, cadam.py), on synthetic data and on opened datasets only.
 
   python3 adam/recognized/test_cadam.py check                      against a plain numpy Adam: same iterates, every schedule, dense, sparse, lazy
+  python3 adam/recognized/test_cadam.py permutations               the generator of permutations in C against the uniform law and against numpy's
   python3 adam/recognized/test_cadam.py study NAMES                against the numpy engine of the study: median passes to 1e-3
   python3 adam/recognized/test_cadam.py single NAMES               float32 against float64: passes to 1e-3, 1e-6, 1e-9
   python3 adam/recognized/test_cadam.py plans NAMES [BATCHES]      seconds per pass of every version of the loops
@@ -108,6 +109,26 @@ def check():
         print(f"{q[0]:7s}{q[1]:32s}{q[2]:9s} iterate {e[0]:.1e}  average {e[1]:.1e}  objective {e[2]:.1e}")
     print("check:", "FAILED, %d cases" % bad if bad else "passed")
     return bad
+
+
+def permutations():
+    """The generator in C: place of every row over many seeds and passes against the uniform law (chi-square, and pairs of neighbours), and the passes
+    to 1e-3 on phishing with 200 seeds of each generator (Kolmogorov-Smirnov)."""
+    from scipy import stats
+    so, n = cadam.lib(), 24
+    for m in (1, 2, 5):
+        P = np.zeros((40000, n), dtype=np.int32)
+        for s in range(len(P)):
+            so.permutation(ctypes.c_int64(s), ctypes.c_void_p(P[s].ctypes.data), ctypes.c_int64(n), ctypes.c_int64(m))
+        assert (np.sort(P, 1) == np.arange(n)).all()
+        c = np.array([np.bincount(P[:, j], minlength=n) for j in range(n)])
+        q = np.bincount(P[:, 3] * n + P[:, 4], minlength=n * n).reshape(n, n)[~np.eye(n, dtype=bool)]
+        e = len(P) / n
+        print(f"permutation {m}: places p = {stats.chi2.sf(((c - e) ** 2 / e).sum(), (n - 1) ** 2):.3f}, neighbours p = {stats.chisquare(q).pvalue:.3f}")
+    p = core.load_problem("phishing")
+    a, b = ([passes_to(cadam.run(p, dict(lr=0.02, sched="exp", a=0.85), s, 40, (1e-3,), perm=k), 1e-3) for s in range(200)] for k in ("numpy", "c"))
+    print(f"phishing, passes to 1e-3, 200 seeds: numpy quartiles {np.percentile(a, [25, 50, 75])}, C {np.percentile(b, [25, 50, 75])}, "
+          f"KS p = {stats.ks_2samp(a, b).pvalue:.3f}")
 
 
 def passes_to(pts, t, col=2):
@@ -242,11 +263,25 @@ def numpy_seconds(p, b, seconds=0.3):
     return best
 
 
+def pin():
+    """One fixed core for the timings: the fastest kind of the allowed ones (hybrid processors have two kinds, 2.5 times apart in peak speed)."""
+    def khz(c):
+        try:
+            return int(open(f"/sys/devices/system/cpu/cpu{c}/cpufreq/cpuinfo_max_freq").read())
+        except OSError:
+            return 0
+    cpus = sorted(os.sched_getaffinity(0), key=lambda c: (-khz(c), c))
+    for c in cpus[:1]:
+        os.sched_setaffinity(0, {c})
+        return f"core at {khz(c) / 1e6:.1f} GHz at most, slowest allowed core {khz(cpus[-1]) / 1e6:.1f} GHz, load {os.getloadavg()[0]:.1f}"
+
+
 def speed(names, bs):
     """Table of seconds per pass, and the fit  ms = 1e-6 (n (a0 + a1 Ke) + a2 Ke n d + U (a3 + a4 Ke d))  over the dense problems, U = ceil(n/b)."""
+    where = pin()
     pk, rows = peak(), []
     cpu = open("/proc/cpuinfo").read().split("model name")[1].split("\n")[0].strip("\t: ")
-    print(f"{cpu}; peak {pk:.1f} multiply-adds of doubles per ns; ms per pass; share: (2 Ke nonzeros) / (time x peak), peak doubled for float32")
+    print(f"{cpu}, {where}; peak {pk:.1f} multiply-adds of doubles per ns; ms per pass; share: (2 Ke nonzeros) / (time x peak), peak doubled for float32")
     for nm in names:
         p = problem(nm)
         Ke, nnz = (1 if p.K == 2 else p.K), (p._X.nnz if p.sparse else p.n * p.d)
@@ -306,4 +341,6 @@ if __name__ == "__main__":
     bs = [int(x) for x in rest[1].split(",")] if len(rest) > 1 else [8, 32, 128, 512, 2048]
     if cmd == "check":
         sys.exit(1 if check() else 0)
+    if cmd == "permutations":
+        sys.exit(permutations())
     {"study": study, "single": single}[cmd](names) if cmd in ("study", "single") else {"plans": plans, "speed": speed, "tune": tune}[cmd](names, bs)

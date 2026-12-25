@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_sensorless",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 1.7091387649763285e-05,
+ "n": 58509,
+ "d": 49,
+ "K": 11,
+ "data_sha": "82583e22706d271b",
+ "f0": 2.397895272798372,
+ "method": "core.reference",
+ "fref": 0.6908935321281516,
+ "cert": 6.831965485255478e-27,
+ "grad_norm": 4.832551510709524e-16,
+ "seconds": 86.8836298189999,
+ "lbfgs_iterations": 1490,
+ "newton_steps": 4,
+ "cg_products": 954,
+ "cert_relative": 4.0023189915278255e-27,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-313998",
+ "command": "python3 adam/recognized/problems.py ref dad_sensorless --lam main",
+ "iterate": "dad_sensorless__main.npz (not versioned)"
+}

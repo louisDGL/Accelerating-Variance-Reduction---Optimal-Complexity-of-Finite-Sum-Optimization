@@ -33,9 +33,12 @@ p. 12; Appendix G.1, p. 30). Names dad_<name>; 11 of the 12, without aloi (1,000
                  - the complete training file, not its part `.tr`: letter reaches 78.2 on letter.scale.tr;
                  - the `.scale` file when there are two: on sensorless the published curve jumps by several points at epoch 60, as
                    ours on Sensorless.scale and not on the raw file. Hence vehicle.scale and vowel.scale;
+                   NOT REPRODUCED: with the grid 2^-14 to 2^2 our tuned Adam reaches 90.4 there, not 89.5. The step 2^-4 gives 89.7
+                   (89.5 on the `.tr` part): their grid may have ended near it (a guess). The three other
+                   problems agree within 0.1 point (linear decay: within 0.35);
                  - smallNORB: the version of 2,048 columns (cost; the same file as suite E). The papers do not say which;
                  - beta1 = 0.9, start at 0, a new permutation per epoch, last iterate: a random start or beta1 = 0 changes the best
-                   accuracy by less than 0.15 point, except beta1 = 0 on sensorless (0.45 lower)
+                   accuracy by less than 0.15 point, except beta1 = 0 on sensorless (0.45 lower); one seed
   ridge          "none": 0, the original (accuracy only: no reference value exists, the minimum may not be attained);
                  "main": 1/n, our variant, the column of ones being penalized like the others
 
@@ -44,6 +47,7 @@ them; the others are kept once in adam/data/recognized/raw_<file>.npz; the colum
 
   python3 adam/recognized/optsuites.py table               # both suites, from public sizes only
   python3 adam/recognized/optsuites.py checksum NAMES      # download again (in memory), compare with the disk, print SHA-256
+  python3 adam/recognized/optsuites.py rows NAME LAM       # reference value of a two-class problem with d far above n (n = 20,000: 7 GB)
 """
 import bz2
 import hashlib
@@ -110,6 +114,8 @@ DAD = ("dna", "glass", "iris", "letter", "pendigits", "sensorless", "smallnorb",
 BIAS = True                                                         # suite G: a last column of ones
 # final training accuracy (per cent) of tuned Adam, D-Adaptation, Figure 2; the opened problems only
 PUBLISHED = {"dad_letter": 77.8, "dad_pendigits": 96.2, "dad_usps": 98.6, "dad_sensorless": 89.5}
+# the same for the linear decay ("LD Schedule") of Schedule-Free, Figure 8
+PUBLISHED_LINEAR = {"dad_letter": 77.8, "dad_pendigits": 96.0, "dad_usps": 98.9, "dad_sensorless": 89.2}
 
 
 def _tasks():
@@ -281,6 +287,73 @@ def train_adam(problem, lr, seed, epochs=100, b=16, beta1=0.9, beta2=0.999, eps=
     return (W, acc) if curve else W
 
 
+# ------------------------------------------------------------------ reference values when d is far above n (scaled news20.binary)
+def rows_file(name, lam):
+    return ROOT / "adam" / "results" / "recognized" / "ref" / ("rows_%s__%s.json" % (name, lam))
+
+
+def stored_ref(name, lam):
+    """Hook of problems.make_ref: the value made by `row_newton`, if there is one."""
+    return rows_file(name, lam)
+
+
+def row_newton(problem, W, steps=12, log=print):
+    """Exact Newton steps for a two-class problem with n far below d, from W. In the binary form (vector w, nu = lam/2, scores
+    z = X w, y = 0 or 1, p = sigmoid(z), D = p (1 - p)) the Newton point is w+ = X^T a with
+        (n nu I + s G s) b = s z - (p - y) / s,   a = s b,   s = sqrt(D),   G = X X^T   (n x n, factorized by Cholesky).
+    No system in the d columns is solved. The step is halved until F decreases, or, at the rounding level of F, the gradient. Returns
+    {"W", "fref", "cert", "grad_norm", "steps"} at the point of smallest certificate |grad F|^2 / (2 lam)."""
+    import scipy.linalg as sl
+    X, y, n = problem._X, problem._y, problem.n
+    G = X @ X.T
+    G = np.asarray(G.todense() if hasattr(G, "todense") else G)
+    w, best = np.asarray(W[1] - W[0], dtype=np.float64), None
+    F, g = problem.value_and_grad(binary_to_softmax(w))
+    for k in range(steps + 1):
+        gn = float(np.linalg.norm(g))
+        cert = gn ** 2 / (2 * problem.lam)
+        log("  row Newton %d: F = %.16g, |grad| = %.3e, certificate %.3e" % (k, F, gn, cert))
+        done = best is not None and cert > 0.25 * best["cert"]
+        if best is None or cert < best["cert"]:
+            best = {"W": binary_to_softmax(w), "fref": F, "cert": cert, "grad_norm": gn, "steps": k}
+        if k == steps or (done and cert < 1e-12 * (problem.f0 - F)):
+            break
+        z = X @ w
+        p, q = 1 / (1 + np.exp(-z)), 1 / (1 + np.exp(z))                 # q = 1 - p without cancellation
+        s = np.sqrt(np.maximum(p * q, 1e-300))
+        A = G * s[:, None]
+        A *= s
+        A[np.diag_indices(n)] += n * problem.lam / 2
+        rhs = s * z - np.where(y == 1, -q, p) / s
+        a = s * sl.cho_solve(sl.cho_factor(A, lower=True, overwrite_a=True, check_finite=False), rhs)
+        step, t = np.asarray(X.T @ a).ravel() - w, 1.0
+        while True:
+            Fn, gnew = problem.value_and_grad(binary_to_softmax(w + t * step))
+            if Fn < F or (Fn - F < 1e-13 and np.linalg.norm(gnew) < gn) or t < 1e-6:
+                break
+            t /= 2
+        if t < 1e-6:
+            break
+        w, F, g = w + t * step, Fn, gnew
+    return best
+
+
+def rows_reference(name, lam):
+    """Writes the file of `stored_ref`, from the iterate that problems.py left (else from 0). Then: problems.py ref NAME --lam LAM --force."""
+    import json
+    import time
+    import problems
+    prob, t0 = problems.load(name, lam, need_ref=False), time.time()
+    old = problems.ref_file(name, lam).with_suffix(".npz")
+    W = np.load(old)["W"] if old.exists() else np.zeros((prob.K, prob.d))
+    r = row_newton(prob, W, log=lambda s: print(name, lam, s, flush=True))
+    out = {"dataset": name, "lam_name": lam, "lam": prob.lam, "n": prob.n, "d": prob.d, "K": prob.K, "f0": prob.f0, "fref": r["fref"],
+           "cert": r["cert"], "grad_norm": r["grad_norm"], "newton_steps": r["steps"], "seconds": time.time() - t0,
+           "how": "optsuites.row_newton: exact Newton steps in the space of the rows"}
+    rows_file(name, lam).write_text(json.dumps(out, indent=1) + "\n")
+    return out
+
+
 # ------------------------------------------------------------------ command line
 def table():
     out = ["| name | rows | columns | classes | D = (K-1) d | file | status |", "|---|---|---|---|---|---|---|"]
@@ -308,5 +381,7 @@ if __name__ == "__main__":
     if sys.argv[1:2] == ["checksum"]:
         for _n in sys.argv[2:]:
             print(*checksum(_n), flush=True)
+    elif sys.argv[1:2] == ["rows"]:
+        rows_reference(sys.argv[2], sys.argv[3])
     else:
         print(table())

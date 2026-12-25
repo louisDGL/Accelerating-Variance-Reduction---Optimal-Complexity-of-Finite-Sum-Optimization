@@ -90,6 +90,11 @@ def interface():
         A, B = o.train_adam(prob, 2 ** -9, 3, epochs=5), plain_adam(prob, 2 ** -9, 3, 5, 16)
         assert np.abs(A - B).max() < 1e-9 * np.abs(B).max(), "train_adam"
     assert o.accuracy(prob, A) == np.mean([np.argmax(A @ x) == c for x, c in zip(prob._X, prob._y)])
+    X = rng.normal(size=(60, 200))                 # made-up data: row_newton against the reference method of the harness
+    prob = core.Problem("made up", X, (X[:, 0] + rng.normal(size=60) > 0).astype(int), 1e-3)
+    r, h = o.row_newton(prob, np.zeros((2, 200)), log=lambda s: None), core.reference(prob, log=lambda s: None)
+    assert abs(r["fref"] - h["fref"]) < 1e-13 and r["cert"] < 1e-20, (r["fref"] - h["fref"], r["cert"])
+    print("row_newton: same value as core.reference on made-up data, %d steps" % r["steps"])
     print("lam = 0 accepted by core.Problem and problems.load(need_ref=False); train_adam equals a second writing; accuracy")
 
 
@@ -97,7 +102,7 @@ def sklearn_check(name):
     from sklearn.linear_model import LogisticRegression
     import warnings
     warnings.filterwarnings("ignore")
-    for key, lam in (("l01", 0.1), ("main", 1.0), ("l10", 10.0)):
+    for key, lam in (("l10", 10.0), ("main", 1.0), ("l01", 0.1)):          # the hardest last
         if not problems.ref_file(name, key).exists():
             problems.make_ref(name, key, log=lambda s: None)
         prob = problems.load(name, key)
@@ -133,7 +138,7 @@ def accuracy_check(names, seeds, linear):
             k = int(acc.mean(axis=1).argmax())
             print("%-15s tuned Adam %.2f (standard error %.2f, %d seeds, step 2^%d), published %s; by step: %s; %.1f s a run" % (
                 n, acc[k].mean(), acc[k].std(ddof=1) / np.sqrt(seeds) if seeds > 1 else np.nan, seeds, GRID[k],
-                o.PUBLISHED.get(n), " ".join("%.1f" % x for x in acc.mean(axis=1)), np.mean([r[2] for r in res])), flush=True)
+                (o.PUBLISHED_LINEAR if linear else o.PUBLISHED).get(n), " ".join("%.1f" % x for x in acc.mean(axis=1)), np.mean([r[2] for r in res])), flush=True)
 
 
 if __name__ == "__main__":

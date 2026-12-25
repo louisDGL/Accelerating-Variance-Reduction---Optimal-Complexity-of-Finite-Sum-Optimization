@@ -91,6 +91,36 @@ def test_bound(name):
     print(f"{name:10s} bound respected; final gaps {G[0][0]}, last bounds {tight[-3][0]}", flush=True)
 
 
+def test_stops(name, best=10, steps=(0.0173, 0.0409, 0.0965, 0.228, 0.538)):
+    """The runs stopped early in stage 1 change nothing: same `best` first candidates for every target that is reached, and both units, as without any stop."""
+    import multiprocessing as mp
+    prob = core.load_problem(name)
+    cfgs = [S.config(lr, k, a, b) for b in (512, prob.n) for k, a in S.SCHEDULES[::3] for lr in steps]
+    targets, tops, share = [1e-2, 1e-3, 1e-4], [], []
+    spp = {f"{b}:0": s for b, s in ((512, 1.0), (prob.n, 0.5))}
+    for size in (best, None):
+        S.GG.update(prob=prob, targets=targets, spp=spp, best=mp.Array("d", [S.INF] * (2 * len(targets) * S.BEST)))
+        done = []
+
+        class W:
+            done = {}
+
+            def add(self, r):
+                done.append(r)
+        T = S.Tuner(prob, cfgs, targets, spp, lambda jobs: map(S.sweep, jobs), W(), "test")
+        old = S.insert
+        if size is None:
+            S.insert = lambda B, x: None                                         # the list of the best scores stays empty: nobody is out
+        t0 = time.time()
+        T.run(range(len(cfgs)), S.TUNE, None, size or 1)
+        S.insert = old
+        share.append(time.time() - t0)
+        tops.append({(t, u): [x[:3] + x[4:] for x in T.rank(t, u, 2)[:best] if x[0] < S.INF] for t in range(3) for u in S.UNITS})
+    print(f"{name:10s} stops: same first {best} {tops[0] == tops[1]}, numbers that arrive {[len(v) for v in tops[1].values()]}, "
+          f"seconds {share[0]:.1f} against {share[1]:.1f} without", flush=True)
+    assert tops[0] == tops[1]
+
+
 def test_lock():
     for bad in ("lib_dna", "dna"):
         try:
@@ -109,3 +139,5 @@ if __name__ == "__main__":
         if core.load_problem(nm).sparse:
             test_group(nm, 1)
         test_bound(nm)
+        if core.load_problem(nm).n < 20000:
+            test_stops(nm)

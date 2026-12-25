@@ -61,6 +61,7 @@ static void *zeros(size_t bytes) {                          /* aligned, huge pag
 /* Random numbers: wyrand (Wang Yi, public domain); integers below m without bias: Lemire, arXiv:1805.10941, Algorithm 5 (32 bits).
    The array of the previous pass is shuffled again (Fisher-Yates): uniform and independent whatever its content. */
 static uint64_t rs;
+static uint64_t seed_state(int64_t seed) { return (uint64_t)seed * 0x9e3779b97f4a7c15ull + 0x1234567; }
 INL uint64_t wy(void) { rs += 0xa0761d6478bd642full; __uint128_t p = (__uint128_t)rs * (rs ^ 0xe7037ed1a0b428dbull); return (uint64_t)(p >> 64) ^ (uint64_t)p; }
 INL uint32_t below(uint32_t r, uint32_t m) {
     uint64_t p = (uint64_t)r * m;
@@ -74,6 +75,13 @@ static void shuffle(int32_t *p, int64_t n) {
         int32_t s = p[i]; p[i] = p[j]; p[j] = s;
         if (i > 1) { j = below(r >> 32, i); s = p[i - 1]; p[i - 1] = p[j]; p[j] = s; }
     }
+}
+
+/* the m-th permutation of a run (check) */
+void permutation(int64_t seed, int32_t *p, int64_t n, int64_t m) {
+    rs = seed_state(seed);
+    for (int64_t i = 0; i < n; i++) p[i] = i;
+    while (m--) shuffle(p, n);
 }
 
 /* Steps of the updates t0 .. t0 + cnt - 1 (t = updates already made), bias corrections included. Returns how many are before the horizon. */
@@ -105,7 +113,10 @@ static int64_t steps(const args_t *A, int64_t t0, int64_t cnt, double *lr, doubl
 
 /* Conversions, counted as preparation of the data. */
 void to_float(const double *x, int64_t n, int64_t d, float *out, int64_t ld) {
-    for (int64_t i = 0; i < n; i++) for (int64_t j = 0; j < d; j++) out[i * ld + j] = x[i * d + j];
+    for (int64_t i = 0; i < n; i++) {
+        for (int64_t j = 0; j < d; j++) out[i * ld + j] = x[i * d + j];
+        for (int64_t j = d; j < ld; j++) out[i * ld + j] = 0;
+    }
 }
 #define TO_CSR(name, R) int64_t name(const double *x, int64_t n, int64_t d, R *val, int32_t *ind, int64_t *ptr) { \
     int64_t c = 0; ptr[0] = 0; \
@@ -515,7 +526,7 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
     int32_t *lastt = lazy ? zeros(4 * nu) : NULL;
     if (wait) for (int64_t u = 0; u < nu; u++) at[u] = -1;    /* -1: never touched, all its state is zero */
     for (int64_t i = 0; i < n; i++) perm[i] = i;
-    rs = (uint64_t)A->seed * 0x9e3779b97f4a7c15ull + 0x1234567;
+    rs = seed_state(A->seed);
     const double beta = 1 - 1.0 / nupd;                       /* average of the iterates over one pass */
     N(con) c = {S1(1.0 / b), S1(A->lam), S1(A->b1), S1(1 - A->b1), S1(A->b2), S1(1 - A->b2), S1(0), S1(0), S1(1.0 / nupd)};
     const int lines = (d * sizeof(REAL) + 63) / 64 < 16 ? (d * sizeof(REAL) + 63) / 64 : 16;

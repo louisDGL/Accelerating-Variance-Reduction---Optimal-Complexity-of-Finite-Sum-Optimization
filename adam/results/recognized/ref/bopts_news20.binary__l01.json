@@ -7,28 +7,21 @@
  "n": 19996,
  "d": 1355191,
  "K": 2,
+ "data_sha": "43d87207573a5b50",
  "f0": 0.6931471805599452,
- "method": "core.reference, then full Newton",
- "fref": 0.002625193134794274,
- "cert": 5.983938343872528e-08,
- "grad_norm": 1.0940873247549044e-06,
- "seconds": 750.1400688430003,
- "lbfgs_iterations": -1,
- "newton_steps": 5,
- "cg_products": 3719,
- "core_reference": {
-  "fref": 0.002625456896278514,
-  "cert": 0.001495543078333675,
-  "seconds": 750.1400688430003
- },
- "full_newton_steps": 5,
- "full_newton_seconds": 750.41,
- "cert_relative": 8.665818689113294e-08,
+ "method": "copied from the harness: adam/results/recognized/ref/rows_bopts_news20.binary__l01.json",
+ "fref": 0.002625192885879134,
+ "cert": 2.5634815573369093e-13,
+ "grad_norm": 2.264506284472689e-09,
+ "seconds": 726.2731363773346,
+ "newton_steps": 7,
+ "cert_relative": 3.7123822312619835e-13,
  "reportable_targets": [
   0.01,
-  0.001
+  0.001,
+  1e-06,
+  1e-09
  ],
- "node": "node-b0a58a",
- "command": "python3 adam/recognized/problems.py ref bopts_news20.binary --lam l01",
- "iterate": "bopts_news20.binary__l01.npz (not versioned)"
+ "node": "node-df9562",
+ "command": "python3 adam/recognized/problems.py ref bopts_news20.binary --lam l01"
 }

@@ -1,0 +1,27 @@
+{
+ "dataset": "bopts_news20.binary",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00010002000400080016,
+ "n": 19996,
+ "d": 1355191,
+ "K": 2,
+ "data_sha": "43d87207573a5b50",
+ "f0": 0.6931471805599452,
+ "method": "copied from the harness: adam/results/recognized/ref/rows_bopts_news20.binary__main.json",
+ "fref": 0.0026727252128506754,
+ "cert": 8.015811605248296e-17,
+ "grad_norm": 1.2662870992208638e-10,
+ "seconds": 623.7849316596985,
+ "newton_steps": 5,
+ "cert_relative": 1.160913563589956e-16,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-df9562",
+ "command": "python3 adam/recognized/problems.py ref bopts_news20.binary --lam main"
+}
