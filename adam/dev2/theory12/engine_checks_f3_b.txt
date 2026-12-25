@@ -1,0 +1,5 @@
+PART f3. Engine file: md5 51b677aa16. Development set digits (opened data), ridge of the main track: n = 1797, d = 64, K = 10 (D = 576); seeds 0 to 7 of the engine.
+The batch is the option `b` of the engine (its rule gives 128 here); everything else is the engine as it is. A run stops at a relative gap 1e-6 or after 20 passes of row gradients.
+Printed: medians over the seeds of the reads (passes of row gradients + matrix passes) to reach a relative gap 1e-2, 1e-3, 1e-4, 1e-6 [smallest, largest for 1e-3; for 1e-6]; runs that did not reach 1e-6; updates (median).
+     b =  16 (112.3 updates per pass, lr = 0.045, share = 1.00, Dense):   reads  4.51  6.09  6.90  8.89   [6.03, 6.23; 8.78, 9.21];   not reached: 0 of 8;   updates 574
+     b =  32 ( 56.2 updates per pass, lr = 0.089, share = 1.00, Dense):   reads  4.35  5.86  6.69  8.87   [5.69, 5.91; 8.80, 8.98];   not reached: 0 of 8;   updates 282

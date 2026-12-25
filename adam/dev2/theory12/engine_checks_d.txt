@@ -1,0 +1,30 @@
+PART d. Engine file: md5 51b677aa16. K = 12 classes, d = 10 (D = 110, 66 weights per row), n = 6000, ridge 1/n, 8 passes, seeds 0 and 1.
+`rho`: norm of the model that draws the labels (small: no row is confident, its 66 weights are all of the same order).
+  rho = 0.5, features of mean 0, mass = 4, seed 0: kept trace / true trace after the first pass: smallest 0.4267, median 0.427, last 0.427; rebalanced payments 59; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 1.17 to 6.2, lr x largest = 0.67 (stable below 2);
+     relative gap: at the end of pass 1: 6.3e-02, smallest 1.5e-09, largest after pass 1: 6.7e-02, last 2.1e-09
+  rho = 0.5, features of mean 0, mass = 4, seed 1: kept trace / true trace after the first pass: smallest 0.4266, median 0.427, last 0.427; rebalanced payments 60; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 1.23 to 6.1, lr x largest = 0.65 (stable below 2);
+     relative gap: at the end of pass 1: 7.7e-02, smallest 2.6e-09, largest after pass 1: 7.7e-02, last 2.6e-09
+  rho = 0.5, features of mean 0, mass = 0, seed 0: kept trace / true trace after the first pass: smallest 0.0212, median 0.096, last 0.136; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 2.68 to 19.1, lr x largest = 2.04 (stable below 2);
+     relative gap: at the end of pass 1: 6.3e-02, smallest 8.5e-07, largest after pass 1: 2.3e-01, last 8.5e-07
+  rho = 0.5, features of mean 0, mass = 0, seed 1: kept trace / true trace after the first pass: smallest 0.0254, median 0.096, last 0.135; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 2.71 to 19.6, lr x largest = 2.09 (stable below 2);
+     relative gap: at the end of pass 1: 7.7e-02, smallest 9.5e-07, largest after pass 1: 2.4e-01, last 1.8e-06
+  rho = 1.5, features of mean 0, mass = 4, seed 0: kept trace / true trace after the first pass: smallest 0.4267, median 0.427, last 0.427; rebalanced payments 59; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 1.20 to 7.2, lr x largest = 0.77 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 2.4e-11, largest after pass 1: 1.1e-02, last 2.4e-11
+  rho = 1.5, features of mean 0, mass = 4, seed 1: kept trace / true trace after the first pass: smallest 0.4266, median 0.427, last 0.427; rebalanced payments 59; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 1.22 to 6.7, lr x largest = 0.72 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 2.6e-11, largest after pass 1: 1.1e-02, last 2.6e-11
+  rho = 1.5, features of mean 0, mass = 0, seed 0: kept trace / true trace after the first pass: smallest 0.0715, median 0.258, last 0.341; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 1.48 to 9.8, lr x largest = 1.05 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 5.6e-11, largest after pass 1: 1.1e-02, last 1.2e-10
+  rho = 1.5, features of mean 0, mass = 0, seed 1: kept trace / true trace after the first pass: smallest 0.0783, median 0.257, last 0.341; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 1.48 to 9.7, lr x largest = 1.04 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 3.8e-11, largest after pass 1: 1.1e-02, last 9.5e-11
+  rho = 4.0, features of mean 3, mass = 4, seed 0: kept trace / true trace after the first pass: smallest 0.5558, median 0.958, last 0.989; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 0.93 to 5.8, lr x largest = 0.62 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 1.0e-10, largest after pass 1: 1.1e-02, last 1.0e-10
+  rho = 4.0, features of mean 3, mass = 4, seed 1: kept trace / true trace after the first pass: smallest 0.5602, median 0.955, last 0.991; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 0.99 to 6.0, lr x largest = 0.64 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 5.2e-11, largest after pass 1: 1.1e-02, last 8.0e-11
+  rho = 4.0, features of mean 3, mass = 0, seed 0: kept trace / true trace after the first pass: smallest 0.5558, median 0.958, last 0.989; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 0.93 to 5.8, lr x largest = 0.62 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 1.0e-10, largest after pass 1: 1.1e-02, last 1.0e-10
+  rho = 4.0, features of mean 3, mass = 0, seed 1: kept trace / true trace after the first pass: smallest 0.5602, median 0.955, last 0.991; rebalanced payments 0; at the end, eigenvalues of (kept + lam)^-1 (true + lam): 0.99 to 6.0, lr x largest = 0.64 (stable below 2);
+     relative gap: at the end of pass 1: 1.1e-02, smallest 5.2e-11, largest after pass 1: 1.1e-02, last 8.0e-11
+
+real	0m37.133s
+user	0m36.634s
+sys	0m0.114s

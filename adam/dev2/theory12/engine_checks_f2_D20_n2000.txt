@@ -1,0 +1,15 @@
+PART f2 D20. Engine file: md5 51b677aa16. Random softmax problems, n = 2000, d = 10, K = 3 (D = 20, 3 weights per row), ridge 1/n, two draws of the data; seeds 0 to 7 of the engine.
+The batch is the option `b` of the engine (its rule gives 128 here); everything else is the engine as it is. A run stops at a relative gap 1e-6 or after 20 passes of row gradients.
+Printed: medians over the seeds of the reads (passes of row gradients + matrix passes) to reach a relative gap 1e-2, 1e-3, 1e-4, 1e-6 [smallest, largest for 1e-6]; runs that did not reach 1e-6; matrix passes at the end (median).
+  data draw 4: F(0) - F* = 0.4477
+     b =  16 (125.0 updates per pass, lr = 0.040, share = 0.25, Dense):   reads  1.00  1.66  3.02  4.29   [4.16, 4.33];   not reached: 0 of 8;   matrix passes 0.85
+     b =  32 (62.5 updates per pass, lr = 0.080, share = 0.25, Dense):   reads  1.11  1.73  3.02  4.25   [4.10, 4.39];   not reached: 0 of 8;   matrix passes 0.86
+     b =  64 (31.2 updates per pass, lr = 0.160, share = 0.25, Dense):   reads  1.10  1.87  3.06  4.39   [4.29, 4.54];   not reached: 0 of 8;   matrix passes 0.91
+     b = 128 (15.6 updates per pass, lr = 0.320, share = 0.25, Dense):   reads  1.34  2.35  2.97  4.37   [4.26, 4.90];   not reached: 0 of 8;   matrix passes 0.94
+     b = 250 ( 8.0 updates per pass, lr = 0.500, share = 0.25, Dense):   reads  1.44  2.62  3.05  4.94   [4.48, 5.13];   not reached: 0 of 8;   matrix passes 1.09
+  data draw 5: F(0) - F* = 0.3924
+     b =  16 (125.0 updates per pass, lr = 0.040, share = 0.25, Dense):   reads  1.16  2.07  3.07  4.32   [4.29, 4.43];   not reached: 0 of 8;   matrix passes 0.86
+     b =  32 (62.5 updates per pass, lr = 0.080, share = 0.25, Dense):   reads  1.23  1.71  3.05  4.32   [4.24, 4.59];   not reached: 0 of 8;   matrix passes 0.87
+     b =  64 (31.2 updates per pass, lr = 0.160, share = 0.25, Dense):   reads  1.25  1.84  3.14  4.42   [4.30, 4.79];   not reached: 0 of 8;   matrix passes 0.90
+     b = 128 (15.6 updates per pass, lr = 0.320, share = 0.25, Dense):   reads  1.37  2.44  2.98  4.49   [4.33, 5.12];   not reached: 0 of 8;   matrix passes 0.94
+     b = 250 ( 8.0 updates per pass, lr = 0.500, share = 0.25, Dense):   reads  1.38  2.63  3.06  4.87   [4.34, 5.11];   not reached: 0 of 8;   matrix passes 1.08

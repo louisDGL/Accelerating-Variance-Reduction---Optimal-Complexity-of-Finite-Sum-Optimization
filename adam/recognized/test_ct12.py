@@ -125,9 +125,48 @@ def cells(which=None, passes=6):
     return bad
 
 
+LAWS = [dict(n=600, d=8, K=2), dict(n=1000, d=50, K=2, heavy=1.0), dict(n=5000, d=8, K=2, sep=8.0), dict(n=2500, d=100, K=2), dict(n=1500, d=8, K=3, heavy=0.7), dict(n=1000, d=8, K=7), dict(n=2000, d=20, K=5, sparse=0.7)]
+
+
+def passes_to(prob, T, targets=(1e-3, 1e-6)):
+    """Counted passes (rows read for a gradient and weights paid; the first sample, the same number for both, is left out) at the first update at or below each target."""
+    cost, W, out = (np.cumsum([len(r) for r in T["rows"]]) + T["paid"][:len(T["rows"])]) / prob.n, T["W"], []
+    X, y, at = prob._X, prob._y, np.arange(prob.n)
+
+    def gap(w):
+        Z = X @ w.T
+        m = Z.max(1)
+        return ((m + np.log(np.exp(Z - m[:, None]).sum(1)) - Z[at, y]).mean() + 0.5 * prob.lam * (w * w).sum() - prob.fref) / (prob.f0 - prob.fref)
+    u = 0
+    for g in targets:
+        while u < len(W) and not gap(W[u]) <= g:
+            u += 1
+        out.append(float(cost[u]) if u < len(W) else np.inf)
+    return out
+
+
+def laws(problems_=None, seeds=range(10), budget=14, show=True):
+    """Medians over the seeds of the passes to 1e-3 and 1e-6: numpy engine, C with its own generator (single-precision table), and their ratio."""
+    import problems
+    R = []
+    for p in problems_ if problems_ is not None else [make(**c) for c in LAWS]:
+        if p.fref is None:
+            r = problems.full_newton(p, np.zeros((p.K, p.d)), log=lambda *a: None)
+            p.set_reference(r["fref"], r["cert"])
+        A = np.median([passes_to(p, numpy_trace(p, s, budget)) for s in seeds], axis=0)
+        B = np.median([passes_to(p, ct12.trace(p, None, s, budget, perm="c", exact=False)) for s in seeds], axis=0)
+        R.append(B / A)
+        if show:
+            print(f"{p.name:32s} 1e-3: numpy {A[0]:6.2f} C {B[0]:6.2f} ratio {B[0] / A[0]:.3f}   1e-6: numpy {A[1]:6.2f} C {B[1]:6.2f} ratio {B[1] / A[1]:.3f}", flush=True)
+    G = np.exp(np.mean(np.log(R), axis=0))
+    print(f"geometric means of the ratios: {G[0]:.3f} {G[1]:.3f}; medians further than 5 % from numpy's: {int((np.abs(np.array(R) - 1) > 0.05).sum())} of {2 * len(R)}")
+    return R
+
+
 if __name__ == "__main__":
     what = sys.argv[1] if len(sys.argv) > 1 else "all"
     if what in ("cells", "all"):
         ids = [int(x) for x in sys.argv[2].split(",")] if len(sys.argv) > 2 else None
-        n = cells(ids)
-        print("cells that differ:", n)
+        print("cells that differ:", cells(ids))
+    if what in ("laws", "all"):
+        laws()

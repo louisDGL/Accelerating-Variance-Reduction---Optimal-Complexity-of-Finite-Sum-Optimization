@@ -1,0 +1,11 @@
+PART g6. Engine file: md5 51b677aa16. Problems, seeds and factors of part g3. The ridge of the first pass is max(lam, guard x S_jj / N) on feature j (a copy of `factorize` with that line changed, here only).
+  K = 2
+     (A) this ridge, the six other pieces blind to the units, seed 0: largest relative difference of the gap, rescaled against given, over the first 20 updates: 4.1e-12 1.2e-11 8.4e-11
+     (B) seeds 0 to 7: medians of the gap after 20, 40, 60 updates with the features as given; ratio rescaled / as given of the medians after 40 and 60 updates (three draws)
+         the engine as it is                                as given: 1.08e-02 3.01e-04 3.92e-06;   after 40: 3.18 2.51 3.77;   after 60: 7.47 3.26 4.53
+         the engine with this ridge, all the rest as it is  as given: 1.04e-02 6.35e-04 4.49e-06;   after 40: 1.50 2.36 0.71;   after 60: 5.17 5.50 1.64
+  K = 3
+     (A) this ridge, the six other pieces blind to the units, seed 0: largest relative difference of the gap, rescaled against given, over the first 20 updates: 3.2e-12 6.8e-11 6.5e-11
+     (B) seeds 0 to 7: medians of the gap after 20, 40, 60 updates with the features as given; ratio rescaled / as given of the medians after 40 and 60 updates (three draws)
+         the engine as it is                                as given: 1.04e-02 1.12e-03 2.35e-05;   after 40: 3.78 6.04 1.81;   after 60: 20.84 16.72 4.16
+         the engine with this ridge, all the rest as it is  as given: 1.17e-02 9.88e-04 2.74e-05;   after 40: 1.40 2.62 1.70;   after 60: 4.65 3.89 2.08

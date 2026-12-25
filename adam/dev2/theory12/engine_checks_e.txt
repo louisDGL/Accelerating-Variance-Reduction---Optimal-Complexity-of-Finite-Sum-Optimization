@@ -1,0 +1,17 @@
+PART e. Engine file: md5 51b677aa16.
+  thinned(): 2400 changes, budget 100. Mean of the kept change minus the change, in standard errors: mean -0.076, root mean square 1.052 (1 if no bias); largest 7.7
+     changes kept per call: 379.7 (budget 100; more when a weight must stay nonnegative); kept weights below zero: 0
+     total of (kept change x |x|^2): mean 520.81 (exact 519.33), variance 16689.4 (sum of size^2 (1/pr - 1) = 16439.2)
+     the same variance if every change were kept with the same probability: 84781.8
+  The inverse of a thinned curvature (Gaussian rows, true curvature I, D = 20): mean of tr(M^-1)/D over 300 draws; 1 = no overshoot
+     rows seen N      p     kept rows   no prior    prior worth D rows   exact curvature of the N rows
+           40    1.00         40       2.093          1.253                2.093
+           80    0.25         20         inf          2.009                1.350
+          160    0.25         40       1.994          1.567                1.150
+          320    0.25         80       1.353          1.294                1.070
+         1280    0.25        320       1.068          1.066                1.015
+          320    1.00        320       1.071          1.063                1.071
+
+real	0m7.667s
+user	0m7.456s
+sys	0m0.079s

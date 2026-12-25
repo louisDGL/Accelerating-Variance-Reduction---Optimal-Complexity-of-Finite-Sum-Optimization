@@ -1,0 +1,556 @@
+% Note T10 of the Adam study (design round 5): what is proved, derived and only measured about the engine ct_adam12.
+% Agent "theory", 25 December 2026.  Build from this folder:
+%   pdflatex -output-directory=<a build folder outside the repository> t10_engine12.tex
+% Numbers: adam/dev2/theory12/ (scripts and their outputs as text; commands in the last section).
+\input{preamble}
+\providecommand{\Ws}{W_\ast}
+\providecommand{\nc}[2]{\|#1\|_{#2}}
+\providecommand{\Deff}{D_{\mathrm{eff}}}
+\providecommand{\rg}{\operatorname{rg}}
+% ---- Constants of the engine that may still change before the freeze (first pass, batch rule). Change them here only. ----
+\newcommand{\cfirst}{10}            % `first`: the step of the first pass is min(1, \cfirst/(t + 2D/b))
+\newcommand{\cratio}{5.26}          % \cfirst^2/(2\cfirst-1)
+\newcommand{\priorrows}{D}          % the prior of the first pass is worth this many rows
+\newcommand{\guardc}{30}            % `guard`: ridge of the first pass at least \guardc x (mean square of a feature)/N
+\newcommand{\bmin}{128}             % smallest batch
+\newcommand{\nleast}{40}            % `least`: at least this many updates per pass when the batch grows
+\newcommand{\clr}{5}                % lr = min(1/2, \clr b/n)
+\newcommand{\massc}{4}              % `mass`
+\newcommand{\tolc}{0.3}             % `tol`
+\newcommand{\quoted}{{\upshape\textsc{[p, T9]}}}   % a statement proved in note T9 and quoted here
+\begin{document}
+\begin{center}
+{\large\bfseries T10. The engine \texttt{ct\_adam12}: what is proved, what is derived, what is only measured}\\[2pt]
+{\small Adam study, design round 5, agent ``theory'', 25 December 2026. Engine file read: \texttt{adam/bench/methods/\_ct\_adam12.py} as it was at 15:28 (md5 \texttt{51b677aa16\dots}).\\
+Not reviewed by a second reader. Every figure about real data is a development result on opened data.}
+\end{center}
+
+\setcounter{section}{-1}
+\section{Overview}
+
+\paragraph{The engine in two lines.} Every row read keeps its residual and a few weights of its curvature. The gradient of all the rows is \emph{predicted} by this table and corrected by the rows just read; the curvature of all the rows read is the matrix $H$ of the same table; the step is $\eta\,(H+\lambda)^{-1}\hat m$, with a light first moment ($\bo=0.3$) and no average of the curvature over time.
+
+\paragraph{What was asked.} Eight statements, (a) to (h): prove them, or say what is missing, or refute them; and check each one numerically. Notes T9 (\texttt{t9\_rate\_and\_validity.tex}) and the rate sketch are quoted, not redone. Tags: \status{p} proved here, \status{d} derived (a formal computation, checked by simulation), \status{n} numerical only, \status{h} heuristic, \status{o} open, \quoted{} proved in T9 and quoted here.
+
+\paragraph{The main result: the first pass (part (c), Section~\ref{sec:first}).} In a model where the rows are a random sample (least squares, $n$ rows, $D$ unknowns, homogeneous rows), with $s=N/n$ the share of the rows read and the gap counted in units of $D/2n$:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{No method can do better than $1/s-1$} (Theorem~\ref{thm:bound}, \status{p}: Bayes with a flat prior, hence minimax). To reach an absolute gap $\varepsilon'$ any method must read the share $f=\frac{D/2n}{\varepsilon'+D/2n}$ of the rows.
+\item \emph{Representation (ii): all the rows read so far stand for the rows not read} (the table scaled by $n/N$). With a step equal to one and an exact table it \emph{gives exactly this bound} at every update (Proposition~\ref{prop:ii}, \status{p}). The step should be constant and close to one; no decreasing step is needed.
+\item \emph{Representation (i), the engine's: the new batch alone stands for them.} With the steps $c/t$ the gap is $\frac{c^2}{(2c-1)s}-c+\frac{c^2s}{2c+1}$ (Proposition~\ref{prop:i}, \status{d}): with the engine's $c=\cfirst$, $\cratio$ times the bound for small $s$, $3.8$ times at $s=0.3$. In rows read for a given gap: $1.8$ to $4.8$ times the bound when the target is reached before $0.3$ pass.
+\item \emph{The price of (ii) is its trust in the table}: it is $(n/N)^2$ times more sensitive than (i) to the errors of the rows read (curvature kept by random draws, rows linearized far away). In simulation it follows the bound only if the first $10\,D$ rows are paid in full (least squares), or if rows are read again when their logits have moved (logistic regression); and the rows read again must not be chosen by the size of the table's error (Section~\ref{sec:sens}, \status{n}). It was not tried inside the engine.
+\item \emph{Development sets} (Table~\ref{tab:dev}, \status{n}): at a relative gap $10^{-3}$ the count of the model (with the number $T$ of Section~\ref{sec:dev} in place of $D$) is $0.12$ of a pass on codrna, $0.36$ on ijcnn1, $0.48$ on shuttle, and $0.82$ to $0.98$ on w8a, protein and the small digits set. With checkpoints every $0.05$ pass \texttt{ct\_adam12} needs $0.49$, $0.87$, $1.84$, $2.73$, $3.80$, $5.73$ reads; tuned Adam $1.25$, $1$, $6.75$, $5$, $6$, $18$ passes (figures given with the task).
+The minimizer of a random subsample reaches this gap with $0.09$, $0.33$, $0.65$ and $0.33$ of the rows on codrna, ijcnn1, shuttle and mushrooms, where the engine reads $0.40$, $0.70$, $1.48$ and $1.01$ rows: a better first pass can gain a factor $2$ to $4$ there, and little on the seven other sets, where this minimizer needs more than $0.7$ pass. On five sets it is itself $1.6$ to $70$ times worse than the count says: there (ii) would need a stronger ridge.
+\end{itemize}
+
+\paragraph{The other parts.}
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\textwidth}p{0.695\textwidth}l@{}}\toprule
+Part & Answer & \\\midrule
+(a) prediction & $G_{t+1}=G_t-\eta\,\hat m_t+\frac1n\sum_{\rm read}e_ix_i^\top$ exactly between two changes of $H$ (Proposition~\ref{prop:G}); with a table without error and $\bo=0$ the predicted gradient is multiplied by $1-\eta$ per update whatever the conditioning; with $\bo>0$ the roots of $z^2-(1+\bo-\eta(1-\bo))z+\bo$ (Corollary~\ref{cor:roots}). & \textsc{p}\\
+& In runs of the engine this regime is \emph{not} observed: the correction of the batch is about twice $|G|$, and the noise sets the factor per pass ($0.010$ to $0.017$ measured against $1.8\cdot10^{-5}$); in the test of Table~\ref{tab:budget} the unpaid curvature is the first source of this noise. & \textsc{n}\\
+(b) estimator & Mean over the order of the pass: $\nabla F$ minus the error of the table on the rows of the pass already read and not read again (Proposition~\ref{prop:mean}); variance; size of $e_i$: second order in the move of the logits plus (unpaid curvature)$\times$(move). & \textsc{p}\\
+& Rows that speak for themselves in the first pass add a bias: the long rows not read are counted as average rows (about $30\,\%$ of $|\nabla F|$ in a test with $4\,\%$ of rows four times longer). & \textsc{d}, \textsc{n}\\
+(d) floor & A lower bound on a \emph{weighted trace} of the kept curvature. It makes the step stable when the kept curvature is proportional to the true one (effective step at most $1/\massc$); it says nothing direction by direction. & \textsc{p}\\
+& Without it, $K=12$ and no confident row: the kept trace falls to $1/40$ of the truth and the gap rises three to four times. With it, the kept trace \emph{stays at the floor} for the whole run. & \textsc{n}\\
+(e) thinning & No bias for $H$; probabilities proportional to the size minimize the variance of the weighted trace ($5$ times below uniform ones in a test); the inverse of a thinned curvature overshoots by $m/(m-D-1)$ for $m$ kept rows, which is why a prior is needed; the prior worth $\priorrows$ rows bounds the overshoot near $2$, it does not remove it. & \textsc{p}, \textsc{n}\\
+& In a test (two small random problems) the budget of the payments, one weight for four rows read, is the first limit of the rate \emph{per update}: with every change paid the gap after 60 updates is $310$ and $1500$ times smaller. \emph{Per read}, a row entering a Gram matrix counting like a row gradient, no larger budget wins (Table~\ref{tab:budget}). & \textsc{n}\\
+(f) local theory & By construction the engine satisfies the hypotheses of Theorem~T9.17 on the table, the weights and the visits; not those on the kept weights (when the budget binds) nor the conditions on the step (Table~\ref{tab:hyp}): nothing is proved at the default step. Small $n$, in a quadratic model: the factor per pass does not depend on $b$ as long as $n/b\ge8$; larger batches lose a factor $1.2$ to $15$ per pass; with many unknowns per row and a badly kept curvature the default step is at the edge of divergence. & \textsc{p} (T9), \textsc{n}\\
+(g) invariances & Exact: data$\times s$ with ridge$\times s^2$; permutation of the features; two classes swapped; columns of $W$ of sum zero. Broken: rotations (one line of the code, the diagonal correction of $S$: the invariance is exact without it); rescaling of single features (median gap $3$ to $21$ times larger after 60 updates, worth $5$ to $16$ updates; seven pieces of the code see the units, the engine is invariant when all seven are made blind, the ridge of the first pass is the largest single part); permutation of $K\ge3$ classes path by path. & \textsc{p}, \textsc{n}\\
+(h) Adam's parts & The table already averages over the data what Adam averages over time; conditions under which $\bt$ and a large $\bo$ would be needed again. & \textsc{d}\\
+\bottomrule\end{tabular}
+\end{center}
+What failed or is missing is in Section~\ref{sec:limits}. No novelty is claimed anywhere: representation (ii) of the first pass is recursive least squares, close to the stochastic Newton algorithm and to the incremental Newton method NIM (prior art: \texttt{v3\_prior\_art\_integration.md}, Sections 1 and 3).
+
+\paragraph{If the first pass or the batch rule change before the freeze.} They enter only in Section~\ref{sec:first} (the constant $c=\cfirst$, the prior worth $\priorrows$ rows, the ridge $\guardc/N$), in Section~\ref{sec:thin} (the prior) and in Section~\ref{sec:small} (the batch $\max(\bmin,\min(n/\nleast,D/4))$ and $\mathrm{lr}=\min(\frac12,\clr b/n)$). These constants are macros at the top of the source file. Sections~\ref{sec:pred}, \ref{sec:est}, \ref{sec:floor}, \ref{sec:inv} do not depend on them, with two exceptions: the bias of Remark~\ref{rem:apart}, and the list of Section~\ref{sec:inv}, where the ridge and the prior of the first pass are two of the seven pieces that see the units of the features.
+
+\section{Notation: the engine in formulas}\label{sec:not}
+$F(W)=\frac1n\sum_i\ell_i(Wx_i)+\frac\lambda2|W|^2$, $W\in\R^{K\times d}$, softmax loss, $D=(K-1)d$. For row $i$: probabilities $p_i(W)$, residual $r_i(W)=p_i(W)-e_{y_i}$, curvature $C_i(W)=\diag p_i-p_ip_i^\top=\sum_qc_{iq}(W)\,e_qe_q^\top$ with one term per pair of classes $q=(a,c)$, $e_q=e_a-e_c$, $c_{iq}=p_{ia}p_{ic}$.
+
+\paragraph{The table.} Row $i$ keeps $J_i\in\R^K$, weights $U_{iq}\ge0$ and its log-probabilities at its last visit. Put $U_i=\sum_qU_{iq}e_qe_q^\top$ (symmetric, positive semi-definite, $U_i\ones=0$). The table predicts the residual $\hat r_i(W)=J_i+U_i\log p_i(W)=J_i+U_iWx_i$: the log-probabilities are the logits up to a constant over the classes, which $U_i$ kills; so \emph{the prediction is affine in $W$}. With
+\[
+J=\frac1n\sum_iJ_ix_i^\top,\qquad H[W]=\frac1n\sum_iU_iWx_ix_i^\top,\qquad G(W)=J+H[W]+\lambda W,
+\]
+$G$ is the predicted gradient, affine with the matrix $H+\lambda$. Let $e_i(W)=r_i(W)-\hat r_i(W)$ be what the table does not predict (for a row never read, $J_i=0$, $U_i=0$ and $e_i=r_i$). Then, identically in $W$,
+\begin{equation}\label{eq:id}
+\nabla F(W)=G(W)+\frac1n\sum_{i=1}^ne_i(W)\,x_i^\top .
+\end{equation}
+Reading row $i$ at $W$ adds $e_i(W)$ to $J_i$: the prediction becomes exact at $W$. A payment changes $U_i$ to $U_i'$ and subtracts $(U_i'-U_i)W^ix_i$ from $J_i$, $W^i$ being the point of the last visit: the prediction at $W^i$ does not change. So after a visit at $W^i$, whatever was paid since, with $\delta_i=(W-W^i)x_i$,
+\begin{equation}\label{eq:e}
+e_i(W)=\underbrace{p_i(W)-p_i(W^i)-C_i(W^i)\,\delta_i}_{\text{second order in }\delta_i}+\underbrace{\big(C_i(W^i)-U_i\big)\,\delta_i}_{\text{unpaid curvature}\,\times\,\text{move}} .
+\end{equation}
+
+\paragraph{One update.} The rows read are $B_t$ (new in the pass, $b_1$ of them) and $O_t$ (read out of turn: entries out of date, long rows drawn at random, and in the first pass the very long rows of the block). $u_t$ is the number of rows not read yet in the pass, $B_t$ included, $O_t$ excluded.
+\begin{equation}\label{eq:g}
+g_t=G(W_t)+\frac{u_t}{n\,b_1}\sum_{i\in B_t}e_i(W_t)x_i^\top+\frac1n\sum_{i\in O_t}e_i(W_t)x_i^\top,\qquad m_t=\bo m_{t-1}+(1-\bo)g_t,\quad\hat m_t=\frac{m_t}{1-\bo^t},
+\end{equation}
+\[
+W_{t+1}=W_t-\eta_t\,M_t^{-1}\hat m_t,\qquad M_t=H_t+\lambda\quad\text{and}\quad\eta_t=\mathrm{lr}=\min(\tfrac12,\clr b/n)\quad\text{after the first pass},
+\]
+unless the step is shortened because it would travel too far.
+In the first pass $M_t$ is the kept curvature brought to $n$ rows, averaged with a prior worth $\priorrows$ rows, with a ridge at least $\guardc\times$(mean square of a feature)$/N$, and $\eta_t=\max\big(\mathrm{lr},\min(1,\cfirst/(t+2D/b))\big)$, shortened if the step would travel too far.
+
+\section{(a) The prediction}\label{sec:pred}
+
+\begin{proposition}[the predicted gradient follows the step]\label{prop:G}\status{p} Let $G_t^-$ be $G(W_t)$ for the table as it is before the reading of update $t$. Let the step be $W_{t+1}=W_t-\eta N_t$ where the solver returns $N_t$ and $P_t=(H+\lambda)N_t$, and let no payment change $H$ between the two readings. Then
+\begin{equation}\label{eq:G}
+G_{t+1}^-=G_t^-+\frac1n\sum_{i\in B_t\cup O_t}e_i(W_t)\,x_i^\top-\eta\,P_t ,
+\end{equation}
+and $P_t=\hat m_t$ if the solve is exact. No product with $H$ is needed.
+\end{proposition}
+\begin{proof} Reading the rows changes $J$ by $\frac1n\sum e_ix_i^\top$ and nothing else in $G$. $G$ is affine with the matrix $H+\lambda$, so $G(W-\eta N)=G(W)-\eta(H+\lambda)N$. \end{proof}
+For the conjugate gradients of the wide shape, $P_t$ is the product actually computed at the last step of the solve, so \eqref{eq:G} is exact there too, with $P_t=\hat m_t$ up to the tolerance of the solve. After a payment $G$ is computed again (one product): a payment keeps the prediction of each row at its \emph{own} last point, not at $W_t$.
+In the first pass $M_t\ne H+\lambda$ and the engine computes $G$ again at every update.
+
+\begin{corollary}[a table without error]\label{cor:roots}\status{p} If $e_i(W_t)=0$ for the rows read at the updates considered, $H$ does not change and the solves are exact, then $g_t=G_t$ and
+\[
+G_{t+1}=G_t-\eta\,\hat m_t .
+\]
+For $\bo=0$: $G_{t+1}=(1-\eta)G_t$; every entry of the predicted gradient is multiplied by $1-\eta$ at each update, whatever the data, $H$ and the conditioning. For $\bo>0$, without the correction of the bias, $G_{t+1}-(1+\bo-\eta(1-\bo))G_t+\bo G_{t-1}=0$: the factor per update is the larger modulus $\rho_{\rm lin}$ of the roots of
+\begin{equation}\label{eq:roots}
+z^2-\big(1+\bo-\eta(1-\bo)\big)z+\bo=0,
+\end{equation}
+the polynomial of Theorem~T9.16; the correction of the bias changes the coefficients by $O(\bo^t)$ and not the rate. The roots are real if and only if $\eta\le\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}$; otherwise both have modulus $\sqrt{\bo}$.
+\end{corollary}
+\begin{proof} $m_t=\bo m_{t-1}+(1-\bo)G_t$ and $G_{t+1}-G_t=-\eta m_t$; subtract $\bo$ times the same relation one update earlier. The discriminant is nonnegative if and only if $1+\bo-\eta(1-\bo)\ge2\sqrt{\bo}$. With the correction, the recursion is $X_{t+1}=(A+E_t)X_t$ with $\sum_t\|E_t\|<\infty$, which has the growth rate of $A$. \end{proof}
+\emph{With the constants of the engine} ($\bo=0.3$, threshold $\eta=0.292$): for $\eta=\frac12$ (small $n$) the factor is $\sqrt{0.3}=0.548$ per update, against $0.5$ without first moment; for $\eta=0.125$ ($b=n/40$) it is $0.866$ against $0.875$. In the exact statement \eqref{eq:G} the errors enter as follows ($\bo=0$):
+$G_{t+1}=(1-\eta)\big(G_t+\frac1n\sum_{O_t}e_ix_i^\top\big)+\big(1-\eta\frac{u_t}{b_1}\big)\frac1n\sum_{B_t}e_ix_i^\top$: the surprise of the new rows enters the predicted gradient with the factor $1-\eta u_t/b_1$, negative as soon as $u_t/b_1>1/\eta$. This is the visit weight: the new rows speak for all the rows not read yet. \status{p}
+
+\paragraph{What is measured.} On a small random problem ($n=4000$, $D=24$, $b=128$, $\eta=0.16$, six passes; \texttt{engine\_checks.py a}) the kept $G$ equals $J+H[W]+\lambda W$ within $1.5\cdot10^{-10}$ (relative, 100 updates without a product) and $G$ changes by $-\eta\hat m_t$ within $8\cdot10^{-16}$. The scalar recursion gives the roots: $0.5489$ measured for $0.5477$, $0.8661$ for $0.8661$.
+\emph{But the regime of Corollary~\ref{cor:roots} is not the one of the runs}: from the second pass on, the difference between the direction $\hat m_t$ and the predicted gradient (for $\bo=0$: the weighted correction of the batch) is $1.6$ to $2.2$ times $|G|$ in median, $|G|$ is multiplied by $0.95$ to $0.99$ per update in median (quartiles $0.8$ to $1.1$), and the gap is divided by $60$ to $100$ per pass, that is a factor $0.010$ to $0.017$, against $(1-\eta)^{2n/b}=1.8\cdot10^{-5}$ for a table without error. The factor per pass is set by the noise of the correction (Section~\ref{sec:local}), not by $1-\eta$. \status{n}, one problem, one seed.
+
+\section{(b) The estimator}\label{sec:est}
+
+\begin{proposition}[mean and variance, given the past]\label{prop:mean}\status{p} Fix the state before update $t$ and the rows $O_t$, and let no row of the block speak for itself (Remark~\ref{rem:apart}). Let $T$ be the set of the $u_t$ rows not read yet in the pass ($O_t$ removed) and $R_t$ the rows of this pass already read, as new or out of turn, and not read at update $t$. Given the past, $O_t$ and $b_1\ge1$, the new rows are a uniform random subset of $T$, and with $v_i=e_i(W_t)x_i^\top$, $\bar v_T$ their mean over $T$,
+\begin{align}
+\E\big[g_t\,\big|\,\text{past},O_t,b_1\big]&=\nabla F(W_t)-\frac1n\sum_{i\in R_t}e_i(W_t)\,x_i^\top,\label{eq:mean}\\
+\E\big[|g_t-\E g_t|^2\,\big|\,\text{past},O_t,b_1\big]&=\frac{u_t^2}{n^2\,b_1}\cdot\frac{u_t-b_1}{u_t-1}\cdot\frac1{u_t}\sum_{i\in T}|v_i-\bar v_T|^2 .\label{eq:var}
+\end{align}
+\end{proposition}
+\begin{proof} The order of a pass is a uniform permutation drawn at its start; the rows read out of turn are chosen from the table, not from the order of the rows not reached; so given the past the rows not reached sit in a uniformly random order on the remaining positions. The block is the next $\max(1,b-|O_t|)$ positions, of which the rows of $T$ are kept: given their number $b_1$ they are a uniform $b_1$-subset of $T$.
+Then $\E\frac{u_t}{nb_1}\sum_{B_t}v_i=\frac1n\sum_Tv_i$, the rows of $O_t$ enter exactly, and \eqref{eq:id} gives \eqref{eq:mean}. \eqref{eq:var} is the variance of the mean of a sample without replacement. \end{proof}
+In words: \emph{the estimate is exact on the rows read now, unbiased on the rows whose turn has not come, and blind to what the rows already read in this pass have become since}. Two exceptions.
+
+\emph{No new row.} If every position of the block holds a row already read out of turn ($b_1=0$) and $O_t\ne\emptyset$, the update uses $G+\frac1n\sum_{O_t}v_i$: the rows not read are not represented and the bias has the extra term $-\frac1n\sum_Tv_i$. This needs most of the remaining rows to have been read out of turn. \status{p} (read off the code, not met in a run)
+
+\begin{remark}[rows that speak for themselves, first pass]\label{rem:apart}\status{d} A new row with $|x|^2$ above \texttt{apart} times the mean of the rows seen is moved to $O_t$ (weight $\frac1n$) and $u_t$ is lowered by one. Then, with $T_{\rm far}$ the long rows of $T$, $b'$ the size of the block and $\bar v_{\rm near}$ the mean of $v_i$ over the other rows of $T$,
+\[
+\E g_t=\nabla F-\frac1n\sum_{R_t}v_i-\Big(1-\frac{b'}{|T|}\Big)\frac1n\sum_{i\in T_{\rm far}}(v_i-\bar v_{\rm near}) :
+\]
+\emph{the long rows not read yet are counted as average rows}. (Given the number of long rows in the block, the others are a uniform subset of the short rows of $T$ and speak for $|T|$ minus this number of rows; the long rows of the block count once.) This is a choice: a long row with the weight $u_t/b_1$ can throw the step. It is a bias as long as long rows remain to be read.
+\end{remark}
+
+\paragraph{The size of $e_i$} \status{p}. Let $R_i=\rg(\delta_i)$ be the range of the change of the logits of row $i$ since its last visit, $\kappa_i=1-|p_i|^2$ and $\vartheta_i$ the relative error of its kept curvature, $-\vartheta_iC_i\preceq C_i-U_i\preceq\vartheta_iC_i$ at the last visit ($\vartheta_i=1$ if nothing is kept; $\vartheta_i\le\tolc$ if every weight is within the tolerance, because $C_i-U_i=\sum_q(c_{iq}-U_{iq})e_qe_q^\top$).
+By \eqref{eq:e}, Proposition~T9.9(c) and the bound of the proof of Theorem~T9.17(a), in the metric of the step,
+\begin{equation}\label{eq:esize}
+\nc{e_i}{C_i^+}\le\sqrt{\kappa_i/2}\,\big(e^{R_i}-1-R_i+\vartheta_iR_i\big):
+\end{equation}
+of the second order in the move, plus the unpaid share of the curvature times the move. With Corollary~T9.11: if $\nc{e_i}{C_i^+}\le\epsilon$ for all rows, the bias \eqref{eq:mean} is at most $\epsilon\,(|R_t|/n)^{1/2}$ and the standard deviation \eqref{eq:var} at most $\epsilon\,(\frac{u_t}n\frac{\Deff}{b_1})^{1/2}$, both in the norm of $H_T^{-1}$, $H_T$ the curvature at the table points and $\Deff=\tr(H_T^{-1}(H_T-\lambda))$. \quoted
+
+\paragraph{What is measured} (\texttt{engine\_checks.py b}; $n=3000$, $D=20$; the state of the engine is frozen before one update and the order of the rows not reached is drawn again $3000$ times). The identity \eqref{eq:id}: $8\cdot10^{-15}$. The form \eqref{eq:g} of $g_t$ with the rows actually read: $2\cdot10^{-15}$.
+The mean \eqref{eq:mean}: the difference between the mean of $g_t$ and the right side is $0.9$ to $1.1$ times its statistical error in four states, while the bias term itself is $5$ to $8$ times this error in three of them (late in the second pass with rows of equal length and with Gaussian rows, and in the first pass); in the fourth (start of a pass) the bias is too small to be seen.
+The variance \eqref{eq:var}: measured over formula $0.995$, $1.019$, $1.007$, $0.995$. \status{n}
+
+Remark~\ref{rem:apart} (\texttt{engine\_checks.py b2}; rows of equal length except $4\,\%$ of them four times longer, labels independent of the length, two states of the first pass, 4000 redraws each): the mean of $g_t$ differs from \eqref{eq:mean} by $14$ and $15$ statistical errors, and by $1.0$ and $0.8$ once the term of the remark is added. This term is $27\,\%$ and $32\,\%$ of $|\nabla F|$ there: not a small bias. \status{n}
+
+\section{(c) The first pass}\label{sec:first}
+
+In the first pass a row not read yet has no entry, and something must stand for these rows. With $N$ the number of rows read, the batch included, and $s=N/n$:
+\begin{itemize}[leftmargin=2.2em,itemsep=1pt,topsep=2pt]
+\item[(i)] \emph{the new batch stands for the rows not read} (the engine today): $g_t=G(W_t)+\frac{u_t}{nb_1}\sum_{i\in B_t}r_i(W_t)x_i^\top$, the table of the rows read being left as it is (weight $\frac1n$ per row), and the steps decrease like $\cfirst/t$;
+\item[(ii)] \emph{all the rows read stand for them}: the batch is written first, then the whole table is brought to $n$ rows, $g_t=\frac nN\big(J+H[W_t]\big)+\lambda W_t$.
+\end{itemize}
+In both, the matrix of the step is the kept curvature brought to $n$ rows, $\frac nNH+\lambda$ (the engine adds a prior and a ridge, Section~\ref{sec:thin}). For each row not read, (i) uses a mean over the $b$ rows read at the present point; (ii) uses a mean over the $N$ rows read at earlier points, as the table predicts them: less noise, more trust in the table.
+
+\subsection{A model, and a bound for any method}
+\paragraph{Model L.} Rows $(a_i,y_i)$, $i\le n$, $a_i\in\R^D$, $y_i=a_i^\top w_0+\sigma\xi_i$, the $\xi_i$ independent standard Gaussian variables, independent of the $a_i$; $\ell_i(w)=\frac12(a_i^\top w-y_i)^2$, $F=\frac1n\sum_i\ell_i$, no ridge, $H=\frac1n\sum_ia_ia_i^\top\succ0$, minimizer $w_\ast$, gap $F(w)-F(w_\ast)=\frac12\nc{w-w_\ast}{H}^2$. For a set $S$ of rows, $H_S=\frac1n\sum_{i\in S}a_ia_i^\top$ and $\hat w_S$ is the minimizer of $\sum_{i\in S}\ell_i$.
+A \emph{method} reads $N$ rows one after the other, $N$ fixed in advance; the index of the next row may depend on what it has read and on chance; then it returns a point $\hat w$ computed from the rows read.
+
+\begin{theorem}[what $N$ rows can tell]\label{thm:bound}\status{p} In model L, for every method, $S$ being the set of the rows that it reads:
+\begin{itemize}[leftmargin=2.2em,itemsep=1pt,topsep=2pt]
+\item[(a)] For the flat prior on $w_0$ (limit of the priors $\mathcal N(0,\tau^2I)$, $\tau\to\infty$) and given the rows read, $w_\ast$ is Gaussian with mean $\hat w_S$ and covariance $\frac{\sigma^2}n\big(H_S^{-1}-H^{-1}\big)$. So, given the rows read, the expected gap of any $\hat w$ is at least that of $\hat w_S$, which is $\frac{\sigma^2}{2n}\big(\tr(HH_S^{-1})-D\big)$. When $S$ does not depend on the $y_i$ this is also the mean gap of $\hat w_S$ for every fixed $w_0$.
+\item[(b)] If the rows read are a uniform random subset of size $N$ drawn independently of the data (a random order), or if the $a_i$ are independent draws of one law that the method discovers by reading (it may then choose the next index as it likes), then
+\begin{equation}\label{eq:bound}
+\sup_{w_0}\ \E\big[F(\hat w)-F(w_\ast)\big]\ \ge\ \frac{\sigma^2D}2\Big(\frac1N-\frac1n\Big)=\frac{\sigma^2D}{2n}\Big(\frac1s-1\Big).
+\end{equation}
+For Gaussian rows the least value is exactly $\frac{\sigma^2D}{2}\cdot\frac{n-N}{n\,(N-D-1)}$ ($N>D+1$), and $\hat w_S$ attains it.
+\end{itemize}
+\end{theorem}
+\begin{proof}
+(a) Let $A_S=\sum_{i\in S}a_ia_i^\top$, $A_U=\sum_{i\notin S}a_ia_i^\top$, $A=A_S+A_U=nH$. The index of the next row depends on the rows read only, so the likelihood of what was read is that of a fixed design: given the rows read, $w_0\sim\mathcal N(\hat w_S,\sigma^2A_S^{-1})$ in the limit, and the $\xi_i$ of the rows not read are still independent standard Gaussian variables, independent of $w_0$.
+The normal equations give $A(w_\ast-\hat w_S)=A_U(w_0-\hat w_S)+\sigma\sum_{i\notin S}a_i\xi_i$, a centred Gaussian vector of covariance $\sigma^2(A_UA_S^{-1}A_U+A_U)=\sigma^2A_UA_S^{-1}A$. Hence the covariance of $w_\ast$ is $\sigma^2A^{-1}A_UA_S^{-1}=\sigma^2(A_S^{-1}-A^{-1})$.
+Given the rows read, the expected gap of $\hat w$ is $\frac12\nc{\hat w-\hat w_S}{H}^2+\frac12\tr\big(H\Cov(w_\ast)\big)$. For the prior $\mathcal N(0,\tau^2I)$ the same computation holds with $(A_S+\sigma^2\tau^{-2}I)^{-1}$ in place of $A_S^{-1}$; the Bayes risk increases with $\tau$ to the value above (infinite if $A_S$ is singular), and the largest risk over $w_0$ is at least every Bayes risk. For a set $S$ that does not depend on the $y_i$, $\hat w_S-w_\ast$ is centred Gaussian with the covariance $\sigma^2(A_S^{-1}-A^{-1})$ for every $w_0$ (direct computation).
+
+(b) $X\mapsto\tr(HX^{-1})$ is convex on the positive definite matrices. In the first case $\E H_S=\frac NnH$, so $\E\tr(HH_S^{-1})\ge\frac nND$ by Jensen's inequality. In the second case the rows read are $N$ independent draws whatever the rule (the row at an index not read yet is a fresh draw given the past), independent of the $n-N$ others, and the law of the two groups does not depend on the $y_i$; so with $\Sigma=\E aa^\top$,
+$\E\tr(A_UA_S^{-1})=(n-N)\tr\big(\Sigma\,\E A_S^{-1}\big)\ge(n-N)\frac DN$, by Jensen again, and $\E A_S^{-1}=\Sigma^{-1}/(N-D-1)$ for Gaussian rows.
+\end{proof}
+
+\paragraph{How to read it.} With $q=\sigma^2D/2n$: \emph{to bring the mean gap below $\varepsilon'$ a method must read at least the share}
+\begin{equation}\label{eq:f}
+f=\frac{q}{\varepsilon'+q}
+\end{equation}
+\emph{of the rows.} Three limits of the statement. It is about the mean of the gap, not about a given run. It is proved for squared losses with Gaussian noise; for the softmax loss we have only the count of Section~\ref{sec:dev}. And a method that knows the lengths of all the rows before reading them (not the case of a first pass) can choose $S$: then (a) applies with its own $S$, and rows of large leverage make $\tr(HH_S^{-1})$ smaller than $\frac nND$.
+
+\emph{Checked} (\texttt{first\_pass.py bayes}; $n=400$, $D=6$, $N=60$, columns of unequal sizes, 40\,000 draws of what was not read): mean of $w_\ast$ given the rows read equal to $\hat w_S$ within the statistical error ($1.1\cdot10^{-3}$ for $1.4\cdot10^{-3}$); covariance equal to $\frac{\sigma^2}n(H_S^{-1}-H^{-1})$ within $2.3\,\%$ (eigenvalues of the ratio); mean gap of $\hat w_S$ $0.06010$ for the formula $0.06038$; three other estimates ($0.9\,\hat w_S$, $\hat w_S$ shifted, a ridge $5/N$) give $0.0895$, $0.0752$, $0.0715$. Gaussian rows, 400 data sets: $0.04795\pm0.00021$ for the exact value $0.04811$ (Jensen: $0.04250$). \status{n}
+
+\subsection{Representation (ii): the minimizer of the rows read}
+\begin{proposition}[a full step with the table brought to $n$ rows]\label{prop:ii}\status{p} Let the losses of the rows be quadratic and the table exact ($U_i=C_i$). With representation (ii), the matrix $\frac nNH+\lambda$, $\eta=1$ and $\bo=0$, the point after every update is the minimizer of the rows read so far (with the ridge), whatever the start, the batches and their order.
+In model L it is $\hat w_S$: the bound of Theorem~\ref{thm:bound}(a) is attained at every update. For other losses the same step goes to the minimizer of the mean of the quadratic models that the table holds for the rows read.
+\end{proposition}
+\begin{proof} $g_t$ is the gradient at $W_t$ of $F_S=\frac1N\sum_{i\in S}\ell_i+\frac\lambda2|\cdot|^2$, which is quadratic with the matrix $\frac nNH+\lambda$: one step of Newton's method. \end{proof}
+This is recursive least squares; for general losses it is the model of the incremental Newton method NIM restricted to the rows read. No decreasing step and no first moment are needed: the table has already averaged over the rows.
+
+\paragraph{A shorter constant step \status{d}.} With $\eta<1$ the point lags behind: $w_{t+1}-\hat w_{S_t}=(1-\eta)(w_t-\hat w_{S_t})$. Under the flat prior the moves of $\hat w_S$ from one update to the next are uncorrelated, of mean square $\sigma^2Db/N^2$ in the norm of $H$ (homogeneous rows), and the lag, a function of the rows read, is uncorrelated with $\hat w_S-w_\ast$. So for $t\gg1/\eta$, in units of $\sigma^2D/2n$,
+\begin{equation}\label{eq:lag}
+\text{gap}\simeq\Big(\frac1s-1\Big)+\frac{b}{n\,s^2}\cdot\frac{(1-\eta)^2}{\eta\,(2-\eta)} .
+\end{equation}
+For $n=40\,000$, $b=100$, $s=0.1$ (bound $9$): $9.08$, $9.32$, $10.07$ for $\eta=\frac12$, $\frac14$, $0.1$; exact recursion (Table~\ref{tab:lin}) $9.09$, $9.36$, $10.62$ (for $\eta=0.1$, $t=40$ is not large against $1/\eta$). \emph{The step of (ii) should be constant and close to one; $\frac12$ costs $1\,\%$ after forty updates.}
+
+\subsection{Representation (i): the steps must do the averaging}
+\begin{proposition}[the new batch stands for the rows not read, steps $c/t$]\label{prop:i}\status{d} Model L, homogeneous rows ($H_S\simeq\frac NnH$ for the sets met), exact table, exact matrix $H$ in the step, $\bo=0$, $\eta_t=c/t$ with $c>\frac12$, many updates. In units of $\sigma^2D/2n$,
+\begin{equation}\label{eq:i}
+\text{gap}(s)\simeq\frac{c^2}{(2c-1)\,s}-c+\frac{c^2s}{2c+1},
+\end{equation}
+and the part of the gap that comes from the point at update $t_0$ is multiplied by $(t_0/t)^{2c}$.
+\end{proposition}
+\emph{Derivation.} Let $x=w-w_\ast$ and $\varepsilon_i=a_i^\top w_\ast-y_i$, so that $\sum_ia_i\varepsilon_i=0$ and the gradient of row $i$ is $a_ia_i^\top x+a_i\varepsilon_i$. Let $z(s)=H^{-1}\frac1n\sum_{\text{rows read}}a_i\varepsilon_i$: a sum without replacement of terms of total zero, that is a bridge, $dz=-\frac z{1-s}ds+dM$ with $\E|dM|_H^2=\frac{\sigma^2D}nds$. With $u/n=1-s$ and $\Delta s=b/n$, the estimate (i) is $H\big(x+z+(1-s)\frac{dz}{ds}\big)$ and the step is $\frac{c\,\Delta s}{s}H^{-1}g$, so
+\[
+dx=-\frac cs(x+z)\,ds-\frac{c(1-s)}s\,dz=-\frac cs\,x\,ds-\frac{c(1-s)}s\,dM :
+\]
+the drift of the bridge cancels the table term. Hence $x(s)=-\int_0^s(r/s)^c\,\frac{c(1-r)}r\,dM(r)$ and $\E|x(s)|_H^2=\frac{\sigma^2D}n\,\frac{c^2}{s^{2c}}\int_0^sr^{2c-2}(1-r)^2dr$, which is \eqref{eq:i}.
+
+\paragraph{What it says.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item For small $s$ the gap is $\frac{c^2}{2c-1}$ times the bound: $1$ for $c=1$, $1.33$ for $c=2$, $2.78$ for $c=5$, $\cratio$ for the engine's $c=\cfirst$. At $s=0.3$ and $c=\cfirst$: $3.8$ times ($4.0$ in the exact recursion).
+\item At the end of the pass the gap is $\frac c{4c^2-1}$ units: $0.33$, $0.13$, $0.025$ for $c=1$, $2$, $10$, where (ii) is at the minimizer.
+\item $c=1$ is the best early and the worst late, and it forgets the start like $t^{-1}$ only. A large $c$ forgets the start at once and pays for it by a factor $c/2$ on the noise. This is the usual dilemma of a decreasing step; representation (ii) does not have it.
+\item \emph{In rows read for a given gap} (from \eqref{eq:i} with $c=\cfirst$): $1.08$ times the bound when the bound is $0.77$ of a pass, $1.35$ at $0.50$, $1.8$ at $0.30$, $2.8$ at $0.12$, $4.1$ at $0.03$, $4.8$ at $0.01$.
+\item A mixture also works: if the rows not read are represented for the share $\theta$ by the table of the rows read and for $1-\theta$ by the batch, steps $\cfirst/t$: $17.2$ units at $s=0.1$ for $\theta=\frac12$ and $9.01$ for $\theta=0.9$ (bound $9$; exact recursion).
+\end{itemize}
+
+\begin{table}[h]\centering\small
+\caption{Gap in units of $\sigma^2D/2n$ by share $s$ of the rows read: exact recursion of the second moments in model L with homogeneous rows and no error of the curvature, $n=40\,000$, $b=100$; the first step is a full one. \texttt{first\_pass.py linear}.}\label{tab:lin}
+\begin{tabular}{@{}lrrrrrrr@{}}\toprule
+$s$ & $0.05$ & $0.1$ & $0.2$ & $0.3$ & $0.5$ & $0.7$ & $1$\\\midrule
+bound for any method, $1/s-1$ & 19.0 & 9.00 & 4.00 & 2.33 & 1.00 & 0.43 & 0\\
+(ii), $\eta=1$ & 19.0 & 9.00 & 4.00 & 2.33 & 1.00 & 0.43 & 0.000\\
+(ii), $\eta=0.5$ & 19.4 & 9.09 & 4.02 & 2.34 & 1.00 & 0.43 & 0.001\\
+(ii), $\eta=0.25$ & 20.6 & 9.36 & 4.08 & 2.37 & 1.01 & 0.44 & 0.003\\
+(ii), $\eta=0.1$ & 34.1 & 10.6 & 4.31 & 2.46 & 1.05 & 0.45 & 0.011\\
+(i), $c=1$ & 19.0 & 9.03 & 4.07 & 2.43 & 1.17 & 0.66 & 0.333\\
+(i), $c=2$ & 25.3 & 11.6 & 4.85 & 2.69 & 1.07 & 0.47 & 0.133\\
+(i), $c=5$ & 56.3 & 24.2 & 9.57 & 5.02 & 1.71 & 0.56 & 0.050\\
+(i), $c=10$ & 124 & 48.6 & 18.3 & 9.31 & 2.97 & 0.86 & 0.025\\
+\quad formula \eqref{eq:i}, $c=10$ & 95.5 & 43.1 & 17.3 & 8.97 & 2.91 & 0.85 & 0.025\\
+(i), the engine's step $\min(1,\cfirst/(t+2D/b))$, $D=20$ & 121 & 48.0 & 18.2 & 9.28 & 2.96 & 0.86 & 0.025\\
+(i), $\eta=1$ (no averaging at all) & 362 & 325 & 257 & 197 & 100 & 36.3 & 0.000\\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{The price of (ii): it trusts the table}\label{sec:sens}
+\paragraph{The factor $(n/N)^2$.} If the table predicts row $i$ with the error $e_i(W)$ of \eqref{eq:e}, the estimate (ii) is wrong by $\frac1N\sum_{\rm read}e_ix_i^\top$ and the estimate (i) by $\frac1n\sum_{\rm read}e_ix_i^\top$ \status{p}: $n/N$ times more for the same table, hence $(n/N)^2$ in the gap after a full step \status{d}. At $s=0.1$ this is a factor $100$.
+Two errors matter in the first pass: the curvature is paid by random draws, and the point moves far while the first rows are read.
+
+\paragraph{Curvature kept by random draws \status{d}.} Quadratic rows, each curvature kept with probability $p$ and divided by $p$: the error of a row is $(C_i-U_i)\delta_i$ with $\E U_i=C_i$, independent from row to row. For Gaussian rows the estimate (ii) is then wrong, in the norm of $H^{-1}$, by a mean square $\big(\frac1p-1\big)\frac{D+2}{N^2}\sum_{i\ \rm read}\nc{W_t-W^i}{H}^2$, half of which is added to the gap by a full step.
+If the points follow the bound, $\nc{W_t-W^i}H^2\simeq\sigma^2D(\frac1{N_i}-\frac1N)$ and the relative excess is about $(\frac1p-1)\frac{D+2}N\log\frac N{eN_0}$: $7\,\%$ for $p=\frac14$, $D=20$, $N=2000$, $N_0=100$. \emph{This estimate was too optimistic}: measured $13\,\%$ with the exact matrix in the step and $67\,\%$ with the table's own matrix (Table~\ref{tab:ls}); and a start at distance $10$ (in units of the noise of a row) adds $\frac12(\frac1p-1)(D+2)\frac{b\cdot10^2}{N^2}$ per batch read from there, which decreases like $1/N^2$ only: $165$ units at $s=0.1$ for one batch ($217$ measured with the exact matrix).
+
+\begin{table}[h]\centering\small
+\caption{Least squares on Gaussian rows, $n=20\,000$, $D=20$, $b=100$, $\bo=0$, mean over 60 data sets; gap in units of $D/2n$ (noise of a row: 1). $p$: probability to keep the curvature of a row (it is then divided by $p$). ``Far'': the start is at distance 10 from the truth $w_0$; otherwise it is $w_0$ itself. Unless said otherwise the matrix of the step is the table's, brought to $n$ rows and averaged with a prior worth $D$ rows (identity, the right shape here); steps of (i): $\min(1,c/(t+2D/b))$. \texttt{first\_pass.py rows} and \texttt{remedies}.}\label{tab:ls}
+\begin{tabular}{@{}lrrrrr@{}}\toprule
+$s$ & $0.05$ & $0.1$ & $0.2$ & $0.5$ & $1$\\\midrule
+bound, Gaussian rows & 19.4 & 9.10 & 4.02 & 1.00 & 0\\
+(ii), $\eta=1$, exact curvature (far or not) & 20.4 & 9.31 & 4.17 & 1.02 & 0.000\\
+(ii), $\eta=1$, $p=\frac12$ & 21.8 & 9.74 & 4.32 & 1.04 & 0.008\\
+(ii), $\eta=1$, $p=\frac14$ & 41.7 & 15.2 & 5.95 & 1.29 & 0.080\\
+(ii), $\eta=1$, $p=\frac14$, exact matrix in the step & 23.9 & 10.3 & 4.44 & 1.05 & 0.019\\
+(ii), $\eta=1$, $p=\frac14$, far & 5316 & 1525 & 419 & 73.7 & 19.1\\
+(ii), $\eta=1$, $p=\frac14$, far, exact matrix in the step & 805 & 217 & 60.2 & 11.0 & 2.58\\
+(ii), $\eta=1$, $p=\frac14$, far, the first $10\,D$ rows paid in full & 22.3 & 10.0 & 4.40 & 1.06 & 0.015\\
+(i), $c=10$, exact curvature (far or not) & 203 & 54.8 & 19.5 & 3.04 & 0.026\\
+(i), $c=10$, $p=\frac14$ & $5\cdot10^4$ & 76.5 & 36.3 & 20.2 & 17.1\\
+(i), $c=10$, $p=\frac14$, far, exact matrix in the step & 206 & 56.9 & 21.1 & 4.81 & 1.68\\
+(i), $c=10$, $p=\frac14$, far, the first $10\,D$ rows paid in full & 320 & 60.2 & 19.6 & 3.17 & 0.122\\
+(i), $c=2$, exact curvature & 26.7 & 11.8 & 4.94 & 1.08 & 0.137\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{What the simulation shows \status{n}.} (1) With an exact table (ii) is at the bound from any start, and (i) with $c=\cfirst$ is where \eqref{eq:i} puts it. (2) With $p=\frac14$ and a start that is not far, (ii) loses $67\,\%$ at $s=0.1$ and $29\,\%$ at $s=0.5$, mostly through the matrix of the step (Section~\ref{sec:thin}). (3) From a far start with $p=\frac14$ both representations fail with the table's matrix: (ii) is at $1525$ units at $s=0.1$ (bound $9$) and $19$ at the end, (i) at thousands of units throughout. With the exact matrix in the step, which isolates the error of the table: $217$ and $2.6$ for (ii), $57$ and $1.7$ for (i); (ii) suffers more early, as the factor $(n/N)^2$ says, and both keep an error at the end of the pass.
+(4) \emph{Paying in full the curvature of the first $10\,D$ rows} (those read while the point still moves a lot) brings (ii) back within $10\,\%$ of the bound over the whole pass, and (i) back to \eqref{eq:i}; paying $50\,D$ rows: at the bound.
+(5) Keeping only the last half of the rows read as stand-in (a window) costs $(2-s)$ times the bound and does not repair the draws.
+
+\paragraph{Rows linearized far away, softmax loss \status{n}.} Logistic regression from $W=0$ (Table~\ref{tab:log}). The table keeps for each row its probability and its curvature at the point where it was read; by Proposition~T9.9 the error grows like $e^R-1-R$ with the range $R$ of the change of its logits.
+For a model of norm $2$ and no row read again, (ii) with $\eta=1$ is $1.4$ to $1.6$ times above the bound; for a confident model (norm $5$) \emph{every} variant without rows read again stalls near $10^{-2}$.
+With $b/4$ rows read again at every update, those whose logit has moved most (times the root of their curvature; the loop knows the present logits of all the rows read, which the engine does not), $1.25$ passes of rows in all, (ii) follows the minimizer of the rows read (from $s=0.2$ on for the confident model), also with $p=\frac14$, and ends the pass at $3\cdot10^{-6}$ to $8\cdot10^{-6}$; (i) with $c=\cfirst$ stays $3$ to $7$ times above until $s=0.5$ and ends at $4\cdot10^{-5}$ to $7\cdot10^{-5}$.
+The columns are in \emph{new} rows; in rows read, rows read again included, (ii) is then $1.3$ to $1.7$ times above the bound: the price of the rows read again.
+
+\paragraph{A rule that must be avoided \status{n}.} If the rows read again are chosen by the size of the error of the table, and the curvature is kept by draws, the rows chosen are those whose weight was kept (a kept weight is too large, so the error is large); they are then drawn again, most weights fall to zero, and the kept curvature becomes too small.
+In Table~\ref{tab:log} this rule ends the pass at $6.5\cdot10^{-4}$ and $2.6\cdot10^{-4}$ in place of $8\cdot10^{-6}$ and $6\cdot10^{-6}$. It is the mechanism of Section~\ref{sec:floor}. The engine's own rule (travel against a radius that depends on $k_i$ only) does not look at the kept weight.
+
+\begin{table}[h]\centering\small
+\caption{Logistic regression from $W=0$, $n=20\,000$, $d=20$, $b=128$, ridge $1/n$, Gaussian features, labels drawn from a model of norm 2 or 5, mean over 10 data sets. Relative gap in units of $10^{-3}$ by share $s$ of \emph{new} rows read. ``Again'': $b/4$ rows are read again at every update ($1.246\,n$ rows read in the pass). My own simplified loop, not the engine: matrix of the step brought to $n$ rows, prior worth $d$ rows, ridge $30/N$ in this matrix, steps limited to a change of the logits of one, $\bo=0$. \texttt{first\_pass\_logistic.py}.}\label{tab:log}
+\begin{tabular}{@{}lrrrrrrrr@{}}\toprule
+ & \multicolumn{4}{c}{model of norm 2} & \multicolumn{4}{c}{model of norm 5}\\
+$s$ & $0.1$ & $0.2$ & $0.5$ & $1$ & $0.1$ & $0.2$ & $0.5$ & $1$\\\midrule
+formula $\frac T2(\frac1N-\frac1n)$, $T=20$ & 19.4 & 8.63 & 2.16 & 0 & 9.95 & 4.42 & 1.11 & 0\\
+minimizer of the rows read & 17.6 & 8.54 & 2.26 & 0 & 8.53 & 3.79 & 1.14 & 0\\\midrule
+(i), $c=10$, exact curvature & 95.7 & 37.0 & 7.33 & 0.58 & 40.4 & 21.6 & 11.0 & 8.77\\
+(i), $c=2$, exact curvature & 25.4 & 11.4 & 2.96 & 0.69 & 71.5 & 41.3 & 20.2 & 14.3\\
+(ii), $\eta=1$, exact curvature & 26.5 & 12.5 & 3.37 & 0.38 & 84.4 & 53.9 & 25.5 & 13.1\\
+(ii), $\eta=1$, $p=\frac14$ & 37.3 & 16.6 & 4.48 & 0.71 & 94.8 & 60.0 & 28.4 & 14.7\\\midrule
+again, (ii), $\eta=1$, exact curvature & 17.4 & 8.60 & 2.25 & 0.004 & 13.9 & 4.47 & 1.16 & 0.003\\
+again, (ii), $\eta=1$, $p=\frac14$ & 18.1 & 8.53 & 2.28 & 0.008 & 17.8 & 5.14 & 1.20 & 0.006\\
+again, chosen by the error of the table, (ii), $p=\frac14$ & 26.9 & 12.8 & 3.74 & 0.65 & 12.1 & 5.34 & 1.80 & 0.26\\
+again, (i), $c=10$, $p=\frac14$ & 127 & 44.4 & 7.48 & 0.074 & 46.0 & 22.2 & 3.69 & 0.045\\
+again, (i), $c=2$, $p=\frac14$ & 24.8 & 10.9 & 2.57 & 0.28 & 46.8 & 19.5 & 4.04 & 0.77\\
+\bottomrule\end{tabular}
+\end{table}
+
+\subsection{Softmax data: a count, and the development sets}\label{sec:dev}
+\paragraph{The count \status{d}.} Let $\gamma_i$ be the gradient of row $i$ at $\Ws$, $\bar\gamma$ their mean and $\mathcal G=\frac1n\sum_i(\gamma_i-\bar\gamma)(\gamma_i-\bar\gamma)^\top$. The minimizer $W_S$ of a uniform random subsample of $N$ rows, with the same ridge, satisfies $W_S-\Ws\simeq-(H_\ast)^{-1}\frac1N\sum_{i\in S}(\gamma_i-\bar\gamma)$ when $N\gg D$, so
+\begin{equation}\label{eq:T}
+\E\big[F(W_S)-F(\Ws)\big]\simeq\frac T2\Big(\frac1N-\frac1n\Big),\qquad T=\tr\big(H_\ast^{-1}\mathcal G\big),
+\end{equation}
+with $H_\ast$ the curvature of $F$ at $\Ws$, ridge included. $T=\sigma^2D$ in model L; $T=D$ for a well specified model without ridge. With $T$ in place of $\sigma^2D$, \eqref{eq:f} gives the share of the rows that \emph{the minimizer of the rows read} needs. It is not a bound for other methods on such data: that statement is open here \status{o} (the classical asymptotic theory of estimation suggests it for a well specified model; I did not work it out).
+
+\begin{table}[h]\centering\small
+\caption{Development sets (opened data, scaled track, ridge $1/n$), target: relative gap $10^{-3}$. $T$: \eqref{eq:T} at the reference minimizer. $f$: \eqref{eq:f} with $T$ and $\varepsilon'=10^{-3}(F(0)-F_\ast)$. ``Subsample'': the share at which the measured gap of minimizers of random subsamples reaches the target (mean of 2 to 8 draws; fractions up to $0.7$), and the ratio of their measured gap to \eqref{eq:T} at $s=0.2$ and $0.7$.
+\texttt{ct\_adam12}: reads (rows read plus matrix passes; in brackets rows alone) at the first checkpoint at or below the target, checkpoints every $0.05$ pass, median of seeds 0 to 3, engine file of 15:28. Adam: passes, tuned per task, figures given with the task, not measured here (their grid of checkpoints may differ). \texttt{devcount.py}, \texttt{firstpass\_engine.py}, \texttt{dev\_sets.txt}.}\label{tab:dev}
+\begin{tabular}{@{}lrrrrllrr@{}}\toprule
+set & $n$ & $D$ & $T$ & $f$ & \multicolumn{2}{l}{subsample: share; ratio} & \texttt{ct\_adam12} & Adam\\\midrule
+codrna & 59\,535 & 8 & 7.7 & 0.12 & 0.09 & 0.84; 0.82 & 0.49 (0.40) & 1.25\\
+ijcnn1 & 49\,990 & 22 & 28.0 & 0.36 & 0.33 & 1.01; 0.95 & 0.87 (0.70) & 1.00\\
+shuttle & 43\,500 & 54 & 146.6 & 0.48 & 0.65 & 2.2; 2.1 & 1.84 (1.48) & 6.75\\
+phishing & 11\,055 & 68 & 35.8 & 0.75 & $>0.7$ & 1.08; 1.22 & 1.45 (1.16) & --\\
+seismic & 78\,823 & 100 & 178.3 & 0.72 & $>0.7$ & 1.01; 1.03 & 1.29 (1.05) & --\\
+connect4 & 67\,557 & 252 & 166.0 & 0.71 & $>0.7$ & 1.57; 1.00 & 1.24 (1.00) & --\\
+w8a & 49\,749 & 300 & 364.9 & 0.86 & $>0.7$ & 2.8; 1.6 & 2.73 (2.20) & 5\\
+sensorless & 58\,509 & 480 & 784.5 & 0.76 & $>0.7$ & 5.1; 23 & 3.99 (3.20) & --\\
+protein & 17\,766 & 712 & 707.3 & 0.98 & $>0.7$ & 1.50; 1.09 & 3.80 (2.70) & 6\\
+digits & 1\,797 & 576 & 36.2 & 0.82 & $>0.7$ & 2.4; 3.7 & 5.73 (2.80) & 18\\
+mushrooms & 8\,124 & 112 & 0.2 & 0.015 & 0.33 & 74; 2.6 & 1.27 (1.01) & --\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{What Table~\ref{tab:dev} says \status{n}.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{The count is right on four sets and wrong on five.} The measured gap of subsample minimizers is within $0.7$ to $1.3$ of \eqref{eq:T} on codrna, ijcnn1, seismic and phishing (fractions $0.1$ to $0.7$), and on connect4 and protein from $s=0.4$ on. It is $1.6$ to $23$ times larger on shuttle, w8a, digits and sensorless, and $70$ times on mushrooms, where $T=0.2$ because the data are separable up to the ridge: the minimizer of a subsample with the ridge $1/n$ overfits directions that few rows see. On these sets representation (ii) would chase a bad target unless its ridge is of the order of $1/N$.
+\item \emph{Where the first pass can gain.} On codrna, ijcnn1, shuttle and mushrooms the minimizer of a random subsample reaches the target with $0.09$, $0.33$, $0.65$ and $0.33$ of the rows, and \texttt{ct\_adam12} reads $0.40$, $0.70$, $1.48$ and $1.01$ rows (matrix passes not counted): at most a factor $2$ to $4$ is left for a better first pass. On the seven other sets the minimizer of the rows read needs more than $0.7$ of a pass, and in the model so does any method: there the first pass decides little, and the reads ($1.2$ to $5.7$) are spent after it.
+\item \emph{The engine's first pass against the count} (gap of \texttt{ct\_adam12} over \eqref{eq:T}, at $0.25$ and $0.5$ pass of rows read, rows read again included; median of 4 seeds): codrna $10$ and $5.2$, ijcnn1 $5.8$ and $4.7$, seismic $2.8$ and $4.0$, phishing $1.6$ and $3.8$; formula \eqref{eq:i} with $c=\cfirst$: $4.1$ and $2.9$. On the other sets $2.5$ to $20$, but there the count itself is too small.
+\item With these fine checkpoints \texttt{ct\_adam12} is below the figures of tuned Adam on the six sets where I was given one. At a relative gap $10^{-2}$ the count gives $f=0.013$ (codrna) to $0.83$ (protein) and \texttt{ct\_adam12} reads $0.24$ to $4.1$ (\texttt{dev\_sets.txt}).
+\item Ill-conditioned ridge, reads of \texttt{ct\_adam12} to $10^{-3}$: codrna $0.62$, ijcnn1 $0.87$, shuttle $2.80$, phishing $1.57$, mushrooms $1.91$, seismic $1.39$, connect4 $1.24$, w8a $2.80$, sensorless $6.06$, protein $3.94$.
+\end{itemize}
+
+\subsection{What part (c) says for the design}
+\begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
+\item Representation (ii) with a constant step close to one is the best possible in the model, and (i) with $c=\cfirst$ pays up to $\cratio$ in gap, $1.8$ to $4.8$ in rows when the target is reached before $0.3$ pass. \status{p}, \status{d}
+\item (ii) is safe only if the table of the rows read is nearly exact: the rows read while the point is far must be paid in full (about the first $10\,D$) or read again, the choice of the rows read again must not look at the kept weight, and the ridge should be of the order of $1/N$ where a subsample overfits. Each of the three was needed in a simulation; none was tried inside the engine. \status{n}
+\item If (i) is kept, the constant $c$ trades the first rows against the end of the pass: \eqref{eq:i}. $c=2$ costs $1.33$ in place of $\cratio$ early, but it forgets a far start too slowly on a confident model (Table~\ref{tab:log}, norm 5: $0.77\cdot10^{-3}$ against $0.045\cdot10^{-3}$ at the end of the pass). A mixture $\theta$ of both representations is a continuous way between them.
+\item The gain is limited to the sets where the target is reachable well within the first pass: four of eleven at $10^{-3}$.
+\end{enumerate}
+
+\section{(d) The floor on the kept curvature}\label{sec:floor}
+After the first pass a payment that cannot pay every change takes the largest changes first (function \texttt{largest}). Let $\Theta_{\rm kept}=\sum_i|x_i|^2\sum_qU_{iq}$ and $\Theta_{\rm true}=\sum_i|x_i|^2\sum_qc_{iq}(W^i)$, the traces of the kept and of the true curvature of the rows at their last visits, times $n$.
+\begin{proposition}[what the code guarantees]\label{prop:floor}\status{p} If the changes chosen would leave $\Theta_{\rm kept}<\min(1,\massc\,\mathrm{lr})\,\Theta_{\rm true}$, the payment takes fewer decreases and more increases, the most decreases for which the inequality holds; if no choice satisfies it, increases only. So after such a payment, either $\Theta_{\rm kept}\ge\min(1,\massc\,\mathrm{lr})\,\Theta_{\rm true}$, or no weight was lowered, except the weights of pairs whose probability product is below $10^{-12}$, which are always set to zero.
+The rule is not applied in the first pass nor when every change can be paid, and nothing is checked between two payments, while the rows read change $\Theta_{\rm true}$.
+\end{proposition}
+This is read off the code. What it implies for the step:
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{Why a kept curvature that is too small is dangerous although Corollary~\ref{cor:roots} does not depend on $H$} \status{p}: the corollary supposes a table without error. At the first update of a pass the estimate is unbiased for the \emph{true} gradient (Proposition~\ref{prop:mean}, $R_t=\emptyset$), so for a quadratic $F$ with curvature $H_F$, the kept matrix $H$ and $\bo=0$, $\E[\nabla F(W_{t+1})\,|\,\text{past}]=\big(I-\eta(H_F+\lambda)(H+\lambda)^{-1}\big)\nabla F(W_t)$: the mean of the true gradient grows in a direction as soon as $\eta\,\rho>2$, $\rho$ the eigenvalue of $(H+\lambda)^{-1}(H_F+\lambda)$. Later in the pass the rows already read are predicted with their kept curvature, and the multiplier of the step in this direction is about $\eta\,((1-s)\rho+s)$ at the share $s$ of the pass.
+\item \emph{The proportional case} \status{p}: if $U_i=\phi\,C_i$ for every row and $\lambda=0$, the step is $\eta/\phi$ times that of the exact matrix; with $\phi\ge\massc\,\mathrm{lr}$ and $\eta=\mathrm{lr}$ it is at most $1/\massc=0.25$. So the floor keeps the \emph{mean} step at a quarter of Newton's, a margin of $2\times\massc=8$ below the limit $\eta\rho=2$.
+\item \emph{It is not a bound direction by direction} \status{p}: two groups of rows in orthogonal directions, the first with $U_i=2C_i$, the second with $U_i=0$, of equal traces: $\Theta_{\rm kept}=\Theta_{\rm true}$, and $\rho=(h+\lambda)/\lambda$ in the directions of the second group. The margin of $8$ is all that protects a direction that is kept less than the average.
+\item \emph{Why the kept curvature collapses without the floor} \status{d}: in the first pass a row may pay \texttt{share} weights per reading, drawn without bias; if its $P$ weights are of the same order, each is kept with probability $\pi=\texttt{share}/P$ and is then $1/\pi$ times too large. After the first pass the largest changes are the decreases of these weights (size $(1/\pi-1)c$ against $c$ for an increase): if they all come first, $\Theta_{\rm kept}$ falls to $\pi\,\Theta_{\rm true}$, that is $1/264$ for $K=12$ and $\texttt{share}=\frac14$.
+\item \emph{With the floor, the three constants are tied} \status{h}: at the floor the step is $1/\massc$ of Newton's in the mean, whatever lr. The long-step formula of T9 (Section~9 there: $a=\frac{\mathrm{lr}\,(n/b)\,r_N}{2-\mathrm{lr}}<0.917$, with $r_N\simeq\vartheta^2D/n$) then reads $b>\vartheta^2D/6.4$. The batch rule $b\ge\min(n/\nleast,D/4)$ satisfies it for $\vartheta^2<1.6$, unless $n<10\,D$.
+\end{itemize}
+
+\paragraph{Measured} (\texttt{engine\_checks.py d}; $K=12$, $d=10$, $D=110$, 66 weights per row, $n=6000$, $b=128$, $\mathrm{lr}=0.107$, \texttt{share} $=\frac14$, 8 passes, seeds 0 and 1). \status{n}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item Labels drawn from a model of norm $0.5$ (no confident row). \emph{Without the floor} (\texttt{mass} $=0$): $\Theta_{\rm kept}/\Theta_{\rm true}$ falls to $0.021$ and $0.025$ (one part in $47$ and $39$), the relative gap rises from $0.063$ and $0.077$ at the end of the first pass to $0.23$ and $0.24$, and ends at $9\cdot10^{-7}$ and $2\cdot10^{-6}$; at the end $\rho$ goes from $2.7$ to $19.6$ and $\mathrm{lr}\cdot\rho_{\max}=2.04$ and $2.09$.
+\emph{With} \texttt{mass} $=\massc$: the ratio is $0.4267=\massc\,\mathrm{lr}$ after the first pass and \emph{stays there} for the seven other passes (59 and 60 payments rebalanced); $\rho$ from $1.2$ to $6.2$, $\mathrm{lr}\cdot\rho_{\max}=0.67$ and $0.65$; the gap never rises and ends at $2\cdot10^{-9}$ and $3\cdot10^{-9}$.
+\item Model of norm $1.5$: without the floor the ratio falls to $0.07$, with no visible damage (final gap $10^{-10}$ against $2.5\cdot10^{-11}$). Model of norm $4$ and features of mean $3$: the rule is never applied, identical runs.
+\end{itemize}
+So the collapse is real when no row is confident, and the floor removes it. But \emph{the floor is then where the method lives}: the kept curvature holds $43\,\%$ of the trace for the whole run, the directions are kept from $1/6.2$ to $1/1.2$ of the truth, and the hypothesis ``kept weights within the tolerance'' of the local theory (Section~\ref{sec:local}) is far from true. With 66 weights per row and a quarter of a weight paid per reading, the matrix $H$ is a sketch of the curvature, not the curvature.
+
+\section{(e) Paying the curvature by random draws}\label{sec:thin}
+\begin{proposition}[the draws of the first pass]\label{prop:thin}\status{p} Function \texttt{thinned}: a change $\Delta_j$ of size $\sigma_j=|\Delta_j|\,|x|^2$ is made with probability $\pi_j=\min(1,\sigma_j/\theta)$, $\theta$ such that $\sum_j\pi_j$ is the budget, and is then $\Delta_j/\pi_j$; $\pi_j$ is raised to $|\Delta_j|/U_j$ for a decrease, so that the weight stays nonnegative.
+\begin{itemize}[leftmargin=2.2em,itemsep=1pt,topsep=2pt]
+\item[(a)] Given the table before a payment of the first pass, the mean of a weight after it is its target $c_{iq}(W^i)$ if it was out of the tolerance; the others are left as they are. So after every payment of the first pass $(1-\tolc)H_T\preceq\E[H\,|\,\text{visits}]\preceq(1+\tolc)H_T$, $H_T$ being the curvature of the rows at the visits that have been paid.
+\item[(b)] Among independent draws with $\sum_j\pi_j$ given, these probabilities minimize $\sum_j\sigma_j^2(\frac1{\pi_j}-1)$, the variance of the trace $\Theta_{\rm kept}$.
+\item[(c)] The mean of the inverse is too large: $\E[(H+\lambda)^{-1}]\succeq(\E H+\lambda)^{-1}$.
+\end{itemize}
+\end{proposition}
+\begin{proof} (a) $\E[\Delta_j/\pi_j\cdot\ones_{\rm kept}]=\Delta_j$. (b) Minimize $\sum_j\sigma_j^2/\pi_j$ under $\sum_j\pi_j=\beta$, $\pi_j\le1$: the stationarity condition is $\pi_j=\sigma_j/\theta$ where the bound is not active. (c) The inverse is operator convex. \end{proof}
+\emph{Limits.} (b) is optimal for the trace, weighted by $|x|^2$; what matters for the step is the error of $H$ relative to $H$, for which the right weight of a row would be its leverage $x^\top H^{-1}x$: not done, and not evaluated here \status{o}. The raised probabilities can exceed the budget: in the test below, where many changes were decreases, 380 changes were made for a budget of 100.
+
+\paragraph{The overshoot of the inverse.} For $m$ kept rows with equal weights and Gaussian features, $\E\tr\big((\text{kept curvature})^{-1}H_{\rm true}\big)/D=\frac m{m-D-1}$ ($m>D+1$) \status{p}: infinite for $m\le D+1$, $2$ for $m=2D+2$. This is why the matrix of the first pass needs a prior, and why a full step with it is too long in the mean.
+Measured (\texttt{engine\_checks.py e}; $D=20$, true curvature $I$, prior of the right shape, 300 draws, mean of $\tr(M^{-1})/D$): for $N$ rows seen and the share $p$ kept, without prior and with the engine's prior worth $\priorrows$ rows:
+$N=40$, $p=1$: $2.09$ and $1.25$; $N=80$, $p=\frac14$ (20 rows kept): infinite and $2.01$; $N=160$, $p=\frac14$: $1.99$ and $1.57$ (exact curvature of the 160 rows: $1.15$); $N=320$, $p=\frac14$: $1.35$ and $1.29$; $N=1280$, $p=\frac14$: $1.07$ and $1.07$. \status{n}
+So the prior bounds the overshoot (about $2$ at worst here, where its shape is exactly right); it does not remove it before some $15\,D/p$ rows have been read. This is the larger part of the loss of (ii) with $p=\frac14$ in Table~\ref{tab:ls} ($15.2$ with the table's matrix, $10.3$ with the exact one, bound $9.1$).
+
+\emph{Checked} (same script): 2400 changes, budget 100: no bias (mean of the kept change minus the change, in standard errors: mean $-0.08$, root mean square $1.05$ over the entries); no negative weight; variance of the trace $16\,689$ for the formula $16\,439$; with equal probabilities it would be $84\,782$, $5.2$ times more. \status{n}
+
+\paragraph{The price of the budget, in updates and in reads} \status{n} (\texttt{engine\_checks.py e2}; the two problems of Section~\ref{sec:inv}: $n=3000$, $d=10$, $K=2$ and $3$, $b=128$, $\mathrm{lr}=0.21$; medians over seeds 0 to 7). The budget is one weight for four rows read (\texttt{share} $=\frac14$). Table~\ref{tab:budget} compares it with larger ones: \texttt{share} is an option of the engine; in the line ``all'' every change beyond the tolerance is paid, which is done inside the script (the engine file is not edited). A read is a row gradient or a row entering a weighted Gram matrix: the count of the study.
+\begin{table}[h]\centering\small
+\caption{The budget of the payments on two random problems ($n=3000$, $d=10$, medians over 8 seeds). For $K=2$ there is one weight per row, so \texttt{share} $=1$ pays every change.}\label{tab:budget}
+\begin{tabular}{@{}llcccccc@{}}\toprule
+& & gap after & \multicolumn{2}{c}{updates to reach} & \multicolumn{3}{c}{reads to reach}\\
+$K$ & \texttt{share} & 60 updates & $10^{-3}$ & $10^{-6}$ & $10^{-3}$ & $10^{-4}$ & $10^{-6}$\\\midrule
+2 & $\frac14$ (engine) & $3.9\cdot10^{-6}$ & 28 & 67 & 1.52 & 2.70 & 3.49\\
+2 & $\frac12$ & $1.6\cdot10^{-7}$ & 28 & 56 & 1.80 & 2.20 & 3.48\\
+2 & $1$ (all) & $1.3\cdot10^{-8}$ & 28 & 48 & 2.21 & 2.55 & 3.23\\\midrule
+3 & $\frac14$ (engine) & $2.4\cdot10^{-5}$ & 31 & 82 & 1.69 & 2.90 & 4.29\\
+3 & $\frac12$ & $4.4\cdot10^{-6}$ & 30 & 70 & 1.95 & 3.15 & 4.38\\
+3 & $1$ & $3.0\cdot10^{-7}$ & 30 & 58 & 2.54 & 3.19 & 4.78\\
+3 & all & $1.5\cdot10^{-8}$ & 29 & 48 & 4.63 & 5.09 & 6.00\\
+\bottomrule\end{tabular}
+\end{table}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{Per update, the budget is the first limit of the rate.} With every change paid the gap after 60 updates is $310$ ($K=2$) and $1500$ ($K=3$) times smaller, and $10^{-6}$ is reached in $48$ updates in place of $67$ and $82$. Per 20 updates the gap is divided by $36$ then $77$ with the engine's budget and by $1900$ then $380$ with every change paid ($K=2$); after the first pass a table without error would divide it by $9\cdot10^{4}$ (the root $0.752$ of Corollary~\ref{cor:roots} at $\eta=0.213$, squared for the gap). This is the term (unpaid curvature)$\times$(move) of the error of a row (Section~\ref{sec:est}), of first order in the move. With every change paid the rate is still some $50$ to $250$ times below that of a table without error; the tolerance on the weights, the second-order terms and the entries out of date were not separated.
+\item \emph{Per read, it is not.} No larger budget wins in the count of the study. For $K=2$ the three budgets are within $9\,\%$ of each other at $10^{-6}$, the engine's is the cheapest at $10^{-3}$ ($1.52$ reads against $1.80$ and $2.21$) and $23\,\%$ above the cheapest at $10^{-4}$. For $K=3$ the engine's budget is the cheapest at every target; paying every change costs $2.7$ times more reads at $10^{-3}$ and $40\,\%$ more at $10^{-6}$.
+\end{itemize}
+So what the unpaid curvature costs in updates, paying it costs in reads: on these two problems the rate of the engine after the first pass is bought with payments, not limited by the step, and \texttt{share} $=\frac14$ is a sound choice in reads. In seconds the exchange depends on $d$ and was not measured; nothing was run on a development set.
+
+\section{(f) Local convergence with the constants of the engine; small $n$}\label{sec:local}
+T9 proves three statements for a table that keeps curvatures, and they are not redone here: one update contracts the error up to second-order terms (Theorem~T9.13); with a first moment and a step below one the rate is the root of \eqref{eq:roots} (Theorem~T9.16); with a tolerance on the kept curvatures and rows read again the convergence is linear if the step is small enough (Theorem~T9.17, Proposition~T9.18).
+They were written for the engine of the second round. For \texttt{ct\_adam12} the setting is simpler: no coefficient multiplies the predictions ($\theta_t\equiv1$), no average of the curvature over time ($\bt=0$: $V_t=H+\lambda$ with $H$ the kept curvature), and $\bo=0.3$. Table~\ref{tab:hyp} says which hypotheses hold by construction.
+
+\begin{table}[h]\centering\small
+\caption{Hypotheses of Theorem~T9.17 and Proposition~T9.18, for \texttt{ct\_adam12} after its first pass.}\label{tab:hyp}
+\begin{tabular}{@{}p{0.36\textwidth}p{0.58\textwidth}@{}}\toprule
+Hypothesis & In \texttt{ct\_adam12}\\\midrule
+The table holds the exact residual of each row at its last visit & Yes, by construction: a visit adds $e_i$ to $J_i$, and a payment keeps the prediction at the last visit (\eqref{eq:e}).\\
+$U_i$ symmetric, $U_i\ones=0$ (and bounded) & Yes: $U_i=\sum_qU_{iq}e_qe_q^\top$ with $U_{iq}\ge0$. Bounded surely only after the first pass, where payments write exact values ($\le\frac14$); the draws of the first pass divide by a probability.\\
+Weights $u_t/|B_t|$, $1$, $0$ & Yes: \eqref{eq:g}.\\
+$\theta_t$ & $\equiv1$: so $\vartheta$ is the tolerance itself, and the obstruction of Proposition~T9.19 (predictions that ignore the kept curvature) does not apply. The same matrix serves the prediction and the step; the danger has moved to a kept curvature that is too small (Section~\ref{sec:floor}).\\
+Every row read once in $Q$ updates & Yes: a pass reads every row, and an update advances by at least $b/2$ rows of the order (at most $b/4$ rows out of date and $b/4$ long rows), so $Q\le4n/b$.\\
+$\gamma\le1$; for (b), $\gamma\le\frac{1-\sqrt{\bo}}{1+\sqrt{\bo}}=0.292$ & $\gamma=\min(\frac12,\clr b/n)$: below $0.292$ only if $n\ge17.1\,b$, that is $n\ge2190$ with $b=\bmin$. For smaller $n$ the roots are complex and (b) does not apply.\\
+$-\vartheta C_i\preceq C_i-U_i\preceq\vartheta C_i$ at every update & $\vartheta=\tolc$ only if every change beyond the tolerance is paid. Not so when the budget binds, and not at all in the regime of Section~\ref{sec:floor}: a weight $1/\pi$ times too large on one pair of a balanced row with $K$ classes gives $\vartheta\simeq2/(K\pi)$, $44$ for $K=12$.\\
+$(1-\tau_V)H_\ast\preceq V_t\preceq(1+\tau_V)H_\ast$, $\tau_V<\frac12$ & Holds with $\tau_V=\tolc$ near $\Ws$ if all weights are within the tolerance; measured $\rho$ from $1.2$ to $6.2$ in the test of Section~\ref{sec:floor}: fails there. Proposition~T9.18 needs only bounds $v_-$, $v_+$.\\
+Condition $\vartheta AS\min(1,Q\gamma)<1-2\tau_V$ & Not met at the default step: $Q\gamma\ge5$, $A\simeq\sqrt{n/b}\ge6$, and $S=25$ to $2066$ on the five development problems of T9: with $\vartheta=\tolc$ the left side is about $50$ to $8000$ for a right side of $0.4$.\\
+Condition of Proposition~T9.18 & With $\vartheta=\tolc$, $v_\mp=1\mp\tolc$, $\bo=0.3$ and no row read out of turn: $\gamma<0.021$, $2.2\cdot10^{-3}$, $6.1\cdot10^{-4}$ for $8$, $40$, $100$ updates per pass, that is $24$, $56$ and $82$ times below the default step. With rows read out of turn its constant $\Sigma$ is not bounded.\\
+The limit on the travel is inactive near $\Ws$ & As in T9, if the matrix $S$ of the data is positive definite.\\
+The first pass & Outside all these statements.\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{The honest statement \quoted.} As in T9: if $\lambda>0$ and the kept weights stay bounded, there is for every problem a value of \texttt{kappa} below which \texttt{ct\_adam12}, once its first pass is over and point, table and first moment are close to $\Ws$, converges geometrically, for every choice of the rows read again (Proposition~T9.18 with $v_-\ge\lambda/\lambda_{\max}(H_\ast)$). At \texttt{kappa} $=1$ nothing is proved.
+With all weights within the tolerance and no row read out of turn, the proposition covers \texttt{kappa} $\le1/56$ at $40$ updates per pass, whatever the data. The three figures of Table~\ref{tab:hyp} were computed by hand from the statement of T9 and not checked by a second reader.
+
+\paragraph{The factor per pass \status{d}.} Two mechanisms, and the slower one decides. The mean: $\rho_{\rm lin}^{2n/b}$ for the gap, with $\rho_{\rm lin}$ the root of \eqref{eq:roots}; for $n<17.1\,b$ it is $\bo^{n/b}=0.3^{n/b}$. The noise of the correction: Section~9 of T9 for a table that keeps curvatures wrong by a relative amount $\vartheta$, with $r_N\simeq\vartheta^2D/n$ and $c=\mathrm{lr}\,n/b$: $\varrho\simeq\frac{cr_N}{12}+\sqrt{(\frac{cr_N}{12})^2+\frac{r_N}{8c^2}}$ for many updates, least at $c=(6/r_N)^{1/4}$.
+The engine's $c=\clr$ is close to this best value when $r_N$ is between $0.002$ and $0.02$ ($7.6$ and $4.2$). In the run of Section~\ref{sec:pred} the measured factor ($0.010$ to $0.017$) is the noise, not the mean ($1.8\cdot10^{-5}$).
+
+\subsection{Small $n$: which batch, which step}\label{sec:small}
+For $n=1000$ the rule gives $b=\max(\bmin,\min(n/\nleast,D/4))=\bmin$ and $\mathrm{lr}=\frac12$: $7.8$ updates per pass and $c=3.9$, for $D=20$ as for $D=200$.
+\emph{Model} (\texttt{small\_n.py}): least squares on Gaussian rows, $n=1000$, the table keeps the residual of every row and a curvature $1\pm\vartheta$ with a random sign ($\vartheta=0.3$: the tolerance; $\vartheta=1$: kept twice or not at all), visit weights, fresh order at each pass, step $\mathrm{lr}\,(H_{\rm kept}+\lambda)^{-1}\hat m$. Factor of the gap per pass, passes 3 to 12, median of 5 data sets. \status{n}
+
+\begin{table}[h]\centering\small
+\caption{Factor of the gap per pass in the model of Section~\ref{sec:small}, $n=1000$. Columns: $\bo=0$; $\bo=0.3$; $\bo=0.3$ with the exact matrix in the step. The first rows have the engine's step $\min(\frac12,\clr b/n)$. ``$>1$'': divergence. \texttt{small\_n.py}.}\label{tab:small}
+\begin{tabular}{@{}rrr|rrr|rrr|rrr|rrr@{}}\toprule
+ & & & \multicolumn{3}{c|}{$D=20$, $\vartheta=0.3$} & \multicolumn{3}{c|}{$D=20$, $\vartheta=1$} & \multicolumn{3}{c|}{$D=200$, $\vartheta=0.3$} & \multicolumn{3}{c}{$D=200$, $\vartheta=1$}\\
+$b$ & lr & mean & \multicolumn{3}{c|}{$\times10^{-3}$} & \multicolumn{3}{c|}{$\times10^{-3}$} & \multicolumn{3}{c|}{$\times10^{-3}$} & \multicolumn{3}{c}{}\\\midrule
+16 & 0.08 & $2\cdot10^{-5}$ & 4.8 & 5.0 & 5.2 & 26 & 25 & 25 & 23 & 23 & 23 & 0.78 & 0.72 & 0.31\\
+32 & 0.16 & $6\cdot10^{-6}$ & 5.0 & 5.0 & 4.7 & 27 & 27 & 26 & 23 & 23 & 23 & 0.87 & 0.78 & 0.32\\
+64 & 0.32 & $7\cdot10^{-9}$ & 4.8 & 5.0 & 4.7 & 29 & 28 & 26 & 24 & 24 & 24 & $>1$ & 0.84 & 0.37\\
+128 & 0.5 & $8\cdot10^{-5}$ & 4.9 & 6.0 & 6.1 & 28 & 32 & 31 & 24 & 28 & 28 & $>1$ & 0.81 & 0.38\\
+250 & 0.5 & $8\cdot10^{-3}$ & 9.4 & 15 & 15 & 33 & 57 & 43 & 32 & 48 & 42 & 0.51 & 0.54 & 0.25\\
+500 & 0.5 & $9\cdot10^{-2}$ & 71 & 87 & 90 & 118 & 94 & 95 & 126 & 97 & 94 & 0.49 & $>1$ & 0.13\\\midrule
+64 & 0.16 & $2\cdot10^{-3}$ & 7.7 & 7.0 & 6.8 & 28 & 27 & 24 & 29 & 27 & 24 & 0.34 & 0.35 & 0.21\\
+128 & 0.25 & $3\cdot10^{-3}$ & 15 & 8.7 & 8.9 & 39 & 35 & 29 & 40 & 34 & 29 & 0.32 & 0.34 & 0.20\\
+250 & 0.25 & $5\cdot10^{-2}$ & 105 & 66 & 54 & 150 & 121 & 70 & 160 & 127 & 72 & 0.31 & 0.40 & 0.14\\
+\bottomrule\end{tabular}
+\end{table}
+
+\paragraph{What Table~\ref{tab:small} says, inside this model.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{The batch does not matter as long as there are at least $8$ updates per pass}: at the engine's step, $b=16$ to $128$ give the same factor within $30\,\%$ ($5\cdot10^{-3}$ for $D=20$ and curvatures within the tolerance; $0.023$ to $0.028$ for $D=200$). The noise law of T9 gives $4\cdot10^{-3}$ and $0.019$.
+\item \emph{Fewer updates lose}: $b=250$ ($4$ updates) is $1.2$ to $2.5$ times worse and $b=500$ is $3$ to $15$ times worse; the mean factor $0.3^{n/b}$ takes over ($8\cdot10^{-3}$ and $0.09$). So for small $n$ the batch should stay below $n/8$; the rule gives $\bmin$, that is fewer than $8$ updates as soon as $n<1024$.
+\item \emph{$D=200$ with a badly kept curvature ($\vartheta=1$, $r_N=0.2$) is at the edge of divergence at the engine's step}: factors $0.7$ to $1.2$ for $b\le128$; $\mathrm{lr}=0.25$ at $b=128$ gives $0.32$ to $0.34$, and $\mathrm{lr}=0.16$ at $b=64$ the same. The long-step formula of T9 with the exact matrix gives $0.26$ at the engine's step (measured with the exact matrix: $0.38$); the kept matrix costs the rest.
+\item $\bo=0.3$ against $\bo=0$: no difference with $16$ updates per pass or more; $15$ to $75\,\%$ worse with $4$ to $8$ updates; better only next to the instability ($0.81$ against divergence).
+\end{itemize}
+Nothing here was run with the engine or on real data with $n=1000$.
+
+\section{(g) Invariances}\label{sec:inv}
+\begin{proposition}\label{prop:inv} For the dense shape of the engine (the conjugate gradients of the wide shape were not gone through):
+\begin{itemize}[leftmargin=2.2em,itemsep=1pt,topsep=2pt]
+\item[(a)] \status{p} The columns of $W_t$ have sum zero at every update.
+\item[(b)] \status{p} \emph{Scale.} With the data multiplied by $\alpha>0$ and the ridge by $\alpha^2$, and the same seed, the engine reads the same rows and $W_t'=W_t/\alpha$: same logits, same gaps.
+\item[(c)] \status{p} \emph{Order of the features.} A permutation of the features permutes the columns of $W_t$.
+\item[(d)] \status{p} Two classes: swapping them changes the sign of $W_t$ only.
+\item[(e)] \status{d} $K\ge3$: a permutation of the classes changes the path (the draws of the payments are attached to the pairs in their order) but not its law.
+\end{itemize}
+\end{proposition}
+\begin{proof}[Proof (by reading the formulas)] (a) $J$, $H[W]$ and every correction have columns of sum zero and the solve is made in a basis of this space. (b) $J'=\alpha J$, $H'=\alpha^2H$, $G'=\alpha G$, so the step is divided by $\alpha$; in the first pass $S'=\alpha^2S$, the prior is a ratio of traces times $S$, the ridge is $\max(\lambda,\guardc\cdot\text{mean square}/N)$, all multiplied by $\alpha^2$; the travel of a step uses $N^\top SN$, unchanged; the lengths of the rows enter through ratios to their mean; the sizes of the changes are all multiplied by $\alpha^2$, so the draws, the choice of the largest and the floor are unchanged. (c) Every formula is covariant; the only matrix that is not a function of sums over the rows is the diagonal correction of $S$, which is permuted. (d) There is one pair; $e_q$ changes sign, $U$ does not. \end{proof}
+
+\paragraph{What is not invariant} \status{n} ($n=3000$, $d=10$, $K=2$ and $3$, one random problem each, $b=128$, a pass is about 23 updates, 60 updates; \texttt{engine\_checks.py g} to \texttt{g6}). Where a piece of the engine is switched off or replaced below, this is done inside the script; the engine file is not edited.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{Rotations of the features}, which leave the problem unchanged (the ridge too). One seed: the paths differ by $37\,\%$ and $22\,\%$ in gap within 20 updates; the speed is the same (gaps after 20, 40, 60 updates: $6.5\cdot10^{-3}$, $8.9\cdot10^{-4}$, $3.2\cdot10^{-6}$ against $6.9\cdot10^{-3}$, $7.8\cdot10^{-4}$, $2.7\cdot10^{-6}$). \emph{The cause is one line}: the matrix $S$ of the data gets a \emph{diagonal} correction (mean squares of the columns over all rows read), and $S$ enters the prior of the first pass and the measure of the travel. With $S$ equal to the second moment of the sample, the two paths agree within $5\cdot10^{-14}$ over 20 updates for both $K$, and within $6\cdot10^{-11}$ over 60 (\texttt{g2}, one seed).
+\item \emph{Rescaling single features} (factors $e^{u}$ with $u$ uniform in $[-1.5,1.5]$, that is $0.22$ to $4.5$; ridge $10^{-12}$, so that the problem is the same up to rounding). \emph{The engine is slower in law, and more erratic.} Medians over seeds 0 to 7, for three draws of the factors: the gap after 60 updates is $3.2$ to $7.5$ times larger for $K=2$ (median $3.9\cdot10^{-6}$ with the features as given) and $4.1$ to $21$ times for $K=3$ ($2.4\cdot10^{-5}$); after 40 updates $2.5$ to $3.8$ and $1.8$ to $6.1$ times; after 20 updates $0.8$ to $1.7$ times. In updates: the path with the features as given gains a factor $77$ ($K=2$) and $48$ ($K=3$) in its last 20 updates, so these ratios are worth $5$ to $10$ and $7$ to $16$ updates of the 60. Between the fastest and the slowest of the eight seeds there is a factor $2$ to $3.3$ with the features as given, and $8$ to $76$ after the rescaling.
+\item \emph{Which pieces see the units of the features.} By reading the code, seven: (1) the term added to the diagonal of $S$ in the first pass (mean square of all the features$/(1+m)$ for a column met $m$ times); (2) the ridge of the first pass, the same number $\guardc\times{}$(mean square of all the features)$/N$ on every feature; (3) the weight of $S$ in the first pass, a ratio of traces $\tr H/\tr S$; (4) the speed of the logits of a row, taken as $|x_i|$ over its root mean square, in the rule that tells which entries are out of date and how long a step may be; (5) the rows five times longer than the mean, which speak for themselves; (6) the draws of long rows, in proportion to $|x_i|^2$; (7) the payments, chosen by $|\text{change}|\,|x_i|^2$, and the floor, a trace weighted by $|x_i|^2$.
+\emph{The list is complete}: with the seven replaced by versions that do not see the units ($S$ the second moment of the sample, which removes its whole diagonal correction; no ridge of the first pass; weight $\tr(S^{-1}H)/d$; one speed for all the rows; (5) and (6) off; every change beyond the tolerance paid), the gaps of the rescaled problem and of the given one agree within $1.4\cdot10^{-10}$ over 20 updates, for the three draws and both $K$ (seed 0), and within $7\cdot10^{-8}$ over 60 updates, where the gap itself is $5\cdot10^{-9}$ to $2\cdot10^{-8}$ of its first value and the rounding of $F$ shows.
+\item \emph{No single piece is the cause.} Put back alone, the six others staying blind (ratio of the median gaps after 60 updates, rescaled over given, three draws): the ridge (2) gives $1.4$, $0.6$, $5.3$ for $K=2$ and $1.2$, $15$, $2.4$ for $K=3$; the draws of long rows (6) give $1.43$ to $1.92$ in the six cases; each of the five others stays between $0.6$ and $1.8$, too close to $1$ to be told from the spread between seeds with eight of them. Switched off in the engine as it is (the diagonal of $S$, the ridge, both, and also (5)), the slowdown stays: ratios $2.5$ to $12.2$ ($K=2$) and $2.5$ to $19.2$ ($K=3$) after 60 updates. So the slowdown is the joint effect of the seven; the ridge of the first pass is the largest single part, and the only one that is large alone, in two of the six cases ($5.3$ and $15$). These blind versions are tools of the check, not proposals: paying every change, for instance, is faster per update but not per read (Table~\ref{tab:budget}).
+\item \emph{A ridge in the units of each feature}, $\max(\lambda,\guardc\,S_{jj}/N)$ on feature $j$, in place of (2). With the six other pieces blind the engine is invariant (within $9\cdot10^{-11}$ over 20 updates, seed 0, three draws, both $K$). In the engine as it is, with this one change, the ratios after 60 updates are $1.6$ to $5.5$ ($K=2$; $3.2$ to $7.5$ without the change) and $2.0$ to $4.7$ ($K=3$; $4.1$ to $21$); after 40 updates $0.7$ to $2.4$ and $1.4$ to $2.7$ (against $2.5$ to $3.8$ and $1.8$ to $6.1$): smaller in 11 of the 12 comparisons, not removed. With the features as given the median gaps are within $17\,\%$ of the engine's, except for $K=2$ after 40 updates ($2.1$ times larger). This is a candidate on two random problems, not a tested change: it was not run on a development set, and on one-hot features, where $S_{jj}$ is the frequency of feature $j$, it is weaker on the rare features, which the present ridge protects.
+\end{itemize}
+A Newton method with the exact curvature and no ridge would not see a change of units. The study standardizes the features (scaled track), which hides it.
+
+\emph{Checked}: (a) $4\cdot10^{-16}$ and $7\cdot10^{-16}$; (b) relative difference of the gaps $3.5\cdot10^{-14}$ and $1.5\cdot10^{-14}$ over 20 updates, $2\cdot10^{-11}$ over 60 (rounding grows along the path), $\alpha W'=W$ within $10^{-15}$; (c) $9\cdot10^{-15}$ and $1.5\cdot10^{-14}$; (d) $9\cdot10^{-15}$; (e) for $K=3$ the path differs by $35\,\%$ in 20 updates, and over seeds 1 to 8 the median gaps are $1.2\cdot10^{-2}$, $9.6\cdot10^{-4}$, $2.2\cdot10^{-5}$ against $1.4\cdot10^{-2}$, $1.1\cdot10^{-3}$, $2.4\cdot10^{-5}$ with a spread of $4$ to $6$ between seeds: consistent, a weak test.
+
+\section{(h) What becomes of Adam's ingredients}\label{sec:adam}
+\begin{center}\small
+\begin{tabular}{@{}p{0.17\textwidth}p{0.37\textwidth}p{0.40\textwidth}@{}}\toprule
+Adam & Why Adam needs it & Here\\\midrule
+$\bo=0.9$ & The gradient of a batch has a noise that does not vanish at the minimizer; the average over time reduces it. & The noise of $g_t$ is that of the \emph{errors of the table} on the rows not read yet (\eqref{eq:var}), which vanish with the moves of the point (\eqref{eq:esize}). No average over time is needed for it; $\bo=0.3$ is a light smoothing.\\
+$\bt=0.999$ & The square of a batch gradient is a noisy measure of the scale; it is averaged over about a thousand updates. & $H$ is a sum over all the rows of what each one keeps: an average over the data. Each entry is replaced at a visit, not averaged. $\bt$ has no part in the rate (Theorem~T9.16).\\
+bias corrections & The averages start at zero. & Kept for $m$ (three updates long for $\bo=0.3$); none for $H$.\\
+$\varepsilon$ & Guards the division. & The ridge $\lambda$, and in the first pass the prior and the ridge $\guardc/N$.\\
+lr, tuned & The scale of the step is not known. & $\min(\frac12,\clr b/n)$: a step per pass $c=\clr$, close to the best value of the noise law of T9 (Section~\ref{sec:local}); the unit is Newton's step.\\
+\bottomrule\end{tabular}
+\end{center}
+
+\paragraph{What is proved about $\bo$.} With a table without error, $\bo>0$ changes the factor per update from $1-\eta$ to the larger root of \eqref{eq:roots} (Corollary~\ref{cor:roots}) \status{p}: a gain when $\eta<0.292$ ($0.866$ against $0.875$ at $\eta=\frac18$: one per cent), a loss above ($0.548$ against $0.5$ at $\eta=\frac12$). In the model of Section~\ref{sec:small} and in the run of Section~\ref{sec:pred} the differences between $\bo=0$ and $0.3$ are within what one problem and one seed can show, except with few updates per pass (a loss) and next to an instability (a gain) \status{n}. So ``$\bo$ small'' is supported; ``$\bo=0.3$ rather than $0$'' is not decided by anything in this note.
+
+\paragraph{When the two averages are needed again \status{h}.}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{In the first pass with representation (i).} The rows not read are represented by a batch, whose noise does not vanish: an average over time is needed, and the engine takes it through the steps $\cfirst/t$ (Proposition~\ref{prop:i}). Representation (ii) replaces this last average over time by an average over the data (Proposition~\ref{prop:ii}).
+\item \emph{When the entries cannot be trusted}: rows whose logits have moved beyond their radius (the engine reads them again instead), or a kept curvature that is a thin sketch (Section~\ref{sec:floor}). In the measured runs the standard deviation of $g_t$ is still $1.6$ to $2$ times $|\nabla F|$ in the second pass (Sections~\ref{sec:pred} and \ref{sec:est}), so some smoothing is not absurd; its best amount was not studied.
+\item \emph{When the rows are not read twice} (one pass over a stream) or the table does not fit in memory ($n\,(2K+K(K-1)/2+6)$ numbers): there is no entry to reuse, and one is back to Adam's averages.
+\item \emph{An average of $H$ over time} would only help if the same rows were drawn again often; it would slow the superlinear regime (remark after Theorem~T9.16). A second moment estimated from the batch alone, without a table of curvatures, would need it.
+\end{itemize}
+
+\section{Checks}\label{sec:checks}
+All scripts are in \texttt{adam/dev2/theory12/}, with their outputs as text next to them. Random data except for Table~\ref{tab:dev}. Nothing here is a benchmark and no timing is reported. Each local check ran in under two minutes on one core.
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \textbf{(a)} \texttt{engine\_checks.py a}: the kept $G$ against $J+H[W]+\lambda W$ ($1.5\cdot10^{-10}$); the change of $G$ at a step ($8\cdot10^{-16}$); the scalar recursion against the roots for six pairs $(\bo,\eta)$ (within $0.001$ to $0.007$ after 60 updates); the sizes of the correction and the factor per pass in a run (Section~\ref{sec:pred}).
+\item \textbf{(b)} \texttt{engine\_checks.py b}: identity \eqref{eq:id}, form \eqref{eq:g}, mean \eqref{eq:mean} and variance \eqref{eq:var} in four states, 3000 redraws of the order each; \texttt{engine\_checks.py b2}: Remark~\ref{rem:apart} in two states of a first pass with long rows (Section~\ref{sec:est}). Not checked: the case $b_1=0$.
+\item \textbf{(c)} \texttt{first\_pass.py} (parts \texttt{linear}, \texttt{bayes}, \texttt{rows}, \texttt{remedies}) and \texttt{first\_pass\_logistic.py}: Theorem~\ref{thm:bound}, Propositions~\ref{prop:ii} and \ref{prop:i}, \eqref{eq:lag}, Tables~\ref{tab:lin} to \ref{tab:log}. \texttt{devcount.py} (8 cores, one job) and \texttt{firstpass\_engine.py} (8 cores, one job, seeds 0 to 3): Table~\ref{tab:dev}.
+\item \textbf{(d)}, \textbf{(e)} \texttt{engine\_checks.py d}, \texttt{e}: Sections~\ref{sec:floor}, \ref{sec:thin}; \texttt{e2}: the budget of the payments, 8 seeds (Table~\ref{tab:budget}).
+\item \textbf{(g)} \texttt{engine\_checks.py g}: the four exact invariances, the rotation, one rescaling, the permutation of three classes (one seed, and seeds 1 to 8 for the last); \texttt{g2}: the rotation without the diagonal correction of $S$; \texttt{g3}: the rescaling over 8 seeds and 3 draws of the factors; \texttt{g4}: pieces switched off in the engine as it is; \texttt{g5 K}: the seven pieces blind, then one put back at a time; \texttt{g6}: the ridge per feature (Section~\ref{sec:inv}).
+\item \textbf{(f)} \texttt{small\_n.py}: Table~\ref{tab:small}. The figures of Table~\ref{tab:hyp} are computed by hand.
+\end{itemize}
+The checks of the engine import the file \texttt{adam/bench/methods/\_ct\_adam12.py} and print the start of its md5 (\texttt{51b677aa16}); if the first pass changes, parts \texttt{a}, \texttt{b}, \texttt{b2}, \texttt{d}, \texttt{g} and \texttt{firstpass\_engine.py} must be run again, and Sections~\ref{sec:first} and \ref{sec:thin} read again.
+
+\section{What is not proved, and what failed}\label{sec:limits}
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{The factor $1-\eta$ per update is exact and never seen.} Corollary~\ref{cor:roots} needs a table without error; in the runs the correction of the batch is about twice the predicted gradient, and the noise sets the speed.
+\item \emph{The bound of the first pass is a theorem in one model only}: squared loss, Gaussian noise, mean gap, rows read in a random order or discovered by reading. For softmax data the count $T$ is a derivation, it describes the minimizer of a subsample and not every method, and it is wrong by $1.6$ to $70$ on five of the eleven development sets.
+\item \emph{Representation (ii) was not tried inside the engine.} Tables~\ref{tab:ls} and \ref{tab:log} come from my own simplified loops: two classes, a prior of identity shape, no first moment, a crude limit on the step, and a choice of the rows read again that knows the present logits of all the rows read (the engine has to guess them from the travel). The first two conditions of Section~\ref{sec:first} (first rows paid in full or read again; a choice of the rows read again that is blind to the kept weight) are what these loops needed. The third (a ridge of order $1/N$ in the objective of the rows read) comes from the development sets and was not simulated.
+\item \emph{My first estimate of the cost of the draws was too optimistic} ($7\,\%$ for a measured $13\,\%$ with the exact matrix and $67\,\%$ with the table's): it ignored the matrix of the step and the rows read from far away.
+\item \emph{A rule of mine failed}: reading again the rows with the largest error of the table biased the kept curvature (Section~\ref{sec:sens}); a first version of the update of a row read again had a wrong term.
+\item \emph{Proposition~\ref{prop:i} is a derivation}: continuous limit, homogeneous rows, exact matrix, no first moment. The engine's first pass has $\bo=0.3$, a prior, a ridge and a limit on the travel, none of which is in it; on four development sets it is within a factor $2.5$ of the formula.
+\item \emph{The floor bounds a trace, not the directions}, and where it acts it is the permanent state of the method (kept trace $43\,\%$ of the truth in the test). The tie between \texttt{mass}, the batch and the step is a heuristic.
+\item \emph{The local theory does not cover the default step}, as in T9, and its hypothesis on the kept weights fails when the budget binds. The three steps of Table~\ref{tab:hyp} are hand computations from T9.
+\item \emph{Not invariant} under rotations (one line, confirmed by switching it off) and under rescaling of single features (seven pieces, the list confirmed by making all of them blind; no single one explains the slowdown). \emph{A figure of mine was wrong}: from one seed I first wrote that the rescaling made the gap $17$ ($K=2$) and $12$ ($K=3$) times larger after 60 updates; over eight seeds and three draws of the factors the ratios of the medians are $3.2$ to $7.5$ and $4.1$ to $21$. Two random problems with $d=10$; no development set; the ridge per feature is a candidate only.
+\item \emph{The price of the payment budget} (Table~\ref{tab:budget}) is measured on two random problems with $d=10$, in updates and in reads, not in seconds.
+\item \emph{Small $n$}: a quadratic model only; the engine was not run at $n=1000$.
+\item \emph{Not checked numerically}: the case $b_1=0$ of the estimator, the invariances of the wide shape, the sparse engine. Not studied: the best $\bo$, the validity rule of the entries (the radius of T9), the conjugate gradients.
+\item Figures of one problem and one seed (Sections~\ref{sec:pred}, \ref{sec:inv}) and of two seeds (Section~\ref{sec:floor}) show mechanisms; they do not rank settings.
+\end{itemize}
+
+\section{Commands}
+From the root of the repository, one core, each under two minutes:\\
+\texttt{python3 adam/dev2/theory12/first\_pass.py P} with \texttt{P} among \texttt{linear}, \texttt{bayes}, \texttt{rows}, \texttt{remedies};\\
+\texttt{python3 adam/dev2/theory12/first\_pass\_logistic.py R} with \texttt{R} $=2$ or $5$ (norm of the model);\\
+\texttt{python3 adam/dev2/theory12/engine\_checks.py P} with \texttt{P} among \texttt{a}, \texttt{b}, \texttt{b2}, \texttt{d}, \texttt{e}, \texttt{e2}, \texttt{g}, \texttt{g2}, \texttt{g3}, \texttt{g4}, \texttt{g5 2}, \texttt{g5 3}, \texttt{g6};\\
+\texttt{python3 adam/dev2/theory12/small\_n.py}.\\
+On 8 cores (opened development data):\\
+\texttt{python3 adam/dev2/theory12/devcount.py -{}-workers 8},\\
+\texttt{python3 adam/dev2/theory12/firstpass\_engine.py -{}-workers 8 -{}-seeds 4},\\
+then \texttt{python3 adam/dev2/theory12/devtable.py} (a few seconds). They write and read the folder \texttt{out/} next to them; the two result files of this note are there.
+\end{document}

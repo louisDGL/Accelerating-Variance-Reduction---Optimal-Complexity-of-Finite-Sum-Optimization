@@ -1,0 +1,20 @@
+PART g. Engine file: md5 51b677aa16. n = 3000, d = 10, ridge 1/n, seed 0, 60 updates (2.5 passes).
+  K = 2: relative gap after 20, 40, 60 updates: 6.89e-03 7.77e-04 2.65e-06; largest |column sum of W|: 4.4e-16
+     data x 7.3 and ridge x 7.3^2: largest relative difference of the gaps, updates 1-20 / 1-60: 3.5e-14 / 2.3e-11; of W x s: 5.9e-16
+     data x 7.3, same ridge (another problem): gaps after 20, 40, 60 updates: 6.88e-03 5.69e-04 6.62e-06
+     features permuted: updates 1-20 / 1-60: 9.3e-15 / 3.1e-11
+     features rotated (same problem): updates 1-20 / 1-60: 3.7e-01 / 2.6e+00; gaps after 20, 40, 60: 6.53e-03 8.94e-04 3.18e-06
+     ridge 1e-12, features rescaled one by one by factors between 0.22 and 4.5 (the same problem up to rounding): gaps after 20, 40, 60: 9.15e-03 4.39e-03 1.11e-04 against 6.88e-03 5.70e-04 6.62e-06
+     classes permuted: updates 1-20 / 1-60: 9.3e-15 / 2.3e-11; gaps after 20, 40, 60: 6.89e-03 7.77e-04 2.65e-06
+  K = 3: relative gap after 20, 40, 60 updates: 6.39e-03 1.07e-03 4.11e-05; largest |column sum of W|: 6.7e-16
+     data x 7.3 and ridge x 7.3^2: largest relative difference of the gaps, updates 1-20 / 1-60: 1.5e-14 / 4.1e-12; of W x s: 1.3e-15
+     data x 7.3, same ridge (another problem): gaps after 20, 40, 60 updates: 6.48e-03 9.76e-04 3.74e-05
+     features permuted: updates 1-20 / 1-60: 1.5e-14 / 4.1e-12
+     features rotated (same problem): updates 1-20 / 1-60: 2.2e-01 / 1.6e+00; gaps after 20, 40, 60: 6.78e-03 7.55e-04 2.63e-05
+     ridge 1e-12, features rescaled one by one by factors between 0.22 and 4.5 (the same problem up to rounding): gaps after 20, 40, 60: 1.32e-02 3.45e-03 4.43e-04 against 6.48e-03 9.76e-04 3.55e-05
+     classes permuted: updates 1-20 / 1-60: 3.5e-01 / 1.2e+00; gaps after 20, 40, 60: 5.91e-03 9.16e-04 1.94e-05
+        in law (seeds 1-8): median gaps after 20, 40, 60 updates: 1.19e-02 9.64e-04 2.18e-05 (classes as given), 1.35e-02 1.12e-03 2.38e-05 (permuted); spread over the seeds (max/min): 3.9 5.9 4.0
+
+real	0m7.634s
+user	0m7.398s
+sys	0m0.103s

@@ -1,0 +1,10 @@
+PART g3. Engine file: md5 51b677aa16. n = 3000, d = 10, ridge 1e-12, 60 updates; seeds 0 to 7 of the engine; three draws of the factors (between 0.22 and 4.5).
+Relative gap after 20, 40, 60 updates: median over the seeds [smallest, largest at 60 updates].
+  K = 2, features as given:      1.08e-02 3.01e-04 3.92e-06   [2.0e-06, 6.6e-06]
+         rescaled, draw 0:         9.04e-03 9.58e-04 2.93e-05   [1.3e-05, 1.1e-04]   ratio of the medians: 0.84 3.18 7.47
+         rescaled, draw 1:         8.82e-03 7.56e-04 1.28e-05   [1.5e-06, 6.2e-05]   ratio of the medians: 0.82 2.51 3.26
+         rescaled, draw 2:         1.03e-02 1.14e-03 1.78e-05   [2.9e-06, 2.2e-04]   ratio of the medians: 0.95 3.77 4.53
+  K = 3, features as given:      1.04e-02 1.12e-03 2.35e-05   [1.7e-05, 3.5e-05]
+         rescaled, draw 0:         1.40e-02 4.22e-03 4.89e-04   [8.1e-05, 2.1e-03]   ratio of the medians: 1.35 3.78 20.84
+         rescaled, draw 1:         1.74e-02 6.76e-03 3.93e-04   [1.6e-04, 1.6e-03]   ratio of the medians: 1.68 6.04 16.72
+         rescaled, draw 2:         1.04e-02 2.03e-03 9.77e-05   [3.0e-05, 2.4e-04]   ratio of the medians: 1.01 1.81 4.16

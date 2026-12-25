@@ -1,0 +1,12 @@
+PART g5, K = 3. Engine file: md5 51b677aa16. Problems, seeds and factors of part g3 (n = 3000, d = 10, ridge 1e-12, three draws of the factors exp(U(-1.5, 1.5))).
+  (A) all seven pieces blind to the units, seed 0: largest relative difference of the gap between the rescaled features and the given ones,
+      over the first 20 updates: 4.6e-12 5.5e-11 3.6e-11;   over 60 updates: 2.6e-08 1.3e-08 1.3e-08   (gap after 60 updates: 2.02e-08)
+  (B) one piece put back, the six others blind; seeds 0 to 7. Printed: median gap after 60 updates with the features as given; ratio rescaled / as given of the medians after 40 and 60 updates (three draws).
+     none (all blind)                                                   as given: 2.16e-08;   after 40: 1.00 1.00 1.00;   after 60: 1.00 1.00 1.00
+     diagonal of S (mean squares of the columns, + mean / (1 + m))      as given: 1.71e-08;   after 40: 1.06 0.99 1.07;   after 60: 1.00 1.32 1.28
+     ridge of the first pass (guard x mean |x|^2 / d / N)               as given: 1.29e-08;   after 40: 0.92 6.07 2.16;   after 60: 1.23 14.84 2.44
+     weight of S in the first pass (tr H / tr S)                        as given: 1.77e-08;   after 40: 1.01 0.99 1.10;   after 60: 1.21 0.96 1.02
+     speed of a row taken as |x| / rms |x|                              as given: 1.49e-08;   after 40: 0.90 1.04 1.07;   after 60: 1.14 1.26 1.28
+     rows 5 times longer than the mean speak for themselves             as given: 2.16e-08;   after 40: 1.09 0.99 1.00;   after 60: 0.84 0.75 1.00
+     draws of long rows (in proportion to |x|^2)                        as given: 2.52e-08;   after 40: 1.02 1.02 1.04;   after 60: 1.92 1.88 1.44
+     choice of the payments by |change| |x|^2, and the floor            as given: 2.50e-05;   after 40: 1.25 1.13 1.10;   after 60: 1.74 1.13 1.15

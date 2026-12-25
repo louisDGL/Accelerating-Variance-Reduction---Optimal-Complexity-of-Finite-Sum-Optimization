@@ -1,0 +1,17 @@
+PART g4. Engine file: md5 51b677aa16. As part g3 (seeds 0 to 7, three draws of the factors), with pieces switched off here only.
+Printed: median relative gap after 60 updates with the features as given, then the ratio rescaled / as given of the medians after 40 and 60 updates, for the three draws.
+(*) share = 1: one weight per row read may be paid. For K = 2 this is every change beyond the tolerance (no choice by |x|^2, no floor); for K = 3 it is one weight of three per row.
+  K = 2
+     the engine as it is                              as given: 3.92e-06;   ratios after 40 updates: 3.18 2.51 3.77;   after 60 updates: 7.47 3.26 4.53
+     S without its diagonal correction                as given: 3.92e-06;   ratios after 40 updates: 3.11 2.30 2.42;   after 60 updates: 9.56 5.45 12.20
+     guard = 0 (no ridge of the first pass)           as given: 3.22e-06;   ratios after 40 updates: 2.17 1.99 2.01;   after 60 updates: 11.00 5.83 3.31
+     both                                             as given: 3.98e-06;   ratios after 40 updates: 2.28 2.70 1.59;   after 60 updates: 9.45 4.44 2.51
+     both, and no row speaks for itself               as given: 3.98e-06;   ratios after 40 updates: 3.20 3.59 1.59;   after 60 updates: 10.98 6.50 2.51
+     the same, and share = 1 (*)                      as given: 1.24e-08;   ratios after 40 updates: 1.52 0.78 1.16;   after 60 updates: 3.22 2.37 1.63
+  K = 3
+     the engine as it is                              as given: 2.35e-05;   ratios after 40 updates: 3.78 6.04 1.81;   after 60 updates: 20.84 16.72 4.16
+     S without its diagonal correction                as given: 2.27e-05;   ratios after 40 updates: 5.51 5.83 3.45;   after 60 updates: 13.69 19.15 3.87
+     guard = 0 (no ridge of the first pass)           as given: 2.14e-05;   ratios after 40 updates: 4.42 2.70 2.76;   after 60 updates: 7.45 9.07 3.04
+     both                                             as given: 3.19e-05;   ratios after 40 updates: 2.60 2.01 1.47;   after 60 updates: 8.30 5.61 2.58
+     both, and no row speaks for itself               as given: 3.19e-05;   ratios after 40 updates: 1.94 2.32 1.47;   after 60 updates: 7.64 2.93 2.58
+     the same, and share = 1 (*)                      as given: 4.47e-07;   ratios after 40 updates: 3.57 2.94 2.45;   after 60 updates: 7.51 7.30 2.55

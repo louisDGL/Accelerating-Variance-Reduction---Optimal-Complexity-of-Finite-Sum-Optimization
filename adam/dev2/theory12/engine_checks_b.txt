@@ -1,0 +1,22 @@
+PART b. Engine file: md5 51b677aa16. n = 3000, d = 10, K = 3, ridge 1/n, seed 0; the state is frozen before one update and the order of the rows
+not read yet in the pass is drawn again 3000 times.
+  rows of equal length, second pass, early: update 33, 2874 rows of the pass not read yet, new rows per update 93.9, others 32.0
+     grad F = G + (1/n) sum_i e_i x_i^T: relative misfit 7.2e-15;   g = G + (u/(n b1)) sum_new e_i x_i^T + (1/n) sum_others e_i x_i^T: 1.4e-15
+     |mean of g - prediction| = 7.50e-04; statistical error of this mean 7.05e-04; size of the predicted bias 2.28e-04; |grad F| = 1.03e-02
+     variance of the part of the new rows (sum over the entries): measured 1.489e-03, formula 1.497e-03
+  rows of equal length, second pass, late: update 44, 1517 rows of the pass not read yet, new rows per update 120.0, others 0.0
+     grad F = G + (1/n) sum_i e_i x_i^T: relative misfit 8.0e-15;   g = G + (u/(n b1)) sum_new e_i x_i^T + (1/n) sum_others e_i x_i^T: 1.8e-15
+     |mean of g - prediction| = 3.09e-04; statistical error of this mean 3.45e-04; size of the predicted bias 2.78e-03; |grad F| = 1.18e-02
+     variance of the part of the new rows (sum over the entries): measured 3.563e-04, formula 3.496e-04
+  Gaussian rows (long rows are drawn), second pass, late: update 44, 1517 rows of the pass not read yet, new rows per update 115.1, others 7.0
+     grad F = G + (1/n) sum_i e_i x_i^T: relative misfit 7.9e-15;   g = G + (u/(n b1)) sum_new e_i x_i^T + (1/n) sum_others e_i x_i^T: 1.5e-15
+     |mean of g - prediction| = 2.76e-04; statistical error of this mean 2.82e-04; size of the predicted bias 1.84e-03; |grad F| = 1.02e-02
+     variance of the part of the new rows (sum over the entries): measured 2.380e-04, formula 2.363e-04
+  rows of equal length, first pass: update 12, 1912 rows of the pass not read yet, new rows per update 96.0, others 32.0
+     grad F = G + (1/n) sum_i e_i x_i^T: relative misfit 1.7e-15;   g = G + (u/(n b1)) sum_new e_i x_i^T + (1/n) sum_others e_i x_i^T: 1.2e-15
+     |mean of g - prediction| = 1.79e-03; statistical error of this mean 2.04e-03; size of the predicted bias 1.06e-02; |grad F| = 8.11e-02
+     variance of the part of the new rows (sum over the entries): measured 1.250e-02, formula 1.256e-02
+
+real	0m42.131s
+user	0m39.026s
+sys	0m2.672s

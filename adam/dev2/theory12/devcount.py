@@ -5,14 +5,16 @@ For each (dataset, ridge):
          reference minimizer; Deff = tr((H + lam)^-1 H); D = (K - 1) d.
   The minimizer of a uniform random subsample of N rows (same ridge) should have the gap (T/2)(1/N - 1/n): measured
   for a few fractions N/n by a damped Newton method on the subsample (a few seeds).
-Output: one JSON line per (dataset, ridge) in work/out/devcount.jsonl.  Usage: python3 devcount.py [--workers 8]
+Output: one JSON line per (dataset, ridge) in out/devcount.jsonl, next to this file.  Usage: python3 devcount.py [--workers 8]
 """
 import argparse, json, os, sys, time
 import numpy as np
 import scipy.linalg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-sys.path.insert(0, os.path.join(os.path.dirname(HERE), "adam", "bench"))
+# the benchmark code: adam/bench when this file is in adam/dev2/theory12 of the repository, ../adam/bench when it is in the work folder of a copy
+BENCH = next(p for p in (os.path.join(os.path.dirname(os.path.dirname(HERE)), "bench"), os.path.join(os.path.dirname(HERE), "adam", "bench")) if os.path.isdir(p))
+sys.path.insert(0, BENCH)
 import core  # noqa: E402
 
 DENSE_A = ["mushrooms", "phishing", "codrna", "ijcnn1", "shuttle", "seismic", "sensorless", "connect4", "w8a", "protein"]
@@ -131,6 +133,7 @@ if __name__ == "__main__":
         tasks = [t for t in tasks if t[0] in a.only.split(",")]
     workers = a.workers or len(os.sched_getaffinity(0))
     import multiprocessing as mp
+    os.makedirs(os.path.join(HERE, "out"), exist_ok=True)
     dst = os.path.join(HERE, "out", "devcount.jsonl" if not a.only else "devcount_" + a.only.replace(",", "-") + ".jsonl")
     with mp.Pool(workers) as pool, open(dst, "w") as fh:
         for r in pool.imap_unordered(one, tasks):

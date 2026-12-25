@@ -1,0 +1,10 @@
+PART b2. Engine file: md5 51b677aa16. n = 3000, d = 10, K = 3, ridge 1/n; rows of equal length, except 4 % of them 4 times longer (|x|^2 16 times the others;
+threshold `apart`: 5 times the mean). The state is frozen before one update of the FIRST pass and the order of the rows not read is drawn again 4000 times.
+  first pass, update 8: 2296 rows not read, 101 of them long; long rows per block 4.21; replicates used 4000, set aside 0 (the rule of the engine did not split the block as the lengths do)
+     form of g with the long rows at weight 1/n and u lowered: largest relative misfit 1.1e-15
+     |mean of g - (grad F - rows already read)| = 3.32e-02   (statistical error 2.32e-03): the plain formula of the mean is off by this much
+     with the term -(1 - b'/|T|)(1/n) sum over the long rows not read of (v_i - mean of the others): |mean| = 2.38e-03; size of this term 3.29e-02; |grad F| = 1.24e-01
+  first pass, update 15: 1624 rows not read, 72 of them long; long rows per block 4.28; replicates used 4000, set aside 0 (the rule of the engine did not split the block as the lengths do)
+     form of g with the long rows at weight 1/n and u lowered: largest relative misfit 1.3e-15
+     |mean of g - (grad F - rows already read)| = 2.42e-02   (statistical error 1.60e-03): the plain formula of the mean is off by this much
+     with the term -(1 - b'/|T|)(1/n) sum over the long rows not read of (v_i - mean of the others): |mean| = 1.34e-03; size of this term 2.48e-02; |grad F| = 7.76e-02

@@ -10,7 +10,11 @@ PASSES: (rows read for a gradient + weights paid + rows of the first sample) / n
 for a gradient. CONFIG: the constants of the numpy engine (DEFAULT), plus
   d_cholesky  largest D = (K-1) d solved by Cholesky factors (1024, as in numpy); above: conjugate gradients
   grow        first pass: after a payment at update u, wait at least grow u updates (0: the rule of the engine)
+  batch_scale the batch of the engine's rule times this (1)
   own_chol    largest order factorized by the loops of ct12.c; above: LAPACK
+  single      the systems are factorized in single precision when the ridge is at least this times the largest diagonal entry (never in the build -DEXACT)
+  column      1: after the first pass an entry is also out of date when the logits moved by more than the radius through the longest coordinate of the row alone (0: the common path only)
+  secant      1: a row whose mean curvature between its two last visits exceeds its curvature at both of them is paid with that mean (0: the rule of the engine)
 BATCH AND STEP: functions `batch` and `rate`, the only places to change if the rule changes.
 RANDOM NUMBERS: perm="c": small generators in C (same laws); perm="numpy": the stream of the numpy engine, drawn in the same order (comparison).
 LOG-PROBABILITIES come from the scores. In the numpy engine they are log(p - 1 + 1) for the class of the label, wrong when p < 1e-16 (see test_ct12.Exact).
@@ -38,15 +42,19 @@ import cadam               # noqa: E402
 
 DEFAULT = {"kappa": 1.0, "c": 5.0, "beta1": 0.3, "b": 0, "least": 40, "prior_rows": 2.0, "guard": 30.0, "first": 10.0, "start": 3.0, "again": 0.25, "radius": 1.0,
            "quantile": 0.75, "check": 50, "long": 0.25, "apart": 5.0, "refresh": 10, "tol": 0.3, "share": 0.25, "pay": 10.0, "mass": 4.0, "cg_tol": 0.005,
-           "cg_loose": 0.1, "cg_most": 100, "d_cholesky": 1024, "grow": 0.0, "own_chol": 256}
-OPTIONS = ("beta1 prior_rows guard first start again radius quantile check long apart refresh tol share pay mass cg_tol cg_loose cg_most d_cholesky grow own_chol").split()      # order of opt_t
+           "cg_loose": 0.1, "cg_most": 100, "d_cholesky": 1024, "grow": 0.0, "own_chol": 800, "secant": 0, "single": 1e-5, "column": 0, "batch_scale": 1.0}
+OPTIONS = ("beta1 prior_rows guard first start again radius quantile check long apart refresh tol share pay mass cg_tol cg_loose cg_most d_cholesky grow own_chol secant single column").split()      # order of opt_t
 COUNTERS = ("rows paid other multiplications updates ratio travel shortened reread apart balanced payments factorizations checks cg_steps cg_solves cg_worst renewals").split()
 SECTIONS = "setup rows check read model pay gram factor solve step".split()
 TARGETS = cadam.TARGETS
 
 
+# proposed after this work (opened data): two corrections against rare failures of the engine (secant, column), half batches, fewer payments and factorizations
+RULE = {"secant": 1, "column": 1, "batch_scale": 0.5, "refresh": 3, "pay": 3}
+
+
 def batch(n, d, K, o, base=128):
-    return min(n, int(o["b"] or max(base, min(n // o["least"], (K - 1) * d // 4))))
+    return min(n, int(o["b"] or max(8, round(o["batch_scale"] * max(base, min(n // o["least"], (K - 1) * d // 4))))))
 
 
 def rate(n, b, o):
