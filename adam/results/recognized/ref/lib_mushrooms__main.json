@@ -1,0 +1,28 @@
+{
+ "dataset": "lib_mushrooms",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00012309207287050715,
+ "n": 8124,
+ "d": 112,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "copied from the harness: adam/results/bench/ref/mushrooms__scaled__main.json",
+ "fref": 0.0013953557395643649,
+ "cert": 5.450932865049265e-32,
+ "grad_norm": 3.6632407112743394e-18,
+ "seconds": 1.54,
+ "lbfgs_iterations": 49,
+ "newton_steps": 5,
+ "cg_products": 232,
+ "cert_relative": 7.879896618219469e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_mushrooms --lam main"
+}

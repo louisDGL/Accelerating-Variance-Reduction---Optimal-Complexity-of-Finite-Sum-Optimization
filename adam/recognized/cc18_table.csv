@@ -1,0 +1,73 @@
+task_id,data_id,name,status,family,n_rows,numeric,symbolic,missing,d_coded,K,target,columns,url,md5,overlap
+3,3,kr-vs-kp,fresh,kr-vs-kp,3196,0,36,0,74,2,class,s36 t1,https://openml.org/data/v1/download/3/kr-vs-kp.arff,ad6eb32b7492524d4382a40e23cdbb8e,
+6,6,letter,opened,letter,20000,16,0,0,16,26,class,n16 t1,https://openml.org/data/v1/download/6/letter.arff,9d8a79dccd72f429b67b88387e994db8,letter (LIBSVM): same Statlog/UCI Letter
+11,11,balance-scale,fresh,balance-scale,625,4,0,0,4,3,class,n4 t1,https://openml.org/data/v1/download/11/balance-scale.arff,76938608d472f620c170cef9c8c1fa65,
+12,12,mfeat-factors,fresh,mfeat,2000,216,0,0,216,10,class,n216 t1,https://openml.org/data/v1/download/12/mfeat-factors.arff,2c55b6bb1ad6eaad86d6e6bc0a1d4e1b,
+14,14,mfeat-fourier,fresh,mfeat,2000,76,0,0,76,10,class,n76 t1,https://openml.org/data/v1/download/14/mfeat-fourier.arff,498da46a7c832efe8914bf52abdfb87b,
+15,15,breast-w,fresh,breast-w,699,9,0,16,9,2,Class,n9 t1,https://openml.org/data/v1/download/52350/breast-w.arff,88633c065209e7a57323d3d7f2d00546,
+16,16,mfeat-karhunen,fresh,mfeat,2000,64,0,0,64,10,class,n64 t1,https://openml.org/data/v1/download/16/mfeat-karhunen.arff,76cd333768169bd895e87f3f90a07d2c,
+18,18,mfeat-morphological,fresh,mfeat,2000,6,0,0,6,10,class,n6 t1,https://openml.org/data/v1/download/18/mfeat-morphological.arff,5600bd857927b893e2e4430240b2e74a,
+22,22,mfeat-zernike,fresh,mfeat,2000,47,0,0,47,10,class,n47 t1,https://openml.org/data/v1/download/22/mfeat-zernike.arff,590fe11f6c0eeacd456609f22c4eaf6d,
+23,23,cmc,fresh,cmc,1473,2,7,0,24,3,Contraceptive_method_used,n1 s2 n1 s5 t1,https://openml.org/data/v1/download/23/cmc.arff,3149646ecff276abac3e892d1556655f,
+28,28,optdigits,opened,optdigits,5620,64,0,0,64,10,class,n64 t1,https://openml.org/data/v1/download/28/optdigits.arff,d9d357ab8cfb6732853109e472d9cfce,scikit-learn digits: copy of the UCI test part of the same data
+29,29,credit-approval,fresh,credit-approval,690,6,9,67,52,2,class,s1 n2 s4 n1 s2 n1 s2 n2 t1,https://openml.org/data/v1/download/29/credit-approval.arff,a948be968270a823fce432227c1aa36e,
+31,31,credit-g,fresh,german credit,1000,7,13,0,63,2,class,s1 n1 s2 n1 s2 n1 s2 n1 s1 n1 s2 n1 s1 n1 s2 t1,https://openml.org/data/v1/download/31/credit-g.arff,9a475053fed0c26ee95cd4525e50074c,
+32,32,pendigits,opened,pendigits,10992,16,0,0,16,10,class,n16 t1,https://openml.org/data/v1/download/32/pendigits.arff,6e472ab352f3f62cc4087dc78eda8d3d,pendigits (LIBSVM): same UCI data
+37,37,diabetes,fresh,diabetes,768,8,0,0,8,2,class,n8 t1,https://openml.org/data/v1/download/37/diabetes.arff,3cbaa3e54586aa88cf6aacb4033e4470,
+43,44,spambase,fresh,spambase,4601,57,0,0,57,2,class,n57 t1,https://openml.org/data/v1/download/44/spambase.arff,d9ace01aeac3461e326a8e1b2d53fd84,
+45,46,splice,fresh,splice/dna,3190,0,60,0,287,3,Class,i1 s60 t1,https://openml.org/data/v1/download/46/splice.arff,21a60c8d1b14bbf0f146b4afeda39287,"raw data of dna, which is in the planned fresh list (A8.1)"
+49,50,tic-tac-toe,fresh,tic-tac-toe,958,0,9,0,27,2,Class,s9 t1,https://openml.org/data/v1/download/50/tic-tac-toe.arff,34b2992c41e5e23c42769817e96305ac,
+53,54,vehicle,fresh,vehicle,846,18,0,0,18,4,Class,n18 t1,https://openml.org/data/v1/download/54/vehicle.arff,fbba18157b188f309d772f9ca4e578f5,
+219,151,electricity,fresh,electricity,45312,7,1,0,14,2,class,n1 s1 n6 t1,https://openml.org/data/v1/download/2419/electricity.arff,8ca97867d960ae029ae3a9ac2c923d34,
+2074,182,satimage,opened,satimage,6430,36,0,0,36,6,class,n36 t1,https://openml.org/data/v1/download/3619/satimage.arff,72857195d1f6c4c2171c386594f870b2,satimage (LIBSVM): same Statlog data
+2079,188,eucalyptus,fresh,eucalyptus,736,14,5,448,91,5,Utility,s1 n1 s3 n4 s1 n9 t1,https://openml.org/data/v1/download/3625/eucalyptus.arff,adaf2938bd76922c010d3d32592bdb80,
+3021,38,sick,fresh,sick,3772,7,22,6064,54,2,Class,n1 s16 n1 s1 n1 s1 n1 s1 n1 s1 n1 s1 n1 s1 t1,https://openml.org/data/v1/download/38/sick.arff,ee5cb4b7f41a5f44b0cd234f675ab492,
+3022,307,vowel,fresh,vowel,990,10,2,0,27,11,Class,s2 n10 t1,https://openml.org/data/v1/download/52210/vowel.arff,9c82432df30166fc62353fe4f8bb237a,
+3481,300,isolet,fresh,isolet,7797,617,0,0,617,26,class,n617 t1,https://openml.org/data/v1/download/52405/isolet.arff,7c00e71486690813d4a60181bcbca7f6,
+3549,458,analcatdata_authorship,fresh,analcatdata_authorship,841,70,0,0,70,4,Author,n70 t1,https://openml.org/data/v1/download/52570/analcatdata_authorship.arff,bc8ba9aaf1615e1f0659bd4399a0f151,
+3560,469,analcatdata_dmft,fresh,analcatdata_dmft,797,0,4,0,21,6,Prevention,s4 t1,https://openml.org/data/v1/download/52581/analcatdata_dmft.arff,ad86226880052117a3e95479cf61faf6,
+3573,554,mnist_784,opened,mnist,70000,784,0,0,784,10,class,n784 t1,https://openml.org/data/v1/download/52667/mnist_784.arff,0298d579eb1b86163de7723944c7e495,mnist: same data
+3902,1049,pc4,fresh,NASA defects,1458,37,0,0,37,2,c,n37 t1,https://openml.org/data/v1/download/53932/pc4.arff,907e332da09127c2b25620051ff7dbd3,
+3903,1050,pc3,fresh,NASA defects,1563,37,0,0,37,2,c,n37 t1,https://openml.org/data/v1/download/53933/pc3.arff,a93c30f6c357d3ee74bccb247b10ef68,
+3904,1053,jm1,fresh,NASA defects,10885,21,0,25,21,2,defects,n21 t1,https://openml.org/data/v1/download/53936/jm1.arff,0c19aefce52ccb955d0de57e4c0fe8bf,
+3913,1063,kc2,fresh,NASA defects,522,21,0,0,21,2,problems,n21 t1,https://openml.org/data/v1/download/53946/kc2.arff,99e1aabb687c9bc20225f2899746832f,
+3917,1067,kc1,fresh,NASA defects,2109,21,0,0,21,2,defects,n21 t1,https://openml.org/data/v1/download/53950/kc1.arff,bcc004464934075ecaf54d84e45c427a,
+3918,1068,pc1,fresh,NASA defects,1109,21,0,0,21,2,defects,n21 t1,https://openml.org/data/v1/download/53951/pc1.arff,32f17b71c893473d8e0645d268796794,
+7592,1590,adult,opened,adult,48842,6,8,6465,108,2,class,n1 s1 n1 s1 n1 s5 n3 s1 t1,https://openml.org/data/v1/download/1595261/adult.arff,bb6510925e5d4b23d136715febb2cdf5,a9a (LIBSVM): binarised UCI Adult
+9910,4134,Bioresponse,fresh,Bioresponse,3751,1776,0,0,1776,2,target,n1776 t1,https://openml.org/data/v1/download/1681097/Bioresponse.arff,f34816f743ec2f535dd92b8e5e01bb59,
+9946,1510,wdbc,fresh,wdbc,569,30,0,0,30,2,Class,n30 t1,https://openml.org/data/v1/download/1592318/wdbc.arff,7aa183d3657e364911ced0cbd6b272bd,
+9952,1489,phoneme,fresh,phoneme,5404,5,0,0,5,2,Class,n5 t1,https://openml.org/data/v1/download/1592281/phoneme.arff,902ff27649dbfb512f3fb01fc05c6b24,
+9957,1494,qsar-biodeg,fresh,qsar-biodeg,1055,41,0,0,41,2,Class,n41 t1,https://openml.org/data/v1/download/1592286/qsar-biodeg.arff,a2c189cd65511103fa540d7186155c24,
+9960,1497,wall-robot-navigation,fresh,wall-robot-navigation,5456,24,0,0,24,4,Class,n24 t1,https://openml.org/data/v1/download/1592289/wall-robot-navigation.arff,05d4fd7921f662a911dc41eafb5a5183,
+9964,1501,semeion,fresh,semeion,1593,256,0,0,256,10,Class,n256 t1,https://openml.org/data/v1/download/1592293/semeion.arff,0fb35a1d7db2f76c8587f9125abcf048,
+9971,1480,ilpd,fresh,ilpd,583,9,1,0,11,2,Class,n1 s1 n8 t1,https://openml.org/data/v1/download/1590565/ilpd.arff,155295549a459387fb71312caf1b8360,
+9976,1485,madelon,fresh,madelon,2600,500,0,0,500,2,Class,n500 t1,https://openml.org/data/v1/download/1590986/madelon.arff,9a4a0c7fa94e6f824962b4c6fbd1812c,madelon is in the planned fresh list (A8.1)
+9977,1486,nomao,fresh,nomao,34465,89,29,0,174,2,Class,n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n6 s2 n3 s1 n3 s1 n3 s1 n3 s1 n3 s1 n3 s1 n3 s1 n2 t1,https://openml.org/data/v1/download/1592278/nomao.arff,8fc1ac73fbe5236892e166f9f24d7221,
+9978,1487,ozone-level-8hr,fresh,ozone-level-8hr,2534,72,0,0,72,2,Class,n72 t1,https://openml.org/data/v1/download/1592279/ozone-level-8hr.arff,6e6b7aeb382e30ae79149e4e5845cf2d,
+9981,1468,cnae-9,fresh,cnae-9,1080,856,0,0,856,9,Class,n856 t1,https://openml.org/data/v1/download/1586233/cnae-9.arff,76e93d20cebbeb462d01358a94a464e2,
+9985,1475,first-order-theorem-proving,fresh,first-order-theorem-proving,6118,51,0,0,51,6,Class,n51 t1,https://openml.org/data/v1/download/1587932/first-order-theorem-proving.arff,18085f8fa7a64f3870327ae4d9ff4123,
+10093,1462,banknote-authentication,fresh,banknote-authentication,1372,4,0,0,4,2,Class,n4 t1,https://openml.org/data/v1/download/1586223/banknote-authentication.arff,baa2dc5b745775a943ebeb9c276401f8,
+10101,1464,blood-transfusion-service-center,fresh,blood-transfusion-service-center,748,4,0,0,4,2,Class,n4 t1,https://openml.org/data/v1/download/1586225/blood-transfusion-service-center.arff,c3242468edab8c2e7a907674122dc851,
+14952,4534,PhishingWebsites,opened,phishing,11055,0,30,0,68,2,Result,s30 t1,https://openml.org/data/v1/download/1798106/PhishingWebsites.arff,fa52215c3e8caba4b765afa33bc92657,"phishing (LIBSVM): same UCI data, one-hot"
+14954,6332,cylinder-bands,fresh,cylinder-bands,540,18,19,999,185,2,band_type,i2 s1 n1 s12 n1 s3 n2 s1 n13 s1 n1 s1 t1,https://openml.org/data/v1/download/1854224/cylinder-bands.arff,59ec3d17d1fb9fa79c3108a7a5a9bc5e,
+14965,1461,bank-marketing,fresh,bank-marketing,45211,7,9,0,51,2,Class,n1 s4 n1 s3 n1 s1 n4 s1 t1,https://openml.org/data/v1/download/1586218/bank-marketing.arff,b29d2eb78e508569fd41172c97bda00e,
+14969,4538,GesturePhaseSegmentationProcessed,fresh,GesturePhaseSegmentationProcessed,9873,32,0,0,32,5,Phase,n32 t1,https://openml.org/data/v1/download/1798765/GesturePhaseSegmentationProcessed.arff,31a6e4f8cdae2b8141c1f754e0366007,
+14970,1478,har,fresh,har,10299,561,0,0,561,6,Class,n561 t1,https://openml.org/data/v1/download/1589271/har.arff,7b1e71116a88aa1d88b43e697f7c67ee,
+125920,23381,dresses-sales,fresh,dresses-sales,500,1,11,835,165,2,Class,s2 n1 s9 t1,https://openml.org/data/v1/download/1910507/dresses-sales.arff,996f7aacb2eab289cc1a968e263f5281,
+125922,40499,texture,fresh,texture,5500,40,0,0,40,11,Class,n40 t1,https://openml.org/data/v1/download/4535764/texture.arff,47abf0594dbe574a3b04347e89e88a7a,
+146195,40668,connect-4,opened,connect4,67557,0,42,0,126,3,class,s42 t1,https://openml.org/data/v1/download/4965243/connect-4.arff,1e84a44f5994bc14039544917cca265e,"connect4 (LIBSVM): same UCI data, one-hot"
+146800,40966,MiceProtein,fresh,MiceProtein,1080,77,0,1396,77,8,class,i1 n77 i3 t1,https://openml.org/data/v1/download/17928620/MiceProtein.arff,3c479a6885bfa0438971388283a1ce32,
+146817,40982,steel-plates-fault,fresh,steel-plates-fault,1941,27,0,0,27,7,target,n27 t1,https://openml.org/data/v1/download/18151921/steel-plates-fault.arff,7ccdabeb01749cce9fa3b1d4a702fb8c,
+146819,40994,climate-model-simulation-crashes,fresh,climate-model-simulation-crashes,540,18,0,0,18,2,outcome,i2 n18 t1,https://openml.org/data/v1/download/18237248/climate-model-simulation-crashes.arff,f7c55d9a11782a5ff980cee371787edd,
+146820,40983,wilt,fresh,wilt,4839,5,0,0,5,2,class,n5 t1,https://openml.org/data/v1/download/18151926/wilt.arff,aa7c0aaf3fd671f06bbf6a68be4754f7,
+146821,40975,car,fresh,car,1728,0,6,0,21,4,class,s6 t1,https://openml.org/data/v1/download/18116966/car.arff,baf70f94f550c2ba489422bb742c54ae,
+146822,40984,segment,fresh,segment,2310,16,0,0,16,7,class,i3 n16 t1,https://openml.org/data/v1/download/18151937/segment.arff,dc39e654f66a5a4007012e74ef3f1435,segment is in the planned fresh list (A8.1)
+146824,40979,mfeat-pixel,fresh,mfeat,2000,240,0,0,240,10,class,t1 n240,https://openml.org/data/v1/download/18142224/mfeat-pixel.arff,4dc9be71811b6d67afdd6961edb1883d,
+146825,40996,Fashion-MNIST,fresh,Fashion-MNIST,70000,784,0,0,784,10,class,n784 t1,https://openml.org/data/v1/download/18238735/Fashion-MNIST.arff,cdfc9c58cb9fe86ffaa76af247ae2ef2,
+167119,41027,jungle_chess_2pcs_raw_endgame_complete,fresh,jungle_chess_2pcs_raw_endgame_complete,44819,6,0,0,6,3,class,n6 t1,https://openml.org/data/v1/download/18631418/jungle_chess_2pcs_raw_endgame_complete.arff,25ca110c24c9dc3ffdcb5c2453382778,
+167120,23517,numerai28.6,fresh,numerai28.6,96320,21,0,0,21,2,attribute_21,n21 t1,https://openml.org/data/v1/download/2160285/numerai28.6.arff,2a24bac4b82d3455436f6bcc328946a3,
+167121,40923,Devnagari-Script,fresh,Devnagari-Script,92000,1024,0,0,1024,46,character,n1024 t1,https://openml.org/data/v1/download/16789311/Devnagari-Script.arff,38908e5675e2c8dc7ae72cd39dbe037d,
+167124,40927,CIFAR_10,fresh,CIFAR_10,60000,3072,0,0,3072,10,class,n3072 t1,https://openml.org/data/v1/download/16797613/CIFAR_10.arff,556e01684912de400da7557c57155b97,
+167125,40978,Internet-Advertisements,fresh,Internet-Advertisements,3279,3,1555,0,3113,2,class,n3 s1555 t1,https://openml.org/data/v1/download/18140371/Internet-Advertisements.arff,4f8829d20c886c86de4bc06c4eeb5cc6,
+167140,40670,dna,fresh,splice/dna,3186,0,180,0,360,3,class,s180 t1,https://openml.org/data/v1/download/4965245/dna.arff,b17662de56a4f897f9b89514ebf56aa8,dna is in the planned fresh list (A8.1)
+167141,40701,churn,fresh,churn,5000,16,4,0,33,2,class,n2 s1 n1 s2 n13 s1 t1,https://openml.org/data/v1/download/4965302/churn.arff,607c0c779ce118bcd68b7668b01582c2,

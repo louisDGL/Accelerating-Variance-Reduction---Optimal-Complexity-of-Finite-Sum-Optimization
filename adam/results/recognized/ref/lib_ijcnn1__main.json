@@ -1,0 +1,28 @@
+{
+ "dataset": "lib_ijcnn1",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2.000400080016003e-05,
+ "n": 49990,
+ "d": 22,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "copied from the harness: adam/results/bench/ref/ijcnn1__scaled__main.json",
+ "fref": 0.18322664803774946,
+ "cert": 3.699653600504847e-30,
+ "grad_norm": 1.2166172248066678e-17,
+ "seconds": 1.44,
+ "lbfgs_iterations": 28,
+ "newton_steps": 5,
+ "cg_products": 119,
+ "cert_relative": 7.255353264959592e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_ijcnn1 --lam main"
+}

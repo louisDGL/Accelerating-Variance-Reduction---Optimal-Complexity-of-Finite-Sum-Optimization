@@ -1,0 +1,28 @@
+{
+ "dataset": "lib_protein",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 5.628729032984352e-05,
+ "n": 17766,
+ "d": 356,
+ "K": 3,
+ "f0": 1.0986122886681096,
+ "method": "copied from the harness: adam/results/bench/ref/protein__scaled__main.json",
+ "fref": 0.7013997656265282,
+ "cert": 3.3030756333675483e-29,
+ "grad_norm": 6.097887784418322e-17,
+ "seconds": 62.54,
+ "lbfgs_iterations": 962,
+ "newton_steps": 5,
+ "cg_products": 1502,
+ "cert_relative": 8.315638208168408e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_protein --lam main"
+}

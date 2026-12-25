@@ -1,0 +1,28 @@
+{
+ "dataset": "lib_rcv1",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 4.940223298093074e-05,
+ "n": 20242,
+ "d": 47236,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "copied from the harness: adam/results/bench/ref/rcv1__scaled__main.json",
+ "fref": 0.15701203364779776,
+ "cert": 1.0263935539971181e-32,
+ "grad_norm": 1.0070365781310145e-18,
+ "seconds": 1.79,
+ "lbfgs_iterations": 32,
+ "newton_steps": 5,
+ "cg_products": 182,
+ "cert_relative": 1.9144306429238922e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_rcv1 --lam main"
+}

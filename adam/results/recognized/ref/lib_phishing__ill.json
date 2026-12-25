@@ -1,0 +1,28 @@
+{
+ "dataset": "lib_phishing",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 9.045680687471733e-07,
+ "n": 11055,
+ "d": 68,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "copied from the harness: adam/results/bench/ref/phishing__scaled__ill.json",
+ "fref": 0.1416042221052764,
+ "cert": 4.6916561226142e-28,
+ "grad_norm": 2.913390573904906e-17,
+ "seconds": 0.53,
+ "lbfgs_iterations": 98,
+ "newton_steps": 4,
+ "cg_products": 208,
+ "cert_relative": 8.506420126837328e-28,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_phishing --lam ill"
+}
