@@ -244,7 +244,7 @@ rep = []
 for u in (1.0, 10.0, 1e3):
     n = 120; q = np.arange(1, n + 1); m = n + q[None, :] - q[:, None]; Kq = ((1 + u * (1 - m / n)) / (1 + u)) ** 2 / n
     rep.append(f"u={u:g}: order {max(abs(np.linalg.eigvals(Kq))):.3f}, draws {(1 + u * u * (1 - 1 / n)) / (1 + u) ** 2:.3f}")
-line(True, "EX random orders (information)", "factor of the squared table error per pass:  " + ";  ".join(rep))
+line(True, "EX random orders (information)", "factor of the squared table error, order: per pass; draws: per visit of the row (per pass: check_growing_step_past.py):  " + ";  ".join(rep))
 
 # ---- 10. random orders: the potential of Theorem A over one pass, exact mean over all orders. Random states: no increase; adverse states: increases ----
 def one_pass(P, x, g, eta):
