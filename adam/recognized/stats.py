@@ -30,9 +30,13 @@ RULES (design = paper/adam/notes/v3_recognized_benchmarks.md, draft 3; protocol 
   win         strictly smaller; in seconds by more than 10 %; only one arrives: it wins; both infinite, or equal: tie (6). In reads, costs that agree to TIE are equal: the
               files keep four digits
   decision    the four conditions of Section 6, in `judge`, at the level 0.05 / 8 (eight tests); the numbers of tasks and families that this level needs are computed
-              (`threshold`). Family = median of the log ratios of its tasks, won or lost by the same margin as a task
+              (`threshold`). Family = median of the log ratios of its tasks, won or lost by the same margin as a task; between a failure and a finite ratio the median is the failure
+              (families of two, four or six tasks; the same for both sides, and for the median ratio of condition 4)
   sentences   those of Section 6, one method at a time, only when the four tests, the three other SETTINGS and the counts that the sentence contains are complete. A verdict that
               changes in a setting adds its words. --provisional: a setting that is not complete is treated as one where the verdict changes, and the sentence says so
+  refused     no sentence rests on a comparison where a task or an arm is missing, where a method does not have exactly the ten reporting seeds (SEEDS), where the reference value is in
+              doubt (`Data.doubt`: two values of F* in the lines of a task, or a run below F* by more than BELOW), or where a declared group of a task is unknown. Not refused, said in
+              a remark: timed runs that do not arrive after the reads of the counted runs (`same_runs` gives every seed)
   Wilcoxon    signed ranks of the log ratios of the families, zeros removed, mid-ranks for equal values, exact distribution given the ranks
               (Wilcoxon 1945; Pratt and Gibbons 1981). Two conventions: "extreme", a failure of one side has the largest rank (the one that decides,
               6.3); "budget", the failing side is charged what it had spent at the end of its runs (`budget_cost`), never less than the other side (printed)
@@ -89,6 +93,9 @@ RATIO = 0.80                                          # largest median ratio (co
 GAPS = (1e-2, 1e-3, 1e-6, 1e-9)
 UNITS = ("reads", "rows", "arithmetic", "seconds", "seconds_numpy")
 BUDGET, NEED = 100.0, 0.6
+SEEDS = tuple(range(10, 20))                          # the reporting seeds of the harness: a cell that decides has all of them and no other
+BELOW = 1e-11                                         # a run below the reference value by more than this share of F(0) - F* shows that F* is wrong (suite.py, runs_below_reference)
+REFUSE = ("an arm is missing", "not the ten reporting seeds", "reference value in doubt")      # notes of a comparison that make it incomplete: no sentence rests on it
 TIE, TIE_SECONDS = 1e-3, math.log(1.1)
 PATIENCE = 5.0                                        # Adam's runs for the seconds last at least so many times ours (4.4)
 CERT_FACTOR = 100.0                                   # that of adam/bench/core.py: a gap is reportable when the certificate is a hundred times smaller
@@ -230,9 +237,12 @@ def timed_figure(cell, base, target, how):
            "end": end_of(timed, target, "seconds"), "rows": middle(by_seed(timed, lambda r: cost(r, target, "rows", INF)).values()),
            "undecided": near(dict.fromkeys(cell.undecided | (base.undecided if base else set()), True), target, "seconds") is not None}
     runs = base.reporting(target, "seconds") if base else None
+    if runs and not any(cut_short(r, target) for r in runs):                    # the same runs, counted elsewhere: `compare` says where the two do not agree
+        out["counted"] = middle(by_seed([r for r in runs if r["seed"] in c], lambda r: cost(r, target, "reads", INF)).values())
     if len(c) >= 6 or not runs or any(cut_short(r, target) for r in runs) or max(r["points"][-1][0] for r in timed) > BUDGET + 1:
         return out                                     # last case: timed with a longer limit than the reporting runs (L-BFGS, in its favour)
     d = by_seed(runs, lambda r: cost(r, target, "rows", INF))
+    out["arrivals"] = d
     out["k"], out["n"], m = sum(x < INF for x in d.values()), len(d), middle(d.values())
     if m == INF:
         out["v"] = INF
@@ -247,6 +257,7 @@ class Data:
     def __init__(self, label, pool=False):
         """pool: seconds of runs that shared their machine are used where there is nothing else (development data)."""
         self.label, self.pool, self.cells, self.meta, self.tuning, self.known, self.grouped, self.accuracy, self.no_clock = label, pool, {}, {}, [], {}, {}, {}, []
+        self.fref, self.below = {}, {}                 # {(problem, ridge): reference values of the lines}, {(problem, ridge): {method: lowest gap}} for the runs below F*
 
     def cell(self, problem, lam, method):
         return self.cells.setdefault((problem, lam, method), Cell())
@@ -295,6 +306,14 @@ class Data:
         t = self.gap(problem, lam, target)
         return cert is None or t is None or CERT_FACTOR * cert <= t * (f0 - fref) * (1 + 1e-12)
 
+    def doubt(self, problem, lam):
+        """Why the reference value of a problem cannot be trusted, or "" (5): its lines were made with two values, or a run went below it. Remedy: compute it again
+        (problems.py ref), then make the lines of the problem again, or their gaps, from the values of F that they hold."""
+        f = self.fref.get((problem, lam)) or {(0.0, 0.0)}
+        wide = max(x for _, x in f) - min(x for _, x in f) > BELOW * min(a - x for a, x in f) or max(a for a, _ in f) - min(a for a, _ in f) > BELOW * min(a - x for a, x in f)
+        low = self.below.get((problem, lam))
+        return "; ".join([f"{len(f)} values of F* in its lines"] * wide + [f"{m} is below F* by {-v:.1e} of F(0) - F*" for m, v in (low or {}).items()])
+
     def two(self, problem, lam, ours, other, target, unit):
         """The figures of a pair: in seconds, compiled code never meets numpy code (then numpy on both sides); scikit-learn has its own."""
         a, b = self.value(problem, lam, ours, target, unit), self.value(problem, lam, other, target, unit)
@@ -338,7 +357,11 @@ def add_line(D, name, r, timed):
         c.info["memory"] = max([x["memory_floats"] for x in runs if x.get("memory_floats")] + [c.info.get("memory", 0)])
     c.info["limited"] = c.info.get("limited", False) or any(str(x.get("status", "")).startswith("stopped: time") for x in runs)
     D.meta.setdefault(name, {}).update({k: r[k] for k in ("n", "d", "K", "disturbed", "sparse") if r.get(k)})
+    low = min((v for x in runs for q in x["points"] if (v := num(q[2])) == v), default=0.0)
+    if low < -BELOW:
+        D.below.setdefault((name, ridge(r)), {})[r["method"]] = low
     if r.get("fref") is not None and r.get("f0") is not None:
+        D.fref.setdefault((name, ridge(r)), set()).add((r["f0"], r["fref"]))
         old = D.meta[name].get(("f", ridge(r)), (None,) * 4)
         D.meta[name][("f", ridge(r))] = (r["f0"], r["fref"], r.get("abs_target", old[2]), r.get("cert", old[3]))
 
@@ -690,6 +713,19 @@ def slow(D, problem):
     return bool(n and d and K) and sizes.run_limit(n, d, K) > sizes.RUN_SECONDS
 
 
+def other_seeds(g):
+    """True for a figure that does not rest on the ten reporting seeds: all of them, and no other, in the runs that are counted; in the timings some of them (timing.py repeats a long
+    run on fewer seeds). For instance when a job that held a group of seeds was cut."""
+    whole = g.get("arrivals", g.get("seeds") if g.get("how") == "pool" else None)
+    return whole is not None and set(whole) != set(SEEDS) or not set(g.get("seeds", ())) <= set(SEEDS)
+
+
+def apart(g):
+    """True when the timed runs do not arrive after the reads of the counted runs of the same seeds, to 10 %: another program or another configuration was timed."""
+    x, y = g["rows"], g.get("counted", INF)
+    return not g.get("scaled") and x < INF and y < INF and abs(math.log(x / y)) > math.log(1.1)
+
+
 NOTHING = {"v": INF, "end": INF, "k": 0, "n": 10, "rows": INF}
 
 
@@ -715,7 +751,8 @@ def compare(D, ours, other, target, unit, problems, lam="main"):
         how |= {g["how"] for g in (a, b) if "how" in g}
         for k, yes in (("lost without a run", forfeit), ("lost: our run met its limit of time", cut), ("tie: no valid reference value at this gap", invalid), ("tie: undecided in seconds", early),
                        ("an arm is missing", not forfeit and not invalid and len(every) > 2 and any(D.one(p, lam, m, target, unit) is None for m in every)),
-                       ("the other side met a limit of time", stopped),
+                       ("the other side met a limit of time", stopped), ("not the ten reporting seeds", other_seeds(a) or other_seeds(b)), ("reference value in doubt", D.doubt(p, lam)),
+                       ("the timed runs do not arrive after the reads of the counted runs", seconds and (apart(a) or apart(b))),
                        ("machine disturbed", margin and D.meta.get(p, {}).get("disturbed")), ("seconds = passes x pace", a.get("scaled") or b.get("scaled")),
                        (f"{MATRIX} ran in numpy (sparse data, D > 1024)", seconds and "ct_adam12:default" in every and D.meta.get(p, {}).get("sparse") and wide(D, p))):
             notes[k] += [p] if yes else []
@@ -836,7 +873,7 @@ def favoured(D, adam=ADAM):
     """A copy of the data where the figure of Adam is the bound of 4.3: the best, on the reporting seeds themselves, of the five best configurations of its tuning. In reads, that
     number; in seconds, Adam's seconds measured alone times (bound / Adam's own figure in the same file), or the bound itself where the chosen configuration does not arrive."""
     E = Data(D.label + ", Adam at its bound", D.pool)
-    E.cells, E.meta, E.tuning, E.known, E.grouped = D.cells, D.meta, D.tuning, {}, D.grouped
+    E.cells, E.meta, E.tuning, E.known, E.grouped, E.fref, E.below = D.cells, D.meta, D.tuning, {}, D.grouped, D.fref, D.below
     one = E._one
 
     def _one(problem, lam, method, target, unit):
@@ -884,6 +921,19 @@ def implementation(D, ours, problems, lam="main"):
             a, b = D.one(p, lam, ours, t, "reads"), D.one(p, lam, ref, t, "reads") if ref else None
             if a and b:
                 out += [(p, s, t, exp(log_ratio(a["seeds"][s], v))) for s, v in b["seeds"].items() if s in a["seeds"] and min(a["seeds"][s], v) < INF]
+    return out
+
+
+def same_runs(D, method, problems, lam="main"):
+    """[(problem, gap, seed, reads of the timed run / reads of the counted run)] at the arrival: 1 when the run that is timed is the run that is counted (same seed, same configuration)."""
+    out = []
+    for p in problems:
+        comp, cell = D.cells.get((p, lam, compiled_of(method))), D.cells.get((p, lam, method))
+        for t in (1e-3, 1e-6):
+            timed, runs = comp and comp.alone(t), cell and cell.reporting(t, "seconds")
+            if timed and runs:
+                a, b = by_seed(timed, lambda r: cost(r, t, "rows", INF)), by_seed(runs, lambda r: cost(r, t, "reads", INF))
+                out += [(p, t, s, exp(log_ratio(a[s], b[s]))) for s in a if s in b]
     return out
 
 
@@ -936,6 +986,22 @@ def pace(D, problem, lam, method):
     return None
 
 
+def usefulness(D, problems, lam="main", methods=REGISTERED, adam=ADAM):
+    """{name: [(reads, seconds, gap) or None, one per problem]}: where the accuracy on the held-out rows is within half a point of its final value for good (Section 9), for the registered
+    methods, tuned Adam, Adam with its default step and L-BFGS; the problems where the first method has these figures. Tuned Adam has one configuration for each gap and cost: the
+    first of them to settle, in reads, then in seconds (this favours Adam). Seconds = passes x the seconds per pass measured alone."""
+    names = {m: [m] for m in methods}
+    names.update({"adam_star": adam.split(","), "adam_default": ["adam_default", "adam_default:default"], "lbfgs": ["lbfgs:default", "lbfgs"]})
+    got = {k: [] for k in names}
+    for p in problems:
+        g = settled(held_runs(D, p, lam, sum(names.values(), [])))
+        if methods[0] in g:
+            for k, ms in names.items():
+                v = [(g[m][0], g[m][1] * (pace(D, p, lam, m) or k == "lbfgs" and pace(D, p, lam, "own_lbfgs:default") or INF), g[m][2]) for m in g if (m[0] if isinstance(m, tuple) else m) in ms]
+                got[k].append((min(v)[0], min(x[1] for x in v), min(v)[2]) if v else None)
+    return got
+
+
 # ------------------------------------------------------------------ verdict
 def judge(rs):
     """Section 6, for the four tests of one method. Adds "conditions" (four booleans, for ours) and "state": "better" (all four), "worse" (all four with the roles exchanged) or
@@ -975,13 +1041,17 @@ def join(gaps):
 
 
 def unfinished(rs, count):
-    """What a set of comparisons lacks: problems, or one of the arms of a "best of several"."""
-    return [f"gap {g_(r['target'])}, {r['unit']}: " + (f"{r['n']} problems of {count}" if r["n"] != count or r["missing"] else "an arm is missing: " + ", ".join(r["notes"]["an arm is missing"]))
-            for r in rs if r["n"] != count or r["missing"] or "an arm is missing" in r["notes"]]
+    """What a set of comparisons lacks: problems, one of the arms of a "best of several", reporting seeds, a reference value that can be trusted."""
+    out = []
+    for r in rs:
+        lack = [f"{r['n']} problems of {count}"] if r["n"] != count or r["missing"] else []
+        lack += [f"{k}: {', '.join(r['notes'][k])}" for k in REFUSE if k in r["notes"]]
+        out += [f"gap {g_(r['target'])}, {r['unit']}: " + "; ".join(lack)] if lack else []
+    return out
 
 
 def ready(q, count):
-    return bool(q) and q["n"] == count and not q["missing"]
+    return bool(q) and q["n"] == count and not q["missing"] and not any(k in q["notes"] for k in REFUSE)
 
 
 def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, settings=None, count=PRIMARY_N, families=PRIMARY_FAMILIES, scope="ridge 1/n, centred columns",
@@ -998,7 +1068,10 @@ def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, setti
         if r["unit"] == "seconds" and r["how"] - {"compiled"} or r["unit"] == "seconds" and not r["how"]:
             missing.append(f"{w}: seconds from {', '.join(sorted(r['how'])) or 'nowhere'}, not from the compiled code measured alone")
         remarks += [f"{w}: {r['win']} won, {r['loss']} lost, {r['tie']} tied of {r['n']}: {r['state']}; without the tasks with D > 1024: {r['without']['win']} of {r['without']['n']}"]
-        remarks += [f"{w}: {k}: {', '.join(v)}" for k, v in r["notes"].items() if k != "an arm is missing"]
+        remarks += [f"{w}: {k}: {', '.join(v)}" for k, v in r["notes"].items() if k not in REFUSE]
+    for g in DECIDED:                                  # Section 7 speaks of all the tasks: the difficulty needs the run of L-BFGS
+        lack = [x["problem"] for x in rs[0]["rows"] if g not in x["groups"]]
+        missing += [f"declared grouping \"{g}\": unknown on {plural(len(lack))} ({', '.join(lack[:5])}{', ...' if len(lack) > 5 else ''})"] if lack else []
     if missing:
         return ["No sentence is allowed: the test is not complete."], [], remarks, missing
     pick = lambda state: {u: [t for t in (1e-3, 1e-6) if S[(t, u)]["state"] == state] for u in ("reads", "seconds")}  # noqa: E731
@@ -1092,7 +1165,7 @@ def everything(D, ours, adam, problems, lam, count=PRIMARY_N, families=PRIMARY_F
 # ------------------------------------------------------------------ the main table
 def main_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     """(columns, lines) of the table with one line per task (contract of the study): columns = [(block, head, method, unit)]; line = {"problem", "size": (n, d, K), "cells": [figure or None],
-    "memory": (bytes of the first method, bytes of Adam) or None}. The best standard solver and the best published method are the best ones of the task; their names are in the figure ("method").
+    "memory": (bytes of the first method, bytes of Adam) or None, "break_even": cost of fetching a row, in microseconds, above which the first method is faster than Adam (7)}. The best standard solver and the best published method are the best ones of the task; their names are in the figure ("method").
     Point-SAGA, dual coordinate ascent and SAGA: the design (8.4). SPDHG was added on 25 December, before the freeze: on development problems it was the strongest published method at 1e-6."""
     k = kinds(D, lam, adam)
     cols = [("reads", name_of(m), m, "reads") for m in ours] + [("reads", "Adam", adam, "reads")]
@@ -1101,7 +1174,12 @@ def main_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     cols += [("seconds", "standard", ",".join(k["standard"]), "seconds"), ("seconds", "published", ",".join(k["rows"]), "seconds")]
     cols += [("arithmetic", name_of(ours[0]), ours[0], "arithmetic"), ("arithmetic", "Adam", adam, "arithmetic")]
     kept = {p: (a, b) for p, a, b, _ in memory(D, ours[0], adam, problems, lam)}
-    return cols, [{"problem": p, "size": size(D, p), "memory": kept.get(p), "cells": [D.value(p, lam, m, target, u) for _, _, m, u in cols]} for p in sorted(problems, key=lambda p: title(p).lower())]
+
+    def even(p):
+        a, b = D.two(p, lam, ours[0], adam, target, "seconds")
+        return break_even(a, b, size(D, p)[0]) if a and b else None
+    return cols, [{"problem": p, "size": size(D, p), "memory": kept.get(p), "break_even": even(p), "cells": [D.value(p, lam, m, target, u) for _, _, m, u in cols]}
+                  for p in sorted(problems, key=lambda p: title(p).lower())]
 
 
 # ------------------------------------------------------------------ text output
@@ -1122,8 +1200,8 @@ def brief(r):
     return (f"gap {g_(r['target'])}, {r['unit']}: {r['win']} won ({r['win_alone']} where the other fails), {r['loss']} lost, {r['tie']} tied of {r['n']}; families {r['family_win']} of {r['families']}; "
             f"Wilcoxon p {r['wilcoxon']['extreme'][0]:.2g}; quartiles of the ratio {', '.join(map(fr, q))}" + (f" -> {r['state']}" if "state" in r else "")
             + f"; ours / the other: {r['fails'][0]} / {r['fails'][1]} tasks not solved, {r['fail_seeds'][0]} / {r['fail_seeds'][1]} seeds fail"
-            + (f"; seconds: {', '.join(sorted(r['how']))}" if r["unit"].startswith("seconds") else "") + (f"; NOT RUN: {len(r['missing'])}" if r["missing"] else "")
-            + "".join(f"; {k} on {len(v)}" for k, v in r["notes"].items() if k.startswith(f"{MATRIX} ran")))
+            + (f"; seconds: {', '.join(sorted(r['how'])) or 'none'}" if r["unit"].startswith("seconds") else "") + (f"; NOT RUN: {len(r['missing'])}" if r["missing"] else "")
+            + "".join(f"; {k} on {len(v)}" for k, v in r["notes"].items() if k in REFUSE or k.startswith(f"{MATRIX} ran")))
 
 
 def show(r):
@@ -1135,7 +1213,7 @@ def show(r):
          f"   ratio ours / other: quartiles {', '.join(map(fr, q))}; where both arrive ({r['both_arrive']}): geometric mean {fmt(r['mean'][0])} [{fmt(r['mean'][1])}, "
          f"{fmt(r['mean'][2])}], by families [{fmt(r['mean_family'][1])}, {fmt(r['mean_family'][2])}]" + (f", range {fmt(r['range'][0])} to {fmt(r['range'][1])}" if r["range"] else ""),
          f"   worst: {', '.join(f'{title(p)} {fr(v)}' for p, v in r['worst']) or 'none lost'}; failing seeds {r['fail_seeds'][0]} / {r['fail_seeds'][1]}"
-         + (f"; seconds: {', '.join(sorted(r['how']))}" if r["unit"].startswith("seconds") else "") + (f"; NOT RUN: {', '.join(r['missing'])}" if r["missing"] else "")]
+         + (f"; seconds: {', '.join(sorted(r['how'])) or 'none'}" if r["unit"].startswith("seconds") else "") + (f"; NOT RUN: {', '.join(r['missing'])}" if r["missing"] else "")]
     for k, (a, b) in (("alone", ("the other", "ours")), ("other_alone", ("ours", "the other"))):
         if r[k][0]:
             L.append(f"   {a} does not arrive on {plural(r[k][0])} where {b} needs {fmt(r[k][1])} (median; {fmt(r[k][2])} to {fmt(r[k][3])})")
@@ -1157,11 +1235,12 @@ def cell_text(f, scale=1.0):
 def show_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     cols, lines = main_table(D, target, problems, lam, adam, ours)
     scale = {"reads": 1.0, "seconds": 1e3, "arithmetic": 1e-6}
-    head = ["task", "n", "d", "K"] + [{"reads": "", "seconds": "ms ", "arithmetic": "Mmul "}[u] + h for _, h, _, u in cols] + ["kB " + name_of(ours[0]), "kB Adam"]
+    head = ["task", "n", "d", "K"] + [{"reads": "", "seconds": "ms ", "arithmetic": "Mmul "}[u] + h for _, h, _, u in cols] + ["kB " + name_of(ours[0]), "kB Adam", "us/row"]
     rows = [[title(x["problem"])[:24], *map(str, x["size"])] + [cell_text(f, scale[c[3]]) for f, c in zip(x["cells"], cols)] + [fmt(v / 1e3) for v in x["memory"] or ()] + ["."] * (0 if x["memory"] else 2)
-            for x in lines]
+            + ["." if x["break_even"] is None else "never" if x["break_even"] == INF else fmt(x["break_even"])] for x in lines]
     wide = [max(map(len, c)) for c in zip(head, *rows)]
-    return "\n".join([f"gap {g_(target)}: reads of the data, milliseconds, millions of multiplications (all of them), memory beyond the data; median over the seeds; -: does not arrive; .: not run"]
+    return "\n".join([f"gap {g_(target)}: reads of the data, milliseconds, millions of multiplications (all of them), memory beyond the data; median over the seeds; -: does not arrive; .: not run; "
+                      f"us/row: {name_of(ours[0])} is faster than Adam as soon as fetching a row costs more microseconds than this (0: it already is; never: it reads no fewer rows)"]
                      + ["  ".join(v.ljust(w) if i == 0 else v.rjust(w) for i, (v, w) in enumerate(zip(r, wide))) for r in [head] + rows])
 
 
@@ -1227,21 +1306,37 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
         for t, u in ((t, u) for t in (1e-3, 1e-6) for u in ("reads", "seconds")):
             v = tuning_prices(D, ours, t, P, lam, u)
             k, tot = sorted(x[0] or INF for x in v.values()), sorted(x[1] / x[2] for x in v.values() if 0 < x[2] < INF)
-            print(f"gap {g_(t)}, {u}: " + (f"{len(v)} tasks, quartiles of the number of trials {', '.join(fmt(between(k, q)) for q in (0.25, 0.5, 0.75))} (inf: more than all the draws); cost of these "
-                                           f"trials over the cost of our run, median {fmt(between(tot, 0.5)) if tot else '--'}" if k else "no tuning file"))
+            print(f"gap {g_(t)}, {u}: " + (f"{plural(len(v))}, quartiles of the number of trials {', '.join(fmt(between(k, q)) for q in (0.25, 0.5, 0.75))} (inf: all the draws are not enough); cost of these "
+                                           f"trials (of all the draws where they are not enough) over the cost of our run, median {fmt(between(tot, 0.5)) if tot else '--'}"
+                                           if k else "not available (no file of the random trials" + (", or no seconds)" if u == "seconds" else ")")))
         M = memory(D, ours, adam, P, lam)
         title_("Memory beyond the data and the iterate" + (f" ({ROW}: with its copy of the data in single precision)" if stem(ours) == "grit" else ""))
         if M:
-            print(f"{len(M)} tasks; ours / smallest state of Adam: median {fmt(statistics.median(a / b for _, a, b, _ in M))}, largest {fmt(max(a / b for _, a, b, _ in M))}; ours / data: median "
+            print(f"{plural(len(M))}; ours / smallest state of Adam: median {fmt(statistics.median(a / b for _, a, b, _ in M))}, largest {fmt(max(a / b for _, a, b, _ in M))}; ours / data: median "
                   f"{fmt(statistics.median(a / x for _, a, _, x in M))}, largest {fmt(max(a / x for _, a, _, x in M))}; largest {fmt(max(a for _, a, _, _ in M) / 1e6)} MB")
         C = implementation(D, ours, P, lam)
         if ours in REFERENCE:
-            title_("Check of the program: reads of the compiled code / reads of the reference code, same seeds (5)")
+            title_("Check of the program: reads of the compiled code / reads of its reference program, three seeds (5). The two draw different random numbers: the median counts, not each ratio")
             x = sorted(c[3] for c in C)
-            print(f"{len(x)} pairs on {len({c[0] for c in C})} tasks: median {fmt(between(x, 0.5))}, from {fmt(x[0])} to {fmt(x[-1])}; equal to 1 % on {sum(abs(v - 1) <= 0.01 for v in x)}" if x else "not run")
+            print(f"{len(x)} pairs on {plural(len({c[0] for c in C}))}: median {fmt(between(x, 0.5))}, from {fmt(x[0])} to {fmt(x[-1])}; equal to 1 % on {sum(abs(v - 1) <= 0.01 for v in x)}" if x else "not run")
             far = [c for c in C if not 0.9 <= c[3] <= 1.1]
             print(*[f"    differs by more than 10 %: {p} seed {s} gap {g_(t)}: {fmt(v)}" for p, s, t, v in far[:20]], *([f"    and {len(far) - 20} more"] if len(far) > 20 else []), sep="\n") if far else None
     print(f"\n{'=' * 100}\nAll the methods\n{'=' * 100}")
+    title_("Check of the timings: reads at the arrival, timed run / counted run of the same seed and configuration (1: the run that is timed is the run that is counted)")
+    for m in (*methods, *adam.split(",")):
+        x = same_runs(D, m, P, lam)
+        far = sorted({(p, g_(t)) for p, t, _, v in x if v != 1.0})
+        print(f"{name_of(m)}: " + (f"equal on {sum(v == 1.0 for *_, v in x)} of {len(x)} pairs ({plural(len({v[0] for v in x}))}, gaps 1e-3 and 1e-6), from {fmt(min(v[3] for v in x))} to {fmt(max(v[3] for v in x))}"
+                                   + (f"; not equal: {', '.join(f'{p} at {t}' for p, t in far[:8])}" + (f" and {len(far) - 8} more" if len(far) > 8 else "") if far else "") if x else "not timed"))
+    doubts = {(p, l): w for p, l in sorted(set(D.fref) | set(D.below)) if (w := D.doubt(p, l))}
+    print("Reference values: " + ("; ".join(f"{p}, ridge {l}: {w}" for (p, l), w in doubts.items()) or "one for each problem and ridge, and no run is below it"))
+    title_("Held-out rows (9): where the accuracy is within half a point of its final value for good; medians over the tasks")
+    U = usefulness(D, P, lam, methods, adam)
+    for m, v in U.items():
+        w = [x for x in v if x]
+        a, b, c = (between([x[i] for x in w], 0.5) for i in range(3)) if w else (None,) * 3
+        print(f"{'L-BFGS' if m == 'lbfgs' else name_of(m)}: " + (f"{plural(len(w))}, reads {fmt(a)}, seconds {'not timed' if a < INF == b else fmt(b)}, relative gap there {fmt(c)}; never settled on "
+                                                                 f"{sum(x[0] == INF for x in w)}" if w else "no held-out figures"))
     if len(methods) == 2:
         title_(f"{name_of(methods[0])} against {name_of(methods[1])} (8.6): described, nothing is decided")
         for t, u in ((1e-2, "reads"), *PRIMARY, (1e-3, "arithmetic"), (1e-6, "arithmetic")):
@@ -1251,7 +1346,7 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
         print(show_table(D, t, P, lam, adam, tuple(methods)))
     title_("What the tuning of Adam chose (4.2)")
     for (t, u), (n, nest, edge) in choices(D, P, lam, adam).items():
-        print(f"gap {g_(t)}, chosen for {u}: {n} tasks; the Nesterov form on {nest}; at an edge: " + (", ".join(f"{e} {k}" for e, k in sorted(edge.items(), key=lambda x: -x[1])) or "none"))
+        print(f"gap {g_(t)}, chosen for {u}: {plural(n)}; the Nesterov form on {nest}; at an edge: " + (", ".join(f"{e} {k}" for e, k in sorted(edge.items(), key=lambda x: -x[1])) or "none"))
     for s, l in sorted({(suite_of(p), l) for p, l, _ in D.cells}):
         if (s, l) == (PRIMARY_SUITE, lam) or (s, l) in {x[:2] for x in SETTINGS} or l == "none":
             continue
@@ -1263,8 +1358,17 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
                 r = compare(D, ours, adam, t, u, Q, l) if Q else {"n": 0}
                 if r["n"]:
                     print(f"{name_of(ours)}, {st if st == 'fresh' else 'opened (development data)'}: {brief(r)}; solved {r['a_arrives']} / {r['b_arrives']}")
-                    if u == "seconds" and (q := best_of(D, ours, kinds(D, l, adam)["standard"], t, u, Q, l))["n"]:
-                        print(f"        against the best standard solver: {q['win']}-{q['loss']}-{q['tie']}, median ratio {fr(q['quartiles'][1])}")
+                    for w, q in (("Adam with its default step", compare(D, ours, "adam_default", t, u, Q, l)), ("the best standard solver", best_of(D, ours, kinds(D, l, adam)["standard"], t, u, Q, l) if u == "seconds" else None)):
+                        if q and q["n"]:
+                            print(f"        against {w}: {q['win']}-{q['loss']}-{q['tie']} of {q['n']}, median ratio {fr(q['quartiles'][1])}, solved {q['a_arrives']} / {q['b_arrives']}")
+    title_(f"Sparse or dense data, all the suites together at the ridge {lam} (7): described, nothing is decided. A family: the same raw data, in whatever suite")
+    every_ = defaultdict(list)
+    for p in D.problems(lam=lam):
+        if suite_of(p) != "cc18rms":                   # the same tasks as cc18
+            every_[groups(D, p, lam)["data"], ((tasks().get(p) or {}).get("status") or "opened")].append(p)
+    for ours, ((w, st), Q), (t, u) in ((m, x, y) for m in methods for x in sorted(every_.items(), reverse=True) for y in PRIMARY):
+        r = compare(D, ours, adam, t, u, Q, lam)
+        print(f"{name_of(ours)}, {w}, {st if st == 'fresh' else 'opened (development data)'}: {brief(r)}") if r["n"] else None
     if D.accuracy:
         title_("Suite G as its sources judge: final training accuracy (Adam without a ridge, step chosen on the same ten seeds; ours with the ridge 1/n)")
         for p, v in sorted(D.accuracy.items()):

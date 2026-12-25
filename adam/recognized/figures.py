@@ -6,7 +6,7 @@
 
 Written in --out (default paper/adam/report, figures in its folder figs/). <m>: grit, ct_adam12, the two registered methods, printed RampSAGA and CT-Adam (stats.NAMES). "Design": see stats.py.
   numbers_rec.tex             macros \\Rec<Method><What><Gap><Cost> (Method: Grit, Mat; Gap: Two, Three, Six; Cost: Reads, Seconds, SecondsNumpy, Arithmetic), \\Rec<Method>Verdict,
-                              \\RecLevel, \\RecNeed, \\RecFamiliesNeed
+                              \\RecLevel, \\RecNeed, \\RecFamiliesNeed; \\RecHeld<Method><Reads, Seconds, Gap, Tasks>: where the held-out accuracy settles (also Adam, AdamDefault, Lbfgs)
   tab_rec_primary.tex         the eight tests, then the counts that decide nothing (gap 1e-2, arithmetic, numpy, the fastest standard solver of each task)     (design, Sections 5 and 6)
   tab_rec_settings.tex        the eight tests again in the three other settings                                      (2, 4, 6)
   tab_rec_sizes.tex           quartiles, geometric means with intervals, worst tasks, failing seeds                  (6)
@@ -19,6 +19,7 @@ Written in --out (default paper/adam/report, figures in its folder figs/). <m>: 
   fig_rec_ratios.pdf          THE FIGURE OF THE BODY: cost over that of tuned Adam, task by task, at 1e-3 in reads and in seconds; fig_rec_ratios_six.pdf: at 1e-6
   fig_rec_solved.pdf          share of tasks solved                       fig_rec_profiles.pdf   performance profiles of all the methods
   fig_rec_heldout.pdf         when the held-out accuracy stops changing (9)
+  fig_rec_promise_<lam>.pdf   suite B: share of the problems solved to the gap of the source, never opened before and opened apart (3)
 Colours: one per method in every figure (STYLE), checked for colour-blind readers; line styles and marks differ too, so that the figures can be read in grey. Fonts and sizes: those of
 paper/adam/report/figs/make_fig_f2.py. A ratio is never printed where one side does not arrive.
 """
@@ -45,7 +46,7 @@ LABEL = {"grit": S.ROW, "ct_adam12": S.MATRIX, "adam_star": "tuned Adam", "adam_
          "pub_point_saga": "Point-SAGA", "pub_bs_point_saga": "BS-Point-SAGA", "pub_sdca": "SDCA", "pub_saga": "SAGA", "pub_sag": "SAG", "pub_sag_ls": "SAG, line search", "pub_svrg": "SVRG",
          "pub_katyusha": "Katyusha", "pub_spdhg": "SPDHG", "pub_da_spdhg": "DA-SPDHG", "pub_isgd": "implicit SGD", "own_newton": "Newton (compiled by us)", "own_newton_growing": "Newton, growing sample (by us)",
          "own_lbfgs": "L-BFGS (compiled by us)", "own_lbfgs_scaled": "L-BFGS, scaled (by us)", "own_tron": "TRON (compiled by us)", "own_mm": "Newton from Bohning's bound (by us)"}
-MACRO = {"grit": "Grit", "ct_adam12": "Mat"}
+MACRO = {"grit": "Grit", "ct_adam12": "Mat", "adam_star": "Adam", "adam_default": "AdamDefault", "lbfgs": "Lbfgs"}
 HEAD = {"grit": "Ramp", "ct_adam12": "CT"}                                                          # heads of the narrow columns of the main table, explained in its caption
 GAP = {1e-2: "$10^{-2}$", 1e-3: "$10^{-3}$", 1e-6: "$10^{-6}$", 1e-9: "$10^{-9}$"}
 WORD = {1e-2: "Two", 1e-3: "Three", 1e-6: "Six"}
@@ -171,9 +172,9 @@ def wlt(r, count=None):
     return {"better": rf"\textbf{{{t}}}", "worse": rf"\emph{{{t}}}"}.get(r.get("state"), t) + (f" (of {r['n']})" if count and r["n"] != count else "")
 
 
-COUNT_TEXT = (r" A task is won when our method needs less (in seconds: by more than 10\,\%), or arrives when Adam does not (number in brackets); a tie: equal, both fail, or undecided. "
+COUNT_TEXT = (r" A task is won when our method needs less (in seconds: by more than 10\,\%), or arrives when the other does not (number in brackets); a tie: equal, both fail, or undecided. "
               r"Families: tasks made from the same raw data count once, by their median ratio. Wilcoxon: signed ranks over the families; a failure has the last rank (the "
-              r"probability that decides), or is charged the whole of its runs. Median: of the ratios (ours over Adam), failures included.")
+              r"probability that decides), or is charged the whole of its runs. Median: of the ratios (ours over the other), failures included.")
 
 
 def count_row(r, decides=True):
@@ -340,11 +341,13 @@ def tab_suites(J):
         for m in J.methods:
             for st in ("fresh", "opened"):
                 P = [p for p in every if ((S.tasks().get(p) or {}).get("status") or "opened") == st]
-                r = [S.compare(J.D, m, J.adam, t, u, P, l) for t, u in (*S.PRIMARY, *((t, u) for t in S.SUITE_TARGETS.get(suite, ()) for u in ("reads", "seconds")))] if P else []
-                blocks.append((f"{upper(S.name_of(m))}, " + ("problems never opened before" if st == "fresh" else "opened problems (development data)"), [x for x in r if x["n"]], False))
+                every_, w = [*S.PRIMARY, *((t, u) for t in S.SUITE_TARGETS.get(suite, ()) for u in ("reads", "seconds"))] if P else [], "problems never opened before" if st == "fresh" else "opened problems (development data)"
+                for who, r in ((label(J.adam), [S.compare(J.D, m, J.adam, t, u, P, l) for t, u in every_]), (LABEL["adam_default"], [S.compare(J.D, m, "adam_default", t, u, P, l) for t, u in every_]),
+                               ("the fastest standard solver of each problem", [S.best_of(J.D, m, S.kinds(J.D, l, J.adam)["standard"], t, u, P, l) for t, u in every_ if u == "seconds"])):
+                    blocks.append((f"{upper(S.name_of(m))} against {who}, {w}", [x for x in r if x["n"]], False))
         blocks = [b for b in blocks if b[1]]
         if blocks:
-            tab_counts(J, f"tab_rec_{suite}_{l}.tex", rf"Suite {tex(S.SUITE_NAMES.get(suite, suite))}, ridge \texttt{{{tex(l)}}}: the two methods against tuned Adam; nothing is decided on this table.",
+            tab_counts(J, f"tab_rec_{suite}_{l}.tex", rf"Suite {tex(S.SUITE_NAMES.get(suite, suite))}, ridge \texttt{{{tex(l)}}}: the two registered methods; nothing is decided on this table.",
                        f"tab:rec-{suite}-{l}", blocks)
 
 
@@ -384,6 +387,12 @@ def numbers(J):
                     macro(pre + "TrialsMedian" + WORD[t] + u.capitalize(), fig(S.between(k, 0.5)).replace("fails", "more than all the draws")); macro(pre + "TrialsCount" + WORD[t] + u.capitalize(), len(k))
         text = tex(" ".join(V["sentences"]))
         macro(pre + "Verdict", re.sub(r"\b1e-(\d)(/n)?", lambda x: f"$10^{{-{x[1]}}}{x[2] or ''}$", text).replace("ridge 1/n", "ridge $1/n$").replace(" > ", " $>$ "))
+    for m, v in S.usefulness(J.D, J.P, J.lam, J.methods, J.adam).items():
+        if w := [x for x in v if x]:                   # held-out rows (Section 9): medians over the tasks, and the number of tasks
+            pre = "RecHeld" + MACRO.get(S.stem(m), S.stem(m).title().replace("_", ""))
+            macro(pre + "Tasks", len(w))
+            for i, k in enumerate(("Reads", "Seconds", "Gap")):
+                macro(pre + k, fig(S.between([x[i] for x in w], 0.5)).replace("fails", "--"))
     J.table("numbers_rec.tex", L)
 
 
@@ -489,13 +498,48 @@ def fig_solved(J):
     J.save(f, "fig_rec_solved.pdf")
 
 
+def fig_source(J, suite="promise"):
+    """Suite B (design, Section 3): share of the problems solved to the gap of the source, against reads and against seconds, the problems never opened before and the opened ones apart. One
+    figure for each ridge; returns their names."""
+    made, status = [], lambda p: (S.tasks().get(p) or {}).get("status") or "opened"
+    for l in sorted({l for p, l, _ in J.D.cells if S.suite_of(p) == suite}):
+        every = J.D.problems(suite, l)
+        parts = [(w, P) for st, w in (("fresh", "never opened before"), ("opened", "opened")) if (P := [p for p in every if status(p) == st])]
+        f, axes = plt.subplots(len(parts), 2, figsize=(6.5, 0.4 + 1.8 * len(parts)), constrained_layout=True, sharey=True, squeeze=False)
+        for i, (w, P) in enumerate(parts):
+            for ax, u, letter in zip(axes[i], ("reads", "seconds"), "abcd"[2 * i:]):
+                ms = J.methods + [J.adam, "adam_default", "lbfgs:default" if u == "reads" else "own_lbfgs:default"]
+                T = S.costs(J.D, ms, S.SUITE_TARGETS[suite][0], u, P, l)
+                lo, hi = limits(T.ravel())
+                for j, m in enumerate(ms):
+                    if np_any(T[:, j]):
+                        col, ls = (INK, (0, (4, 1.5, 1, 1.5))) if S.stem(m) == "adam_default" else style(m)
+                        step_line(ax, T[:, j], hi, lo, color=col, ls=ls, lw=1.4, label="L-BFGS" if "lbfgs" in m else label(m))
+                log_axis(ax, lo, hi)
+                ax.set_ylim(0, 1.03)
+                frame(ax, letter, f"{len(P)} problems, {w}")
+                ax.set_xlabel({"reads": "reads of the data", "seconds": "seconds"}[u])
+            axes[i, 0].set_ylabel("share solved")
+        top_legend(f, axes.flat)
+        made.append(f"{suite}_{l}")
+        J.save(f, f"fig_rec_{made[-1]}.pdf")
+    return made
+
+
 def fig_profiles(J):
     """Every method that has a figure in the unit; the names of STYLE in colour, the others in grey."""
     f, axes = plt.subplots(2, 2, figsize=(6.5, 4.2), constrained_layout=True, sharey=True)
+    empty = 0
     for ax, (t, u), l in zip(axes.flat, S.PRIMARY, "abcd"):
         ms = J.methods + S.everyone(J.D, J.methods[0], u, J.lam, J.adam)
         T = S.costs(J.D, ms, t, u, J.P, J.lam)
         keep = [j for j in range(len(ms)) if np_any(T[:, j])]
+        if not keep:                                   # for instance no seconds yet
+            log_axis(ax, 1.0, 2.0)
+            ax.text(0.5, 0.5, "no result yet", transform=ax.transAxes, ha="center", va="center", color=GREY)
+            frame(ax, l, f"gap {GAP[t]}, {UNIT[u]}")
+            empty += 1
+            continue
         ms, T = [ms[j] for j in keep], S.performance(T[:, keep])
         hi, grey = max(limits(T.ravel())[1], 2.0), [m for m in ms if S.stem(m) not in STYLE]
         for j in reversed(range(len(ms))):
@@ -509,8 +553,13 @@ def fig_profiles(J):
         ax.set_xlabel("cost / smallest cost on the task")
     for ax in axes[:, 0]:
         ax.set_ylabel("share of tasks")
+    if empty == 4:
+        print("no method arrives anywhere: fig_rec_profiles.pdf not made")
+        plt.close(f)
+        return 0
     top_legend(f, axes.flat, -1)
     J.save(f, "fig_rec_profiles.pdf")
+    return 4 - empty
 
 
 def np_any(column):
@@ -519,18 +568,10 @@ def np_any(column):
 
 def fig_heldout(J):
     """Where the accuracy on the held-out rows is within half a point of its final value for good: against reads, seconds and the gap (Section 9)."""
-    names = {m: [m] for m in J.methods}
-    names.update({"adam_star": J.adam.split(","), "adam_default": ["adam_default", "adam_default:default"], "lbfgs": ["lbfgs:default", "lbfgs"]})
     looks = {"adam_default": (INK, (0, (4, 1.5, 1, 1.5))), "lbfgs": STYLE["lbfgs"]}
-    got = {k: [] for k in names}
-    for p in J.P:
-        g = S.settled(S.held_runs(J.D, p, J.lam, sum(names.values(), [])))
-        if J.methods[0] in g:
-            for k, ms in names.items():                # tuned Adam: the first of its configurations, one for each gap and cost, to settle; in reads, then in seconds
-                v = [(g[m][0], g[m][1] * (S.pace(J.D, p, J.lam, m) or k == "lbfgs" and S.pace(J.D, p, J.lam, "own_lbfgs:default") or INF), g[m][2]) for m in g if (m[0] if isinstance(m, tuple) else m) in ms]
-                got[k].append((min(v)[0], min(x[1] for x in v), min(v)[2]) if v else None)
+    got = S.usefulness(J.D, J.P, J.lam, J.methods, J.adam)
     n = len(got[J.methods[0]])
-    shown = [k for k in names if n and all(got[k])]
+    shown = [k for k in got if n and all(got[k])]
     if len(shown) < 2:
         print("no held-out figures for two methods: fig_rec_heldout.pdf not made")
         return 0
@@ -560,20 +601,23 @@ def fig_heldout(J):
     return n
 
 
-def captions(J, held):
+def captions(J, held, profiles, sources=()):
     """fig_rec.tex: the figures with their captions."""
     pool = J.seconds_note(*[r for V in J.V for r in V["rs"]])
     marks = (r"one mark per task, sorted for each method; logarithmic scale. A triangle on the lower (upper) border: only our method (only Adam) arrives. On the line: equal, both fail, or undecided. "
              r"Grey band: times within 10\,\%, counted as ties. Dashed: the number of wins that the test needs.")
     C = [("ratios", rf"Cost of the two registered methods divided by the cost of tuned Adam to the relative gap {GAP[1e-3]}, (a) in reads of the data, (b) in seconds: " + marks + pool),
          ("ratios_six", rf"The same as Figure~\ref{{fig:rec-ratios}} at the relative gap {GAP[1e-6]}." + pool),
-         ("solved", r"Share of the " + str(len(J.P)) + r" tasks solved, against reads of the data and against seconds." + pool),
-         ("profiles", r"Performance profiles (Dolan and Mor\'e) of all the methods that have the cost in question: share of the tasks on which the cost of a method is at most a given multiple of the smallest "
-          r"cost. The height at $1$ is the share of the tasks on which the method is the best. Seconds: compiled code, scikit-learn as distributed." + pool)]
+         ("solved", r"Share of the " + str(len(J.P)) + r" tasks solved, against reads of the data and against seconds." + pool)]
+    if profiles:
+        C.append(("profiles", r"Performance profiles (Dolan and Mor\'e) of all the methods that have the cost in question: share of the tasks on which the cost of a method is at most a given multiple of the smallest "
+                  r"cost. The height at $1$ is the share of the tasks on which the method is the best. Seconds: compiled code, scikit-learn as distributed." + pool))
     if held:
         C.append(("heldout", r"Accuracy on the held-out rows, " + str(held) + r" problems: share of the tasks on which it is within half a point of its final value and stays there, "
                   r"(a) against reads of the data, (b) against seconds, (c) against the relative gap of the training loss at that moment (dashed: $10^{-3}$). Tuned Adam: the best, on each "
                   r"problem, of the configurations chosen for the gaps and costs of the test."))
+    C += [(k, rf"Suite {tex(S.SUITE_NAMES[k.split('_')[0]])}, ridge \texttt{{{tex(k.split('_')[1])}}}: share of the problems solved to the gap that the source asks for, against reads of the data and against "
+              r"seconds; the problems that the study had opened before the freeze are development data. Described, nothing is decided." + pool) for k in sources]
     J.table("fig_rec.tex", [x for k, c in C for x in (r"\begin{figure}[htbp]\centering", rf"\includegraphics[width=\linewidth]{{fig_rec_{k}}}",
                                                       r"\caption{" + J.what + c + rf"}}\label{{fig:rec-{k.replace('_', '-')}}}", r"\end{figure}")])
 
@@ -601,8 +645,8 @@ def main():
     fig_ratios(J, 1e-3, "fig_rec_ratios.pdf")
     fig_ratios(J, 1e-6, "fig_rec_ratios_six.pdf")
     fig_solved(J)
-    fig_profiles(J)
-    captions(J, fig_heldout(J))
+    profiles = fig_profiles(J)
+    captions(J, fig_heldout(J), profiles, () if J.bench else fig_source(J))
     for V in J.V:
         print(f"\nWhat Section 6 of the design allows for {V['name']}{' (NOT THE TEST: it means nothing)' if J.what else ''}:", *["  " + s for s in V["sentences"]], *["  next to it: " + s for s in V["facts"]], *["  missing: " + s for s in V["missing"]], sep="\n")
 

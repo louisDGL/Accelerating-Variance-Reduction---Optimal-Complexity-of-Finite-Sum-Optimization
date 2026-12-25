@@ -9,7 +9,7 @@
   python3 adam/recognized/test_stats.py                 all of these (about three minutes on one core)
   python3 adam/recognized/test_stats.py bench           the development cells of the study against adam/tools/count.py and adam/dev2/recognized/audit_own_test.md
 """
-import contextlib, gzip, io, itertools, json, math, re, sys, tempfile
+import argparse, contextlib, gzip, io, itertools, json, math, re, sys, tempfile
 from fractions import Fraction
 from pathlib import Path
 
@@ -122,7 +122,7 @@ def data(lines, **more):
 def cells():
     import core, sizes, suite  # noqa: E401
     check("registered methods, references: the same names as in suite.py", (S.REGISTERED, S.REFERENCE), (tuple(m + ":default" for m in suite.REGISTERED), {a + ":default": b + ":default" for a, b in suite.REFERENCE.items()}))
-    check("rule of the reference value: that of the harness", S.CERT_FACTOR, float(core.CERT_FACTOR))
+    check("rule of the reference value, reporting seeds: those of the harness", (S.CERT_FACTOR, S.SEEDS), (float(core.CERT_FACTOR), tuple(suite.harness.SEEDS)))
     names, none = S.expected(), S.Data("")
     e = [S.tasks()[p]["expected"] for p in names]
     check("suite A: 64 tasks, 53 families, 11 tasks with D > 1024", (len(names), len({S.family(p) for p in names}), sum((x["K"] - 1) * x["d"] > 1024 for x in e)), (S.PRIMARY_N, S.PRIMARY_FAMILIES, 11))
@@ -213,6 +213,23 @@ def cells():
     check("the same runs of Adam: enough against the faster method, undecided against the slower one", [seconds(fast, 9.0, tick=True), seconds(slow, 9.0, MAT, tick=True)], ["won", "undecided"])
     check("both fail: a tie; ours cut by a limit of time: lost, even if Adam fails too", [seconds(None, 9.0), seconds(None, 9.0, mine="stopped: time limit")], ["tied", "lost"])
 
+    # what no sentence may rest on: seeds, reference value; and timed runs that are not the counted ones
+    def note(*lines):
+        """The notes of a comparison on one problem that refuse, by the first words, and the one on the timings."""
+        r = S.compare(data(lines), GRIT, ADAM, 1e-3, "seconds" if any(x.get("timed") for x in lines) else "reads", ["invented_0"])
+        return [k.split()[0] for k in (*S.REFUSE, "the timed runs do not arrive after the reads of the counted runs") if k in r["notes"]], S.unfinished([r], 1) != []
+    A, one = line("invented_0", ADAM, 5.0), lambda v, **k: line("invented_0", GRIT, 2.0, seeds_=v, **k)  # noqa: E731
+    check("the ten reporting seeds; eight of them; ten others", [note(one(v), A) for v in (range(10, 20), range(10, 18), range(10))], [([], False), (["not"], True), (["not"], True)])
+    clock = lambda v, at=2.0: [line("invented_0", "grit_compiled:default", at, seeds_=v, timed=True), line("invented_0", ADAM + "_compiled", 5.0, timed=True)]  # noqa: E731
+    check("timed on three of the seeds, all ten counted; nine counted; timed on another seed", [note(one(c), A, *clock(t)) for c, t in ((range(10, 20), (10, 11, 12)), (range(10, 19), (10, 11, 12)), (range(10, 20), range(9, 19)))],
+          [([], False), (["not"], True), (["not"], True)])
+    check("the timed runs arrive after 3 reads, the counted ones after 2: said, not refused", note(one(range(10, 20)), A, *clock(range(10, 20), 3.0)), (["the"], False))
+    check("the same, seed by seed", S.same_runs(data([one(range(10, 20)), *clock((10, 11), 3.0)]), GRIT, ["invented_0"])[1], ("invented_0", 1e-3, 11, 1.5))
+    low = lambda g: dict(one(range(10, 20)), runs=[dict(x, points=x["points"] + [[9.0, 9e-3, g, 0, 9]]) for x in one(range(10, 20))["runs"]])  # noqa: E731
+    ref = lambda f: line("invented_0", ADAM, 5.0, f0=1.0, fref=f)  # noqa: E731
+    check("a run below the reference value: by 1e-12 of the scale, by 1e-9", [note(low(-g), A) for g in (1e-12, 1e-9)], [([], False), (["reference"], True)])
+    check("lines made with two reference values: apart by 1e-14, by 1e-9", [note(one(range(10, 20), f0=1.0, fref=0.5), ref(0.5 + e)) for e in (1e-14, 1e-9)], [([], False), (["reference"], True)])
+
     # the best of several, oracle, main table, memory, reference program, bound of the tuning
     P = ["invented_10", "invented_11", "invented_12"]
     v = {GRIT: (2.0, 5.0, None), "pub_saga": (4.0, 4.0, 3.0), "pub_sdca": (3.0, None, 6.0), "pub_sagP": (1.0, 9.0, 9.0), ADAM: (8.0, 10.0, 10.0), "lbfgs:default": (9.0, 9.0, 9.0)}
@@ -233,7 +250,9 @@ def cells():
     check("main table: columns", [x[1] for x in c], [ROW, MATRIX, "Adam", "Point-SAGA", "SPDHG", "dual asc.", "SAGA", ROW, MATRIX, "Adam", "standard", "published", ROW, "Adam"])
     check("main table: figures (reads with the other looks, seconds, multiplications)", [f and round(f["v"], 9) for f in t[0]["cells"]], [2.5, None, 9.0, None, None, 3.0, None, 0.006, None, 0.018, 0.004, None, 6e6, None])
     check("main table: the best standard solver has a name; memory in bytes, Adam with its average", (t[0]["cells"][10]["method"], t[0]["memory"]), ("own_newton:default", (4000.0, 8.0 * 3 * 10)))
-    check("main table as text", S.show_table(D, 1e-3, ["invented_0"]).splitlines()[-1].split(), "invented_0 1000 10 2 2.5 . 9 . . 3 . 6 . 18 4 . 6 . 4 0.24".split())
+    check("main table as text", S.show_table(D, 1e-3, ["invented_0"]).splitlines()[-1].split(), "invented_0 1000 10 2 2.5 . 9 . . 3 . 6 . 18 4 . 6 . 4 0.24 0".split())
+    E = data([line("invented_0", "grit_compiled:default", 2.0, 3.0, timed=True), line("invented_0", ADAM + "_compiled", 6.0, 0.5, timed=True)])      # 6 s against 3 s, 2,000 rows against 6,000
+    check("break-even cost of a row, for every task: 3 s for 4,000 rows", round(S.main_table(E, 1e-3, ["invented_0"])[1][0]["break_even"], 9), 750.0)
     v = S.implementation(D, GRIT, ["invented_0"])
     check("reads of the program over reads of its reference: three seeds, three gaps", (len(v), [round(x[3], 12) for x in v[::3]]), (9, [1.25, 1.25, 0.9]))
     check("the bound that favours Adam: 6 reads for 9", [fig(x, "invented_0", ADAM, 1e-3) for x in (D, S.favoured(D))], [9.0, 6.0])
@@ -241,6 +260,8 @@ def cells():
     H = line("invented_0", GRIT, {1e-2: 1.0, 1e-3: 2.0, 1e-6: 4.0}, seeds_=(10,))                    # final error 0.1; within half a point from the second value on
     H["runs"][0]["held"] = [[1.0, 0.5, 0.2], [2.0, 0.5, 0.104], [4.0, 0.5, 0.1]]
     check("held-out accuracy settled after 2 reads, at the gap 1e-3", S.settled(S.held_runs(data([H]), "invented_0", "main", [GRIT])), {GRIT: (2.0, 2.0, 1e-3)})
+    v = S.usefulness(data([H, line("invented_0", "grit_compiled:default", 4.0, 3e-3, timed=True)]), ["invented_0", "invented_1"])
+    check("the same in reads, seconds and gap; nothing for the methods and the problems without these figures", (v[GRIT], v[MAT], v["adam_star"]), ([(2.0, 6e-3, 1e-3)], [None], [None]))
 
 
 # ------------------------------------------------------------------ verdicts
@@ -278,13 +299,14 @@ def world(change=None, drop=None, numpy=None):
                 more = dict(seeds_=(10,), timed=True)
                 L.append(line(p, "ct_adam12r:default", {g: a * numpy[i] if numpy else cost["ct_adam12", g, "seconds"] for g, a in G}, 1e-2, **more))
                 L += [line(p, ADAM, {g: cost[ADAM, g, "seconds"]}, 1e-2, choice={"target": g, "unit": "seconds"}, end=1e6, **more) for g, _ in G]
+                L.append(line(p, "lbfgs:default", 9.0, seeds_=(10,)))                              # the declared difficulty: easy
                 L.append(line(p, "own_lbfgs_compiled:default", {1e-3: 1.0 if i < 40 else 30.0, 1e-6: 10.0 if i < 7 else 300.0}, 1e-3, **more))      # against the row method: 2 ms (50 tasks), 6 ms; 20 ms, 60 ms
     return data([x for x in L if not (drop and drop(x))])
 
 
 def verdicts():
-    keep = S.BOOT, S._TASKS, S.FORFEIT
-    S.BOOT = 100                                       # the intervals decide nothing: fewer draws
+    keep = S.BOOT, S._TASKS, S.FORFEIT, S.SEEDS
+    S.BOOT, S.SEEDS = 100, (10,)                       # the intervals decide nothing: fewer draws; one seed in the invented world
     S.draws.cache_clear()
     P = [f"cc18_inv{i}" for i in range(64)]
     S._TASKS = {f"{s}_inv{i}": {"suite": s, "status": "opened", "family": family_of(i), "title": f"task {i}"} for i in range(64) for s in ("cc18", "cc18rms")}
@@ -371,7 +393,7 @@ def verdicts():
     for name, drop, want in (("a run of Adam", lack(**five, method=ADAM), (False, False)), ("a run of the row method", lack(**five, method="grit"), (False, True)), ("a run of the matrix method", lack(**five, method="ct_adam12"), (True, False)),
                              ("a timing of the row method", lack(**five, method="grit_compiled"), (False, True)), ("the standard solvers", lack(method="own_lbfgs_compiled"), (True, True)),
                              ("a timing in numpy", lack(**five, method="ct_adam12r"), (True, False)), ("the other ridge", lack(lam_name="ill"), (False, False)),
-                             ("Adam in the metric on a task", lack(problem="cc18_inv9", method="adam_metric"), (False, False)),
+                             ("Adam in the metric on a task", lack(problem="cc18_inv9", method="adam_metric"), (False, False)), ("the run of L-BFGS that gives the difficulty of a task", lack(**five, method="lbfgs"), (False, False)),
                              ("the row method in the second scaling", lambda x: x["problem"].startswith("cc18rms") and x["method"].startswith("grit"), (False, True))):
         check(f"without {name}: sentences on the row method, on the matrix method", ok(world(drop=drop)), want)
     slower = {(m, "main", g, "reads"): OPEN for m in ("grit", "ct_adam12") for g in (1e-3, 1e-6)}
@@ -380,6 +402,13 @@ def verdicts():
     check("--provisional: the setting that is not complete is named", ["PROVISIONAL: against Adam on the columns as given, the other setting is not complete" in say(D, m, provisional=True)["sentences"][0] for m in (GRIT, MAT)], [True, True])
     D = world(drop=lack(**five, method="grit"))
     check("--provisional does not replace a run of the test itself", ok(D, provisional=True), (False, True))
+    D = world()
+    D.cells["cc18_inv5", "main", GRIT].runs[0]["seed"] = 3
+    check("another seed than the reporting ones: the method is refused", ok(D, provisional=True), (False, True))
+    for lam, want in (("main", [(False, False)] * 2), ("ill", [(False, False), (True, True)])):
+        D = world()
+        D.fref["cc18_inv5", lam] = {(1.0, 0.5), (1.0, 0.5 - 1e-9)}
+        check(f"two reference values on a task, ridge {lam}: refused; in another setting, --provisional names it", [ok(D, provisional=x) for x in (False, True)], want)
     S.FORFEIT = {"ct_adam12": ("inv0",)}
     D = world(drop=lambda x: x["problem"] == "cc18_inv0" and x["lam_name"] == "main" and x["method"].startswith(("ct_adam12", "grit")))
     check("the matrix method was not run on a task that it may forfeit: lost; the row method has no such list", ([(x["win"], x["loss"], x["n"]) for x in say(D, MAT)["rs"]], ok(D)), ([(49, 15, 64)] * 4, (False, True)))
@@ -398,7 +427,7 @@ def verdicts():
     D.meta["cc18_inv0"][("f", "main")] = (1.0, 0.0, None, 1e-7)
     check("no valid reference value at 1e-6 on a task: a tie there", [(r["win"], r["tie"], r["invalid"]) for r in say(D, GRIT)["rs"]], [(50, 0, 0)] * 2 + [(49, 1, 1)] * 2)
     check("the two methods against each other: equal everywhere", [S.compare(D0, GRIT, MAT, t, u, P)["tie"] for t, u in S.PRIMARY], [64] * 4)
-    S.BOOT, S._TASKS, S.FORFEIT = keep
+    S.BOOT, S._TASKS, S.FORFEIT, S.SEEDS = keep
     S.draws.cache_clear()
 
 
@@ -437,7 +466,7 @@ def invent(folder, seed=1):
         full = dict(head, f0=1.0, fref=0.5, cert=1e-13 if i else 1e-10, abs_target=1e-3 if s == "promise" else None)       # the first task: no valid reference value at 1e-9
         ours = {}
         for m, (at, pace, mult) in speed.items():
-            if not main and m not in ("grit", "ct_adam12", "adam_star"):
+            if not main and m not in ("grit", "ct_adam12", "adam_star") + ("adam_default", "lbfgs", "own_lbfgs", "sklearn_lbfgs") * (s == "promise"):
                 continue
             k = np.array(at) * hard[i] ** (1.5 if m.startswith("adam") else 0.8) * np.exp(rng.normal(0, 0.35)) * (1.6 if lam == "ill" else 1.0)
             k = np.maximum.accumulate(k * np.exp(rng.normal(0, 0.1, 4)))
@@ -558,15 +587,21 @@ def chain(out):
     check("the published methods, timed on a machine 1.7 times slower, are on the clock of the main line", max(abs(D.value(p, "main", "pub_saga", 1e-3, "seconds")["v"] / median(truth[(p, "main", "pub_saga", 1e-3, "seconds")]) - 1) for p in P) < 1e-3, True)
     rows = [x for x in (Path(out) / "tab_rec_main_three.tex").read_text().splitlines() if x.startswith("invented ")]
     check("main table: 64 lines of 20 columns", (len(rows), {x.count("&") for x in rows}), (64, {19}))
+    text = (Path(out) / "tab_rec_promise_main.tex").read_text()
+    check("another suite: each method against tuned Adam, Adam with its default step and the fastest standard solver", [text.count(f"{{{x} against ") for x in (ROW, MATRIX)], [3, 3])
     check("both verdicts are sentences", ["No sentence" in macros[f"Rec{m}Verdict"] for m in ("Grit", "Mat")], [False, False])
+    J = argparse.Namespace(D=data([line("invented_0", GRIT, 2.0), line("invented_0", ADAM, 4.0)]), P=["invented_0"], methods=[GRIT, MAT], adam=ADAM, lam="main", save=lambda f, name: figures.plt.close(f))
+    K = argparse.Namespace(**dict(vars(J), D=data([line("invented_0", m, None) for m in (GRIT, ADAM)])))
+    check("profiles before the timings: two panels of four have curves; no figure when nothing arrives", [figures.fig_profiles(x) for x in (J, K)], [2, 0])
     tables = ("primary", "settings", "sizes", "groups_grit", "groups_ct_adam12", "main_three", "main_six", "rivals_grit", "rivals_ct_adam12", "others_grit", "others_ct_adam12", "promise_main")
     check("every table and every figure is there", sorted(f.name for f in Path(out).rglob("*rec*.*") if f.suffix in (".tex", ".pdf")),
-          sorted(["fig_rec.tex", "numbers_rec.tex", *(f"tab_rec_{x}.tex" for x in tables), *(f"fig_rec_{x}.pdf" for x in ("ratios", "ratios_six", "solved", "profiles", "heldout"))]))
+          sorted(["fig_rec.tex", "numbers_rec.tex", *(f"tab_rec_{x}.tex" for x in tables), *(f"fig_rec_{x}.pdf" for x in ("ratios", "ratios_six", "solved", "profiles", "heldout", "promise_main"))]))
 
 
 def bench():
     """The development cells. count.py is run by the reader of this file; its rule: the matrix passes of the first list are not added."""
     import count as C, dev_score  # noqa: E401
+    keep = S._TASKS                                    # read_bench forgets the recognized suites
     ev = Path("~/adam-study-v2/evaluator").expanduser()
     D = S.read_bench(f"{ev},{ev.parent / 'adam_fair'}", "A")
     P = A = D.problems()
@@ -599,6 +634,7 @@ def bench():
     B = S.read_bench(ev, "B")
     r = S.compare(B, "ct_adam10", "adam", 1e-3, "reads", [p for p in B.problems(lam="ill") if (p, "ill", "ct_adam10") in B.cells], "ill")
     check("audit, 1e-2/n: 11 of 12, 9 where both arrive, 4.9", (r["win"], r["n"], r["both_arrive"], round(1 / r["mean"][0], 1)), (11, 12, 9, 4.9))
+    S._TASKS = keep
 
 
 if __name__ == "__main__":

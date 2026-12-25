@@ -35,7 +35,7 @@ until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem
 - A job reads the result files first and does nothing for a cell that is already there. A cut job is submitted again with the same command: the finished
   cells stay, and Adam's tuning continues where it stopped.
 - An error is a result line with the field `error`; `status BLOCK` prints it. `submit BLOCK --retry "reason"` runs these cells again and records the reason.
-- The plan of a block is written at its first use in `adam/results/recognized/plan/` and does not move afterwards.
+- The plan of a block is written by its first `submit` in `adam/results/recognized/plan/` and does not move afterwards.
 - **Rehearsal** on opened tasks of suite A, results in `adam/results/recognized_trial`: add `--trial cc18_28,cc18_32,cc18_2074,cc18_14952` to every command.
 
 ## 2. Files
@@ -78,8 +78,8 @@ Everything is under `adam/results/recognized/`.
 - `ref/<name>__<lam>.json`: reference value and certificate.
 - `<suite>/*.jsonl` (one file per job) then `<suite>/<method>.jsonl.gz` (after `merge`): one line per (problem, ridge, method, track), with the configuration, the tuning
   runs in short form and ten reporting runs. `point_columns` names the columns of a point: passes, seconds, gap, matrix passes, updates, other reads, value of the
-  objective, multiplications of the products with the data, and for the registered methods all their multiplications (`arithmetic`). `held`: loss and error rate on the held-out
-  rows at the checkpoints. The slow programs have three seeds, and where one run may take an hour the ten seeds are spread over several lines (field `seeds`).
+  objective, multiplications of the products with the data, and for the registered methods all their multiplications (`arithmetic`). `f0`, `fref`, `cert`: objective at the start,
+  reference value and its certificate, with which the gaps were made. `held`: loss and error rate on the held-out rows at the checkpoints. The slow programs have three seeds, and where one run may take an hour the ten seeds are spread over several lines (field `seeds`).
 - Tuned Adam (`adam_star*`) and the published row methods (`rivals*`) have one line per `choice` (gap, unit of cost), each with its configuration `cfg`; a line serves its gap only. Lines of Adam also
   have `best_of_five`, `edge` (a setting at the edge of what was tried) and `undecided`.
 - `<suite>/adam_star*.tuning.gz`: every tuning run of Adam, and apart the random draws, which give the price of tuning. `<suite>/rivals*.tuning.gz`: the same for the row methods.
@@ -112,12 +112,16 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
 
     python3 adam/recognized/stats.py verdict             # the four tests of each method and the sentences that may be written
     python3 adam/recognized/stats.py report              # everything the design asks for, in one text
-    python3 adam/recognized/stats.py table               # one line per task: reads, milliseconds, multiplications, memory
+    python3 adam/recognized/stats.py table               # one line per task: reads, milliseconds, multiplications, memory, break-even cost of a row
     python3 adam/recognized/stats.py pair A B            # any two methods
     python3 adam/recognized/figures.py --out DIR         # the tables in LaTeX, the macros and the figures
 
 - When a run that a sentence needs is missing, no sentence is printed, and the program says what is missing. `--provisional` allows the sentences while another *setting* is not complete, and
   says so inside each one; a missing run of the test itself is never replaced.
+- No sentence either when a method has other seeds than the ten reporting ones on a task (a job that held some seeds was cut), when the lines of a task were made with two reference values, when a
+  run goes below the reference value (compute it again with `problems.py ref`, then make the lines of the task again), or when the declared difficulty of a task is unknown (L-BFGS was not run).
+- "Check of the timings" in the report: for each method, on how many seeds the run that was timed and the run that was counted arrive after the same reads. They have the same seed and
+  configuration, so this should be all of them.
 - `--problems cc18_28,cc18_32,...` puts opened tasks in the place of the suite (a rehearsal), `--results DIR` reads another folder.
 - Macros in `numbers_rec.tex`: `\Rec<Method><What><Gap><Cost>`, for example `\RecGritWonThreeReads`; methods `Grit` and `Mat`, gaps `Two`, `Three`, `Six`; `\RecGritVerdict`, `\RecMatVerdict`.
 - `test_stats.py` checks the formulas with exact fractions, the conditions one by one, the 81 patterns of verdicts, missing results, and the whole chain on 64 invented tasks.
