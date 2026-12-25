@@ -22,16 +22,16 @@ The method, its constants and the list of competitors were frozen and published 
 \else [The fresh test has not been run: the method must be frozen first.]\fi
 
 \subsection{Which part does the work?}\label{sec:res-ablation}
-Table~\ref{tab:ablation} removes or changes one part of the method at a time, on nine dense development datasets, with $\lambda=1/n$ and the default $\kappa=1$. The factors below are geometric means over the datasets where the target is reached.
+Table~\ref{tab:ablation} removes or changes one part of the method at a time, on ten dense development datasets, with $\lambda=1/n$ and the default $\kappa=1$. The factors below are geometric means over the datasets where the target is reached.
 
 \begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
-\item \emph{Reading old rows again is what makes the method reliable.} Without it, no seed reaches $10^{-6}$ within $40$ passes on shuttle, w8a and sensorless, and two seeds of ten fail on connect-4.
-\item \emph{The stored curvature is used twice, and both uses count.} It predicts how the stored residual of a row has changed: without this prediction the cost at $10^{-6}$ is $1.39$ times larger on average, up to $1.83$. It is also the second moment, and there it must enter without a square root: if Adam's square root is kept after the first pass, the cost at $10^{-6}$ is $1.58$ times
-larger, and the gap $10^{-9}$ is $2.7$ times more expensive or, on w8a and connect-4, missed by at least nine seeds of ten.
-\item \emph{The weight of the correction matters.} In \algo{} the batch stands for all the rows not yet visited in the pass. With the weight $b/n$ of SAG and NIM the cost is $1.83$ times larger, and with the weight $1$ of SAGA $1.34$ times.
-\item \emph{Updating only part of the stored curvature is a saving.} Writing every change of curvature costs $1.47$ times more.
-\item \emph{Adam's averages over time bring almost nothing here.} With $\beta_1=\beta_2=0$ the cost at $10^{-6}$ is the same to within $1\,\%$ on eight datasets of nine and $8\,\%$ lower on mushrooms; at $10^{-9}$ it is $2\,\%$ higher on average, and $10\,\%$ higher on w8a.
-\item \emph{In the first pass, the longer steps are the part that counts} ($1.45$ times more expensive without them). The other precautions of the first pass change the average cost by about $5\,\%$ at most, and by up to $29\,\%$ on one dataset. They are there for safety: in the audit of an earlier version, removing the extra ridge of the first pass took the worst seed on w8a from $7.3$ to $9.5$ passes.
+\item \emph{Reading old rows again is what makes the method reliable.} Without it, no seed reaches $10^{-6}$ within $40$ passes on shuttle, w8a and sensorless, and two seeds of ten fail on connect-4. On protein it is not needed: the cost without it is $0.90$ times that of the method.
+\item \emph{The stored curvature is used twice, and both uses count.} It predicts how the stored residual of a row has changed: without this prediction the cost at $10^{-6}$ is $1.40$ times larger on average, up to $1.83$. It is also the second moment, and there it must enter without a square root: if Adam's square root is kept after the first pass, the cost at $10^{-6}$ is $1.72$ times
+larger, and the gap $10^{-9}$ is $2.7$ times more expensive or, on w8a, connect-4 and protein, missed by at least nine seeds of ten.
+\item \emph{The weight of the correction matters.} In \algo{} the batch stands for all the rows not yet visited in the pass. With the weight $b/n$ of SAG and NIM the cost is $1.73$ times larger, and with the weight $1$ of SAGA $1.33$ times.
+\item \emph{Updating only part of the stored curvature is a saving.} Writing every change of curvature costs $1.42$ times more.
+\item \emph{Adam's averages over time bring almost nothing here.} With $\beta_1=\beta_2=0$ the cost at $10^{-6}$ is the same to within $1\,\%$ on nine datasets of ten and $8\,\%$ lower on mushrooms; at $10^{-9}$ it is $2\,\%$ higher on average, and $10\,\%$ higher on w8a.
+\item \emph{In the first pass, the longer steps are the part that counts} ($1.40$ times more expensive without them). The other precautions of the first pass change the average cost by about $5\,\%$ at most, and by up to $29\,\%$ on one dataset. They are there for safety: in the audit of an earlier version, removing the extra ridge of the first pass took the worst seed on w8a from $7.3$ to $9.5$ passes.
 \end{itemize}
 The extra visits to long rows do not lower the average cost at $\lambda=1/n$: without them it is $0.96$ times that of the method at $10^{-6}$ and $1.04$ times at $10^{-9}$, but one seed of ten fails on connect-4.
 
