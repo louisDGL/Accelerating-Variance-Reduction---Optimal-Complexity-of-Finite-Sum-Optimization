@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Checks and timings of the compiled Adam (cadam.c, cadam.py), on synthetic data and on opened datasets only.
 
-  python3 adam/recognized/test_cadam.py check                      against a plain numpy Adam: same iterates, every schedule, dense, sparse, lazy
+  python3 adam/recognized/test_cadam.py check                      against a plain numpy Adam: same iterates; every schedule, growing batches, both forms (Adam, Nesterov), the metric;
+                                                                   dense, sparse, repeated values, lazy; both precisions
   python3 adam/recognized/test_cadam.py permutations               the generator of permutations in C against the uniform law and against numpy's
   python3 adam/recognized/test_cadam.py study NAMES                against the numpy engine of the study: median passes to 1e-3
   python3 adam/recognized/test_cadam.py single NAMES               float32 against float64: passes to 1e-3, 1e-6, 1e-9
@@ -20,6 +21,7 @@ for _p in ("adam/recognized", "adam/bench", "adam/tools"):
 import cadam                 # noqa: E402  (first: it sets the number of threads)
 import ctypes                # noqa: E402
 import json                  # noqa: E402
+import multiprocessing       # noqa: E402
 import subprocess            # noqa: E402
 import tempfile              # noqa: E402
 import time                  # noqa: E402
@@ -32,81 +34,148 @@ import core                  # noqa: E402
 SMALL = "mushrooms,phishing,codrna,shuttle,ijcnn1,w8a,connect4,sensorless,mnist,rcv1"
 
 
+def plain_metric(prob):
+    """S, d x d, of the fixed metric P = S S' (written from the rules of the row method, with full matrices)."""
+    X, lam, n = np.asarray(prob._X.todense()) if prob.sparse else prob._X, prob.lam, prob.n
+    D = np.diag(1 / np.sqrt((X ** 2).mean(0) + 4 * lam))
+    Z = X @ D
+    u = Z.mean(0) / np.linalg.norm(Z.mean(0))
+    e = np.sum(Z.mean(0) ** 2)
+    rest = np.mean((Z ** 2).sum(1)) - e + n * lam / np.mean(1 / np.diag(D) ** 2)
+    a = 1 - min(1, rest / (15 * e))
+    S = D @ (np.eye(prob.d) - (1 - np.sqrt(1 - a)) * np.outer(u, u))
+    P = D @ (np.eye(prob.d) - a * np.outer(u, u)) @ D
+    assert np.abs(S @ S.T - P).max() < 1e-12 * np.abs(P).max()
+    return S
+
+
 def plain(prob, cfg, seed, passes):
     """Adam as written in Algorithm 1, no trick, on the permutations of core.batches. Returns W, the corrected average, the updates made."""
     c = dict(cadam.DEFAULT, **cfg)
     X, y, n, lam = prob._X, prob._y, prob.n, prob.lam
-    b, k, a = min(c["b"], n), c["sched"], c["a"]
-    U, stream = -(-n // b), core.batches(prob, seed, b, "rr")
+    b, k, a, b1, b2 = min(c["b"], n), c["sched"], c["a"], c["beta1"], c["beta2"]
+    draw = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[0])                      # the stream of core.batches
     W = np.zeros((prob.K, prob.d))
-    m, v, A = W.copy(), W.copy(), W.copy()
+    m, v, A, S, R = W.copy(), W.copy(), W.copy(), None, None
+    if c["metric"]:                                                                             # W stands for V below
+        S = plain_metric(prob)
+        X, R = np.asarray(X @ S), S.T @ S
     reach = (1 - (1 - np.bincount(X.indices, minlength=prob.d) / n) ** b) if c["lazy"] else None
-    t = 0
-    while t < passes * U and not (k in ("cos", "lin") and t >= a * U):
-        p = t / U
-        lr = c["lr"] * {"const": lambda: 1.0, "sqrt": lambda: (t + 1) ** -0.5, "exp": lambda: a ** p,
-                        "cos": lambda: 0.5 * (1 + np.cos(np.pi * p / a)), "lin": lambda: 1 - p / a}[k]()
-        if c["warm"]:
-            lr *= min(1.0, (t + 1) / (c["warm"] * U))
-        idx = next(stream)
-        g = np.asarray(core.residual_rows(X[idx] @ W.T, y[idx]).T @ X[idx]) / len(idx)
-        on = slice(None)
-        if c["lazy"]:
-            on = np.unique(X[idx].indices)
-            g = g[:, on] + lam * W[:, on] / reach[on]
-        else:
-            g = g + lam * W
-        t += 1
-        m[:, on] = c["beta1"] * m[:, on] + (1 - c["beta1"]) * g
-        v[:, on] = c["beta2"] * v[:, on] + (1 - c["beta2"]) * g * g
-        W[:, on] -= lr * (m[:, on] / (1 - c["beta1"] ** t)) / (np.sqrt(v[:, on] / (1 - c["beta2"] ** t)) + c["eps"])
-        A += (W - A) / U
-    return W, A / (1 - (1 - 1 / U) ** t), t
+    t, kept, over = 0, 1.0, False
+    for q in range(passes):
+        if c["grow"]:
+            b = min(n, c["b"] * 2 ** int(q / c["grow"] + 1e-9))
+        U, rows = -(-n // b), draw.permutation(n)
+        for i in range(U):
+            p = q + i / U
+            over = k in ("cos", "lin") and p >= a * (1 - 1e-14)
+            if over:
+                break
+            lr = c["lr"] * {"const": lambda: 1.0, "sqrt": lambda: (t + 1) ** -0.5, "exp": lambda: a ** p, "inv": lambda: 1 / (1 + p / a),
+                            "cos": lambda: 0.5 * (1 + np.cos(np.pi * p / a)), "lin": lambda: 1 - p / a}[k]()
+            if c["warm"]:
+                lr *= min(1.0, (p + 1 / U) / c["warm"])
+            idx = rows[i * b:(i + 1) * b]
+            g = np.asarray(core.residual_rows(X[idx] @ W.T, y[idx]).T @ X[idx]) / len(idx)
+            on = slice(None)
+            if c["lazy"]:
+                on = np.unique(X[idx].indices)
+                g = g[:, on] + lam * W[:, on] / reach[on]
+            else:
+                g = g + lam * (W if R is None else W @ R)
+            t += 1
+            m[:, on] = b1 * m[:, on] + (1 - b1) * g
+            v[:, on] = b2 * v[:, on] + (1 - b2) * g * g
+            num = m[:, on] / (1 - b1 ** t)
+            if c["nest"]:                                                                       # Dozat 2016, beta1 constant
+                num = b1 * m[:, on] / (1 - b1 ** (t + 1)) + (1 - b1) * g / (1 - b1 ** t)
+            W[:, on] -= lr * num / (np.sqrt(v[:, on] / (1 - b2 ** t)) + c["eps"])
+            w = min(1.0, 1 / (c["tau"] * U))
+            A += w * (W - A)
+            kept *= 1 - w
+        if over:
+            break
+    A = A / (1 - kept)
+    return (W, A, t) if S is None else (W @ S.T, A @ S.T, t)
+
+
+def shapes_of_check():
+    """(K, d, configurations). No batch size is a multiple of an odd K: a first batch with as many rows of every class has gradients that are zero up to rounding."""
+    H = [("const", 0), ("sqrt", 0)] + [("exp", q) for q in (0.5, 0.75, 0.9, 0.95, 0.98)] + [(k, T) for k in ("cos", "lin") for T in (3, 10, 30, 60, 100)]
+    base = [dict(lr=0.05, b=32, sched=k, a=a, avg="ema1", nest=i % 2) for i, (k, a) in enumerate(H)]
+    base += [dict(lr=0.05, b=8, avg="ema1"), dict(lr=0.05, b=128, avg="ema1", warm=1.0, nest=1), dict(lr=0.1, b=2048, avg="ema1"),
+             dict(lr=0.02, b=16, avg="ema1", warm=1.0, sched="cos", a=7), dict(lr=0.02, b=32, beta1=0.5, beta2=0.99, eps=1e-3, avg="ema1", nest=1),
+             dict(lr=0.02, b=32, beta1=0.95, beta2=0.9, eps=1e-10, avg="ema1", sched="lin", a=10), dict(lr=0.02, b=5, avg="ema1", tau=0.25, nest=1),
+             dict(lr=0.02, b=1, avg="ema1", tau=2.0), dict(lr=0.05, b=11, sched="inv", a=2, avg="ema1", nest=1), dict(lr=0.05, b=19, sched="inv", a=5, avg="ema1", grow=3.0, tau=0.5),
+             dict(lr=0.05, b=32, sched="exp", a=0.8, avg="ema1", grow=0.5, nest=1), dict(lr=0.02, b=32, beta1=0.0, beta2=0.99, avg="ema1", nest=1)]
+    return [(K, d, base if d < 1000 else base[2::9]) for K, d in ((2, 3), (2, 30), (3, 13), (6, 2), (7, 21), (10, 30), (26, 17), (2, 1700), (3, 1700))]
+
+
+def check_one(job):
+    K, d, cfgs = job
+    rng, n = np.random.default_rng(0), 503
+    worst, bad, text = {}, 0, []
+    X = rng.standard_normal((n, d))
+    S = sp.csr_matrix(X * (rng.random((n, d)) < 0.2))
+    X[:, -1] = 1.0
+    y = np.argmax(X @ rng.standard_normal((d, K)) + rng.gumbel(size=(n, K)), 1)
+    y[:K] = range(K)
+    Z = (rng.random((n, d)) < 0.15) * 1.0                                                       # 0/1 columns and counts, scaled
+    Z[:, ::3] = np.maximum(0, rng.poisson(0.2, (n, len(range(0, d, 3)))))
+    Z /= Z.std(0)
+    raw = Z + 0.3 * rng.random(d)                                                               # for the metric: rows with a common direction
+    Z -= Z.mean(0)
+    Z[:, -1] = raw[:, -1] = 1.0
+    dense, sparse, onehot, dense1, sparse1, onehot1 = (core.Problem(a, b, y, 1 / n) for a, b in (
+        ("dense", X), ("sparse", S), ("repeated", Z), ("dense", X + 0.7), ("sparse", abs(S) + sp.csr_matrix(S != 0) * 1.0), ("repeated", raw)))
+    cases = [(dense, 0, dict(form="dense", blas=0)), (dense, 0, dict(form="dense", blas=1)), (dense, 0, dict(form="csr", wait=0)),
+             (sparse, 0, dict(wait=0)), (sparse, 0, dict(wait=1)), (sparse, 0, dict(wait=1, unit=8)), (sparse, 0, None), (onehot, 0, dict(form="dense", blas=0)), (onehot, 0, dict(form="csr"))]
+    cases += [(p, 1, dict(form=f, blas=bl)) for p, f, bl in ((dense1, "dense", 0), (dense1, "dense", 1), (dense1, "csr", 0), (sparse1, "csr", 0), (onehot1, "dense", 0), (onehot1, "csr", 0))]
+    share = [1 - (1 - cadam.metric(p)[2]) ** 2 for p in (dense1, sparse1, onehot1)]
+    if min(share) < 0.2:
+        text.append(f"K {K} d {d}: the metric has no common direction {share}")
+        bad += 1
+    for cfg in cfgs:
+        ref = {}
+        for prob, met, force in cases:
+            c = dict(cfg, lazy=int(force is None), metric=met)
+            if c["lazy"] and (c["grow"] if "grow" in c else 0):
+                continue
+            key = (prob.name, c["lazy"], met)
+            if key not in ref:
+                ref[key] = plain(prob, c, 1, 10)
+            W, A, t = ref[key]
+            for dtype in ("float64", "float32"):
+                r = cadam.run_full(prob, c, 1, 10, (), perm="numpy", dtype=dtype, trace=True, **(force or {}))
+                e = [np.linalg.norm(r["W"] - W) / np.linalg.norm(W), np.linalg.norm(r["A"] - A) / np.linalg.norm(A)]
+                if dtype == "float64":
+                    F = prob.objective(r["W"])
+                    e.append(max(abs(cadam.objective(prob, r["W"], f, bl) - F) / F for f, bl in ((("dense", 0), ("dense", 1), ("csr", 0)) if not prob.sparse else (("csr", 0),))))
+                    e[2] = max(e[2], abs(r["points"][-1][2] - F) / F)
+                    k = len(r["points"]) // 2                                                   # the iterates of the checkpoints: the last one, and one on the way
+                    e[2] = max(e[2], abs(prob.objective(r["trace"][k]) / r["points"][k][3] - 1), np.abs(r["trace"][-1] - r["A"]).max() / np.abs(r["A"]).max())
+                ok = max(e) < (1e-9 if dtype == "float64" else 1e-3) and r["points"][-1][4] == t
+                bad += not ok
+                if not ok:
+                    text.append(f"DIFFERENT K {K} d {d} {prob.name} {c} {force} {dtype} {e} updates {r['points'][-1][4]} {t}")
+                q = (prob.name + " metric" * met, "lazy" if force is None else str(force), dtype)
+                worst[q] = np.maximum(worst.get(q, 0), (e + [0])[:3])
+    return worst, bad, text
 
 
 def check():
     """Largest relative distances after 10 passes, per family of cases; fails above 1e-9 (double) or 1e-3 (float32). (No case where a gradient is
     zero up to rounding: Adam then follows the sign of the rounding error, in numpy too.)"""
-    rng = np.random.default_rng(0)
-    H = [("const", 0), ("sqrt", 0)] + [("exp", q) for q in (0.5, 0.75, 0.9, 0.95, 0.98)] + [(k, T) for k in ("cos", "lin") for T in (3, 10, 30, 60, 100)]
-    base = [dict(lr=0.05, b=32, sched=k, a=a, avg="ema1") for k, a in H]
-    base += [dict(lr=0.05, b=8, avg="ema1"), dict(lr=0.05, b=128, avg="ema1", warm=1.0), dict(lr=0.1, b=2048, avg="ema1"),
-             dict(lr=0.02, b=16, avg="ema1", warm=1.0, sched="cos", a=7), dict(lr=0.02, b=32, beta1=0.5, beta2=0.99, eps=1e-3, avg="ema1"),
-             dict(lr=0.02, b=32, beta1=0.95, beta2=0.9, eps=1e-10, avg="ema1", sched="lin", a=10)]
     worst, bad = {}, 0
-    for K, d in ((2, 3), (2, 30), (3, 13), (5, 2), (10, 30), (26, 17), (3, 1700)):
-        n = 503
-        X = rng.standard_normal((n, d))
-        X[:, -1] = 1.0
-        y = np.argmax(X @ rng.standard_normal((d, K)) + rng.gumbel(size=(n, K)), 1)
-        y[:K] = range(K)
-        S = sp.csr_matrix(X * (rng.random((n, d)) < 0.2))
-        dense, sparse = core.Problem("dense", X, y, 1 / n), core.Problem("sparse", S, y, 1 / n)
-        cases = [(dense, dict(form="dense", blas=0)), (dense, dict(form="dense", blas=1)), (dense, dict(form="csr", wait=0)),
-                 (sparse, dict(wait=0)), (sparse, dict(wait=1)), (sparse, dict(wait=1, unit=8)), (sparse, None)]
-        for cfg in base if d < 1000 else base[2::9]:
-            ref = {}
-            for prob, force in cases:
-                c = dict(cfg, lazy=int(force is None))
-                key = (prob.name, c["lazy"])
-                if key not in ref:
-                    ref[key] = plain(prob, c, 1, 10)
-                W, A, t = ref[key]
-                for dtype in ("float64", "float32"):
-                    r = cadam.run_full(prob, c, 1, 10, (), perm="numpy", dtype=dtype, **(force or {}))
-                    e = [np.linalg.norm(r["W"] - W) / np.linalg.norm(W), np.linalg.norm(r["A"] - A) / np.linalg.norm(A)]
-                    if dtype == "float64":
-                        F = prob.objective(r["W"])
-                        e.append(max(abs(cadam.objective(prob, r["W"], f, bl) - F) / F for f, bl in
-                                   ((("dense", 0), ("dense", 1), ("csr", 0)) if prob is dense else (("csr", 0),))))
-                    ok = max(e) < (1e-9 if dtype == "float64" else 1e-3) and r["points"][-1][4] == t
-                    bad += not ok
-                    if not ok:
-                        print("DIFFERENT", K, d, prob.name, c, force, dtype, e, r["points"][-1][4], t)
-                    q = (prob.name, "lazy" if force is None else str(force), dtype)
-                    worst[q] = np.maximum(worst.get(q, 0), (e + [0])[:3])
+    jobs = sorted(shapes_of_check(), key=lambda j: -j[0] * j[1])
+    with multiprocessing.get_context("fork").Pool(min(8, len(os.sched_getaffinity(0)))) as pool:
+        for w, k, text in pool.imap(check_one, jobs, chunksize=1):
+            bad += k
+            print(*text[:6], *(["... %d more" % (len(text) - 6)] if len(text) > 6 else []), sep="\n" if text else "", end="\n" if text else "", flush=True)
+            for q, e in w.items():
+                worst[q] = np.maximum(worst.get(q, 0), e)
     for q, e in worst.items():
-        print(f"{q[0]:7s}{q[1]:32s}{q[2]:9s} iterate {e[0]:.1e}  average {e[1]:.1e}  objective {e[2]:.1e}")
+        print(f"{q[0]:16s}{q[1]:32s}{q[2]:9s} iterate {e[0]:.1e}  average {e[1]:.1e}  objective {e[2]:.1e}")
     print("check:", "FAILED, %d cases" % bad if bad else "passed")
     return bad
 
@@ -211,7 +280,7 @@ def pass_seconds(p, b, passes=None, seconds=0.15, avg="none", **kw):
 def forms(p):
     f = [] if p.sparse else [("rows", dict(form="dense", blas=0)), ("blas", dict(form="dense", blas=1))]
     if cadam.density(p) < 0.6:
-        f += [("csr", dict(form="csr", blas=0, wait=0)), ("wait", dict(form="csr", blas=0, wait=1))]
+        f += [("csr", dict(form="csr", blas=0, wait=0))] + ([("wait", dict(form="csr", blas=0, wait=1))] if p.sparse else [])
     return f
 
 

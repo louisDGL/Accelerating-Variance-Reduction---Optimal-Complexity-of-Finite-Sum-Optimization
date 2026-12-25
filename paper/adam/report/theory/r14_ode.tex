@@ -1,0 +1,251 @@
+% The growing step in the mean: the table is the momentum.
+% Design round 14, 25 December 2026, revised the same evening after a hostile reading (thirteen remarks). A section file of the report: no preamble, no \begin{document}. It continues theory/t11_growing_step.tex (labels gs-).
+% Test build, from paper/adam/report/:
+%   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{theory/r14_ode}\def\seckey{go2}\input{section_test}"
+% Numbers: check_ode.py (one line per checked statement, under a minute). Labels start with go2-. No \cite: the sources are listed at the end with how they were read.
+% \Rf{label}{word}{text}: "word number" when the section that holds the label is built in the same document, the text otherwise.
+\providecommand{\Rf}[3]{\ifcsname r@#1\endcsname#2~\ref{#1}\else#3\fi}
+
+\section{The table is the momentum: the growing step in the mean}\label{sec:go2}
+\begingroup\providecommand{\gotwoskip}{\abovedisplayskip=5pt plus 2pt minus 2pt\belowdisplayskip=5pt plus 2pt minus 2pt}\gotwoskip\topsep=4pt plus 2pt minus 2pt
+
+\paragraph{Overview.} The row method (\Rf{sec:gs}{Section}{Section ``The growing step of the row method''}; GS below) keeps the last gradient of every row, moves by the mean of this table, and lets its step grow in
+proportion to the passes. It has no momentum variable, yet its \emph{mean} is accelerated, because \emph{the mean of the table is a momentum}: for least-squares rows of equal curvature, the means of the point and
+of the table follow \emph{exactly} a momentum method whose memory lengthens as the step grows: Nesterov's for a linear growth, the slope setting the friction. The value itself carries a variance that the mean does not see.
+
+The \emph{drift step} is $u_k/L$, $u_k=u_0+ck/n$ ($c$: growth per pass; $T=K/n$ passes). The \emph{own step} of the row visited is $\theta_ku_k/L$, with one of two rules: (i) $\theta_k=\theta\in(0,1]$ constant ($\theta=1$ in GS);
+(ii) $\theta_ku_k=u_k-\rho$ with a constant $\rho\in[0,1]$, the rule now in force ($\rho=0.6$, $c=\frac13$, once $u_k\ge1.2$). \emph{In every formula, $\rho=0$ in rule {\upshape(i)} and $\theta=1$ in rule {\upshape(ii)}.} What decides is the slope $\theta c$ of the own step, or
+the \emph{friction} $r=\frac1{\theta c}-1$. Status: \nat{p} proved here, \nat{d} derived, remainder not controlled, \nat{n} numerical, \nat{o} open.
+\begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=1pt,parsep=0pt]
+\item \emph{Exact recursion} (Prop.~\ref{prop:go2-mean}, \nat{p}): rows of equal curvature in any directions, steps fixed in advance, independent uniform draws. For many rows, on a fixed interval of passes, it tends to a system of two linear differential equations
+(Prop.~\ref{prop:go2-lim}, \nat{p}), for large $T$ Nesterov's equation with friction $r/T$ and a Hessian damping \nat{d}.
+\item \emph{Rate $1/T^2$ for the value $F(\E x_K)$ of the mean point}, uniform over the data, explicit constants \nat{p}. Last point: \emph{if and only if} $\theta c\le\frac13$ (Theorem~\ref{thm:go2-last}; the ``if'' for $n\ge5$, $\theta\ge\frac12$, $\theta_0u_0\ge1$, signs verified by computer). In continuous
+time this threshold is known \textbf{[SBC16]}; new are the finitely many rows, the exact recursion with its damping, and $\theta$. Average that the table keeps: at every slope $\theta c<1$ (Prop.~\ref{prop:go2-table}), once the weight that a zero table gives to $x_\ast$ has faded, and from a start $u_0$ that must be the larger the nearer the slope is to one.
+\item \emph{The order of the visits} (Section~\ref{sec:go2-law}, \nat{d}, \nat{n}). The rule in force is at the border, friction $2$, for \emph{independent draws}; with the orders in use and rows that overlap little its friction is $5$ to $6$. For slow modes, least squares of equal curvature and $\theta\ge\frac12$, $\theta c\le\frac13$ is safe for every order tried;
+for a smaller $\theta$ it is not, and for other convex losses Nesterov's equation itself asks for $r\ge3$, slope $\frac14$.
+\item \emph{The mean of the value, $\E F$} (Section~\ref{sec:go2-var}). With independent draws and $\theta=1$, at \emph{no} slope does the last point have a bound $CL\norm{x_0-x_\ast}^2/(nT^2)$ with $C$ independent of $n$ (Proposition~\ref{prop:go2-iid}, \nat{p}). The loss, a factor $\propto T$, is seen while $T$ is below about $2n$; for $T\gg n$
+the rate $1/T^2$ is back with $C\propto n$ \nat{d}, \nat{n}. Rare runs carry it: the median run does not show it \nat{n}. With random or evenly spaced orders the variance nearly disappears on the same data \nat{n}.
+\item \emph{Use}. The best constant step \emph{for the mean and independent draws} is half the cap of GS if the strong convexity is that of the data (Proposition~\ref{prop:go2-const}, \nat{p}); with random orders or even spacing it is $0.71$ or $0.77$ of the cap \nat{d}, \nat{n}. The slope $c$ matters in flat directions, $\theta$ in sharp ones \nat{d}.
+A momentum with constant $\beta$, constant step and frozen metric gives at best $1/k$ (Prop.~\ref{prop:go2-adam}, elementary; not a result on Adam itself).
+\end{itemize}
+\begin{center}\footnotesize\setlength{\tabcolsep}{7pt}
+\begin{tabular}{@{}lccccc@{}}
+\toprule
+independent draws; slope $\theta c$ of the own step (friction $r$) & $\frac14$ ($3$) & $\frac13$ ($2$) & $\frac25$ ($\frac32$) & $\frac12$ ($1$) & $1$ ($0$)\\
+\midrule
+value of the mean, worst data: last point \nat{p} up to $\frac13$, \nat{d} beyond & $T^{-2}$ & $T^{-2}$ & $T^{-7/4}$ & $T^{-3/2}$ & $T^{-1}$\\
+mean of the value for $1\ll T\ll n$ ($\theta=1$, worst of two families): last point \nat{d} & $T^{-1}$ & $T^{-1}$ & $T^{-1}$ & $T^{-2/3}$ & $T^{0}$\\
+the same: average with weights $\propto$ step \nat{d}, \nat{n} & $T^{-2}$ & $T^{-2}$ & $T^{-2}$ & $T^{-5/3}$ & $T^{-1}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsection{The mean obeys a momentum recursion}\label{sec:go2-mean}
+
+\emph{Setting.} $f_i(x)=\frac L2(a_i^\top x-c_i)^2$ with $\norm{a_i}=1$, no ridge, $F=\frac1n\sum_if_i$, $H=\nabla^2F=\frac Ln\sum_ia_ia_i^\top$, $x_\ast$ a minimizer of $F$. At step $k$ a row $j$ is drawn uniformly,
+independently of the past, and
+\begin{equation}\label{eq:go2-step}
+v_k=x_k-\tfrac{u_k}L\,\bar g_k,\qquad x_{k+1}=v_k-\tfrac{\theta_ku_k}L\,(g_{j,k+1}-g_{j,k}),\qquad g_{j,k+1}=\nabla f_j(x_{k+1});
+\end{equation}
+the other entries of the table are kept, $\bar g_k$ is its mean. The steps $u_k>0$ and $\theta_k\in(0,1]$ are fixed in advance and the table starts along the rows, $g_{i,0}\in\R a_i$ (true for the zero table). Write $\nu_k=1+\theta_ku_k$.
+
+\begin{proposition}[the mean of the table is a momentum; \nat{p}]\label{prop:go2-mean}
+Let $X_k=\E x_k$, $J_k=\E\bar g_k$, $Y_k=\E v_k$ and $1-\beta_k=\frac1{n\nu_k}$. For every $n$, all directions $a_i$ and all steps,
+\begin{equation}\label{eq:go2-mom}
+Y_k=X_k-\tfrac{u_k}LJ_k,\qquad J_{k+1}=\beta_kJ_k+(1-\beta_k)\nabla F(Y_k),\qquad X_{k+1}=Y_k-\tfrac{n\theta_ku_k}L(J_{k+1}-J_k).
+\end{equation}
+On the kernel of $H$, $X_k=x_0$ and $J_k=0$. On a unit eigenvector of $H$ with eigenvalue $qL/n$ (``the mode $q$'', $0<q\le n$), let $e_k$ and $\frac{qL}n\delta_k$ be the components of $X_k-x_\ast$ and $J_k$. Then
+$F(X_k)-F_\ast=\frac L{2n}\sum_qq\,e_k^2$, and
+\begin{equation}\label{eq:go2-rec}
+y_k=e_k-\tfrac qnu_k\delta_k,\qquad\Delta_k=\frac{y_k-\delta_k}{\nu_k},\qquad e_{k+1}=y_k-\tfrac qn\theta_ku_k\Delta_k,\qquad\delta_{k+1}=\delta_k+\tfrac1n\Delta_k .
+\end{equation}
+\end{proposition}
+{\small\gotwoskip\begin{proof}
+$g_{j,k}=L\tilde\sigma a_j$ for a number $\tilde\sigma$, and $g_{j,k+1}=L(a_j^\top x_{k+1}-c_j)a_j$. By \eqref{eq:go2-step}, $a_j^\top x_{k+1}-c_j-\tilde\sigma=(a_j^\top v_k-c_j-\tilde\sigma)/(1+\theta_ku_k)$, that is
+$g_{j,k+1}-g_{j,k}=(\nabla f_j(v_k)-g_{j,k})/\nu_k$. The factor $1/\nu_k$ is the same for all rows, so the mean over $j$ is $(\nabla F(v_k)-\bar g_k)/\nu_k$; the mean of the table moves by $\frac1n$ times this, the point by
+$-\frac{\theta_ku_k}L$ times this. All is affine in $(x_k,\bar g_k)$: take expectations. The $a_i$ are orthogonal to the kernel of $H$, and $H$ has norm at most $L$.
+\end{proof}}
+{\small\noindent\emph{What is used.} One factor $\nu_k$ for all rows: equal curvatures (or $\nabla^2f_i=LP_i$, $P_i$ an orthogonal projector); the directions are free. With unequal curvatures the means do not close on $(X,J)$; with steps that depend on the past, \eqref{eq:go2-mom} is not exact.
+\emph{Reading.} $J_k$ averages the full gradients at the drifted points with a memory of $n\nu_k$ visits, that is $1+\theta_ku_k$ \emph{passes}: nobody chooses it, the implicit row step lengthens it as the step grows.
+As $\nabla F$ is affine, $J_k=\nabla F(z_k)$ with $z_{k+1}=\beta_kz_k+(1-\beta_k)Y_k$: the table keeps the gradient at an \emph{average} $z_k$ of the past drifted points and of $z_0$, for a linear growth with weights that tend to be proportional to the power $r$ of the step (the step itself at $\theta c=\frac12$, as in GS).
+For a zero table $z_0=x_\ast$: the solution itself enters this average, with the weight $P_k=\prod_{i<k}\beta_i$ (Proposition~\ref{prop:go2-table}).\par}
+
+\subsection{Many rows: Nesterov's equation}\label{sec:go2-lim}
+
+\begin{proposition}[limit of many rows; \nat{p}]\label{prop:go2-lim}
+Let $0<q\le\min(Q,n)$, $u_k=u(k/n)$ and $\theta_ku_k=w(k/n)$, where $u:[0,\bar T]\to(0,\bar u]$ has the Lipschitz constant $\bar c$ and $w=\theta u$ or $w=u-\rho>0$. Let $(e,\delta)$ solve, from the same start $(e_0,\delta_0)$,
+\begin{equation}\label{eq:go2-ode}
+\delta'=\frac{e-\delta}{1+w},\qquad e'=-q\,(u\,\delta+w\,\delta').
+\end{equation}
+Then $\abs{e_k-e(k/n)}$ and $\abs{\delta_k-\delta(k/n)}$ are at most $\frac Cn\max(\abs{e_0},\abs{\delta_0})$ for $k\le n\bar T$, where $\Lambda=\max(Q\bar u,2)$ and
+$C=\bar T\big(\frac{\bar c}2\max(Q,2)+\frac32\Lambda^2\big)e^{(2\Lambda+\Lambda^2/n)\bar T}$. Eliminating $e$, $(1+w)\delta''+(1+w'+qw)\delta'+qu\,\delta=0$. For
+$u=u_0+cT$, $m=\frac1{\theta c}=r+1$ and $s=m(1+w)=s_0+T$ this is $s\delta''+(B+qs)\delta'+\frac q\theta(s-m+m\rho)\delta=0$ with $B=1+m(1-q)$; if $q\ne4/\theta$ and $\omega^2+q\omega+\frac q\theta=0$, its solutions are
+$e^{\omega s}K(-(2\omega+q)s)$ with $K$ a solution of Kummer's equation of parameters $\frac{\omega B-qm(1-\rho)/\theta}{2\omega+q}$ and $B$.
+\end{proposition}
+{\small\gotwoskip\begin{proof}
+With $Z=(e,\delta)$ and $b=w/\nu$, \eqref{eq:go2-rec} is $Z_{k+1}=(I+\frac1nM_k+\frac1{n^2}N_k)Z_k$ and \eqref{eq:go2-ode} is $Z'=MZ$, with
+$M=\big(\begin{smallmatrix}-qb&-q(u-b)\\1/\nu&-1/\nu\end{smallmatrix}\big)$, $N=\big(\begin{smallmatrix}0&q^2ub\\0&-qu/\nu\end{smallmatrix}\big)$. In the maximum norm $\norm M\le\Lambda$, $\norm N\le\Lambda^2$ and
+$\norm{M'}\le\bar c\max(Q,2)$. So $\norm{Z''}=\norm{(M'+M^2)Z}\le(\bar c\max(Q,2)+\Lambda^2)e^{\Lambda\bar T}\norm{Z_0}$ almost everywhere, one step makes an error at most
+$\frac1{n^2}(\frac{\bar c}2\max(Q,2)+\frac32\Lambda^2)e^{\Lambda\bar T}\norm{Z_0}$, and at most $n\bar T$ steps, each of norm at most $e^{(\Lambda+\Lambda^2/n)/n}$, add them up. The other forms follow by substitution.
+\end{proof}}
+\noindent For large $T$ and $u=u_0+cT$ the equation of $e$ has, to leading order, the coefficients of \nat{d}
+\begin{equation}\label{eq:go2-nes}
+e''+\Big(\frac rT+q\Big)e'+\frac q\theta\,e=0,\qquad\text{that is}\qquad X''+\frac rTX'+\frac nLHX'+\frac n{\theta L}\nabla F(X)=0:
+\end{equation}
+Nesterov's equation \textbf{[SBC16]} with friction $r$ ($r+2$ for $\delta$), and the Hessian-driven damping of \textbf{[APR16]}. \emph{Range:} the exact coefficient of $e'$ is $q+\frac{r-qm}s+O(s^{-2})$, that of $e$ is $\frac q\theta+O(s^{-1})$, so the friction is $r$ for the slow modes, $qm\ll r$, only;
+and Proposition~\ref{prop:go2-lim} is for a fixed $\bar T$, with a constant that is exponential in $\Lambda\bar T$. The theorem below does not use \eqref{eq:go2-nes}.
+
+\subsection{The rates of the mean, and the final step}\label{sec:go2-rates}
+
+\begin{proposition}[the average kept by the table: Theorem~A of GS in the mean; \nat{p}]\label{prop:go2-table}
+Setting of Proposition~\ref{prop:go2-mean} with $J_0=0$ and $n\theta_k\ge1$. Let $A_{k+1}=u_k(1+\theta_k+\theta_ku_k)$, and let the steps satisfy $n(A_{k+1}-A_k)\le2u_k$ for $k\ge1$. Then $e_K^2+qA_K\delta_K^2\le e_0^2$ for every mode and $K\ge1$; hence
+$\norm{X_K-x_\ast}\le\norm{x_0-x_\ast}$ and $F(z_K)-F_\ast\le\frac{L\norm{x_0-x_\ast}^2}{2nA_K}$.
+For $\theta_k=1$ the condition is \Rf{eq:gs-R}{condition}{condition (R) of GS}: its largest steps have slope one. For $u_k=u_0+ck/n$ it holds if $\theta c<1$ and $u_0\ge\frac{c(1+\theta-\rho)}{2(1-\theta c)}$, and then $A_K\ge\theta u_{K-1}^2$.\\
+\emph{Past points alone.} With $J_0=0$, $z_K=P_Kx_\ast+(1-P_K)\bar z_K$ (up to the kernel of $H$) where $\bar z_K$ averages $Y_0,\dots,Y_{K-1}$ only, so $F(\bar z_K)-F_\ast\le(1-P_K)^{-2}\frac{L\norm{x_0-x_\ast}^2}{2nA_K}$; for a linear growth $P_K\le(s_0/s_K)^m$, with $m=\frac1{\theta c}$ and $s_k=m(1+\theta_ku_k)=s_0+\frac kn$.
+\end{proposition}
+{\small\gotwoskip\begin{proof}
+Drop $k$, let $t=q/n\le1$ and write $+$ for $k+1$. From $e=y+tu\delta$, $e_+=y-t\theta u\Delta$ and $y=\delta+\nu\Delta$, $e^2-e_+^2=2tu\big(\delta^2+(\nu+\theta)\delta\Delta+\theta\nu\Delta^2\big)+t^2u^2(\delta^2-\theta^2\Delta^2)$. As $A_+=u(\nu+\theta)$,
+the products $\delta\Delta$ cancel in
+\[
+\big(e^2+qA\delta^2\big)-\big(e_+^2+qA_+\delta_+^2\big)=t\,\big[2u-n(A_+-A)+tu^2\big]\delta^2+t\,u\,\big[2\theta\nu-t\theta^2u-\tfrac{\nu+\theta}n\big]\Delta^2 .
+\]
+The last bracket is at least $\theta-\theta^2\ge0$, as $t$ and $\frac1{n\theta}$ are at most $1$; the first is nonnegative for $k\ge1$ and not needed for $k=0$, as $\delta_0=0$. Sum over the modes: $F(z_K)-F_\ast=\frac L{2n}\sum q\delta_K^2$.
+For a linear growth, $n(A_{k+1}-A_k)=c(1+\theta-\rho)+2\theta cu_k-\theta c^2/n$. Last, $F-F_\ast$ is quadratic around $x_\ast$, and $\beta_k=1-\frac m{ns_k}$ gives $\ln P_K\le-m\sum_{k<K}\frac1{ns_k}\le-m\int_{s_0}^{s_K}\frac{ds}s$.
+\end{proof}}
+{\small\noindent Near slope one the factor matters: at slope $0.98$ with the smallest start allowed ($u_0=49$), $P_K=0.98$, $0.83$, $0.33$ at $T=1$, $10$, $100$, and $F(\bar z_K)-F_\ast$ is $778$, $30$, $2.2$ times the bound for $z_K$ \nat{n}.\par}
+
+\begin{theorem}[value at the mean of the last point: $1/T^2$ if and only if $\theta c\le\frac13$; \nat{p}]\label{thm:go2-last}
+Setting of Proposition~\ref{prop:go2-mean} with $J_0=0$, $u_k=u_0+ck/n$ and rule {\upshape(i)} or {\upshape(ii)}. As above, $m=\frac1{\theta c}$ and $s_k=m(1+\theta_ku_k)$, so that $s_K=s_0+T$.\\
+\emph{If.} Let $n\ge5$, $\theta_0u_0\ge1$, and $\theta\ge\frac12$ in rule {\upshape(i)}. Then for every $K\ge1$
+\begin{align*}
+\text{(A)}\ \theta c\le\tfrac14:\ \ &F(\E x_K)-F_\ast\le\frac1{s_K(s_K-1)}\Big[s_0(s_0-1)\big(F(x_0)-F_\ast\big)+\theta(m-2)\big(1-\tfrac1{m^2}\big)\frac{L\norm{x_0-x_\ast}^2}n\Big],\\
+\text{(B)}\ \tfrac14\le\theta c\le\tfrac13:\ \ &F(\E x_K)-F_\ast\le\frac4{s_K(s_K-\frac53)}\Big[s_0(s_0+1)\big(F(x_0)-F_\ast\big)+\theta\,\frac{m-2}2\,\frac{L\norm{x_0-x_\ast}^2}n\Big].
+\end{align*}
+\emph{Only if.} Let $n\ge2$, $c>0$ and $u_0>\rho$ be arbitrary. For every $\tau>0$, in the mode $q=\theta\tau^2/s_K^2$, as $K\to\infty$,
+\[
+\frac{e_K}{e_0}\ \longrightarrow\ \Lambda_m(\tau)=\sum_{j\ge0}\frac{(-\tau^2/4)^j}{j!\,(m/2)_j}=\Gamma\big(\tfrac m2\big)\Big(\frac2\tau\Big)^{\frac m2-1}\mathcal J_{\frac m2-1}(\tau)\qquad(\mathcal J:\text{ Bessel; }(x)_j=x(x+1)\cdots(x+j-1)).
+\]
+Hence the supremum over the data of $\frac{2nT^2}{L\norm{x_0-x_\ast}^2}\big(F(\E x_K)-F_\ast\big)$ has a lower limit at least $\theta S(m)$, where $S(m)=\sup_\tau\tau^2\Lambda_m(\tau)^2$: $S(3)=1$, $S(4)=1.354$, and $S(m)=\infty$ for $m<3$, that is for $\theta c>\frac13$.
+\end{theorem}
+{\small\gotwoskip\begin{proof}
+\emph{If.} Let $t=q/n\in(0,1]$, $\varepsilon=\frac1n$, and $g(s)=g_2s^2+g_1s+g_0$ with $g_2=\frac1{\theta m}$, $g_1=-\frac1{m-1}\big[(m-2)\frac{1+\theta-\rho}\theta+(2m-1)\varepsilon g_2\big]$, $g_0=m-2-\varepsilon g_1-\varepsilon^2g_2$. The energy of a mode is
+\[
+V_k=\tfrac12\big(q\,h(s_k)+\beta\big)e_k^2+\tfrac12\big(\alpha e_k-q\,g(s_k)\delta_k\big)^2,\qquad\beta=\alpha(m-2-\alpha)\ge0,
+\]
+with $\alpha=2-\frac2{m^2}$, $h(s)=\frac{s(s-1)}\theta$ in case (A), and $\alpha=1$, $h(s)=\frac{s(s+\eta)}\theta$, $\eta=\theta-\frac{m(1+\theta-\rho)(m-3)}{m-1}\in[-\frac53,1]$ in case (B). \emph{Claim:} $V_{k+1}\le V_k$ in case (A), and
+$V_{k+1}\le(1+\frac{8\varepsilon}{s_k^2})V_k$ in case (B). By \eqref{eq:go2-rec}, $(1+\varsigma)V_k-V_{k+1}$ ($\varsigma=0$ or $8\varepsilon/s_k^2$) is a quadratic form $K_{11}y_k^2+K_{12}y_k\delta_k+K_{22}\delta_k^2$ whose coefficients are rational in $(s_k,m,\varepsilon,t)$ and $\theta$ or $\rho$;
+multiplied by $2\varepsilon^2\theta^3m^2(m-1)^2s_k^2$ (and by $m^4$ in case (A)) they are polynomials. Put $n=5+N$, $t=\frac1{1+w}$, $\theta=\frac{1+z}{1+2z}$ or $\rho=\frac1{1+z}$, and
+$s_k=2m+S$, $m=4+y$ in (A), $s_k=2m+\frac S{1+y}$, $m=\frac{4+3y}{1+y}$ in (B). When $S,y,z,N,w$ run over $[0,\infty)$ all the parameters of the theorem are covered ($s_k\ge2m$ is $\theta_ku_k\ge1$; $\theta=\frac12$, $\rho=0$ and $m=3$ are limits). Multiplied by the
+denominators and divided by explicit positive factors, $K_{11}$, $K_{22}$ and $4K_{11}K_{22}-K_{12}^2$ are polynomials in $(S,y,z,N,w)$, of up to $23526$ monomials, and \emph{no coefficient is negative}: for each rule and each case the check file forms them from \eqref{eq:go2-rec} and
+expands them in exact rational arithmetic, in a few seconds. So the quadratic form is nonnegative, which is the claim.
+As $\delta_0=0$ and $\beta+\alpha^2=\alpha(m-2)$, $V_0=\frac12(q\,h(s_0)+\alpha(m-2))e_0^2$, and $\frac12q\,h(s_K)e_K^2\le V_K$. In case (B), $V_K\le GV_0$ with $G\le\exp\big(\sum_k\frac{8\varepsilon}{s_k^2}\big)\le\exp\frac8{s_0-\varepsilon}\le e^{8/(6-1/5)}<4$.
+Multiply by $\theta L/n$ and sum over the modes.
+
+\emph{Only if.} Expand \eqref{eq:go2-rec} in powers of $-q$: $e_k=\sum_j(-q)^je_k^{(j)}$, $\delta_k=\sum_j(-q)^j\delta_k^{(j)}$, finite sums; let $e_0=1$. With $-q$ in place of $q$ the matrix $I+\frac1nM_k+\frac1{n^2}N_k$ of the proof of Proposition~\ref{prop:go2-lim} has polynomials in $q$ with nonnegative coefficients as entries, so
+$e_k^{(j)},\delta_k^{(j)}\ge0$, and the larger of $\sum_jq^je^{(j)}_k$ and $\sum_jq^j\delta_k^{(j)}$ grows at most by the factor $1+\frac{qu_k}n+(\frac{qu_k}n)^2\le e^{2qu_k/n}$ per step. As $u_k\le\frac{s_K}{\theta m}$ and $\frac Kn\le s_K$, it is at most
+$e^{2\tau^2/m}$ at step $K$ if $q=\theta\tau^2/s_K^2$. With $2\tau$ in place of $\tau$: the term $j$ is at most $4^{-j}e^{8\tau^2/m}$ for every $K$, so it is enough to find the limit of each term. At order $j$, \eqref{eq:go2-rec} reads
+\[
+\delta_{k+1}^{(j)}=\Big(1-\frac m{ns_k}\Big)\delta_k^{(j)}+\frac m{ns_k}e_k^{(j)}+O\big(\delta_k^{(j-1)}\big),\qquad e_{k+1}^{(j)}=e_k^{(j)}+\frac{s_k}{n\theta m}\big(1+O(\tfrac1{s_k})\big)\delta_k^{(j-1)}+O\big(e_k^{(j-1)}+s_k\,\delta_k^{(j-2)}\big).
+\]
+By induction and summation, $e_k^{(j)}\sim\epsilon_js_k^{2j}$ and $\delta_k^{(j)}\sim\frac{m\epsilon_j}{m+2j}s_k^{2j}$ with $\epsilon_0=1$ and $\epsilon_j=\frac{\epsilon_{j-1}}{2j\theta(m+2j-2)}$, so $\epsilon_j=\frac1{(4\theta)^jj!(m/2)_j}$ and $q^je_K^{(j)}\to\frac{(\tau^2/4)^j}{j!(m/2)_j}$.
+\emph{Data:} rows $(\cos\varphi,\pm\sin\varphi)$ in the plane, as many of each sign, and one row $(1,0)$ if $n$ is odd; the second axis is a mode whose $q$, $n\sin^2\varphi$ or $(n-1)\sin^2\varphi$, takes every small positive value; take $x_0-x_\ast$ along it.
+Finally $\tau\Lambda_m(\tau)$ is $\sin\tau$ for $m=3$, and its amplitude grows like $\tau^{(3-m)/2}$ for $m<3$.
+\end{proof}}
+\noindent\emph{Why $\frac13$.} For \eqref{eq:go2-ode} and large $s$, up to lower orders, $V'=-q\{[q\,h+(\alpha-1)\frac s\theta]e^2+q\,g\,(m-2-\alpha)u\,\delta^2\}$: $\alpha\ge1$ pays for the growth of the weight $h\simeq s^2/\theta$ and the last term needs $\alpha\le m-2$, hence $m\ge3$. This is for quadratics: for other convex functions \eqref{eq:go2-nes} loses $1/T^2$ as soon as $r<3$, that is above slope $\frac14$ (\textbf{[SBC16]}, pp.~15--16, $f=\abs x$ and its smoothed versions).
+
+\noindent\emph{Consequences.} (a) \emph{While $\theta c\le\frac13$ only the drift slope $c$ counts:} $\theta S(\frac1{\theta c})$ is $0.90$ to $0.98$ times $\frac1{ec}$ for $\theta\in[\frac12,1]$, $c\in[\frac18,\frac13]$ \nat{n}. In the flat directions $e\simeq\exp(-qcT^2/2)$, a plain gradient flow: the
+growth of the step accelerates, the memory of the table sets its limit. (b) For $\frac13<\theta c\le1$ the damping $q$ kills the modes with $qT\gg1$, the worst mode has $q\simeq1/T$, and the exponent is $\frac12(1+\frac1{\theta c})$ \nat{d}, \nat{n}.
+(c) \emph{Large steps:} one pass multiplies a mode by about $e^{-q/2}$ if $q\le4/\theta$, by about $e^{-1/\theta}$ if $q\gg4/\theta$ (sharp directions) \nat{d}.
+(d) A start with $\theta_0u_0<1$ changes only the constants if Proposition~\ref{prop:go2-table} applies \nat{p}: at the first $k$ with $\theta_ku_k\ge1$, $e_k^2\le e_0^2$ and $q^2g^2\delta_k^2\le\frac{qg^2}{A_k}e_0^2$ bound $V_k$ by $(C_1q+C_2)e_0^2$.
+
+\begin{proposition}[best constant step for the mean, independent draws: half the cap; \nat{p}]\label{prop:go2-const}
+Let $u_k=u$, $\theta_k=\theta$, $n\theta\ge1$, and let $q_0L/n$, $q_0<\frac14$, be the smallest nonzero eigenvalue of $H$. Let $R(u)$ be the smallest real part, over the modes $q$, of the roots of $(1+\theta u)\varrho^2-(1+\theta'qu)\varrho+qu=0$, $\theta'=\theta+\frac1n$: $X_k$ converges like
+$e^{-RT}$, up to $O(\frac1n)$ in the rate and a factor $1+RT$ at a double root. $R$ is largest at the step $u_\ast$ where the two roots of the mode $q_0$ meet; for small $q_0$, $u_\ast=\frac{1+o(1)}{2\sqrt{\theta q_0}}$ and $R(u_\ast)=(1+o(1))\sqrt{q_0/\theta}$.
+\end{proposition}
+{\small\gotwoskip\begin{proof}
+The eigenvalues of \eqref{eq:go2-rec} are $1-\varrho/n$. For $q=q_0$ the discriminant $(1+\theta'qu)^2-4qu(1+\theta u)$ is $1$ at $u=0$ and its coefficient of $u^2$ is negative, as $\theta'\le2\theta$: it has one positive root
+$u_\ast$. Below it the smaller root increases with $u$, since $u=\frac{\varrho(1-\varrho)}{\theta\varrho^2-\theta'q\varrho+q}$ along the roots; above it the real part $\frac{1+\theta'q_0u}{2(1+\theta u)}$ decreases. At $u_\ast$ a mode $q>q_0$ has complex roots with a larger real part, or
+real roots above the double root $\varrho_\ast\le\sqrt{q_0/\theta}$: its polynomial at $\varrho_\ast$ is $(q-q_0)u_\ast(1-\theta'\varrho_\ast)>0$, and its vertex is on the right.
+\end{proof}}
+\noindent For $\theta=1$ and $\mu=q_0L/n$, $u_\ast/L\simeq\frac12/\sqrt{n\mu L}$ is \emph{half} the cap where the growth stops for a ridge $\mu$ (\Rf{cor:gs-stop}{Corollary}{GS, ``where the growth must stop''}); a ridge contracts the kernel of $H$ too.
+For independent draws $\E F$ also decays fastest near $u_\ast$ ($0.054$, $0.124$, $0.073$ per pass at $\frac12$, $1$, $2$ times $\frac1{2\sqrt q}$; exact moments, $q=0.01$, $n=60$) \nat{n}. \emph{With the orders in use the best step is larger:} \eqref{eq:go2-kappa} below gives $\frac1{2\sqrt{\kappa q_0}}$
+and the rate $\sqrt{q_0/\kappa}$, that is $0.71$ and $0.77$ of the cap for random orders and even spacing at $\theta=1$ \nat{d}. The decay rates of the mean system for $n\to\infty$ have their maximum at $0.71$ to $0.73$ and $0.78$ to $0.80$ of the cap ($q_0$ from $10^{-4}$ to $10^{-2}$); at half the cap they are $2.3$ to $2.7$ times smaller \nat{n}.
+\emph{A growth that never stops is wasteful:} for $\theta=1$, $c=\frac14$, a mode $q=10^{-1},10^{-2},10^{-3},10^{-4}$ needs $81$, $438$, $2179$, $9998$ passes to gain $10^{-6}$ in value, against about $9.2/\sqrt q=29$, $92$, $291$, $920$ with $u_\ast(q)$ \nat{n} (the law $137\sqrt{\theta/q}$ of the undamped equation holds only for $q\ll5\cdot10^{-5}/\theta$).
+
+\subsection{Other orders of the visits: another friction for slow modes}\label{sec:go2-law}
+The method does not draw its rows independently: a row comes back once per pass, in a fresh random order or, now, at evenly spaced times with a small jitter. \emph{What the order does not change} \nat{p}: by \eqref{eq:go2-step}, for any order and any $f_i$,
+$x_{k+1}=x_k-\frac{u_k}L\bar g_k-\frac{n\theta_ku_k}L(\bar g_{k+1}-\bar g_k)$, hence $e'=-q(u\delta+w\delta')$. \emph{What it changes} is the relation of the table to the point, $(1+w)\delta'=e-\delta$, which holds because a row drawn independently ignores the time of its last visit. Otherwise
+the means of $x$ and $\bar g$ do not close in general. \emph{Rows that overlap little.} They close on exchangeable rows ($a_i^\top a_j=-\gamma$ for $i\ne j$, as in Proposition~\ref{prop:go2-iid}) for $n\to\infty$, if the intervals $I$ between visits are independent, of mean one pass \nat{d}: with $N(t)$ the mean value stored at time $t$,
+\[
+\delta(t)=\int_0^\infty\Prob(I>a)\,N(t-a)\,da,\qquad(1+w)N(t)=\E\Big[\Big(1+w-\int_{t-I}^tu\Big)N(t-I)+\int_{t-I}^t(e'+u\delta+w\delta')\Big].
+\]
+For large steps and slow modes this reduces to a friction. With $a$ the \emph{age} of a table entry (time since its visit),
+\begin{equation}\label{eq:go2-kappa}
+e=\delta+\kappa\,u\,\delta',\qquad\kappa=\theta\,\E a+\tfrac12\big(\Var a-(\E a)^2\big):\quad\text{\emph{friction} }\tfrac1{\kappa c}-1,\ \text{damping }\tfrac{\theta q}\kappa,\ \text{stiffness }\tfrac q\kappa\quad\text{for}\quad\tfrac1{\theta c}-1,\ q,\ \tfrac q\theta .
+\end{equation}
+Independent draws (exponential ages): $\kappa=\theta$. Even spacing (uniform ages): $\kappa=\frac\theta2-\frac1{12}$. A fresh random order at each pass (its intervals are not independent): $\kappa=\theta D/(2\sqrt e\sinh\frac D2)$, $D=\sqrt{1+4/\theta}$. For $\theta=1$, $\kappa=1$, $0.417$, $0.496$ and $r=2$, $6.2$, $5.0$ at $c=\frac13$; for $\theta=\frac12$, $\kappa=0.5$, $0.167$, $0.214$.
+
+{\small\noindent\emph{Derivation.} Let $\sigma$ be the score $a_i^\top(x-x_\ast)$ of a row, $\tilde\sigma$ its stored value. Between visits $\sigma$ moves at the rate $e'+u\delta+w\delta'-u\tilde\sigma$, the other rows acting through the means only; a visit replaces both by $\frac{\sigma+w\tilde\sigma}{1+w}$: this gives the display. As $\sigma+w\tilde\sigma$ does not
+jump at the visits, to first order $e-\delta=\E(\sigma-\tilde\sigma)=u\,\E\int_{-a}^0(\delta+\theta\delta'-\tilde\sigma)=u\big[\theta\E a-\frac12\E a^2\big]\delta'-u\Cov(a,\tilde\sigma)$. The value stored at a visit does not depend on the wait that follows: $\E[\tilde\sigma\mid a]$ is
+a constant minus $a\delta'$, the covariance $-\delta'\Var a$. In a fresh order the wait depends on the place in the pass; the mean stored value as a function of this place solves a linear equation, and $\kappa=\theta K'(0)$ with $\theta(K''-K')=K$, $K(0)=0$, $K(1)=1$.\par}
+{\small\noindent\emph{Checks} \nat{n}, $n=200$, $400$: these values of $\kappa$ are found within $1.5\,\%$, the rate at half the cap is that of the mean system ($0.0570$, $0.0550$ per pass, $q=0.01$; for a fresh order the means close with the place in the pass as an extra variable), and at $c=1$ the last point follows $\Lambda_{1/(\kappa c)}$, not $\Lambda_{1/(\theta c)}$. \emph{Rows that overlap much} forget their last visit, because the others act in between, and $\kappa$ goes back to $\theta$: for random rows with
+$\sum_j(a_i^\top a_j)^2=3,5,9,21$ and $\theta=1$, $\kappa=0.68,0.79,0.89,0.96$ (random orders), $0.60,0.74,0.87,0.95$ (even spacing, jitter of a quarter) \nat{n}. \emph{So} for slow modes, least squares of equal curvature and $\theta\ge\frac12$, $\theta c\le\frac13$ is safe: $\kappa\le\theta$ in all these cases. \emph{For a smaller $\theta$ this says nothing} \nat{d}: at large steps the mean of a lone row is multiplied at each pass by $1-\frac1\theta$ under exactly even spacing, which
+diverges for $\theta<\frac12$ \emph{at every $c$} (marginal at $\frac12$), and by the roots of $\lambda^2+(\frac1\theta-1)\lambda+\frac1{12\theta^2}$ under random orders, one of which is beyond $-1$ for $\theta<0.394$. By (a), with $\kappa$ for $\theta$, the
+flat directions do not see the order: the gain of the even spacing ($3$ to $9\,\%$ of the reads on small sets, other agent) comes from the variance or from the sharp directions \nat{d}.\par}
+
+\subsection{From the value of the mean to the mean of the value}\label{sec:go2-var}
+$\E F(x_K)-F_\ast$ is $F(\E x_K)-F_\ast$ plus the variance $\frac12\E(x_K-\E x_K)^\top H(x_K-\E x_K)$. Every visit feeds it, and what the visits of a pass add in the mode $q$ is of order $q$ \emph{whatever $n$}, because $\sum_j(\phi^\top a_j)^2=q$ for its unit eigenvector $\phi$: Proposition~\ref{prop:go2-lim} gives the mean only.
+
+\begin{proposition}[independent draws: for $\E F$ at the last point, no bound in $1/(nT^2)$ uniform in $n$; \nat{p}]\label{prop:go2-iid}
+Let $\theta_k=1$ and $u_k=u_0+ck/n$ with any $c,u_0>0$. There are $\kappa_0,T_0>0$, depending on $c$ and $u_0$ only, such that for every $T\ge T_0$ there are data as in Proposition~\ref{prop:go2-mean} (their number $n$ of rows is large and depends on $T$), with a zero table and zero residuals at $x_\ast$, and a
+visit $K\in[n(T-1),nT]$ with $\E F(x_K)-F_\ast\ge\kappa_0\,L\norm{x_0-x_\ast}^2/(nT)$. So for no $c$ is there a constant $C$, independent of $n$ and of the data, with $\E F(x_K)-F_\ast\le CL\norm{x_0-x_\ast}^2/(nT^2)$ for all large $T$.
+\end{proposition}
+{\small\gotwoskip\begin{proof}
+Take $a_i^\top a_j=-\gamma$ for $i\ne j$, $q=1-(n-1)\gamma\in(0,1)$, $c_i=a_i^\top x_\ast$ and $x_0-x_\ast$ along $\sum_ia_i$, which is a mode $q$. Let $\sigma_i$ be $a_i^\top(x-x_\ast)$, scaled to be $1$ at the start, and $\tilde\sigma_i$ its stored value: then
+$2n(F-F_\ast)=L\norm{x_0-x_\ast}^2\,\frac qn\sum_i\sigma_i^2$. By symmetry the second moments of $(\sigma,\tilde\sigma)$ are six numbers, with a linear recursion $I+\frac1n\mathcal M(u_k)+O(\frac1{n^2})$. For $n\to\infty$ at fixed $q$, $T$ it converges, as in
+Proposition~\ref{prop:go2-lim}, to the second moments of one row among infinitely many: the means $e$, $\delta$ of $\sigma_i$, $\tilde\sigma_i$ solve \eqref{eq:go2-ode}; with $\psi=u\delta'=\frac u{1+u}(e-\delta)$ the deviations $\xi=\sigma_i-e$, $\zeta=\tilde\sigma_i-\delta$ satisfy $\xi'=\psi-u\zeta$, $\zeta'=-\psi/u$ between
+visits; and at a visit (at rate one per pass) $\xi$ becomes $p-\psi$ and $\zeta$ becomes $p+\psi/u$, $p=\frac{\xi+u\zeta}{1+u}$. So $2n(\E F-F_\ast)\to L\norm{x_0-x_\ast}^2q(e^2+\E\xi^2)$, and for $G=\E\xi^2+u^2\E\zeta^2$
+\[
+G'=2\psi^2+2cu\,\E\zeta^2-\frac{2u}{(1+u)^2}\,\E(\xi+u\zeta)^2\ \ge\ 2\psi^2-\frac4u\,G,\qquad\text{so}\qquad G(T)\ge2\int_0^T\psi(t)^2\Big(\frac{u(t)}{u(T)}\Big)^{4/c}dt .
+\]
+Fix $\tau>0$ and take $q=\tau^2/s^2$, $s=(1+u(T))/c$. As in Theorem~\ref{thm:go2-last}, $e$ and $\delta$ at time $xT$ tend to $\Lambda_m(\tau x)$ and $\Lambda_{m+2}(\tau x)$, uniformly in $x\in[x_0,1]$ for every $x_0>0$ (not at $0$, where $\delta$ starts from $0$), and they are bounded by $e^{2\tau^2/m}$ for every $c$, by the bound of the series there. So $\psi$ tends on $[x_0,1]$ to a difference that is analytic and not zero; the integrand being nonnegative, $G(T-1)\ge\kappa_1T$ for large $T$.
+With probability $e^{-t}$ the row is not visited between $T-1$ and $T-1+t$, $t\le1$; then $\xi$ goes from $\xi_1$ to $\xi_1-tu\zeta_1+O(1+\abs{\zeta_1})$. As $\int_0^1(\xi-t\eta)^2dt\ge\frac1{16}(\xi^2+\eta^2)$, the mean of $\E\xi^2$ over the last pass is at least
+$\frac1{32e}G(T-1)-O(1+G/u^2)\ge\kappa_2T$. Hence $q(e^2+\E\xi^2)\ge4\kappa_0/T$ at some time of the last pass, and $2n(\E F-F_\ast)\ge2\kappa_0L\norm{x_0-x_\ast}^2/T$ there for $n$ large.
+\end{proof}}
+{\small\noindent\emph{Size.} On these rows let $W=2nT^2(\E F(x_K)-F_\ast)/(L\norm{x_0-x_\ast}^2)$, largest over $q$. The same system gives $\E\xi^2\simeq\frac43\int_0^T\psi^2(\frac tT)^{2r/3}dt$ and $W\simeq0.41\,T$ at $c=\frac14$ for $1\ll T\ll n$ \nat{d}; exact second moments for $n=400$: $W=13.0$, $23.5$, $33.5$, $40.1$, $63.5$ at $T=10,20,40,80,160$, of which at most $1.4$ from the
+mean \nat{n}. \emph{For a fixed $n$ the growth stops:} the wait between two visits has the variance $1-\frac1n$, a visit contracts $G$ by $1-\frac1n$, and for $T\gg n$ this gives $W\simeq\frac43n\sup_\tau\tau^2(\Lambda_m-\Lambda_{m+2})^2=0.35\,n$, $1.0\,n$, $1.6\,n$ at $c=\frac18,\frac14,\frac13$ \nat{d}; exact values: $1.4$, $3.9$, $18.8$ for $n=2,5,20$
+at $\frac14$ (to $T=3200$, $1600$, $800$), $31.4$ for $n=20$ at $\frac13$ \nat{n}. \emph{Rare runs carry the mean:} at $c=\frac14$, $n=400$, one mode, $\E W=26.3$ and $51.0$ at $T=80$ and $160$, while the median of $100$ runs is $12.7$ and $13.2$ \nat{n}. \emph{An average is needed:} with weights $\propto$ step, $W$ levels off for $c=\frac18,\frac14,\frac13,\frac25$ ($5.5$, $2.8$, $3.6$, $8.0$ at $T=160$) and grows like $T^{1/3}$ at $\frac12$ \nat{n}. The rate $1/T^2$ of this average is proved at slopes up to $\frac18$ in
+\Rf{sec:gv}{Section}{the section ``The growing step in function value''}. \emph{The orders of the method} bound the waits by two passes: with the rule in force ($n=200$, pass $80$), $W=0.82$ for random orders ($0.81$ from the mean) and $0.84$ for even spacing ($0.82$ from the mean), against $2908$ for independent draws, reached at $q=1$ ($311$ on the modes $q\le0.018$; exact second moments) \nat{n}.
+
+\noindent\emph{Orthogonal rows.} All modes have $q=1$ and $\E F$ is all variance: for independent draws and $\theta=1$ its exponent for $T\ll n$ is $\frac{2r}3$ at the last point (\Rf{prop:gs-border}{Proposition}{GS, orthogonal rows}), $1+\frac{2r}3$ for the average \nat{d}, \nat{n}. In rule (ii) the first becomes $\frac23\big(\frac{1-\rho}c-1\big)$ \nat{d}, \nat{n}: with independent draws the rule in force would have the exponent $0.13$
+($\E F$ still $0.45$ of its start after $80$ passes), and would diverge for $c>1-\rho$. So the known counter-example at half slope ($T^{-5/3}$ for the average) does not contradict
+the acceleration of the mean. For a large step, a visit after a wait of $t$ passes multiplies the error of a lone row by about $1-t/\theta$: for $\theta=1$, $\E(1-t)^2=1$ although $\E\ln\abs{1-t}=-0.70$, so rare long waits carry the mean of the value; for a constant $\theta<1$ it \emph{diverges}, while $F(\E x_K)\to F_\ast$.\par}
+
+\subsection{Against the runs, and against Adam}\label{sec:go2-runs}
+{\small\noindent Opened data, random orders, development figures of other agents \nat{n}: reads to the relative gaps $10^{-3}$ and $10^{-6}$ divided by those of $c=\frac14$, $\theta=1$, geometric means over ten subsamples, ridge $1/n$ and $10^{-2}/n$. \emph{Slope}, $\theta=1$: $1.12$, $0.99$ and $1.15$, $1.06$ for
+$c=\frac18$; $0.97$, $1.08$ and $0.95$, $1.05$ for $\frac12$; $1.07$, $1.15$ and $1.18$, $2.17$ for $1$: a plateau, then a loss. \emph{Flat directions:} (a) predicts passes $\propto1/\sqrt c$, a factor $0.75$ from $c=\frac13$ to $0.6$; measured $0.76$ to $0.89$ (three subsamples, small ridge).
+\emph{Own step:} (a) and (c) predict that halving $\theta$ at the same drift changes nothing in flat directions and doubles the rate in sharp ones; measured $0.99$, $0.77$ and $0.97$, $0.77$. \emph{Not explained:} with $\theta$ between $\frac12$ and $1$, $c=\frac12$ reads $3\,\%$ more than $0.35$ at $10^{-6}$ ($32$ subsamples), though by \eqref{eq:go2-kappa} the mean allows it if the rows overlap little.\par}
+
+\begin{proposition}[a constant momentum does not accelerate; elementary, \nat{p}]\label{prop:go2-adam}
+Let $J_{k+1}=\beta J_k+(1-\beta)\nabla F(x_k)$, $x_{k+1}=x_k-\alpha J_{k+1}$, $J_0=0$, with constants $0\le\beta<1$, $\alpha>0$, and let $F(x)=\frac\ell2x^2$ on $\R$ with $\ell=\frac1{2\alpha k}$. Then $k\,F(x_k)\to\frac{x_0^2}{4e\alpha}$ as $k\to\infty$: whatever the constants, no rate better than $1/k$ holds for all quadratics.
+\end{proposition}
+{\small\gotwoskip\begin{proof}
+$x_{k+1}=\big(1+\beta-\alpha(1-\beta)\ell\big)x_k-\beta x_{k-1}$. For $\ell\to0$ the roots are $1-\alpha\ell+O(\ell^2)$ and $\beta+O(\ell)$, and the weight of the first tends to $x_0$. With $\ell=\frac1{2\alpha k}$, $x_k\to x_0e^{-1/2}$.
+\end{proof}}
+\noindent Adam with its metric frozen and a constant step is this recursion, with the gradient of a few rows for $\nabla F$. This says nothing on Adam's own metric, which makes its moves independent of the scale $\ell$: on the quadratic of the proposition ($\alpha=0.01$, $k=1000$) $kF(x_k)\frac{4e\alpha}{x_0^2}$ is $1.004$ for the recursion and below
+$10^{-40}$ for Adam \nat{n}. In \eqref{eq:go2-mom} with a linear growth $1-\beta_k=\frac{r+1}{k+ns_0}$: memory and step both grow like $k$. With a constant $\beta$ the step cannot grow, since stability needs $\alpha(1-\beta)\ell\le2(1+\beta)$; in
+\eqref{eq:go2-mom} it is below $1$ when $n\theta_k\ge1$, thanks to the implicit row step. Moreover, an average of row gradients keeps at $x_\ast$ a variance that a growing step amplifies, while the table is exact there: $1-\beta_k\simeq4/k$ with a step $\propto k$ would accelerate Adam with exact gradients, not without a table \nat{d}.
+
+\subsection{What is not proved, and what is known}\label{sec:go2-prior}
+\emph{Not proved} \nat{o}. (1) Independent draws: $1/T^2$ for $\E F$ of the average at slopes between $\frac18$ and $\frac25$. (2) Random or evenly spaced orders: any rate; Section~\ref{sec:go2-law} derives the mean when rows overlap little and measures the rest. (3) General convex rows, unequal curvatures: the means do not close, and already \eqref{eq:go2-nes} would ask for a slope at most $\frac14$ (``Why $\frac13$'').
+(4) The ``if'' part for $n<5$ or $\theta<\frac12$, outside the certificate. It is false for $n\theta<\frac12$: with $n$ equal rows one step has an eigenvalue below $-1$ once $u_k(1-2n\theta)>4n-2$ \nat{p}, and the mean diverges \nat{n}; for $n\theta\ge\frac12$ we found no counter-example \nat{n}.
+
+{\footnotesize\noindent\emph{Known} (statements read on the rendered pages). \textbf{[SBC16]} Su, Boyd, Cand\`es, arXiv:1503.01243: $\ddot X+\frac rt\dot X+\nabla f(X)=0$ has $f-f_\ast\le\frac{(r-1)^2\norm{x_0-x_\ast}^2}{2t^2}$ for convex $f$, $r\ge3$ (Theorem~5, p.~13); on quadratics it is Bessel's
+equation and $1/t^2$ fails for $r<2$ (Section~4.2, p.~15); for $1<r<3$ the bound of Theorem~5 holds if $(f-f_\ast)^{(r-1)/2}$ is convex (Theorem~7, p.~16), that is for $r\ge2$ on quadratics. So \emph{both halves of our threshold $\frac13$ are known in continuous time}, without the damping; Theorem~\ref{thm:go2-last} adds
+the finite $n$, the exact recursion and $\theta$. \textbf{[ADR18]} Aujol, Dossal, Rondepierre, arXiv:1805.05719, Theorem~4.1 p.~7: rate $t^{-2\gamma r/(\gamma+2)}$ for $r\le1+\frac2\gamma$ if $\gamma(f-f_\ast)\le\inner{\nabla f(x)}{x-x_\ast}$ near the minimizers; $\gamma=2$ for quadratics, the same threshold. \textbf{[FB15]} Flammarion, Bach, arXiv:1504.01577, pp.~2--3: on quadratics averaging and acceleration are one second-order recursion, and $1/k^2$ is
+the stability of $k(x_k-x_\ast)$; its coefficients $\frac{k-1}{k+1}$ are the friction $2$. \textbf{[ACR17]} Attouch, Chbani, Riahi, arXiv:1706.05671, p.~2: $t^{-2r/3}$ for convex $f$, $r<3$; the exponent of orthogonal rows too, which we do not explain.
+\textbf{[APR16]} Attouch, Peypouquet, Redont, arXiv:1601.07113, Theorem~1.10 p.~7: Hessian-driven damping, $r\ge3$. \textbf{[MZHR16]} Mitliagkas, Zhang, Hadjis, R\'e, arXiv:1605.09774, Theorem~3 p.~3: stale gradients with geometric delays act as a momentum in the mean;
+Proposition~\ref{prop:go2-mean} is the analogue for a table. \textbf{[SLB13]} Schmidt, Le Roux, Bach, arXiv:1309.2388, pp.~4--5: SAG set beside momentum; signs of polynomials verified by computer, by the absence of roots on an interval (Appendices~B.5--B.6, pp.~43--46), not by the signs of coefficients as here. \textbf{[LZ18]} Lan, Zhou, arXiv:1507.02000, pp.~7--8 and
+Algorithm~3 p.~11: Nesterov's method as a primal--dual method whose dual variable is the gradient at an average of points, also with one random row per step, as our table for least squares.
+\emph{In this study:} the law $r=\frac1{\theta c}-1$ and the border $\frac13$ of the last point on quadratics were first written, as derived, in \Rf{sec:gv}{Section}{``The growing step in function value''}. \emph{Not found} (twelve queries on arXiv, five on the web): the mean of a table method as a momentum with growing memory, Theorem~\ref{thm:go2-last} for finitely many rows, \eqref{eq:go2-kappa}, Proposition~\ref{prop:go2-iid}.\par}
+\endgroup

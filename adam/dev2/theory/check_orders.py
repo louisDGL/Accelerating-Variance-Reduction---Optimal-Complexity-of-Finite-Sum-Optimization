@@ -1,4 +1,4 @@
-"""Checks of the statements of r10_orders.tex (random orders for the row method). One line per statement; one process; about half a minute on a node.
+"""Checks of the statements of r10_orders.tex (random orders for the row method). One line per statement; one process; about a minute on a node.
    python3 check_orders.py        (exit code 0 when every line is ok)
 Rows f_i(x) = phi_i(a_i.x), |a_i| = 1; "quad": phi = (h/2)(t-c)^2; "hub": phi = h (sqrt(1+(t-c)^2) - 1), phi'' <= h;
 "kink" (gradient with corners): phi' = h max(t-c, 0) or h clip(t-c, -1, 1), the data being built from a chosen minimiser, with rows on a corner there; 0.3 <= h = L_i <= 1, L = 1.
@@ -112,18 +112,21 @@ line("go-F(2)", w1 <= 1 + 1e-9 and w2 <= 1 + 1e-9, f"variant F, exact: (a) no ri
      f"(b) ridge, eta = min(9/(20 L), 1/(4 n lam)): (1 + eta lam)^n E Ups+/Ups at most {w2:.4f} ({b2} states)")
 
 # ---------------------------------------------------------------- 3. variant F: function values
-w1 = w2 = w3 = 0.0
+w1 = w2 = w3 = w4 = 0.0; Cu = lambda u: max(1.0, 48 * u / (1 / u - 1 - R2))
 for trial in range(800):
-    n = 2 + trial % 4; A, d = make_rows(rng, n, (trial // 4) % 4); P = problem(rng, n, d, trial // 16, A); eta = rng.uniform(0.02, 1) / 3; perms = allperm(n); r = np.arange(len(perms))
+    n = 2 + trial % 4; A, d = make_rows(rng, n, (trial // 4) % 4); P = problem(rng, n, d, trial // 16, A); eta = rng.uniform(0.02, 0.99) * (R2 - 1); perms = allperm(n); r = np.arange(len(perms))
     x0 = P.xs + rng.normal(size=d) * 10 ** rng.uniform(-1.5, 1.5); g = P.gs + (rng.normal(size=(n, d)) if trial % 5 else rng.normal(size=n)[:, None] * P.a) * 10 ** rng.uniform(-1.5, 1)
-    xn, G, pts = P.run(x0, g, eta, perms, "F"); D = g - P.gs; Q = sq(D); Qx = Q - n * sq(D.mean(0)); qp = rows2(G - P.gs); Qp = qp.sum(1).mean(); tot = 0.0; ws = P.a @ P.xs - P.c
+    xn, G, pts = P.run(x0, g, eta, perms, "F"); D = g - P.gs; Q = sq(D); Qx = Q - n * sq(D.mean(0)); qp = rows2(G - P.gs); Qp = qp.sum(1).mean(); tot = val_ = 0.0; ws = P.a @ P.xs - P.c
     for k in range(n):
         j = perms[:, k]; X = pts[r, j]; W = X @ P.a.T - P.c; B = P.phi(W) - P.phi(ws) - ((X - P.xs) @ P.gs.T)       # phi_i(e_K) for all rows i
-        Ak = B[r, j].mean(); gap = B.mean(); tot += Ak; w2 = max(w2, gap / (2 * Ak + 16 * eta ** 2 * (2 * Qx / n + qp[r, j].mean() + Qp / n)))
+        Ak = B[r, j].mean(); gap = B.mean(); tot += Ak; val_ += gap; w2 = max(w2, gap / (2 * Ak + 16 * eta ** 2 * (Qx / n + qp[r, j].mean() + Qp / n)))
     gx = P.d12(P.a @ x0)[0][:, None] * P.a - P.gs; F0 = P.F(x0) - P.F(P.xs); w3 = max(w3, sq(gx) / (2 * n * F0) if F0 > 1e-6 else 0.0)                 # table taken at x_0
-    w1 = max(w1, (rows2(xn - P.xs).mean() + 2 * eta * tot + eta ** 2 * (1 + 1 / eta - 1 / R2) * Qp) / (sq(x0 - P.xs) + eta ** 2 * (2 + 1 / R2) * Q))
-line("go-F(3)", w1 <= 1 + 1e-9 and w2 <= 1 + 1e-9 and w3 <= 1 + 1e-6, f"variant F, eta L <= 1/3, exact: inequality with the function values, largest left/right {w1:.4f}; E F(x_K) - F* against 2 A_K + 16 L eta^2 (2 Q_xi/n + q'_K + Q'/n), "
-     f"every K: at most {w2:.4f} (800 states); table taken at x_0: Q/(2 n L (F(x_0) - F*)) at most {w3:.4f}")
+    w1 = max(w1, (rows2(xn - P.xs).mean() + 2 * eta * tot + eta ** 2 * (1 + 1 / eta - 1 / R2) * Qp) / (sq(x0 - P.xs) + eta ** 2 * (2 + 1 / R2) * Q)); w4 = max(w4, eta * val_ / (Cu(eta) * (sq(x0 - P.xs) + eta ** 2 * (2 + 1 / R2) * Q) + 16 * eta ** 3 * Q))
+far_ = lambda n, u: Cu(u) * (1 / (u * n) + (2 + 1 / R2) * u) + 16 * u * u                     # bound (c) in units of L |x_0 - x*|^2 / N, table taken at x_0
+first = next(n for n in range(2, 99) if min(far_(n, u) for u in np.geomspace(1e-3, 0.4, 2000)) < 3 / R2)
+line("go-F(3)", max(w1, w2, w4) <= 1 + 1e-9 and w3 <= 1 + 1e-6 and Cu(0.12) == 1 and Cu(1 / 3) < 27.4 and first == 6, f"variant F, eta L < sqrt2 - 1, exact: inequality with the function values, largest left/right {w1:.4f}; E F(x_K) - F* against 2 A_K + 16 L eta^2 (Q_xi/n + q'_K + Q'/n), "
+     f"every K: at most {w2:.4f} (800 states); one pass against (C(u) Ups_0 + 16 u eta^2 Q_0)/(eta n): at most {w4:.4f}, C(0.12) = {Cu(0.12):.3f}, C(1/3) = {Cu(1 / 3):.2f}; table taken at x_0: Q/(2 n L (F(x_0) - F*)) at most {w3:.4f}; "
+     f"u = 1/10: constants {Cu(0.1) / 0.1:.1f} L/n and {(2 + 1 / R2 + 1.6) * 0.2:.3f}; in |x_0 - x*|^2 alone below 3/sqrt2 from n = {first} on; x sqrt n at n = 100, 1e6: " + ", ".join(f"{math.sqrt(n) * min(far_(n, u) for u in np.geomspace(1e-4, 0.4, 4000)):.2f}" for n in (100, 10 ** 6)))
 
 # ---------------------------------------------------------------- 3b. explicit steps with the mean frozen during the pass
 w0 = w1 = w2 = 0.0; b1 = b2 = 0
@@ -270,7 +273,82 @@ def border(n):                                                                 #
     return best
 bd = [border(n) for n in (2, 3, 4, 5, 6, 7, 8, 20, 100)]
 line("go-A", max(e1, e2, e3, spread) < 1e-9 and e4 < 1e-9 and incr and far < 0.002, f"variant R, rows of common cosine c, exact table: potential of Theorem A after / before a pass equals the recursion of the proof ({e1:.0e}) and is the same for all orders ({spread:.0e}); closed form for c = 0 ({e3:.0e}), above one iff u > 6n(n+1)/((n-1)(2n-1)); "
-     f"bounds of the proof hold (excess {e4:.0e}); n = 20000 against the limit 1 + 3u(1-c)/(2+2u-uc): relative distance at most {far:.4f}; F from the same state: |e|^2 + (eta^2 + 2 eta/L) Q unchanged ({e2:.0e}); increase from u = " + ", ".join(f"{b:.2f}" for b in bd) + " for n = 2..8, 20, 100")
+     f"0 <= u c sigma_k <= 1 and |s_k - (1-p)^(k-1)/(1+u)| <= 1/(u c n) (excess {e4:.0e}); n = 20000 against the limit 1 + 3u(1-c)/(2+2u-uc): relative distance at most {far:.4f}; F from the same state: |e|^2 + (eta^2 + 2 eta/L) Q unchanged ({e2:.0e}); increase from u = " + ", ".join(f"{b:.2f}" for b in bd) + " for n = 2..8, 20, 100")
+
+# ---------------------------------------------------------------- 6b. variant R: table errors orthogonal to the rows, any weight; exact table, other weights, few rows among many zero rows
+e1 = e2 = 0.0
+for n in (2, 3, 4, 5, 9):
+    for u in (0.01, 0.3, 3.0, 100.0):
+        for w in (0.2, 1.0, 1 + 2 * (1 - 1 / n) / u, 30.0):
+            P = Prob(rng, n, 3, "quad", np.c_[rng.normal(size=(n, 2)), np.zeros(n)]); P.h[:] = 1.0; P.c[:] = 0; P.xs[:] = 0; P.gs[:] = 0; dl = np.array([0, 0, 1.0]); x0 = 2 * w * n * u / (n - 1) * dl; g = np.tile(dl, (n, 1))
+            pm = np.array([rng.permutation(n) for _ in range(20)]); V = lambda x, G: rows2(x) + w * u * u * rows2(G).sum(1); xn, G, _ = P.run(x0, g, u, pm, "R"); f = V(xn, G) / V(x0[None], g[None]); e1 = max(e1, np.abs(f / (1 + (n - 1) ** 2 / (4 * w * n)) - 1).max())
+            if abs(w - 1 - 2 * (1 - 1 / n) / u) < 1e-12: e2 = max(e2, np.abs(f - 1 - (n - 1) ** 2 * u / (4 * (n * u + 2 * (n - 1)))).max() / f.max())
+def fam(n, u, c, var="R"):                                                              # states (alpha x_0, eta d_i = t a_i), rows of common cosine c (array): forms |e|^2, 2 eta <e,S>, eta^2 |S|^2, eta^2 Q after and before a pass, by Lemma go-pass
+    c = np.atleast_1d(np.asarray(c, float)); C = len(c); cl = 1 - np.arange(1, n + 1) / n; W = np.zeros((2, n, C)); S = np.zeros((2, n, C)); tail = np.r_[np.cumsum(cl[::-1])[::-1][1:], 0.0]
+    for b in (0, 1):
+        s0 = np.zeros(C); s1 = np.zeros(C)
+        for k in range(n):
+            if var == "F": s = (1 - b + b * (1 + k * c - (k + 1) / n * (1 + (n - 1) * c)) - c * u * s0) / (1 + u); S[b, k] = u * s; s0 = s0 + s; continue
+            s = (1 - b + b * ((1 - c) * cl[k] + c * cl.sum() - c * ((1 - cl[k]) * (n - 1 - k) + tail[k])) - c * u * ((1 - cl[k]) * s0 + s1)) / (1 + u); S[b, k] = u * s; s0 = s0 + s; s1 = s1 + cl[k] * s
+        W[b] = b * cl[:, None] - (1 + cl[:, None]) * S[b] if var == "R" else -S[b]
+    x2 = n / (1 + (n - 1) * c); A = np.zeros((4, C, 2, 2)); B = np.zeros((4, C, 2, 2)); dot = lambda p, q: c * p.sum(0) * q.sum(0) + (1 - c) * (p * q).sum(0)
+    for a in (0, 1):
+        for b in (0, 1):
+            A[0, :, a, b] = (1 - a) * (1 - b) * x2 + (1 - a) * W[b].sum(0) + (1 - b) * W[a].sum(0) + dot(W[a], W[b]); A[2, :, a, b] = dot(S[a], S[b]); A[3, :, a, b] = (S[a] * S[b]).sum(0)
+            A[1, :, a, b] = (1 - a) * S[b].sum(0) + dot(W[a], S[b]) + (1 - b) * S[a].sum(0) + dot(W[b], S[a])
+    B[0, :, 0, 0] = x2; B[1, :, 0, 1] = B[1, :, 1, 0] = n; B[2, :, 1, 1] = n * (1 + (n - 1) * c); B[3, :, 1, 1] = n
+    return A, B
+qf = lambda F, v: np.einsum('a,kab,b->k', v, F, v); e3 = e4 = 0.0; eps = math.exp(-2)
+def direct(n, u, c, al, t, order, var="R"):                                             # the same four forms from a run of the method
+    M = np.linalg.cholesky((1 - c) * np.eye(n) + c); P = Prob(rng, n, n, "quad", M); P.h[:] = 1.0; P.c[:] = 0; P.xs[:] = 0; P.gs[:] = 0; x0 = al * np.linalg.solve(M, np.ones(n)); g = t * M / u; f = lambda x, G: np.array([x @ x, 2 * u * x @ G.sum(0), u * u * sq(G.sum(0)), u * u * sq(G)])
+    xn, G, _ = P.run(x0, g, u, order[None], var); return f(xn[0], G[0]), f(x0, g)
+for k_ in range(80):
+    n = int(rng.integers(2, 8)); u = 10 ** rng.uniform(-1, 2); c = rng.uniform(0, 0.95); al, t = rng.normal(size=2); A, B = fam(n, u, c, "RF"[k_ % 2]); v = np.array([al, t])
+    for F, g in zip((A, B), direct(n, u, c, al, t, rng.permutation(n), "RF"[k_ % 2])): e3 = max(e3, np.abs(qf(F[:, 0], v) - g).max() / (1 + np.abs(g).max()))
+n = 4000
+for u, c in ((2.0, 0.1), (1.2, 0.05), (10.0, 0.3), (0.3, 0.5)):                # the limits of the proof
+    q = u / (2 + 2 * u - u * c); q1 = q * (1 - c); A, B = fam(n, u, c)
+    for al, ka in ((1, 0), (1, 1), (1, -2.0), (0, 1.0)):
+        v = np.array([al, ka / (c * n)]); e4 = max(e4, np.abs(c * qf(A[:, 0], v) - [4 * q1 * al ** 2, -4 * q1 * al ** 2, eps * (al + ka) ** 2 + q1 * al ** 2, q * al ** 2]).max() * c, np.abs(c * qf(B[:, 0], v) - [al ** 2, 2 * al * ka, ka ** 2, 0]).max() * c)
+wt = lambda n, u, cs, w: (lambda A, B: ((A[0, :, 0, 0] + w * A[3, :, 0, 0]) / B[0, :, 0, 0]).max())(*fam(n, u, cs)); wF = 2 + 1 / R2; cg = np.geomspace(0.02, 0.9, 25)
+nF = [next(n for n in range(2, 200) if wt(n, u, cg, wF) > 1) for u in (2 * (R2 - 1), 0.6)]; big = [max(common(n, 1e5, c)[0] for c in np.geomspace(1e-3, 0.95, 40)) for n in (5, 100)]
+def few(d, u, cs, U):                                                          # d rows of the family among n - d zero rows, n -> infinity: mean factor of the potential of Theorem A over random positions
+    t = np.sort(U[:, :d], 1)[:, :, None]; s = np.zeros((len(U), d, len(cs)))
+    for k in range(d): s[:, k] = (1 - u * cs * ((1 + t[:, k:k + 1] - t[:, :k]) * s[:, :k]).sum(1)) / (1 + u)
+    y = (2 - t) * s; Y = y.sum(1); x2 = d / (1 + (d - 1) * cs); return (((x2 - 2 * u * Y + u * u * (cs * Y * Y + (1 - cs) * (y * y).sum(1)) + (u * u + 2 * u) * (s * s).sum(1)) / x2).mean(0)).max()
+fw = []
+for d in (1, 4, 20):
+    U = (np.arange(2000)[:, None] + rng.random((2000, 1))) / 2000 if d == 1 else rng.random((2000, d)); cs = np.array([0.0]) if d == 1 else np.geomspace(0.03, 0.9, 8); lo, hi = 0.02, 20.0
+    for _ in range(12): mid = math.sqrt(lo * hi); lo, hi = (lo, mid) if few(d, mid, cs, U) > 1 else (mid, hi)
+    fw.append(hi)
+line("go-A(2)", max(e1, e2, e3) < 1e-9 and e4 < 0.01 and abs(fw[0] - 3) < 0.03 and nF[0] == 13, f"variant R: table errors orthogonal to the rows, |e|^2 + w eta^2 Q multiplied by 1 + (n-1)^2/(4wn) in every order ({e1:.0e}, Theorem A {e2:.0e}); four forms on the states (alpha x_0, t a_i), R and F: formulas against runs {e3:.0e}, "
+     f"limits of the proof at n = 4000 within {e4:.4f}/c; the potential of Theorem go-F increases over a pass of R at u = 0.828, 0.6 from n = {nF[0]}, {nF[1]} on; largest factor of Theorem A at n = 5, 100: {big[0]:.2f}, {big[1]:.2f}; d = 1, 4, 20 rows among many zero rows: increase from u = " + ", ".join(f"{x:.2f}" for x in fw))
+
+# ---------------------------------------------------------------- 6c. variant R: no potential with four forms above 1/L when n is large
+wc = np.zeros(4); n, u = 30, 3.0
+for w, (c, X, Y) in zip((0.1437, 0.4749, 0.3814), ((0.1364, -0.9511, 0.3090), (0.1364, -0.9563, 0.2924), (0.18915, -0.9613, 0.2756))):
+    a, b = direct(n, u, c, X * math.sqrt((1 + (n - 1) * c) / n), Y / math.sqrt(n), rng.permutation(n)); wc += w * (b - a)      # mean decrease of the four forms over three states
+g_ = np.random.default_rng(7); p1 = g_.normal(size=200000) * 3; p2 = p1 ** 2 + np.abs(g_.normal(size=200000)) * 10 ** g_.uniform(-3, 1, 200000); gapD = ((4 - 4 * p1 + p2) / 4 - (1 - eps * p2 - (p1 - eps * p2) ** 2 / ((1 - eps) * p2))).min()
+def margin(n, u, cs, var="R"):                                                 # largest delta: decrease >= delta x (size of the state) for one nonnegative potential, on the family (linear program with cuts)
+    A, B = fam(n, u, cs, var); D = np.stack([np.sqrt((1 + (n - 1) * cs) / n), np.full(len(cs), 1 / math.sqrt(n))], 1); f = D[None, :, :, None] * D[None, :, None, :]; A, B = A * f, B * f; G = B - A; rows = []; rhs = []
+    def cut(i, v): g, h = qf(G[:, i], v), qf(B[:, i], v); rows.extend([[-g[1], -g[2], -g[3], 1.0], [-h[1], -h[2], -h[3], 0.0]]); rhs.extend([g[0], h[0]])
+    for i in range(len(cs)):
+        for th in np.linspace(0, math.pi, 24, endpoint=False): cut(i, np.array([math.cos(th), math.sin(th)]))
+    for it in range(30):
+        r = linprog([0, 0, 0, -1], A_ub=np.array(rows), b_ub=np.array(rhs), bounds=[(-n, n), (-n, n), (0, 1e4), (-5, 1)], method="highs"); p = np.r_[1, r.x[:3]]; new = 0
+        for i in range(len(cs)):
+            for F, low in ((G, r.x[3]), (B, 0.0)):
+                w, V = np.linalg.eigh(np.einsum('k,kab->ab', p, F[:, i]))
+                if w[0] < low - 1e-7: cut(i, V[:, 0]); new += 1
+        if not new: break
+    return r.x[3]
+cs = np.r_[0, np.geomspace(1e-3, 0.95, 32)]; last = []; mF = [margin(n, u, cs, "F") for n in (30, 300) for u in (1.0, 10.0, 1e2, 1e4)]
+for n, lo, hi in ((10, 3.0, 7.0), (30, 1.5, 3.0), (100, 1.1, 2.0), (1000, 1.0, 1.4)):
+    ok_ = margin(n, lo, cs) > -1e-9 > margin(n, hi, cs)
+    for _ in range(7): mid = (lo + hi) / 2; lo, hi = (mid, hi) if margin(n, mid, cs) > -1e-9 else (lo, mid)
+    last.append(hi if ok_ else float("nan"))
+line("go-A(3)", abs(wc[1]) < 2e-4 and abs(wc[2]) < 2e-4 and wc[0] < -0.12 and wc[3] < -0.24 and gapD > -1e-12 and all(x > 1 for x in last) and min(mF) > 0, f"variant R, |e|^2 + 2 p1 eta <e,S> + p2 eta^2 |S|^2 + p3 eta^2 Q: n = 30, u = 3, three states whose weighted decreases of the four forms are "
+     + ", ".join(f"{x:.4f}" for x in wc) + f" (no p1, p2 and p3 >= 0 can work); inequality of the proof on 2e5 random p: smallest slack {gapD:.1e}; no potential on this family from u = " + ", ".join(f"{x:.2f}" for x in last) + " on for n = 10, 30, 100, 1000; variant F on the same family, n = 30 and 300, u = 1, 10, 1e2, 1e4: smallest margin " + f"{min(mF):.4f}")
 
 # ---------------------------------------------------------------- 7. variant R: Theorem go-B and its cases
 w1 = w3 = -1.0; w2 = w4 = w5 = 0.0; cases = npot = 0
@@ -325,6 +403,19 @@ for n, (u, txt) in FIX.items():
     out[n] = (u, rad(pass_mats(A, u, one, "R")[0]), rad(pass_mats(A, 0.8 * u, one, "R")[0]), rad(sum(np.kron(m, m) for m in pass_mats(A, u, pm, "R")) / len(pm)) if n < 5 else None)
 line("go-fix", all(v[1] > 1.0003 and v[2] <= 1 + 1e-9 for v in out.values()) and all(v[3] < 1 for v in out.values() if v[3]), "variant R, equal L_i, the same order at every pass diverges: " + "; ".join(f"n = {n}, u = {v[0]:g}, radius {v[1]:.4f} ({v[2]:.4f} at 0.8 u" + (f"; second moments in random order {v[3]:.4f})" if v[3] else ")") for n, v in out.items()))
 
+# ---------------------------------------------------------------- 9c. visits evenly spaced as in the final rules (grit_rules.md, Section 5), one visit per row and pass: time 1 - u_i + (U - 1/2)/2 reflected into [0, 1], u_i fixed during the run
+def even(A, u, cnt, T, seed):                                                  # growth per pass of a run (geometric mean over T passes) for each line of counters
+    n = len(A); pm = allperm(n); M = pass_mats(A, u, pm, "R"); g_ = np.random.default_rng(seed); key = {tuple(p): i for i, p in enumerate(pm)}; code = n ** np.arange(n); tab = np.zeros(n ** n, int)
+    for p, i in key.items(): tab[int(np.dot(p, code))] = i
+    v = g_.normal(size=(len(cnt), M.shape[1])); lg = np.zeros(len(cnt))
+    for t in range(T):
+        o = np.argsort(np.abs(1 - np.abs(1 - np.abs(1 - cnt + (g_.random(cnt.shape) - 0.5) / 2))), 1); v = np.einsum('kij,kj->ki', M[tab[o @ code]], v); k = np.sqrt(rows2(v)); v /= k[:, None]; lg += np.log(k) if t >= 100 else 0
+    return np.exp(lg / (T - 100))
+ev = [even(C3, u, np.tile([1 / 6, 1 / 2, 5 / 6], (20, 1)), 2000, 1) for u in (1e2, 1e4)]; rows_ = {n: (lambda A: A / np.linalg.norm(A, axis=1)[:, None])(np.array(FIX[n][1].split(), float).reshape(n, n)) for n in (3, 5)}
+sh = [int((even(rows_[n], 30.0, rng.random((300, n)), 2000, 2) > 1.001).sum()) for n in (3, 5)]
+line("go-even", min(ev[0]) > 1.01 and min(ev[1]) > 1.02 and sh[1] == 0, f"variant R, evenly spaced visits: the three rows of go-ex with the counters 1/6, 1/2, 5/6: growth per pass {ev[0].mean():.3f} at u = 1e2, {ev[1].mean():.3f} at u = 1e4 (20 runs of 2000 passes, at least {min(ev[0]):.3f}, {min(ev[1]):.3f}); "
+     f"rows of go-fix at u = 30 with random counters: {sh[0]} of 300 draws grow for n = 3, {sh[1]} of 300 for n = 5")
+
 # ---------------------------------------------------------------- 10. orthogonal rows, exact solution
 n = 6; us = [0.8, 1.5, 4.0, 4.0, 9.0, 30.0]; P = Prob(rng, n, n, "quad", np.eye(n)); P.h[:] = 1.0; P.c[:] = 0; P.xs[:] = 0; P.gs[:] = 0; ok = True
 xr = xf = rng.normal(size=n); gr = gf = np.diag(rng.normal(size=n)); cprev = None
@@ -353,9 +444,9 @@ def geo(th, T=60, n_=50):
     s = sig(n_); m = np.array([1.0, s[1], s[2]]); u = 1.0
     for _ in range(T): m = BR(n_, u, u * th) @ m; u *= th
     return m[0], m[0] - 2 * u * m[1] + u * u * m[2]
-a, b = geo(2.0), geo(3.2)
+a, b = geo(2.0), geo(3.2); fall = [max((lambda a_: (a_ * a_ + 2 * sig(4000)[1] * 1e6 * a_ + sig(4000)[2] * 1e12) / (1 + 1e6) ** 2)(1 - th * 1e6 * c_) for c_ in np.arange(4000) / 4000) for th in (2.0, 5.0)]
 line("go-orth(2)", worst < 1e-12 and worst2 < 1e-12 and abs(ths[3] - 2.6922) < 1e-3 and a[1] < 1e-6 < 1e3 < b[1], f"R, random orders, non-decreasing steps: E[d'^2 | past] <= kappa_n(u) d^2, kappa_n < 1, <= (1+u+u^2/3)/(1+u)^2 for u <= 1 and <= max((n+1)(2n+1)/(6n^2), 7/12) for u >= 1 (excess {worst:.0e}, {worst2:.0e}); "
-     f"step x theta per pass: the last point converges iff theta < " + f3(ths) + f" (n = 2, 3, 10, inf; limit of large steps); n = 50, 60 passes, exact moments of the last point: {a[1]:.0e} for theta = 2, {b[1]:.0e} for 3.2")
+     f"step x theta per pass: the last point converges iff theta < " + f3(ths) + f" (n = 2, 3, 10, inf; limit of large steps); n = 50, 60 passes, exact moments of the last point: {a[1]:.0e} for theta = 2, {b[1]:.0e} for 3.2; after a fall of the step by 2, 5 the mean of r^2 reaches {fall[0]:.2f}, {fall[1]:.2f} (theta^2 - theta + 1/3 = 2.33, 20.33)")
 
 # ---------------------------------------------------------------- 11. is there a quadratic potential that does not depend on the rows? linear program with cuts (infeasible = certified by finitely many states)
 def lp(n, u, var, ns=60, seed=1):

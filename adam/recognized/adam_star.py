@@ -4,7 +4,7 @@ adam/recognized/README.md). Kingma and Ba, arXiv:1412.6980v9, Algorithm 1 (page 
 code, cadam.py; the numpy loop below is the check (test_adamstar.py: same scores).
 
   python3 adam/recognized/adam_star.py measure NAMES --alone [--lam main] [--out DIR]     seconds per pass of every batch size: one process, alone on a machine, BEFORE `run`
-  python3 adam/recognized/adam_star.py run NAMES [--lam main] [--methods adam_star,adam_default,adam_one] [--ours FILE] [--part k/m] [--workers N] [--out DIR]
+  python3 adam/recognized/adam_star.py run NAMES [--lam main] [--methods adam_star,adam_default,adam_one,adam_metric] [--ours FILE] [--part k/m] [--workers N] [--out DIR]
         NAMES: problems, suite:S, development datasets of the harness (mushrooms, ..., mnist), or subsamples "name@n" (function `subsample`). --ours: JSON file
         {"problem": seconds of our method, compiled, to 1e-6}, needed for the longer runs. Without a line of `measure` the seconds per pass are taken on the spot
         ("spp_alone": false). Restart-safe: finished cells are skipped; inside a cell the finished groups of runs are kept in a hidden file.
@@ -16,25 +16,42 @@ WHAT ADAM GETS. A candidate = a configuration and an iterate (the last one, or t
   order      one fresh permutation per pass; the last batch of a pass is shorter
   step       with p = passes made and t = updates made: const lr | sqrt lr / sqrt(t+1) (Adam's paper, Section 6.1) | inv lr / (1 + p/t0) | exp lr q^p |
              cos lr (1 + cos(pi p/T))/2 | lin lr (1 - p/T); the last two end at T passes; warm-up of one pass or none
-  stage 1    seeds TUNE. (a) the grid STEPS x SCHEDULES x BATCHES; (b) DRAWS draws from the laws of "Descending through a Crowded Valley" (arXiv:2007.01547, Table 4:
-             step LU(1e-4,1), beta1 LU(0.5,0.999), beta2 LU(0.8,0.999); 75 is its large budget, Section 2.3; eps, schedule and batch: ours), never shortened, because
-             they give the price of a random search; (c) 3,000 draws (fewer when a run is long: EFFORT) from the laws of `wide_configs`
-  stage 2    for each gap and unit of cost: seeds MORE for the BEST candidates, then, 5 times (EFFORT), all the `neighbours` of the 5 first ones: step, warm-up, beta1, beta2,
+  form       Adam, or its Nesterov form (NAdam of Dozat 2016 with a constant beta1; PyTorch's NAdam lets beta1 vary with t, momentum_decay = 0.004: not tried): with t the update being
+             made, beta1 m_t/(1 - beta1^(t+1)) + (1 - beta1) g_t/(1 - beta1^t) in place of m_t/(1 - beta1^t)
+  stage 1    seeds TUNE. (a) the grid STEPS x SCHEDULES x BATCHES, once more in the Nesterov form at the batches NEST_BATCHES; (b) DRAWS draws from the laws of "Descending
+             through a Crowded Valley" (arXiv:2007.01547, Table 4: step LU(1e-4,1), beta1 LU(0.5,0.999), beta2 LU(0.8,0.999); 75 is its large budget, Section 2.3; eps, schedule
+             and batch: ours), never shortened, because they give the price of a random search; (c) 3,000 draws (fewer when a run is long: EFFORT) from the laws of
+             `wide_configs`, half of them in the Nesterov form; (d) 1,000 more (EFFORT) with all the rows in one batch (`full_configs`): every seed gives the same run there
+  stage 2    for each gap and unit of cost: seeds MORE for the BEST candidates, then, 5 times (EFFORT), all the `neighbours` of the 5 first ones: the other form, step, warm-up, beta1, beta2,
              eps, batch, length of the average, schedule and its parameter, batch that doubles every 2 or 4 passes; and 12 configurations around each of
-             them, everything moved at once. Up to 10 times for a gap that is nearly reached
-  choice     the smallest median over the seven tuning seeds among the candidates that arrive with six of them (`score_of`). Seconds = passes x seconds per pass at that
+             them, everything moved at once. Up to 10 times for a gap that is nearly reached, up to 20 while a best candidate with all the rows in one batch still improves.
+             The candidates with all the rows in one batch and the others are searched apart (`Tuner.kinds`), unless the best of one kind costs more than twice (APART) the best of the other
+  ranking    the smallest median over the seven tuning seeds among the candidates that arrive with all of them (`score_of`). Seconds = passes x seconds per pass at that
              batch + conversion of the data, for the faster of double and single precision
+  choice     the first 5 to 20 candidates of each ranking (80 while none passes) are run on twenty other seeds (CHECK); at every gap, the smallest median among all those, run for this gap or for a
+             tighter one, that arrive with 16 of them (`Tuner.confirm`; favours Adam: the first of thousands of candidates owes its place to its seeds in part)
   report     seeds 10 to 19; "best_of_five": smallest median, on these reporting seeds, of the AROUND best candidates (favours Adam)
   longer     for the seconds only: `Tuner.longer`
   gaps       1e-2, 1e-3, 1e-6, 1e-9 and those of the source of the task (`targets_of`)
   seconds    passes x seconds per pass serve the choice only: between shared machines they differ by up to 2.7 for the same configuration. Run `measure` alone first; the
-             seconds to be published are those of timing.py. For a batch that doubles, the seconds per pass are the mean of its first four stages
+             seconds to be published are those of timing.py. Measured without the average and the Nesterov form (updates up to a sixth longer). For a batch that doubles: the
+             mean of its first four stages
+  held       runs of seeds 10, 11, 12 of adam_default and of the choices for 1e-3 and 1e-6: loss and error rate on the held-out rows at the checkpoints, outside the clock
   sparse     "dense" is exact Adam: the ridge moves every coordinate at each update. "lazy": only the columns present in the batch are updated (rule of
              torch.optim.SparseAdam), their ridge divided by the probability that the column is in a batch; other iterates, tried in addition
 
 Why (c) and the rounds of neighbours, which draft 2 of the design does not have: on 28 subsamples of 500 to 4,000 rows of opened tasks they lower the reporting median of
 the grid of draft 2 by 15 to 22 % (median over the tasks) at the gaps 1e-2 and 1e-3, and Adam reaches 1e-6 within 100 passes on 7 of them instead of 3. The larger
-the task, the smaller this extra search (EFFORT, from public sizes only): 3,000, 1,500, 500 or 150 draws and 5, 3, 2 or 1 rounds.
+the task, the smaller this extra search (EFFORT, from public sizes only): 3,000, 1,500, 500 or 150 draws (long ones: 300, 300, 100 or 30) and 5, 3, 2 or 1 rounds.
+
+ARM adam_metric. The same Adam, menu, tuning and rules, in the variables V of W = V S', S S' = P: the fixed metric of the row method (cadam.metric: diagonal of second moments and one direction,
+from ALL the rows) is the identity there; rows S'x, gradient of the exact ridge lam V S'S. It answers "is it only the metric?". NOT CHARGED to this arm, neither in passes nor in seconds: the
+statistics of the columns and the change of variables of the rows; said in each line ("metric_seconds"). The four more multiplications per coefficient and update are counted. No lazy update there;
+the published draws are run with it too, but give no price of a random search.
+
+VERSION 3 against version 2 (results of the opened suites before 25 December, evening): the Nesterov form (a second list of draws decides it: the published draws and the numbers of the wide ones
+are those of version 2), the confirmation on twenty other seeds, the draws (d) and more rounds with all the rows in one batch (two searches of the size of version 2 gave 122 and 250 passes to
+1e-6 on the same subsample), the two kinds of candidates searched apart, adam_metric, "held", a faster cadam.c. adam_one.json was chosen with version 2, among configurations without the Nesterov form.
 
 SHORTENED RUNS. In stage 1 a run goes no further than the passes at which its candidate can still enter the BEST ones (AROUND in stage 2) for some gap, in passes or
 in seconds, given the seeds already run; the first candidates are the same as without this rule (test_adamstar.py, test_stops). A number missing in the tuning file can
@@ -42,7 +59,7 @@ therefore mean "out", not "never", except for the draws (b). A gap above 10 stop
 
 NUMPY LOOP. `adam` runs M configurations of one batch size at once on the same batches. M = 1 is the plain fast loop (`run`, interface of the harness, used for the
 seconds in numpy). exact=True: the arithmetic of adam/bench/methods/adam.py, bit for bit; otherwise the bias corrections go into two scalars (end of Section 2 of
-Adam's paper). half: with two classes the rows of W are opposite, only one is kept. --engine numpy tunes with it (grid and draws (b) only).
+Adam's paper). half: with two classes the rows of W are opposite, only one is kept. --engine numpy tunes with it (grid and draws (b) only). It knows the Nesterov form, not the metric.
 
 OUTPUT (README, Section 4; read by stats.py): <out>/<suite>/<method>[__partK].jsonl, one line per (problem, lam, choice {"target", "unit"}), written when the problem is
 finished; the runs of a line stop at its gap. Tuning runs in short form: <method>[__partK].tuning.gz and, for the draws (b), <method>_random[__partK].tuning.gz."""
@@ -74,12 +91,12 @@ import cadam               # noqa: E402
 import core                # noqa: E402
 import hostlabel           # noqa: E402
 
-if not {"tau", "grow"} <= set(cadam.DEFAULT):
-    raise ImportError("adam_star.py needs the version of cadam.c and cadam.py that has the keys tau (length of the average), grow (batch that doubles) and the schedule inv")
+if not {"tau", "grow", "nest", "metric"} <= set(cadam.DEFAULT):
+    raise ImportError("adam_star.py needs the version of cadam.c and cadam.py that has the keys tau (length of the average), grow (batch that doubles), nest (Nesterov form) and metric")
 
 # ------------------------------------------------------------------ constants of the design
 INF = float("inf")
-VERSION = 2
+VERSION = 3
 ENGINE = "compiled"                        # of the tuning and of the reporting runs: cadam.py, or "numpy" (check)
 PERM = "c"                                 # permutations of the compiled code; "numpy": those of core.batches (check)
 DTYPES = ("float64", "float32")            # precisions that Adam may use for the seconds; stage 1 runs in float32
@@ -97,21 +114,28 @@ SMALL_BATCH, SMALL = 8, 5000               # one more batch when n < SMALL
 AVGS = ("none", "ema1")
 BETA1, BETA2, EPS = 0.9, 0.999, 1e-8
 DRAWS = 75
+NEST_BATCHES = (8, 32, None)               # the grid is repeated with the Nesterov form at these batches (None: the batch of the source); EFFORT cuts them for the largest tasks
+TUNED = ("adam_star", "adam_metric")       # the two arms with the whole tuning; adam_metric: the same Adam in the variables where the fixed metric of the row method is the identity
 ABSENT = 0                                 # seeds of the seven that may miss the gap
 TUNE, MORE, SEEDS = (0, 1), (2, 3, 4, 5, 6), tuple(range(10, 20))
+CHECK, ENOUGH = tuple(range(20, 40)), 16   # seeds of `Tuner.confirm`, and arrivals wanted among them
+CONFIRM_MORE = 4                           # rounds of `Tuner.confirm` for a gap where no candidate is confirmed: so many times EFFORT "confirm"
+HELD_SEEDS, HELD_GAPS = (10, 11, 12), (1e-3, 1e-6)     # reporting runs with the figures of the held-out rows (suite.py): adam_default, and the choices for these gaps
 BEST, AROUND, FACTOR, WARM = 20, 5, 1.5, 1.0      # stage 2: candidates kept; how many of them get neighbours; step ratio and warm-up (passes) of these
 EDGE_VALUES, FAR_ROUNDS = 3, 2             # more steps beyond an edge of the grid; rounds of neighbours for a gap that nobody reaches or nearly reaches
+APART = 2.0                                # stage 2: the kind of candidates (`Tuner.kinds`) whose best one costs more than APART times the best one is left
+FULL_ROUNDS = 4                            # rounds, in multiples of EFFORT "rounds", while the best candidate has all the rows in a batch and still improves (`Tuner.falling`)
 BETA1S, BETA2S, EPSS, TAUS = (0.0, 0.5, 0.8, 0.9, 0.95, 0.98), (0.0, 0.5, 0.7, 0.8, 0.9, 0.97, 0.99, 0.999, 0.9999), (1e-8, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1), (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
 HOPELESS = 300.0                           # no stage 2 for a gap when the smallest gap of all the runs of stage 1 is more than HOPELESS times larger
 NEAR = 30.0                                # "nearly reached": the best candidate comes within NEAR times the gap
 LONG_MAX, LONG_TIMES = 3000, 5.0           # longer runs for the seconds: passes at most, and times the time of our method
 LONG_HORIZONS, LONG_STEPS = (300, 1000, 3000), (-2, -1, 0, 1, 2)      # their horizons; their steps: the best step times FACTOR^k
-LONG_AROUND, LONG_DRAWS = 3, 300           # configurations that get these horizons and steps; long draws from the wide laws
+LONG_AROUND = 3                            # configurations that get these horizons and steps (at most EFFORT "around")
 WIDE_LAW = (0.1, 0.1, 0.15, 0.25, 0.2, 0.2)    # probabilities of the schedules const, sqrt, inv, exp, cos, lin in these draws
-EFFORT = ((0.15, {"wide": 3000, "rounds": 5, "hard": 10, "around": 5, "shaken": 12}),      # by `run_seconds`: draws from the wide laws (`wide_configs`), rounds of neighbours,
-          (1.0, {"wide": 1500, "rounds": 3, "hard": 5, "around": 3, "shaken": 8}),         # rounds for a gap nearly reached, configurations that get neighbours,
-          (5.0, {"wide": 500, "rounds": 2, "hard": 3, "around": 2, "shaken": 4}),          # and draws around each of them, all its numbers moved at once (`shaken`)
-          (INF, {"wide": 150, "rounds": 1, "hard": 2, "around": 1, "shaken": 3}))          # the largest tasks: less search beyond the grid, to be said with the results
+EFFORT = ((0.15, {"wide": 3000, "rounds": 5, "hard": 10, "around": 5, "shaken": 12, "nest": 3, "confirm": 4, "full": 1000, "long": 300}),      # by `run_seconds`: draws from the wide laws (`wide_configs`), rounds of neighbours,
+          (1.0, {"wide": 1500, "rounds": 3, "hard": 5, "around": 3, "shaken": 8, "nest": 3, "confirm": 3, "full": 500, "long": 300}),         # rounds for a gap nearly reached, configurations that get neighbours,
+          (5.0, {"wide": 500, "rounds": 2, "hard": 3, "around": 2, "shaken": 4, "nest": 2, "confirm": 2, "full": 200, "long": 100}),          # and draws around each of them, all its numbers moved at once (`shaken`);
+          (INF, {"wide": 150, "rounds": 1, "hard": 2, "around": 1, "shaken": 3, "nest": 1, "confirm": 1, "full": 50, "long": 30}))          # batches of NEST_BATCHES, from the last; rounds of `Tuner.confirm`; `full_configs`; long draws of `Tuner.longer`. The largest tasks: less search beyond the grid, to be said with the results
 ESTIMATE = (150.0, (33000.0, 17000.0, 5000.0, 1300.0))      # core-seconds of `run`: a constant, and per second of `run_seconds` at each level of EFFORT; within a factor 2.3 on opened tasks (level 2: no task, a guess)
 SPARSE_OPENED = {"w8a": 579586, "rcv1": 1498952, "realsim": 3709083}     # nonzero numbers of the development sets kept sparse
 SAMPLES = 16                               # samples of the averages per pass
@@ -143,8 +167,9 @@ def targets_of(prob):
     return sorted((t for t in set(TARGETS) | set(more) if core.CERT_FACTOR * prob.cert <= t * scale), reverse=True)
 
 
-def config(lr, sched, a=0, b=128, avg="none", lazy=0, warm=0.0, beta1=BETA1, beta2=BETA2, eps=EPS, tau=1.0, grow=0.0):
-    return {"lr": lr, "sched": sched, "a": a, "b": b, "avg": avg, "lazy": lazy, "warm": warm, "beta1": beta1, "beta2": beta2, "eps": eps, "tau": tau, "grow": grow}
+def config(lr, sched, a=0, b=128, avg="none", lazy=0, warm=0.0, beta1=BETA1, beta2=BETA2, eps=EPS, tau=1.0, grow=0.0, nest=0, metric=0):
+    return {"lr": lr, "sched": sched, "a": a, "b": b, "avg": avg, "lazy": lazy, "warm": warm, "beta1": beta1, "beta2": beta2, "eps": eps, "tau": tau, "grow": grow,
+            "nest": nest, "metric": metric}
 
 
 # ------------------------------------------------------------------ engine
@@ -219,6 +244,9 @@ def adam(prob, cfgs, seed, b, grid, avgs=("none",), half=False, exact=False, ord
     n, d, lam, X, y = prob.n, prob.d, prob.lam, prob._X, prob._y
     K, M, lazy = (1 if half else prob.K), len(cfgs), bool(cfgs[0]["lazy"])
     dense = isinstance(X, np.ndarray)
+    nesterov = any(c.get("nest") and c["beta1"] > 0 for c in cfgs)
+    if any(c.get("metric") for c in cfgs) or nesterov and exact:
+        raise ValueError("adam: the metric needs the compiled code; exact=True is the plain form of Adam")
     draw = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[0])       # the stream of core.batches
     upp = n / b if order == "iid" else float(-(-n // b))                         # updates per pass
     every = max(1, int(round(upp / SAMPLES)))
@@ -245,9 +273,14 @@ def adam(prob, cfgs, seed, b, grid, avgs=("none",), half=False, exact=False, ord
             ep = np.full((len(ts), 1, 1), eps)
         else:
             lrs, ep = lrs * np.sqrt(c2) / c1, eps * np.sqrt(c2)
-        par = (lrs, c1, c2, ep) if M > 1 else [a[:, 0, 0].tolist() for a in (lrs, c1, c2, ep)]
+        cg = np.zeros_like(lrs)
+        if nesterov:                                                             # numerator cm m + (1 - beta1) g, cm = beta1 (1 - beta1^t) / (1 - beta1^(t+1)), t = this update
+            B1, on = np.broadcast_to(b1, (K * M, 1)), np.tile([float(bool(c["nest"]) and c["beta1"] > 0) for c in cfgs], K)[:, None] > 0
+            cm = np.where(on, B1 * c1 / (1.0 - np.power(B1[None], ts[:, None, None] + 2.0)), 1.0)
+            lrs, cg = lrs * cm, np.where(on, (1.0 - B1) / cm, 0.0)
+        par = (lrs, c1, c2, ep, cg) if M > 1 else [a[:, 0, 0].tolist() for a in (lrs, c1, c2, ep, cg)]
         keep = None
-        for (Xb, yb), lr, q1, q2, e in zip(blocks(X, y, idx, b), *par):
+        for (Xb, yb), lr, q1, q2, e, wg in zip(blocks(X, y, idx, b), *par):
             nb = len(yb)
             if len(Q[0]) != nb:
                 Q = np.zeros((K * M, nb))
@@ -315,7 +348,10 @@ def adam(prob, cfgs, seed, b, grid, avgs=("none",), half=False, exact=False, ord
             else:
                 np.sqrt(v1, out=T1)
                 T1 += e
-                np.divide(m1, T1, out=T1)
+                if nesterov:                                                     # wg, lr: the weight of m is taken out
+                    G1 *= wg
+                    G1 += m1
+                np.divide(G1 if nesterov else m1, T1, out=T1)
                 T1 *= lr
             W1 -= T1
             if lazy:
@@ -344,6 +380,7 @@ def adam(prob, cfgs, seed, b, grid, avgs=("none",), half=False, exact=False, ord
             A = [W if a is None else a for a in A]
             cfgs, M = [cfgs[x] for x in keep], len(keep)
             G, T, Q = np.zeros_like(W), np.zeros_like(W), np.zeros((K * M, b))
+            nesterov = any(c.get("nest") and c["beta1"] > 0 for c in cfgs)
             b1, b2, eps = (_scalars(cfgs, key, K) for key in ("beta1", "beta2", "eps"))
 
 
@@ -435,14 +472,20 @@ def floats(h):
 
 
 def needed(k):
-    """Arrivals wanted among k seeds: 6 of the ten reporting seeds (rule of the report), all the seeds of the tuning but ABSENT of them when there are seven."""
-    return 6 if k == 10 else k - (ABSENT if k > 2 else 0)
+    """Arrivals wanted among k seeds: 6 of the ten reporting seeds (rule of the report), ENOUGH of the twenty of the confirmation, all the seeds of stages 1 and 2 but ABSENT of
+    them when there are seven."""
+    return 6 if k == len(SEEDS) else ENOUGH if k == len(CHECK) else k - (ABSENT if k > 2 else 0)
 
 
 def score_of(h):
     """Median over the seeds (axis 2) of the passes; infinite if fewer than `needed` arrive. More arrivals later do not change the median."""
     k = h.shape[2]
     return np.where(np.isfinite(h).sum(axis=2) >= needed(k), np.median(h, axis=2), INF)
+
+
+def most_of(k):
+    """Passes allowed for the choice k = (target number, unit): the longer runs serve the seconds only."""
+    return BUDGET if k[1] == "passes" else INF
 
 
 def insert(best, scores):
@@ -555,7 +598,10 @@ def sweep_compiled(job):
             B = np.frombuffer(GG["best"].get_obj()).reshape(2, nt, BEST)[:, :, size - 1].copy()
             return np.maximum(B[0], to_passes(P, B[1])) if size else np.full(nt, INF)
         cut, misses = {}, np.zeros((2, nt), dtype=int)                           # seeds stopped before the end; seeds that missed a gap with the whole budget
-        for s in range(S):
+        if c["b"] >= prob.n:                                                     # all the rows in a batch: every seed gives the same run, one is made
+            go(0, np.tile(np.where(aim, np.minimum(bounds(), full), 0.0), (2, 1)))
+            h[:], low[:] = h.min(axis=1, keepdims=True), low[:, :1]
+        for s in range(S if c["b"] < prob.n else 0):
             bound, done = bounds(), h[:, :k0 + s]
             if k == 2:                                                           # the median of two is their mean
                 lim = np.where(np.isinf(done).any(axis=1), 0.0, 2 * bound - (np.where(np.isfinite(done[:, 0]), done[:, 0], 0.0) if s else 0.0))
@@ -606,8 +652,14 @@ def batches_of(prob):
 
 
 def grid_configs(prob):
-    """Stage 1: 13 steps, 17 schedules, the batches; sparse data: both versions of the update."""
-    return [config(lr, s, a, b, lazy=z) for b in batches_of(prob) for z in ((0, 1) if prob.sparse else (0,)) for s, a in SCHEDULES for lr in STEPS]
+    """Stage 1: 13 steps, 17 schedules, the batches; sparse data: both versions of the update. Then the same with the Nesterov form at the batches NEST_BATCHES (EFFORT: "nest")."""
+    grid = [config(lr, s, a, b, lazy=z) for b in batches_of(prob) for z in ((0, 1) if prob.sparse else (0,)) for s, a in SCHEDULES for lr in STEPS]
+    some = {min(b or prob.b, prob.n) for b in NEST_BATCHES[len(NEST_BATCHES) - effort_of(prob)["nest"]:]}
+    return grid + [dict(c, nest=1) for c in grid if c["b"] in some]
+
+
+def effort_of(prob):
+    return effort(prob.n, prob.d, prob.K, prob._X.nnz if prob.sparse else None)
 
 
 def random_configs(prob):
@@ -632,12 +684,13 @@ def wide_configs(prob, count, longest=0, name=None):
     """`count` draws from laws wider than the published ones, chosen on opened data because the best configurations for small gaps lie outside the grid (small beta2,
     large eps, all the rows in one batch): lr LU(1e-4,3), beta1 0 (one draw in ten) or 1 - LU(0.01,0.6), beta2 1 - LU(1e-4,1), eps LU(1e-10,0.1), batch uniform in
     {2, 4, ..., 8192, n}, schedule by WIDE_LAW, 1/(1 + p/t0) (t0 LU(0.1,30)), exponential (1 - q LU(0.02,0.8)), cosine, linear (horizon LU(1,200)),
-    average over 1/4, 1/2, 1, 2, 4 or 8 passes. A different list for each problem.
+    average over 1/4, 1/2, 1, 2, 4 or 8 passes, Nesterov form with probability 1/2. A different list for each problem.
     longest: long horizons instead, LU(100, longest), and 1 - q in LU(2/longest, 0.1)."""
     r, out = np.random.default_rng([20261226, zlib.crc32((name or prob.name).encode()), int(longest > 0)]), []
     lu = lambda a, b: num(np.exp(r.uniform(np.log(a), np.log(b))))  # noqa: E731
     low = least_of(prob) if hasattr(prob, "d") else 1
-    for _ in range(count):
+    nest = np.random.default_rng([20261228, zlib.crc32((name or prob.name).encode()), int(longest > 0)]).integers(0, 2, count)
+    for i in range(count):
         kind, j = ("const", "sqrt", "inv", "exp", "cos", "lin")[r.choice(6, p=WIDE_LAW)], int(r.integers(1, 15))
         if longest:
             a = round(1 - lu(2 / longest, 0.1), 7) if kind == "exp" else int(round(lu(100, max(101, longest)))) if kind in ("cos", "lin") else lu(1, 300) if kind == "inv" else 0
@@ -645,16 +698,22 @@ def wide_configs(prob, count, longest=0, name=None):
             a = num(1 - lu(0.02, 0.8)) if kind == "exp" else int(round(lu(1, 200))) if kind in ("cos", "lin") else lu(0.1, 30) if kind == "inv" else 0
         out.append(config(lu(1e-4, 3), kind, a, prob.n if j == 14 else min(prob.n, max(low, 2 ** j)), beta1=0.0 if r.random() < 0.1 else num(1 - lu(0.01, 0.6)),
                           beta2=num(1 - lu(1e-4, 1)), eps=lu(1e-10, 0.1), tau=float(r.choice(TAUS)), lazy=int(r.integers(2)) if prob.sparse else 0))
+        out[-1]["nest"] = int(nest[i]) if out[-1]["beta1"] else 0
     return out
 
 
-def seconds_per_pass(prob, cfgs, more=(1, 4, 16, 64, 256, 1024, 8192)):
+def full_configs(prob, count, longest=0):
+    """`count` more draws of these laws with all the rows in one batch, steps LU(0.01,3): the small gaps are reached there, and every seed gives the same run, so one run tells."""
+    return [dict(c, b=prob.n, lazy=0, lr=num(0.01 * (c["lr"] / 1e-4) ** (np.log(300) / np.log(30000)))) for c in wide_configs(prob, count, longest, prob.name + ":full")]
+
+
+def seconds_per_pass(prob, cfgs, more=(1, 4, 16, 64, 256, 1024, 8192), metric=0):
     """{"batch:lazy": {precision: [seconds of one pass of the single run (evaluations excluded), seconds of preparation]}}, one process, for the batches of `cfgs`, `more` and n.
     numpy: best of three timings of at least 0.1 s."""
     out = {}
     if ENGINE == "compiled":
         for b, z in sorted({(min(b, prob.n), z) for z in {c["lazy"] for c in cfgs} for b in {c["b"] for c in cfgs} | {b for b in more if b >= least_of(prob)} | {prob.n}}):
-            out[f"{b}:{z}"] = {t: compiled_pass(prob, b, z, t) for t in DTYPES}
+            out[f"{b}:{z}"] = {t: compiled_pass(prob, b, z, t, metric) for t in DTYPES}
         return out
     for b, z in sorted({(c["b"], c["lazy"]) for c in cfgs}):
         c, best = config(1e-3, "const", b=b, lazy=z), INF
@@ -692,10 +751,10 @@ def to_passes(P, seconds):
     return np.max([(seconds - z) / s for s, z in P.values()], axis=0)
 
 
-def compiled_pass(prob, b, lazy, dtype, seconds=0.02):
+def compiled_pass(prob, b, lazy, dtype, metric=0, seconds=0.02):
     """(seconds per pass, first pass and preparation excluded: median of three runs; seconds of the conversion of the data)."""
     def one(seed, m):
-        r = cadam.run_full(prob, dict(b=b, lazy=lazy), seed, m, (), grid=[1, m], dtype=dtype, timed=True)
+        r = cadam.run_full(prob, dict(b=b, lazy=lazy, metric=metric), seed, m, (), grid=[1, m], dtype=dtype, timed=True)
         return (r["points"][-1][1] - r["points"][0][1]) / (m - 1), r["setup"]
     m = int(min(500, max(3, seconds / one(0, 3)[0])))
     v = [one(s, m) for s in range(3)]
@@ -709,7 +768,13 @@ def num(x):
 def neighbours(c, n):
     """The configurations next to c, one thing changed at a time (the step follows the batch): what a user tries around a good one."""
     lr, b, out = c["lr"], c["b"], []
-    put = lambda **k: out.append(dict(c, **k))  # noqa: E731
+
+    def put(**k):
+        out.append(dict(c, **k))
+        if not out[-1]["beta1"]:                                                 # without momentum the two forms are the same
+            out[-1]["nest"] = 0
+    if c["beta1"]:
+        put(nest=1 - c["nest"])
     for f in (1.5, 1 / 1.5, 1.22, 1 / 1.22):
         put(lr=num(lr * f))
     put(warm=0.0 if c["warm"] else WARM)
@@ -728,10 +793,10 @@ def neighbours(c, n):
             put(a=num(c["a"] * f))
     elif c["sched"] in ("cos", "lin"):
         put(sched="lin" if c["sched"] == "cos" else "cos")
-        for T in {max(1, int(round(c["a"] * 1.4))), max(1, int(c["a"] / 1.4))} - {c["a"]}:
+        for T in sorted({max(1, int(round(c["a"] * 1.4))), max(1, int(c["a"] / 1.4))} - {c["a"]}):
             put(a=T)
     if not c["lazy"] and b < n:
-        for g in {0.0, 2.0, 4.0} - {c["grow"]}:
+        for g in sorted({0.0, 2.0, 4.0} - {c["grow"]}):
             put(grow=g)
     return out
 
@@ -751,8 +816,14 @@ def shaken(c, n, r, count):
             v["a"] = num(c["a"] * np.exp(0.3 * z[4]))
         elif c["sched"] in ("cos", "lin"):
             v["a"] = max(1, int(round(c["a"] * np.exp(0.3 * z[4]))))
+        v["nest"] = v["nest"] if v["beta1"] else 0
         out.append(v)
     return out
+
+
+def in_metric(c):
+    """The same configuration for the arm adam_metric (exact Adam only: no lazy update there)."""
+    return dict(c, metric=1, lazy=0)
 
 
 def distinct(L):
@@ -777,8 +848,8 @@ class Tuner:
 
     def __init__(self, prob, cfgs, targets, spp, pool, work, tag):
         self.prob, self.cfgs, self.targets, self.spp, self.pool, self.work, self.tag = prob, cfgs, targets, spp, pool, work, tag
-        self.rec, self.moved, self.whole = {}, 0, (0, 0)
-        self.effort, self.low = effort(prob.n, prob.d, prob.K, prob._X.nnz if prob.sparse else None), least_of(prob)
+        self.rec, self.moved, self.whole, self.best, self.paces = {}, 0, (0, 0), {}, {}
+        self.effort, self.low = effort_of(prob), least_of(prob)
         self.index = {json.dumps(c): i for i, c in enumerate(cfgs)}
 
     def add(self, c):
@@ -789,22 +860,26 @@ class Tuner:
         return self.index[k]
 
     def pace(self, i):
-        return pace(self.spp, self.cfgs[i], self.prob.n)
+        if i not in self.paces:
+            self.paces[i] = {t: (float(s), float(z)) for t, (s, z) in pace(self.spp, self.cfgs[i], self.prob.n).items()}
+        return self.paces[i]
 
     def cost(self, i, u, passes):
-        """`passes` in the unit u."""
-        return passes if u == "passes" else to_seconds(self.pace(i), passes)
+        """`passes` (a number) in the unit u."""
+        return passes if u == "passes" else min(s * passes + z for s, z in self.pace(i).values())
 
     def run(self, ids, seeds, aims, size, budget=None, fresh=True, record=None, dtype="float32"):
-        """Runs the configurations `ids` (aims: {i: set of targets} or None) on `seeds`; fresh: the list of the best scores starts empty."""
-        budget = budget or BUDGET
+        """Runs the configurations `ids` (aims: {i: set of targets} or None) on `seeds`; fresh: the list of the best scores starts empty. budget: passes, or {i: passes} (one pool for all)."""
+        budget, by = budget or BUDGET, {}
+        for i in ids:
+            by.setdefault(budget[i] if isinstance(budget, dict) else budget, []).append(i)
         record = self.rec if record is None else record
         B = np.frombuffer(GG["best"].get_obj()).reshape(2, len(self.targets), BEST)
         if fresh:
             B[:] = INF
         jobs, old = [], []
-        for g in groups(self.prob, self.cfgs, ids):
-            j = {"cfgs": [self.cfgs[i] for i in g], "seeds": list(seeds), "size": size, "budget": budget,
+        for P, g in ((P, g) for P in sorted(by) for g in groups(self.prob, self.cfgs, by[P])):
+            j = {"cfgs": [self.cfgs[i] for i in g], "seeds": list(seeds), "size": size, "budget": P,
                  "prev": [record[i]["hits"] for i in g] if all(i in record for i in g) else None, "aims": aims and [sorted(aims[i]) for i in g],
                  "dtype": dtype}
             j["key"] = f"{self.tag}/" + "%08x" % zlib.crc32(json.dumps([j, VERSION, ENGINE, PERM, self.targets, AVGS]).encode())
@@ -819,23 +894,47 @@ class Tuner:
         for r in self.pool([j for j, _ in jobs]):
             self.work.add(r)
             res.append(r)
+        self.work.flush()
         for r in res:
             for i, h, l in zip(ids_of[r["key"]], r["hits"], r["low"]):
                 was = record.get(i, {"hits": [[] for _ in AVGS], "low": [[] for _ in AVGS]})
                 record[i] = {"hits": [a + b for a, b in zip(was["hits"], h)], "low": [a + b for a, b in zip(was["low"], l)]}
 
-    def rank(self, t, u, seeds, record=None):
+    def rank(self, t, u, seeds, record=None, most=INF):
         """[(score (`score_of`) in unit u, -seeds that arrive, mean cost of these, median of the smallest gaps, configuration, average)] from the best, among the
-        configurations run on `seeds` seeds or more."""
-        out = []
+        configurations run on `seeds` seeds or more; an arrival after `most` passes is a miss. Plain Python: numpy on lists of seven numbers takes twenty times longer, and the other processes wait."""
+        out, n, middle = [], self.prob.n, lambda v: (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2      # median of a sorted list
         for i, r in (self.rec if record is None else record).items():
-            for o in range(len(AVGS)):
-                if len(r["hits"][o]) >= seeds:
-                    h = [INF if s[t] is None else s[t] for s in r["hits"][o]]
-                    fin = [x for x in h if x < INF]
-                    m = float(score_of(np.array(h)[None, None])[0, 0])
-                    out.append((float(self.cost(i, u, m)) if m < INF else INF, -len(fin), float(np.mean(fin)) if fin else INF, float(np.median(r["low"][o])), i, o))
+            for o, (H, low) in enumerate(zip(r["hits"], r["low"])):
+                if len(H) >= seeds:
+                    h = sorted([INF if s[t] is None or s[t] > most else s[t] for s in H])
+                    if self.cfgs[i]["b"] >= n:                                   # every seed gives the same run; some were cut earlier than others
+                        h = h[:1] * len(h)
+                    k = sum([x < INF for x in h])
+                    m = middle(h) if k >= needed(len(h)) else INF
+                    out.append((self.cost(i, u, m) if m < INF else INF, -k, sum(h[:k]) / k if k else INF, middle(sorted(low)), i, o))
         return sorted(out)
+
+    def falling(self, k, L):
+        """More rounds than the others for the cell k when its best candidate has all the rows in a batch (one run instead of seven): while two rounds lower its cost by 1 % or more."""
+        if L[0][0] == INF or self.cfgs[L[0][4]]["b"] < self.prob.n:
+            return False
+        v = self.best.setdefault(k, [])
+        v.append(L[0][0])
+        return len(v) < 3 or v[-1] <= 0.99 * v[-3]
+
+    def kinds(self, L, size):
+        """The first `size` candidates of a ranking that have all the rows in one batch, and the first `size` other ones: two lists (or one), searched apart. One run tells for the first kind, so many
+        of them are tried; at a gap that nobody reaches yet they would hide the small batches, which arrive after some rounds (cc18_14952 at 1e-6: 91 passes with batches of two rows)."""
+        full = [self.cfgs[x[4]]["b"] >= self.prob.n for x in L]
+        return [v for v in ([x for x, f in zip(L, full) if f == kind][:size] for kind in (False, True)) if v]
+
+    def rounds(self, t, L, least):
+        """Rounds of neighbours for the list L of one kind at the gap number t; least: the best score of both kinds."""
+        e, near = self.effort, L[0][3] <= NEAR * self.targets[t]
+        if least == INF:
+            return e["hard"] if near else FAR_ROUNDS
+        return e["rounds"] if L[0][0] <= APART * least or L[0][0] == INF and near else 0
 
     def tune(self):
         """{(target number, unit): the ranking after stage 2} (design, Section 4, points 1 and 2)."""
@@ -845,19 +944,22 @@ class Tuner:
         self.run([i for i in range(len(self.cfgs)) if i not in self.rec], TUNE, None, BEST, fresh=False, dtype="float32")
         lowest = min(min(o) for r in self.rec.values() for o in r["low"])
         tried = [k for k in keys if lowest <= HOPELESS * self.targets[k[0]]]
-        first, aims = {k: self.rank(*k, 2)[:BEST] for k in keys}, {}
+        first, aims = {k: sorted(x for v in self.kinds(self.rank(*k, 2), BEST) for x in v) for k in keys}, {}
         for k in tried:
             for x in first[k]:
                 aims.setdefault(x[4], set()).add(k[0])
         self.run(sorted(aims), MORE, aims, AROUND)
         e = self.effort
-        for r in range(e["hard"]):                                # neighbours of the first ones, again and again while something new appears
+        for r in range(max(e["hard"], FULL_ROUNDS * e["rounds"])):                # neighbours of the first ones, again and again while something new appears
             near = {}
             for t, u in tried:
-                L = self.rank(t, u, both if r else 2)[:e["around"]]
-                if r >= (e["rounds"] if L[0][0] < INF else e["hard"] if L[0][3] <= NEAR * self.targets[t] else FAR_ROUNDS):
-                    continue
-                for j, x in enumerate(L):
+                two = self.kinds(self.rank(t, u, both if r else 2), e["around"])
+                least, some = min(L[0][0] for L in two), []
+                for L in two:
+                    most = self.rounds(t, L, least)
+                    if r < most or most and self.falling((t, u), L):
+                        some += enumerate(L)
+                for j, x in some:
                     c = self.cfgs[x[4]]
                     r0 = np.random.default_rng([20261227, zlib.crc32(json.dumps(c).encode()), r])
                     for v in neighbours(c, self.prob.n) + shaken(c, self.prob.n, r0, e["shaken"]) + (beyond(c) if j == 0 else []):
@@ -879,11 +981,12 @@ class Tuner:
 
     def longer(self, final, ours, passes=0):
         """Point 4, for the seconds: every configuration may use LONG_TIMES times the seconds `ours` of our method to 1e-6, at least 100 and at most LONG_MAX passes. For each gap
-        down to 1e-6 the BEST ones go on; added: long horizons around the first LONG_AROUND, LONG_DRAWS draws of the wide laws with horizons up to the limit, then the
+        down to 1e-6 the BEST ones go on; added: long horizons around the first LONG_AROUND, EFFORT "long" draws of the wide laws with horizons up to the limit, then the
         rounds of neighbours of stage 2. A candidate found here that arrives within 100 passes is also offered for the reads. Updates `final`; returns {configuration: its limit in passes} and the targets whose limit was cut at LONG_MAX without an arrival.
-        passes > 0: this limit instead, for every configuration (tests, when the seconds of our method are not known)."""
+        ours missing (tests): the limit is the time of `passes` passes with all the rows in one batch."""
         limits, undecided, both, rec = {}, [], len(TUNE) + len(MORE), {}
-        wanted = lambda i: passes or float(to_passes(self.pace(i), LONG_TIMES * ours))  # noqa: E731
+        ours = ours or float(to_seconds(pace(self.spp, dict(self.cfgs[0], b=self.prob.n, lazy=0, grow=0.0), self.prob.n), passes)) / LONG_TIMES
+        wanted = lambda i: float(to_passes(self.pace(i), LONG_TIMES * ours))  # noqa: E731
         limit = lambda i: int(np.ceil(min(LONG_MAX, max(BUDGET, wanted(i)))))  # noqa: E731
         nt = [t for t, x in enumerate(self.targets) if x >= 1e-6 * (1 - 1e-9)]
         most = max((wanted(x[4]) for t in nt for x in final[(t, "seconds")][:BEST]), default=0)
@@ -893,28 +996,29 @@ class Tuner:
         B[:] = INF
 
         def go(aims, seeds):
-            for P in sorted({limits.setdefault(i, limit(i)) for i in aims}):
-                v = sorted(i for i in aims if limits[i] == P)
-                self.run(v, seeds, {i: aims[i] for i in v}, AROUND, P, fresh=False, record=rec)
+            limits.update({i: limit(i) for i in aims if i not in limits})
+            self.run(sorted(aims), seeds, aims, AROUND, limits, fresh=False, record=rec)
         aims = {}
         for t in nt:
             L = final[(t, "seconds")]
             B[1, t, :AROUND] = np.sort([x[0] for x in L[:AROUND]] + [INF] * AROUND)[:AROUND]      # what is known within 100 passes
-            for x in L[:BEST]:
+            for x in sum(self.kinds(L, BEST), []):
                 aims.setdefault(x[4], set()).add(t)
-            for x in L[:LONG_AROUND]:
+            for x in sum(self.kinds(L, min(LONG_AROUND, self.effort["around"])), []):
                 c = self.cfgs[x[4]]
                 for k in LONG_STEPS:
                     for kind in ("cos", "lin"):
                         for T in LONG_HORIZONS:
                             aims.setdefault(self.add(dict(c, lr=num(c["lr"] * FACTOR ** k), sched=kind, a=T)), set()).add(t)
-        for c in wide_configs(self.prob, LONG_DRAWS, min(LONG_MAX, most)):
-            aims[self.add(c)] = set(nt)
+        for c in wide_configs(self.prob, self.effort["long"], min(LONG_MAX, most)) + full_configs(self.prob, self.effort["full"] // 4, min(LONG_MAX, most)):
+            aims[self.add(in_metric(c) if self.cfgs[0]["metric"] else c)] = set(nt)
         go(aims, TUNE)
-        for r in range(self.effort["rounds"] + 1):                                              # round 0: more seeds for the first ones
+        for r in range(FULL_ROUNDS * self.effort["rounds"] + 1):                                # round 0: more seeds for the first ones
             near = {}
             for t in nt:
-                for x in self.rank(t, "seconds", both if r > 1 else 2, rec)[:self.effort["around"]]:
+                two = self.kinds(self.rank(t, "seconds", both if r > 1 else 2, rec), self.effort["around"])
+                least = min((L[0][0] for L in two), default=INF)
+                for x in sum((L for L in two if r <= (self.rounds(t, L, least) if least < INF else self.effort["rounds"]) or L[0][0] <= APART * least and self.falling((t, "long"), L)), []):
                     for i in [x[4]] + ([self.add(v) for v in neighbours(self.cfgs[x[4]], self.prob.n) if v["b"] >= self.low] if r else []):
                         if len(rec.get(i, {"hits": [[]]})["hits"][0]) < both:
                             near.setdefault(i, set()).add(t)
@@ -928,19 +1032,48 @@ class Tuner:
                 undecided.append(t)
         return limits, undecided
 
+    def again(self, aims, limits, seeds, rec):
+        """Runs the configurations aims = {i: numbers of the gaps} on `seeds`, anew, none shortened, into `rec`."""
+        self.run(sorted(aims), seeds, aims, 0, {i: limits.get(i, BUDGET) for i in aims}, record=rec)
+
+    def confirm(self, final, limits):
+        """The first of thousands of candidates owes part of its place to its seeds (near the smallest gap that a configuration can reach, seven arrivals out of seven are often luck:
+        one such choice arrived with 57 seeds of 100). The AROUND first ones of every gap and unit are ranked on twenty other seeds (CHECK), ENOUGH arrivals wanted; then the next AROUND
+        ones, as long as the first of them did better on the seven seeds than the best confirmed one: at most EFFORT "confirm" times, CONFIRM_MORE times as often while none is
+        confirmed. A candidate counts for both units and for every gap that it reaches: those found for the tighter gaps compete for the larger ones. The choice is the best confirmed one (none: the one with most arrivals). Returns the number of choices that change."""
+        seeds, first = CHECK, {k: L[0][4:6] for k, L in final.items()}
+        rest, aims, rec, sure = {k: [x for x in L if x[0] < INF] for k, L in final.items()}, {}, {}, {}
+        for (t, _), L in rest.items():
+            for x in L:
+                aims.setdefault(x[4], set()).add(t)
+        for r in range(CONFIRM_MORE * self.effort["confirm"]):
+            todo = set()
+            for k in rest:
+                rest[k] = [x for x in rest[k] if x[4] not in rec]
+                best = sure[k][0][0] if sure.get(k) else INF
+                if rest[k] and rest[k][0][0] < best and (r < self.effort["confirm"] or best == INF):
+                    todo |= {x[4] for x in rest[k][:AROUND]}
+            if not todo:
+                break
+            self.again({i: aims[i] for i in todo}, limits, seeds, rec)
+            sure = {k: [x for x in self.rank(*k, len(seeds), rec, most_of(k)) if k[0] in aims[x[4]]] for k in final}
+        for k, L in final.items():
+            if L[0][0] < INF:
+                done = {x[4] for x in sure[k]}
+                final[k] = sure[k] + [x for x in L if x[4] not in done]
+        return sum(final[k][0][4:6] != first[k] for k in final)
+
     def five(self, final, limits):
-        """{(target number, unit): the smallest median, on the reporting seeds, of the five best (point 3: a bound that favours Adam)}."""
+        """{(target number, unit): the smallest median, on the reporting seeds, of the five best (point 3: a bound that favours Adam)}; none for a gap that nobody reaches."""
         aims, rec, out = {}, {}, {}
-        for (t, u), L in final.items():
+        for (t, _), L in final.items():
             for x in L[:AROUND] if L[0][0] < INF else ():
                 aims.setdefault(x[4], set()).add(t)
-        for P in sorted({limits.get(i, BUDGET) for i in aims}):
-            v = {i: a for i, a in aims.items() if limits.get(i, BUDGET) == P}
-            self.run(sorted(v), SEEDS, v, 0, P, record=rec)
-        for (t, u), L in final.items():
-            mine = {(x[4], x[5]) for x in L[:AROUND]}
-            v = [x[0] for x in self.rank(t, u, len(SEEDS), rec) if (x[4], x[5]) in mine]
-            out[(t, u)] = float(f"{min(v):.5g}") if v and min(v) < INF else None
+        self.again(aims, limits, SEEDS, rec)
+        for k, L in final.items():
+            mine = {x[4:6] for x in L[:AROUND]} if L[0][0] < INF else ()
+            best = min((x[0] for x in self.rank(*k, len(SEEDS), rec, most_of(k)) if x[4:6] in mine), default=INF)
+            out[k] = float(f"{best:.5g}") if best < INF else None
         return out
 
 
@@ -953,16 +1086,27 @@ class FineRecorder(core.Recorder):
         self._grid = [c * prob.n for c in fine_grid(budget)]
 
 
+def held_out(prob, W):
+    """Loss (without ridge) and error rate on the held-out rows, as suite.Recorder writes them."""
+    y, Z = prob.y_test, np.asarray(prob.X_test @ W.T)
+    m = Z.max(axis=1)
+    loss = (np.log(np.exp(Z - m[:, None]).sum(axis=1)) + m - Z[np.arange(len(y)), y]).mean()
+    return [float(f"{loss:.5g}"), float(f"{(Z.argmax(axis=1) != y).mean():.5g}")]
+
+
 def single(job):
-    """One reported run, stopped at its smallest target."""
-    cfg, seed, stop, budget = job
+    """One reported run, stopped at its smallest target; held: with "held" = [[passes, loss, error rate], ...] on the held-out rows at the checkpoints (outside the clock)."""
+    cfg, seed, stop, budget, held = job
     prob = GG["prob"]
     if ENGINE == "compiled":
-        r = cadam.run_full(prob, cfg, seed, None, [stop], grid=fine_grid(budget), dtype=cfg.get("dtype", "float64"), perm=PERM)
+        r = cadam.run_full(prob, cfg, seed, None, [stop], grid=fine_grid(budget), dtype=cfg.get("dtype", "float64"), perm=PERM, trace=held)
         col = 2 if cfg["avg"] == "none" else 3
         k = next((i for i, p in enumerate(r["points"]) if p[col] <= stop), len(r["points"]) - 1)
         pts = [[round(p[0], 5), float(f"{p[1]:.4g}"), float(f"{p[col]:.4g}"), 0, int(p[4])] for p in r["points"][:k + 1]]
-        return {"seed": seed, "status": {"complete": "complete", "reached": f"stopped: reached {stop:g}", "not finite": "diverged"}[r["status"]], "points": pts}
+        out = {"seed": seed, "status": {"complete": "complete", "reached": f"stopped: reached {stop:g}", "not finite": "diverged"}.get(r["status"], r["status"]), "points": pts}
+        if held:
+            out["held"] = [[p[0], *held_out(prob, W)] for p, W in zip(pts, r["trace"]) if np.isfinite(W).all()]
+        return out
     rec = FineRecorder(prob, stop, budget)
     run(prob, cfg, seed, rec)
     rec.finish()
@@ -974,12 +1118,15 @@ def cut(r, target):
     """The run up to the first checkpoint at or below the target."""
     pts = r["points"]
     k = next((i for i, p in enumerate(pts) if p[2] <= target), None)
-    return r if k is None else {"seed": r["seed"], "status": f"stopped: reached {target:g}", "points": pts[:k + 1]}
+    if k is None:
+        return r
+    held = {"held": [h for h in r["held"] if h[0] <= pts[k][0]]} if "held" in r else {}
+    return dict({"seed": r["seed"], "status": f"stopped: reached {target:g}", "points": pts[:k + 1]}, **held)
 
 
-def summary(runs, target, spp, setup=0.0):
-    """Median over the seeds of the passes to the target (null unless at least 6 of 10 arrive), and passes x seconds per pass."""
-    h = [next((p[0] for p in r["points"] if p[2] <= target), INF) for r in runs]
+def summary(runs, target, spp, setup=0.0, most=INF):
+    """Median over the seeds of the passes to the target (null unless at least 6 of 10 arrive, within `most` passes), and passes x seconds per pass."""
+    h = [next((p[0] for p in r["points"] if p[2] <= target and p[0] <= most * (1 + 1e-9)), INF) for r in runs]
     k = sum(x < INF for x in h)
     m = float(np.median(h)) if k >= 0.6 * len(h) else None
     return {"reached": k, "passes": m, "seconds": None if m is None or not np.isfinite(m) else float(f"{m * spp + setup:.4g}"),
@@ -988,10 +1135,10 @@ def summary(runs, target, spp, setup=0.0):
 
 # ------------------------------------------------------------------ files, pool, command `run`
 class Work:
-    """Finished groups of runs of a part, one JSON line each, so that a job that was cut goes on where it stopped."""
+    """Finished groups of runs of a part, one JSON line each, so that a job that was cut goes on where it stopped. Written once a second at most (network disk)."""
 
     def __init__(self, path):
-        self.path, self.done = Path(path), {}
+        self.path, self.done, self.late, self.last = Path(path), {}, [], 0.0
         if self.path.exists():
             for line in self.path.read_text().splitlines():
                 try:
@@ -1002,11 +1149,18 @@ class Work:
 
     def add(self, r):
         self.done[r["key"]] = r
-        with open(self.path, "a") as f:
-            f.write(json.dumps(r) + "\n")
+        self.late.append(json.dumps(r) + "\n")
+        if time.time() - self.last > 1.0:
+            self.flush()
+
+    def flush(self):
+        if self.late:
+            with open(self.path, "a") as f:
+                f.write("".join(self.late))
+            self.late, self.last = [], time.time()
 
     def clear(self):
-        self.done = {}
+        self.done, self.late = {}, []
         if self.path.exists():
             self.path.unlink()
 
@@ -1112,15 +1266,18 @@ def parts(names, m):
 
 
 def multiplications(prob, cfg, updates=None):
-    """Multiplications of one pass, counted as in cadam.py (`ops`): 2 K per nonzero number, 2 K per row, 10 K d per update, 11 with an average."""
-    K, nnz = (1 if prob.K == 2 else prob.K), (prob._X.nnz if prob.sparse else prob.n * prob.d)
-    return float(2 * K * nnz + 2 * prob.n * K + (updates or -(-prob.n // cfg["b"])) * K * prob.d * (10 + (cfg["avg"] != "none")))
+    """Multiplications of one pass of the compiled code (cadam.ops): 2 K per nonzero number, 2 K per row, 7 K d per update, one more for an average, one for the Nesterov form,
+    four in the metric. Dense data whose columns often take the same value are used as one common row plus few numbers (`cadam.plan`): these numbers, and 2 K d per update."""
+    U, nnz, common = updates or -(-prob.n // cfg["b"]), prob._X.nnz if prob.sparse else prob.n * prob.d, 0.0
+    if not prob.sparse and cadam.plan(prob, cfg["b"], cfg.get("dtype", "float64"), cfg["metric"])["form"] == "csr":
+        nnz, common = cadam.density(prob) * nnz, 2.0 * U * (1 if prob.K == 2 else prob.K) * prob.d
+    return float(common + cadam.ops(prob.n, prob.d, prob.K, cfg["b"], nnz, cfg["avg"] != "none", cfg["nest"], cfg["metric"], U))
 
 
 def line(prob, lam, method, choice, cfg, runs, spp, **more):
     grown = float(np.median([r["points"][-1][4] / r["points"][-1][0] for r in runs])) if cfg.get("grow") else None
     out = {"problem": prob.name, "suite": prob.suite, "lam_name": lam, "lam": prob.lam, "method": method, "track": "tuned", "n": prob.n, "d": prob.d,
-           "K": prob.K, "b": cfg["b"], "choice": choice, "cfg": cfg}
+           "K": prob.K, "b": cfg["b"], "choice": choice, "cfg": cfg, "f0": prob.f0, "fref": prob.fref, "cert": prob.cert}
     out.update(more)
     out["arithmetic_per_pass"] = multiplications(prob, cfg, grown)
     out.update(seconds_per_pass=float(f"{spp:.5g}"), runs=runs, node=hostlabel.label(), cpu=hostlabel.cpu(), version=VERSION)
@@ -1174,7 +1331,7 @@ def one_choice(prob, targets):
     """Adam with one configuration for all the tasks, chosen on the development sets (command `one`): {(target number, unit): configuration}."""
     d = json.loads(ONE.read_text())["choice"]
     near = lambda t: min(d, key=lambda k: abs(np.log(float(k) / t)))  # noqa: E731
-    return {(i, u): dict(d[near(t)][u], b=min(prob.n, d[near(t)][u]["b"])) for i, t in enumerate(targets) for u in UNITS}
+    return {(i, u): dict(config(1e-3, "const"), **dict(d[near(t)][u], b=min(prob.n, d[near(t)][u]["b"]))) for i, t in enumerate(targets) for u in UNITS}
 
 
 def cell(prob, lam, method, out, workers, ours, long=0):
@@ -1182,16 +1339,21 @@ def cell(prob, lam, method, out, workers, ours, long=0):
     global BUDGET
     BUDGET = BUDGETS.get(prob.suite, 100)
     work = Work(out.with_name(f".{out.stem}.{prob.name}.{lam}.work"))             # one file per cell: two jobs may write in the same folder
-    tag, tuned = f"{prob.name}/{lam}/{method}", method == "adam_star"
+    tag, tuned, metric = f"{prob.name}/{lam}/{method}", method in TUNED, int(method == "adam_metric")
+    if metric and ENGINE != "compiled":
+        raise ValueError("adam_metric needs the compiled code")
     grid, draws = (grid_configs(prob), random_configs(prob)) if tuned else ([], [])
-    cfgs = grid + draws + (wide_configs(prob, effort(prob.n, prob.d, prob.K, prob._X.nnz if prob.sparse else None)["wide"]) if tuned and ENGINE == "compiled" else [])
+    wide, of = wide_configs(prob, effort_of(prob)["wide"]) + full_configs(prob, effort_of(prob)["full"]) if tuned and ENGINE == "compiled" else [], "spp_metric" if metric else "spp"
+    if metric:
+        grid, draws, wide = [in_metric(c) for c in grid if not c["lazy"]], [in_metric(c) for c in draws], [in_metric(c) for c in wide]
+    cfgs = grid + draws + wide
     spp, alone = None, False
     if spp_file(out.parent.parent, prob.suite).exists() and ENGINE == "compiled":
         for r in map(json.loads, spp_file(out.parent.parent, prob.suite).read_text().splitlines()):
-            if (r["problem"], r["lam_name"]) == (prob.name, lam):
-                spp, alone = r["spp"], r["alone"]
-    spp = spp or work.done.get(f"{prob.name}/{lam}/spp", {}).get("spp") or seconds_per_pass(prob, grid or [config(1e-3, "const", b=prob.b)])
-    work.add({"key": f"{prob.name}/{lam}/spp", "spp": spp})
+            if (r["problem"], r["lam_name"]) == (prob.name, lam) and r.get(of):
+                spp, alone = r[of], r["alone"]
+    spp = spp or work.done.get(f"{prob.name}/{lam}/{of}", {}).get("spp") or seconds_per_pass(prob, grid or [config(1e-3, "const", b=prob.b)], metric=metric)
+    work.add({"key": f"{prob.name}/{lam}/{of}", "spp": spp})
     targets, t0 = targets_of(prob), time.time()
     GG.update(prob=prob, targets=targets, spp=spp, best=mp.Array("d", [INF] * (2 * len(targets) * BEST)))
     with mp.get_context("fork").Pool(workers) as p:
@@ -1202,13 +1364,14 @@ def cell(prob, lam, method, out, workers, ours, long=0):
             final = T.tune()
             if ours or long:
                 limits, undecided = T.longer(final, ours, 0 if ours else long)
+            confirmed = T.confirm(final, limits)
             five = T.five(final, limits)
             choice = {k: dict(cfgs[L[0][4]], avg=AVGS[L[0][5]]) for k, L in final.items()}
         elif method == "adam_one":
             choice = one_choice(prob, targets)
         else:
             choice = {(None, None): config(1e-3, "const", b=prob.b)}
-        t1, need, cost = time.time(), {}, {}                                     # one set of runs for each configuration, down to its smallest target
+        t1, need, cost, show = time.time(), {}, {}, set()                        # one set of runs for each configuration, down to its smallest target; show: with the held-out rows
         for (t, u), c in choice.items():
             P, i = pace(spp, c, prob.n), final[(t, u)][0][4] if tuned else None
             h = final[(t, u)][0][0] if tuned and u == "passes" and final[(t, u)][0][0] < INF else BUDGET
@@ -1218,7 +1381,10 @@ def cell(prob, lam, method, out, workers, ours, long=0):
             cost[(t, u)], c["dtype"] = P[kind], kind if u == "seconds" else "float64"
             s, b = need.get(json.dumps(c), (1.0, BUDGET))
             need[json.dumps(c)] = (min(s, targets[-1 if t is None else t]), max(b, limits.get(i, BUDGET) if u == "seconds" else BUDGET))
-        jobs = [(json.loads(c), seed, *v) for c, v in need.items() for seed in SEEDS]
+            if t is None or targets[t] in HELD_GAPS:
+                show.add(json.dumps(c))
+        test = getattr(prob, "X_test", None) is not None
+        jobs = [(json.loads(c), seed, *v, test and seed in HELD_SEEDS and c in show) for c, v in need.items() for seed in SEEDS]
         runs = {}
         for j, r in zip(jobs, p.map(single, jobs, chunksize=1)):
             runs.setdefault(json.dumps(j[0]), []).append(r)
@@ -1226,19 +1392,22 @@ def cell(prob, lam, method, out, workers, ours, long=0):
     for (t, u), c in choice.items():
         rs, (s, z) = runs[json.dumps(c)], cost[(t, u)]
         head = {"setup_seconds": z, "spp_alone": alone, "budget_passes": most}
+        if metric:                                                               # statistics of the columns and change of variables: said, not charged
+            head["metric_seconds"] = float(f"{cadam.prepare(prob, cadam.plan(prob, c['b'], c['dtype'], 1)['form'], c['dtype'], 1)['metric_seconds']:.3g}")
         if t is None:
             lines.append(line(prob, lam, method, None, c, rs, s, summary={f"{x:g}": summary(rs, x, s, z) for x in targets}, **head))
         else:
-            more = {"best_of_five": five[(t, u)], "edge": edges(c), "rounds": T.moved, "configurations": len(cfgs), "ours": ours, "tuning_seconds": round(t1 - t0, 1)} if tuned else {}
+            more = {"best_of_five": five[(t, u)], "edge": edges(c), "rounds": T.moved, "confirmation_changes": confirmed, "configurations": len(cfgs), "ours": ours, "tuning_seconds": round(t1 - t0, 1)} if tuned else {}
             more.update({"undecided": True} if t in undecided and u == "seconds" else {})
-            lines.append(line(prob, lam, method, {"target": targets[t], "unit": u}, c, [cut(r, targets[t]) for r in rs], s, summary=summary(rs, targets[t], s, z), **head, **more))
+            lines.append(line(prob, lam, method, {"target": targets[t], "unit": u}, c, [cut(r, targets[t]) for r in rs], s, summary=summary(rs, targets[t], s, z, most_of((t, u))), **head, **more))
     if tuned:                                                                    # every tuning run in short form; the published draws once more, alone
         head = {"problem": prob.name, "lam_name": lam, "spp": spp, "avgs": AVGS, "targets": targets, "seeds": TUNE + MORE}
         full = [[i, r["hits"], r["low"]] for i, r in sorted(T.rec.items())]
         k = len(grid)
         append(out.with_name(out.stem + ".tuning.gz"), [dict(head, arm="all", draws=[k, k + DRAWS], cfgs=cfgs, runs=full)], zipped=True)
-        append(out.with_name(out.stem.replace(method, method + "_random") + ".tuning.gz"),
-               [dict(head, arm="random", cfgs=draws, runs=[[i - k, h, l] for i, h, l in full if k <= i < k + DRAWS])], zipped=True)
+        if not metric:
+            append(out.with_name(out.stem.replace(method, method + "_random") + ".tuning.gz"),
+                   [dict(head, arm="random", cfgs=draws, runs=[[i - k, h, l] for i, h, l in full if k <= i < k + DRAWS])], zipped=True)
     append(out, lines)
     work.clear()
     print(f"{prob.name} {lam} {method}: {len(cfgs)} configurations, tuning {t1 - t0:.0f} s, reporting {time.time() - t1:.0f} s, {workers} workers", flush=True)
@@ -1251,14 +1420,14 @@ def suite_name(name):
 
 
 def cmd_measure(a):
-    """Seconds per pass of every batch size, one process: to be run alone on a machine. One line per problem, skipped when it is there."""
+    """Seconds per pass of every batch size, one process: to be run alone on a machine, for Adam ("spp") and in the metric ("spp_metric"). One line per problem, skipped when it is there."""
     for name in expand(a.names):
         f = spp_file(a.out, suite_name(name))
         if f.exists() and any((r["problem"], r["lam_name"]) == (name, a.lam) for r in map(json.loads, f.read_text().splitlines())):
             continue
         prob, t0 = get_problem(name, a.lam), time.time()
-        spp = seconds_per_pass(prob, grid_configs(prob))
-        append(f, [{"problem": name, "lam_name": a.lam, "spp": spp, "alone": bool(a.alone), "node": hostlabel.label(), "cpu": hostlabel.cpu()}])
+        spp, inner = seconds_per_pass(prob, grid_configs(prob)), seconds_per_pass(prob, [in_metric(c) for c in grid_configs(prob)], metric=1)
+        append(f, [{"problem": name, "lam_name": a.lam, "spp": spp, "spp_metric": inner, "alone": bool(a.alone), "node": hostlabel.label(), "cpu": hostlabel.cpu()}])
         print(f"{name}: {time.time() - t0:.1f} s", flush=True)
 
 
@@ -1361,12 +1530,12 @@ def describe(x):
     e = ", ".join(edges(c))
     return (f"{x['choice']['target']:<6g} {x['choice']['unit']:8s} {p:>6s} passes {sec:>8s} s {s['reached']:2d}/10 low {s['lowest_gap']:.1e} | "
             f"{c['sched']}{par} lr={c['lr']:.3g} b={c['b']}{'' if c['avg'] == 'none' else ' ' + c['avg']}{' lazy' if c['lazy'] else ''}"
-            f"{' warm' if c['warm'] else ''}{ext}" + (f" tau={c['tau']:g}" if c['avg'] != 'none' and c['tau'] != 1 else '') + (f" grow={c['grow']:g}" if c['grow'] else '') + (f" | {e}" if e else ""))
+            f"{' warm' if c['warm'] else ''}{' nesterov' if c['nest'] else ''}{ext}" + (f" tau={c['tau']:g}" if c['avg'] != 'none' and c['tau'] != 1 else '') + (f" grow={c['grow']:g}" if c['grow'] else '') + (f" | {e}" if e else ""))
 
 
 def cmd_table(a):
-    """The choices, then how often each edge of the grid is chosen."""
-    count, total = {}, 0
+    """The choices, then how often each edge of the grid and each option is chosen."""
+    count, total, options = {}, 0, {}
     for f in sorted(Path(a.out).glob("*/adam_*.jsonl")):
         for x in map(json.loads, f.read_text().splitlines()):
             if x["lam_name"] != a.lam or a.names and x["problem"] not in a.names:
@@ -1377,10 +1546,18 @@ def cmd_table(a):
             print(f"{x['problem']:12s}", describe(x))
             if x["summary"]["passes"] is not None:
                 total += 1
+                for e, yes in options_of(x["cfg"], x["n"]).items():
+                    options[e] = options.get(e, 0) + yes
                 for e in x["edge"]:
                     k = (x["choice"]["target"], x["choice"]["unit"], e)
                     count[k] = count.get(k, 0) + 1
     print(f"edges among the {total} choices that arrive:", "; ".join(f"{e} for {u} to {t:g}: {k}" for (t, u, e), k in sorted(count.items())))
+    print(f"options among the {total} choices that arrive:", "; ".join(f"{e}: {k}" for e, k in options.items()))
+
+
+def options_of(c, n=None):
+    return {"Nesterov form": c["nest"], "average": c["avg"] != "none", "warm-up": bool(c["warm"]), "batch that doubles": bool(c["grow"]), "schedule 1/(1 + p/t0)": c["sched"] == "inv",
+            "all the rows in a batch": c["b"] == n, "batch 1": c["b"] == 1, "beta2 below 0.9": c["beta2"] < 0.9, "eps above 1e-6": c["eps"] > 1e-6}
 
 
 def main():
@@ -1393,7 +1570,7 @@ def main():
         p.add_argument("--out", default=str(OUT))
         p.add_argument("--methods", default="adam_star,adam_default,adam_one")
         p.add_argument("--ours", default="", help='file {"problem": seconds of our method (numpy) to 1e-6}: longer runs for the seconds (Section 4, point 4)')
-        p.add_argument("--long", type=int, default=0, help="limit in passes of the longer runs of the problems that are not in the file of --ours (tests)")
+        p.add_argument("--long", type=int, default=0, help="problems that are not in the file of --ours (tests): longer runs up to the time of so many passes with all the rows in one batch")
         p.add_argument("--part", default="1/1")
         p.add_argument("--workers", type=int, default=0)
         p.add_argument("--alone", action="store_true", help="measure: written in the file; the job must really be alone on its machine")

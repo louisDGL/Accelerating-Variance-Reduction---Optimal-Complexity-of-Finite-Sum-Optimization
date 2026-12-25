@@ -47,7 +47,7 @@ def test_group(name, lazy=0):
     rounding errors up to the size of the step (mushrooms, column 0: the two opposite rows of the harness's own Adam differ by 3e-4)."""
     worst, off = 0.0, 0.0
     prob = core.load_problem(name)
-    cfgs = [S.config(0.01, "cos", 2), S.config(0.1, "exp", 0.5), S.config(0.003, "sqrt", beta1=0.8, eps=1e-4), S.config(1.0, "lin", 3), S.config(0.03, "const")]
+    cfgs = [S.config(0.01, "cos", 2, nest=1), S.config(0.1, "exp", 0.5), S.config(0.003, "sqrt", beta1=0.8, eps=1e-4, nest=1), S.config(1.0, "lin", 3), S.config(0.03, "const")]
     cfgs = [dict(c, lazy=lazy) for c in cfgs]
     grid, half = [prob.n * g for g in (0.5, 1, 2, 3)], prob.K == 2
     gen, keep, live = S.adam(prob, cfgs, 0, 128, grid, S.AVGS, half), None, np.arange(5)
@@ -106,6 +106,9 @@ def tuner(prob, cfgs, targets, engine, spp):
 
         def add(self, r):
             pass
+
+        def flush(self):
+            pass
     return S.Tuner(prob, cfgs, targets, spp, lambda jobs: pool.imap_unordered(S.sweep_compiled if engine == "compiled" else S.sweep, jobs), W(), "test"), pool
 
 
@@ -115,7 +118,8 @@ def test_loops(name):
     then differ by about 1e-3 in the gap, whatever the schedule; with eps = 1e-4 they agree to 1e-13."""
     prob, worst = S.get_problem(name, "main"), 0.0
     for c in (S.config(0.02, "exp", 0.8, b=16), S.config(0.05, "cos", 5, b=64, warm=1.0, grow=1.0), S.config(0.05, "lin", 4, b=128, tau=0.5, grow=2.0), S.config(0.02, "sqrt", b=64, grow=1.5), S.config(0.1, "inv", 0.7, b=32, eps=1e-4),
-              S.config(0.05, "const", b=prob.n, tau=4.0, beta1=0.0, beta2=0.0, eps=0.01), S.config(0.01, "exp", 0.9, b=32, beta1=0.5, beta2=0.7, eps=1e-4, grow=1.0)):
+              S.config(0.05, "const", b=prob.n, tau=4.0, beta1=0.0, beta2=0.0, eps=0.01), S.config(0.01, "exp", 0.9, b=32, beta1=0.5, beta2=0.7, eps=1e-4, grow=1.0),
+              S.config(0.02, "exp", 0.8, b=16, nest=1), S.config(0.05, "cos", 5, b=64, warm=1.0, grow=1.0, nest=1, beta1=0.98), S.config(0.05, "inv", 2.0, b=8, nest=1, beta1=0.5, beta2=0.7, eps=1e-4)):
         grid = [0.5, 1, 2, 3.5, 5]
         r = S.cadam.run_full(prob, dict(c, avg="ema1"), 3, None, (), grid=grid, perm="numpy")["points"]
         for (rows, t, W, A), p in zip(S.adam(prob, [c], 3, c["b"], [prob.n * g for g in grid], S.AVGS), r):
@@ -212,6 +216,140 @@ def test_budget(name):
     assert 199 < ends["promise"]["adam_default"] < 202 and 99 < ends["sub"]["adam_default"] < 102 and ends["sub"]["adam_star"] < 102
 
 
+def test_longer(name):
+    """Longer runs for the seconds, with invented seconds per pass: no configuration gets more than LONG_TIMES times the seconds of our method, or 100 passes when these take longer; some
+    get more than 100 passes; the reads keep 100."""
+    prob = S.get_problem(name, "main")
+    spp = {f"{b}:0": {"float64": [2e-5 * (1 + 16 / b), 0.0], "float32": [1e-5 * (1 + 16 / b), 1e-5]} for b in (1, 4, 16, 64, 256, prob.n)}
+    ours, most = 60 * spp[f"{prob.n}:0"]["float32"][0], []
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "sub" / "x.jsonl"
+        out.parent.mkdir()
+        S.spp_file(d, "sub").write_text(json.dumps({"problem": prob.name, "lam_name": "main", "spp": spp, "alone": True}) + "\n")
+        S.cell(prob, "main", "adam_star", out, 8, ours)
+        for r in map(json.loads, out.read_text().splitlines()):
+            limit = max(100.0, np.ceil(S.to_passes(S.pace(spp, r["cfg"], prob.n), S.LONG_TIMES * ours)))
+            most.append((max(x["points"][-1][0] for x in r["runs"]), limit, r["budget_passes"], r["choice"]["unit"], r["summary"]["passes"]))
+    print(f"{name:14s} longer runs: passes made, allowed, budget of the cell, unit, median {most}", flush=True)
+    assert all(a <= b * (1 + 1e-9) and (u != "passes" or m is None or m <= 100) for a, b, _, u, m in most) and max(c for _, _, c, _, _ in most) > 200
+
+
+def test_menu(name):
+    """What version 3 adds to version 2 and what it leaves alone: the 75 published draws (hash of their list), the wide draws up to the key nest; every neighbour round tries the other
+    form; the numbers of the multiplications of a pass."""
+    import zlib
+    prob = S.get_problem(name, "main")
+    old_keys = [k for k in S.config(1, "const") if k not in ("nest", "metric")]
+    crc = lambda L: zlib.crc32(json.dumps([{k: c[k] for k in old_keys} for c in L]).encode())  # noqa: E731
+    draws, wide, grid = S.random_configs(prob), S.wide_configs(prob, 3000), S.grid_configs(prob)
+    for c in S.full_configs(prob, 20):                                            # all the rows in a batch: every seed gives the same run
+        a, b = ([p[2:4] for p in S.cadam.run_full(prob, dict(c, avg="ema1"), s, None, [], grid=[1, 5, 20], dtype="float32")["points"]] for s in (0, 25))
+        assert np.array_equal(a, b, equal_nan=True) and c["b"] == prob.n
+    print(f"{name:14s} {len(grid)} configurations of the grid, {sum(c['nest'] for c in grid)} in the Nesterov form; wide draws: {np.mean([c['nest'] for c in wide]):.3f}; "
+          f"lists of version 2: {crc(draws):08x} {crc(wide):08x}", flush=True)
+    assert name not in LISTS or (crc(draws), crc(wide)) == LISTS[name], "the draws of version 2 have changed"
+    assert not any(c["nest"] or c["metric"] for c in draws) and abs(np.mean([c["nest"] for c in wide if c["beta1"]]) - 0.5) < 0.05
+    assert {c["b"] for c in grid if c["nest"]} == {8, 32, 128} & set(S.batches_of(prob)) and not any(c["nest"] for c in wide if not c["beta1"])
+    for c in draws[:20] + wide[:200]:
+        v = S.neighbours(c, prob.n)
+        assert sum(dict(x, nest=0) == dict(c, nest=0) and x["nest"] != c["nest"] for x in v) == int(c["beta1"] > 0) and not any(x["nest"] and not x["beta1"] for x in v)
+
+
+LISTS = {"cc18_32@1000": (0xb6c5c1f1, 0xc3cec310), "cc18_7592@2000": (0xf09fb9da, 0xa215536d), "digits@500": (0xc34f03ad, 0x7d2e3919), "w8a@2000": (0x9aa11d47, 0x4cb62248)}
+
+
+def test_metric(name):
+    """The arm adam_metric: the whole of a cell; every configuration in the metric, the seconds of the change of variables said; same tuning as adam_star (same number of first configurations)."""
+    prob, got = S.get_problem(name, "main"), {}
+    with tempfile.TemporaryDirectory() as d:
+        for method in S.TUNED:
+            out = Path(d) / f"{method}.jsonl"
+            S.cell(prob, "main", method, out, 8, None)
+            got[method] = [json.loads(x) for x in out.read_text().splitlines()]
+        files = sorted(p.name for p in Path(d).iterdir())
+    a, b = got["adam_star"], got["adam_metric"]
+    assert [x["choice"] for x in a] == [x["choice"] for x in b] and all(x["cfg"]["metric"] == 1 and x["metric_seconds"] > 0 and x["method"] == "adam_metric" for x in b)
+    assert not any(x["cfg"]["metric"] or "metric_seconds" in x for x in a) and "adam_metric_random.tuning.gz" not in files
+    print(f"{name:14s} median passes, adam_star / adam_metric:", "; ".join(f"{x['choice']['target']:g} {x['choice']['unit']} {x['summary']['passes']} / {y['summary']['passes']}" for x, y in zip(a, b)), flush=True)
+
+
+def test_held(name):
+    """The figures on the held-out rows, with the training rows in their place: loss = F without its ridge; one triple per checkpoint of the seeds 10 to 12, cut with the run."""
+    prob = S.get_problem(name, "main")
+    prob.X_test, prob.y_test = prob._X, prob._y
+    for c in (S.config(0.02, "exp", 0.9, b=32), S.config(0.02, "cos", 10, b=64, avg="ema1", nest=1)):
+        S.GG.update(prob=prob)
+        a = S.single((c, 10, 1e-4, 20, True))
+        r = S.cadam.run_full(prob, c, 10, None, [1e-4], grid=S.fine_grid(20), trace=True)
+        for p, h, W in zip(a["points"], a["held"], r["trace"]):
+            assert p[0] == h[0] and abs(prob.objective(W) - 0.5 * prob.lam * (W * W).sum() - h[1]) < 1e-4 * h[1] and abs(((prob._X @ W.T).argmax(axis=1) != prob._y).mean() - h[2]) < 1e-5
+        short = S.cut(a, 0.1)
+        assert len(a["held"]) == len(a["points"]) and len(short["held"]) == len(short["points"]) < len(a["points"]) and "held" not in S.single((c, 13, 1e-4, 20, False))
+    with tempfile.TemporaryDirectory() as d:
+        out = Path(d) / "x.jsonl"
+        S.cell(prob, "main", "adam_default", out, 8, None)
+        r = json.loads(out.read_text())["runs"]
+    assert [x["seed"] for x in r if "held" in x] == [10, 11, 12]
+    print(f"{name:14s} held-out figures: right on {len(a['held'])} checkpoints", flush=True)
+
+
+def test_confirm():
+    """`Tuner.confirm` on invented scores: it goes down the ranking by fives as long as the next candidate looks better on seven seeds than the best confirmed one, at most four times,
+    sixteen times while none is confirmed; the winner is the best confirmed one, whatever the unit it was run for; a gap that nobody reaches is left alone."""
+    rng = np.random.default_rng(0)
+
+    class T:
+        effort = {"confirm": 4}
+
+        def again(self, aims, limits, seeds, rec):
+            assert seeds == S.CHECK and not set(aims) & set(rec) and all(0 in a for a in aims.values()) and not any(2 in a for a in aims.values())
+            rec.update(aims)
+            self.rounds += 1
+
+        def rank(self, t, u, seeds, rec, most):
+            assert most == (S.BUDGET if u == "passes" else S.INF)
+            return sorted((truth[t, u][i] if truth[t, u][i] <= most else S.INF, -1, 0.0, 0.0, i, 0) for i in rec)
+    few = 0
+    for trial in range(300):
+        look, truth, me = {}, {}, T()
+        for k, w, miss in (((0, "passes"), 0.02, 0), ((0, "seconds"), 0.5, 0.5 if trial % 3 else 0.93), ((1, "passes"), 0.1, 0.3), ((2, "seconds"), 0, 0)):
+            look[k] = rng.uniform(10, 12, 90)
+            truth[k] = np.where(rng.random(90) < miss, S.INF, look[k] * rng.uniform(1.0, 1.0 + w, 90))
+        look[2, "seconds"][:] = S.INF
+        look[1, "passes"][40:] = S.INF
+        final = {k: sorted((v[i], -7, 0.0, 0.0, i, 0) for i in range(90)) for k, v in look.items()}
+        before, me.rounds = {k: list(v) for k, v in final.items()}, 0
+        rec = {}
+        me.again = lambda aims, limits, seeds, r, f=me.again: (f(aims, limits, seeds, r), rec.update(aims))
+        moved = S.Tuner.confirm(me, final, {})
+        assert final[2, "seconds"] == before[2, "seconds"] and moved == sum(final[k][0][4] != before[k][0][4] for k in final) and me.rounds <= 16
+        for k in ((0, "passes"), (0, "seconds"), (1, "passes")):
+            seen, best = [i for i in rec if k[0] in rec[i]], final[k][0]
+            assert best[0] == min(truth[k][i] for i in seen) and sorted(x[4] for x in final[k]) == list(range(90))
+            unseen = [x[0] for x in before[k] if x[4] not in rec and x[0] < S.INF]
+            assert not unseen or best[0] <= unseen[0] or me.rounds >= 4 and best[0] < S.INF or me.rounds == 16, (k, me.rounds)
+            few += best[0] == S.INF
+    print(f"confirmation: 300 invented rankings, the winner is the best confirmed one; none confirmed for {few} of 900 gaps", flush=True)
+
+
+def test_kinds():
+    """`Tuner.kinds` and `Tuner.rounds`: neither kind of candidates (all the rows in one batch, or less) can hide the other one, and a kind that is out gets no more rounds."""
+    me = S.Tuner.__new__(S.Tuner)
+    me.prob, me.targets, me.effort, me.best = type("P", (), {"n": 100})(), [1e-2, 1e-6], S.EFFORT[0][1], {}
+    me.cfgs = [{"b": 100}] * 30 + [{"b": b} for b in (2, 4, 8, 99)]
+    miss = lambda g, i: (S.INF, -2, S.INF, g, i, 0)  # noqa: E731
+    L = sorted([miss(1e-5 + 1e-7 * i, i) for i in range(30)] + [miss(2e-5, 30), miss(9e-4, 31), miss(3e-5, 32), miss(1e-4, 33)])
+    a, b = me.kinds(L, 3)
+    assert [x[4] for x in a] == [30, 32, 33] and [x[4] for x in b] == [0, 1, 2] and me.kinds(L[:5], 3) == [L[:3]] and me.kinds([], 3) == []
+    e = me.effort
+    assert (me.rounds(1, a, S.INF), me.rounds(1, b, S.INF), me.rounds(1, [miss(1e-4, 33)], S.INF)) == (e["hard"], e["hard"], S.FAR_ROUNDS)
+    ok = lambda c, i: (c, -7, c, 1e-6, i, 0)  # noqa: E731
+    assert [me.rounds(1, [x], 50.0) for x in (ok(50.0, 0), ok(100.0, 30), ok(101.0, 30), miss(2e-5, 30), miss(1e-4, 30))] == [e["rounds"], e["rounds"], 0, e["rounds"], 0]
+    falls = [me.falling("k", [ok(c, i)]) for c, i in ((90.0, 0), (80.0, 30), (89.9, 0), (89.0, 0), (88.9, 0), (S.INF, 0), (88.8, 0))]
+    assert falls == [True, False, True, True, True, False, False], falls
+    print("the two kinds of candidates are searched apart: fine", flush=True)
+
+
 def test_lock():
     for bad in ("lib_dna", "dna"):
         try:
@@ -224,6 +362,8 @@ def test_lock():
 
 if __name__ == "__main__":
     test_lock()
+    test_confirm()
+    test_kinds()
     for nm in sys.argv[1:] or ["mushrooms", "shuttle", "codrna"]:                # `engines` alone: only the last test
         if nm == "engines":
             break
@@ -233,11 +373,15 @@ if __name__ == "__main__":
             test_group(nm, 1)
         test_bound(nm)
     for nm in ("cc18_32@1000", "cc18_7592@2000", "digits@500", "w8a@2000") if sys.argv[1:] != ["engines"] else ():
+        test_menu(nm)
         test_loops(nm)
         test_stops(nm)
     if sys.argv[1:] != ["engines"]:
         test_sources("cc18_32@1000")
         test_budget("cc18_14952@500")
+        test_longer("cc18_14952@500")
+        test_metric("cc18_32@500")
+        test_held("digits@500")
     for nm in ("cc18_32@1000", "cc18_7592@2000", "digits@500"):
         test_engines(nm)
     print("all tests passed")

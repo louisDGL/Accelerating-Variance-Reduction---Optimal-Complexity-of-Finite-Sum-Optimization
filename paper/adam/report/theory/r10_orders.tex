@@ -3,35 +3,36 @@
 % Agent "orders", design round 10, 25 December 2026. A section file of the report: no preamble, no \begin{document}. It continues Section T11
 % (theory/t11_growing_step.tex, labels gs-) and uses its notation. Test build, from paper/adam/report/, with this file on TEXINPUTS:
 %   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{r10_orders}\def\seckey{r10}\input{section_test}"
-% Numbers: adam/dev2/theory/check_orders.py (one line per checked statement, about half a minute on a node of the network) and the search scripts named where they are used.
-% Revised on 25 December 2026 after a referee's report (overview, Proposition go-A, scope of the searches, literature).
+% Numbers: adam/dev2/theory/check_orders.py (one line per checked statement, about a minute on a node of the network) and the search scripts named where they are used.
+% Revised on 25 December 2026 after a referee's report (overview, Proposition go-A, scope of the searches, literature), then after a second reader's report
+% (Proposition go-A rewritten, with its part (c); constant of Theorem go-F(c); differences with the final rules).
 % Labels start with go-. No \cite: the sources read are listed at the end with how they were read. \goref prints a label of Section T11 when it is known.
 \providecommand{\prox}{\operatorname{prox}}
 \providecommand{\goref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
 
 \section{Random orders: what is proved}\label{sec:go}
 
-\paragraph{Overview.} The theorems of Section~\goref{sec:gs}{T11} are for rows drawn independently; the method visits them in a fresh random order at each pass. This section studies a simplified version of the method,
-\textbf{R}: every row once per pass, in random order, the mean of the table being renewed at every visit; and a variant \textbf{F} that \emph{freezes} this mean during a pass and renews it after the pass (same cost, one more vector).
+\paragraph{Overview.} The theorems of Section~\goref{sec:gs}{T11} are for rows drawn independently. The method never draws them so: its first pass is a random permutation of the rows, and in its later passes every row comes back at nearly regular intervals. This section studies
+the simplest order of this kind, \emph{every row once per pass, in a fresh random order}, for two variants: \textbf{R}, where the mean of the table is renewed at every visit, and \textbf{F}, which \emph{freezes} this mean during a pass and renews it after the pass (same cost, one more vector).
 \emph{No theorem below covers a pass of the method as coded}: Section~\ref{sec:go-setting} lists the differences. Status: \nat{p} proved here with a complete proof; \nat{d} derived, remainder not controlled; \nat{n} numerical; \nat{o} open.
 \begin{itemize}[leftmargin=1.2em,itemsep=0pt,topsep=1pt]
 \item \emph{Variant F: steps of order $1/L$ per visit for any rows} (Theorem~\ref{thm:go-F}, \nat{p}). Convex rows with $L$-Lipschitz gradients, any table: a potential does not increase in mean over a pass in random order
 for steps up to $2(\sqrt2-1)/L\simeq0.828/L$, whatever $n$. With a ridge $\lambda$ and a constant step, the accuracy $\varepsilon$ takes $O((n+L/\lambda)\ln(1/\varepsilon))$ visits: the count of independent draws at steps of
-order $1/L$, not the accelerated one of Section~\goref{sec:gs}{T11}. Without ridge and with a constant step, the table converges if the step is strictly below $0.828/L$; at the step $1/(3L)$, from a table taken at $x_0$, the values at the
-points visited in $N$ passes exceed the minimum by $O\big((\frac Ln\norm{x_0-x_\ast}^2+F(x_0)-F_\ast)/N\big)$ in mean, as for SAGA with independent draws but with constants $16$ and $19$ times larger.
+order $1/L$, not the accelerated one of Section~\goref{sec:gs}{T11}. Without ridge and with a constant step, the table converges if the step is strictly below $0.828/L$; at the step $1/(10L)$, from a table taken at $x_0$, the mean of the values at the
+points visited in $N$ passes exceeds the minimum by at most $\frac1N\big(\frac{10L}n\norm{x_0-x_\ast}^2+0.87\,(F(x_0)-F_\ast)\big)$; the published bound for SAGA with independent draws has $8$ and $4$ in place of $10$ and $0.87$.
 \item \emph{SAGA with its mean frozen} (Corollary~\ref{cor:go-E}, \nat{p}): the same count with a ridge, and a potential for steps up to $0.311/L$; nothing is proved there on the values.
-\item \emph{Variant R: at every step the potential of Theorem~A fails when $n$ is large} (Proposition~\ref{prop:go-A}, \nat{p}). Section~\goref{sec:gs-rest}{T11} had found by enumeration that it can increase over a pass. Here is an explicit state: from an exact table, on rows
-with a common cosine $c\in(0,1)$, a pass in \emph{any} order multiplies it by a factor that tends to $1+\frac{3u(1-c)}{2+2u-uc}>1$ when $n\to\infty$, for every $u=\eta L>0$. Another potential works for rows of small coherence (Theorem~\ref{thm:go-B}, \nat{p}):
+\item \emph{Variant R: the potential of Theorem~A fails, whatever the constant step} (Proposition~\ref{prop:go-A}, \nat{p}). It can increase over a pass in \emph{every} order: for all $n\ge2$ if the table is arbitrary, and for $n$ large if the table is exact, on independent rows with a common cosine
+$c\in(0,1)$, where the factor of a pass tends to $1+\frac{3u(1-c)}{2+2u-uc}>1$, $u=\eta L$. For $u>1$ and $n$ large, \emph{no} potential made of $\norm e^2$, $\inner e{\sum d_i}$, $\norm{\sum d_i}^2$, $\sum\norm{d_i}^2$ with coefficients that ignore the rows works. This excludes proofs, not R itself. Another potential works for rows of small coherence (Theorem~\ref{thm:go-B}, \nat{p}):
 orthogonal subspaces, every step, multiplied by up to $\sqrt3$ per pass; orthogonal groups of $m$ rows, constant steps up to $8/(9(m-1)L)$ whatever $n$; any rows, only up to $8/(9(n-1)L)$, the regime of gradient descent.
-\item \emph{The same order at every pass can diverge} (Proposition~\ref{prop:go-C}): R is safe at every step if the coherence is at most one, and for steps up to $2/((n-2)L)$ otherwise \nat{p}; on three rows of
-$\R^3$ every fixed order diverges from $19.01/L$ on, while random orders contract \nat{n}.
+\item \emph{The same order at every pass can diverge} (Proposition~\ref{prop:go-C}): R is safe at every constant step if the coherence is at most one, and for constant steps up to $2/((n-2)L)$ otherwise \nat{p}; on three rows of
+$\R^3$ every fixed order diverges from $19.01/L$ on, and evenly spaced visits can diverge at $100/L$, while random orders contract \nat{n}.
 \item \emph{Orthogonal rows are solved exactly} (Proposition~\ref{prop:go-orth}). With random orders, from the second pass on and \emph{if the steps never decrease}, the mean square of the table is multiplied per pass by at most $5/8$ once the step
 exceeds $1/L$, however fast the step grows \nat{p}; but the last \emph{point} diverges when the step is multiplied per pass by more than about $2.7$ ($n$ large) or $3.5$ ($n=2$) \nat{d}.
-\item \emph{Not proved} \nat{o}: F beyond $0.83/L$ (beyond $4/L$ for least squares with $n\le4$), R on coherent rows at steps of order $1/L$; hence, for either, neither the growth of slope one nor the acceleration.
+\item \emph{Not proved} \nat{o}: F beyond $0.83/L$ (beyond $4/L$ for least squares with $n\le4$), R on coherent rows at steps of order $1/L$; any order that is neither fresh nor fixed, such as evenly spaced visits; hence, for R and F, neither the growth of slope one nor the acceleration.
 \item \emph{Published} (Section~\ref{sec:go-prior}): the exchange argument is that of \textbf{[NJN19]}. For variance reduction in random order on convex smooth rows the counts found are $nL/\mu$ or worse, except for least squares and for $n\gg L/\mu$.
 Implicit steps with a table are proved to converge in any order by \textbf{[Ber15]}, with the weights of SAG and a small step that is not explicit; with the weights of SAGA we did not find them.
 \end{itemize}
-\emph{For the method:} freezing the mean, with one visit and one entry per row in each pass, puts random orders under a theorem at steps up to $0.83/L$; the method as coded renews the mean, visits rows unequally and takes longer steps, and stays outside.
+\emph{For the method:} freezing the mean, with one visit and one entry per row in each pass and a fresh random order, would put it under a theorem at steps up to $0.83/L$; as coded it renews the mean, visits the rows unequally, at evenly spaced times and with longer steps, and stays outside.
 
 \subsection{Setting}\label{sec:go-setting}
 
@@ -44,10 +45,12 @@ where $m_k$ is the mean of the current table for R, of the table before the pass
 point $x_{(i)}$ produced by the visit of row $i$, so that $\inner{e_{(i)}}{d_i'}\ge\norm{d_i'}^2/L_i$. \emph{Random order} means uniform among the $n!$ permutations, independent of the state before
 the pass; $\E$ is the mean over it.
 
-\emph{What separates R from the method as coded} (rules R1 and R2). (i)~From pass~2 on, row $i$ has its own number of visits per pass, from $\frac14$ (R2) or $\frac12$ (R1) to $50$ in mean, and \emph{one} entry; $v_i$ copies $\frac M{nv_i}f_i$ of a row in a pass
-of $M$ visits would be covered with one entry per copy, but not with one for all, since the entry met at the second visit then depends on the first. (ii)~The own step of R2 is $\vartheta\eta/v_i$, $\frac12\le\vartheta<1$, while the drift keeps $\eta$.
-(iii)~Drift and ridge are applied once per block of $8$ visits. (iv)~The steps are longer: with the curvatures measured in Section~\goref{sec:gs-border}{T11} ($0.16$ and $0.19$ of the mean bound on two data sets) $\eta$ in R2 is at least about $6/L$ near the solution from pass~2 on, and the own
-step of the row of largest bound at least about $1.6/L$ \nat{d}. (v)~The first pass leaves the mean out of the drift: from a zero table this is a pass of F, up to its blocks and to a step and a metric that change on the way.
+\emph{What separates R from the method as coded} (final rules, \texttt{adam/recognized/grit\_rules.md}). (i)~From pass~2 on, row $i$ has its own number $v_i$ of visits per pass, from $\frac14$ to $50$ in mean, and \emph{one} entry; $v_i$ copies $\frac M{nv_i}f_i$ of a row in a pass
+of $M$ visits would be covered with one entry per copy, but not with one for all, since the entry met at the second visit then depends on the first. (ii)~From pass~2 on the order is \emph{not} a fresh random one: row $i$ comes back every $1/v_i$ pass, each visit being moved at random by at most a quarter of this
+interval. For $v_i=1$ the place of a row in the pass is the same at every pass, up to a quarter of a pass. Of the statements below, only those for \emph{any} order (Lemma~\ref{lem:go-pass}, Propositions~\ref{prop:go-A} and~\ref{prop:go-orth}(a)) hold for such visits. (iii)~The own step is
+$\max(\frac12\eta_i,\eta_i-\frac{0.6}{L_i})$ with $\eta_i=\eta/v_i$, while the drift keeps $\eta$. (iv)~Drift and ridge are applied once per block of $8$ visits ($16$ with more than two classes), and the rows are treated side by side, eight at a time, with a damping factor.
+(v)~The steps are longer: before its limit by the ridge the drift step is at least $(T-1)/(3\hat L)$ in pass $T$, $\hat L$ being the mean of the measured curvatures; where $\hat L$ is $0.16$ and $0.19$ of the mean bound, as near the solution of two data sets (Section~\goref{sec:gs-border}{T11}), this is
+at least $1.7\,(T-1)$ in units of one over the mean bound \nat{d}. (vi)~The first pass leaves the mean out of the drift: from a zero table this is a pass of F, up to its blocks and to a step and a metric that change on the way.
 
 \subsection{Variant F: the mean of the table is frozen during a pass}
 
@@ -62,8 +65,9 @@ Consequently, for the potential $\Upsilon=\norm e^2+\omega\eta^2Q$, $\Upsilon_0$
 $\frac1n\sum_i\E\norm{g_i-g_i^\ast}^2$ is at most $L^2\Upsilon_0/(s\,u^2\,nN)$.
 \item \emph{Ridge} $\lambda>0$, $\eta=\min\{\frac9{20L},\frac1{4n\lambda}\}$, $\omega=2G+\sqrt{G/2}$: $\E\Upsilon_+\le\Upsilon/G$, hence $\E\norm{x-x_\ast}^2\le\varepsilon$ after
 $\frac{16}{15}\max\{4,\frac{20L}{9n\lambda}\}\ln\frac{\Upsilon_0}\varepsilon$ passes, rounded up.
-\item \emph{Values}, no ridge, the same step at every pass, $u\le\frac13$, $\omega=2+1/\sqrt2$: the mean of $\E F(x)-F(x_\ast)$ over the $nN$ points $x$ visited in $N$ passes, and $\E F-F(x_\ast)$ at the average of these points, are at
-most $42\,\Upsilon_0/(\eta\,nN)$. For $u=\frac13$ and a table taken at $x_0$ this is at most $\frac1N\big(\frac{126L}n\norm{x_0-x_\ast}^2+76\,(F(x_0)-F(x_\ast))\big)$.
+\item \emph{Values}, no ridge, the same step at every pass, $u<\sqrt2-1$, $\omega=2+1/\sqrt2$, $s'=\frac1u-1-\sqrt2$: the mean of $\E F(x)-F(x_\ast)$ over the $nN$ points $x$ visited in $N$ passes, and $\E F-F(x_\ast)$ at the average of these points, are at
+most $\frac1{\eta nN}\big(C(u)\Upsilon_0+16u\,\eta^2Q_0\big)$, where $C(u)=\max\{1,48u/s'\}$ ($1$ for $u\le0.12$, below $27.4$ at $u=\frac13$) and $Q_0$ is the value of $Q$ at the start. For $u=\frac1{10}$ and a table taken at $x_0$ this is at most
+$\frac1N\big(\frac{10L}n\norm{x_0-x_\ast}^2+0.87\,(F(x_0)-F(x_\ast))\big)$.
 \end{enumerate}
 \end{theorem}
 \begin{proof}
@@ -90,11 +94,11 @@ $\eta^2(1+\frac\beta2)X+\frac{\eta^2}\beta\E Q'$; with \eqref{eq:go-F1} and $X\l
 at least $5.44$. Moreover $\ln G\ge n\eta\lambda(1-\frac{\eta\lambda}2)\ge\frac{15}{16}n\eta\lambda$.
 
 \emph{(c)} Let $\varphi_i(e)=f_i(x_\ast+e)-f_i(x_\ast)-\inner{g_i^\ast}e\ge0$, so that $\frac1n\sum_i\varphi_i(e)=F(x_\ast+e)-F(x_\ast)$; let $A_K=\E\varphi_{j_K}(e_K)$ and $Q'_K=\E\norm{d'_{j_K}}^2$. With
-$\inner{e_k}{d'_{j_k}}\ge\varphi_{j_k}(e_k)+\frac1{2L}\norm{d'_{j_k}}^2$ in place of co-coercivity, (a) becomes $\E\Upsilon_++2\eta\sum_KA_K+s'\eta^2\E Q'\le\Upsilon$ with $s'=\frac1u-1-\sqrt2\ge2-\sqrt2$. Exchange the positions $i$ and $K$:
+$\inner{e_k}{d'_{j_k}}\ge\varphi_{j_k}(e_k)+\frac1{2L}\norm{d'_{j_k}}^2$ in place of co-coercivity, (a) becomes $\E\Upsilon_++2\eta\sum_KA_K+s'\eta^2\E Q'\le\Upsilon$ with $s'=\frac1u-1-\sqrt2>0$. Exchange the positions $i$ and $K$:
 $\E\varphi_{j_i}(\tilde e_K)=A_K$, and $\varphi(e)\le2\varphi(\tilde e)+L\norm{e-\tilde e}^2$ for $\varphi\ge0$ convex with an $L$-Lipschitz gradient. The two runs differ by the rows of the visits $i$ and $K$, so that, as above,
-$\norm{e_K-\tilde e_K}\le\eta(2\norm\zeta+\norm{\delta_i}+\norm{\delta_K})$ and $\E\norm{e_K-\tilde e_K}^2\le16\eta^2(\frac{2X}n+Q'_i+Q'_K)$. The mean over $i$ is $\E F(x_K)-F(x_\ast)\le2A_K+16L\eta^2(\frac{2X}n+Q'_K+\frac1n\E Q')$. Sum
-over $K$ and over the passes, with $\sum2\eta A_K\le\Upsilon_0$, $\sum\eta^2\E Q'\le\Upsilon_0/s'$ and $\eta^2Q\le\Upsilon_0/\omega$ at the start: the mean is at most $\frac{\Upsilon_0}{\eta nN}\big(1+32u(\frac1\omega+\frac2{s'})\big)$, where the bracket is at most
-$41.4$; Jensen for the average. For a table taken at $x_0$, $\norm{d_i}^2\le2L\varphi_i(e_0)$, so $Q\le2nL(F(x_0)-F(x_\ast))$.
+$\norm{e_K-\tilde e_K}\le\eta(2\norm\zeta+\norm{\delta_i}+\norm{\delta_K})$ for $i\ne K$ and $\E\norm{e_K-\tilde e_K}^2\le16\eta^2(\frac X{n-1}+Q'_i+Q'_K)$. The mean over $i$ is $\E F(x_K)-F(x_\ast)\le2A_K+16L\eta^2(\frac Xn+Q'_K+\frac1n\E Q')$. Sum
+over $K$ and over the passes: as $X\le Q$ and the $Q$ of a pass is the $Q'$ of the one before, the total is at most $\frac1\eta\big(\sum2\eta A_K+48u\sum\eta^2\E Q'+16u\,\eta^2Q_0\big)$, and $\sum2\eta A_K+s'\sum\eta^2\E Q'\le\Upsilon_0$; Jensen for the average. For a
+table taken at $x_0$, $\norm{d_i}^2\le2L\varphi_i(e_0)$, so $Q_0\le2nL(F(x_0)-F(x_\ast))$, and $2u(\omega+16u)\le0.87$ at $u=\frac1{10}$.
 \end{proof}
 
 \begin{corollary}[explicit steps: SAGA with its mean frozen during a pass; \nat{p}]\label{cor:go-E}
@@ -110,12 +114,12 @@ as in \eqref{eq:go-F2}, since $e_i-\tilde e_i=q\eta(\zeta-\delta_i)$ with both n
 \paragraph{What the theorem says, and what it does not.} Without ridge $x_n=x_0-\eta\sum_i\nabla f_i(x_{(i)})$ for every order: a pass of F is a step of length $n\eta$ along the mean of the row gradients at the visited points. The state before the pass is
 arbitrary, so the bounds iterate, and the step may change between passes (without ridge, multiplied by $\rho$ if $1+\frac2u-\frac1{\sqrt2}\ge\rho^2\omega$). In a fixed metric with the ridge taken exactly in the drift (Section~\goref{sec:gs-rules}{T11}), $q$ is a matrix,
 the proof is the same, and $\lambda$ is the smallest ridge in the metric. Limits: uniform random orders, every row once per pass, one row at a time, one $L$ for all rows. The largest steps are not far from the limits of these potentials \nat{n}: on least squares, $n\le5$, a search over
-rows and states finds no increase at $u=1$ in~(a) and at $u=0.4$ for Corollary~\ref{cor:go-E}, but increases by up to $1.39$ at $u=2$ and $1.25$ at $u=0.5$.
+rows and states finds no increase at $u=1$ in~(a) and at $u=0.4$ for Corollary~\ref{cor:go-E}, but increases by factors up to $1.4$ at $u=2$ and $1.25$ at $u=0.5$.
 
-\emph{Size of the bound (c).} $\Upsilon_0$ contains $2.71\,\eta^2Q$, up to $0.30\,n\norm{x_0-x_\ast}^2$ at $u=\frac13$ for a table taken at $x_0$: only the first term of the last bound improves with $n$. It is $16$ and $19$ times the two terms of the bound of \textbf{[DBL14]} for independent draws. In terms of $\norm{x_0-x_\ast}^2$
-alone our best is $139L\norm{x_0-x_\ast}^2/(\sqrt nN)$, for $u=0.61/\sqrt n$; Theorem~4 of \textbf{[MSR21]} (SVRG in random order, step at most $1/(\sqrt2Ln)$) gives $2.13L\norm{x_0-x_\ast}^2/N$, which is better for $n$ below about $4200$.
+\emph{Size of the bound (c).} At $u=\frac1{10}$ its two terms are $1.25$ and $0.22$ times those of the bound of \textbf{[DBL14]} for SAGA with independent draws; only the first one improves with $n$. In terms of $\norm{x_0-x_\ast}^2$ alone, $Q_0\le nL^2\norm{x_0-x_\ast}^2$ gives
+$\frac LN\norm{x_0-x_\ast}^2\big(C(u)(\frac1{un}+\omega u)+16u^2\big)$, about $3.3L\norm{x_0-x_\ast}^2/(\sqrt nN)$ for $u=0.61/\sqrt n$ and $n$ large; Theorem~4 of \textbf{[MSR21]} (SVRG in random order, step at most $1/(\sqrt2Ln)$) gives $2.13L\norm{x_0-x_\ast}^2/N$, which is better for $n\le5$ only.
 
-\emph{Why R is harder.} In R the difference made by visit $i$ enters the mean and acts on all later visits, with a drift correlated with the rows already visited: we could not bound this for coherent rows at steps of order $1/L$.
+\emph{Why R is harder.} In R the difference made by visit $i$ enters the mean and acts on all later visits, with a drift correlated with the rows already visited: we could not bound this for coherent rows at steps of order $1/L$, and above $1/L$ potentials of the usual form cannot do it uniformly in $n$ (Proposition~\ref{prop:go-A}(c)).
 \emph{Least squares, no ridge.} There the bias $2\eta\sum_KE_K$ is $-\frac{\eta^2}n\sum_i\E\inner{S_i(\zeta-\delta_i)}\zeta$, $S_i$ being the (symmetric) mean of $I+P_1+P_2P_1+\cdots$ over the orders of the $n-i-1$ other later rows, $0\preceq P_t\preceq I$. If $S_i\succeq0$ it is at most
 $\frac{\eta^2}{4n}\sum_i\E\inner{S_i\delta_i}{\delta_i}\le\frac{\eta^2}2\E Q'$, and $\norm e^2+\eta^2Q$ does not increase for $u\le4$ \nat{p}. $S_i\succeq0$ is clear for $n\le4$ ($S_i=I$, $I+P_1$ or $I+\frac12(P_1+P_2)^2+\frac12\sum_tP_t(I-P_t)$) and open beyond \nat{o}; up to eight later
 rows a search found no eigenvalue below one \nat{n}.
@@ -144,29 +148,53 @@ $e_k=e_0-\frac{k\eta}n\sum_ld_l-\eta\sum_{q_l\le k}(1+\frac{k-q_l}n)(d_l'-d_l)$.
 and, the $c_i$ having a constant sum, $\Cov(c_i,c_l)=-\frac{n+1}{12n^2}$, whence $\E\norm{\sum_i(c_i-\bar c)d_i}^2=v_n(Q-n\norm{\bar d}^2)$.
 \end{proof}
 
-\begin{proposition}[the potential of Theorem~A can increase over a pass of R, at every step if $n$ is large; \nat{p}]\label{prop:go-A}
-Let $f_i(x)=\frac L2(a_i^\top x)^2$ with unit vectors of common cosine $a_i^\top a_l=c\in[0,1)$, $i\ne l$; let the table be exact ($d_i=0$) and $a_i^\top x_0=1$ for all $i$, that is $x_0=\sum_ia_i/(1+(n-1)c)$. For all $n!$ orders a pass of R multiplies the potential
-$\norm e^2+(\eta^2+(1-\frac1n)\frac{2\eta}L)\sum_i\norm{d_i}^2$ of Theorem~\goref{thm:gs-A}{A} (equal $L_i$) by the same number $R_n$, and
+\begin{proposition}[variant R: potentials that fail; \nat{p}]\label{prop:go-A}
+No ridge, constant step $\eta$, $u=\eta L$; $f_i(x)=\frac L2(a_i^\top x)^2$ with unit vectors, $x_\ast=0$, so that $d_i=g_i$. Let $S=\sum_id_i$ and $V_w=\norm e^2+w\,\eta^2Q$, $w\ge0$; the potential of Theorem~\goref{thm:gs-A}{A} (equal $L_i$) is $V_w$ with $w=w_A=1+(1-\frac1n)\frac2u$.
+From each state named in (a) and (b), all $n!$ orders of a pass of R multiply $V_w$ by the same number.
 \begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0pt,topsep=1pt]
-\item for $c=0$ (orthogonal rows), $R_n=1+\frac u{(1+u)^2}\big(\frac{(n-1)(2n-1)}{6n^2}u-\frac{n+1}n\big)$: above one if and only if $u>\frac{6n(n+1)}{(n-1)(2n-1)}$, a border that decreases from $12$ ($n=2$) to $3$; $R_n<\frac43$;
-\item for $0<c<1$ and any $u>0$, $R_n\to1+\dfrac{3u(1-c)}{2+2u-uc}>1$ when $n\to\infty$.
+\item \emph{Any table}, $n\ge2$. If the rows are orthogonal to a unit vector $\delta$ ($d\ge2$), $w>0$, $d_i=\delta$ for all $i$ and $x_0=\frac{2wn\eta}{n-1}\delta$, the number is $1+\frac{(n-1)^2}{4wn}>1$; for $w_A$ it is $1+\frac{(n-1)^2u}{4(nu+2(n-1))}$, for every $u>0$.
+\item \emph{Exact table} ($d_i=0$), rows with a common cosine $a_i^\top a_l=c\in[0,1)$, $i\ne l$ (hence independent, $d\ge n$), and $a_i^\top x_0=1$ for all $i$, that is $x_0=\sum_ia_i/(1+(n-1)c)$. For $c=0$ and $w_A$ the number is
+$R_n=1+\frac u{(1+u)^2}\big(\frac{(n-1)(2n-1)}{6n^2}u-\frac{n+1}n\big)<\frac43$, above one if and only if $u>\frac{6n(n+1)}{(n-1)(2n-1)}$, a border that decreases from $12$ ($n=2$) to $3$. For $0<c<1$ and $u$ fixed it tends, when $n\to\infty$ and $w$ converges, to $\frac{u(4(1-c)+w)}{2+2u-uc}$. For $w_A$ this is
+$1+\frac{3u(1-c)}{2+2u-uc}>1$, for every $u>0$; for a fixed $w$ it is above one, $c$ being small, as soon as $u(2+w)>2$.
+\item \emph{Four terms, $u>1$.} There is an $n_0(u)$ such that for $n\ge n_0(u)$ no function $\norm e^2+2p_1\eta\inner eS+p_2\eta^2\norm S^2+p_3\eta^2Q$, nonnegative for all vectors $e,d_1,\dots,d_n$ and with coefficients that may depend on $n$ and $u$ but not on the rows, is non-increasing over a pass
+for all rows of common cosine in $\R^n$, all points and all table errors along the rows, whatever the law of the orders.
 \end{enumerate}
 \end{proposition}
 \begin{proof}
-Take $L=1$ (divide the entries by $L$) and number the rows in the order of the visits. The new entries are $s_ka_k$, and by the drifts and moves already made, $(1+u)s_k=a_k^\top z_k=1-uc\sum_{l<k}(1+\frac{k-l}n)s_l$, whatever the order; let this also define $s_{n+1}$. At the end
-$x_n=x_0-u\sum_ly_la_l$, $y_l=(2-\frac ln)s_l$. With $Y=\sum_ly_l$, $a_l^\top x_0=1$ and $\norm{x_0}^2=\frac n{1+(n-1)c}$,
-\begin{equation}\label{eq:go-common}
-\norm{x_n}^2=\norm{x_0}^2-2uY+u^2\big(cY^2+(1-c)\textstyle\sum_ly_l^2\big),
-\end{equation}
-and the table adds $(u^2+2u(1-\frac1n))\sum_ls_l^2$. \emph{(a)} $s_l=\frac1{1+u}$ and $y_l=(1+c_l)s_l$, where $\frac1n\sum_lc_l=\frac{n-1}{2n}$ and $\frac1n\sum_lc_l^2=\frac{(n-1)(2n-1)}{6n^2}$; add up and divide by $\norm{x_0}^2=n$.
+Take $L=1$ and number the rows in the order of the visits. \emph{(a)} The rows do not see $\delta$: the new entries are zero, and $e_n=x_0+\eta\frac{n-1}2\delta$ by Lemma~\ref{lem:go-pass}(a). With $h=\eta\frac{n-1}2$ and $x_0=t\delta$, $t=w\eta^2n/h$, $V_w$ goes from $t^2+w\eta^2n=t(t+h)$ to $(t+h)^2$, and $\frac ht=\frac{(n-1)^2}{4wn}$.
 
-\emph{(b)} Let $b=\frac1{1+u}$, $p=\frac{uc}{1+u}\in(0,1)$, $\sigma_k=\sum_{l\le k}s_l$. As $\sum_{l<k}(k-l)s_l=\sum_{l<k}\sigma_l$, we have $\sigma_k=(1-p)\sigma_{k-1}+b-\frac pn\sum_{l<k}\sigma_l$, and by induction $0\le\sigma_k\le\frac bp=\frac1{uc}$ for $k\le n$. Taking differences, $s_{k+1}=(1-p)s_k-\frac pn\sigma_k$, so that
-$\abs{s_k-b(1-p)^{k-1}}\le\frac1{ucn}$ for $k\le n+1$. Hence $\sum_ls_l^2\to B=\frac{b^2}{p(2-p)}=\frac1{uc(2+2u-uc)}$, $\sum_ly_l^2\to4B$, and $1-ucY=(1+u)s_{n+1}+\frac{uc}n\sigma_n\to0$. Now \eqref{eq:go-common} reads $\norm{x_n}^2=\norm{x_0}^2-\frac1c+\frac1c(1-ucY)^2+u^2(1-c)\sum_ly_l^2$,
-where $\norm{x_0}^2\to\frac1c$: the potential after the pass tends to $(4u^2(1-c)+u^2+2u)B=\frac1c\cdot\frac{2+5u-4uc}{2+2u-uc}$, to be divided by $\frac1c$.
+\emph{The pass in (b) and (c).} Start from $e_0=\alpha x_0$ and $\eta d_i=\frac\kappa{cn}a_i$ ($\kappa=0$ in (b)). The new entries are $s_ka_k$, and Lemma~\ref{lem:go-pass}(b) gives, whatever the order,
+\begin{equation}\label{eq:go-common}
+\textstyle(1+u)s_k=\phi_k-uc\sum_{l<k}\big(1+\frac{k-l}n\big)s_l,\qquad\phi_k=\alpha+\kappa\frac{k(k-1)}{2n^2}+\frac{\kappa(1-c)}{cn}\big(1-\frac kn\big) .
+\end{equation}
+\emph{(b), $c=0$.} Here $\kappa=0$, $s_k=\frac1{1+u}$ and $x_n=\sum_l\big(1-\frac{u(1+c_l)}{1+u}\big)a_l$ with $\frac1n\sum_lc_l=\frac{n-1}{2n}$, $\frac1n\sum_lc_l^2=\frac{(n-1)(2n-1)}{6n^2}$; add $w_Au^2\sum_ls_l^2$ and divide by $\norm{x_0}^2=n$.
+
+\emph{Limits for $0<c<1$.} Let $b=\frac1{1+u}$, $p=\frac{uc}{1+u}\in(0,1)$, $\sigma_k=\sum_{l\le k}s_l$. As $\sum_{l<k}(k-l)s_l=\sum_{l<k}\sigma_l$, \eqref{eq:go-common} reads $\sigma_k=(1-p)\sigma_{k-1}+b\phi_k-\frac pn\sum_{l<k}\sigma_l$. So $m_k=\max_{l\le k}\abs{\sigma_l}$ satisfies
+$m_k\le\frac bp\max_l\abs{\phi_l}+\frac1n\sum_{l<k}m_l$, and $m_k=O(1)$ uniformly in $k\le n$ (Gronwall). Let \eqref{eq:go-common} also define $s_{n+1}$. Taking differences, $s_{k+1}=(1-p)s_k-\frac pn\sigma_k+b(\phi_{k+1}-\phi_k)$, hence $s_k=\alpha b(1-p)^{k-1}+O(\frac1n)$ uniformly in $k\le n+1$, and
+with $q=\frac u{2+2u-uc}$
+\[
+\textstyle\sum_ls_l^2\to\frac{\alpha^2b^2}{p(2-p)}=\frac{\alpha^2q}{u^2c},\qquad\sum_l(1+c_l)s_l^2\to2\,\frac{\alpha^2q}{u^2c},\qquad\sum_l(1+c_l)^2s_l^2\to4\,\frac{\alpha^2q}{u^2c} .
+\]
+By \eqref{eq:go-common}, $y_k=uc\,\sigma_k$ satisfies $y_{k-1}+\frac1n\sum_{l<k}y_l=\phi_k-(1+u)s_k$, whose limit is $y(t)+\int_0^ty=\alpha+\frac{\kappa t^2}2$ ($t=\frac kn>0$); so $y(t)=\kappa(t-1)+(\alpha+\kappa)e^{-t}$ and $uc\,\sigma_n\to(\alpha+\kappa)/e$. Now
+$\eta\sum_ld_l'=u\sum_ls_la_l$, and $e_n=\sum_lw_la_l$ with $w_l=O(\frac1n)-u(1+c_l)s_l$ and $c\sum_lw_l=(1+u)s_{n+1}+O(\frac1n)\to0$. As $\inner{\sum_lv_la_l}{\sum_lw_la_l}=c\sum_lv_l\sum_lw_l+(1-c)\sum_lv_lw_l$, with $q'=(1-c)q$ and $\epsilon=e^{-2}$ the four terms
+$c\,(\norm e^2,\ \eta\inner eS,\ \eta^2\norm S^2,\ \eta^2Q)$ go
+\begin{equation}\label{eq:go-four}
+\text{from }(\alpha^2,\ \alpha\kappa,\ \kappa^2,\ 0)\quad\text{to}\quad\big(4q'\alpha^2,\ -2q'\alpha^2,\ \epsilon(\alpha+\kappa)^2+q'\alpha^2,\ q\alpha^2\big),\qquad\text{up to }o(1).
+\end{equation}
+\emph{(b)} For $\kappa=0$ the factor of $V_w$ tends to $4q'+wq$.
+
+\emph{(c)} Since $u>1$, some $c>0$ has $u(1-\frac{3c}2)>1$, that is $q'>\frac14$; fix it, and suppose that such coefficients exist for infinitely many $n$. Nonnegativity gives $p_3\ge0$ (take $e=0$, $\sum_id_i=0$) and $\hat p_2:=p_2+\frac{p_3}n\ge p_1^2$ (take equal $d_i$). They are bounded: as
+$\norm{S}^2\le nQ$, the state $\alpha=1$, $\kappa=0$ gives $4q'-4p_1q'+\hat p_2(\epsilon+q')+p_3q\le1+o(1)(1+\abs{p_1}+\hat p_2+p_3)$, where $\abs{p_1}\le\hat p_2^{1/2}$. So a subsequence converges, to coefficients with $p_2\ge p_1^2$, $p_3\ge0$ and, by \eqref{eq:go-four} with $\alpha=1$,
+\[
+1+2p_1\kappa+p_2\kappa^2-\epsilon p_2(1+\kappa)^2\ \ge\ q'D+q\,p_3\quad\text{for all }\kappa\in\R,\qquad D=4-4p_1+p_2\ge(2-p_1)^2\ge0 .
+\]
+If $p_2=0$, then $p_1=0$ and $1\ge4q'$, which is false. If $p_2>0$, let $z=p_1-\epsilon p_2$: the least value of the left side is $1-\epsilon p_2-\frac{z^2}{(1-\epsilon)p_2}$, at most $1-\epsilon p_2-(z-\frac{p_2}4)=\frac D4$. Hence $D(\frac14-q')\ge q\,p_3\ge0$ and $D=0$, that is $p_1=2$, $p_2=4$; but then
+the least value is $-\frac\epsilon{1-\epsilon}<0$, a contradiction.
 \end{proof}
-\noindent So, whatever the constant $u$, Theorem~A has no version per pass for R that holds for all $n$, under any law of the orders. The state is a possible start of R: a zero table when $x_\ast$ fits every row. It has the shape of the increases by up to a third found in Section~\goref{sec:gs-rest}{T11}: the point far, the table almost exact. In this family
-the increase starts at about $u=8.0$, $3.3$, $2.1$, $1.5$, $1.2$, $1.03$, $0.89$ for $n=2,\dots,8$, at $0.37$ for $n=20$ and $0.10$ for $n=100$ (best $c$ on a grid, \nat{n}); wider searches found one at $u=6$ for $n=2$. The state says nothing against R itself, nor against other potentials; for F it is neutral: with $m=0$ in the whole
-pass, $\norm{e_n}^2+(\eta^2+\frac{2\eta}L)Q'=\norm{e_0}^2$.
+\noindent \emph{What this excludes.} Theorem~A has no version per pass for R: for no $n\ge2$ and no step if the table is arbitrary, (a), a state that R does not meet when the first entries are along the rows; and, for each constant $u$, not for all $n$ even if the table is exact, (b), which is a possible start (a zero table when $x_\ast$ fits every
+row). The same state separates R from F: the potential of Theorem~\ref{thm:go-F}, $w=2+1/\sqrt2$, works for F up to $u=0.828$ and fails for R from $u=0.425$ on when $n$ is large (from $n=13$ at $u=0.828$, $n=51$ at $u=0.6$, \nat{n}). By (c), above $1/L$ a proof for R that holds for all $n$ needs coefficients that depend on the rows (as in Theorem~\ref{thm:go-B}),
+other terms, or several passes. Nothing here says that R diverges, and (c) does not treat a step that changes between passes. \emph{Sizes} \nat{n}. For $w_A$ the increase in (b) starts at about $u=8.0$, $3.3$, $2.1$, $1.5$, $1.2$, $1.03$, $0.89$ for $n=2,\dots,8$, at $0.37$ for $n=20$ and $0.10$ for $n=100$ (best $c$ on a grid); the factor reaches
+$1.66$ for $n=5$ and $2.37$ for $n=100$, and its limit is below $2.5$. The condition $d\ge n$ matters at small steps: with $d=1$, $4$, $20$ such rows among many zero rows the increase starts at about $u=3$, $1$, $0.3$. For F the state of (b) is neutral: with $m=0$ in the whole pass, $\norm{e_n}^2+(\eta^2+\frac{2\eta}L)Q'=\norm{e_0}^2$.
 
 \emph{Coherence.} Let $S_i$ be a subspace that contains the differences of gradients of $f_i$ and the error $d_i$ (the line $\R a_i$ for a row $\phi_i(a_i^\top x)$ whose first entry is along $a_i$), $\mu_{il}=\mu_{li}\in[0,1]$ with $\abs{\inner ab}\le\mu_{il}\norm a\norm b$ on
 $S_i\times S_l$ (the cosine of $a_i$ and $a_l$), and $\bar\mu$ the largest eigenvalue of the matrix $(\mu_{il})$ with zero diagonal: $\bar\mu=0$ for orthogonal subspaces, $\bar\mu\le m-1$ for orthogonal groups of $m$ rows, $\bar\mu\le n-1$ always. By
@@ -208,7 +236,8 @@ method \emph{diverges}, from $u=19.01$ on. F behaves alike (at least $0.955$, $1
 $\eta^2\mu_{ab}\big(\frac{y_b}{y_a}\norm{d_a'}^2+\frac{y_a}{y_b}(t\norm{d_b'}^2+(1-t)\norm{d_b}^2)\big)$. The last terms add up to $\eta^2\sum_iw_i\norm{d_i}^2$; the coefficient of $\norm{d_i'}^2$, with $w_i$ added, to
 $\sum_{l\ne i}\mu_{il}\frac{y_l}{y_i}\le\bar\mu$. (b) See the check file.
 \end{proof}
-\noindent On these rows random orders contract the second moments ($0.952$ for R, $0.962$ for F per pass at $u=10^2$ \nat{n}). Stability at every step holds for independent draws, fails for a fixed order, is open for random ones.
+\noindent On these rows random orders contract the second moments ($0.952$ for R, $0.962$ for F per pass at $u=10^2$ \nat{n}). \emph{Evenly spaced visits} \nat{n} (the rule of the method with $v_i=1$ and the full own step): with the counters $\frac16,\frac12,\frac56$
+a run of R on these rows grows by $1.02$ and $1.03$ per pass at $u=10^2$ and $10^4$. With random counters growth is rarer: at $u=30$, $6$ to $9\,\%$ of $300$ draws on the three divergent rows of the check file, none of $300$ on its five. Stability at every step holds for independent draws, fails for a fixed order and for evenly spaced visits, is open for random orders.
 
 \subsection{Orthogonal rows: the exact solution}\label{sec:go-orth}
 
@@ -229,18 +258,19 @@ $\varphi(1-u)=1-\frac{n+1}nu+\tau u^2\le\tau(1+u)^2$ with $\tau=\frac{(n+1)(2n+1
 controlled (exact recursion, $n=50$, $60$ passes: mean square of the point $4\cdot10^{-18}$ for $\theta=2$, $3\cdot10^{11}$ for $\theta=3.2$). (c) Top eigenvalues of $3\times3$ matrices. R: $\E[d_i^2(1,c,c^2)]$ obeys the recursion given by $r^2$, with the rows
 $(\frac1{k+3},-\frac2{k+2},\frac1{k+1})$, $k=0,1,2$, in the limit. F: with $E=Le_i$ before the pass, $d_i'=\frac{E+ucd_i}{1+u}$ and $E'=\frac{E-u^2cd_i}{1+u}$; use the means of $(E^2,Ed_i,d_i^2)$.
 \end{proof}
-\noindent The hypothesis on the steps matters: after a decrease by a factor $2$ to $5$ the mean of $r^2$ can reach $14.5$ \nat{n}. So here random orders remove the border at slope one of Proposition~\goref{prop:gs-border}{``the border''}; freezing costs a factor.
+\noindent The hypothesis on the steps matters: after a decrease by a factor $\theta$ the mean of $r^2$ given the past can be close to $\theta^2-\theta+\frac13$, $n$ and $u$ being large ($2.3$ for $\theta=2$, $20.3$ for $\theta=5$). So here random orders remove the border at slope one of Proposition~\goref{prop:gs-border}{``the border''}; freezing costs a factor.
 
 \subsection{What is not proved, and the numerical state}\label{sec:go-open}
 
 \emph{Open} \nat{o}: a decrease for R on arbitrary rows at steps of order $1/L$; either variant beyond the steps above, hence the growth of slope one and the accelerated count; $S_i\succeq0$ for $n>4$.
-\emph{Searches} \nat{n} (least squares, table errors along the rows, exact means over the orders, rows moved by an adversarial search; none of them proves a border). (i)~Second moments of R in random order: no factor above one for $n\le4$ and $u$ from $\frac14$ to $10^5$, nor for $n=5$ at $u=8$, $32$, $10^2$, $256$, $10^4$; $n\ge6$ was
-not searched. Fixed orders: divergent rows were found at $u=16.5$, $6.0$, $3.5$, $2.4$ for $n=3,4,5,6$ (they are in the check file), none at $16.25$, $5.8$, $3.4$, $2.3$. (ii)~Potentials $\norm e^2+2p_1\eta\inner e{\sum_id_i}+p_2\eta^2\norm{\sum_id_i}^2+p_3\eta^2Q$ with coefficients that do not depend on the rows, by a linear program with cuts: for R one fits all rows tried up to $u=48$, $16$, $16$, $8$ for
-$n=3,4,5,6$, and none exists at $u=64$ ($n=3$) and $32$ ($n=4$); for F one fits up to $u=64$ for $n=3,4,5$, and none exists at $u=10^3$ ($n=3$). So steps above $0.83/L$ look reachable, also with a growth of about $1/L$ per pass (fits at $u=1$, $4$), but no potential of \emph{this family}, decreasing over \emph{one} pass, works for
-every step; potentials over several passes, with the individual $\inner e{d_i}$, or not quadratic, are not excluded.
+\emph{Searches} \nat{n} (least squares, table errors along the rows, exact means over the orders, rows moved by an adversarial search; none of them proves a border). (i)~Second moments of R in random order: no factor above one for $n\le4$ and $u$ from $\frac14$ to $10^5$, nor for $n=5$ at $u=8$, $32$, $10^2$, $256$, $10^4$; for
+$n=6$ only a small search at $u=10$, $10^2$ (second reader), none either. Fixed orders: divergent rows were found at $u=16.5$, $6.0$, $3.5$, $2.4$ for $n=3,4,5,6$ (they are in the check file), none at $16.25$, $5.8$, $3.4$, $2.3$. (ii)~Potentials $\norm e^2+2p_1\eta\inner e{\sum_id_i}+p_2\eta^2\norm{\sum_id_i}^2+p_3\eta^2Q$ with coefficients that do not depend on the rows, by a linear program with cuts: for R one fits all rows tried up to $u=48$, $16$, $16$, $8$ for
+$n=3,4,5,6$, and none exists at $u=64$ ($n=3$) and $32$ ($n=4$). These fits do not extend to large $n$ (Proposition~\ref{prop:go-A}(c)): on rows of common cosine none exists from about $u=4.6$, $2.0$, $1.43$, $1.11$ on for $n=10$, $30$, $100$, $1000$. For F one fits up to $u=64$ for $n=3,4,5$, none exists at $u=10^3$ ($n=3$), and the
+rows of common cosine are no obstacle ($n=30$, $300$, $u$ up to $10^4$). So \emph{for F} steps above $0.83/L$ look reachable, also with a growth of about $1/L$ per pass (fits at $u=1$, $4$, $n\le5$), but not every step with a potential of \emph{this family}, decreasing over \emph{one} pass; potentials over several passes, with the individual $\inner e{d_i}$, or not quadratic, are not excluded.
 
 \emph{Where the numbers come from.} \texttt{adam/dev2/theory/check\_orders.py} has one line per statement; the inequalities with the status \nat{p} are checked there on exact means over all orders, for rows that are quadratic, smooth, or with corners in the gradient, and the potentials also on exact worst states.
 The searches are in the working folder of the study: \texttt{explore1} to \texttt{4} and \texttt{ref\_check} (random orders, borders, sharpness, $S_i$), \texttt{explore7}, \texttt{8}, \texttt{9} (potentials), \texttt{rev\_search}, \texttt{rev\_follow} (fixed orders), with their logs.
+The section had a second reader, with programs of their own (\texttt{round18/orders} there). Proposition~\ref{prop:go-A}(c) is due to this reader and was rederived by the author of the last revision, who also halved a term in the proof of Theorem~\ref{thm:go-F}(c): the constants $48$ and $16$ there have no other reader yet.
 
 \subsection{Published, and what was not found}\label{sec:go-prior}
 
@@ -256,7 +286,7 @@ In our notation ($\alpha=\eta/n$) the correction $\nabla f_j(x_+)-g_j$ has there
 \textbf{[SLY15]} have the matrix of Proposition~\ref{prop:go-C}(b) in Remark~3.1, after Chen, He, Ye and Yuan (2016, not opened), and prove that on linear systems the \emph{mean} converges in random order.
 
 \emph{Not found} (some fifty arXiv queries on titles and abstracts, a few web searches; no claim of priority): a count $n+L/\lambda$, or a step of order $1/L$ \emph{per visit}, for variance reduction in random order on general convex smooth rows; implicit steps with a table and the weights of SAGA in random or
-cyclic orders; their growing step; their divergence in a fixed order; Proposition~\ref{prop:go-A}.
+cyclic orders; their growing step; their divergence in a fixed order; Proposition~\ref{prop:go-A}(a), (b) (part (c) came later and was not searched).
 
 \emph{Sources} (arXiv, 25 December 2026; the pages were read as images).
 \textbf{[NJN19]} Nagaraj, Jain, Netrapalli, 1903.01463v2, p.~7.
