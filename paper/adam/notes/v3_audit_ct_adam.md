@@ -3,7 +3,9 @@
 Development results only. "Cost" = passes + matrix passes at the first checkpoint whose relative gap is at or below the target, without interpolation, on a grid of
 1/8 pass; it can be up to half a pass or more below a figure of the registered grid. b = 128, lam = 1/n and the default setting (kappa = 1) unless said otherwise.
 The file changed ten times during the audit: v1 = `_ct_adam.py`, vN = `_ct_adamN.py`. **Every figure names its version.** The verdicts are for version 10
-(SHA-256 of `_ct_adam10.py` 5dd99a4c..., of `ct_adam10.py` 4ede9a64...). A later file is not covered.
+(SHA-256 of `_ct_adam10.py` 5dd99a4c..., of `ct_adam10.py` 4ede9a64...; the file was then changed to 345bae5a..., two sentences of the docstring only).
+**Version 11** (e7d19f48...) appeared at the end of the audit and changes the wide shape only. Checked: same iterates and costs as version 10 on five dense problems (px_connect2k included); estimator of the wide shape right to rounding on three small problems.
+Not checked on version 11: charges, robustness and cost of the wide shape. The dense and sparse verdicts carry over; the wide ones do not.
 
 ## 0. Overview: verdicts on version 10
 
@@ -14,7 +16,7 @@ The file changed ten times during the audit: v1 = `_ct_adam.py`, vN = `_ct_adamN
 | 3. label | **strict, with a sentence that must be printed** | plain Adam recovered bit for bit; exponent 1; V not averaged in the first pass (Section 3) |
 | 4. rules A4.4 | **pass, with a reservation** | one tuned number; two constants rest mainly on w8a and its subsample |
 | 5. robustness | **pass** | 436 runs of version 10 on real data, no failure to 1e-9; one unfavourable regime, and two problems with a worst seed near twice the median |
-| 6. sizes of the fresh data | @V6@ | @L6@ |
+| 6. sizes of the fresh data | **pass in the dense shape; open at 5,000 features** | 137 runs without failure up to 350,000 rows; at 6,000 x 5,000 no run was completed, at about 100 s per pass |
 
 **Four faults found during the audit, all corrected in version 10**: bias of H[W] - h left by unreliable logarithms (found by the author, v1); steps measured by a sampled matrix blind to rare features, which
 makes runs diverge (v1, v2); drift of W along the class-constant direction (wide shape, v4); zeroings starved by the largest-first payment rule (v7).
@@ -32,7 +34,7 @@ Scripts `charges*.py` (one per version), `recount_old.py` (tool of the earlier a
 have been charged. Seed 10.
 
 - v10: mushrooms, phishing, shuttle, connect4, px_shuttle2k, rcv1, px_highd and a synthetic problem "wide" (24,000 x 2,000, 5 classes, rows of log-normal length). Earlier versions: also codrna, w8a, protein, mnist, px_protein2k.
-  Harness minus recount: 0 passes and 0 matrix passes everywhere. A second run with the same seed gives the same iterates (v10: all but px_highd and "wide", whose second run was not finished).
+  Harness minus recount: 0 passes and 0 matrix passes everywhere. A second run with the same seed gives the same iterates (v10: all eight).
 - No direct read of features, labels, objective or reference outside `core.py`, and no write to a counter (v2, three problems; by search in the files up to v6).
 - `Table.pay` back-projects rows that are not those of the running batch: each row it uses has a paid Gram item (0 exceptions). In the wide shape the first payment comes after the first pass and covers all rows at once, some read a
   whole pass earlier. NIM uses the same product.
@@ -113,7 +115,18 @@ Version 10, seeds not used before in this audit (400 and above), cost, median [w
 
 With 0 failures in 100, a failure rate of up to 3 % on w8a at the small ridge is not excluded (95 %); v2 failed at 2.5 %. The five seeds that diverged in v2 converge in v8 and v9.
 
-@WIDE10@
+Wide shape on random data (`wideill.py`, `wideill10.py`; labels of strength 2, 5 seeds; median cost to 1e-6 / 1e-9): 60 of 60 runs of version 10 reach 1e-9. The change of version 10 (largest changes, more rows read again after the first pass) does not help here: -4 to +11 % at 1e-6 against version 6.
+
+| problem | v6, lam = 1/n | **v10**, 1/n | v6, 1e-2/n | **v10**, 1e-2/n |
+|---|---|---|---|---|
+| 8,000 x 600, 3, gauss | 9.16 / 10.81 | **9.04 / 10.69** | 12.12 / 14.52 | **12.21 / 14.72** |
+| 8,000 x 600, 3, long rows | 10.06 / 12.27 | **10.67 / 12.92** | 10.61 / 12.61 | **10.93 / 13.19** |
+| 8,000 x 600, 3, binary | 10.47 / 12.23 | **10.03 / 11.79** | 11.46 / 13.61 | **11.30 / 13.26** |
+| 6,000 x 1,500, 2, gauss | 13.03 / 15.63 | **13.16 / 15.67** | 21.40 / 25.33 | **21.72 / 25.86** |
+| 6,000 x 1,500, 2, long rows | 15.06 / 18.69 | **16.25 / 19.76** | 19.47 / 25.19 | **21.57 / 26.55** |
+| 6,000 x 1,500, 2, binary | 14.59 / 17.45 | **15.18 / 17.96** | 21.91 / 26.66 | **22.94 / 27.17** |
+
+One run on px_highd (seed 10, charge recount): 1e-6 at 8.97, against a median of 10.70 for v4 (10 seeds).
 
 Version 10, seeds 20 to 39 (20 to 27 on connect4 and protein), already used on earlier versions; every run reaches 1e-9:
 
@@ -186,12 +199,13 @@ Random features, labels from a softmax model of strength 0 (pure noise), 1 or 4;
 
 No failure in 137 runs. Peak memory at 350,000 x 254: 1.5 GB for 0.71 GB of data, reached while the test is prepared.
 
-@EDGE_WIDE@
+Wide shape: 24,300 x 2,048 with 5 classes reaches 1e-6 at 9.95 (**version 8**, one seed, signal 1; gap 9e-8 at the end of the run), at 39 s per pass, with 1.8 GB. **6,000 x 5,000 with 2 classes is not verified**: the job of version 8 reached its limit of 25 minutes without a result.
+Version 10 (`edge5000.py`, one seed, signals 0 and 1) needs about 100 s for its first pass; at 2.5 passes (stopped by its limit of 6 minutes) the upper bound |grad F|^2 / (2 lam) of the relative gap was still above 1e3, which is loose and says nothing about convergence. A run of 30 passes at that speed takes about 50 minutes: to be planned before the fresh test.
 
 The scripts are in `adam/dev2/auditor/ct/`; they are written for the folder of the bench and need the engine versions named in their imports (`jobs_*.json` are the lists of runs).
 
 ## 7. Docstring of version 10 against the code
-The list sent during the audit was applied. Left: (1) "at most min(1, max(1/4, 25 D / n))" weights per row: the draw respects it in expectation only, and ties are paid beyond it; (2) V, x and the factor of the wide shape are in single precision: not said; (3) wide shape: line 55 says "at most a fifth of a batch"; since version 10 this holds in the first pass only, a half afterwards.
+The list sent during the audit was applied. Left: (1) "at most min(1, max(1/4, 25 D / n))" weights per row: the draw respects it in expectation only, and ties are paid beyond it; (2) V, x and the factor of the wide shape are in single precision: not said; (3) the sentence on rows read again in the wide shape was corrected in the last file.
 
 ## 8. Not checked
 Theory notes beyond the radius (numerical check, K = 2: largest error 0.50 for a tolerance of 0.5; K = 3 and 5, measured as the code does: up to 56). Seconds on a quiet machine. b other than 128 after v1. Ablations on v10. lam = 1e-2/n on the validation problems. The effect of the new `again` in the wide shape apart from the runs of Section 5.2.

@@ -1,11 +1,10 @@
-% ABSTRACT, to be written last (six to eight sentences, no symbol but b, n, lambda). Plan:
-% 1. Adam averages gradients and squared gradients over time; with a finite training set one can average over the rows.
-% 2. The method: every row keeps its last residual and its last curvature; this table feeds both moments of Adam.
-% 3. The evidence, in two kinds: development result (\WinsDevMain{} of \CountedDevMain{} datasets), fresh test
-%    (\WinsFreshMain{} of \CountedFreshMain{}), each against the best of \NumPublished{} published methods.
-% 4. The theory: what is proved (convergence, speed per pass, validity of an old row), for which model.
-% 5. The limits: L2-regularized softmax regression only; cost in passes, not in time; which part of the count is due to batch one.
-% 6. What carries over to Adam from the three papers, in one sentence.
+% ABSTRACT. Figures from numbers.tex; the sentence on the fresh test appears once it has been run. No symbol but b, n, lambda.
+\providecommand{\algo}{CT-Adam}
 \begin{abstract}
-\noindent [To be written.]
+\noindent Adam averages the gradient and its square over time. With a finite training set one can average over the rows instead: remember something about each row, and update it when the row is seen again. We study what the results of the three previous papers of this project become for Adam, and we follow
+them to a new method, \algo{}. A table keeps the residual and the curvature of every row at its last visit, and feeds both averages of Adam: the first with a prediction of the full gradient, the second with the mean curvature in place of the squared gradient. After the first pass the method is a damped Newton
+step written in Adam's recurrences. On ridge-regularized multinomial logistic regression with batches of $128$ rows, it needs fewer passes over the data than each of \NumPublished{} tuned published methods on \WinsDevMain{} of \CountedDevMain{} datasets, about \RatioDevMain{} times the cost of the best of them. This is a development
+result: the method was designed on these datasets. \ifnum\RanFreshMain>0 Frozen, then run once on \CountedFreshMain{} datasets never used before, it is ahead on \WinsFreshMain{} of them. \else [The test on fresh datasets has not been run.] \fi For dense data we prove that the method converges
+geometrically near the minimizer when the steps are short; the step used in practice is much longer than the proof allows. The ablation shows that the gain comes from the table and from the curvature, and that Adam's averages over time no longer matter. The limits are the model, which is convex, the memory of the table, and the time per pass, which is larger than
+that of Adam.
 \end{abstract}

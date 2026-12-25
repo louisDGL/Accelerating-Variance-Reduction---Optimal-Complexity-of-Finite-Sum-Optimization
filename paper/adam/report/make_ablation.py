@@ -43,7 +43,7 @@ def main():
     if not data:
         sys.exit("make_ablation: no file in " + str(DIR))
     ref = {d: (med(J[d]["arms"]["reference"], 1), med(J[d]["arms"]["reference"], 2)) for d in data}
-    L = [r"\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{3pt}",
+    L = [r"\begin{table}[h]\centering\footnotesize\setlength{\tabcolsep}{2.2pt}",
          r"\caption{Ablation at $\lambda=1/n$ and $\kappa=1$, ten seeds (development data). First row: cost of \algo{} at $10^{-6}$, in passes. Other rows: one part is changed, and the "
          r"cost is divided by that of the first row; a dash means that fewer than six seeds reach the target within the budget of " + f"{J[data[0]]['budget']:g}" + r" passes. Last columns: geometric means over the "
          r"datasets where the target is reached, at $10^{-6}$ and at $10^{-9}$, with the number of failures in brackets.}\label{tab:ablation}",

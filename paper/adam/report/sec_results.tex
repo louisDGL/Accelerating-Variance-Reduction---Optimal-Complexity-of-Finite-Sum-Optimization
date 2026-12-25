@@ -1,16 +1,16 @@
 % SECTION 5, RESULTS. Every figure of the benchmark comes from numbers.tex and tab_*.tex (make_numbers.py), the ablation from tab_ablation.tex (make_ablation.py).
 % Sentences that name a dataset depend on the version of the method: read them again after each run of make_numbers.py.
-The cost of a method on a dataset is the number of passes over the data, products with curvature matrices included, before the relative gap falls below a target. We take the median over ten seeds, and we count the datasets on which \algo{} is strictly below \emph{every} tuned
-published method (Section~\ref{sec:method}). The evidence comes in two kinds, which should not be read in the same way. The results on the development datasets show what the method became after many trials on them. The results on fresh datasets show what it does elsewhere.
+The cost of a method on a dataset is the number of passes over the data, the construction of curvature matrices included (it is left out for the methods of the first list, in their favour), before the relative gap falls below a target. We take the median over ten seeds, and we count the datasets on which \algo{} is strictly below \emph{every} tuned
+published method, or reaches the target when none does (Section~\ref{sec:method}). The evidence comes in two kinds, which should not be read in the same way. The results on the development datasets show what the method became after many trials on them. The results on fresh datasets show what it does elsewhere.
 
 \subsection{Development datasets}\label{sec:res-dev}
 For $\lambda=1/n$ and a gap of $10^{-6}$, \algo{} is ahead on \WinsDevMain{} of \CountedDevMain{} datasets (Table~\ref{tab:dev}). It needs \RatioDevMain{} times the cost of the best other method, as a geometric mean over the \RatioCountDevMain{} datasets where another method reaches the target; the worst ratio is \RatioWorstDevMain{}.
-Tuning matters little: with the default constant $\kappa=1$ on every dataset, the count is \WinsDevMainDefault{} and the mean ratio \RatioDevMainDefault{}.
+Tuning matters little for this ridge: with the default constant $\kappa=1$ on every dataset, the count is \WinsDevMainDefault{} and the mean ratio \RatioDevMainDefault{}.
 
 \begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
 \item \emph{High accuracy.} At a gap of $10^{-9}$, \algo{} is ahead on \WinsDevMainNine{} datasets of \CountedDevMain{}, with a mean ratio of \RatioDevMainNine{}.
-\item \emph{Low accuracy.} At a gap of $10^{-3}$ it is ahead on \WinsDevMainThree{} of \CountedDevMain{}, with a mean ratio of \RatioDevMainThree{} and a worst ratio of \RatioWorstDevMainThree{}. The advantage is smaller there, because most of the cost is the first pass, which every method has to pay.
-\item \emph{A ridge a hundred times smaller.} The problem is then harder for every method. \algo{} is ahead on \WinsDevIll{} of \CountedDevIll{} datasets at $10^{-6}$ and on \WinsDevIllNine{} at $10^{-9}$ (Table~\ref{tab:dev-ill}).
+\item \emph{Low accuracy.} At a gap of $10^{-3}$ it is ahead on \WinsDevMainThree{} of \CountedDevMain{}, with a mean ratio of \RatioDevMainThree{} and a worst ratio of \RatioWorstDevMainThree{}. The advantage is smaller there; a likely reason is that the first pass, which no method avoids, is then a large part of the cost.
+\item \emph{A ridge a hundred times smaller.} The problem is then less well conditioned, and harder for most methods on most datasets. \algo{} is ahead on \WinsDevIll{} of \CountedDevIll{} datasets at $10^{-6}$ and on \WinsDevIllNine{} at $10^{-9}$ (Table~\ref{tab:dev-ill}).
 \end{itemize}
 
 \noindent These figures are the best of \NumSubmissions{} submissions of \NumLineages{} families of methods, and the constants of \algo{} were chosen on these data. Such a selection flatters the result. This is why the study ends with a test on other data.
@@ -22,20 +22,29 @@ The method, its constants and the list of competitors were frozen and published 
 \else [The fresh test has not been run: the method must be frozen first.]\fi
 
 \subsection{Which part does the work?}\label{sec:res-ablation}
-Table~\ref{tab:ablation} removes or changes one part of the method at a time.
+Table~\ref{tab:ablation} removes or changes one part of the method at a time, on nine dense development datasets, with $\lambda=1/n$ and the default $\kappa=1$. The factors below are geometric means over the datasets where the target is reached.
 
-[Text to be written once the ablation of the final version is complete.]
+\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
+\item \emph{Reading old rows again is what makes the method reliable.} Without it, no seed reaches $10^{-6}$ within $40$ passes on shuttle, w8a and sensorless, and two seeds of ten fail on connect-4.
+\item \emph{The stored curvature is used twice, and both uses count.} It predicts how the stored residual of a row has changed: without this prediction the cost at $10^{-6}$ is $1.39$ times larger on average, up to $1.83$. It is also the second moment, and there it must enter without a square root: if Adam's square root is kept after the first pass, the cost at $10^{-6}$ is $1.58$ times
+larger, and the gap $10^{-9}$ is $2.7$ times more expensive or, on w8a and connect-4, missed by at least nine seeds of ten.
+\item \emph{The weight of the correction matters.} In \algo{} the batch stands for all the rows not yet visited in the pass. With the weight $b/n$ of SAG and NIM the cost is $1.83$ times larger, and with the weight $1$ of SAGA $1.34$ times.
+\item \emph{Updating only part of the stored curvature is a saving.} Writing every change of curvature costs $1.47$ times more.
+\item \emph{Adam's averages over time bring almost nothing here.} With $\beta_1=\beta_2=0$ the cost at $10^{-6}$ is the same to within $1\,\%$ on eight datasets of nine and $8\,\%$ lower on mushrooms; at $10^{-9}$ it is $2\,\%$ higher on average, and $10\,\%$ higher on w8a.
+\item \emph{In the first pass, the longer steps are the part that counts} ($1.45$ times more expensive without them). The other precautions of the first pass change the average cost by about $5\,\%$ at most, and by up to $29\,\%$ on one dataset. They are there for safety: in the audit of an earlier version, removing the extra ridge of the first pass took the worst seed on w8a from $7.3$ to $9.5$ passes.
+\end{itemize}
+The extra visits to long rows do not lower the average cost at $\lambda=1/n$: without them it is $0.96$ times that of the method at $10^{-6}$ and $1.04$ times at $10^{-9}$, but one seed of ten fails on connect-4.
 
 \subsection{Time}\label{sec:res-time}
-[To be written from the runs made alone on a machine.] A pass of \algo{} costs more time than a pass of Adam: the dense shape solves a system of size $D=(K-1)d$ twenty times per pass, at a cost that grows like $D^3$.
+[To be written from the runs made alone on a machine.] A pass of \algo{} costs more time than a pass of Adam: the dense shape factors a matrix of size $D=(K-1)d$ twenty times per pass, at a cost that grows like $D^3$.
 
 \subsection{Limits of the evidence}\label{sec:res-limits}
 \begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
 \item \emph{One model.} All the results concern multinomial logistic regression with a ridge.
-\item \emph{One batch size.} The comparison is made at $b=128$, except for methods that are defined with $b=1$ and are run that way.
+\item \emph{One batch size.} The comparison is made at $b=128$, except for the methods that are run one row at a time, on all the rows, or on a growing sample (Appendix~\ref{app:roster}).
 \item \emph{Passes, not seconds.} The count is made in passes. The times are those of our own implementations of the published methods.
-\item \emph{A list of competitors closed on a date.} The list has \NumPublished{} methods (Table~\ref{tab:roster}). Each file was read against its paper by someone who had not written it.
-\item \emph{Wide dense data.} When the number of unknowns is comparable with the number of rows, the method can fail. We built such problems on purpose, with random features and products of features, and some runs do not reach $10^{-6}$ (Appendix~\ref{app:algo}).
+\item \emph{A list of competitors closed on a date.} The list has \NumPublished{} methods (Table~\ref{tab:roster}). Each file was read against its paper by an agent who had not written it. A stronger published method may be missing.
+\item \emph{Wide dense data.} With thousands of unknowns, about a fifth of the number of rows, the method can fail. We built such problems on purpose, with random features and products of features, and some runs do not reach $10^{-6}$ (Appendix~\ref{app:algo}).
 \item \emph{Selection.} The development figures above come after a selection among many versions.
 \end{itemize}
 
