@@ -7,9 +7,10 @@ Loops: grit2.c (dense rows, two classes), gritk.c (dense rows, more classes), gr
                                                  first at or below the smallest target; the same run is then done three times without any copy and the median clock is kept. The clock starts before
                                                  the allocations, the copy of the rows, the reading of the labels, the statistics of the columns and the random orders; compiling is outside
   work(n, d, K, reads, nnz=None)                 multiplications of a run that has read `reads` n rows;   memory(n, d, K, nnz=None): bytes beyond the data
+  engine(n, d, K, sparse=False)                  the name of the loops that run on these sizes ("ramp" for all of them today)
   fit(X, y, lam=None, seed=0, passes=20, seconds=None) -> (W, info)      for a user: X array or CSR matrix, y labels 0..K-1; scores X @ W.T
-  LAST                                           figures of the last run: visits, seconds, multiplications, bytes, evaluations of the softmax per visit, status
-DEF, cfg: nothing. For the tests only: any name of RULES or CODE, double = 1 (the double precision build of the same source), exact = 1 (the random numbers of grit_ref.py)."""
+  LAST                                           figures of the last run: engine, visits, seconds, multiplications, bytes, evaluations of the softmax per visit, status
+DEF, cfg: nothing. {"engine": name} forces one form (for comparisons, never in a test of the method). For the checks only: any name of RULES or CODE, double = 1 (the double precision build of the same source), exact = 1 (the random numbers of grit_ref.py)."""
 import os
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(_v, "1")
 import ctypes as C, shutil, subprocess, tempfile, time
@@ -34,7 +35,7 @@ class Dense(C.Structure):                                                       
                [(k, P) for k in "grid snap clock at".split()] + [("tell", TELL), ("first", P), ("acc0", P), ("plan", PLAN), ("visits", D), ("evals", D), ("info", D * 16), ("done", I)]
 
 
-SPARSE = "slope kappa avg fl vmax ridge prior met delta pmin acc first jw least part cap look fit low mem unit full ord jit cut".split()
+SPARSE = "slope kappa avg fl vmax ridge prior met delta pmin acc first least part cap look fit low mem unit full ord jit cut".split()
 
 
 class Sparse(C.Structure):                                                                     # args_t of grits.c
@@ -81,9 +82,7 @@ def _numpy_stream(seed, n, a, jitter):
     return order1, u
 
 
-def call(prob, cfg, seed, grid, tell=None, seconds=None):
-    """One compiled run. grid: checkpoints in visits, increasing; the run ends at the last one, or when tell(visits, seconds, W) says so, or after `seconds` of its own clock.
-    Returns (visits, seconds) at the checkpoints that it has passed. LAST: figures of the run."""
+def _ramp(prob, cfg, seed, grid, tell, seconds):
     o = {**RULES, **CODE, **(cfg or {})}
     if set(o) - set(RULES) - set(CODE): raise ValueError(f"grit: unknown settings {sorted(set(o) - set(RULES) - set(CODE))}")
     n, d, K, X = prob.n, prob.d, prob.K, prob._X; dbl = bool(o["double"]); g = np.ascontiguousarray(grid, np.int64); m = len(g); error = []; p = lambda x: x.ctypes.data
@@ -101,7 +100,7 @@ def call(prob, cfg, seed, grid, tell=None, seconds=None):
         c = time.perf_counter() - conv; ptr, ind = X.indptr.astype(np.int64), X.indices.astype(np.int32, copy=False); val = X.data.astype(np.float64, copy=False); conv = time.perf_counter() - c
         out, last = np.zeros((m + 1, 5)), np.zeros_like(half)
         a = Sparse(n=n, d=d, K=K, seed=seed, ptr=p(ptr), ind=p(ind), val=p(val), work=p(val) if dbl else None, y=p(y), lam=prob.lam, slope=o["growth"], kappa=1.0, avg=o["average"], fl=o["least"], vmax=o["most"], ridge=o["ridge"],
-                   prior=o["virtual"], met=-1.0, delta=0.3 if o["tol"] < 0 else o["tol"], pmin=1e-4, acc=1.0, first=o["first"], jw=0.0, least=24.0, part=1 / 8, cap=1 / 20, look=0.0, fit=4.0, low=1.0, mem=o["keep"], unit=0.0, full=0.5, ord=1.0, jit=o["jitter"], cut=o["cut"],
+                   prior=o["virtual"], met=-1.0, delta=0.3 if o["tol"] < 0 else o["tol"], pmin=1e-4, acc=1.0, first=o["first"], least=24.0, part=1 / 8, cap=1 / 20, look=0.0, fit=4.0, low=1.0, mem=o["keep"], unit=0.0, full=0.5, ord=1.0, jit=o["jitter"], cut=o["cut"],
                    ms=int(o["ahead"]), ngrid=m, grid=p(g), eval=0, fstop=-np.inf, maxrows=2 ** 62, maxpass=2 ** 62, out=p(out), Aout=p(half), Wout=p(last), tell=cb)
         if o["exact"]: a.delta = -1.0; log = (np.zeros(int(g[-1]) + 1, np.int32), np.zeros((int(g[-1]) + 1, 2)), np.zeros(max(10000, int(8 * g[-1] / n)), np.int64)); a.olog, a.elog, a.mlog = map(p, log); LAST["order"], LAST["steps"], LAST["sizes"] = log
         (lib(dbl).run_d if dbl else lib(dbl).run_s)(C.byref(a)); k = out[:m, 0] > 0; at, clock = out[:m, 0][k].astype(np.int64), out[:m, 1][k] + conv
@@ -110,7 +109,7 @@ def call(prob, cfg, seed, grid, tell=None, seconds=None):
         if not (X.flags.c_contiguous and X.dtype == np.float64): raise ValueError("grit: dense data must be a C-ordered float64 array (fit converts it)")
         pick = lambda k, s, e: o[k] if o[k] >= 0 else (e if dbl else s)
         a = Dense(n=n, d=d, K=K, seed=seed, X=p(X), y=p(y), lam=prob.lam, slope=o["growth"], step0=o["first"], kappa=1.0, avg=o["average"], floor=o["least"], most=o["most"], ridge=o["ridge"], prior=o["virtual"], lev=o["share"],
-                  mem=o["keep"], fd1=0.0, acc=1.0, beta=1.0, w=o["jitter"], cut=o["cut"], tol=pick("tol", 0.3, 1e-12), tol1=pick("tol1", 0.3, 1e-12), numax=pick("numax", 3.0, 1e9), tmax=float(seconds or 0), ms=int(o["ahead"]), B=int(o["B"][K > 2] if isinstance(o["B"], tuple) else o["B"]), every=int(o["every"]) // 8, spread=1,
+                  mem=o["keep"], fd1=0.0, acc=1.0, beta=1.0, w=o["jitter"], cut=o["cut"], tol=pick("tol", 0.3 if two else 0.5, 1e-12), tol1=pick("tol1", 0.3 if two else 0.5, 1e-12), numax=pick("numax", 3.0, 1e9), tmax=float(seconds or 0), ms=int(o["ahead"]), B=int(o["B"][K > 2] if isinstance(o["B"], tuple) else o["B"]), every=int(o["every"]) // 8, spread=1,
                   mode=0, fit=4, mumode=1, conv=1, coh=1, plain=1, maxit=int(pick("maxit", 8, 60)), jt=int(o["jt"]), sweeps=int(o["sweeps"]), cols=-1,
                   copy=int(o["copy"]) if o["copy"] >= 0 else 1 if n * d <= 2 ** 21 else 2, pf=2 if two and o["pf"] < 0 else int(o["pf"]),
                   ngrid=m, grid=p(g), snap=p(W) if tell else None, clock=p(clock), at=p(at), tell=cb)
@@ -122,19 +121,25 @@ def call(prob, cfg, seed, grid, tell=None, seconds=None):
     return at, clock
 
 
+def call(prob, cfg, seed, grid, tell=None, seconds=None):
+    """One compiled run. grid: checkpoints in visits, increasing; the run ends at the last one, or when tell(visits, seconds, W) says so, or after `seconds` of its own clock.
+    Returns (visits, seconds) at the checkpoints that it has passed. LAST: figures of the run."""
+    LAST["engine"] = e = _which(prob, cfg); return ENGINES[e]["call"](prob, {k: v for k, v in (cfg or {}).items() if k != "engine"}, seed, grid, tell, seconds)
+
+
 def run(prob, cfg, seed, rec):
-    n, W = prob.n, [np.zeros((prob.K, prob.d))]; prob.matrix += min(int({**RULES, **(cfg or {})}["ahead"]), n) / n
+    n, W = prob.n, [np.zeros((prob.K, prob.d))]; prob.matrix += ENGINES[_which(prob, cfg)]["ahead"](n, cfg) / n
     grid = getattr(rec, "_grid", None) or [g * n for g in np.arange(1, 20 * int(np.ceil(getattr(rec, "budget", None) or getattr(rec, "b", 100))) + 1) / 20]      # another recorder: every twentieth of a pass
     def tell(t, sec, A):
         W[0] = A; prob.grads = t; prob.mults = LAST["multiplications"]; rec.updates = max(rec.updates, t // 8 - 1); rec.after_update(A)
         return rec.stop or not np.isfinite(A).all()
-    if hasattr(rec, "note_memory"): rec.note_memory(memory(n, prob.d, prob.K, None if isinstance(prob._X, np.ndarray) else prob._X.nnz) / 8)
+    if hasattr(rec, "note_memory"): rec.note_memory(memory(n, prob.d, prob.K, None if isinstance(prob._X, np.ndarray) else prob._X.nnz, _which(prob, cfg)) / 8)
     call(prob, cfg, seed, np.unique(np.maximum(1, np.ceil(np.asarray(grid, float) - 1e-6)).astype(np.int64)), tell)
     return W[0]
 
 
 def timing_entry(problem, cfg, seed, targets, budget=100, seconds=None, repeats=3):
-    n = problem.n; ms = min(int({**RULES, **(cfg or {})}["ahead"]), n); goal = min(t for t in targets if t > 0); scale = problem.f0 - problem.fref; gaps = {}
+    n = problem.n; ms = ENGINES[_which(problem, cfg)]["ahead"](n, cfg); goal = min(t for t in targets if t > 0); scale = problem.f0 - problem.fref; gaps = {}
     def tell(t, sec, A):
         gaps[t] = float((problem.objective(A) - problem.fref) / scale) if np.isfinite(A).all() else np.inf
         return not gaps[t] < 1e12 or gaps[t] <= goal
@@ -153,25 +158,48 @@ class _Data:
 
 def fit(X, y, lam=None, seed=0, passes=20, seconds=None):
     """Softmax regression with the ridge (lam/2)|W|^2, lam = 1/n by default. Ends after `passes` reads of the data or `seconds`. Returns W (K x d) and the figures of the run."""
-    dense = isinstance(X, np.ndarray); X = np.ascontiguousarray(X, np.float64) if dense else X.tocsr(); q = _Data(X, np.asarray(y, np.int64), lam); W = [np.zeros((q.K, q.d))]
+    dense = isinstance(X, np.ndarray); X = np.ascontiguousarray(X, np.float64) if dense else X.tocsr(); y = np.asarray(y, np.int64)
+    if X.ndim != 2 or y.shape != X.shape[:1] or not len(y) or y.min() < 0: raise ValueError("fit: X is n x d, y holds one label 0..K-1 for each row")
+    q = _Data(X, y, lam); W = [np.zeros((q.K, q.d))]
     def tell(t, sec, A): W[0] = A; return not np.isfinite(A).all() or bool(seconds and sec >= seconds)
     call(q, None, seed, np.unique(np.maximum(1, np.ceil(np.arange(1, 4 * passes + 1) / 4 * q.n)).astype(np.int64)), tell)
-    return W[0], dict(LAST, reads=(LAST.get("visits", 0) + min(RULES["ahead"], q.n)) / q.n, status="finite" if np.isfinite(W[0]).all() else "diverged")
+    return W[0], dict(LAST, reads=(LAST.get("visits", 0) + ENGINES[_which(q)]["ahead"](q.n, None)) / q.n, status="finite" if np.isfinite(W[0]).all() else "diverged")
 
 
-def work(n, d, K, reads, nnz=None):
-    """Multiplications of a run that has read `reads` n rows (the rows read in advance included), as the loops do them (columns padded to a multiple of 8). The run itself counts them (LAST, prob.mults); this formula is
-    for plans: it supposes one evaluation of the exponentials per class and visit and no stop at checkpoints (each of them costs 7 k d for sparse rows)."""
-    k = 1 if K == 2 else K; ld = (d + 7) // 8 * 8; s = min(RULES["ahead"], n); V = max(reads * n - s, 0.0); a = min(V, n); b = V - a; new = 1 + np.log2(max(n / s, 1)); one = 22.0 * k * V
-    chunk = min(8.0, max(n / 192, 1)) + max(0.0, 8.5 * np.log(max(min(n / 480, 1e9), 1) ** 0.25)) + 12 if n > 480 else 1 + n / 24
-    if nnz is not None: r = nnz / n; return one + 5 * k * r * V + 2 * r * (a + min(b, n)) + 7 * k * d * (min(chunk, 1 + nnz / d) + b / (2.8 * n)) + 20 * d * new
-    if K == 2: return 26 * V + s * (2 * d + ld) + a * (56.25 * ld + 100) / 8 + 16 * ld * chunk + (13 * d + s * ld) * new + b * (33.25 * ld + 130) / 8 + 14 * b + min(b, n) * 3 * ld
-    return one + k * ld * (a * (2.125 + 5.5 / 16) + b * (3.125 + 6.5 / 16) + 2 * chunk) + 3 * ld * a + 3 * ld * (s + k) * new + 14 * b + min(b, n) * 4 * ld
+def work(n, d, K, reads, nnz=None, form=None):
+    """Multiplications of a run that has read `reads` n rows (the rows read in advance included). form: the engine, chosen by the sizes when it is not given."""
+    return ENGINES[form or engine(n, d, K, nnz is not None)]["work"](n, d, K, reads, nnz)
 
 
-def memory(n, d, K, nnz=None):
+def memory(n, d, K, nnz=None, form=None):
     """Bytes beyond the data: the most that a run takes (the copy of the rows in single precision, the table, the vectors, the orders)."""
+    return ENGINES[form or engine(n, d, K, nnz is not None)]["memory"](n, d, K, nnz)
+
+
+def _ramp_work(n, d, K, reads, nnz):
+    """As the loops do them (columns padded to a multiple of 8). The run itself counts them (LAST, prob.mults); this formula is
+    for plans: it supposes the usual number of evaluations of the exponentials and no stop at checkpoints (each of them costs 7 k d for sparse rows)."""
+    k = 1 if K == 2 else K; ld = (d + 7) // 8 * 8; s = min(RULES["ahead"], n); V = max(reads * n - s, 0.0); a = min(V, n); b = V - a; new = 1 + np.log2(max(n / s, 1)); one = 22.0 * k * (V + a * (0.2 if K == 2 else 1 + k / 40))      # evaluations of the exponentials: one per visit, more in the first pass
+    chunk = min(8.0, max(n / 192, 1)) + max(0.0, 8.5 * np.log(max(min(n / 480, 1e9), 1) ** 0.25)) + 12 if n > 480 else 1 + n / 24
+    if nnz is not None:
+        r = nnz / n; new = max(0.0, 1 + np.log2(max(a, 1) / max(2 * s, d / r))) + (b > 0); return one + 5 * k * r * V + 2 * r * (a + min(b, n)) + k * d * (2 * min(chunk, a * r / d) + 7 * (1 + new + b / (2.8 * n))) + 20 * d * (1 + new)      # new: renewals of the scales
+    if K == 2: w = ld <= 40; return 26 * V + s * (2 * d + ld) + a * (56.5 * ld + 110 if w else 56.25 * ld + 100) / 8 + (22 if w else 16) * ld * chunk + (13 * d + s * ld) * new + b * ((37.25 if w else 33.25) * ld + 130) / 8 + 14 * b + min(b, n) * 3 * ld      # w: the loops for few columns
+    return one + k * ld * (a * (2.125 + 7.5 / 16) + b * (3.125 + 6.5 / 16) + 5 * chunk) + 3 * ld * a + 3 * ld * (s + k) * new + 14 * b + min(b, n) * 4 * ld
+
+
+def _ramp_memory(n, d, K, nnz):
     k = 1 if K == 2 else K; ld = (d + 7) // 8 * 8; k8 = (K + 7) // 8 * 8; s = min(RULES["ahead"], n); N = 1.25 * 1.25 * n + 64
     if nnz is not None: return 4.0 * (d * (4 if K == 2 else 3 * (4 if K <= 4 else k8)) + nnz + n * (1 if K == 2 else k8) + 4 * n + 4 * d + 3 * N) + d + 8 * (n + 1)
-    if K == 2: return 4.0 * ((n + 21) * ld + 6 * (n + 16)) + 24 * d + 16 * (n + 16) + 2560 + 16.5 * N
-    most = 3 + max(0, int(np.ceil(np.log2(max(n / (2 * s), 1))))); return 4.0 * (5 * k * ld + (n + s + 48 + 2 * most) * ld + (n + 1) * k8 + 192 * k8 + n) + 32 * (n + 1) + 6 * n + 56 * ld + 96 * K + 16384 + 12.5 * N
+    if K == 2: return 4.0 * ((n + 21) * ld + 10 * (n + 16)) + 32 * ld + 2560 + 4.5 * (18 * (0.16 * n + 1) + 2.0625 * (2.531 * n + 16) + 113)      # the last: the visits of pass 2 by buckets
+    most = 3 + max(0, int(np.ceil(np.log2(max(n / (2 * s), 1))))); return 4.0 * (5 * k * ld + (n + s + 48 + 2 * most) * ld + (n + 1) * k8 + 192 * k8 + n) + 32 * (n + 1) + 40.5 * n + 1280 + 56 * ld + 96 * K + 16384
+
+
+def engine(n, d, K, sparse=False):
+    """Which loops solve a problem of these sizes: the sizes alone decide. "ramp": RampSAGA (the C files above), the only one for the moment. A second one, for few unknowns, would be one more entry of ENGINES and its condition here."""
+    return "ramp"
+
+
+def _which(prob, cfg=None): return (cfg or {}).get("engine") or engine(prob.n, prob.d, prob.K, not isinstance(prob._X, np.ndarray))
+
+
+ENGINES = {"ramp": {"call": _ramp, "work": _ramp_work, "memory": _ramp_memory, "ahead": lambda n, cfg: min(int({**RULES, **(cfg or {})}["ahead"]), n)}}      # ahead: rows read before the first visit (counted as reads)

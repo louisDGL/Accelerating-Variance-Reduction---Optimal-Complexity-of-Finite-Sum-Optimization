@@ -8,6 +8,7 @@
                                                         real runs; the counts of the tables against a recount by plain loops. --out keeps tables and figures (they mean nothing)
   python3 adam/recognized/test_stats.py                 all of these (about three minutes on one core)
   python3 adam/recognized/test_stats.py bench           the development cells of the study against adam/tools/count.py and adam/dev2/recognized/audit_own_test.md
+  python3 adam/recognized/test_stats.py recount DIR [--problems a,b]     REAL result files counted a second time, by plain loops that share nothing with stats.py; to run after the test
 """
 import argparse, contextlib, gzip, io, itertools, json, math, re, sys, tempfile
 from fractions import Fraction
@@ -122,6 +123,9 @@ def data(lines, **more):
 def cells():
     import core, sizes, suite  # noqa: E401
     check("registered methods, references: the same names as in suite.py", (S.REGISTERED, S.REFERENCE), (tuple(m + ":default" for m in suite.REGISTERED), {a + ":default": b + ":default" for a, b in suite.REFERENCE.items()}))
+    check("RampSAGA alone: the same name as in suite.py", [m + ":default" for m in suite.VARIANT], [S.VARIANT])
+    check("lines from one version of a program; from two: said", [S.mixed(data([line("invented_0", GRIT, 2.0, files={"grit.py": "a"}), line("invented_1", GRIT, 2.0, files={"grit.py": v})]), (GRIT, ADAM), ["invented_0", "invented_1"])
+                                                                  for v in "ab"], [[], [f"{ROW}: 2 versions of its program in these lines (on 1, 1 tasks); a frozen program has one"]])
     check("rule of the reference value, reporting seeds: those of the harness", (S.CERT_FACTOR, S.SEEDS), (float(core.CERT_FACTOR), tuple(suite.harness.SEEDS)))
     names, none = S.expected(), S.Data("")
     e = [S.tasks()[p]["expected"] for p in names]
@@ -435,6 +439,11 @@ def verdicts():
 LATE, LOST = (5, 21), (7, 50)                          # invented tasks where Adam is undecided in seconds at 1e-6, where the row method misses 1e-6
 
 
+def few(n, d, K, nnz=None):
+    """Invented switch: other loops than those of RampSAGA for at most 60 unknowns. The real one is `engine` of grit.py."""
+    return "quad" if nnz is None and (1 if K == 2 else K) * d <= 60 else "ramp"
+
+
 def invent(folder, seed=1):
     """The files of a finished test on 64 invented tasks, cc18_inv0, ..., with the public sizes of suite A (and eight of another suite): suite.py, adam_star.py, rivals.py, timing.py.
     Returns ({(problem, ridge, method, gap, unit): the ten costs that were drawn}, the tasks)."""
@@ -457,6 +466,9 @@ def invent(folder, seed=1):
 
     def put(where, x):
         files.setdefault(where, []).append(json.dumps(x))
+
+    def stretched(R, reads, seconds):
+        return [dict(r, points=[[q[0] * reads, q[1] * seconds, *q[2:]] for q in r["points"]]) for r in R]
     hard = np.exp(rng.normal(0, 0.5, 64))
     for p, i, lam in todo:
         e, s, main = real[i], S.suite_of(p), p.startswith("cc18_") and lam == "main"
@@ -495,7 +507,7 @@ def invent(folder, seed=1):
                 for g in [list(G)] if m in one else [[t] for t in G]:
                     R = runs(g, "reads", 100.0 if s != "promise" else 200.0)
                     drawn(g, "reads", R)
-                    x = dict(full, method=m, track="default" if plain else "tuned", runs=R, point_columns=COL)
+                    x = dict(full, method=m, track="default" if plain else "tuned", runs=R, point_columns=COL, **({"family": family_of(i)} if m in default + numpy_only else {}))       # suite.py writes it
                     if len(g) == 1:
                         v = S.middle(q["points"][-1][0] if q["points"][-1][2] <= g[0] else INF for q in R)
                         v = v if v < INF else None
@@ -504,6 +516,9 @@ def invent(folder, seed=1):
                     for r in R[:3] if main and (m in default + ("adam_default",) or m == "adam_star" and g[0] in (1e-3, 1e-6)) else ():
                         r["held"] = [[q[0], 0.3, 0.1 + 0.3 * q[2] ** 0.8] for q in r["points"][1:]]
                     put(f"{s}/{m}", x)
+                    if m == "grit" and main:           # RampSAGA alone (suite.py, VARIANT), 1.4 times the reads and 1.2 times the seconds, or not applicable; timing.py calls its configuration tuned
+                        put(f"{s}/grit_ramp", dict(x, method="grit_ramp", cfg={"engine": "ramp"}, runs=stretched(R, 1.4, 1.2)) if few(n, d, K) != "ramp" else
+                            dict(head, method="grit_ramp", track="default", error="not applicable: grit runs these loops itself on these sizes"))
                 if m in ("grit", "ct_adam12") and main:                                          # the reference programs, three seeds
                     put(f"{s}/{m}_ref", dict(full, method={"grit": "grit_ref", "ct_adam12": "ct_adam12r"}[m], track="default", seeds=[10, 11, 12], runs=runs(list(G), "reads", 100.0, (10, 11, 12)), point_columns=COL))
             for g in () if m in numpy_only else [list(G)] if plain or m in one else [[t] for t in G[:3]]:    # the timed lines
@@ -521,6 +536,8 @@ def invent(folder, seed=1):
                 put("timing/timing", dict(x, line=line_, kind="published1" if clock > 1 else "main", runs=scaled(R, clock)))
                 if m == "grit" and main:
                     put("timing/timing", dict(x, line=1000 + i, kind="published1", runs=scaled(R, 1.7)))
+                    if few(n, d, K) != "ramp":
+                        put("timing/timing", dict(x, line=i, kind="main", method="grit_ramp_compiled", track="tuned", cfg={"engine": "ramp"}, runs=stretched(R, 1.4, 1.2)))
                 if m in ("ct_adam12", "adam_star") and main and not slow[i]:
                     put("timing/timing", dict(x, line=i, kind="main", method={"ct_adam12": "ct_adam12r"}.get(m, m), runs=scaled(R, 3.0 if m == "ct_adam12" else 20.0)))
         if main and i % 8 == 0:                                                                  # the random draws of the tuning, on eight tasks
@@ -536,12 +553,12 @@ def invent(folder, seed=1):
 
 def chain(out):
     """stats.py and figures.py on the files of `invent`, exactly as after the real runs; the counts against a recount from the costs that were drawn."""
-    import figures  # noqa: E402
-    keep = S._TASKS, S.expected, sys.argv
+    import figures, sizes  # noqa: E401
+    keep, switch = (S._TASKS, S.expected, sys.argv), sizes.grit_engine
     P, text = [f"cc18_inv{i}" for i in range(64)], io.StringIO()
     with tempfile.TemporaryDirectory() as t:
         truth, tasks = invent(t)
-        S._TASKS, S.expected = tasks, lambda: sorted(P)
+        S._TASKS, S.expected, sizes.grit_engine = tasks, lambda: sorted(P), few
         try:
             sys.argv = ["stats.py", "report", "--results", t]
             with contextlib.redirect_stdout(text):
@@ -549,8 +566,24 @@ def chain(out):
             sys.argv = ["figures.py", "--results", t, "--out", out]
             figures.main()
             D = S.read_results(t)
+            check("the files counted again by plain loops: nothing different", recount(t), [])
+            right, S.middle = S.middle, lambda v: max(v, default=INF)
+            broken = recount(t, say=lambda *a: None)
+            S.middle = right
+            check("the same with a median spoilt on purpose in stats.py: seen", len(broken) > 100, True)
+            quad = [p for p in P if S.engine_of(D, p) == "quad"]
+            E = [r for _, r in S.by_engine(D, GRIT, ADAM, P)]
+            total = S.primary(D, GRIT, ADAM, P)
+            check(f"two kinds of loops ({len(quad)} tasks of 64 with the second): four comparisons; the two parts add up to the four tests",
+                  (len(E), [[sum(e[i][k] for e in E[:2]) for k in ("n", "win", "loss", "tie", "win_alone")] for i in range(4)]), (4, [[r[k] for k in ("n", "win", "loss", "tie", "win_alone")] for r in total]))
+            check("the method against RampSAGA alone, 1.4 and 1.2 times as costly: won wherever ours arrives", [(r["n"], r["win"], r["loss"], 1 / 1.4 <= r["quartiles"][1] < 0.8 if u == "reads" else round(1.2 * r["quartiles"][1], 6)) for r, (_, u) in zip(E[3], S.PRIMARY)],
+                  [(len(quad), sum(D.value(p, "main", GRIT, t, u)["v"] < INF for p in quad), 0, 1) for t, u in S.PRIMARY])
+            check("RampSAGA alone is not a rival: not in the oracle, not in the lists", [m for u in ("reads", "seconds") for m in S.everyone(D, GRIT, u, "main", ADAM, True) if "grit" in m] + [m for v in S.kinds(D).values() for m in v if "grit" in m], [])
+            sizes.grit_engine = lambda *a: "ramp"
+            check("one kind of loops: nothing by engine", S.by_engine(D, GRIT, ADAM, P), [])
         finally:
             S._TASKS, S.expected, sys.argv = keep
+            sizes.grit_engine = switch
     (Path(out) / "report.txt").write_text(text.getvalue())
     macros = dict(re.findall(r"\\renewcommand\{\\(\w+)\}\{(.*)\}$", (Path(out) / "numbers_rec.tex").read_text(), re.M))
 
@@ -593,9 +626,91 @@ def chain(out):
     J = argparse.Namespace(D=data([line("invented_0", GRIT, 2.0), line("invented_0", ADAM, 4.0)]), P=["invented_0"], methods=[GRIT, MAT], adam=ADAM, lam="main", save=lambda f, name: figures.plt.close(f))
     K = argparse.Namespace(**dict(vars(J), D=data([line("invented_0", m, None) for m in (GRIT, ADAM)])))
     check("profiles before the timings: two panels of four have curves; no figure when nothing arrives", [figures.fig_profiles(x) for x in (J, K)], [2, 0])
-    tables = ("primary", "settings", "sizes", "groups_grit", "groups_ct_adam12", "main_three", "main_six", "rivals_grit", "rivals_ct_adam12", "others_grit", "others_ct_adam12", "promise_main")
+    tables = ("primary", "settings", "sizes", "engines", "groups_grit", "groups_ct_adam12", "main_three", "main_six", "rivals_grit", "rivals_ct_adam12", "others_grit", "others_ct_adam12", "promise_main")
     check("every table and every figure is there", sorted(f.name for f in Path(out).rglob("*rec*.*") if f.suffix in (".tex", ".pdf")),
           sorted(["fig_rec.tex", "numbers_rec.tex", *(f"tab_rec_{x}.tex" for x in tables), *(f"fig_rec_{x}.pdf" for x in ("ratios", "ratios_six", "solved", "profiles", "heldout", "promise_main"))]))
+
+
+# ------------------------------------------------------------------ real results, counted twice
+def recount(folder, only=(), say=print):
+    """Every median of the reads and of the seconds, then the tasks and the families won at 1e-3 and 1e-6 against tuned Adam, from the lines of the files, by plain loops written from the design (Sections 4
+    to 6). Of stats.py it uses the lock on fresh problems only. Returns the numbers that stats.py finds different. Ridge main, suite by suite. Left to stats.py alone, and counted in the text: the timed lines
+    of kind "published" (another clock), timings on fewer than six seeds, runs stopped by design at a larger gap, and in seconds the tasks where a side does not arrive (rules of 4.4)."""
+    D, G, wrong = S.read_results(folder), (1e-2, 1e-3, 1e-6), []
+    runs, timed, certificate, kin, left = {}, {}, {}, {}, set()
+    for f in sorted(Path(folder).glob("*/*.jsonl")):
+        for t in f.read_text().splitlines() if f.parent.name not in ("ref", "plan") else ():
+            try:
+                r = json.loads(t)
+            except json.JSONDecodeError:               # a line cut by the end of a job
+                continue
+            clock, c = f.parent.name == "timing", r.get("choice")
+            if not r.get("runs") or r["lam_name"] != "main" or only and r["problem"] not in only or c and c["unit"] != ("seconds" if clock else "passes"):
+                continue
+            if clock and (r.get("kind", "main") != "main" or not r["method"].endswith("_compiled") and not r["method"].startswith("sklearn_")):
+                continue
+            p, m = r["problem"], r["method"].replace("_compiled", "")
+            m += ":default" if r.get("track") == "default" or m == "grit_ramp" else ""
+            columns = r.get("point_columns") or ["passes", "loop_seconds", "relative_gap", "matrix_passes", "updates"]
+            for g in G if c is None else [g for g in G if math.isclose(g, c["target"])]:
+                (timed if clock else runs).setdefault((p, m, g), {}).update({x["seed"]: (x, columns) for x in r["runs"]})
+            if r.get("cert") is not None:
+                certificate[p] = r["cert"] / (r["f0"] - r["fref"])
+            kin[p] = r.get("family") or kin.get(p) or p
+
+    def arrival(run, columns, gap, unit, most):
+        """Reads: rows / n + matrix passes + other looks, within the limit. The first recorded point at or below the gap."""
+        for q in run["points"]:
+            q = dict(zip(columns, q))
+            reads = q["passes"] + q.get("matrix_passes", 0.0) + q.get("other_reads", 0.0)
+            if unit == "reads" and reads > most + 1e-9:
+                return INF
+            if q["relative_gap"] is not None and q["relative_gap"] <= gap:
+                return reads if unit == "reads" else q["loop_seconds"]
+        return INF
+
+    def median(v):
+        """Six arrivals of ten, else infinite; the middle of the costs in order, a seed that does not arrive last."""
+        v = sorted(v)
+        return (v[(len(v) - 1) // 2] + v[len(v) // 2]) / 2 if v[-(-6 * len(v) // 10) - 1] < INF else INF
+    mine = {}
+    for unit, table in (("reads", runs), ("seconds", timed)):
+        for (p, m, g), x in table.items():
+            costs = [arrival(run, columns, g, unit, 200 if p.startswith("promise_") else 100) for run, columns in x.values()]
+            short = any(c == INF and str(run.get("status", "")).startswith("stopped: reached") and (unit == "seconds" or run["points"][-1][0] < 100) for c, (run, _) in zip(costs, x.values()))
+            if short or unit == "seconds" and len(costs) < 6:
+                left.add((p, m, g, unit))
+                continue
+            mine[(p, m, g, unit)] = median(costs)
+            f = D.one(p, "main", m, g, unit)
+            if f is None or not (f["v"] == mine[(p, m, g, unit)] or abs(f["v"] / mine[(p, m, g, unit)] - 1) < 1e-9):
+                wrong.append((p, m, g, unit, mine[(p, m, g, unit)], f and f["v"]))
+    n = [sum(k[3] == u for k in mine) for u in ("reads", "seconds")]
+    say(f"     {n[0]} medians of the reads and {n[1]} of the seconds counted again, {len(wrong)} different; {len(left)} left to stats.py")
+    for suite in sorted({k[0].split("_")[0] for k in mine}):
+        P = sorted({k[0] for k in mine if k[0].split("_")[0] == suite})
+        for m, g, u in itertools.product((GRIT, MAT), (1e-3, 1e-6), ("reads", "seconds")):
+            theirs, x = {r["problem"]: r for r in S.compare(D, m, ADAM, g, u, P)["rows"]}, {}
+            for p in P:
+                a, b = (mine.get((p, k, g, u)) for k in (m, ADAM))
+                if a is None or b is None or u == "seconds" and INF in (a, b):
+                    continue
+                valid = p not in certificate or certificate[p] <= g / 100
+                cut = a == INF and any(str(run.get("status", "")).startswith("stopped: time") for run, _ in runs[(p, m, g)].values())      # ours, cut by a limit of time: lost whatever Adam does
+                x[p] = 0.0 if not valid else INF if cut else 0.0 if a == b else -INF if b == INF else INF if a == INF else math.log(a / b)
+            edge = math.log(1.1) if u == "seconds" else 0.0
+            side = {p: (v < -edge) - (v > edge) for p, v in x.items()}
+            wrong += [(p, m, g, u, side[p], theirs.get(p) and theirs[p]["x"]) for p in x if p not in theirs or side[p] != (theirs[p]["x"] < -edge) - (theirs[p]["x"] > edge)]
+            groups = {}
+            for p in x:
+                groups.setdefault(kin[p], []).append(x[p])
+            middles = [(lambda a, b: 0.0 if a == -b else (a + b) / 2)(*(sorted(v)[i] for i in ((len(v) - 1) // 2, len(v) // 2))) for v in groups.values()]
+            won = sum(v < -edge for v in middles)
+            if len(x) == len(P) and len(theirs) == len(P) and won != (w := S.compare(D, m, ADAM, g, u, P)["family_win"]):
+                wrong.append((suite, m, g, u, "families", won, w))
+            say(f"     {suite} {S.name_of(m)} {g:.0e} {u:7s}: {sum(v > 0 for v in side.values())} won, {sum(v < 0 for v in side.values())} lost, {sum(v == 0 for v in side.values())} tied of {len(x)} tasks counted again "
+                f"({len(P)} in the files); families won {won} of {len(groups)}")
+    return wrong
 
 
 def bench():
@@ -639,6 +754,10 @@ def bench():
 
 if __name__ == "__main__":
     PARTS = ("formulas", "cells", "verdicts", "chain")
+    if "recount" in sys.argv:
+        differ = recount(sys.argv[sys.argv.index("recount") + 1], sys.argv[sys.argv.index("--problems") + 1].split(",") if "--problems" in sys.argv else ())
+        print(*differ, f"{len(differ)} differences between stats.py and the second count", sep="\n")
+        sys.exit(bool(differ))
     for part in [a for a in sys.argv[1:] if a in PARTS + ("bench",)] or PARTS:
         print(f"--- {part}", flush=True)
         if part == "chain":

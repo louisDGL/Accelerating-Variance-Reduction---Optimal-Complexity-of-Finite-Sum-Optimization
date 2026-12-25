@@ -29,7 +29,7 @@ import numpy as np                # noqa: E402
 import grit                       # noqa: E402
 import grit_ref                   # noqa: E402
 
-KS, DS, NS = (2, 3, 7, 8, 9, 26, 100), (1, 3, 8, 9, 60, 100, 800), (1, 7, 63, 64, 65, 450, 5000)
+KS, DS, NS = (2, 3, 7, 8, 9, 26, 100), (1, 3, 8, 9, 20, 30, 40, 60, 100, 800), (1, 7, 63, 64, 65, 450, 5000)
 RIDGES = (1.0, 0.01)                                  # in units of 1/n
 ONLY_K = []                                           # --classes: only these numbers of classes, in the checks on dense rows
 CLOSE = 1e-7                                          # largest relative difference allowed between two double precision runs (rounding grows along a run, most with one column)
@@ -193,6 +193,13 @@ def check_unseen(pool, quick):
             clean, dirty = [], []; at, _ = grit.call(Prob(X, y, K, 1 / n), {"exact": 1}, 3, np.array([m]), lambda t, s, A: clean.append((t, A))); Z = X.copy(); Z[first[max(64, int(at[-1])):]] = np.nan
             grit.call(Prob(Z, y, K, 1 / n), {"exact": 1}, 3, np.array([m]), lambda t, s, A: dirty.append((t, A))); same.append(clean[0][0] == dirty[0][0] and np.isfinite(dirty[0][1]).all() and clean[0][1].tobytes() == dirty[0][1].tobytes())
         out.append((f"n {n} d {d} K {K}", all(same), f"same bits with the rows not visited replaced by NaN after 64, 128, 200, 320, 448 visits: {same}"))
+    for K in filter(wanted, (2, 5)):                                                           # sparse rows
+        n = 700; X, y = words(n, 90, K); p, same = Prob(X, y, K, 1 / n), []; grit.call(p, {"exact": 1}, 3, np.array([n])); order, row = grit.LAST["order"][:n].copy(), np.repeat(np.arange(n), np.diff(X.indptr))
+        for m in (1, 64, 200, 500):
+            clean, dirty = [], []; Z = X.copy(); Z.data[~np.isin(row, order[:max(m, 64)])] = np.nan
+            for q, to in ((p, clean), (Prob(Z, y, K, 1 / n), dirty)): grit.call(q, {"exact": 1}, 3, np.array([m]), lambda t, s, A: to.append((t, A)))
+            same.append(clean[0][0] == dirty[0][0] == m and np.isfinite(dirty[0][1]).all() and clean[0][1].tobytes() == dirty[0][1].tobytes())
+        out.append((f"sparse n {n} d 90 K {K}", all(same), f"same bits with the rows not visited replaced by NaN after 1, 64, 200, 500 visits: {same}"))
     return out
 
 
@@ -246,6 +253,9 @@ def check_counts(pool, quick):
             if t >= 10 * n: break
         half = 0.5 if K == 2 else 1.0; ref = sum(v for k, v in grit_ref.COUNT.items() if k != "equation") * 1.0
         out.append((f"n {n} d {d} K {K}, ten passes", abs(w - 1) < 0.05 and abs(m - 1) < 0.05, f"multiplications: formula / counter of the C code {w:.3f}, per visit and K d {c['multiplications'] / at[-1] / (K * d * half):.2f} (reference without the row equation {ref / at[-1] / (K * d):.2f}); bytes: formula / counter {m:.3f}"))
+    for n, d, K in [c for c in ((5000, 300, 2), (3000, 2000, 5)) if wanted(c[2])]:
+        X, y = words(n, d, K); p = Prob(X, y, K, 1 / n); at, _ = grit.call(p, {}, 1, np.array([10 * n])); c = grit.LAST; w = grit.work(n, d, K, (at[-1] + 64) / n, X.nnz) / c["multiplications"]
+        out.append((f"sparse n {n} d {d} K {K}, ten passes", abs(w - 1) < 0.25, f"multiplications: formula / counter of the C code {w:.3f}, per visit, entry and class {c['multiplications'] / at[-1] / (X.nnz / n) / (1 if K == 2 else K):.2f}"))
     return out
 
 
@@ -267,10 +277,15 @@ def check_fit(pool, quick):
     for K in (2, 5):
         X, y = data(1200, 15, K); p = Prob(X, y, K, 1 / 1200).minimum(); gap = lambda W: (p.objective(W) - p.fref) / (p.f0 - p.fref); a = [gap(grit.fit(Z, l, passes=25)[0]) for Z, l in ((X, y), (X.astype(np.float32), y.astype(np.int32)), (np.asfortranarray(X), y.astype(np.uint8)), (sp.csr_matrix(X), y), (sp.csc_matrix(X), y))]
         out.append((f"K {K}", max(a) < 1e-4, "relative gap after 25 passes: double, single, by columns, CSR, CSC " + " ".join(f"{v:.1e}" for v in a)))
+        said = 0
+        for l in (y - 1, y[:-1]):
+            try: grit.fit(X, l)
+            except ValueError: said += 1
+        out.append((f"K {K}", said == 2, f"labels below zero, a label missing: refused {said} of 2"))
     return out
 
 
-SHAPES = [(n, d, K) for n in (1, 7, 65, 450) for d in (1, 9, 60) for K in (2, 3, 8, 26)]
+SHAPES = [(n, d, K) for n in (1, 7, 65, 450) for d in (1, 9, 60) for K in (2, 3, 8, 26)] + [(n, d, K) for n in (64, 130, 451) for d in (8, 20, 30, 40) for K in (2, 5)]
 
 
 def shapes():

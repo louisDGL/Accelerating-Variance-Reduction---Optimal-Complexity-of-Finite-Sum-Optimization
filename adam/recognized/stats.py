@@ -79,7 +79,9 @@ REFERENCE = {"grit:default": "grit_ref:default", "ct_adam12:default": "ct_adam12
 NUMPY = {"ct_adam12:default": "ct_adam12r:default"}   # the program that gives the numpy seconds of a method whose registered code is compiled
 ADAM, METRIC = "adam_star", "adam_metric"             # Adam of Section 4; the same tuning on the variables of the metric of RampSAGA, statistics not charged (8.5)
 ROW, MATRIX = "RampSAGA", "CT-Adam"                   # THE PRINTED NAMES of the two registered methods, here only; the files, functions and result lines keep the keys grit and ct_adam12
-NAMES = {"grit": ROW, "ct_adam12": MATRIX, "adam_star": "tuned Adam", "adam_metric": f"Adam in the metric of {ROW}", "adam_one": "Adam, one configuration for all",
+VARIANT = "grit_ramp:default"                         # grit held to its first loops (suite.VARIANT), on the tasks where the sizes give it to another engine: described only, in no list of rivals
+ENGINES = {"ramp": f"the loops of {ROW}", "quad": "one quadratic model per row"}      # what `engine` of grit.py answers (sizes.grit_engine)
+NAMES = {"grit": ROW, "grit_ramp": f"{ROW} alone", "ct_adam12": MATRIX, "adam_star": "tuned Adam", "adam_metric": f"Adam in the metric of {ROW}", "adam_one": "Adam, one configuration for all",
          "adam_default": "Adam, default step"}
 COMPILED_ONLY = ("grit", "pub_", "own_")              # beginnings of the names of the methods that have no numpy version
 PRIMARY_SUITE, PRIMARY_LAM, PRIMARY_N, PRIMARY_FAMILIES = "cc18", "main", 64, 53
@@ -257,6 +259,7 @@ class Data:
     def __init__(self, label, pool=False):
         """pool: seconds of runs that shared their machine are used where there is nothing else (development data)."""
         self.label, self.pool, self.cells, self.meta, self.tuning, self.known, self.grouped, self.accuracy, self.no_clock = label, pool, {}, {}, [], {}, {}, {}, []
+        self.versions = defaultdict(set)               # {(problem, method): versions of its program in the result lines: the hashes of its files (suite.py) or its number (adam_star.py, rivals.py)}
         self.fref, self.below = {}, {}                 # {(problem, ridge): reference values of the lines}, {(problem, ridge): {method: lowest gap}} for the runs below F*
 
     def cell(self, problem, lam, method):
@@ -332,7 +335,7 @@ def ridge(r):
 
 
 def add_line(D, name, r, timed):
-    c = D.cell(name, ridge(r), r["method"] + (":default" if r.get("track") == "default" else ""))
+    c = D.cell(name, ridge(r), r["method"] + (":default" if r.get("track") == "default" or r["method"].replace("_compiled", "") == stem(VARIANT) else ""))
     runs = [x for x in r.get("runs") or [] if x.get("points")]
     if r.get("point_columns") or r.get("arithmetic_per_pass"):
         col = {k: i for i, k in enumerate(r["point_columns"])} if r.get("point_columns") else dict(COLUMNS)
@@ -357,6 +360,8 @@ def add_line(D, name, r, timed):
         c.info["memory"] = max([x["memory_floats"] for x in runs if x.get("memory_floats")] + [c.info.get("memory", 0)])
     c.info["limited"] = c.info.get("limited", False) or any(str(x.get("status", "")).startswith("stopped: time") for x in runs)
     D.meta.setdefault(name, {}).update({k: r[k] for k in ("n", "d", "K", "disturbed", "sparse") if r.get(k)})
+    if runs and not timed and (v := r.get("files") or r.get("version")):
+        D.versions[name, stem(r["method"])].add(json.dumps(v, sort_keys=True))
     low = min((v for x in runs for q in x["points"] if (v := num(q[2])) == v), default=0.0)
     if low < -BELOW:
         D.below.setdefault((name, ridge(r)), {})[r["method"]] = low
@@ -559,10 +564,17 @@ def groups(D, problem, lam="main"):
     return D.grouped.setdefault((problem, lam), out)
 
 
+def engine_of(D, problem):
+    """Which loops grit runs on a problem: "ramp" (RampSAGA) or "quad", by the sizes alone."""
+    import sizes
+    n, d, K = size(D, problem)
+    return sizes.grit_engine(n, d, K, 1 if D.meta.get(problem, {}).get("sparse") else None) if n and d and K else None
+
+
 def kinds(D, lam="main", adam=ADAM):
     """{kind: the other methods}, by their names, without the registered methods, the reference code and `adam`: the other arms of Adam; standard solvers (scikit-learn, and ours in
     compiled code); published row methods, compiled (rivals.py), as published and in the metric of RampSAGA; the published methods that exist in numpy only."""
-    skip, out = {stem(m) for m in (*REGISTERED, *REFERENCE.values(), *adam.split(","))}, {k: [] for k in ("adam", "standard", "rows", "metric", "numpy")}
+    skip, out = {stem(m) for m in (*REGISTERED, VARIANT, *REFERENCE.values(), *adam.split(","))}, {k: [] for k in ("adam", "standard", "rows", "metric", "numpy")}
     for m in D.methods(lam):
         b = stem(m)
         if b not in skip:
@@ -873,7 +885,7 @@ def favoured(D, adam=ADAM):
     """A copy of the data where the figure of Adam is the bound of 4.3: the best, on the reporting seeds themselves, of the five best configurations of its tuning. In reads, that
     number; in seconds, Adam's seconds measured alone times (bound / Adam's own figure in the same file), or the bound itself where the chosen configuration does not arrive."""
     E = Data(D.label + ", Adam at its bound", D.pool)
-    E.cells, E.meta, E.tuning, E.known, E.grouped, E.fref, E.below = D.cells, D.meta, D.tuning, {}, D.grouped, D.fref, D.below
+    E.cells, E.meta, E.tuning, E.known, E.grouped, E.fref, E.below, E.versions = D.cells, D.meta, D.tuning, {}, D.grouped, D.fref, D.below, D.versions
     one = E._one
 
     def _one(problem, lam, method, target, unit):
@@ -1148,24 +1160,55 @@ def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, setti
     return [s[0].upper() + s[1:] + tail + "." for s in out], facts, remarks, missing
 
 
+def by_engine(D, ours, adam, problems, lam="main"):
+    """The four tests of grit again for the tasks of each of its engines (a choice of the sizes alone), described only: [(title, four comparisons)]; empty when RampSAGA runs on all of them. On the tasks
+    of another engine, RampSAGA alone (VARIANT, when it was run) stands next to it: against Adam, then the method against it, which tells what the switch brings."""
+    of = {p: engine_of(D, p) for p in problems}
+    if stem(ours) != "grit" or not set(of.values()) - {"ramp", None}:
+        return []
+    out = []
+    for e in sorted(set(of.values()) - {None}, key=lambda e: (e != "ramp", e)):
+        Q = [p for p in problems if of[p] == e]
+        out.append((f"{name_of(ours)} on the {plural(len(Q))} where the sizes choose {ENGINES.get(e, e)}, against {name_of(adam)}", ours, adam, Q))
+        if e != "ramp":
+            out += [(f"{name_of(VARIANT)} (its first loops) on the same {plural(len(Q))}, against {name_of(adam)}", VARIANT, adam, Q),
+                    (f"{name_of(ours)} as registered against {name_of(VARIANT)} on the same {plural(len(Q))}", ours, VARIANT, Q)]
+    out = [(w, [compare(D, a, b, t, u, Q, lam) for t, u in PRIMARY]) for w, a, b, Q in out]
+    return [(w, rs) for w, rs in out if any(r["n"] for r in rs)]
+
+
+def mixed(D, methods, problems):
+    """One text for each method whose result lines on these problems come from more than one version of its program: after the freeze there must be one."""
+    out = []
+    for m in methods:
+        k = defaultdict(int)
+        for p in problems:
+            for v in D.versions.get((p, stem(m)), ()):
+                k[v] += 1
+        out += [f"{name_of(m)}: {len(k)} versions of its program in these lines (on {', '.join(map(str, sorted(k.values(), reverse=True)))} tasks); a frozen program has one"] if len(k) > 1 else []
+    return out
+
+
 def everything(D, ours, adam, problems, lam, count=PRIMARY_N, families=PRIMARY_FAMILIES, decides=True, provisional=False):
-    """All that the verdict of one method needs: {"ours", "name", "rs", "small" (without D > 1024), "numpy" (None: compiled code only), "arithmetic", "standard", "settings", "sentences",
-    "facts", "remarks", "missing"}. decides: the three other settings are asked for."""
+    """All that the verdict of one method needs: {"ours", "name", "rs", "small" (without D > 1024), "numpy" (None: compiled code only), "arithmetic", "standard", "settings", "engines"
+    (by_engine), "sentences", "facts", "remarks", "missing"}. decides: the three other settings are asked for."""
     rs = primary(D, ours, adam, problems, lam)
     npy = None if ours.startswith(COMPILED_ONLY) else primary(D, ours, adam, problems, lam, "seconds_numpy")
     ar = {t: compare(D, ours, adam, t, "arithmetic", problems, lam) for t in (1e-3, 1e-6)}
     st = {t: best_of(D, ours, kinds(D, lam, adam)["standard"], t, "seconds", problems, lam) for t in (1e-3, 1e-6)}
     settings = [(label, w, primary(D, ours, A, [f"{s}_{p.partition('_')[2]}" for p in problems], l)) for s, l, A, label, w in SETTINGS] if decides else None
     text, facts, remarks, missing = sentences(rs, name_of(ours), npy, ar, st, settings, count, families, provisional=provisional)
+    remarks += mixed(D, (ours, *adam.split(",")), problems)
     small = [p for p in problems if groups(D, p, lam).get("D") != "above 1024"]
     return {"ours": ours, "name": name_of(ours), "rs": rs, "small": primary(D, ours, adam, small, lam), "numpy": npy, "arithmetic": ar, "standard": st, "settings": settings or [],
-            "sentences": text, "facts": facts, "remarks": remarks, "missing": missing}
+            "engines": by_engine(D, ours, adam, problems, lam), "sentences": text, "facts": facts, "remarks": remarks, "missing": missing}
 
 
 # ------------------------------------------------------------------ the main table
 def main_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     """(columns, lines) of the table with one line per task (contract of the study): columns = [(block, head, method, unit)]; line = {"problem", "size": (n, d, K), "cells": [figure or None],
-    "memory": (bytes of the first method, bytes of Adam) or None, "break_even": cost of fetching a row, in microseconds, above which the first method is faster than Adam (7)}. The best standard solver and the best published method are the best ones of the task; their names are in the figure ("method").
+    "memory": (bytes of the first method, bytes of Adam) or None, "break_even": cost of fetching a row, in microseconds, above which the first method is faster than Adam (7),
+    "engine": the loops of the first method there}. The best standard solver and the best published method are the best ones of the task; their names are in the figure ("method").
     Point-SAGA, dual coordinate ascent and SAGA: the design (8.4). SPDHG was added on 25 December, before the freeze: on development problems it was the strongest published method at 1e-6."""
     k = kinds(D, lam, adam)
     cols = [("reads", name_of(m), m, "reads") for m in ours] + [("reads", "Adam", adam, "reads")]
@@ -1178,7 +1221,7 @@ def main_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     def even(p):
         a, b = D.two(p, lam, ours[0], adam, target, "seconds")
         return break_even(a, b, size(D, p)[0]) if a and b else None
-    return cols, [{"problem": p, "size": size(D, p), "memory": kept.get(p), "break_even": even(p), "cells": [D.value(p, lam, m, target, u) for _, _, m, u in cols]}
+    return cols, [{"problem": p, "size": size(D, p), "memory": kept.get(p), "break_even": even(p), "engine": engine_of(D, p), "cells": [D.value(p, lam, m, target, u) for _, _, m, u in cols]}
                   for p in sorted(problems, key=lambda p: title(p).lower())]
 
 
@@ -1236,11 +1279,13 @@ def show_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     cols, lines = main_table(D, target, problems, lam, adam, ours)
     scale = {"reads": 1.0, "seconds": 1e3, "arithmetic": 1e-6}
     head = ["task", "n", "d", "K"] + [{"reads": "", "seconds": "ms ", "arithmetic": "Mmul "}[u] + h for _, h, _, u in cols] + ["kB " + name_of(ours[0]), "kB Adam", "us/row"]
-    rows = [[title(x["problem"])[:24], *map(str, x["size"])] + [cell_text(f, scale[c[3]]) for f, c in zip(x["cells"], cols)] + [fmt(v / 1e3) for v in x["memory"] or ()] + ["."] * (0 if x["memory"] else 2)
+    other = {x["engine"] for x in lines} - {"ramp", None}
+    rows = [[title(x["problem"])[:24] + " *" * (x["engine"] in other), *map(str, x["size"])] + [cell_text(f, scale[c[3]]) for f, c in zip(x["cells"], cols)] + [fmt(v / 1e3) for v in x["memory"] or ()] + ["."] * (0 if x["memory"] else 2)
             + ["." if x["break_even"] is None else "never" if x["break_even"] == INF else fmt(x["break_even"])] for x in lines]
     wide = [max(map(len, c)) for c in zip(head, *rows)]
     return "\n".join([f"gap {g_(target)}: reads of the data, milliseconds, millions of multiplications (all of them), memory beyond the data; median over the seeds; -: does not arrive; .: not run; "
-                      f"us/row: {name_of(ours[0])} is faster than Adam as soon as fetching a row costs more microseconds than this (0: it already is; never: it reads no fewer rows)"]
+                      f"us/row: {name_of(ours[0])} is faster than Adam as soon as fetching a row costs more microseconds than this (0: it already is; never: it reads no fewer rows)"
+                      + (f"; *: the tasks where the sizes give {ROW} other loops ({', '.join(ENGINES.get(e, e) for e in sorted(other))})" if other else "")]
                      + ["  ".join(v.ljust(w) if i == 0 else v.rjust(w) for i, (v, w) in enumerate(zip(r, wide))) for r in [head] + rows])
 
 
@@ -1273,6 +1318,9 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
         print(*[brief(r) for r in V["arithmetic"].values()], *([brief(r) for r in V["numpy"] if r["unit"] == "seconds_numpy"] if V["numpy"] else [f"{N} has no numpy version"]), sep="\n")
         title_("The four tests without the tasks with D > 1024")
         print(*[brief(r) for r in V["small"]], sep="\n")
+        for w, rs in V["engines"]:
+            title_(w + ": described, nothing is decided")
+            print(*[brief(r) for r in rs], sep="\n")
         for label, w, rs in V["settings"]:
             title_(f"The four tests in the setting: {label} (a change of verdict adds the words: {w})")
             print(*[brief(r) for r in rs], sep="\n")
@@ -1322,7 +1370,7 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
             far = [c for c in C if not 0.9 <= c[3] <= 1.1]
             print(*[f"    differs by more than 10 %: {p} seed {s} gap {g_(t)}: {fmt(v)}" for p, s, t, v in far[:20]], *([f"    and {len(far) - 20} more"] if len(far) > 20 else []), sep="\n") if far else None
     print(f"\n{'=' * 100}\nAll the methods\n{'=' * 100}")
-    title_("Check of the timings: reads at the arrival, timed run / counted run of the same seed and configuration (1: the run that is timed is the run that is counted)")
+    title_("Check of the timings: reads at the arrival, timed run / counted run of the same seed and configuration (1: the run that is timed is the run that is counted; 0: only the timed one arrives; inf: only the counted one)")
     for m in (*methods, *adam.split(",")):
         x = same_runs(D, m, P, lam)
         far = sorted({(p, g_(t)) for p, t, _, v in x if v != 1.0})

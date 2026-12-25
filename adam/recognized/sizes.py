@@ -9,14 +9,16 @@ alone(d, K)                one process per machine: the matrices of ct_adam12 ex
 ops_adam(n, d, K, b)       multiplications of one pass of Adam (cadam.ops)
 
 FOR THE PLAN ONLY (estimates of time and memory; no figure of the report comes from them)
-grit_work, grit_memory     multiplications and bytes of grit, from the text of its rules (R2). THE FIGURES OF THE REPORT are the multiplications that the code of grit counts and its own function
-                           `memory`; test_driver.py checks that these estimates agree with the functions `work` and `memory` of grit.py within a factor of two
-grit_engine                which program of grit runs on these sizes. There is one, "steps", as long as GRIT_QUADRATIC is 0. The formulas of a second one, "quadratic" (one quadratic model per row,
-                           for few unknowns), were written on 25 December in case it is adopted before the freeze: rough, never compared with a code
+grit_engine                which loops of grit run on these sizes, as its own function `engine` says: "ramp" (RampSAGA) or, if it is adopted before the freeze, "quad" (one quadratic model per row,
+                           for few unknowns). "ramp" everywhere as long as grit.py has no such function. Nothing is to be changed here when the switch is decided
+grit_work, grit_memory     multiplications and bytes of grit. "ramp": from the text of its rules (R2), without its code; another engine: its own functions `work` and `memory`. THE FIGURES OF THE
+                           REPORT are the multiplications that the code of grit counts and its own function `memory`; test_driver.py checks that these estimates agree with it within a factor of two
 matrix_work, matrix_memory the same for ct_adam12 (formulas of ct_adam12c.py, copied: that file compiles its code when it is loaded). The report uses the counts of the runs
-pass_seconds(..., method)  rough seconds of one read of the data, one core. "grit", "ct_adam12": compiled; "grit_ref", "ct_adam12r": their reference programs in numpy
+pass_seconds(..., method)  rough seconds of one read of the data, one core. "grit", "ct_adam12": compiled; "grit_ref", "ct_adam12r": their reference programs in numpy; "grit_ramp": grit
+                           with its first loops, whatever the sizes
 memory_bytes(method, ...)  bytes of one process beyond the data"""
-import math
+import functools, importlib.util, math
+from pathlib import Path
 
 RUN_SECONDS, SLOW_RUN_SECONDS, SLOW_PASS = 300.0, 3600.0, 2.0
 MATRIX_LIMIT = 2e9                                        # bytes
@@ -26,7 +28,6 @@ GRIT_VISIT = (50.0, 6.0, 0.2, 1.5)                        # nanoseconds of a vis
 GRIT_CACHE = 2.5e6                                        # column, and per column when the copy of the rows exceeds so many bytes. Measured on ten opened sets (d 17 to 716, K 2 to 10; one sparse) on
                                                           # a machine shared with other jobs, within a factor 1.7; two or three times less on a machine alone
 GRIT_REF = 6e-5                                           # seconds of a visit in the reference program (one Python loop over the visits)
-GRIT_QUADRATIC, GRIT_SOLVES = 0, 25.0                     # largest number of unknowns k d of the engine "quadratic" (0: it does not exist), its factorizations per read
 LEAST, SMALL, REFRESH, SHARE, PAY, D_CHOLESKY = 40, 64, (3, 10), 0.25, 3.0, 1024      # constants of the rule of ct_adam12 (ct12.DEFAULT) that its cost depends on; REFRESH:
                                                           # payments of the curvature per pass, ten when there are more unknowns than rows (D > n)
 CG_STEPS = 6.0                                            # its products per solve above D_CHOLESKY unknowns, in the mean (measured: 4 to 9)
@@ -41,18 +42,26 @@ def rows_per_unknown(n, d, K):
 
 
 # ------------------------------------------------------------------ grit, the row method (printed RampSAGA)
+@functools.lru_cache(None)
+def _grit():
+    """The program grit.py that stands beside this file. Loading it compiles nothing."""
+    spec = importlib.util.spec_from_file_location("grit_for_sizes", Path(__file__).resolve().with_name("grit.py"))
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
 def grit_engine(n, d, K, nnz=None):
-    return "quadratic" if nnz is None and (1 if K == 2 else K) * d <= GRIT_QUADRATIC else "steps"
+    return _grit().engine(n, d, K, nnz is not None) if hasattr(_grit(), "engine") else "ramp"
 
 
 def grit_work(n, d, K, reads, nnz=None):
     """A visit: the scores of the row, its equation, its effect on the iterate and on the mean of the table (one number per class kept and column each; k = 1 class kept for two
     classes, else K). Once per block of visits: old gradients, ridge and average of the iterates, 5 k d. First pass: squares of the columns, scales and lengths of the rows, 3 d per row.
-    Rows in sparse form: the old gradients and the ridge are applied to a column when a row uses it again, so that all the columns are touched a few times per read only.
-    Engine "quadratic": the products of the columns, two by two, for k (k + 1) / 2 pairs of classes, the scores and the gradient; per block a factorization and two triangular solves."""
+    Rows in sparse form: the old gradients and the ridge are applied to a column when a row uses it again, so that all the columns are touched a few times per read only."""
     k, cells = (1 if K == 2 else K), (n * d if nnz is None else nnz)
-    if grit_engine(n, d, K, nnz) == "quadratic":
-        return reads * (n * (k * (k + 1) / 2 * d * (d + 1) / 2 + k * (4.0 * d + GRIT_SOLVE)) + GRIT_SOLVES * ((k * d) ** 3 / 6.0 + 2.0 * (k * d) ** 2))
+    if grit_engine(n, d, K, nnz) != "ramp":
+        return float(_grit().work(n, d, K, reads, nnz))
     if nnz is not None:
         return reads * k * (5.0 * nnz + GRIT_SOLVE * n) + d * (k * (50.0 + 2.5 * reads) + 160.0)
     return reads * (3.0 * k * cells + n * k * (GRIT_SOLVE + 5.0 * d / GRIT_BLOCK[K > 2])) + min(1.0, reads) * 3.0 * cells
@@ -60,9 +69,11 @@ def grit_work(n, d, K, reads, nnz=None):
 
 def grit_memory(n, d, K, nnz=None):
     """All in single precision: the table, 65 bytes per row (length, curvature, visits, order of the visits), five arrays of the size of the iterate, the scales, the copy of the data
-    (rows filled up to a multiple of eight; sparse: the values only), and 30,000 bytes for the rest. Engine "quadratic": besides, its matrix and its factor in double precision."""
+    (rows filled up to a multiple of eight; sparse: the values only), and 30,000 bytes for the rest."""
+    if grit_engine(n, d, K, nnz) != "ramp":
+        return float(_grit().memory(n, d, K, nnz))
     k = 1 if K == 2 else K
-    return (16.0 * (k * d) ** 2 if grit_engine(n, d, K, nnz) == "quadratic" else 0.0) + 4.0 * n * k + 65.0 * n + 4.0 * (5 * k * d + 4 * d) + 4.0 * (n * ((d + 7) // 8 * 8) if nnz is None else nnz) + 3e4
+    return 4.0 * n * k + 65.0 * n + 4.0 * (5 * k * d + 4 * d) + 4.0 * (n * ((d + 7) // 8 * 8) if nnz is None else nnz) + 3e4
 
 
 # ------------------------------------------------------------------ ct_adam12, the matrix method (printed CT-Adam)
@@ -115,14 +126,14 @@ def ops_adam(n, d, K, b=128, nnz=None):
 def pass_seconds(n, d, K, b=128, nnz=None, method="ct_adam12"):
     """b: the batch of the problem, without effect on our methods (the signature is common to the callers)."""
     k = 1 if K == 2 else K
-    if method in ("grit", "grit_ref"):
-        if grit_engine(n, d, K, nnz) == "quadratic":
-            s = grit_work(n, d, K, 1.0) / 5e9 + 5e-8 * n
+    if method in ("grit", "grit_ramp", "grit_ref"):
+        if method != "grit_ramp" and grit_engine(n, d, K, nnz) != "ramp":
+            s = grit_work(n, d, K, 1.0, nnz) / 5e9 + 5e-8 * n    # rough: products of matrices and factorizations
             return s if method == "grit" else 3.0 * s + GRIT_REF * n
         row = d if nnz is None else 5.0 * nnz / n           # a sparse entry counts for five dense ones (address, no vector instructions)
         a, c, e, m = GRIT_VISIT
         s = 1e-9 * (n * (a + c * k + e * k * row + (m * row if 4 * n * row > GRIT_CACHE else 0.0)) + (0.0 if nnz is None else 8.0 * e * k * d))
-        return s if method == "grit" else 3.0 * s + GRIT_REF * n
+        return 3.0 * s + GRIT_REF * n if method == "grit_ref" else s
     if nnz is not None and (K - 1) * d > D_CHOLESKY:       # numpy in both programs
         return 2e-8 * nnz * K + n / 128 * (2e-3 + 1.2e-8 * K * d)
     rows, matrix, vector = matrix_work(n, d, K, 11.0)

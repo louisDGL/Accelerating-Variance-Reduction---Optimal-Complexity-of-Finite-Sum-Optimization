@@ -17,7 +17,8 @@ Both come from ONE COMPILED CODE EACH, for the reads and for the seconds: adam/r
 earlier engine and is not run here). They read prob._X themselves, so nothing that they do is seen by the counters below: their reads (rows read for a gradient, in prob.grads), their
 other looks at the rows (in prob.matrix), their multiplications (in prob.mults) and their memory come from THEIR OWN CODE. The counts are checked by the agents who
 wrote them and by an outside reader, not here. REFERENCE: a second, slow program of each method, written from its rules, is one more method, run with the default rule on the three seeds
-REFERENCE_SEEDS: stats.py prints the ratio of the reads (a check of the implementation, never a result). A run takes 1 to 50 ms on most tasks: the ten seeds share one
+REFERENCE_SEEDS: stats.py prints the ratio of the reads (a check of the implementation, never a result). VARIANT: grit_ramp is grit held to its first loops, for the tasks where the
+sizes give it to another engine (`engine` of grit.py); described, never tested; everywhere else its cell is "not applicable". A run takes 1 to 50 ms on most tasks: the ten seeds share one
 process unless the sizes say more than a minute (`processes`). The loop seconds of these files are not used: the seconds are those of timing.py.
 
 What comes from where:
@@ -90,7 +91,9 @@ VERSIONS = {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": 
 REGISTERED = ("grit", "ct_adam12")                                    # the frozen methods: the row method, which leads, and the matrix method
 OURS = REGISTERED[0]
 REFERENCE, REFERENCE_SEEDS = {"grit": "grit_ref", "ct_adam12": "ct_adam12r"}, (10, 11, 12)      # reference program of each compiled method, and its seeds
-METHOD_FILES = {"grit": HERE / "grit.py", "grit_ref": HERE / "grit_ref.py", "ct_adam12": HERE / "ct_adam12c.py"}      # looked at first; every other method: the folders of METHOD_DIRS
+VARIANT = {"grit_ramp": ("grit", {"engine": "ramp"})}                    # described only: grit with its first loops (RampSAGA alone), on the tasks where grit.py takes its other engine
+OWN = (*REGISTERED, *VARIANT, *REFERENCE.values())                       # our methods: the default rule only; no run of theirs is stopped because of a large gap
+METHOD_FILES = {"grit": HERE / "grit.py", "grit_ramp": HERE / "grit.py", "grit_ref": HERE / "grit_ref.py", "ct_adam12": HERE / "ct_adam12c.py"}      # looked at first; every other method: the folders of METHOD_DIRS
 LOADED = {}                                                           # {(name, file): module} of METHOD_FILES, with their compiled code
 # design, Section 8, item 4, in its order; where the study has several files of one method, the choice is made here
 PUBLISHED = ("lbfgs", "newton_exact", "newton_cg_sub", "bp_ssn_unit", "bp_tron", "saga", "sag_ls", "lkatyusha", "bp_dcd_me", "bp_nim",
@@ -262,7 +265,7 @@ def execute(prob, mod, cfg, seed, budget=None, **k):
     prob.reset()
     prob._held_now = seed in HELD_SEEDS
     name = method_name(mod)
-    prob._is_ours = name in REGISTERED or name in REFERENCE.values() or mod.SPEC.get("role") == "candidate"
+    prob._is_ours = name in OWN or mod.SPEC.get("role") == "candidate"
     prob._seconds = limit_of(prob) if seed in harness.SEEDS else RUN_SECONDS
     r = _execute(prob, mod, cfg, seed, budget=budget or budget_of(prob), **k)
     for p, F, (other, mults) in zip(r["points"], r["_rec"].values, r["_rec"].extra):
@@ -284,7 +287,7 @@ def execute(prob, mod, cfg, seed, budget=None, **k):
 def arithmetic_of(prob, name, mod):
     """Where all the multiplications of the run that has just ended come from: "counted" by the compiled code of a registered method, in prob.mults; "formula" (its functions work and memory) if it
     does not count; None: only those of the primitives are known (every other method, and ct_adam12 on wide sparse data)."""
-    if name not in REGISTERED or getattr(mod, "in_numpy", lambda p: False)(prob):
+    if name not in (*REGISTERED, *VARIANT) or getattr(mod, "in_numpy", lambda p: False)(prob):
         return None
     return "counted" if prob.mults > 0 else "formula"
 
@@ -326,6 +329,8 @@ def load_method(name, extra=()):
     files = {f} | {Path(m.__file__).resolve() for m in list(sys.modules.values()) if _in_method_dir(getattr(m, "__file__", None), dirs)} | {(f.parent / s).resolve() for s in getattr(mod, "SOURCES", ())}
     mod.SHA = {g.name: hashlib.sha256(g.read_bytes()).hexdigest()[:16] for g in sorted(files)}
     mod.run, mod.ASKED = guarded(mod.run), name
+    if name in VARIANT:                                               # a module of its own, with a fixed configuration
+        mod.SPEC = dict(mod.SPEC, default=lambda prob: dict(VARIANT[name][1]))
     if name in METHOD_FILES:
         LOADED[name, f] = mod
     return mod
@@ -414,6 +419,8 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
         spec = mod.SPEC
         if spec.get("needs_dense") and prob.sparse:
             return [dict(head, track=t, error="not applicable: needs dense data") for t in tracks]
+        if method in VARIANT and sizes.grit_engine(prob.n, prob.d, prob.K, prob._X.nnz if prob.sparse else None) == VARIANT[method][1]["engine"]:
+            return [dict(head, track=t, error=f"not applicable: {VARIANT[method][0]} runs these loops itself on these sizes") for t in tracks]
         need = harness.selection_target(spec) if "tuned" in tracks else max(core.TARGETS)      # a default rule has nothing to select: it runs down to the smallest reportable gap
         if need not in prob.targets:
             raise RuntimeError(f"the target {need:g} is not reportable: the reference value is not good enough")
@@ -550,7 +557,7 @@ def estimate(name, lam, method, tracks=TRACKS, seeds=None):
         return 1200.0
     n, d, K, b, nnz = z
     small = lam in SMALL_RIDGES
-    if method in REGISTERED or method in REFERENCE.values():
+    if method in OWN:
         reads = (60 if small else 25) if method.startswith("grit") else (25 if small else 12)
         look = 2 * (n * d if nnz is None else 4 * nnz) * K / 1e10 + 2e-8 * n * K
         one = SAFETY * (reads * sizes.pass_seconds(n, d, K, b, nnz, method) + (100 if small else 70) * look) + 0.2
@@ -567,7 +574,7 @@ def processes(name, lam, method, seeds, workers):
     """How many processes share the runs of a cell of a registered method or of its reference program: one where the matrices of ct_adam12 exceed 2 GB, one when all the seeds take less than a
     minute; never more than there are seeds."""
     z = public_sizes(name)
-    if z is None or method not in (*REGISTERED, *REFERENCE.values()):
+    if z is None or method not in OWN:
         return workers
     if method.startswith("ct_adam12") and sizes.alone(z[1], z[2], z[4] is not None):
         return 1
@@ -585,7 +592,7 @@ def cmd_run(args):
     names = args.names.split(",") if args.names else problems.names(args.suite, args.status)
     if not names or not args.methods:
         sys.exit("run: --suite or --names, and --methods")
-    cells = [(n, args.lam, m, ("default",) if m in (*REGISTERED, *REFERENCE.values()) else args.tracks.split(",")) for n in names for m in args.methods.split(",")
+    cells = [(n, args.lam, m, ("default",) if m in OWN else args.tracks.split(",")) for n in names for m in args.methods.split(",")
              if args.lam in problems.meta(n)["lams"]]
     k = None
     if args.part:                                                     # problems dealt out by decreasing cost: k, k + m, ...

@@ -16,6 +16,10 @@ Python 3.9, numpy 1.22, scipy 1.9, gcc; for the timings scikit-learn 1.6.1. Ever
 Both have one compiled code, which gives the reads and the seconds, and a second, slow program written from the rules, which checks the reads on three seeds of each task.
 The two printed names stand in one line of `stats.py` (`ROW`, `MATRIX`).
 
+`grit.py` may hold two kinds of loops. Its function `engine(n, d, K, sparse)` chooses by the sizes alone: "ramp" (RampSAGA) or "quad" (one quadratic model per row, for few unknowns); without
+this function, "ramp" everywhere. `sizes.py`, `suite.py` and `stats.py` ask it, so that nothing is to be changed there when the choice is made. On the tasks of "quad" a run that is only described,
+`grit_ramp` (RampSAGA alone, `suite.VARIANT`), stands next to the method, and the counts are also printed for the tasks of each kind of loops (`tab_rec_engines.tex`).
+
 **Lock.** A problem whose raw data the study has not opened has the status "fresh". Its files cannot be downloaded, loaded or read by any program here
 until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem`). All the tests below use opened problems or invented results.
 
@@ -120,8 +124,13 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
   says so inside each one; a missing run of the test itself is never replaced.
 - No sentence either when a method has other seeds than the ten reporting ones on a task (a job that held some seeds was cut), when the lines of a task were made with two reference values, when a
   run goes below the reference value (compute it again with `problems.py ref`, then make the lines of the task again), or when the declared difficulty of a task is unknown (L-BFGS was not run).
+- A remark next to the sentence says when the lines of a method come from two versions of its program (hashes of its files, in every line of `suite.py`): after the freeze there is one.
 - "Check of the timings" in the report: for each method, on how many seeds the run that was timed and the run that was counted arrive after the same reads. They have the same seed and
   configuration, so this should be all of them.
+- After the runs, `python3 adam/recognized/test_stats.py recount DIR` counts the files a second time, by plain loops that share nothing with `stats.py` but the lock: medians of the reads and of the
+  seconds, tasks and families won at 1e-3 and 1e-6. It must end with "0 differences". It says how many numbers it leaves to `stats.py` alone (the rules for a side that does not arrive in time).
+- The other suites are in `report`, in the tables `tab_rec_<suite>_<ridge>.tex` and, for PROMISE, in `fig_rec_promise_<ridge>.pdf`: problems never opened before and opened ones always apart,
+  nothing is decided there.
 - `--problems cc18_28,cc18_32,...` puts opened tasks in the place of the suite (a rehearsal), `--results DIR` reads another folder.
 - Macros in `numbers_rec.tex`: `\Rec<Method><What><Gap><Cost>`, for example `\RecGritWonThreeReads`; methods `Grit` and `Mat`, gaps `Two`, `Three`, `Six`; `\RecGritVerdict`, `\RecMatVerdict`.
 - `test_stats.py` checks the formulas with exact fractions, the conditions one by one, the 81 patterns of verdicts, missing results, and the whole chain on 64 invented tasks.

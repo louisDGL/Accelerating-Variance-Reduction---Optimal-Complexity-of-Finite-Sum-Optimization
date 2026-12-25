@@ -11,6 +11,7 @@ Written in --out (default paper/adam/report, figures in its folder figs/). <m>: 
   tab_rec_settings.tex        the eight tests again in the three other settings                                      (2, 4, 6)
   tab_rec_sizes.tex           quartiles, geometric means with intervals, worst tasks, failing seeds                  (6)
   tab_rec_groups_<m>.tex      the four tests of a method by declared group                                           (7)
+  tab_rec_engines.tex         only when the sizes give RampSAGA other loops on some tasks: its four tests for the tasks of each engine, and RampSAGA alone next to them; described
   tab_rec_main_three.tex, tab_rec_main_six.tex      THE MAIN TABLE, one line per task, at the gaps 1e-3 and 1e-6: reads, milliseconds, multiplications, memory
   tab_rec_rivals_<m>.tex      m against each published row method, as published and in the metric of RampSAGA             (8.4)
   tab_rec_others_<m>.tex      m against the arms of Adam, the standard solvers, the methods in numpy; the oracle     (8.1, 8.3, 8.5, 8.6)
@@ -262,6 +263,14 @@ def tab_groups(J, V):
          "".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(rs))), "group" + " & count & median" * len(rs) + r"\\"], L, 4))
 
 
+def tab_engines(J):
+    """The tests of grit by the loops that ran, when there are two kinds of them (stats.by_engine)."""
+    blocks = [(upper(w), [r for r in rs if r["n"]], False) for V in J.V for w, rs in V["engines"]]
+    if blocks:
+        tab_counts(J, "tab_rec_engines.tex", rf"The four tests of {S.ROW} for the tasks of each of its two kinds of loops; the sizes of the task ($n$, $d$, $K$) alone choose between them. {S.NAMES['grit_ramp']}: its first "
+                   r"loops on every task. Nothing is decided on this table.", "tab:rec-engines", blocks)
+
+
 def tab_main(J, t):
     """The main table, one line per task (stats.main_table). A dash: the method does not arrive; empty: it was not run."""
     cols, lines = S.main_table(J.D, t, J.P, J.lam, J.adam, tuple(J.methods))
@@ -274,17 +283,19 @@ def tab_main(J, t):
         rule, at = rule + rf"\cmidrule(lr){{{at}-{at + len(b) - 1}}}", at + len(b)
     head = [" & & & & " + " & ".join(rf"\multicolumn{{{len(b)}}}{{c}}{{{words[u]}}}" for u, b in blocks) + r" & \multicolumn{2}{c}{memory, kB}\\", rule,
             "task & $n$ & $d$ & $K$ & " + " & ".join(heads.get(c[1], c[1]) for c in cols) + rf" & {heads.get(S.name_of(J.methods[0]), '')} & Adam\\", r"\midrule"]
+    other = {x["engine"] for x in lines} - {"ramp", None}
     names = [collections.Counter(label(x["cells"][i]["method"]) for x in lines if x["cells"][i] and x["cells"][i]["v"] < INF) for i, c in enumerate(cols) if c[1] in ("standard", "published")]
     who = "; ".join(f"{w}: " + (", ".join(f"{m} {k}" for m, k in c.most_common()) or "none") for w, c in zip(("std", "pub"), names))
     caption = (rf"Every task, relative gap {GAP[t]}: median over ten seeds of the reads of the data, of the milliseconds in compiled code on one core and of all the multiplications, in millions; memory "
                rf"beyond the data ({S.ROW}: with its copy of the data in single precision; Adam: its smallest state). {HEAD['grit']}: {S.ROW}; {HEAD['ct_adam12']}: {S.MATRIX}; Adam: tuned for each task, gap and cost; PS, PD, DA, SA: "
                r"Point-SAGA, SPDHG, dual coordinate ascent and SAGA, tuned in the same way; std: the fastest standard solver of the task; pub: the fastest published row method as published. "
                r"A dash: the method does not arrive; empty: not run. Exponent: seeds that arrive when fewer than ten do. Bold: the smallest figure of a block, and for the times those within "
-               rf"10\,\% of it. k: thousands, M: millions. The fastest on how many tasks, {who}.")
+               rf"10\,\% of it. k: thousands, M: millions. The fastest on how many tasks, {who}."
+               + (rf" $\dagger$: the tasks where the sizes give {S.ROW} other loops ({', '.join(S.ENGINES.get(e, e) for e in sorted(other))})." if other else ""))
     L = [r"{\tiny\setlength{\tabcolsep}{1.7pt}\setlength{\LTcapwidth}{\textwidth}", r"\begin{longtable}{@{}lrrr" + "r" * (len(cols) + 2) + r"@{}}",
          r"\caption{" + J.what + caption + r"}\label{tab:rec-main-" + WORD[t].lower() + r"}\\", r"\toprule", *head, r"\endfirsthead", r"\toprule", *head, r"\endhead", r"\bottomrule", r"\endlastfoot"]
     for x in lines:
-        cells = [tex(S.title(x["problem"])[:24]), *(str(v or "") for v in x["size"])]
+        cells = [tex(S.title(x["problem"])[:24]) + r"$^\dagger$" * (x["engine"] in other), *(str(v or "") for v in x["size"])]
         for u, b in blocks:
             v = [x["cells"][i] for i in b]
             least = min([f["v"] for f in v if f] + [INF])
@@ -358,6 +369,7 @@ def numbers(J):
         L.append(rf"\providecommand{{\{k}}}{{}}\renewcommand{{\{k}}}{{{v}}}")
     macro("RecLevel", f"{S.LEVEL:g}"); macro("RecNeed", S.threshold(J.count) or "--"); macro("RecFamiliesNeed", S.threshold(J.families) or "--")
     macro("RecTasks", J.count); macro("RecFamilies", J.families)
+    macro("RecTasksOtherEngine", sum(S.engine_of(J.D, p) not in ("ramp", None) for p in J.P))
     for V in J.V:
         m = V["ours"]
         pre = "Rec" + MACRO.get(S.stem(m), S.stem(m).title().replace("_", ""))
@@ -594,7 +606,7 @@ def fig_heldout(J):
                 step_line(ax, v[k], hi, lo, color=col, ls=ls, lw=1.4, label="L-BFGS" if k == "lbfgs" else label(k))
         ax.set_ylim(0, 1.03)
         ax.set_xlabel(text)
-        frame(ax, "abc"[i], f"{n} tasks" if i == 0 else "")
+        frame(ax, "abc"[i], S.plural(n) if i == 0 else "")
     axes[0].set_ylabel("share, final accuracy")
     top_legend(f, axes)
     J.save(f, "fig_rec_heldout.pdf")
@@ -638,6 +650,7 @@ def main():
     for V in J.V:
         tab_groups(J, V)
         tab_others(J, V)
+    tab_engines(J)
     for t in (1e-3, 1e-6):
         tab_main(J, t)
     if not J.bench:

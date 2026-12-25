@@ -252,6 +252,31 @@ def test_registered():
     return "\n    " + "\n    ".join(out)
 
 
+def test_variant():
+    """grit_ramp, grit held to its first loops (described only): not applicable where grit runs them itself, else ten seeds with the configuration {"engine": "ramp"}, counted as grit is. While
+    grit.py has one kind of loops only, the configuration is taken away before the run: it does not know it yet."""
+    import sizes
+    with patched() as suite:
+        p = problems.load("cc18_14952")
+        with mock.patch.object(sizes, "grit_engine", lambda *a: "ramp"):
+            r = suite.run_cell(p, "grit_ramp", ("default",), "fine", [], 1)[0]
+            assert r["error"].startswith("not applicable") and r["method"] == "grit_ramp", r
+        mod, run = suite.load_method("grit_ramp"), None
+        assert mod is not suite.load_method("grit") and mod.SPEC["default"](p) == {"engine": "ramp"} and suite.load_method("grit").SPEC["default"](p) == {}
+        two = hasattr(mod, "engine") and any(mod.engine(p.n, d, 2) != "ramp" for d in range(2, 200))
+        if not two:
+            run, mod.run = mod.run, lambda prob, cfg, seed, rec: run(prob, {k: v for k, v in cfg.items() if k != "engine"}, seed, rec)
+        try:
+            with mock.patch.object(sizes, "grit_engine", lambda *a: "quad"):
+                r = suite.run_cell(p, "grit_ramp", ("default",), "fine", [], 1)[0]
+        finally:
+            mod.run = run or mod.run
+        own = suite.run_cell(p, "grit", ("default",), "fine", [], 1)[0]
+        assert "error" not in r and r["cfg"] == {"engine": "ramp"} and r["arithmetic"] == own["arithmetic"] == "counted" and [x["seed"] for x in r["runs"]] == list(range(10, 20)), (r.get("error"), r.get("cfg"))
+        assert two or [x["passes"] for x in r["runs"]] == [x["passes"] for x in own["runs"]], "the same program"
+    return f"{'two kinds' if two else 'one kind'} of loops in grit.py; reads to 1e-6: {r['summary']['1e-06']['passes_median']} (grit: {own['summary']['1e-06']['passes_median']})"
+
+
 def test_rules():
     """A default rule needs no reportable gap of 1e-6, a tuned method does; a gap above 10 after two passes ends a published run and never a run of ours; ours is cut by the limit of time."""
     with patched() as suite:
@@ -300,6 +325,7 @@ def test_sizes():
         for reads in (1.0, 5.0, 20.0):
             wrong += [] if close(sum(sizes.matrix_work(n, d, K, reads, nnz)), mat.work(n, d, K, reads, nnz)) else [(p, "work", reads)]
             gap.append(("work", sizes.grit_work(n, d, K, reads, nnz) / ours.work(n, d, K, reads, nnz), p))
+            assert sizes.pass_seconds(n, d, K, b, nnz, "grit_ramp") > 0 and sizes.pass_seconds(n, d, K, b, nnz, "grit") > 0
         wrong += [] if close(sizes.matrix_memory(n, d, K, nnz), mat.memory(n, d, K, nnz)) else [(p, "memory")]
         wrong += [] if close(sizes.pass_seconds(n, d, K, b, nnz, "ct_adam12"), mat.pass_seconds(n, d, K, nnz)) else [(p, "seconds")]
         gap.append(("memory", sizes.grit_memory(n, d, K, nnz) / ours.memory(n, d, K, nnz), p))
@@ -311,9 +337,10 @@ def test_sizes():
     ends = {k: (min(x[1] for x in gap if x[0] == k), max(x[1] for x in gap if x[0] == k)) for k in ("work", "memory")}
     assert all(0.5 <= g <= 2 for _, g, _ in gap), (ends, sorted(gap, key=lambda x: x[1])[:3], sorted(gap, key=lambda x: -x[1])[:3])
     A = [p for p in known if problems.meta(p)["suite"] == "cc18" and problems.meta(p)["status"] == "fresh"]
+    other = [p for p in A if sizes.grit_engine(*known[p][:3], known[p][4]) != "ramp"]
     slow = [p for p in A if sizes.run_limit(*known[p]) > sizes.RUN_SECONDS]
     assert len(A) == stats.PRIMARY_N and 2 <= len(slow) <= 6 and {"cc18_" + t for t in stats.FORFEIT["ct_adam12"]} <= set(slow) and sorted(p[5:] for p in A if sizes.alone(known[p][1], known[p][2])) == sorted(stats.FORFEIT["ct_adam12"]), (len(A), slow)
-    return f"{len(known)} problems; estimates over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}"
+    return f"{len(known)} problems; estimates over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}; tasks of suite A with other loops than RampSAGA's: {len(other)}"
 
 
 def test_suite():
