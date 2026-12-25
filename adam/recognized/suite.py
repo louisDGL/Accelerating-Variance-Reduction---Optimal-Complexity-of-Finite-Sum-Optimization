@@ -1,17 +1,16 @@
 #!/usr/bin/env python3
-"""Runs methods on the problems of adam/recognized/problems.py with the tuning procedure of the harness.
+"""Runs methods on the problems of adam/recognized/problems.py with the tuning procedure of the harness. (The order of the jobs and their submission: blocks.py.)
 
   python3 adam/recognized/suite.py run --suite S --methods m1,m2 [--lam main] [--part k/m] [--names a,b] [--tracks tuned,default]
                                        [--methods-dir DIR ...] [--retry REASON]
-  python3 adam/recognized/suite.py run --plan FILE --job K          the cells of one job of a plan
-  python3 adam/recognized/suite.py plan [--suites ..] [--lams ..] [--ours M] [--methods ..] [--status opened|fresh] [--out FILE]
-        prints the cells with an estimate of their cost, writes FILE and the commands that submit the jobs (nothing is submitted)
-  python3 adam/recognized/suite.py merge --suite S [--gzip]         one file per method instead of one per part (no job running)
+  python3 adam/recognized/suite.py accuracy NAMES [--schedules cuts,linear]      suite G without a ridge: tuned Adam, final training accuracy
+  python3 adam/recognized/suite.py merge --suite S [--gzip]         one file per method instead of one per job (no job running)
   python3 adam/recognized/suite.py compare NAMES --methods m1,m2    result lines against the stored cells of the study (problems lib_*)
 
-A cell is (problem, ridge, method); its result is one JSON line per track in adam/results/recognized/<suite>/<method>[__partK].jsonl:
-"tuned" (selected configuration, tuning runs in short form, ten reporting runs) and "default" (the default rule, ten runs). A cell that
-is already in the files of the suite is skipped; an error is written as a line with the field "error" and does not stop the others
+A cell is (problem, ridge, method); its result is one JSON line per track in adam/results/recognized/<suite>/<method>.jsonl, or _job-<name>.jsonl for the jobs of
+blocks.py: "tuned" (selected configuration, tuning runs in short form, ten reporting runs) and "default" (the default rule, ten runs). Our method (OURS) has the
+track "default" only. Where one run may take an hour and one process fills a machine, the ten seeds are cells of their own (field "seeds"): readers put them
+together. A cell that is already in the files of the suite is skipped; an error is written as a line with the field "error" and does not stop the others
 (--retry runs such cells again; readers must take the last line of a key).
 
 What comes from where:
@@ -29,9 +28,15 @@ What comes from where:
     one read of the rows they use, unless the previous primitive used the same rows;
   * F at every recorded point, in full precision, so that gaps can be recomputed if a lower value is ever found (design, Section 5);
   * multiplications of the data primitives (products with rows, back-projections, matrices of products of columns): a LOWER BOUND of the
-    arithmetic of Section 5, since the work of a method on its own arrays, or on prob._X read directly, is not seen from here;
-  * limit on the time of one run (RUN_SECONDS, loop seconds): the run stops and keeps its points, status "stopped: time limit". A run
-    whose method does not come back to the recorder is interrupted after HARD_SECONDS;
+    arithmetic of Section 5, since the work of a method on its own arrays, or on prob._X read directly, is not seen from here. For our method
+    the rest is added (sizes.own_work, from the number of updates and the steps of its solves): last column "arithmetic";
+  * a run is stopped as "diverged" when a value is not finite; for the published methods also when a gap above 10 is recorded after two passes. The harness stops
+    every run at the first gap above 10: here an early excursion ends nothing, and our method is never stopped by the size of its gap;
+  * limit on the time of one run (loop seconds): 300 s, and 3,600 s on the problems where one pass of our method costs more than 5 s (sizes.py: from n, d, K
+    alone, the same for every method; tuning runs keep 300 s). The run stops and keeps its points, status "stopped: time limit". A run whose method does not
+    come back to the recorder is interrupted after three times the limit;
+  * one process at a time for our method on the problems where its matrices exceed 2 GB (sizes.alone);
+  * suite G: accuracy on the training rows at the last iterate (field "train_accuracy" of a run);
   * held-out rows: loss and error rate at the checkpoints of the reporting runs of HELD_SEEDS (design, Section 7), outside the clock.
 """
 import problems                                                       # first: one BLAS thread, paths, targets
@@ -44,7 +49,6 @@ import importlib.util
 import json
 import multiprocessing as mp
 import os
-import shlex
 import signal
 import sys
 import tempfile
@@ -57,12 +61,15 @@ import core
 import hostlabel
 import scipy
 import run as harness                                                 # adam/bench/run.py
+import sizes
 
 ROOT, HERE = problems.ROOT, problems.HERE
 RES = Path(os.environ["ADAM_REC_OUT"]) if os.environ.get("ADAM_REC_OUT") else ROOT / "adam" / "results" / "recognized"
-STUDY = Path.home() / "adam-study-v2" / "evaluator" / "adam"          # stored cells and method files of the second round
-METHOD_DIRS = [ROOT / "adam" / "bench" / "methods", ROOT / "adam" / "dev2" / "base_published", STUDY / "bench" / "methods"]
-RUN_SECONDS, HARD_SECONDS = 300.0, 900.0
+STUDY = Path.home() / "adam-study-v2" / "evaluator" / "adam"          # stored cells of the second round (cost estimates only)
+METHOD_DIRS = [ROOT / "adam" / "bench" / "methods"]
+RUN_SECONDS = sizes.RUN_SECONDS                                       # of a tuning run; of a reporting run: sizes.run_limit
+HARD = 3.0                                                            # a run that does not come back to the recorder is interrupted after HARD times its limit
+EXCURSION = 2.0                                                       # passes during which a gap above 10 stops nothing
 HELD_SEEDS = (10, 11, 12)
 TRACKS = ("tuned", "default")
 SAME_AS_MAIN = {"promise": {"r2"}, "senteval": {"r5"}}               # second names of the main ridge
@@ -72,13 +79,13 @@ POINT_COLUMNS = ["passes", "loop_seconds", "relative_gap", "matrix_passes", "upd
 
 VERSIONS = {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__}
 
-# the plan
-OURS = "ct_adam10"                                                    # replaced by the frozen method
+OURS = "ct_adam12"                                                    # the frozen method
 # design, draft 2, Section 8, item 4, in its order; where the study has several files of one method, the choice is made here
 PUBLISHED = ("lbfgs", "newton_exact", "newton_cg_sub", "bp_ssn_unit", "bp_tron", "saga", "sag_ls", "lkatyusha", "bp_dcd_me", "bp_nim",
              "sketchysaga_nys", "sketchysaga_ssn", "zp_soap", "zp_shampoo", "zp_sophia", "zp_adahessian", "sf_sfadam", "sf_prodigy",
              "zm_adan2", "zv_mars")
-JOB_CORES, JOB_MINUTES, JOB_FILL, SAFETY = 8, 110, 60, 1.5            # a job is filled to JOB_FILL estimated minutes
+TWO_CLASSES = {"bp_dcd_me": "bp_dcd_lr"}                              # dual coordinate ascent: one published method per number of classes
+SAFETY = 1.5
 
 
 # ------------------------------------------------------------------ patches of the harness, in this process only
@@ -172,9 +179,18 @@ class Recorder(core.Recorder):
         self.cut, self.held = False, []
         self.extra = [[self.prob.other, self.prob.mults]]             # parallel to self.points and self.values
 
+    def _excursion(self):
+        """Undoes the stop of the harness at a finite gap above 10, for our method and before EXCURSION passes."""
+        if self.status == "diverged" and np.isfinite(self.points[-1][2]) and (self.prob._is_ours or self.passes() <= EXCURSION):
+            self.status = "complete"
+            return True
+        return False
+
     def after_update(self, W):
         super().after_update(W)
-        if not self.stop and self.elapsed + time.perf_counter() - self._t0 > RUN_SECONDS:
+        if self.stop and self._excursion():
+            self.stop = self.prob.grads >= self._limit
+        if not self.stop and self.elapsed + time.perf_counter() - self._t0 > self.prob._seconds:
             self.cut = self.stop = True
 
     def _record(self, W):
@@ -189,7 +205,11 @@ class Recorder(core.Recorder):
         return super()._record(W)
 
     def finish(self):
+        W = self._last_W
         super().finish()
+        self._excursion()
+        if self.prob.suite == "dad" and W is not None and np.isfinite(W).all():
+            self.accuracy = float(np.mean(np.asarray(self.prob._X @ W.T).argmax(axis=1) == self.prob._y))
         if self.cut and self.status == "complete":
             self.status = "stopped: time limit"
         return self
@@ -200,10 +220,10 @@ def _alarm(*_):
 
 
 def guarded(fn):
-    """run(...) of a method, interrupted after HARD_SECONDS."""
+    """run(...) of a method, interrupted after HARD times its limit."""
     def run(prob, cfg, seed, rec):
         old = signal.signal(signal.SIGALRM, _alarm)
-        signal.setitimer(signal.ITIMER_REAL, HARD_SECONDS)
+        signal.setitimer(signal.ITIMER_REAL, HARD * getattr(prob, "_seconds", RUN_SECONDS))
         try:
             return fn(prob, cfg, seed, rec)
         except HardLimit:
@@ -221,15 +241,29 @@ def budget_of(prob):
     return BUDGETS.get(getattr(prob, "suite", None), 100)
 
 
+def limit_of(prob):
+    return sizes.run_limit(prob.n, prob.d, prob.K, prob.b, prob._X.nnz if prob.sparse else None)
+
+
 def execute(prob, mod, cfg, seed, budget=None, **k):
     prob.__class__ = CountingProblem
     prob.reset()
     prob._held_now = seed in HELD_SEEDS
+    prob._is_ours = mod.SPEC.get("role") == "candidate"
+    prob._seconds = limit_of(prob) if seed in harness.SEEDS else RUN_SECONDS
     r = _execute(prob, mod, cfg, seed, budget=budget or budget_of(prob), **k)
     for p, F, (other, mults) in zip(r["points"], r["_rec"].values, r["_rec"].extra):
         p += [harness.sig(other), float(F) if np.isfinite(F) else str(F), harness.sig(mults)]
+    if prob._is_ours and not prob.sparse:                             # the arithmetic of Section 5, complete
+        last = getattr(mod, "LAST", {})
+        for p in r["points"]:
+            own = sizes.own_work(prob.n, prob.d, prob.K, sizes.ours_batch(prob.n, prob.d, prob.K, prob.b), p[4], p[0] * prob.n, last.get("cg"),
+                                 last["renewals"] * p[4] / max(1, r["updates"]) if "renewals" in last else None)
+            p.append(harness.sig(p[7] + sum(own.values())))
     if r["_rec"].held:
         r["held"] = r["_rec"].held
+    if hasattr(r["_rec"], "accuracy"):
+        r["train_accuracy"] = harness.sig(r["_rec"].accuracy, 6)
     return r
 
 
@@ -266,18 +300,30 @@ def load_method(name, extra=()):
 
 
 # ------------------------------------------------------------------ results
+def key_of(r):
+    """(problem, ridge, method, track, seeds or None)"""
+    return r["problem"], r["lam_name"], r["method"], r["track"], tuple(r["seeds"]) if r.get("seeds") else None
+
+
 def read_lines(suite):
-    """Last line of each key (problem, lam, method, track) in the files of a suite (a truncated last line is ignored)."""
+    """Last line of each key in the files of a suite (a truncated last line is ignored). Lines of adam_star.py (one per choice) are left out."""
     out = {}
+    for r in every_line(suite):
+        if r.get("choice") or "track" not in r:
+            continue
+        k = key_of(r)
+        if "error" not in r or k not in out:                          # an error never hides a result
+            out[k] = r
+    return out
+
+
+def every_line(suite):
+    """All the lines of a suite, those of adam_star.py included, in the order of the files."""
+    out = []
     for f in sorted((RES / suite).glob("*.jsonl*")):
-        for s in (gzip.decompress(f.read_bytes()).decode() if f.suffix == ".gz" else f.read_text()).splitlines():
-            try:
-                r = json.loads(s)
-            except json.JSONDecodeError:
-                continue
-            k = (r["problem"], r["lam_name"], r["method"], r["track"])
-            if "error" not in r or k not in out:                      # an error never hides a result
-                out[k] = r
+        for t in (gzip.decompress(f.read_bytes()).decode() if f.suffix == ".gz" else f.read_text()).splitlines():
+            with contextlib.suppress(json.JSONDecodeError):
+                out.append(json.loads(t))
     return out
 
 
@@ -295,12 +341,12 @@ def append(f, lines):
 
 
 # ------------------------------------------------------------------ one cell
-def default_only(prob, mod, workers):
+def default_only(prob, mod, workers, seeds=None):
     if mod.SPEC.get("default") is None:
         return {}
     harness.G.update(prob=prob, mod=mod, stall=True, override={})
     with mp.Pool(workers) as pool:
-        runs = harness.run_tasks(pool, [(None, s, "report") for s in harness.SEEDS])
+        runs = harness.run_tasks(pool, [(None, s, "report") for s in seeds or harness.SEEDS])
     ts = harness.allowed_targets(prob, mod.SPEC)
     return {"default": {"cfg": runs[0]["cfg"], "runs": runs, "summary": harness.summarize(runs, ts, budget_of(prob))}}
 
@@ -318,10 +364,12 @@ def full_cell(prob, mod, method, workers, with_default):
         return json.loads(next(Path(tmp).glob("*.json")).read_text())
 
 
-def run_cell(prob, method, tracks, grid, extra, workers, reason=None):
+def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None):
     """The lines of one cell."""
     t0 = time.time()
     head = {"suite": prob.suite, "problem": prob.name, "lam_name": prob.lam_name, "lam": prob.lam, "method": method}
+    if seeds:
+        head["seeds"] = list(seeds)
     try:
         mod = load_method(method, extra)
         spec = mod.SPEC
@@ -332,11 +380,11 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None):
             raise RuntimeError(f"the target {need:g} is not reportable: the reference value is not good enough")
         core.BUDGET = budget_of(prob)                                 # read by cmd_tune when it starts
         out = (full_cell(prob, mod, method, workers, "default" in tracks) if "tuned" in tracks else
-               default_only(prob, mod, workers))
+               default_only(prob, mod, workers, seeds))
         head.update(family=prob.family, role=spec.get("role", "published"), n=prob.n, d=prob.d, K=prob.K, b=prob.b, sparse=prob.sparse,
                     f0=prob.f0, fref=prob.fref, cert=prob.cert, reportable_targets=list(prob.targets), abs_target=prob.abs_target,
-                    budget_passes=core.BUDGET, run_seconds_limit=RUN_SECONDS, checkpoint_grid=grid, files=mod.SHA,
-                    point_columns=POINT_COLUMNS, data_sha=prob.data_sha,
+                    budget_passes=core.BUDGET, run_seconds_limit=limit_of(prob), checkpoint_grid=grid, files=mod.SHA,
+                    point_columns=POINT_COLUMNS + ["arithmetic"] * (method == OURS and not prob.sparse), data_sha=prob.data_sha,
                     held_columns=["passes", "loss", "error_rate"], workers=workers, node=hostlabel.label(), cpu=hostlabel.cpu(),
                     versions=VERSIONS, date=time.strftime("%Y-%m-%d %H:%M"))
         if reason:
@@ -366,21 +414,22 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None):
 
 
 def run_cells(cells, args, part=None):
-    """cells: list of (problem, lam, method, tracks), in the order to run."""
+    """cells: list of (problem, lam, method, tracks[, seeds]), in the order to run. part: name of a job (its own result file)."""
     patch(args.grid)
     workers = args.workers or len(os.sched_getaffinity(0))
     end = time.time() + 60 * args.minutes if args.minutes else None
     done, prob, failed, spent, planned = {}, None, 0, 0.0, 0.0
-    for name, lam, method, tracks in cells:
+    for name, lam, method, tracks, *seeds in cells:
+        seeds = tuple(seeds[0]) if seeds and seeds[0] else None
         suite = problems.meta(name)["suite"]
         if suite not in done:
             done[suite] = {k for k, r in read_lines(suite).items() if "error" not in r or r["error"].startswith("not applicable")
                            or not args.retry}
-        todo = [t for t in tracks if (name, lam, method, t) not in done[suite]]
+        todo = [t for t in tracks if (name, lam, method, t, seeds) not in done[suite]]
         if not todo:
             print(f"{name} {lam} {method}: already there", flush=True)
             continue
-        base = estimate(name, lam, method, todo)[0] / workers
+        base = wall(name, lam, method, todo, seeds, workers)
         guess = base * max(1.0, spent / planned if planned > 60 else 1.0)          # a slow machine takes up to four times the estimate
         if end and time.time() + guess > end:
             print(f"{name} {lam} {method}: not started, about {guess / 60:.0f} minutes needed and the job is near its end", flush=True)
@@ -391,14 +440,14 @@ def run_cells(cells, args, part=None):
         try:
             if prob is None or (prob.name, prob.lam_name) != (name, lam):
                 prob = problems.load(name, lam)
-            lines = run_cell(prob, method, todo, args.grid, args.methods_dir, workers, args.retry)
+            one = method == OURS and sizes.alone(prob.d, prob.K, prob.sparse)
+            lines = run_cell(prob, method, todo, args.grid, args.methods_dir, 1 if one else workers, args.retry, seeds)
         except Exception as e:                                        # no data, no reference value, lock
             print(f"ERROR {name}: {type(e).__name__}: {e}", flush=True)
             lines, prob = [{"suite": suite, "problem": name, "lam_name": lam, "method": method, "track": t,
-                            "error": f"{type(e).__name__}: {e}"[:400]} for t in todo], None
+                            "error": f"{type(e).__name__}: {e}"[:400], **({"seeds": list(seeds)} if seeds else {})} for t in todo], None
         spent, planned = spent + time.time() - t0, planned + base
-        tag = "" if part is None else f"__part{part}" + ("" if lam == "main" else f"-{lam}")
-        append(RES / suite / f"{method}{tag}.jsonl", lines)
+        append(RES / suite / (f"{method}.jsonl" if part is None else f"_job-{part}.jsonl"), lines)
         failed += any("error" in r and not r["error"].startswith("not applicable") for r in lines)
         for r in lines:
             if "summary" in r:
@@ -408,7 +457,7 @@ def run_cells(cells, args, part=None):
     return failed
 
 
-# ------------------------------------------------------------------ cost, plan
+# ------------------------------------------------------------------ cost
 _COST = {}
 
 
@@ -440,139 +489,134 @@ def coefficients(method):
     return _COST[method]
 
 
-def estimate(name, lam, method, tracks=TRACKS):
-    """(core seconds, sizes known?) of a cell: finer grid and overheads included through SAFETY."""
+def public_sizes(name):
+    """(n, d, K, b, nonzero numbers or None) from public metadata; None when the source does not give the sizes."""
     m = problems.meta(name)
-    e, c = m["expected"], coefficients(method)
-    if c is None or not e.get("n"):
-        return 600.0, False
-    row = e.get("nnz_row") or (e["d"] if e["d"] <= 5000 or m["suite"].startswith("cc18") else 150)
-    s = SAFETY * float(features(e["n"], e["d"], e["K"], m["b"], row) @ c)
-    s = min(s, 88 * RUN_SECONDS)                                      # at most 34 configurations on two seeds, and twenty runs
-    s *= BUDGETS.get(m["suite"], 100) / 100
-    return max(8.0, s if "tuned" in tracks else 0.25 * s), True
+    e = m["expected"]
+    if not e.get("n"):
+        return None
+    sparse = e["d"] > 5000 and not m["suite"].startswith("cc18")
+    return e["n"], e["d"], e["K"], m["b"], e["n"] * (e.get("nnz_row") or 150) if sparse else None
 
 
-def memory_gb(name):
-    e = problems.meta(name)["expected"]
-    nd = e["n"] * min(e["d"], 5000) * 8e-9 if e.get("n") else 1.0
-    return 6 + nd * (3 + JOB_CORES)                                   # the squares of the features may be stored by every worker
+def estimate(name, lam, method, tracks=TRACKS, seeds=None):
+    """Core seconds of a cell, SAFETY included; 1,200 when nothing is known. Our method: 12 passes a run at the ridge 1/n, 25 at a smaller one."""
+    z = public_sizes(name)
+    if z is None:
+        return 1200.0
+    n, d, K, b, nnz = z
+    if method == OURS:
+        one = SAFETY * (25 if lam in ("ill", "l01") else 12) * sizes.pass_seconds(n, d, K, b, nnz) + 0.5
+        return max(8.0, len(seeds or harness.SEEDS) * min(sizes.run_limit(n, d, K, b, nnz) + 60, one))
+    c = coefficients(method)
+    if c is None:
+        return 1200.0
+    s = SAFETY * float(features(n, d, K, b, d if nnz is None else nnz / n) @ c)
+    s = min(s, 88 * RUN_SECONDS) * BUDGETS.get(problems.meta(name)["suite"], 100) / 100
+    return max(8.0, s * (("tuned" in tracks) * 0.8 + ("default" in tracks) * 0.2))
 
 
-def blocks(ours, pub):
-    """The order of the design (draft 2, Section 10, item 4), as (label, suite, ridge, methods, statuses). Blocks 1 (reference values),
-    3 (timings) and the tuned Adam of block 2 are not run by this file. The rest (block 10): second ridge and second scaling of suite A,
-    then the other ridges."""
-    out = [("2 A ours", "cc18", "main", ours, ("fresh",)), ("4 E", "libsvm", "main", ours + pub, ("fresh",)),
-           ("5 F", "bopt", "main", ours + pub, ("fresh", "opened")), ("5 G", "dad", "main", ours + pub, ("fresh", "opened")),
-           ("6 C", "imdb", "main", ours + pub, ("fresh",)), ("7 B", "promise", "main", ours + pub, ("fresh", "opened")),
-           ("8 A published", "cc18", "main", pub, ("fresh",)), ("9 D", "senteval", "main", ours + pub, ("fresh",)),
-           ("10 A ridge", "cc18", "ill", ours, ("fresh",)), ("10 A scaling", "cc18rms", "main", ours, ("fresh",)),
-           ("10 A ridge", "cc18", "ill", pub, ("fresh",)), ("10 A scaling", "cc18rms", "main", pub, ("fresh",)),
-           ("10 E ridge", "libsvm", "ill", ours + pub, ("fresh",))]
-    for suite, kinds in (("bopt", ("fresh", "opened")), ("promise", ("fresh", "opened")), ("senteval", ("fresh",))):
-        lams = sorted({x for n in problems.names(suite) for x in problems.meta(n)["lams"]} - {"main", "none"} - SAME_AS_MAIN.get(suite, set()))
-        out += [("10 other ridges", suite, lam, ours + pub, kinds) for lam in lams]
-    return out
-
-
-def make_plan(args):
-    """Cells in the order of the blocks; inside a block the fresh problems first, in a random order drawn with seed 0 (design, Section 10),
-    all the methods of a problem together. --suites, --lams, --names and --status keep a part of the blocks."""
-    pub = args.methods.split(",") if args.methods else list(PUBLISHED)
-    seen, cells = set(), []
-    for label, s, lam, methods, kinds in blocks([args.ours], [m for m in pub if m != args.ours]):
-        if (args.suites and s not in args.suites.split(",")) or (args.lams and lam not in args.lams.split(",")):
-            continue
-        for kind in (args.status,) if args.status else kinds:
-            chosen = sorted(n for n in problems.names(s, kind) if lam in problems.meta(n)["lams"]
-                            and (not args.names or n in args.names.split(",")))
-            for i in np.random.default_rng(0).permutation(len(chosen)):
-                for m in methods:
-                    n, tracks = chosen[i], ("default",) if m == args.ours else TRACKS
-                    if m == "bp_dcd_me" and problems.meta(n)["expected"].get("K") == 2:
-                        m = "bp_dcd_lr"                               # dual coordinate ascent: one published method per number of classes
-                    if (n, lam, m) not in seen:
-                        seen.add((n, lam, m))
-                        cells.append((label, n, lam, m, tracks, estimate(n, lam, m, tracks)[0] / JOB_CORES + 3.0))
-    # the jobs are filled in the order of the cells, which is also the order inside a job: the first ones hold what matters most
-    jobs = []
-    for c in cells:
-        if not jobs or jobs[-1]["seconds"] + c[5] > 60 * JOB_FILL:
-            jobs.append({"block": c[0], "seconds": 0.0, "mem_gb": 16, "cells": []})
-        j = jobs[-1]
-        j["cells"].append(c[1:5])
-        j["seconds"] += c[5]
-        j["mem_gb"] = int(min(48, max(j["mem_gb"], np.ceil(memory_gb(c[1])))))
-    return cells, jobs
-
-
-def cmd_plan(args):
-    cells, jobs = make_plan(args)
-    out = Path(args.out)
-    print(f"{'block':15s} {'problem':22s} {'lam':5s} {'method':18s} {'tracks':14s} minutes on {JOB_CORES} cores (estimate, safety {SAFETY:g})")
-    for k, n, lam, m, tr, s in cells:
-        print(f"{k:15s} {n:22s} {lam:5s} {m:18s} {'+'.join(tr):14s} {s / 60:7.1f}")
-    for k, j in enumerate(jobs, 1):
-        # cells near the estimate's end are not started late: the job gets half as much again as its estimate, at most JOB_MINUTES
-        j.update(job=k, minutes=int(min(JOB_MINUTES, max(10, np.ceil(1.5 * j["seconds"] / 60 + 5)))), seconds=round(j["seconds"], 1))
-    out.parent.mkdir(parents=True, exist_ok=True)
-    out.write_text(json.dumps({"methods_dir": args.methods_dir, "jobs": jobs}, indent=0) + "\n")
-    print(f"\n{len(cells)} cells, {len(jobs)} jobs, {sum(j['seconds'] for j in jobs) / 3600:.1f} job-hours of {JOB_CORES} cores; {out}")
-    try:
-        shown = out.resolve().relative_to(ROOT)
-    except ValueError:
-        shown = out
-    print("Submit from the repository root, in this order:")
-    for j in jobs:
-        print(f"python3 adam/tools/cluster.py submit -c {JOB_CORES} -t {j['minutes']} --mem-gb {j['mem_gb']} -n bench-rec-{j['job']} -- "
-              f"python3 adam/recognized/suite.py run --plan {shlex.quote(str(shown))} --job {j['job']}")
+def wall(name, lam, method, tracks, seeds, workers):
+    """Seconds on `workers` cores."""
+    z = public_sizes(name)
+    one = method == OURS and z is not None and sizes.alone(z[1], z[2], z[4] is not None)
+    return estimate(name, lam, method, tracks, seeds) / (1 if one else workers)
 
 
 # ------------------------------------------------------------------ other commands
 def cmd_run(args):
     args.methods_dir = args.methods_dir or []
-    if args.plan:
-        P = json.loads(Path(args.plan).read_text())
-        j = next(j for j in P["jobs"] if j["job"] == args.job)
-        args.methods_dir = args.methods_dir or P["methods_dir"] or []
-        args.minutes = args.minutes or j["minutes"] - 2
-        return run_cells([tuple(c) for c in j["cells"]], args, part=args.job)
     names = args.names.split(",") if args.names else problems.names(args.suite, args.status)
     if not names or not args.methods:
         sys.exit("run: --suite or --names, and --methods")
-    cells = [(n, args.lam, m, args.tracks.split(",")) for n in names for m in args.methods.split(",")
+    cells = [(n, args.lam, m, ("default",) if m == OURS else args.tracks.split(",")) for n in names for m in args.methods.split(",")
              if args.lam in problems.meta(n)["lams"]]
     k = None
     if args.part:                                                     # problems dealt out by decreasing cost: k, k + m, ...
         k, m = map(int, args.part.split("/"))
         assert 1 <= k <= m
-        cost = {n: sum(estimate(*c)[0] for c in cells if c[0] == n) for n in names}
+        cost = {n: sum(estimate(*c) for c in cells if c[0] == n) for n in names}
         order = sorted(names, key=lambda n: (-cost[n], n))
         cells = [c for c in cells if order.index(c[0]) % m == k - 1]
-    return run_cells(cells, args, part=k)
+    return run_cells(cells, args, part=k and f"part{k}of{m}-{args.lam}")
+
+
+# ------------------------------------------------------------------ suite G without a ridge: accuracy, as its source judges
+ACC_STEPS = tuple(2.0 ** k for k in range(-14, 3))                    # optsuites.py: "powers of two"; three more beyond an edge, at most twice
+ACC_SEEDS = tuple(range(10))
+
+
+def _accuracy_run(job):
+    import optsuites
+    schedule, lr, seed = job
+    p = harness.G["prob"]
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        W = optsuites.train_adam(p, lr, seed, schedule=schedule, beta2=0.95 if schedule == "linear" else 0.999)
+        ok = np.isfinite(W).all()
+        return [schedule, lr, seed, round(optsuites.accuracy(p, W), 6) if ok else None]
+
+
+def accuracy_cell(name, schedule, workers):
+    """Adam as D-Adaptation ("cuts") or Schedule-Free ("linear") tune it: final training accuracy, mean of ten seeds, the best step chosen on the same seeds."""
+    t0, p = time.time(), problems.load(name, "none", need_ref=False)
+    harness.G["prob"] = p
+    runs, steps = [], list(ACC_STEPS)
+    mean = lambda lr: float(np.mean([-1.0 if r[3] is None else r[3] for r in runs if r[1] == lr]))  # noqa: E731
+    with mp.Pool(workers) as pool:
+        for turn in range(3):
+            runs += pool.map(_accuracy_run, [(schedule, lr, s) for lr in steps for s in ACC_SEEDS], chunksize=1)
+            tried = sorted({r[1] for r in runs})
+            best = max(tried, key=mean)
+            if best not in (tried[0], tried[-1]) or turn == 2:
+                break
+            steps = [best * 2.0 ** (k if best == tried[-1] else -k) for k in (1, 2, 3)]
+    return {"suite": p.suite, "problem": name, "lam_name": "none", "lam": 0.0, "method": "adam_accuracy", "track": schedule, "n": p.n, "d": p.d, "K": p.K, "b": 16,
+            "cfg": {"lr": best}, "at_edge": best in (tried[0], tried[-1]), "accuracy": round(mean(best), 6), "accuracy_runs": [r[1:] for r in runs],
+            "data_sha": p.data_sha, "node": hostlabel.label(), "cpu": hostlabel.cpu(), "wall_seconds": round(time.time() - t0, 1),
+            "date": time.strftime("%Y-%m-%d %H:%M")}
+
+
+def run_accuracy(names, schedules, workers=None, part=None):
+    bad, have = 0, read_lines("dad")
+    for name in names:
+        for s in schedules:
+            if (name, "none", "adam_accuracy", s, None) in have:
+                print(f"{name} {s}: already there", flush=True)
+                continue
+            try:
+                r = accuracy_cell(name, s, workers or len(os.sched_getaffinity(0)))
+            except Exception as e:                                    # lock, no data
+                print(f"ERROR {name} {s}: {type(e).__name__}: {e}", flush=True)
+                bad += 1
+                continue
+            append(RES / "dad" / ("adam_accuracy.jsonl" if part is None else f"_job-{part}.jsonl"), [r])
+            print(f"{name} {s}: accuracy {r['accuracy']:.4f} at step {r['cfg']['lr']:g}{' (edge)' if r['at_edge'] else ''}, {r['wall_seconds']} s", flush=True)
+    return bad
 
 
 def cmd_merge(args):
-    """The lines of the parts, once each, in one file per method; with --gzip the file is <method>.jsonl.gz (about a fifth of the size)."""
+    """The lines of the jobs, once each, in one file per method; with --gzip the file is <method>.jsonl.gz (about a fifth of the size)."""
     d = RES / args.suite
-    parts = sorted(f for f in d.glob("*.jsonl") if "__part" in f.name or args.gzip)
+    parts = sorted(f for f in d.glob("*.jsonl") if f.name.startswith("_job-") or args.gzip)
     if any(time.time() - f.stat().st_mtime < 1800 for f in parts) and not args.force:
         sys.exit("merge: a file was written less than half an hour ago; when no job is running, use --force")
+    new = {}
     for f in parts:
-        whole = d / (f.stem.split("__part")[0] + (".jsonl.gz" if args.gzip else ".jsonl"))
-        old = "" if not whole.exists() else gzip.decompress(whole.read_bytes()).decode() if args.gzip else whole.read_text()
-        lines = dict.fromkeys(old.splitlines())
         for s in f.read_text().splitlines():
             with contextlib.suppress(json.JSONDecodeError):           # a line cut by the end of a job
-                json.loads(s)
-                lines[s] = None
-        text = "".join(s + "\n" for s in lines).encode()
+                new.setdefault(json.loads(s)["method"], {})[s] = None
+    for method, lines in new.items():
+        whole = d / (method + (".jsonl.gz" if args.gzip else ".jsonl"))
+        old = "" if not whole.exists() else gzip.decompress(whole.read_bytes()).decode() if args.gzip else whole.read_text()
+        text = "".join(s + "\n" for s in dict.fromkeys([*old.splitlines(), *lines])).encode()
         tmp = whole.with_name(f".{whole.name}.{os.getpid()}")
         tmp.write_bytes(gzip.compress(text) if args.gzip else text)
         os.replace(tmp, whole)
-        f.unlink()
-    print(f"{len(parts)} files merged")
+    for f in parts:
+        if f.name.startswith("_job-") or args.gzip:
+            f.unlink()
+    print(f"{len(parts)} files merged into {len(new)}")
+    return 0
 
 
 def cmd_compare(args):
@@ -585,7 +629,7 @@ def cmd_compare(args):
             f = next((b / "results" / "bench" / "scaled" / args.lam / name[4:] / f"{m}.json" for b in (ROOT / "adam", STUDY)
                       if (b / "results" / "bench" / "scaled" / args.lam / name[4:] / f"{m}.json").exists()), None)
             for t in TRACKS:
-                r = got.get((name, args.lam, m, t))
+                r = got.get((name, args.lam, m, t, None))
                 if f is None or r is None or "error" in r:
                     print(f"{name} {m} {t}: " + ("no stored cell" if f is None else "no line" if r is None else r["error"]))
                     bad += 1
@@ -603,12 +647,11 @@ def cmd_compare(args):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
-    r, p, g, c = (sub.add_parser(k) for k in ("run", "plan", "merge", "compare"))
-    for q in (r, p):
-        q.add_argument("--methods", help="names separated by commas")
-        q.add_argument("--names", help="problems, separated by commas")
-        q.add_argument("--status", choices=("opened", "fresh"))
-        q.add_argument("--methods-dir", action="append")
+    r, x, g, c = (sub.add_parser(k) for k in ("run", "accuracy", "merge", "compare"))
+    r.add_argument("--methods", help="names separated by commas")
+    r.add_argument("--names", help="problems, separated by commas")
+    r.add_argument("--status", choices=("opened", "fresh"))
+    r.add_argument("--methods-dir", action="append")
     r.add_argument("--suite")
     r.add_argument("--lam", default="main")
     r.add_argument("--part", help="k/m, k from 1 to m")
@@ -617,12 +660,9 @@ def main():
     r.add_argument("--workers", type=int)
     r.add_argument("--minutes", type=float, help="do not start a cell that is expected to end later")
     r.add_argument("--retry", metavar="REASON", help="run the cells that ended with an error again; the reason is written in the lines")
-    r.add_argument("--plan")
-    r.add_argument("--job", type=int)
-    p.add_argument("--suites", help="only these suites")
-    p.add_argument("--lams", help="only these ridges")
-    p.add_argument("--ours", default=OURS)
-    p.add_argument("--out", default=str(RES / "plan.json"))
+    x.add_argument("names", nargs="+")
+    x.add_argument("--schedules", default="cuts,linear")
+    x.add_argument("--workers", type=int)
     g.add_argument("--suite", required=True)
     g.add_argument("--force", action="store_true")
     g.add_argument("--gzip", action="store_true")
@@ -630,7 +670,7 @@ def main():
     c.add_argument("--methods", required=True)
     c.add_argument("--lam", default="main")
     a = ap.parse_args()
-    bad = {"run": cmd_run, "plan": cmd_plan, "merge": cmd_merge, "compare": cmd_compare}[a.what](a)
+    bad = {"run": cmd_run, "accuracy": lambda a: run_accuracy(a.names, a.schedules.split(","), a.workers), "merge": cmd_merge, "compare": cmd_compare}[a.what](a)
     sys.exit(1 if bad else 0)
 
 

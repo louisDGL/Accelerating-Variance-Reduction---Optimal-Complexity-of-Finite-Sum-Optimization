@@ -61,22 +61,26 @@ Rows: training rows (nine tenths). d: columns after coding, before constant colu
 | 146825 | Fashion-MNIST | 63000 | 784 | 10 | 7056 | 493 | Fashion-MNIST |
 | 167119 | jungle_chess_2pcs_raw_endgame_complete | 40337 | 6 | 3 | 12 | 316 | jungle_chess_2pcs_raw_endgame_complete |
 | 167120 | numerai28.6 | 86688 | 21 | 2 | 21 | 678 | numerai28.6 |
+| 167121 | Devnagari-Script | 82800 | 1024 | 46 | 46080 | 647 | Devnagari-Script |
+| 167124 | CIFAR_10 | 54000 | 3072 | 10 | 27648 | 422 | CIFAR_10 |
 | 167125 | Internet-Advertisements | 2951 | 3113 | 2 | 3113 | 24 | Internet-Advertisements |
 | 167140 | dna | 2867 | 360 | 3 | 720 | 23 | splice/dna |
 | 167141 | churn | 4500 | 33 | 2 | 33 | 36 | churn |
 
-62 tasks, 51 raw-data families.
+64 tasks, 53 raw-data families.
 
 | group | tasks | families |
 |---|---|---|
-| 10 to 78 batches | 34 | 25 |
-| fewer than 10 batches | 22 | 21 |
-| more than 78 batches | 6 | 6 |
-| D above 1024 | 9 | 8 |
-| D from 101 to 1024 | 18 | 15 |
-| D up to 100 | 35 | 30 |
-| more than two classes | 29 | 23 |
-| two classes | 33 | 28 |
+| n/D: below 10 | 24 | 19 |
+| n/D: 10 to 100 | 29 | 25 |
+| n/D: above 100 | 11 | 11 |
+| batches per pass: fewer than 10 | 22 | 21 |
+| batches per pass: 10 to 78 | 34 | 25 |
+| batches per pass: more than 78 | 8 | 8 |
+| classes: two | 33 | 28 |
+| classes: more than two | 31 | 25 |
+| D: up to 1024 | 53 | 44 |
+| D: above 1024 | 11 | 10 |
 
 | task left out | name | reason |
 |---|---|---|
@@ -88,5 +92,3 @@ Rows: training rows (nine tenths). d: columns after coding, before constant colu
 | 7592 | adult | raw data already opened by the study: a9a (LIBSVM): binarised UCI Adult |
 | 14952 | PhishingWebsites | raw data already opened by the study: phishing (LIBSVM): same UCI data, one-hot |
 | 146195 | connect-4 | raw data already opened by the study: connect4 (LIBSVM): same UCI data, one-hot |
-| 167121 | Devnagari-Script | too large: n d K = 4.3e+09 > 1e+09 |
-| 167124 | CIFAR_10 | too large: n d K = 1.8e+09 > 1e+09 |

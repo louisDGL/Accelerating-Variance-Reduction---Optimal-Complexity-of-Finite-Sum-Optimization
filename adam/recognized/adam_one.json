@@ -1,0 +1,139 @@
+{
+ "sets": [
+  "mushrooms",
+  "phishing",
+  "codrna",
+  "shuttle",
+  "ijcnn1",
+  "protein",
+  "seismic",
+  "connect4",
+  "sensorless",
+  "w8a",
+  "rcv1",
+  "realsim",
+  "digits"
+ ],
+ "choice": {
+  "0.01": {
+   "passes": {
+    "lr": 0.04089,
+    "sched": "exp",
+    "a": 0.5,
+    "b": 32,
+    "avg": "ema1",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   },
+   "seconds": {
+    "lr": 0.04089,
+    "sched": "exp",
+    "a": 0.9,
+    "b": 32,
+    "avg": "ema1",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   }
+  },
+  "0.001": {
+   "passes": {
+    "lr": 0.04089,
+    "sched": "exp",
+    "a": 0.75,
+    "b": 32,
+    "avg": "ema1",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   },
+   "seconds": {
+    "lr": 0.01732,
+    "sched": "exp",
+    "a": 0.9,
+    "b": 32,
+    "avg": "ema1",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   }
+  },
+  "1e-06": {
+   "passes": {
+    "lr": 0.01732,
+    "sched": "exp",
+    "a": 0.9,
+    "b": 32,
+    "avg": "ema1",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   },
+   "seconds": {
+    "lr": 0.09655,
+    "sched": "exp",
+    "a": 0.75,
+    "b": 512,
+    "avg": "none",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   }
+  },
+  "1e-09": {
+   "passes": {
+    "lr": 0.01732,
+    "sched": "exp",
+    "a": 0.9,
+    "b": 32,
+    "avg": "ema1",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   },
+   "seconds": {
+    "lr": 0.09655,
+    "sched": "exp",
+    "a": 0.75,
+    "b": 512,
+    "avg": "none",
+    "lazy": 0,
+    "warm": 0.0,
+    "beta1": 0.9,
+    "beta2": 0.999,
+    "eps": 1e-08,
+    "tau": 1.0,
+    "grow": 0.0
+   }
+  }
+ }
+}

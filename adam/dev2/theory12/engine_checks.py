@@ -1,4 +1,4 @@
-"""Note T10: checks of the statements (a), (b), (d), (e), (g) on the engine itself (adam/bench/methods/_ct_adam12.py), with small random problems.
+"""Note T10: checks of the statements (a), (b), (d), (e), (f), (g) on the engine itself (adam/bench/methods/_ct_adam12.py), with small random problems (part f3: the small digits set of the development sets, opened data).
 
 Parts (each under two minutes on one core):
   a   the predicted gradient G: the value kept without matrix products against J + H[W] + lam W; G changes by - eta mh at a step; factor per update near the minimizer
@@ -15,7 +15,8 @@ Parts (each under two minutes on one core):
   e2  the price of the budget of the payments, in updates and in reads (gradient passes + matrix passes)
   f2 S [n]  small n in the engine itself: n = 1000 (or the n given), batches 16 to 250; S = D20, D200 or D200K11
   f3 B...  the same on the small digits set of the development sets (opened data, n = 1797), for the batches given
-Usage: python3 engine_checks.py a|b|b2|d|e|e2|f2 S [n]|f3 B...|g|g2|g3|g4|g5 K|g6
+  g7  which part of the diagonal correction of S sees the units: only its first-pass term?
+Usage: python3 engine_checks.py a|b|b2|d|e|e2|f2 S [n]|f3 B...|g|g2|g3|g4|g5 K|g6|g7
 """
 import copy, hashlib, os, sys
 import numpy as np
@@ -740,6 +741,50 @@ def part_f3(batches):
               % (b, prob.n / b, info[0], info[1], info[2], med[0], med[1], med[2], med[3], R[:, 1].min(), R[:, 1].max(), R[:, 3].min(), R[:, 3].max(), failed, int(np.median(T))), flush=True)
 
 
+def part_g7():
+    """Which part of the diagonal correction of S sees the units of the features: only its first-pass term mean / (1 + m)? The six other pieces are blind (here only)."""
+    print("PART g7. Engine file: md5 %s. Problems and factors of part g3, seed 0, 60 updates; the six other pieces that see the units are blind, as in part g5." % fingerprint())
+    print("S keeps its diagonal correction (mean squares of the columns over the rows read), with or without the term mean / (1 + m) of the first pass. Printed: largest relative difference of the gap, rescaled features against given ones, over the first 20 updates (three draws).")
+    plain = {"data_moment": engine.Dense.data_moment, "meet": engine.Dense.meet, "factorize": engine.Dense.factorize, "prepare": engine.Dense.prepare}
+    def moment(self):                                                   # the engine's correction without its first-pass term
+        rms2 = self.sq / self.sq_rows
+        self.S = self.Sigma + np.diag(np.maximum(rms2 - np.diag(self.Sigma), 0.0))
+    def meet(self, idx):
+        plain["meet"](self, idx)
+        self.base[idx] = 1.0
+    def factorize(self):
+        if self.first:
+            w = self.D / (self.D + self.nseen)
+            self.prior = w * self.p.n / self.nseen * 2.0 * float(np.einsum("qij,ji->", self.H, np.linalg.inv(self.S))) / ((self.p.K - 1) * self.p.d)
+        plain["factorize"](self)
+    def prepare(self):
+        plain["prepare"](self)
+        self.share = float(len(self.E))
+    opts = {"guard": 0.0, "apart": 1e30, "long": 0.0}
+    try:
+        engine.Dense.meet, engine.Dense.factorize, engine.Dense.prepare = meet, factorize, prepare
+        for K in (2, 3):
+            prob, Ws = make(3000, 10, K, 4)
+            X, y = prob._X, prob._y
+            p7 = core.Problem("s", X, y, 1e-12); W7s, _ = newton(X, y, K, 1e-12); p7.set_reference(p7.objective(W7s), 1e-15)
+            scaled = []
+            for draw in range(3):
+                rng = np.random.default_rng(9 + 100 * draw)
+                if draw == 0:
+                    rng.permutation(X.shape[1]); np.linalg.qr(rng.standard_normal((X.shape[1], X.shape[1])))
+                A = np.diag(np.exp(rng.uniform(-1.5, 1.5, X.shape[1])))
+                p6 = core.Problem("s", np.ascontiguousarray(X @ A), y, 1e-12); W6s, _ = newton(p6._X, y, K, 1e-12); p6.set_reference(p6.objective(W6s), 1e-15)
+                scaled.append(p6)
+            for label, mom in (("with the first-pass term (the engine's S)", plain["data_moment"]), ("without it", moment)):
+                engine.Dense.data_moment = mom
+                g7 = path(p7, 0, 60, opts)[0]
+                diffs = [np.abs(path(p6, 0, 60, opts)[0] / g7 - 1.0)[:20].max() for p6 in scaled]
+                print("  K = %d, diagonal correction %-44s %s" % (K, label + ":", " ".join("%.1e" % dd for dd in diffs)))
+    finally:
+        for name in plain:
+            setattr(engine.Dense, name, plain[name])
+
+
 if __name__ == "__main__":
     if sys.argv[1] == "g5":
         part_g5(int(sys.argv[2]))
@@ -748,4 +793,4 @@ if __name__ == "__main__":
     elif sys.argv[1] == "f2":
         part_f2(sys.argv[2], *[int(x) for x in sys.argv[3:4]])
     else:
-        {"a": part_a, "b": part_b, "b2": part_b2, "d": part_d, "e": part_e, "g": part_g, "g2": part_g2, "g3": part_g3, "g4": part_g4, "g6": part_g6, "e2": part_e2}[sys.argv[1]]()
+        {"a": part_a, "b": part_b, "b2": part_b2, "d": part_d, "e": part_e, "g": part_g, "g2": part_g2, "g3": part_g3, "g4": part_g4, "g6": part_g6, "g7": part_g7, "e2": part_e2}[sys.argv[1]]()

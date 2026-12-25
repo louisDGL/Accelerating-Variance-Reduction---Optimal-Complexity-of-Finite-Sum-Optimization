@@ -1,0 +1,6 @@
+PART g7. Engine file: md5 51b677aa16. Problems and factors of part g3, seed 0, 60 updates; the six other pieces that see the units are blind, as in part g5.
+S keeps its diagonal correction (mean squares of the columns over the rows read), with or without the term mean / (1 + m) of the first pass. Printed: largest relative difference of the gap, rescaled features against given ones, over the first 20 updates (three draws).
+  K = 2, diagonal correction with the first-pass term (the engine's S):   8.6e-03 1.2e-02 6.3e-02
+  K = 2, diagonal correction without it:                                  9.2e-12 1.8e-11 1.3e-10
+  K = 3, diagonal correction with the first-pass term (the engine's S):   5.7e-03 4.5e-02 3.6e-02
+  K = 3, diagonal correction without it:                                  4.4e-12 5.4e-11 3.7e-11

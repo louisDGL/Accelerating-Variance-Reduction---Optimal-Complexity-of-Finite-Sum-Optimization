@@ -16,9 +16,14 @@ STACKS (implementations), field "stack" of an entry of the plan:
             the whole run). Every limit is a fit from zero. Added here: between the last limit that misses a target and the first that reaches it, the
             first iteration that reaches it is found by bisection (in favour of the library; for sag and saga by looking at every epoch of one
             fit), and only that fit is timed again, after each of the first ROUNDS seeds. Seconds of fit(), its checks of the input included.
-  compiled, torch   any function (problem, configuration, seed, targets) -> list of [passes, seconds, gap], named in the plan as "file.py:function"
+  compiled, torch   any function (problem, configuration, seed, targets, budget) -> list of [passes, seconds, gap], named in the plan as "file.py:function"
             (path from the repository root). It must exclude its own evaluations of the objective from the seconds and compute the gap as the
-            harness does; targets are relative gaps, decreasing; the batch size is problem.b; an argument `budget` (passes), if it has one, is given.
+            harness does; targets are relative gaps, decreasing; the batch size is problem.b; budget: passes; an argument `seconds` (limit of the run on its
+            own clock), if it has one, is given. Both methods of the decision have the same signature: cadam.timing_entry, ct12.timing_entry (COMPILED).
+
+STOPS. The same rules as suite.py: a value that is not finite; a gap above 10 after two passes (published methods in numpy only); limit on the seconds of one run
+from sizes.run_limit, but SLOW_LIMIT here, because a line, with all its methods, must fit in one job. On the two problems where the matrices of our method exceed
+2 GB (sizes.alone) the numpy entries are left out for the same reason: the compiled code decides.
 
 SCIKIT-LEARN AND OUR OBJECTIVE. C = 1/(n lam) for three classes or more. For two classes our softmax with ridge lam is the binary logistic loss on
 v = w_1 - w_0 with ridge lam/2: C = 2/(n lam), and W = [-v/2; v/2] (adam/bench/sklearn_ref.py, docstring and command check). In scikit-learn 1.6.1
@@ -34,18 +39,24 @@ TARGETS. Relative gaps (F - F_ref)/(F(0) - F_ref); for some problems also an abs
 relative to the optimal value ("opt:x": the relative gap x F_ref/(F(0) - F_ref), suite F). A target is reported only if the certificate of F_ref allows it
 (protocol: certificate <= target x (F(0) - F_ref) / 100).
 
+ONE LINE, ONE COMPARISON. All that is compared is timed in the same process on the same core: tuned Adam, our method and the standard solvers in the lines of kind
+"main"; our method and the published methods, in numpy, in the lines of kind "published1", "published2", ... (blocks.py: one line when they fit). `export` gives every line a number, and stats.py forms no ratio of
+seconds between two lines, except through our method, which is in all of them.
+
 PLAN (JSON): [{"problem": name, "lam": "main", "library": true, "entries": [ENTRY, ...]}, ...] with
   ENTRY = {"stack", "label" (unique with the stack), "method" (numpy) or "entry" (compiled, torch), "cfg", "b" (default: the problem's),
            "targets" (optional: the only targets this entry counts for, e.g. an Adam configuration chosen for 1e-3), "budget" (passes),
            "name" and "track" (optional: the name of the method and "tuned" or "default" in the file made by `export`)}
+  An item may carry "kind": "main" (default) or "published1", ...; an entry "limit", in seconds of a run.
 
 FILES. jobs/NAME.jsonl: one line per problem, as above. `export` turns them into timing.jsonl, one line per (problem, lam, method, track) as
 README.md, Section 4, describes ("timed": true; "choice" when a configuration serves one target only; one run per seed, whose seconds are the
 medians of its repetitions): what stats.py reads. Several lines for one problem (a job done again) are never mixed: `read` keeps one whole line.
 
-  python3 adam/recognized/timing.py plan --suite cc18 --lam main --ours ct_adam10 --methods saga,lbfgs --plan PLAN.json
-            made from the result files of suite.py and adam_star.py: the default rule of --ours, the selected configuration of each method of
-            --methods, and the configurations of tuned Adam (both arms) chosen for SECONDS, one per target
+  python3 adam/recognized/timing.py plan NAMES|suite:S [--lam main] [--kind main|published] --plan PLAN.json
+            made from the result files of suite.py and adam_star.py. main: our method and Adam (tuned, one configuration per target, chosen for SECONDS; untuned; default
+            step), compiled, the first two in numpy too, and scikit-learn; published: our method and the configurations selected for the published methods
+            (blocks.py makes the same items by itself, inside the jobs)
   python3 adam/recognized/timing.py run --plan PLAN.json --out FILE.jsonl [--part 2/6] [--methods-dir DIR] [--problems a,b]   (inside a job)
   python3 adam/recognized/timing.py submit --plan PLAN.json --name NAME --parts 6 --only 1,2 --minutes 110  (jobs through cluster.py --alone)
   python3 adam/recognized/timing.py table FILE.jsonl ...                 seconds per problem, and the noise
@@ -60,6 +71,7 @@ os.environ.setdefault("OPENBLAS_CORETYPE", "Haswell")       # see BLAS in the do
 
 import argparse            # noqa: E402
 import copy                # noqa: E402
+import gzip                # noqa: E402
 import hashlib             # noqa: E402
 import importlib.util      # noqa: E402
 import inspect             # noqa: E402
@@ -79,6 +91,7 @@ import core                # noqa: E402
 import get_data            # noqa: E402
 import hostlabel           # noqa: E402
 import run as harness      # noqa: E402
+import sizes               # noqa: E402
 import sklearn_ref         # noqa: E402
 
 TARGETS = (1e-2, 1e-3, 1e-6)                # relative gaps; the design's 1e-9 is reported in passes only
@@ -92,7 +105,8 @@ ROUNDS = 3                                  # timed fits of the library: one ser
 SEED = 10                                   # scikit-learn's random_state
 BUDGET = 100                                # passes (design, Section 5)
 BUDGET_OF = {"lbfgs": 1000}                 # numpy L-BFGS: 100 passes cut runs that are cheap in seconds (adam_fair.md, Overview, point 4)
-RUN_LIMIT = 300.0                           # loop seconds of one run, as in suite.py (RUN_SECONDS): the run stops there and keeps its points
+SLOW_LIMIT = 1500.0                         # loop seconds of one run where sizes.run_limit gives an hour; 300 elsewhere: the run stops there and keeps its points
+LINE_SECONDS = 5100.0                       # there, first runs of all the entries of a line together, at most (a job lasts 110 minutes)
 LIB_SOLVERS = {True: ("lbfgs", "newton-cg", "newton-cholesky", "liblinear", "saga", "sag"),      # two classes
                False: ("lbfgs", "newton-cg", "newton-cholesky", "saga", "sag")}                                      # three or more
 LIB_TOL = 1e-15                             # Benchopt's
@@ -111,18 +125,34 @@ OUT = ROOT / "adam" / "results" / "recognized" / "timing"
 
 
 def fine_grid(budget):
-    """Checkpoints of the test (design, Section 5): 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, then every pass."""
-    g = [0.05, 0.1, 0.15, 0.2] + [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, int(budget) + 1))
+    """Checkpoints of the test (design, Section 5): 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, then every pass; beyond
+    100 passes every 1 %, as adam_star.py and cadam.py."""
+    g = [0.05, 0.1, 0.15, 0.2] + [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, min(100, int(budget)) + 1))
+    while g[-1] < int(budget):
+        g.append(min(int(budget), g[-1] + max(1, g[-1] // 100)))
     return [x for x in g if x <= budget]
 
 
 class Recorder(core.Recorder):
-    """The recorder of the harness with a limit on the loop seconds."""
+    """The recorder of the harness with a limit on the loop seconds, and without its stop at an early excursion of the gap (suite.py, Recorder)."""
+
+    def _excursion(self):
+        if self.status == "diverged" and np.isfinite(self.points[-1][2]) and (self.prob._is_ours or self.passes() <= 2.0):
+            self.status = "complete"
+            return True
+        return False
 
     def after_update(self, W):
         super().after_update(W)
-        if not self.stop and self.elapsed + time.perf_counter() - self._t0 > RUN_LIMIT:
+        if self.stop and self._excursion():
+            self.stop = self.prob.grads >= self._limit
+        if not self.stop and self.elapsed + time.perf_counter() - self._t0 > self.prob._seconds:
             self.stop = self.cut = True
+
+    def finish(self):
+        super().finish()
+        self._excursion()
+        return self
 
 
 GRID = []                                   # when not empty: the checkpoints of a timed run
@@ -146,8 +176,14 @@ def fresh(prob, b=None):
     """The same data without the harness's caches: otherwise only the first run of a problem would pay for them."""
     p = copy.copy(prob)
     p._cache_idx = p._cache_X = p._cache_X2 = p._Xsq = None
-    p.b = int(b or prob.b)
+    p.b, p._is_ours = int(b or prob.b), False
+    p._seconds = limit_of(prob)
     return p
+
+
+def limit_of(prob):
+    z = (prob.n, prob.d, prob.K, prob.b, prob._X.nnz if prob.sparse else None)
+    return SLOW_LIMIT if sizes.run_limit(*z) > sizes.RUN_SECONDS else sizes.RUN_SECONDS
 
 
 def targets_of(prob):
@@ -191,15 +227,18 @@ def run_entry(prob, e, targets, seed=SEEDS[0], grid=()):
     """One run of an entry of the plan, from zero; grid: checkpoints of a timed run (passes).
     Returns (points, status, [processor seconds, wall seconds] of the whole call)."""
     p = fresh(prob, (e.get("cfg") or {}).get("b") or e.get("b"))      # adam_star.py keeps its batch size in the configuration
+    p._seconds = e.get("limit") or p._seconds
     GRID[:] = [x - 1e-9 for x in grid]
     w0, c0 = time.perf_counter(), time.process_time()
     if e["stack"] == "numpy":
         budget = e.get("budget") or BUDGET_OF.get(e["method"], BUDGET)
-        r = harness.execute(p, module(method_file(e["method"])), e.get("cfg"), seed, budget=budget, stop_gap=min(targets))
+        mod = module(method_file(e["method"]))
+        p._is_ours = mod.SPEC.get("role") == "candidate"
+        r = harness.execute(p, mod, e.get("cfg"), seed, budget=budget, stop_gap=min(targets))
         points, status = r["_rec"].points, "stopped: time limit" if hasattr(r["_rec"], "cut") else r["status"]
     else:
         fn = getattr(module(code_file(e)), e["entry"].split(":")[1])
-        more = {"budget": e["budget"]} if e.get("budget") and "budget" in inspect.signature(fn).parameters else {}
+        more = {k: v for k, v in (("budget", e.get("budget") or BUDGET), ("seconds", p._seconds)) if k in inspect.signature(fn).parameters}
         points, status = [list(map(float, q[:3])) for q in fn(p, e.get("cfg"), seed, sorted(targets, reverse=True), **more)], "complete"
     used = [time.process_time() - c0, time.perf_counter() - w0]
     GRID.clear()
@@ -314,7 +353,17 @@ def pin():
     top = max(mhz(c) for c in cores)
     best = min((c for c in cores if mhz(c) == top), key=lambda c: (b.get(c, 0) - a.get(c, 0), -c))
     os.sched_setaffinity(0, {best})
-    return {"core": best, "core_max_mhz": top, "cores_allowed": len(cores)}
+    kinds = {}                                             # processors with two kinds of cores say which core is of which kind
+    for kind, name in (("fast", "cpu_core"), ("slow", "cpu_atom")):
+        try:
+            for w in Path(f"/sys/devices/{name}/cpus").read_text().strip().split(","):
+                a, _, b = w.partition("-")
+                kinds.update(dict.fromkeys(range(int(a), int(b or a) + 1), kind))
+        except (OSError, ValueError):
+            pass
+    if kinds.get(best) == "slow":
+        raise RuntimeError("the job was given slow cores only: no timing here")
+    return {"core": best, "core_max_mhz": top, "core_kind": kinds.get(best, "one kind"), "cores_allowed": len(cores)}
 
 
 _WA = np.random.default_rng(0).standard_normal((256, 256))
@@ -406,10 +455,10 @@ def timed_run(prob, e, mine, seed, first_only):
 
 
 def serve_all(entries, ts):
-    """Entries that serve some targets only (tuned Adam): an "abs:" or "opt:" target that no entry of the same name serves goes to the one chosen for the
+    """Entries that serve some targets only (tuned Adam): an "abs:" or "opt:" target that no entry of the same name and stack serves goes to the one chosen for the
     nearest tighter target, or for the tightest."""
-    for name in {e.get("name") for e in entries if e.get("targets")}:
-        group = [e for e in entries if e.get("targets") and e.get("name") == name]
+    for code in sorted({(str(e.get("stack")), str(e.get("name"))) for e in entries if e.get("targets")}):
+        group = [e for e in entries if e.get("targets") and (str(e.get("stack")), str(e.get("name"))) == code]
         for e in group:
             e["targets"] = [t if isinstance(t, str) else f"{t:g}" for t in e["targets"]]
         served = {ts[t]: e for e in group for t in e["targets"] if t in ts}
@@ -470,7 +519,7 @@ def time_problem(item, box):
                 defaults[s].append(library_fit(prob, s, 100, 1e-4))        # scikit-learn's own default limits
         wit.append(witness())
     use = np.sum([u for v in got.values() for r in v for u in r["use"]] or [[1, 1]], axis=0)
-    out = {"problem": prob.name, "lam": item.get("lam", "main"), "lam_value": prob.lam, "n": prob.n, "d": prob.d, "K": prob.K,
+    out = {"problem": prob.name, "kind": item.get("kind", "main"), "date": time.strftime("%Y-%m-%d %H:%M:%S"), "lam": item.get("lam", "main"), "lam_value": prob.lam, "n": prob.n, "d": prob.d, "K": prob.K,
            "sparse": prob.sparse, "f0": prob.f0, "fref": prob.fref, "targets": ts, "not_certified": dropped, "seeds": len(SEEDS), **box,
            "witness": [r4(x) for x in wit], "cpu_share": round(float(use[0] / use[1]), 3),
            "load": [round(load0, 2), round(os.getloadavg()[0], 2)],
@@ -497,45 +546,76 @@ def time_problem(item, box):
 
 
 # ------------------------------------------------------------------ plans, parts, files
-ADAM_ARMS = ("adam_star", "adam_star_random")                    # method names of the lines of adam_star.py; both are run by its function `run`
-COMPILED = {"adam_star": "adam/recognized/cadam.py:timing_entry"}      # {method: "FILE.py:FUNCTION"}: added to the plan, with the same configurations
+OURS = "ct_adam12"
+ADAM_ARMS = ("adam_star", "adam_one", "adam_default")        # method names of the lines of adam_star.py; all are run by its function `run`
+COMPILED = {OURS: "adam/recognized/ct12.py:timing_entry", "adam_star": "adam/recognized/cadam.py:timing_entry"}      # both decide the seconds
+
+
+def adam_entries(lines):
+    """Entries of one arm of Adam from its result lines: one for each configuration, with the targets it serves (choice for seconds, else for every target)."""
+    chosen, budget = {}, {}
+    for r in lines:
+        c = r.get("choice")
+        if c and c["unit"] != "seconds":
+            continue
+        k = json.dumps(r["cfg"], sort_keys=True)
+        t = float(c["target"]) if c else None
+        name = next((f"{x:g}" for x in TARGETS if t and abs(x / t - 1) < 1e-6), None)
+        if c and name is None:                                   # the absolute gap of the source: served by the nearest tighter one (serve_all); 1e-9: not timed
+            continue
+        chosen.setdefault(k, []).extend([name] if name else [])
+        far = max((x["points"][-1][0] for x in r["runs"]), default=0)
+        budget[k] = int(max(BUDGET, budget.get(k, 0), r.get("budget_passes") or 0, np.ceil(far)))
+    return [{"method": "adam_star", "cfg": json.loads(k), "targets": v or None, "budget": budget[k]} for k, v in chosen.items()]
+
+
+def make_item(name, lam="main", kind="main", ours=OURS, methods=(), lines=None):
+    """(item of the plan, what is missing). lines: the result lines of the suite (suite.every_line), read when not given."""
+    import problems
+    import suite
+    lines = suite.every_line(problems.meta(name)["suite"]) if lines is None else lines
+    lines = [r for r in lines if r["problem"] == name and r["lam_name"] == lam and "error" not in r]
+    z = suite.public_sizes(name)
+    big = z is not None and sizes.alone(z[1], z[2], z[4] is not None)
+    slow = z is not None and sizes.run_limit(*z) > sizes.RUN_SECONDS
+
+    def give(entries, library):
+        gone = sorted({e["entry"] for e in entries if "entry" in e and not (ROOT / e["entry"].split(":")[0]).exists()})
+        left = [e for e in entries if e.get("entry") not in gone]
+        if slow:                                               # the line must fit in one job: our method first, the others share the rest (their passes are known)
+            mine = sum(e["label"] == ours for e in left)
+            for e in left:
+                e["limit"] = SLOW_LIMIT if e["label"] == ours else max(sizes.RUN_SECONDS, min(SLOW_LIMIT, (LINE_SECONDS - mine * SLOW_LIMIT) / max(1, len(left) - mine)))
+        return {"problem": name, "lam": lam, "kind": kind, "library": library, "entries": left}, missing + gone
+    entries, missing = [] if big else [{"stack": "numpy", "label": ours, "method": ours, "cfg": None}], []
+    if ours in COMPILED:                                       # in every line: the yardstick between the lines of a problem (stats.py, one_clock)
+        entries.append({"stack": "compiled", "label": ours, "entry": COMPILED[ours], "cfg": None, "name": ours})
+    if kind.startswith("published"):
+        for m in methods:
+            r = next((r for t in ("tuned", "default") for r in reversed(lines) if r["method"] == m and r["track"] == t), None)
+            missing += [] if r else [m]
+            entries += [{"stack": "numpy", "label": m, "method": m, "cfg": r["cfg"], "track": "tuned"}] if r else []
+        return give(entries, False)
+    for m in ADAM_ARMS:
+        got = adam_entries([r for r in lines if r["method"] == m])
+        missing += [] if got else [m]
+        for k, e in enumerate(got):
+            e = {a: b for a, b in dict(e, label=m + ("@" + ",".join(e["targets"]) if e["targets"] else ""), name=m, track="tuned").items() if b is not None}
+            entries.append({"stack": "compiled", "entry": COMPILED["adam_star"], **{a: b for a, b in e.items() if a != "method"}})
+            entries += [dict(e, stack="numpy")] if m == "adam_star" and not big else []
+    return give(entries, True)
 
 
 def cmd_plan(a):
-    """One item per problem of the suite. A problem without a result of one of the methods is planned without it, and this is printed."""
+    """One item per problem. A problem without a result of one of the methods is planned without it, and this is printed."""
     import problems
-    lines, plan = {}, []
-    for f in sorted((OUT.parent / a.suite).glob("*.jsonl")):
-        for l in f.read_text().splitlines():
-            r = json.loads(l)
-            if "error" not in r and (r.get("lam_name") or r["lam"]) == a.lam:
-                lines.setdefault((r["problem"], r["method"], r.get("track", "tuned")), []).append(r)
-    for p in problems.names(a.suite, a.status):
-        if a.lam not in problems.meta(p)["lams"]:
-            continue
-        entries, missing = [{"stack": "numpy", "label": m, "method": m, "cfg": None} for m in a.ours.split(",")], []
-        for m in a.methods.split(",") if a.methods else []:
-            r = lines.get((p, m, "tuned"))
-            missing += [] if r else [m]
-            entries += [{"stack": "numpy", "label": m, "method": m, "cfg": r[-1]["cfg"]}] if r else []
-        for m in ADAM_ARMS:
-            chosen = {}                                          # one configuration may serve several targets
-            for r in lines.get((p, m, "tuned"), []):
-                c = r.get("choice") or {}
-                if c.get("unit") == "seconds":
-                    name = next((f"{t:g}" for t in TARGETS if abs(t / float(c["target"]) - 1) < 1e-6), c.get("name"))
-                    if name:
-                        chosen.setdefault(json.dumps(r["cfg"], sort_keys=True), []).append(name)
-            missing += [] if chosen else [m]
-            entries += [{"stack": "numpy", "label": m + "@" + ",".join(t), "method": "adam_star", "name": m, "cfg": json.loads(c), "targets": t,
-                         "budget": lines[(p, m, "tuned")][0].get("budget_passes")} for c, t in chosen.items()]
-        for e in list(entries):
-            x = COMPILED.get(e["method"])
-            if x:
-                entries.append({**{k: v for k, v in e.items() if k != "method"}, "stack": "compiled", "entry": x, "name": e.get("name", e["method"])})
-        if missing:
-            print(f"{p}: no result for {', '.join(missing)}")
-        plan.append({"problem": p, "lam": a.lam, "library": True, "entries": entries})
+    plan = []
+    for p in problems.expand(a.names):
+        if a.lam in problems.meta(p)["lams"]:
+            item, missing = make_item(p, a.lam, a.kind, a.ours, a.methods.split(",") if a.methods else ())
+            if missing:
+                print(f"{p}: no result for {', '.join(missing)}")
+            plan.append(item)
     Path(a.plan).parent.mkdir(parents=True, exist_ok=True)
     Path(a.plan).write_text(json.dumps(plan) + "\n")
     print(f"{len(plan)} problems, {sum(len(i['entries']) for i in plan)} entries: {a.plan}")
@@ -566,15 +646,28 @@ def part_of(plan, spec):
 
 
 def read(files):
-    """{(problem, lam): line}. Several lines of one problem: the last undisturbed one, else the last one. Never two lines mixed."""
+    """{(problem, lam, kind): line}. Several lines of one key: the last undisturbed one, else the last one. Never two lines mixed."""
     out = {}
     for f in files:
-        for l in Path(f).read_text().splitlines():
-            r = json.loads(l)
-            k = (r["problem"], r["lam"])
+        f = Path(f)
+        for l in (gzip.decompress(f.read_bytes()).decode() if f.suffix == ".gz" else f.read_text()).splitlines():
+            try:
+                r = json.loads(l)
+            except json.JSONDecodeError:                   # cut by the end of a job
+                continue
+            k = (r["problem"], r["lam"], r.get("kind", "main"))
             if k not in out or out[k]["disturbed"] or not r["disturbed"]:
                 out[k] = r
     return out
+
+
+def write_line(f, r):
+    with open(f, "a") as h:
+        h.write(json.dumps(r, separators=(",", ":")) + "\n")
+        h.flush()
+        os.fsync(h.fileno())
+    print(f"{r['problem']} {r['lam']} {r['kind']}: {r['wall_seconds']} s, witness {r['witness']}, cpu share {r['cpu_share']}"
+          + (", DISTURBED" if r["disturbed"] else ""), flush=True)
 
 
 def cmd_run(a):
@@ -589,14 +682,10 @@ def cmd_run(a):
     box = {**machine(), **pin()}
     print(json.dumps(box), flush=True)
     for item in plan:
-        if (item["problem"], item.get("lam", "main")) in done:
+        if (item["problem"], item.get("lam", "main"), item.get("kind", "main")) in done:
             print(item["problem"], "already in the file", flush=True)
             continue
-        r = time_problem(item, box)
-        with open(f, "a") as h:
-            h.write(json.dumps(r, separators=(",", ":")) + "\n")
-        print(f"{r['problem']} {r['lam']}: {r['wall_seconds']} s, witness {r['witness']}, cpu share {r['cpu_share']}"
-              + (", DISTURBED" if r["disturbed"] else ""), flush=True)
+        write_line(f, time_problem(item, box))
 
 
 def cmd_submit(a):
@@ -618,9 +707,9 @@ def cells(r):
 
 def cmd_table(a):
     spread, first, rounds, seeds = [], [], [], []
-    for (p, lam), r in read(a.files).items():
+    for (p, lam, kind), r in read(a.files).items():
         ts = list(r["targets"])
-        print(f"\n{p} (lam {lam}; n {r['n']}, d {r['d']}, K {r['K']}); {r['processor']}, {r['node']}; {r['wall_seconds']} s in all"
+        print(f"\n{p} (lam {lam}, {kind}; n {r['n']}, d {r['d']}, K {r['K']}); {r['processor']}, {r['node']}; {r['wall_seconds']} s in all"
               + ("; DISTURBED" if r["disturbed"] else "") + "\n\n| stack | method | " + " | ".join(ts) + " |\n|---|---|" + "---|" * len(ts))
         for e in r["entries"]:
             row = []
@@ -643,11 +732,15 @@ def cmd_table(a):
 
 
 def cmd_export(a):
-    """README.md, Section 4: one line per (problem, lam, method, track). For the library the points are [0, seconds, gap, 0, iterations]."""
+    """README.md, Section 4: one line per (problem, lam, method, track). For the library the points are [0, seconds, gap, 0, iterations].
+    "line": the same for all that was timed together."""
     n = 0
-    with open(a.to, "w") as h:
-        for (p, lam), r in read(a.files).items():
-            base = {"problem": p, "lam_name": lam, "lam": r["lam_value"], "timed": True, **{k: r[k] for k in ("n", "d", "K", "node", "processor", "disturbed")}}
+    Path(a.to).parent.mkdir(parents=True, exist_ok=True)
+    tmp = f"{a.to}.{os.getpid()}"
+    with open(tmp, "w") as h:
+        for number, ((p, lam, kind), r) in enumerate(sorted(read(a.files).items())):
+            base = {"problem": p, "lam_name": lam, "lam": r["lam_value"], "timed": True, "line": number, "kind": kind, "date": r["date"],
+                    **{k: r.get(k) for k in ("n", "d", "K", "node", "processor", "core_kind", "disturbed")}}
             for e in r["entries"]:
                 if "to" not in e:
                     continue
@@ -668,6 +761,7 @@ def cmd_export(a):
                     lines = [dict(x, choice={"target": r["targets"][t], "unit": "seconds"}) for t in e["to"]] if e.get("targets") else [x]
                 for y in lines:
                     h.write(json.dumps(y, separators=(",", ":")) + "\n"); n += 1
+    os.replace(tmp, a.to)
     print(f"{n} lines written")
 
 
@@ -697,8 +791,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
     p = sub.add_parser("plan")
-    p.add_argument("--suite", required=True); p.add_argument("--lam", default="main"); p.add_argument("--status"); p.add_argument("--plan", required=True)
-    p.add_argument("--ours", default="ct_adam10"); p.add_argument("--methods", default="")
+    p.add_argument("names", nargs="+"); p.add_argument("--lam", default="main"); p.add_argument("--kind", default="main", choices=("main", "published"))
+    p.add_argument("--plan", required=True); p.add_argument("--ours", default=OURS); p.add_argument("--methods", default="")
     p = sub.add_parser("run")
     p.add_argument("--plan", required=True); p.add_argument("--out", required=True); p.add_argument("--part"); p.add_argument("--problems")
     p.add_argument("--methods-dir", action="append", default=[])

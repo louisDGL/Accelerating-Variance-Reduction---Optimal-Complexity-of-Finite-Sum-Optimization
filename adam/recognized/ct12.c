@@ -13,6 +13,8 @@
    of the step, scale H[N] + prior N S + ridge N = m, in the first pass too: no product is needed.
    PRECISION. The means, the matrices and the iterates are in double precision. The table (P, L, U and what the search of the rows out of date needs) is in single
    precision, eight rows at a time: a rounded entry is as good a prediction as any other, since the means follow the entries as they are stored.
+   The Cholesky factors, and for D > d_cholesky the products and the preconditioner inside the conjugate gradients, are in single precision when the ridge is at least
+   `single` times the largest diagonal entry; the predicted gradient is always computed from the matrices in double precision.
    -DEXACT: the table in double precision (comparison with numpy, update by update). -DPROFILE: seconds by section. */
 #include "cadam.c"
 #undef REAL
@@ -111,11 +113,12 @@ typedef struct {
     i64 t, nseen, refresh, check, next_refresh, next_check;
     double travel, speed, limit, ratio, pb1, share;
     real ring[1032]; i64 nring, pring; int fresh_ratio, bcur; i64 under; uint16_t bk[NBUCKET + 1];
-    i32 *dom; float *xd, *xs, *pst, *Pl; double *Pc, *Pb;        /* option column: longest coordinate of a row, its size, the same over the radius, path of that column at the last visit; paths of the columns: now, at the last check, foreseen */
+    i32 *slot, *cr, *cdom; real *cxd, *cxs, *cat, *Pl; double *Pc, *Pb; i64 nrare; i32 *lq; double *lv, *lth; int many;      /* option column: rows with a rare coordinate (cr; slot: place in this list + 1, -1: none, 0: not read yet), its column,
+                                                                its size, the same over the radius, path of the column at the last visit; paths of the columns: foreseen, now, at the last search */
     /* work */
     double *z, *e, *packB, *packW, *ch, *wk; real *chg, *siz; i32 *pr, *pq; i64 cap; double *u4;
     /* conjugate gradients */
-    double *x, *Mx, *Hx, *q, *u, *Mu, *Hu, *yy, *inv, *idi; int haveM, haveinv; double age, renew_at; i64 fresh_steps;
+    double *x, *Mx, *Hx, *q, *u, *Mu, *Hu, *yy, *inv, *idi; float *Hs, *invs, *idis, *us; int haveM, haveinv, inv_single;      /* s: copies in single precision, for the inner products and the preconditioner */ double age, renew_at; i64 fresh_steps;
     i64 grads, paid, other, short_, reread, apart, balanced, npay, nfac, ncheck, cg_steps, cg_solves, cg_worst, renewals; double mul;
     double *prof; u64 rng[16];
 } T;
@@ -412,6 +415,15 @@ static void solve_s(const float *L, i64 n, const float *di, double *y) {
     }
     for (i64 J = 0; J < n; J += 8) to_pd(y + J, R(loadu)(x + J));
 }
+static void symv_s(const float *A, i64 n, const float *x, float *y) {
+    memset(y, 0, 4 * n);
+    for (i64 I = 0; I < n; I += 8) {
+        const float *r[8]; float z[8]; for (int i = 0; i < 8; i++) r[i] = A + (I + i) * n;
+        fwd81_s(r, x, I + 8, z);
+        if (I) bwd81_s(r, x + I, I, y);
+        R(storeu)(y + I, R(add)(R(loadu)(y + I), R(loadu)(z)));
+    }
+}
 #endif
 /* the numbers of x whose bit is set in m, side by side at o; returns how many */
 static i32 LUT[16][8];
@@ -461,13 +473,34 @@ static void ring_push(T *t, double v) {
     *p = v; const int b = bucket(*p); t->bk[b]++; t->under += b < t->bcur;
     t->pring = (t->pring + 1) & 1023; t->nring++; t->fresh_ratio = 1;
 }
-/* moves of the logits due to the longest coordinate alone, over the radius */
-INL RV column(const T *t, i64 i) {
-#ifdef EXACT
-    double v[4]; for (int r = 0; r < 4; r++) v[r] = t->seen[i + r] ? t->xs[i + r] * (t->Pl[t->dom[i + r]] - t->pst[i + r]) : 0; return LD(v);
-#else
-    return R(mul)(R(loadu)(t->xs + i), R(sub)(_mm256_i32gather_ps(t->Pl, _mm256_loadu_si256((const __m256i *)(t->dom + i)), 4), R(loadu)(t->pst + i)));      /* not seen: xs = 0 */
-#endif
+/* option column. A coordinate is rare when its square is more than 16 times the mean square of its column (16.000001: no tie on one-hot columns; over the rows read so far; the first 256 rows are looked at again at the end of the pass). The common path does not see a move along the column of a few rows, so these rows
+   also follow the path of the column of their longest coordinate. */
+INL void stamp(T *t, i32 i, real ir) { const i32 p = t->slot[i]; if (p > 0) { t->cxs[p - 1] = t->cxd[p - 1] * ir; t->cat[p - 1] = t->Pc[t->cdom[p - 1]]; } }
+static double longest(const double *x, i64 d, i32 *q) {     /* largest |x_j|, and its place (the first one) */
+    v4 a = Z0, b = Z0, c = Z0, e = Z0; double top[4]; i64 j = 0, i = 0;
+    for (; j + 16 <= d; j += 16) { a = MAX_(a, vabs(LD(x + j))); b = MAX_(b, vabs(LD(x + j + 4))); c = MAX_(c, vabs(LD(x + j + 8))); e = MAX_(e, vabs(LD(x + j + 12))); }
+    for (; j + 4 <= d; j += 4) a = MAX_(a, vabs(LD(x + j)));
+    ST(top, MAX_(MAX_(a, b), MAX_(c, e))); double big = fmax(fmax(top[0], top[1]), fmax(top[2], top[3])); for (; j < d; j++) big = fmax(big, fabs(x[j]));
+    const v4 is = S1(big);
+    for (int f = 0; i + 4 <= d; i += 4) if ((f = _mm256_movemask_pd(_mm256_cmp_pd(vabs(LD(x + i)), is, _CMP_EQ_OQ)))) { i += __builtin_ctz(f); break; }
+    while (fabs(x[i]) != big) i++;
+    *q = i; return big;
+}
+INL int above(const double *x, const double *th, i64 d) {   /* is a square above the threshold of its column? */
+    v4 a = Z0; i64 j = 0; int any = 0;
+    for (; j + 4 <= d; j += 4) { const v4 v = LD(x + j); a = _mm256_or_pd(a, _mm256_cmp_pd(MUL(v, v), LD(th + j), _CMP_GT_OQ)); }
+    for (; j < d; j++) any |= x[j] * x[j] > th[j];
+    return any | _mm256_movemask_pd(a);
+}
+static void rare(T *t, const i32 *ix, i64 m, int late) {     /* rows just read, in the first pass; late: the first rows again, at the end of the pass (visit unknown: path since the start) */
+    for (i64 r = 0; r < m; r++) if (t->slot[ix[r]] == -late) {
+        const i32 i = ix[r]; i32 q = late ? 0 : t->lq[r]; t->slot[i] = -1; if (q < 0) continue;
+        const double v = late ? longest(row(t, i), t->d, &q) : t->lv[r];
+        if (v * v > 16.000001 * t->sq[q] / t->sq_rows) {
+            const i64 p = t->nrare++; const real base = t->K == 2 ? t->tab[8 * (i64)i] : t->bs[i];
+            t->cr[p] = i; t->cdom[p] = q; t->cxd[p] = v; t->slot[i] = p + 1; stamp(t, i, base > 0 ? t->sa[i] / base : 0); if (late) t->cat[p] = 0;
+        }
+    }
 }
 static double quantile(T *t) {
     const i64 N = t->nring < 1024 ? t->nring : 1024; const double h = t->o.quantile * (N - 1); const i64 k = (i64)h; const double f = h - k;
@@ -488,19 +521,22 @@ static double quantile(T *t) {
 static i64 out_of_date(T *t, i64 most) {
     const i64 n = t->n; i64 k = 0; double sum = 0, cut = 1;
     const RV rat = R(set1)(t->ratio), Tv = R(set1)(t->travel + t->check * t->speed), one = R(set1)(1);
-    const int col = t->o.column && !t->first;
-    if (t->o.column) for (i64 j = 0; j < t->d; j++) { t->Pl[j] = 2 * t->Pc[j] - t->Pb[j]; t->Pb[j] = t->Pc[j]; }
+    const int col = t->o.column && !t->first; i64 ties = 0;
+    if (t->o.column) for (i64 j = 0; j < t->d; j++) { t->Pl[j] = 2 * t->Pc[j] - t->Pb[j]; t->Pb[j] = t->Pc[j]; }      /* as far ahead as since the last search */
     for (i64 i0 = 0; i0 < n; i0 += 1024) {
         const i64 i1 = i0 + 1024 < n ? i0 + 1024 : n; RV p0 = R(setzero)(), p1 = R(setzero)();
         for (i64 i = i0; i < i1; i += 2 * RL) {
             RV q0 = R(max)(R(mul)(rat, R(loadu)(t->sa + i)), R(loadu)(t->so + i)), q1 = R(max)(R(mul)(rat, R(loadu)(t->sa + i + RL)), R(loadu)(t->so + i + RL));
             p0 = R(add)(p0, q0); p1 = R(add)(p1, q1);
             q0 = R(mul)(q0, R(sub)(Tv, R(loadu)(t->st + i))); q1 = R(mul)(q1, R(sub)(Tv, R(loadu)(t->st + i + RL)));
-            if (col) { q0 = R(max)(q0, column(t, i)); q1 = R(max)(q1, column(t, i + RL)); }
             R(storeu)(t->sc + i, q0); R(storeu)(t->sc + i + RL, q1);
             k += __builtin_popcount(R(movemask)(R(cmp)(q0, one, _CMP_GT_OQ)) | R(movemask)(R(cmp)(q1, one, _CMP_GT_OQ)) << RL);
         }
         real s[RL]; R(storeu)(s, R(add)(p0, p1)); for (int b = 0; b < RL; b++) sum += s[b];
+    }
+    if (col) for (i64 p = 0; p < t->nrare; p++) {
+        const real v = t->cxs[p] * (t->Pl[t->cdom[p]] - t->cat[p]);
+        if (v > 1) { real *u = t->sc + t->cr[p]; k += !(*u > 1); if (v > *u) *u = v; }
     }
     t->limit = t->b / fmax(sum, 1e-300);
     t->ncheck++; t->mul += 3.0 * n;
@@ -511,12 +547,16 @@ static i64 out_of_date(T *t, i64 most) {
             const v4 v = up4(t->sc + i);
             c += press(a + c, v, _mm256_movemask_pd(_mm256_cmp_pd(v, S1(1), _CMP_GT_OQ)));
         }
-        cut = kth(a, k, most, a + k + 8); free(a);
+        cut = kth(a, k, most, a + k + 8); free(a); ties = most;
+        for (i64 i = 0; i < n; i += RL) ties -= __builtin_popcount(R(movemask)(R(cmp)(R(loadu)(t->sc + i), R(set1)(cut), _CMP_GT_OQ)));
     }
     const RV cu = R(set1)(cut); const i64 up = k > most ? most : k; i64 q = 0;
     for (i64 i = 0; i < n && q < up; i += RL) {
         const RV v = R(loadu)(t->sc + i);
-        for (int m = R(movemask)(k > most ? R(cmp)(v, cu, _CMP_GE_OQ) : R(cmp)(v, cu, _CMP_GT_OQ)); m && q < up; m &= m - 1) t->queue[q++] = i + __builtin_ctz(m);
+        for (int m = R(movemask)(k > most ? R(cmp)(v, cu, _CMP_GE_OQ) : R(cmp)(v, cu, _CMP_GT_OQ)); m && q < up; m &= m - 1) {
+            const i64 j = i + __builtin_ctz(m);
+            if (k <= most || t->sc[j] > (real)cut || ties-- > 0) t->queue[q++] = j;      /* equal scores at the cut: the first rows */
+        }
     }
     return q;
 }
@@ -528,6 +568,7 @@ static void rows(T *t, i64 *n1, i64 *n2) {
             if (t->first) {
                 double m2 = 0, m4 = 0;
                 t->first = 0; data_moment(t);
+                if (t->o.column) rare(t, t->order, n < 256 ? n : 256, 1);
                 for (i64 i = 0; i < n; i++) { const double v = t->n2[i]; m2 += v; m4 += v * v; }
                 m2 /= n; m4 /= n; t->n_long = (i64)rint(b * t->o.lng * (1 - m2 * m2 / m4));
             }
@@ -613,6 +654,7 @@ INL RV inv_radius(const T *t, RV k) {
 INL RV rabs(RV a) { return R(andnot)(RS(-0.0), a); }
 /* scores in z -> what the table did not predict, in e (class a, row r at 8 a + r); the table is brought up to date. nn: |x|^2 of the rows, in the first pass. Two classes. */
 static void table2(T *t, const i32 *ix, int m, const double *z, const double *nn, double *e) {
+    const int col = t->nrare > 0;
     for (int h = 0; h < 8; h += RL) {
         if (h >= m) { for (int i = 0; i < RL; i++) e[h + i] = 0; continue; }
         real *r[RL], pad[8]; RV v[8]; for (int i = 0; i < 8; i++) pad[i] = 0;
@@ -634,17 +676,17 @@ static void table2(T *t, const i32 *ix, int m, const double *z, const double *nn
         real kn[RL], sa[RL], so[RL], rl[RL], len[RL], irs[RL]; R(storeu)(irs, ir);
         R(storeu)(kn, R(mul)(k, v[6])); R(storeu)(sa, R(mul)(v[0], ir)); R(storeu)(so, R(mul)(own, ir)); R(storeu)(rl, R(mul)(own, v[7])); R(storeu)(len, v[6]);
         RV cw = c;
-        if (t->o.secant) {                                   /* mean curvature between the two visits, when it exceeds the curvature at both; it is then forgotten by halves */
+        if (t->o.secant) {                                   /* mean curvature between the two visits, when it exceeds the curvature at both (by more than 0.1 %); it is then forgotten by halves */
             const RV a = rabs(v[1]), co = R(mul)(a, R(sub)(one, a)), far = R(cmp)(rabs(dM), RS(1e-3), _CMP_GT_OQ), se = R(div)(R(sub)(Rn, v[1]), R(blendv)(one, dM, far));
-            const RV held = R(and)(R(mul)(RS(0.5), v[4]), R(cmp)(v[4], R(mul)(RS(1.001), co), _CMP_GT_OQ));
-            cw = R(max)(R(blendv)(c, se, R(and)(R(and)(was, far), R(cmp)(se, R(max)(c, co), _CMP_GT_OQ))), R(and)(was, held));
+            const RV half = R(mul)(RS(0.5), v[4]), held = R(and)(half, R(and)(R(cmp)(v[4], R(mul)(RS(1.0005), co), _CMP_GT_OQ), R(cmp)(half, R(mul)(RS(1.001), c), _CMP_GT_OQ)));
+            cw = R(max)(R(blendv)(c, se, R(and)(R(and)(was, far), R(cmp)(se, R(mul)(RS(1.001), R(max)(c, co)), _CMP_GT_OQ))), R(and)(was, held));
         }
         v[1] = Rn; v[2] = M; v[4] = cw; v[5] = tr; rows_out(r, v);
         const real at = t->travel;
         for (int i = 0; i < RL; i++) {
             if (h + i >= m) { e[h + i] = 0; continue; }
             const i32 j = ix[h + i];
-            e[h + i] = ee[i]; t->kn2[j] = kn[i]; t->sa[j] = sa[i]; t->st[j] = at; if (t->o.column) { t->xs[j] = t->xd[j] * irs[i] * t->o.column; t->pst[j] = t->Pc[t->dom[j]]; }
+            e[h + i] = ee[i]; t->kn2[j] = kn[i]; t->sa[j] = sa[i]; t->st[j] = at; if (col) stamp(t, j, irs[i]);
             if (t->seen[j]) { t->so[j] = so[i]; ring_push(t, rl[i]); } else { t->seen[j] = 1; t->nseen++; t->n2[j] = len[i]; }
             if (!(t->flag[j] & 1)) { t->flag[j] |= 1; t->wait[t->nwait++] = j; }
         }
@@ -695,7 +737,7 @@ static void tableK(T *t, const i32 *ix, int m, const double *restrict z, const d
             }
             const double pd = pt, q = rsum(q1) + (nt - 1) * pd, qq = rsum(q2) + (nt - 1) * pd * pd, w = pd * q + 0.5 * (q * q - qq);
             if (t->o.secant) {                               /* the same for K classes: Q holds the averages of the probabilities, times what makes the change of the residual along the move exact */
-                real *Q = t->TQ + Kp * (i64)i; double held = 0, se = 0, sc = 0; const double least = fmax(ks[r], t->kn2[i] / t->n2[i]), m2 = w0 * rsum(s2);
+                real *Q = t->TQ + Kp * (i64)i; double held = 0, se = 0, sc = 0; const double least = 1.001 * fmax(ks[r], t->kn2[i] / t->n2[i]), m2 = w0 * rsum(s2);
                 if (t->flag[i] & 4) { double a = 0, b = 0; for (i64 v = 0; v < K; v++) { a += Q[v]; b += Q[v] * Q[v]; } held = 0.5 * (a * a - b); }
                 if (2 * w > least && m2 > 1e-6 * w) {
                     RV g = RZ; for (i64 v = 0; v < Kp; v += RL) g = R(fmadd)(R(sub)(R(loadu)(pn + v), R(loadu)(t->old + v)), R(loadu)(dl + v), g);
@@ -703,7 +745,7 @@ static void tableK(T *t, const i32 *ix, int m, const double *restrict z, const d
                 }
                 t->flag[i] &= ~4;
                 if (se > 0 && se >= held) { const RV f = RS(sqrt(sc)); for (i64 v = 0; v < Kp; v += RL) R(storeu)(Q + v, R(mul)(f, R(loadu)(av + v))); t->flag[i] |= 4; }
-                else if (held > ks[r]) { const RV f = RS(sqrt(0.5)); for (i64 v = 0; v < Kp; v += RL) R(storeu)(Q + v, R(mul)(f, R(loadu)(Q + v))); t->flag[i] |= 4; }
+                else if (held > 1.001 * ks[r]) { const RV f = RS(sqrt(0.5)); for (i64 v = 0; v < Kp; v += RL) R(storeu)(Q + v, R(mul)(f, R(loadu)(Q + v))); t->flag[i] |= 4; }
             }
             const double own = w > 1e-37 ? fmax(0, sqrt(w0 * rsum(s2) / w) - 5 * NOISE) / fmax(t->travel - t->st[i], fmax(1e-12, NOISE * t->travel)) : 0;
             const real *U = t->TU + t->Pp * i; const u64 *mk = t->mask + t->mw * i;
@@ -713,7 +755,7 @@ static void tableK(T *t, const i32 *ix, int m, const double *restrict z, const d
             }
             t->so[i] = own * ir[r]; ring_push(t, own / fmax(base, 1e-12));
         }
-        t->kn2[i] = ks[r] * t->n2[i]; t->sa[i] = t->bs[i] * ir[r]; t->st[i] = t->travel; if (t->o.column) { t->xs[i] = t->xd[i] * ir[r] * t->o.column; t->pst[i] = t->Pc[t->dom[i]]; }
+        t->kn2[i] = ks[r] * t->n2[i]; t->sa[i] = t->bs[i] * ir[r]; t->st[i] = t->travel; if (t->nrare) stamp(t, i, ir[r]);
         if (!(t->flag[i] & 1)) { t->flag[i] |= 1; t->wait[t->nwait++] = i; }
     }
     for (i64 v = m * Kp; v < 8 * Kp; v += RL) R(storeu)(f + v, RZ);
@@ -733,16 +775,19 @@ static void read_rows(T *t, const i32 *ix, i64 m, i64 ahead, double *Acc, int me
             if (r0 + r + 16 < ahead) {
                 const i32 f = ix[r0 + r + 16]; const double *q = t->X + (i64)f * t->d;
                 for (i64 l = 0; l < lines; l++) PF(q + 8 * l);
-                PF(t->tab + (Ke == 1 ? 8 : 2 * t->Kp) * (i64)f); PF(t->sa + f);
+                PF(t->tab + (Ke == 1 ? 8 : 2 * t->Kp) * (i64)f);
+                if (t->n > 3000) {                           /* one number in each of these arrays is read or written for a row: ask for them in advance */
+                    PF(t->sa + f); PF(t->so + f); PF(t->st + f); PF(t->n2 + f); PF(t->kn2 + f); PF(t->seen + f); PF(t->flag + f);
+                    if (Ke > 1) { PF(t->bs + f); PF(t->mask + t->mw * f); PF(t->tab + 2 * t->Kp * (i64)f + t->Kp); }
+                    if (t->nrare) PF(t->slot + f);
+                }
             }
         }
         for (int r = mr; r < 8; r++) x[r] = t->zero;
         fwd_all_d(x, t->W, ldw, Ke, t->d, t->z);
         if (meet) { meet8(x, t->d, nn, t->sq, t->count); for (int r = 0; r < mr; r++) { len[r0 + r] = nn[r]; if (!t->seen[ix[r0 + r]]) t->n2sum += nn[r]; } }
-        if (meet && t->o.column) for (int r = 0; r < mr; r++) if (!t->seen[ix[r0 + r]]) {      /* first visit: the longest coordinate */
-            const double *y = x[r]; v4 g = Z0; i64 j = 0; double q[4]; for (; j + 4 <= t->d; j += 4) g = MAX_(g, vabs(LD(y + j)));
-            ST(q, g); double big = fmax(fmax(q[0], q[1]), fmax(q[2], q[3])); for (i64 l = j; l < t->d; l++) big = fmax(big, fabs(y[l]));
-            for (j = 0; j < t->d - 1 && fabs(y[j]) != big; j++); t->dom[ix[r0 + r]] = j; t->xd[ix[r0 + r]] = big;
+        if (meet && t->lq && keep) for (int r = 0; r < mr; r++) {     /* while the rows are in the first cache */
+            if (t->lth && !above(x[r], t->lth, t->d)) t->lq[r0 + r] = -1; else t->lv[r0 + r] = longest(x[r], t->d, t->lq + r0 + r);
         }
         if (Ke == 1) table2(t, ix + r0, mr, t->z, meet ? nn : NULL, e); else tableK(t, ix + r0, mr, t->z, meet ? nn : NULL, e);
         bwd_all_d(x, e, Ke, t->d, Acc, ldw);
@@ -771,18 +816,52 @@ static void product(T *t, const double *x, double *y) {
     memset(yl, 0, 8 * ldw);
     for (i64 a = 0; a < K1; a++) for (i64 j = 0; j < d; j++) { const double w = v[a * d + j]; y[a * ldw + j] = w; yl[j] -= w; }
 }
+/* the same in single precision, for the inner iterations of the conjugate gradients */
+static void product_s(T *t, const double *x, double *y) {
+#ifndef EXACT
+    const i64 d = t->d, K = t->K, ldw = t->ldw; float *u = t->us, *v = u + ldw, *Y = v + ldw;
+    if (K == 2) { for (i64 j = 0; j < ldw; j++) u[j] = 2 * x[j]; symv_s(t->Hs, ldw, u, v); for (i64 j = 0; j < ldw; j++) y[j] = v[j]; t->mul += (double)d * d; return; }
+    memset(Y, 0, 4 * t->size);
+    for (i64 q = 0; q < t->Pq; q++) if (t->used[q]) {
+        const i64 a = t->pq[2 * q] * ldw, c = t->pq[2 * q + 1] * ldw;
+        for (i64 j = 0; j < ldw; j++) u[j] = x[a + j] - x[c + j];
+        symv_s(t->Hs + q * ldw * ldw, ldw, u, v);
+        for (i64 j = 0; j < ldw; j++) { Y[a + j] += v[j]; Y[c + j] -= v[j]; }
+        t->mul += (double)d * d;
+    }
+    for (i64 j = 0; j < t->size; j++) y[j] = Y[j];
+#endif
+}
+/* copies of the matrices in single precision, when the ridge is far above their rounding */
+static void narrow(T *t) {
+    t->single = 0;
+#ifndef EXACT
+    const i64 ldw = t->ldw, P = t->K == 2 ? 1 : t->Pq; double big = 0;
+    for (i64 q = 0; q < P; q++) if (t->K == 2 || t->used[q]) for (i64 j = 0; j < t->d; j++) big = fmax(big, t->H[q * ldw * ldw + j * ldw + j]);
+    if (!(big > 0 && t->ridge >= t->o.single * t->scale * big) || t->o.single <= 0) return;
+    if (!t->Hs) { t->Hs = malloc(4 * P * ldw * ldw + 64); t->us = malloc(4 * (2 * ldw + t->size) + 64); }
+    for (i64 q = 0; q < P; q++) if (t->K == 2 || t->used[q]) for (i64 i = 0; i < ldw; i++) {
+        const double *h = t->H + (q * ldw + i) * ldw; float *o = t->Hs + (q * ldw + i) * ldw;
+        for (i64 j = 0; j <= i; j += 8) _mm256_storeu_ps(o + j, from_pd(h + j));
+    }
+    t->single = 1;
+#endif
+}
 static void gradient(T *t) {
     const i64 n = t->n, N = t->size, Ke = t->Ke, ldw = t->ldw; i64 b1, b2; double *A = t->A, *B = t->B, *g = t->g_, *G = t->G;
     TIC
     rows(t, &b1, &b2);
     TOC(S_ROWS)
     const int meet = t->first && b1; const i64 m = b1 + b2; double len[meet ? m : 1];
-    const i64 before = t->nseen;
+    const i64 before = t->nseen; const int col = meet && t->o.column; i32 lq[col ? b1 : 1]; double lv[col ? b1 : 1]; t->lq = col ? lq : NULL; t->lv = lv;
+    double th[col ? t->d : 1]; const i64 rares = t->nrare; t->lth = col && !t->many && t->sq_rows ? th : NULL;      /* the thresholds will be at least these, whatever the rows of this step */
+    if (t->lth) for (i64 j = 0; j < t->d; j++) th[j] = 16 * t->sq[j] / (t->sq_rows + m);
     read_rows(t, t->idx, b1, m, A, meet, meet ? t->e + 8 * Ke : NULL, len);
     if (b2) read_rows(t, t->idx + b1, b2, b2, B, meet, NULL, len + (meet ? b1 : 0));
     t->grads += m; const i64 nn = b1;
     if (meet) {
         t->sq_rows += m; data_moment(t);
+        if (col) { rare(t, t->idx, b1, 0); t->many = 4 * (t->nrare - rares) > b1; }      /* many rare rows: the thresholds are not worth a test */
         const double lim = t->o.apart * t->n2sum / (before + b1); i64 far = 0;
         for (i64 j = 0; j < b1; j++) far += len[j] > lim;
         if (far && far < b1) {                               /* a row much longer than the mean speaks for itself only: its term goes from A to B */
@@ -1037,7 +1116,7 @@ static void second_moment(T *t) {
         const double w = t->D / (t->D + N);
         t->scale = (1 - w) * n / N; t->ridge = fmax(t->lam, t->o.guard * t->mean2 / t->d / N); t->prior = w * n / N * 2 * t->trH / ((t->K - 1) * trS);
     } else { t->scale = 1; t->ridge = t->lam; t->prior = 0; }
-    if (t->wide) { t->haveM = 0; t->exactG = 1; } else factorize(t);
+    if (t->wide) { t->haveM = 0; t->exactG = 1; narrow(t); } else factorize(t);
     i64 wait = u > 1 ? u : 1; if (wait > t->refresh) wait = t->refresh;
     if (t->first && t->o.grow > 0 && wait < (i64)(t->o.grow * u)) wait = (i64)(t->o.grow * u);
     t->next_refresh = u + wait;
@@ -1056,12 +1135,34 @@ static void timesS(T *t, const double *x, double *y, const double *add) {
 }
 /* y = scale H[x] + prior x S;  hx = H[x] */
 static void apply(T *t, const double *x, double *y, double *hx) {
-    product(t, x, hx);
+    if (t->single) product_s(t, x, hx); else product(t, x, hx);
     if (t->prior != 0) { timesS(t, x, y, t->add); for (i64 j = 0; j < t->size; j++) y[j] = t->scale * hx[j] + t->prior * y[j]; }
     else for (i64 j = 0; j < t->size; j++) y[j] = t->scale * hx[j];
 }
 static void renew(T *t) {
     const i64 K = t->K, d = t->d, ldw = t->ldw, blocks = K == 2 ? 1 : K; const double f = t->prior * (K - 1.0) / K;
+    t->inv_single = 0;
+#ifndef EXACT
+    if (t->single && ldw <= 1024) {
+        int bad = 0;
+        if (!t->invs) { t->invs = malloc(4 * blocks * ldw * ldw + 64); t->idis = malloc(4 * blocks * ldw + 64); }
+        for (i64 k = 0; k < blocks && !bad; k++) {
+            float *M = t->invs + k * ldw * ldw;
+            for (i64 i = 0; i < ldw; i++) {
+                float *o = M + i * ldw; const double *S = t->Sig + i * ldw;
+                for (i64 j = 0; j <= i; j += 8) R(storeu)(o + j, f != 0 ? R(mul)(RS(f), from_pd(S + j)) : RZ);
+                for (i64 q = 0; q < t->Pq; q++) if (K == 2 || (t->used[q] && (t->pq[2 * q] == k || t->pq[2 * q + 1] == k))) {
+                    const RV s = RS(t->scale); const float *h = t->Hs + (q * ldw + i) * ldw;
+                    for (i64 j = 0; j <= i; j += 8) R(storeu)(o + j, R(fmadd)(s, R(loadu)(h + j), R(loadu)(o + j)));
+                }
+                o[i] = i < d ? o[i] + (f != 0 ? f * t->add[i] : 0) + t->ridge : 1;
+            }
+            t->mul += (double)d * d * d / 6;
+            bad = chol_s(M, ldw, t->idis + k * ldw);
+        }
+        if (!bad) { t->inv_single = t->haveinv = 1; t->age = 0; t->fresh_steps = -1; t->renewals++; return; }
+    }
+#endif
     if (!t->inv) { t->inv = zeros(8 * blocks * ldw * ldw); t->idi = zeros(8 * blocks * ldw); }
     for (i64 k = 0; k < blocks; k++) for (double extra = 1e-13; ; extra *= 100) {
         double *M = t->inv + k * ldw * ldw, tr = 0;
@@ -1080,6 +1181,10 @@ static void renew(T *t) {
 }
 static void precondition(T *t, const double *q, double *y) {
     memcpy(y, q, 8 * t->size);
+#ifndef EXACT
+    if (t->inv_single) for (i64 k = 0; k < t->Ke; k++) solve_s(t->invs + k * t->ldw * t->ldw, t->ldw, t->idis + k * t->ldw, y + k * t->ldw);
+    else
+#endif
     for (i64 k = 0; k < t->Ke; k++) solve(t->inv + k * t->ldw * t->ldw, t->ldw, t->ldw, t->idi + k * t->ldw, y + k * t->ldw);
     center(t, y); t->mul += (double)t->Ke * t->d * t->d;
 }
@@ -1173,6 +1278,7 @@ static void step(T *t) {
 /* ---------------------------------------------------------------- the run */
 static void drop(T *t, char *arena) {
     void *v[] = {t->chg, t->siz, t->ch, t->pr, t->wk, t->inv, t->idi};
+    free(t->Hs); free(t->us); free(t->invs); free(t->idis);
     for (int i = 0; i < 7; i++) free(v[i]);
     if (t->mapped) munmap(arena, t->mapped); else free(arena);
     free(t);
@@ -1186,7 +1292,7 @@ static T *make(const ct_args *A, char **arena) {
     const i64 nr = n + 16, two = K == 2, mm = b + (i64)(o->again * b) + (i64)(o->lng * b) + 32, hh = t->wide && !two ? t->Pq * ldw * ldw : two ? ldw * ldw : 0;
     const i64 bigs = !t->wide && !two ? t->nb * t->nb : 0, mats = t->wide ? 0 : t->nb * t->nb, rh = 2 * (t->nb > ldw ? t->nb : ldw) + 16, cgs = t->wide ? size : 0;
     /* one piece of memory, zero */
-    i64 bytes = sizeof(real) * (n * (two ? 8 : 2 * t->Kp) + (two ? 0 : n * t->Pp + nr + 17 * t->Kp + t->Pp + (t->o.secant ? n * t->Kp : 0)) + 3 * nr) + (t->o.column ? 16 * nr + 24 * ldw + 1024 : 0) + 8 * (nr / 16 + 2 + 11 * size + hh + bigs + mats + 2 * t->nb + ldw * ldw * 2 + 5 * ldw + rh + K + ldw * 11 + (2 * GR * ldw) + (Ke + 1) * (mm + 40) + 10 * cgs)
+    i64 bytes = sizeof(real) * (n * (two ? 8 : 2 * t->Kp) + (two ? 0 : n * t->Pp + nr + 17 * t->Kp + t->Pp + (t->o.secant ? n * t->Kp : 0)) + 3 * nr) + (t->o.column ? (12 + 3 * sizeof(real)) * nr + 24 * ldw + 2048 : 0) + 8 * (nr / 16 + 2 + 11 * size + hh + bigs + mats + 2 * t->nb + ldw * ldw * 2 + 5 * ldw + rh + K + ldw * 11 + (2 * GR * ldw) + (Ke + 1) * (mm + 40) + 10 * cgs)
         + 3 * sizeof(real) * nr + 3 * nr + 4 * (4 * nr + 2 * mm + 2 * t->Pq + 16) + (two ? 0 : 8 * n * t->mw) + t->Pq + sizeof(real) * nr + 128 * 80;
     char *p; t->mapped = bytes >= (1 << 20) ? (bytes + (1 << 21) - 1) >> 21 << 21 : 0;
     if (t->mapped) { p = mmap(NULL, t->mapped, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0); if (p == MAP_FAILED) abort(); madvise(p, t->mapped, MADV_HUGEPAGE); }
@@ -1202,7 +1308,7 @@ static T *make(const ct_args *A, char **arena) {
     t->add = mem(&p, 8 * ldw); t->addf = mem(&p, 8 * ldw); t->dS = mem(&p, 8 * ldw); t->sq = mem(&p, 8 * ldw); t->count = mem(&p, 8 * ldw); t->rhs = mem(&p, 8 * rh); t->psum = mem(&p, 8 * K + 64); t->used = mem(&p, t->Pq);
     t->last = mem(&p, 80 * ldw); t->zero = mem(&p, 8 * ldw + 64); t->packB = mem(&p, 8 * GR * ldw); t->packW = mem(&p, 8 * GR * ldw); t->z = mem(&p, 64 * (Ke + 1)); t->e = mem(&p, 8 * (Ke + 1) * (mm + 8));
     if (t->wide) { double **c[] = {&t->x, &t->Mx, &t->Hx, &t->q, &t->u, &t->Mu, &t->Hu, &t->yy}; for (int i = 0; i < 8; i++) *c[i] = mem(&p, 8 * size); }
-    if (t->o.column) { t->dom = mem(&p, 4 * nr); t->xd = mem(&p, 4 * nr); t->xs = mem(&p, 4 * nr); t->pst = mem(&p, 4 * nr); t->Pl = mem(&p, 4 * ldw); t->Pc = mem(&p, 8 * ldw); t->Pb = mem(&p, 8 * ldw); }
+    if (t->o.column) { t->slot = mem(&p, 4 * nr); t->cr = mem(&p, 4 * nr); t->cdom = mem(&p, 4 * nr); t->cxd = mem(&p, sizeof(real) * nr); t->cxs = mem(&p, sizeof(real) * nr); t->cat = mem(&p, sizeof(real) * nr); t->Pl = mem(&p, sizeof(real) * ldw); t->Pc = mem(&p, 8 * ldw); t->Pb = mem(&p, 8 * ldw); }
     if (p > *arena + bytes) abort();
     t->safe = n - 1 - 8 / d; for (i64 i = t->safe < 0 ? 0 : t->safe; i < n; i++) memcpy(t->last + (i - t->safe) * ldw, t->X + i * d, 8 * d);
     for (i64 a = 0, q = 0; a < K; a++) for (i64 c = a + 1; c < K; c++, q++) { t->pq[2 * q] = a; t->pq[2 * q + 1] = c; }

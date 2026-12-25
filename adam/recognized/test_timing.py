@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Tests of timing.py on opened datasets only.  python3 adam/recognized/test_timing.py          (under two minutes, one core)
-  python3 adam/recognized/test_timing.py plan DATASETS OUT.json      the plan of the test jobs: ct_adam10, the Adam configurations timed in
+  python3 adam/recognized/test_timing.py plan DATASETS OUT.json      the plan of the test jobs: ct_adam12, the Adam configurations timed in
         table 2 of adam/dev2/recognized/adam_fair.md (every variant; those on permutations also compiled), saga and lbfgs; configurations read from its two files of batch 128"""
 import json
 import sys
@@ -20,7 +20,7 @@ def plan(datasets):
     old = [json.loads((FAIR / f).read_text())["cells"] for f in ("timing_b128.json", "timing_b128_rr.json")]
     out = []
     for d in datasets:
-        entries, seen = [{"stack": "numpy", "label": "ct_adam10", "method": "ct_adam10", "cfg": None}], {"ct_adam10"}
+        entries, seen = [{"stack": "numpy", "label": "ct_adam12", "method": "ct_adam12", "cfg": None}], {"ct_adam12", "ct_adam10"}
         for cells in old:
             for m, e in cells.get(d, {}).items():
                 if m not in seen:
@@ -93,21 +93,21 @@ def tests():
         {"stack": "numpy", "label": "adam@0.001", "method": "adam", "name": "adam_star", "cfg": item["entries"][1]["cfg"], "targets": [1e-3]}]
     r = T.time_problem(item, {**T.machine(), "core": None})
     by = {e["label"]: e for e in r["entries"]}
-    assert list(by["adam@0.001"]["to"]) == ["0.001"] and set(by["ct_adam10"]["to"]) == {"0.01", "0.001", "1e-06"}
+    assert list(by["adam@0.001"]["to"]) == ["0.001"] and set(by["ct_adam12"]["to"]) == {"0.01", "0.001", "1e-06"}
     assert all(len(v["each"]) == 3 for e in r["entries"] for v in e.get("to", {}).values())
     assert not any(x["status"].startswith("NOT") for e in r["entries"] for x in e.get("runs", []))
-    assert min(by["ct_adam10"]["reps"]) >= 3 and by["gd"]["reps"] == [1, 1, 1]
-    core_seed = T.harness.execute(T.fresh(T.load("mushrooms")), T.module(T.method_file("ct_adam10")), None, 10, stop_gap=1e-6)
-    p1 = by["ct_adam10"]["runs"][0]["points"][-1]                          # same run, whatever the caches and the checkpoints
+    assert min(by["ct_adam12"]["reps"]) >= 3 and by["gd"]["reps"] == [1, 1, 1]
+    core_seed = T.harness.execute(T.fresh(T.load("mushrooms")), T.module(T.method_file("ct_adam12")), None, 10, stop_gap=1e-6)
+    p1 = by["ct_adam12"]["runs"][0]["points"][-1]                          # same run, whatever the caches and the checkpoints
     assert abs(core_seed["passes"] - p1[0]) < 1e-3 and abs(core_seed["final_gap_full"] / p1[2] - 1) < 1e-3, (core_seed["final_gap_full"], p1)
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "a.jsonl"
         f.write_text(json.dumps(r) + "\n" + json.dumps(dict(r, disturbed=True)) + "\n")
-        assert not T.read([f])[("mushrooms", "main")]["disturbed"] or r["disturbed"]
+        assert not T.read([f])[("mushrooms", "main", "main")]["disturbed"] or r["disturbed"]
         sys.argv = ["timing.py", "export", str(f), "--to", str(Path(d) / "timing.jsonl")]
         T.main()
         lines = [json.loads(l) for l in open(Path(d) / "timing.jsonl")]
-        assert {l["method"] for l in lines} >= {"ct_adam10", "adam_star", "gd_compiled", "sklearn_lbfgs", "sklearn_liblinear"}
+        assert {l["method"] for l in lines} >= {"ct_adam12", "adam_star", "gd_compiled", "sklearn_lbfgs", "sklearn_liblinear"}
         assert [l["choice"]["target"] for l in lines if l["method"] == "adam_star"] == [1e-3]
         for c in ("table", "compare"):
             sys.argv = ["timing.py", c, str(f)] + ([str(f)] if c == "compare" else [])
@@ -115,20 +115,28 @@ def tests():
     two = T.serve_all([{"name": "a", "targets": [1e-2]}, {"name": "a", "targets": ["0.001", "1e-06"]}, {"name": "b"}],
                       {"0.01": 1e-2, "0.001": 1e-3, "1e-06": 1e-6, "abs:0.0001": 2e-3})
     assert two[1]["targets"] == ["0.001", "1e-06", "abs:0.0001"] and "targets" not in two[2]
+    two = T.serve_all([{"name": "a", "stack": k, "targets": [1e-3]} for k in ("numpy", "compiled")], {"0.001": 1e-3, "abs:0.0001": 2e-3})
+    assert all(e["targets"] == ["0.001", "abs:0.0001"] for e in two), "each stack serves every target"
     # the plan made from result files (invented lines on an opened suite)
     with tempfile.TemporaryDirectory() as d:
-        T.OUT = Path(d) / "timing"
+        import suite
+        suite.RES = Path(d)
         (Path(d) / "libsvm").mkdir()
         cfg = {"lr": 0.1, "sched": "exp", "a": 0.9, "b": 32}
         lines = [{"problem": "lib_mushrooms", "lam_name": "main", "method": "saga", "track": "tuned", "cfg": {"lr": 1.0}}] + [
             {"problem": "lib_mushrooms", "lam_name": "main", "method": "adam_star", "track": "tuned", "cfg": dict(cfg, lr=0.1 if t > 1e-4 else 0.2),
-             "choice": {"target": t, "unit": u}} for t in (1e-2, 1e-3, 1e-6) for u in ("passes", "seconds")]
+             "choice": {"target": t, "unit": u}, "runs": [{"points": [[250.0 if t < 1e-4 else 7.0, 1.0, t]]}]} for t in (1e-2, 1e-3, 1e-6) for u in ("passes", "seconds")]
         (Path(d) / "libsvm" / "x.jsonl").write_text("".join(json.dumps(x) + "\n" for x in lines))
-        sys.argv = ["timing.py", "plan", "--suite", "libsvm", "--status", "opened", "--methods", "saga", "--plan", str(Path(d) / "p.json")]
-        T.main()
-        e = {i["problem"]: i["entries"] for i in json.loads((Path(d) / "p.json").read_text())}["lib_mushrooms"]
-        assert [(x["stack"], x["label"]) for x in e] == [("numpy", "ct_adam10"), ("numpy", "saga")] + [
-            (s, m) for s in ("numpy", "compiled") for m in ("adam_star@0.01,0.001", "adam_star@1e-06")], e
+        items = {}
+        for kind in ("main", "published"):
+            sys.argv = ["timing.py", "plan", "lib_mushrooms", "--kind", kind, "--methods", "saga,absent", "--plan", str(Path(d) / "p.json")]
+            T.main()
+            items[kind] = json.loads((Path(d) / "p.json").read_text())[0]
+        e, labels = items["main"]["entries"], ["adam_star@0.01,0.001", "adam_star@1e-06"]
+        assert [(x["stack"], x["label"]) for x in e if x["label"] != "ct_adam12"] == [(s, m) for m in labels for s in ("compiled", "numpy")], e
+        assert [x["budget"] for x in e if x["label"] != "ct_adam12"] == [100, 100, 250, 250], "Adam's longer runs keep their length"
+        assert ("numpy", "ct_adam12") in [(x["stack"], x["label"]) for x in e]
+        assert [x["label"] for x in items["published"]["entries"]] == ["ct_adam12"] * (len(items["published"]["entries"]) - 1) + ["saga"] and not items["published"]["library"]
     # 6. the parts share the problems without loss
     P = [{"problem": f"p{i}", "weight": w} for i, w in enumerate((9, 1, 5, 5, 2, 7, 3))]
     parts = [T.part_of(P, f"{k}/3") for k in (1, 2, 3)]

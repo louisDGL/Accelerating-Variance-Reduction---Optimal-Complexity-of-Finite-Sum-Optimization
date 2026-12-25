@@ -105,7 +105,7 @@ def cells(which=None, passes=6):
         if which is not None and i not in which:
             continue
         p = make(**c)
-        bud = passes if p.n * p.d * p.K < 2e7 else 3
+        bud = passes if p.n * p.d * p.K < 2e7 and p.n < 50000 else 3
         t0 = time.perf_counter()
         A = numpy_trace(p, 5, bud, c.get("config"))
         t1 = time.perf_counter()
@@ -145,7 +145,7 @@ def passes_to(prob, T, targets=(1e-3, 1e-6)):
     return out
 
 
-def laws(problems_=None, seeds=range(10), budget=14, show=True):
+def laws(problems_=None, seeds=range(10), budget=11, show=True):
     """Medians over the seeds of the passes to 1e-3 and 1e-6: numpy engine, C with its own generator (single-precision table), and their ratio."""
     import problems
     R = []

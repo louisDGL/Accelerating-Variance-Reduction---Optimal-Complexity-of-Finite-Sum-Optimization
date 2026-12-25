@@ -17,13 +17,14 @@ Written in --out (default paper/adam/report, figures in its folder figs/); macro
   fig_rec_profiles.pdf        performance profiles of all the methods     fig_rec_heldout.pdf    when the held-out accuracy stops changing (9)
 Colours, fonts and sizes: those of paper/adam/report/figs/make_fig_f2.py; the line styles differ too, so that the figures can be read in grey.
 """
-import argparse, math, re, sys
+import argparse, logging, math, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import stats as S  # noqa: E402
 import matplotlib  # noqa: E402
 matplotlib.use("Agg")
+logging.getLogger("fontTools").setLevel(logging.ERROR)
 import matplotlib.pyplot as plt  # noqa: E402
 import matplotlib.ticker  # noqa: E402
 
@@ -45,6 +46,11 @@ plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8.5,
 # ------------------------------------------------------------------ words and numbers
 def tex(s):
     return re.sub(r"([_%&#])", r"\\\1", str(s))
+
+
+def gap(t):
+    """A relative gap, or a target of a source: "abs" (the absolute gap of PROMISE), "opt:x" (x times the optimal value, Benchopt)."""
+    return GAP[t] if t in GAP else "source" if t == "abs" else GAP.get(float(t[4:]), "$10^{" + f"{math.log10(float(t[4:])):.0f}" + "}$") + r" of $F^\star$"
 
 
 def fig(x):
@@ -141,7 +147,7 @@ def tab_counts(J, rs, name, caption, label, lines=()):
     def row(r):
         w, st = r["wilcoxon"], r.get("state")
         res = "" if r in lines or st is None else {"open": "no difference shown", "worse": "Adam is better"}.get(st, st)
-        return " & ".join([GAP[r["target"]], UNIT[r["unit"]], str(r["n"]), f"{r['win']} ({r['win_alone']})", str(r["loss"]), str(r["tie"]), prob(r["sign_p"]),
+        return " & ".join([gap(r["target"]), UNIT[r["unit"]], str(r["n"]), f"{r['win']} ({r['win_alone']})", str(r["loss"]), str(r["tie"]), prob(r["sign_p"]),
                            f"{r['family_win']} of {r['families']}", prob(w["extreme"][0]), prob(w["budget"][0]), ratio(r["quartiles"][1]) if r["quartiles"] else "--", res]) + r"\\"
     head = [r" & & \multicolumn{4}{c}{tasks} & sign & families & \multicolumn{2}{c}{Wilcoxon $p$, a failure is} & median & \\", r"\cmidrule(lr){3-6}\cmidrule(lr){9-10}",
             r"gap & cost & all & won & lost & tied & $p$ & won & last & charged & ratio & result\\"]
@@ -154,7 +160,7 @@ def tab_sizes(J, rs):
     for r in rs:
         q = r["quartiles"] or (None,) * 3
         worst = ", ".join(f"{tex(S.title(p))} {ratio(v)}" for p, v in r["worst"][:5]) or "none lost"
-        rows.append(" & ".join([GAP[r["target"]], UNIT[r["unit"]], ratio(q[0]), ratio(q[1]), ratio(q[2]), mean(r["mean"]) + f" ({r['both_arrive']})",
+        rows.append(" & ".join([gap(r["target"]), UNIT[r["unit"]], ratio(q[0]), ratio(q[1]), ratio(q[2]), mean(r["mean"]) + f" ({r['both_arrive']})",
                                 "--" if r["mean_family"][0] is None else f"[{fig(r['mean_family'][1])}, {fig(r['mean_family'][2])}]",
                                 str(r["lost25"]), str(r["lost2"]), f"{r['fail_seeds'][0]} / {r['fail_seeds'][1]}", worst]) + r"\\")
     J.table("tab_rec_sizes.tex", small_table(
@@ -182,7 +188,7 @@ def tab_groups(J, rs):
     J.table("tab_rec_groups.tex", small_table(
         J.what + r"The four tests by group of tasks declared in advance: tasks won--lost--tied by \OurMethod{}, and median ratio of the costs. Bold: better, italic: worse, by the sign test inside the "
         r"group with the correction of Holm over the 24 combinations of group, gap and cost at 5\,\%." + (f" Not available: {', '.join(missing)}." if missing else "") + J.seconds_note(*rs), "tab:rec-groups", "l" + "lr" * len(rs),
-        [" & " + " & ".join(r"\multicolumn{2}{c}{" + f"{GAP[r['target']]}, {UNIT[r['unit']]}" + "}" for r in rs) + r"\\",
+        [" & " + " & ".join(r"\multicolumn{2}{c}{" + f"{gap(r['target'])}, {UNIT[r['unit']]}" + "}" for r in rs) + r"\\",
          "".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(rs))), "group" + " & count & median" * len(rs) + r"\\"], L[:-1], 4))
 
 
@@ -290,7 +296,7 @@ def fig_ratios(J, rs):
         ax.set_yticks([math.log(v) for v in t])
         ax.set_yticklabels([f"{v:g}" if v >= 1 else f"1/{1 / v:g}" for v in t])
         ax.set_xticks([])
-        frame(ax, l, f"gap {GAP[r['target']]}, {UNIT[r['unit']]}")
+        frame(ax, l, f"gap {gap(r['target'])}, {UNIT[r['unit']]}")
         ax.text(0.03, 0.97, f"{J.name} wins {r['win']}, Adam {r['loss']}, of {r['n']}", transform=ax.transAxes, va="top", fontsize=7.5)
     for ax in axes[1]:
         ax.set_xlabel("tasks, sorted by ratio")
@@ -454,8 +460,10 @@ def main():
     tab_methods(J)
     if not J.bench:                                    # the other suites, scalings and ridges: described, never decided
         for suite, l in sorted({(S.suite_of(p), l) for p, l, _ in D.cells}):
-            P = [p for p in D.problems(suite, l)]
-            r = [S.compare(D, J.ours, J.adam, t, u, P, l) for t, u in S.PRIMARY] if (suite, l) != (J.suite, lam) else []
+            if l == "none":                            # suite G without a ridge: accuracies, in the text of stats.py
+                continue
+            P = [p for p in D.problems(suite, l) if suite not in ("cc18", "cc18rms") or S.tasks().get(p, {}).get("status") == "fresh"]
+            r = [S.compare(D, J.ours, J.adam, t, u, P, l) for t, u in (*S.PRIMARY, *((t, u) for t in S.SUITE_TARGETS.get(suite, ()) for u in ("reads", "seconds")))] if (suite, l) != (J.suite, lam) else []
             if any(x["n"] for x in r):
                 tab_counts(J, r, f"tab_rec_{suite}_{l}.tex", rf"\OurMethod{{}} against tuned Adam, problems \texttt{{{tex(suite)}}}, ridge \texttt{{{tex(l)}}}; nothing is decided on this table.", f"tab:rec-{suite}-{l}")
     fig_ratios(J, rs)

@@ -1,0 +1,761 @@
+% T11. The growing step of the row method ("psa"): what is proved, what is derived, what is only measured.
+% Agent "theory", design round 7, 25 December 2026. A section file of the report: no preamble, no \begin{document}.
+% Test build, from paper/adam/report/:
+%   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{theory/t11_growing_step}\def\seckey{t11}\input{section_test}"
+% Numbers: adam/dev2/theory/check_growing_step.py (one line per checked statement, under a minute) and the runs quoted in Section "Evidence".
+% Labels start with gs-. Macros added with \providecommand: \prox, \Lag. No \cite: the sources read are listed at the end with how they were read.
+\providecommand{\prox}{\operatorname{prox}}
+\providecommand{\Lag}{\mathcal{L}}
+
+\section{The growing step of the row method: what is proved}\label{sec:gs}
+
+\paragraph{Overview.} The row method keeps a table with the last gradient of every row, visits one row at a time by an \emph{implicit} step
+(Point-SAGA, Defazio 2016 \textbf{[D16]}), and lets its step grow in proportion to the number of passes. This section asks why a growing step is
+allowed, how fast it may grow, and what then converges. The answers, with their status (\nat{p} proved here with a complete proof; \nat{d} derived,
+remainder not controlled; \nat{n} numerical; \nat{o} open):
+\begin{itemize}[leftmargin=1.2em,itemsep=1pt,topsep=2pt]
+\item \emph{A potential decreases as long as the step grows no faster than one unit of $1/L$ per pass} (Theorem~\ref{thm:gs-A}, \nat{p}): rows
+convex and $L_i$-smooth, ridge $\lambda\ge0$ taken in the step in any of three ways, rows drawn independently with probabilities $p_i$. The largest
+steps allowed are given by an exact recursion; they grow by a factor $e$ per pass while the step is below $1/L$, then by $1/L$ per pass
+(Corollary~\ref{cor:gs-noridge}: $u+\ln u$ increases by one per pass, $u$ = step $\times L$), and stop at $1/\sqrt{n\lambda L}$
+(Corollary~\ref{cor:gs-ridge}). No constant of strong convexity is needed other than $\lambda$.
+\item \emph{The rules of the method are covered} (Theorem~\ref{thm:gs-B}, \nat{p}): the same count holds in any fixed metric $P$, with the ridge taken exactly in the drift, and for blocks of
+rows treated side by side with the row equation inflated by $\beta$, \emph{provided} $\E\norm{\sum_iw_i}_{P^{-1}}^2\le\beta\,\E\sum_i\norm{w_i}_{P^{-1}}^2$ for the moves $w_i$ of the rows of
+the block. This is the quantity that the rules measure; it always holds for $\beta$ equal to the size of the block, and for $\beta$ equal to the largest eigenvalue of the cosines of the rows
+of a block. The count is then the one of single rows with $L_i$ replaced by $\beta L_i$. \emph{Where the growth stops} (Corollary~\ref{cor:gs-stop}, \nat{p}): the linear rate proved for a constant
+own step $\gamma$ is $\min\big(2n\mu\gamma,\,2/(\beta L\gamma+2)\big)$ per pass, largest at $\gamma\simeq1/\sqrt{\beta n\mu L}$, with $\mu$ the smallest ridge in the metric; that a larger step is
+harmful is seen on opened data but is not a theorem \nat{n}.
+\item \emph{What converges} \nat{p}. Without ridge: the table, $\frac1n\sum_i\E\norm{g_i-g_i^\ast}^2\le L^2\Phi_0/(n\,T^2)$ up to a logarithm after
+$T$ passes, and the mean of the table one order faster; the point itself is only bounded. With a ridge: the squared distance of the point decreases like
+$\exp(-2\lambda\sum_k\eta_k)$, that is like $\exp(-n\lambda T^2/L)$ while the step grows and like $\exp(-2T/(1+\sqrt{1+L/(n\lambda)}))$ afterwards. The
+exponent of the second regime is twice the one of Defazio's theorem and equals the one of the stochastic primal--dual hybrid gradient \textbf{[CERS18]}.
+\item \emph{Function values} (Proposition~\ref{prop:gs-gap}, Corollary~\ref{cor:gs-value}, \nat{p}): a primal--dual gap inequality telescopes at
+\emph{half} the slope. It gives $F(\E\bar v_K)-F_\ast=O(L\Psi_0/(nT^2))$ for the average $\bar v_K$ of the \emph{drifted} points with weights
+proportional to the step. The same bound for $\E F(\bar v_K)$ is \nat{o}; on the opened set where the problem is flat, the last point and three averages all have the rate $1/T^2$ in value, and on the other one
+they are faster \nat{n}.
+\item \emph{Visits} (Proposition~\ref{prop:gs-visits}, \nat{p}): the law of visits that lets the step grow fastest gives every row the same allowed
+growth; it is the visit rule of the method exactly (square roots of the $L_i$ plus a floor), and it replaces $L_{\max}$ by $(\frac1n\sum_i\sqrt{L_i})^2$ in the slope.
+\item \emph{Slope one is the border} (Proposition~\ref{prop:gs-border}): for least-squares rows the count is an identity \nat{p}; on orthogonal rows
+a step $1+sT$ (in units of $1/L$) makes the squared distance of the last point behave like $T^{\frac23(1-1/s)}$: it tends to zero below slope one, stays
+of order one at slope one, and diverges above \nat{d},\nat{n}. The practice uses a quarter of the slope, counted with the measured curvature.
+\item \emph{Random orders, joint blocks, first pass} (Section~\ref{sec:gs-rest}): all theorems are for independent draws. For a fresh random order at each pass nothing is proved \nat{o},
+and the argument cannot be carried over as it stands: an exact enumeration finds states from which the potential \emph{increases} over one pass in mean over all orders (by up to a third),
+although on orthogonal rows the order is much better than independent draws \nat{n}. Blocks treated by one \emph{joint} implicit step: a fixed partition is the same theorem for the block
+functions \nat{p}; blocks drawn afresh get only a constant step from the count \nat{p}. A first pass without the table changes the constant $\Phi_0$, not the rates \nat{p}.
+\item \emph{Published, and what is new} (Section~\ref{sec:gs-prior}). The method with a constant step and uniform draws is Point-SAGA; it is the
+boundary case of the stochastic primal--dual hybrid gradient, whose dual acceleration already has a growing primal step and a rate $1/K^2$ for the
+dual variables: for $\lambda=0$ our growth condition is inequality~(23) of the proof of Theorem~5.1 of \textbf{[CERS18]} when the product of the two
+steps is kept on the boundary. Blocks side by side with the full inflation ($\beta$ = size of the block) and a constant step have the potential and the factor of Theorem~5 of \textbf{[CR23]}.
+The closed form, the single schedule that grows and then stops, the gap inequality at half slope, the visit law of the growing phase, the border example and the inflation below the
+size of the block were not found in the four papers read; a wider search is the task of another agent.
+\end{itemize}
+One reference needs a correction: Point-SAGA is arXiv:1602.02442; the number 1610.02527 given in the brief of this round is another paper.
+
+\subsection{Setting, and three ways of taking the ridge}\label{sec:gs-setting}
+
+$F(x)=\frac1n\sum_{i=1}^nf_i(x)+\frac\lambda2\norm x^2$ on $\R^d$, with $\lambda\ge0$ and every $f_i$ convex, differentiable, with an $L_i$-Lipschitz
+gradient ($L_i>0$). We assume that $F$ has a minimizer $x_\ast$ (it is unique when $\lambda>0$) and write $F_\ast=F(x_\ast)$,
+$g_i^\ast=\nabla f_i(x_\ast)$, so that $\frac1n\sum_ig_i^\ast+\lambda x_\ast=0$. For $\gamma>0$, $\prox_{\gamma f}(z)$ is the solution $x$ of
+$x+\gamma\nabla f(x)=z$.
+
+\emph{State.} A point $x_k$ and a table $g_{1,k},\dots,g_{n,k}\in\R^d$ with mean $\bar g_k$; the table at $k=0$ is arbitrary (zero in the method).
+
+\emph{One step.} Row $j=j_k$ is drawn with probabilities $p_1,\dots,p_n>0$, independently of the past. The \emph{drift step} $\eta_k>0$ is fixed in
+advance, and the \emph{own step} of row $i$ is $\gamma_{i,k}=\eta_k/(np_i)$, so that $\sum_ip_i\gamma_{i,k}g_i=\eta_k\bar g$. The new point is
+\begin{itemize}[leftmargin=2.6em,itemsep=1pt,topsep=3pt]
+\item[(E)] \emph{ridge explicit in the drift:} $v_k=x_k-\eta_k(\bar g_k+\lambda x_k)$, then $x_{k+1}=\prox_{\gamma_{j,k}f_j}\big(v_k+\gamma_{j,k}\,g_{j,k}\big)$;
+\item[(D)] \emph{ridge implicit in the drift:} $v_k=(x_k-\eta_k\bar g_k)/(1+\eta_k\lambda)$, then $x_{k+1}=\prox_{\gamma_{j,k}f_j}\big(v_k+\gamma_{j,k}\,g_{j,k}\big)$;
+\item[(J)] \emph{ridge implicit with the row:} $x_{k+1}$ is the solution $x$ of $\ (1+\eta_k\lambda)\,x+\gamma_{j,k}\nabla f_j(x)=x_k-\eta_k\bar g_k+\gamma_{j,k}\,g_{j,k}$.
+\end{itemize}
+In the three cases $g_{j,k+1}=\nabla f_j(x_{k+1})$ and the other entries are unchanged. The point $v_k$ is called the \emph{drifted point}. With
+$\lambda=0$, uniform draws and a constant step this is Point-SAGA. In the code of the method $x$ is the matrix $W$, $g_i=r_ix_i^\top$, the own step is $\eta/v_i$ and the drift step $\eta n/N$
+per visit, with $v_i$ the visits of row $i$ in a pass of $N$ visits, so that $p_i=v_i/N$. The first code (\texttt{psa.c}) was (E); the rules of 25 December (R1) are (D) in a metric, with blocks
+of eight rows: they are treated in Section~\ref{sec:gs-rules}. The code visits in random orders and measures the $L_i$; the theorems are for independent draws and
+for bounds $L_i$ (Sections~\ref{sec:gs-border} and~\ref{sec:gs-rest} say what is known beyond).
+
+\emph{Notation.} $e_k=x_k-x_\ast$, $d_{i,k}=g_{i,k}-g_i^\ast$, $\bar d_k=\frac1n\sum_id_{i,k}$, and
+\[
+b_{i,k}=\gamma_{i,k}^2+\frac2{L_i}\gamma_{i,k},\qquad a_{i,k}=\gamma_{i,k}^2+(1-p_i)\frac2{L_i}\gamma_{i,k}=p_i\gamma_{i,k}^2+(1-p_i)\,b_{i,k},
+\]
+\[
+\rho_k=(1-\eta_k\lambda)^2\ \text{ for (E), with }\eta_k\lambda<1;\qquad\rho_k=\frac1{1+2\eta_k\lambda}\ \text{ for (D)};\qquad\rho_k=\frac1{(1+\eta_k\lambda)^2}\ \text{ for (J)}.
+\]
+$\E_k$ is the mean over the row drawn at step $k$, the past being fixed. A \emph{pass} is $n$ steps, and $T=K/n$.
+
+\subsection{One step}
+
+\begin{lemma}[one implicit step; \nat{p}]\label{lem:gs-step}
+Let $f$ be convex and differentiable with an $L$-Lipschitz gradient, $\gamma>0$, $q\ge1$, and let $x,x'$ solve $qx+\gamma\nabla f(x)=z$ and
+$qx'+\gamma\nabla f(x')=z'$. With $e=x-x'$ and $\delta=\nabla f(x)-\nabla f(x')$,
+\[
+\norm{z-z'}^2=q^2\norm e^2+2q\gamma\inner e\delta+\gamma^2\norm\delta^2\ \ge\ q^2\norm e^2+\Big(\gamma^2+\frac{2q\gamma}L\Big)\norm\delta^2 ,
+\]
+with equality for a least-squares row $f(x)=\frac L2(a^\top x-c)^2$, $\norm a=1$.
+\end{lemma}
+\begin{proof}
+$z-z'=qe+\gamma\delta$, and $\inner e\delta\ge\norm\delta^2/L$ for a convex function with an $L$-Lipschitz gradient (co-coercivity). For the least-squares row,
+$\delta=L\,aa^\top e$, so $\inner e\delta=L(a^\top e)^2=\norm\delta^2/L$.
+\end{proof}
+\noindent With $q=1$ this is Theorem~3 of \textbf{[D16]}. For a row $f(x)=\phi(a^\top x)$ the proof uses $L$ only through
+$\norm\delta^2/\inner e\delta=\norm a^2\times$ the mean of $\phi''$ between the scores $a^\top x$ and $a^\top x'$ (the \emph{secant curvature}); this is used in Section~\ref{sec:gs-border}.
+
+\begin{lemma}[mean over the row drawn; \nat{p}]\label{lem:gs-mean}
+Fix the state $(x,g)$ and the step $\eta$; drop the index $k$. Let $z_j$ be the argument of the implicit step when row $j$ is drawn
+($z_j=v+\gamma_jg_j$ for (E) and (D), $z_j=x-\eta\bar g+\gamma_jg_j$ for (J)) and $z_j^\ast$ the same quantity at the state $(x_\ast,g^\ast)$.
+Then $(x_\ast,g^\ast)$ is a fixed point of the step whatever the row, and
+\begin{align*}
+\text{(E)}\quad&\textstyle\sum_jp_j\norm{z_j-z_j^\ast}^2=(1-\eta\lambda)^2\norm e^2+\sum_ip_i\gamma_i^2\norm{d_i}^2-\eta^2\norm{\bar d}^2,\\
+\text{(J)}\quad&\textstyle\sum_jp_j\norm{z_j-z_j^\ast}^2=\norm e^2+\sum_ip_i\gamma_i^2\norm{d_i}^2-\eta^2\norm{\bar d}^2,\\
+\text{(D)}\quad&\textstyle\sum_jp_j\norm{z_j-z_j^\ast}^2=\dfrac{\norm e^2-\eta^2\norm{\lambda(v-x_\ast)-\bar d}^2}{1+2\eta\lambda}+\sum_ip_i\gamma_i^2\norm{d_i}^2 .
+\end{align*}
+\end{lemma}
+\begin{proof}
+\emph{Fixed point.} As $\bar g^\ast+\lambda x_\ast=0$, the drifted point at $(x_\ast,g^\ast)$ is $x_\ast$ for (E) and for (D), and
+$z_j^\ast=x_\ast+\gamma_jg_j^\ast$ gives $\prox_{\gamma_jf_j}(z_j^\ast)=x_\ast$. For (J), $z_j^\ast=x_\ast-\eta\bar g^\ast+\gamma_jg_j^\ast=(1+\eta\lambda)x_\ast+\gamma_j\nabla f_j(x_\ast)$.
+
+\emph{Means.} Let $\xi_j=\gamma_jd_j-\eta\bar d$. Since $p_j\gamma_j=\eta/n$, $\sum_jp_j\xi_j=0$ and $\sum_jp_j\norm{\xi_j}^2=\sum_jp_j\gamma_j^2\norm{d_j}^2-\eta^2\norm{\bar d}^2$.
+For (E), $z_j-z_j^\ast=(1-\eta\lambda)e+\xi_j$; for (J), $z_j-z_j^\ast=e+\xi_j$: the cross terms vanish. For (D) let $a=v-x_\ast$, so that
+$e=(1+\eta\lambda)a+\eta\bar d$ and $z_j-z_j^\ast=a+\eta\bar d+\xi_j$; hence $\sum_jp_j\norm{z_j-z_j^\ast}^2=\norm a^2+2\eta\inner a{\bar d}+\sum_jp_j\gamma_j^2\norm{d_j}^2$, and
+\[
+\norm e^2-(1+2\eta\lambda)\big(\norm a^2+2\eta\inner a{\bar d}\big)=\eta^2\lambda^2\norm a^2-2\eta^2\lambda\inner a{\bar d}+\eta^2\norm{\bar d}^2=\eta^2\norm{\lambda a-\bar d}^2 .\qedhere
+\]
+\end{proof}
+
+\subsection{Theorem A: the potential and the growth condition}
+
+Let $A_0=1$, $A_{k+1}=A_k/\rho_k$, and
+\[
+\Phi_k=A_k\Big(\norm{e_k}^2+\sum_{i=1}^n\omega_{i,k}\norm{d_{i,k}}^2\Big),\qquad \omega_{i,k}=a_{i,k}/\rho_k\ \text{ for (E) and (D)},\qquad \omega_{i,k}=a_{i,k}\ \text{ for (J)}.
+\]
+The \emph{growth condition} asks, for every row $i$ and every $k\ge0$,
+\begin{equation}\label{eq:gs-G}
+\gamma_{i,k+1}^2+(1-p_i)\frac2{L_i}\gamma_{i,k+1}\ \le\ \rho\,\Big(\gamma_{i,k}^2+\frac2{L_i}\gamma_{i,k}\Big),\qquad \rho=\rho_{k+1}\ \text{for (E), (D)},\quad\rho=\rho_k\ \text{for (J)}.\tag{G}
+\end{equation}
+
+\begin{theorem}[Theorem A: the potential decreases; \nat{p}]\label{thm:gs-A}
+In the setting of Section~\ref{sec:gs-setting}, for (E), (D) or (J), let the steps $\eta_k$ satisfy \eqref{eq:gs-G}. Then, for every $k\ge0$ and $K\ge1$:
+\begin{enumerate}[label=(\roman*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item $\E_k\Phi_{k+1}\le\Phi_k-R_k$, where $R_k\ge0$ is
+\[
+R_k=A_{k+1}\eta_k^2\norm{\bar d_k}^2\ \text{(E)},\quad R_k=A_k\eta_k^2\norm{\bar d_k}^2\ \text{(J)},\quad R_k=A_k\eta_k^2\norm{\lambda(v_k-x_\ast)-\bar d_k}^2\ \text{(D)};
+\]
+\item $\displaystyle\E\norm{e_K}^2+\sum_i\Big(\gamma_{i,K-1}^2+\frac2{L_i}\gamma_{i,K-1}\Big)\E\norm{d_{i,K}}^2\le\frac{\Phi_0}{A_K}=\Phi_0\prod_{k<K}\rho_k$
+for (E) and (D); for (J) the same with the sum multiplied by $\rho_{K-1}$;
+\item $\sum_{k\ge0}\E R_k\le\Phi_0$; and $\prod_{k<K}\rho_k\le\exp\big(-2\lambda\sum_{k<K}\eta_k\big)$ for (E).
+\end{enumerate}
+Here $\Phi_0=\norm{e_0}^2+\sum_i\omega_{i,0}\norm{d_{i,0}}^2$, and $d_{i,0}=-g_i^\ast$ when the table starts at zero.
+The same holds when $\eta_k$ and the $p_i$ of step $k$ are chosen from the past, as long as \eqref{eq:gs-G} holds on every run.
+\end{theorem}
+\begin{proof}
+Fix the state before step $k$ and write $\hat d_i$ for the value that $d_{i,k+1}$ takes if row $i$ is drawn. Then, for any weights $w_i$,
+\begin{equation}\label{eq:gs-table}
+\textstyle\E_k\sum_iw_i\norm{d_{i,k+1}}^2=\sum_iw_i\big((1-p_i)\norm{d_{i,k}}^2+p_i\norm{\hat d_i}^2\big).
+\end{equation}
+\emph{(E) and (D).} Lemma~\ref{lem:gs-step} with $q=1$, for the row $j$ drawn and the pair $(z_j,z_j^\ast)$, gives
+$\norm{e_{k+1}}^2+b_{j,k}\norm{d_{j,k+1}}^2\le\norm{z_j-z_j^\ast}^2$. Taking the mean with Lemma~\ref{lem:gs-mean},
+\begin{equation}\label{eq:gs-one}
+\textstyle\E_k\norm{e_{k+1}}^2+\sum_ip_ib_{i,k}\norm{\hat d_i}^2\ \le\ \rho_k\norm{e_k}^2+\sum_ip_i\gamma_{i,k}^2\norm{d_{i,k}}^2-R_k/A_{k+1}.
+\end{equation}
+(For (D), $R_k/A_{k+1}=\rho_k\eta_k^2\norm{\lambda(v_k-x_\ast)-\bar d_k}^2$ is the term of Lemma~\ref{lem:gs-mean}.) By \eqref{eq:gs-G}, $\omega_{i,k+1}\le b_{i,k}$; so, by
+\eqref{eq:gs-table} and then \eqref{eq:gs-one},
+\begin{align*}
+\E_k\Phi_{k+1}/A_{k+1}&\textstyle\le\E_k\norm{e_{k+1}}^2+\sum_ib_{i,k}\big((1-p_i)\norm{d_{i,k}}^2+p_i\norm{\hat d_i}^2\big)\\
+&\textstyle\le\rho_k\norm{e_k}^2+\sum_i\big(p_i\gamma_{i,k}^2+(1-p_i)b_{i,k}\big)\norm{d_{i,k}}^2-R_k/A_{k+1}\\
+&\textstyle=\rho_k\big(\norm{e_k}^2+\sum_i\omega_{i,k}\norm{d_{i,k}}^2\big)-R_k/A_{k+1},
+\end{align*}
+because $p_i\gamma_{i,k}^2+(1-p_i)b_{i,k}=a_{i,k}=\rho_k\omega_{i,k}$. Multiplying by $A_{k+1}=A_k/\rho_k$ gives (i). The first line, before \eqref{eq:gs-G} is used, is
+$\E_k\big[\norm{e_{k+1}}^2+\sum_ib_{i,k}\norm{d_{i,k+1}}^2\big]$ by \eqref{eq:gs-table}; it is therefore at most $\Phi_k/A_{k+1}$, and (ii) follows from (i) by induction.
+
+\emph{(J).} Lemma~\ref{lem:gs-step} with $q=1+\eta_k\lambda\ge1$ gives $q^2\norm{e_{k+1}}^2+b_{j,k}\norm{d_{j,k+1}}^2\le\norm{z_j-z_j^\ast}^2$, that is
+$\norm{e_{k+1}}^2+\rho_kb_{j,k}\norm{d_{j,k+1}}^2\le\rho_k\norm{z_j-z_j^\ast}^2$. With Lemma~\ref{lem:gs-mean}, \eqref{eq:gs-table} and
+$\omega_{i,k+1}=a_{i,k+1}\le\rho_kb_{i,k}$,
+\[
+\textstyle\E_k\Phi_{k+1}/A_{k+1}\le\E_k\norm{e_{k+1}}^2+\rho_k\sum_ib_{i,k}\big((1-p_i)\norm{d_{i,k}}^2+p_i\norm{\hat d_i}^2\big)
+\le\rho_k\big(\norm{e_k}^2+\sum_ia_{i,k}\norm{d_{i,k}}^2-\eta_k^2\norm{\bar d_k}^2\big),
+\]
+which is (i); (ii) follows as before.
+
+\emph{(iii).} Sum (i) and use $\Phi\ge0$; and $(1-t)^2\le e^{-2t}$. If steps and probabilities depend on the past, every line above holds given the past.
+\end{proof}
+
+\paragraph{What the theorem says, and what it does not.} The weights of the table in the potential are of order $\gamma^2$. If the steps grow, the
+table must become more exact in proportion: this is the rate of Corollary~\ref{cor:gs-noridge}. The point is controlled only through $A_K$: without ridge
+the theorem says that $\E\norm{x_K-x_\ast}^2\le\Phi_0$ and no more, and Proposition~\ref{prop:gs-border} shows that at the largest steps the last
+point indeed need not converge. With a ridge, $F(x_K)-F_\ast\le\frac12(\bar L+\lambda)\norm{e_K}^2$ with $\bar L=\frac1n\sum_iL_i$, so (ii) is also a
+rate in function value for the last point. By (iii) the mean of the table converges one order faster than its entries
+($\sum_k\eta_k^2\,\E\norm{\bar g_k-\bar g^\ast}^2<\infty$); for $\lambda>0$ the point $-\bar g_k/\lambda$ built from the table is at distance $\norm{\bar d_k}/\lambda$ from $x_\ast$.
+For (D) the potential is the one of Theorem~5 of \textbf{[CR23]} (their $\Psi$ with $k=1$, $f=0$) with the factor $1/(1+2\eta\lambda)$ instead of their
+$1/(1+\gamma\mu_g)$; we did not check whether their general proof gives the same improvement.
+
+\subsection{The largest steps: closed form, two regimes}
+
+For uniform draws ($p_i=1/n$, $\gamma_{i,k}=\eta_k$) let $L=\max_iL_i$. A \emph{nondecreasing} sequence that satisfies \eqref{eq:gs-G} with $L$ in place of
+every $L_i$ satisfies \eqref{eq:gs-G}: writing \eqref{eq:gs-G} as $\eta_{k+1}^2-\rho\,\eta_k^2\le\frac2{L_i}\big(\rho\,\eta_k-(1-\frac1n)\eta_{k+1}\big)$, the bracket is nonnegative
+(if it were negative, \eqref{eq:gs-G} with $L$ would give $\eta_{k+1}^2<\rho\,\eta_k^2\le\eta_k^2$), so the right side only increases when $L$ is replaced by $L_i\le L$.
+
+\begin{corollary}[no ridge: a factor $e$ per pass, then $1/L$ per pass, and the rate $1/T^2$; \nat{p}]\label{cor:gs-noridge}
+Let $\lambda=0$, $p_i=1/n$, $n\ge2$, $L=\max_iL_i$ and $u_k=\eta_kL$. Every nondecreasing sequence with
+\begin{equation}\label{eq:gs-R}
+u_{k+1}^2+2\big(1-\tfrac1n\big)u_{k+1}\le u_k^2+2u_k\tag{R}
+\end{equation}
+satisfies \eqref{eq:gs-G}, hence
+$\ \E\norm{e_K}^2+\dfrac{u_{K-1}(u_{K-1}+2)}{L^2}\sum_i\E\norm{d_{i,K}}^2\le\Phi_0=\norm{e_0}^2+\sum_i\big(\eta_0^2+(1-\tfrac1n)\tfrac2{L_i}\eta_0\big)\norm{d_{i,0}}^2 .$
+The largest such sequence, $u_{k+1}=\sqrt{(1-\frac1n)^2+u_k^2+2u_k}-(1-\frac1n)$, satisfies for all $k$:
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item $u_k<u_{k+1}\le u_k/(1-\frac1n)$;
+\item $u_0+\ln u_0+\dfrac kn\ \le\ u_k+\ln u_k\ \le\ u_0+\ln u_0+\dfrac k{n-1}$;
+\item $u_k\ge\min\big(1,\,u_0\,e^{k/n-1}\big)$; and if $u_0=1$, then $1+\dfrac kn-\ln\Big(1+\dfrac k{n-1}\Big)\le u_k\le1+\dfrac k{n-1}$.
+\end{enumerate}
+With $\eta_0=1/L$ and after $T=K/n\ge2$ passes,
+$\ \displaystyle\frac1n\sum_i\E\norm{g_{i,K}-g_i^\ast}^2\le\frac{L^2\,\Phi_0}{n\,(T-\ln(1+2T))^2}$.
+\end{corollary}
+\begin{proof}
+The first claim is the remark before the statement and Theorem~\ref{thm:gs-A}(ii) with $b_{i,K-1}\ge\eta_{K-1}^2+\frac2L\eta_{K-1}$.
+Write $p=1/n$ and $\Delta=u_{k+1}-u_k$. Equality in \eqref{eq:gs-R} reads $\Delta\,(u_{k+1}+u_k+2)=2p\,u_{k+1}$.
+(a) So $\Delta>0$; and the left side of \eqref{eq:gs-R} at $u_k/(1-p)$ is $u_k^2/(1-p)^2+2u_k\ge u_k^2+2u_k$.
+(b) Let $\psi(u)=u+\ln u$. As $-\ln(1-t)\ge t$,
+$\psi(u_{k+1})-\psi(u_k)\ge\Delta+\Delta/u_{k+1}=2p\,(u_{k+1}+1)/(u_{k+1}+u_k+2)\ge p$. As $\ln(1+t)\le t$,
+$\psi(u_{k+1})-\psi(u_k)\le\Delta+\Delta/u_k=2p\,\frac{u_{k+1}}{u_k}\,\frac{u_k+1}{u_{k+1}+u_k+2}\le p\,\frac{u_{k+1}}{u_k}\le\frac p{1-p}$.
+(c) If $u_k\le1$, (b) gives $\ln u_k\ge\ln u_0+k/n+u_0-u_k\ge\ln u_0+k/n-1$. If $u_0=1$, then $\ln u_k\ge0$ and the upper bound of (b) gives
+$u_k\le1+k/(n-1)$, and the lower bound gives $u_k\ge1+k/n-\ln u_k$.
+For the rate, $(K-1)/(n-1)\le2T$, so $u_{K-1}\ge T+(1-\frac1n)-\ln(1+2T)\ge T-\ln(1+2T)>0$ for $T\ge2$, and $u(u+2)\ge u^2$.
+\end{proof}
+\noindent In the limit of many rows the recursion is $du/dT=u/(1+u)$, the count of the brief. A start below $1/L$ costs $1+\ln(1/u_0)$ passes
+before the step reaches $1/L$, by (c); it lowers the part $\sum_i\omega_{i,0}\norm{g_i^\ast}^2$ of $\Phi_0$, which is the price of a table that starts at zero.
+
+\begin{corollary}[ridge: the steps stop at $1/\sqrt{n\lambda L}$, then a linear rate; \nat{p}]\label{cor:gs-ridge}
+Let $\lambda>0$, $p_i=1/n$, $L=\max_iL_i$, variant (E), and $\kappa=L/(n\lambda)$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item A constant step $\eta<1/\lambda$ satisfies \eqref{eq:gs-G} if and only if $\eta\lambda(2-\eta\lambda)(\eta L_i+2)\le2/n$ for all $i$. This holds for
+$\eta\le\eta_{\rm sat}=\dfrac1{n\lambda\,(1+\sqrt{1+\kappa})}$, which is $1/\sqrt{n\lambda L}$ up to the factor $\sqrt\kappa/(1+\sqrt{1+\kappa})$.
+\item Let $\bar\eta$ be the root in $(0,1/\lambda)$ of $\eta\lambda(2-\eta\lambda)(\eta L+2)=2/n$. The largest sequence allowed by \eqref{eq:gs-G} with $L$ in place of the
+$L_i$, started at $\eta_0\le\bar\eta$, is nondecreasing, satisfies \eqref{eq:gs-G}, and converges to $\bar\eta$; and $\eta_{\rm sat}\le\bar\eta\le\eta_{\rm sat}/(1-\bar\eta\lambda/2)$.
+\item For every sequence that satisfies \eqref{eq:gs-G},
+$\ \E\norm{e_K}^2+\sum_ib_{i,K-1}\E\norm{d_{i,K}}^2\le\Phi_0\prod_{k<K}(1-\eta_k\lambda)^2\le\Phi_0\exp\big(-2\lambda\sum_{k<K}\eta_k\big)$.
+With the constant step $\eta_{\rm sat}$ the factor per step is $\big(1-\frac1{n+\sqrt{n^2+nL/\lambda}}\big)^2$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+(a) For a constant step \eqref{eq:gs-G} is $(1-\rho)(\eta+\frac2{L_i})\le\frac2{nL_i}$ with $1-\rho=\eta\lambda(2-\eta\lambda)$. The left side increases with $L_i$, and $\eta_{\rm sat}$ is
+the positive root of $\eta\lambda(\eta L+2)=1/n$.
+(b) Let $B(\eta)=\eta^2+\frac2L\eta$ and let $N(\eta)$ be the root in $(0,1/\lambda)$ of $q(\eta')=\eta'^2+(1-\frac1n)\frac2L\eta'-(1-\eta'\lambda)^2B(\eta)$; $q$ is increasing on
+$[0,1/\lambda]$ with $q(0)<0<q(1/\lambda)$, so $N$ is well defined, continuous and increasing in $\eta$, and the largest sequence is $\eta_{k+1}=N(\eta_k)$. By (a) and the
+monotonicity of $\eta\mapsto\eta\lambda(2-\eta\lambda)(\eta L+2)$ on $[0,1/\lambda]$, $N(\eta)\ge\eta$ exactly when $\eta\le\bar\eta$, and $N(\bar\eta)=\bar\eta$. So
+$\eta_k\le\eta_{k+1}\le N(\bar\eta)=\bar\eta$, the limit is a fixed point of $N$, and $\bar\eta$ is the only one. A nondecreasing sequence that satisfies
+\eqref{eq:gs-G} with $L$ satisfies \eqref{eq:gs-G} (remark above). Finally $\eta_{\rm sat}\le\bar\eta$ by (a), and with $\psi(\eta)=\eta\lambda(\eta L+2)$ and $c=1/(1-\bar\eta\lambda/2)\ge1$:
+$\psi(c\,\eta_{\rm sat})\ge c\,\psi(\eta_{\rm sat})=c/n=\psi(\bar\eta)$.
+(c) Theorem~\ref{thm:gs-A}(ii),(iii); and $\eta_{\rm sat}\lambda=1/(n+\sqrt{n^2+nL/\lambda})$.
+\end{proof}
+
+\paragraph{The two regimes.} While $\eta_k\lambda$ is small against $1/(n(1+\eta_kL))$ the ridge does not limit the growth, the steps follow
+Corollary~\ref{cor:gs-noridge}, $\sum_{k<K}\eta_k\simeq nT^2/(2L)$ and the bound on $\E\norm{e_K}^2$ decreases like $\exp(-T^2/\kappa)$ while the table gains the
+factor $1/T^2$. After about $\sqrt\kappa$ passes the step is close to $\bar\eta\simeq1/\sqrt{n\lambda L}$ (for $\kappa\gg1$) and everything decreases by
+$\exp(-2/(1+\sqrt{1+\kappa}))$ per pass. The schedule uses $\lambda$ and the $L_i$ only. For comparison, Defazio's theorem for the constant step
+$\simeq1/\sqrt{n\mu L}$ gives the factor $1-\mu\gamma/(1+\mu\gamma)$ per step for rows that are themselves $\mu$-strongly convex: half our exponent when
+$\kappa\gg1$ (in a check with $n=50$, $\kappa=10^4$: $0.9804$ per pass against $0.9901$). The factor of Example~3 of \textbf{[CERS18]}, $1-2/(n+n\sqrt{1+\kappa/\varrho^2})$
+with $\varrho<1$, is ours in the limit $\varrho\to1$: the saturated regime is known.
+
+\subsection{The rules of the method: any fixed metric, ridge in the drift, blocks side by side}\label{sec:gs-rules}
+
+The rules of the method (R1 of 25 December) differ from Section~\ref{sec:gs-setting} in three ways: lengths are measured in a fixed metric $P$; the
+ridge is taken exactly in the drift, in that metric; and the $b=8$ rows of a block are treated \emph{side by side}, all from the same drifted point,
+with a row equation inflated by a number $\beta\ge1$ measured on the run. Theorem~\ref{thm:gs-A} extends to the three at once.
+
+\emph{Setting.} $P$ is a symmetric positive definite matrix; $\norm{x}_{P^{-1}}^2=x^\top P^{-1}x$ for points and $\norm{g}_P^2=g^\top Pg$ for gradients.
+The rows are convex and differentiable with $\norm{\nabla f_i(x)-\nabla f_i(y)}_P\le L_i\norm{x-y}_{P^{-1}}$ (for a row $\phi_i(a_i^\top x)$:
+$L_i=\sup\phi_i''\cdot\norm{a_i}_P^2$), and $\mu_P=\lambda\,\lambda_{\min}(P)$, so that the ridge $\frac\lambda2\norm x^2$ is $\mu_P$-strongly convex for $\norm\cdot_{P^{-1}}$.
+
+\emph{One block step.} A set $S$ of rows is drawn, independently of the past, with a law such that $\pi_i=\mathbb P(i\in S)>0$ for every row. The drift
+step is $\eta$, the own steps are $\gamma_i=\eta/(n\pi_i)$, and $\beta\ge1$:
+\begin{align*}
+&\text{drift and ridge:} && v=\arg\min_y\Big\{\tfrac\lambda2\norm y^2+\tfrac1{2\eta}\norm{y-(x-\eta P\bar g)}_{P^{-1}}^2\Big\}=(I+\eta\lambda P)^{-1}(x-\eta P\bar g);\\
+&\text{every row $i\in S$, from $v$:} && y_i+\beta\gamma_iP\,\nabla f_i(y_i)=v+\beta\gamma_iP\,g_i,\qquad g_i^+=\nabla f_i(y_i);\\
+&\text{new point and table:} && x_+=v+\textstyle\sum_{i\in S}\gamma_iP\,(g_i-g_i^+),\qquad g_i\leftarrow g_i^+\ \ (i\in S).
+\end{align*}
+The \emph{move} of row $i$ is $w_i=\gamma_iP(g_i-g_i^+)$: $y_i=v+\beta w_i$ and $x_+=v+\sum_{i\in S}w_i$. For one row and $\beta=1$ this is variant (D) in
+the metric $P$. In the rules, $x$ is $W$, $\gamma_i=\eta/v_i$, the drift step is $\eta\,bn/N$, and the row equation
+$r_i^+=p\big(Wx_i-\beta s_i(r_i^+-r_i)\big)-e_y$ with $s_i=\gamma_i\norm{x_i}_P^2$ is the second line.
+
+\emph{Notation of this section.} $b^\beta_{i,k}=\beta\gamma_{i,k}^2+\frac2{L_i}\gamma_{i,k}$, $a^\beta_{i,k}=\beta\gamma_{i,k}^2+(1-\pi_i)\frac2{L_i}\gamma_{i,k}$; numbers
+$0\le\mu_k\le\mu_P$ chosen freely; $\rho_k=1/(1+2\eta_k\mu_k)$, $A_0=1$, $A_{k+1}=A_k/\rho_k$, and
+$\Phi_k=A_k\big(\norm{e_k}_{P^{-1}}^2+\sum_i\frac{a^\beta_{i,k}}{\rho_k}\norm{d_{i,k}}_P^2\big)$.
+
+\begin{theorem}[Theorem B: metric, ridge in the drift, blocks side by side; \nat{p}]\label{thm:gs-B}
+Assume that, at every step $k$ and given the past, the moves of the block satisfy
+\begin{equation}\label{eq:gs-H}
+\E_k\Big\|\sum_{i\in S}w_i\Big\|_{P^{-1}}^2\ \le\ \beta\ \E_k\sum_{i\in S}\norm{w_i}_{P^{-1}}^2,\tag{H$_\beta$}
+\end{equation}
+and that the steps satisfy, for every row $i$ and every $k\ge0$,
+\begin{equation}\label{eq:gs-Gb}
+\beta\gamma_{i,k+1}^2+(1-\pi_i)\frac2{L_i}\gamma_{i,k+1}\ \le\ \rho_{k+1}\Big(\beta\gamma_{i,k}^2+\frac2{L_i}\gamma_{i,k}\Big).\tag{G$_\beta$}
+\end{equation}
+Then $\E_k\Phi_{k+1}\le\Phi_k-R_k$ with
+$R_k=A_{k+1}\,\eta_k^2\,\norm{\lambda(v_k-x_\ast)-\bar d_k}_P^2/(1+2\eta_k\lambda\,\lambda_{\max}(P))\ge0$, and for $K\ge1$
+\[
+\E\norm{e_K}_{P^{-1}}^2+\sum_i\Big(\beta\gamma_{i,K-1}^2+\frac2{L_i}\gamma_{i,K-1}\Big)\E\norm{d_{i,K}}_P^2\ \le\ \Phi_0\prod_{k<K}\frac1{1+2\eta_k\mu_k}.
+\]
+\eqref{eq:gs-Gb} is \eqref{eq:gs-G} with $L_i$ replaced by $\beta L_i$ and $p_i$ by $\pi_i$. \eqref{eq:gs-H} holds on every run:
+(i) for $\beta\ge$ the largest number of rows of a block;
+(ii) for one row at a time, with $\beta=1$;
+(iii) when every row depends on $x$ through the scores of one data row $a_i$ (two classes or more), for $\beta\ge$ the largest eigenvalue of the matrix of
+cosines $c_{ij}=a_i^\top Pa_j/(\norm{a_i}_P\norm{a_j}_P)$, $i,j\in S$, over the blocks that can be drawn; this number is at most $1+(|S|-1)\max_{i\ne j}|c_{ij}|$, and is $1$
+when the rows of a block are orthogonal in the metric.
+\end{theorem}
+\begin{proof}
+\emph{Change of variables.} Let $x=P^{1/2}\tilde x$, $\tilde f_i(\tilde x)=f_i(P^{1/2}\tilde x)$, $\tilde g_i=P^{1/2}g_i$. Then $\norm x_{P^{-1}}=\norm{\tilde x}$, $\norm g_P=\norm{\tilde g}$, the
+$\tilde f_i$ are convex with $L_i$-Lipschitz gradients $P^{1/2}\nabla f_i(P^{1/2}\,\cdot)$, the ridge is $\frac12\tilde x^\top\Lambda\tilde x$ with $\Lambda=\lambda P\succeq\mu_PI$, and, as
+$P^{1/2}$ commutes with $(I+\eta\lambda P)^{-1}$, the step reads
+$\tilde v=(I+\eta\Lambda)^{-1}(\tilde x-\eta\bar{\tilde g})$, $\tilde y_i+\beta\gamma_i\nabla\tilde f_i(\tilde y_i)=\tilde v+\beta\gamma_i\tilde g_i$,
+$\tilde x_+=\tilde v+\sum_{i\in S}\gamma_i(\tilde g_i-\tilde g_i^+)$. We work in these variables and drop the tildes; the index $k$ is dropped too.
+As $\Lambda x_\ast+\bar g^\ast=0$, $(I+\eta\Lambda)x_\ast=x_\ast-\eta\bar g^\ast$: at the state $(x_\ast,g^\ast)$, $v=x_\ast$, $y_i=x_\ast$ and $x_+=x_\ast$ for every block.
+
+\emph{The rows of the block.} Let $e_v=v-x_\ast$ and, for $i\in S$, $\hat d_i=g_i^+-g_i^\ast$. Lemma~\ref{lem:gs-step} ($q=1$, step $\beta\gamma_i$) for the pair $(y_i,x_\ast)$, whose arguments are
+$v+\beta\gamma_ig_i$ and $x_\ast+\beta\gamma_ig_i^\ast$, gives $\norm{y_i-x_\ast}^2+(\beta^2\gamma_i^2+2\beta\gamma_i/L_i)\norm{\hat d_i}^2\le\norm{e_v+\beta\gamma_id_i}^2$. With
+$y_i-x_\ast=e_v+\beta w_i$, expanding both squares and dividing by $\beta$:
+\begin{equation}\label{eq:gs-row}
+2\inner{e_v}{w_i}+\beta\norm{w_i}^2+b^\beta_i\norm{\hat d_i}^2\ \le\ 2\gamma_i\inner{e_v}{d_i}+\beta\gamma_i^2\norm{d_i}^2 .
+\end{equation}
+As $e_+=e_v+\sum_{i\in S}w_i$, $\ \norm{e_+}^2=\norm{e_v}^2+\sum_{i\in S}\big(2\inner{e_v}{w_i}+\beta\norm{w_i}^2\big)+\big(\norm{\sum_{i\in S}w_i}^2-\beta\sum_{i\in S}\norm{w_i}^2\big)$; with \eqref{eq:gs-row},
+\[
+\textstyle\norm{e_+}^2+\sum_{i\in S}b^\beta_i\norm{\hat d_i}^2\ \le\ \norm{e_v}^2+\sum_{i\in S}\big(2\gamma_i\inner{e_v}{d_i}+\beta\gamma_i^2\norm{d_i}^2\big)+\big(\norm{\sum_{i\in S}w_i}^2-\beta\sum_{i\in S}\norm{w_i}^2\big).
+\]
+\emph{Mean over the block.} $\hat d_i$ depends on the row $i$ and on $v$ only, not on the rest of the block: this is what side by side gives. Row $i$ is in $S$ with probability
+$\pi_i$, and $\pi_i\gamma_i=\eta/n$. Taking the mean and using \eqref{eq:gs-H},
+\begin{equation}\label{eq:gs-blockmean}
+\textstyle\E\norm{e_+}^2+\sum_i\pi_ib^\beta_i\norm{\hat d_i}^2\ \le\ \norm{e_v}^2+2\eta\inner{e_v}{\bar d}+\beta\sum_i\pi_i\gamma_i^2\norm{d_i}^2 .
+\end{equation}
+\emph{Drift.} $e=(I+\eta\Lambda)e_v+\eta\bar d$. In an orthonormal basis of eigenvectors of $\Lambda$, with eigenvalues $m_c\in[\mu_P,\lambda\lambda_{\max}(P)]$, the identity in the proof of
+Lemma~\ref{lem:gs-mean}~(D) holds coordinate by coordinate: $e_c^2-(1+2\eta m_c)\big(e_{v,c}^2+2\eta e_{v,c}\bar d_c\big)=\eta^2(m_ce_{v,c}-\bar d_c)^2$. Dividing by $1+2\eta m_c$, using
+$\frac1{1+2\eta m_c}\le\rho$ in the first term and $\frac1{1+2\eta m_c}\ge\frac1{1+2\eta\lambda\lambda_{\max}(P)}$ in the second, and summing over $c$:
+\begin{equation}\label{eq:gs-drift}
+\norm{e_v}^2+2\eta\inner{e_v}{\bar d}\ \le\ \rho\,\norm e^2-\frac{\eta^2\norm{\Lambda e_v-\bar d}^2}{1+2\eta\lambda\lambda_{\max}(P)} .
+\end{equation}
+\emph{Table and potential.} As in \eqref{eq:gs-table}, $\E\sum_ic_i\norm{d_{i,k+1}}^2=\sum_ic_i\big((1-\pi_i)\norm{d_i}^2+\pi_i\norm{\hat d_i}^2\big)$ for any weights $c_i$. By
+\eqref{eq:gs-Gb}, $a^\beta_{i,k+1}/\rho_{k+1}\le b^\beta_{i,k}$; so, by \eqref{eq:gs-blockmean} and \eqref{eq:gs-drift},
+\[
+\textstyle\E_k\Phi_{k+1}/A_{k+1}\le\E\norm{e_+}^2+\sum_ib^\beta_i\big((1-\pi_i)\norm{d_i}^2+\pi_i\norm{\hat d_i}^2\big)
+\le\rho\,\norm e^2+\sum_i\big(\beta\pi_i\gamma_i^2+(1-\pi_i)b^\beta_i\big)\norm{d_i}^2-R_k/A_{k+1},
+\]
+and $\beta\pi_i\gamma_i^2+(1-\pi_i)b^\beta_i=a^\beta_i$: the right side is $\rho_k\Phi_k/A_k-R_k/A_{k+1}$. Multiply by $A_{k+1}=A_k/\rho_k$. In the first variables,
+$\norm{\Lambda\tilde e_v-\bar{\tilde d}}=\norm{\lambda(v-x_\ast)-\bar d}_P$. The bound at step $K$ follows as in Theorem~\ref{thm:gs-A}(ii): the middle expression is the mean of
+$\norm{e_{k+1}}^2+\sum_ib^\beta_{i,k}\norm{d_{i,k+1}}^2$.
+
+\emph{The condition \eqref{eq:gs-H}.} (i) $\norm{\sum_{i\in S}w_i}^2\le|S|\sum_{i\in S}\norm{w_i}^2$. (ii) is trivial. (iii) In the first variables $w_i=\gamma_i\,(r_i-r_i^+)\,a_i^\top P$ with
+$r_i,r_i^+$ the residuals of the row (numbers for two classes, vectors of $\R^K$ otherwise); hence, coordinate by coordinate of the residuals,
+$\norm{\sum_{i\in S}w_i}_{P^{-1}}^2=\sum_{i,j\in S}\gamma_i\gamma_j\inner{r_i-r_i^+}{r_j-r_j^+}\,a_i^\top Pa_j\le\lambda_{\max}\big((c_{ij})_{i,j\in S}\big)\sum_{i\in S}\norm{w_i}_{P^{-1}}^2$; and
+the largest eigenvalue of a matrix of cosines of size $|S|$ is at most $1+(|S|-1)\max_{i\ne j}|c_{ij}|$.
+\end{proof}
+
+\paragraph{Reading: the metric.} Nothing changes but the names: the lengths of the rows are taken in the metric, $L_i=\sup\phi_i''\cdot\norm{a_i}_P^2$, and every statement of the
+previous sections for variant (D) holds with these $L_i$ and with $\mu_P$ in place of $\lambda$ (Corollary~\ref{cor:gs-noridge} with $\lambda=0$ or with $\mu_k=0$:
+the growing phase does not use the ridge at all). The rate with a ridge is governed by the \emph{smallest} ridge in the metric, $\mu_P=\lambda\min_cM_c$ for a diagonal metric;
+the rules cap the step with the harmonic mean $\lambda/\mathrm{mean}_c(1/M_c)\ge\mu_P$. The theorem covers that cap (any constant step is allowed, see below), with the rate of $\mu_P$;
+a potential that would give the rate of the harmonic mean was not found \nat{o}. In the rules the metric is renewed during the first pass and fixed afterwards: the theorem
+applies from the second pass on, started at the state left by the first.
+
+\paragraph{Reading: blocks side by side, and the measured $\beta$.} With blocks, the count of one row at a time holds with $L_i$ inflated by $\beta$, which is what the rule
+does to the row equation: by \eqref{eq:gs-Gb} and Corollary~\ref{cor:gs-noridge} the own step may grow by $1/(\beta L)$ per pass, and the weights of the table are
+$\beta\gamma^2+\frac2L\gamma$. With $\beta=1$ nothing is lost against one row at a time; in the worst case (parallel rows in a block, $\beta=b$) the slope is divided by $b$, and the block
+does what one row would do. The condition \eqref{eq:gs-H} is exactly the quantity that the rules measure (the ratio of $\norm{\sum w_i}^2$ to $\sum\norm{w_i}^2$ over the blocks of the last chunk):
+the measured $\beta$ is the smallest number for which \eqref{eq:gs-H} held, in the mean, on the blocks just treated. Two limits of what is proved:
+\eqref{eq:gs-H} is required for the block to come, whose moves depend on $\beta$, and only (i) and (iii) guarantee it in advance; and the theorem needs blocks drawn
+independently of the past, with no row twice in a block (a row met twice is treated once in the rules), not the blocks cut in a random order of the visits
+(Section~\ref{sec:gs-rest}). In the check file, with $\beta=1$ on correlated rows the potential increases in exact mean in $39$ of $240$ states: some inflation is needed in the worst case \nat{n}.
+On two opened sets the measured ratio is $1.0$ to $1.7$, where the cosines of the rows would ask for $4$ to $6$, and the potential did not grow even with $\beta=1$
+(Section~\ref{sec:gs-evidence}(4)) \nat{n}: measuring the overlap of the moves, as the rules do, is the right handle, and the cosines of the rows are not.
+
+\begin{corollary}[where the growth must stop; \nat{p}]\label{cor:gs-stop}
+In the setting of Theorem~\ref{thm:gs-B}, let the steps be constant (own steps $\gamma_i$, drift step $\eta=n\pi_i\gamma_i$) and $\mu_k=\mu'\in[0,\mu_P]$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=1pt,topsep=2pt]
+\item \eqref{eq:gs-Gb} holds if and only if $\ n\mu'\gamma_i\big(\beta L_i\gamma_i+2(1-\pi_i)\big)\le1$ for every row. It implies $\gamma_i\le1/\sqrt{\beta n\mu'L_i}$, and it holds for
+$\gamma_i\le\big(\sqrt{1+\theta_i^2}-\theta_i\big)/\sqrt{\beta n\mu'L_i}$ with $\theta_i=\sqrt{n\mu'/(\beta L_i)}$.
+\item The factor per block proved for the constant schedule is therefore $1/(1+2\eta\mu')$ with
+\[
+\mu'=\min\Big(\mu_P,\ \min_i\,\frac1{n\gamma_i\big(\beta L_i\gamma_i+2(1-\pi_i)\big)}\Big).
+\]
+For equal $L_i=L$ and uniform visits one row at a time ($\gamma_i=\eta=\gamma$, $\pi_i=\frac1n$), the exponent proved per pass is $E(\gamma)=n\ln(1+2\gamma\mu')$, and
+\[
+E(\gamma)\ \le\ \min\Big(2n\mu_P\gamma,\ \frac2{\beta L\gamma+2(1-\frac1n)}\Big),
+\]
+with equality to first order in $\gamma\mu'$. It increases up to $\gamma_{\rm sat}=\big(\sqrt{1+\theta^2}-\theta\big)/\sqrt{\beta n\mu_PL}$, where $\theta=(1-\frac1n)\sqrt{n\mu_P/(\beta L)}$ and
+$E\simeq2\sqrt{n\mu_P/(\beta L)}$, and it decreases beyond, like $2/(\beta L\gamma)$.
+\item With the visits of the rules in their limit ($v_i=\sqrt{L_i/\bar L}$, $\gamma_i=\eta_{\rm r}/v_i$, $\eta_{\rm r}$ the step of the rules), the necessary condition of (a) is the same
+for every row: $\eta_{\rm r}\le1/\sqrt{\beta n\mu'\bar L}$. This is the form of the cap of the rules (there with $\beta=1$, the harmonic-mean ridge and the measured curvatures).
+\item In \eqref{eq:gs-Gb} the growth of the step and the factor $\rho$ draw on the same margin $2\pi_i\gamma_i/L_i$: a step that keeps growing at the largest slope leaves $\rho=1$.
+\end{enumerate}
+\end{corollary}
+\begin{proof}
+(a) For constant steps \eqref{eq:gs-Gb} reads $(1+2\eta\mu')\big(\beta\gamma_i^2+(1-\pi_i)\frac2{L_i}\gamma_i\big)\le\beta\gamma_i^2+\frac2{L_i}\gamma_i$, that is
+$\eta\mu'\big(\beta L_i\gamma_i+2(1-\pi_i)\big)\le\pi_i$, and $\eta=n\pi_i\gamma_i$. Dropping the second term gives $\beta n\mu'L_i\gamma_i^2\le1$; and $t=\gamma_i\sqrt{\beta n\mu'L_i}$ satisfies
+the condition as soon as $t^2+2\theta_it\le1$, because $1-\pi_i\le1$. (b) is (a) solved for $\mu'$, with $\ln(1+t)\le t$; the two branches cross at $\gamma_{\rm sat}$, the root of
+$n\mu_P\gamma(\beta L\gamma+2(1-\frac1n))=1$. (c) $\beta n\mu'L_i\gamma_i^2=\beta n\mu'\bar L\,\eta_{\rm r}^2$. (d) Write \eqref{eq:gs-Gb} as
+$\big(a^\beta_{i,k+1}-a^\beta_{i,k}\big)+(1-\rho_{k+1})\,b^\beta_{i,k}\le\pi_i\frac2{L_i}\gamma_{i,k}$, using $b^\beta-a^\beta=\pi_i\frac2{L_i}\gamma_i$.
+\end{proof}
+\noindent\emph{Reading.} The count never forbids a larger step: with $\mu_k=0$ the potential does not increase along any schedule of slope at most one, ridge or not. What stops
+the growth is the rate: the linear rate that the count proves is largest when the step stops at $\gamma_{\rm sat}\simeq1/\sqrt{\beta n\mu L}$, and a step $c$ times larger divides the
+proved exponent by about $c$. Two checks that this is not an artefact of the proof. \emph{(1) Exact, orthogonal rows} ($f_i=\frac L2x_i^2$, ridge $\mu$ in the drift, uniform draws, $n=1000$;
+second moments of one coordinate, exact): for own steps $c/\sqrt{n\mu L}$ with $c=\frac14,\frac12,1,2,4,8$ the exact factor per pass of the squared error is
+$0.798$, $0.840$, $0.829$, $0.751$, $0.596$, $0.398$ when $L/(n\mu)=10^2$ (proved by (b): $0.951$, $0.905$, $0.847$, $0.913$, $0.954$, $0.976$) and
+$0.971$, $0.980$, $0.980$, $0.970$, $0.946$, $0.899$ when $L/(n\mu)=10^4$ (proved: $0.995$, $0.990$, $0.981$, $0.990$, $0.995$, $0.998$). At the cap the proved factor is close to the exact
+one: the count is sharp there. But on this example the exact factor keeps improving beyond the cap (it is best at $c\simeq10$, a step $1/(n\mu)$, when $L/(n\mu)=10^2$, and beyond $c=50$
+when it is $10^4$): orthogonal rows interpolate and are strongly convex along their own axis, and a larger step does no harm \nat{n}.
+\emph{(2) Opened data, independent draws} (Section~\ref{sec:gs-evidence}): with the ridge $1/n$ the measured exponent per pass has the two branches of (b); it is best at half the cap and is
+divided by $1.5$ to $1.8$ each time the step is doubled beyond \nat{n}.
+So: that the growth \emph{must} stop at $1/\sqrt{\beta n\mu L}$ is proved for the rate of the count, is seen on the two opened sets, and is false on orthogonal rows; it is not a theorem
+about the method. And the best step can be \emph{below} the cap when the rows bring strong convexity of their own, which the count does not see.
+
+\subsection{Function values: a gap inequality at half the slope}\label{sec:gs-gap}
+
+For points $\xi=(\xi_1,\dots,\xi_n)$ let
+$\Lag(x;\xi)=\frac1n\sum_i\big(f_i(\xi_i)+\inner{\nabla f_i(\xi_i)}{x-\xi_i}\big)+\frac\lambda2\norm x^2$: every row is replaced by its tangent plane at its own
+point. Then $\Lag(x;\xi)\le F(x)$, with equality when all $\xi_i=x$. (With $y_i=\nabla f_i(\xi_i)$ this is the Lagrangian
+$\frac1n\sum_i(\inner x{y_i}-f_i^\ast(y_i))+\frac\lambda2\norm x^2$.) For variant (E) let $\hat x_{i}$ be the point that step $k$ produces if row $i$ is drawn, and
+$\hat x=(\hat x_1,\dots,\hat x_n)$.
+
+\begin{proposition}[gap inequality of one step; \nat{p}]\label{prop:gs-gap}
+Variant (E), $\eta\lambda\le1$, any state $(x,g)$; index $k$ dropped, $v$ the drifted point, $g^+$ the table after the step. For every $x_r\in\R^d$
+and all points $\xi_1,\dots,\xi_n$ that do not depend on the row drawn, with $y_i=\nabla f_i(\xi_i)$:
+\begin{multline*}
+2\eta\big(\Lag(v;\xi)-\Lag(x_r;\hat x)\big)+\E_k\Big[\norm{x_+-x_r}^2+\sum_i\Big(\gamma_i^2+\frac{\gamma_i}{L_i}\Big)\norm{y_i-g_i^+}^2\Big]\\
+\le(1-\eta\lambda)\norm{x-x_r}^2+\sum_i\Big(\gamma_i^2+(1-p_i)\frac{\gamma_i}{L_i}\Big)\norm{y_i-g_i}^2 .
+\end{multline*}
+\end{proposition}
+\begin{proof}
+Let $\hat g_i=\nabla f_i(\hat x_i)$, so $\hat x_i=v+\gamma_i(g_i-\hat g_i)$, and $\hat m=\frac1n\sum_i\hat g_i$.
+\emph{Rows.} For a convex function with an $L_i$-Lipschitz gradient, $f_i(\hat x_i)\ge f_i(\xi_i)+\inner{y_i}{\hat x_i-\xi_i}+\frac1{2L_i}\norm{\hat g_i-y_i}^2$. Moving both
+tangent planes to the point $v$, and using $2\inner{y_i-\hat g_i}{g_i-\hat g_i}=\norm{y_i-\hat g_i}^2+\norm{g_i-\hat g_i}^2-\norm{y_i-g_i}^2$,
+\[
+\big(f_i(\hat x_i)+\inner{\hat g_i}{v-\hat x_i}\big)-\big(f_i(\xi_i)+\inner{y_i}{v-\xi_i}\big)\ \ge\ \frac{\gamma_i}2\big(\norm{y_i-\hat g_i}^2+\norm{g_i-\hat g_i}^2-\norm{y_i-g_i}^2\big)+\frac{\norm{\hat g_i-y_i}^2}{2L_i}.
+\]
+Multiply by $2\eta/n$, sum over $i$, and use $\eta\gamma_i/n=p_i\gamma_i^2$ and $\eta/n=p_i\gamma_i$:
+\begin{equation}\label{eq:gs-g1}
+\textstyle2\eta\big(\Lag(v;\hat x)-\Lag(v;\xi)\big)\ \ge\ \sum_ip_i\gamma_i^2\big(\norm{y_i-\hat g_i}^2+\norm{g_i-\hat g_i}^2-\norm{y_i-g_i}^2\big)+\sum_i\frac{p_i\gamma_i}{L_i}\norm{\hat g_i-y_i}^2.
+\end{equation}
+\emph{Point.} $\Lag(v;\hat x)-\Lag(x_r;\hat x)=\inner{\hat m}{v-x_r}+\frac\lambda2(\norm v^2-\norm{x_r}^2)$. As $x_+=v+\gamma_j(g_j-\hat g_j)$ and $\sum_jp_j\gamma_j(g_j-\hat g_j)=\eta(\bar g-\hat m)$,
+\[
+\textstyle\E_k\norm{x_+-x_r}^2=\norm{v-x_r}^2+2\eta\inner{v-x_r}{\bar g-\hat m}+\sum_ip_i\gamma_i^2\norm{g_i-\hat g_i}^2 .
+\]
+With $\eta\bar g=(1-\eta\lambda)x-v$, $a=v-x_r$ and $b=x-x_r$, one finds
+$\norm a^2+2\inner a{(1-\eta\lambda)x-v}+\eta\lambda(\norm v^2-\norm{x_r}^2)=(1-\eta\lambda)(\norm b^2-\norm{b-a}^2)$; hence
+\begin{equation}\label{eq:gs-g2}
+\textstyle2\eta\big(\Lag(v;\hat x)-\Lag(x_r;\hat x)\big)=(1-\eta\lambda)\big(\norm{x-x_r}^2-\norm{x-v}^2\big)-\E_k\norm{x_+-x_r}^2+\sum_ip_i\gamma_i^2\norm{g_i-\hat g_i}^2 .
+\end{equation}
+\emph{Sum.} Subtract \eqref{eq:gs-g1} from \eqref{eq:gs-g2}: the terms $\norm{g_i-\hat g_i}^2$ cancel, and
+\[
+\textstyle2\eta\big(\Lag(v;\xi)-\Lag(x_r;\hat x)\big)\le(1-\eta\lambda)\norm{x-x_r}^2-\E_k\norm{x_+-x_r}^2+\sum_ip_i\gamma_i^2\norm{y_i-g_i}^2-\sum_ip_i\big(\gamma_i^2+\frac{\gamma_i}{L_i}\big)\norm{y_i-\hat g_i}^2,
+\]
+where $-(1-\eta\lambda)\norm{x-v}^2\le0$ was dropped. Finally \eqref{eq:gs-table}, with $y_i-g_i$ in place of $d_i$ and the weights $\gamma_i^2+\gamma_i/L_i$, turns the last sum into the mean of the statement.
+\end{proof}
+\noindent The cancellation of $\norm{g_i-\hat g_i}^2$ is exact because the product of the two steps of the primal--dual form sits on the boundary
+(Section~\ref{sec:gs-prior}); no term is left to control the moves of the point, and this is what limits the next corollary to the value at the mean point.
+
+\begin{corollary}[value at the mean of the averaged drifted point; \nat{p}]\label{cor:gs-value}
+Variant (E). Let $A'_0=1$, $A'_{k+1}=A'_k/(1-\eta_k\lambda)$, $w_k=A'_{k+1}\eta_k$, $S_K=\sum_{k<K}w_k$ and $\bar v_K=\frac1{S_K}\sum_{k<K}w_kv_k$. Let the steps satisfy, for all $i$ and $k\ge0$,
+\begin{equation}\label{eq:gs-Gp}
+\gamma_{i,k+1}^2+(1-p_i)\frac{\gamma_{i,k+1}}{L_i}\le(1-\eta_{k+1}\lambda)\Big(\gamma_{i,k}^2+\frac{\gamma_{i,k}}{L_i}\Big).\tag{G$'$}
+\end{equation}
+Then for every fixed $x_r$ and $\xi$:
+$\ 2\sum_{k<K}w_k\,\E\big[\Lag(v_k;\xi)-\Lag(x_r;\hat x_k)\big]\le\Psi_0:=\norm{x_0-x_r}^2+A'_1\sum_i\big(\gamma_{i,0}^2+(1-p_i)\frac{\gamma_{i,0}}{L_i}\big)\norm{\nabla f_i(\xi_i)-g_{i,0}}^2$.
+Consequently, with $m_K=\E\bar v_K$,
+\[
+F(m_K)-F_\ast\ \le\ \frac1{2S_K}\Big(\norm{x_0-x_\ast}^2+A'_1\sum_i\Big(\gamma_{i,0}^2+(1-p_i)\frac{\gamma_{i,0}}{L_i}\Big)\norm{\nabla f_i(m_K)-g_{i,0}}^2\Big).
+\]
+For $\lambda=0$ and uniform draws, \eqref{eq:gs-Gp} is \eqref{eq:gs-R} for $2u_k$: the largest steps are half those of Corollary~\ref{cor:gs-noridge}, and with
+$\eta_0=1/(2L)$, $S_K\ge\frac{nT}{4L}\big(T+1-2\ln(1+2T)\big)$, positive for $T\ge3$: the bound is $2L\Psi_0/(nT^2)$ up to the logarithm.
+\end{corollary}
+\begin{proof}
+Let $\Psi_k=A'_k\norm{x_k-x_r}^2+A'_{k+1}\sum_i\big(\gamma_{i,k}^2+(1-p_i)\gamma_{i,k}/L_i\big)\norm{y_i-g_{i,k}}^2$. Proposition~\ref{prop:gs-gap} at step $k$, multiplied by $A'_{k+1}$, and
+\eqref{eq:gs-Gp} in the form $A'_{k+2}\big(\gamma_{i,k+1}^2+(1-p_i)\gamma_{i,k+1}/L_i\big)\le A'_{k+1}\big(\gamma_{i,k}^2+\gamma_{i,k}/L_i\big)$, give
+$2w_k\E_k[\Lag(v_k;\xi)-\Lag(x_r;\hat x_k)]+\E_k\Psi_{k+1}\le\Psi_k$; sum over $k<K$.
+Take $x_r=x_\ast$: $\Lag(x_\ast;\hat x_k)\le F_\ast$. The map $\Lag(\cdot\,;\xi)$ is convex, so $\sum_kw_k\Lag(v_k;\xi)\ge S_K\Lag(\bar v_K;\xi)$ and $\E\Lag(\bar v_K;\xi)\ge\Lag(m_K;\xi)$. Hence
+$2S_K(\Lag(m_K;\xi)-F_\ast)\le\Psi_0$ for every fixed $\xi$; choose $\xi_i=m_K$ for all $i$, which is not random, so that $\Lag(m_K;\xi)=F(m_K)$.
+For the last claim, \eqref{eq:gs-Gp} with $\lambda=0$, $p_i=\frac1n$ and $L$ is $(2u_{k+1})^2+2(1-\frac1n)(2u_{k+1})\le(2u_k)^2+2(2u_k)$; by Corollary~\ref{cor:gs-noridge}(c) with $2u_0=1$,
+$\sum_{k<K}2u_k\ge K+\frac{K(K-1)}{2n}-K\ln(1+2T)\ge\frac{nT}2(T+1-2\ln(1+2T))$, and $S_K=\frac1{2L}\sum_{k<K}2u_k$.
+\end{proof}
+\noindent\emph{What is not proved.} The corollary bounds the value at the \emph{mean} of the averaged point, a statement about its bias; since
+$F(\E\bar v_K)\le\E F(\bar v_K)$, it is weaker than a bound on the mean value. Putting the reference $\xi$ at the random point $\bar v_K$ adds a martingale term
+that we could only bound by $\sum_k\E\norm{x_{k+1}-v_k}^2$, which grows like $T$: this route gives $\E F(\bar v_K)-F_\ast=O(1/T)$, not $1/T^2$ \nat{o}.
+In the exact enumerations of the check file the two quantities differ by a factor $1.1$ to $1.6$ after seven steps.
+Two practical readings: the count supports the average of the \emph{drifted} points with weights proportional to the step; and for the gap the slope is one half.
+
+\subsection{Visits}\label{sec:gs-visits}
+
+Let $\lambda=0$. With probabilities $p$ and a drift step $\eta$, row $i$ allows the next drift step $r_i\eta$, where $r_i\ge1$ is given by equality in \eqref{eq:gs-G}:
+$(r_i-1)\big((r_i+1)u_i+2\big)=2p_ir_i$ with $u_i=\gamma_iL_i=\eta L_i/(np_i)$. Let $h_i(p_i)=\dfrac{p_i}{1+u_i}=\dfrac{np_i^2}{np_i+\eta L_i}$.
+
+\begin{proposition}[the best law of visits; \nat{p}]\label{prop:gs-visits}
+(a) $(1-p_i)\,h_i(p_i)\le r_i-1\le h_i(p_i)/(1-p_i)$: the drift step may grow at the relative rate $\min_ih_i(p_i)$ per step, up to these factors.
+(b) For a given $\eta$, $\min_ih_i(p_i)$ is largest, among all probability vectors, only for
+\[
+p_i=\frac\varepsilon2+\sqrt{\frac{\varepsilon^2}4+\frac{\varepsilon\,\eta L_i}n},\qquad\text{$\varepsilon=\varepsilon_\ast(\eta)$ the unique solution of }\sum_ip_i=1,
+\]
+and the largest value is $\varepsilon_\ast$: every row then allows the same growth.
+(c) As $\eta\to\infty$: $p_i\to\sqrt{L_i}/\sum_j\sqrt{L_j}$ and $\varepsilon_\ast\eta\to1/(nL_{1/2})$ with $L_{1/2}=\big(\frac1n\sum_i\sqrt{L_i}\big)^2$: the drift step grows by $1/L_{1/2}$ per $n$ visits,
+against $1/L_{\max}$ for uniform visits. The gain in slope is exactly $L_{\max}/L_{1/2}$.
+(d) The visit rule of the method (point 4 of the rules R1, before its clipping between $\frac12$ and $50$), $v_i=\frac1{2T}+\sqrt{\frac1{4T^2}+\frac{L_i}{\bar L}}$ visits in pass $T$, $N=\sum_iv_i$,
+$p_i=v_i/N$, drift step $\gamma n/N$, is the law (b) for
+$\gamma=T/\bar L$ exactly, with $\varepsilon=1/(NT)$: all rows allow the relative growth $1/T$ per pass, which is the growth of a step proportional to $T$.
+For $\gamma=cT/\bar L$ with $c\le1$ every row allows at least this growth.
+(e) With a ridge (variant (E)), constant steps satisfy \eqref{eq:gs-G} for $p_i\propto1+\sqrt{1+L_i/(n\lambda)}$ and
+$\eta=\big(\lambda\sum_j(1+\sqrt{1+L_j/(n\lambda)})\big)^{-1}$: the factor per step is $(1-\eta\lambda)^2$, with $\sum_j(1+\sqrt{1+L_j/(n\lambda)})$ in place of $n(1+\sqrt{1+L_{\max}/(n\lambda)})$.
+\end{proposition}
+\begin{proof}
+(a) Drop $i$. As $r\ge1$, $(r+1)u+2\ge2u+2$, so $(r-1)(1+u)\le pr$, that is $r-1\le p/(1+u-p)\le h/(1-p)$. Also $(r-1)\cdot2\le2pr$ gives $r\le1/(1-p)$, so
+$(r+1)u+2\le\frac{(2-p)u+2(1-p)}{1-p}\le\frac{2(1+u)}{1-p}$ and $r-1\ge p\,r\,(1-p)/(1+u)\ge(1-p)h$.
+(b) $h_i$ is increasing in $p_i$, and $h_i(p_i)=\varepsilon$ if and only if $np_i^2-\varepsilon np_i-\varepsilon\eta L_i=0$, whose positive root is the formula. The sum of
+these roots increases continuously from $0$ to $\infty$ with $\varepsilon$: $\varepsilon_\ast$ exists and is unique. Another probability vector has some $q_i<p_i$, hence $h_i(q_i)<\varepsilon_\ast$.
+(c) From $\sqrt{\varepsilon\eta L_i/n}\le p_i\le\varepsilon+\sqrt{\varepsilon\eta L_i/n}$ and $\sum_ip_i=1$: $1-n\varepsilon_\ast\le\sqrt{n\varepsilon_\ast\eta L_{1/2}}\le1$, and $\varepsilon_\ast\le1/(n\eta L_{1/2})\to0$.
+For uniform visits $\min_ih_i=\frac1n/(1+\eta L_{\max})$.
+(d) Dividing the rule by $N$: $p_i=\frac1{2NT}+\sqrt{\frac1{4N^2T^2}+\frac{L_i}{\bar LN^2}}$, which is (b) with $\varepsilon=\frac1{NT}$ when $\varepsilon\eta'/n=1/(\bar LN^2)$ for the drift step
+$\eta'=\gamma n/N$, that is when $\gamma=T/\bar L$. A smaller $\gamma$ lowers $\eta'$ and raises every $h_i$.
+(e) For constant steps \eqref{eq:gs-G} is $(1-\rho)(\gamma_iL_i+2)\le2p_i$, and $1-\rho\le2\eta\lambda$; so $\eta\lambda(\eta L_i/(np_i)+2)\le p_i$ suffices, that is
+$p_i\ge\eta\lambda\big(1+\sqrt{1+L_i/(n\lambda)}\big)$, with equality for the stated choice.
+\end{proof}
+\noindent In (b) every row keeps at least the share $\varepsilon_\ast$ of the visits (the floor), and the square roots take over as the step grows. Example~4 of
+\textbf{[CERS18]} proposes probabilities proportional to $\sqrt{1+\kappa_i/\varrho^2}$, $\kappa_i=L_i/(n\lambda)$, for the linear regime; (e) is close to it. The law (b)
+for the growing phase was not found in the papers read.
+
+\subsection{Is slope one the largest possible?}\label{sec:gs-border}
+
+\begin{proposition}[least-squares rows: the count is an identity; orthogonal rows: slope one is the border]\label{prop:gs-border}
+(a) \nat{p} Let $f_i(x)=\frac{L}2(a_i^\top x-c_i)^2$ with $\norm{a_i}=1$, $\lambda=0$, uniform draws, and the largest steps of Corollary~\ref{cor:gs-noridge}.
+Then $\E_k\Phi_{k+1}=\Phi_k-\eta_k^2\norm{\bar d_k}^2$ for every state: the only loss of the potential is the term $R_k$.
+(b) \nat{p} If moreover the rows are orthogonal ($f_i(x)=\frac L2x_i^2$, $d=n$), then $\E\Phi_K\ge(1-\frac1{n^2})^K\Phi_0\ge(1-\frac Tn)\Phi_0$: the bound
+$\E\norm{e_K}^2+\sum_ia_{i,K}\E\norm{d_{i,K}}^2\le\Phi_0$ is attained up to the factor $1-T/n$.
+(c) \nat{d},\nat{n} Orthogonal rows, $n$ large, steps $\eta_kL=u_0+sk/n$ (slope $s$). Then $\frac1n\sum_i\E\norm{d_{i,K}}^2$ decreases like $T^{-(4/3+2/(3s))}$ and
+$\E\norm{x_K-x_\ast}^2$ behaves like $T^{\frac23(1-1/s)}$: the last point converges for $s<1$, stays of order one for $s=1$, and diverges for $s>1$,
+although every constant step converges.
+\end{proposition}
+\begin{proof}
+(a) By Lemma~\ref{lem:gs-step} the inequality of the implicit step is an equality, so \eqref{eq:gs-one} is an equality; and for equal $L_i$, uniform draws and equality in
+\eqref{eq:gs-R}, $\omega_{i,k+1}=b_{i,k}$ for all $i$, so no other inequality is used in the proof of Theorem~\ref{thm:gs-A}.
+(b) Here $g_{i,k}$ is along the $i$th axis and $g_i^\ast=0$, so $\norm{\bar d_k}^2=n^{-2}\sum_i\norm{d_{i,k}}^2$ and $\eta_k^2\norm{\bar d_k}^2\le\Phi_k/n^2$ because $\omega_{i,k}\ge\eta_k^2$.
+(c) Every coordinate evolves alone: at a visit $x_i\leftarrow(x_i+\eta(1-\frac1n)g_i)/(1+\eta L)$ and $g_i\leftarrow Lx_i$; otherwise $x_i\leftarrow x_i-\frac\eta ng_i$. If
+the previous visit was $m$ steps earlier, $\tau=m/n$, the entry is multiplied by $r=\big(1+u(1-\tau)+s\tau^2/2\big)/(1+u)$ with $u$ the step at the visit ($\times L$).
+For large $n$, $\tau$ is exponential with mean one, and $\E r^2=1-(2+4s)/u+O(u^{-2})$ (from $\E(1-\tau)^2=1$, $\E(1-\tau)\tau^2=-4$). The entry replaced was written $\tau$ passes
+earlier; if its mean square behaves like $T^{-a}$, then $1=\E[r^2(1+a\tau/T)]$ to first order, and $\E(1-\tau)^2\tau=3$ gives $a=(2+4s)/(3s)$. Before its next visit
+$x_i$ is of order $u\,g_i/L$, hence the exponent $2-a$ for the point. The remainders are not controlled.
+\end{proof}
+\noindent\emph{Check} \nat{n}: the second moments of one coordinate obey an exact linear recursion. With $n=2000$, $u_0=1$, between passes 80 and 240 the exponents are, for the
+table and the point: slope $\frac12$: $-2.62$ and $-0.65$ (argument: $-2.67$, $-0.67$); slope $1$: $-2.00$ and $-0.01$ ($-2$, $0$), the potential being multiplied by $0.98$;
+slope $2$: $-1.68$ and $+0.31$ ($-1.67$, $+0.33$); slope $4$: $-1.52$ and $+0.48$ ($-1.5$, $+0.5$). Also, with a step $5\,\%$ above \eqref{eq:gs-G} the potential increased in
+108 of 240 random states drawn with $\bar d=0$ (exact mean over the row).
+
+\paragraph{Reading.} Slope one is tight in three senses: Theorem~\ref{thm:gs-A} is an identity for least-squares rows; the table bound $1/T^2$ of
+Corollary~\ref{cor:gs-noridge} is attained in exponent on orthogonal rows; and above slope one the last point of that example diverges. It is \emph{not} the best slope:
+on the same example a smaller slope gives a faster table ($T^{-4}$ at slope $\frac14$) and a convergent point ($T^{-2}$), and Corollary~\ref{cor:gs-value} needs one half.
+The example is strongly convex with condition number $n$; what the best slope is on hard problems is not settled by it.
+
+\paragraph{The practice: $c_T=(c_1+T-1)/4\le T/4$ in units of the mean measured curvature.} Three facts relate it to the theorems.
+(1) By Proposition~\ref{prop:gs-visits}(d), with the visit rule the drift step per visit is $c\,T'/\hat L_{1/2}$ after $T'n$ visits, whatever $c$: the practice ($c=\frac14$) is at a
+quarter of the largest slope of Proposition~\ref{prop:gs-visits}(c) and at half the slope of Corollary~\ref{cor:gs-value}, \emph{if} the measured curvatures $\hat L_i$ are valid.
+(2) They are not bounds: for the two-class loss $\hat L_i/L_i=4\pi_i(1-\pi_i)\le1$ with $\pi_i$ the predicted probability, and at the solution the mean of $\hat L_i$ is
+$0.16$ and $0.19$ of the mean of the bounds $L_i$ on the two opened sets of Section~\ref{sec:gs-evidence} \nat{n}. In units of the bound the practice is therefore above slope one
+(about $1.6$ and $1.3$ there, if the ratio were the same for all rows). (3) What the proof needs is weaker than a bound: by the remark after Lemma~\ref{lem:gs-step}, Theorem~\ref{thm:gs-A} holds with $L_i$ replaced
+by any number that dominates, along the run, the secant curvature of row $i$ between its score after the visit and its score at $x_\ast$; this tends to the curvature at
+$x_\ast$ when the run converges, and the measured curvature is its value at one end. This is a statement about the run, not known in advance \nat{d}.
+
+\subsection{Random orders, blocks, first pass and average}\label{sec:gs-rest}
+
+\paragraph{Random orders \nat{o}.} The method visits the rows in a fresh random order at each pass. Lemma~\ref{lem:gs-mean} is false for a row drawn among the rows
+not yet visited (the cross term $2\eta\inner{e}{\E d_j-\bar d}$ does not vanish), and we have no proof for random orders, with any constant. What we know:
+\emph{(i)} on orthogonal least-squares rows the entry is multiplied at each visit by $(1+u(1-m/n))/(1+u)$, $m$ the waiting time; its variance is what slows
+large steps down. For independent draws $\operatorname{Var}(m/n)=1-\frac1n$ and the factor of the squared table error per pass is $(1+u^2(1-\frac1n))/(1+u)^2$; for random
+orders $m=n+q'-q$ with $q,q'$ the positions in two successive orders, and the exact factor (top eigenvalue of the kernel in $q,q'$, $n=120$) is
+$0.211$, $0.162$, $0.195$ for $u=1,10,10^3$, against $0.498$, $0.828$, $0.990$: with random orders the table contracts at least five times per pass \emph{whatever the step} \nat{n}.
+\emph{(ii) A counter-example to the direct extension \nat{n}:} there are states from which the mean, over all orders of one pass with a constant step, of the potential of
+Theorem~\ref{thm:gs-A} is \emph{larger} than before the pass, by up to $33\,\%$ in our searches (Section~\ref{sec:gs-evidence}(5)): typically the point is far from $x_\ast$, the table almost exact
+and the step large. So no statement ``the potential of Theorem~\ref{thm:gs-A} does not increase over a pass, whatever the state'' holds for random orders; a proof would need another potential,
+or the states that a run actually visits. On random states no increase was found. This is open, and it is the main distance between the theorems and the method.
+
+\paragraph{Blocks of $B$ rows treated by one joint implicit step.}
+\begin{proposition}[blocks; \nat{p}]\label{prop:gs-blocks}
+(a) \emph{Fixed partition.} Let the rows be cut once into $m=n/B$ blocks $S$, with one table entry per block and the joint implicit step of
+$f_S=\frac1B\sum_{i\in S}f_i$. This is the method of Section~\ref{sec:gs-setting} for the $m$ functions $f_S$; all statements above hold with $n$ replaced by $m$ and $L_i$ by the
+smoothness $L_S$ of $f_S$ (for rows $\phi_i(a_i^\top x)$: the largest eigenvalue of $\frac1B\sum_{i\in S}\sup\phi_i''\,a_ia_i^\top$), and
+$\frac1B\max_{i\in S}L_i\le L_S\le\frac1B\sum_{i\in S}L_i$ for rows of rank one.
+(b) \emph{Blocks drawn afresh} (uniformly among the sets of $B$ rows), one table entry per row, $\lambda=0$, step
+$x_+ +\frac\gamma B\sum_{i\in S}\nabla f_i(x_+)=x-\gamma\bar g+\frac\gamma B\sum_{i\in S}g_i$. Then
+$\Phi=\norm e^2+\sum_i\frac{2\gamma}{BL_i}\norm{d_i}^2$ does not increase in mean for a constant step $\gamma\le\dfrac{2B(n-1)}{(n-B)L_{\max}}$.
+\end{proposition}
+\begin{proof}
+(a) is a change of names; the bounds on $L_S$ are those of the largest eigenvalue of a sum of $B$ positive matrices of rank one divided by $B$.
+(b) With $\bar\delta_S=\frac1B\sum_{i\in S}\hat d_i$: $\norm{z_S-z_S^\ast}^2=\norm{e_+}^2+2\gamma\inner{e_+}{\bar\delta_S}+\gamma^2\norm{\bar\delta_S}^2\ge\norm{e_+}^2+\frac{2\gamma}B\sum_{i\in S}\norm{\hat d_i}^2/L_i$
+by co-coercivity row by row. The mean of $\norm{z_S-z_S^\ast}^2$ is $\norm e^2+\gamma^2$ times the variance of the mean of $B$ of the $d_i$ drawn without replacement, at most
+$\norm e^2+\gamma^2\frac{n-B}{B(n-1)}\frac1n\sum_i\norm{d_i}^2$. Each row is in the block with probability $B/n$, so
+$\E\Phi_+\le\norm e^2+\sum_i\big(\gamma^2\frac{n-B}{B(n-1)n}+(1-\frac Bn)\frac{2\gamma}{BL_i}\big)\norm{d_i}^2\le\Phi$ under the condition on $\gamma$.
+\end{proof}
+\noindent\emph{What is lost.} With a fixed partition, per pass over the data the block step grows by $1/L_S$ and stops at $1/\sqrt{m\lambda L_S}$, and the factor per pass of
+the linear regime is $\exp(-2/(1+\sqrt{1+BL_S/(n\lambda)}))$: compared with single rows the exponent is divided by a number between $1$ (orthogonal rows in a block,
+$L_S=L/B$) and $\sqrt B$ (parallel rows, $L_S=L$), for $\kappa\gg1$. With blocks drawn afresh only the mean of the new entries of the block enters the square of the
+step, the weight $\gamma^2$ of the table is lost, and the count gives a constant step proportional to $B$ and no rate for the table; whether a growing step survives
+there is open. The rules of the method do not use a joint step: they treat the rows of a block side by side, which keeps the weight $\gamma^2$ and a growing step even for blocks drawn afresh,
+at the price of the inflation $\beta$ (Theorem~\ref{thm:gs-B}). In both forms the count favours rows as little correlated as possible inside a block.
+
+\paragraph{First pass and average.} Let $\lambda=0$, uniform draws, table zero at the start, $\sigma_\ast^2=\frac1n\sum_i\norm{g_i^\ast}^2$ and all $L_i=L$ for the constants.
+\emph{(a) The price of the empty table \nat{p}:} $\Phi_0=\norm{e_0}^2+n\sigma_\ast^2\,(u_0^2+2(1-\frac1n)u_0)/L^2$ with $u_0=\eta_0L$. In the bound of
+Corollary~\ref{cor:gs-noridge} the second part has no factor $1/n$: it is $\sigma_\ast^2(u_0^2+2u_0)/T^2$, the first part is $L^2\norm{e_0}^2/(nT^2)$.
+\emph{(b) A first pass without the table \nat{p}} (implicit steps from $z=x$, the entries being stored): one step gives
+$\E_k[\norm{e_{k+1}}^2+b\norm{d_{j,k+1}}^2]\le\norm{e_k}^2+\eta^2\sigma_\ast^2$ by Lemma~\ref{lem:gs-step}, since $\sum_jg_j^\ast=0$. After $n$ such steps the potential needed to
+start the table method is at most $\norm{e_0}^2+n\eta^2\sigma_\ast^2\big(1+(1+2/u_0)/e\big)$, the rows not drawn keeping $\norm{g_i^\ast}^2$ with probability $(1-\frac1n)^n\le1/e$;
+with the table from the start it is at most $\norm{e_0}^2+n\eta^2\sigma_\ast^2(1+2/u_0)$. The first is smaller exactly when $u_0<2e-2$, up to $O(1/n)$:
+the count sees a change of constant, never of rate.
+\emph{(c) The drift by the table in the first pass \nat{p}:} with a weight $\varphi\in[0,1]$ on $\bar g$ in the drift, Lemma~\ref{lem:gs-mean} becomes
+$\sum_jp_j\norm{z_j-z_j^\ast}^2=\norm e^2+2(1-\varphi)\eta\inner e{\bar d}+\big((1-\varphi)^2-1\big)\eta^2\norm{\bar d}^2+\sum_ip_i\gamma_i^2\norm{d_i}^2$: removing the drift
+($\varphi=0$) costs $2\eta\inner e{\bar g}+\eta^2\norm{\bar g}^2$ in the count, which is positive when the table mean points uphill from $x_\ast$. So the gain measured on four
+two-class sets when the drift is removed in the first pass is not explained by the count; it belongs to random orders, where every row met in the first pass is new.
+\emph{(d) Which average \nat{p}:} for constant steps, $\sum_{k<K}(x_{k+1}-v_k)=\sum_i\gamma_i(g_{i,0}-g_{i,K})$ (the moves of one row telescope). With uniform draws and an
+empty table at the start, the plain averages of the points after the implicit step and of the drifted points differ by exactly $\frac\eta T\bar g_K$: it matters in the
+first passes only. What matters more is the weight: the count asks for weights proportional to the step over the whole run (Corollary~\ref{cor:gs-value}).
+\emph{(e) The step of the first pass in the rules \nat{d}:} ``distance over gradients'', $\eta=\norm{W-W_0}_{P^{-1}}/\big(\sum_i\norm{g_i}_P^2\big)^{1/2}$ over the rows read, estimates
+$\norm{e_0}/(\sum_i\norm{g_i^\ast}^2)^{1/2}$. This is the step for which the two parts $\norm{e_0}^2$ and $\eta_0^2\sum_i\norm{g_i^\ast}^2$ of $\Phi_0$ in (a) are equal, so that
+$\Phi_0\le2\norm{e_0}^2+\frac2L\norm{e_0}(\sum_i\norm{g_i^\ast}^2)^{1/2}$; it is also the classical step of a single pass of stochastic steps (distance over the root of the sum of the squared
+gradients). The estimate itself (the distance travelled for $\norm{e_0}$, the gradients met for the $g_i^\ast$) is not analysed here.
+
+\subsection{Evidence on opened data}\label{sec:gs-evidence}
+All figures of this section are \emph{development figures on opened data}; none is a test. Setting: the subsamples phishing@2000 ($n=2000$, $d=68$) and
+ijcnn1@1500 ($n=1500$, $d=22$) of two opened sets; two-class loss $f_i(w)=\frac12\log(1+e^{-2s_ix_i^\top w})$ with the bounds $L_i=\norm{x_i}^2/2$
+($L_{\max}=100$ and $57.7$, mean $33.9$ and $11.0$, $L_{1/2}=33.1$ and $10.3$); variant (E); $w_0=0$ and table zero; \emph{independent draws}, uniform or
+$p_i\propto\sqrt{L_i}$; drift steps $c$ times the largest ones allowed by \eqref{eq:gs-G}, started at the own step $1/L_{\max}$, $c\in\{\frac14,\frac12,1,2,4\}$; ridge $0$, $10^{-2}/n$ or $1/n$;
+seeds $0$ to $4$; $100$ passes, read at passes $1,2,3,5,8,12,20,30,50,80$; reference point by Newton's method (gradient below $10^{-13}$). The runs are those of the script
+\texttt{exp\_rates.py} of the working folder of this note (round 7, theory); it is not part of the repository.
+
+\paragraph{(1) The potential \nat{n}.} Largest value, over the five seeds and the ten passes read, of $\log_{10}(\Phi_T/\Phi_0)$ (the potential of Theorem~\ref{thm:gs-A}, with its factor $A_K$):
+\begin{center}\small
+\begin{tabular}{llrrrrr}
+\toprule
+set, ridge & draws & $c=\frac14$ & $\frac12$ & $1$ & $2$ & $4$\\
+\midrule
+phishing, $0$ & uniform & $-0.07$ & $-0.09$ & $-0.11$ & $-0.12$ & $+0.06$\\
+ & $\sqrt{L_i}$ & $-0.09$ & $-0.10$ & $-0.10$ & $+0.75$ & $+2.17$\\
+phishing, $10^{-2}/n$ & uniform & $-0.23$ & $-0.27$ & $-0.27$ & $-0.20$ & $+0.96$\\
+ & $\sqrt{L_i}$ & $-0.24$ & $-0.23$ & $-0.15$ & $+1.69$ & $+4.24$\\
+phishing, $1/n$ & uniform & $-0.30$ & $-0.33$ & $-0.29$ & $+3.73$ & $+18.5$\\
+ & $\sqrt{L_i}$ & $-0.29$ & $-0.24$ & $-0.14$ & $+12.1$ & $+33.6$\\
+ijcnn1, $0$ & uniform & $-0.27$ & $-0.30$ & $-0.27$ & $-0.18$ & $+0.22$\\
+ & $\sqrt{L_i}$ & $-0.25$ & $-0.20$ & $-0.12$ & $+1.03$ & $+2.31$\\
+ijcnn1, $10^{-2}/n$ & uniform & $-0.27$ & $-0.30$ & $-0.27$ & $-0.18$ & $+1.44$\\
+ & $\sqrt{L_i}$ & $-0.25$ & $-0.20$ & $-0.12$ & $+2.65$ & $+6.91$\\
+ijcnn1, $1/n$ & uniform & $-0.28$ & $-0.30$ & $-0.26$ & $+6.59$ & $+25.0$\\
+ & $\sqrt{L_i}$ & $-0.27$ & $-0.21$ & $-0.11$ & $+15.5$ & $+47.8$\\
+\bottomrule
+\end{tabular}
+\end{center}
+For $c\le1$ the potential was below its start in every run at every pass read (36 settings), as the theorem says of its mean. With the visits $\propto\sqrt{L_i}$ every
+row is at its own border, and twice the allowed steps already make the potential grow; with uniform visits most rows have a margin ($L_i\ll L_{\max}$), which is why $c=2$
+passes there when the ridge is small.
+
+\paragraph{(2) Without ridge: rates \nat{n}.} Between passes 12 and 80 the error of the table, $\frac1n\sum_i\norm{g_i-g_i^\ast}^2$, decreases like $T^{-a}$ with: $a=2.50$ and $2.59$
+(phishing, ijcnn1) for $c=1$ and visits $\propto\sqrt{L_i}$, the case where every row is at its border; $a=5.0$ and $3.8$ for $c=1$ and uniform visits; and only $a=1.36$ and $1.40$ for
+$c=2$ and visits $\propto\sqrt{L_i}$: the rate $1/T^2$ of Corollary~\ref{cor:gs-noridge} is seen at the border and lost above it.
+\emph{Function values} ($F(0)-F_\ast=0.273$ and $0.256$). On phishing the squared distance to $w_\ast$ only goes from $29.7$ to $10.6$ in 80 passes: this is the regime without
+strong convexity. There, for uniform visits and $c=1$, $T^2(F-F_\ast)$ at passes $12$, $30$, $80$ is, in units of $10^{-3}$:
+last point $5.8$, $3.2$, $3.1$; mean of the last $0.3$ pass (the average of the code) $4.8$, $3.3$, $3.1$; average of the drifted points with weights
+proportional to the step (Corollary~\ref{cor:gs-value}) $11$, $9.1$, $8.5$; the same with weights proportional to the cube of the step $6.2$, $5.2$, $5.0$.
+All four have the rate $1/T^2$ in value; the average of the corollary has the worst constant. At half the slope ($c=\frac12$, the steps of the corollary) the same average gives
+$1.7\cdot10^{-2}/T^2$ at pass 80, where the bound of the corollary is at least $2L_{\max}\norm{w_\ast}^2/(nT^2)=3.0/T^2$. On ijcnn1 every column decreases faster than $1/T^2$
+(at pass 80, $c=1$: last point $4.0\cdot10^{-9}$, mean of the last $0.3$ pass $1.5\cdot10^{-10}$, average of the corollary $1.1\cdot10^{-8}$, cube weights $3.2\cdot10^{-10}$).
+\emph{Which average:} the count supports an average over the whole run with weights proportional to the step; on these two sets a short window or steeper weights
+are better by a factor $1.7$ to $70$, and the last point is as good as the window when the problem is flat (phishing) and $27$ times worse when it is not (ijcnn1).
+
+\paragraph{(3) With the ridge $1/n$: the stop, and the two branches \nat{n}.} Here $L_{\max}/(n\lambda)=100$ and $57.7$. For $c=1$ the own step times $L_{\max}$ stops at $9.06$ and $6.66$
+(Corollary~\ref{cor:gs-ridge}: $\kappa/(1+\sqrt{1+\kappa})=9.05$ and $6.66$). Exponent per pass of $\E\norm{w-w_\ast}^2$ between passes 30 and 50 (mean of five seeds):
+\begin{center}\small
+\begin{tabular}{llrrrrr}
+\toprule
+set & draws & $c=\frac14$ & $\frac12$ & $1$ & $2$ & $4$\\
+\midrule
+phishing & uniform & $0.28$ & $0.59$ & $0.39$ & $0.22$ & $0.13$\\
+ & $\sqrt{L_i}$ & $0.46$ & $0.49$ & $0.31$ & $0.20$ & $0.12$\\
+ijcnn1 & uniform & $0.59$ & $0.61$ & $0.40$ & $0.23$ & $0.15$\\
+ & $\sqrt{L_i}$ & $0.82$ & $0.67$ & $0.51$ & $0.38$ & $0.27$\\
+\midrule
+proved, uniform ($2n\lambda\eta$) & phishing & $0.045$ & $0.091$ & $0.181$ & -- & --\\
+ & ijcnn1 & $0.058$ & $0.115$ & $0.231$ & -- & --\\
+\bottomrule
+\end{tabular}
+\end{center}
+The measured exponent is above the proved one where there is one ($1.7$ to $10$ times). It has the two branches of Corollary~\ref{cor:gs-stop}(b): it first grows with the step, then
+decreases roughly like the inverse of the step, and here the best step is at half the cap of the count or below: these rows bring strong convexity of their own (on phishing the
+value $0.28$ at $c=\frac14$ is that of a constant about six times the ridge), which the count does not see. With the ridge $10^{-2}/n$ the steps still grow at pass 80; on phishing the
+exponent is $0.05$, $0.07$, $0.10$, $0.17$, $0.05$ for $c=\frac14,\dots,4$ (larger steps help up to twice the allowed ones), on ijcnn1 it is $0.33$, $0.25$, $0.14$, $0.06$, $0.04$.
+
+\paragraph{(4) Blocks side by side \nat{n}.} Setting of Theorem~\ref{thm:gs-B}: blocks of $8$ rows drawn uniformly without replacement, independently from block to block; ridge exact in the
+drift; metric of the column scales, $M_c=1/(\mathrm{mean}_i\,x_{ic}^2+4\lambda)$ (the raw metric gives the same picture); own steps equal to the largest ones allowed by \eqref{eq:gs-Gb} with
+$L_{\max}$, from $\beta\gamma L_{\max}=1$; inflation $\beta=1$, $\beta=8$, or the running measured ratio of the rules (then with the steps of $\beta=1$); seeds $0$ to $2$; $40$ passes
+(script \texttt{exp\_blocks.py} of the same folder).
+In the table, ``cosines'' is the largest eigenvalue of the matrix of cosines of a random block ($2000$ blocks), ``ratio'' is
+$\sum\norm{\sum_iw_i}^2/\sum\sum_i\norm{w_i}^2$ measured over a pass with $\beta=1$, and the last three columns are $F-F_\ast$ at pass 40.
+\begin{center}\small
+\begin{tabular}{lccccc}
+\toprule
+set, ridge & cosines: mean, $95\,\%$, max & ratio: pass 1, pass 40 & $\beta=1$ & running $\beta$ & $\beta=8$\\
+\midrule
+phishing, $0$ & $4.4$, $5.1$, $5.9$ & $1.13$, $1.67$ & $2.0\cdot10^{-6}$ & $2.0\cdot10^{-6}$ & $1.7\cdot10^{-5}$\\
+phishing, $1/n$ & & $1.13$, $1.26$ & $2.6\cdot10^{-9}$ & $2.6\cdot10^{-9}$ & $2.7\cdot10^{-7}$\\
+ijcnn1, $0$ & $2.2$, $3.0$, $4.6$ & $1.05$, $1.07$ & $5.2\cdot10^{-8}$ & $6.6\cdot10^{-8}$ & $3.2\cdot10^{-8}$\\
+ijcnn1, $1/n$ & & $1.05$, $1.03$ & $6.1\cdot10^{-11}$ & $7.4\cdot10^{-11}$ & $4.6\cdot10^{-9}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+\emph{(i)} The bound by the cosines is far above what the moves need: the rows of a random block are strongly correlated (of $8$ possible, $4.4$ on average on phishing), but their moves
+partly cancel, and the measured ratio stayed between $1.0$ and $1.7$ over all passes; it grows with the step on phishing. The running $\beta$ of the rules stayed between $1.03$ and $1.53$.
+\emph{(ii)} With no inflation ($\beta=1$, so that \eqref{eq:gs-H} fails by $2$ to $70\,\%$) the potential of $\beta=1$ was still below its start in every run at every pass read (largest
+$\log_{10}(\Phi_T/\Phi_0)$: $-0.11$, over $8$ settings and $3$ seeds): on these sets the condition is sufficient, not necessary; the bounds $L_i$ are about five times the curvature that the
+runs meet. \emph{(iii)} The full inflation $\beta=8$, the only one of the three that is safe in advance, divides the step by $8$ and costs a factor $8$ to $100$ in value at pass 40 in three of
+the four settings (it is $1.6$ times better on ijcnn1 without ridge, where smaller steps were already better in~(3)). \emph{(iv)} With $\beta=1$ on phishing without ridge, $T^2(F-F_\ast)$ at pass
+40 is $3.2\cdot10^{-3}$, the constant of single rows in (2): nothing is lost by treating eight rows side by side.
+
+\paragraph{(5) Random orders \nat{n}.} Exact mean over all orders of one pass, constant step, $\lambda=0$, least-squares and logistic rows, $2$ to $5$ rows in dimension $1$ to $3$, four searches of
+$1200$ states each (random points and tables; parallel rows; table errors along the rows; the same with mean zero): the ratio of the potential of Theorem~\ref{thm:gs-A} after and
+before the pass was above one in about $4\,\%$ of the states, and its largest values were $1.33$, $1.21$, $1.19$ and $1.16$. The check file reproduces such states
+(point far from $x_\ast$, table almost exact, steps of $30$ to $1000$ times $1/L_{\max}$): the ratio is above one in $94$ of $150$ such states, up to $1.30$, while it stays below $0.99$ on $60$ random states.
+
+\paragraph{(6) The check file.} \texttt{adam/dev2/theory/check\_growing\_step.py} prints one line per statement (22 lines, ten to thirty seconds, one process), every mean being exact
+(enumeration of the rows, of all sequences of rows, of all blocks or of all orders): Lemmas~\ref{lem:gs-step} and~\ref{lem:gs-mean}; Theorem~\ref{thm:gs-A} over one step ($240$ states, three ways
+of taking the ridge) and over whole runs ($2187$ sequences); the closed-form bounds of Corollary~\ref{cor:gs-noridge}; the saturation of Corollary~\ref{cor:gs-ridge}; Proposition~\ref{prop:gs-gap} and
+Corollary~\ref{cor:gs-value}; Proposition~\ref{prop:gs-visits}; the exponents of Proposition~\ref{prop:gs-border}; Proposition~\ref{prop:gs-blocks}; Theorem~\ref{thm:gs-B} over one step (random metrics, random
+laws of blocks, all blocks of two or three rows among six, three choices of $\beta$) and over whole runs ($1296$ sequences of blocks, growing steps); Corollary~\ref{cor:gs-stop}; and the two facts about random orders. All lines pass.
+
+\subsection{Published, and what is new}\label{sec:gs-prior}
+\emph{Sources read, and how.} Rendered pages, formulas read on the page:
+\textbf{[D16]} A.~Defazio, \emph{A simple practical accelerated method for finite sums}, NIPS 2016, arXiv:1602.02442v2, pages 1--7;
+\textbf{[CERS18]} A.~Chambolle, M.~J.~Ehrhardt, P.~Richt\'arik, C.-B.~Sch\"onlieb, \emph{Stochastic primal-dual hybrid gradient algorithm with arbitrary sampling and imaging applications},
+arXiv:1706.04957v2, pages 9--14;
+\textbf{[CR23]} L.~Condat, P.~Richt\'arik, \emph{RandProx: primal-dual optimization algorithms with randomized proximal updates}, ICLR 2023, arXiv:2207.12891v3, pages 16--17;
+\textbf{[LLZ19]} G.~Lan, Z.~Li, Y.~Zhou, \emph{A unified variance-reduced accelerated gradient method for convex optimization}, arXiv:1905.12412v3, pages 3--5.
+Nothing else was read; the search for other sources is the task of another agent, and what follows says ``not found in these four papers'', not ``new''.
+
+\paragraph{What is known.}
+\emph{(a) The method.} With $\lambda=0$, uniform draws and a constant step, the method is Point-SAGA \textbf{[D16]} (its Algorithm~1). Variant (D) with a constant step is the stochastic
+decoupling method with no smooth term, as written in Algorithm~7 of \textbf{[CR23]} (attributed there to Mishchenko and Richt\'arik, 2019, a paper we did not read).
+\emph{(b) The implicit step.} Lemma~\ref{lem:gs-step} with $q=1$ is Theorem~3 of \textbf{[D16]}.
+\emph{(c) The primal--dual form.} With $y_i=g_i/n$, the drifted point as primal variable, primal step $\tau=\eta$ and dual steps $\sigma_i=1/(n\gamma_i)$, the method is of the form of the stochastic
+primal--dual hybrid gradient with $A_i=I$, on the \emph{boundary} $\tau\sigma_i=p_i$ of its step condition, with the extrapolation $\theta_k=\tau_k/\tau_{k+1}$ when the step varies (our computation).
+\emph{(d) The growing step and the rate $1/T^2$ of the table.} The dual acceleration of \textbf{[CERS18]} (Algorithm~3, Theorem~5.1) already has a growing primal step, and proves
+$\E\norm{y^K-y^\sharp}^2=O(1/K^2)$ for strongly convex $f_i^\ast$, that is for smooth rows. With the correspondence (c) and $\mu_i=n/L_i$, inequality~(23) of the proof of that theorem,
+$\theta_k\big(\frac1{p_i\sigma_i^{(k)}}+\frac{2\mu_i}{p_i}\big)\ge\frac1{p_i\sigma_i^{(k+1)}}+\frac{2(1-p_i)\mu_i}{p_i}$, \emph{is} our growth condition \eqref{eq:gs-G} for $\lambda=0$.
+Their algorithm chooses the steps otherwise (the product $\tau\sigma_i$ decreases along the run, the dual steps are not tied to the primal one), so the row method with a growing step is not
+their Algorithm~3; but Theorem~\ref{thm:gs-A} for $\lambda=0$ is their argument run on the boundary, and its rate is theirs in kind.
+\emph{(e) The linear regime.} The factor of Corollary~\ref{cor:gs-ridge}(c) is the limit $\varrho\to1$ of the factor $1-2/(n+n\sqrt{1+\kappa/\varrho^2})$ of Example~3 of \textbf{[CERS18]} (Theorem~6.1); the
+visits of Proposition~\ref{prop:gs-visits}(e) are close to its Example~4. Theorem~5 of \textbf{[CR23]} with no smooth term and one row at a time gives, for a constant step and a strongly convex term in the
+drift, the factor $\max\big(\frac1{1+\gamma\mu_g},1-\frac2{n(\gamma L+2)}\big)$ for a potential which in our notation is $\norm e^2+\sum_i(\gamma^2+\frac2L\gamma)\norm{d_i}^2$: this is the constant-step
+case of Theorem~\ref{thm:gs-A}~(D), where we have $\frac1{1+2\gamma\lambda}$. The theorem of \textbf{[D16]} (rows themselves strongly convex) has the factor $1-\frac{\mu\gamma}{1+\mu\gamma}$ per step:
+half our exponent.
+\emph{(f) Blocks.} The same Theorem~5 of \textbf{[CR23]} for $k$ rows drawn at a time has the potential $\norm e^2+\frac1k\sum_i(\gamma^2+\frac2L\gamma)\norm{d_i}^2$ and the factor $1-\frac{2k}{n(\gamma L+2)}$ for the
+table: these are the weights and the factor of Theorem~\ref{thm:gs-B} with uniform blocks of $k$ rows, constant steps, $P=I$ and the full inflation $\beta=k$ (own step $\gamma/k$). We read the theorem and
+the text around it, not the listing of that algorithm; we take it to be the side-by-side step with $\beta=k$.
+\emph{(g) A step that grows and then stops.} The schedule of Theorem~1 of \textbf{[LLZ19]} (Varag, smooth convex case) doubles the length of the epochs during about $\log_2n$ epochs and then lets
+the step grow in proportion to the index of the epoch ($\gamma_s=1/(3L\alpha_s)$, $\alpha_s=2/(s-s_0+4)$); its Table~2 lists rates in function value in all regimes. That method is of another kind
+(snapshots, three sequences, gradient steps), and its proof was not compared with ours.
+
+\paragraph{Not found in these four papers.} (1) The growth condition \eqref{eq:gs-G} stated for the row method itself, with own steps, its exact recursion and the closed form of
+Corollary~\ref{cor:gs-noridge} (a factor $e$ per pass, then $1/L$ per pass; $u+\ln u$). (2) One schedule that grows and then stops with a ridge, in three ways of taking the ridge, with
+the factor two in the exponent against \textbf{[D16]} and \textbf{[CR23]} (Corollaries~\ref{cor:gs-ridge} and~\ref{cor:gs-stop}). (3) The gap inequality on the boundary and the value at the mean of
+the averaged drifted point, at half the slope (Proposition~\ref{prop:gs-gap}, Corollary~\ref{cor:gs-value}). (4) The law of visits of the growing phase (Proposition~\ref{prop:gs-visits}(b)--(d)).
+(5) The border example and its exponents (Proposition~\ref{prop:gs-border}). (6) Blocks side by side with an inflation below the block size, justified by the overlap of the moves or by
+the cosines of the rows, with a growing step and in a metric (Theorem~\ref{thm:gs-B}). (7) The one-pass counter-example for random orders. Items (1), (2) and (6) are close to the
+published arguments (d), (e), (f): a careful reader would call them corollaries of the technique; (3) to (5) and (7) rest on computations of our own.
+
+\paragraph{A correction.} The number arXiv:1610.02527 given for Point-SAGA in the brief of this round is the paper ``Federated optimization: distributed machine learning for on-device
+intelligence''; Point-SAGA is arXiv:1602.02442.

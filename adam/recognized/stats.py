@@ -6,15 +6,23 @@ It runs no optimizer. It was written before any fresh problem was opened; figure
   python3 adam/recognized/stats.py pair A B [SOURCE] [--gaps 1e-3,1e-6] [--lam main]      A against B, every statistic
   python3 adam/recognized/stats.py seeds A B PROBLEM [SOURCE]      paired information over the seeds of one problem
   python3 adam/recognized/stats.py price [SOURCE]      number of random trials of Adam that are worth one run of ours (design, 8.2)
+  python3 adam/recognized/stats.py report [SOURCE]      everything the design asks for, in one text: verdict, the same without D > 1024 and in the second settings, every
+                                                         suite, the published methods, untuned against untuned, price of tuning, memory, accuracy of suite G
   python3 adam/recognized/stats.py list [SOURCE]
   SOURCE: --results DIR (default adam/results/recognized; the lines described in adam/recognized/README.md, Section 4), or
+          --problems a,b,c: these problems in the place of suite A (a rehearsal on opened problems: nothing may be concluded);
           --bench [--stage A]: the cells of the study (development data), from the repository and from the trees --evaluator DIR1,DIR2.
   A method is written name, or name:default for the runs of its default rule; "x,y,z" is the best of several, problem by problem.
 
 RULES (design = paper/adam/notes/v3_recognized_benchmarks.md, draft 2; protocol = paper/adam/process/BENCH_PROTOCOL.md)
-  cost        first recorded point whose relative gap is at or below the target (design, 6); at most 100 passes, except in seconds (4.4, 5). Units:
+  cost        first recorded point whose relative gap is at or below the target (design, 6); at most 100 passes (200 for PROMISE: its source), except in seconds (4.4, 5); in
+              "reads" the limit is in reads, for both methods, so that matrix passes count against it. Units:
               "reads" = rows / n + matrix passes + other full reads (5), "rows" = rows / n alone, "arithmetic" = multiplications (5), "seconds" = those
               of the compiled code when it exists (5), "seconds_numpy"
+  seconds     a ratio is formed inside one line of timing.py only (one process, one core). Our method is timed in every line of a problem: the seconds of a line other
+              than the main one are multiplied by (seconds of our method in the main line / in that line, same seeds, same updates, same code), so that a
+              ratio to our method is the one of its own line (`one_clock`). Compiled code meets compiled code or scikit-learn; else numpy on both sides
+  targets     a relative gap, or "opt:x" (x times the optimal value, suite F), or "abs" (the absolute gap of PROMISE): turned into a relative gap problem by problem
   problem     median over the ten reporting seeds, a seed that does not arrive is infinite, at least 6 of 10 must arrive (6)
   win         strictly smaller; in seconds by more than 10 %; only one arrives: it wins; both infinite, equal, or "undecided" (4.4): tie (6). In reads,
               costs that agree to TIE are equal: the files keep four digits. A problem of FORFEIT without a run of ours is lost (1)
@@ -30,7 +38,7 @@ FIELDS READ in a result line: problem, lam_name (or lam as a string), method, tr
 optional: point_columns (names of the columns of a point; known here: passes, loop_seconds, relative_gap, matrix_passes, updates, other_reads,
 arithmetic), arithmetic_per_pass (multiplications of one pass, for a method whose passes all cost the same, as Adam), undecided (true: 4.4). The line of the compiled code of method X is named X_compiled, with timed: true.
 """
-import argparse, bisect, csv, gzip, json, math, statistics, sys
+import argparse, bisect, gzip, json, math, statistics, sys
 from collections import defaultdict
 from math import comb
 from pathlib import Path
@@ -43,13 +51,14 @@ sys.path[:0] = [str(ROOT / "adam" / "recognized"), str(ROOT / "adam" / "tools"),
 INF = math.inf
 
 # ------------------------------------------------------------------ constants of the design
-OURS = "ct_adam10:default"                            # the frozen method, with its default rule
+OURS = "ct_adam12:default"                            # the frozen method, with its default rule
 ADAM = "adam_star"                                    # Adam of Section 4 ("adam_star,adam_star_random" when the draws are a separate arm)
 PRIMARY_SUITE, PRIMARY_LAM, PRIMARY_N, PRIMARY_FAMILIES = "cc18", "main", 64, 53
 PRIMARY = ((1e-3, "reads"), (1e-3, "seconds"), (1e-6, "reads"), (1e-6, "seconds"))
 SECOND = (("cc18rms", "main", "with centred columns"), ("cc18", "ill", "with ridge 1/n"))      # Section 2: words added if a verdict changes there
 FORFEIT = ("cc18_167121", "cc18_167124")              # Devnagari-Script, CIFAR_10: lost if our method is not run there (Section 1)
 LEVEL = 0.05 / len(PRIMARY)
+BUDGETS = {"promise": 200.0}                          # passes, by suite; BUDGET for the others
 RATIO = 0.80                                          # largest median ratio (condition 4)
 GAPS = (1e-2, 1e-3, 1e-6, 1e-9)
 UNITS = ("reads", "rows", "arithmetic", "seconds", "seconds_numpy")
@@ -78,7 +87,7 @@ def spent(point, unit, col=COLUMNS):
 def cost(run, target, unit, budget=BUDGET):
     """Cost of a run at the first point within the budget whose gap is at or below the target; infinite if there is none."""
     for q in run["points"]:
-        if q[0] > budget + 1e-9:
+        if (spent(q, "reads", run.get("columns", COLUMNS)) if unit == "reads" and budget < INF else q[0]) > budget + 1e-9:
             break
         if q[2] is not None and num(q[2]) <= target:
             return spent(q, unit, run.get("columns", COLUMNS))
@@ -90,12 +99,12 @@ def cut_short(run, target):
     return str(run.get("status", "")).startswith("stopped: reached") and cost(run, target, "rows", INF) == INF
 
 
-def budget_cost(run, unit):
+def budget_cost(run, unit, budget=BUDGET):
     """What a run would have spent at the end of the budget: its last point, extended in proportion if it stopped before."""
     q = run["points"][-1]
     if unit == "rows":
-        return BUDGET
-    return spent(q, unit, run.get("columns", COLUMNS)) * (BUDGET / q[0] if 0 < q[0] < BUDGET else 1.0)
+        return budget
+    return spent(q, unit, run.get("columns", COLUMNS)) * (budget / q[0] if 0 < q[0] < budget else 1.0)
 
 
 def by_seed(runs, value):
@@ -120,19 +129,24 @@ class Cell:
         self.runs, self.chosen, self.timed, self.timed_chosen, self.info, self.undecided = None, {}, None, {}, {}, set()
 
     def reporting(self, target, unit):
-        u = "seconds" if unit.startswith("seconds") else "passes"      # the choices are made for passes or for seconds (adam_star.py, UNITS)
-        return near(self.chosen, target, unit) or near(self.chosen, target, u) or near(self.chosen, target, "reads") \
-            or near(self.chosen, target, "passes") or self.runs
+        units = ("seconds", "passes") if unit.startswith("seconds") else ("passes",)      # the choices are made for passes or for seconds (adam_star.py, UNITS)
+        return next((r for f in (near, tighter) for u in units if (r := f(self.chosen, target, u))), None) or self.runs
 
     def alone(self, target):
-        return near(self.timed_chosen, target, "seconds") or self.timed
+        return near(self.timed_chosen, target, "seconds") or tighter(self.timed_chosen, target, "seconds") or self.timed
 
 
 def near(d, target, unit):
     return next((r for (t, u), r in d.items() if u == unit and math.isclose(t, target, rel_tol=1e-6)), None)
 
 
-def figure(cell, target, unit, compiled=None):
+def tighter(d, target, unit):
+    """A gap for which no configuration was chosen (those of the sources): the one chosen for the nearest smaller gap."""
+    t = max([t for t, u in d if u == unit and t < target], default=None)
+    return d[(t, unit)] if t is not None else None
+
+
+def figure(cell, target, unit, compiled=None, budget=BUDGET):
     """{"v": median cost, "k": seeds that arrive, "n": seeds, "end": cost at the end of the runs, "how": where the seconds come from ("compiled",
     "numpy", "library", "pool"), "rows": median rows / n, "seeds": cost of each seed, "undecided"}; None: not run, or not run down to this target.
     compiled: the cell of the compiled code of the method, used for the unit "seconds"."""
@@ -145,12 +159,12 @@ def figure(cell, target, unit, compiled=None):
     runs = cell.reporting(target, unit)
     if not runs or any(cut_short(r, target) for r in runs):
         return None
-    limit = INF if unit.startswith("seconds") else BUDGET
+    limit = INF if unit.startswith("seconds") else budget
     c = by_seed(runs, lambda r: cost(r, target, unit, limit))
     if any(v != v for v in c.values()):                # arithmetic not recorded
         return None
     return {"v": middle(c.values()), "k": sum(x < INF for x in c.values()), "n": len(c), "how": "pool", "seeds": c,
-            "end": statistics.median([budget_cost(r, unit) for r in runs]), "rows": middle(by_seed(runs, lambda r: cost(r, target, "rows", limit)).values()),
+            "end": statistics.median([budget_cost(r, unit, budget) for r in runs]), "rows": middle(by_seed(runs, lambda r: cost(r, target, "rows", limit)).values()),
             "undecided": near(dict.fromkeys(cell.undecided, True), target, "seconds") is not None and unit.startswith("seconds")}
 
 
@@ -180,7 +194,7 @@ def timed_figure(cell, base, target, how):
 # ------------------------------------------------------------------ all the cells
 class Data:
     def __init__(self, label):
-        self.label, self.cells, self.meta, self.tuning, self.known = label, {}, {}, [], {}
+        self.label, self.cells, self.meta, self.tuning, self.known, self.accuracy, self.no_clock = label, {}, {}, [], {}, {}, []
 
     def cell(self, problem, lam, method):
         return self.cells.setdefault((problem, lam, method), Cell())
@@ -200,10 +214,29 @@ class Data:
     def _one(self, problem, lam, method, target, unit):
         base, _, track = method.partition(":")
         c, comp = self.cells.get((problem, lam, method)), self.cells.get((problem, lam, base + "_compiled" + (":" + track if track else "")))
-        f = figure(c, target, unit, comp)
+        target = self.gap(problem, lam, target)
+        if target is None:
+            return None
+        f = figure(c, target, unit, comp, BUDGETS.get(suite_of(problem), BUDGET))
         if f and f["how"] == "numpy" and base.startswith("sklearn_"):
             f["how"] = "library"
         return f
+
+    def gap(self, problem, lam, target):
+        """The relative gap of a target written "opt:x" or "abs"; None when the problem does not have it."""
+        if not isinstance(target, str):
+            return target
+        f0, fref, a = self.meta.get(problem, {}).get(("f", lam), (None,) * 3)
+        if f0 is None or target == "abs" and not a:
+            return None
+        return (a if target == "abs" else float(target[4:]) * fref) / (f0 - fref)
+
+    def two(self, problem, lam, ours, other, target, unit):
+        """The figures of a pair: in seconds, compiled code never meets numpy code (then numpy on both sides); scikit-learn has its own."""
+        a, b = self.value(problem, lam, ours, target, unit), self.value(problem, lam, other, target, unit)
+        if unit == "seconds" and a and b and "compiled" in (how := {a["how"], b["how"]}) and not how <= {"compiled", "library"}:
+            a, b = (self.value(problem, lam, m, target, "seconds_numpy") for m in (ours, other))
+        return a, b
 
     def value(self, problem, lam, method, target, unit):
         """Figure of a method, or of the best of several ("x,y"): the smallest median cost among those that were run."""
@@ -211,8 +244,12 @@ class Data:
         return min(got, key=lambda g: (g["v"], g["end"])) if got else None
 
 
+def ridge(r):
+    return r.get("lam_name") or (r["lam"] if isinstance(r.get("lam"), str) else "main")
+
+
 def add_line(D, name, r, timed):
-    c = D.cell(name, r.get("lam_name") or (r["lam"] if isinstance(r.get("lam"), str) else "main"), r["method"] + (":default" if r.get("track") == "default" else ""))
+    c = D.cell(name, ridge(r), r["method"] + (":default" if r.get("track") == "default" else ""))
     runs = [x for x in r.get("runs") or [] if x.get("points")]
     if r.get("point_columns") or r.get("arithmetic_per_pass"):
         col = {k: i for i, k in enumerate(r["point_columns"])} if r.get("point_columns") else dict(COLUMNS)
@@ -230,9 +267,13 @@ def add_line(D, name, r, timed):
         c.timed = runs
     elif runs or c.runs is None:                       # an error line never hides runs
         c.runs = runs
-    c.info.update({k: r[k] for k in ("role", "error", "seconds_per_pass") if r.get(k)})
+    c.info.update({k: r[k] for k in ("role", "error", "seconds_per_pass", "cfg") if r.get(k)})
+    if any(x.get("memory_floats") for x in runs):
+        c.info["memory"] = max([x["memory_floats"] for x in runs if x.get("memory_floats")] + [c.info.get("memory", 0)])
     c.info["limited"] = c.info.get("limited", False) or any(str(x.get("status", "")).startswith("stopped: time") for x in runs)
     D.meta.setdefault(name, {}).update({k: r[k] for k in ("n", "d", "K", "disturbed", "sparse") if r.get(k)})
+    if r.get("fref") is not None and r.get("f0") is not None:
+        D.meta[name][("f", ridge(r))] = (r["f0"], r["fref"], r.get("abs_target"))
 
 
 def suite_of(problem):
@@ -262,14 +303,77 @@ class Lock:
             self.open = True
 
 
+def lines_of(f):
+    """The JSON lines of a file, compressed or not; a line cut by the end of a job is skipped."""
+    for t in (gzip.decompress(f.read_bytes()).decode() if f.suffix == ".gz" else f.read_text()).splitlines():
+        try:
+            yield json.loads(t)
+        except json.JSONDecodeError:
+            continue
+
+
+def one_clock(lines):
+    """The timed lines of one problem and ridge, put on the clock of its main line. Returns (lines to use, numbers of the lines left out: our method is not in them)."""
+    ours, base = OURS.partition(":")[0], min(lines, key=lambda r: (r.get("kind", "main") != "main", r.get("line", 0))).get("line", 0)
+
+    def clock(number, method):
+        """{(seed, passes): seconds} of our method in a line."""
+        return {(x["seed"], round(q[0], 6)): num(q[1]) for r in lines if r.get("line", 0) == number and r["method"] == method for x in r["runs"] for q in x["points"] if q[0] > 0}
+    out, lost = [r for r in lines if r.get("line", 0) == base], []
+    for k in sorted({r.get("line", 0) for r in lines} - {base}):
+        for method in (ours, ours + "_compiled"):
+            a, b = clock(base, method), clock(k, method)
+            f = [a[x] / b[x] for x in a if x in b and 0 < b[x] < INF]
+            if f:
+                break
+        if not f:
+            lost.append(k)
+            continue
+        f = statistics.median(f)
+        for r in lines:
+            if r.get("line", 0) == k and r["method"].replace("_compiled", "") != ours:
+                out.append(dict(r, runs=[dict(x, points=[[q[0], num(q[1]) * f, *q[2:]] for q in x["points"]]) for x in r["runs"]]))
+    return out, lost
+
+
 def read_results(folder):
     """The JSON lines of adam/recognized/README.md, Section 4, and the tuning runs of adam_star.py (kept as they are)."""
-    D, L = Data(str(folder)), Lock()
-    for f in sorted(Path(folder).glob("*/*.jsonl")):
-        if f.parent.name != "ref":
-            for r in map(json.loads, filter(str.strip, f.read_text().splitlines())):
-                L.check(r["problem"])
-                add_line(D, r["problem"], r, timed=bool(r.get("timed")) or f.parent.name == "timing")
+    where = Path(folder).resolve()
+    D, L, timed, last = Data(str(where.relative_to(ROOT)) if ROOT in where.parents else where.name), Lock(), defaultdict(list), {}
+    for f in sorted(Path(folder).glob("*/*.jsonl*")):
+        if f.parent.name in ("ref", "plan"):
+            continue
+        for r in lines_of(f):
+            L.check(r["problem"])
+            if r.get("method") == "pace":              # seconds measured before the tuning (blocks.py)
+                continue
+            if bool(r.get("timed")) or f.parent.name == "timing":
+                timed[(r["problem"], ridge(r))].append(r)
+            else:                                      # the last line of a key counts, an error never hides a result
+                c = r.get("choice")
+                k = (r["problem"], ridge(r), r["method"], r.get("track"), tuple(r.get("seeds") or ()), (c["target"], c["unit"]) if c else None)
+                if k not in last or "error" not in r:
+                    last[k] = r
+    whole = {}
+    for (p, lam, m, track, seeds_, choice), r in last.items():
+        if m == "adam_accuracy":                       # suite G without a ridge: no curve
+            if "error" not in r:
+                D.accuracy.setdefault(p, {})[track] = (r["accuracy"], r.get("at_edge"))
+            continue
+        if seeds_:                                     # seeds run in several jobs: one line again
+            old = whole.get((p, lam, m, track, choice))
+            r = dict(r, runs=(old["runs"] if old else []) + (r.get("runs") or []))
+        whole[(p, lam, m, track, choice)] = r
+    for r in whole.values():
+        add_line(D, r["problem"], r, timed=False)
+        a = [x["train_accuracy"] for x in r.get("runs") or [] if x.get("train_accuracy") is not None]
+        if a and r["method"] == OURS.partition(":")[0]:
+            D.accuracy.setdefault(r["problem"], {})["ours"] = (statistics.mean(a), None)
+    for (p, lam), v in timed.items():
+        use, lost = one_clock(v)
+        D.no_clock += [f"{p} {lam} line {k}" for k in lost]
+        for r in use:
+            add_line(D, p, r, timed=True)
     for f in sorted(Path(folder).glob("*/adam_star_random*.tuning.gz")):
         for r in map(json.loads, gzip.open(f, "rt")):
             L.check(r["problem"])
@@ -302,26 +406,17 @@ _TASKS = None
 
 
 def tasks():
-    """{name: task} of all the suite modules that can be read (problems.py, registry), completed by the table of CC18."""
+    """{name: task} of all the suite modules that can be read (problems.py, registry)."""
     global _TASKS
     if _TASKS is None:
         import problems
         _TASKS = {k: t for k, (_, t) in problems.registry().items()}
-        for r in cc18_csv():
-            for p in ("cc18_", "cc18rms_"):
-                _TASKS.setdefault(p + r["task_id"], {"status": "opened" if r["status"] == "opened" else "fresh", "family": r["raw_data_family"] or r["name"],
-                                                     "title": r["name"], "expected": {"n": int(0.9 * int(r["n_rows"])), "d": int(r["d_onehot"]), "K": int(r["n_classes"])}})
     return _TASKS
-
-
-def cc18_csv():
-    f = ROOT / "adam" / "dev2" / "recognized" / "cc18_tasks.csv"
-    return list(csv.DictReader(f.open())) if f.exists() else []
 
 
 def expected():
     """The problems that decide: every task of the suite but those whose raw data the study had opened (design, Section 1)."""
-    return sorted(f"cc18_{r['task_id']}" for r in cc18_csv() if r["status"] != "opened")
+    return sorted(p for p, t in tasks().items() if suite_of(p) == "cc18" and t["status"] == "fresh")
 
 
 def family(problem):
@@ -341,25 +436,29 @@ def size(D, problem):
 DECIDED = {"cost ratio": ("low", "middle", "high"), "difficulty": ("up to 20", "21 to 60", "more than 60")}      # Section 7: the two groupings that decide
 DESCRIBED = {"n/D": ("below 10", "10 to 100", "above 100"), "batches per pass": ("fewer than 10", "10 to 78", "more than 78"), "classes": ("two", "more than two"),
              "D": ("up to 1024", "above 1024"), "data": ("dense", "sparse")}
-GROUPS_FILE = ROOT / "adam" / "recognized" / "groups.json"      # {"cost ratio": {problem: class}, "difficulty": {problem: class}}, fixed with the freeze
 
 
-def groups(D, problem, lam="main", _file={}):
-    """{grouping: class} of a problem. Difficulty without GROUPS_FILE: updates of the default L-BFGS run to 1e-6 (Section 7)."""
-    if not _file:
-        _file["x"] = json.loads(GROUPS_FILE.read_text()) if GROUPS_FILE.exists() else {}
-    out = {g: _file["x"][g][problem] for g in DECIDED if problem in _file["x"].get(g, {})}
-    if "difficulty" not in out:
-        c = D.cells.get((problem, lam, "lbfgs:default")) or D.cells.get((problem, lam, "lbfgs"))
-        if c and c.runs:
-            k = middle(next((q[4] for q in r["points"] if num(q[2]) <= 1e-6), INF) for r in c.runs)
-            out["difficulty"] = DECIDED["difficulty"][(k > 20) + (k > 60)]
-    n, d, K = size(D, problem)
+def groups(D, problem, lam="main"):
+    """{grouping: class} of a problem. Cost ratio: sizes.cost_ratio, from n, d, K and the batch of the source. Difficulty: updates of the default L-BFGS run to 1e-6; more than
+    60 when it does not arrive in its 100 passes. For suite A, the described groups come from the table of the suite (cc18.groups)."""
+    import sizes
+    out, t = {}, tasks().get(problem) or {}
+    c = D.cells.get((problem, lam, "lbfgs:default")) or D.cells.get((problem, lam, "lbfgs"))
+    if c and c.runs:
+        k = middle(next((q[4] for q in r["points"] if num(q[2]) <= 1e-6), INF) for r in c.runs)
+        out["difficulty"] = DECIDED["difficulty"][(k > 20) + (k > 60)]
+    e = t.get("expected") or {}
+    n, d, K = (e["n"], e["d"], e["K"]) if e.get("n") and e.get("d") and e.get("K") else size(D, problem)
+    sparse = D.meta.get(problem, {}).get("sparse")
     if n and d and K:
         D_, m = (K - 1) * d, -(-n // B_GROUPS)
+        out["cost ratio"] = sizes.cost_ratio(n, d, K, t.get("b") or B_GROUPS, n * (e.get("nnz_row") or 150) if sparse else None)[1]
         out.update({"n/D": DESCRIBED["n/D"][(n / D_ >= 10) + (n / D_ > 100)], "batches per pass": DESCRIBED["batches per pass"][(m >= 10) + (m > 78)],
                     "classes": DESCRIBED["classes"][K > 2], "D": DESCRIBED["D"][D_ > 1024]})
-    out["data"] = "sparse" if D.meta.get(problem, {}).get("sparse") else "dense"
+    if suite_of(problem) in ("cc18", "cc18rms") and t:
+        import cc18
+        out.update(cc18.groups(problem))
+    out["data"] = "sparse" if sparse else "dense"
     return out
 
 
@@ -470,7 +569,7 @@ def compare(D, ours, other, target, unit, problems, lam="main"):
     margin = TIE_SECONDS if unit.startswith("seconds") else 0.0
     every = (ours + "," + other).split(",")
     for p in problems:
-        a, b = D.value(p, lam, ours, target, unit), D.value(p, lam, other, target, unit)
+        a, b = D.two(p, lam, ours, other, target, unit)
         forfeit = a is None and p in FORFEIT
         if (a is None and not forfeit) or (b is None and not forfeit):
             missing.append(p)
@@ -551,15 +650,38 @@ def price(trials, ours):
     return None, sum(s for _, s in trials)
 
 
-def tuning_prices(D, ours, target, problems, lam="main"):
-    """{problem: (k, total reads)} from the draws of adam_star_random (hits = passes to each target: [average][seed][target]; adam_star.py, `tune`)."""
+def tuning_prices(D, ours, target, problems, lam="main", unit="reads"):
+    """{problem: (k, total cost of the k trials, cost of ours)} from the draws of adam_star_random (hits = passes to each target: [average][seed][target]; adam_star.py). Unit "reads",
+    or "seconds": passes x the seconds per pass of the batch size of the trial, plus the preparation of the data, by the same kind of code as ours (compiled when the file of tuning
+    runs gives compiled seconds, numpy otherwise). k None: more than all the draws."""
     out = {}
     for r in D.tuning:
-        a = D.value(r["problem"], lam, ours, target, "reads")
-        if r["problem"] in problems and r["lam_name"] == lam and r["arm"] == "random" and a:
-            t = next(i for i, x in enumerate(r["targets"]) if math.isclose(x, target, rel_tol=1e-6))
-            hits = [min(statistics.median([num(s[t]) for s in avg[:2]]) for avg in h) for _, h, _ in r["runs"]]      # the two seeds of the first stage
-            out[r["problem"]] = price([(h, min(h, BUDGET)) for h in hits], a["v"])
+        if r["problem"] not in problems or r["lam_name"] != lam or r["arm"] != "random":
+            continue
+        compiled = isinstance(next(iter(r["spp"].values())), dict)            # {precision: [seconds per pass, seconds of preparation]}; before: seconds per pass, numpy
+        a = D.value(r["problem"], lam, ours, target, unit if unit == "reads" else "seconds" if compiled else "seconds_numpy")
+        if not a or unit != "reads" and compiled != (a["how"] == "compiled"):
+            continue
+        t = next(i for i, x in enumerate(r["targets"]) if math.isclose(x, target, rel_tol=1e-6))
+
+        def cost(i, passes):
+            if unit == "reads" or passes == INF:
+                return passes
+            v = r["spp"][f"{r['cfgs'][i]['b']}:{r['cfgs'][i]['lazy']}"]
+            return min(x * passes + z for x, z in (v.values() if compiled else [(v, 0.0)]))
+        hits = [(i, min(statistics.median([num(s[t]) for s in avg[:2]]) for avg in h)) for i, h, _ in r["runs"]]              # the two seeds of the first stage
+        out[r["problem"]] = (*price([(cost(i, h), cost(i, min(h, BUDGET))) for i, h in hits], a["v"]), a["v"])
+    return out
+
+
+def memory(D, ours, adam, problems, lam="main"):
+    """[(problem, numbers kept by ours, by Adam, numbers of the data)] beyond the data and the iterate: ours as recorded by its run, Adam 2 K d, 3 K d with an average."""
+    out = []
+    for p in problems:
+        c, (n, d, K) = D.cells.get((p, lam, ours)), size(D, p)
+        cs = [D.cells.get((p, lam, m)) for m in adam.split(",")]
+        if c and c.info.get("memory") and any(cs) and n:
+            out.append((p, c.info["memory"], 3 * K * d if any((x.info.get("cfg") or {}).get("avg", "none") != "none" for x in cs if x) else 2 * K * d, n * d))
     return out
 
 
@@ -636,7 +758,7 @@ def primary(D, ours=OURS, adam=ADAM, problems=None, lam=PRIMARY_LAM, unit="secon
 
 
 def g_(x):
-    return f"{x:g}"
+    return x if isinstance(x, str) else f"{x:g}"
 
 
 def join(gaps):
@@ -720,14 +842,23 @@ def everything(D, ours, adam, problems, lam, count=PRIMARY_N, families=PRIMARY_F
     st = {t: compare(D, ours, ",".join(lib), t, "seconds", problems, lam) for t in (1e-3, 1e-6)} if lib else {}
     for q in st.values():
         q["notes"].pop("an arm is missing", None)      # the best of those that exist for the problem
-    second = [(w, primary(D, ours, adam, P, l)) for s, l, w in SECOND if decides and (P := D.problems(s, l))]
+    second = [(w, primary(D, ours, adam, P, l)) for s, l, w in SECOND if decides and (P := [q for q in (f"{s}_{p.partition('_')[2]}" for p in problems) if q in set(D.problems(s, l))])]
     text, remarks, missing = sentences(rs, npy, ar, st, second, count, families)
-    return {"rs": rs, "numpy": npy, "arithmetic": ar, "standard": st, "second": second, "sentences": text, "remarks": remarks, "missing": missing}
+    small = [p for p in problems if groups(D, p, lam).get("D") != "above 1024"]
+    return {"rs": rs, "small": primary(D, ours, adam, small, lam), "numpy": npy, "arithmetic": ar, "standard": st, "second": second, "sentences": text, "remarks": remarks, "missing": missing}
 
 
 # ------------------------------------------------------------------ text output
 def fmt(x):
     return "--" if x is None else "inf" if x == INF else f"{x:.3g}"
+
+
+def brief(r):
+    """One line."""
+    q = r["quartiles"] or (None,) * 3
+    return (f"gap {g_(r['target'])}, {r['unit']}: {r['win']} won ({r['win_alone']} where the other fails), {r['loss']} lost, {r['tie']} tied of {r['n']}; families {r['family_win']} of {r['families']}; "
+            f"Wilcoxon p {r['wilcoxon']['extreme'][0]:.2g}; quartiles of the ratio {', '.join(map(fmt, q))}" + (f" -> {r['state']}" if "state" in r else "")
+            + (f"; seconds: {', '.join(sorted(r['how']))}" if r["unit"].startswith("seconds") else "") + (f"; NOT RUN: {len(r['missing'])}" if r["missing"] else ""))
 
 
 def show(r):
@@ -750,11 +881,84 @@ def show(r):
     return "\n".join(L)
 
 
+SUITE_NAMES = {"cc18": "A. OpenML-CC18", "cc18rms": "A. OpenML-CC18, second scaling", "promise": "B. PROMISE", "imdb": "C. IMDB word counts (Adam's paper)", "senteval": "D. SentEval",
+               "libsvm": "E. list of Amendment 8", "bopt": "F. Benchopt, raw columns", "bopts": "F. Benchopt, scaled columns", "dad": "G. problems of D-Adaptation, with a ridge"}
+SUITE_TARGETS = {"promise": ("abs",), "bopt": ("opt:0.0001", "opt:1e-06", "opt:1e-10"), "bopts": ("opt:0.0001", "opt:1e-06", "opt:1e-10")}      # those of the sources, added to 1e-3 and 1e-6
+
+
+def report(D, ours, adam, P, lam, count, families, rehearsal):
+    """Every figure of the design in one text."""
+    def title_(t):
+        print("\n" + t + "\n" + "-" * len(t))
+    V = everything(D, ours, adam, P, lam, count, families)
+    title_("What decides (Section 6)" + (": REHEARSAL on opened problems, nothing may be concluded" if rehearsal else ""))
+    print(*[show(r) for r in V["rs"]], sep="\n")
+    print("\nWhat Section 6 of the design allows" + (" (rehearsal: the program chooses a sentence, it means nothing)" if rehearsal else "") + ":",
+          *["  " + s for s in V["sentences"]], *["  missing: " + s for s in V["missing"]], *["  remark: " + s for s in V["remarks"]], sep="\n")
+    title_("Printed with it: gap 1e-2, arithmetic, seconds in numpy")
+    for t, u in ((1e-2, "reads"), (1e-2, "seconds")):
+        print(brief(compare(D, ours, adam, t, u, P, lam)))
+    print(*[brief(r) for r in V["arithmetic"].values()], *[brief(r) for r in V["numpy"] if r["unit"] == "seconds_numpy"], sep="\n")
+    title_("The four tests without the tasks with D > 1024")
+    print(*[brief(r) for r in V["small"]], sep="\n")
+    for (s, l, w), (_, rs) in zip([x for x in SECOND if any(x[2] == v[0] for v in V["second"])], V["second"]):
+        title_(f"The four tests on {s}, ridge {l} (a change of verdict adds the words: {w})")
+        print(*[brief(r) for r in rs], sep="\n")
+    title_("Standard solvers, best of those that exist for the task (8.3)")
+    print(*[brief(r) for r in V["standard"].values()] or ["not timed"], sep="\n")
+    every = [m for m in D.methods(lam) if not m.startswith(("sklearn_", "adam_")) and m.partition(":")[0] != ours.partition(":")[0]]
+    title_("Published methods (8.4), numpy on both sides")
+    for t, u in ((t, u) for t in (1e-3, 1e-6) for u in ("reads", "seconds_numpy")):
+        if every:
+            win, med, n = first_of_all(D, ours, every, t, u, P, lam)
+            print(f"gap {g_(t)}, {u}: ours is the first on {win} of {n} tasks; median ratio to the best of the {len(every)} others {fmt(med)}")
+        for m in every:
+            r = compare(D, ours, m, t, u, P, lam)
+            if r["n"]:
+                print(f"    {m:28s} arrives on {r['b_arrives']:2d} of {r['n']:2d}; ours {r['win']}-{r['loss']}-{r['tie']}, median ratio {fmt(r['quartiles'][1])}")
+    title_("Untuned against untuned (8.1)")
+    for m in ("adam_one", "adam_default"):
+        for t, u in PRIMARY:
+            r = compare(D, ours, m, t, u, P, lam)
+            print(f"{m}: " + (brief(r) if r["n"] else f"gap {g_(t)}, {u}: not run"))
+    title_("Price of tuning (8.2): random trials that Adam needs before its expected best equals our default run")
+    for t, u in ((t, u) for t in (1e-3, 1e-6) for u in ("reads", "seconds")):
+        v = tuning_prices(D, ours, t, P, lam, u)
+        k, tot = sorted(x[0] or INF for x in v.values()), sorted(x[1] / x[2] for x in v.values() if 0 < x[2] < INF)
+        print(f"gap {g_(t)}, {u}: " + (f"{len(v)} tasks, quartiles of the number of trials {', '.join(fmt(between(k, q)) for q in (0.25, 0.5, 0.75))} (inf: more than all the draws); cost of these "
+                                       f"trials over the cost of our run, median {fmt(between(tot, 0.5)) if tot else '--'}" if k else "no tuning file"))
+    M = memory(D, ours, adam, P, lam)
+    title_("Memory beyond the data and the iterate, in numbers of 8 bytes")
+    for p, a, b, data in M:
+        print(f"    {title(p):28s} ours {a:.3g}, Adam {b:.3g}; ours / data {a / data:.2g}")
+    if M:
+        print(f"median of ours / Adam {statistics.median(a / b for _, a, b, _ in M):.3g}, of ours / data {statistics.median(a / x for _, a, _, x in M):.2g}")
+    for s, l in sorted({(suite_of(p), l) for p, l, _ in D.cells}):
+        if (s, l) == (PRIMARY_SUITE, lam) or (s, l) in {x[:2] for x in SECOND} or l == "none":
+            continue
+        title_(f"Suite {SUITE_NAMES.get(s, s)}, ridge {l}: described, nothing is decided")
+        every_ = D.problems(s, l)
+        for st in ("fresh", "opened"):
+            Q = [p for p in every_ if ((tasks().get(p) or {}).get("status") or "opened") == st]
+            for t, u in ((t, u) for t in (1e-3, 1e-6, *SUITE_TARGETS.get(s, ())) for u in ("reads", "seconds")):
+                r = compare(D, ours, adam, t, u, Q, l) if Q else {"n": 0}
+                if r["n"]:
+                    print(f"{st if st == 'fresh' else 'opened (development data)'}: {brief(r)}; solved {r['a_arrives']} / {r['b_arrives']}")
+                    if u == "seconds" and (lib := [m for m in D.methods(l) if m.startswith("sklearn_")]) and (q := compare(D, ours, ",".join(lib), t, u, Q, l))["n"]:
+                        print(f"        against the best standard solver: {q['win']}-{q['loss']}-{q['tie']}, median ratio {fmt(q['quartiles'][1])}")
+    if D.accuracy:
+        title_("Suite G as its sources judge: final training accuracy (Adam without a ridge, step chosen on the same ten seeds; ours with the ridge 1/n)")
+        for p, v in sorted(D.accuracy.items()):
+            print(f"    {title(p):20s} " + ", ".join(f"{w} {v[k][0]:.4f}{' (edge of the grid)' if v[k][1] else ''}" for k, w in (("cuts", "Adam, step cut (D-Adaptation)"), ("linear", "Adam, linear decay (Schedule-Free)"), ("ours", "ours")) if k in v))
+    if D.no_clock:
+        print("\nTimed lines left out because our method is not in them:", ", ".join(D.no_clock))
+
+
 def arguments(ap):
     ap.add_argument("--results", default=str(ROOT / "adam/results/recognized")); ap.add_argument("--bench", action="store_true")
     ap.add_argument("--stage", default="A"); ap.add_argument("--evaluator", default="~/adam-study-v2/evaluator")
     ap.add_argument("--ours", default=OURS); ap.add_argument("--adam", default=None); ap.add_argument("--lam", default="main")
-    ap.add_argument("--suite", default=PRIMARY_SUITE)
+    ap.add_argument("--suite", default=PRIMARY_SUITE); ap.add_argument("--problems", default="")
 
 
 def source(a):
@@ -766,6 +970,9 @@ def source(a):
     D = read_results(a.results)
     if not D.cells:
         sys.exit(f"no result file in {a.results}")
+    if a.problems:
+        P = a.problems.split(",")
+        return D, P, a.ours, a.adam or ADAM, len(P), len({family(p) for p in P})
     if (a.suite, a.lam) == (PRIMARY_SUITE, PRIMARY_LAM):
         return D, expected(), a.ours, a.adam or ADAM, PRIMARY_N, PRIMARY_FAMILIES
     P = D.problems(a.suite, a.lam)
@@ -774,7 +981,7 @@ def source(a):
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("command", choices=("verdict", "pair", "seeds", "price", "list")); ap.add_argument("names", nargs="*")
+    ap.add_argument("command", choices=("verdict", "report", "pair", "seeds", "price", "list")); ap.add_argument("names", nargs="*")
     ap.add_argument("--gaps", default="1e-3,1e-6"); arguments(ap)
     a = ap.parse_args()
     D, P, ours, adam, count, fams = source(a)
@@ -782,6 +989,8 @@ def main():
     print(f"# {D.label}, lam {a.lam}: {len(P)} problems")
     if a.command == "list":
         print("problems:", " ".join(D.problems()), "\nmethods:", " ".join(D.methods()))
+    elif a.command == "report":
+        report(D, ours, adam, P, a.lam, count, fams, bool(a.problems))
     elif a.command == "verdict":
         V = everything(D, ours, adam, P, a.lam, count, fams, not a.bench)
         print(*[show(r) for r in V["rs"]], sep="\n")

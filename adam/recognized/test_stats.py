@@ -145,6 +145,29 @@ def constructed():
         near = [line("invented_3", "ours", 1.0, 1.0), line("invented_3", "adam", 1.09, 1.0), line("invented_4", "ours", 1.0, 1.0), line("invented_4", "adam", 1.11, 1.0)]
         q = [S.compare(load(near), "ours", "adam", 1e-3, u, ["invented_3", "invented_4"]) for u in ("reads", "seconds")]
         check("a tie within 10 % in seconds only", [(x["win"], x["tie"]) for x in q], [(2, 0), (1, 1)])
+        # the clock of a problem: our method takes 2 s in the main line and 4 s in the other one, where a published method takes 6 s; it is worth 3 s on the main clock
+        keep, S.OURS = S.OURS, "ours"
+        t3 = [dict(line("invented_6", "ours", 2.0, 1.0), timed=True, line=0, kind="main"), dict(line("invented_6", "ours", 2.0, 2.0), timed=True, line=1, kind="published1"),
+              dict(line("invented_6", "other", 3.0, 2.0), timed=True, line=1, kind="published1"), dict(line("invented_6", "lost", 3.0, 2.0), timed=True, line=2, kind="published2")]
+        D = load(t3)
+        S.OURS = keep
+        check("two timed lines, one clock", ([D.value("invented_6", "main", m, 1e-3, "seconds_numpy")["v"] for m in ("ours", "other")], D.value("invented_6", "main", "lost", 1e-3, "seconds"),
+                                             D.no_clock), ([2.0, 3.0], None, ["invented_6 main line 2"]))
+        q = load([dict(x, timed=True, method=m) for x, m in ((line("invented_7", "", 2.0, 1.0), "ours"), (line("invented_7", "", 3.0, 1.0), "adam"), (line("invented_7", "", 1.0, 1.0), "adam_compiled"))])
+        check("compiled code does not meet numpy code", [v["v"] for v in q.two("invented_7", "main", "ours", "adam", 1e-3, "seconds")], [2.0, 3.0])
+        half = [dict(line("invented_8", "ours", 2.0), seeds=list(v)) for v in (range(10, 15), range(15, 20))]
+        for x in half:
+            x["runs"] = [r for r in x["runs"] if r["seed"] in x["seeds"]]
+        (d / "_job-1.jsonl.gz").write_bytes(__import__("gzip").compress((json.dumps(half[0]) + "\n").encode()))
+        D = load([half[1], dict(half[1], runs=[], error="x")])
+        (d / "_job-1.jsonl.gz").unlink()
+        check("seeds of two jobs, one of them compressed; an error hides nothing", D.value("invented_8", "main", "ours", 1e-3, "reads")["n"], 10)
+        far = line("invented_9", "ours", 60.0, point_columns=["passes", "loop_seconds", "relative_gap", "matrix_passes", "updates"], f0=1.0, fref=0.5, abs_target=1e-3)
+        for r in far["runs"]:
+            r["points"] = [[0, 0, 1.0, 0, 0], [60.0, 1, 1e-3, 30.0, 1], [80.0, 2, 1e-7, 50.0, 1]]
+        D = load([far])
+        check("the limit of 100 is in reads for the unit reads", [D.value("invented_9", "main", "ours", t, u)["v"] for t, u in ((1e-3, "reads"), (1e-6, "reads"), (1e-6, "rows"))], [90.0, INF, 80.0])
+        check("targets of the sources", [D.gap("invented_9", "main", t) for t in ("abs", "opt:1e-06")], [0.002, 1e-6])
     check("break-even: 1 ms more, 2 passes of 1000 rows less", S.break_even({"v": 0.003, "rows": 1.0}, {"v": 0.002, "rows": 3.0}, 1000), 0.5)
     trials = [(2.0, 2.0), (8.0, 8.0), (INF, 100.0)]    # expected best of 1, 2, 3 draws: 110/3, (2 + 2 + 8)/3 = 4, 2
     check("price of tuning", [S.price(trials, x)[0] for x in (40, 4.0, 3.9, 1.0)], [1, 2, 3, None])

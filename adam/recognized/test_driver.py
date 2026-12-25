@@ -114,7 +114,7 @@ def test_same_run():
     keep = core.checkpoint_grid, core.Recorder, suite.harness.execute
     n = 0
     for name in ("lib_phishing", "lib_mushrooms"):
-        for m in ("ct_adam10", "saga", "adam", "lbfgs"):
+        for m in ("ct_adam12", "saga", "adam", "lbfgs"):
             runs = []
             for patched in (False, True):
                 core.checkpoint_grid, core.Recorder, suite.harness.execute = keep
@@ -172,18 +172,18 @@ def test_merge():
     old, suite.RES = suite.RES, Path(tempfile.mkdtemp())
     line = {"problem": "p", "lam_name": "main", "method": "m", "track": "tuned"}
     d = suite.RES / "s"
-    suite.append(d / "m__part1.jsonl", [dict(line, summary=1)])
-    with open(d / "m__part1.jsonl", "a") as h:
+    suite.append(d / "_job-a-001.jsonl", [dict(line, summary=1)])
+    with open(d / "_job-a-001.jsonl", "a") as h:
         h.write('{"problem": "q", "lam_na')
-    suite.append(d / "m__part1.jsonl", [dict(line, problem="r", summary=2)])
-    suite.append(d / "m__part2-ill.jsonl", [dict(line, lam_name="ill", summary=3), dict(line, error="x")])
+    suite.append(d / "_job-a-001.jsonl", [dict(line, problem="r", summary=2)])
+    suite.append(d / "_job-a-002.jsonl", [dict(line, lam_name="ill", summary=3), dict(line, error="x")])
     for gz in (False, False, True, True):
         L = suite.read_lines("s")
-        assert len(L) == 3 and L["p", "main", "m", "tuned"]["summary"] == 1, L
+        assert len(L) == 3 and L["p", "main", "m", "tuned", None]["summary"] == 1, L
         suite.cmd_merge(suite.argparse.Namespace(suite="s", force=True, gzip=gz))
         assert [f.name for f in d.iterdir()] == ["m.jsonl" + gz * ".gz"]
         if gz:
-            suite.append(d / "m__part3.jsonl", [dict(line, summary=1)])
+            suite.append(d / "_job-a-003.jsonl", [dict(line, summary=1)])
             suite.cmd_merge(suite.argparse.Namespace(suite="s", force=True, gzip=True))
     assert len(suite.read_lines("s")) == 3
     (d / "m.jsonl.gz").unlink()
@@ -199,7 +199,7 @@ def test_suite():
     g = suite.fine_grid(100)
     assert len(g) == 140 and g[:6] == [0.05, 0.1, 0.15, 0.2, 0.25, 0.5] and g[35:37] == [8, 8.5] and g[59:61] == [20, 21] and g[-1] == 100
     assert set(core.__dict__["checkpoint_grid"](100)) - set(g) == set(), "the grid contains the one of the harness"
-    keep = suite.RUN_SECONDS, suite.HARD_SECONDS, core.checkpoint_grid, core.Recorder, suite.harness.execute
+    keep = suite.limit_of, suite.HARD, core.checkpoint_grid, core.Recorder, suite.harness.execute
     suite.patch("fine")
     p = problems.load("lib_mushrooms")
     p.X_test, p.y_test = p._X[:500], p._y[:500]
@@ -207,31 +207,31 @@ def test_suite():
     r = suite.execute(p, m, None, 10)
     assert len(r["held"]) == len(r["points"]) - 1 and r["held"][-1][2] <= r["held"][0][2]
     assert "held" not in suite.execute(p, m, None, 0)
-    suite.RUN_SECONDS = 0.02
+    suite.limit_of = lambda p: 0.02
     r = suite.execute(p, m, None, 10)
     assert r["status"] == "stopped: time limit" and len(r["points"]) > 1, r["status"]
-    suite.RUN_SECONDS, suite.HARD_SECONDS = 300, 0.3
+    suite.limit_of, suite.HARD = (lambda p: 300.0), 0.001
 
     def sleeper(prob, cfg, seed, rec):
         while True:
             pass
     m.run = suite.guarded(sleeper)
     assert suite.execute(p, m, None, 10)["status"] == "stopped: time limit"
-    suite.HARD_SECONDS = keep[1]
-    a, b = suite.load_method("ct_adam10"), suite.load_method("bp_dcd_me")
-    assert "_ct_adam10.py" in a.SHA and "_ct_adam10.py" not in b.SHA and "_bp_dcd_me.py" in b.SHA, (a.SHA, b.SHA)
-    suite.RUN_SECONDS, suite.HARD_SECONDS, core.checkpoint_grid, core.Recorder, suite.harness.execute = keep
+    suite.HARD = keep[1]
+    a, b = suite.load_method("ct_adam12"), suite.load_method("bp_dcd_me")
+    assert "_ct_adam12.py" in a.SHA and "_ct_adam12.py" not in b.SHA and "_bp_dcd_me.py" in b.SHA, (a.SHA, b.SHA)
+    suite.limit_of, suite.HARD, core.checkpoint_grid, core.Recorder, suite.harness.execute = keep
     # through the command line functions: one good cell, one unknown method, one fresh problem; then nothing left to do
     suite.RES = Path(tempfile.mkdtemp())
-    base = dict(plan=None, job=None, methods_dir=None, minutes=None, part=None, suite=None, status=None, lam="main", grid="fine",
+    base = dict(methods_dir=None, minutes=None, part=None, suite=None, status=None, lam="main", grid="fine",
                 workers=2, tracks="default", retry=None)
     ns = suite.argparse.Namespace(**base, names="lib_mushrooms,lib_dna", methods="lbfgs,nothing")
     first = suite.cmd_run(ns)
     L = suite.read_lines("libsvm")
     if problems.get_data.frozen_problem():
-        assert first == 3 and "refused" in L["lib_dna", "main", "lbfgs", "default"]["error"], (first, list(L))
-    assert "no method" in L["lib_mushrooms", "main", "nothing", "default"]["error"]
-    assert L["lib_mushrooms", "main", "lbfgs", "default"]["summary"]["1e-06"]["reached"] == 10
+        assert first == 3 and "refused" in L["lib_dna", "main", "lbfgs", "default", None]["error"], (first, list(L))
+    assert "no method" in L["lib_mushrooms", "main", "nothing", "default", None]["error"]
+    assert L["lib_mushrooms", "main", "lbfgs", "default", None]["summary"]["1e-06"]["reached"] == 10
     size = sum(f.stat().st_size for f in (suite.RES / "libsvm").iterdir())
     assert suite.cmd_run(ns) == 0 and size == sum(f.stat().st_size for f in (suite.RES / "libsvm").iterdir())
     for f in (suite.RES / "libsvm").iterdir():

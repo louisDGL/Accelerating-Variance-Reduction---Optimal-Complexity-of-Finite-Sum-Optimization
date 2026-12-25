@@ -17,3 +17,9 @@ results/bench/_claims/
 results/gate/
 # reference solutions of the recognized benchmarks: large and recomputed by one command (the values and certificates, .json, are versioned)
 results/recognized/ref/*.npz
+# recognized benchmarks: rehearsals, and the files of single jobs before `blocks.py merge` packs them (one compressed file per method is versioned)
+results/recognized_trial/
+results/recognized/**/_job-*
+results/recognized/**/*__job-*
+results/recognized/**/.*.work
+results/recognized/timing/jobs/*.jsonl
