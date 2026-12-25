@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Checks of the section "The measured curvature, and which slope it allows" (paper/adam/report/theory/r10_measured.tex, labels gm-).
-    python3 check_measured.py                      the proved statements, one line each (two to thirty seconds, one process)
+    python3 check_measured.py                      the proved statements, one line each (about 20 s, one process)
     python3 check_measured.py --run [--seeds 16] [--workers 8]
                                                    the runs quoted as numerical in the section (16 configurations, about a
                                                    minute of one core in all; the start of the workers is by fork)
@@ -10,7 +10,8 @@
 exact (enumeration), nothing is sampled. "n" marks a number that is quoted as numerical. numpy only.
 The runs are an idealized form of the rules: two classes, no metric, one row at a time, independent draws (or a random
 order), table filled by a first pass of plain implicit steps, then eta = c T / Lbar with the measured curvatures, visits of
-rule 4 with its floor, no average.
+rule 4 with its floor, no average. "R1" and "R2" are the pairs (slope, floor) = (1/4, 1/2) and (1/3, 1/4) with a full own step.
+Second reading, 25 December 2026: lines "after the cap", "linear rate", "final own step" and the finer grid of "early passes".
 """
 import math, sys, time
 import numpy as np
@@ -573,6 +574,15 @@ rat = ((g2 * g2 + 2 * np.exp(-x) * g2 / M) / (g * g + 2 * g / M))[star]
 bad, nst, top, ncap = int(np.sum(rat > 1 + 1e-12)), int(star.sum()), float(rat.max()), int(np.sum(star & (sg2 < 1)))
 line("gm-rule(b) the rule", bad == 0 and nst > 5000 and ncap > 5000, "(star) implies (GP): floor, J = 1 to 200 stages a pass, numbers measured again, without the cap or with the effective clock of the cap (%d cases at the cap); "
      "%d cases, largest ratio of the two sides %.6f" % (ncap, nst, top))
+capd = (B * J * t > 1) & (kc * np.sqrt(b2) <= c * t)                                 # cap reached at the clock t with the new numbers: x/B becomes 1/(J t B)
+Bp = np.where(capd, B, 1.0)
+qb = ((1 - np.exp(-x)) / (eps + 1 / (J * t * Bp)) - 1) / (c * sg2 * Bp)                # the largest q that this form allows
+capd &= qb > 1e-9
+Mb = np.where(capd, qb * L2[:, 0], 1.0)
+rat = ((g2 * g2 + 2 * np.exp(-x) * g2 / Mb) / (g * g + 2 * g / Mb))[capd]
+more = int(np.sum(capd & (eps + x / Bp > (1 - np.exp(-x)) / (1 + qb * c * sg2 * Bp))))
+line("gm-rule(b) after the cap", rat.max() <= 1 + 1e-12 and capd.sum() > 5000, "cap reached at t: the second form of (star), 1/(JtB) in place of x/B, implies (GP): %d cases on its border (%d of them outside the first form), largest ratio of the two sides 1 - %.0e"
+     % (capd.sum(), more, 1 - rat.max()))
 ok, tab = True, []
 for c, want in ((1 / 3, (1.9038, 1.7135, 1.5273, 1.1675, 0.4994)), (0.25, (2.3367, 2.1548, 1.9775, 1.6368, 1.0110))):
     Ds = [inv(psi, (1 - math.exp(-x)) / (c * x)) for x in (1e-7, 0.25, 0.5, 1.0, 2.0)]
@@ -623,7 +633,7 @@ line("gm-rule(a) which constant", gg2 <= min(Wn_, Wd_) and gg2 > W1 and gg2 <= W
 
 def price(c, vmin, D, lmax=1.0, T1=300):
     """Fixed numbers, rows up to lmax times the mean: product over the pass ends of max(1, largest ratio of the sides of (GP)); last T above one."""
-    l = np.exp(np.linspace(math.log(1e-6), math.log(lmax), 1200))
+    l = np.exp(np.linspace(math.log(1e-6), math.log(lmax), 12000))
     tot, last = 1.0, 0
     for T in range(2, T1):
         v, v2 = vis(T, l, vmin), vis(T + 1, l, vmin)
@@ -635,7 +645,7 @@ def price(c, vmin, D, lmax=1.0, T1=300):
 
 
 pr = [price(1 / 3, 0.25, 0.5), price(1 / 3, 0.25, 1.0), price(0.25, 0.5, 0.5), price(0.25, 0.5, 1.0)]
-line("gm-rule floor, early passes", [up(p_[0]) for p_ in pr] == [2.98, 3.23, 1.29, 1.37], "fixed numbers, rows up to the mean curvature: the potential may grow in the first "
+line("gm-rule floor, early passes", [up(p_[0]) for p_ in pr] == [2.99, 3.23, 1.29, 1.37], "fixed numbers, rows up to the mean curvature: the potential may grow in the first "
      "passes by %.2f (D = .5) or %.2f (D = 1) in all with slope 1/3 and floor 1/4, last at the ends of passes %d, %d; by %.2f, %.2f with slope 1/4 and floor 1/2, last at %d, %d (rounded up)"
      % (up(pr[0][0]), up(pr[1][0]), pr[0][1], pr[1][1], up(pr[2][0]), up(pr[3][0]), pr[2][1], pr[3][1]))
 ph = [[up(price(c, vm, D, m, T1)[0]) for T1 in (35, 301)] for c, vm in ((1 / 3, 0.25), (0.25, 0.5)) for m in (4, 7) for D in (0.5, 1.0)]
@@ -675,24 +685,27 @@ line("gm-local one step", w_reg <= 1e-9, "|e_{k+1}|^2 + gamma_j^2 |d_{j,k+1}|^2 
 
 
 class Tree:
-    """All sequences of rows of the rule run with its own measured numbers (no bound) from the clock t0, stopped when Phi > (E/R)^2; cap m > 0 or none (0)."""
+    """All sequences of rows of the rule run with its own measured numbers (no bound) from the clock t0, stopped when Phi > (E/R)^2; cap m > 0 or none (0).
+    th > 0: part (c) of the theorem, rho_k = 1/(1 + 2 eta_k mu') and the factor A_k in Phi; th = 0: rho = 1."""
 
-    def __init__(self, P, c, vmin, J, E, m):
+    def __init__(self, P, c, vmin, J, E, m, th=0.0):
         self.P, self.c, self.vmin, self.J, self.E, self.m = P, c, vmin, J, E, m
+        self.mup = min(P.mu, th * m / (1 + 2 / vmin * math.sqrt(P.n * m / P.measured(P.ss).mean()))) if th > 0 else 0.0
         self.R, self.D, self.q = math.sqrt(P.na2.max()), math.sqrt(3) * E, psi(math.sqrt(3) * E)
         self.gp = self.far = self.nodes = self.moved = 0
 
-    def stage(self, t, s):
+    def stage(self, t, s, A=1.0):
         P, L = self.P, self.P.measured(s)
         v = vis(t, L / L.mean(), self.vmin)
         V, clock = v.sum(), min(t, math.sqrt(L.mean() / (P.n * self.m)) / self.c) if self.m > 0 else t        # effective clock
-        return dict(t=t, p=v / V, N=max(1, math.ceil(V / self.J - 1e-12)), g=self.c * clock / (L.mean() * v), eta=self.c * clock * P.n / (L.mean() * V), L=L)
+        eta = self.c * clock * P.n / (L.mean() * V)
+        return dict(t=t, p=v / V, N=max(1, math.ceil(V / self.J - 1e-12)), g=self.c * clock / (L.mean() * v), eta=eta, L=L, rho=1 / (1 + 2 * eta * self.mup), A=A)
 
     def phi(self, x, r, st, m):
         """The potential of the theorem from the point and the table residuals r = phi'(s): measured number |a|^2 (-r)(1 + r)."""
         P = self.P
-        W = st["g"] ** 2 + (1 - st["p"]) ** (st["N"] - m) * 2 * st["g"] / (self.q * P.na2 * (-r) * (1 + r))
-        return float((x - P.xs) @ (x - P.xs) + (W * P.na2) @ (r - P.rs) ** 2)
+        W = stage_weights(st["g"], st["p"], st["rho"], st["N"], m, self.q * P.na2 * (-r) * (1 + r))
+        return st["A"] / st["rho"] ** m * float((x - P.xs) @ (x - P.xs) + (W * P.na2) @ (r - P.rs) ** 2)
 
     def walk(self, x, s, r, st, m, left, prob):
         """(sum of prob * Phi at the end, sum of prob) over the sequences that never leave the region."""
@@ -708,10 +721,11 @@ class Tree:
             xp = w + st["g"][j] * (r[j] - r2[j]) * P.A[j]
             self.far += abs(sj - P.ss[j]) > self.D * (1 + 1e-9)
             st2, m2, l2 = st, m + 1, left
+            self.gp += (1 - st["rho"]) * (st["g"][j] * self.q * P.na2[j] * d2(sj) + 2) > 2 * st["p"][j]          # (S) for the new entry
             if m2 == st["N"]:
-                st2, m2, l2 = self.stage(st["t"] + 1 / self.J, s2), 0, left - 1
+                st2, m2, l2 = self.stage(st["t"] + 1 / self.J, s2, st["A"] / st["rho"] ** st["N"]), 0, left - 1
                 g, h, M = st["g"], st2["g"], self.q * st2["L"]
-                self.gp += bool(np.any(h ** 2 + (1 - st2["p"]) ** st2["N"] * 2 * h / M > (g ** 2 + 2 * g / M) * (1 + 1e-12)))
+                self.gp += bool(np.any(stage_weights(h, st2["p"], st2["rho"], st2["N"], 0, M) > (g ** 2 + 2 * g / M) * (1 + 1e-12))) or not cond_S(h, st2["p"], st2["rho"], M)
                 self.moved += bool(np.any(np.abs(st2["L"] - st["L"]) > (1 + math.sqrt(3)) * self.E / (self.R * g) * np.sqrt(P.na2) * (1 + 1e-9)))
             f = self.phi(xp, r2, st2, m2)
             if f <= (self.E / self.R) ** 2:
@@ -722,30 +736,44 @@ class Tree:
 
 
 RNG1 = np.random.default_rng(77)
-tot, wm, wp, ncap = np.zeros(4, int), -1e300, 1e300, 0
 R1_, R2_ = (0.25, 0.5, 0.05, 20.0), (1 / 3, 0.25, 0.03, 30.0)
 #        n  d  lam  variant J stages rule  cap
 CASES = [(2, 1, 0.0, "E", 1, 3, R2_, 0), (3, 2, 0.0, "E", 1, 2, R2_, 0), (3, 1, 0.01, "D", 1, 2, R2_, 0), (3, 2, 0.01, "D", 2, 3, R2_, 0), (3, 1, 0.0, "E", 2, 3, R2_, 0),
          (2, 1, 0.0, "E", 1, 3, R1_, 0), (3, 2, 0.0, "E", 1, 2, R1_, 0), (2, 1, 1e-2, "D", 1, 3, R2_, 1), (3, 2, 1e-2, "D", 1, 2, R2_, 1), (2, 1, 1e-2, "D", 2, 4, R1_, 1)]
-for (n, d, lam, mode, J, stages, (c, vmin, E, t0), cap) in CASES:
-    P = Prob(RNG1, n, d, lam, mode, well=True)                          # nearly separable draws are left out: x* is not known well enough there
-    tr = Tree(P, c, vmin, J, E / J, P.mu * cap)
-    ncap += cap and math.sqrt(np.mean(P.na2 * [d2(q_) for q_ in P.ss]) / (n * P.mu)) / c < t0
-    dx, ds, th, lo, hi = rng.standard_normal(P.d), rng.standard_normal(P.n), rng.uniform(0.1, 0.9), 0.0, 1.0
-    res = lambda z: np.array([d1(q_) for q_ in z])
-    for _ in range(45):                                                 # a state with Phi = th (E/R)^2
-        mid = 0.5 * (lo + hi)
-        s = P.ss + mid * ds
-        lo, hi = (mid, hi) if tr.phi(P.xs + mid * dx, res(s), tr.stage(t0, s), 0) < th * (tr.E / tr.R) ** 2 else (lo, mid)
-    x, s = P.xs + lo * dx, P.ss + lo * ds
-    st = tr.stage(t0, s)
-    f0 = tr.phi(x, res(s), st, 0)
-    a, b = tr.walk(x, s, res(s), st, 0, stages, 1.0)
-    wm, wp = max(wm, a / f0 - 1), min(wp, b - 1 + f0 * (tr.R / tr.E) ** 2)
-    tot += (tr.gp, tr.far, tr.moved, tr.nodes)
+
+
+def trees(cases, th=0.0):
+  tot, wm, wp, ncap, gain = np.zeros(4, int), -1e300, 1e300, 0, 1.0
+  for (n, d, lam, mode, J, stages, (c, vmin, E, t0), cap) in cases:
+      P = Prob(RNG1, n, d, lam, mode, well=True)                          # nearly separable draws are left out: x* is not known well enough there
+      tr = Tree(P, c, vmin, J, E / J, P.mu * cap, th)
+      ncap += cap and math.sqrt(np.mean(P.na2 * [d2(q_) for q_ in P.ss]) / (n * P.mu)) / c < t0
+      dx, ds, lev, lo, hi = rng.standard_normal(P.d), rng.standard_normal(P.n), rng.uniform(0.1, 0.9), 0.0, 1.0
+      res = lambda z: np.array([d1(q_) for q_ in z])
+      for _ in range(45):                                                 # a state with Phi = lev (E/R)^2
+          mid = 0.5 * (lo + hi)
+          s = P.ss + mid * ds
+          lo, hi = (mid, hi) if tr.phi(P.xs + mid * dx, res(s), tr.stage(t0, s), 0) < lev * (tr.E / tr.R) ** 2 else (lo, mid)
+      x, s = P.xs + lo * dx, P.ss + lo * ds
+      st = tr.stage(t0, s)
+      f0 = tr.phi(x, res(s), st, 0)
+      a, b = tr.walk(x, s, res(s), st, 0, stages, 1.0)
+      wm, wp = max(wm, a / f0 - 1), min(wp, b - 1 + f0 * (tr.R / tr.E) ** 2)
+      tot += (tr.gp, tr.far, tr.moved, tr.nodes)
+      gain = min(gain, st["rho"] ** st["N"])
+  return tot, wm, wp, ncap, gain
+
+
+tot, wm, wp, ncap, _ = trees(CASES)
 line("gm-local the rule itself", tot[:3].sum() == 0 and wm <= 1e-9 and wp >= -1e-9 and ncap == 3, "its own measured numbers, 10 problems of 2 or 3 rows (3 of them at the cap), all sequences over 2 to 4 stages (%d visits): (GP) "
      "failed %d times, entries beyond sqrt(3)E %d, numbers that moved by more than (1+sqrt3)E|a|/(R gamma) %d; E[1_G Phi]/Phi_0 - 1 <= %.2g; P(G) - (1 - delta) >= %.2g"
      % (tot[3], tot[0], tot[1], tot[2], wm, wp))
+
+
+RATE = [(3, 1, 1e-2, "D", 1, 2, R2_, 1), (3, 2, 2e-2, "D", 1, 2, R2_, 1), (2, 1, 1e-2, "D", 1, 3, R1_, 1), (2, 1, 1e-2, "D", 2, 4, R1_, 1), (4, 2, 5e-2, "D", 1, 1, R1_, 1), (2, 2, 1e-1, "D", 1, 3, R2_, 1)]
+rt = [trees(RATE, th) for th in (0.3, 0.6)]
+line("gm-local(c) linear rate, the rule itself", all(a[0][:3].sum() == 0 and a[1] <= 1e-9 and a[2] >= -1e-9 and a[3] == len(RATE) for a in rt), "after the cap, rho_k = 1/(1 + 2 eta_k mu'), theta = .3 and .6, 6 problems of 2 to 4 rows each, all sequences over 1 to 4 stages (%d visits): (S) or (P) failed %d times, "
+     "entries beyond D %d; E[1_G A_K(..)]/Phi_0 - 1 <= %.2g; P(G) - (1 - delta) >= %.2g; smallest factor of a stage %.2f" % (sum(a[0][3] for a in rt), sum(a[0][0] for a in rt), sum(a[0][1] for a in rt), max(a[1] for a in rt), min(a[2] for a in rt), min(a[4] for a in rt)))
 
 
 def near(P, c, vmin, T0_, passes, cap, rng):
@@ -778,7 +806,7 @@ line("gm-local(b) needs (D) or lam = 0", rE[1] is not None and rE[2] > 1e-2 and 
      "the clock %d and 2 at %d, and the error is %.1e at %d; in (D) it stays below %.1e up to the clock %d (with the cap: %.1e)" % (rE[0], rE[1], rE[2], rE[4], rD[2], rD[4], rC[2]))
 
 
-def slack(D, t, c, vmin, vmax, sc=1e300, J=1):
+def slack(D, t, c, vmin, vmax, sc=1e300, J=1, form=1):
     """Least margin in (star) with the bounds of the proof of gm-local(b) (epsilon of each row), over old visits v in [vmin, vmax] and all new visits
     they allow; sc = clock at which the cap is reached."""
     w, q, t2, s = (1 + 1 / math.sqrt(3)) * D / c, psi(D), t + 1 / J, min(t, sc)
@@ -791,10 +819,12 @@ def slack(D, t, c, vmin, vmax, sc=1e300, J=1):
         return -1.0
     lo, hi, best = np.maximum(vmin, v * (1 - e_) / (1 + beta) * (t * v - 1) / (t * v - 1 + v / J)), v * (1 + np.maximum(beta, own)) / (1 - beta), 1e300
     sg2 = min(t2, sc * math.sqrt(1 + beta)) / t2
+    if form == 2 and sc * math.sqrt(1 + beta) > t:                      # second form of (star): the cap must be reached at t whatever the move
+        return -1.0
     for z_ in np.linspace(0, 1, 5):
         v2 = lo + z_ * (hi - lo)
         B_, x_ = t2 * v2 - 1, v2 / J
-        best = min(best, float(np.min(np.where(B_ > 0, (1 - np.exp(-x_)) / (1 + q * c * sg2 * np.abs(B_)) - x_ / np.where(B_ > 0, B_, 1), -1) + np.log1p(-e_))))
+        best = min(best, float(np.min(np.where(B_ > 0, (1 - np.exp(-x_)) / (1 + q * c * sg2 * np.abs(B_)) - (x_ if form == 1 else 1 / (J * t)) / np.where(B_ > 0, B_, 1), -1) + np.log1p(-e_))))
     return best
 
 
@@ -803,39 +833,22 @@ reg = [min(slack(D, t_, c, vmin, 2.0) for t_ in grid_t(t0)) for (D, t0, c, vmin)
 rcap = [min(slack(0.03, t_, c, vmin, 2.0, sc) for sc in (sc0, 1.5 * sc0, 4 * sc0, 1e3) for t_ in grid_t(t0)[::3]) for (t0, c, vmin, sc0) in ((25.0, 1 / 3, 0.25, 25.0), (10.0, 0.25, 0.5, 10.0))]
 line("gm-local explicit region", min(reg + rcap) >= 0, "(star) with the bounds of the proof (epsilon of each row) at every clock t >= t0 of a grid up to 1e6, rows of at most 2 visits a pass, D = .03: R2 t0 = 25, R1 t0 = 10; least margins "
      "%.1e, %.1e without cap, %.1e, %.1e when the cap is reached at the clock t0 or later" % (*reg, *rcap))
-big, lbar = [], []
+big = []
 for seed in range(16):                                                  # the data of the runs
     A_ = x_make(seed)
     s_ = A_ @ x_solve(A_, 1e-7)
     L_ = (A_ * A_).sum(1) * sgv(s_) * sgv(-s_)
     big.append(L_.max() / L_.mean())
-    lbar.append(L_.mean())
 big, xm2 = np.array(big), [inv(lambda x: x / (1 - math.exp(-x)), 1 / c) ** 2 for c in (1 / 3, 0.25)]
 line("gm-local hypothesis on the rows", (big > xm2[0]).sum() == 16 and (big > xm2[1]).sum() == 9, "largest L_i*/mean L* in the 16 data sets of --run: %.1f to %.1f; above the limit %.2f of R2 in %d sets, above the limit %.2f of R1 in %d; with 20 changes of step a pass the limits "
      "are %.0f and %.0f visits a pass, the heaviest row here has %.2f" % (big.min(), big.max(), down(xm2[0]), (big > xm2[0]).sum(), down(xm2[1]), (big > xm2[1]).sum(), *(20 * a ** 0.5 // 1 for a in xm2), up(big.max() ** 0.5)))
 
 
-late, caps = [], []
-for c, vmin in ((1 / 3, 0.25), (0.25, 0.5)):                              # with the cap m = lam = 1e-7 of the runs: first clock from which (star) holds, D = .03
-    sc_ = [math.sqrt(a / (300 * 1e-7)) / c for a in lbar]
-    caps += [min(sc_), max(sc_)]
-    ts = np.unique(np.geomspace(50, 1e5, 70).astype(int)).astype(float)
-    late.append(max(max([t_ for t_ in ts if slack(0.03, t_, c, vmin, 6.8, sc) < 0], default=0.0) for sc in caps[-2:]))
-line("gm-local(b), heavy rows at the cap", max(late) < 2000 and min(slack(0.03, t_, 1 / 3, 0.25, 6.8) for t_ in (1e3, 1e4, 1e5)) < 0, "the cap of the runs (m = 1e-7) is reached in the 16 data sets at the clocks %.0f to %.0f (R2), %.0f to %.0f (R1); rows of at most 6.8 visits "
-     "a pass, D = .03: (star) with the bounds of the proof fails last at the clock %.0f (R2), %.0f (R1) of the grid, then holds; without cap it fails for ever" % (*caps, *late))
-
-
-def numbers(rng, D, c, vmin, t0, cap, NS, n):
-    """gm-local(b) without its proof: random final numbers of n rows, numbers in use as far from them as D/(sqrt3 gamma_i) allows and new numbers as far as
-    D/gamma_i allows (signs and sizes at random); largest ratio of the two sides of (GP) with the constants psi(D) L_i', and how many cases were kept."""
-    Ls = 10 ** rng.uniform(-4, 0, (NS, n))
-    if n > 5:                                                           # one heavy row, 9 to 46 times the mean
-        Ls[:, 0] = Ls[:, 1:].sum(1) * rng.uniform(0.18, 3.2, NS)
-    Ls = Ls * 10 ** rng.uniform(-1, 1, (NS, 1))
-    t = t0 * 10 ** (rng.uniform(0, 3, (NS, 1)) * rng.integers(0, 2, (NS, 1)))
-    k = 1e300 if cap is None else c * cap / np.sqrt(Ls.mean(1, keepdims=True))        # cap k / sqrt(Lbar) on the common step, reached at the clock cap for the final numbers
-    size = lambda: np.where(rng.uniform(size=(NS, n)) < 0.7, 1.0, rng.uniform(size=(NS, n))) * rng.choice([-1.0, 1.0], (NS, n))
-    a, b, L = size(), size(), Ls
+def two_stages(Ls, t, k, D, c, vmin, a, b, th=0.0):
+    """Two successive stages (J = 1) of the rule near the solution. Ls: final numbers (lines: cases); numbers in use Ls + a D/(sqrt3 gamma), next ones Ls + b D/gamma,
+    |a|, |b| <= 1, which is all that the region allows; cap k/sqrt(Lbar), k = (n m)^-1/2. Largest ratio of the sides of (P), constants psi(D) L', and of (S), any entry
+    of the region; rho = 1/(1 + 2 eta mu') with mu' of part (c) (th = 0: rho = 1 and e^-v' for the probability of no visit); mask of the cases kept; visits."""
+    n, L = Ls.shape[1], Ls
     for _ in range(60):                                                 # the bound on the numbers in use is implicit: fixed point
         Lb = L.mean(1, keepdims=True)
         v = vis(t, L / Lb, vmin)
@@ -849,14 +862,70 @@ def numbers(rng, D, c, vmin, t0, cap, NS, n):
     Lb2 = L2.mean(1, keepdims=True)
     v2 = vis(t + 1, L2 / Lb2, vmin)
     g2, M = np.minimum(c * (t + 1) / Lb2, k / np.sqrt(Lb2)) / v2, psi(D) * L2
+    if th == 0:
+        return ((g2 ** 2 + 2 * np.exp(-v2) * g2 / M) / (g ** 2 + 2 * g / M)).max(1), None, keep, v, v2
+    m = 1 / (n * k * k)
+    mup, rS = th * m / (1 + 2 / vmin * np.sqrt(n * m / Ls.mean(1, keepdims=True))), 0.0
+    for g_, v_ in ((g, v), (g2, v2)):
+        V_ = v_.sum(1, keepdims=True)
+        p_, rho = v_ / V_, 1 / (1 + 2 * mup * n * g_ * v_ / V_)          # eta = n p_i gamma_i, the same for all rows
+        rS = np.maximum(rS, ((1 - rho) * (g_ * psi(D) * (Ls + D / g_) + 2) / (2 * p_)).max(1))
+    Wn = stage_weights(g2, p_, rho, np.ceil(V_), 0, M)
+    return (Wn / (g ** 2 + 2 * g / M)).max(1), rS, keep, v, v2
+
+
+sets16, caps, wGP, wSP, expo = [x_make(seed) for seed in range(16)], [], [], [], []       # the data of the runs, cap m = lam = 1e-7, from one pass after the cap on
+for i_, A_ in enumerate(sets16):
+    s_ = A_ @ x_solve(A_, 1e-7)
+    Ls = np.tile((A_ * A_).sum(1) * sgv(s_) * sgv(-s_), (64, 1))
+    top_, k = int(np.argmax(Ls[0])), 1 / math.sqrt(300 * 1e-7)
+    a, b = rng.choice([-1.0, 1.0], Ls.shape), rng.choice([-1.0, 1.0], Ls.shape)                 # half of the cases: all rows but one at the same end
+    a[:32], b[:32] = np.repeat([-1.0, 1.0], 16)[:, None], np.tile(np.repeat([-1.0, 1.0], 8), 2)[:, None]
+    for z_ in range(32):
+        o_ = top_ if z_ % 2 else int(rng.integers(300))
+        a[z_, o_], b[z_, o_] = (-1.0, 1.0)[(z_ // 2) % 2], (-1.0, 1.0)[(z_ // 4) % 2]
+    for ir, (c, vmin) in enumerate(((1 / 3, 0.25), (0.25, 0.5))):
+        sc = k * math.sqrt(Ls[0].mean()) / c
+        caps.append((ir, sc))
+        for t_ in (math.ceil(sc) + 1, 1.1 * sc, 2 * sc, 30 * sc):
+            r_, _, kp, _, _ = two_stages(Ls, float(t_), k, 0.03, c, vmin, a, b)
+            wGP.append(r_[kp].max())
+            for th in (0.5, 0.8):
+                r_, rs_, kp, _, _ = two_stages(Ls, float(t_), k, 0.03, c, vmin, a, b, th)
+                wSP.append((r_[kp].max(), rs_[kp].max()))
+        kap = Ls[0].mean() / (300 * 1e-7)
+        expo += [2 * th / math.sqrt(kap) / (1 + 2 / vmin / math.sqrt(kap)) for th in (0.5, 0.8)]
+c2 = [[x_ for i_, x_ in caps if i_ == ir] for ir in (0, 1)]
+own = [min(slack(0.03, math.ceil(x_) + 1.0 + j_, c, vm, 6.8, x_, form=2) for x_ in c2[ir] for j_ in (0, 1, 3, 30, 1000)) for ir, (c, vm) in enumerate(((1 / 3, 0.25), (0.25, 0.5)))]
+line("gm-local(b), heavy rows after the cap", max(wGP) <= 1 and min(own) >= 0 and min(slack(0.03, t_, 1 / 3, 0.25, 6.8) for t_ in (1e3, 1e4, 1e5)) < 0, "16 data sets of --run, m = 1e-7, cap reached at the clocks %d to %d (R2), %d to %d (R1), D = .03, from one pass after the cap on: second form of (star) "
+     "with the bounds of the proof, rows of at most 6.8 visits a pass: least margins %.1e (R2), %.1e (R1); (GP) for moves of the numbers at the ends of the region: 1 - largest ratio %.1e; without cap (star) fails for ever"
+     % (math.floor(min(c2[0])), math.ceil(max(c2[0])), math.floor(min(c2[1])), math.ceil(max(c2[1])), *own, 1 - max(wGP)))
+line("gm-local(c), the 16 data sets", max(a for a, _ in wSP) <= 1 and max(b for _, b in wSP) <= 1, "same moves, theta = .5 and .8: (P) and (S) with rho = 1/(1 + 2 eta mu'): 1 - largest ratio of the sides %.1e, %.1e; exponent proved per pass %.4f to %.4f"
+     % (1 - max(a for a, _ in wSP), 1 - max(b for _, b in wSP), min(expo), max(expo)))
+
+
+def numbers(rng, D, c, vmin, t0, cap, NS, n, th=0.0):
+    """gm-local(b), (c) without the proof: random final numbers of n rows, numbers in use and new numbers as far from them as the region allows (signs and sizes at
+    random); largest ratio of the two sides of (GP) or (P), how many cases were kept, largest number of visits, largest ratio of the sides of (S)."""
+    Ls = 10 ** rng.uniform(-4, 0, (NS, n))
+    if n > 5:                                                           # one heavy row, 9 to 46 times the mean
+        Ls[:, 0] = Ls[:, 1:].sum(1) * rng.uniform(0.18, 3.2, NS)
+    Ls = Ls * 10 ** rng.uniform(-1, 1, (NS, 1))
+    t = t0 * 10 ** (rng.uniform(0, 3, (NS, 1)) * rng.integers(0, 2, (NS, 1)))
+    k = 1e300 if cap is None else c * cap / np.sqrt(Ls.mean(1, keepdims=True))        # cap k / sqrt(Lbar) on the common step, reached at the clock cap for the final numbers
+    size = lambda: np.where(rng.uniform(size=(NS, n)) < 0.7, 1.0, rng.uniform(size=(NS, n))) * rng.choice([-1.0, 1.0], (NS, n))
+    r_, rs_, keep, v, v2 = two_stages(Ls, t, k, D, c, vmin, size(), size(), th)
     keep &= np.maximum(v, v2).max(1) <= (2.0 if cap is None or cap >= t0 else 6.8)
-    return float(((g2 ** 2 + 2 * np.exp(-v2) * g2 / M) / (g ** 2 + 2 * g / M))[keep].max()), int(keep.sum()), float(v[keep].max())
+    return float(r_[keep].max()), int(keep.sum()), float(v[keep].max()), 0.0 if rs_ is None else float(rs_[keep].max())
 
 
 nb = [numbers(rng, 0.03, c, vm, t0, cap, 40000 if n == 5 else 4000, n) for (c, vm, t0, cap, n) in ((1 / 3, 0.25, 25.0, None, 5), (0.25, 0.5, 10.0, None, 5), (1 / 3, 0.25, 25.0, 60.0, 5), (0.25, 0.5, 10.0, 60.0, 5),
-                                                                                          (1 / 3, 0.25, 1400.0, 259.0, 60), (0.25, 0.5, 1600.0, 345.0, 60))]
+                                                                                          (1 / 3, 0.25, 260.0, 258.0, 60), (0.25, 0.5, 346.0, 344.0, 60))]
+nc = [numbers(rng, 0.03, c, vm, t0, cap, 2000, 60, th) for (c, vm, t0, cap) in ((1 / 3, 0.25, 260.0, 258.0), (0.25, 0.5, 346.0, 344.0)) for th in (0.3, 0.8)]
 line("gm-local(b) numbers that move", max(a[0] for a in nb) <= 1 + 1e-12 and min(a[1] for a in nb) > 300 and min(a[2] for a in nb[4:]) > 6, "random numbers as far from the final ones as the region allows, D = .03, any clock >= t0: (GP) holds in all %d cases (R2 t0 = 25 and R1 t0 = 10, rows of at most 2 visits, "
-     "without cap or with it; 60 rows, the heaviest of up to %.1f visits, with the cap at 259 / 345, t0 = 1400 / 1600); 1 - largest ratio of the sides: %s" % (sum(a[1] for a in nb), max(a[2] for a in nb), ", ".join("%.1e" % (1 - a[0]) for a in nb)))
+     "without cap or with it; 60 rows, the heaviest of up to %.1f visits, with the cap at 258 / 344, t0 = 260 / 346); 1 - largest ratio of the sides: %s" % (sum(a[1] for a in nb), max(a[2] for a in nb), ", ".join("%.1e" % (1 - a[0]) for a in nb)))
+line("gm-local(c) numbers that move", max(max(a[0], a[3]) for a in nc) <= 1 and min(a[1] for a in nc) > 300, "the same with 60 rows from two passes after the cap on and rho = 1/(1 + 2 eta mu'), theta = .3 and .8: (S) and (P) hold in all %d cases; 1 - largest ratio of the sides: (P) %.1e, (S) %.1e"
+     % (sum(a[1] for a in nc), 1 - max(a[0] for a in nc), 1 - max(a[3] for a in nc)))
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -953,6 +1022,32 @@ left = What + ((1 - p2) / rho) ** rng.integers(1, 60, 100000) * (g2 ** 2 + 2 * g
 w_any = max(w_any, np.max(left / (np.maximum(1, g2 / g1) ** 2 / rho * (g1 ** 2 + 2 * g1 / M))) - 1)
 line("gm-wrong one step", max(w_wrong, w_any) <= 1e-9, "E_k[Phi_{k+1}/(1+theta_k)] <= Phi_k with theta_k, the next steps (up to 3 times larger and more) and the next law chosen after the draw, constants = the secant curvatures or larger, 200 states; "
      "1+theta_k <= max(1, max gamma'/gamma)^2/rho', for (G) and for (P) (100000 cases)")
+
+# ---------------------------------------------------------------------------------------------------------------
+# 8. The final own step max(eta_i/2, eta_i - 3/(5 L_i)): not covered; what is known on orthogonal rows
+# ---------------------------------------------------------------------------------------------------------------
+def orth_exp(q, r, ell=1.0, c=1 / 3, vmin=0.25, Ta=400, Tb=1600, N=4000):
+    """Exponent, between the passes Ta and Tb, of the mean square error of the entry of an orthogonal least-squares row (one coordinate, L = 1, ell times the mean curvature),
+    independent draws, step raised once a pass, numbers q times too small, own step max(eta_i/2, eta_i - r/number) (r = 0: eta_i). Exact second moments."""
+    def lift(a, b, c_, d):
+        return np.array([[a * a, 2 * a * b, b * b], [a * c_, a * d + b * c_, b * d], [c_ * c_, 2 * c_ * d, d * d]])
+    m, out = np.ones(3), {}
+    for T in range(2, Tb + 1):
+        v = float(vis(T, ell, vmin))
+        y, p = q * c * T * ell / v, v / N
+        w = max(y / 2, y - q * r) if r > 0 else y
+        a, b = 1 / (1 + w), (w - p * y) / (1 + w)                       # drift by p y times the entry, then the row: x = g = (x - p y g + w g)/(1 + w)
+        m = np.linalg.matrix_power(p * lift(a, b, a, b) + (1 - p) * lift(1.0, -p * y, 0.0, 1.0), N) @ m
+        if T in (Ta, Tb):
+            out[T] = math.log(m[2])
+    return (out[Tb] - out[Ta]) / math.log(Tb / Ta)
+
+
+ex = [orth_exp(q, 0.6) for q in (1.0, 15 / 14, 1.15)] + [orth_exp(3.0, 0.0)]
+hv = [orth_exp(1.0, 0.6, ell, Ta=100, Tb=400) for ell in (0.2, 1.0, 4.0, 9.0, 20.0, 45.0)]
+dq = [down(inv(psi, z_)) for z_ in (15 / 14, 5 / 3)]
+line("final own step, orthogonal rows", ex[0] < ex[1] < -2 < ex[2] and dq == [0.13, 0.94] and max(hv) < -2, "exponent of the square error of the table, passes 400 to 1600: numbers 1, 15/14, 1.15 times too small %.2f, %.2f, %.2f; full own step, 3 times %.2f; "
+     "rows at .2 to 45 times the mean, right numbers, passes 100 to 400: %s; psi^-1(15/14) = %.2f, psi^-1(5/3) = %.2f" % (*ex, ", ".join("%.2f" % e_ for e_ in hv), *dq))
 
 print("%d statements failed; %.1f s" % (len(FAILS), time.time() - T0))
 sys.exit(1 if FAILS else 0)

@@ -1,0 +1,20 @@
+% RELATED WORK: running text for the introduction and for sec_algo.tex (what is published and what was not found).
+% Every sentence is supported by Table "tab:ingredients" (tab_ingredients.tex) or by the notes v4_prior_art_row_method.md, v4_prior_art_fitted_step.md.
+\providecommand{\Ramp}{Ramp}\providecommand{\RampL}{RampSAGA}\providecommand{\RampQ}{RampNewton}
+\paragraph{Related work.} Most pieces of \Ramp{} are published; Table~\ref{tab:ingredients} gives the place of each. Six families are close.
+
+\emph{Tables.} SAG~\cite{ax1309_2388} and SAGA~\cite{ax1407_0202} keep the last gradient of every row; Finito~\cite{ax1407_2710} and MISO~\cite{ax1402_4419} keep a model of every row. Point-SAGA~\cite{ax1602_02442} takes the gradient where the step ends. BS-Point-SAGA~\cite{ax2005_12061} also puts the ridge into the
+drift: with one row at a time and one constant step, \RampL{} is this method up to the length of the own step.
+
+\emph{Primal--dual methods.} Point-SAGA is a special case of SPDHG~\cite{ax1706_04957,ax1905_11535}. In this language a step of the row shorter than the drift is a parameter of the method, and the accelerated variant of SPDHG already has a step that grows in proportion to the passes: the squared error of its table decreases like $1/T^2$ for a known curvature and independent draws.
+\RampL{} differs by the shorter own step \emph{during} the growth, by lengths that are all measured, and by regular visits.
+
+\emph{Accelerations.} Katyusha~\cite{ax1603_05953}, Varag~\cite{ax1905_12412} and the method of Tran-Dinh and Liu~\cite{ax2003_01322} reach the rate $1/T^2$ on the objective with several sequences of points and known constants. In the worst case, methods built from gradients and implicit steps of single rows need at least of the order of $n+\sqrt{nL/\varepsilon}$ of them~\cite{ax1908_08394}.
+
+\emph{Incremental Newton methods and message passing.} \RampQ{}, row by row, is Laplace propagation~\cite{smola2003laplace} with one row per factor. If the model of a row is made at the present point and not where its own step ends, one obtains the incremental Newton method NIM~\cite{rodomanov2016superlinearly}. Recent relatives share the data among clients~\cite{ax1811_11206,ax2501_17325}. In one pass such methods are
+extended Kalman filters~\cite{bertsekas1996incremental,devilmarest2021stochastic}.
+
+\emph{Methods without tuning.} The first pass of \RampL{} uses the rule of DoG~\cite{ax2302_12022}. AI-SARAH~\cite{ax2102_09700}, SAGA-BB~\cite{ax2205_02273} and SAG with line search~\cite{ax1504_04406} measure the curvature on the way, with explicit steps; PROMISE~\cite{ax2309_02014} adds estimated metrics and default values.
+
+\emph{Optimizers of the Adam family.} Adam~\cite{ax1412_6980} and its variants, among them AdaBelief~\cite{ax2010_07468}, Adan~\cite{ax2208_06677}, Lion~\cite{ax2302_06675}, Sophia~\cite{ax2305_14342}, SOAP~\cite{ax2409_11321} and Prodigy~\cite{ax2306_06101}, average over time. Variance-reduced gradients have been put inside Adam, from a reference point~\cite{ax2210_05607}
+or from a table~\cite{ax2307_12615}; \Ramp{} keeps the table and gives up the averages over time.

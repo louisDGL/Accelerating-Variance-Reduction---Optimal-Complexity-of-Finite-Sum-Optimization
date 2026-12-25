@@ -1,5 +1,5 @@
 % R10. The measured curvature, and which slope it allows: the row method ("psa") run with its own measured constants.
-% Agents "measured" (text), "referee" and "revise", round 10, 25 December 2026. A section file of the report: no preamble, no \begin{document}.
+% Agents "measured" (text), "referee" and "revise", round 10; second reader and repairs, round 18; 25 December 2026. A section file of the report: no preamble, no \begin{document}.
 % It continues t11_growing_step.tex (labels gs-), whose notation it uses; it repeats nothing of it.
 % Test build, from paper/adam/report/:
 %   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{theory/r10_measured}\def\seckey{r10}\input{section_test}"
@@ -13,7 +13,8 @@
 \setlength{\abovedisplayskip}{4pt plus 2pt}\setlength{\belowdisplayskip}{4pt plus 2pt}\setlength{\abovedisplayshortskip}{2pt plus 2pt}\setlength{\belowdisplayshortskip}{3pt plus 2pt}
 
 \paragraph{Overview.} The row method knows no bound $L_i$: it uses the curvature of each row \emph{measured at its last visit}, and raises its step at every pass by $c$ divided by the mean of these numbers.
-The rules R1 have the slope $c=\frac14$ and at least half a visit of each row per pass, the rules R2 $c=\frac13$ and a quarter of a visit.
+\emph{Here R1 and R2 are two pairs of constants only}: slope $c=\frac14$ and at least half a visit of each row per pass (R1), $c=\frac13$ and a quarter of a visit (R2), with the full own step, $\eta/v_i$ for a drift step $\eta$ and $v_i$ visits per pass. The final rules of the method keep the
+pair of R2 but shorten the own step: of this section only Propositions~\ref{prop:gm-sec} and~\ref{prop:gm-K}, which do not involve the steps, apply to them, and Section~\ref{sec:gm-open}, (2), says what the shorter step changes.
 Section~\gsref{sec:gs}{``growing step''} proves that a potential decreases when the step grows by at most $1/L$ per pass, for bounds known in advance.
 With measured numbers, for one row at a time and independent draws, there remains (\nat{p} proved here, \nat{n} numerical, \nat{o} open):
 \begin{itemize}[leftmargin=1.2em,itemsep=0pt,parsep=1pt,topsep=1pt]
@@ -24,15 +25,17 @@ length of the row. If the score is within $D$ of its final value, the secant cur
 \item \emph{Which change of score a slope allows} (Proposition~\ref{prop:gm-rule} and the table after it, \nat{p}): late in the run, for numbers that no longer move, the log-odds of a row visited once per pass may be
 $1.16$ away from its final value at slope $\frac13$, $1.63$ at slope $\frac14$. While the step grows, rows visited more than $2.83$ ($3.93$) times per pass are not covered. The floor of a quarter visit leaves weak rows uncovered up to
 pass $7$ to $9$: for fixed numbers and scores within $1$ of their final value, a factor of at most $3.3$ on the constant ($1.4$ with a half) if no row is above the mean curvature, more with heavier rows \nat{n}.
-\item \emph{Near the solution the rule is covered with its own measured numbers} (Theorem~\ref{thm:gm-local}, \nat{p}): started late enough and close enough, it stays there with probability $1-\delta$, without
-bound or safeguard, and then the mean square error of the table is $O(1/T^2)$ as long as the step grows. For a start while the step still grows, no row may be above $7.96$ (R2) or $15.37$ (R1) times the mean curvature at the solution. \emph{Our own runs do
-not meet these conditions} \nat{n}: their heaviest row is at $10.6$ to $45.4$ times the mean, which excludes all of them for R2 and $9$ of $16$ for R1, and the region is met, if at all, after more than $170$ passes, where $F-F_\ast$ is about $10^{-12}$.
+\item \emph{Near the solution the rule \eqref{eq:gm-rule}, one row at a time and with independent draws, is covered with its own measured numbers} (Theorem~\ref{thm:gm-local}, \nat{p}): started late enough and close enough, it stays there with probability $1-\delta$, without
+bound or safeguard. As long as the step grows, the mean square error of the table is $O(1/T^2)$. After the cap of the step, and with a ridge, the squared error decreases at a linear rate; for $n$ times the ridge small, its exponent is nearly the one of the constant step with known bounds, with the mean curvature at the solution in their place.
+A start before the cap asks that no row be above $7.96$ (R2) or $15.37$ (R1) times this mean; a start after the cap does not. \emph{The runs of Section~\ref{sec:gm-local} do
+not meet these conditions} \nat{n}: their heaviest row is at $10.6$ to $45.4$ times the mean, which excludes all of them for R2 and $9$ of $16$ for R1, they end long before the cap, and the region is met, if at all, after more than $170$ passes, where $F-F_\ast$ is about $10^{-12}$.
 \item \emph{Far from the solution} (Proposition~\ref{prop:gm-wrong}, \nat{p}), numbers that are too small during finitely many passes multiply the later bounds by a fixed factor and change no exponent; if they stay too
-small, the exponent can change. In our runs on one synthetic family R2 is \emph{behind} R1 at equal visits \nat{n}.
+small, the exponent can change \nat{d},\nat{n}. In our runs on one synthetic family R2 is \emph{behind} R1 at equal visits \nat{n}.
 \item \emph{More classes} (Proposition~\ref{prop:gm-K}, \nat{p}): the scalar of the rules, $\tr(C^2)/\tr(C)$, can be below the curvature needed by a factor up to $\frac12(1+\sqrt{K-1})$, exactly;
 $2\max_kp_k(1-p_k)$ is safe.
-\item \emph{Not covered} \nat{o}: the blocks of eight rows with the inflation $\beta$ of R1; the fitted own step of R2 and its drift for eight visits; random orders, the average, a global rate.
+\item \emph{Not covered} \nat{o}: blocks of rows with the inflation $\beta$; an own step shorter than the full one (the fitted step of R2, the final rules); one drift for several visits; random or evenly spaced visits, the average, a global rate.
 \end{itemize}
+Every proof was redone by a second reader; part (c) of Theorem~\ref{thm:gm-local}, which he proposed, by one other.
 
 \subsection{Constants attached to the entries; steps constant during a stage}\label{sec:gm-entry}
 
@@ -94,7 +97,7 @@ $p\gamma^2+(1-p)\,b(M)=\rho W^{(N-1)}$. Finally $\hat W\ge\gamma^2$, and the bou
 
 \subsection{Two classes: secant curvature, measured curvature, curvature at the solution}\label{sec:gm-two}
 
-Let $f_i(x)=\phi_i(a_i^\top x)$ with $\phi_i$ three times differentiable, $\phi_i''>0$ and $\abs{\phi_i'''}\le\phi_i''$. The two-class loss $\phi(s)=\ln(1+e^{-s})$ is of this kind \textbf{[B10]}: $s$ is the log-odds of the true
+Let $f_i(x)=\phi_i(a_i^\top x)$ with $a_i\ne0$ and $\phi_i$ three times differentiable, $\phi_i''>0$ and $\abs{\phi_i'''}\le\phi_i''$. The two-class loss $\phi(s)=\ln(1+e^{-s})$ is of this kind \textbf{[B10]}: $s$ is the log-odds of the true
 class, and the number $2p(1-p)\norm x_P^2$ of the rules is $\norm a^2\phi''(s)$, with $\norm a^2=2\norm x_P^2$. An entry at the score $s$ has the \emph{measured curvature} $\hat L=\norm a^2\phi''(s)$ and the secant curvature
 $\norm a^2\kappa(s,s_\ast)$, $\kappa(s,s_\ast)=\frac{\phi'(s)-\phi'(s_\ast)}{s-s_\ast}$ ($\phi''(s)$ if $s=s_\ast$), $s_\ast=a^\top x_\ast$. Let $L_i^\ast=\norm{a_i}^2\phi_i''(a_i^\top x_\ast)$, of mean $\bar L^\ast$, and $\psi(D)=(e^D-1)/D$, $\psi(0)=1$.
 
@@ -120,19 +123,20 @@ v_i=\max\Big(v_{\min},\ \tfrac1{2t}+\sqrt{\tfrac1{4t^2}+L_i/\bar L}\Big),\qquad 
 \end{equation}
 constant during a stage of at least $\frac1J\sum_jv_j$ draws. The \emph{effective clock} $s$ expresses the cap of the rules, $\gamma_iv_i\le1/\sqrt{nm\bar L}$, with a fixed $m>0$ (their $\mu$); without cap, $s=t$.
 The next stage has the clock $t'=t+\frac1J$ and its own numbers $L_i'$, hence $v_i'$, $s'$, $\gamma_i'$. The rules have $J=1$, $(c,v_{\min})=(\frac14,\frac12)$ in R1 and
-$(\frac13,\frac14)$ in R2 (we leave aside their ceiling of $50$ visits, and the case where their first step is below $c/\bar L$).
+$(\frac13,\frac14)$ in R2 (we leave aside their ceiling of $50$ visits, reached only by rows at about $2500$ times the mean curvature, and the case where their first step is below $c/\bar L$). The final rules have the pair of R2, the same cap and ceiling, and another own step (Section~\ref{sec:gm-open}, (2)).
 
 \begin{proposition}[one change of step; \nat{p}]\label{prop:gm-rule}
 (a) Let $\gamma,\gamma'$ be the own steps of a row in two successive stages, $M$ the constant of its entry at the end of the first, $\pi'$ the probability of no visit in the second. \eqref{eq:gm-GP} holds if
 $\ 1-\gamma/\gamma'\le(1-\pi')/(1+\gamma'M)$. Conversely, suppose that the own step never decreases afterwards and that the probabilities of the row have an infinite sum. If weights with (C1), (C2) exist, then $\gamma'^2\le\gamma^2+2\gamma/M$, hence $\gamma'-\gamma\le1/M$,
 for every constant $M$ that a visit \emph{at the last step} of the first stage may write.
 
-(b) For the rule, let $x=v_i'/J$, $B=t'v_i'-1$ and $\sigma=s'/t'\le1$. Suppose that the entry of row $i$ at the end of the stage has a valid constant at most $qL_i'$, that $\bar L'\ge e^{-\varepsilon}\bar L$, and that
+(b) For the rule, let $x=v_i'/J$, $B=t'v_i'-1$ and $\sigma=s'/t'\le1$. Suppose that the entry of row $i$ at the end of the stage has a valid constant at most $qL_i'$, that $\varepsilon\ge0$, $\bar L'\ge e^{-\varepsilon}\bar L$, and that
 $L_i'\ge e^{-\varepsilon}L_i$ unless $v_i=v_{\min}$. Then \eqref{eq:gm-GP} holds for row $i$ as soon as $B>0$ and
 \begin{equation}\label{eq:gm-star}
 \varepsilon+x/B\ \le\ (1-e^{-x})/(1+qc\,\sigma B).\tag{$\star$}
 \end{equation}
 Without cap ($\sigma=1$) and for $\varepsilon=0$ this is: $qc\,x<1-e^{-x}$ and $B\ge x/(1-e^{-x}-qc\,x)$.
+\emph{Second form:} if the cap is already reached at the clock $t$ with the new numbers, $\sqrt{\bar L'/(nm)}\le ct$, then $x/B$ may be replaced in \eqref{eq:gm-star} by $1/(JtB)$, which is smaller.
 
 (c) If $\mu>0$ and $m=\mu$, a constant step $\eta$ in the rule ($\gamma_i=\eta/v_i$, fixed numbers) satisfies (S) for all $M\le qL_i$ if $\eta\le\min_iv_i\big/\big(n\mu(1+\sqrt{1+qL_i/(n\mu)})\big)$, which is at
 least $\min_iq^{-1/2}\big(1+2\sqrt{n\mu/(qL_i)}\big)^{-1}$ times the cap.
@@ -145,10 +149,10 @@ $W_{i,k+1}\ge\sum_{m>k}p_{i,m}\gamma_{i,m}^2\prod_{k<l<m}(1-p_{i,l})\ge\gamma'^2
 (b) Drop $i$. Let $\ell=L'/\bar L'$, and let $v$ and $\tilde\gamma$ be the visits and the own step that the clock $t$ gives with the \emph{new} numbers. \emph{Numbers.}
 $\frac1\gamma$ is the larger of $\frac{\bar Lv}{ct}$ and $\sqrt{nm\bar L}\,v$, and $\bar Lv=\max\big(v_{\min}\bar L,\frac{\bar L}{2t}+(\frac{\bar L^2}{4t^2}+L_i\bar L)^{1/2}\big)$: both are nondecreasing in $(L_i,\bar L)$, homogeneous of degrees
 $1$ and $\frac12$, and do not depend on $L_i$ at the floor; so $\gamma\ge e^{-\varepsilon}\tilde\gamma$.
-\emph{Clock.} \eqref{eq:gm-star} gives $B\ge x/(1-e^{-x})>x$, that is $tv'>1$. Let $\alpha=1-\frac1{t'v'}\ge\beta=1-\frac1{tv'}>0$ and $X=v'\alpha/\beta\ge v'$. As $v'\ge\frac1{2t'}+(\frac1{4t'^2}+\ell)^{1/2}$, we have
+\emph{Clock.} \eqref{eq:gm-star} gives $B\ge x/(1-e^{-x})>x$, its second form $JtB>1$; each of them says $tv'>1$. Let $\alpha=1-\frac1{t'v'}\ge\beta=1-\frac1{tv'}>0$ and $X=v'\alpha/\beta\ge v'$. As $v'\ge\frac1{2t'}+(\frac1{4t'^2}+\ell)^{1/2}$, we have
 $\ell\le v'^2-v'/t'=v'^2\alpha$; and $X^2-X/t=v'^2\frac\alpha\beta\big(\frac\alpha\beta-1+\beta\big)\ge v'^2\alpha\ge\ell$, so the root $\frac1{2t}+(\frac1{4t^2}+\ell)^{1/2}$ of $X^2-X/t=\ell$ is at most $X$. As $v_{\min}\le v'\le X$ too, $v\le X$. With the same numbers the effective clock at $t$ is at least
-$\frac t{t'}s'$, so $\tilde\gamma/\gamma'\ge\frac{t\,v'}{t'v}\ge\frac{t\beta}{t'\alpha}=\frac{tv'-1}{t'v'-1}=1-\frac xB$.
-\emph{Sum.} $1-\gamma/\gamma'\le1-e^{-\varepsilon}(1-\frac xB)\le\varepsilon+\frac xB$; $\pi'=(1-p')^{N'}\le e^{-x}$; and $\gamma'M\le qc\,s'\ell/v'\le qc\,s'(v'-\frac1{t'})=qc\,\sigma B$. Conclude by (a).
+$\frac t{t'}s'$, so $\tilde\gamma/\gamma'\ge\frac{t\,v'}{t'v}\ge\frac{t\beta}{t'\alpha}=\frac{tv'-1}{t'v'-1}=1-\frac xB$. If the cap is reached at $t$ with these numbers, the effective clock there is $s'$ itself, and $\tilde\gamma/\gamma'=\frac{v'}v\ge\frac\beta\alpha=\frac{t'}t\big(1-\frac xB\big)=1-\frac1{JtB}$.
+\emph{Sum.} $1-\gamma/\gamma'\le1-e^{-\varepsilon}(1-\frac xB)\le\varepsilon+\frac xB$ (with $\frac1{JtB}$ in the second case); $\pi'=(1-p')^{N'}\le e^{-x}$; and $\gamma'M\le qc\,s'\ell/v'\le qc\,s'(v'-\frac1{t'})=qc\,\sigma B$. Conclude by (a).
 
 (c) $1-\rho\le2\mu\eta n/\sum_jv_j$, so (S) follows from $y(yqL_i/(n\mu)+2)\le1$ for $y=n\mu\eta/v_i$, that is $y\le1/(1+\sqrt{1+qL_i/(n\mu)})$; then use $v_i\ge\sqrt{L_i/\bar L}$ and $1+\sqrt{1+z}\le2+\sqrt z$.
 \end{proof}
@@ -170,33 +174,42 @@ slope $1/4$ (R1) & $2.33$ & $2.15$ & $1.97$ & $1.63$ & $1.01$ & $3.93$\\
 margin). From pass $10$ on, with fixed numbers and rows up to $1$, $2$, $4$ times the mean curvature, \eqref{eq:gm-GP} itself allows $1.02$, $0.76$, $0.39$ in R2 and $1.50$, $1.25$, $0.91$ in R1 \nat{n}.
 \emph{What a slope pays for.} Slope one in valid units, $qc=1$, is the most that the theorems allow. Slope $\frac13$ has a margin of three, slope $\frac14$ of four, shared between the change of score, $\psi(D)$; the step held constant for $x$
 visits, $x/(1-e^{-x})$, that is $1.58$ for one visit; the fall $\varepsilon$ of the numbers between two passes (at pass $10$, for $x=1$ and $D=\frac12$: $1.8\,\%$ at slope $\frac13$, $4.8\,\%$ at slope $\frac14$); and, for $K$
-classes, the scalar (Section~\ref{sec:gm-K}).
+classes, the scalar (Section~\ref{sec:gm-K}). All this is for a full own step: the final rules spend most of the margin on a shorter one (Section~\ref{sec:gm-open}, (2)).
 
 \emph{Heavy rows.} With $J=1$ and before the cap, a row above $7.97$ (slope $\frac14$: $15.4$) times the mean curvature is not covered late in the run even for $D=0$, and by (a) no weights cover it above $1/c^2=9$ ($16$) times. Raising the step at each of the
 $20$ chunks of a pass would cover rows of up to $56$ ($78$) visits per pass, and bring the $1.16$ ($1.63$) of the row visited once to $1.86$ ($2.29$). This is a limit of the potential, not a failure seen: for orthogonal rows visited $20$ times
 per pass, slope $\frac13$, the second moment of the entries after $40$ passes is even smaller ($0.76$ times) with the step raised once per pass than $500$ times \nat{n}.
 \emph{Weak rows and the floor.} The floor $\frac14$ binds only after pass $4$; before, a weak row is visited about $1/t$ times in pass $t$ while its own step, $c(tv_i-1)/L_i$, grows like $t^2$. For fixed numbers and rows up to the mean
 curvature, the largest ratio of the two sides of \eqref{eq:gm-GP} exceeds one at the ends of passes $2$ to $7$ ($D=\frac12$) or $2$ to $9$ ($D=1$). By Proposition~\ref{prop:gm-wrong} the price on the constant is the product of these ratios,
-$2.98$ or $3.23$; in R1 it is $1.29$ or $1.37$, paid at passes $2$ and $3$ \nat{n}. The factor is a maximum over \emph{all} rows. With rows up to $4$ times the mean and $D=1$ it is $7.5$ after $34$ passes in R2 and
+$2.99$ or $3.23$; in R1 it is $1.29$ or $1.37$, paid at passes $2$ and $3$ \nat{n}. The factor is a maximum over \emph{all} rows. With rows up to $4$ times the mean and $D=1$ it is $7.5$ after $34$ passes in R2 and
 $1.71$ in R1, with rows up to $7$ times $12.7$ and $3.73$, and it goes on growing with the passes ($21.8$ and $67.4$ in R2 after $300$): $D=1$ is more than slope $\frac13$ allows to these rows \nat{n}.
 
 \subsection{The rule run with its own measured numbers: near the solution, and far from it}\label{sec:gm-local}
 
 \begin{theorem}[local; \nat{p}]\label{thm:gm-local}
-Rows as in Section~\ref{sec:gm-two}, $R=\max_i\norm{a_i}$, $D>0$, $0<\delta<1$, $\epsilon_D=D^2/(3R^2)$.
+Setting of Section~\ref{sec:gm-entry} (one row at a time, independent draws), rows as in Section~\ref{sec:gm-two}, $R=\max_i\norm{a_i}$, $D>0$, $0<\delta<1$, $\epsilon_D=D^2/(3R^2)$.
 
-(a) Let every entry carry the constant $M=\psi(D)\hat L$, $\hat L$ measured at the entry. Suppose that the steps satisfy \eqref{eq:gm-G}, or (S) and (P), as long as $\Phi_k\le\epsilon_D$, and that $\Phi_0\le\delta\,\epsilon_D$.
+(a) Let every entry carry the constant $M=\psi(D)\hat L$, $\hat L$ measured at the entry. Suppose that the steps satisfy \eqref{eq:gm-G}, or (S) and (P), after every draw made from a state with $\Phi_k\le\epsilon_D$, and that $\Phi_0\le\delta\,\epsilon_D$.
 Then the event $G=\{\Phi_k\le\epsilon_D\text{ for all }k\}$ has probability at least $1-\delta$; on $G$ every entry written is within $D$ of its final score; and
 $\E\big[\mathbf 1_GA_K\big(\norm{e_K}^2+\sum_iW_{i,K}\norm{d_{i,K}}^2\big)\big]\le\Phi_0$ for every $K$.
 
-(b) Let $\lambda=0$, or variant (D). Consider the rule \eqref{eq:gm-rule}, with or without its cap, with the numbers measured at the last visits, $L_i=\hat L_i$, and $\rho_k=1$. Let $v_i^\ast=\max(v_{\min},\sqrt{L_i^\ast/\bar L^\ast})$, and
-suppose
+(b) Let $\lambda=0$, or variant (D). Consider the rule \eqref{eq:gm-rule}, with or without its cap, with the numbers measured at the last visits, $L_i=\hat L_i$, and $\rho_k=1$. Let $v_i^\ast=\max(v_{\min},\sqrt{L_i^\ast/\bar L^\ast})$. Suppose
 \begin{equation}\label{eq:gm-H}
-c\,v_i^\ast/J<1-e^{-v_i^\ast/J}\qquad\text{for every row.}\tag{H}
+c\,v_i^\ast/J<1-e^{-v_i^\ast/J}\qquad\text{for every row,}\tag{H}
 \end{equation}
-There are $D>0$ and $t_0$, which depend only on $c$, $v_{\min}$, $J$, the ratios $L_i^\ast/\bar L^\ast$ and, with the cap, a positive lower bound of $\bar L^\ast/(nm)$, such that the hypothesis of (a) on the steps holds from any clock $\ge t_0$ on.
+\emph{or} that the run is started \emph{after the cap}, at a clock $\ge\vartheta c^{-1}\sqrt{\bar L^\ast/(nm)}$ with $\vartheta>1$ fixed.
+There are $D>0$ and $t_0$, which depend only on $c$, $v_{\min}$, $J$, the ratios $L_i^\ast/\bar L^\ast$ and also, with the cap, on a positive lower bound of $\bar L^\ast/(nm)$ and, in the second case, on $\vartheta$, such that the hypothesis of (a) on the steps holds from any such clock $\ge t_0$ on.
 Hence, if the run is started at such a clock with $\Phi\le\delta\,\epsilon_D$, then with probability at least $1-\delta$ it stays in $\{\Phi\le\epsilon_D\}$ and its numbers satisfy $\lvert\hat L_i-L_i^\ast\rvert\le D/\gamma_i$ for ever; and
-$\E\big[\mathbf 1_G\sum_i\gamma_i^2\norm{d_i}^2\big]\le\Phi_0$ at every clock, where $\gamma_i=ct/(\bar Lv_i)$ before the cap. With the cap, \eqref{eq:gm-H} is not needed if $D$ and $t_0$ may also depend on an upper bound of $\bar L^\ast/(nm)$.
+$\E\big[\mathbf 1_G\sum_i\gamma_i^2\norm{d_i}^2\big]\le\Phi_0$ at every clock, where $\gamma_i=ct/(\bar Lv_i)$ before the cap.
+
+(c) \emph{A linear rate after the cap.} Let $\mu>0$, variant (D), and take the rule of (b) with its cap. Let $0<\theta<1<\vartheta$,
+\[
+\mu'=\min\Big(\mu,\ \theta m\Big/\Big(1+\frac2{v_{\min}}\sqrt{nm/\bar L^\ast}\Big)\Big),\qquad\rho_k=1/(1+2\eta_k\mu').
+\]
+There are $D>0$ and $t_0$, which depend only on $\theta$ and on the quantities of the second case of (b), such that, if the run is started at a clock $\ge\max\big(t_0,\ \vartheta c^{-1}\sqrt{\bar L^\ast/(nm)}\big)$ with $\Phi\le\delta\,\epsilon_D$, then with probability at least $1-\delta$
+\[
+\norm{e_k}^2+\textstyle\sum_i\gamma_{i,k}^2\norm{d_{i,k}}^2\ \le\ \epsilon_D\prod_{l<k}(1+2\eta_l\mu')^{-1}\qquad\text{for every }k.
+\]
 \end{theorem}
 \begin{proof}
 (a) \emph{One step cannot leave far.} Let $Y=\sum_i\gamma_i^2\norm{d_i}^2$. In both variants $z_j-z_j^\ast=S_0e_k+\gamma_jd_j-S_1\eta\bar d$ with $0\preceq S_0,S_1\preceq I$ and $\eta\bar d=\sum_ip_i\gamma_id_i$; the last two terms are
@@ -218,18 +231,31 @@ e^{-\varepsilon_i}=1-\max\Big(\frac{\chi\bar v}s,\ \frac ts\,\frac\chi{tv_i-1}\B
 $\abs{L_i-L_i^\ast}\le\frac Dc\bar Lv_i/s$ is enough, and with the cap it also keeps $\bar L/(nm)$, hence $s$, above a positive number, as $\bar L^\ast/(nm)$ is. Multiply \eqref{eq:gm-star} by $s'$ and let $x^\ast=v_i^\ast/J$:
 $s'\varepsilon_i$ is at most a constant times $D$; $s'x/B$ is close to $\sigma/J$ at most; and the right side is close to $(1-e^{-x^\ast})/(\frac1{s'}+cv_i^\ast)$, as $\sigma B=s'(v_i'-\frac1{t'})$ and $\psi(D)\to1$. By \eqref{eq:gm-H} there is a number $S$ such that
 $(1-e^{-x^\ast})/(\frac1S+cv_i^\ast)>\frac1J$: this settles $s'\ge S$, since $\sigma\le1$. If $s'<S$ and $t_0>S$, the cap is active, $\sigma/J\le S/(Jt_0)$ is as small as we want, and the right side stays above a positive number, because $s'$ does. So
-\eqref{eq:gm-star} holds in both cases for $D$ small and $t_0$ large. When $\bar L^\ast/(nm)$ is bounded above, take for $S$ a bound of all the $s'$: only the second case occurs, and \eqref{eq:gm-H} is not used. The other claims are those of (a), as $W_i\ge\gamma_i^2$.
+\eqref{eq:gm-star} holds in both cases for $D$ small and $t_0$ large. \emph{After the cap,} \eqref{eq:gm-H} is not used: if $ct\ge\vartheta\sqrt{\bar L^\ast/(nm)}$ and $D$ is small, then $ct\ge\sqrt{\bar L'/(nm)}$, since $\bar L'/\bar L^\ast$ is close to $1$, and the second form of \eqref{eq:gm-star} applies. Multiplied by $s'\le t$, its left side is at most a constant times $D$ plus $\frac1{JB}$, as small as we want, and its right side stays above a positive number as before. The other claims are those of (a), as $W_i\ge\gamma_i^2$.
+
+(c) Let $\theta_1=\frac{1+\theta}2<1$. From such a clock on and for $D$ small the cap is reached with the numbers of the stage and with those of the next: $\gamma_i=h/v_i$, $h=(nm\bar L)^{-1/2}$. \emph{(S).} As $\eta=np_i\gamma_i$, $1-\rho\le2n\mu'\gamma_ip_i$, so
+\begin{equation}\label{eq:gm-Slin}
+(1-\rho)(\gamma_iM+2)\le2\theta_1p_i\qquad\text{as soon as}\qquad n\mu'\gamma_i(\gamma_iM+2)=\frac{\mu'}m\Big(\frac M{\bar Lv_i^2}+\frac2{v_i}\sqrt{nm/\bar L}\Big)\le\theta_1 .
+\end{equation}
+As in (b), an entry present or written in the stage has $M\le\psi(D)(L_i+\chi\bar Lv_i/s)$, and $L_i\le\bar Lv_i^2$; so the last parenthesis exceeds $1+2v_{\min}^{-1}\sqrt{nm/\bar L^\ast}$ by at most a quantity that tends to $0$ with $D$, uniformly, and \eqref{eq:gm-Slin} holds for $D$ small since $\theta<\theta_1$. It gives (S), and $1-\rho<p_i$.
+\emph{(P).} Let $M$ be the constant of the entry of row $i$ at the end of the stage, $y'=(1-\rho')/p_i'$ and $x=v_i'/J$. By \eqref{eq:gm-Slin} for the next stage, $y'(\gamma_i'M+2)\le2\theta_1$; so $y'\le\theta_1$. As $\hat W_i'=\gamma_i'^2/(1-y')$,
+$b_i'-\hat W_i'=\frac{2\gamma_i'}M(1-\zeta)$ with $\zeta=\frac{\gamma_i'My'}{2(1-y')}\le\frac{\theta_1-y'}{1-y'}\le\theta_1$; and $\frac{1-p_i'}{\rho'}=1-\frac{(1-y')p_i'}{\rho'}\le e^{-(1-\theta_1)p_i'}$, hence $\pi_i'\le e^{-(1-\theta_1)x}$. Now (P) reads $b_i'-b_i\le(1-\pi_i')(b_i'-\hat W_i')$. It is true if
+$\gamma_i'\le\gamma_i$; if not, $b_i'-b_i\le\big(1-\frac{\gamma_i}{\gamma_i'}\big)\frac{2\gamma_i'}M(1+\gamma_i'M)$, and by the bounds on $1-\gamma/\gamma'$ (second case) and $\gamma'M$ in the proof of Proposition~\ref{prop:gm-rule}(b), (P) follows from
+\[
+\varepsilon_i+1/(JtB)\ \le\ (1-\theta_1)\big(1-e^{-(1-\theta_1)x}\big)\big/(1+qc\,\sigma B),
+\]
+which holds for $D$ small and $t_0$ large as in (b), after the cap. So (a) applies, as $\mu'\le\mu$; on $G$, $A_k\big(\norm{e_k}^2+\sum_iW_{i,k}\norm{d_{i,k}}^2\big)\le\epsilon_D$, $A_k=\prod_{l<k}(1+2\eta_l\mu')$, and $W_{i,k}\ge\gamma_{i,k}^2$.
 \end{proof}
 \noindent\emph{Reading.} The numbers move by $O(D/t)$ per pass because the table does, and \eqref{eq:gm-star} tolerates $O(1/t)$: this is why neither a bound nor a safeguard is needed. The steps, and the constant of the rate, are
-those of the curvatures at $x_\ast$; on the two opened sets of Section~\gsref{sec:gs-evidence}{``Evidence''} the bounds are about $5$ and $6$ times larger in the mean. The rules R1 and R2 are of variant (D). In (E) with $\lambda>0$ and no cap, (b) is
-false in general: the part of $e$ orthogonal to all the rows, if there is one, is multiplied by $1-\eta_k\lambda$ at every step, and $\eta_k$ grows without bound (in a simulation with two rows in dimension $3$ and $\lambda=0.01$, started at $10^{-9}$ from $x_\ast$ at the clock $10$, the error is $5\cdot10^{-2}$ at the clock $66$; in (D) it stays below $10^{-9}$ up to the clock $409$ \nat{n}). Under the cap the bound on the table stops improving; a linear rate asks for (S) with $\rho<1$, which we did not combine with
-numbers that move \nat{o}.
+those of the curvatures at $x_\ast$; on the two opened sets of Section~\gsref{sec:gs-evidence}{``Evidence''} the bounds are about $5$ and $6$ times larger in the mean. The rules (R1, R2, the final ones) are of variant (D). In (E) with $\lambda>0$ and no cap, (b) is
+false in general: the part of $e$ orthogonal to all the rows, if there is one, is multiplied by $1-\eta_k\lambda$ at every step, and $\eta_k$ grows without bound (in a simulation with two rows in dimension $3$ and $\lambda=0.01$, started at $10^{-9}$ from $x_\ast$ at the clock $10$, the error is $5\cdot10^{-2}$ at the clock $66$; in (D) it stays below $10^{-9}$ up to the clock $409$ \nat{n}). Under the cap the bound of (b) on the table stops improving, and (c) takes over. The drift steps of a pass
+then sum to about $\sqrt{n/(m\bar L^\ast)}$: for $m=\mu$ (the rules) and $n\mu$ small before $\bar L^\ast$, one pass multiplies the bound of (c) by about $\exp(-2\theta\sqrt{n\mu/\bar L^\ast})$. This is, up to $\theta$, the exponent of Corollary~\gsref{cor:gs-stop}{``where the growth must stop''} for a constant step, with $\bar L^\ast$, which the run finds by itself, in place of the bound $L$.
 
-\emph{How far this is from our runs} \nat{n}. \emph{(i)} \eqref{eq:gm-H} with $J=1$ means $L_i^\ast<7.96\,\bar L^\ast$ for R2 and $15.37\,\bar L^\ast$ for R1, for \emph{every} row. In the $16$ data sets of the runs below, the heaviest row is at $10.6$ to $45.4$ times the mean: \eqref{eq:gm-H} fails in
-all of them for R2 and in $9$ for R1. Raising the step at each of the $20$ chunks of a pass would satisfy it in all: the heaviest row has $6.8$ visits per pass, the limits are $56$ and $78$. Without this change the sets where \eqref{eq:gm-H} fails are covered only long after the cap, which
-is reached at the clocks $259$ to $324$ (R2) and $345$ to $432$ (R1): with $D=0.03$, \eqref{eq:gm-star} holds from the clock $1400$ (R2), $1600$ (R1) on. \emph{(ii)} The region is small. With at most two visits per pass and row, the bounds
+\emph{How far this is from our runs} \nat{n} (the idealized R1 and R2 of the table below). \emph{(i)} \eqref{eq:gm-H} with $J=1$ means $L_i^\ast<7.96\,\bar L^\ast$ for R2 and $15.37\,\bar L^\ast$ for R1, for \emph{every} row. In the $16$ data sets the heaviest row is at $10.6$ to $45.4$ times the mean: \eqref{eq:gm-H} fails in
+all of them for R2 and in $9$ for R1. Raising the step at each of the $20$ chunks of a pass would satisfy it in all: the heaviest row has $6.8$ visits per pass, the limits are $56$ and $78$. Without this change they are covered after the cap ($m=\mu$),
+reached at the clocks $258$ to $325$ (R2) and $344$ to $433$ (R1): with $D=0.03$, the second form of \eqref{eq:gm-star} holds from one pass after it on, and so do (S) and (P) of part (c) for $\theta=0.5$ and $0.8$ and moves of the numbers as large as the region allows ($64$ choices of signs per set). The rate is slow for these data, $n\mu/\bar L^\ast\approx10^{-4}$: exponents of $0.0086$ to $0.0178$ per pass. \emph{(ii)} The region is small. With at most two visits per pass and row, the bounds
 of the proof give $D=0.03$, from $t_0=25$ on for R2 and $t_0=10$ for R1, with a cap reached after $t_0$ or without. On three data sets of the family of the runs, $\Phi/\epsilon_D$ for $D=0.03$ is $5\cdot10^3$ to $5\cdot10^4$ (R1) and $2\cdot10^5$ to $6\cdot10^5$ (R2) at pass $34$, where these runs end. R1 first has $\Phi\le\epsilon_D$
-at passes $176$ to $305$, where $F-F_\ast$ is $2\cdot10^{-13}$ to $10^{-12}$; R2 does not have it at pass $400$, where $\Phi/\epsilon_D$ is $3$ to $100$ and $F-F_\ast$ is $1$ to $5\cdot10^{-12}$. \emph{(iii)} The region cannot be recognized before $x_\ast$ is known.
+at passes $176$ to $305$, where $F-F_\ast$ is $2\cdot10^{-13}$ to $10^{-12}$; R2 does not have it at pass $400$, where $\Phi/\epsilon_D$ is $3$ to $100$ and $F-F_\ast$ is $1$ to $5\cdot10^{-12}$. \emph{(iii)} The rules do not recognize the region. For the two-class loss and $\lambda>0$, one full pass bounds $\Phi$, by $\norm{x-x_\ast}\le\norm{\nabla F(x)}/\lambda$ and $\norm{d_i}\le\norm{g_i-\nabla f_i(x)}+\frac14\norm{a_i}^2\norm{x-x_\ast}$, but the factor $1/\lambda$ makes this useful only far inside the region.
 
 \begin{proposition}[the price of numbers that are too small; \nat{p}]\label{prop:gm-wrong}
 Let every entry written carry a valid constant, for instance its secant curvature, and in the stage form let (S) hold. After step $k$, let $1+\theta_k\ge1$ be at least the ratio of the left side to the right side of \eqref{eq:gm-G}, or of (P) at a
@@ -248,7 +274,7 @@ $\max(1,\gamma_i'/\gamma_i)^2/\rho'$ times $\gamma_i^2+\frac2M\gamma_i$ at most.
 too small, nothing bounds the product, and the exponent can change: for orthogonal rows the squared error of the table decreases like $T^{-1.67}$ at slope two against $T^{-2}$ at slope one (Proposition~\gsref{prop:gs-border}{``border''}(c),
 \nat{d},\nat{n}). That the rule run with its own numbers ends with a bounded product is proved in the region of Theorem~\ref{thm:gm-local} only.
 
-\paragraph{Runs \nat{n}.} An idealized rule (\texttt{check\_measured.py -{}-run}): two classes, $n=300$, $d=20$, ridge $10^{-7}$, no metric, no average, $\sum_jv_j$ rounded to the nearest number of visits in a pass; rows
+\paragraph{Runs \nat{n}.} An idealized rule (\texttt{check\_measured.py -{}-run}): two classes, $n=300$, $d=20$, ridge $10^{-7}$ in variant (E), no metric, no average, cap not reached, $\sum_jv_j$ rounded to the nearest number of visits in a pass; rows
 $e^{0.7u_i}z_i/\sqrt d$ and labels $\operatorname{sign}(\inner{w}{\cdot}+u_i')$, with $z_i$, $u_i$, $u_i'$ standard normal and $\norm w=3$. The table gives $F-F_\ast$ after $30n$ visits beyond the first pass, median [min, max] over 16 seeds. The last two columns (medians, independent
 draws) are the share of the new entries above slope one in valid units ($c$ times the secant curvature over the number in use) in passes $2$--$8$ and later, and the share of the rows for which \eqref{eq:gm-GP} fails with the exact
 secant curvature in passes $4$--$7$ and later.
@@ -292,10 +318,17 @@ $\epsilon_D=D^2/(6R^2)$, as $\rg(\Delta z)\le\sqrt2\,\norm a\norm{W-W_\ast}$, an
 
 \subsection{What is not proved, and the sources read}\label{sec:gm-open}
 
-\emph{Not proved} \nat{o}. (1) \emph{The blocks of R1} (eight rows side by side, inflation $\beta$): Theorem~\gsref{thm:gs-B}{B} treats them for known bounds; constants of the entries and stages are treated here for one row at a time only.
-(2) \emph{Two changes of R2.} The fitted own step $\theta_i\eta/v_i$, $\theta_i\in[\frac12,1]$, with the drift step $\eta$ (gain of $23$ to $47$ in the runs with random orders) breaks $p_i\gamma_i=\eta/n$: the mean over the
-row keeps the term $-\frac{2\eta}n\sum_i(1-\theta_i)\inner{e}{d_i}$, which has no sign, and Lemma~\ref{lem:gm-w} fails. One drift for eight successive visits is not a step of the setting. (3) Random orders
-(Section~\gsref{sec:gs-rest}{``Random orders''}) and the average. (4) A global theorem: Proposition~\ref{prop:gm-wrong} bounds the loss over finitely many passes, not the time to reach the region of Theorem~\ref{thm:gm-local}. (5) The best slope.
+\emph{Not proved} \nat{o}. (1) \emph{Blocks} (in R1 and, for dense data, in the final rules: eight rows side by side, inflation $\beta$): Theorem~\gsref{thm:gs-B}{B} treats them for known bounds; constants of the entries and stages are treated here for one row at a time only.
+
+(2) \emph{Own steps shorter than the full one.} R2 used a fitted own step $\theta_i\eta_i$, $\eta_i=cs/(\bar Lv_i)$, $\theta_i\in[\frac12,1]$ (gain of $23$ to $47$ in the runs with random orders); the final rules use $\max\big(\frac12\eta_i,\,\eta_i-\frac3{5L_i}\big)$. Both break $p_i\gamma_i=\eta/n$: the mean over the
+row keeps the term $-\frac{2\eta}n\sum_i(1-\theta_i)\inner{e}{d_i}$, which has no sign, Lemma~\ref{lem:gm-w} fails, and neither \eqref{eq:gm-star} nor \eqref{eq:gm-H} says anything about them. \emph{In place of \eqref{eq:gm-star}, late in the run:} by Theorem~\gsref{thm:gf-grow}{``growing step''} of Section~\gsref{sec:gf}{``An own step shorter than the drift''}
+(equal curvatures known in advance, independent draws, step raised at each draw, no ridge) a cut $r/L$ of the own step and a slope $s$ go together if $r+s\le1$, and for orthogonal rows this is the border \nat{d}; here $\frac35+\frac13$. Numbers $q$ times too small multiply $r$ and $s$ by $q$, so one needs $q\le\frac{15}{14}$, a change of score of $0.13$, where a full own
+step has $q\le3$ and $1.90$; under the cap, where the step is constant, $q\le\frac53$ and $0.94$ (enough in the case of that theorem, \nat{d} beyond). On orthogonal rows, with the step raised once per pass, the squared error of the table decreases like $T^{-2.20}$, $T^{-2.07}$, $T^{-1.94}$ for $q=1,\frac{15}{14},1.15$, and like $T^{-2.07}$ for $q=3$ with the full own step (exact second moments, passes $400$ to $1600$ \nat{n}). So the final
+rules rely on the convergence of the numbers, not on the margin of the slope: the scalar of Section~\ref{sec:gm-K} alone may exceed $\frac{15}{14}$ from $K=3$ on, and their guard, a fall of at most a factor $10$ at a visit, is far weaker. \emph{In place of \eqref{eq:gm-H}} nothing is known; on orthogonal rows at $0.2$ to $45$ times the mean curvature no limit is seen
+(exponents $-2.13$ to $-2.94$, passes $100$ to $400$ \nat{n}).
+
+(3) One drift for $8$ successive visits (in the final rules, for dense data, for $8$ or $16$); random orders
+(Section~\gsref{sec:gs-rest}{``Random orders''}), the evenly spaced visits of the final rules, and the average. (4) A global theorem: Proposition~\ref{prop:gm-wrong} bounds the loss over finitely many passes, not the time to reach the region of Theorem~\ref{thm:gm-local}. (5) The best slope.
 
 {\small\emph{Sources, read on the rendered pages. Known.}
 \textbf{[STD19]} Sun and Tran-Dinh, arXiv:1703.04599, Definition~2, (5), p.~7 (the class $\abs{\phi'''}\le\phi''$ is $\nu=2$), and Proposition~9, (19)--(20), p.~15, which is \ref{prop:gm-sec}(a);
@@ -309,7 +342,7 @@ drawn function on the segment of the step; the practical Algorithm~2 uses runnin
 \textbf{[CDE23]} Chambolle, Delplancke, Ehrhardt, Sch\"onlieb and Tang (A-SPDHG), arXiv:2301.02511, Theorem~2.1, p.~5: almost sure convergence, without a rate, for steps chosen from the past whose product stays strictly below the boundary and which do not
 decrease too fast; our steps are on the boundary (Section~\gsref{sec:gs-prior}{``Published''}), and these two conditions keep the primal step bounded (our deduction).
 So measuring curvatures row by row, and proofs for steps chosen during the run, are published, for other methods.
-\emph{Not found in these papers:} constants attached to the entries of a table and the stage condition (P); \eqref{eq:gm-star}; a theorem for a growing step run with its own measured numbers (Theorem~\ref{thm:gm-local}(b), a standard stopping argument on a
+\emph{Not found in these papers:} constants attached to the entries of a table and the stage condition (P); \eqref{eq:gm-star}; a theorem for a growing step run with its own measured numbers (Theorem~\ref{thm:gm-local}(b), (c), a standard stopping argument on a
 new object); the use of \ref{prop:gm-sec}(c); the sharp factor of \ref{prop:gm-K}(c). The weights with (C1), (C2) are the usual count for table methods; \ref{prop:gm-sec}(b), (c) and \ref{prop:gm-K}(c), (d) are elementary. The search was small: these
 papers, the prior-art note of the study, and six queries on the abstracts of arXiv.\par}
 \endgroup

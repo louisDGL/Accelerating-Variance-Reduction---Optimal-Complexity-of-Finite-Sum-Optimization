@@ -1,5 +1,5 @@
-"""Numerical checks of the section r10_value.tex (the rate in function value of the row method).  python3 check_value.py [author | referee]   (one process; no argument: both parts)
-Part I (author) and Part II (hostile referee: his own code, written from the statements only) share nothing but the function that prints a line.
+"""Numerical checks of the section r10_value.tex (the rate in function value of the row method).  python3 check_value.py [author | referee | second]   (one process; no argument: the three parts)
+Part I (author), Part II (hostile referee) and Part III (second reader), each with its own code written from the statements only, share the function that prints a line (Part III also takes `biggest` from Part II).
 Row method (beta = 1) and relaxed row method (beta > 1), no ridge, uniform draws:
   v = x - eta gbar;  w = prox_{beta eta f_j}(v + beta eta g_j);  g_j+ = grad f_j(w);  x+ = v + eta (g_j - g_j+).
 Every expectation is exact: enumeration of the row, of all sequences of rows, second moments (least squares), or their limit for many rows (an ODE); except in t_huber, t_lower and t_block (independent runs).
@@ -676,12 +676,157 @@ def t_block(rng):                                                    # Algorithm
         M0 = np.sum(P.dl ** 2); F0 = Fv(P, np.zeros(d)) + n * .5 * (2 * r0 / n ** 2 + 1 / n) * M0 + 2 / r0 * np.sum(P.xs ** 2); v = [(t + 2) ** 2 * np.mean(acc[t]) for t in marks]; ok &= max(v) <= 4 * F0; txt.append(f"n = {n}: " + ", ".join(f"{x:.3f}" for x in v) + f" (bound {4 * F0:.1f})")
     line(ok, "block method of 2003.01322", "Huber rows, 8 runs: (T+2)^2 E[F(-ybar)-F*] at T = 5, 20, 80: " + "; ".join(txt))
 
+# ================================================================== Part III.  The second reader's code (written from the statements only) and the checks of what was added after his report
+class Quad:
+    """f_i(x) = 1/2 x'H_i x - h_i'x. State z = (1, x, g_1..g_n, y), y = running sum of eta_k v_k; exact second moments of the whole state."""
+    def __init__(s, H, h): s.H, s.h = np.array(H, float), np.array(h, float); s.n, s.m = s.h.shape; s.Hb, s.hb = s.H.mean(0), s.h.mean(0); s.xs = np.linalg.pinv(s.Hb) @ s.hb; s.Fs = s.F(s.xs); s.N = 1 + (2 + s.n) * s.m
+    def F(s, x): return 0.5 * x @ s.Hb @ x - s.hb @ x
+    def block(s, i): return slice(1 + s.m * i, 1 + s.m * (i + 1))                         # 0: x, 1..n: table, n+1: y
+    def maps(s, eta, beta):
+        I = np.eye(s.m); V = np.zeros((s.m, s.N)); V[:, s.block(0)] = I; out = []; own = beta * eta
+        for i in range(s.n): V[:, s.block(i + 1)] = -eta / s.n * I
+        for j in range(s.n):
+            G = np.zeros((s.m, s.N)); G[:, s.block(j + 1)] = I; q = V + own * G; q[:, 0] += own * s.h[j]; g = s.H[j] @ np.linalg.solve(I + own * s.H[j], q); g[:, 0] -= s.h[j]
+            A = np.eye(s.N); A[s.block(0)] = V + eta * (G - g); A[s.block(j + 1)] = g; A[s.block(s.n + 1)] += eta * V; out.append(A)
+        return out
+    def gap(s, S, SK): P = np.zeros((s.m, s.N)); P[:, s.block(s.n + 1)] = np.eye(s.m) / SK; P[:, 0] -= s.xs; return 0.5 * np.trace(s.Hb @ P @ S @ P.T)
+def hard_rows(n, m, L, R, equal):
+    """rows of Prop. gv-lower: (a) those of XLZ19, numbered so that row i has the b_l with l = i mod n; (b) equal curvatures. Returns the problem and the closed forms of min F on F_k, k = 0..m, of |x*|^2."""
+    e = np.eye(m); b = [e[m - l] - e[m - l - 1] for l in range(1, m)] + [e[0]]
+    if not equal:
+        xi = math.sqrt(3) / 2 * R * L / (m + 1) ** 1.5; H = np.zeros((n, m, m)); h = np.zeros((n, m)); h[0, m - 1] = xi
+        for l in range(1, m + 1): H[(l - 1) % n] += L / 2 * np.outer(b[l - 1], b[l - 1])
+        return Quad(H, h), [-k * xi ** 2 / (n * L) for k in range(m + 1)], 4 * xi ** 2 / L ** 2 * m * (m + 1) * (2 * m + 1) / 6
+    A = np.zeros((n, n - 1)); A[0, m - 1] = 1; t = R * math.sqrt(3 / m); A[1:m, :m] = np.array(b[:-1]).reshape(m - 1, m) / math.sqrt(2); A[m, 0] = 1; A[np.arange(m + 1, n), np.arange(m, n - 1)] = 1; h = np.zeros((n, n - 1)); h[0] = L * t * A[0]
+    assert np.abs((A ** 2).sum(1) - 1).max() < 1e-14; f = lambda k: L * t * t / (2 * n * (2 * k + 1)) - L * t * t / (2 * n)                   # the constant L t^2/(2n) of row 1 is left out
+    return Quad([L * np.outer(a, a) for a in A], h), [f(k) for k in range(m)] + [L * t * t / (4 * n * m) - L * t * t / (2 * n)], t * t * (4 * m * m - 1) / (12 * m)
+def s_lower(rng):
+    for equal, name in ((False, "gv-lower (a), rows of XLZ19"), (True, "gv-lower (b), equal curv.")):
+        err = 0.0; low = gapM = np.inf; nb = span = 0; Lmax = 0.0; sizes = ((6, 5), (7, 5), (7, 6), (8, 7), (9, 7)) if equal else ((2, 5), (2, 7), (2, 9), (3, 5), (3, 6), (3, 9), (5, 6), (8, 5))
+        for n, m in sizes:
+            L, R = 10 ** rng.uniform(-1, 1, 2); P, mins, x2 = hard_rows(n, m, L, R, equal); M = (m - 1) // 2; eps = L * R * R / (12 * n * m * m) if equal else L * R * R / (24 * n * (m + 1) ** 2); ev = np.array([np.linalg.eigvalsh(H) for H in P.H]) / L; Lmax = max(Lmax, ev.max(), -ev.min())
+            assert x2 <= R * R * (1 + 1e-12); err = max(err, abs(P.xs @ P.xs / x2 - 1))
+            for k in range(1, m + 1): i = np.arange(m - k, m); y = np.zeros(P.m); y[i] = np.linalg.solve(P.Hb[np.ix_(i, i)], P.hb[i]); err = max(err, abs(P.F(y) - mins[k]) / abs(mins[m]))
+            gapM = min(gapM, (mins[M] - mins[m]) / (9 * eps)); K = M * n // 4; Kl = 40 * n
+            for beta, u in ((1, np.full(Kl, 5.0)), (1, 1 + np.arange(Kl) / (16 * n)), (2, .25 + np.arange(Kl) / (8 * n)), (1, 10 ** rng.uniform(-2, 3, Kl)), (3, 10 ** rng.uniform(-2, 3, Kl)), (1, .5 + np.arange(Kl) / (2 * n))):
+                z = np.zeros(P.N); z[0] = 1
+                for i in range(n): z[P.block(i + 1)] = -P.h[i]                          # table filled at x_0 = 0
+                S = np.outer(z, z); SK = 0; k = 1
+                for t in range(Kl):
+                    A = P.maps(u[t] / (beta * L), beta)
+                    if t < max(K, 1): S = sum(a @ S @ a.T for a in A) / n; SK += u[t] / (beta * L); nb += 1; low = min(low, P.gap(S, SK) / eps)
+                    row = k if equal else (k - 1) % n; j = row if rng.random() < .3 and k < m else int(rng.integers(n)); z = A[j] @ z; z[P.block(n + 1)] = 0; k += (j == row and k < m); st = np.abs(np.concatenate([z[P.block(i)] for i in range(n + 1)]).reshape(n + 1, P.m)); span += (st[:, :m - k] > 1e-11 * st.max()).any() or (st[:, m:] > 1e-11 * st.max()).any()
+        line(err < 1e-9 and gapM >= 1 - 1e-9 and Lmax <= 1 + 1e-9 and span == 0 and low >= 1, name, f"{len(sizes)} problems, 6 step sequences (two of them wild): minima on F_k and |x*|^2 to {err:.0e}; curvatures/L <= {Lmax:.6f}; gap on F_M/(9 eps) >= {gapM:.4f}; span rule: {span} violations; E[F(vbar_K)-F*]/eps >= {low:.1f} at {nb} values of K <= max(1, Mn/4)")
+    w = math.inf                                                                       # P(N > Mn/4), N = sum of M geometric times: exact binomial tail
+    for n in list(range(2, 40)) + [100, 1000]:
+        for M in range(2, 40): K = M * n // 4; w = min(w, sum(math.exp(math.lgamma(K + 1) - math.lgamma(j + 1) - math.lgamma(K - j + 1) - j * math.log(n) + (K - j) * math.log1p(-1 / n)) for j in range(min(M, K + 1))))
+    r = np.linspace(1e-3, 5000, 2000001); Mf = lambda m: np.floor((m - 1) / 2); need = lambda M: np.where(M >= 2, 1 + M / 4, 1.0); a = (need(Mf(np.floor(r) - 1)) / (1 + math.sqrt(24) * r)).min(); b = math.inf
+    for n in (2, 3, 4, 5, 6, 7, 9, 14, 40, 200, 3000): b = min(b, (need(Mf(np.minimum(np.floor(r), n - 1))) / (1 + np.minimum(math.sqrt(12) * r, n))).min())
+    line(w >= 1 / 9 and a >= 1 / 40 and b >= 1 / 28, "gv-lower, constants", f"P(more than Mn/4 visits to leave F_M) >= {w:.3f} (used 1/9); (visits needed)/(n + ...) >= 1/{1 / a:.1f} (stated 1/40) and 1/{1 / b:.1f} (stated 1/28)")
+def s_gapd(rng):                                                     # gv-gap (d): Huber rows, arbitrary nondecreasing steps, all sequences of rows; then decreasing steps (hypothesis removed)
+    w = dec = 0.0; nb = 0
+    for t in range(420):
+        n = int(rng.choice([2, 2, 3])); d = int(rng.integers(1, 4)); a = rng.normal(size=(n, d)); h = rng.uniform(.2, 2, n); de = rng.uniform(.2, 1.5, n); p = rng.uniform(-1, 1, n) * h * de * rng.choice([.5, .95, 1.0], n); p[-1] = p[-1] if abs(p[-1]) > .05 else .05
+        a[-1] = -(p[:-1, None] * a[:-1]).sum(0) / p[-1]; b = -p / h; a2 = (a ** 2).sum(1); L = (h * a2).max(); phi = lambda s: np.where(np.abs(s - b) <= de, h * (s - b) ** 2 / 2, h * de * (np.abs(s - b) - de / 2)); Fs = phi(np.zeros(n)).mean()       # x* = 0
+        beta = float(rng.choice([1, 1, 1.3, 2, 6])); K = 8 if n == 2 else 5; u = np.sort(10 ** rng.uniform(-2, 2, K)); down = t % 7 == 0; u = u[::-1] if down else u; x0 = rng.normal(size=d) * 10 ** rng.uniform(-1, 1); X = x0[None]; G = np.zeros((1, n)) if t % 2 else (h * np.clip(a @ x0 - b, -de, de))[None]; Y = np.zeros((1, d)); SK = W = m = 0
+        for k in range(K):
+            eta = u[k] / (beta * L); V = X - eta * (G @ a) / n; m += eta * (phi(V @ a.T).mean(1) - Fs).mean(); SK += eta; Y = Y + eta * V; c = beta * eta * a2; r0 = V @ a.T + beta * eta * G * a2 - b; r = np.where(np.abs(r0) <= de * (1 + c * h), r0 / (1 + c * h), r0 - c * h * de * np.sign(r0)); Gh = h * np.clip(r, -de, de); D = Gh - G
+            W += eta ** 2 / n * ((D ** 2) * a2).sum(1).mean(); X = np.concatenate([V - eta * D[:, [j]] * a[j] for j in range(n)]); Y = np.concatenate([Y] * n); G = np.concatenate([np.where(np.arange(n) == j, Gh, G) for j in range(n)]); nb += 1
+            assert SK * (phi((Y / SK) @ a.T).mean(1) - Fs).mean() <= m * (1 + 1e-9) + 1e-12; v = 2 * m / (x0 @ x0 + (1 + beta * u[k]) * W); dec, w = (max(dec, v), w) if down else (dec, max(w, v))
+    line(w <= 1 < dec, "gv-gap (d), Huber rows", f"{nb} exact enumerations: 2 sum eta E[F(v)-F*]/right side <= {w:.3f}; with decreasing steps (hypothesis removed) it reaches {dec:.1f}")
+def unit(rng, n, kind):
+    if kind == "orth": return np.eye(n)
+    if kind == "chain": A = np.zeros((n, n + 1)); A[np.arange(n), np.arange(n)] = 1; A[np.arange(n), np.arange(n) + 1] = -1
+    else: A = rng.normal(size=(n, max(2, n // 4) if kind == "low" else n)); A = A * np.logspace(0, -2.5, n) if kind == "steep" else A * .3 + 1 if kind == "mean" else A
+    return A / np.linalg.norm(A, axis=1, keepdims=True)
+KINDS = ("orth", "low", "square", "chain", "steep", "mean")
+def forms(A, u, beta):                                               # exact quadratic forms, in the start (e, delta), of E F(vbar) - F* and of W_K (L = 1), by backward recursion
+    n, d = A.shape; N = 2 * d + n; S = u.sum() / beta; e, dl, y = slice(0, d), slice(d, d + n), slice(d + n, N); Q = np.zeros((N, N)); Q[y, y] = A.T @ A / (2 * n * S * S); W = np.zeros((N, N))
+    for uk in u[::-1]:
+        eta = uk / beta; V = np.zeros((d, N)); V[:, e] = np.eye(d); V[:, dl] = -eta / n * A.T; D = A @ V; D[:, dl] -= np.eye(n); D /= 1 + uk; B = np.eye(N); B[e] = V; B[y] = eta * V; B[y, y] = np.eye(d); C = np.zeros((n, N)); C[:, e] = -eta * A; C[:, dl] = np.eye(n)
+        def pull(M): X = B.T @ M; R = X @ C.T @ D; return X @ B + (R + R.T + (D.T * np.einsum("ra,ab,rb->r", C, M, C)) @ D) / n
+        Q, W = pull(Q), pull(W) + eta ** 2 / n * D.T @ D
+    return Q[:d + n, :d + n], W[:d + n, :d + n]
+def s_alltimes(rng):
+    """the constants of gv-ls and gv-relax for EVERY T' > 0: exact schedules put in (c), (d) and the bounds of the moves; then exact worst starts, also before T' = 2/s"""
+    ok = True; txt = []
+    for lab, inc, thr, beta, con in (("s=1/16", lambda x: min(x, 1) / 16, 1., 1, 272), ("s=1/32", lambda x: min(x, 1) / 32, 1., 1, 512), ("s=1/200", lambda x: min(x, 1) / 200, 1., 1, 3200), ("largest", lambda x: x / (8 * (1 + x)), 1., 1, 572), ("relaxed", lambda x: min(x / 2, .125), .25, 2, 121)):
+        w = 0; hand = 0
+        for n in (2, 3, 7, 100):
+            for u0 in (thr, .3 * thr, 1 / (4 * n)):
+                u = [u0]
+                while u[-1] < thr: u.append(u[-1] + inc(u[-1]) / n)
+                K1 = len(u) - 1; m = n * (900 if lab == "s=1/200" else 100)
+                for _ in range(m): u.append(u[-1] + inc(u[-1]) / n)
+                u = np.array(u); S = np.cumsum(u) / beta / n; K = np.arange(K1 + 1, K1 + m + 1); T = (K - K1) / n; e0 = u0 / beta; c0 = beta * e0 ** 2 + e0 * (1 - 1 / n); q = 1 + u[K - 1]; W = 3 * max(.5 + 2 * u0, (u0 + 3 * u0 ** 2 + u0 ** 3) / (2 * c0)) if beta == 1 else 1.0
+                d = (1 + (1 + beta * u[K - 1]) * W) / (2 * S[K - 1]); sl = {"s=1/16": 1 / 16, "s=1/32": 1 / 32, "s=1/200": 1 / 200}.get(lab)
+                al = (sl * T * T / 4 if sl else T * T / 64) if beta == 1 else q ** 2; br = S[K - 1] - al - 2 * c0; c = np.where(br > 0, (1 + (q ** 2 / al * W if beta == 1 else 0)) / (2 * np.where(br > 0, br, 1)), np.inf); w = max(w, (np.minimum(c, d) * T * T).max())
+        ok &= w <= con; txt.append(f"{lab}: {w:.0f} ({con})")
+    r = {}
+    for n in (2, 3, 5):
+        for kind in KINDS:
+            A = unit(rng, n, kind); d = A.shape[1]
+            for Tp in (.5, 1, 2, 4, 8, 16, 24):
+                for beta, sl, u0 in ((1, 1 / 16, 1.), (2, 1 / 8, .25)): u = u0 + sl * np.arange(math.ceil(n * Tp)) / n; e0 = u0 / beta; Q, _ = forms(A, u, beta); r[beta] = max(r.get(beta, 0), eigh(Q, np.diag(np.r_[np.ones(d), np.full(n, 2 * (beta * e0 ** 2 + e0 * (1 - 1 / n)))]), eigvals_only=True)[-1] * len(u) ** 2 / n)
+    line(ok and r[1] <= 272 and r[2] <= 121, "gv-ls, gv-relax, every T' > 0", "nT'^2/(L Psi) x min of (c) and (d), all T' > 0 (stated constant): " + ", ".join(txt) + f"; exact worst starts, T' <= 24: row method {r[1]:.1f} (272), relaxed {r[2]:.1f} (121)")
+def s_big(rng):                                                      # gv-ls and gv-relax, worst starts with more rows
+    wW = wV = wR = 0
+    for n in (8, 16):
+        for kind in KINDS:
+            A = unit(rng, n, kind); d = A.shape[1]
+            for s in (1 / 16, "S"):
+                for Tp in (4, 32): 
+                    u = [1.0]; f = (lambda x: x / (8 * (1 + x))) if s == "S" else (lambda x: s)
+                    while len(u) < n * Tp: u.append(u[-1] + f(u[-1]) / n)
+                    Q, W = forms(A, np.array(u), 1); wV = max(wV, eigh(Q, np.diag(np.r_[np.ones(d), np.full(n, 2 * (2 - 1 / n))]), eigvals_only=True)[-1] * n * Tp ** 2 / (572 if s == "S" else 272)); wW = max(wW, eigh(W, np.diag(np.r_[np.full(d, 2.5), np.full(n, 5.0)]), eigvals_only=True)[-1] / 3)
+            u = .25 + np.arange(32 * n) / (8 * n); Q, W = forms(A, u, 2); c0 = 2 / 64 + (1 - 1 / n) / 8; wR = max(wR, eigh(Q, np.diag(np.r_[np.ones(d), np.full(n, 2 * c0)]), eigvals_only=True)[-1] * n * 1024 / 72, eigh(W, np.diag(np.r_[np.ones(d), np.full(n, c0)]), eigvals_only=True)[-1])
+    line(max(wW, wV, wR) <= 1, "gv-ls, gv-relax, n = 8, 16", f"six kinds of rows, worst starts, T' = 4 and 32: W_K/(3U_0) <= {wW:.3f}, value/bound <= {wV:.4f}; relaxed method, value and moves/bound <= {wR:.3f}")
+def s_pot(rng):                                                      # one step of the potential of gv-ls as a quadratic form in (e, delta), up to 10 rows, steps 1e-3..1e4
+    def U(A, em, w): n, d = A.shape; G = A @ A.T; I = np.eye(n); Th = np.linalg.inv(I + 2 * em * G); J = np.hstack([A, -2 / 3 * I]); H = 2 * em ** 2 * J.T @ Th @ J; H[d:, d:] += em ** 3 * (I - Th) + 4 / 3 * em ** 2 * I - 8 / 9 * em ** 2 * Th + .5 * w * I; H[:d, :d] += .5 * np.eye(d); return (H + H.T) / 2
+    worst = -np.inf
+    for t in range(3000):
+        n = int(rng.integers(2, 11)); A = unit(rng, n, KINDS[t % 6]); d = A.shape[1]; em = 10 ** rng.uniform(-3, 4); first = t % 5 == 0; e = em if first else em + rng.choice([1, 1, 0, rng.random()]) * em / (8 * n * (1 + em)); U0 = U(A, em, em ** 2 + 2 * em - (2 / n * em if first else 0)); U1 = U(A, e, e ** 2 + 2 * e)
+        V = np.hstack([np.eye(d), -e / n * A.T]); D = A @ V; D[:, d:] -= np.eye(n); D /= 1 + e; B = np.vstack([V, np.hstack([np.zeros((n, d)), np.eye(n)])]); C = np.hstack([-e * A, np.eye(n)]); X = B.T @ U1; R = X @ C.T @ D
+        X = X @ B + (R + R.T + (D.T * np.einsum("ra,ab,rb->r", C, U1, C)) @ D) / n - U0 + e ** 2 / (3 * n) * D.T @ D; s = 1 / np.sqrt(np.diag(U0)); worst = max(worst, np.linalg.eigvalsh((X * s).T * s)[-1])
+    line(worst <= 1e-12, "gv-ls, potential", f"3000 matrices, n <= 10: largest eigenvalue of E U+ - U + eta^2|Delta|^2/(3n), scaled: {worst:.1e}")
+def s_figures(rng):
+    """figures printed in the text that no other line gives: exponent of the VALUE on orthogonal rows; n = 30 against B_K; flat mode at the largest steps; the slope of gv-all in units of 0.177/sqrt T"""
+    def rhs(t, y, s):                                                # limit of many rows, second moments of (x, g, Z) for one coordinate of the orthogonal rows, t = log(1+T)
+        xx, xg, gg, zz, zx, zg, S, eta = y; rr = (xx + 2 * eta * xg + eta ** 2 * gg) / (1 + eta) ** 2; zr = (zx + eta * zg) / (1 + eta); return math.exp(t) * np.array([-2 * eta * xg + rr - xx, -eta * gg + rr - xg, rr - gg, 2 * eta * zx, eta * xx - eta * zg + zr - zx, eta * xg + zr - zg, eta, s])
+    w = 0; txt = []
+    for s in (1.0, .75, .5, .45, .42, .4, .38):
+        te = np.log1p([2.0 ** 14, 2.0 ** 18]); y = solve_ivp(rhs, (0, te[-1]), [1, 0, 0, 0, 0, 0, 0, .5], args=(s,), method="LSODA", rtol=1e-10, atol=1e-16, t_eval=te).y; v = y[3] / y[6] ** 2; ex = math.log2(v[1] / v[0]) / 4 + 2; w = max(w, abs(ex - (5 * s - 2) / (3 * s))); txt.append(f"{s:g}: {ex:.4f}")
+    print(f"NUM  orthogonal rows, value         exponent of nT^2 E[F(vbar)-F*]/(L Psi) between T = 2^14 and 2^18 at slope s, largest difference with (5s-2)/(3s) {w:.4f}: " + ", ".join(txt), flush=True)
+    n = 30; I = np.array([0, 1., 0]); J = np.array([0, 0, 1.]); z = np.zeros((3, 3)); z[0, 0] = 1; u = .5; c0 = .25 + .5 * (1 - 1 / n); S = 0; above = []
+    for k in range(300 * n):
+        u = biggest(u, n) if k else u; v = np.array([1, -u / n, 0]); x = (v + u * I) / (1 + u); A0 = np.array([v, I, u * v + J]); A1 = np.array([x, x, u * v + J]); z = (1 - 1 / n) * A0 @ z @ A0.T + A1 @ z @ A1.T / n; S += u; T = (k + 1) / n
+        if T >= 5 and z[2, 2] / (n * S * S) * (S - c0 * n) > 1: above.append(T)
+    print(f"NUM  gv-half, n = 30, against B_K   the mean value exceeds B_K at the passes {above[0]:.2f} to {above[-1]:.2f} only ({len(above)} of {round((above[-1] - above[0]) * n) + 1} visits; T from 5 to 300)", flush=True)
+    z0 = .1; rz = math.sqrt(z0); out = {}                                                                 # one flat mode, limit of many rows: mean (e, delta) on this mode, sums (a, b, c) of the variances of (a_i.e, delta_i) over the other modes, W_K
+    for lab, ds in (("1/2 + T/2", lambda e: .5), ("largest steps of (G)", lambda e: e / (1 + 2 * e))):
+        def f(T, y):
+            e, dl, a, b, c, W, eta = y; g = 1 / (1 + eta); D = (rz * e - dl) * g; N = g * g * (a - 2 * b + c) + D * D; A = np.array([[-eta * g, -eta * (1 - g)], [g, -g]]); X = A @ np.array([[a, b], [b, c]]); X = X + X.T
+            return [-eta * rz * (dl + D), D, X[0, 0] + N * eta ** 2, X[0, 1] - N * eta, X[1, 1] + N, eta ** 2 * N, ds(eta)]
+        out[lab] = solve_ivp(f, (0, 256), [1, 0, 0, 0, 0, 0, .5], method="LSODA", rtol=1e-9, atol=1e-13, t_eval=[64, 256]).y[5]
+    print("NUM  border, largest steps          one flat mode 0.1, W_K/|x0-x*|^2 at T = 64, 256: " + "; ".join(f"{k}: {v[0]:.2f}, {v[1]:.2f}" for k, v in out.items()), flush=True)
+def s_counts(rng):                                                   # gv-visits, new counts: K1 by its schedule, then nT' = ceil(...)
+    w1 = w2 = w3 = 0
+    for n in (2, 3, 5, 10, 100, 1000, 10 ** 5):
+        K1r = math.ceil(math.log(n) / math.log1p(1 / (2 * n)) - 1e-9); K1l = math.ceil(math.log(4 * n) / math.log1p(1 / (16 * n)) - 1e-9)
+        for q in 10.0 ** np.arange(-3, 7, .25):                      # q = R sqrt(nL/eps)
+            a = math.ceil(math.sqrt(151.25) * q); b = math.ceil(math.sqrt(408) * q); assert 121 * 1.25 * q * q <= a * a * (1 + 1e-12) and 272 * 1.5 * q * q <= b * b * (1 + 1e-12); c = max(32 * n, math.ceil(math.sqrt(90) * q))
+            w1 = max(w1, (n + K1r + a) / (n + (2 * n + 1) * math.log(n) + 2 + 12.3 * q)); w2 = max(w2, (n + K1l + b) / (n + (16 * n + 1) * math.log(4 * n) + 2 + 20.2 * q)); w3 = max(w3, (n + K1r + c) / (33 * n + (2 * n + 1) * math.log(n) + 2 + 9.5 * q))
+    line(max(w1, w2, w3) <= 1, "gv-visits, counts", f"n = 2..1e5, R sqrt(nL/eps) = 1e-3..1e7: visits of the proof/stated count <= {w1:.5f} (12.3), {w3:.5f} (9.5), {w2:.5f} (row method, 20.2)")
+
 if __name__ == "__main__":
-    which = sys.argv[1] if len(sys.argv) > 1 else "both"
-    if which in ("both", "author"):
+    which = sys.argv[1] if len(sys.argv) > 1 else "all"
+    if which in ("all", "author"):
         rng = np.random.default_rng(20261225)
         check_gap(rng); check_master(rng); check_ls(rng); check_sched(); check_orth(); check_half(rng); check_ls_step(rng); check_ls_run(rng); check_ridge(rng); check_all(rng); check_form(); border(); friction()
-    if which in ("both", "referee"):
+    if which in ("all", "referee"):
         print("---- Part II: the referee's own code"); rng = np.random.default_rng(7)
         for f in (t_enum, t_ls_step, t_half, t_relax, t_ls, t_all, t_const, t_huber, t_ridge, t_visits, t_spdhg, t_lower, t_fixed, t_slopes, t_flat60, t_block): f(rng)
+    if which in ("all", "second"):
+        print("---- Part III: the second reader's own code"); rng = np.random.default_rng(18)
+        for f in (s_lower, s_gapd, s_alltimes, s_big, s_pot, s_counts, s_figures): f(rng)
     print(f"{'ALL OK' if not FAILS else 'FAILED: ' + ', '.join(FAILS)}   ({time.time() - T0:.1f} s)")
