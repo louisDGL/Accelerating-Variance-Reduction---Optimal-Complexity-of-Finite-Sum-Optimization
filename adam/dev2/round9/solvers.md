@@ -7,6 +7,8 @@ Every table is made by one script from the raw files of the race.
 
 - **Six standard solvers of the same problem were written in C with the same care as the compiled Adam**: Newton, Newton with a sampled Hessian, Bohning's fixed bound followed by Newton, L-BFGS, L-BFGS with scaled columns, trust-region
   Newton (TRON). They were raced in seconds against the tuned compiled Adam and the compiled row method (rules R2), in the same process, on one core.
+- **Fastest of the eight methods, number of cells at 1e-2 / 1e-3 / 1e-6.** SMALL, 32 cells: row method 19 / 27 / 28 (1/n) and 20 / 26 / 26 (0.01/n), tuned Adam 12 / 1 / 0 and 10 / 2 / 0, the six solvers together 1 / 4 / 4 and 2 / 4 / 6. BIG, 17 sets: row method 3 / 12 / 17 and
+  5 / 12 / 17, tuned Adam 14 / 5 / 0 and 12 / 5 / 0, the six solvers 0.
 - **On the 17 full sets no solver is faster than the row method on any set, at any of the three gaps, at either ridge.** The fastest of the six, chosen afterwards on each set, takes 6.5 / 5.7 / 6.1 times the time of the row method to
   1e-2 / 1e-3 / 1e-6 at the ridge 1/n, and 6.8 / 6.0 / 4.2 times at 0.01/n (geometric means).
 - **On the 32 subsamples the fastest of the six solvers beats the row method on 2 / 4 / 4 cells (1/n) and 4 / 4 / 6 cells (0.01/n)**: a Newton method when there are very few columns (the two subsamples of codrna, d = 8, two classes: up to
@@ -16,18 +18,19 @@ Every table is made by one script from the raw files of the race.
   Adam's time at 1e-2, 5.5 and 3.9 times at 1e-3.
 - **The rule in n, d, K**: Newton pays d^2 K (K-1) / 4 products per row and iteration for its Hessian, the row method a multiple of d K per read. So Newton wins below a number of columns that falls quickly with K and with n (table "Largest d"): for two classes and 1,000 rows
   d = 9 / 13 / 24 at the three gaps (1/n), 14 / 16 / 42 (0.01/n); with three classes 2.2 to 3 times less; for two classes and 20,000 rows 3 / 6 / 13 and 3 / 4 / 17. For L-BFGS there is no such rule: it wins when the problem is well conditioned, which n, d, K do not say.
-- **Check of the rule, and a warning.** With the datasets left out in turn, the rule says which of Newton and the row method is the faster on 277 of 288 pairs (cell, gap); but "always the row method" is right on 273, since the opened sets have few small shapes. So 64 made-up
-  problems with 4 to 45 columns were run afterwards (n = 600 and 3,000, well conditioned: L-BFGS needs 11.5 iterations to 1e-6 there in the median, against 49 and 115 on the opened subsamples). At 1e-6 the rule is right on 59 of 64. At 1e-2 and 1e-3 it announces Newton too often (56 times, 12 measured), because the row method
-  also reads less on easy problems. And **there L-BFGS beats the row method**: at 1e-6 on 61 of 64 problems (in 0.43 to 0.67 of its time), at 1e-3 on 28 of 32 at n = 600 and 16 of 32 at n = 3,000, at 1e-2 on 23 of 32 and 2 of 32. So on easy problems with few columns and few rows the row method is not the
-  fastest method; its advantage over the standard solvers comes with many rows, many columns or classes, or a bad conditioning.
+- **Check of the rule, and a warning.** With the datasets left out in turn, the rule says which of Newton and the row method is the faster on 277 of 288 pairs (cell, gap); but "always the row method" is right on 273, since the opened sets have few small shapes. So 128 made-up
+  problems with 4 to 45 columns were run afterwards (n = 600, 3,000, 10,000, 40,000; easy ones: L-BFGS needs about 11 iterations to 1e-6, against 49 and 115 on the opened subsamples). The rule announces Newton too often: right on 59 of 64 at 1e-6 below 5,000 rows, on 44 of 64 above;
+  at 1e-2 and 1e-3 together 64 announced, 12 measured, because the row method also reads less on easy problems. Its lists are upper estimates there.
+- **On these easy problems with few columns L-BFGS often beats the row method when there are few rows**: at 1e-6 on 32 / 29 / 23 / 3 of 32 problems for n = 600 / 3,000 / 10,000 / 40,000 (0.43 to 0.67 of its time below 5,000 rows, about equal at 10,000, 1.4 to 1.5 times at 40,000), at 1e-3 on 28 / 16 / 0 / 0, at 1e-2 on 23 / 2 / 0 / 0.
+  So the advantage of the row method over the standard solvers comes with many rows, many columns or classes, or a bad conditioning; it is not general.
 - **Final test (from the public sizes only)**: of the 72 tasks, Newton is predicted before the row method on 5 / 8 / 12 tasks (1/n) and 7 / 7 / 19 tasks (0.01/n) at 1e-2 / 1e-3 / 1e-6, nearly all with two classes and few columns; they are named below. L-BFGS can also win there, and on
-  other small tasks if they are well conditioned: 24 of the 47 tasks below 5,000 rows have the sizes of the made-up problems (d Ke at most 72, with Ke = 1 for two classes and K otherwise). A claim of the form "faster than the standard solvers" should be limited to the tasks from 5,000 rows, or
-  be left to the measure: both L-BFGS and Newton should be timed in the final test.
+  other small tasks if they are easy: 24 of the 47 tasks below 5,000 rows have the sizes of the made-up problems (d Ke at most 72, with Ke = 1 for two classes and K otherwise). What the measures support in advance is "faster than the standard solvers at 1e-2 and 1e-3 from 5,000 rows" (17 of 17 opened
+  sets at both ridges, and all the 64 made-up problems with 10,000 and 40,000 rows; 25 tasks of the final test). Below 5,000 rows, and at 1e-6 with few columns, it must be left to the measure: L-BFGS and Newton should both be timed in the final test.
 
 ## What was compared, and how
 
 - Solvers: `solvers.c`, `solvers.py`. Start W = 0. Newton: exact Hessian by an own kernel (one triangle, class pair by class pair, (K-1) d unknowns), Cholesky factor by LAPACK, halving line search on F. Sampled Hessian: max(n/16, 10 (K-1) d) rows, doubled at every iteration.
-  Bohning: the fixed matrix X'X / (2n) or its two-class form, one factorization, then Newton as soon as a step of the bound pays less. L-BFGS: memory 10, strong Wolfe line search with one product by X per iteration. TRON: the algorithm and constants of LIBLINEAR.
+  Bohning: the fixed matrix X'X / (2n) or its two-class form, one factorization, then Newton as soon as a step of the bound pays less. L-BFGS: memory 10, strong Wolfe line search, two products with X per iteration whatever the number of trial steps. TRON: the algorithm and constants of LIBLINEAR.
   Newton with a full matrix is not run above 1,500 unknowns. Own vector exponential and logarithm; single precision first, double as soon as the progress per iteration asks for it; the state is always in double.
 - Seconds: from the raw array of doubles to the iterate, conversion and allocations included, computation of the gaps excluded; one core per process (5,400 or 5,500 MHz). BIG: one process alone on the machine. SMALL: four processes at a time on an otherwise empty machine.
   Solvers: deterministic, median of 9 (SMALL) or 3 (BIG) repetitions; sampled Hessian: median of three seeds on SMALL, one seed on BIG. Tuned Adam and row method: median over the seeds 10 to 16.
@@ -45,11 +48,11 @@ Every table is made by one script from the raw files of the race.
 ## Limits
 
 - **Measuring several processes at a time falsifies this comparison on full sets.** With eight processes on one machine the full sets are 4 to 10 times slower and the methods that sweep all the rows suffer more: on seven sets, relative to the row method, L-BFGS and TRON looked 1.2 to 1.4 times slower than they are.
-  The files of those first races are not used here; the final test must time one process at a time.
+  The files of those first races are not used here (exception: the made-up problems with 10,000 and 40,000 rows were run four at a time on slow cores, 4,300 MHz, of a shared machine; their data fit in the third cache); the final test must time one process at a time.
 - The solvers have no tuning, tuned Adam has one per cell: "tuned Adam" is an optimistic opponent. "Fastest of the six solvers" is chosen after the fact and is optimistic too.
 - The sampled Hessian is a simple version (doubling sample, no safeguard): on wide data (w8a, cc18_7592) its first steps are bad and it is slower than Newton.
 - The rule uses medians of iterations and reads over the cells of a group; it knows nothing about the conditioning. The tasks of the final test are placed by their sizes only.
-- The made-up problems follow one recipe (correlated normal columns, or the same with heavy-tailed rows, standardized; labels of a softmax model). They show that easy problems exist where L-BFGS wins; they do not say how many tasks of the final test are easy.
+- The made-up problems follow one recipe (correlated normal columns, or the same with heavy-tailed rows, standardized; labels of a softmax model). They show that easy problems exist where L-BFGS wins; they do not say how many tasks of the final test are easy. One draw of the data per problem.
 - The 1.2 to 1.4 of the first point also mixes two kinds of cores (the eight processes ran on slow cores, the single one on a fast core).
 
 ## Adding the solvers to the final test
@@ -173,14 +176,18 @@ Check of the rule, leaving out all the cells of a dataset (its subsamples and it
 | ridge 0.01/n, n from 5,000 | 1e-3 | 16 of 17 | 0 (1) | 17 of 17 | 0 (0) | 16 (17) of 17 | 1.07 | 12 (12) of 17 | 1.26 | 1.18 |
 | ridge 0.01/n, n from 5,000 | 1e-6 | 16 of 17 | 0 (1) | 17 of 17 | 0 (0) | 16 (17) of 17 | 1.01 | 16 (17) of 17 | 1.01 | 1.00 |
 
-The opened sets have few problems with less than 17 columns, where the final test has many. 64 made-up problems (4 to 45 columns; normal or heavy-tailed rows, correlated columns, labels drawn from a softmax model with scores of standard deviation 2; no tuned Adam) were run after the rule had been fitted. Newton faster than the row method: predicted (P) and measured (M), number of problems of 2 (the two designs), at 1e-2 / 1e-3 / 1e-6:
+The opened sets have few problems with less than 17 columns; the final test has many. 128 made-up problems (4 to 45 columns; normal or heavy-tailed rows, correlated columns, labels drawn from a softmax model with scores of standard deviation 2; no tuned Adam) were run after the rule had been fitted. Newton faster than the row method: predicted (P) and measured (M), number of problems of 2 (the two designs), at 1e-2 / 1e-3 / 1e-6:
 
 | ridge | n | d 4, K 2 | d 8, K 2 | d 12, K 2 | d 18, K 2 | d 28, K 2 | d 45, K 2 | d 4, K 3 | d 18, K 4 |
 |---|---|---|---|---|---|---|---|---|---|
 | 1/n | 600 | P2 M0 / P2 M2 / P2 M2 | P2 M1 / P2 M2 / P2 M2 | P0 M0 / P2 M1 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P0 M2 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P0 M0 |
 | 1/n | 3000 | P2 M0 / P2 M0 / P2 M2 | P2 M0 / P2 M0 / P2 M2 | P0 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P2 M0 / P2 M1 | P0 M0 / P0 M0 / P0 M0 |
+| 1/n | 10000 | P0 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M1 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 |
+| 1/n | 40000 | P0 M0 / P2 M0 / P2 M1 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 |
 | 0.01/n | 600 | P2 M1 / P2 M2 / P2 M2 | P2 M0 / P2 M2 / P2 M2 | P2 M0 / P2 M1 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P0 M0 | P2 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P0 M0 |
 | 0.01/n | 3000 | P2 M0 / P2 M0 / P2 M2 | P2 M0 / P2 M0 / P2 M2 | P2 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 | P2 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P0 M0 |
+| 0.01/n | 10000 | P0 M0 / P2 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M2 | P0 M0 / P0 M0 / P2 M1 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 |
+| 0.01/n | 40000 | P0 M0 / P2 M0 / P2 M1 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P0 M0 | P0 M0 / P0 M0 / P2 M0 | P0 M0 / P0 M0 / P0 M0 |
 
 | ridge | n | gap | rule right (Newton or row method) | Newton faster than the row method: measured (predicted) | L-BFGS (one of the two forms) faster than the row method | L-BFGS / row method, geometric mean of the times | reads of the row method, iterations of L-BFGS (medians) |
 |---|---|---|---|---|---|---|---|
@@ -190,12 +197,24 @@ The opened sets have few problems with less than 17 columns, where the final tes
 | 1/n | 3000 | 1e-2 | 12 of 16 | 0 (4) | 1 of 16 | 1.78 | 1, 5 |
 | 1/n | 3000 | 1e-3 | 8 of 16 | 0 (8) | 8 of 16 | 1.11 | 1.75, 7 |
 | 1/n | 3000 | 1e-6 | 15 of 16 | 9 (10) | 14 of 16 | 0.67 | 6, 11.5 |
+| 1/n | 10000 | 1e-2 | 16 of 16 | 0 (0) | 0 of 16 | 3.65 | 0.625, 5 |
+| 1/n | 10000 | 1e-3 | 14 of 16 | 0 (2) | 0 of 16 | 1.79 | 1.5, 7 |
+| 1/n | 10000 | 1e-6 | 13 of 16 | 5 (8) | 10 of 16 | 0.99 | 4.62, 10.5 |
+| 1/n | 40000 | 1e-2 | 16 of 16 | 0 (0) | 0 of 16 | 7.87 | 0.175, 5 |
+| 1/n | 40000 | 1e-3 | 14 of 16 | 0 (2) | 0 of 16 | 2.89 | 1, 7 |
+| 1/n | 40000 | 1e-6 | 9 of 16 | 1 (8) | 2 of 16 | 1.52 | 3.5, 11 |
 | 0.01/n | 600 | 1e-2 | 9 of 16 | 1 (8) | 12 of 16 | 0.89 | 1.75, 6 |
 | 0.01/n | 600 | 1e-3 | 13 of 16 | 5 (8) | 14 of 16 | 0.74 | 2.88, 8 |
 | 0.01/n | 600 | 1e-6 | 16 of 16 | 12 (12) | 16 of 16 | 0.43 | 10, 11.5 |
 | 0.01/n | 3000 | 1e-2 | 8 of 16 | 0 (8) | 1 of 16 | 1.64 | 1, 5 |
 | 0.01/n | 3000 | 1e-3 | 8 of 16 | 0 (8) | 8 of 16 | 1.02 | 1.75, 7 |
 | 0.01/n | 3000 | 1e-6 | 14 of 16 | 10 (12) | 15 of 16 | 0.62 | 6.12, 11.5 |
+| 0.01/n | 10000 | 1e-2 | 16 of 16 | 0 (0) | 0 of 16 | 3.42 | 0.625, 5 |
+| 0.01/n | 10000 | 1e-3 | 14 of 16 | 0 (2) | 0 of 16 | 1.63 | 1.5, 7 |
+| 0.01/n | 10000 | 1e-6 | 13 of 16 | 5 (8) | 13 of 16 | 0.93 | 4.5, 10.5 |
+| 0.01/n | 40000 | 1e-2 | 16 of 16 | 0 (0) | 0 of 16 | 7.61 | 0.175, 5 |
+| 0.01/n | 40000 | 1e-3 | 14 of 16 | 0 (2) | 0 of 16 | 2.74 | 1, 7 |
+| 0.01/n | 40000 | 1e-6 | 9 of 16 | 1 (8) | 1 of 16 | 1.44 | 3.5, 11 |
 
 L-BFGS is faster than the row method when its iterations are fewer than the reads of the row method times the ratio of the two costs per row: 5.1 at d Ke = 8, 4.0 at d Ke = 20, 2.8 at d Ke = 50, 1.8 at d Ke = 150, 1.3 at d Ke = 500, 1.1 at d Ke = 2000 (from the table of costs; data that fit in the second cache or nearly so).
 

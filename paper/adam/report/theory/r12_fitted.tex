@@ -1,0 +1,287 @@
+% R12. The own step of a row shorter than the drift (rule 1 of R2): what is proved, derived, measured, refuted.
+% Agent "fitted", design round 12, 25 December 2026. A section file of the report: no preamble, no \begin{document}.
+% Test build, from paper/adam/report/ (file copied to theory/ or given by its path without .tex):
+%   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{theory/r12_fitted}\def\seckey{t11}\input{section_test}"
+% Numbers and identities: adam/dev2/theory/check_fitted.py (one line per checked statement, under a minute). Labels start with gf-. No \cite: sources at the end.
+% Revised the same day after a hostile review (13 remarks): prior work, range of every claim, half step beside the fitted one, constant at the start; the annex is the last subsection.
+% Theorem gf-half was added in the revision, after the review: checked by its author and by check_fitted.py only.
+% Not in check_fitted.py: the ten simulated problems, the 1.5e7 correlated data, the 370 to 660 searches per case with unequal curvatures (scripts and logs in the working folder of the agent).
+\providecommand{\prox}{\operatorname{prox}}
+\providecommand{\gfn}[1]{\lVert#1\rVert}
+\providecommand{\gfi}[2]{\langle#1,#2\rangle}
+\providecommand{\gfd}{\bar d}
+\providecommand{\gfh}{\hat d}
+
+\section{An own step shorter than the drift: how much shorter?}\label{sec:gf}
+
+\paragraph{Overview.} In the row method the point drifts along the mean of the stored gradients, by a \emph{drift step} $\eta$ per visit; the visited row then replaces its stored
+gradient by the one at the new point, with an \emph{own step} $\gamma$. Point-SAGA takes $\gamma=\eta$. Rule~1 of R2 takes $\gamma=\theta\eta$, $\theta<1$: with $y=\eta L$ ($L$ the curvature of the row, one visit per pass), $\theta=\varphi(y)=\frac1{1-e^{-y}}-\frac1y$, the \emph{fitted} step, or $\frac{3+y}{6+y}$, or $\max(\frac12,1-\frac1y)$.
+The \emph{cut} $r=(1-\theta)\eta L$ measures the shortening: $\gamma=\eta-r/L$. The final rule of the method is $\max(\frac12,1-\frac3{5y})$, a cut of $\frac35$, with a drift step that grows by $\frac1{3L}$ per pass. Status: \nat{p} proved here with a complete proof, \nat{d} derived, remainder not controlled, \nat{n} numerical, \nat{o} open.
+\begin{itemize}[leftmargin=1.2em,itemsep=0.5pt,topsep=2pt]
+\item \emph{A row alone} (Theorem~\ref{thm:gf-alone}, \nat{p}): a visit is the theta method for the gradient flow of the row. When its visits are evenly spaced, the fitted step follows a least-squares row exactly, however long the step.
+\item \emph{Constant step, independent draws, the same own step for all rows} (Theorem~\ref{thm:gf-const}, \nat{p}): for convex $L$-smooth rows, any number of rows and any step, a potential does not increase \emph{as soon as the cut is at most one}: $\gamma\ge\eta-1/L$. No larger constant holds for all $n$. Covered at every step: the fitted, the maximum and the final rule; $\frac{3+y}{6+y}$ for $y\le3$ only.
+\item \emph{A step that grows at each draw, same setting} (Theorem~\ref{thm:gf-grow}, \nat{p}): a cut $r$ and a slope $s$ (drift step growing by $s/L$ per pass) go together if $r+s\le1$, with a condition at the start: \emph{what is cut from the own step is paid by the slope}. The rate $1/T^2$ of the table is kept, but not its constant: the initial distance $\gfn{x_0-x_\ast}^2$ counts up to about $1+0.69\,n$ times for the cut and slope of the final rule, once without cut; we found no example of this loss. A cut of one leaves no slope. On orthogonal rows $r+s=1$ is the border \nat{d},\nat{n}.
+\item \emph{The final rule.} As $\frac35+\frac13\le1$, it is inside this theorem from $\eta L=\frac65$ on (Corollary~\ref{cor:gf-rule}, \nat{p}). Before, it is the half step: a second potential covers it from $\eta L=\frac12$ on, at the price of a constant below $4.5$ (Theorem~\ref{thm:gf-half}, \nat{p}). All this is \emph{for equal curvatures, independent draws and a step raised at each draw}. The method has unequal curvatures, other orders, and raises its step at the end of a pass: nothing is proved there \nat{o}.
+\item \emph{Rows of unequal curvature} (Theorem~\ref{thm:gf-own}): each row of the method sees a slope of at most $s$. Least-squares rows with any curvatures, cuts and draw probabilities: proved for $2r+s<1$ row by row, once the step of the row is long enough \nat{p}; for the final rule only numerical evidence \nat{n}. General convex rows: \nat{o}.
+\item \emph{A direction shared by many rows, random orders} (Theorem~\ref{thm:gf-pass}, \nat{p}): limit of a pass when $n\to\infty$ with $n\eta$ fixed. The own steps are then short, $\eta L=O(1/n)$, and all the rules above become the half step, $\theta=\frac12$. It is stable for every curvature; slow directions gain on $\theta=1$, very fast ones decay by $e^{-2}$ per pass instead of $e^{-1}$, some in between lose \nat{n}.
+\item \emph{Correlated rows, long own steps, random orders}: no theorem \nat{o}. A constant half step \emph{diverges} (from $\eta L=5$ on with $100$ rows), the rules did not \nat{n}. Yet on ten simulated problems, with steps of at most $5/\bar L$ ($\bar L$ the mean curvature), the half step is the one that arrives first at $10^{-6}$ \nat{n}. \emph{Refuted}: that shorter is always better, and that a cut is useless with independent draws.
+\item \emph{Published} (Section~\ref{sec:gf-prior}): with a constant step the method with a cut is a known algorithm, the stochastic primal--dual hybrid gradient with extrapolation $\theta$, used beyond its published step condition. What we did not find: that smoothness allows it for several rows, the cut in units of $1/L$, the growing step.
+\end{itemize}
+
+\subsection{Setting}\label{sec:gf-setting}
+$F=\frac1n\sum_{i=1}^nf_i$ on $\R^d$, every $f_i$ convex and differentiable with an $L$-Lipschitz gradient, $x_\ast$ a minimizer of $F$, \emph{no ridge}. As in Section~\ref{sec:gs}: state $(x,g_1,\dots,g_n)$, $e=x-x_\ast$, $d_i=g_i-\nabla f_i(x_\ast)$,
+$\gfd=\frac1n\sum_id_i$. A \emph{visit} of row $j$ with drift step $\eta$ and own step $\gamma=\theta\eta$, $0<\theta\le1$, is
+\begin{equation}\label{eq:gf-visit}
+x^+=\prox_{\gamma f_j}(x-\eta\bar g+\gamma g_j),\quad g_j^+=\nabla f_j(x^+),\qquad\text{i.e.}\quad e^+=e-\eta\gfd-\gamma\delta_j,\quad\gfd^+=\gfd+\tfrac1n\delta_j,\quad\delta_j=\gfh_j-d_j,
+\end{equation}
+with $\gfh_j$ the new value of $d_j$. \emph{Independent draws}: $j$ uniform, independent of the past; \emph{random orders}: a fresh uniform permutation at each pass. We write $u=\eta L$. Since $\varphi(y)=1-\frac1y+\frac1{e^y-1}$ and $e^y-1>y$, the
+cut of the fitted step is $1-\frac y{e^y-1}\in(0,1)$; the cuts of $\frac{3+y}{6+y}$ and of $\max(\frac12,1-\frac1y)$ are $\frac{3y}{6+y}$ and $\min(\frac y2,1)$.
+
+\subsection{A row alone}
+
+\begin{theorem}[a row alone; \nat{p}]\label{thm:gf-alone}
+Let $f$ be convex with an $L$-Lipschitz gradient and a minimizer $x_\ast$. Suppose that the row was last visited at the point $x$ (it stores $\nabla f(x)$), that no other row moves the point, that the drift steps since then, divided by $n$, sum to $D>0$ (so $D=\eta$ if it is visited every $n$ visits), and that the own step is $\gamma>0$. The visit gives
+$x^++\gamma\nabla f(x^+)=x-(D-\gamma)\nabla f(x)$: the theta method of step $D$ and weight $\gamma/D$ for $x'=-\nabla f(x)$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=0pt,topsep=1pt]
+\item If $f=\frac\mu2\gfn\cdot^2$, then $x^+=\frac{1-(D-\gamma)\mu}{1+\gamma\mu}\,x$, which is the exact flow $e^{-D\mu}x$ if and only if $\gamma=\varphi(D\mu)D$.
+\item With $\gamma=\varphi(DL)D$: if $f$ is $C^3$, $x^+$ is the flow at time $D$ up to $O(D^3)$ (order two, as for every rule $\gamma/D=\frac12+O(D)$); for $f=\frac\mu2\gfn\cdot^2$ with $\mu\in(0,L]$ fixed, the factor of (a) tends to $0$ when $D\to\infty$ (L-stable).
+\item If the own step is the same at the two visits, $V=\gfn{x-x_\ast+\gamma\nabla f(x)}^2$ changes by at most $-D\big(\frac2L+2\gamma-D\big)\gfn{\nabla f(x)}^2$, with equality for a least-squares row of curvature $L$. So $V$ does not increase if $\gamma\ge\frac D2-\frac1L$; for $D$ random, independent of $x$, its mean does not if
+$\gamma\ge\frac{\E D^2}{2\E D}-\frac1L$; for that row the mean square error decreases if and only if this is strict.
+\item Constant $\eta$ and $\gamma$. Independent draws: the condition of (c) is $r\le1+\frac u{2n}$. Random orders: given the place of the last visit, it holds as soon as $\theta\ge\frac79-\frac1u$, hence for all the rules above, every step and every $n$.
+\end{enumerate}
+\end{theorem}
+\begin{proof} The first formula is \eqref{eq:gf-visit}: the stored gradient has moved the point by $-D\nabla f(x)$. (a) is a computation. (b) $x^+=x-D\nabla f+\gamma D\nabla^2\!f\,\nabla f+O(D^3)$ and the flow is $x-D\nabla f+\frac{D^2}2\nabla^2\!f\,\nabla f+O(D^3)$; the
+difference is $(\varphi(DL)-\frac12)D^2\nabla^2\!f\,\nabla f+O(D^3)=O(D^3)$, as $\varphi(y)=\frac12+O(y)$. When $D\to\infty$, $(D-\gamma)L\to1$ and $\gamma\to\infty$. (c) With $a=x-x_\ast$, $b=\nabla f(x)$: $\gfn{a-(D-\gamma)b}^2-\gfn{a+\gamma b}^2=-2D\gfi ab+(D^2-2\gamma D)\gfn b^2$ and $\gfi ab\ge\frac1L\gfn b^2$, with equality
+for the least-squares row, for which $V=(1+\gamma L)^2\gfn a^2$ along the row. (d) Independent draws: $D=\eta m/n$, $m$ geometric of mean $n$, $\E D^2=\eta^2(2-\frac1n)$. Random orders: if the last visit had rank $i$ in its pass, $D/\eta$ has mean $X=\frac32+\frac1{2n}-\frac in$ and variance $\frac{1-n^{-2}}{12}$, so
+$\frac{\E D^2}{2\E D}=\eta\big(\frac X2+\frac{1-n^{-2}}{24X}\big)$, convex in $X\in[\frac12+\frac1{2n},\frac32-\frac1{2n}]$, at most $\frac79\eta$ (ends of the interval). Finally $\varphi(u)$ and $\max(\frac12,1-\frac1u)$ are at least $1-\frac1u$, and
+$\frac{3+u}{6+u}-\frac79+\frac1u=\frac{2u^2-6u+54}{9u(6+u)}>0$.
+\end{proof}
+\noindent \emph{The rules do not know $D$}: they use its mean, $y=\eta L$ for $DL$, and (a) is exact only if the visits are evenly spaced. At $y=5$, visits after $DL=1$, $2.5$, $9.5$ multiply the error by $0.80$, $0.50$, $-0.89$; the flow gives $0.37$, $0.08$, $10^{-4}$.
+
+\subsection{Independent draws: a potential for general convex rows}\label{sec:gf-pot}
+
+\emph{Two combinations of the state} replace the point: $q=e-\frac{nr}L\gfd$ and $z=e+n\gamma\gfd=q+n\eta\gfd$. By \eqref{eq:gf-visit} a visit gives $q^+=q-\eta(\gfd+\delta_j)$ and $z^+=z-\eta\gfd$: \emph{$z$ moves without noise}. \emph{Why a cut of one}: $f_j$ is the Moreau envelope, of parameter $\frac rL$, of the function $\hat f_j$ with $\hat f_j^\ast=f_j^\ast-\frac r{2L}\gfn\cdot^2$, and the visit is an implicit step of \emph{full} length $\eta$ on $\hat f_j$ (at $p=x^+-\frac rLg_j^+$), a function that is convex for every convex $L$-smooth $f_j$ if and only if $r\le1$. Let $f_i^\circ(v)=f_i(x_\ast+v)-f_i(x_\ast)-\gfi{\nabla f_i(x_\ast)}v$, $S=\frac1n\sum_i(f_i^\circ)^\ast(d_i)$, $F^c(v)=\frac1n\sum_i\min_p\{f_i^\circ(p)+\frac1{2c}\gfn{p-v}^2\}$ (means of Moreau envelopes; $F^0$: of the $f_i^\circ$), and
+\[
+\Upsilon_{h,c,A,B}=\gfn q^2+\frac{2nr}L\Big[A\Big(S-\gfi q{\gfd}-\frac h2\gfn{\gfd}^2\Big)+B\,F^c(q+h\gfd)\Big].
+\]
+The table starts where $S<\infty$: gradients at any points, or zero if the $f_i$ are bounded below.
+
+\begin{theorem}[constant step; \nat{p}]\label{thm:gf-const}
+Independent draws, $\eta>0$ and $\theta\in(0,1]$ constant, \emph{cut $r=(1-\theta)\eta L\le1$}. Let $\Phi=\Upsilon_{n\eta,\,2\gamma,\,1/\theta,\,1+1/\theta}+\omega\sum_i\gfn{d_i}^2$ with $\omega=\frac1\theta\big[\eta^2-\frac rL\,\frac{\eta+r\gamma}{1+2\gamma L}\big]$. Then, for every $n$ and at every state with $S<\infty$,
+\[
+\E\Phi^+\le\Phi-\eta^2\gfn{\gfd}^2-\frac{2(1-r)\eta}L\,\frac1n\sum_j\gfn{\gfh_j}^2,\qquad \Phi\ge\gfn q^2+\frac{n^2r\eta}{\theta L}\gfn{\gfd}^2+\theta\eta^2\sum_i\gfn{d_i}^2 .
+\]
+So $\E\gfn{x_k-x_\ast}^2\le(1+\frac{\theta r}u)\Phi_0$ and $\E\sum_i\gfn{d_{i,k}}^2\le\Phi_0/(\theta\eta^2)$ for all $k$; if $r<1$, the mean over $k<K$ of $\E\gfn{\nabla f_{j_k}(x_{k+1})-\nabla f_{j_k}(x_\ast)}^2$ is at most $\frac{L\Phi_0}{2(1-r)\eta K}$.
+\end{theorem}
+
+\begin{theorem}[growing step; \nat{p}]\label{thm:gf-grow}
+Independent draws, $n\ge2$, fixed cut $0\le r<1$, slope $s\ge0$: $\eta_k=\eta_0+\frac{ks}{nL}$, $\gamma_k=\eta_k-\frac rL$, $u_0=\eta_0L\ge1$ (or only $u_0>r$, $u_0>s+\frac sn$, $u_0\ge\frac12+\frac sn$), and
+\begin{equation}\label{eq:gf-G}
+r+s\le1,\qquad s\,(2u_0+2-r)\le2(1-r)(u_0+r)-\frac{r(1-2r)^2}{2(u_0-r)} .
+\end{equation}
+Let $\Phi_k=\Upsilon_{h,c,1,B}+\omega\sum_i\gfn{d_{i,k}}^2$ be built with $\eta=\eta_{k-1}$ (where $\eta_{-1}=\eta_0-\frac s{nL}$): $h=n\eta$, $c=2\eta-\frac1L$, $B=\frac{2\eta L}{\eta L-s}>0$, $\omega=\eta^2+\frac{(2-r)\eta}L-\frac\kappa{L^2}$, $\kappa=r+2(1-r)u_0-s(2u_0+2-r)$. Then
+\[
+\E_k\Phi_{k+1}\le\Phi_k-\Big(\eta_k^2+\frac{nrs}{L^2}\Big)\gfn{\gfd_k}^2,\qquad\Phi_k\ge\gfn{q_k}^2+\frac{n^2r\eta_{k-1}}L\gfn{\gfd_k}^2+\eta_{k-1}^2\sum_i\gfn{d_{i,k}}^2 .
+\]
+So after $T$ passes $\frac1n\sum_i\E\gfn{d_i}^2\le\frac{L^2\Phi_0}{n\,(u_0+sT-s/n)^2}$, $\E\gfn{x_k-x_\ast}^2\le\big(1+\frac r{\eta_{k-1}L}\big)\Phi_0$, and $\sum_k\eta_k^2\,\E\gfn{\gfd_k}^2\le\Phi_0$.
+\end{theorem}
+\begin{corollary}[cut $\frac35$, slope $\frac13$; \nat{p}]\label{cor:gf-rule}
+For $r=\frac35$, $s=\frac13$ and $u_0>r$, \eqref{eq:gf-G} is $u_0\ge\frac{5+\sqrt{85}}{20}=0.711$; the other conditions, $u_0>\frac13+\frac1{3n}$ and $u_0\ge\frac12+\frac1{3n}$, then hold. So $\frac1n\sum_i\E\gfn{d_i}^2\le\frac{9L^2\Phi_0}{n\,(T+3u_0-1/n)^2}$ after $T$ passes and $\E\gfn{x_k-x_\ast}^2\le1.85\,\Phi_0$, $k\ge1$. For a table zero at $k=0$ and all $r,s$ as in \eqref{eq:gf-G},
+\[
+\Phi_0\le\gfn{e_0}^2+\frac{nr}{u_0-s-s/n}\min\big\{\gfn{e_0}^2,\,4\eta_{-1}(F(x_0)-F(x_\ast))\big\}+\sum_i\big[\tfrac{2r}L(f_i(x_\ast)-\inf f_i)+\omega\gfn{\nabla f_i(x_\ast)}^2\big].
+\]
+\end{corollary}
+\begin{proof} \eqref{eq:gf-G} reads $20u_0^2-10u_0-3\ge0$. Table zero: $\gfd_0=0$, $nS=\sum_i(f_i(x_\ast)-\inf f_i)$, $4\eta_{-1}F^c(e_0)\le\gfn{e_0}^2$ by smoothness, and $F^c(e_0)\le F^0(e_0)=F(x_0)-F(x_\ast)$.
+\end{proof}
+\noindent \emph{The price of the cut in the constant.} For $r=0$ this is Theorem~\ref{thm:gs-A}, where $\gfn{e_0}^2$ has the factor $1$. Here the factor is up to $1+0.69\,n$ ($u_0=\frac65$, $n$ large): the part $L^2\gfn{e_0}^2/(nT^2)$ of the bound on the table becomes of order $L^2\min\{\gfn{e_0}^2,\frac{u_0}L(F(x_0)-F(x_\ast))\}/T^2$, and the bound on the point up to order $n\gfn{e_0}^2$. It is probably a loss of the potential, not of the method: with all $\nabla f_i(x_\ast)=0$, the largest $\E\gfn{x_k-x_\ast}^2/\gfn{e_0}^2$ found by a local search over least-squares rows ($n=2$ to $4$, exact means) is $1.00$, where the first term of the minimum gives $4.1$ to $6.1$ \nat{n}.
+
+\noindent \emph{The final rule} has this cut from $\eta L=\frac65$ on. Before, its own step is $\frac\eta2$, a cut that grows with the step.
+
+\begin{theorem}[the half step while the step grows, then the final rule; \nat{p}]\label{thm:gf-half}
+Independent draws, $n\ge2$, $\eta_k=\eta_0+\frac{ks}{nL}$, $0\le s\le\frac13$, $\eta_0L\ge\frac12+\frac sn$. As long as $\eta_kL\le\frac65$ take the own step $\frac{\eta_k}2$, and let $\Phi^h_k=\Upsilon_{h,c,1,B}+\omega\sum_i\gfn{d_{i,k}}^2$ be built with $\eta=\eta_{k-1}$: $r=\frac{\eta L}2$, $h=n\eta$, $c=2\eta-\frac1L$, $B=\frac{2\eta L}{\eta L-s/2}$, $\omega=-\frac{\eta^2}2+\frac{7\eta}{2L}-\frac1{2L^2}$. With $\kappa_0=\frac{1+\sqrt3}2=1.37$,
+\[
+\E_k\Phi^h_{k+1}\le\Big(1+\frac{\kappa_0s}{n\eta_{k-1}L}\Big)\Phi^h_k,\qquad\text{so}\quad\E\Phi^h_k\le\Big(\frac{\eta_{k-1}}{\eta_{-1}}\Big)^{\kappa_0}\Phi^h_0,\qquad\E\gfn{x_k-x_\ast}^2\le\tfrac32\,\E\Phi^h_k .
+\]
+Let $s=\frac13$ and suppose that $\eta_KL=\frac65$ for some visit $K$, after which the own step is $\eta-\frac3{5L}$. Then Theorem~\ref{thm:gf-grow} and the bounds of Corollary~\ref{cor:gf-rule} hold from the state after visit $K$ on ($u_0=\frac65+\frac sn$, $T$ counted from there), with a $\Phi_0$ of mean at most $1.34\,\big(\frac6{5\eta_{-1}L}\big)^{\kappa_0}\Phi_0^h\le4.5\,\Phi^h_0$. For a table zero at $k=0$,
+$\Phi_0^h\le\gfn{e_0}^2+\frac{3n}4\min\{\gfn{e_0}^2,4\eta_{-1}(F(x_0)-F(x_\ast))\}+\sum_i\big[\eta_{-1}(f_i(x_\ast)-\inf f_i)+\omega\gfn{\nabla f_i(x_\ast)}^2\big]$.
+\end{theorem}
+
+\begin{lemma}[one visit; \nat{p}]\label{lem:gf-one}
+Let $L=1$, $0\le r<\eta$, $\gamma=\eta-r$, $0\le s<\eta$, $A>0$, $c\ge0$, $B=\frac{(1+A)\eta}{\eta-s}$, and suppose $N=A(c+1)-(1+A)\eta\ge0$. For a uniform draw, with $m=\frac1n\sum_i\gfn{d_i}^2$ and $\hat m=\frac1n\sum_j\gfn{\gfh_j}^2$,
+\[
+\E\,\Upsilon^+_{n\eta,c,A,B}\le\Upsilon_{n\eta-s,c,A,B}-(\eta^2+nrsA)\gfn{\gfd}^2-P\,\hat m+Q\,m,\qquad
+\begin{aligned}[t]Q&=\eta^2+rA(\eta-1)+\tfrac{c+2}{2(c+1)}\,rN,\\[-2pt] P&=Q+\tfrac{2\eta(\eta+Ar)}\gamma-\tfrac{r(1+A)\eta(c+2)^2}{2\gamma(c+1)} .\end{aligned}
+\]
+\end{lemma}
+\begin{proof} We may take $x_\ast=0$, $f_i=f_i^\circ$ (the iteration is unchanged since $\sum_i\nabla f_i(x_\ast)=0$); then $\gfh_j=\nabla f_j(e_j^+)$, $e_j^+$ the new point if $j$ is drawn. $\E$ is the mean over $j$; $\E d_j=\gfd$. Let $h=n\eta$, $z=q+(h-s)\gfd$.
+
+\emph{(1)} $q^+=q-\eta(\gfd+\delta_j)$ and $q=e_j^++(\eta-nr)\gfd+\gamma\delta_j$; as $\E\gfi q{\gfd+\delta_j}=\E\gfi q{\gfh_j}$ and $\gamma+r=\eta$,
+\[\E\gfn{q^+}^2-\gfn q^2=\E\big\{-2\eta\gfi{e_j^+}{\gfh_j}+2nr\eta\gfi{\gfd}{\gfh_j}+\eta(2r-\eta)\gfn{\gfh_j}^2-2r\eta\gfi{d_j}{\gfh_j}+\eta^2\gfn{d_j}^2\big\}-\eta^2\gfn{\gfd}^2 .\]
+\emph{(2)} $z^+:=q^++h\gfd^+=z-(\eta-s)\gfd$, the same for all $j$. Let $y_j$ be the gradient at $z^+$ of the envelope of $f_j$ of parameter $c$, and $p_j=z^+-cy_j$; then $y_j=\nabla f_j(p_j)$. By convexity $F^c(z^+)-F^c(z)\le-(\eta-s)\gfi{\E y_j}{\gfd}$.
+
+\emph{(3)} Let $\Lambda_h=S-\gfi q\gfd-\frac h2\gfn\gfd^2=S-\gfi{q+h\gfd}\gfd+\frac h2\gfn\gfd^2$. As $f_j^\ast$ is $1$-strongly convex, $e_j^+\in\partial f_j^\ast(\gfh_j)$ and $p_j\in\partial f_j^\ast(y_j)$, we have
+$f_j^\ast(\gfh_j)-f_j^\ast(d_j)\le\gfi{e_j^+}{\gfh_j-y_j}+\gfi{p_j}{y_j-d_j}-\frac12\gfn{\gfh_j-y_j}^2-\frac12\gfn{y_j-d_j}^2$; since $e_j^+=z^+-n\gamma\gfd-\gamma\delta_j$,
+\begin{multline*}
+n(\E\Lambda^+_h-\Lambda_{h-s})\le\E\big\{-\gfi{n\gamma\gfd+\gamma\delta_j}{\gfh_j-y_j}-c\gfi{y_j}{y_j-d_j}-\tfrac12\gfn{\gfh_j-y_j}^2-\tfrac12\gfn{y_j-d_j}^2\\
++n\eta\gfi\gfd{\delta_j}+\tfrac\eta2\gfn{\delta_j}^2\big\}+n(\eta-\tfrac s2)\gfn\gfd^2 .
+\end{multline*}
+\emph{(4)} Co-coercivity: $0\le\gfi{e_j^+}{\gfh_j}-\gfn{\gfh_j}^2$ and $0\le\gfi{e_j^+-p_j}{\gfh_j-y_j}-\gfn{\gfh_j-y_j}^2$, where $e_j^+-p_j=cy_j-n\gamma\gfd-\gamma\delta_j$.
+
+\emph{Sum.} Add (1), $2rA$ times (3), $2nrB$ times (2), and the two lines of (4) times $2\eta$ and $2r\mu$, $\mu=\frac{\eta+Ar}\gamma$. The terms with a factor $n$ are $2nr$ times
+$(\eta+Ar-\mu\gamma)\gfi\gfd{\E\gfh_j}+\big((A+\mu)\gamma-B(\eta-s)\big)\gfi\gfd{\E y_j}-\frac{As}2\gfn\gfd^2$, and the first two vanish because $(A+\mu)\gamma=(1+A)\eta$. The products $\gfi{d_j}{\gfh_j}$ cancel too. There remains the mean of
+$-p\gfn{\gfh_j}^2+t\gfn{d_j}^2-a\gfn{y_j}^2+\gfi{N_1\gfh_j+2rN\,d_j}{y_j}$, with $t=\eta^2+rA(\eta-1)$, $p=t+\frac{2\eta(\eta+Ar)}\gamma$, $a=2r(A+\mu)(c+1)$ and $N_1+2rN=2r(A+\mu)(c+2)$, $N_1>0$. By $\gfi vy-a\gfn y^2\le\frac{\gfn v^2}{4a}$ and convexity, the terms in $y_j$
+(none if $r=0$) are at most $\frac{c+2}{4(c+1)}\big(N_1\gfn{\gfh_j}^2+2rN\gfn{d_j}^2\big)$; hence $P$, $Q$.
+\end{proof}
+
+\begin{proof}[Proof of Theorems~\ref{thm:gf-const} and~\ref{thm:gf-grow}] Dividing the $f_i$ and $g_i$ by $L$ and multiplying the steps by $L$ moves no point: let $L=1$. We use $\E\sum_i\gfn{d_i^+}^2=\sum_i\gfn{d_i}^2+\hat m-m$.
+
+\emph{Lower bound.} The conjugate of the envelope of $f_i$ is $f_i^\ast+\frac c2\gfn\cdot^2$, and $f_i^\ast-\frac12\gfn\cdot^2$ is convex and vanishes at $0$. Fenchel's inequality at $\frac AB d_i$ ($A<B$) thus gives $A f_i^\ast(d_i)-A\gfi z{d_i}+B\,\mathrm{env}_cf_i(z)\ge\frac A2\big(1-\frac AB(1+c)\big)\gfn{d_i}^2$, and
+with $z=q+h\gfd$: $\Upsilon_{h,c,A,B}\ge\gfn q^2+nrAh\gfn\gfd^2+rA\big(1-\frac AB(1+c)\big)\sum_i\gfn{d_i}^2$.
+
+\emph{Constant step.} $A=\frac\eta\gamma$, $c=2\gamma$, $s=0$: $N=\frac\eta\gamma(1-r)\ge0$, $Q=\omega$ and $P-Q=\frac{2\eta((1+\gamma)^2-\eta^2)}{1+2\gamma}=\frac{2\eta(1-r)(1+2\gamma+r)}{1+2\gamma}\ge2\eta(1-r)$. Hence $\E\Phi^+-\Phi\le-\eta^2\gfn\gfd^2-(P-\omega)\hat m+(Q-\omega)m$, the claim. The coefficient of $\sum\gfn{d_i}^2$ in the
+lower bound is $\omega+\frac{r\eta(1-2\eta)}{\eta+\gamma}=\eta\gamma+\eta\,\frac{r(1-r)+r^3+2\gamma r(1+2\gamma+r)}{(\eta+\gamma)(1+2\gamma)}\ge\eta\gamma$.
+
+\emph{Growing step.} $A=1$, $c=2\eta_k-1$, so $N=0$, $Q=\eta_k^2+r(\eta_k-1)$ and $P=Q+2(1-r)(\eta_k+r)-\frac{r(1-2r)^2}{2(\eta_k-r)}$. Let $\omega_{k+1}$ be the value of $\omega$ at $\eta_k$. (i) $\omega_{k+1}\le P$: this is \eqref{eq:gf-G} at $k=0$, and $P-\omega_{k+1}$ increases with $\eta_k$.
+(ii) $\omega_{k+1}-Q-n(\omega_{k+1}-\omega_k)=2(1-r-s)(\eta_k-u_0)+\frac{s^2}n\ge0$. Since $n\eta_k-s=n\eta_{k-1}$, and $c$ increases with $\eta$ while $B$ decreases and $0\le F^c$ decreases with $c$, the lemma gives
+$\E\Phi_{k+1}\le\Phi_k-(\eta_k^2+nrs)\gfn{\gfd_k}^2-(P-\omega_{k+1})\hat m-\big(\omega_{k+1}-Q-n(\omega_{k+1}-\omega_k)\big)m$. In the lower bound the coefficient of $\sum\gfn{d_i}^2$ is $\eta^2+2(1-r)(\eta-u_0)+2s(1+u_0)\ge\eta^2$ for $\eta\ge u_0-\frac sn$. $B>0$, $c\ge0$ are the last two conditions on $u_0$, true if $u_0\ge1$: $n\ge2$ and \eqref{eq:gf-G} gives $\frac32s\le\frac{3(1-r)(u_0+r)}{2u_0+2-r}<u_0$.
+Last, $\gfn e\le\gfn q+nr\gfn\gfd$ bounds the point.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:gf-half}] Let $L=1$, $\eta=\eta_k$, $\eta'=\eta_{k-1}=\eta-\frac sn$, $q=e-\frac{n\eta}2\gfd$ and $q'=e-\frac{n\eta'}2\gfd$, so that $q=q'-\frac s2\gfd$. \emph{The visit.} $z=q'+n\eta'\gfd=e+\frac{n\eta'}2\gfd$ becomes $z^+=q^++n\eta\gfd^+=z-(\eta-\frac s2)\gfd$: in the proof of
+Lemma~\ref{lem:gf-one}, taken with $r=\gamma=\frac\eta2$, $A=1$, $c=2\eta-1$ ($N=0$), only (2) changes, with $\eta-\frac s2$ for $\eta-s$; hence $B=\frac{2\eta}{\eta-s/2}$, and
+\[
+\E\Upsilon^+\le\gfn q^2+n\eta\,\big[S-\gfi q\gfd-\tfrac{n\eta'}2\gfn\gfd^2+B\,F^c(z)\big]-\big(\eta^2+\tfrac{n\eta s}2\big)\gfn\gfd^2-P\hat m+Qm,
+\]
+with $P=\omega_{k+1}$ and $P-Q=4\eta-2\eta^2-\frac12$.
+\emph{Back to $q'$.} $-\gfi q\gfd=-\gfi{q'}\gfd+\frac s2\gfn\gfd^2$: this last term, times $n\eta$, cancels $\frac{n\eta s}2\gfn\gfd^2$. \emph{This is why the cut may grow at half the slope.} Since $B$ decreases with $\eta$ and $F^c$ with $c$, the bracket is at most $\frac{X}{n\eta'}$, where $\Upsilon'=\gfn{q'}^2+X$ is $\Upsilon$ before the visit; and $n\eta=n\eta'+s$. So
+\[
+\E\Upsilon^+\le\Upsilon'+\tfrac s{n\eta'}X-s\gfi{q'}\gfd-\big(\eta^2-\tfrac{s^2}4\big)\gfn\gfd^2-P\hat m+Qm .
+\]
+By the lower bound above, $X\ge\frac{(n\eta')^2}2\gfn\gfd^2-\frac{\eta'}{10}\sum_i\gfn{d_i}^2$ ($\eta'\le\frac65$). As $\kappa_0(\kappa_0-1)=\frac12$, $-s\gfi{q'}\gfd\le\frac s{n\eta'}\big[\kappa_0\gfn{q'}^2+(\kappa_0-1)\frac{(n\eta')^2}2\gfn\gfd^2\big]$. In total $\E\Upsilon^+\le\Upsilon'+\frac{\kappa_0s}{n\eta'}\Upsilon'+\frac{(\kappa_0-1)s}{10n}\sum_i\gfn{d_i}^2-P\hat m+Qm$, and the last sum is below $\frac{\kappa_0s}{n\eta'}\omega_k\sum_i\gfn{d_i}^2$ since $\omega_k\ge\frac98$.
+\emph{The weights.} $\hat m$ disappears ($\omega_{k+1}=P$), and $m$ has the factor $-\big(P-Q-n(\omega_{k+1}-\omega_k)\big)$, with $n(\omega_{k+1}-\omega_k)\le s(\frac72-\eta')$. The function $4\eta-2\eta^2-\frac12-s(\frac72-\eta+\frac sn)$ is concave in $\eta$; it is $1-3s+\frac{2s}n(1-\frac sn)\ge0$ at $\eta=\frac12+\frac sn$ and at least $0.59$ at $\frac65$: the first claim. The second is
+$1+\kappa_0t\le(1+t)^{\kappa_0}$ with $t=\frac{\eta_k-\eta_{k-1}}{\eta_{k-1}}$; the third, $\gfn e\le\gfn q+\frac{n\eta}2\gfn\gfd$ and $\Phi^h\ge\gfn q^2+\frac{(n\eta)^2}2\gfn\gfd^2$.
+
+\emph{Entry.} After visit $K$ both potentials have $\eta=\frac65$, $r=\frac35$, $h$, $c=\frac75$, $A=1$; $B=\frac{72}{31}$ becomes $B'=\frac{36}{13}$ and $\omega=2.98$ becomes $\omega'\le2.83$ ($u_0=\frac65+\frac s n$). For $\beta=\frac{B'-1}{B-1}=\frac{713}{533}$ and $\Lambda=S-\gfi q\gfd-\frac h2\gfn\gfd^2$,
+$\beta(\Lambda+BF^c)-(\Lambda+B'F^c)=(\beta-1)(\Lambda+F^c)\ge-(\beta-1)\frac c{2n}\sum_i\gfn{d_i}^2$ (Fenchel's inequality at $d_i$), so $\beta\Phi^h-\Phi\ge\big(2.98\beta-2.83-\frac{6(\beta-1)}5\cdot\frac7{10}\big)\sum_i\gfn{d_i}^2\ge0$. \emph{Start}: as in Corollary~\ref{cor:gf-rule}, with $2nrB\,F^c=\frac{n\eta}{2(\eta-s/2)}\,4\eta F^c$ and $\frac{\eta}{2(\eta-s/2)}\le\frac34$.
+\end{proof}
+
+\begin{proposition}[the border]\label{prop:gf-border} \emph{(a)} \nat{p} On orthogonal least-squares rows of curvature $L$, constant step: the mean square error of a row at its visits diverges if $r>1+\frac u{2n}$ (for $\frac{3+u}{6+u}$: at some steps as soon as $n\ge6$). \emph{(b)} \nat{d} Same rows, $n\to\infty$, cut $r$, slope $s>0$: at time $T$,
+$\E\gfn{x-x_\ast}^2\sim T^{\frac23(1-\frac{1-r}s)}$: it tends to zero if $r+s<1$ and diverges if $r+s>1$; for $r=1$ it grows like $T^{2/3}$ for \emph{every} slope. (12 pairs $(r,s)$, $s$ from $\frac14$ to $1$: exponents within $0.004$ \nat{n}.)
+\end{proposition}
+\begin{proof} (a) is Theorem~\ref{thm:gf-alone}(d). (b) A row is visited at rate one per pass. If its mean square error at a visit at time $T$ is $\sim T^p$, then $1=\int_0^\infty e^{-X}(1-\frac XT)^p\big(1-\frac{DL}{1+\gamma L}\big)^2dX$ with $DL=sTX-\frac{sX^2}2$, $\gamma L=sT-r$; at order $\frac1T$,
+$3p+4+\frac{2(1-r)}s=0$. Between visits the error is multiplied by $1-DL$, of order $T$: exponent $p+2$.
+\end{proof}
+\noindent \emph{In which sense one is sharp.} For all $n$ together, by (a). For a given $n$ and $1<r\le1+\frac u{2n}$ it is the potential that fails: it can increase ($n=2$, $u=53$, $r=14$: by $61\,\%$ in one visit, while the mean square error of the method is multiplied by $0.976$), but we saw no instability of the method \nat{n}, and for least-squares rows of equal curvature there is none (Theorem~\ref{thm:gf-lev}, \nat{p}).
+
+\subsection{Rows of unequal curvature: what carries over to the method}\label{sec:gf-unequal}
+
+In the method row $i$ is visited $v_i$ times per pass, $v_i^2-\frac{v_i}T=L_i/\bar L$ at pass $T$, clipped to $[\frac14,50]$; $\eta_i=\eta/v_i$, $\eta=s(T-c)/\bar L$ with $0\le c<1$, up to a cap. Without clip and for $c=0$, $u_i=\eta_iL_i=s(Tv_i-1)$, which grows by $s\big(1-\frac1{2Tv_i-1}\big)$ from a visit to the next; $c>0$, the cap and the lower clip only reduce this. So \emph{the slope seen by a row is at most $s$, whatever its curvature} up to $2500\,\bar L$.
+
+\begin{theorem}[least-squares rows, own curvatures, own cuts, any probabilities; \nat{p}]\label{thm:gf-own}
+Let $f_i=\frac12(\gfi{a_i}\cdot-b_i)^2$, $L_i=\gfn{a_i}^2>0$, $d_i=\rho_ia_i$. At draw $k$ row $j$ is drawn with probability $p_{j,k}>0$, independently of the past; the drift is $\tau_k\sum_ig_i$, $\eta_{j,k}=\tau_k/p_{j,k}$, the own step $\eta_{j,k}-r_j/L_j$. Let $u_{j,k}=\eta_{j,k}L_j$, $u_{j,-1}=u_{j,0}$,
+$r_j,s_j\ge0$, $\sigma_j=s_j(1-r_j+s_j)$, and suppose for all $j,k$
+\begin{equation}\label{eq:gf-own}
+u_{j,k}-u_{j,k-1}\le s_j\,p_{j,k}\ \ (\text{slope }s_j\text{ per visit}),\qquad 2r_j+s_j<1,\qquad(1-2r_j-s_j)\,u_{j,k}\ge2r_j(1-r_j)+\tfrac12\sigma_j .
+\end{equation}
+Then $V_k=\gfn{e_k}^2+\sum_j\Omega_j(u_{j,k-1})\rho_{j,k}^2/L_j$, with $\Omega_j(u)=u^2+(1-r_j+s_j)u-r_j+\frac12\sigma_j$, satisfies $\E_kV_{k+1}\le V_k-\tau_k^2\gfn{\sum_id_{i,k}}^2$ and $V_k\ge\gfn{e_k}^2+\sum_j\eta_{j,k-1}^2\gfn{d_{j,k}}^2$: the rate $1/T^2$, row by row.
+\end{theorem}
+\begin{proof} Let $\gamma_j=\theta_j\eta_j$, $D=\sum_id_i$, $\hat\rho_j$ the new value of $\rho_j$. As $p_j\gamma_j=\tau\theta_j$, $\E\gfi e{e-e^+}=\tau\sum_j\gfi e{d_j+\theta_j\delta_j}$. Put $e=e_j^++\tau D+\gamma_j\delta_j$ in the $j$-th term: the products of $D$ with the $\delta_j$ cancel against those of
+$\E\gfn{\tau D+\gamma_j\delta_j}^2$ and, as $\gfi{e_j^+}{a_j}=\hat\rho_j$, only terms within a row remain:
+\[\E\gfn{e^+}^2-\gfn e^2=-\tau^2\gfn D^2-\tau\sum_j\big\{2\hat\rho_j[(1-\theta_j)\rho_j+\theta_j\hat\rho_j]+\gamma_jL_j(\hat\rho_j-\rho_j)[2\rho_j+\theta_j(\hat\rho_j-\rho_j)]\big\}.\]
+With $\tau=p_ju_j/L_j$ and $\Omega_j(u_{j,k})-\Omega_j(u_{j,k-1})\le s_jp_j\Omega_j'(u_{j,k})$ (convexity), $\E V^+-V\le-\tau^2\gfn D^2-\sum_j\frac{p_j}{L_j}\{m_j(\rho_j^2+\hat\rho_j^2)+2r_j(1+u_j-r_j)\rho_j\hat\rho_j\}$, $m_j=(1-r_j-s_j)u_j-r_j(1-r_j)-\frac12\sigma_j$; the last
+condition of \eqref{eq:gf-own} is $m_j\ge r_j(1+u_j-r_j)$. It gives $u_j\ge\frac{2r_j(1-r_j)}{1-2r_j}\ge\frac{r_j}{1-r_j}$, so $\Omega_j(u_j)\ge u_j^2$.
+\end{proof}
+\noindent \emph{What the last condition asks.} With a constant step the cut allowed is $\frac12(1+u-\sqrt{1+u^2})<\frac12$; with $s=\frac13$ it is below $\frac13$: none before $u_j=\frac13$, $\frac14$ from $u_j=\frac{10}3$ on, $0.3$ from $u_j=8.9$ on (not before pass $28$ for a row of mean curvature). The half step, $r_j=\frac{u_j}2$, never satisfies it (the difference is $-\frac{u_j^2}2-s_ju_j-\frac{\sigma_j}2$). So this potential loses a factor two on the cut. \emph{Cut $\frac35$, slope $\frac13$.} Orthogonal rows do not interact: Proposition~\ref{prop:gf-border} holds row by row, with border $r_j+s_j=1$ \nat{d}.
+Correlated rows \nat{n}: leading exponent of the second-moment equations of up to four coupled rows among infinitely many others, passes $10^3$ to $10^5$, all $u_j\ge20$. Over $1.5\cdot10^7$ data none was above $0$, the exponent of a direction that no row sees; with such directions excluded ($5\cdot10^6$ data, least singular value of the unit rows at least $0.3$) the worst data were the orthogonal rows, $\E\gfn e^2\sim T^{-0.13}$. So they were at $(r,s)=(1,\frac13)$ and $(\frac35,\frac12)$, where the error grows.
+General convex rows \nat{o}: on flat rows $e$ moves in mean by $-m$, $m=\sum_ir_id_i/L_i$, so a potential seems to need $q=e-m$, whose terms of order $n$ (Lemma~\ref{lem:gf-one}) cancel only if $m$ is parallel to $\sum_id_i$.
+
+\emph{Other orders, orthogonal least-squares rows} \nat{p}. The factor of Theorem~\ref{thm:gf-alone}(a) is at most one in modulus if and only if $D\le2\gamma+\frac2L$. So for $\theta\ge1-\frac1y$, hence for the final rule, no visit increases the error of its row, along any path, if the steps never decrease and two visits are at most two mean intervals apart: random orders, and the evenly spaced visits of the method from pass~2 on. (After agent ``silver''.)
+
+\subsection{A direction shared by many rows, random orders}
+
+\begin{theorem}[limit of a pass; \nat{p}]\label{thm:gf-pass}
+Least-squares rows $f_i=\frac12(\gfi{a_i}\cdot-b_i)^2$, $\gfn{a_i}\le R$, $H=\frac1n\sum_ia_ia_i^\top$, $d_i=\rho_ia_i$; $h=n\eta$ and $\theta\in(0,1]$ fixed, $n\ge2$: the own steps are short, $\eta\gfn{a_i}^2=O(\frac1n)$. \emph{(a)} Start a pass in random order at $(e_0,\rho)$, $\Sigma_0=\frac1n\sum_i\rho_i^2$, and let $(w,J)$ solve $\dot w=-h\big[J+\theta(Hw-\gfd_0)\big]$, $\dot J=Hw-\gfd_0$, $w(0)=e_0$, $J(0)=\gfd_0$. At the end of the pass
+$\E\gfn{e_n-w(1)}^2+\E\gfn{\gfd_n-J(1)}^2\le\frac Cn(\gfn{e_0}^2+\Sigma_0)$ with $C=C(h,R,\theta)$; likewise over a fixed number of passes.
+
+\emph{(b)} In an eigendirection of $H$ of eigenvalue $\lambda>0$ let $a=n\eta\lambda$, $w$ and $\lambda m$ the components of $e$ and $\gfd$, $r_1,r_2$ the roots of $t^2+a\theta t+a=0$, $\sigma=\frac{e^{r_1}-e^{r_2}}{r_1-r_2}$ (by continuity if $r_1=r_2$). The eigenvalues $\mu$ of a pass on $(w,m)$ solve
+\begin{equation}\label{eq:gf-mu}
+\mu^2-(e^{r_1}+e^{r_2}-\sigma)\mu+e^{-a\theta}-\sigma=0,\qquad\text{i.e.}\quad(\mu-e^{r_1})(\mu-e^{r_2})=\sigma(1-\mu).
+\end{equation}
+\emph{(c)} If $\theta\ge\frac12$, for every $a>0$ they are real, of opposite signs, and in $(-1,1)$. \emph{(d)} The positive one has $-\ln\mu=a+(\frac7{12}-\theta)a^2+O(a^3)$ when $a\to0$; when $a\to\infty$ the largest modulus tends to $e^{-1/\theta}$. \emph{(e)} For independent draws and $n\to\infty$ the mean of $(w,m)$ follows
+$\dot w=-a[(1-\theta)m+\theta w]$, $\dot m=w-m$, of exponents $\ell^2+(1+\theta a)\ell+a=0$: slow decay $a+(1-\theta)a^2+O(a^3)$, and $1/\theta$ when $a\to\infty$.
+\end{theorem}
+\begin{proof} (a) Let $Z_k=(e_k,\gfd_k)$ and $j=\pi(k)$ the $k$-th row. As $j$ still has its first $\rho_j$, \eqref{eq:gf-visit} reads $Z_k=Z_{k-1}+\frac1n(M_jZ_{k-1}-c_j)+E_k$ with $M_j(e,D)=(-h\theta a_ja_j^\top e-hD,\,a_ja_j^\top e)$, $c_j=\rho_j(-h\theta a_j,a_j)$ and
+$\gfn{E_k}\le\frac C{n^2}(\gfn{Z_{k-1}}+\abs{\rho_j})$, and $\gfn{Z_k}\le CK$, $K=\gfn{e_0}+\sqrt{\Sigma_0}$ (Gronwall), for every order. With the means $\bar M,\bar c$ of $M_j,c_j$, $\zeta_k=\zeta_{k-1}+\frac1n(\bar M\zeta_{k-1}-\bar c)$, $\zeta_0=Z_0$, is the Euler scheme of the
+stated equation, within $CK/n$ of it. Then $Z_k-\zeta_k=\frac1n\sum_{l\le k}M_{\pi(l)}(Z_{l-1}-\zeta_{l-1})+N_k+O(K/n)$, $N_k=\frac1n\sum_{l\le k}\psi(\pi(l),l)$, with the fixed array $\psi(i,l)=(M_i-\bar M)\zeta_{l-1}-(c_i-\bar c)$, $\sum_i\psi(i,l)=0$. The variance of a sum along a
+permutation (Hoeffding) gives $\E\gfn{N_k}^2\le\frac1{n^2(n-1)}\sum_{i,l}\gfn{\psi(i,l)}^2\le\frac{CK^2}n$, and Gronwall's lemma on $\E\gfn{Z_k-\zeta_k}^2$ ends the proof.
+
+(b) With $m(t)=J/\lambda$, $z=w-m_0$ solves $z'=-am-a\theta z$, $m'=z$, so $z''+a\theta z'+az=0$, and $z'+a\theta z=-am$ solves the same equation. Let $\kappa=\frac{r_1e^{r_2}-r_2e^{r_1}}{r_1-r_2}$, $\kappa'=\frac{r_1e^{r_1}-r_2e^{r_2}}{r_1-r_2}$. Then $w_1-m_0=\kappa'z_0-a\sigma m_0$, $m_1=\kappa m_0+\sigma z_0$: in the
+coordinates $(w-m,m)$ the matrix has rows $(\kappa'-\sigma,\,1-a\sigma-\kappa)$ and $(\sigma,\kappa)$. Its trace is $\kappa+\kappa'-\sigma=e^{r_1}+e^{r_2}-\sigma$, its determinant $\kappa\kappa'+a\sigma^2-\sigma=e^{-a\theta}-\sigma$ (Wronskian).
+
+(c) Let $p(\mu)$ be the polynomial \eqref{eq:gf-mu}, $\beta=\frac{a\theta}2$, $\alpha^2=\beta^2-a$, $r_{1,2}=-\beta\pm\alpha$, $\sigma=e^{-\beta}\frac{\sinh\alpha}\alpha$. First $p(1)=(1-e^{r_1})(1-e^{r_2})>0$. Next $p(0)<0$, i.e. $e^{-\beta}<\frac{\sinh\alpha}\alpha$: clear if $\alpha$ is real; if $\alpha=i\nu$, $\theta\ge\frac12$ gives
+$\nu^2=\frac{2\beta}\theta-\beta^2\le4\beta-\beta^2\le4$, so $\frac{\sin\nu}\nu\ge1-\frac{4\beta-\beta^2}6\ge1-\beta+\frac{\beta^2}2>e^{-\beta}$ for $\beta\le1$, and $\frac{\sin\nu}\nu\ge\frac{\sin2}2>e^{-1}\ge e^{-\beta}$ for $\beta\ge1$. Last,
+$p(-1)=2e^{-\beta}\big(\cosh\beta+\cosh\alpha-\frac{\sinh\alpha}\alpha\big)>0$: clear if $\alpha$ is real; if $\alpha=i\nu$, $\cos\nu-\frac{\sin\nu}\nu\ge-\frac{\nu^2}3-\frac{\nu^4}{120}\ge-\frac{11}{30}(4\beta-\beta^2)$ and $\cosh\beta\ge1+\frac{\beta^2}2$, of sum at least $1-\frac{22}{15}\beta+\frac{13}{15}\beta^2>0$.
+
+(d) $p(1)=a-(\frac\theta2+\frac1{12})a^2+O(a^3)$ and $p'(1)=1+(\frac\theta2+\frac56)a+O(a^2)$, so $1-\mu=\frac{p(1)+(1-\mu)^2}{p'(1)}=a-(\theta-\frac1{12})a^2+O(a^3)$. When $a\to\infty$, $r_1\to-\frac1\theta$, $r_2\to-\infty$, $\sigma\to0$. (e) is the mean of \eqref{eq:gf-visit} over the draws.
+\end{proof}
+
+\noindent\emph{Which line is the method's.} Own steps being short here, the fitted step, $\frac{3+y}{6+y}$, the maximum and the final rule all tend to $\theta=\frac12$: that is the line to read. \emph{Comparison for all $a$} \nat{n} (table in Section~\ref{sec:gf-lev}, from \eqref{eq:gf-mu}): the half step is \emph{slower} than $\theta=1$ for $2.65<a<6.16$ (decay per pass $0.73$ against $0.88$ at $a=4$), its negative eigenvalue being then the larger, and faster elsewhere on $[10^{-2},10^4]$. A constant $\theta=\frac34$, which is none of the rules, is faster than $\theta=1$ on this whole range. Slow directions gain $(1-\theta)a^2$ with both kinds of draws. The $\frac12$ of (c) is sufficient, not a border: on the same range \eqref{eq:gf-mu} is stable down to $\theta=0.097$. None of this contradicts the divergence below, which needs long steps ($\eta L=5$ for $n=100$).
+
+\subsection{Measured, and not proved}\label{sec:gf-rest}
+\begin{itemize}[leftmargin=1.2em,itemsep=0.5pt,topsep=2pt]
+\item \emph{Random orders, correlated rows of equal curvature}, same cosine between any two (exact second moments) \nat{n}. The half step \emph{multiplies} the mean square error per pass by $1.10$ at $u=5$, $1.34$ at $u=10$, $1.75$ at $u=1000$ ($n=100$, worst cosine, $0.01$ to $0.02$). The least constant $\theta$ found stable for $u$ from $1$ to $3\cdot10^6$ is
+$0.58$, $0.64$, $0.66$, $0.67$ for $n=2,4,10,100$. The rules stay below $0.95$ for $n=2,3,10,40$, $u$ from $1$ to $1000$ and a grid of positive cosines up to $0.9$. Outside this range slow directions bring any rule near $1$: $0.98$ at $n=2$, $u=1$, cosine $0.99$; $0.96$ at $n=4$, $u=0.02$, cosine $0$.
+\item \emph{Unequal curvatures, one $\theta_i$ per row} \nat{n}. Local searches over least-squares data ($n\le4$, $u_i\le1.6\cdot10^5$, $370$ to $660$ searches per case, least singular value of the rows, scaled by $\sqrt\eta$, at least $0.01$) found no factor above $1$ for the rules, for both kinds of draws. The largest, $0.99999$, sit on the edge of the box, in slow directions. An independent reviewer's $7861$ searches (fitted, maximum and final rule, $n=5$ to $8$, independent draws) found none either.
+\item \emph{Ten simulated least-squares problems} \nat{n}. Passes until the averaged point has a relative gap of $10^{-2}$, $10^{-3}$, $10^{-6}$, divided by those of $\theta=1$ (slope $\frac14$, geometric means over the problems and 16 runs; in brackets the largest standard error of the line, over the runs). The step is capped at $0.5/\bar L$ (ridge $4/n$, six problems) and $5/\bar L$ (ridge $0.04/n$, four).\\[3pt]
+\hspace*{\fill}{\small\setlength{\tabcolsep}{5pt}\begin{tabular}{@{}llccc@{}}\toprule
+ & & fitted & final rule & half step\\\midrule
+ridge $4/n$ & random orders (0.006) & 0.965\, 0.917\, 0.807 & 0.965\, 0.915\, 0.798 & 0.964\, 0.912\, 0.772\\
+ & independent draws (0.009) & 1.038\, 0.975\, 0.892 & 1.045\, 0.974\, 0.885 & 1.045\, 0.971\, 0.873\\
+ridge $0.04/n$ & random orders (0.012) & 0.939\, 0.854\, 0.819 & 0.939\, 0.859\, 0.859 & 0.937\, 0.847\, 0.647\\
+ & independent draws (0.016) & 0.976\, 0.947\, 0.921 & 0.973\, 0.952\, 0.944 & 1.014\, 0.978\, 0.755\\\bottomrule
+\end{tabular}}\hspace*{\fill}\\[3pt]
+So a cut helps with independent draws too, at $10^{-6}$; and \emph{here the half step is the best at $10^{-6}$ in the four cases}: these problems, with steps of at most $5/\bar L$, do not show the danger of the first item. The problems differ more than the runs: from $0.69$ to $1.12$ (fitted), $0.72$ to $1.14$ (final), $0.50$ to $1.20$ (half).
+\item \emph{Not covered} \nat{o}. (i) \emph{A step constant inside a pass and raised at its end}, as in the method (Theorems~\ref{thm:gf-grow}, \ref{thm:gf-half} and~\ref{thm:gf-own} ask for a small rise at each draw). The inequality of Theorem~\ref{thm:gf-grow} then fails inside a pass (increases of about $2\,\%$ seen); read at the ends of passes, the potential did not increase in $300$ sets of quadratic rows at the largest slope ($n=2,3$, exact means, all states) nor in $1285$ of an independent reviewer ($r+s=1$ or largest slope) \nat{n}. (ii) The ridge; evenly spaced visits of correlated rows; one drift for eight visits; measured curvatures; a rate for $F$; that a cut makes the method \emph{faster}, beyond Theorem~\ref{thm:gf-pass}.
+\end{itemize}
+
+\subsection{Prior work}\label{sec:gf-prior}
+\textbf{[CERS18]} A.~Chambolle, M.~J.~Ehrhardt, P.~Richt\'arik, C.-B.~Sch\"onlieb, arXiv:1706.04957v2 (pages 5 and 7 read as rendered). \emph{The method with a cut is their Algorithm~1} (p.~5) with $g=0$, $\mathbf A_i=I$, dual variables $y_i=g_i/n$, primal step $\tau=\eta$, dual steps $\sigma_i=\frac1{n\gamma}$ and \emph{extrapolation parameter} $\theta=\gamma/\eta$: by \eqref{eq:gf-visit} the drifted point $v=x-\eta\bar g$ obeys $v^+=v-\eta\big(\bar g^++\theta\,(g_j^+-g_j)\big)$ (checked on runs). Then $\tau\sigma_i=p_i/\theta$, \emph{beyond} the condition $v_i<p_i$ ($v_i=\tau\sigma_i$ here), $\theta=1$, of their Theorem~4.3 (p.~7); Point-SAGA is on its boundary (Section~\ref{sec:gs-prior}).
+\textbf{[BUG23]} S.~Banert, M.~Upadhyaya, P.~Giselsson, arXiv:2309.03998v2 (pages 2 and 4). For one row this is the Chambolle--Pock method, primal and dual exchanged, with $\tau\sigma=1/\theta$. Their Theorem~2 (p.~4), weak convergence if $\theta>\frac12$ and $\tau\sigma\gfn{\mathcal L}^2<\frac4{1+2\theta}$, then reads \emph{$\theta>\frac12$, for any convex $f$, smooth or not}: for $n=1$ and $\eta L>2$ it covers more cuts than Theorem~\ref{thm:gf-const}. \emph{Not there}: several rows drawn at random beyond the step condition, which smoothness allows here, a cut measured in units of $1/L$, a growing step.
+
+\textbf{[MG22]} M.~Morin, P.~Giselsson, Cocoercivity, smoothness and bias in variance-reduced stochastic gradient methods, Numer.\ Algorithms (2022), arXiv:1903.09009v3 (pages 2, 10, 11 read as rendered). SVAG (Algorithm~1, p.~2) has \emph{explicit} steps of weight $\theta_S/n$, $\theta_S\in[0,n]$: our $\theta$, the same for all rows and times.
+Their potential is the explicit relative of ours: by the constants of Theorem~3.2 (pp.~10--11) it contains our $\gfn q^2$ and, with the weight $\frac{2nr}L$ of the bracket of $\Upsilon$, the value of $F$ at a shifted point, $2\lambda(n-\theta_S)\big(F(x+\frac\lambda n\sum_iy_i)-F(x_\ast)\big)$ ($\lambda$ their step), where we have $F^c(z)$ (with another shift).
+The theorem needs, for $\theta_S>1$, a step below $\frac1L\big(2+(n-\theta_S)\frac{\theta_S-1}n(\frac{\theta_S-1}n-1+\sqrt2)\big)^{-1}$; they call its dependence on $n$ $O(1)$ for every $\theta_S$, and found no problem where it is tight (p.~11). At $\theta_S=\frac n2$ the bracket is about $2+0.23\,n$, a step of order $\frac1{nL}$ (our computation). \emph{Not there}: implicit steps, a border free of $n$, growing steps, a weight that follows the curvature, random orders.
+
+\textbf{[LW70]} W.~Liniger, R.~Willoughby, SIAM J.\ Numer.\ Anal.\ 7 (1970) 47--66, \emph{not} accessible; cited for ``exponential fitting'' by P.~J.~van der Houwen, H.~Fiolet, Math.\ Centrum report NW~1/73, p.~1 (read). $\varphi$ is derived here. Theorem~\ref{thm:gf-alone}(a)--(c) is textbook material. Point-SAGA: Section~\ref{sec:gs-prior}.
+Two short arXiv searches (ours and a reviewer's) showed no fitted own step; no priority is claimed.
+
+\subsection{Annex: least-squares rows of equal curvature, independent draws, an exact identity}\label{sec:gf-lev}
+
+\begin{theorem}[leverage; \nat{p}]\label{thm:gf-lev}
+Let $f_i=\frac12(\gfi{a_i}\cdot-b_i)^2$ with $\gfn{a_i}^2=L$, $d_i=\rho_ia_i$, $H=\frac1n\sum_ia_ia_i^\top$, $\Sigma=\frac1n\sum\rho_i^2$, $\chi=\frac1{1+\theta u}$, $\epsilon=\frac1n$, $\tau=\theta+\frac\epsilon2$, $K=(I+\tau n\eta H)^{-1}$, and
+\[
+W=\Sigma+\gfi e{HKe}-2\gfi e{K(I+\tfrac\eta2H)\gfd}+n\eta\gfi\gfd{K\big[(1+\theta u-\theta)I-\tfrac{\theta\eta}2H\big]\gfd}.
+\]
+With $s_j=\gfi{a_j}{e-\eta\gfd}$ and $l_j=\eta\,a_j^\top Ka_j$, uniform draws give, at every state,
+$\ \E W^+=W-\frac\chi n\,\frac1n\sum_j(1-l_j)(s_j-\rho_j)^2$. If $\theta\ge\frac1{2n}$, $W\ge0$, and $W=0$ only if $\Sigma=\gfi e{He}=0$.
+\end{theorem}
+\begin{proof} Let $t_j=s_j-\rho_j$; the visit adds $\chi t_j$ to $\rho_j$, $-\gamma\chi t_ja_j$ to $v=e-\eta\gfd$ and $\frac{\chi t_j}na_j$ to $\gfd$. So $n(\E\Sigma^+-\Sigma)=2\chi\E t_js_j-(2\chi-\chi^2)\E t_j^2$. In an eigendirection of $H$ (components $w$, $\lambda m$, $a_{jk}$; $a=n\eta\lambda$) the rest of $W$ is
+$\frac\lambda{1+\tau a}\big\{w^2-2(1+\frac{\epsilon a}2)wm+a(1+\theta u-\theta-\frac{\theta\epsilon a}2)m^2\big\}$. \emph{Drift}, $w\to w-\epsilon am$: $n$ times the change is $-\frac{2\lambda a}{1+\tau a}m(v-m)$, now with $v$ the component. \emph{Products}: since $\E t_ja_{jk}=\lambda(v-m)$, $n$ times their mean is
+$2\lambda(v-m)\{-\chi v+\frac{am}{1+\tau a}\}$; the second term cancels the drift and the first, summed over the directions, cancels $2\chi\E t_js_j$. \emph{Squares}: $n$ times their mean is $\chi^2\E t_j^2\sum_k\eta a_{jk}^2\{\frac{1+\theta u}{1+\tau a}+\theta\}=\chi^2\E t_j^2\{\frac{l_j}\chi+\theta u\}$. In total
+$-\chi\E t_j^2(2-\chi-\chi\theta u-l_j)=-\chi\E t_j^2(1-l_j)$. \emph{Sign}: $\Sigma\ge\sum_k\lambda m^2$, and the form in $(w,m)$ has then the determinant $a\big[1+\theta u-\frac\epsilon2(1+\tau a)\big]>0$ since $\epsilon a\le u$ and $\theta\ge\frac\epsilon2$.
+\end{proof}
+\noindent So $l_j\le1$ for all $j$ suffices. As $l_j\le\frac u{1+\tau u}$, this holds for all data if $r\le1+\frac u{2n}$; when all $l_j$ are equal it reads $\sum_k\frac{\tau a_k}{1+\tau a_k}\le\tau n$ (\emph{effective dimension} at the scale of the own step); beyond it $\E W$ never decreases.
+
+\noindent\emph{Explicit steps} \nat{p} (row read
+at $x$, SAG $\theta=\frac1n$ to SAGA $\theta=1$): the same computation with $\tau'=\theta-\frac\epsilon2$, $K=(I+\tau'n\eta H)^{-1}$, $s_j=\gfi{a_j}e$ and the form $\frac\lambda{1+\tau'a}\{w^2-2(1-\frac{\epsilon a}2)wm+a[1-\theta(1-\frac{\epsilon a}2)-\epsilon(1+\tau'a)]m^2\}$ gives
+$\E W^+=W-\frac1n\,\frac1n\sum_j\big(1-(\theta-\epsilon)u-l_j\big)(s_j-\rho_j)^2$. Here too $W\ge0$: with $\Sigma\ge\sum_k\lambda m^2$ the form in $(w,m)$ has the determinant $a\big[1-\frac\epsilon2(1+\tau'a)\big]$, positive if $\tau'u<2-\epsilon$. As $l_j\le\frac u{1+\tau'u}$, with equality on orthogonal rows, $W$ does not increase in mean, whatever the data, if and only if $(\theta-\epsilon)u+\frac u{1+\tau'u}\le1$ (which implies $\tau'u\le1$); for $n\to\infty$ this is $\theta^2u^2+u\le1$ ($u\le0.828$ at $\theta=\frac12$).
+
+\noindent\emph{A direction shared by many rows, random orders} \nat{n}. Decay per pass, $-\ln\max\abs\mu$ from \eqref{eq:gf-mu}, with $a=n\eta\lambda$ as in Theorem~\ref{thm:gf-pass}:\\[3pt]
+\hspace*{\fill}{\small\setlength{\tabcolsep}{5pt}\begin{tabular}{@{}lrrrrrrrrrr@{}}\toprule
+$a$ & 0.1 & 0.3 & 1 & 2 & 3 & 4 & 6 & 10 & 30 & 100\\\midrule
+$\theta=\frac12$ & 0.101 & 0.306 & 0.991 & 1.022 & 0.767 & 0.730 & 0.895 & 1.440 & 1.925 & 1.962\\
+$\theta=\frac34$ & 0.098 & 0.281 & 0.729 & 0.938 & 0.905 & 1.007 & 1.219 & 1.254 & 1.297 & 1.321\\
+$\theta=1$ & 0.096 & 0.260 & 0.594 & 0.769 & 0.839 & 0.876 & 0.913 & 0.943 & 0.978 & 0.993\\\bottomrule
+\end{tabular}}\hspace*{\fill}\\[3pt]
+
+\noindent\emph{A delay equation is not enough} \nat{n}. One may replace the exact limit of a pass (Theorem~\ref{thm:gf-pass}) by a delay equation, with the average law of the waiting time between two visits of a row (a triangle on two passes) and the law of ages that it implies. Its solutions $e^{-\ell t}$ have $\ell^2=a\big(\frac{(e^\ell-1)^2}{\ell^2}-1\big)(1-\theta\ell)$. At $a=3$, $\theta=\frac12$ the slowest pair is $\ell=1.285\pm3.263\,i$: it has an alternating mode, as the exact limit, but a decay of $1.29$ per pass instead of $0.77$. So it is not the limit.
