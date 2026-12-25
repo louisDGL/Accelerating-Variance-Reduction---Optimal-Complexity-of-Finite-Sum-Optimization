@@ -8,11 +8,12 @@ paper/adam/notes/v3_recognized_benchmarks.md, Sections 4 and 5. Written on the s
   grid(problem, configs, seeds, budget, workers)     -> one short record per (config, seed)
   ops(n, d, K, b, nnz)                               -> multiplications of one pass
 
-CONFIG: the dictionary of adam_star.config: lr, sched, a, b, avg, lazy, warm, beta1, beta2, eps (missing ones: DEFAULT below). With t the updates
+CONFIG: the dictionary of adam_star.config: lr, sched, a, b, avg, lazy, warm, beta1, beta2, eps, tau, grow (missing ones: DEFAULT below). With t the updates
 already made, U = ceil(n/b) the updates of a pass and p = t/U, the step of the next update is
-    const lr | sqrt lr/sqrt(t+1) | exp lr a^p | cos lr (1 + cos(pi p/a))/2 | lin lr (1 - p/a)       a = horizon in passes; the run ends there
+    const lr | sqrt lr/sqrt(t+1) | inv lr/(1 + p/a) | exp lr a^p | cos lr (1 + cos(pi p/a))/2 | lin lr (1 - p/a)       a = horizon in passes; the run ends there
 times min(1, (t+1)/(warm U)) if warm > 0. Optional keys: dtype ("float64", the default, or "float32"), form, blas, wait (see `plan` and `fastest`). avg = "none" or "ema1": exponential average A += (W - A)/U after every update, divided by
-1 - (1 - 1/U)^t (time constant one pass, bias corrected as in Algorithm 1).
+1 - (1 - 1/U)^t (time constant one pass, bias corrected as in Algorithm 1); tau: time constant in passes, 1/(tau U) in place of 1/U. grow = g > 0: the batch
+doubles every g passes (at most n); p is still the number of passes made, and U is that of the current batch.
 
 CONVENTIONS: W starts at 0; one fresh permutation per pass, cut in blocks of b rows; the last block of a pass is shorter when b does not divide n and its
 gradient is the mean over its own rows; b >= n: full gradient. Two classes: only the row of class 1 is kept, the other one is its opposite at every
@@ -45,8 +46,8 @@ from pathlib import Path   # noqa: E402
 import numpy as np         # noqa: E402
 
 FLAGS = ["-O3", "-march=native", "-ffp-contract=fast", "-fno-math-errno", "-fno-trapping-math", "-fno-tree-slp-vectorize", "-shared", "-fPIC"]
-DEFAULT = {"lr": 1e-3, "sched": "const", "a": 0, "b": 128, "avg": "none", "lazy": 0, "warm": 0.0, "beta1": 0.9, "beta2": 0.999, "eps": 1e-8}
-SCHED = {"const": 0, "sqrt": 1, "exp": 2, "cos": 3, "lin": 4}
+DEFAULT = {"lr": 1e-3, "sched": "const", "a": 0, "b": 128, "avg": "none", "lazy": 0, "warm": 0.0, "beta1": 0.9, "beta2": 0.999, "eps": 1e-8, "tau": 1.0, "grow": 0.0}
+SCHED = {"inv": -1, "const": 0, "sqrt": 1, "exp": 2, "cos": 3, "lin": 4}
 TARGETS = (1e-2, 1e-3, 1e-6, 1e-9)
 GEMM = C.CFUNCTYPE(None, *([C.c_void_p] * 13))
 PERM = C.CFUNCTYPE(None, C.c_void_p)
@@ -55,7 +56,7 @@ PERM = C.CFUNCTYPE(None, C.c_void_p)
 class Args(C.Structure):
     _fields_ = [(k, C.c_int64) for k in ("n", "d", "K", "b", "seed")] + [("X", C.c_void_p), ("ldx", C.c_int64)] + \
         [(k, C.c_void_p) for k in ("val", "ind", "ptr", "Xe", "vale")] + [("ldxe", C.c_int64), ("y", C.c_void_p)] + \
-        [(k, C.c_double) for k in ("lam", "lr", "b1", "b2", "eps", "a", "warm", "upp")] + \
+        [(k, C.c_double) for k in ("lam", "lr", "b1", "b2", "eps", "a", "warm", "upp", "tau", "grow")] + \
         [(k, C.c_int64) for k in ("sched", "avg", "blas", "wait", "lazy", "unit")] + [("reach", C.c_void_p), ("fstop", C.c_double), ("fscreen", C.c_double)] + \
         [(k, C.c_int64) for k in ("eval", "maxupd", "ngrid")] + [("grid", C.c_void_p), ("perm", PERM), ("dgemm", C.c_void_p),
                                                                  ("sgemm", C.c_void_p), ("Wout", C.c_void_p), ("Aout", C.c_void_p)]
@@ -99,8 +100,10 @@ def lib():
 
 
 def fine_grid(budget=100):
-    """Design, Section 5: 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, then every pass."""
-    g = [0.05, 0.1, 0.15, 0.2] + [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, int(np.ceil(budget)) + 1))
+    """Design, Section 5: 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, every pass up to 100, then every 1 %."""
+    g = [0.05, 0.1, 0.15, 0.2] + [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, 101))
+    while g[-1] < budget:
+        g.append(g[-1] + g[-1] // 100)
     return [x for x in g if x < budget] + [float(budget)]
 
 
@@ -184,7 +187,7 @@ def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False
         pl.update(form="csr", wait=0, blas=0)
     D = prepare(prob, pl["form"], dtype)
     a = Args(n=n, d=prob.d, K=prob.K, b=b, seed=seed, lam=prob.lam, lr=cfg["lr"], b1=cfg["beta1"], b2=cfg["beta2"], eps=cfg["eps"], a=cfg["a"],
-             warm=cfg["warm"], upp=upp or -(-n // b), sched=SCHED[cfg["sched"]], unit=unit, lazy=int(bool(cfg["lazy"])), wait=pl["wait"],
+             warm=cfg["warm"], tau=cfg["tau"], grow=cfg["grow"], upp=upp or -(-n // b), sched=SCHED[cfg["sched"]], unit=unit, lazy=int(bool(cfg["lazy"])), wait=pl["wait"],
              blas=pl["blas"], y=_ptr(D["y"]), dgemm=_LIB["dgemm"], sgemm=_LIB["sgemm"], maxupd=2 ** 62)
     a.avg = 0 if cfg["avg"] == "none" else (2 if timed else 1)       # timed: a configuration that uses the average stops when the average arrives
     if pl["form"] == "dense":
@@ -249,10 +252,10 @@ def fastest(problem, cfg, seed, targets, budget=100, repeats=3, dtypes=("float64
     return dict(cfg, **best[1]), {k: v[0] for k, v in res.items()}
 
 
-def timing_entry(problem, cfg, seed, targets):
+def timing_entry(problem, cfg, seed, targets, budget=100):
     """Entry for timing.py (stack "compiled", "adam/recognized/cadam.py:timing_entry"): points [passes, seconds, gap] of the iterate that cfg uses."""
     col = 2 if dict(DEFAULT, **(cfg or {}))["avg"] == "none" else 3
-    return [[p[0], p[1], p[col]] for p in run(problem, cfg, seed, targets=targets, timed=True)]
+    return [[p[0], p[1], p[col]] for p in run(problem, cfg, seed, budget, targets, timed=True)]
 
 
 def objective(prob, W, form=None, blas=0):

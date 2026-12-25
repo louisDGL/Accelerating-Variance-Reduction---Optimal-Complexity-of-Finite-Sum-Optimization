@@ -95,10 +95,11 @@ def test_made_up():
 def test_list_and_lock():
     fresh = [k for k, t in cc18.TASKS.items() if t["status"] == "fresh"]
     opened = [k for k, t in cc18.TASKS.items() if t["status"] == "opened"]
-    assert len(fresh) == 124 and len(opened) == 16 and len(cc18.EXCLUDED) == 10 and len(cc18.META) == 72
-    assert len({cc18.TASKS[k]["family"] for k in fresh}) == 51
-    assert all(len(cc18.groups(k)) == 3 for k in cc18.TASKS)
-    assert cc18.groups("cc18_146822") == ("10 to 78 batches", "D up to 100", "more than two classes")
+    assert len(fresh) == 128 and len(opened) == 16 and len(cc18.EXCLUDED) == 8 and len(cc18.META) == 72
+    assert len({cc18.TASKS[k]["family"] for k in fresh}) == 53
+    assert cc18.groups("cc18_146822") == {"n/D": "10 to 100", "batches per pass": "10 to 78", "classes": "more than two", "D": "up to 1024"}
+    G = [cc18.groups(k) for k in fresh if k.startswith("cc18_")]
+    assert [sum(g["n/D"] == c for g in G) for c in cc18.GROUPS["n/D"]] == [24, 29, 11] and sum(g["D"] == "above 1024" for g in G) == 11
     from problems import get_data
     locked, seen = get_data.frozen_problem() is not None, []
     get, cc18._get = cc18._get, lambda url, tries=4: seen.append(url)      # any download would be recorded here
@@ -110,20 +111,24 @@ def test_list_and_lock():
                 except RuntimeError:
                     continue
                 raise AssertionError("%s was not refused" % k)
-        for t in ("167121", "167124"):
-            try:
-                cc18.build("cc18_" + t)
-            except KeyError:
-                continue
-            raise AssertionError(t)
     finally:
         cc18._get = get
     assert not seen, seen
 
 
+def test_parquet():
+    """The reader of the second copy, on encodings made by hand (the real files: command `copies` of cc18.py)."""
+    import parquet
+    packed = bytes([15, 2 << 2]) + b"abc" + bytes([((9 - 4) << 2) | 1, 3]) + bytes([2 << 2]) + b"XYZ"      # literal, copy that overlaps, literal
+    assert parquet.snappy(packed) == b"abcabcabcabcXYZ"
+    out = parquet.hybrid(bytes([6, 5, (1 << 1) | 1, 0b10001000, 0b11000110, 0b11111010]), 0, 3, 11)
+    assert out.tolist() == [5, 5, 5, 0, 1, 2, 3, 4, 5, 6, 7], out
+
+
 if __name__ == "__main__":
     test_made_up()
     test_list_and_lock()
+    test_parquet()
     print("made-up data, list and lock: ok")
     for name in sys.argv[1:]:
         assert cc18.TASKS[name]["status"] == "opened", name

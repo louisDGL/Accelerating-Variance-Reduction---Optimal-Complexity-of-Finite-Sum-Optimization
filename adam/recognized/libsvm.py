@@ -37,12 +37,25 @@ TASKS = {"lib_" + k: {
     "abs_target": None, "note": get_data.SETS[k][1]} for k in get_data.SETS}
 
 
+def _webspam():
+    """The file of the collection has two damaged rows: read with the corrections of the authors of PROMISE, as in suite B (promise.raw), and stored as
+    get_data.fetch would store it."""
+    import promise
+    X, y = promise.raw("promise_webspam")["train"]
+    os.makedirs(get_data.DATA, exist_ok=True)
+    np.savez_compressed(os.path.join(get_data.DATA, "webspam.npz"), X=X.toarray(), y=np.unique(y, return_inverse=True)[1].astype(np.int64),
+                        source=np.array(get_data.BASE + get_data.SETS["webspam"][0] + ", two rows corrected"))
+
+
 def build(name):
     k = name[4:]
     if TASKS[name]["status"] == "fresh":
         lock(name)
     if not os.path.exists(os.path.join(get_data.DATA, k + ".npz")):
-        get_data.fetch(k)
+        if k == "webspam":
+            _webspam()
+        else:
+            get_data.fetch(k)
     X, y = get_data.load(k)
     if isinstance(X, np.ndarray):
         rms = np.sqrt((X * X).mean(axis=0))

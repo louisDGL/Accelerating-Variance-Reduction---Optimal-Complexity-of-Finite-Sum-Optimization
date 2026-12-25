@@ -35,6 +35,7 @@ typedef struct {
     int64_t ldxe;
     const int32_t *y;
     double lam, lr, b1, b2, eps, a, warm, upp;              /* upp: updates per pass seen by the schedule */
+    double tau, grow;                                       /* time constant of the average, in passes; passes between two doublings of the batch (0: none) */
     int64_t sched, avg, blas, wait, lazy, unit;             /* wait: idle columns are brought up to date when needed (sparse data) */
     const double *reach;                                    /* lazy variant: probability that a column is in a batch */
     double fstop;                                           /* the run stops when F is at or below this for every iterate looked at */
@@ -85,22 +86,23 @@ void permutation(int64_t seed, int32_t *p, int64_t n, int64_t m) {
 }
 
 /* Steps of the updates t0 .. t0 + cnt - 1 (t = updates already made), bias corrections included. Returns how many are before the horizon. */
-enum { CONST, SQRT, EXP, COS, LIN };
-static int64_t steps(const args_t *A, int64_t t0, int64_t cnt, double *lr, double *ep) {
-    double T = A->a * A->upp, x = 0, c = 0, s = 0, rc = 0, rs_ = 0, p1 = pow(A->b1, t0), p2 = pow(A->b2, t0);
+enum { INV = -1, CONST, SQRT, EXP, COS, LIN };              /* from COS on: the run ends at the horizon */
+static int64_t steps(const args_t *A, double upp, int64_t made, int64_t t0, int64_t cnt, double *lr, double *ep) {   /* t0: place in the schedule, in updates of 1/upp pass; made: updates already made */
+    double T = A->a * upp, x = 0, c = 0, s = 0, rc = 0, rs_ = 0, p1 = pow(A->b1, made), p2 = pow(A->b2, made);
     int64_t live = cnt;
-    if (A->sched == EXP) { x = pow(A->a, t0 / A->upp); rc = pow(A->a, 1 / A->upp); }
+    if (A->sched == EXP) { x = pow(A->a, t0 / upp); rc = pow(A->a, 1 / upp); }
     if (A->sched == COS) { c = cos(M_PI * t0 / T); s = sin(M_PI * t0 / T); rc = cos(M_PI / T); rs_ = sin(M_PI / T); }
     for (int64_t i = 0; i < cnt; i++) {
         double t = t0 + i, l = A->lr;
         switch (A->sched) {
-        case SQRT: l /= sqrt(t + 1); break;
+        case SQRT: l /= sqrt(made + i + 1.0); break;
+        case INV: l /= 1 + t / T; break;
         case EXP: l *= x; x *= rc; break;
         case COS: l *= 0.5 * (1 + c); x = c * rc - s * rs_; s = s * rc + c * rs_; c = x; break;
         case LIN: l *= 1 - t / T; break;
         }
         if (A->sched >= COS && t >= T * (1 - 1e-14)) { live = i; break; }
-        if (A->warm > 0 && (t + 1) < A->warm * A->upp) l *= (t + 1) / (A->warm * A->upp);
+        if (A->warm > 0 && (t + 1) < A->warm * upp) l *= (t + 1) / (A->warm * upp);
         p1 *= A->b1; p2 *= A->b2;
         if (p1 < 1e-18) p1 = 0;
         if (p2 < 1e-18) p2 = 0;
@@ -502,7 +504,8 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
     double t0 = now(), clock = 0;
     const unsigned int csr = _mm_getcsr();
     _mm_setcsr(csr | 0x8040);                                /* denormal numbers are zero: moments of unused columns shrink to them */
-    const int64_t n = A->n, d = A->d, K = A->K == 2 ? 1 : A->K, b = A->b < n ? A->b : n, nupd = (n + b - 1) / b;
+    const int64_t n = A->n, d = A->d, K = A->K == 2 ? 1 : A->K;
+    int64_t b = A->b < n ? A->b : n, nupd = (n + b - 1) / b;   /* they change when the batch grows */
     const int dense = A->X != NULL, wait = !dense && A->wait, lazy = !dense && A->lazy, plain0 = A->eps > 1.001e-8 || A->eps <= 0;
     const int64_t ldw = ROUND8(d), Kp = K == 1 ? 1 : ROUND8(K), size = dense ? K * ldw : ldw * Kp;
     int sh = 0;                                              /* wait: a unit is 2^sh columns that move together */
@@ -517,7 +520,7 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
     const REAL *X = A->X, *val = A->val;
     const int64_t safe = dense ? n - 1 - 8 / A->ldx : 0;      /* as in objective_ */
     int64_t blk = CH;                                        /* rows per call of the BLAS */
-    if (A->blas) { blk = (1 << 18) / (d * sizeof(REAL)); blk = blk < 32 ? 32 : ROUND8(blk); if (blk > ROUND8(b)) blk = ROUND8(b); }
+    if (A->blas) { blk = (1 << 18) / (d * sizeof(REAL)); blk = blk < 32 ? 32 : ROUND8(blk); if (blk > ROUND8(b) && !(A->grow > 0)) blk = ROUND8(b); }
     REAL *z = zeros(sizeof(REAL) * (blk + 8) * (Kp + 8)), *buf = A->blas ? zeros(sizeof(REAL) * blk * ldw) : NULL;
     lab = zeros(4 * (blk + 8));
     if (dense) { lastrow = zeros(sizeof(REAL) * ldw * 10); for (int64_t i = safe < 0 ? 0 : safe; i < n; i++) memcpy(lastrow + (i - safe) * ldw, X + i * A->ldx, sizeof(REAL) * d); }
@@ -527,14 +530,24 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
     if (wait) for (int64_t u = 0; u < nu; u++) at[u] = -1;    /* -1: never touched, all its state is zero */
     for (int64_t i = 0; i < n; i++) perm[i] = i;
     rs = seed_state(A->seed);
-    const double beta = 1 - 1.0 / nupd;                       /* average of the iterates over one pass */
-    N(con) c = {S1(1.0 / b), S1(A->lam), S1(A->b1), S1(1 - A->b1), S1(A->b2), S1(1 - A->b2), S1(0), S1(0), S1(1.0 / nupd)};
+    double beta = A->tau * nupd > 1 ? 1 - 1.0 / (A->tau * nupd) : 0, kept = 1;      /* average of the iterates over tau passes; kept: weight left to the start at the beginning of the pass */
+    N(con) c = {S1(1.0 / b), S1(A->lam), S1(A->b1), S1(1 - A->b1), S1(A->b2), S1(1 - A->b2), S1(0), S1(0), S1(1 - beta)};
     const int lines = (d * sizeof(REAL) + 63) / 64 < 16 ? (d * sizeof(REAL) + 63) / 64 : 16;
     int64_t t = 0, rows = 0, k = 0, npt = 0, stamp = 0, stop = 0;
     *status = 0;
     while (!stop) {
         if (A->perm) A->perm(perm); else if (b < n) shuffle(perm, n);
-        int64_t live = steps(A, t, nupd, lr, ep);
+        const int64_t pass = rows / n;
+        double upp = A->upp;
+        int64_t place = t;
+        if (A->grow > 0) {
+            double f = floor(pass / A->grow + 1e-9);
+            b = f > 40 || (double)A->b * pow(2, f) >= n ? n : A->b * (int64_t)pow(2, f);
+            nupd = (n + b - 1) / b; upp = nupd; place = pass * nupd;
+            beta = A->tau * nupd > 1 ? 1 - 1.0 / (A->tau * nupd) : 0;
+            c.ib = S1(1.0 / b); c.wa = S1(1 - beta);
+        }
+        int64_t live = steps(A, upp, t, place, nupd, lr, ep);
         for (int64_t i = 0; i < live && !stop; i++) {
             const int64_t s0 = i * b, nb = n - s0 < b ? n - s0 : b;
             const int32_t *ix = perm + s0;
@@ -644,7 +657,7 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
             t++; rows += nb;
             const int due = k < A->ngrid && rows >= A->grid[k], end = t >= A->maxupd || (A->ngrid && rows >= A->grid[A->ngrid - 1]) || (i + 1 == live && live < nupd);
             /* the horizon may fall exactly at the end of a pass */
-            const int over = end || (i + 1 == nupd && A->sched >= COS && t >= A->a * A->upp * (1 - 1e-14));
+            const int over = end || (i + 1 == nupd && A->sched >= COS && place + i + 1 >= A->a * upp * (1 - 1e-14));
             if (wait && (due || over || i + 1 == nupd)) {     /* bring every unit up to date */
                 for (int64_t u = 0; u < nu; u++) if (at[u] >= 0) {
                     int64_t o = u * ue;
@@ -662,7 +675,7 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
                 double F = NAN, Fa = NAN;
                 if (A->eval) {
                     if (!We) We = zeros(16 * asize);
-                    const double q = 1 / (1 - pow(beta, t));
+                    const double q = 1 / (1 - kept * pow(beta, i + 1));
                     double Fs[2] = {NAN, NAN}, *Ws[2] = {We, We + asize};
                     int need = 1;
                     if (sizeof(REAL) == 4 && A->eval == 2) { /* tuning: scores in single precision while F is far above the reference */
@@ -686,11 +699,12 @@ int64_t N(run)(const args_t *A, double *out, int64_t *status) {
                 if (over) stop = 1;
                 t0 = now();
             }
+            if (stop || i + 1 == live) kept *= pow(beta, i + 1);
         }
         if (live == 0) stop = 1;
     }
     for (int w = 0; w < 2; w++) {
-        double *o = w ? A->Aout : A->Wout, q = w ? 1 / (1 - pow(beta, t)) : 1;
+        double *o = w ? A->Aout : A->Wout, q = w ? 1 / (1 - kept) : 1;
         const REAL *f = w ? Av : W;
         if (!o || !f) continue;
         for (int64_t e = 0; e < K; e++) for (int64_t j = 0; j < d; j++) {
