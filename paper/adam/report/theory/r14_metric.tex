@@ -1,0 +1,253 @@
+% The metric of the row method: its price when the curvature is known from above only and when it is known from both sides, the best metric in each case, and when it is a square root.
+% Agent "metric", design round 14, 25 December 2026, revised the same evening after a referee. A section file of the report: no preamble, no \begin{document}. It continues
+% theory/t11_growing_step.tex (labels gs-) and uses two results of theory/r10_value.tex (labels gv-). Test build, from paper/adam/report/:
+%   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{theory/r14_metric}\def\seckey{r14}\input{section_test}"
+% Numbers: adam/dev2/theory/check_metric.py (one line per checked statement, about a minute); the runs quoted: results.txt of the design folder. Labels start with gd-. No \cite: the sources are listed at the end with how they were read.
+\providecommand{\prox}{\operatorname{prox}}
+\providecommand{\Lag}{\mathcal{L}}
+\providecommand{\Fid}{\mathcal{F}}
+
+\section{The metric of the row method: which one is best, and when it is a square root}\label{sec:gd}
+
+\paragraph{Overview.} The row method measures lengths in a metric $P\succ0$ acting on the columns of $W$. Theorem~\ref{thm:gs-B} holds for every $P$; which one is best? The answer depends on what is known of the curvature. Status: \nat{p} proved here, \nat{d} derived, \nat{n} numerical, \nat{o} open. R2 is the last
+version of the method before this section: the rules of Section~\ref{sec:gs} with a fitted own step; its metric divides every column by its second moment and shrinks the mean direction of the rows.
+\begin{itemize}[leftmargin=1.2em,itemsep=0pt,parsep=0pt,topsep=1pt]
+\item \emph{Price of a metric} (Theorem~\ref{thm:gd-count}, \nat{p}). Let the curvature of the rows be known from above only, through a matrix $H$. While the step grows, the worst rows for $P$ need $\sqrt{\pi(P)/(n\varepsilon)}$ passes up to a constant, $\pi(P)=\tr(PH)\norm{W_0-W_\ast}_{P^{-1}}^2$: a lower and an upper bound, for every $P$.
+Scope: $\varepsilon$ at most of the order $\pi(P)/(n\ln^2n)$, since the growth starts after about $4\ln n$ passes; for the upper bound, independent draws, known curvatures and the value at the \emph{mean} point of the runs. Each metric has its own worst rows: nothing is said for given rows.
+\item \emph{Best metric for this price} (Theorem~\ref{thm:gd-best}, \nat{p}): the geometric mean of the inverse curvature and of the spread of the distance to travel; with one scale per column and $W_0=0$, distance over square root of curvature,
+$P_{jj}=|W_{\ast j}|/\sqrt{H_{jj}}$. So the exponent is a statement about the \emph{solution}: $-\frac12$ if it is spread evenly in the mean over its directions, $-1$ if every direction weighs the same in the scores. If the spread of the solutions is bounded from both sides in some units, the metric built from these units
+loses at most a fixed factor whatever $H$ is (Corollary~\ref{cor:gd-spread}, \nat{p}). Without the lower bound this is false: for one solution the loss grows with the dimension, and for the worst error in a ball the curvature should not enter at all.
+\item \emph{Wrong metrics, other algorithms.} A wrong metric costs a sharp factor; $-\frac12$ is the safest power between the two ends where no metric and where the inverse is best (Proposition~\ref{prop:gd-loss}, \nat{p}). For the worst rows that depend each on one block of columns, no algorithm with a fixed law of visits does better, up to a constant, for small $\varepsilon$ (Proposition~\ref{prop:gd-optimal}, \nat{p}, after \textbf{[XLZ19]}).
+\item \emph{Curvature known from both sides} (Proposition~\ref{prop:gd-inverse}, \nat{p}). The best metric is then the inverse, for the guarantee on any given rows and for the worst rows. For a squared loss it needs a number of passes that depends on neither the data nor the solution (known for SAGA),
+and it is the best power in runs, or nearly \nat{n}. On logistic rows it loses to $-\frac12$, even with the curvature at the solution \nat{n}. This is consistent with a square root that is the price of a curvature that changes on the way; it is not a proof.
+\item \emph{Ridge} (Proposition~\ref{prop:gd-ridge}, \nat{p}). With the ridge alone known from below, the proved rate after the growth is best \emph{without} any metric; the trade-off between the two phases puts a floor under the scales.
+\item \emph{A rule without oracle} (Corollary~\ref{cor:gd-renew}, \nat{p}; runs \nat{n}). A metric may be computed once, at the end of the first pass: a new guarantee starts there. With $(H_1+\lambda I)^{-1/2}$, $H_1$ made of the curvatures met, the reads of R2 on $32$ opened problems are multiplied by $.95$, $.89$, $.91$ (gaps $10^{-2}$, $10^{-3}$, $10^{-6}$)
+at ridge $1/n$, where all runs arrive; at ridge $10^{-2}/n$ by $.90$, $.86$, $.83$ on the $31$, $31$, $25$ problems where both methods arrive, and $147$ runs of $160$ reach $10^{-6}$ instead of $126$. On $17$ full sets (ridge $1/n$): $.99$, $.95$, and at $10^{-6}$ $1.00$ on the $16$ that R2 reaches, plus one that it does not reach.
+\end{itemize}
+
+\subsection{The price of a metric in the growing phase}
+
+\emph{Setting.} $f_i(W)=\varphi_i(Wx_i)$ with $W\in\R^{m\times d}$, $x_i\ne0$, $\varphi_i$ convex with an $h_i$-Lipschitz gradient, $h_i>0$; $F=\frac1n\sum_if_i+\frac\lambda2\norm W^2$, $\lambda\ge0$, has a minimizer $W_\ast$. For a
+positive definite $P\in\R^{d\times d}$, $\norm W_{P^{-1}}^2=\tr(WP^{-1}W^\top)$ and $\norm G_P^2=\tr(GPG^\top)$. The curvature matrix is $H=\frac1n\sum_ih_ix_ix_i^\top$, and $L_i=h_i\norm{x_i}_P^2$, so that $\frac1n\sum_iL_i=\tr(PH)$. Let
+$S=(W_0-W_\ast)^\top(W_0-W_\ast)$, or its mean if the solution is modelled as random, and $\pi(P)=\tr(PH)\tr(P^{-1}S)$: a multiple of $P$ has the same $\pi$. The first table is $g_{i,0}=r_{i,0}x_i^\top$.
+
+\begin{theorem}[price of a metric; \nat{p}]\label{thm:gd-count}\abovedisplayskip=3pt\belowdisplayskip=3pt
+One row at a time, ridge in the drift, in the metric $P$ (Section~\ref{sec:gs-rules}, $\beta=1$). Let $\Lambda=(\frac1n\sum_i\sqrt{L_i})^2\le\tr(PH)$, $\nu\ge1$, drift steps $\eta_0=\frac1{4\nu\Lambda}$ and
+$\eta_{k+1}=\eta_k+\frac1{4n}\min\big(\eta_k,\frac1{4\Lambda}\big)$: a start of $K_1=\lceil(4n+1)\ln\nu\rceil$ steps, then a linear growth. Let $S_K=\sum_{k<K}\eta_k$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0pt,parsep=0pt,topsep=1pt]
+\item Independent draws, $p_i=\frac12\big(\frac1n+\sqrt{L_i}/\sum_j\sqrt{L_j}\big)$. For $K=K_1+nT$ with $T^2>48/\nu$, the point $m_K=\E\,\big[\sum_{k<K}\eta_kv_k\big]/S_K$ satisfies
+\[
+F(m_K)-F_\ast\ \le\ \frac{16}{T^2-48/\nu}\Big(\frac{\Lambda\,\norm{W_0-W_\ast}_{P^{-1}}^2}n+\frac{\tau_\ast}\nu\Big),\qquad \tau_\ast=\frac3{2n}\sum_i\frac1{h_i}\norm{\nabla\varphi_i(W_\ast x_i)-r_{i,0}}^2 .
+\]
+If the table is filled at $W_0$, then $\tau_\ast\le\frac32\pi(P)$, and $\nu=n$ gives $F(m_K)-F_\ast\le40\,\pi(P)/(nT^2-48)$.
+\item Conversely, let $H\succ0$, $P\succ0$, $D\in\R^d\setminus\{0\}$, $n>d$, $m=1$, $\lambda=0$. There are $x_i,h_i$ with the curvature matrix $H$ and $\Lambda\ge(1-\frac dn)\tr(PH)$ and, for every $K$ with $S_K\,\lambda_{\min}(P^{1/2}HP^{1/2})\ge1$, functions $\varphi_i$ with
+$W_0-W_\ast=D^\top$ such that, the table being filled at $W_0$, for every order of the visits and all own steps, every average $W$ of iterates up to step $K$ has $F(W)-F_\ast\ge\frac1{8S_K}\norm{D^\top}_{P^{-1}}^2\ge\frac{4(1-d/n)}{1+8n/K}\cdot\frac{n\,\pi(P)}{K^2}$.
+\end{enumerate}
+\end{theorem}
+{\small\begin{proof}
+(a) \emph{Gap inequality.} In the variables of the proof of Theorem~\ref{thm:gs-B} the metric is $I$ and the ridge a convex quadratic $\psi$; the step is $v=x-\eta(\bar g+\nabla\psi(v))$, then the row. Proposition~\ref{prop:gs-gap} holds for this step
+with $1$ in place of $1-\eta\lambda$: the rows do not change, and for the point $\psi(v)-\psi(x_r)\le\inner{\nabla\psi(v)}{v-x_r}$, and with $a=v-x_r$, $b=x-x_r$,
+$\norm a^2+2\eta\inner a{\bar g+\nabla\psi(v)}=\norm a^2+2\inner a{b-a}\le\norm b^2$: this is \eqref{eq:gs-g2} as an inequality, without the factor. Summing as in Corollary~\ref{cor:gs-value} (all weights $A'_k=1$),
+$2S_K(F(m_K)-F_\ast)\le\norm{W_0-W_\ast}_{P^{-1}}^2+\sum_i\big(\gamma_{i,0}^2+\gamma_{i,0}/L_i\big)\norm{\nabla f_i(m_K)-g_{i,0}}_P^2$ if $\gamma_{i,k+1}^2+(1-p_i)\gamma_{i,k+1}/L_i\le\gamma_{i,k}^2+\gamma_{i,k}/L_i$.
+\emph{Steps.} Let $q_i=np_i$ and $\delta_k=\eta_{k+1}-\eta_k$. Multiplied by $q_i^2$, the condition reads $\delta_k(\eta_k+\eta_{k+1})\le\frac{q_i}{L_i}(p_i\eta_{k+1}-\delta_k)$. As $p_i\ge\frac1{2n}$ and $\delta_k\le\frac{\eta_{k+1}}{4n}$, the parenthesis is at least
+$\frac12p_i\eta_{k+1}$; as $q_i\ge\frac12\sqrt{L_i/\Lambda}$, $q_ip_i/L_i\ge\frac1{4n\Lambda}$. So the right side is at least $\frac{\eta_{k+1}}{8n\Lambda}$, and the left side is at most $2\delta_k\eta_{k+1}\le\frac{\eta_{k+1}}{8n\Lambda}$.
+\emph{Sums.} As $\ln(1+\frac1{4n})\ge\frac1{4n+1}$, $\eta_{K_1}\ge\frac1{4\Lambda}$ and $S_K\ge\frac1{4\Lambda}\sum_{j<nT}(1+\frac j{4n})\ge\frac{nT^2}{32\Lambda}$. As $\gamma_{i,0}=\frac1{4\nu\Lambda q_i}\le\frac1\nu\min\big(\frac1{2\Lambda},\frac1{2\sqrt{\Lambda L_i}}\big)$ and
+$\norm{r_ix_i^\top}_P^2=\norm{r_i}^2L_i/h_i$, the weight of $\norm{r_i}^2$ is $(\gamma_{i,0}^2L_i+\gamma_{i,0})/h_i\le\frac3{4\nu\Lambda h_i}$. Hence the bound with $T^2$ in place of $T^2-48/\nu$ and $\tau=\frac3{4n}\sum_ih_i^{-1}\norm{\nabla\varphi_i(m_Kx_i)-r_{i,0}}^2$ in place of $\tau_\ast$. By
+co-coercivity $\frac1n\sum_ih_i^{-1}\norm{\nabla\varphi_i(m_Kx_i)-\nabla\varphi_i(W_\ast x_i)}^2\le2(F(m_K)-F_\ast)$, so $\tau\le3(F(m_K)-F_\ast)+\tau_\ast$: solve for $F(m_K)-F_\ast$. With the table filled at $W_0$, $\tau_\ast\le\frac3{2n}\sum_ih_i\norm{(W_0-W_\ast)x_i}^2=\frac32\tr(HS)\le\frac32\pi(P)$.
+
+(b) Let $t_1,\dots,t_d$ be the eigenvalues of $H^{1/2}PH^{1/2}$, $U$ a matrix of orthonormal eigenvectors and $b_1,\dots,b_d$ the columns of $H^{1/2}U$. Then $\sum_jb_jb_j^\top=H$, $\sum_jb_jb_j^\top/t_j=P^{-1}$ and $\norm{b_j}_P^2=t_j$. Take $n_j\ge1$ rows $x_i=b_j$ with
+$h_i=n/n_j$, where $\sum n_j=n$ and $n_j\ge(n-d)t_j/\tr(PH)$: the curvature matrix is $H$, and $\sqrt\Lambda=\sum_j\sqrt{n_jt_j/n}\ge\sqrt{(1-d/n)\tr(PH)}$. Let $\theta=\frac1{2S_K}$, $c_j=\theta/t_j\le\frac12$, $y_j=D^\top b_j$, and let $\varphi_i(z)$ be $\frac{h_i}2(z-W_\ast b_j)^2$ for
+$|z-W_\ast b_j|\le c_j|y_j|$, continued with constant slope. At $W=W_\ast+uD^\top$, $\frac12\le u\le1$, all rows are on their linear pieces, with the mean gradient $\sum_jc_jy_jb_j^\top=\theta D^\top P^{-1}$: the drift step moves $W$ by $-\eta_k\theta D^\top$, and the visit changes nothing, since the new
+gradient is the old one. So the iterates are $W_\ast+uD^\top$ with $u=1-\theta\sum_{l<k}\eta_l\ge\frac12$, and there $F-F_\ast=\sum_jc_jy_j^2(u-\frac{c_j}2)\ge\frac14\sum_jc_jy_j^2=\frac\theta4\norm{D^\top}_{P^{-1}}^2$. Finally $\eta_k\le\frac1{4\Lambda}(1+\frac k{4n})$ gives $S_K\le\frac{K^2}{32n\Lambda}(1+\frac{8n}K)$.
+\end{proof}}
+\noindent Without the condition on $S_K$, (b) holds with the part $\sum_{S_Kt_j\ge1}y_j^2/t_j$ of $\norm{D^\top}_{P^{-1}}^2$ ($\varphi_i=0$ in the other groups). If no $y_j$ is zero, $H$ is also \emph{exactly} the curvature of $F$ at the solution, and there is none on the way: knowing it at the solution is not enough to do better. For gradient descent in one direction a quadratic continued by a linear piece on which all the iterates stay is the classical worst case (\textbf{[DT12]}, Theorem~3.2).
+
+\noindent\emph{How small $\varepsilon$ must be.} With $\nu=n$ the start takes about $4\ln n$ passes, $28$ for $n=1000$ and $43$ for $n=50\,000$; the gain $1/n$ of (a) rules the count for $\varepsilon$ below about $2.5\,\pi(P)/(n\ln^2n)$. The runs below stop at $40$ passes: for them the count is a guide, not a proved bound. In (b) the factor $1-\frac dn$ is $\frac1n$ for $n=d+1$: the two bounds agree up to a constant when $n$ exceeds $d$ by a fixed proportion, and $H$ is definite.
+
+\subsection{The best metric when the curvature is known from above}
+
+For $H,S\succeq0$ let $\Fid(H,S)=\tr\big((H^{1/2}SH^{1/2})^{1/2}\big)$; if $S=E^\top E$ it is the sum of the singular values of $EH^{1/2}$. For $H,S\succ0$ let $H^{-1}\#S=H^{-1/2}(H^{1/2}SH^{1/2})^{1/2}H^{-1/2}$, the geometric mean of $H^{-1}$ and $S$.
+
+\begin{theorem}[the best metric; \nat{p}]\label{thm:gd-best}
+Let $H,S\succeq0$ be of size $d$, with $\Fid=\Fid(H,S)>0$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0pt,parsep=0pt,topsep=1pt]
+\item $\inf_{P\succ0}\pi(P)=\Fid^2$, and $P\succ0$ attains it if and only if $PHP=cS$ for some $c>0$.
+\item It is attained if and only if $\operatorname{rank}H=\operatorname{rank}S=\operatorname{rank}HS$; if $H,S\succ0$, by the multiples of $H^{-1}\#S$ only.
+\item Among the $P=\sum_jp_jv_jv_j^\top$ with a given orthonormal basis (the diagonal metrics for the coordinate basis), with $l_j=v_j^\top Hv_j$ and $s_j=v_j^\top Sv_j$: the infimum is $\big(\sum_j\sqrt{l_js_j}\big)^2$, attained if and only if
+$l_j>0\Leftrightarrow s_j>0$ for all $j$, by $p_j\propto\sqrt{s_j/l_j}$ where $l_j>0$.
+\item For one known error, $S=DD^\top$: $\Fid^2=D^\top HD\le\big(\sum_j|D_j|\sqrt{H_{jj}}\big)^2\le\tr(H)\norm D^2$; the first value is approached, not attained, if $H\succ0$ and $d\ge2$.
+\end{enumerate}
+\end{theorem}
+{\small\begin{proof}
+(a) Let $A=P^{1/2}H^{1/2}$ and $B=P^{-1/2}S^{1/2}$. The singular values of $B^\top A=S^{1/2}H^{1/2}$ sum to $\Fid$, so $\Fid=\tr(UB^\top A)$ for an orthogonal $U$, and $\Fid=\inner{BU^\top}A\le\norm B\norm A=\sqrt{\pi(P)}$.
+Equality means $A=c'BU^\top$ with $c'>0$; then $AA^\top=c'^2BB^\top$, that is $PHP=c'^2S$. Conversely, if $PHP=cS$, then $H^{1/2}SH^{1/2}=(H^{1/2}PH^{1/2})^2/c$, so $\Fid=\tr(PH)/\sqrt c$, and $\tr(P^{-1}S)=\tr(PH)/c$: $\pi(P)=\Fid^2$.
+For $H,S\succ0$ this equation says $H^{1/2}PH^{1/2}=\sqrt c\,(H^{1/2}SH^{1/2})^{1/2}$: its solutions are the multiples of $H^{-1}\#S$. In general, for $\delta>0$ put $H_\delta=H+\delta I$, $S_\delta=S+\delta I$, $P_\delta=H_\delta^{-1}\#S_\delta$: $\pi(P_\delta)\le\Fid(H_\delta,S_\delta)^2\to\Fid^2$.
+
+(b) If $PHP=cS$, the ranks of $H$ and $S$ are equal; and if $y=PHz$ is in the kernel of $H$, then $z^\top HPHz=0$, so $Hz=0$ and $y=0$: $H$ is injective on the range of $S$, and $\operatorname{rank}HS=\operatorname{rank}S$. Conversely let $r$ be the common rank, $H=BB^\top$,
+$S=CC^\top$ with $B,C\in\R^{d\times r}$; $M=B^\top C$ is invertible, since $HS=BMC^\top$ has rank $r$. Let $Q=M^\top(MM^\top)^{-1/2}$, an orthogonal matrix, $E=CQ$, $N=B^\top E=(MM^\top)^{1/2}\succ0$ and $P=EN^{-1}E^\top+I-B(B^\top B)^{-1}B^\top$. Then $PB=E$, so
+$PHP=EE^\top=S$. And $P\succ0$: if $x^\top Px=0$, then $E^\top x=0$ and $x=Bz$, so $Nz=0$ and $x=0$.
+
+(c) $\pi(P)=\sum_jp_jl_j\sum_js_j/p_j$: Cauchy--Schwarz, with equality when $p_jl_j\propto s_j/p_j$; an index with exactly one of $l_j,s_j$ equal to zero asks for $p_j\to0$ or $p_j\to\infty$.
+(d) $H^{1/2}DD^\top H^{1/2}$ has the single eigenvalue $D^\top HD$; then $|H_{jk}|\le\sqrt{H_{jj}H_{kk}}$, and Cauchy--Schwarz; the ranks are $1$ and $d$.
+\end{proof}}
+\noindent\emph{Reading.} If $g$ has covariance $H$, the move $Pg$ has covariance $PHP$: in the best metric \emph{the moves are spread like the distance that remains}. With Theorem~\ref{thm:gd-count} (averaged over the solutions if $S$ is a mean), the worst problem costs $n\Fid^2/K^2$ up to constants in this metric, at least as much in any other; but each metric has worst rows of its own.
+
+\begin{proposition}[for the worst blocks of rows no algorithm of a large class does better, up to a constant; \nat{p}, after \textbf{[XLZ19]}]\label{prop:gd-optimal}
+Let $l_j,s_j>0$, $a_j=\sqrt{l_js_j}$, $a=\sum_ja_j$, let $n_j=na_j/a\ge2$ be integers, and split the columns in blocks. Consider $n$ convex rows, $n_j$ of them functions of block $j$ only (of the whole block, not of a score $Wx_i$) and $M_j$-smooth with $\frac{n_j}nM_j=l_j$; $\norm{W_{0,j}-W_{\ast,j}}^2\le s_j$; $\lambda=0$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0pt,parsep=0pt,topsep=1pt]
+\item Take any algorithm that reads all gradients at $W_0$, then at each visit draws a row from a fixed law, whatever the past, and takes its gradient, or its implicit step of any length, at a point that may depend on the row drawn; in every block this point and the answer $\hat W$ lie in $W_0$ plus the span of the gradients and moves received there. If $\varepsilon\le a^2/(350\,n)$,
+there are such rows (in dimension large enough) for which $\E F(\hat W)-F_\ast\ge\varepsilon$ as long as at most $\frac1{150}a\sqrt{n/\varepsilon}$ rows have been drawn. The row method and its relaxed form are in this class for the metrics that are a multiple of $I$ on each block.
+\item For all such rows the relaxed method of Corollary~\ref{cor:gv-visits}, in the metric $\sqrt{s_j/l_j}$ on block $j$, reaches $\varepsilon$ in $33n+(2n+1)\ln n+2+9.5\,a\sqrt{n/\varepsilon}$ visits, first table included: the order of (a) once $\varepsilon\le a^2/(n\ln^2n)$.
+\end{enumerate}
+\end{proposition}
+{\small\begin{proof}
+(b) In this metric every row is smooth with the constant $M_j\sqrt{s_j/l_j}=a$, and $\norm{W_0-W_\ast}_{P^{-1}}^2\le\sum_ja_j=a$: Corollary~\ref{cor:gv-visits} with $L=R^2=a$.
+(a) \emph{Rows.} Let $W_0=0$, and in block $j$ take the rows of the proof of Proposition~\ref{prop:gv-lower}(a) (springs in series) with $(n_j,M_j,\sqrt{s_j})$ for $(n,L,R)$, with the same $m\ge5$ in all blocks; $M=\lfloor\frac{m-1}2\rfloor\ge2$. Link $l$ belongs to the row $l$ modulo $n_j$, the rows being numbered by increasing probability.
+By the frame of that proof the first table lies in $F_1$, and block $j$ leaves $F_M$ only after visits, in this order, to the rows of the links $1,\dots,M$, wherever in $F_k$ the points are, even if they depend on the row drawn. \emph{Time.} So this takes at least a sum $N_j$ of $M$ independent geometric times, of parameters $q_1,\dots,q_M$ with mean $\bar q\le P_j/n_j$,
+$P_j$ the probability of block $j$. As $\E e^{-\bar q G}\le q/(q+\bar q)$ for a geometric time $G$ of parameter $q$, and $q\mapsto\ln\frac q{q+\bar q}$ is concave, $\Prob\big(N_j\le\frac M{4\bar q}\big)\le e^{M/4}\,2^{-M}\le.42$. \emph{Value.} On $F_M$, $F_j-\min F_j\ge\frac{3M_js_j}{8n_j(m+1)^2}=\frac{3a^2}{8n(m+1)^2}$, where $F_j$ is the mean of the
+rows of block $j$ and $F=\sum_j\frac{n_j}nF_j$. After $N\le\frac{nM}8$ visits, the blocks with $P_j\le\frac{2n_j}n$ have $N\le\frac{Mn_j}{4P_j}\le\frac M{4\bar q}$, and their $\frac{n_j}n$ sum to at least $\frac12$ (for the others $\sum\frac{n_j}n<\frac12\sum P_j$). Hence $\E F(\hat W)-F_\ast\ge\frac12(.58)\frac{3a^2}{8n(m+1)^2}\ge\frac{.108\,a^2}{n(m+1)^2}$.
+\emph{Choice.} Let $y=\frac a{3.1\sqrt{n\varepsilon}}\ge6$ and $m+1=\lfloor y\rfloor$: the value is at least $\varepsilon$, and $\frac{nM}8\ge\frac{n(m-2)}{16}\ge\frac{n(y-4)}{16}\ge\frac{ny}{48}\ge\frac1{150}a\sqrt{n/\varepsilon}$.
+\end{proof}}
+
+\begin{proposition}[price of a wrong metric; \nat{p}]\label{prop:gd-loss}
+Let $H,S\succ0$, $P_o=H^{-1}\#S$, and let $\tau_P$ be the ratio of the largest to the smallest eigenvalue of $P_o^{-1}P$. Then $1\le\sqrt{\pi(P)}/\Fid\le\cosh\big(\frac12\ln\tau_P\big)$, and for each $\tau_P$ the upper bound is attained by some $(H,S,P)$, $d=2$. For
+$S\propto H^{-q}$ the best metric is $H^{-(1+q)/2}$, and $P=H^{-a}$ costs at most $\cosh\big(\frac12|a-\frac{1+q}2|\ln\kappa\big)$, $\kappa$ the condition number of $H$. Hence, for given $\kappa>1$ and $q_1<q_2$, the centre $a=\frac12+\frac{q_1+q_2}4$ is the only power that minimizes the supremum of the loss over all $H$ with
+condition number at most $\kappa$ (any size) and all $q\in[q_1,q_2]$: $\cosh\big(\frac{q_2-q_1}8\ln\kappa\big)$. For $|q|\le1$, that is from $S\propto H$, where no metric is best, to $S\propto H^{-1}$, where the inverse is, this is $a=\frac12$: $\cosh(\frac14\ln\kappa)$, against $\cosh(\frac12\ln\kappa)$ for $a=0$ and $a=1$.
+\end{proposition}
+{\small\begin{proof}
+Let $R=P_o^{-1/2}PP_o^{-1/2}$, with eigenvalues $t_j\in[t_-,t_+]$, and $M=P_o^{1/2}HP_o^{1/2}$. As $S=P_oHP_o$, $\tr(PH)=\tr(RM)$, $\tr(P^{-1}S)=\tr(R^{-1}M)$ and $\tr M=\Fid$. With $m_j\ge0$ the diagonal of $M/\Fid$ in an eigenbasis of $R$,
+$\pi(P)/\Fid^2=\sum_jm_jt_j\sum_jm_j/t_j$ and $\sum_jm_j=1$. Summing $(t_j-t_-)(t_+-t_j)/t_j\ge0$: $\sum m_jt_j+t_-t_+\sum m_j/t_j\le t_-+t_+$, so the product is at most $(t_-+t_+)^2/(4t_-t_+)=\cosh^2(\frac12\ln\frac{t_+}{t_-})$ (Kantorovich), with equality for
+two weights $\frac12$. For $S=H^{-q}$, $P_o=H^{-(1+q)/2}$ and the $t_j$ are $l_j^{(1+q)/2-a}$. For the last claim, $|a-\frac{1+q}2|\le\frac{q_2-q_1}4$ at the centre. For another $a$, take the eigenvalues $1$, $\kappa$ and the end $q$ of the interval with
+$|a-\frac{1+q}2|>\frac{q_2-q_1}4$: the weights $m_j\propto l_j^{(1-q)/2}\times$multiplicity can be as close to $\frac12$ as wanted, and the loss exceeds the value at the centre.
+\end{proof}}
+\noindent Half a unit of exponent costs at most $1.8$, $5.1$, $16$ times the passes for $\kappa=10^2$, $10^4$, $10^6$, a quarter $1.2$, $1.8$, $3$. The answer is the centre of the interval chosen: for $q\in[0,2]$ it is the inverse.
+
+\begin{corollary}[when the square root is best; \nat{p}]\label{cor:gd-spread}
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0pt,parsep=0pt,topsep=1pt]
+\item Let $H\succ0$. If the solution is spread evenly in the units given by some $U\succ0$, $S\propto U^2$, the best metric is $U(UHU)^{-1/2}U$; it is $H^{-1/2}$ for $S\propto I$. It is $H^{-1}$ if and only if $S\propto H^{-1}$, i.e.\ all directions weigh the same in the scores, and $I$ if and only if $S\propto H$.
+\item Loss $\frac12(Wx_i-y_i)^2$ (so $h_i=1$), $W_0=0$, $y_i=\theta^\top x_i+\epsilon_i$, $\theta$ centred of covariance $s^2I$, noises \emph{centred}, uncorrelated with each other and with $\theta$, of variance $\sigma^2$, and the matching ridge $\lambda=\sigma^2/(ns^2)$. Then $S=s^2H(H+\lambda I)^{-1}$ and
+$P=(H+\lambda I)^{-1/2}$ minimizes $\pi$, exactly, $H$ singular or not; $\sqrt{\pi(P)}=s\,\tr\big(H(H+\lambda I)^{-1/2}\big)$.
+\item Let $H,U\succ0$ and $\sigma_-U^2\preceq S\preceq\sigma_+U^2$, $\sigma_->0$. Then $P=U(UHU)^{-1/2}U=H^{-1}\#U^2$ has $\sqrt{\pi(P)}/\Fid\le\cosh\big(\frac14\ln\frac{\sigma_+}{\sigma_-}\big)$, whatever $H$.
+\end{enumerate}
+\end{corollary}
+{\small\begin{proof}
+(a) $PHP\propto S$. (b) $W_\ast^\top=(H+\lambda I)^{-1}(H\theta+\frac1n\sum_i\epsilon_ix_i)$, so $S=(H+\lambda I)^{-1}(s^2H^2+\frac{\sigma^2}nH)(H+\lambda I)^{-1}=s^2H(H+\lambda I)^{-1}$ as $\sigma^2/n=\lambda s^2$; and $PHP=S/s^2$.
+(c) The square root is operator monotone: $\sqrt{\sigma_-}\,P\preceq H^{-1}\#S\preceq\sqrt{\sigma_+}\,P$, so $\tau_P\le\sqrt{\sigma_+/\sigma_-}$ in Proposition~\ref{prop:gd-loss}.
+\end{proof}}
+\noindent In (b) only the price $\pi$ of a curvature known from above is minimized: the loss is a square, for which Proposition~\ref{prop:gd-inverse} and the runs prefer the inverse. With $U^2$ the column scales of R2, the $P$ of (c) is a candidate for the next version of the method: solutions uneven in these units by a factor $10$ in length ($\sigma_+/\sigma_-=100$) cost at most
+$1.8$ times the count of the best metric, by a factor $100$ in length $5.1$, however badly conditioned $H$ is. Units are needed: in raw units the power $-\frac12$ failed in another study.
+
+\noindent\emph{Limits of (c).} It needs $\sigma_->0$, so $S$ must be a mean over solutions: for one problem with fewer rows of $W$ than columns $S$ is singular and (c) is empty. For one solution drawn from $N(0,I)$, $H^{-1/2}$ costs $2.1$, $6.6$, $9.3$ times the infimum of Theorem~\ref{thm:gd-best}(d) for $d=10$, $100$, $300$ (condition $10^4$, $10^4$, $10^6$), but $1.2$ to $1.3$ times
+the best metric with the eigenvectors of $H$ (medians, \nat{n}). And the square root comes from the mean over the directions of the error: for the worst $D$ with $\norm{D^\top}_{U^{-2}}\le R$ the best metric is $U^2$ itself, without curvature, as $P\succeq U^2/\lambda_{\max}(UP^{-1}U)$ \nat{p}; for $U=I$, $d=100$ and three spectra $H^{-1/2}$ then costs $1.4$ to $1.9$ times as much as no metric, $H^{-1}$ $3.0$ to $7.8$ times \nat{n}.
+
+\subsection{The ridge, and a curvature known from both sides}
+
+\begin{proposition}[after the growth; \nat{p}]\label{prop:gd-ridge}
+Let $\lambda>0$, $H\ne0$ and $P\succ0$. (a) If the $L_i=h_i\norm{x_i}_P^2$ are equal, the exponent of Corollary~\ref{cor:gs-stop} is $2\sqrt{n\lambda/\varrho(P)}$ per pass, to first order, with $\varrho(P)=\tr(PH)/\lambda_{\min}(P)\ge\tr H$, with equality for $P=I$. For given rows, of any $L_i$, $L_i/\lambda_{\min}(P)$ is least for $P=I$: every rate that decreases with the ratios
+$L_i/(n\lambda\lambda_{\min}(P))$, as the best ones of Corollary~\ref{cor:gs-stop} and Proposition~\ref{prop:gs-visits}(e), is best without a metric.
+(b) Two phases of $\sqrt{\tr(PH)\tr(P^{-1}S)}$ and $\sqrt{c\tr(PH)/\lambda_{\min}(P)}$ passes, $c>0$, take together $\sqrt{J(P)}$ up to a factor $\sqrt2$, $J(P)=\tr(PH)\big(\tr(P^{-1}S)+c/\lambda_{\min}(P)\big)$. If $H,S\succ0$ commute, with eigenvalues $l_j,s_j$, $J$ has a minimizer with the same eigenvectors and
+$p_j=\max\big(p_-,\rho\sqrt{s_j/l_j}\big)$, $\rho^2=\tr(PH)/(\tr(P^{-1}S)+c/p_-)$: the ridge puts a floor under the scales.
+\end{proposition}
+{\small\begin{proof}
+(a) $P\succeq\lambda_{\min}(P)I$, so $\tr(PH)\ge\lambda_{\min}(P)\tr H$ and $\norm{x_i}_P^2\ge\lambda_{\min}(P)\norm{x_i}^2$. (b) In the common eigenbasis replace $P$ by its diagonal $p$: $\tr(PH)$ is unchanged, $(P^{-1})_{jj}\ge1/p_j$, and $\min_jp_j\ge\lambda_{\min}(P)$, so
+$J$ does not increase. As $J(cP)=J(P)$, $\inf J$ is the infimum of $G(p)=\big(\sum l_jp_j\big)\big(\sum s_j/p_j+c\big)$ over $p\ge1$ ($J\le G$ there, with equality when $\min p=1$). $G$ is continuous and tends to infinity with $p$: it has a minimizer. There,
+$\partial_jG=l_jB-As_j/p_j^2$, with $A,B$ the two factors, is zero if $p_j>1$ and nonnegative if $p_j=1$: this is $p_j=\max(1,\rho\sqrt{s_j/l_j})$, $\rho^2=A/B$. Some $p_j$ equals $1$: otherwise $p_j=\rho\sqrt{s_j/l_j}$ for all $j$, and $A=\rho^2B$ would give $c\rho^2=0$.
+\end{proof}}
+\begin{proposition}[curvature known from both sides: the best metric is the inverse; \nat{p}]\label{prop:gd-inverse}
+Let $n\ge2$, $\bar H=H+\lambda I\succ0$ and $F(W)-F_\ast\ge\frac{\mathsf m}2\norm{W-W_\ast}_{\bar H}^2$ for all $W$, with $0<\mathsf m\le1$ (squared loss: $\mathsf m=1$). Put the ridge in the rows, $\tilde f_i=f_i+\frac\lambda2\norm W^2$ (the table then holds $r_ix_i^\top+\lambda W_i$, a full matrix per row). For $P\succ0$, let every $\tilde f_i$ be
+$L$-smooth in the metric $P$ and $\mu=\mathsf m\,\lambda_{\min}(P^{1/2}\bar HP^{1/2})$. Run the relaxed method of Theorem~\ref{thm:gv-relax} in this metric (uniform independent draws, $\beta=2$, $u_0=\frac14$) by cycles: one pass to write the table $\nabla\tilde f_i(Z)$, then $T$ passes,
+whose average $\bar v$ (of the $v_k$, with the weights $\eta_k$) is the next $Z$.
+\begin{enumerate}[label=(\alph*),leftmargin=2em,itemsep=0pt,parsep=0pt,topsep=1pt]
+\item If $T\ge\max\big(32,\sqrt{90+288\,L/(n\mu)}\big)$, a cycle at least halves $\E F(Z)-F_\ast$. For $P=\bar H^{-a}$, $0\le a\le1$, one can take $L/(n\mu)=\kappa^{1-a}/\mathsf m$, $\kappa$ the condition number of $\bar H$: $1/\mathsf m$ for the inverse. For any given rows no metric has a smaller $L/(n\mu)$ than $\bar H^{-1}$, $L$ being the least constant possible.
+\item Conversely let $m=1$, $\lambda=0$, $n>d$, $H\succ0$. For every $P\succ0$ there are rows with the curvature matrix $H$ that satisfy all this, with $\tr(PH)\le L\le\tr(PH)/(1-\frac dn)$, and a $Z_0$ such that, whatever the order of the visits and the own steps, if every cycle has at most $T_b$ passes, $T_b^2+4T_b=8(1+\mathsf m)L/(n\mu)$, and starts from any average of the points of
+the cycle before, then $F(Z)-F_\ast\ge\frac{1+\mathsf m}2\,4^{-N/T_b}(F(Z_0)-F_\ast)$ after $N$ passes in all, tables not counted: at least $\frac12T_b$ passes per halving, at every stage. And $\tr(PH)/\mu\ge d/\mathsf m$, with equality for $P\propto H^{-1}$ only.
+\end{enumerate}
+\end{proposition}
+{\small\begin{proof}
+(a) As $u_0=\frac14$, Theorem~\ref{thm:gv-relax} with $K_1=0$ gives, $Z$ being fixed, $\E F(\bar v)-F_\ast\le\frac{72L}{nT^2}\big(\norm{Z-W_\ast}_{P^{-1}}^2+2c_0^\circ D_0\big)$ with $2c_0^\circ\le\frac5{16L^2}$ and, by co-coercivity,
+$D_0=\sum_i\norm{\nabla\tilde f_i(Z)-\nabla\tilde f_i(W_\ast)}_P^2\le2Ln(F(Z)-F_\ast)$. As $\mu P^{-1}\preceq\mathsf m\bar H$, $\norm{Z-W_\ast}_{P^{-1}}^2\le\frac2\mu(F(Z)-F_\ast)$: the right side is at most $\frac1{T^2}\big(\frac{144L}{n\mu}+45\big)(F(Z)-F_\ast)$.
+Last, $h_ix_ix_i^\top+\lambda I\preceq n\bar H$, so $\frac n2\norm W_{\bar H}^2-\tilde f_i(W)$ is convex and $L=n\lambda_{\max}(P^{1/2}\bar HP^{1/2})$ will do; for $P=\bar H^{-a}$ this matrix is $\bar H^{1-a}$. For given rows, multiply $P$ so that $\lambda_{\min}(P^{1/2}\bar HP^{1/2})=1$: then $P^{-1}\preceq\bar H$, so
+if $\frac L2\norm W_{P^{-1}}^2-\tilde f_i$ is convex, so is $\frac L2\norm W_{\bar H}^2-\tilde f_i$, and $\mu=\mathsf m$ for both metrics.
+
+(b) \emph{Rows.} Take $x_i=b_j$, $h_i=n/n_j$ as in the proof of Theorem~\ref{thm:gd-count}(b): $L_i=nt_j/n_j\le\tr(PH)/(1-\frac dn)$. Let $t_1$ be the least $t_j$, $u_1$ its eigenvector and $D^\top=u_1^\top H^{-1/2}$, so that $D^\top b_1=1$, $D^\top b_j=0$ for $j>1$, $b_1^\top P=t_1D^\top$ and $\mu=\mathsf mt_1$. Let
+$\varphi_i(z)=h_i\psi_j(z-W_\ast b_j)$, $\psi_j(s)=\frac12s^2$ for $j>1$, and $\psi_1$ even with $\psi_1(0)=0$ and the derivative $g(s)=\mathsf m2^k+\min(s-2^k,\mathsf m2^k)$ for $2^k\le s<2^{k+1}$, $k\in\mathbb Z$: a staircase with the slopes $1$ and $0$ at every scale, and $\mathsf ms\le g(s)\le\frac{2\mathsf m}{1+\mathsf m}s$. So
+$F(W)-F_\ast=\sum_j\psi_j((W-W_\ast)b_j)\ge\frac{\mathsf m}2\norm{W-W_\ast}_H^2$. \emph{One cycle}, from $W_\ast+uD^\top$, $u>0$. The rows $j>1$ have the gradient $0$ and change nothing. Let the point be $W_\ast+wD^\top$, let $h_i\theta_i$ be the table on the rows of $j=1$, and $\ell_k=u-t_1g(u)\sum_{l<k}\eta_l$. As long as $\ell_k\ge0$,
+$\ell_k\le w\le u$ and $g(\ell_k)\le\theta_i\le g(u)$: a drift step subtracts $\eta_kt_1$ times the mean of the $\theta_i$ from $w$, so $\ell_{k+1}\le v\le u$; after a visit $w'+\gamma'g(w')=v+\gamma'\theta_i$ for some $\gamma'>0$, and the right side is between the values of the increasing left side at $\ell_{k+1}$ and at $u$, so $\ell_{k+1}\le w'\le u$, and the new table value is $g(w')$. For $T\le T_b$ passes,
+$\sum_k\eta_k\le\frac n{32L}(T^2+4T)$ and $t_1g(u)\le\frac{2\mu}{1+\mathsf m}u$ give $u-\ell_k\le\frac{T^2+4T}{2(T_b^2+4T_b)}u\le\frac T{2T_b}u$: every average is $W_\ast+u'D^\top$ with $u'\ge(1-\frac T{2T_b})u\ge2^{-T/T_b}u$. \emph{All cycles}, from $u=1$: $\psi_1(2^{-N/T_b})\ge\frac{\mathsf m}2\,4^{-N/T_b}$ and
+$\psi_1(1)\le\frac{\mathsf m}{1+\mathsf m}$. Last, $\tr(PH)=\sum_jt_j\ge dt_1$.
+\end{proof}}
+\noindent So, if $L/(n\mu)$ is large, the worst rows cost at least about $1.4\sqrt{L/(n\mu)}$ passes per halving with cycles of at most $T_b$ passes, and cycles of $17\sqrt{L/(n\mu)}$ passes are enough; for these rows, $L$ close to $\tr(PH)$, the best metric is the inverse, $\sqrt{L/(n\mu)}\simeq\sqrt{d/(n\mathsf m)}$. Cycles longer than $T_b$ are not covered \nat{o}; on the same rows, cycles of $T_b$ to
+$24T_b$ passes cost the method $2.1$ to $5.0$ times $\sqrt{L/(n\mu)}$ per halving, the least at $6T_b$ \nat{n}. If the staircase stops at some scale, $H$ is also the curvature at the solution, and the bound holds down to that scale.
+
+\noindent\emph{Which guarantee is smaller} \nat{d}. For rows whose $L_i$ are equal in both metrics, the geometric mean asks $9.5\,\Fid/\sqrt{n\varepsilon}$ passes after its start (Corollary~\ref{cor:gv-visits}), the inverse $17\sqrt{d/(n\mathsf m)}$ per halving. From an initial gap $\Delta$ the first is smaller down to
+$\varepsilon\approx\mathsf m\Fid^2/(3d\log_2^2\frac\Delta\varepsilon)$, lower by the factor $d/n$ if only $L/(n\mu)\le1/\mathsf m$ is used for the inverse: the smaller $\mathsf m$, the longer the geometric mean wins. For a squared loss $33$ passes per halving are enough whatever the data (R2, with random orders and no cycles, takes about one), but computing $\bar H^{-1}$ is then solving the problem.
+
+\noindent\emph{Limit of the step.} For large $T$ a cycle of (a) ends near the drift step $1/\sqrt{n\mu L}$: the limit of Corollary~\ref{cor:gs-stop}, with the curvature of the data in $\mu$ in place of $\lambda\min_jp_j$. Two other studies met it \nat{n}: a small $\mathsf m$ ($.003$) repairs the one family that a matrix metric lost; a rule stops the step at
+$1.4/\sqrt{n\hat\mu L}$, $\hat\mu$ measured along the last move.
+
+\subsection{A rule without oracle, and what the runs say}
+
+\begin{corollary}[a metric chosen after the first pass; \nat{p}]\label{cor:gd-renew}
+Let $P'\succ0$ be any function of what has been read up to a step $k_0$, the rows being drawn independently of the past afterwards. Given the past, Theorem~\ref{thm:gs-B} (Theorem~\ref{thm:gs-A} in a metric) and Theorem~\ref{thm:gd-count}(a) hold from $k_0$ on in the metric $P'$, started at $W_{k_0}$ and its table: a new guarantee, with the distance and the table at $k_0$ measured in $P'$, and $m_K$ a mean given the past.
+\end{corollary}
+\noindent Indeed they allow any initial point and table, and given the past $P'$, the $p_i$ and the steps are fixed. What is lost at the change is not bounded. The spread that counts is that of the error \emph{left} by the first pass, not of $W_\ast$.
+
+{\small\emph{The rule tested.} During the first pass add up $H_1=\frac1n\sum_ih_ix_ix_i^\top$ with the curvatures met (no read); at its end set $P=(H_1+\lambda I)^{-a}$ once. Rule M is distance over square root of curvature in the
+eigenvectors $V_j$ of $H_1$ (eigenvalues $l_j$): $p_j=\big(\norm{AV_j}^2+m/(n(l_j+\lambda))\big)^{1/2}/(l_j+\lambda)^{1/2}$, $A$ the average then; the second term is a floor.
+
+\emph{Development figures} \nat{n}, first table: $32$ opened problems (multinomial logistic loss, $500$ to $4000$ rows), $5$ seeds, at most $40$ reads, otherwise R2; geometric means of ratios of median reads to a relative gap; ``runs'': those of $160$ that reach $10^{-6}$ (R2: $160$ and $126$). At ridge $1/n$ all runs arrive. At $10^{-2}/n$ two conventions: only the $31$, $31$, $25$ problems where both arrive, or
+all, a run that does not arrive counted as $40$. (Counted as $200$, as elsewhere in this study, $(H_1+\lambda I)^{-1/2}$ would have $.82$, $.80$, $.69$ and rule M $.79$, $.77$, $.63$: most of the gain at $10^{-6}$ is then the runs that arrive.) Not charged: the new lengths $\norm{x_i}_P$, the seconds of the rotation. \emph{Oracle}: the curvature at the solution. The power $-\frac34$ is within $3\%$ of $-\frac12$. On $17$ full sets (ridge $1/n$, $3$ seeds),
+$-\frac12$ gives $.99$, $.95$; at $10^{-6}$ $1.00$ on $16$ ($3$ better, $4$ worse by more than $1\%$), and it reaches in $8.5$ reads the one set that R2 does not reach.
+
+\emph{(1) The count predicts the order of the reads of logistic problems.} Over five metrics (lines $1$ to $4$ of the first table and the power $-\frac34$) and $32$ problems, where both arrive, $\ln\sqrt{\pi}$ (error left by the first pass) and the logarithm of the reads, relative to R2, have correlations $.67$, $.84$, $.84$ (small ridge) and $.65$, $.71$, $.54$, with slopes $.33$ to $.81$: the count
+overstates the differences by $1.2$ to $3$ in logarithm. With $W_\ast$ in place of the error left the correlations are $.20$ to $.55$. Second table: $\sqrt{\pi}$ \emph{at the solution} over R2's.
+
+\smallskip{\centering\footnotesize\renewcommand{\arraystretch}{.88}
+{\setlength{\tabcolsep}{3.2pt}\begin{tabular}{@{}lccccccc@{}}
+\toprule
+ & \multicolumn{2}{c}{$\sqrt{\pi}$ / R2, error left} & \multicolumn{2}{c}{reads / R2, ridge $1/n$} & \multicolumn{3}{c}{reads / R2, ridge $10^{-2}/n$: both arrive; missing $=40$}\\
+metric after pass 1 & $1/n$ & $10^{-2}/n$ & $10^{-2}\ \,10^{-3}\ \,10^{-6}$ & runs & $10^{-2}\ \,10^{-3}\ \,10^{-6}$ & $10^{-2}\ \,10^{-3}\ \,10^{-6}$ & runs\\
+\midrule
+second moment, $-\frac12$ & $.87$ & $.85$ & $.96\ \,.92\ \,.94$ & 160 & $.92\ \,.89\ \,.89$ & $.88\ \,.87\ \,.90$ & 140\\
+$(H_1+\lambda I)^{-1/2}$ & $.83$ & $.78$ & $.95\ \,.89\ \,.91$ & 160 & $.90\ \,.86\ \,.83$ & $.87\ \,.84\ \,.84$ & 147\\
+$(H_1+\lambda I)^{-1}$ & $.91$ & $.86$ & $.97\ \,.95\ \,.99$ & 160 & $.94\ \,.91\ \,.89$ & $.89\ \,.87\ \,.91$ & 140\\
+rule M & $.84$ & $.75$ & $.94\ \,.92\ \,.92$ & 160 & $.88\ \,.84\ \,.84$ & $.83\ \,.81\ \,.85$ & 150\\
+\emph{oracle}, $-\frac12$ & & & $.92\ \,.88\ \,.90$ & 160 & $.85\ \,.81\ \,.75$ & $.82\ \,.80\ \,.76$ & 155\\
+\emph{oracle}, $-1$ & & & $.96\ \,.92\ \,1.00$ & 160 & $.92\ \,.89\ \,.86$ & $.87\ \,.85\ \,.86$ & 140\\
+\bottomrule
+\end{tabular}}
+
+\smallskip
+\begin{tabular}{@{}lccccc@{\qquad}ccccc@{}}
+\toprule
+power (left: ridge $1/n$, right: $10^{-2}/n$) & $0$ & $-\frac14$ & $-\frac12$ & $-\frac34$ & $-1$ & $0$ & $-\frac14$ & $-\frac12$ & $-\frac34$ & $-1$\\
+\midrule
+$16$ leading directions of the curvature matrix & 1.15 & .92 & .82 & .80 & .85 & 1.16 & .87 & .73 & .69 & .73\\
+second-moment matrix, first direction shrunk & 1.02 & .99 & 1.02 & 1.12 & 1.31 & 1.00 & .91 & .91 & .99 & 1.17\\
+curvature matrix $H+\lambda I$ & 1.15 & .88 & .74 & .69 & .72 & 1.16 & .78 & .60 & .54 & .55\\
+\bottomrule
+\end{tabular}
+\par}\smallskip
+\noindent Best diagonal metric: $.79$, $.77$; best with the eigenvectors of $H$: $.50$, $.36$; infimum: $.15$, $.11$. The weights $h_i$ matter more than the power; columns alone bring nothing here ($.99$ to $1.01$ for every power; they are standardised).
+
+\emph{(2) With a constant curvature the exponent of the count is wrong.} Least squares, known curvature, otherwise R2. Synthetic rows with $S=H^{-q}$, $q\in\{-1,0,1\}$ (count: the powers $0$, $-\frac12$, $-1$): the power $-1$ is best of six in $98$ of $120$ comparisons, at most
+$15\%$ behind. The $32$ problems with a squared loss: $-1$ against $-\frac12$ multiplies the passes by $.95$, $.92$, $.98$ (small ridge) and $.99$, $.96$, $.97$ ($1/n$); it takes $13.9$ to $23.4$ passes to $10^{-6}$.
+The quadratic model of each logistic problem at its solution, same matrix, error and ridge: $.96$, $.96$, $.97$ and $.98$, $.98$, $1.08$. The logistic problems themselves, with the curvature at the solution (last two lines of the first table): $1.07$, $1.07$, $1.13$ (where both arrive) and $1.04$, $1.05$, $1.11$, $-1$ \emph{loses}.
+So a badly known curvature does not explain the loss, nor, at the small ridge, does the geometry of the data. A curvature that changes on the way is \emph{consistent with} it; the quadratic models are the nearest we have to an experiment that changes this alone, and at ridge $1/n$ and $10^{-6}$ they lose nearly as much ($1.08$ against $1.11$). The share $2(F(W)-F_\ast)/\norm{W-W_\ast}_{H_1+\lambda I}^2$ of the curvature met in pass $1$ left at the iterates, an upper bound on $\mathsf m$ in Proposition~\ref{prop:gd-inverse}, falls to $.04$ (median over the problems, ridge $1/n$) and below $.001$ ($10^{-2}/n$).
+On the half of the problems where it falls least, $(H_1+\lambda I)^{-1}$ costs what $(H_1+\lambda I)^{-1/2}$ costs ($1.00$, $1.01$, $1.00$; small ridge $1.00$, $.95$, $.97$); on the other half more ($1.05$, $1.14$, $1.18$; $1.06$, $1.14$, $1.23$; permutation test at $10^{-3}$, $10^{-6}$: $p<.01$).
+With the curvature at the solution the same split is weaker: $1.08$, $1.01$, $1.05$ against $1.02$, $1.09$, $1.17$ ($p=.94$, $.05$, $.007$); small ridge $1.06$, $1.00$, $1.09$ against $1.08$, $1.14$, $1.17$ ($p=.35$, $.009$, $.12$). The law in between: \nat{o}.\par}
+
+\emph{What is not proved} \nat{o}. Theorem~\ref{thm:gd-count}(a) is for independent draws, known $h_i$ and the value at the mean point. For the mean value, the relaxed method of Theorem~\ref{thm:gv-relax} (uniform draws, $\lambda=0$) has the same count with $\max_iL_i$ for $\Lambda$; the geometric mean then no longer minimizes the bound: on $240$ random problems with heavy rows it costs $1.2$ times the best metric found (median;
+at most $1.5$, \nat{n}). The runs use random orders, measured curvatures, a short average. The worst rows are not logistic: preparing for them can mislead (2). One metric serves all classes (Theorem~\ref{thm:gd-best} allows others).
+
+\subsection{Published, and what is new}\label{sec:gd-prior}
+
+{\small ArXiv numbers; read on rendered pages unless noted. \emph{The optimization over matrices is known} in the positive definite case: \textbf{[BJL17]} (1712.01504, Theorem~2(ii), p.~6) has $\min_X\sqrt{\tr(AX)\tr(BX^{-1})}=\tr(A^{1/2}BA^{1/2})^{1/2}$ at $X=A^{-1}\#B$, the geometric mean of Pusz and Woronowicz, their (8)--(9), p.~5
+(originals, and Ando, not opened). \textbf{[Li15]} (1512.04202, (31), p.~5, (33), p.~6) minimizes $\tr(PR_g)+\tr(P^{-1}R_\theta)$, hence $PR_gP=R_\theta$: the same mean, as a criterion, not from a rate. \textbf{[ABGN+20]} (2006.10732, Theorem~3, p.~6, Proposition~5 and remark, p.~7):
+$\Sigma_\theta$ is best for the bias of a preconditioned flow, the inverse Fisher matrix for its variance; powers in between can have a lower \emph{risk}. \emph{Distance over square root}, per coordinate, is the step $D_i/\sqrt{\sum g_i^2}$ of \textbf{[SM10]} (1002.4862, Theorem~3, p.~6), $D_i$ the
+width of a box. AdaGrad (\textbf{[DHS11]}, JMLR 12, Lemma~15, p.~2151): $\inf\{\tr(X^{-1}G):\tr X\le c\}$ is reached at $X\propto G^{1/2}$, the case $S\propto I$ with the second moment $G$ of the \emph{gradients} in place of $H$; so changed, $\sqrt{\pi(P)}$ bounds the regret for one comparator, up to logarithms: \textbf{[Cut20]} (NeurIPS 2020, Theorem~5, p.~5). Shampoo (1802.09568, Theorem~7, p.~6):
+powers $-\frac14$ on each side. D-Adaptation (2301.07733, Algorithm~3) and Prodigy (2306.06101, Algorithm~4) estimate the scale of $S$, not its shape. 2402.03496 (extracted text) removes Adam's square root and calls its origin unclear.
+\emph{Inverse}: for ridge regression a count per halving that depends on nothing is known for SAGA (one row at a time, fixed step, a metric close to $H+\lambda I$), with a better constant: 2309.02014v1, Theorem~28, p.~52, Corollary~29, p.~53 ($\chi^\nu d^\nu_{\rm eff}\le n$ there); ours adds the growing step, the other metrics, the lower bound (SVRG in a fixed metric: 1905.09734, Theorem~1, p.~5). 1602.02350, p.~2: $C+\lambda I$ minimizes the average condition number. \textbf{[XLZ19]}: 1908.08394 (Theorem~3.3, p.~8; its proof, Section~4, as extracted text): the functions and the order of the rows of Proposition~\ref{prop:gd-optimal}, for one block; its class (Definition~2.4, p.~4) fixes the point before the row is drawn, which the row method does not, so that the proof here is ours; its Theorem~3.1, p.~7, asks of every algorithm of this class $n+\sqrt{nL/\mu}$ visits times the logarithm of the gain (for $L/\mu\ge\frac n2+1$), $H$ not given.
+\emph{Flat pieces}: \textbf{[DT12]}, Y.~Drori, M.~Teboulle, 1206.3209, Theorem~3.2, p.~13, for gradient descent with a constant step: the construction of Theorem~\ref{thm:gd-count}(b) in one direction; the metric, the prescribed curvature matrix, the table and the staircase are added here. \emph{Known tools}: Kantorovich's inequality in Proposition~\ref{prop:gd-loss}, the covariance of a posterior mean in Corollary~\ref{cor:gd-spread}(b).
+\emph{Not found} there, in 2603.11989 and 2609.36600 (extracted text), nor by a few searches: the two-sided price of a metric for a table method with a growing step, in either class, the geometric mean of inverse \emph{curvature} and spread as best metric; the bound over blocks; the safest power, the bound for $H^{-1}\#U^2$; the exact $(H+\lambda I)^{-1/2}$; the
+floor. The search was short.\par}
