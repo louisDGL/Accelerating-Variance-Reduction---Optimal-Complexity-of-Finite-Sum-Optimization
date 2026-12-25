@@ -4,16 +4,16 @@
   python3 adam/recognized/figures.py [--out DIR] [SOURCE and options of stats.py]
       SOURCE: --results DIR (default adam/results/recognized), or --bench --evaluator DIR1,DIR2 (development cells: an --out folder is then required)
 
-Written in --out (default paper/adam/report, figures in its folder figs/). <m>: grit, ct_adam12, the two registered methods, printed RampSAGA and CT-Adam (stats.NAMES). "Design": see stats.py.
+Written in --out (default paper/adam/report, figures in its folder figs/). <m>: grit, ct_adam12, the two registered methods; their printed names: stats.NAMES. "Design": see stats.py.
   numbers_rec.tex             macros \\Rec<Method><What><Gap><Cost> (Method: Grit, Mat; Gap: Two, Three, Six; Cost: Reads, Seconds, SecondsNumpy, Arithmetic), \\Rec<Method>Verdict,
                               \\RecLevel, \\RecNeed, \\RecFamiliesNeed; \\RecHeld<Method><Reads, Seconds, Gap, Tasks>: where the held-out accuracy settles (also Adam, AdamDefault, Lbfgs)
   tab_rec_primary.tex         the eight tests, then the counts that decide nothing (gap 1e-2, arithmetic, numpy, the fastest standard solver of each task)     (design, Sections 5 and 6)
   tab_rec_settings.tex        the eight tests again in the three other settings                                      (2, 4, 6)
   tab_rec_sizes.tex           quartiles, geometric means with intervals, worst tasks, failing seeds                  (6)
   tab_rec_groups_<m>.tex      the four tests of a method by declared group                                           (7)
-  tab_rec_engines.tex         only when the sizes give RampSAGA other loops on some tasks: its four tests for the tasks of each engine, and RampSAGA alone next to them; described
+  tab_rec_engines.tex         only when the sizes choose the second form of grit on some tasks: its four tests for the tasks of each form, and the first form alone next to the second; described
   tab_rec_main_three.tex, tab_rec_main_six.tex      THE MAIN TABLE, one line per task, at the gaps 1e-3 and 1e-6: reads, milliseconds, multiplications, memory
-  tab_rec_rivals_<m>.tex      m against each published row method, as published and in the metric of RampSAGA             (8.4)
+  tab_rec_rivals_<m>.tex      m against each published row method, as published and in the metric of grit                 (8.4)
   tab_rec_others_<m>.tex      m against the arms of Adam, the standard solvers, the methods in numpy; the oracle     (8.1, 8.3, 8.5, 8.6)
   tab_rec_<suite>_<lam>.tex   the other suites
   fig_rec.tex                 the figures with their captions
@@ -43,12 +43,12 @@ BLUE, ROSE, ORANGE, AQUA, VIOLET, GREY = "#257de0", "#c2255c", "#f47230", "#00b8
 STYLE = {"grit": (BLUE, "-"), "ct_adam12": (ROSE, (0, (8, 2, 2, 2))), "adam_star": (ORANGE, (0, (5, 2))), "adam": (ORANGE, (0, (5, 2))), "pub_point_saga": (VIOLET, (0, (3, 1, 1, 1, 1, 1))),
          "lbfgs": (AQUA, (0, (1, 1.2))), "own_lbfgs": (AQUA, (0, (1, 1.2)))}                       # a colour belongs to a method in every figure; all the others in grey
 MARK = {"grit": ("o", True), "ct_adam12": ("D", False)}                                            # mark of the points, full or open
-LABEL = {"grit": S.ROW, "ct_adam12": S.MATRIX, "adam_star": "tuned Adam", "adam_metric": f"tuned Adam, metric of {S.ROW}", "adam_one": "Adam, one setting for all", "adam_default": "Adam, default step",
+LABEL = {"grit": S.ROW, "ct_adam12": S.MATRIX, "adam_star": "tuned Adam", "adam_metric": f"tuned Adam, metric of {S.LINEAR}", "adam_one": "Adam, one setting for all", "adam_default": "Adam, default step",
          "pub_point_saga": "Point-SAGA", "pub_bs_point_saga": "BS-Point-SAGA", "pub_sdca": "SDCA", "pub_saga": "SAGA", "pub_sag": "SAG", "pub_sag_ls": "SAG, line search", "pub_svrg": "SVRG",
          "pub_katyusha": "Katyusha", "pub_spdhg": "SPDHG", "pub_da_spdhg": "DA-SPDHG", "pub_isgd": "implicit SGD", "own_newton": "Newton (compiled by us)", "own_newton_growing": "Newton, growing sample (by us)",
          "own_lbfgs": "L-BFGS (compiled by us)", "own_lbfgs_scaled": "L-BFGS, scaled (by us)", "own_tron": "TRON (compiled by us)", "own_mm": "Newton from Bohning's bound (by us)"}
 MACRO = {"grit": "Grit", "ct_adam12": "Mat", "adam_star": "Adam", "adam_default": "AdamDefault", "lbfgs": "Lbfgs"}
-HEAD = {"grit": "Ramp", "ct_adam12": "CT"}                                                          # heads of the narrow columns of the main table, explained in its caption
+HEAD = {"grit": S.ROW[:4], "ct_adam12": S.MATRIX[:2]}                                                           # heads of the narrow columns of the main table (explained in its caption when they are not the names)
 GAP = {1e-2: "$10^{-2}$", 1e-3: "$10^{-3}$", 1e-6: "$10^{-6}$", 1e-9: "$10^{-9}$"}
 WORD = {1e-2: "Two", 1e-3: "Three", 1e-6: "Six"}
 UNIT = {"reads": "reads", "rows": "rows only", "arithmetic": "arithmetic", "seconds": "seconds", "seconds_numpy": "seconds (numpy)"}
@@ -120,7 +120,7 @@ def label(method):
     if b in LABEL:
         return LABEL[b]
     if b.endswith("P") and b[:-1] in LABEL:
-        return LABEL[b[:-1]] + f", metric of {S.ROW}"
+        return LABEL[b[:-1]] + f", metric of {S.LINEAR}"
     return "scikit-learn " + tex(b[8:]) if b.startswith("sklearn_") else names.get(b, tex(b)) + (" (default)" if method.endswith(":default") else "")
 
 
@@ -264,11 +264,11 @@ def tab_groups(J, V):
 
 
 def tab_engines(J):
-    """The tests of grit by the loops that ran, when there are two kinds of them (stats.by_engine)."""
+    """The tests of grit for the tasks of each of its two forms, when both run (stats.by_engine)."""
     blocks = [(upper(w), [r for r in rs if r["n"]], False) for V in J.V for w, rs in V["engines"]]
     if blocks:
-        tab_counts(J, "tab_rec_engines.tex", rf"The four tests of {S.ROW} for the tasks of each of its two kinds of loops; the sizes of the task ($n$, $d$, $K$) alone choose between them. {S.NAMES['grit_ramp']}: its first "
-                   r"loops on every task. Nothing is decided on this table.", "tab:rec-engines", blocks)
+        tab_counts(J, "tab_rec_engines.tex", rf"The four tests of {S.ROW} for the tasks of each of its two forms, {S.ENGINES['ramp']} and {S.ENGINES['quad']}; the sizes of the task ($n$, $d$, $K$) alone choose between them. "
+                   rf"{S.NAMES['grit_ramp']}: the first form on the tasks of the second. Nothing is decided on this table.", "tab:rec-engines", blocks)
 
 
 def tab_main(J, t):
@@ -287,11 +287,11 @@ def tab_main(J, t):
     names = [collections.Counter(label(x["cells"][i]["method"]) for x in lines if x["cells"][i] and x["cells"][i]["v"] < INF) for i, c in enumerate(cols) if c[1] in ("standard", "published")]
     who = "; ".join(f"{w}: " + (", ".join(f"{m} {k}" for m, k in c.most_common()) or "none") for w, c in zip(("std", "pub"), names))
     caption = (rf"Every task, relative gap {GAP[t]}: median over ten seeds of the reads of the data, of the milliseconds in compiled code on one core and of all the multiplications, in millions; memory "
-               rf"beyond the data ({S.ROW}: with its copy of the data in single precision; Adam: its smallest state). {HEAD['grit']}: {S.ROW}; {HEAD['ct_adam12']}: {S.MATRIX}; Adam: tuned for each task, gap and cost; PS, PD, DA, SA: "
+               rf"beyond the data ({S.ROW}: with its copy of the data in single precision; Adam: its smallest state). {''.join(f'{v}: {S.NAMES[k]}; ' for k, v in HEAD.items() if v != S.NAMES[k])}Adam: tuned for each task, gap and cost; PS, PD, DA, SA: "
                r"Point-SAGA, SPDHG, dual coordinate ascent and SAGA, tuned in the same way; std: the fastest standard solver of the task; pub: the fastest published row method as published. "
                r"A dash: the method does not arrive; empty: not run. Exponent: seeds that arrive when fewer than ten do. Bold: the smallest figure of a block, and for the times those within "
                rf"10\,\% of it. k: thousands, M: millions. The fastest on how many tasks, {who}."
-               + (rf" $\dagger$: the tasks where the sizes give {S.ROW} other loops ({', '.join(S.ENGINES.get(e, e) for e in sorted(other))})." if other else ""))
+               + (rf" {S.ROW} runs as {S.ENGINES['ramp']}" + (rf", on the tasks marked $\dagger$ as {', '.join(S.ENGINES.get(e, e) for e in sorted(other))}; the sizes choose." if other else " on every task.")))
     L = [r"{\tiny\setlength{\tabcolsep}{1.7pt}\setlength{\LTcapwidth}{\textwidth}", r"\begin{longtable}{@{}lrrr" + "r" * (len(cols) + 2) + r"@{}}",
          r"\caption{" + J.what + caption + r"}\label{tab:rec-main-" + WORD[t].lower() + r"}\\", r"\toprule", *head, r"\endfirsthead", r"\toprule", *head, r"\endhead", r"\bottomrule", r"\endlastfoot"]
     for x in lines:
@@ -327,7 +327,7 @@ OTHER_TEXT = (r" on the tasks of the test: tasks solved by the method over tasks
 
 def tab_others(J, V):
     m, name, k = V["ours"], V["name"], J.kinds
-    blocks = [("Published row methods, as published", k["rows"]), (f"The same in the metric of {S.ROW} (statistics of the columns charged)", k["metric"])]
+    blocks = [("Published row methods, as published", k["rows"]), (f"The same in the metric of {S.LINEAR} (statistics of the columns charged)", k["metric"])]
     rows = [x for i, (w, ms) in enumerate(blocks) if (r := other_rows(J, m, ms)) for x in [band(w, 13, i == 0)] + r]
     if rows:
         J.table(f"tab_rec_rivals_{S.stem(m)}.tex", small_table(J.what + f"{upper(name)} against the published methods that read one row or a few rows at a time, each one tuned for every task, gap and cost,"

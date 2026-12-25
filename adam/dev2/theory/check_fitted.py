@@ -1,4 +1,4 @@
-"""Checks of the section "An own step shorter than the drift" (paper/adam/report/theory/r12_fitted.tex and its annex, the last subsection): one line per checked statement, named by its label, under a minute, one process. Standalone: numpy, scipy (sympy for one line).
+"""Checks of the section "An own step shorter than the drift" (paper/adam/report/theory/r12_fitted.tex and its annex, the last subsection): one line per checked statement, named by its label, about a minute, one process. Standalone: numpy, scipy (sympy for one line).
 Notation of the section: drift step eta, own step gamma = theta eta = eta - r/L, u = eta L, a = n eta lambda, cut r. Usage: python3 check_fitted.py [part of a line name]"""
 import sys, time, itertools
 import numpy as np
@@ -161,6 +161,7 @@ def algebra():
     Z += [((1 - 2 * r - s) * u - 2 * r * (1 - r)).subs(r, u / 2) + u**2 / 2 + s * u]
     H = {A: 1, c: 2 * eta - 1, r: eta / 2}; W2 = lambda v: -v**2 / 2 + sp.Rational(7, 2) * v - sp.Rational(1, 2); de = sp.symbols("de", positive=True); gp = lambda v: 4 * v - 2 * v**2 - sp.Rational(1, 2) - s * (sp.Rational(7, 2) - v + s / n)      # gf-half
     Z += [P.subs(H) - W2(eta), (P - Q).subs(H) - (4 * eta - 2 * eta**2 - sp.Rational(1, 2)), gp(sp.Rational(1, 2) + s / n) - (1 + 2 * s / n - 2 * s**2 / n**2 - 3 * s)]
+    H0 = {A: 1, c: 0, r: eta / 2}; f6 = {A: 1, c: 2 * eta - 1, r: sp.Rational(3, 5)}; Z += [Q.subs(H0) - eta**2 / 2, (P - Q).subs(H0) - 2 * eta, P.subs(f6) - (eta**2 + sp.Rational(3, 5) * (eta - 1) + sp.Rational(4, 5) * (eta + sp.Rational(3, 5)) - sp.Rational(3, 250) / (eta - sp.Rational(3, 5)))]
     z = [sp.simplify(v) for v in Z]; line("gf-one, gf-const, gf-grow, gf-half, gf-own, gf-lev: algebra", all(v == 0 for v in z), f"{len(z)} identities of the proofs simplified to zero by symbolic computation")
     ok = [(.75, .25, 2.25), (.7, .25, 1.), (.5, .25, 1.)]; v = [2 * (1 - r) * (u + r) - r * (1 - 2 * r) ** 2 / (2 * (u - r)) - s * (2 * u + 2 - r) for r, s, u in ok]; line("gf-grow, examples", min(v) > -1e-12, f"slack of the condition at (cut, slope, start) = {ok}: {np.round(v, 4).tolist()}")
 def border():
@@ -274,16 +275,6 @@ def review(NR=600):
             x = np.linalg.eigvalsh(P); V = np.linalg.eigh(P)[1][:, x > 1e-11 * x[-1]]; K = [V.T @ j @ V for j in J]; f = max(abs(np.linalg.eigvals(sum(np.kron(k, k) for k in K) / n))); w = max(w, f)
             if v > b[0]: b = (v, (n, round(float(u), 1), round(float(r), 1)), round(float(f), 3))
     line("gf-border, cut between 1 and 1 + u/(2n)", b[0] > .01 and w < 1, f"{cnt} sets of quadratic rows, n = 2, 3: the potential can increase, by up to {100 * b[0]:.0f} % at (n, u, r) = {b[1]}, where the mean square error of the method is multiplied by {b[2]} per visit; largest factor of the method where the potential increases {w:.4f}")
-    W = [-9., -9.]; cnt = 0
-    while cnt < NR // 2:                                                                          # the schedule of the method: step constant in a pass, raised by s at its end; r + s = 1 or the largest slope
-        M = rows(R); n = len(M); r = R.choice([.6, R.random()]); u0 = max(r, .5) + np.exp(R.uniform(-2, 1.5)); s = min(1 - r, (2 * (1 - r) * (u0 + r) - r * (1 - 2 * r) ** 2 / (2 * (u0 - r))) / (2 * u0 + 2 - r))
-        if s <= .05 or u0 <= s + s / n or u0 < .5 + s / n: continue
-        cnt += 1; Phi, maps, D = quadr(M); f = lambda y: Phi(r, y * y + (2 - r) * y - r - 2 * (1 - r) * u0 + s * (2 * u0 + 2 - r), n * y, 2 * y - 1, 1., 2 * y / (y - s)); old = u0 * np.exp(R.exponential() * R.choice([0, .3])); P = f(old); J = maps(old + s, old + s - r)
-        for m in range(1, n + 1):
-            Q = f(old + s * m / n)
-            for _ in range(m): Q = sum(j.T @ Q @ j for j in J) / n
-            W[m == n] = max(W[m == n], top(Q - P, P)[0])
-    line("gf-grow, step raised at the end of a pass", W[0] > 0 and W[1] < 1e-9, f"{cnt} sets of quadratic rows, n = 2, 3, largest slope: largest relative increase of the potential inside a pass {W[0]:.3f}, read at the ends of passes {W[1]:.1e}")
 def start():
     """table of zeros, all grad f_i(x*) = 0, least-squares rows, cut 3/5, slope 1/3, u_0 = 6/5: largest E|x_k - x*|^2/|e_0|^2 over e_0 and k <= 10 n (local search over the rows) against the bound"""
     R = np.random.default_rng(2); r, s, u0 = .6, 1 / 3, 1.2; out = {}
@@ -303,22 +294,85 @@ def start():
             out[n] = max(out.get(n, 0), v)
     bd = {n: (1 + r / u0) * (1 + n * r / (u0 - s - s / n)) for n in out}
     line("gf-rule, the factor n of the start", all(out[n] < bd[n] for n in out), "table of zeros, all gradients zero at x*: largest E|x_k - x*|^2/|e_0|^2 found / proved: " + ", ".join(f"n={n}: {out[n]:.3f}/{bd[n]:.1f}" for n in out) + f"; factor of |e_0|^2 in Phi_0 / n for large n: {r / (u0 - s):.3f}")
+def oform(y, r, l, om, B, c):
+    """orthogonal rows: the potentials separate; form in (e, rho) of one row of curvature l (its part of n bar d is rho), any n, L = 1"""
+    q = np.array([1., -r]); d = np.array([0., 1.]); z = q + y * d; o = np.outer; return o(q, q) + 2 * r * (o(d, d) / (2 * l) - (o(q, d) + o(d, q)) / 2 - y / 2 * o(d, d) + B / 2 * l / (1 + c * l) * o(z, z)) + om * o(d, d)
+def okron(y, g, n, l):
+    """exact mean of a visit on these forms, as a 4 x 4 matrix acting on the right"""
+    v = np.array([1., g - y / n]) / (1 + g * l); I = np.array([[1., -y / n], [0, 1.]]); J = np.array([v, l * v]); return (1 - 1 / n) * np.kron(I, I) + np.kron(J, J) / n
 def halfgrow(NR=350):
-    """half step while the step grows (cut u/2, slope at most 1/3, eta L from 1/2 to 6/5), then the final rule: potential of gf-half, its entry in the potential of gf-grow, its start"""
-    R = np.random.default_rng(51); kap = (1 + 3 ** .5) / 2; w = lambda y: -y * y / 2 + 3.5 * y - .5; W = [-9., -9., -9., -9.]; rf = 713 / 533
-    for _ in range(NR):
-        M = rows(R); n = len(M); s = R.choice([1 / 3, R.random() / 3]); old = R.choice([.5, 1.2 - s / n, .5 + R.random() * (.7 - s / n)]); y = old + s / n; Phi, maps, D = quadr(M); f = lambda y: Phi(y / 2, w(y), n * y, 2 * y - 1, 1., 2 * y / (y - s / 2)); P = f(old)
-        W[0] = max(W[0], top(sum(J.T @ f(y) @ J for J in maps(y, y / 2)) / n - (1 + kap * s / (n * old)) * P + (y * y - s * s / 4) * D.T @ D, P)[0])
-        s = 1 / 3; r = .6; u0 = 1.2 + s / n; g = Phi(r, 1.44 + (2 - r) * 1.2 - r - 2 * (1 - r) * u0 + s * (2 * u0 + 2 - r), 1.2 * n, 1.4, 1., 2.4 / (1.2 - s)); h = Phi(r, w(1.2), 1.2 * n, 1.4, 1., 2.4 / (1.2 - s / 2)); W[1] = max(W[1], top(g - h, h)[0] + 1)
+    """half step while the step grows (cut u/2, slope at most 1/3, any start above s/2, up to 6/5), the visit that passes 6/5, then the final rule: potential of gf-half, entry in the potential of gf-grow, weights, start"""
+    R = np.random.default_rng(51); k0 = (1 + 3 ** .5) / 2; w = lambda y: -y * y / 2 + 3.5 * y - .5 if y >= .5 else y * y / 2 + 2 * y; cc = lambda y: max(2 * y - 1, 0.); W = [-9., -9., -9., -9., -9.]; rf = 713 / 533; F = {.5: 0., .25: 0.}
+    wg = lambda y, u0, r=.6, s=1 / 3: y * y + (2 - r) * y - r - 2 * (1 - r) * u0 + s * (2 * u0 + 2 - r)
+    def pick(n, s): return R.choice([min(s / 2 + 10 ** R.uniform(-4, -.5), 1.), .5 - s / n * R.random(), .5, 1.2 - s / n, s / 2 + (1.2 - s / n - s / 2) * R.uniform(.01, 1)])
+    def flat():
+        n, d = int(R.integers(2, 7)), int(R.integers(1, 5)); A = R.standard_normal((n, d)); A = R.standard_normal(d) + 10 ** R.uniform(-3, 0) * A if R.random() < .3 else A; A /= np.sqrt((A * A).sum(1))[:, None]; A *= np.sqrt(np.r_[1., R.random(n - 1)] if R.random() < .3 else np.ones(n))[:, None]; return A[:, :, None] * A[:, None, :]
+    for k in range(NR):
+        M = rows(R) if k % 2 else flat(); n = len(M); s = R.choice([1 / 3, R.random() / 3]); old = pick(n, s); y = old + s / n; Phi, maps, D = quadr(M); f = lambda y, s: Phi(y / 2, w(y), n * y, cc(y), 1., 2 * y / (y - s / 2)); g = lambda y: Phi(.6, wg(y, y + 1 / (3 * n)), n * y, 2 * y - 1, 1., 2 * y / (y - 1 / 3)); P = f(old, s)
+        W[0] = max(W[0], top(sum(J.T @ f(y, s) @ J for J in maps(y, y / 2)) / n - (1 + k0 * s / (n * old)) * P + (y * y - s * s / 4) * D.T @ D, P)[0])
+        nu = R.choice([0., 1 / 3 - 1e-9, R.random() / 3]); old = 1.2 - nu / n; y = old + 1 / (3 * n); W[1] = max(W[1], top(sum(J.T @ g(y) @ J for J in maps(y, y - .6)) / n, f(old, 1 / 3))[0] / (rf * (1 + k0 * nu / (n * old))))
+        if k % 6 == 0:                                                                        # the whole phase, then the visit that passes 6/5
+            for e0 in F:
+                m = int(np.floor((1.2 - e0) * 3 * n + 1e-9)); y = e0 + (m + 1) / (3 * n); Q = sum(J.T @ g(y) @ J for J in maps(y, y - .6)) / n
+                for i in range(m, 0, -1): z = e0 + i / (3 * n); Q = sum(J.T @ Q @ J for J in maps(z, z / 2)) / n
+                F[e0] = max(F[e0], top(Q, f(e0, 1 / 3))[0])
     for _ in range(120):
-        n, A, a2, L, F, e, rho, conj = state(); s = rng.choice([1 / 3, rng.random() / 3]); old = (.5 + rng.random() * (.7 - s / n)) / L; y = old + s / n / L
-        def f(e, rho, conj, y): x = ups(e, rho, conj, A, a2, F, y * L / 2, L, n * y, 2 * y - 1 / L, 1., 2 * y * L / (y * L - s / 2)); return x[0] + w(y * L) / L ** 2 * x[3], x[2]
-        P0, D = f(e, rho, conj, old); W[2] = max(W[2], (sum(f(e2, r2, c2, y)[0] for j, e2, r2, c2 in visits(n, A, a2, F, e, rho, conj, y, y / 2)) / n - (1 + kap * s / (n * old * L)) * P0 + (y * y - s * s / 4 / L ** 2) * D @ D) / P0)
-        d = A.shape[1]
+        n, A, a2, L, G, e, rho, conj = state(); s = R.choice([1 / 3, R.random() / 3]); old = pick(n, s) / L; y = old + s / n / L
+        def f(e, rho, conj, y, s): x = ups(e, rho, conj, A, a2, G, y * L / 2, L, n * y, cc(y * L) / L, 1., 2 * y * L / (y * L - s / 2)); return x[0] + w(y * L) / L ** 2 * x[3], x[2]
+        P0, D = f(e, rho, conj, old, s); W[2] = max(W[2], (sum(f(e2, r2, c2, y, s)[0] for j, e2, r2, c2 in visits(n, A, a2, G, e, rho, conj, y, y / 2)) / n - (1 + k0 * s / (n * old * L)) * P0 + (y * y - s * s / 4 / L ** 2) * D @ D) / P0)
+        nu = R.random() / 3; old = (1.2 - nu / n) / L; y = old + 1 / (3 * n * L); P0 = f(e, rho, conj, old, 1 / 3)[0]; P1 = 0.
+        for j, e2, r2, c2 in visits(n, A, a2, G, e, rho, conj, y, y - .6 / L): x = ups(e2, r2, c2, A, a2, G, .6, L, n * y, 2 * y - 1 / L, 1., 2 * y * L / (y * L - 1 / 3)); P1 += (x[0] + wg(y * L, y * L + 1 / (3 * n)) / L ** 2 * x[3]) / n
+        W[4] = max(W[4], P1 / P0 / (rf * (1 + k0 * nu / (n * old * L)))); d = A.shape[1]
         if n > d:                                                                             # table of zeros: sum d_i = 0
-            rho = np.linalg.svd(A.T)[2][d:].T @ rng.standard_normal(n - d); f0 = [scal(3, 0., 1.)] * n; conj = rho ** 2 / 2; s = 1 / 3; x = ups(e, rho, conj, A, a2, f0, old * L / 2, L, n * old, 2 * old - 1 / L, 1., 2 * old * L / (old * L - s / 2)); F0 = ((A @ e) ** 2).mean() / 2; om = w(old * L) / L ** 2
-            W[3] = max(W[3], (x[0] - e @ e - .75 * n * min(e @ e, 4 * old * F0) - old * conj.sum()) / x[0])
-    c = 1.2 / .5; line("gf-half, half step while the step grows", max(W[0], W[2], W[3]) < 1e-10 and W[1] < rf and rf * c ** kap < 4.5, f"{NR} sets of quadratic rows (all states) and 120 random states of convex rows: largest (E Phi+ - (1 + kappa s/(n u)) Phi + claimed decrease)/Phi {W[0]:.1e}, {W[2]:.1e}; entry in the potential of the cut 3/5: factor {W[1]:.3f} <= 713/533 = {rf:.3f}; start (Phi_0 - bound)/Phi_0 {W[3]:.1e}; total factor from eta L = 1/2: {rf * c ** kap:.2f}")
+            s = 1 / 3; old = R.choice([.25, .5, R.uniform(.25, .5), R.uniform(.5, 1.1)]) / L; rho = np.linalg.svd(A.T)[2][d:].T @ rng.standard_normal(n - d); f0 = [scal(3, 0., 1.)] * n; conj = rho ** 2 / 2; x = ups(e, rho, conj, A, a2, f0, old * L / 2, L, n * old, cc(old * L) / L, 1., 2 * old * L / (old * L - s / 2)); F0 = ((A @ e) ** 2).mean() / 2
+            W[3] = max(W[3], (x[0] - e @ e - .75 * n * min(e @ e, 4 * max(old, .5 / L) * F0) - old * conj.sum()) / x[0])
+    C = {e: rf * (1.2 / e) ** k0 for e in F}; line("gf-half", max(W[0], W[2], W[3]) < 1e-10 and max(W[1], W[4]) < 1 and C[.5] < 4.5 and C[.25] < 11.5 and F[.5] < 1.1 and F[.25] < 1.37,
+        f"{NR} sets of quadratic rows (all states), 120 random states of convex rows, start from s/2 on: largest (E Phi+ - (1 + kappa s/(n u)) Phi + claimed decrease)/Phi {W[0]:.1e}, {W[2]:.1e}; visit that passes 6/5: factor/bound at most {W[1]:.3f}, {W[4]:.3f}; start (Phi_0 - bound)/Phi_0 {W[3]:.1e}; total factor from 1/2: needed {F[.5]:.2f}, proved {C[.5]:.2f}; from 1/4: needed {F[.25]:.2f}, proved {C[.25]:.2f}")
+    s = 1 / 3; O = {}
+    for e0 in F:
+        for n in (2, 8, 1000):
+            for l in (1., .7, .3, .05):
+                m = int(np.floor((1.2 - e0) * 3 * n + 1e-9)); y = e0 + (m + 1) * s / n; Q = oform(y, .6, l, wg(y, y + s / n), 2 * y / (y - s), 2 * y - 1).reshape(4) @ okron(y, y - .6, n, l)
+                for i in range(m, 0, -1): z = e0 + i * s / n; Q = Q @ okron(z, z / 2, n, l)
+                O[e0, n] = max(O.get((e0, n), 0.), top(Q.reshape(2, 2), oform(e0, e0 / 2, l, w(e0), 2 * e0 / (e0 - s / 2), cc(e0)))[0])
+    line("gf-half, factor needed on orthogonal rows", abs(O[.5, 1000] - 1.18) < .005 and abs(O[.25, 1000] - 1.505) < .005, "from the start to the state after the visit that passes 6/5: " + ", ".join(f"start {e}, n={n}: {x:.3f}" for (e, n), x in O.items()))
+    m = [9.] * 4
+    for n in list(range(2, 60)) + [100, 1000, 10 ** 5]:
+        nu = np.linspace(0, 1 / 3, 401); b = nu / n; a = (s - nu) / n; x = 1.2 - b; y = 1.2 + a; g = 1 + k0 * b / x; B0, B1, B2 = 2 * x / (x - s / 2) - 1, 2 * y / (y - s + nu / 2) - 1, 2 * y / (y - s) - 1; b1 = np.maximum(1, B1 / B0); b2 = B2 / B1; be = b1 * b2; Q = y * y + .6 * (y - 1); P = Q + .8 * (y + .6) - .012 / (y - .6); rc = .6 * (2 * y - 1); w2 = wg(y, y + s / n); wk = -x * x / 2 + 3.5 * x - .5; r1 = g * x * (2 * x - 1) / 2
+        left = be * g * wk - b2 * (b1 - 1) * r1 - b2 * ((k0 - 1) * b / 10 + Q / n) - (1 - 1 / n) * ((b2 - 1) * rc + w2); low = .87 / n + (1 - 1 / n) * (.8 - 5.2 * a - .9 * b)
+        U = [g * wk - 2.98, .84 - r1, 1.04 - rc, 2.09 - Q, 2.83 + 3.84 * a - w2, be - rf * (1 - .51 * a - .33 * b), rf - be, P - 2.98, P - w2 - .15, left - low]; m = [min(m[0], min(u.min() for u in U)), min(m[1], low.min()), min(m[2], left.min()), min(m[3], (b2 * P - (b2 - 1) * rc - w2).min())]
+    line("gf-half, weights at the passage of 6/5", m[0] > -1e-9 and min(m[1:]) > 0, f"the nine numerical bounds of the proof and the lower bound hold (least slack {m[0]:.1e}), n = 2 to 1e5, 401 values of nu; least value of the lower bound {m[1]:.3f}, of what is left {m[2]:.3f}, of the weight of the new gradients {m[3]:.3f}")
+def passend():
+    """step constant inside a pass and raised at its end: the potential of gf-grow read at the ends of the passes"""
+    Ph = lambda Phi, n, r, s, u0, y: Phi(r, y * y + (2 - r) * y - r - 2 * (1 - r) * u0 + s * (2 * u0 + 2 - r), n * y, 2 * y - 1, 1., 2 * y / (y - s))
+    a = np.array([-.02, .02, 1.]); Phi, maps, D = quadr((a * a)[:, None, None]); r, s, u0 = 0., .52, 1.1; old = u0 - s / 3; X = np.r_[.03, np.array([-1., 1., -.04]) / a]; V = {}
+    for nm, st in (("end", [old + s] * 3), ("each visit", [old + s * k / 3 for k in (1, 2, 3)])): V[nm] = np.mean([(lambda x: x @ Ph(Phi, 3, r, s, u0, old + s) @ x)(maps(st[2], st[2])[k] @ maps(st[1], st[1])[j] @ maps(st[0], st[0])[i] @ X) for i in range(3) for j in range(3) for k in range(3)]) / (X @ Ph(Phi, 3, r, s, u0, old) @ X) - 1
+    line("Raised at the end of a pass, three rows", abs(V["end"] - .028) < 5e-4 and V["each visit"] < 0 and s * (2 * u0 + 2) <= 2 * u0, f"27 sequences enumerated: potential {100 * V['end']:+.1f} % over the pass; raised at each visit {100 * V['each visit']:+.1f} %")
+    form = lambda y, r, l, om, s: oform(y, r, l, om, 2 * y / (y - s), 2 * y - 1)
+    run = lambda Q, y, r, n, l, N: (Q.reshape(4) @ np.linalg.matrix_power(okron(y, max(y - r, y / 2), n, l), N)).reshape(2, 2)      # exact mean of the form after N visits
+    grow = lambda y, r, s, u0: y * y + (2 - r) * y - r - 2 * (1 - r) * u0 + s * (2 * u0 + 2 - r); r, s = .6, 1 / 3; C = (1., .7, .3, .05); o = {}
+    for n in (6, 7, 8, 20, 1000): y = 1.2 - s / n; o[n] = max(top(run(form(y + s, r, l, grow(y + s, r, s, 1.2), s), y + s, r, n, l, n), form(y, r, l, grow(y, r, s, 1.2), s))[0] for l in C) - 1
+    line("Raised at the end of a pass, final rule", o[7] < 0 < o[8] and abs(o[20] - .043) < 1e-3 and abs(o[1000] - .069) < 1e-3, "orthogonal rows, u_0 = 6/5, largest change of the potential over the first pass: " + ", ".join(f"n={n}: {100 * x:+.2f} %" for n, x in o.items())); w = 0.
+    for u0 in (.72, 1.2):
+        for n in (20, 200, 2000):
+            for l in C:
+                y = u0 - s / n; P = form(y, r, l, grow(y, r, s, u0), s); K = np.eye(4)
+                for T in range(1, 61): z = y + T * s; K = np.linalg.matrix_power(okron(z, max(z - r, z / 2), n, l), n) @ K; w = max(w, top((form(z, r, l, grow(z, r, s, u0), s).reshape(4) @ K).reshape(2, 2), P)[0])
+    line("Raised at the end of a pass, 60 passes", 1 < w < 1.1, f"same rows, u_0 = 0.72 and 6/5, n = 20, 200, 2000: largest potential over its start {w:.3f}")
+    def J(x):                                                                                 # second moments of (w, rho): (a, b, p) = E(w^2, w rho, rho^2); integral of p over [0, x] from (w0^2, w0, 1), least over w0
+        K = np.zeros((4, 4)); K[0, :2] = -1, -2; K[1, 1:3] = -1, -1; K[2, :2] = 1, 2; K[3, 2] = 1; c = expm(K * x)[3, :3]; return (c[2] - c[1] ** 2 / (4 * c[0])) / x
+    def border(r, x, y=1000., n=10 ** 6):
+        P = lambda e: e * e + (2 - r) * e + r - 2 * r * r - r * (1 - 2 * r) ** 2 / (2 * (e - r)); lo, hi = 1e-3, 1.
+        for _ in range(26): c = (lo + hi) / 2; lo, hi = (lo, c) if top(run(form(y + c, r, 1., P(y + c), c), y + c, r, n, 1., round(n * x)), form(y, r, 1., P(y), c))[0] > 1 else (c, hi)
+        return lo / x
+    B = {(r, x): (border(r, x), (1 - r) * J(x)) for r in (0., .3, .6) for x in (.25, .376, 1.)}
+    line("Raised at the end of a pass, slope accepted", max(abs(u - v) for u, v in B.values()) < 1e-3 and abs(J(1.) - .648) < 1e-3 and abs(.4 * J(.376) - 1 / 3) < 1e-3, f"J(1/4), J(0.376), J(1) = {J(.25):.4f}, {J(.376):.4f}, {J(1.):.4f}; exact border at eta L = 1000 / (1-r) J(x): " + ", ".join(f"r={r} x={x}: {u:.4f}/{v:.4f}" for (r, x), (u, v) in B.items()))
+    R = np.random.default_rng(4); w = -9.
+    for _ in range(300):
+        M = rows(R); n = len(M); q = (1 - 1 / n) ** n; s = R.choice([1 / 3, (1 - q) * R.random() * .98]); u = (s * s + 2 * q * s) / (2 * (1 - q - s)) * np.exp(R.exponential() * (R.random() < .3)); Phi, maps, D = quadr(M); f = lambda y: Phi(0., y * y + 2 * y, 0., 0., 1., 1.); Q = f(u + s)
+        for _ in range(n): Q = sum(j.T @ Q @ j for j in maps(u + s, u + s)) / n
+        w = max(w, top(Q - f(u), f(u))[0])
+    q = np.exp(-1.); line("Raised at the end of a pass, no cut", w < 1e-9, f"300 sets of quadratic rows, all states, |e|^2 + (u^2 + 2u) sum |d_i|^2 at the border s^2 + 2qs = 2u(1 - q - s), q = (1-1/n)^n: largest relative increase {w:.1e}; for s = 1/3 and every n it holds from u = {(1 / 9 + 2 * q / 3) / (2 * (2 / 3 - q)):.3f} on")
 def spdhg():
     """the row method is Algorithm 1 of Chambolle, Ehrhardt, Richtarik, Schonlieb (g = 0, A_i = I, y_i = g_i/n) with primal step eta, dual step 1/(n gamma), extrapolation gamma/eta"""
     R = np.random.default_rng(41); w = 0.; m = 1e9
@@ -379,6 +433,6 @@ def orders():
     line("Rows with their own theta_i", max(V.values()) < 1, "random data, n = 2, 3, unequal curvatures, largest factor per pass: " + ", ".join(f"{k[0]} {'independent' if k[1] else 'random order'} {v:.4f}" for k, v in V.items()))
 
 if __name__ == "__main__":
-    for f in (alone, unsmoothed, algebra, potentials, finalrule, border, unequal, shared, beyond_pass, leverage, orders, review, start, halfgrow, spdhg):
+    for f in (alone, unsmoothed, algebra, potentials, finalrule, border, unequal, shared, beyond_pass, leverage, orders, review, start, halfgrow, passend, spdhg):
         if ONLY in f.__name__: f()
     print("ALL CHECKS PASSED" if not BAD else f"FAILED: {BAD}", f"({time.time() - T0:.1f} s)"); sys.exit(bool(BAD))

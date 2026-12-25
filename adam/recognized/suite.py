@@ -9,7 +9,7 @@
 
 A cell is (problem, ridge, method); its result is one JSON line per track in adam/results/recognized/<suite>/<method>.jsonl, or _job-<name>.jsonl for the jobs of
 blocks.py: "tuned" (selected configuration, tuning runs in short form, ten reporting runs) and "default" (the default rule, ten runs). The two registered methods
-(REGISTERED: grit, the row method, printed RampSAGA, which leads; ct_adam12, the matrix method, printed CT-Adam) have the track "default" only, on every task. Where one run may take an hour and one process
+(REGISTERED: grit, the row method, which leads; ct_adam12, the matrix method; their printed names are in stats.py) have the track "default" only, on every task. Where one run may take an hour and one process
 fills a machine, the ten seeds are cells of their own (field "seeds"): readers put them together. A cell that is already in the files of the suite is skipped; an error
 is written as a line with the field "error" and does not stop the others (--retry runs such cells again; readers must take the last line of a key).
 
@@ -17,7 +17,7 @@ Both come from ONE COMPILED CODE EACH, for the reads and for the seconds: adam/r
 earlier engine and is not run here). They read prob._X themselves, so nothing that they do is seen by the counters below: their reads (rows read for a gradient, in prob.grads), their
 other looks at the rows (in prob.matrix), their multiplications (in prob.mults) and their memory come from THEIR OWN CODE. The counts are checked by the agents who
 wrote them and by an outside reader, not here. REFERENCE: a second, slow program of each method, written from its rules, is one more method, run with the default rule on the three seeds
-REFERENCE_SEEDS: stats.py prints the ratio of the reads (a check of the implementation, never a result). VARIANT: grit_ramp is grit held to its first loops, for the tasks where the
+REFERENCE_SEEDS: stats.py prints the ratio of the reads (a check of the implementation, never a result). VARIANT: grit_ramp is grit held to its first form, for the tasks where the
 sizes give it to another engine (`engine` of grit.py); described, never tested; everywhere else its cell is "not applicable". A run takes 1 to 50 ms on most tasks: the ten seeds share one
 process unless the sizes say more than a minute (`processes`). The loop seconds of these files are not used: the seconds are those of timing.py.
 
@@ -91,7 +91,7 @@ VERSIONS = {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": 
 REGISTERED = ("grit", "ct_adam12")                                    # the frozen methods: the row method, which leads, and the matrix method
 OURS = REGISTERED[0]
 REFERENCE, REFERENCE_SEEDS = {"grit": "grit_ref", "ct_adam12": "ct_adam12r"}, (10, 11, 12)      # reference program of each compiled method, and its seeds
-VARIANT = {"grit_ramp": ("grit", {"engine": "ramp"})}                    # described only: grit with its first loops (RampSAGA alone), on the tasks where grit.py takes its other engine
+VARIANT = {"grit_ramp": ("grit", {"engine": "ramp"})}                    # described only: the first form of grit alone, on the tasks where grit.py takes its other engine
 OWN = (*REGISTERED, *VARIANT, *REFERENCE.values())                       # our methods: the default rule only; no run of theirs is stopped because of a large gap
 METHOD_FILES = {"grit": HERE / "grit.py", "grit_ramp": HERE / "grit.py", "grit_ref": HERE / "grit_ref.py", "ct_adam12": HERE / "ct_adam12c.py"}      # looked at first; every other method: the folders of METHOD_DIRS
 LOADED = {}                                                           # {(name, file): module} of METHOD_FILES, with their compiled code
@@ -420,7 +420,7 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
         if spec.get("needs_dense") and prob.sparse:
             return [dict(head, track=t, error="not applicable: needs dense data") for t in tracks]
         if method in VARIANT and sizes.grit_engine(prob.n, prob.d, prob.K, prob._X.nnz if prob.sparse else None) == VARIANT[method][1]["engine"]:
-            return [dict(head, track=t, error=f"not applicable: {VARIANT[method][0]} runs these loops itself on these sizes") for t in tracks]
+            return [dict(head, track=t, error=f"not applicable: {VARIANT[method][0]} runs this form itself on these sizes") for t in tracks]
         need = harness.selection_target(spec) if "tuned" in tracks else max(core.TARGETS)      # a default rule has nothing to select: it runs down to the smallest reportable gap
         if need not in prob.targets:
             raise RuntimeError(f"the target {need:g} is not reportable: the reference value is not good enough")

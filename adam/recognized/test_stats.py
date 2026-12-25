@@ -123,14 +123,17 @@ def data(lines, **more):
 def cells():
     import core, sizes, suite  # noqa: E401
     check("registered methods, references: the same names as in suite.py", (S.REGISTERED, S.REFERENCE), (tuple(m + ":default" for m in suite.REGISTERED), {a + ":default": b + ":default" for a, b in suite.REFERENCE.items()}))
-    check("RampSAGA alone: the same name as in suite.py", [m + ":default" for m in suite.VARIANT], [S.VARIANT])
+    here = {f: (Path(__file__).resolve().parent / f).read_text() for f in ("stats.py", "figures.py", "suite.py", "sizes.py")}
+    check("the printed names: typed once, in stats.py", {f: [t.count(w) for w in (f'"{S.ROW}"', S.LINEAR, S.QUADRATIC, S.MATRIX)] for f, t in here.items()}, {f: [1] * 4 if f == "stats.py" else [0] * 4 for f in here})
+    check("the first form alone: the same name as in suite.py", [m + ":default" for m in suite.VARIANT], [S.VARIANT])
     check("lines from one version of a program; from two: said", [S.mixed(data([line("invented_0", GRIT, 2.0, files={"grit.py": "a"}), line("invented_1", GRIT, 2.0, files={"grit.py": v})]), (GRIT, ADAM), ["invented_0", "invented_1"])
                                                                   for v in "ab"], [[], [f"{ROW}: 2 versions of its program in these lines (on 1, 1 tasks); a frozen program has one"]])
     check("rule of the reference value, reporting seeds: those of the harness", (S.CERT_FACTOR, S.SEEDS), (float(core.CERT_FACTOR), tuple(suite.harness.SEEDS)))
     two, own = ["invented_0", "invented_1"], ["own_newton:default", "own_lbfgs:default"]
     D = data([*(line(p, GRIT, 2.0) for p in two), *(line(p, m, 2.0, timed=True) for p in two for m in ("grit_compiled:default", "own_lbfgs_compiled:default")), line("invented_0", "pub_saga", 3.0),
-              line("invented_1", "pub_saga", 3.0, runs=[], error="not applicable: too large"), line("invented_0", "own_newton_compiled:default", 1.0, timed=True)])
-    check("holes: a method that has figures on one task and none on the other, with the reason of its line", S.holes(D, two), [("own_newton", "seconds", "", ["invented_1"]), ("pub_saga", "runs", "not applicable: too large", ["invented_1"])])
+              line("invented_1", "pub_saga", 3.0, runs=[], error="not applicable: too large"), line("invented_0", "own_newton_compiled:default", 1.0, timed=True), line("invented_0", "bp_nim", 5.0), line("invented_0", "bp_nim:default", 6.0)])
+    check("holes: a method that has figures on one task and none on the other, with the reason of its line; its two tracks apart", S.holes(D, two),
+          [("bp_nim", "runs", "", ["invented_1"]), ("bp_nim:default", "runs", "", ["invented_1"]), ("own_newton:default", "seconds", "", ["invented_1"]), ("pub_saga", "runs", "not applicable: too large", ["invented_1"])])
     q = S.best_of(D, GRIT, own, 1e-3, "seconds", two)
     check("the best standard solver where one of them is missing on a task: counted, and the hole is said", (q["win"], q["loss"], q["tie"], q["holes"], S.best_of(D, GRIT, own[1:], 1e-3, "seconds", two)["holes"]),
           (0, 1, 1, {"own_newton:default": 1}, {}))
@@ -172,6 +175,13 @@ def cells():
         D = load([timed("grit_compiled:default", 2.0, 1.0, 0), timed("grit_compiled:default", 2.0, 2.0, 1), timed("pub_saga_compiled", 3.0, 2.0, 1), timed("pub_sag_compiled", 3.0, 2.0, 2)])
         check("two timed lines, one clock; a line without the row method is left out", ([D.value("invented_6", "main", m, 1e-3, "seconds")["v"] for m in (GRIT, "pub_saga")],
                                                                               D.value("invented_6", "main", "pub_sag", 1e-3, "seconds"), D.no_clock), ([2.0, 3.0], None, ["invented_6 main line 2"]))
+        bare = lambda m, k: {a: b for a, b in dict(timed(m, 1.0, 1.0, k), error="not applicable: no point").items() if a != "runs"}  # noqa: E731
+        some = [timed("grit_compiled:default", 2.0, 1.0, 0), bare("pub_saga_compiled", 0), timed("own_newton_compiled:default", 5.0, 1.0, 0), timed("grit_compiled:default", 2.0, 2.0, 1), timed("pub_saga_compiled", 3.0, 2.0, 1),
+                bare("own_newton_compiled:default", 1), bare("pub_sag_compiled", 0), *(dict(timed(m, 4.0, 1.0, 0), problem="invented_7") for m in ("grit_compiled:default", "own_newton_compiled:default", "pub_sag_compiled", "pub_saga_compiled"))]
+        for text, L in (("", some), (", in the other order", some[::-1])):
+            D = load(L)
+            check("timed lines without runs, only with a reason: they hide no figure and the reason is said" + text, ([D.value("invented_6", "main", m, 1e-3, "seconds")["v"] for m in (GRIT, "pub_saga", "own_newton:default")],
+                  D.value("invented_6", "main", "pub_sag", 1e-3, "seconds"), D.no_clock, S.holes(D, ["invented_6", "invented_7"])), ([2.0, 3.0, 5.0], None, [], [("pub_sag", "seconds", "not applicable: no point", ["invented_6"])]))
 
     # seeds, limits, choices
     fig = lambda D, p, m, t, u="reads": (f := D.value(p, "main", m, t, u)) and f["v"]  # noqa: E731
@@ -449,7 +459,7 @@ LATE, LOST = (5, 21), (7, 50)                          # invented tasks where Ad
 
 
 def few(n, d, K, nnz=None):
-    """Invented switch: other loops than those of RampSAGA for at most 60 unknowns. The real one is `engine` of grit.py."""
+    """Invented switch: the second form for at most 60 unknowns. The real one is `engine` of grit.py."""
     return "quad" if nnz is None and (1 if K == 2 else K) * d <= 60 else "ramp"
 
 
@@ -525,9 +535,9 @@ def invent(folder, seed=1):
                     for r in R[:3] if main and (m in default + ("adam_default",) or m == "adam_star" and g[0] in (1e-3, 1e-6)) else ():
                         r["held"] = [[q[0], 0.3, 0.1 + 0.3 * q[2] ** 0.8] for q in r["points"][1:]]
                     put(f"{s}/{m}", x)
-                    if m == "grit" and main:           # RampSAGA alone (suite.py, VARIANT), 1.4 times the reads and 1.2 times the seconds, or not applicable; timing.py calls its configuration tuned
+                    if m == "grit" and main:           # the first form alone (suite.py, VARIANT), 1.4 times the reads and 1.2 times the seconds, or not applicable; timing.py calls its configuration tuned
                         put(f"{s}/grit_ramp", dict(x, method="grit_ramp", cfg={"engine": "ramp"}, runs=stretched(R, 1.4, 1.2)) if few(n, d, K) != "ramp" else
-                            dict(head, method="grit_ramp", track="default", error="not applicable: grit runs these loops itself on these sizes"))
+                            dict(head, method="grit_ramp", track="default", error="not applicable: grit runs this form itself on these sizes"))
                 if m in ("grit", "ct_adam12") and main:                                          # the reference programs, three seeds
                     put(f"{s}/{m}_ref", dict(full, method={"grit": "grit_ref", "ct_adam12": "ct_adam12r"}[m], track="default", seeds=[10, 11, 12], runs=runs(list(G), "reads", 100.0, (10, 11, 12)), point_columns=COL))
             for g in () if m in numpy_only else [list(G)] if plain or m in one else [[t] for t in G[:3]]:    # the timed lines
@@ -583,17 +593,21 @@ def chain(out):
             quad = [p for p in P if S.engine_of(D, p) == "quad"]
             E = [r for _, r in S.by_engine(D, GRIT, ADAM, P)]
             total = S.primary(D, GRIT, ADAM, P)
-            check(f"two kinds of loops ({len(quad)} tasks of 64 with the second): four comparisons; the two parts add up to the four tests",
+            check(f"two forms ({len(quad)} tasks of 64 with the second): four comparisons; the two parts add up to the four tests",
                   (len(E), [[sum(e[i][k] for e in E[:2]) for k in ("n", "win", "loss", "tie", "win_alone")] for i in range(4)]), (4, [[r[k] for k in ("n", "win", "loss", "tie", "win_alone")] for r in total]))
-            check("the method against RampSAGA alone, 1.4 and 1.2 times as costly: won wherever ours arrives", [(r["n"], r["win"], r["loss"], 1 / 1.4 <= r["quartiles"][1] < 0.8 if u == "reads" else round(1.2 * r["quartiles"][1], 6)) for r, (_, u) in zip(E[3], S.PRIMARY)],
+            check("the method against its first form alone, 1.4 and 1.2 times as costly: won wherever ours arrives", [(r["n"], r["win"], r["loss"], 1 / 1.4 <= r["quartiles"][1] < 0.8 if u == "reads" else round(1.2 * r["quartiles"][1], 6)) for r, (_, u) in zip(E[3], S.PRIMARY)],
                   [(len(quad), sum(D.value(p, "main", GRIT, t, u)["v"] < INF for p in quad), 0, 1) for t, u in S.PRIMARY])
-            check("RampSAGA alone is not a rival: not in the oracle, not in the lists", [m for u in ("reads", "seconds") for m in S.everyone(D, GRIT, u, "main", ADAM, True) if "grit" in m] + [m for v in S.kinds(D).values() for m in v if "grit" in m], [])
+            check("the first form alone is not a rival: not in the oracle, not in the lists", [m for u in ("reads", "seconds") for m in S.everyone(D, GRIT, u, "main", ADAM, True) if "grit" in m] + [m for v in S.kinds(D).values() for m in v if "grit" in m], [])
             sizes.grit_engine = lambda *a: "ramp"
-            check("one kind of loops: nothing by engine", S.by_engine(D, GRIT, ADAM, P), [])
+            check("one form: nothing by engine", S.by_engine(D, GRIT, ADAM, P), [])
         finally:
             S._TASKS, S.expected, sys.argv = keep
             sizes.grit_engine = switch
     (Path(out) / "report.txt").write_text(text.getvalue())
+    printed = text.getvalue() + "".join(f.read_text() for f in sorted(Path(out).glob("*.tex")))
+    right = rf"{S.LINEAR} alone|metric of {S.LINEAR}|{re.escape(S.ENGINES['ramp'])}"
+    check(f"{S.LINEAR} is printed only where the first form is meant, {S.QUADRATIC} only as the second", (len(re.findall(right, printed)) > 20, re.sub(right, "", printed).count(S.LINEAR), printed.replace(S.ENGINES["quad"], "").count(S.QUADRATIC)), (True, 0, 0))
+    check("the report says which form runs on how many tasks", f"{S.ENGINES['ramp']} on {64 - len(quad)} tasks, {S.ENGINES['quad']} on {len(quad)} tasks" in printed, True)
     macros = dict(re.findall(r"\\renewcommand\{\\(\w+)\}\{(.*)\}$", (Path(out) / "numbers_rec.tex").read_text(), re.M))
 
     def median(v):

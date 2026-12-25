@@ -11,8 +11,8 @@ drift: with one row at a time, independent draws, no scales and one constant ste
 
 \emph{Accelerations.} Katyusha~\cite{ax1603_05953}, Varag~\cite{ax1905_12412} and the method of Tran-Dinh and Liu~\cite{ax2003_01322} reach the rate $1/T^2$ on the objective with several sequences of points and known constants; Dang and Lan~\cite{ax1409_8625} reach it on a duality gap, with one extrapolated point. In the worst case, methods built from gradients and implicit steps of single rows need at least of the order of $n+\sqrt{nL/\varepsilon}$ of them~\cite{ax1908_08394}.
 
-\emph{Incremental Newton methods and message passing.} \RampQ{}, row by row, is Laplace propagation~\cite{smola2003laplace} with one row per factor. If the model of a row is made at the present point and not where its own step ends, one obtains the incremental Newton method NIM~\cite{rodomanov2016superlinearly}. Recent relatives share the data among clients~\cite{ax1811_11206,ax2501_17325}. The first pass alone is a
-filter: the extended Kalman filter for models made at the present point~\cite{bertsekas1996incremental,devilmarest2021stochastic}, the sequential Laplace approximation~\cite{ax1709_05216,ax2405_12668} for ours.
+\emph{Incremental Newton methods and message passing.} \RampQ{}, row by row, is Laplace propagation~\cite{smola2003laplace} with one row per factor. Models made at the present point, not at the end of the step, give the incremental Newton method NIM~\cite{rodomanov2016superlinearly} and in one pass the extended Kalman filter~\cite{bertsekas1996incremental,devilmarest2021stochastic}; our first pass alone is, but for the
+growing ridge, a sequential Laplace approximation~\cite{ax1709_05216,ax2405_12668}. Others share the data among clients~\cite{ax1811_11206,ax2501_17325}.
 
 \emph{Methods with little or no tuning.} The first pass of \RampL{} uses the rule of DoG~\cite{ax2302_12022}. AI-SARAH~\cite{ax2102_09700}, SAGA-BB~\cite{ax2205_02273} and SAG with line search~\cite{ax1504_04406} measure the curvature on the way, with explicit steps; PROMISE~\cite{ax2309_02014} adds estimated metrics and default values.
 

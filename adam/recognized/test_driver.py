@@ -256,8 +256,8 @@ def test_registered():
 
 
 def test_variant():
-    """grit_ramp, grit held to its first loops (described only): not applicable where grit runs them itself, else ten seeds with the configuration {"engine": "ramp"}, counted as grit is: the same
-    runs as long as grit.py has one kind of loops only."""
+    """grit_ramp, grit held to its first form (described only): not applicable where grit runs them itself, else ten seeds with the configuration {"engine": "ramp"}, counted as grit is: the same
+    runs as long as grit.py has one form only."""
     import sizes
     with patched() as suite:
         p = problems.load("cc18_14952")
@@ -272,7 +272,7 @@ def test_variant():
         own = suite.run_cell(p, "grit", ("default",), "fine", [], 1)[0]
         assert "error" not in r and r["cfg"] == {"engine": "ramp"} and r["arithmetic"] == own["arithmetic"] == "counted" and [x["seed"] for x in r["runs"]] == list(range(10, 20)), (r.get("error"), r.get("cfg"))
         assert two or [x["passes"] for x in r["runs"]] == [x["passes"] for x in own["runs"]], "the same program"
-    return f"{'two kinds' if two else 'one kind'} of loops in grit.py; reads to 1e-6: {r['summary']['1e-06']['passes_median']} (grit: {own['summary']['1e-06']['passes_median']})"
+    return f"{'two forms' if two else 'one form'} in grit.py; reads to 1e-6: {r['summary']['1e-06']['passes_median']} (grit: {own['summary']['1e-06']['passes_median']})"
 
 
 def test_rules():
@@ -310,7 +310,7 @@ def test_rules():
 
 
 def by_the_rules(n, d, K, reads, nnz):
-    """(multiplications, bytes) of RampSAGA counted from the text of its rules (R2), without its code. A visit: the scores of the row, its equation (40 multiplications per class kept: softmax, two to
+    """(multiplications, bytes) of the first form of grit counted from the text of its rules (R2), without its code. A visit: the scores of the row, its equation (40 multiplications per class kept: softmax, two to
     three rounds of Newton), its effect on the iterate and on the mean of the table (one number per class kept and column each; k = 1 class kept for two classes, else K). Once per block of visits
     (8 rows, 16 for more than two classes): old gradients, ridge and average of the iterates, 5 k d. First pass: squares of the columns, scales and lengths of the rows, 3 d per row. Sparse rows: the old
     gradients and the ridge are applied to a column when a row uses it again. Memory, in single precision: the table, 65 bytes per row, five arrays of the size of the iterate, the scales, the data."""
@@ -322,7 +322,7 @@ def by_the_rules(n, d, K, reads, nnz):
 
 def test_sizes():
     """sizes.py against the programs, on the public sizes of all the problems: the formulas of ct_adam12c.py that are copied there; the multiplications and the memory that grit.py announces for
-    RampSAGA against a count from its rules, within a factor of two on suite A and of three elsewhere (sparse rows, very few columns); the tasks with the long limit, those that need a machine alone,
+    its first form against a count from its rules, within a factor of two on suite A and of three elsewhere (sparse rows, very few columns); the tasks with the long limit, those that need a machine alone,
     the processes of a cell."""
     import sizes
     import stats
@@ -350,7 +350,7 @@ def test_sizes():
     other = [p for p in A if sizes.grit_engine(*known[p][:3], known[p][4]) != "ramp"]
     slow = [p for p in A if sizes.run_limit(*known[p]) > sizes.RUN_SECONDS]
     assert len(A) == stats.PRIMARY_N and 2 <= len(slow) <= 6 and {"cc18_" + t for t in stats.FORFEIT["ct_adam12"]} <= set(slow) and sorted(p[5:] for p in A if sizes.alone(known[p][1], known[p][2])) == sorted(stats.FORFEIT["ct_adam12"]), (len(A), slow)
-    return f"{len(known)} problems; count from the rules over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}; tasks of suite A with other loops than RampSAGA's: {len(other)}"
+    return f"{len(known)} problems; count from the rules over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}; tasks of suite A for the second form of grit: {len(other)}"
 
 
 def test_suite():

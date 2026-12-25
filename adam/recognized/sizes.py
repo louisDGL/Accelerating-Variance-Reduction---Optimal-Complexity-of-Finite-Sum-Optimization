@@ -2,20 +2,20 @@
 
 FOR THE RESULTS
 rows_per_unknown(n, d, K)  the first declared grouping of the design (Section 7): (n / D, class), D = (K - 1) d, limits 10 and 100
-run_limit(n, d, K, b)      seconds after which a run is stopped, of EVERY method: 300, and 3,600 where one read of ct_adam12, the matrix method (printed CT-Adam), the slower of the two registered
+run_limit(n, d, K, b)      seconds after which a run is stopped, of EVERY method: 300, and 3,600 where one read of ct_adam12, the matrix method, the slower of the two registered
                            ones, costs more than 2 s: the largest tasks of suite A (listed by test_driver.py, test `sizes`). The limit follows a method of ours; on these tasks it gives the hour to
                            all the others too, Adam included
-alone(d, K)                one process per machine: the matrices of ct_adam12 exceed 2 GB (K(K-1)/2 d^2 numbers of 8 bytes): two tasks. grit, the row method (printed RampSAGA), forms no matrix and is never concerned
+alone(d, K)                one process per machine: the matrices of ct_adam12 exceed 2 GB (K(K-1)/2 d^2 numbers of 8 bytes): two tasks. grit, the row method, is never concerned
 ops_adam(n, d, K, b)       multiplications of one pass of Adam (cadam.ops)
 
 FOR THE PLAN ONLY (estimates of time and memory; no figure of the report comes from them)
-grit_engine                which loops of grit run on these sizes, as its own function `engine` says: "ramp" (RampSAGA) or, if it is adopted before the freeze, "quad" (one quadratic model per row,
+grit_engine                which form of grit runs on these sizes, as its own function `engine` says: "ramp" (linear models) or, if it is adopted before the freeze, "quad" (one quadratic model per row,
                            for few unknowns). "ramp" everywhere as long as grit.py has no such function. Nothing is to be changed here when the switch is decided
-grit_work, grit_memory     multiplications and bytes of grit: its own functions `work` and `memory`, for the loops that run on these sizes. The figures of the report are the multiplications that
+grit_work, grit_memory     multiplications and bytes of grit: its own functions `work` and `memory`, for the form that runs on these sizes. The figures of the report are the multiplications that
                            its code counts and this function `memory`; test_driver.py compares both with a count made from its rules
 matrix_work, matrix_memory the same for ct_adam12 (formulas of ct_adam12c.py, copied here; test_driver.py says when they have changed). The report uses the counts of the runs
 pass_seconds(..., method)  rough seconds of one read of the data, one core. "grit", "ct_adam12": compiled; "grit_ref", "ct_adam12r": their reference programs in numpy; "grit_ramp": grit
-                           with its first loops, whatever the sizes
+                           with its first form, whatever the sizes
 memory_bytes(method, ...)  bytes of one process beyond the data"""
 import functools, importlib.util, math
 from pathlib import Path
@@ -40,7 +40,7 @@ def rows_per_unknown(n, d, K):
     return r, ROWS_CLASSES[(r >= ROWS_LIMITS[0]) + (r > ROWS_LIMITS[1])]
 
 
-# ------------------------------------------------------------------ grit, the row method (printed RampSAGA)
+# ------------------------------------------------------------------ grit, the row method
 @functools.lru_cache(None)
 def _grit():
     """The program grit.py that stands beside this file. Loading it compiles nothing."""
@@ -62,7 +62,7 @@ def grit_memory(n, d, K, nnz=None):
     return float(_grit().memory(n, d, K, nnz))
 
 
-# ------------------------------------------------------------------ ct_adam12, the matrix method (printed CT-Adam)
+# ------------------------------------------------------------------ ct_adam12, the matrix method
 def ours_batch(n, d, K):
     """Rows per update: n / 40, at least 64, at most the larger of 128 and D / 4."""
     return min(n, max(SMALL, min(n // LEAST, max(128, (K - 1) * d // 4))))

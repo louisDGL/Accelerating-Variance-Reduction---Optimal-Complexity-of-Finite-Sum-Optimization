@@ -83,7 +83,7 @@ A visit must cost no more than the entries of its row. The same rules, with thes
 | 1/3 | growth of the step per pass, in units of 1/Lbar | growth like 1/Lbar per pass: derived (error of the table); 1/3: chosen between 1/4 and 0.35 |
 | lim | 1/sqrt(n mu Lbar) | derived: accelerated step of finite sums with strong convexity mu |
 | D/sqrt(S); 1/2 | step of the first pass; very first step, in units of 1/(curvature at W = 0) | D/sqrt(S): derived, balance of distance and gradients when the table is empty, its factor 1 was not tuned; 1/2: chosen (1/4 and 1 tried) |
-| 0.6; 1/2 | the own step is eta_i less 0.6/L_i, never less than half of eta_i | derived for a simpler case (rows drawn at random, the same share for all): with a cut r/L and a step that grows by s/L per pass a potential never increases if r + s <= 1; here s = 1/3, r = 0.6. 1/2: the value for short steps (second order for the row alone) |
+| 0.6; 1/2 | the own step is eta_i less 0.6/L_i, never less than half of eta_i | derived for a simpler case (rows drawn at random, the same share for all): with a cut r/L and a step that grows by s/L per pass, raised at every visit, a potential does not increase in mean if r + s <= 1 and the first step is long enough; here s = 1/3, r = 0.6. The programs raise the step at the end of a pass: with a cut nothing is proved for that (report/theory/r12_fitted.tex). 1/2: the value for short steps (second order for the row alone) |
 | v_i | root of v^2 - v/T = L_i/Lbar | derived: the same allowed growth for all rows |
 | 1/4, 50 | least and largest number of visits per pass | chosen (1/2 tried); 50 is a safety |
 | 1/10 | largest fall of a curvature between two visits: a factor 10 | chosen on synthetic hard problems |

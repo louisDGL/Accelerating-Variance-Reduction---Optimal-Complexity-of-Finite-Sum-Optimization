@@ -16,15 +16,16 @@ methods under its own name. It runs no optimizer. It was written before any fres
   A method is written name, or name:default for the runs of its default rule; "x,y,z" is the best of several, problem by problem (for --ours: several methods, each judged alone).
 
 RULES (design = paper/adam/notes/v3_recognized_benchmarks.md, draft 3; protocol = paper/adam/process/BENCH_PROTOCOL.md)
-  methods     REGISTERED: RampSAGA (key grit, the row method, leading) and CT-Adam (key ct_adam12, CT-Adam; one constant holds each printed name). Each one takes the four tests under its own name; neither rescues the other (0, 6)
+  methods     REGISTERED: grit, the row method, which leads, in two forms (linear or quadratic models of the rows) between which the sizes of the task choose (`engine` of grit.py), and ct_adam12,
+              the matrix method. Their printed names: the constants ROW, LINEAR, QUADRATIC, MATRIX. Each method takes the four tests under its own name; neither rescues the other (0, 6)
   cost        first recorded point whose relative gap is at or below the target (design, 6); at most 100 passes (200 for PROMISE: its source), except in seconds (4.4, 5); in
               "reads" and "arithmetic" the limit is in reads, for both methods, so that matrix passes and other looks at the rows count against it. Units:
               "reads" = rows / n + matrix passes + other full reads (5), "rows" = rows / n alone, "arithmetic" = multiplications (5), "seconds" = those
-              of the compiled code when it exists (5), "seconds_numpy" (Adam, and CT-Adam by its reference program; COMPILED_ONLY has no numpy version). Seconds come from
+              of the compiled code when it exists (5), "seconds_numpy" (Adam, and ct_adam12 by its reference program; COMPILED_ONLY has no numpy version). Seconds come from
               timing.py alone; the loop seconds of the other files serve for the development cells only (--bench)
-  seconds     a ratio is formed inside one line of timing.py only (one process, one core). RampSAGA is timed in every line of a problem: the seconds of a line other
-              than the main one are multiplied by (seconds of RampSAGA in the main line / in that line, same seeds, same updates, same code), so that a
-              ratio to RampSAGA is the one of its own line (`one_clock`). Compiled code meets compiled code or scikit-learn; else numpy on both sides
+  seconds     a ratio is formed inside one line of timing.py only (one process, one core). grit is timed in every line of a problem: the seconds of a line other
+              than the main one are multiplied by (seconds of grit in the main line / in that line, same seeds, same updates, same code), so that a
+              ratio to grit is the one of its own line (`one_clock`). Compiled code meets compiled code or scikit-learn; else numpy on both sides
   targets     a relative gap, or "opt:x" (x times the optimal value, suite F), or "abs" (the absolute gap of PROMISE): turned into a relative gap problem by problem
   problem     median over the ten reporting seeds, a seed that does not arrive is infinite, at least 6 of 10 must arrive (6)
   win         strictly smaller; in seconds by more than 10 %; only one arrives: it wins; both infinite, or equal: tie (6). In reads, costs that agree to TIE are equal: the
@@ -47,12 +48,12 @@ CHOICES THAT HELP A SIDE. Fixed by the design unless said otherwise.
   Adam:       chosen for every task, gap and cost, on other seeds; ties are not wins; "undecided in seconds" (4.4: its longer runs met their limit of 3,000 passes before 5 times the
               median seconds of the method in question to 1e-6, to 1e-3 when that one misses 1e-6) is a tie. Added here: a limit of TIME met before that moment counts as the limit of
               3,000 passes does; any failure in seconds of the other side whose runs had ended before 1.1 times our seconds is a tie too; a method of ours that misses a gap because
-              of a limit of TIME has lost, even if Adam misses it as well; CT-Adam has lost the two largest tasks if it was not run there (FORFEIT) and, in the table of
-              numpy seconds, those with the longer limit of time (`slow`: not timed in numpy); a missing run of RampSAGA stops the program. Its memory: the state alone, while the figure of RampSAGA
+              of a limit of TIME has lost, even if Adam misses it as well; ct_adam12 has lost the two largest tasks if it was not run there (FORFEIT) and, in the table of
+              numpy seconds, those with the longer limit of time (`slow`: not timed in numpy); a missing run of grit stops the program. Its memory: the state alone, while the figure of grit
               contains its copy of the data
   ours:       the correction of Holm is made for each registered method apart (24 combinations, not 48); a run of Adam cut by the limit of time of suite.py has failed (the tasks are
-              listed); "best published method" means the methods as published, on the data as given: their forms in the metric of RampSAGA stand in the second table and in the oracle;
-              the seconds of CT-Adam against a method timed in another line pass through the clock of RampSAGA; the best standard solver, the best published method and the oracle are taken
+              listed); "best published method" means the methods as published, on the data as given: their forms in the metric of grit stand in the second table and in the oracle;
+              the seconds of ct_adam12 against a method timed in another line pass through the clock of grit; the best standard solver, the best published method and the oracle are taken
               among the methods that have a figure on the task (`holes` lists the tasks where one has none)
   nobody:     a task whose reference value is not good enough at a gap (certificate above gap / 100) is a tie (5); a cost is read at the first checkpoint after the arrival
 
@@ -78,11 +79,15 @@ REGISTERED = ("grit:default", "ct_adam12:default")    # the two frozen methods w
 OURS = REGISTERED[0]
 REFERENCE = {"grit:default": "grit_ref:default", "ct_adam12:default": "ct_adam12r:default"}      # a second program of the same method, in numpy, run on three seeds to check its reads (5)
 NUMPY = {"ct_adam12:default": "ct_adam12r:default"}   # the program that gives the numpy seconds of a method whose registered code is compiled
-ADAM, METRIC = "adam_star", "adam_metric"             # Adam of Section 4; the same tuning on the variables of the metric of RampSAGA, statistics not charged (8.5)
-ROW, MATRIX = "RampSAGA", "CT-Adam"                   # THE PRINTED NAMES of the two registered methods, here only; the files, functions and result lines keep the keys grit and ct_adam12
-VARIANT = "grit_ramp:default"                         # grit held to its first loops (suite.VARIANT), on the tasks where the sizes give it to another engine: described only, in no list of rivals
-ENGINES = {"ramp": f"the loops of {ROW}", "quad": "one quadratic model per row"}      # what `engine` of grit.py answers (sizes.grit_engine)
-NAMES = {"grit": ROW, "grit_ramp": f"{ROW} alone", "ct_adam12": MATRIX, "adam_star": "tuned Adam", "adam_metric": f"Adam in the metric of {ROW}", "adam_one": "Adam, one configuration for all",
+ADAM, METRIC = "adam_star", "adam_metric"             # Adam of Section 4; the same tuning on the variables of the metric of grit (of its first form), statistics not charged (8.5)
+# THE PRINTED NAMES, one line each, here only (and in the table of README.md); the files, functions and result lines keep the keys grit and ct_adam12
+ROW = "Ramp"                                          # the registered row method, key grit, whichever of its two forms the sizes choose
+LINEAR = "RampSAGA"                                   # its first form, one linear model per row (engine "ramp"); held to it on the tasks of the second form: key grit_ramp
+QUADRATIC = "RampNewton"                              # its second form, one quadratic model per row (engine "quad")
+MATRIX = "CT-Adam"                                    # the registered matrix method, key ct_adam12
+VARIANT = "grit_ramp:default"                         # grit held to its first form (suite.VARIANT), on the tasks where the sizes choose the second one: described only, in no list of rivals
+ENGINES = {"ramp": f"{LINEAR} (linear models)", "quad": f"{QUADRATIC} (quadratic models)"}      # what `engine` of grit.py answers (sizes.grit_engine)
+NAMES = {"grit": ROW, "grit_ramp": f"{LINEAR} alone", "ct_adam12": MATRIX, "adam_star": "tuned Adam", "adam_metric": f"Adam in the metric of {LINEAR}", "adam_one": "Adam, one configuration for all",
          "adam_default": "Adam, default step"}
 COMPILED_ONLY = ("grit", "pub_", "own_")              # beginnings of the names of the methods that have no numpy version
 PRIMARY_SUITE, PRIMARY_LAM, PRIMARY_N, PRIMARY_FAMILIES = "cc18", "main", 64, 53
@@ -90,7 +95,7 @@ PRIMARY = ((1e-3, "reads"), (1e-3, "seconds"), (1e-6, "reads"), (1e-6, "seconds"
 LEVEL = 0.05 / (len(PRIMARY) * len(REGISTERED))       # eight tests
 SETTINGS = (("cc18", "ill", ADAM, "ridge 1e-2/n", "with ridge 1/n"), ("cc18rms", "main", ADAM, "second scaling (no centring)", "with centred columns"),
             ("cc18", "main", METRIC, NAMES[METRIC], "against Adam on the columns as given"))      # suite, ridge, Adam, label, words if a verdict changes there
-FORFEIT = {"ct_adam12": ("167121", "167124")}         # Devnagari-Script, CIFAR_10 (tasks of suite A): lost if CT-Adam is not run there (Section 1)
+FORFEIT = {"ct_adam12": ("167121", "167124")}         # Devnagari-Script, CIFAR_10 (tasks of suite A): lost if ct_adam12 is not run there (Section 1)
 BUDGETS = {"promise": 200.0}                          # passes, by suite; BUDGET for the others
 RATIO = 0.80                                          # largest median ratio (condition 4)
 GAPS = (1e-2, 1e-3, 1e-6, 1e-9)
@@ -347,14 +352,15 @@ def add_line(D, name, r, timed):
     choice = r.get("choice")                           # None: the runs serve every target
     if choice:
         key = (float(choice["target"]), choice["unit"])
-        (c.timed_chosen if timed else c.chosen)[key] = runs
+        kept = c.timed_chosen if timed else c.chosen
+        kept[key] = runs or kept.get(key, runs)
         if r.get("undecided"):
             c.undecided.add(key)
         if not timed:
             c.picked[key] = {k: r.get(k) for k in ("cfg", "edge", "best_of_five", "summary", "seconds_per_pass")}
     elif timed:
-        c.timed = runs
-    elif runs or c.runs is None:                       # an error line never hides runs
+        c.timed = runs or c.timed or runs
+    elif runs or c.runs is None:                       # an error line never hides runs, here and in the three lines above
         c.runs = runs
     c.info.update({k: r[k] for k in ("role", "error", "seconds_per_pass", "cfg") if r.get(k)})
     if any(x.get("memory_floats") for x in runs):
@@ -408,12 +414,12 @@ def lines_of(f):
             continue
 
 
-YARDSTICKS = ("grit_compiled", "ct_adam12_compiled", "ct_adam12")      # in every line there is RampSAGA; the two others for the files made before it
+YARDSTICKS = ("grit_compiled", "ct_adam12_compiled", "ct_adam12")      # in every line there is grit; the two others for the files made before it
 
 
 def one_clock(lines):
     """The timed lines of one problem and ridge, put on the clock of its main line. Returns (lines to use, numbers of the lines left out: no yardstick is in them). A method that
-    stands in several lines keeps the figures of the first one, the main one if it is there."""
+    stands in several lines keeps the figures of the first one that has some, the main one if it is there. A line may hold only the reason why a program gave no point."""
     base = min(lines, key=lambda r: (r.get("kind", "main") != "main", r.get("line", 0))).get("line", 0)
 
     def clock(number, method):
@@ -432,7 +438,7 @@ def one_clock(lines):
         if not f:
             lost.append(k)
             continue
-        f, have = statistics.median(f), {key(r) for r in out}
+        f, have = statistics.median(f), {key(r) for r in out if r["runs"]}
         for r in lines:
             if r.get("line", 0) == k and key(r) not in have:
                 out.append(dict(r, runs=[dict(x, points=[[q[0], num(q[1]) * f, *q[2:]] for q in x["points"]]) for x in r["runs"]]))
@@ -451,7 +457,7 @@ def read_results(folder):
             if r.get("method") == "pace":              # seconds measured before the tuning (blocks.py)
                 continue
             if bool(r.get("timed")) or f.parent.name == "timing":
-                timed[(r["problem"], ridge(r))].append(r)
+                timed[(r["problem"], ridge(r))].append(dict(r, runs=r.get("runs") or []))
             else:                                      # the last line of a key counts, an error never hides a result
                 c = r.get("choice")
                 k = (r["problem"], ridge(r), r["method"], r.get("track"), tuple(r.get("seeds") or ()), (c["target"], c["unit"]) if c else None)
@@ -566,7 +572,7 @@ def groups(D, problem, lam="main"):
 
 
 def engine_of(D, problem):
-    """Which loops grit runs on a problem: "ramp" (RampSAGA) or "quad", by the sizes alone."""
+    """Which form of grit runs on a problem: "ramp" (linear models) or "quad" (quadratic models), by the sizes alone."""
     import sizes
     n, d, K = size(D, problem)
     return sizes.grit_engine(n, d, K, 1 if D.meta.get(problem, {}).get("sparse") else None) if n and d and K else None
@@ -574,7 +580,7 @@ def engine_of(D, problem):
 
 def kinds(D, lam="main", adam=ADAM):
     """{kind: the other methods}, by their names, without the registered methods, the reference code and `adam`: the other arms of Adam; standard solvers (scikit-learn, and ours in
-    compiled code); published row methods, compiled (rivals.py), as published and in the metric of RampSAGA; the published methods that exist in numpy only."""
+    compiled code); published row methods, compiled (rivals.py), as published and in the metric of grit; the published methods that exist in numpy only."""
     skip, out = {stem(m) for m in (*REGISTERED, VARIANT, *REFERENCE.values(), *adam.split(","))}, {k: [] for k in ("adam", "standard", "rows", "metric", "numpy")}
     for m in D.methods(lam):
         b = stem(m)
@@ -720,7 +726,7 @@ def wide(D, problem):
 
 
 def slow(D, problem):
-    """The tasks with the longer limit of time (sizes.run_limit: one read of CT-Adam costs more than 2 s compiled). timing.py does not time numpy programs there."""
+    """The tasks with the longer limit of time (sizes.run_limit: one read of ct_adam12 costs more than 2 s compiled). timing.py does not time numpy programs there."""
     import sizes
     n, d, K = size(D, problem)
     return bool(n and d and K) and sizes.run_limit(n, d, K) > sizes.RUN_SECONDS
@@ -822,7 +828,7 @@ def oracle(D, ours, others, target, unit, problems, lam="main"):
 
 def everyone(D, ours, unit, lam="main", adam=ADAM, wide=False):
     """The others of the oracle in a unit: tuned Adam, its untuned arms, the published methods and, in seconds, the standard solvers. wide: also the other registered method
-    and Adam in the metric of RampSAGA (whose statistics are not charged). The methods that exist in numpy only are compared in reads."""
+    and Adam in the metric of grit (whose statistics are not charged). The methods that exist in numpy only are compared in reads."""
     k = kinds(D, lam, adam)
     out = [adam] + [m for m in k["adam"] if stem(m) != METRIC] + k["rows"] + k["metric"] + (k["standard"] if unit == "seconds" else k["numpy"] if unit != "seconds_numpy" else [])
     return out + ([m for m in REGISTERED if m != ours] + [m for m in k["adam"] if stem(m) == METRIC] if wide else [])
@@ -918,7 +924,7 @@ def choices(D, problems, lam="main", adam=ADAM):
 
 
 def memory(D, ours, adam, problems, lam="main"):
-    """[(problem, bytes kept by ours, by Adam, bytes of the data)] beyond the data and the iterate: ours as given by its own code (RampSAGA: with its copy of the data in single precision);
+    """[(problem, bytes kept by ours, by Adam, bytes of the data)] beyond the data and the iterate: ours as given by its own code (grit: with its copy of the data in single precision);
     Adam 2 k d numbers, 3 k d with an average, k = K, or 1 for two classes, without the copy that its compiled code makes: the smallest that Adam can keep."""
     out = []
     for p in problems:
@@ -1168,8 +1174,8 @@ def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, setti
 
 
 def by_engine(D, ours, adam, problems, lam="main"):
-    """The four tests of grit again for the tasks of each of its engines (a choice of the sizes alone), described only: [(title, four comparisons)]; empty when RampSAGA runs on all of them. On the tasks
-    of another engine, RampSAGA alone (VARIANT, when it was run) stands next to it: against Adam, then the method against it, which tells what the switch brings."""
+    """The four tests of grit again for the tasks of each of its two forms (a choice of the sizes alone), described only: [(title, four comparisons)]; empty when the first form runs on all of them. On
+    the tasks of the second form, the first one alone (VARIANT, when it was run) stands next to it: against Adam, then the method against it, which tells what the choice brings."""
     of = {p: engine_of(D, p) for p in problems}
     if stem(ours) != "grit" or not set(of.values()) - {"ramp", None}:
         return []
@@ -1178,10 +1184,16 @@ def by_engine(D, ours, adam, problems, lam="main"):
         Q = [p for p in problems if of[p] == e]
         out.append((f"{name_of(ours)} on the {plural(len(Q))} where the sizes choose {ENGINES.get(e, e)}, against {name_of(adam)}", ours, adam, Q))
         if e != "ramp":
-            out += [(f"{name_of(VARIANT)} (its first loops) on the same {plural(len(Q))}, against {name_of(adam)}", VARIANT, adam, Q),
+            out += [(f"{name_of(VARIANT)} on the same {plural(len(Q))}, against {name_of(adam)}", VARIANT, adam, Q),
                     (f"{name_of(ours)} as registered against {name_of(VARIANT)} on the same {plural(len(Q))}", ours, VARIANT, Q)]
     out = [(w, [compare(D, a, b, t, u, Q, lam) for t, u in PRIMARY]) for w, a, b, Q in out]
     return [(w, rs) for w, rs in out if any(r["n"] for r in rs)]
+
+
+def forms(D, problems):
+    """One line: on how many tasks each form of grit runs."""
+    of = [engine_of(D, p) for p in problems]
+    return ", ".join(f"{ENGINES.get(e, e)} on {plural(of.count(e))}" for e in sorted(set(of) - {None}, key=lambda e: (e != "ramp", e)))
 
 
 def mixed(D, methods, problems):
@@ -1198,15 +1210,15 @@ def mixed(D, methods, problems):
 
 def holes(D, problems, lam="main"):
     """[(method, "runs" or "seconds", reason, problems)]: where a method that has such figures on other problems has none here, with the text of its error line if there is one. In a "best of several"
-    a hole can only help ours. Some are by nature: a solver for dense data or for few unknowns."""
+    a hole can only help ours. Some are by nature: a solver for dense data or for few unknowns. A method that was run tuned and with its default rule counts as two (name, name:default)."""
     out = defaultdict(list)
     for m in D.methods(lam):
-        cells = {p: [c for k in (m, compiled_of(m)) if (c := D.cells.get((p, lam, k)))] for p in problems if m != VARIANT}      # VARIANT: where it is not run, grit runs these loops itself
+        cells = {p: [c for k in (m, compiled_of(m)) if (c := D.cells.get((p, lam, k)))] for p in problems if m != VARIANT}      # VARIANT: where it is not run, grit runs this form itself
         for what, have in (("runs", lambda c: c.runs or any(c.chosen.values())), ("seconds", lambda c: c.timed or any(c.timed_chosen.values()))):
             there = {p for p, cs in cells.items() if any(map(have, cs))}
             for p in cells if there else ():
                 if p not in there:
-                    out[stem(m), what, next((c.info["error"] for c in cells[p] if c.info.get("error")), "")].append(p)
+                    out[m, what, next((c.info["error"] for c in cells[p] if c.info.get("error")), "")].append(p)
     return [(*k, v) for k, v in sorted(out.items())]
 
 
@@ -1229,7 +1241,7 @@ def everything(D, ours, adam, problems, lam, count=PRIMARY_N, families=PRIMARY_F
 def main_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     """(columns, lines) of the table with one line per task (contract of the study): columns = [(block, head, method, unit)]; line = {"problem", "size": (n, d, K), "cells": [figure or None],
     "memory": (bytes of the first method, bytes of Adam) or None, "break_even": cost of fetching a row, in microseconds, above which the first method is faster than Adam (7),
-    "engine": the loops of the first method there}. The best standard solver and the best published method are the best ones of the task; their names are in the figure ("method").
+    "engine": the form of the first method there}. The best standard solver and the best published method are the best ones of the task; their names are in the figure ("method").
     Point-SAGA, dual coordinate ascent and SAGA: the design (8.4). SPDHG was added on 25 December, before the freeze: on development problems it was the strongest published method at 1e-6."""
     k = kinds(D, lam, adam)
     cols = [("reads", name_of(m), m, "reads") for m in ours] + [("reads", "Adam", adam, "reads")]
@@ -1306,7 +1318,7 @@ def show_table(D, target, problems, lam="main", adam=ADAM, ours=REGISTERED):
     wide = [max(map(len, c)) for c in zip(head, *rows)]
     return "\n".join([f"gap {g_(target)}: reads of the data, milliseconds, millions of multiplications (all of them), memory beyond the data; median over the seeds; -: does not arrive; .: not run; "
                       f"us/row: {name_of(ours[0])} is faster than Adam as soon as fetching a row costs more microseconds than this (0: it already is; never: it reads no fewer rows)"
-                      + (f"; *: the tasks where the sizes give {ROW} other loops ({', '.join(ENGINES.get(e, e) for e in sorted(other))})" if other else "")]
+                      + (f"; *: {ROW} runs as {', '.join(ENGINES.get(e, e) for e in sorted(other))}; elsewhere as {ENGINES['ramp']}" if other else "")]
                      + ["  ".join(v.ljust(w) if i == 0 else v.rjust(w) for i, (v, w) in enumerate(zip(r, wide))) for r in [head] + rows])
 
 
@@ -1330,7 +1342,8 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
     for i, ours in enumerate(methods):
         V = everything(D, ours, adam, P, lam, count, families, decides, provisional)
         N = V["name"]
-        print(f"\n{'=' * 100}\n{N} ({ours}) against {name_of(adam)}: " + ("the leading method" if i == 0 else "the same tests under its own name; they rescue nothing") + f"\n{'=' * 100}")
+        print(f"\n{'=' * 100}\n{N} ({ours}) against {name_of(adam)}: " + ("the leading method" if i == 0 else "the same tests under its own name; they rescue nothing") + f"\n{'=' * 100}"
+              + (f"\nIts form, chosen by the sizes of the task alone: {forms(D, P)}" if stem(ours) == "grit" else ""))
         title_("What decides (Section 6)" + (f": NOT THE TEST but {other}, nothing may be concluded" if other else ""))
         print(verdict(V, other))
         title_("Printed with it: gap 1e-2, arithmetic, seconds in numpy")
@@ -1352,7 +1365,7 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
         for m in K["standard"]:
             q = [compare(D, ours, m, t, "seconds", P, lam) for t in (1e-3, 1e-6)]
             print(f"    {m:28s} " + "; ".join(f"{g_(r['target'])}: {r['win']}-{r['loss']}-{r['tie']} of {r['n']}, median ratio {fr((r['quartiles'] or (None,) * 3)[1])}" for r in q))
-        title_(f"Published methods (8.4): arrives on; ours won-lost-tied; median ratio. Those with the suffix P: in the metric of {ROW}. In seconds: those that have compiled code")
+        title_(f"Published methods (8.4): arrives on; ours won-lost-tied; median ratio. Those with the suffix P: in the metric of {LINEAR}. In seconds: those that have compiled code")
         for m in K["rows"] + K["metric"] + K["numpy"]:
             q = [compare(D, ours, m, t, u, P, lam) for t, u in PRIMARY]
             print(f"    {m:26s} " + "; ".join(f"{g_(r['target'])} {r['unit']}: {r['b_arrives']}/{r['n']}, {r['win']}-{r['loss']}-{r['tie']}, {fr(r['quartiles'][1])}" for r in q if r["n"]))
