@@ -12,7 +12,9 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import blocks as B
 import problems
+import rivals
 import suite
+import timing
 
 
 def test_plans():
@@ -26,20 +28,57 @@ def test_plans():
         assert all(1 <= j["minutes"] <= B.LIMIT and 4 <= j["gb"] <= 48 and j["cores"] in (4, 5, 8, 10, 12, 20) for j in P["jobs"]), b
         assert all(j["alone"] == (j["units"][0][0] in ("timing", "pace")) and len({B.stage(u) for u in j["units"]}) == 1 for j in P["jobs"]), b
         jobs += len(P["jobs"])
+        for j in P["jobs"]:                                           # a job of rivals too long for 8 cores gets more of them; the largest matrices of ct_adam12 have a machine with room for them
+            assert j["units"][0][0] != "rival" or j["cores"] == B.MANY or j["expected"] * B.MARGIN <= B.LIMIT, (b, j)
+            assert j["gb"] >= 20 or not any(u[1] == "cc18_167121" and u[3] == B.MATRIX for u in j["units"]), (b, j)
     main = [u for j in B.make_plan("2-main-A")["jobs"] for u in j["units"]]
     A = set(problems.names("cc18", "fresh"))
-    for m in (suite.OURS, "lbfgs"):
-        assert {u[1] for u in main if u[3] == m} == A
+    for m in (*suite.REGISTERED, "lbfgs"):
+        assert {u[1] for u in main if u[3] == m} == A, m
+    checked = {m: {u[1] for u in main if u[3] == m} for m in suite.REFERENCE.values()}
+    assert all(A - x <= {p for p in A if B.slow(p)} and len(x) >= 55 for x in checked.values()), {m: A - x for m, x in checked.items()}      # the reference programs: left out on slow problems only
     assert {u[1] for u in main if u[0] == "adam"} == A
     for p in A:                                                       # ten reporting seeds, each once, whatever the groups
-        seeds = [s for u in main if u[1] == p and u[3] == suite.OURS for s in (u[4] if len(u) > 4 else range(10, 20))]
-        assert sorted(seeds) == list(range(10, 20)), p
-    pub = [u for j in B.make_plan("8-published-A")["jobs"] for u in j["units"] if u[0] == "timing"]
-    for p in A:
-        ms = [m for u in pub if u[1] == p for m in u[3].split(":")[1].split(",")]
-        assert len(ms) == len(set(ms)) == len(suite.PUBLISHED), p
+        for m in suite.REGISTERED:
+            seeds = [s for u in main if u[1] == p and u[3] == m for s in (u[4] if len(u) > 4 else range(10, 20))]
+            assert sorted(seeds) == list(range(10, 20)), (p, m)
+    time_a, pub = ([u for j in B.make_plan(b)["jobs"] for u in j["units"]] for b in ("3-time-A", "8-published-A"))
+    names = lambda units, p, kind: sorted(m for u in units if u[1] == p and u[0] == kind for m in (u[3].split(":")[-1].split(",")))
+    for p in A:                                                       # every rival tuned once and timed once; the main line in two parts on the slow problems
+        assert names(time_a, p, "rival") == sorted(rivals.MAIN) and names(pub, p, "rival") == names(pub, p, "timing") == sorted(rivals.OTHERS), p
+        assert names(time_a, p, "timing") == (["main", "published0"] if B.slow(p) else ["main"]), p
+        assert {u[3] for u in pub if u[1] == p and u[0] == "suite"} == {suite.TWO_CLASSES.get(m, m) if problems.meta(p)["expected"]["K"] == 2 else m for m in suite.PUBLISHED} - set(B.COMPILED_TOO), p
+    assert sorted(rivals.MAIN + rivals.OTHERS) == sorted(rivals.rows.METHODS) and all("adam_metric" in B.arms(p, "main") and "adam_metric" not in B.arms(p, "ill") for p in A)
+    assert "adam_metric" not in B.arms("lib_mushrooms", "main") and not any(u[0] == "rival" for b in B.BLOCKS if b[0] not in "38" for j in B.make_plan(b)["jobs"] for u in j["units"])
     assert {u[1] for b in B.BLOCKS for j in B.make_plan(b)["jobs"] for u in j["units"]} >= set(problems.names(status="fresh"))
-    return f"{len(B.BLOCKS)} blocks, {jobs} jobs; {len({u[1] for u in main if len(u) > 4 and u[3] == suite.OURS})} tasks with the seeds of our method in several jobs"
+    return (f"{len(B.BLOCKS)} blocks, {jobs} jobs; {len({u[1] for u in main if len(u) > 4 and u[3] == B.MATRIX})} tasks with the seeds of ct_adam12 in several jobs; reference programs not run on "
+            + str({m: sorted(A - x) for m, x in checked.items()}))
+
+
+def test_variants():
+    """grit_ramp (RampSAGA alone) where grit.py chooses its other loops, and there only: one cheap unit of the first stage in every block that runs grit, one entry of the main timing line. The answer of grit.py is replaced by a stand-in."""
+    keep, few = B.sizes.grit_engine, lambda n, d, K, nnz=None: "quad" if (d if K == 2 else K * d) <= 60 else "ramp"
+    try:
+        B.sizes.grit_engine = lambda *z, **k: "ramp"
+        plain = {b: [u for j in B.make_plan(b)["jobs"] for u in j["units"]] for b in B.BLOCKS}
+        assert not any(u[3] == "grit_ramp" for x in plain.values() for u in x), "with one kind of loops there is nothing to add"
+        B.sizes.grit_engine = few
+        A = problems.names("cc18", "fresh")
+        other = {p for p in A if few(*B.dims(p)[:3]) == "quad"}
+        assert 5 < len(other) < len(A)
+        for b, x in plain.items():
+            jobs = B.make_plan(b)["jobs"]
+            more = [u for j in jobs for u in j["units"] if u[3] == "grit_ramp"]
+            assert sorted(json.dumps(u) for j in jobs for u in j["units"] if u[3] != "grit_ramp") == sorted(map(json.dumps, x)), (b, "the other units do not change")
+            assert {(u[1], u[2]) for u in more} == {(u[1], u[2]) for u in x if u[0] == "suite" and u[3] == "grit" and few(*B.dims(u[1])[:3]) == "quad"}, b
+            assert all(u[4:] == ["default"] and B.stage(u) == 1 and B.seconds_of(tuple(u))[0] < 600 and B.cells_of(tuple(u)) == [("default", None)] for u in more), b
+        assert {u[1] for j in B.make_plan("2-main-A")["jobs"] for u in j["units"] if u[3] == "grit_ramp"} == other
+        for p in (min(other), min(set(A) - other)):
+            got = [e for e in timing.make_item(p, lines=[])[0]["entries"] if e.get("name") == "grit_ramp"]
+            assert got == ([{"stack": "compiled", "label": "grit_ramp", "entry": timing.COMPILED["grit"], "cfg": {"engine": "ramp"}, "name": "grit_ramp", "track": "default"}] if p in other else []), p
+    finally:
+        B.sizes.grit_engine = keep
+    return f"{len(other)} of {len(A)} tasks with the stand-in; with the grit.py of this folder: {sum(bool(timing.variants(p)) for p in A)}"
 
 
 def quiet(f, *a):
@@ -64,13 +103,16 @@ def test_submit():
             here = Path(d) / "ref"
             problems.ref_file = lambda name, lam: here
             ns = lambda b, **k: Namespace(**dict(dict(block=b, at_most=40, count=0, part_ready=False, retry=None, minutes=110), **k))  # noqa: E731
+            show = lambda: quiet(B.cmd_show, Namespace(block="2-main-A", again=False, long=False))[1]  # noqa: E731
+            assert "provisional" in show() and not (Path(d) / "plan").exists(), "looking at a block does not write its plan"
             quiet(B.cmd_submit, ns("2-main-A"))
             assert not asked, "nothing starts without a reference value"
+            assert "provisional" not in show() and (Path(d) / "plan").exists()
             here.write_text("{}")
             _, out = quiet(B.cmd_submit, ns("2-main-A"))
             P = B.plan("2-main-A")["jobs"]
             first = [B.job_name("2-main-A", j["job"]) for j in P if j["units"][0][0] == "suite"]
-            assert asked == first, "Adam waits for our method"
+            assert asked == first, "Adam waits for the registered methods"
             asked.clear()
             quiet(B.cmd_submit, ns("2-main-A", at_most=3))
             assert asked == first[:3], asked
@@ -81,7 +123,7 @@ def test_submit():
             r, _ = quiet(B.cmd_submit, ns("2-main-A"))
             assert r == 1 and asked == first[:1], "a refusal is final"
             refuse.clear(); asked.clear()
-            for j in P:                                               # invented results of our method and L-BFGS for every task
+            for j in P:                                               # invented results of the methods of suite.py for every task
                 for u in j["units"]:
                     if u[0] == "suite":
                         suite.append(Path(d) / "cc18" / "_job-x.jsonl", [dict(problem=u[1], lam_name="main", method=u[3], track=t, **({"seeds": list(s)} if s else {})) for t, s in B.cells_of(u)])
@@ -99,7 +141,17 @@ def test_submit():
             quiet(B.cmd_submit, ns("2-main-A"))
             assert not asked
             quiet(B.cmd_submit, ns("3-time-A"))
-            assert len(asked) == 1, "one timing per call"
+            T = B.plan("3-time-A")["jobs"]
+            alone = [j for j in T if j["alone"] and B.job_name("3-time-A", j["job"]) in asked]
+            assert asked[:len(asked) - len(alone)] == [B.job_name("3-time-A", j["job"]) for j in T if j["units"][0][0] == "rival"] and len(asked) > len(alone), "the rivals first"
+            assert len(alone) <= 1 and all(u[3] == "main" and B.slow(u[1]) for j in alone for u in j["units"]), "the timings wait for the rivals, except the lines without them"
+            for j in T:
+                for u in j["units"]:
+                    if u[0] == "rival":
+                        suite.append(Path(d) / "cc18" / "rivals__job-x.jsonl", [dict(problem=u[1], lam_name="main", method=m, track="tuned", choice=None) for m in u[3].split(",")])
+            asked.clear()
+            quiet(B.cmd_submit, ns("3-time-A"))
+            assert len(asked) == 1 and next(j for j in T if B.job_name("3-time-A", j["job"]) == asked[0])["alone"], "one timing per call"
             _, out = quiet(B.cmd_run, Namespace(block="2-main-A", job=1, retry=None, minutes=110))
             assert "nothing done" in out and "job" not in out
             try:
@@ -116,11 +168,14 @@ def test_ours_seconds():
     """The time given to Adam's longer runs: to 1e-6, else to 1e-3, else none; seeds of several lines are put together."""
     def known(*runs):
         K = B.Known()
-        K.raw["cc18"] = [{"problem": "cc18_28", "lam_name": "main", "method": suite.OURS, "runs": [r]} for r in runs]
+        K.raw["cc18"] = [{"problem": "cc18_28", "lam_name": "main", "method": m, "runs": [r]} for m, L in zip(suite.REGISTERED, runs) for r in L]
         return K
     good, half, bad = {"points": [[1, 2.0, 1e-3], [2, 5.0, 1e-7]]}, {"points": [[1, 3.0, 1e-3]]}, {"points": [[1, 3.0, 0.5]]}
-    assert [B.ours_seconds("cc18_28", "main", known(*r)) for r in ([good] * 6 + [half] * 4, [good] * 5 + [half] * 5, [bad] * 5 + [good] * 5, [])] == [5.0, 2.5, None, None]
-    return "four cases"
+    late = {"points": [[1, 7.0, 1e-3], [2, 9.0, 1e-7]]}
+    get = lambda *r: B.ours_seconds("cc18_28", "main", known(*r))
+    assert [get(r, r) for r in ([good] * 6 + [half] * 4, [good] * 5 + [half] * 5, [bad] * 5 + [good] * 5, [])] == [5.0, 2.5, None, None]
+    assert [get([good] * 10, [late] * 10), get([late] * 10, [good] * 10), get([good] * 10, [bad] * 10), get([good] * 10, [half] * 10)] == [9.0, 9.0, 5.0, 5.0], "the larger of the two methods"
+    return "eight cases"
 
 
 if __name__ == "__main__":

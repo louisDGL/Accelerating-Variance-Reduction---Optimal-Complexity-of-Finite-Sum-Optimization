@@ -11,9 +11,9 @@ ops_adam(n, d, K, b)       multiplications of one pass of Adam (cadam.ops)
 FOR THE PLAN ONLY (estimates of time and memory; no figure of the report comes from them)
 grit_engine                which loops of grit run on these sizes, as its own function `engine` says: "ramp" (RampSAGA) or, if it is adopted before the freeze, "quad" (one quadratic model per row,
                            for few unknowns). "ramp" everywhere as long as grit.py has no such function. Nothing is to be changed here when the switch is decided
-grit_work, grit_memory     multiplications and bytes of grit. "ramp": from the text of its rules (R2), without its code; another engine: its own functions `work` and `memory`. THE FIGURES OF THE
-                           REPORT are the multiplications that the code of grit counts and its own function `memory`; test_driver.py checks that these estimates agree with it within a factor of two
-matrix_work, matrix_memory the same for ct_adam12 (formulas of ct_adam12c.py, copied: that file compiles its code when it is loaded). The report uses the counts of the runs
+grit_work, grit_memory     multiplications and bytes of grit: its own functions `work` and `memory`, for the loops that run on these sizes. The figures of the report are the multiplications that
+                           its code counts and this function `memory`; test_driver.py compares both with a count made from its rules
+matrix_work, matrix_memory the same for ct_adam12 (formulas of ct_adam12c.py, copied here; test_driver.py says when they have changed). The report uses the counts of the runs
 pass_seconds(..., method)  rough seconds of one read of the data, one core. "grit", "ct_adam12": compiled; "grit_ref", "ct_adam12r": their reference programs in numpy; "grit_ramp": grit
                            with its first loops, whatever the sizes
 memory_bytes(method, ...)  bytes of one process beyond the data"""
@@ -23,7 +23,6 @@ from pathlib import Path
 RUN_SECONDS, SLOW_RUN_SECONDS, SLOW_PASS = 300.0, 3600.0, 2.0
 MATRIX_LIMIT = 2e9                                        # bytes
 ROWS_LIMITS, ROWS_CLASSES = (10.0, 100.0), ("below 10", "10 to 100", "above 100")      # rows per unknown
-GRIT_BLOCK, GRIT_SOLVE = (8, 16), 40.0                    # rows per block (two classes, more); multiplications of the equation of a row, per class kept (softmax, two to three rounds of Newton)
 GRIT_VISIT = (50.0, 6.0, 0.2, 1.5)                        # nanoseconds of a visit in the compiled code, set-up included, mean of the first four reads: constant, per class kept, per class and
 GRIT_CACHE = 2.5e6                                        # column, and per column when the copy of the rows exceeds so many bytes. Measured on ten opened sets (d 17 to 716, K 2 to 10; one sparse) on
                                                           # a machine shared with other jobs, within a factor 1.7; two or three times less on a machine alone
@@ -56,24 +55,11 @@ def grit_engine(n, d, K, nnz=None):
 
 
 def grit_work(n, d, K, reads, nnz=None):
-    """A visit: the scores of the row, its equation, its effect on the iterate and on the mean of the table (one number per class kept and column each; k = 1 class kept for two
-    classes, else K). Once per block of visits: old gradients, ridge and average of the iterates, 5 k d. First pass: squares of the columns, scales and lengths of the rows, 3 d per row.
-    Rows in sparse form: the old gradients and the ridge are applied to a column when a row uses it again, so that all the columns are touched a few times per read only."""
-    k, cells = (1 if K == 2 else K), (n * d if nnz is None else nnz)
-    if grit_engine(n, d, K, nnz) != "ramp":
-        return float(_grit().work(n, d, K, reads, nnz))
-    if nnz is not None:
-        return reads * k * (5.0 * nnz + GRIT_SOLVE * n) + d * (k * (50.0 + 2.5 * reads) + 160.0)
-    return reads * (3.0 * k * cells + n * k * (GRIT_SOLVE + 5.0 * d / GRIT_BLOCK[K > 2])) + min(1.0, reads) * 3.0 * cells
+    return float(_grit().work(n, d, K, reads, nnz))
 
 
 def grit_memory(n, d, K, nnz=None):
-    """All in single precision: the table, 65 bytes per row (length, curvature, visits, order of the visits), five arrays of the size of the iterate, the scales, the copy of the data
-    (rows filled up to a multiple of eight; sparse: the values only), and 30,000 bytes for the rest."""
-    if grit_engine(n, d, K, nnz) != "ramp":
-        return float(_grit().memory(n, d, K, nnz))
-    k = 1 if K == 2 else K
-    return 4.0 * n * k + 65.0 * n + 4.0 * (5 * k * d + 4 * d) + 4.0 * (n * ((d + 7) // 8 * 8) if nnz is None else nnz) + 3e4
+    return float(_grit().memory(n, d, K, nnz))
 
 
 # ------------------------------------------------------------------ ct_adam12, the matrix method (printed CT-Adam)

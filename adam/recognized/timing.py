@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Seconds of the final test on recognized benchmarks (design: paper/adam/notes/v3_recognized_benchmarks.md, Section 5; interface: README.md).
+"""Seconds of the final test on recognized benchmarks (design: Sections 4 and 5; interface: README.md).
 
 One process, one thread, pinned to one core of a machine that runs nothing else. All the methods of a problem are timed in the same process, seed
-after seed, in random order inside a seed. For one seed, a first run finds at which checkpoint each target is reached, then the same run (same seed,
+after seed, in random order inside a seed: the two registered methods (grit, printed RampSAGA, and ct_adam12, printed CT-Adam), the arms of Adam, the published row methods as rivals.py tuned
+them, the standard solvers compiled by us and those of scikit-learn. For one seed, a first run finds at which checkpoint each target is reached, then the same run (same seed,
 same iterates) is repeated with the objective evaluated at these checkpoints only: an evaluation is outside the clock, but it empties the caches.
 At least REPS repetitions and REPS_SECONDS in all; median of the repetitions, then of the seeds. Runs longer than QUICK or LONG seconds: fewer
 repetitions, fewer seeds (constants below). A problem is ONE LINE of the output file, with its machine (a pseudonym) and its processor: a comparison
@@ -19,11 +20,26 @@ STACKS (implementations), field "stack" of an entry of the plan:
   compiled, torch   any function (problem, configuration, seed, targets, budget) -> list of [passes, seconds, gap], named in the plan as "file.py:function"
             (path from the repository root). It must exclude its own evaluations of the objective from the seconds and compute the gap as the
             harness does; targets are relative gaps, decreasing; the batch size is problem.b; budget: passes; an argument `seconds` (limit of the run on its
-            own clock), if it has one, is given. Both methods of the decision have the same signature: cadam.timing_entry, ct12.timing_entry (COMPILED).
+            own clock), if it has one, is given; an argument `repeats` (timed runs inside one call) is given 1, for every code the same: the repetitions are made here. An empty list: the method does not apply to the problem; the entry is left out and the line says so ("left_out").
+            The entries of the test: COMPILED below, one function `timing_entry` for each code.
 
-STOPS. The same rules as suite.py: a value that is not finite; a gap above 10 after two passes (published methods in numpy only); limit on the seconds of one run
-from sizes.run_limit, but SLOW_LIMIT here, because a line, with all its methods, must fit in one job. On the two problems where the matrices of our method exceed
-2 GB (sizes.alone) the numpy entries are left out for the same reason: the compiled code decides.
+WHAT THE CLOCK CONTAINS. The same rule for every code: from the raw array of doubles, the labels and the ridge to the iterate. Charged: the conversion of the data to the
+layout and the precision of the code, the statistics of the columns and of the rows, the permutations, the factorizations, everything a method computes to choose its own
+steps. Never charged: evaluations of the objective, compilation, tuning (of Adam and of the rivals; grit and ct_adam12 have none).
+  grit      copy of the rows in the metric (single precision), statistics of the first pass, orders, tables
+  ct_adam12c  set-up, conversion of the labels, allocation (inside the C code of ct12.c); the dense copy of sparse rows
+  cadam     conversion of the data (float32, CSR) when its plan asks for it, allocation, permutations; arm adam_metric: the statistics of the columns are NOT charged, in favour of Adam
+  rows      conversion (single precision, metric, columns filled up to a multiple of eight), norms, metric, constants of the steps, sampling tables, orders; NOT the memory of the tables, allocated and set to zero before, in favour of the rivals
+  solvers   conversion to single precision, every allocation (in the C code)
+  library   the whole of fit(): checks of the input, conversions
+An allocation is almost free from the second repetition on, because the C library gives the same pages back (blocks under 32 MB): the median over the repetitions does not see it.
+The compiled codes run once to be evaluated and once more, without any evaluation, to be timed, inside one call.
+
+STOPS. A value that is not finite; a gap above 10 after two passes (published methods only, never the two registered ones, told by their names); 100 reads (Adam: its
+longer runs; standard solvers: their own limits on the iterations); one limit on the seconds of a run, by the sizes of the problem only and THE SAME FOR EVERY METHOD OF
+THE LINE (`limit_of`): 300 s, and SLOW_LIMIT where sizes.run_limit gives an hour, never more than LINE_SECONDS divided by the number of entries, so that a line fits in one
+job. After each seed the line ends early, for all its methods together, if one more seed could pass LINE_SECONDS. On the slow problems (sizes.run_limit above 300 s) the numpy entries
+are left out, and the line is cut in two: "main" keeps the registered methods and Adam, "published0" has grit, the rivals, the standard solvers and scikit-learn.
 
 SCIKIT-LEARN AND OUR OBJECTIVE. C = 1/(n lam) for three classes or more. For two classes our softmax with ridge lam is the binary logistic loss on
 v = w_1 - w_0 with ridge lam/2: C = 2/(n lam), and W = [-v/2; v/2] (adam/bench/sklearn_ref.py, docstring and command check). In scikit-learn 1.6.1
@@ -39,9 +55,12 @@ TARGETS. Relative gaps (F - F_ref)/(F(0) - F_ref); for some problems also an abs
 relative to the optimal value ("opt:x": the relative gap x F_ref/(F(0) - F_ref), suite F). A target is reported only if the certificate of F_ref allows it
 (protocol: certificate <= target x (F(0) - F_ref) / 100).
 
-ONE LINE, ONE COMPARISON. All that is compared is timed in the same process on the same core: tuned Adam, our method and the standard solvers in the lines of kind
-"main"; our method and the published methods, in numpy, in the lines of kind "published1", "published2", ... (blocks.py: one line when they fit). `export` gives every line a number, and stats.py forms no ratio of
-seconds between two lines, except through our method, which is in all of them.
+ONE LINE, ONE COMPARISON. All that is compared is timed in the same process on the same core: the registered methods, Adam, the rivals of the main table (rivals.MAIN) and the
+standard solvers in the lines of kind "main"; grit and the other rivals in the lines of kind "published1", ... `export` gives every line a number, and stats.py forms no ratio of
+seconds between two lines, except through grit, which is in all of them (the yardstick). In numpy: adam_star and the reference program of ct_adam12 (NUMPY_OURS) only, for the
+comparison of the two in the same language; grit makes one step per row and has no numpy version that makes sense. On the tasks where grit.py chooses its second engine by the
+sizes, the main line has one more entry, grit_ramp (RampSAGA alone, suite.VARIANT): described only. On sparse data with more than 1,024 unknowns the registered program of
+ct_adam12 is itself in numpy (ct_adam12c.py): its seconds there are a handicap for it. The published methods of the study in numpy (suite.PUBLISHED) are compared in reads; they are timed only on request (`plan --kind published --methods ...`).
 
 PLAN (JSON): [{"problem": name, "lam": "main", "library": true, "entries": [ENTRY, ...]}, ...] with
   ENTRY = {"stack", "label" (unique with the stack), "method" (numpy) or "entry" (compiled, torch), "cfg", "b" (default: the problem's),
@@ -53,9 +72,8 @@ FILES. jobs/NAME.jsonl: one line per problem, as above. `export` turns them into
 README.md, Section 4, describes ("timed": true; "choice" when a configuration serves one target only; one run per seed, whose seconds are the
 medians of its repetitions): what stats.py reads. Several lines for one problem (a job done again) are never mixed: `read` keeps one whole line.
 
-  python3 adam/recognized/timing.py plan NAMES|suite:S [--lam main] [--kind main|published] --plan PLAN.json
-            made from the result files of suite.py and adam_star.py. main: our method and Adam (tuned, one configuration per target, chosen for SECONDS; untuned; default
-            step), compiled, the first two in numpy too, and scikit-learn; published: our method and the configurations selected for the published methods
+  python3 adam/recognized/timing.py plan NAMES|suite:S [--lam main] [--kind main|published1 --methods a,b] --plan PLAN.json
+            made from the result files of suite.py, adam_star.py and rivals.py: Adam and the rivals with one configuration per target, chosen for SECONDS
             (blocks.py makes the same items by itself, inside the jobs)
   python3 adam/recognized/timing.py run --plan PLAN.json --out FILE.jsonl [--part 2/6] [--methods-dir DIR] [--problems a,b]   (inside a job)
   python3 adam/recognized/timing.py submit --plan PLAN.json --name NAME --parts 6 --only 1,2 --minutes 110  (jobs through cluster.py --alone)
@@ -105,8 +123,9 @@ ROUNDS = 3                                  # timed fits of the library: one ser
 SEED = 10                                   # scikit-learn's random_state
 BUDGET = 100                                # passes (design, Section 5)
 BUDGET_OF = {"lbfgs": 1000}                 # numpy L-BFGS: 100 passes cut runs that are cheap in seconds (adam_fair.md, Overview, point 4)
-SLOW_LIMIT = 1500.0                         # loop seconds of one run where sizes.run_limit gives an hour; 300 elsewhere: the run stops there and keeps its points
-LINE_SECONDS = 5100.0                       # there, first runs of all the entries of a line together, at most (a job lasts 110 minutes)
+SOLVER_BUDGET = 1000                        # the compiled standard solvers have limits on their iterations, not on the reads
+SLOW_LIMIT = 900.0                          # seconds of one run where sizes.run_limit gives an hour; 300 elsewhere: the run stops there and keeps its points
+LINE_SECONDS = 5100.0                       # all the runs of a line together, scikit-learn apart (a job lasts 110 minutes)
 LIB_SOLVERS = {True: ("lbfgs", "newton-cg", "newton-cholesky", "liblinear", "saga", "sag"),      # two classes
                False: ("lbfgs", "newton-cg", "newton-cholesky", "saga", "sag")}                                      # three or more
 LIB_TOL = 1e-15                             # Benchopt's
@@ -181,9 +200,10 @@ def fresh(prob, b=None):
     return p
 
 
-def limit_of(prob):
+def limit_of(prob, entries=1):
+    """Seconds of one run, the same for all the methods of a line."""
     z = (prob.n, prob.d, prob.K, prob.b, prob._X.nnz if prob.sparse else None)
-    return SLOW_LIMIT if sizes.run_limit(*z) > sizes.RUN_SECONDS else sizes.RUN_SECONDS
+    return min(SLOW_LIMIT if sizes.run_limit(*z) > sizes.RUN_SECONDS else sizes.RUN_SECONDS, LINE_SECONDS / max(1, entries))
 
 
 def targets_of(prob):
@@ -233,13 +253,15 @@ def run_entry(prob, e, targets, seed=SEEDS[0], grid=()):
     if e["stack"] == "numpy":
         budget = e.get("budget") or BUDGET_OF.get(e["method"], BUDGET)
         mod = module(method_file(e["method"]))
-        p._is_ours = mod.SPEC.get("role") == "candidate"
+        p._is_ours = e["method"] in REGISTERED + (NUMPY_OURS,) or mod.SPEC.get("role") == "candidate"
         r = harness.execute(p, mod, e.get("cfg"), seed, budget=budget, stop_gap=min(targets))
         points, status = r["_rec"].points, "stopped: time limit" if hasattr(r["_rec"], "cut") else r["status"]
     else:
         fn = getattr(module(code_file(e)), e["entry"].split(":")[1])
-        more = {k: v for k, v in (("budget", e.get("budget") or BUDGET), ("seconds", p._seconds)) if k in inspect.signature(fn).parameters}
-        points, status = [list(map(float, q[:3])) for q in fn(p, e.get("cfg"), seed, sorted(targets, reverse=True), **more)], "complete"
+        more = {k: v for k, v in (("budget", e.get("budget") or BUDGET), ("seconds", p._seconds), ("repeats", 1)) if k in inspect.signature(fn).parameters}
+        points = [list(map(float, q[:3])) for q in fn(p, e.get("cfg"), seed, sorted(targets, reverse=True), **more)]
+        status = "does not apply" if not points else "stopped: time limit" if points[-1][2] > min(targets) and points[-1][1] >= 0.9 * p._seconds else "complete"      # stats.py reads these words: a run of
+                                                                                                        # Adam cut by the clock before 5 times our seconds decides nothing in seconds
     used = [time.process_time() - c0, time.perf_counter() - w0]
     GRID.clear()
     return points, status, used
@@ -408,7 +430,7 @@ def warm_up(entries, sparse):
             library_fit(p, s, 2)
         for e in entries:
             try:
-                run_entry(p, dict(e, b=32, budget=3, cfg=dict(e["cfg"], b=32) if "b" in (e.get("cfg") or {}) else e.get("cfg")), [1e-3])
+                run_entry(p, dict(e, b=32, budget=3, cfg=dict(e["cfg"], b=32) if (e.get("cfg") or {}).get("b", 0) > 8 else e.get("cfg")), [1e-3])      # rows.py: 1 or 8 rows, kept
             except Exception as err:                     # a configuration may not fit the tiny problem; the real run will tell
                 print(f"  warm-up of {e['label']}: {type(err).__name__}: {err}", flush=True)
 
@@ -431,6 +453,8 @@ def timed_run(prob, e, mine, seed, first_only):
     """The first run and its repetitions for one seed. Returns {"points", "status", "wall", "reps", "spread", "first"}: points kept, with the median
     seconds; spread: largest / smallest seconds of the repetitions at the last target reached; first: first run / median of the repetitions."""
     pts, status, use = run_entry(prob, e, list(mine.values()), seed)
+    if not pts:
+        return {"points": [], "status": status, "wall": use[1], "use": [use], "reps": 0}
     at = {t: reach(pts, x)[1] for t, x in mine.items()}
     todo = {t: x for t, x in mine.items() if at[t] is not None}
     out = {"points": useful(pts, mine.values()), "status": status, "wall": use[1], "use": [use], "reps": 1}
@@ -475,14 +499,16 @@ def time_problem(item, box):
     entries = serve_all(entries, ts)
     keys = [(e["stack"], e["label"]) for e in entries]
     assert len(set(keys)) == len(keys), "two entries of a problem have the same stack and label"
+    limit = limit_of(prob, len(entries))
     for e in entries:
+        e.setdefault("limit", limit)
         f = code_file(e)
-        for g in (f, f.with_name("_" + f.name)):
+        for g in (f, f.with_name("_" + f.name), f.with_suffix(".c"), *(f.parent / x for x in getattr(module(f), "SOURCES", ()))):
             if g.exists():
                 sha[g.name] = hashlib.sha256(g.read_bytes()).hexdigest()[:12]
     warm_up(entries, prob.sparse)
     wit, load0, rng = [witness()], os.getloadavg()[0], np.random.default_rng(0)
-    got, lib, lib_rows, defaults, arrived = {k: [] for k in keys}, {}, {}, {}, []
+    got, lib, lib_rows, defaults, arrived, left_out = {k: [] for k in keys}, {}, {}, {}, [], {}
     solvers = LIB_SOLVERS[prob.K == 2] if item.get("library", True) and ts else ()
     t0 = time.time()
     for s in solvers:
@@ -495,14 +521,22 @@ def time_problem(item, box):
         arrived += [(curve, first[min(ts.values())])] if first[min(ts.values())] else []
         lib[s] = {"note": end, "first": first, "curve": [[k, r4(v[0]), r4(v[1]), v[2]] for k, v in sorted(curve.items())]}
         lib_rows[s], defaults[s] = {t: [] for t in ts}, []
-    search = round(time.time() - t0, 1)
+    search, t1, longest, rounds = round(time.time() - t0, 1), time.time(), 0.0, 0
     for i, seed in enumerate(SEEDS):
+        if i and time.time() - t1 + longest > LINE_SECONDS:                # one more seed might not fit: the line ends here, for all the methods
+            break
+        t2, rounds = time.time(), i + 1
         for j in rng.permutation(len(entries)):
             e, k = entries[j], keys[j]
             mine = {t: x for t, x in ts.items() if t in (e.get("targets") or ts)}
             wall = got[k][0]["wall"] if got[k] else 0.0
-            if mine and i < (1 if wall > HUGE else FEW if wall > LONG else len(SEEDS)):
-                got[k].append(dict(timed_run(prob, e, mine, seed, lambda w: max(w, wall) > QUICK), seed=seed))
+            if mine and k not in left_out and i < (1 if wall > HUGE else FEW if wall > LONG else len(SEEDS)):
+                r = dict(timed_run(prob, e, mine, seed, lambda w: max(w, wall) > QUICK), seed=seed)
+                if r["points"]:
+                    got[k].append(r)
+                else:
+                    left_out[k] = r["status"]
+        longest = max(longest, time.time() - t2)
         for s in lib_rows if i < ROUNDS else ():
             done = {}                                                      # two targets may be reached by the same limit
             for t, x in ts.items():
@@ -518,9 +552,9 @@ def time_problem(item, box):
             if i == 0 or defaults[s][0][0] < LIB_LONG:
                 defaults[s].append(library_fit(prob, s, 100, 1e-4))        # scikit-learn's own default limits
         wit.append(witness())
-    use = np.sum([u for v in got.values() for r in v for u in r["use"]] or [[1, 1]], axis=0)
+    use = np.sum([u for v in got.values() for r in v for u in r["use"] if r["reps"]] or [[1, 1]], axis=0)
     out = {"problem": prob.name, "kind": item.get("kind", "main"), "date": time.strftime("%Y-%m-%d %H:%M:%S"), "lam": item.get("lam", "main"), "lam_value": prob.lam, "n": prob.n, "d": prob.d, "K": prob.K,
-           "sparse": prob.sparse, "f0": prob.f0, "fref": prob.fref, "targets": ts, "not_certified": dropped, "seeds": len(SEEDS), **box,
+           "sparse": prob.sparse, "f0": prob.f0, "fref": prob.fref, "targets": ts, "not_certified": dropped, "seeds": rounds, "limit": r4(limit), "left_out": {k[1]: v for k, v in left_out.items()}, **box,
            "witness": [r4(x) for x in wit], "cpu_share": round(float(use[0] / use[1]), 3),
            "load": [round(load0, 2), round(os.getloadavg()[0], 2)],
            "sha": sha, "entries": []}
@@ -546,13 +580,17 @@ def time_problem(item, box):
 
 
 # ------------------------------------------------------------------ plans, parts, files
-OURS = "ct_adam12"
-ADAM_ARMS = ("adam_star", "adam_one", "adam_default")        # method names of the lines of adam_star.py; all are run by its function `run`
-COMPILED = {OURS: "adam/recognized/ct12.py:timing_entry", "adam_star": "adam/recognized/cadam.py:timing_entry"}      # both decide the seconds
+REGISTERED = ("grit", "ct_adam12")                         # as suite.REGISTERED; the first one is the yardstick, in every line
+OURS = REGISTERED[0]
+NUMPY_OURS = "ct_adam12r"                                  # the numpy program of the second registered method (suite.REFERENCE)
+ADAM_ARMS = ("adam_star", "adam_metric", "adam_one", "adam_default")        # method names of the lines of adam_star.py; all are run by its function `run`
+COMPILED = {k: f"adam/recognized/{f}.py:timing_entry" for k, f in (("grit", "grit"), ("ct_adam12", "ct_adam12c"), ("adam_star", "cadam"), ("rivals", "rows"), ("solvers", "solvers"))}
+STANDARD = {"own_newton": "newton", "own_newton_growing": "newton_sub", "own_lbfgs": "lbfgs", "own_lbfgs_scaled": "lbfgs_d", "own_tron": "tron", "own_mm": "bohning"}      # solvers.METHODS
 
 
-def adam_entries(lines):
-    """Entries of one arm of Adam from its result lines: one for each configuration, with the targets it serves (choice for seconds, else for every target)."""
+def chosen_entries(lines):
+    """One entry for each distinct configuration of a tuned method, from its result lines, with the targets it serves (the choices for seconds; a configuration without
+    a choice serves every target)."""
     chosen, budget = {}, {}
     for r in lines:
         c = r.get("choice")
@@ -564,46 +602,73 @@ def adam_entries(lines):
         if c and name is None:                                   # the absolute gap of the source: served by the nearest tighter one (serve_all); 1e-9: not timed
             continue
         chosen.setdefault(k, []).extend([name] if name else [])
-        far = max((x["points"][-1][0] for x in r["runs"]), default=0)
+        far = max((x["points"][-1][0] for x in r["runs"] if x["points"]), default=0)
         budget[k] = int(max(BUDGET, budget.get(k, 0), r.get("budget_passes") or 0, np.ceil(far)))
-    return [{"method": "adam_star", "cfg": json.loads(k), "targets": v or None, "budget": budget[k]} for k, v in chosen.items()]
+    return [{"cfg": json.loads(k), "targets": v or None, "budget": budget[k]} for k, v in chosen.items()]
 
 
-def make_item(name, lam="main", kind="main", ours=OURS, methods=(), lines=None):
-    """(item of the plan, what is missing). lines: the result lines of the suite (suite.every_line), read when not given."""
+def tuned_entries(lines, name, code):
+    """The compiled entries of one tuned method (an arm of Adam, a rival)"""
+    out = []
+    for e in chosen_entries([r for r in lines if r["method"] == name]):
+        e = {"stack": "compiled", "label": name + ("@" + ",".join(e["targets"]) if e["targets"] else ""), "entry": COMPILED[code], "name": name, "track": "tuned", **e}
+        out.append({a: b for a, b in e.items() if b is not None})
+    return out
+
+
+def variants(name):
+    """{"grit_ramp": (its program, its fixed configuration)} on the tasks where grit.py chooses its other loops by the sizes: RampSAGA alone, described only (suite.VARIANT). Empty elsewhere."""
+    import suite
+    z = suite.public_sizes(name)
+    return {} if z is None else {m: v for m, v in suite.VARIANT.items() if sizes.grit_engine(*z[:3], z[4]) != v[1]["engine"]}
+
+
+def make_item(name, lam="main", kind="main", methods=(), lines=None):
+    """(item of the plan, what is missing). lines: the result lines of the suite (suite.every_line), read when not given. kind: "main" (everything that stands in the main
+    table; on the slow problems without the rivals and the standard solvers), "published0" (the slow problems: these ones), "published1", ... (grit and `methods`)"""
     import problems
     import suite
     lines = suite.every_line(problems.meta(name)["suite"]) if lines is None else lines
-    lines = [r for r in lines if r["problem"] == name and r["lam_name"] == lam and "error" not in r]
-    z = suite.public_sizes(name)
-    big = z is not None and sizes.alone(z[1], z[2], z[4] is not None)
-    slow = z is not None and sizes.run_limit(*z) > sizes.RUN_SECONDS
-
-    def give(entries, library):
-        gone = sorted({e["entry"] for e in entries if "entry" in e and not (ROOT / e["entry"].split(":")[0]).exists()})
-        left = [e for e in entries if e.get("entry") not in gone]
-        if slow:                                               # the line must fit in one job: our method first, the others share the rest (their passes are known)
-            mine = sum(e["label"] == ours for e in left)
-            for e in left:
-                e["limit"] = SLOW_LIMIT if e["label"] == ours else max(sizes.RUN_SECONDS, min(SLOW_LIMIT, (LINE_SECONDS - mine * SLOW_LIMIT) / max(1, len(left) - mine)))
-        return {"problem": name, "lam": lam, "kind": kind, "library": library, "entries": left}, missing + gone
-    entries, missing = [] if big else [{"stack": "numpy", "label": ours, "method": ours, "cfg": None}], []
-    if ours in COMPILED:                                       # in every line: the yardstick between the lines of a problem (stats.py, one_clock)
-        entries.append({"stack": "compiled", "label": ours, "entry": COMPILED[ours], "cfg": None, "name": ours})
-    if kind.startswith("published"):
-        for m in methods:
+    lines = [r for r in lines if r["problem"] == name and r["lam_name"] == lam and not r.get("timed")]
+    absent = {r["method"]: r["error"] for r in lines if "error" in r}       # a rival that does not apply says so in its line
+    lines, slow, missing = [r for r in lines if "error" not in r], is_slow(name), []
+    entries = [{"stack": "compiled", "label": m, "entry": COMPILED[m], "cfg": None, "name": m} for m in (REGISTERED if kind == "main" else REGISTERED[:1])]
+    if kind == "main":
+        entries += [{"stack": "compiled", "label": m, "entry": COMPILED[of], "cfg": dict(cfg), "name": m, "track": "default"} for m, (of, cfg) in variants(name).items()]
+        entries += [] if slow else [{"stack": "numpy", "label": NUMPY_OURS, "method": NUMPY_OURS, "cfg": None}]
+        for m in ADAM_ARMS:
+            got = tuned_entries(lines, m, "adam_star")
+            missing += [] if got or (m == "adam_metric" and not metric_arm(name, lam)) else [m]
+            entries += got + [dict({k: v for k, v in e.items() if k != "entry"}, stack="numpy", method="adam_star") for e in got if m == "adam_star" and not slow]
+    if kind == "published0" or (kind == "main" and not slow):
+        import rivals
+        methods = rivals.MAIN
+        entries += [{"stack": "compiled", "label": k, "entry": COMPILED["solvers"], "cfg": {"method": v, "repeats": 1}, "name": k, "track": "default", "budget": SOLVER_BUDGET} for k, v in STANDARD.items()]
+    for m in methods:
+        numpy = not m.startswith("pub_")                                    # a numpy method of the study (suite.PUBLISHED), on request
+        got = [] if numpy else tuned_entries(lines, m, "rivals")
+        if numpy:
             r = next((r for t in ("tuned", "default") for r in reversed(lines) if r["method"] == m and r["track"] == t), None)
-            missing += [] if r else [m]
-            entries += [{"stack": "numpy", "label": m, "method": m, "cfg": r["cfg"], "track": "tuned"}] if r else []
-        return give(entries, False)
-    for m in ADAM_ARMS:
-        got = adam_entries([r for r in lines if r["method"] == m])
-        missing += [] if got else [m]
-        for k, e in enumerate(got):
-            e = {a: b for a, b in dict(e, label=m + ("@" + ",".join(e["targets"]) if e["targets"] else ""), name=m, track="tuned").items() if b is not None}
-            entries.append({"stack": "compiled", "entry": COMPILED["adam_star"], **{a: b for a, b in e.items() if a != "method"}})
-            entries += [dict(e, stack="numpy")] if m == "adam_star" and not big else []
-    return give(entries, True)
+            got = [{"stack": "numpy", "label": m, "method": m, "cfg": r["cfg"], "track": "tuned"}] if r else []
+        missing += [] if got or m in absent or (kind in ("main", "published0") and not metric_arm(name, lam)) else [m]
+        entries += got
+    if any(e["stack"] == "numpy" and e["method"] not in (NUMPY_OURS, "adam_star") for e in entries):
+        entries.append({"stack": "numpy", "label": NUMPY_OURS, "method": NUMPY_OURS, "cfg": None})
+    gone = sorted({e["entry"] for e in entries if "entry" in e and not (ROOT / e["entry"].split(":")[0]).exists()})
+    return {"problem": name, "lam": lam, "kind": kind, "library": kind == "published0" or (kind == "main" and not slow), "entries": [e for e in entries if e.get("entry") not in gone]}, missing + gone
+
+
+def is_slow(name):
+    """A problem where sizes.run_limit gives an hour (public sizes only)."""
+    import suite
+    z = suite.public_sizes(name)
+    return z is not None and sizes.run_limit(*z) > sizes.RUN_SECONDS
+
+
+def metric_arm(name, lam):
+    """The arm adam_metric and the rivals are run on suite A at the ridge 1/n only (blocks.py)."""
+    import problems
+    return lam == "main" and "@" not in name and problems.meta(name)["suite"] == "cc18"
 
 
 def cmd_plan(a):
@@ -612,7 +677,7 @@ def cmd_plan(a):
     plan = []
     for p in problems.expand(a.names):
         if a.lam in problems.meta(p)["lams"]:
-            item, missing = make_item(p, a.lam, a.kind, a.ours, a.methods.split(",") if a.methods else ())
+            item, missing = make_item(p, a.lam, a.kind, a.methods.split(",") if a.methods else ())
             if missing:
                 print(f"{p}: no result for {', '.join(missing)}")
             plan.append(item)
@@ -791,8 +856,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="what", required=True)
     p = sub.add_parser("plan")
-    p.add_argument("names", nargs="+"); p.add_argument("--lam", default="main"); p.add_argument("--kind", default="main", choices=("main", "published"))
-    p.add_argument("--plan", required=True); p.add_argument("--ours", default=OURS); p.add_argument("--methods", default="")
+    p.add_argument("names", nargs="+"); p.add_argument("--lam", default="main"); p.add_argument("--kind", default="main", help="main, published0, published1, ...")
+    p.add_argument("--plan", required=True); p.add_argument("--methods", default="", help="kind published1, ...: names of rivals.OTHERS or of numpy methods")
     p = sub.add_parser("run")
     p.add_argument("--plan", required=True); p.add_argument("--out", required=True); p.add_argument("--part"); p.add_argument("--problems")
     p.add_argument("--methods-dir", action="append", default=[])

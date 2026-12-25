@@ -25,6 +25,7 @@ until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem
 
 ## 1. How to run the test
 
+    python3 adam/recognized/freeze.py write --amendment N         # 0. the freeze: refused if a file is missing or if the design page is not the one of the amendment; then commit and push
     python3 adam/recognized/problems.py fetch suite:cc18          # 1. after the freeze: download and prepare a suite (one file per problem)
     python3 adam/recognized/blocks.py list                        # 2. the ten blocks of the design: problems, jobs, core-hours
     python3 adam/recognized/blocks.py show 2-main-A               # 3. the jobs of a block: time, memory, state, and the command of each one
@@ -61,6 +62,7 @@ until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem
 | `timing.py` | seconds: all the methods of a task in one process, alone on one machine, with scikit-learn |
 | `blocks.py` | the plan of the test, its jobs, their submission, the final tables |
 | `stats.py`, `figures.py` | counts, tests, groups, sentences; tables and figures (Section 6) |
+| `freeze.py` | the freeze: the files that decide the test with their SHA-256 (`list`, `write`, `check`). A change of one of the locked files closes the lock on the fresh data again |
 | `test_*.py` | tests of each part (`python3 adam/recognized/test_X.py`; `test_promise.py unit`; `test_cadam.py check`; `test_ct12.py all`); each docstring gives the time |
 
 `psa_*` and `test_psa*` (earlier programs of the row method) and `ct12_torch.py` (CT-Adam for a graphics card) are kept as records: the test does not use them.
@@ -127,6 +129,8 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
 - A remark next to the sentence says when the lines of a method come from two versions of its program (hashes of its files, in every line of `suite.py`): after the freeze there is one.
 - "Check of the timings" in the report: for each method, on how many seeds the run that was timed and the run that was counted arrive after the same reads. They have the same seed and
   configuration, so this should be all of them.
+- "Not run" in the report: the tasks where a method has no runs, or no seconds, although it has some on other tasks, with the reason written in its line. In a best of several such a hole can only
+  help our methods; it is also said next to the count against the standard solvers. A missing run of a side of the test itself is refused, also where CT-Adam has lost the task without a run.
 - After the runs, `python3 adam/recognized/test_stats.py recount DIR` counts the files a second time, by plain loops that share nothing with `stats.py` but the lock: medians of the reads and of the
   seconds, tasks and families won at 1e-3 and 1e-6. It must end with "0 differences". It says how many numbers it leaves to `stats.py` alone (the rules for a side that does not arrive in time).
 - The other suites are in `report`, in the tables `tab_rec_<suite>_<ridge>.tex` and, for PROMISE, in `fig_rec_promise_<ridge>.pdf`: problems never opened before and opened ones always apart,

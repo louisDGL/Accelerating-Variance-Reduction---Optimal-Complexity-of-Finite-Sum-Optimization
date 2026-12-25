@@ -420,8 +420,8 @@ def style(method):
 
 
 def fig_ratios(J, t, name):
-    """For each task the cost of a registered method over that of tuned Adam, sorted; reads on the left, seconds on the right. A failure of one side is a triangle on the border of the
-    panel. Grey band: the ties in seconds. Dashed: the number of wins that the test needs: a method passes the sign test when its marks are below the line (the band) up to there."""
+    """For each task the cost of a registered method over that of tuned Adam, sorted; reads on the left, seconds on the right. A failure of one side is a triangle at the bottom or at the top.
+    Grey band: the ties in seconds. Dashed: the number of wins that the test needs: a method passes the sign test when its marks are below the line (the band) up to there."""
     f, axes = plt.subplots(1, 2, figsize=(6.5, 2.75), constrained_layout=True)
     for ax, u, l in zip(axes, ("reads", "seconds"), "ab"):
         rs = {m: next((r for V in J.V if V["ours"] == m for r in V["rs"] if (r["target"], r["unit"]) == (t, u)), None) or J.compare(m, J.adam, t, u) for m in J.methods}
@@ -436,11 +436,13 @@ def fig_ratios(J, t, name):
         if need:
             ax.plot([need, need], [low - 0.12, 0], color=MUTED, lw=0.9, ls=(0, (6, 4)), zorder=1)
             ax.text(need, low, f" {need} wins needed", ha="left", va="bottom", fontsize=6.5, color=MUTED)
+        marks = []
         for m in reversed(J.methods):
             x, (col, _), (mark, full) = sorted(q["x"] for q in rs[m]["rows"]), style(m), MARK.get(S.stem(m), ("s", True))
             for part, y, mk in ((-INF, low, "v"), (INF, top, "^"), (None, None, mark)):
                 at = [(i + 1, v if y is None else y) for i, v in enumerate(x) if (v == part if y is not None else abs(v) < INF)]
                 if at:
+                    marks += at
                     ax.plot(*zip(*at), ls="none", marker=mk, ms=4.2 if y is None else 4.6, color=col, mfc=col if full else "white", mew=0.9, zorder=3, clip_on=False)
             r = rs[m]
             ax.plot([], [], ls="none", marker=mark, ms=4.6, color=col, mfc=col if full else "white", mew=0.9, label=f"{LABEL[S.stem(m)]}: {r['win']} won, {r['loss']} lost, {r['tie']} tied")
@@ -454,7 +456,11 @@ def fig_ratios(J, t, name):
         ax.set_xlabel(f"the {N} tasks, sorted for each method")
         frame(ax, l, {"reads": "reads of the data", "seconds": "seconds, compiled code"}[u])
         h, n = ax.get_legend_handles_labels()
-        ax.legend(h[::-1], n[::-1], loc="upper left", frameon=False, handletextpad=0.3, borderaxespad=0.1, labelspacing=0.3)
+        box = ax.legend(h[::-1], n[::-1], loc="upper left", frameon=False, handletextpad=0.3, borderaxespad=0.1, labelspacing=0.3)
+        f.canvas.draw()
+        box, (y0, y1) = box.get_window_extent().transformed(ax.transData.inverted()), ax.get_ylim()
+        if any(i <= box.x1 + 0.02 * N and v >= box.y0 - 0.02 * (y1 - y0) for i, v in marks):      # no mark under the legend: a free strip at the top
+            ax.set_ylim(y0, y0 + (y1 - y0) / (1 - (y1 - box.y0) / (y1 - y0)))
     axes[0].set_ylabel("cost / cost of tuned Adam")
     J.save(f, name)
 
@@ -616,7 +622,7 @@ def fig_heldout(J):
 def captions(J, held, profiles, sources=()):
     """fig_rec.tex: the figures with their captions."""
     pool = J.seconds_note(*[r for V in J.V for r in V["rs"]])
-    marks = (r"one mark per task, sorted for each method; logarithmic scale. A triangle on the lower (upper) border: only our method (only Adam) arrives. On the line: equal, both fail, or undecided. "
+    marks = (r"one mark per task, sorted for each method; logarithmic scale. A triangle at the bottom (at the top): only our method (only Adam) arrives. On the line: equal, both fail, or undecided. "
              r"Grey band: times within 10\,\%, counted as ties. Dashed: the number of wins that the test needs.")
     C = [("ratios", rf"Cost of the two registered methods divided by the cost of tuned Adam to the relative gap {GAP[1e-3]}, (a) in reads of the data, (b) in seconds: " + marks + pool),
          ("ratios_six", rf"The same as Figure~\ref{{fig:rec-ratios}} at the relative gap {GAP[1e-6]}." + pool),

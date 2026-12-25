@@ -127,6 +127,13 @@ def cells():
     check("lines from one version of a program; from two: said", [S.mixed(data([line("invented_0", GRIT, 2.0, files={"grit.py": "a"}), line("invented_1", GRIT, 2.0, files={"grit.py": v})]), (GRIT, ADAM), ["invented_0", "invented_1"])
                                                                   for v in "ab"], [[], [f"{ROW}: 2 versions of its program in these lines (on 1, 1 tasks); a frozen program has one"]])
     check("rule of the reference value, reporting seeds: those of the harness", (S.CERT_FACTOR, S.SEEDS), (float(core.CERT_FACTOR), tuple(suite.harness.SEEDS)))
+    two, own = ["invented_0", "invented_1"], ["own_newton:default", "own_lbfgs:default"]
+    D = data([*(line(p, GRIT, 2.0) for p in two), *(line(p, m, 2.0, timed=True) for p in two for m in ("grit_compiled:default", "own_lbfgs_compiled:default")), line("invented_0", "pub_saga", 3.0),
+              line("invented_1", "pub_saga", 3.0, runs=[], error="not applicable: too large"), line("invented_0", "own_newton_compiled:default", 1.0, timed=True)])
+    check("holes: a method that has figures on one task and none on the other, with the reason of its line", S.holes(D, two), [("own_newton", "seconds", "", ["invented_1"]), ("pub_saga", "runs", "not applicable: too large", ["invented_1"])])
+    q = S.best_of(D, GRIT, own, 1e-3, "seconds", two)
+    check("the best standard solver where one of them is missing on a task: counted, and the hole is said", (q["win"], q["loss"], q["tie"], q["holes"], S.best_of(D, GRIT, own[1:], 1e-3, "seconds", two)["holes"]),
+          (0, 1, 1, {"own_newton:default": 1}, {}))
     names, none = S.expected(), S.Data("")
     e = [S.tasks()[p]["expected"] for p in names]
     check("suite A: 64 tasks, 53 families, 11 tasks with D > 1024", (len(names), len({S.family(p) for p in names}), sum((x["K"] - 1) * x["d"] > 1024 for x in e)), (S.PRIMARY_N, S.PRIMARY_FAMILIES, 11))
@@ -416,6 +423,8 @@ def verdicts():
     S.FORFEIT = {"ct_adam12": ("inv0",)}
     D = world(drop=lambda x: x["problem"] == "cc18_inv0" and x["lam_name"] == "main" and x["method"].startswith(("ct_adam12", "grit")))
     check("the matrix method was not run on a task that it may forfeit: lost; the row method has no such list", ([(x["win"], x["loss"], x["n"]) for x in say(D, MAT)["rs"]], ok(D)), ([(49, 15, 64)] * 4, (False, True)))
+    D = world(drop=lambda x: x["problem"] == "cc18_inv0" and x["lam_name"] == "main" and x["method"].startswith(("ct_adam12", ADAM)))
+    check("neither it nor tuned Adam was run there: refused, a missing run of Adam is not a failure of Adam", ([(x["win"], x["loss"], x["n"]) for x in say(D, MAT)["rs"]], ok(D)), ([(49, 15, 64)] * 4, (False, False)))
     S.FORFEIT = keep[2]
 
     # 6. a verdict that changes in another setting

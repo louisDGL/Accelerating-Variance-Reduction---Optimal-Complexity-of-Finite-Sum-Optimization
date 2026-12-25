@@ -213,7 +213,9 @@ def test_merge():
 
 def test_registered():
     """The two registered methods and their reference programs, from the name to the reader: the program of this folder, all its files in the hashes; ten seeds that arrive; reads, other
-    looks, arithmetic and memory from the code of the method; the reference on three seeds; stats.py finds the ratio of their reads. The code is compiled once, before the processes start."""
+    looks, arithmetic and memory from the code of the method; the reference on three seeds; stats.py finds the ratio of their reads. The code is compiled once, before the processes start.
+    The two programs draw different random numbers, and to 1e-2 they need half a read or one read: the medians over the three seeds must agree within 1.6, a seed alone within 3 only. The check with the
+    same random numbers, to rounding, is in test_grit.py and test_ct12.py."""
     import stats
     out = []
     with patched() as suite, tempfile.TemporaryDirectory() as folder:
@@ -247,30 +249,26 @@ def test_registered():
                     assert str(Path.home()) not in text and platform.node().split(".")[0] not in text
                     suite.append(Path(folder) / "cc18" / f"{m}.jsonl", [own]); suite.append(Path(folder) / "cc18" / f"{suite.REFERENCE[m]}.jsonl", [ref])
                     v = stats.implementation(stats.read_results(folder), m + ":default", [name])      # [problem, gap, seeds, ratio of the reads]
-                    assert len(v) >= 3 and all(1 / 1.6 < x[3] < 1.6 for x in v), (name, m, v)
-                    out.append(f"{name} {m}: reads {', '.join(str(own['summary'][t]['passes_median']) for t in ('0.01', '0.001', '1e-06') if t in own['summary'])}; over the reference {', '.join(f'{x[3]:.2f}' for x in v)}")
+                    mid = {t: float(np.median([x[3] for x in v if x[2] == t])) for t in sorted({x[2] for x in v}, reverse=True)}
+                    assert len(v) >= 3 and all(1 / 1.6 < r < 1.6 for r in mid.values()) and all(1 / 3 < x[3] < 3 for x in v), (name, m, mid, v)
+                    out.append(f"{name} {m}: reads {', '.join(str(own['summary'][t]['passes_median']) for t in ('0.01', '0.001', '1e-06') if t in own['summary'])}; over the reference, medians {', '.join(f'{r:.2f} at {t:g}' for t, r in mid.items())}, seeds {min(x[3] for x in v):.2f} to {max(x[3] for x in v):.2f}")
     return "\n    " + "\n    ".join(out)
 
 
 def test_variant():
-    """grit_ramp, grit held to its first loops (described only): not applicable where grit runs them itself, else ten seeds with the configuration {"engine": "ramp"}, counted as grit is. While
-    grit.py has one kind of loops only, the configuration is taken away before the run: it does not know it yet."""
+    """grit_ramp, grit held to its first loops (described only): not applicable where grit runs them itself, else ten seeds with the configuration {"engine": "ramp"}, counted as grit is: the same
+    runs as long as grit.py has one kind of loops only."""
     import sizes
     with patched() as suite:
         p = problems.load("cc18_14952")
         with mock.patch.object(sizes, "grit_engine", lambda *a: "ramp"):
             r = suite.run_cell(p, "grit_ramp", ("default",), "fine", [], 1)[0]
             assert r["error"].startswith("not applicable") and r["method"] == "grit_ramp", r
-        mod, run = suite.load_method("grit_ramp"), None
+        mod = suite.load_method("grit_ramp")
         assert mod is not suite.load_method("grit") and mod.SPEC["default"](p) == {"engine": "ramp"} and suite.load_method("grit").SPEC["default"](p) == {}
         two = hasattr(mod, "engine") and any(mod.engine(p.n, d, 2) != "ramp" for d in range(2, 200))
-        if not two:
-            run, mod.run = mod.run, lambda prob, cfg, seed, rec: run(prob, {k: v for k, v in cfg.items() if k != "engine"}, seed, rec)
-        try:
-            with mock.patch.object(sizes, "grit_engine", lambda *a: "quad"):
-                r = suite.run_cell(p, "grit_ramp", ("default",), "fine", [], 1)[0]
-        finally:
-            mod.run = run or mod.run
+        with mock.patch.object(sizes, "grit_engine", lambda *a: "quad"):
+            r = suite.run_cell(p, "grit_ramp", ("default",), "fine", [], 1)[0]
         own = suite.run_cell(p, "grit", ("default",), "fine", [], 1)[0]
         assert "error" not in r and r["cfg"] == {"engine": "ramp"} and r["arithmetic"] == own["arithmetic"] == "counted" and [x["seed"] for x in r["runs"]] == list(range(10, 20)), (r.get("error"), r.get("cfg"))
         assert two or [x["passes"] for x in r["runs"]] == [x["passes"] for x in own["runs"]], "the same program"
@@ -311,36 +309,48 @@ def test_rules():
     return "smallest gap, excursions, limit of time"
 
 
+def by_the_rules(n, d, K, reads, nnz):
+    """(multiplications, bytes) of RampSAGA counted from the text of its rules (R2), without its code. A visit: the scores of the row, its equation (40 multiplications per class kept: softmax, two to
+    three rounds of Newton), its effect on the iterate and on the mean of the table (one number per class kept and column each; k = 1 class kept for two classes, else K). Once per block of visits
+    (8 rows, 16 for more than two classes): old gradients, ridge and average of the iterates, 5 k d. First pass: squares of the columns, scales and lengths of the rows, 3 d per row. Sparse rows: the old
+    gradients and the ridge are applied to a column when a row uses it again. Memory, in single precision: the table, 65 bytes per row, five arrays of the size of the iterate, the scales, the data."""
+    k = 1 if K == 2 else K
+    work = (reads * (3.0 * k * n * d + n * k * (40 + 5.0 * d / (8 if K == 2 else 16))) + min(1.0, reads) * 3.0 * n * d if nnz is None else
+            reads * k * (5.0 * nnz + 40 * n) + d * (k * (50.0 + 2.5 * reads) + 160.0))
+    return work, 4.0 * n * k + 65.0 * n + 4.0 * (5 * k * d + 4 * d) + 4.0 * (n * ((d + 7) // 8 * 8) if nnz is None else nnz) + 3e4
+
+
 def test_sizes():
-    """sizes.py against the programs, on the public sizes of all the problems: the formulas of ct_adam12c.py that are copied there; work and memory of grit.py within a factor of two; the tasks with
-    the long limit, those that need a machine alone, the processes of a cell."""
+    """sizes.py against the programs, on the public sizes of all the problems: the formulas of ct_adam12c.py that are copied there; the multiplications and the memory that grit.py announces for
+    RampSAGA against a count from its rules, within a factor of two on suite A and of three elsewhere (sparse rows, very few columns); the tasks with the long limit, those that need a machine alone,
+    the processes of a cell."""
     import sizes
     import stats
     import suite
-    ours, mat = suite.load_method("grit"), suite.load_method("ct_adam12")
+    mat = suite.load_method("ct_adam12")
     known = {p: z for p in problems.names() if (z := suite.public_sizes(p))}
     gap, wrong = [], []
     close = lambda a, b: abs(a - b) <= 1e-9 * abs(b)  # noqa: E731
     for p, (n, d, K, b, nnz) in known.items():
         for reads in (1.0, 5.0, 20.0):
             wrong += [] if close(sum(sizes.matrix_work(n, d, K, reads, nnz)), mat.work(n, d, K, reads, nnz)) else [(p, "work", reads)]
-            gap.append(("work", sizes.grit_work(n, d, K, reads, nnz) / ours.work(n, d, K, reads, nnz), p))
+            gap += [("work", by_the_rules(n, d, K, reads, nnz)[0] / sizes.grit_work(n, d, K, reads, nnz), p)] if sizes.grit_engine(n, d, K, nnz) == "ramp" else []
             assert sizes.pass_seconds(n, d, K, b, nnz, "grit_ramp") > 0 and sizes.pass_seconds(n, d, K, b, nnz, "grit") > 0
         wrong += [] if close(sizes.matrix_memory(n, d, K, nnz), mat.memory(n, d, K, nnz)) else [(p, "memory")]
         wrong += [] if close(sizes.pass_seconds(n, d, K, b, nnz, "ct_adam12"), mat.pass_seconds(n, d, K, nnz)) else [(p, "seconds")]
-        gap.append(("memory", sizes.grit_memory(n, d, K, nnz) / ours.memory(n, d, K, nnz), p))
+        gap += [("memory", by_the_rules(n, d, K, 1.0, nnz)[1] / sizes.grit_memory(n, d, K, nnz), p)] if sizes.grit_engine(n, d, K, nnz) == "ramp" else []
         for lam in problems.meta(p)["lams"]:
             for m in (*suite.REGISTERED, *suite.REFERENCE.values(), "saga"):
                 k = suite.processes(p, lam, m, None, 8)
                 assert 1 <= k <= 8 and suite.wall(p, lam, m, suite.TRACKS, None, 8) > 0 and (k == 1 or not m.startswith("ct_adam12") or not sizes.alone(d, K, nnz is not None)), (p, m, k)
     assert not wrong, f"{len(wrong)} figures of sizes.py differ from ct_adam12c.py (its formulas have changed: copy them again): {wrong[:4]}"
     ends = {k: (min(x[1] for x in gap if x[0] == k), max(x[1] for x in gap if x[0] == k)) for k in ("work", "memory")}
-    assert all(0.5 <= g <= 2 for _, g, _ in gap), (ends, sorted(gap, key=lambda x: x[1])[:3], sorted(gap, key=lambda x: -x[1])[:3])
+    assert all(1 / f <= g <= f for _, g, p in gap for f in (2 if p.startswith("cc18") else 3,)), ("grit.py does not announce what its rules cost", ends, sorted(gap, key=lambda x: x[1])[:3], sorted(gap, key=lambda x: -x[1])[:3])
     A = [p for p in known if problems.meta(p)["suite"] == "cc18" and problems.meta(p)["status"] == "fresh"]
     other = [p for p in A if sizes.grit_engine(*known[p][:3], known[p][4]) != "ramp"]
     slow = [p for p in A if sizes.run_limit(*known[p]) > sizes.RUN_SECONDS]
     assert len(A) == stats.PRIMARY_N and 2 <= len(slow) <= 6 and {"cc18_" + t for t in stats.FORFEIT["ct_adam12"]} <= set(slow) and sorted(p[5:] for p in A if sizes.alone(known[p][1], known[p][2])) == sorted(stats.FORFEIT["ct_adam12"]), (len(A), slow)
-    return f"{len(known)} problems; estimates over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}; tasks of suite A with other loops than RampSAGA's: {len(other)}"
+    return f"{len(known)} problems; count from the rules over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}; tasks of suite A with other loops than RampSAGA's: {len(other)}"
 
 
 def test_suite():

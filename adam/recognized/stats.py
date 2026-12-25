@@ -4,7 +4,7 @@ methods under its own name. It runs no optimizer. It was written before any fres
 
   python3 adam/recognized/stats.py verdict [SOURCE] [--ours M1,M2] [--adam M] [--provisional]      the four tests of each method and the sentences that are allowed
   python3 adam/recognized/stats.py report [SOURCE]      everything the design asks for, in one text: verdicts, the same in the three other settings and without D > 1024, standard
-                                                         solvers, the two methods against each other, published methods, oracle, untuned Adam, price of tuning, memory, checks, suites
+                                                         solvers, the two methods against each other, published methods, oracle, untuned Adam, price of tuning, memory, checks, holes, suites
   python3 adam/recognized/stats.py table [SOURCE] [--gaps 1e-3,1e-6]      the main table, one line per task
   python3 adam/recognized/stats.py pair A B [SOURCE] [--gaps 1e-3,1e-6] [--lam main]      A against B, every statistic
   python3 adam/recognized/stats.py seeds A B PROBLEM [SOURCE]      paired information over the seeds of one problem
@@ -52,7 +52,8 @@ CHOICES THAT HELP A SIDE. Fixed by the design unless said otherwise.
               contains its copy of the data
   ours:       the correction of Holm is made for each registered method apart (24 combinations, not 48); a run of Adam cut by the limit of time of suite.py has failed (the tasks are
               listed); "best published method" means the methods as published, on the data as given: their forms in the metric of RampSAGA stand in the second table and in the oracle;
-              the seconds of CT-Adam against a method timed in another line pass through the clock of RampSAGA
+              the seconds of CT-Adam against a method timed in another line pass through the clock of RampSAGA; the best standard solver, the best published method and the oracle are taken
+              among the methods that have a figure on the task (`holes` lists the tasks where one has none)
   nobody:     a task whose reference value is not good enough at a gap (certificate above gap / 100) is a tie (5); a cost is read at the first checkpoint after the arrival
 
 FIELDS READ in a result line: problem, lam_name (or lam as a string), method, track, choice {"target", "unit"}, timed, runs [{seed, status, points, held}], n, d, K, f0, fref, cert;
@@ -754,6 +755,7 @@ def compare(D, ours, other, target, unit, problems, lam="main"):
         if not invalid and not forfeit and (a is None or b is None):
             missing.append(p)
             continue
+        absent = forfeit and not invalid and b is None and unit != "seconds_numpy"        # the task is lost all the same, but a missing run of the other side is not a failure of it
         if invalid:
             a, b = NOTHING, NOTHING
         a, b = a or NOTHING, b or NOTHING
@@ -762,7 +764,7 @@ def compare(D, ours, other, target, unit, problems, lam="main"):
         early = seconds and b["v"] == INF and a["v"] < INF and (b["end"] < 1.1 * a["v"] or bool(stopped or b.get("undecided")) and b["end"] < patience(D, p, lam, ours, unit))
         how |= {g["how"] for g in (a, b) if "how" in g}
         for k, yes in (("lost without a run", forfeit), ("lost: our run met its limit of time", cut), ("tie: no valid reference value at this gap", invalid), ("tie: undecided in seconds", early),
-                       ("an arm is missing", not forfeit and not invalid and len(every) > 2 and any(D.one(p, lam, m, target, unit) is None for m in every)),
+                       ("an arm is missing", absent or not forfeit and not invalid and len(every) > 2 and any(D.one(p, lam, m, target, unit) is None for m in every)),
                        ("the other side met a limit of time", stopped), ("not the ten reporting seeds", other_seeds(a) or other_seeds(b)), ("reference value in doubt", D.doubt(p, lam)),
                        ("the timed runs do not arrive after the reads of the counted runs", seconds and (apart(a) or apart(b))),
                        ("machine disturbed", margin and D.meta.get(p, {}).get("disturbed")), ("seconds = passes x pace", a.get("scaled") or b.get("scaled")),
@@ -780,9 +782,12 @@ def compare(D, ours, other, target, unit, problems, lam="main"):
 
 
 def best_of(D, ours, others, target, unit, problems, lam="main"):
-    """Ours against the best, on each task, of the methods that exist for it (the standard solvers: some need two classes, or few unknowns)."""
+    """Ours against the best, on each task, of the methods that exist for it (the standard solvers: some need dense data, or few unknowns). "holes": {method: tasks without a figure of it, though it
+    has one on others}: each one can only help ours."""
     r = compare(D, ours, ",".join(others), target, unit, problems, lam)
     r["notes"].pop("an arm is missing", None)
+    k = {m: sum(D.one(p, lam, m, target, unit) is None for p in problems) for m in others}
+    r["holes"] = {m: v for m, v in k.items() if 0 < v < len(problems)}
     return r
 
 
@@ -1155,7 +1160,9 @@ def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, setti
         if r["other_alone"][0]:
             facts.append(f"{w}: {name} does not arrive on {plural(r['other_alone'][0])} where tuned Adam does")
     for t, q in (standard or {}).items():
-        facts.append(f"gap {g_(t)}: the best standard solver is faster than {name} on {q['loss']} of {q['n']} tasks, slower on {q['win']}, within 10 % on {q['tie']}" if ready(q, count)
+        gone = ", ".join(f"{stem(m)} on {k}" for m, k in (q.get("holes") or {}).items())
+        facts.append(f"gap {g_(t)}: the best standard solver is faster than {name} on {q['loss']} of {q['n']} tasks, slower on {q['win']}, within 10 % on {q['tie']}"
+                     + (f"; tasks where a solver has no seconds, which can only help {name}: {gone}" if gone else "") if ready(q, count)
                      else f"gap {g_(t)}: the standard solvers are not complete ({q['n']} of {count} tasks)")
     return [s[0].upper() + s[1:] + tail + "." for s in out], facts, remarks, missing
 
@@ -1187,6 +1194,20 @@ def mixed(D, methods, problems):
                 k[v] += 1
         out += [f"{name_of(m)}: {len(k)} versions of its program in these lines (on {', '.join(map(str, sorted(k.values(), reverse=True)))} tasks); a frozen program has one"] if len(k) > 1 else []
     return out
+
+
+def holes(D, problems, lam="main"):
+    """[(method, "runs" or "seconds", reason, problems)]: where a method that has such figures on other problems has none here, with the text of its error line if there is one. In a "best of several"
+    a hole can only help ours. Some are by nature: a solver for dense data or for few unknowns."""
+    out = defaultdict(list)
+    for m in D.methods(lam):
+        cells = {p: [c for k in (m, compiled_of(m)) if (c := D.cells.get((p, lam, k)))] for p in problems if m != VARIANT}      # VARIANT: where it is not run, grit runs these loops itself
+        for what, have in (("runs", lambda c: c.runs or any(c.chosen.values())), ("seconds", lambda c: c.timed or any(c.timed_chosen.values()))):
+            there = {p for p, cs in cells.items() if any(map(have, cs))}
+            for p in cells if there else ():
+                if p not in there:
+                    out[stem(m), what, next((c.info["error"] for c in cells[p] if c.info.get("error")), "")].append(p)
+    return [(*k, v) for k, v in sorted(out.items())]
 
 
 def everything(D, ours, adam, problems, lam, count=PRIMARY_N, families=PRIMARY_FAMILIES, decides=True, provisional=False):
@@ -1378,6 +1399,9 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
                                    + (f"; not equal: {', '.join(f'{p} at {t}' for p, t in far[:8])}" + (f" and {len(far) - 8} more" if len(far) > 8 else "") if far else "") if x else "not timed"))
     doubts = {(p, l): w for p, l in sorted(set(D.fref) | set(D.below)) if (w := D.doubt(p, l))}
     print("Reference values: " + ("; ".join(f"{p}, ridge {l}: {w}" for (p, l), w in doubts.items()) or "one for each problem and ridge, and no run is below it"))
+    title_("Not run: methods that have figures on other tasks and none on these (in a best of several, a hole can only help ours; some are by nature: a solver for dense data or few unknowns)")
+    print(*[f"{m}: no {what} on {plural(len(v))} of {len(P)}: {', '.join(v[:8])}{f' and {len(v) - 8} more' if len(v) > 8 else ''}" + (f" ({why[:200]})" if why else "")
+            for m, what, why, v in holes(D, P, lam)] or ["nothing"], sep="\n")
     title_("Held-out rows (9): where the accuracy is within half a point of its final value for good; medians over the tasks")
     U = usefulness(D, P, lam, methods, adam)
     for m, v in U.items():
