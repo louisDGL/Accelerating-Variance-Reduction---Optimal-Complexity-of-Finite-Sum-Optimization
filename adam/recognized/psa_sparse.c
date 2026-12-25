@@ -17,7 +17,7 @@
 typedef double vg __attribute__((vector_size(8 * GMAX), aligned(32)));
 typedef struct {
     int64_t n, d, K, seed; const int64_t *ptr; const int32_t *ind; const double *val; const void *work; const int32_t *y;   /* work: val in the working precision, or NULL */
-    double lam, slope, kappa, avg, fl, vmax, ridge, prior, met, delta, pmin, acc, first, jw, least, part, cap, look, power, mults; int64_t ms;      /* the rules: psa_sparse.py */
+    double lam, slope, kappa, avg, fl, vmax, ridge, prior, met, delta, pmin, acc, first, jw, least, part, cap, look, fit, low, mem, unit, full, ord, jit, power, mults; int64_t ms;      /* the rules: psa_sparse.py */
     int64_t ngrid; const int64_t *grid;                            /* checkpoints: numbers of rows read, increasing */
     int64_t eval; double fstop; int64_t maxrows, maxpass;          /* eval: the objective at A is computed at the checkpoints (outside the clock); stop below fstop, after maxrows rows, after maxpass passes */
     double *out;                                                   /* ngrid x 5: rows read, seconds, F(A), nonzero numbers read, evaluations of the softmax */
@@ -271,26 +271,30 @@ static void N(writek)(int64_t Kp, REAL *S, const int32_t *ix, const REAL *x, int
     for (int g_ = 0; g_ < GMAX; g_++) { P_[g_] = I_[g_] = 1; C_[g_] = E_[g_] = F_[g_] = 0; } Q_ = 1; ops += 7.0 * Ke * d; }
 #define OUTPUT { for (int64_t q = 0; q < Ke; q++) for (int64_t j = 0; j < d; j++) { A->Aout[q * d + j] = S[j * st + 2 * kb + q]; A->Wout[q * d + j] = S[j * st + q]; } }
 #define SQ(j) (two ? S[(j) * 4 + 3] : sq[j])                       /* sum of x_ic^2 over the rows read in the first pass */
-/* groups of columns: M_c (array mm; 0: no entry so far, first group) rounded to a power of two, or to a power of a larger number when GMAX groups do not suffice; hm = mean of 1 / M_c */
+/* groups of columns: M_c (array mm; 0: no entry so far, first group) rounded to a power of two, or to a power of a larger number when GMAX groups do not suffice; hm = 1 / (smallest M_c) (low = 1, rules R2) or the mean of 1 / M_c over the columns met so far (R1) */
 #define GROUPS { float lo_ = 1e38f, hi_ = 0; _Pragma("omp simd reduction(min:lo_) reduction(max:hi_)") for (int64_t j = 0; j < d; j++) { const float v = mm[j] > 0 ? mm[j] : 1e38f; lo_ = v < lo_ ? v : lo_; hi_ = mm[j] > hi_ ? mm[j] : hi_; } \
     const float e0 = floorf(log2f(lo_) + 0.5f), wide_ = log2f(hi_) - e0, unit = wide_ > GMAX - 0.6f ? 0.125f * ceilf(8 * wide_ / (GMAX - 1)) : 1, f0 = exp2f(0.5f - e0); int64_t met_ = 0; int32_t top_ = 0; \
     if (unit == 1) _Pragma("omp simd reduction(max:top_)") for (int64_t j = 0; j < d; j++) { union { float f; int32_t i; } b; b.f = mm[j] * f0; int32_t e = (b.i >> 23) - 127; e = e < 0 ? 0 : e; grp[j] = e; top_ = e > top_ ? e : top_; } \
     else for (int64_t j = 0; j < d; j++) { int32_t e = mm[j] > 0 ? (int)floorf((log2f(mm[j]) - e0) / unit + 0.5f) : 0; e = e < 0 ? 0 : e < GMAX ? e : GMAX - 1; grp[j] = e; top_ = e > top_ ? e : top_; } \
     G = top_ + 1; top = top_; int64_t num_[GMAX] = {0}; for (int64_t j = 0; j < d; j++) num_[grp[j]] += mm[j] > 0; hm = 0; \
-    for (int q = 0; q < GMAX; q++) { mg[q] = pow(2, (double)e0 + q * (double)unit); mf[q] = mg[q]; hm += num_[q] / mg[q]; met_ += num_[q]; } hm /= met_; }
-/* the metric M_c = (s_c + ridge lam)^-p: s_c = mean of x_ic^2 (with `prior` virtual rows of the mean kind as long as rows are missing); p = met, or when met < 0 the p in {0, 1/4, 1/2, 3/4, 1}
+    for (int q = 0; q < GMAX; q++) { mg[q] = pow(2, (double)e0 + q * (double)unit); mf[q] = mg[q]; hm += num_[q] / mg[q]; met_ += num_[q]; } hm = A->low ? 1 / mg[0] : hm / met_; }
+/* the metric M_c = (s_c + ridge lam)^-p w_c^(1-p), s_c = mean of x_ic^2. unit = 0: w_c = 1. 0 < unit < 1: w_c = 1 / (s_c + ridge lam), hence M_c = 1 / (s_c + ridge lam) for every p, in the columns that are nonzero in more than
+   this share of the rows, 1 in the others. unit = 1: w_c = 1 / u_c^2, u_c^2 = mean of x_ic^2 over the nonzero x_ic only: p acts on the frequency of the column and not on its unit
+   (with `prior` virtual rows of the mean kind as long as rows are missing); p = met, or when met < 0 the p in {0, 1/4, 1/2, 3/4, 1}
    with the smallest product (sum M_c s_c) (sum |a_c|^2 / M_c), a = the numbers of the state from `off` on */
 #define METRIC(sum, rows, off, met_) { double all = 0; _Pragma("omp simd reduction(+:all)") for (int64_t j = 0; j < d; j++) all += (sum); const float add = (rows) < n ? A->prior * all / d : 0, iR = 1 / ((rows) + ((rows) < n ? A->prior : 0)), rl = A->ridge * lam; double pr[5][2] = {{0}}; int best = 4; \
     for (int64_t j = 0; j < d; j++) sc[j] = ((float)(sum) + add / (rows)) * iR; \
+    if (cn) { double ac = 0; _Pragma("omp simd reduction(+:ac)") for (int64_t j = 0; j < d; j++) ac += cn[j]; const float add_ = (rows) < n ? A->prior * ac / d / (rows) : 0; for (int64_t j = 0; j < d; j++) iu[j] = !(sc[j] > 0) ? 1 : A->unit == 1 ? (cn[j] + add_) * iR / sc[j] : cn[j] > A->unit * (rows) ? 1 / (sc[j] + rl) : 1; } \
+    else for (int64_t j = 0; j < d; j++) iu[j] = 1; \
     if (met_ < 0) { for (int64_t j0 = 0; j0 < d; j0 += 4096) { float u[10] = {0}; const int64_t j1 = j0 + 4096 < d ? j0 + 4096 : d; \
             for (int64_t j = j0; j < j1; j++) { REAL v = 0; for (int64_t q = 0; q < kb; q++) v += S[j * st + (off) + q] * S[j * st + (off) + q]; mm[j] = v; } \
-            _Pragma("omp simd reduction(+:u[:10])") for (int64_t j = j0; j < j1; j++) { const float t = 1 / (sc[j] + rl), h = sqrtf(t), r = sqrtf(h), i4 = 1 / r, i2 = i4 * i4, s_ = sc[j], a_ = mm[j]; \
-                u[0] += s_; u[1] += a_; u[2] += s_ * r; u[3] += a_ * i4; u[4] += s_ * h; u[5] += a_ * i2; u[6] += s_ * h * r; u[7] += a_ * i2 * i4; u[8] += s_ * t; u[9] += a_ * i2 * i2; } \
+            _Pragma("omp simd reduction(+:u[:10])") for (int64_t j = j0; j < j1; j++) { const float t = 1 / (sc[j] + rl), h = sqrtf(t), r = sqrtf(h), w = iu[j], w2 = sqrtf(w), w4 = sqrtf(w2), m1 = r * w2 * w4, m2 = h * w2, m3 = h * r * w4, s_ = sc[j], a_ = mm[j]; \
+                u[0] += s_ * w; u[1] += a_ / w; u[2] += s_ * m1; u[3] += a_ / m1; u[4] += s_ * m2; u[5] += a_ / m2; u[6] += s_ * m3; u[7] += a_ / m3; u[8] += s_ * t; u[9] += a_ / t; } \
             for (int q = 0; q < 10; q++) pr[q >> 1][q & 1] += u[q]; } \
         for (int q = 3; q >= 0; q--) if (pr[q][0] * pr[q][1] < pr[best][0] * pr[best][1]) best = q; } \
     else best = (int)(4 * met_ + 0.5); \
     A->power = best * 0.25; \
-    for (int64_t j = 0; j < d; j++) { const float t = 1 / (sc[j] + rl), h = sqrtf(t); const float v = best == 0 ? 1 : best == 1 ? sqrtf(h) : best == 2 ? h : best == 3 ? h * sqrtf(h) : t; mm[j] = sc[j] > 0 ? v : 0; } \
+    for (int64_t j = 0; j < d; j++) { const float t = 1 / (sc[j] + rl), h = sqrtf(t), w = iu[j], w2 = sqrtf(w); const float v = best == 0 ? w : best == 1 ? sqrtf(h * w2) * w2 : best == 2 ? h * w2 : best == 3 ? h * sqrtf(h * w2) : t; mm[j] = sc[j] > 0 ? v : 0; } \
     GROUPS }
 /* a new metric from the rows read so far; the sums of the first pass and the L_i (stored divided by unit_) go to the new lengths: factor sum M_c s_c new / old, or for the L_i sum M_c q_c / sum L_i, q_c = sum of h_i x_ic^2 (look = 1) */
 #define RENEW(rows) { double o_ = 0, n_ = 0, l_ = 0; for (int64_t j = 0; j < d; j++) o_ += SQ(j) * mf[grp[j]]; \
@@ -312,10 +316,11 @@ void N(run)(args_t *A) {
     double t0 = now(), hold = 0, ev = 0;
     const int64_t n = A->n, d = A->d, K = A->K, two = K == 2, Ke = two ? 1 : K, Kp = K <= 4 ? 4 : (K + 7) & ~7L, Kt = two ? 1 : (K + 7) & ~7L, st = two ? 4 : 3 * Kp, kb = two ? 1 : Kp, nnz = A->ptr[n];
     if (Kp > 32) abort();
+    if (A->met < 0 && nnz > A->full * d * n) A->met = 1;             /* full rows: the scale of the dense rules */
     const unsigned csr = _mm_getcsr(); _mm_setcsr(csr | 0x8040);
     int64_t G = 1, top = 0, room = n, m = n, T = 0, t = 0, k = 0; double nz = 0, hm = 1, L1 = 0, c1 = 1;
     REAL *S = zal(sizeof(REAL) * d * st), *x_ = A->work ? (REAL *)A->work : al(sizeof(REAL) * nnz), *tab = zal(sizeof(REAL) * n * Kt), *n2 = al(sizeof(REAL) * n), *sq = zal(sizeof(REAL) * d), *hx = A->look ? zal(sizeof(REAL) * d) : NULL;
-    REAL *L = al(sizeof(REAL) * n), *acc = al(sizeof(REAL) * n), *vis = al(sizeof(REAL) * n), mf[GMAX]; uint8_t *grp = zal(d); float *mm = al(4 * d), *sc = al(4 * d); int32_t *o = al(4 * n);
+    REAL *L = al(sizeof(REAL) * n), *acc = al(sizeof(REAL) * n), *vis = al(sizeof(REAL) * n), mf[GMAX]; uint8_t *grp = zal(d); float *mm = al(4 * d), *sc = al(4 * d), *iu = al(4 * d), *cn = A->unit ? zal(4 * d) : NULL; int32_t *o = al(4 * n);
     if (!A->work) for (int64_t i = 0; i < nnz; i++) x_[i] = A->val[i];
     union { vg v; double a[GMAX]; } p_, c_, e_, f_, m_, u_, b_, i_, gm_, up_, dn_; double *P_ = p_.a, *C_ = c_.a, *E_ = e_.a, *F_ = f_.a, *mg = m_.a, *I_ = i_.a, Q_ = 1; for (int g = 0; g < GMAX; g++) { P_[g] = I_[g] = mg[g] = mf[g] = 1; C_[g] = E_[g] = F_[g] = 0; }
     N(v4) co[GMAX], w2[GMAX]; REAL pu[GMAX], pj[GMAX], wk[GMAX * 96] __attribute__((aligned(64))), z[40] __attribute__((aligned(64))) = {0}; memset(wk, 0, sizeof wk);
@@ -341,21 +346,31 @@ void N(run)(args_t *A) {
             int64_t tot = 0;
             for (int64_t i = 0; i < n; i++) { REAL v = a + (REAL)sqrt(b + f * L[i]); v = v < lo ? lo : v > hi ? hi : v; vis[i] = v; tot += (int32_t)(acc[i] + v); }
             if (tot > room) { free(o); room = tot + tot / 2; o = al(4 * room); }
-            for (int64_t i = 0; i < n; i++) { REAL q = acc[i] + vis[i]; int32_t c = (int32_t)q; acc[i] = q - c; for (; c > 0; c--) o[m++] = i; }
+            if (A->ord) {                           /* evenly spaced: visit j = 1 ... c of row i at the time (j - acc + jit (U - 1/2)) / vis of the pass [0, 1], reflected at its ends; sorted into buckets of eight visits */
+                const int64_t nb = tot / 8 + 1; int32_t *at = zal(4 * (nb + 2)), *bk = al(4 * tot + 4), *who = al(4 * tot + 4); const float jt = A->jit, f_ = nb;
+                for (int64_t i = 0; i < n; i++) {
+                    const REAL a_ = acc[i], q = a_ + vis[i]; const int32_t c = (int32_t)q; const float iv = 1 / vis[i]; acc[i] = q - c;
+                    for (int32_t j = 1; j <= c; j++) { float u = fabsf((j - (float)a_ + jt * ((wy() >> 40) * 0x1p-24f - 0.5f)) * iv); u = u > 1 ? 2 - u : u; int32_t b_ = (int32_t)(u * f_); b_ = b_ < 0 ? 0 : b_ < nb ? b_ : nb - 1; bk[m] = b_; who[m++] = i; at[b_ + 2]++; }
+                }
+                for (int64_t b_ = 2; b_ < nb + 2; b_++) at[b_] += at[b_ - 1];
+                for (int64_t l = 0; l < m; l++) o[at[bk[l] + 1]++] = who[l];
+                free(at); free(bk); free(who);
+            } else for (int64_t i = 0; i < n; i++) { REAL q = acc[i] + vis[i]; int32_t c = (int32_t)q; acc[i] = q - c; for (; c > 0; c--) o[m++] = i; }
         }
-        shuffle(o, m); if (A->mlog) A->mlog[T - 1] = m; const double dens = (double)n / m; double g = eta * dens;
+        if (T == 1 || !A->ord) shuffle(o, m);
+         if (A->mlog) A->mlog[T - 1] = m; const double dens = (double)n / m; double g = eta * dens;
         STEP int64_t next = 0, cols = d * n / nnz, due = cols > 2 * A->ms ? cols : 2 * A->ms;
         if (T == 1) {                               /* first scales: ms rows read in advance (charged by the caller) */
-            const int64_t ms = A->ms < n ? A->ms : n; double x2 = 0; for (int64_t r = 0; r < ms; r++) for (int64_t p = A->ptr[o[r]]; p < A->ptr[o[r] + 1]; p++) { const double q = x_[p] * x_[p]; sq[A->ind[p]] += q; }
+            const int64_t ms = A->ms < n ? A->ms : n; double x2 = 0; for (int64_t r = 0; r < ms; r++) for (int64_t p = A->ptr[o[r]]; p < A->ptr[o[r] + 1]; p++) { const double q = x_[p] * x_[p]; sq[A->ind[p]] += q; if (cn) cn[A->ind[p]] += 1; }
             if (A->met != 0) { const double first = A->met < 0 ? 1 : A->met; METRIC(sq[j], ms, 0, first) }
             for (int64_t r = 0; r < ms; r++) for (int64_t p = A->ptr[o[r]]; p < A->ptr[o[r] + 1]; p++) x2 += mg[grp[A->ind[p]]] * x_[p] * x_[p];
-            x2 = h0 * x2 / ms; eta = A->first / x2; if (eta > LIMIT(x2)) eta = LIMIT(x2); g = eta; STEP memset(sq, 0, sizeof(REAL) * d); next = A->least > cols ? (int64_t)A->least : cols; if (next > n) next = n;
+            x2 = h0 * x2 / ms; eta = A->first / x2; if (eta > LIMIT(x2)) eta = LIMIT(x2); g = eta; STEP memset(sq, 0, sizeof(REAL) * d); if (cn) memset(cn, 0, 4 * d); next = A->least > cols ? (int64_t)A->least : cols; if (next > n) next = n;
         }
         for (int64_t pos = 0; pos < m; pos++) {
             const int64_t i = o[pos], a0 = A->ptr[i], len = A->ptr[i + 1] - a0; const int32_t *ix = A->ind + a0; const REAL *x = x_ + a0; REAL *ro = tab + i * Kt;
             if (pos + 2 < m) { int64_t q = A->ptr[o[pos + 2]]; const int32_t *w = A->ind; for (int l = 0; l < 4; l++) { __builtin_prefetch(w + q + 16 * l); __builtin_prefetch(x_ + q + 64 / sizeof(REAL) * l); } __builtin_prefetch(tab + o[pos + 2] * Kt); }
             if (T == 1 || n2[i] < 0) { n2[i] = N(length)(ix, x, len, grp, mf, G > 1); ops += 2 * len; }
-            const double own = eta / vis[i], s = own * n2[i], fd = T > 1 ? 1 : A->jw; REAL h; double low = 1;
+            const double y_ = eta * L[i] / vis[i], own = (T == 1 || A->fit == 0 ? 1 : A->fit == 4 ? (y_ > 2 ? 1 - 1 / y_ : 0.5) : (3 + y_) / (6 + y_)) * (eta / vis[i]), s = own * n2[i], fd = T > 1 ? 1 : A->jw; REAL h; double low = 1;
             if (__builtin_expect(A->olog != NULL, 0)) { A->olog[t] = i; A->elog[2 * t] = own; A->elog[2 * t + 1] = g; }
             if (G == 1) { C_[0] += gm_.a[0] * fd * I_[0]; I_[0] *= up_.a[0]; P_[0] *= dn_.a[0]; low = P_[0]; }
             else { c_.v += fd * gm_.v * i_.v; i_.v *= up_.v; p_.v *= dn_.v; low = P_[top]; }
@@ -383,9 +398,9 @@ void N(run)(args_t *A) {
                 N(writek)(Kp, S, ix, x, len, wk, grp, G > 1); if (T == 1) for (int64_t j = 0; j < len; j++) sq[ix[j]] += x[j] * x[j];
             }
             if (G == 1) { const double e = qa * P_[0] / Q_; E_[0] += e; F_[0] += e * C_[0]; } else { const vg e = (qa / Q_) * p_.v; e_.v += e; f_.v += e * c_.v; }
-            L[i] = h * n2[i]; nz += len; ops += 5.0 * Ke * len;
+            { const REAL l_ = h * n2[i], k_ = T > 1 ? (REAL)A->mem * L[i] : 0; L[i] = l_ > k_ ? l_ : k_; } nz += len; ops += 5.0 * Ke * len;
             const int stop = t >= A->maxrows, check = t >= A->grid[k] || stop;
-            if (T == 1) { double r2 = 0; for (int64_t q = 0; q < Ke; q++) r2 += (double)ro[q] * ro[q]; S2 += r2 * n2[i]; curv_ += L[i]; L[i] /= unit_; if (hx) for (int64_t j = 0; j < len; j++) hx[ix[j]] += h * x[j] * x[j]; if (pos + 1 == m) L1 = curv_; }
+            if (T == 1) { double r2 = 0; for (int64_t q = 0; q < Ke; q++) r2 += (double)ro[q] * ro[q]; S2 += r2 * n2[i]; curv_ += L[i]; L[i] /= unit_; if (cn) for (int64_t j = 0; j < len; j++) cn[ix[j]] += 1; if (hx) for (int64_t j = 0; j < len; j++) hx[ix[j]] += h * x[j] * x[j]; if (pos + 1 == m) L1 = curv_; }
             const int end1 = T == 1 && t >= next;   /* first pass: end of a chunk, the step is set again */
             if (__builtin_expect(low < A->pmin || Q_ < A->pmin || check || end1, 0)) {      /* all columns up to date */
                 double s0 = now(); if (check) { A->out[5 * k] = t; A->out[5 * k + 1] = s0 - t0 - hold; A->out[5 * k + 3] = nz; A->out[5 * k + 4] = ev; }
@@ -411,6 +426,6 @@ void N(run)(args_t *A) {
     }
 done:
     REFRESH OUTPUT A->mults = ops;
-    free(S); if (!A->work) free(x_); free(tab); free(grp); free(sq); free(hx); free(mm); free(sc); free(n2); free(L); free(acc); free(vis); free(o); _mm_setcsr(csr); A->ngrid = k;
+    free(S); if (!A->work) free(x_); free(tab); free(grp); free(sq); free(hx); free(mm); free(sc); free(iu); free(cn); free(n2); free(L); free(acc); free(vis); free(o); _mm_setcsr(csr); A->ngrid = k;
 }
 #endif

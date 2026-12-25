@@ -1,4 +1,4 @@
-"""psa_sparse: the row method, rules R1, for rows stored in CSR form, at a cost proportional to the nonzero numbers read. Loops: psa_sparse.c."""
+"""psa_sparse: the row method (GRIT, one row at a time), final rules of 25 December, for rows stored in CSR form, at a cost proportional to the nonzero numbers read. Loops: psa_sparse.c."""
 import os
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS"): os.environ.setdefault(_v, "1")
 import ctypes as C, shutil, subprocess, tempfile, time
@@ -20,11 +20,12 @@ def lib():
         for f in (_L["so"].row_d, _L["so"].row_s): f.argtypes, f.restype = [C.c_int64, C.c_void_p, C.c_double, C.c_int, C.c_void_p, C.c_double], C.c_double
     return _L["so"]
 I, P, D = C.c_int64, C.c_void_p, C.c_double
-RULES = ("slope", "kappa", "avg", "fl", "vmax", "ridge", "prior", "met", "delta", "pmin", "acc", "first", "jw", "least", "part", "cap", "look")
+RULES = ("slope", "kappa", "avg", "fl", "vmax", "ridge", "prior", "met", "delta", "pmin", "acc", "first", "jw", "least", "part", "cap", "look", "fit", "low", "mem", "unit", "full", "ord", "jit")
 class Args(C.Structure):
     _fields_ = [(k, I) for k in ("n", "d", "K", "seed")] + [(k, P) for k in ("ptr", "ind", "val", "work", "y")] + [(k, D) for k in ("lam", *RULES, "power", "mults")] + [("ms", I)] + \
                [("ngrid", I), ("grid", P), ("eval", I), ("fstop", D), ("maxrows", I), ("maxpass", I), ("out", P), ("Aout", P), ("Wout", P), ("olog", P), ("elog", P), ("mlog", P)]
-DEF = {"slope": 0.25, "kappa": 1.0, "avg": 0.3, "fl": 0.5, "vmax": 50.0, "ridge": 4.0, "prior": 200.0, "met": -1.0, "delta": 0.3, "pmin": 1e-4, "acc": 1.0, "first": 0.25, "jw": 0.0, "least": 24.0, "part": 0.125, "cap": 0.05, "look": 0.0, "ms": 64, "dtype": 1}
+DEF = {"slope": 1 / 3, "kappa": 1.0, "avg": 0.3, "fl": 0.25, "vmax": 50.0, "ridge": 4.0, "prior": 200.0, "met": -1.0, "delta": 0.3, "pmin": 1e-4, "acc": 1.0, "first": 0.5, "jw": 0.0, "least": 24.0, "part": 0.125, "cap": 0.05, "look": 0.0, "fit": 4.0, "low": 1.0, "mem": 0.1, "unit": 0.0, "full": 0.5, "ord": 1.0, "jit": 0.5, "ms": 64, "dtype": 1}
+R1 = {"slope": 0.25, "fl": 0.5, "first": 0.25, "fit": 0.0, "low": 0.0, "mem": 0.0, "full": 2.0, "ord": 0.0}      # the earlier rules
 def fine_grid(budget):
     g = [0.05, 0.1, 0.15, 0.2] + [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, int(np.ceil(budget)) + 1))
     return [x for x in g if x < budget] + [float(budget)]
@@ -53,7 +54,7 @@ def run_full(prob, cfg=None, seed=0, budget=60, targets=(1e-6,), timed=False, re
     """Points [passes, seconds, relative gap of the average, passes in nonzero numbers, evaluations of the softmax per visit], as cadam.run_full. Passes: (visits + the rows read in advance) / n. timed: clock of a second run without evaluations."""
     ms = min(prob.n, int({**DEF, **(cfg or {})}["ms"])); g = [max(1, int(np.ceil(x * prob.n - 1e-6)) - ms) for x in fine_grid(budget)]; sc = (prob.f0 - prob.fref) if prob.fref is not None else np.nan; fs = prob.fref + min(targets) * sc if prob.fref is not None else -np.inf
     out, A, W, _ = call(prob, cfg or {}, seed, g, True, fs); q = out.copy()
-    if timed: q[:, 1] = np.median([call(prob, cfg or {}, seed, g, False, maxrows=int(out[-1, 0]))[0][:, 1] for _ in range(repeats)], axis=0)
+    if timed: q[:, 1] = np.median([call(prob, cfg or {}, seed, g, False, maxrows=int(out[-1, 0]))[0][:, 1] for _ in range(repeats)], 0)
     q[:, 4] /= q[:, 0]; q[:, 0] = (q[:, 0] + ms) / prob.n; q[:, 3] = q[:, 3] / csr(prob)[4] + ms / prob.n; q[:, 2] = (q[:, 2] - prob.fref) / sc if prob.fref is not None else q[:, 2]
     return {"points": q.tolist(), "A": A, "W": W}
 SPEC = {"name": "psa_sparse", "hypers": {}, "fixed": {}, "default": lambda prob: dict(DEF), "source": "Defazio 2016 with the rules of this study", "needs_dense": False, "role": "candidate"}

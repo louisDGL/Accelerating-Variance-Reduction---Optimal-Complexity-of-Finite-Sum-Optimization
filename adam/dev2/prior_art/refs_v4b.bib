@@ -1,0 +1,357 @@
+% New keys of paper/adam/notes/v4_prior_art_fitted_step.md (own step of a row, lag of permutations, growing step, name), 25 Dec 2026.
+% Seven other keys of that note already have an entry and are not repeated: ax1011_1576, ax1706_04957, ax1903_09009, ying2017variance,
+% ax2104_12112, ax2602_05304, ax1506_02081 (refs_v3.bib, refs_v3_parts.bib, refs_v3_theorems.bib).
+% Data from the arXiv records or from Crossref. "year" is the year of the first arXiv version. Pages are pages of the PDF file unless stated.
+
+% ---- 1. The fitted own step
+
+@article{barclay2000theta,
+  author = {Graeme J. Barclay and David F. Griffiths and Desmond J. Higham},
+  title  = {{Theta Method Dynamics}},
+  journal = {LMS Journal of Computation and Mathematics},
+  year = {2000}, volume = {3}, pages = {27--43}, doi = {10.1112/s146115700000019x},
+  note   = {Definition of exponential fitting read on the rendered page 2 of the file (printed page 28); the rest not read}
+}
+
+@article{liniger1970efficient,
+  author = {Werner Liniger and Ralph A. Willoughby},
+  title  = {{Efficient Integration Methods for Stiff Systems of Ordinary Differential Equations}},
+  journal = {SIAM Journal on Numerical Analysis},
+  year = {1970}, volume = {7}, number = {1}, pages = {47--66}, doi = {10.1137/0707002},
+  note   = {NOT READ (no open copy found): cite only as the usual origin of exponential fitting}
+}
+
+@article{mott2000quasi,
+  author = {David R. Mott and Elaine S. Oran and Bram van Leer},
+  title  = {{A Quasi-Steady-State Solver for the Stiff Ordinary Differential Equations of Reaction Kinetics}},
+  journal = {Journal of Computational Physics},
+  year = {2000}, volume = {164}, number = {2}, pages = {407--428}, doi = {10.1006/jcph.2000.6605},
+  note   = {Alpha-QSS. Not read; its formula is known through Miniati, arXiv:1001.4794, eq. (14)}
+}
+
+@misc{ax1001_4794,
+  author = {Francesco Miniati},
+  title  = {{A Hybrid Scheme for Gas-Dust Systems Stiffly Coupled via Viscous Drag}},
+  year   = {2010},
+  howpublished = {arXiv:1001.4794v1},
+  note   = {Eq. (14), the weight of alpha-QSS, read on the rendered page 5}
+}
+
+@misc{ax1910_05567,
+  author = {Youhi Morii and Eiji Shima},
+  title  = {{Optimization of One-parameter Family of Integration Formulae for Solving Stiff Chemical-kinetic ODEs}},
+  year   = {2019},
+  howpublished = {arXiv:1910.05567v1},
+  note   = {Eq. (18) read on the rendered page 7}
+}
+
+@article{chang1970practical,
+  author = {J. S. Chang and G. Cooper},
+  title  = {{A Practical Difference Scheme for Fokker-Planck Equations}},
+  journal = {Journal of Computational Physics},
+  year = {1970}, volume = {6}, number = {1}, pages = {1--16}, doi = {10.1016/0021-9991(70)90001-X},
+  note   = {Not read; its weight is known through Karney, arXiv:physics/0501066, eq. (69)}
+}
+
+@misc{ax0501066,
+  author = {Charles F. F. Karney},
+  title  = {{Fokker-Planck and Quasilinear Codes}},
+  year   = {2005},
+  howpublished = {arXiv:physics/0501066v1},
+  note   = {Eq. (69), the Chang-Cooper weight, read on the rendered page 23}
+}
+
+@misc{ax2004_08981,
+  author = {Daniil Merkulov and Ivan Oseledets},
+  title  = {{Stochastic Gradient Algorithms from ODE Splitting Perspective}},
+  year   = {2020},
+  howpublished = {arXiv:2004.08981v1},
+  note   = {ICLR 2020 workshop DeepDiffEq. Algorithm 1 and Theorem 1 read on the rendered page 3; page 2 in extracted text}
+}
+
+@misc{ax2207_12891,
+  author = {Laurent Condat and Peter Richt{\'a}rik},
+  title  = {{RandProx: Primal-Dual Optimization Algorithms with Randomized Proximal Updates}},
+  year   = {2022},
+  howpublished = {arXiv:2207.12891v3},
+  note   = {Page 6, extracted text}
+}
+
+@misc{ax2309_03998,
+  author = {Sebastian Banert and Manu Upadhyaya and Pontus Giselsson},
+  title  = {{The Chambolle-Pock Method Converges Weakly with $\theta>1/2$ and $\tau\sigma\|L\|^2<4/(1+2\theta)$}},
+  year   = {2023},
+  howpublished = {arXiv:2309.03998v2},
+  note   = {Rendered page 2; Theorems 1 and 2 read on the rendered page 4}
+}
+
+@misc{ax2604_06423,
+  author = {Manu Upadhyaya},
+  title  = {{The Chambolle-Pock Method Converges Weakly with $0<\theta\le 1/2$ and $\tau\sigma\|L\|^2<4\theta(2-\theta)/(1-2\theta+9\theta^2-4\theta^3)$}},
+  year   = {2026},
+  howpublished = {arXiv:2604.06423v2},
+  note   = {Title and abstract only}
+}
+
+@article{weller2023adaptively,
+  author = {Hilary Weller and James Woodfield and Christian K{\"u}hnlein and Piotr K. Smolarkiewicz},
+  title  = {{Adaptively Implicit MPDATA Advection for Arbitrary Courant Numbers and Meshes}},
+  journal = {Quarterly Journal of the Royal Meteorological Society},
+  year = {2023}, volume = {149}, number = {751}, pages = {369--388}, doi = {10.1002/qj.4411},
+  note   = {Open copy of the published version (CentAUR, University of Reading). Eq. (26) read on the rendered page 9 of the file (printed page 375), Appendix B on page 22 (printed page 388)}
+}
+
+@misc{ax2406_08640,
+  author = {Hilary Weller and Christian K{\"u}hnlein and Piotr K. Smolarkiewicz},
+  title  = {{Adaptively Implicit Advection for Atmospheric Flows}},
+  year   = {2024},
+  howpublished = {arXiv:2406.08640v1},
+  note   = {Published in Journal of Advances in Modeling Earth Systems, doi 10.1029/2024MS004503. Eq. (36), the weight max(1/2, 1 - 1/c), read on the rendered page 11; rendered page 10}
+}
+
+@misc{ax2610_08166,
+  author = {Amber J. te Winkel and Hilary Weller and Christian K{\"u}hnlein and James Kent},
+  title  = {{AdHImEx: Adaptively High-Order Implicit-Explicit Transport for Large Time Steps}},
+  year   = {2026},
+  howpublished = {arXiv:2610.08166v1},
+  note   = {Section 2.6 read on the rendered page 9}
+}
+
+% ---- 2. The lag of a table with random permutations
+
+@misc{ax1510_02533,
+  author = {Aaron Defazio},
+  title  = {{New Optimisation Methods for Machine Learning}},
+  year   = {2015},
+  howpublished = {arXiv:1510.02533v2},
+  note   = {PhD thesis, dated November 2014. Section 5.2 read on the rendered pages 105-107 of the file (printed pages 91-93); Theorems 5.7 and 5.8, pages 111-112 of the file, extracted text}
+}
+
+@misc{ax1607_08320,
+  author = {Ching-Pei Lee and Stephen J. Wright},
+  title  = {{Random Permutations Fix a Worst Case for Cyclic Coordinate Descent}},
+  year   = {2016},
+  howpublished = {arXiv:1607.08320v5},
+  note   = {Theorem 3.3 read on the rendered page 16; rendered page 11}
+}
+
+@misc{ax1608_01713,
+  author = {Nuri Denizcan Vanli and Mert G{\"u}rb{\"u}zbalaban and Asu Ozdaglar},
+  title  = {{Global Convergence Rate of Proximal Incremental Aggregated Gradient Methods}},
+  year   = {2016},
+  howpublished = {arXiv:1608.01713v1},
+  note   = {Theorem 3.9, page 14, extracted text}
+}
+
+@misc{ax1810_11167,
+  author = {Youngsuk Park and Ernest K. Ryu},
+  title  = {{Linear Convergence of Cyclic SAGA}},
+  year   = {2018},
+  howpublished = {arXiv:1810.11167v2},
+  note   = {Theorem 1, page 3, extracted text}
+}
+
+@misc{ax2612_09654,
+  author = {Xiao Li and Ruoyu Sun},
+  title  = {{Tight Complexity of Randomly Permuted Coordinate Descent}},
+  year   = {2026},
+  howpublished = {arXiv:2612.09654v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2505_23152,
+  author = {Donghwa Kim and Jaewook Lee and Chulhee Yun},
+  title  = {{Provable Benefit of Random Permutations over Uniform Sampling in Stochastic Coordinate Descent}},
+  year   = {2025},
+  howpublished = {arXiv:2505.23152v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax1803_08200,
+  author = {Mert G{\"u}rb{\"u}zbalaban and Asuman Ozdaglar and Nuri Denizcan Vanli and Stephen J. Wright},
+  title  = {{Randomness and Permutations in Coordinate Descent Methods}},
+  year   = {2018},
+  howpublished = {arXiv:1803.08200v1},
+  note   = {Rendered page 3}
+}
+
+% ---- 3. The growing step without strong convexity
+
+@article{panahi2020accelerated,
+  author = {Ashkan Panahi and Morteza Haghir Chehreghani and Devdatt Dubhashi},
+  title  = {{Accelerated Proximal Incremental Algorithm Schemes for Non-Strongly Convex Functions}},
+  journal = {Theoretical Computer Science},
+  year = {2020}, volume = {812}, pages = {203--213}, doi = {10.1016/j.tcs.2019.10.030},
+  note   = {ABSTRACT ONLY: the full text could not be obtained. To be read by a person with access before any comparison}
+}
+
+@misc{ax2005_12061,
+  author = {Kaiwen Zhou and Anthony Man-Cho So and James Cheng},
+  title  = {{Boosting First-Order Methods by Shifting Objective: New Schemes with Faster Worst-Case Rates}},
+  year   = {2020},
+  howpublished = {arXiv:2005.12061v2},
+  note   = {Algorithm 3 (BS-Point-SAGA) read on the rendered page 9, Theorem 3 on the rendered page 10}
+}
+
+@misc{ax2003_01322,
+  author = {Quoc Tran-Dinh and Deyi Liu},
+  title  = {{A New Randomized Primal-Dual Algorithm for Convex Optimization with Optimal Last Iterate Rates}},
+  year   = {2020},
+  howpublished = {arXiv:2003.01322v3},
+  note   = {Algorithm 1 read on the rendered page 7, Theorem 3.2 on the rendered pages 8-9}
+}
+
+@misc{ax2102_13643,
+  author = {Chaobing Song and Stephen J. Wright and Jelena Diakonikolas},
+  title  = {{Variance Reduction via Primal-Dual Accelerated Dual Averaging for Nonsmooth Convex Finite-Sums}},
+  year   = {2021},
+  howpublished = {arXiv:2102.13643v2},
+  note   = {Algorithm 2 (VRPDA2) read on the rendered page 8, Theorem 2 on the rendered page 9}
+}
+
+@misc{ax1910_05093,
+  author = {Tao Sun and Yuejiao Sun and Dongsheng Li and Qing Liao},
+  title  = {{General Proximal Incremental Aggregated Gradient Algorithms: Better and Novel Results under General Scheme}},
+  year   = {2019},
+  howpublished = {arXiv:1910.05093v1},
+  note   = {Theorem 4, page 7, extracted text}
+}
+
+@misc{ax2410_03760,
+  author = {Luis Fredes and Bernard Bercu and Em{\'e}ric Gbaguidi},
+  title  = {{On the SAGA Algorithm with Decreasing Step}},
+  year   = {2024},
+  howpublished = {arXiv:2410.03760v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2605_17883,
+  author = {Yiheng Xiao and Huikang Liu},
+  title  = {{On the Convergence of Doubly Stochastic Primal-Dual Hybrid Gradient Method}},
+  year   = {2026},
+  howpublished = {arXiv:2605.17883v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2406_06342,
+  author = {Matthias J. Ehrhardt and Zeljko Kereta and Jingwei Liang and Junqi Tang},
+  title  = {{A Guide to Stochastic Optimisation for Large-Scale Inverse Problems}},
+  year   = {2024},
+  howpublished = {arXiv:2406.06342v3},
+  note   = {Rendered page 48 only. Do not cite on SAGA with or without replacement: the text and the legend of Figure 5 disagree}
+}
+
+% ---- 4. The name: uses of GRIT, then of the other names
+
+@misc{ax2601_00231,
+  author = {Pritish Saha and Chandrav Rajbangshi and Rudra Goyal and Mohit Goyal and Anurag Deo and Biswajit Roy and Ningthoujam Dhanachandra Singh and Raxit Goswami and Amitava Das},
+  title  = {{GRIT -- Geometry-Aware PEFT with K-FAC Preconditioning, Fisher-Guided Reprojection, and Dynamic Rank Adaptation}},
+  year   = {2026},
+  howpublished = {arXiv:2601.00231v1},
+  note   = {Page 1, extracted text}
+}
+
+@misc{ax2305_17589,
+  author = {Liheng Ma and Chen Lin and Derek Lim and Adriana Romero-Soriano and Puneet K. Dokania and Mark Coates and Philip Torr and Ser-Nam Lim},
+  title  = {{Graph Inductive Biases in Transformers without Message Passing}},
+  year   = {2023},
+  howpublished = {arXiv:2305.17589v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2402_09906,
+  author = {Niklas Muennighoff and Hongjin Su and Liang Wang and Nan Yang and Furu Wei and Tao Yu and Amanpreet Singh and Douwe Kiela},
+  title  = {{Generative Representational Instruction Tuning}},
+  year   = {2024},
+  howpublished = {arXiv:2402.09906v3},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2505_24843,
+  author = {Ruqi Bai and Easton Currie and Yao Ji and Mingyu Kim and Zeyu Zhou and David I. Inouye},
+  title  = {{GRIT: Out-of-Distribution Robustness from Finite and Noisy Invariant Pairs}},
+  year   = {2025},
+  howpublished = {arXiv:2505.24843v3},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2505_15879,
+  author = {Yue Fan and Xuehai He and Diji Yang and Kaizhi Zheng and Ching-Chen Kuo and Yuting Zheng and Sravana Jyothi Narayanaraju and Xinze Guan and Xin Eric Wang},
+  title  = {{GRIT: Teaching MLLMs to Think with Images}},
+  year   = {2025},
+  howpublished = {arXiv:2505.15879v2},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2204_13653,
+  author = {Tanmay Gupta and Ryan Marten and Aniruddha Kembhavi and Derek Hoiem},
+  title  = {{GRIT: General Robust Image Task Benchmark}},
+  year   = {2022},
+  howpublished = {arXiv:2204.13653v2},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2207_09666,
+  author = {Van-Quang Nguyen and Masanori Suganuma and Takayuki Okatani},
+  title  = {{GRIT: Faster and Better Image Captioning Transformer Using Dual Visual Features}},
+  year   = {2022},
+  howpublished = {arXiv:2207.09666v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax2610_41629,
+  author = {Chanseul Cho and Noori Bae and Dongheon Lee and Youngmin Ro},
+  title  = {{GRIT: Gradient Masking for Visually Misgrounded Tokens in Text-Rich Reasoning}},
+  year   = {2026},
+  howpublished = {arXiv:2610.41629v1},
+  note   = {Title and abstract only}
+}
+
+@misc{ax1906_06672,
+  author = {Stephanie Friedhoff and Ben S. Southworth},
+  title  = {{On ``Optimal'' $h$-Independent Convergence of Parareal and MGRIT Using Runge-Kutta Time Integration}},
+  year   = {2019},
+  howpublished = {arXiv:1906.06672v2},
+  note   = {Title only}
+}
+
+@inproceedings{yan2021exposing,
+  author = {Ming Yan and Junjie Chen and Xiangyu Zhang and Lin Tan and Gan Wang and Zan Wang},
+  title  = {{Exposing Numerical Bugs in Deep Learning via Gradient Back-Propagation}},
+  year   = {2021},
+  booktitle = {Proceedings of the 29th ACM Joint Meeting on European Software Engineering Conference and Symposium on the Foundations of Software Engineering},
+  pages = {627--638}, doi = {10.1145/3468264.3468612},
+  note   = {The tool is called GRIST. Title and abstract only}
+}
+
+@misc{ax2404_01833,
+  author = {Mark Russinovich and Ahmed Salem and Ronen Eldan},
+  title  = {{Great, Now Write an Article About That: The Crescendo Multi-Turn LLM Jailbreak Attack}},
+  year   = {2024},
+  howpublished = {arXiv:2404.01833v3},
+  note   = {Title and abstract only}
+}
+
+@misc{ax1710_11176,
+  author = {Xiang Zhang and Nishant Vishwamitra and Hongxin Hu and Feng Luo},
+  title  = {{CrescendoNet: A Simple Deep Convolutional Neural Network with Ensemble Behavior}},
+  year   = {2017},
+  howpublished = {arXiv:1710.11176v2},
+  note   = {Title and abstract only}
+}
+
+@misc{ax1911_11134,
+  author = {Utku Evci and Trevor Gale and Jacob Menick and Pablo Samuel Castro and Erich Elsen},
+  title  = {{Rigging the Lottery: Making All Tickets Winners}},
+  year   = {2019},
+  howpublished = {arXiv:1911.11134v3},
+  note   = {The method is called RigL. Title and abstract only}
+}
+
+@misc{ax2306_04877,
+  author = {Mohamed E. Hussein and Sudharshan Subramaniam Janakiraman and Wael AbdAlmageed},
+  title  = {{TRIGS: Trojan Identification from Gradient-based Signatures}},
+  year   = {2023},
+  howpublished = {arXiv:2306.04877v3},
+  note   = {Title and abstract only}
+}
