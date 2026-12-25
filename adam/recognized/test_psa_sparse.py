@@ -70,7 +70,7 @@ def reference(prob, o, order, passes):
             Lm = L.mean(); eta = min(o["slope"] * (c1 + T - 1) / Lm, limit(Lm)); v = np.clip(1 / (2 * T) + np.sqrt(1 / (4 * T * T) + L / Lm), o["fl"], o["vmax"]); m = int(o["sizes"][T - 1]); g = eta * n / m
         want.append(v.copy())
         for pos in range(m):
-            i = order[k]; x = X[i]; own = eta / v[i]; y_ = own * L[i]; own *= 1 if T == 1 or not o["fit"] else max(0.5, 1 - 1 / max(y_, 1e-300)) if o["fit"] == 4 else (3 + y_) / (6 + y_); steps.append((own, g)); k += 1
+            i = order[k]; x = X[i]; own = eta / v[i]; y_ = own * L[i]; own *= 1 if T == 1 or not o["fit"] else max(0.5, 1 - 0.6 / max(y_, 1e-300)) if o["fit"] == 4 else (3 + y_) / (6 + y_); steps.append((own, g)); k += 1
             if T == 1: x2[i] = (Q[i] * M).sum()
             W = (W - g * M * J * (1 if T > 1 else o["jw"])) / (1 + g * lam * M); s = own * x2[i]; r = implicit(W @ x + s * tab[i], s, y[i], tab[i].copy()); e = r - tab[i]
             W = W - own * np.outer(e, M * x); J = J + np.outer(e, x) / n; tab[i] = r; t += 1; A = A + max(3 / (t + 3), min(1, 1 / (o["avg"] * n))) * (W - A); p = r.copy(); p[y[i]] += 1

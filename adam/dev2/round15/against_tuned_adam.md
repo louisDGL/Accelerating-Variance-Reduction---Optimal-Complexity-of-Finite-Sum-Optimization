@@ -1,4 +1,6 @@
-# The final rules of GRIT against the tuned Adam of the final test, in reads of the data (opened data, development; 25 December 2026)
+# RampSAGA (`grit`) against the tuned Adam of the final test, in reads of the data (opened data, development; 25 December 2026, 18:52)
+
+Measured before the last change of a constant (cut 1 instead of 0.6, `final_rules.md`), which costs 2 to 3 percent of the reads at 1e-6 and nothing at 1e-3.
 
 One line per problem: reads of the method (`psa_r5` with `ord=8`, no tuning, seeds 10 to 19, median, seeds that arrive) / passes of tuned Adam (`adam_star.py`: thousands of
 configurations per problem, chosen for reads and for this gap on seeds 0 to 6, reported on seeds 10 to 19, at most 100 passes). `sub`: subsamples of opened data prepared like

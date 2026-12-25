@@ -1,16 +1,19 @@
 #!/usr/bin/env python3
-"""Compiled ct_adam12 for dense data (loops: ct12.c, compiled at first use), as fast as one core allows. Same mathematics as adam/bench/methods/_ct_adam12.py
-(classes Dense and Wide), whose docstring defines the method and the names of the constants. Conventions and compiler flags of cadam.py, the compiled Adam.
+"""Compiled ct_adam12 for dense data (loops: ct12.c and ct12_loops.c, compiled at first use), as fast as one core allows. DEFAULT is the REGISTERED RULE of the matrix method (its method file:
+ct_adam12c.py). The docstring of the numpy engine adam/bench/methods/_ct_adam12.py defines the method and the names of the constants (classes Dense and Wide); what the registered
+rule adds is in _ct_adam12r.py, the numpy engine with the same rule: smaller batches when n < 5,120, curvature paid 3 times per pass instead of 10, and two corrections against
+rare failures (options secant and column). ENGINE: the changes that give back the first engine. Conventions and compiler flags of cadam.py, the compiled Adam.
 
   run(problem, config, seed, budget, targets, timed) -> [[passes, seconds, gap, nan, updates], ...]
   run_full(...)                                      -> {"points", "grads", "matrix", "W", "counters", "setup", "status"}
-  timing_entry(problem, cfg, seed, targets, budget)  -> entry for timing.py (stack "compiled", "adam/recognized/ct12.py:timing_entry")
+  timing_entry(problem, cfg, seed, targets, budget)  -> entry for timing.py (stack "compiled")
+  drive(problem, config, seed, rec)                  -> the same run through the recorder of the harness (the reads of the final test)
 
 PASSES: (rows read for a gradient + weights paid + rows of the first sample) / n, everything counted. The checkpoints are those of cadam.py, in rows read
-for a gradient. CONFIG: the constants of the numpy engine (DEFAULT), plus
+for a gradient. CONFIG: the constants of the numpy engine, plus
   d_cholesky  largest D = (K-1) d solved by Cholesky factors (1024, as in numpy); above: conjugate gradients
   grow        first pass: after a payment at update u, wait at least grow u updates (0: the rule of the engine)
-  small       128: smallest batch (64 in RULE: half batches when n < 2,560)
+  small       smallest batch (64; 128 in the first engine)
   own_chol    largest order factorized by the loops of ct12.c; above: LAPACK
   single      the systems are factorized (or, for D > d_cholesky, solved by conjugate gradients) in single precision when the ridge is at least this times the largest diagonal entry (never in the build -DEXACT)
   column      1: for the rows with a rare coordinate (its square is more than 16 times the mean square of the column): after the first pass the entry is also out of date when the logits
@@ -33,30 +36,28 @@ import shutil              # noqa: E402
 import subprocess          # noqa: E402
 import sys                 # noqa: E402
 import tempfile            # noqa: E402
+import time                # noqa: E402
 from pathlib import Path   # noqa: E402
 
 import numpy as np         # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-import cadam               # noqa: E402
+import cadam               # noqa: E402  (compiler flags and checkpoints: the same as for the compiled Adam)
 
-DEFAULT = {"kappa": 1.0, "c": 5.0, "beta1": 0.3, "b": 0, "least": 40, "prior_rows": 2.0, "guard": 30.0, "first": 10.0, "start": 3.0, "again": 0.25, "radius": 1.0,
-           "quantile": 0.75, "check": 50, "long": 0.25, "apart": 5.0, "refresh": 10, "tol": 0.3, "share": 0.25, "pay": 10.0, "mass": 4.0, "cg_tol": 0.005,
-           "cg_loose": 0.1, "cg_most": 100, "d_cholesky": 1024, "grow": 0.0, "own_chol": 800, "secant": 0, "single": 1e-5, "column": 0, "small": 128}
+DEFAULT = {"kappa": 1.0, "c": 5.0, "beta1": 0.3, "b": 0, "least": 40, "small": 64, "prior_rows": 2.0, "guard": 30.0, "first": 10.0, "start": 3.0, "again": 0.25, "radius": 1.0,
+           "quantile": 0.75, "check": 50, "long": 0.25, "apart": 5.0, "refresh": 3, "tol": 0.3, "share": 0.25, "pay": 3.0, "mass": 4.0, "secant": 1, "column": 1, "cg_tol": 0.005,
+           "cg_loose": 0.1, "cg_most": 100, "d_cholesky": 1024, "grow": 0.0, "own_chol": 800, "single": 1e-5}
+ENGINE = {"small": 128, "refresh": 10, "pay": 10.0, "secant": 0, "column": 0}                 # the first engine, adam/bench/methods/_ct_adam12.py
 OPTIONS = ("beta1 prior_rows guard first start again radius quantile check long apart refresh tol share pay mass cg_tol cg_loose cg_most d_cholesky grow own_chol secant single column").split()      # order of opt_t
-COUNTERS = ("rows paid other multiplications updates ratio travel shortened reread apart balanced payments factorizations checks cg_steps cg_solves cg_worst renewals").split()
+COUNTERS = ("rows paid other multiplications updates ratio travel shortened reread apart balanced payments factorizations checks cg_steps cg_solves cg_worst renewals bytes").split()
 SECTIONS = "setup rows check read model pay gram factor solve step".split()
 TARGETS = cadam.TARGETS
 
 
-# proposed after this work (opened data): two corrections against rare failures of the engine (secant, column), batches of 64 rows when n < 2,560, fewer payments and factorizations
-RULE = {"secant": 1, "column": 1, "small": 64, "refresh": 3, "pay": 3}
-
-
-def batch(n, d, K, o, base=128):
-    """n / 40 rows, at least `small`, at most the larger of 128 and D / 4. small = 128: the batch of the engine."""
-    return min(n, int(o["b"] or max(o["small"], min(n // o["least"], max(base, (K - 1) * d // 4)))))
+def batch(n, d, K, o=DEFAULT):
+    """Rows per update, from the sizes alone: n / 40, at least `small`, at most the larger of 128 and D / 4."""
+    return min(n, int(o["b"] or max(o["small"], min(n // o["least"], max(128, (K - 1) * d // 4)))))
 
 
 def rate(n, b, o):
@@ -66,7 +67,10 @@ def rate(n, b, o):
 class Args(C.Structure):
     _fields_ = [(k, C.c_int64) for k in ("n", "d", "K", "b", "seed")] + [("X", C.c_void_p), ("y", C.c_void_p), ("lam", C.c_double), ("lr", C.c_double), ("o", C.c_double * len(OPTIONS)),
                 ("g", C.c_void_p)] + [(k, C.c_int64) for k in ("eval", "maxupd", "ngrid")] + [("grid", C.c_void_p), ("fstop", C.c_double), ("limit", C.c_double)] + \
-               [(k, C.c_void_p) for k in ("dpotrf", "Wout", "cnt", "prof")]
+               [(k, C.c_void_p) for k in ("dpotrf", "Wout", "cnt", "prof", "look")] + [("seconds", C.c_double)]
+
+
+LOOK = C.CFUNCTYPE(C.c_int, *[C.c_double] * 5)
 
 
 _LIB = {}
@@ -103,13 +107,15 @@ def lib(exact=False, profile=False):
 
 def arguments(prob, config, seed, budget, y, exact=False, profile=False):
     lib(exact, profile)
+    if set(config or {}) - set(DEFAULT):
+        raise ValueError(f"ct12: unknown options {sorted(set(config) - set(DEFAULT))}")
     o = dict(DEFAULT, **(config or {}))
     n, d, K = prob.n, prob.d, prob.K
     X = prob._X
     if not (isinstance(X, np.ndarray) and X.flags.c_contiguous and X.dtype == np.float64):
         raise ValueError("ct12: dense data, a C-ordered float64 array")
-    b = batch(n, d, K, o, getattr(prob, "b", 128))
-    a = Args(n=n, d=d, K=K, b=b, seed=seed, X=X.ctypes.data, y=y.ctypes.data, lam=prob.lam, lr=rate(n, b, o), maxupd=2 ** 62, limit=budget * n, dpotrf=_LIB["dpotrf"])
+    b = batch(n, d, K, o)
+    a = Args(n=n, d=d, K=K, b=b, seed=seed, X=X.ctypes.data, y=y.ctypes.data, lam=prob.lam, lr=rate(n, b, o), maxupd=2 ** 62, limit=budget * n, seconds=np.inf, dpotrf=_LIB["dpotrf"])
     a.o[:] = [float(o[k]) for k in OPTIONS]
     return a
 
@@ -121,12 +127,15 @@ def stream(seed):
     return rng, g.value if hasattr(g, "value") else g
 
 
-def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False, perm="c", grid=None, repeats=1, exact=False, profile=False):
+def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False, perm="c", grid=None, repeats=1, exact=False, profile=False, seconds=None):
     """As `run`, with more: "grads" and "matrix" (passes of gradients; weights paid and first sample) at each point, "W", "counters", "setup" (seconds of the
-    conversion of the labels). repeats: clock-only runs when timed (median of each point). profile: seconds by section, in "sections"."""
+    conversion of the labels). repeats: clock-only runs when timed (median of each point). profile: seconds by section, in "sections". seconds: the run stops at the first
+    checkpoint after this time on its own clock."""
     so, n = lib(exact, profile), prob.n
-    D = cadam.prepare(prob, "dense", "float64")
-    a = arguments(prob, config, seed, budget, D["y"], exact, profile)
+    t = time.perf_counter()
+    y = prob._y.astype(np.int32)
+    setup = time.perf_counter() - t
+    a = arguments(prob, config, seed, budget, y, exact, profile)
     g = np.array([x * n - 1e-6 for x in (grid or cadam.fine_grid(budget))])
     scale = (prob.f0 - prob.fref) if prob.fref is not None else np.nan
     tg = [t for t in targets if t > 0]
@@ -141,9 +150,10 @@ def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False
             a.g = keep[1]
         return so.ct_run(C.addressof(a), out.ctypes.data, C.addressof(status))
 
-    a.eval = 1
+    a.eval, a.seconds = 1, np.inf if seconds is None else float(seconds)
     m = once()
     pts, code = out[:m].copy(), status.value
+    a.seconds = np.inf
     if timed:
         a.eval, a.maxupd, clocks = 0, int(pts[-1, 4]), []
         prof[:] = 0
@@ -154,8 +164,8 @@ def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False
         prof /= max(1, int(repeats))
     grads, matrix = pts[:, 0] / n, pts[:, 3] / n
     gap = (pts[:, 2] - prob.fref) / scale if prob.fref is not None else pts[:, 2]
-    points = [[float(u + v), float(s + D["seconds"]), float(f), float("nan"), int(k)] for u, v, s, f, k in zip(grads, matrix, pts[:, 1], gap, pts[:, 4])]
-    res = {"points": points, "grads": grads.tolist(), "matrix": matrix.tolist(), "W": W, "counters": dict(zip(COUNTERS, cnt.tolist())), "setup": D["seconds"], "b": int(a.b),
+    points = [[float(u + v), float(s + setup), float(f), float("nan"), int(k)] for u, v, s, f, k in zip(grads, matrix, pts[:, 1], gap, pts[:, 4])]
+    res = {"points": points, "grads": grads.tolist(), "matrix": matrix.tolist(), "W": W, "counters": dict(zip(COUNTERS, cnt.tolist())), "setup": setup, "b": int(a.b),
            "status": ("complete", "reached", "not finite")[code]}
     if profile:
         res["sections"] = dict(zip(SECTIONS, prof.tolist()))
@@ -167,8 +177,37 @@ def run(problem, config=None, seed=0, budget=100, targets=TARGETS, timed=False, 
     return run_full(problem, config, seed, budget, targets, timed, **kw)["points"]
 
 
-def timing_entry(problem, cfg, seed, targets, budget=100):
-    return [p[:3] for p in run(problem, cfg, seed, budget, targets, timed=True)]
+def timing_entry(problem, cfg, seed, targets, budget=100, seconds=None):
+    return [p[:3] for p in run(problem, cfg, seed, budget, targets, timed=True, seconds=seconds)]
+
+
+def drive(prob, config, seed, rec, perm="c", exact=False):
+    """One run through the recorder of the harness, called at its checkpoints: prob.grads = rows read for a gradient, prob.matrix = weights paid and rows of the first sample, in
+    passes, prob.mults (if the problem has it) = all the multiplications. Returns the last iterate and the counters."""
+    so, y, W, cnt, failed = lib(exact), prob._y.astype(np.int32), np.zeros((prob.K, prob.d)), np.zeros(32), []
+    a = arguments(prob, config, seed, 0, y, exact)
+    grid, n, g0, m0 = np.array([x - 1e-6 for x in rec._grid], dtype=np.float64), prob.n, prob.grads, prob.matrix
+    out = np.zeros((len(grid) + 1, 5))
+
+    def look(rows, other, mult, updates, size):
+        try:
+            prob.grads, prob.matrix, rec.updates = g0 + int(rows), m0 + other / n, int(updates) - 1
+            if hasattr(prob, "mults"):
+                prob.mults = mult
+            rec.note_memory(size / 8)
+            rec.after_update(W.copy())
+            return int(rec.stop)
+        except BaseException as e:                                    # an interruption (limit on the time) must not be lost in the compiled code
+            failed.append(e)
+            return 1
+
+    keep = (stream(seed) if perm == "numpy" else (None, None)), LOOK(look)
+    a.g, a.look, a.limit = keep[0][1], C.cast(keep[1], C.c_void_p), rec._limit - g0
+    a.grid, a.ngrid, a.Wout, a.cnt = grid.ctypes.data, len(grid), W.ctypes.data, cnt.ctypes.data
+    so.ct_run(C.addressof(a), out.ctypes.data, C.addressof(C.c_int64(0)))
+    if failed:
+        raise failed[0]
+    return W, dict(zip(COUNTERS, cnt.tolist()))
 
 
 def trace(prob, config=None, seed=0, budget=100, updates=10 ** 9, perm="numpy", exact=True):

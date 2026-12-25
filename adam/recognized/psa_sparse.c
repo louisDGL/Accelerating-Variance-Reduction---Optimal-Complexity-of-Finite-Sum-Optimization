@@ -4,6 +4,7 @@
    The file includes itself twice (double, float). AVX2 + FMA. State: d x 4 numbers (U, J, B, 0) for two classes; d x 3 Kp (U, J, B of all classes) for K > 2, Kp = 4 (K <= 4) or a multiple of 8. */
 #ifndef REAL
 #define _GNU_SOURCE
+#define CUT 0.6      /* own step of a row: max(eta_i / 2, eta_i - CUT / L_i); cut + slope <= 1 in the theorem for a growing step (slope 1/3) */
 #include <immintrin.h>
 #include <math.h>
 #include <stdint.h>
@@ -370,7 +371,7 @@ void N(run)(args_t *A) {
             const int64_t i = o[pos], a0 = A->ptr[i], len = A->ptr[i + 1] - a0; const int32_t *ix = A->ind + a0; const REAL *x = x_ + a0; REAL *ro = tab + i * Kt;
             if (pos + 2 < m) { int64_t q = A->ptr[o[pos + 2]]; const int32_t *w = A->ind; for (int l = 0; l < 4; l++) { __builtin_prefetch(w + q + 16 * l); __builtin_prefetch(x_ + q + 64 / sizeof(REAL) * l); } __builtin_prefetch(tab + o[pos + 2] * Kt); }
             if (T == 1 || n2[i] < 0) { n2[i] = N(length)(ix, x, len, grp, mf, G > 1); ops += 2 * len; }
-            const double y_ = eta * L[i] / vis[i], own = (T == 1 || A->fit == 0 ? 1 : A->fit == 4 ? (y_ > 2 ? 1 - 1 / y_ : 0.5) : (3 + y_) / (6 + y_)) * (eta / vis[i]), s = own * n2[i], fd = T > 1 ? 1 : A->jw; REAL h; double low = 1;
+            const double y_ = eta * L[i] / vis[i], own = (T == 1 || A->fit == 0 ? 1 : A->fit == 4 ? (y_ > 2 * CUT ? 1 - CUT / y_ : 0.5) : (3 + y_) / (6 + y_)) * (eta / vis[i]), s = own * n2[i], fd = T > 1 ? 1 : A->jw; REAL h; double low = 1;
             if (__builtin_expect(A->olog != NULL, 0)) { A->olog[t] = i; A->elog[2 * t] = own; A->elog[2 * t + 1] = g; }
             if (G == 1) { C_[0] += gm_.a[0] * fd * I_[0]; I_[0] *= up_.a[0]; P_[0] *= dn_.a[0]; low = P_[0]; }
             else { c_.v += fd * gm_.v * i_.v; i_.v *= up_.v; p_.v *= dn_.v; low = P_[top]; }
