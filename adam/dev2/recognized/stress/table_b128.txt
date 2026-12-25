@@ -1,0 +1,238 @@
+| problem | lam | n | d | K | D | ct seeds at 1e-6 (kappa 1; 1/2; 2) | ct counted passes 1e-3 / 1e-6 | gradient passes alone | arith | kappa 1/2; 2: counted, 1e-6 | Adam (seeds at 1e-3; 1e-6) | SAGA (seeds) | L-BFGS | seconds to 1e-3 / 1e-6: ct | Adam | SAGA | L-BFGS |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| mc500x20 | main | 500 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 6.3 / 9.1 | 3.7 / 6.2 | 31 / 36 | 8.5; 9.1 | 30.5 / miss (6/6; 0/6) | 15.1 / miss (0/6) | 9.0 / 15.0 | 0.019 / 0.024 | 0.0063 / miss | 0.0038 / miss | 0.0015 / 0.0024 |
+| mc500x100 | main | 500 | 101 | 2 | 101 | 6/6; 6/6; 6/6 | 7.1 / 10.5 | 4.1 / 7.3 | 159 / 170 | 9.8; 10.5 | 58.0 / miss (5/6; 0/6) | miss / miss (0/6) | 16.0 / 26.0 | 0.026 / 0.035 | 0.016 / miss | miss / miss | 0.003 / 0.0053 |
+| mc1000k5 | main | 1000 | 21 | 5 | 84 | 6/6; 6/6; 6/6 | 7.4 / 11.3 | 3.6 / 5.5 | 20 / 30 | 10.4; 11.3 | 17.0 / miss (6/6; 0/6) | 9.1 / 26.1 (6/6) | 10.0 / 21.0 | 0.045 / 0.058 | 0.0079 / miss | 0.0036 / 0.011 | 0.0034 / 0.007 |
+| mc2000x500 | main | 2000 | 501 | 2 | 501 | 6/6; 6/6; 6/6 | 11.3 / 13.6 | 7.0 / 9.0 | 1079 / 1150 | 13.6; 13.6 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 35.0 / miss | 5.2 / 5.8 | miss / miss | miss / miss | 0.28 / miss |
+| mc_rep | main | 2000 | 61 | 10 | 549 | 6/6; 6/6; 6/6 | 8.2 / 12.2 | 4.0 / 6.0 | 30 / 44 | 11.3; 12.2 | 16.5 / miss (6/6; 0/6) | 9.5 / 25.5 (6/6) | 15.0 / 33.0 | 4.3 / 4.9 | 0.023 / miss | 0.024 / 0.065 | 0.022 / 0.048 |
+| mc_imb | main | 10000 | 31 | 2 | 31 | 6/6; 6/6; 6/6 | 1.9 / 3.1 | 1.5 / 2.5 | 7 / 12 | 3.8; 3.8 | 4.0 / miss (6/6; 0/6) | 6.5 / 16.5 (6/6) | 10.0 / 18.0 | 0.071 / 0.12 | 0.019 / miss | 0.032 / 0.089 | 0.017 / 0.029 |
+| mc_k26 | main | 5000 | 101 | 26 | 2525 | 6/6; -; - | 10.8 / 17.8 | 5.5 / 9.0 | 26 / 43 | -; - | miss / miss (0/6; 0/6) | 8.0 / 23.5 (6/6) | 8.0 / 20.0 | 8.7 / 14 | miss / miss | 0.1 / 0.3 | 0.069 / 0.17 |
+| mc_k46 | main | 3000 | 51 | 46 | 2295 | 6/6; -; - | 14.8 / 26.8 | 7.5 / 13.5 | 16 / 28 | -; - | 16.5 / miss (6/6; 0/6) | 8.0 / 24.0 (6/6) | 11.0 / 24.0 | 19 / 36 | 0.073 / miss | 0.05 / 0.15 | 0.062 / 0.13 |
+| mc_wide | main | 800 | 2001 | 2 | 2001 | 3/6; -; - | 24.0 / miss | 16.6 / miss | 7505 / miss | -; - | 55.5 / miss (5/6; 0/6) | miss / miss (0/6) | 8.0 / 14.0 | 73 / miss | 0.36 / miss | miss / miss | 0.07 / 0.12 |
+| mc_k20 | main | 2000 | 301 | 20 | 5719 | 6/6; -; - | 30.1 / 35.5 | 15.0 / 18.0 | 241 / 281 | -; - | 32.0 / miss (6/6; 0/6) | 53.5 / miss (0/6) | 13.0 / 34.0 | 1.2e+02 / 1.5e+02 | 0.22 / miss | 0.75 / miss | 0.12 / 0.37 |
+| mc_sep | main | 5000 | 41 | 2 | 41 | 6/6; 6/6; 6/6 | 1.7 / 3.0 | 1.5 / 2.5 | 6 / 12 | 3.0; 3.0 | 1.5 / 50.0 (6/6; 6/6) | 6.8 / miss (0/6) | 9.0 / 13.0 | 0.041 / 0.066 | 0.0037 / 0.12 | 0.018 / miss | 0.0072 / 0.01 |
+| mc_20k | main | 20000 | 61 | 3 | 122 | 6/6; 6/6; 6/6 | 2.5 / 3.8 | 2.0 / 3.0 | 12 / 18 | 4.4; 4.4 | 4.0 / miss (6/6; 0/6) | 5.3 / 14.0 (6/6) | 14.0 / 21.0 | 0.26 / 0.4 | 0.045 / miss | 0.064 / 0.19 | 0.083 / 0.12 |
+| oh_1k | main | 1000 | 83 | 2 | 83 | 6/6; 6/6; 6/6 | 5.2 / 7.2 | 3.0 / 4.8 | 94 / 104 | 7.5; 7.2 | 34.5 / miss (6/6; 0/6) | 15.1 / 43.1 (6/6) | 9.0 / 13.0 | 0.038 / 0.048 | 0.017 / miss | 0.0069 / 0.026 | 0.0031 / 0.0044 |
+| oh_5k | main | 5000 | 160 | 4 | 480 | 6/6; 6/6; 6/6 | 7.1 / 11.1 | 3.5 / 5.5 | 148 / 231 | 11.1; 11.5 | 48.5 / miss (6/6; 0/6) | 9.0 / miss (2/6) | 12.0 / 28.0 | 4 / 4.4 | 0.21 / miss | 0.027 / miss | 0.052 / 0.14 |
+| oh_20k | main | 20000 | 161 | 2 | 161 | 6/6; 6/6; 6/6 | 2.5 / 5.0 | 2.0 / 4.0 | 43 / 85 | 5.0; 5.0 | 4.0 / miss (6/6; 0/6) | 14.0 / 41.0 (6/6) | 9.0 / 13.0 | 0.46 / 0.77 | 0.056 / miss | 0.25 / 0.73 | 0.091 / 0.13 |
+| oh_raw | main | 3000 | 70 | 3 | 140 | 6/6; 6/6; 6/6 | 5.1 / 6.8 | 2.5 / 3.5 | 63 / 81 | 6.8; 6.8 | 13.0 / miss (6/6; 0/6) | 28.0 / miss (0/6) | 26.0 / miss | 0.2 / 0.23 | 0.022 / miss | 0.053 / miss | 0.034 / miss |
+| logn | main | 3000 | 31 | 3 | 62 | 6/6; 6/6; 6/6 | 5.4 / 8.5 | 3.5 / 5.5 | 23 / 36 | 8.5; 9.6 | 42.0 / miss (6/6; 0/6) | miss / miss (0/6) | 16.0 / 29.0 | 0.11 / 0.15 | 0.055 / miss | miss / miss | 0.011 / 0.02 |
+| student | main | 5000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 3.8 / 5.6 | 3.0 / 4.5 | 11 / 16 | 6.2; 6.3 | 8.5 / miss (5/6; 0/6) | miss / miss (0/6) | 21.0 / 29.0 | 0.1 / 0.15 | 0.018 / miss | miss / miss | 0.019 / 0.027 |
+| logn1k | main | 1000 | 61 | 2 | 61 | 6/6; 6/6; 6/6 | 5.9 / 7.5 | 3.8 / 5.3 | 68 / 70 | 7.2; 7.5 | miss / miss (1/6; 0/6) | miss / miss (0/6) | 12.0 / 18.0 | 0.041 / 0.048 | miss / miss | miss / miss | 0.0036 / 0.0059 |
+| duprows | main | 3000 | 41 | 3 | 82 | 6/6; 6/6; 6/6 | 4.3 / 6.9 | 2.5 / 4.0 | 27 / 43 | 7.7; 6.8 | 8.5 / miss (6/6; 0/6) | 5.8 / 12.0 (6/6) | 7.0 / 14.0 | 0.1 / 0.13 | 0.012 / miss | 0.0091 / 0.02 | 0.0057 / 0.011 |
+| dupcols | main | 2000 | 101 | 3 | 202 | 6/6; 6/6; 6/6 | 5.2 / 7.1 | 2.5 / 3.5 | 92 / 123 | 7.1; 7.1 | 5.3 / miss (6/6; 0/6) | 5.5 / 12.0 (6/6) | 5.0 / 11.0 | 0.23 / 0.26 | 0.0071 / miss | 0.0075 / 0.017 | 0.0043 / 0.0087 |
+| lowrank | main | 4000 | 101 | 2 | 101 | 6/6; 6/6; 6/6 | 3.2 / 3.9 | 2.0 / 2.5 | 64 / 71 | 4.5; 4.5 | 3.0 / miss (6/6; 0/6) | 4.0 / miss (0/6) | 8.0 / 24.0 | 0.099 / 0.11 | 0.0076 / miss | 0.014 / miss | 0.012 / 0.035 |
+| zipf10 | main | 3995 | 31 | 10 | 279 | 6/6; 6/6; 6/6 | 2.9 / 7.4 | 1.5 / 3.8 | 6 / 15 | 6.9; 7.9 | 6.0 / miss (6/6; 0/6) | 12.0 / miss (0/6) | 10.0 / 16.0 | 0.46 / 0.72 | 0.016 / miss | 0.036 / miss | 0.018 / 0.029 |
+| rare2 | main | 10000 | 26 | 2 | 26 | 6/6; 6/6; 6/6 | 1.8 / 3.4 | 1.5 / 2.8 | 6 / 11 | 3.7; 3.4 | 2.8 / miss (6/6; 0/6) | 6.5 / 25.0 (6/6) | 10.0 / 13.0 | 0.077 / 0.14 | 0.012 / miss | 0.034 / 0.15 | 0.02 / 0.026 |
+| sep5 | main | 1000 | 51 | 5 | 204 | 6/6; 6/6; 6/6 | 3.5 / 8.1 | 2.0 / 4.3 | 17 / 43 | 8.6; 8.1 | 1.5 / 23.0 (6/6; 6/6) | 8.6 / miss (0/6) | 8.0 / 12.0 | 0.13 / 0.17 | 0.00097 / 0.012 | 0.0058 / miss | 0.0034 / 0.005 |
+| offset | main | 2000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 3.3 / 5.1 | 2.5 / 4.0 | 10 / 16 | 5.5; 4.6 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 16.0 / 28.0 | 0.057 / 0.082 | miss / miss | miss / miss | 0.0063 / 0.011 |
+| scales | main | 3000 | 21 | 3 | 42 | 6/6; 6/6; 6/6 | 7.5 / 9.5 | 5.5 / 7.0 | 19 / 25 | 9.2; 9.9 | 45.0 / miss (4/6; 0/6) | miss / miss (0/6) | miss / miss | 0.13 / 0.16 | 0.055 / miss | miss / miss | miss / miss |
+| tiny | main | 1200 | 6 | 3 | 12 | 6/6; 6/6; 6/6 | 5.5 / 8.4 | 4.3 / 6.6 | 7 / 10 | 8.3; 8.4 | 8.3 / miss (6/6; 0/6) | 4.1 / 10.1 (6/6) | 4.0 / 7.0 | 0.032 / 0.047 | 0.0042 / miss | 0.0021 / 0.0057 | 0.0012 / 0.002 |
+| 60k | main | 60000 | 11 | 2 | 11 | 6/6; 6/6; 6/6 | 1.9 / 1.9 | 1.5 / 1.5 | 4 / 4 | 3.1; 3.1 | 2.5 / 12.5 (6/6; 5/6) | 3.3 / 10.0 (6/6) | 5.0 / 7.0 | 0.4 / 0.4 | 0.039 / 0.2 | 0.095 / 0.33 | 0.05 / 0.07 |
+| counts | main | 2000 | 1001 | 2 | 1001 | 6/6; 6/6; 6/6 | 4.4 / 10.7 | 2.0 / 6.3 | 1204 / 2222 | 10.1; 11.6 | 18.0 / miss (6/6; 0/6) | 53.5 / miss (0/6) | 7.0 / 14.0 | 22 / 27 | 0.066 / miss | 0.51 / miss | 0.056 / 0.11 |
+| digits | main | 1797 | 62 | 10 | 558 | 6/6; 6/6; 6/6 | 7.3 / 11.4 | 3.5 / 5.5 | 27 / 42 | 11.4; 11.4 | 53.5 / miss (5/6; 0/6) | miss / miss (0/6) | 29.0 / miss | 5.6 / 6.2 | 0.069 / miss | miss / miss | 0.033 / miss |
+| mnist3k | main | 3000 | 645 | 10 | 5805 | 5/6; -; - | 17.5 / 36.4 | 9.0 / 26.0 | 556 / 685 | -; - | 58.0 / miss (6/6; 0/6) | miss / miss (0/6) | 51.0 / miss | 1.8e+02 / 3.5e+02 | 0.39 / miss | miss / miss | 0.98 / miss |
+| codrna1k | main | 1000 | 9 | 2 | 9 | 6/6; 6/6; 6/6 | 5.2 / 7.8 | 4.1 / 6.1 | 9 / 14 | 8.0; 7.8 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 47.0 / miss | 0.03 / 0.042 | miss / miss | miss / miss | 0.01 / miss |
+| shuttle5k | main | 5000 | 10 | 7 | 60 | 6/6; 6/6; 6/6 | 2.0 / 4.0 | 1.5 / 3.0 | 2 / 4 | 3.9; 4.0 | 8.0 / miss (5/6; 0/6) | 7.3 / miss (0/6) | 20.0 / 32.0 | 0.079 / 0.13 | 0.018 / miss | 0.019 / miss | 0.026 / 0.042 |
+| sens1k | main | 1500 | 49 | 11 | 490 | 6/6; 6/6; 6/6 | 38.5 / 45.5 | 19.0 / 22.5 | 106 / 125 | 26.4; 59.4 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 5.2 / 5.8 | miss / miss | miss / miss | miss / miss |
+| connect3k | main | 3000 | 125 | 3 | 250 | 6/6; 6/6; 6/6 | 7.2 / 9.9 | 3.5 / 5.3 | 155 / 196 | 10.8; 10.6 | 12.0 / miss (6/6; 0/6) | 22.0 / miss (0/6) | 22.0 / 57.0 | 0.8 / 0.89 | 0.024 / miss | 0.03 / miss | 0.071 / 0.13 |
+| mush2k | main | 2000 | 112 | 2 | 112 | 6/6; 6/6; 6/6 | 3.1 / 6.3 | 2.0 / 4.0 | 62 / 127 | 6.6; 7.6 | 13.0 / miss (6/6; 0/6) | 39.0 / miss (0/6) | 10.0 / 19.0 | 0.088 / 0.13 | 0.015 / miss | 0.059 / miss | 0.0074 / 0.013 |
+| w8a1k | main | 1000 | 282 | 2 | 282 | 6/6; 6/6; 6/6 | 9.2 / 12.8 | 5.6 / 8.5 | 519 / 613 | 12.2; 12.8 | 42.0 / miss (6/6; 0/6) | miss / miss (0/6) | 13.0 / 31.0 | 0.47 / 0.55 | 0.043 / miss | miss / miss | 0.0093 / 0.021 |
+| seisbin | main | 5000 | 249 | 3 | 498 | 6/6; 6/6; 6/6 | 6.1 / 8.5 | 3.0 / 4.5 | 263 / 338 | 8.5; 8.5 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 4.1 / 4.6 | miss / miss | miss / miss | miss / miss |
+| protnoise | main | 2000 | 357 | 2 | 357 | 6/6; 6/6; 6/6 | 6.0 / 8.0 | 3.5 / 5.5 | 436 / 449 | 8.0; 8.0 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 45.0 / miss | 1.2 / 1.3 | miss / miss | miss / miss | 0.088 / miss |
+| w_zipf | main | 2655 | 81 | 26 | 2025 | 6/6; 6/6; 6/6 | 5.9 / 10.3 | 3.0 / 5.3 | 12 / 21 | 9.8; 9.9 | 9.0 / miss (6/6; 0/6) | 11.0 / miss (0/6) | 9.0 / 16.0 | 2.8 / 5.7 | 0.045 / miss | 0.06 / miss | 0.034 / 0.061 |
+| w_logn | main | 4000 | 151 | 12 | 1661 | 0/6; 0/6; 0/6 | 84.7 / miss | 52.0 / miss | 434 / miss | miss; miss | miss / miss (0/6; 0/6) | miss / miss (0/6) | 42.0 / miss | 59 / miss | miss / miss | miss / miss | 0.23 / miss |
+| w_onehot | main | 6000 | 151 | 15 | 2114 | 0/6; 0/6; 0/6 | 21.6 / miss | 11.0 / miss | 118 / miss | miss; miss | miss / miss (0/6; 0/6) | 54.5 / miss (0/6) | 22.0 / miss | 26 / miss | miss / miss | 0.54 / miss | 0.18 / miss |
+| w_offset | main | 3000 | 121 | 12 | 1331 | 0/6; 0/6; 0/6 | miss / miss | miss / miss | miss / miss | miss; miss | miss / miss (0/6; 0/6) | miss / miss (0/6) | 18.0 / 33.0 | miss / miss | miss / miss | miss / miss | 0.054 / 0.1 |
+| w_scales | main | 3000 | 121 | 12 | 1331 | 6/6; 6/6; 6/6 | 10.8 / 17.8 | 5.5 / 9.0 | 59 / 98 | 15.8; 18.8 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 3.9 / 6 | miss / miss | miss / miss | miss / miss |
+| w_sep | main | 1500 | 151 | 12 | 1661 | 6/6; 6/6; 6/6 | 4.9 / 10.4 | 2.5 / 5.3 | 33 / 70 | 10.0; 10.4 | 1.5 / 39.5 (6/6; 6/6) | 6.0 / miss (0/6) | 8.0 / 12.0 | 0.69 / 2.1 | 0.003 / 0.071 | 0.011 / miss | 0.014 / 0.02 |
+| w_rank | main | 3000 | 121 | 12 | 1331 | 6/6; 6/6; 6/6 | 11.8 / 17.8 | 6.0 / 9.0 | 64 / 97 | 12.8; 21.7 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 28.0 / 38.0 | 2.8 / 4.4 | miss / miss | miss / miss | 0.088 / 0.12 |
+| w_few | main | 600 | 1501 | 2 | 1501 | 2/6; 4/6; 2/6 | 20.6 / miss | 14.1 / miss | 4874 / miss | 23.7; miss | miss / miss (2/6; 0/6) | miss / miss (0/6) | 15.0 / 29.0 | 21 / miss | miss / miss | miss / miss | 0.031 / 0.062 |
+| outlier | main | 3000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 2.6 / 5.0 | 2.0 / 4.0 | 8 / 15 | 5.1; 5.1 | miss / miss (1/6; 0/6) | miss / miss (0/6) | 55.0 / 60.0 | 0.056 / 0.086 | miss / miss | miss / miss | 0.029 / 0.036 |
+| cauchy | main | 5000 | 31 | 3 | 62 | 6/6; 6/6; 6/6 | 4.6 / 6.9 | 3.5 / 5.3 | 15 / 22 | 6.5; 7.2 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 28.0 / 55.0 | 0.23 / 0.31 | miss / miss | miss / miss | 0.048 / 0.096 |
+| logn3 | main | 3000 | 31 | 2 | 31 | 6/6; 6/6; 6/6 | 4.8 / 6.9 | 3.8 / 5.5 | 20 / 28 | 7.2; 7.0 | miss / miss (3/6; 0/6) | miss / miss (0/6) | 26.0 / 39.0 | 0.092 / 0.12 | miss / miss | miss / miss | 0.015 / 0.023 |
+| off1e4 | main | 3000 | 21 | 2 | 21 | 4/6; 4/6; 6/6 | 4.5 / 5.7 | 3.5 / 4.5 | 13 / 17 | 6.9; 5.7 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 15.0 / 17.0 | 0.067 / 0.1 | miss / miss | miss / miss | 0.0075 / 0.0085 |
+| table | main | 2000 | 12 | 2 | 12 | 6/6; 6/6; 6/6 | 5.4 / 6.8 | 4.3 / 5.5 | 11 / 13 | 6.8; 7.1 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 0.081 / 0.1 | miss / miss | miss / miss | miss / miss |
+| n300 | main | 300 | 31 | 2 | 31 | 6/6; 6/6; 6/6 | 7.4 / 11.4 | 4.3 / 8.1 | 52 / 59 | 10.2; 11.4 | miss / miss (0/6; 0/6) | 12.7 / 28.7 (6/6) | 6.0 / 10.0 | 0.0091 / 0.014 | miss / miss | 0.0019 / 0.0043 | 0.001 / 0.0015 |
+| k46d20 | main | 2000 | 20 | 46 | 900 | 6/6; 6/6; 6/6 | 14.2 / 23.2 | 7.0 / 11.5 | 10 / 17 | 20.2; 28.2 | 14.0 / miss (6/6; 0/6) | 7.5 / 27.0 (6/6) | 11.0 / 26.0 | 26 / 34 | 0.031 / miss | 0.017 / 0.064 | 0.025 / 0.057 |
+| sharp | main | 5000 | 31 | 4 | 93 | 6/6; 6/6; 6/6 | 4.5 / 6.6 | 3.0 / 4.5 | 14 / 21 | 6.7; 6.7 | miss / miss (3/6; 0/6) | 10.0 / 32.0 (6/6) | 11.0 / 18.0 | 0.26 / 0.37 | miss / miss | 0.063 / 0.23 | 0.019 / 0.031 |
+| mc500x20 | ill | 500 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 6.5 / 9.7 | 3.7 / 6.6 | 33 / 39 | 8.7; 9.7 | 19.0 / miss (6/6; 0/6) | 18.7 / miss (0/6) | 10.0 / 15.0 | 0.016 / 0.024 | 0.004 / miss | 0.0076 / miss | 0.0022 / 0.0034 |
+| mc500x100 | ill | 500 | 101 | 2 | 101 | 6/6; 6/6; 6/6 | 7.6 / 11.4 | 4.1 / 7.2 | 181 / 218 | 11.7; 11.4 | 58.0 / miss (4/6; 0/6) | miss / miss (0/6) | 18.0 / 32.0 | 0.033 / 0.046 | 0.015 / miss | miss / miss | 0.0051 / 0.0093 |
+| mc1000k5 | ill | 1000 | 21 | 5 | 84 | 6/6; 6/6; 6/6 | 7.3 / 11.3 | 3.5 / 5.5 | 20 / 30 | 11.4; 11.3 | 18.0 / miss (6/6; 0/6) | 11.1 / 36.1 (6/6) | 12.0 / 24.0 | 0.06 / 0.08 | 0.0089 / miss | 0.0092 / 0.031 | 0.0048 / 0.0096 |
+| mc2000x500 | ill | 2000 | 501 | 2 | 501 | 6/6; 6/6; 6/6 | 26.7 / 29.2 | 18.0 / 20.0 | 2197 / 2320 | 29.2; 29.2 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 52.0 / miss | 4.6 / 4.9 | miss / miss | miss / miss | 0.14 / miss |
+| mc_rep | ill | 2000 | 61 | 10 | 549 | 6/6; 6/6; 6/6 | 8.2 / 12.2 | 4.0 / 6.0 | 30 / 44 | 11.3; 12.3 | 13.0 / miss (6/6; 0/6) | 9.5 / 25.5 (6/6) | 15.0 / 34.0 | 3.3 / 3.8 | 0.018 / miss | 0.022 / 0.062 | 0.017 / 0.04 |
+| mc_imb | ill | 10000 | 31 | 2 | 31 | 6/6; 6/6; 6/6 | 1.9 / 3.8 | 1.5 / 3.0 | 8 / 15 | 3.8; 3.8 | 6.0 / miss (6/6; 0/6) | 6.8 / 18.0 (6/6) | 10.0 / 18.0 | 0.089 / 0.18 | 0.029 / miss | 0.057 / 0.16 | 0.021 / 0.038 |
+| mc_k26 | ill | 5000 | 101 | 26 | 2525 | 6/6; -; - | 14.8 / 21.8 | 7.5 / 11.0 | 36 / 53 | -; - | miss / miss (0/6; 0/6) | 9.0 / 24.0 (6/6) | 8.0 / 21.0 | 18 / 26 | miss / miss | 0.12 / 0.32 | 0.083 / 0.23 |
+| mc_k46 | ill | 3000 | 51 | 46 | 2295 | 6/6; -; - | 58.8 / 77.8 | 29.5 / 39.0 | 62 / 82 | -; - | 22.5 / miss (4/6; 0/6) | 9.0 / 33.0 (6/6) | 12.0 / 26.0 | 1.3e+02 / 1.7e+02 | 0.11 / miss | 0.066 / 0.26 | 0.072 / 0.16 |
+| mc_wide | ill | 800 | 2001 | 2 | 2001 | 0/6; -; - | 69.6 / miss | 59.0 / miss | 10855 / miss | -; - | 14.5 / miss (6/6; 0/6) | miss / miss (0/6) | 10.0 / 16.0 | 3.2e+02 / miss | 0.073 / miss | miss / miss | 0.065 / 0.11 |
+| mc_k20 | ill | 2000 | 301 | 20 | 5719 | 0/6; -; - | miss / miss | miss / miss | miss / miss | -; - | 21.0 / miss (6/6; 0/6) | miss / miss (0/6) | 12.0 / 48.0 | miss / miss | 0.13 / miss | miss / miss | 0.092 / 0.38 |
+| mc_sep | ill | 5000 | 41 | 2 | 41 | 6/6; 6/6; 6/6 | 1.8 / 2.8 | 1.5 / 2.3 | 8 / 13 | 3.4; 2.4 | 1.5 / miss (6/6; 0/6) | 4.5 / miss (0/6) | 10.0 / 17.0 | 0.06 / 0.096 | 0.0038 / miss | 0.016 / miss | 0.013 / 0.022 |
+| mc_20k | ill | 20000 | 61 | 3 | 122 | 6/6; 6/6; 6/6 | 2.5 / 3.8 | 2.0 / 3.0 | 12 / 18 | 4.4; 4.4 | 4.0 / miss (6/6; 0/6) | 5.5 / 14.0 (6/6) | 14.0 / 22.0 | 0.37 / 0.53 | 0.045 / miss | 0.11 / 0.3 | 0.13 / 0.2 |
+| oh_1k | ill | 1000 | 83 | 2 | 83 | 6/6; 6/6; 6/6 | 5.4 / 7.6 | 3.0 / 4.8 | 104 / 120 | 7.4; 7.6 | 34.5 / miss (6/6; 0/6) | 18.0 / 52.1 (6/6) | 9.0 / 14.0 | 0.045 / 0.062 | 0.017 / miss | 0.017 / 0.049 | 0.0037 / 0.0056 |
+| oh_5k | ill | 5000 | 160 | 4 | 480 | 6/6; 6/6; 6/6 | 7.6 / 15.9 | 3.8 / 8.3 | 158 / 313 | 14.1; 15.4 | 34.5 / miss (6/6; 0/6) | 9.0 / miss (0/6) | 12.0 / 30.0 | 4.2 / 5.2 | 0.14 / miss | 0.05 / miss | 0.049 / 0.13 |
+| oh_20k | ill | 20000 | 161 | 2 | 161 | 6/6; 6/6; 6/6 | 2.5 / 5.0 | 2.0 / 4.0 | 43 / 85 | 5.0; 5.0 | 4.0 / miss (6/6; 0/6) | 14.0 / 42.0 (6/6) | 9.0 / 13.0 | 0.59 / 1 | 0.058 / miss | 0.38 / 1.2 | 0.14 / 0.2 |
+| oh_raw | ill | 3000 | 70 | 3 | 140 | 6/6; 6/6; 6/6 | 5.1 / 8.5 | 2.5 / 4.5 | 63 / 96 | 9.0; 9.0 | 12.0 / miss (6/6; 0/6) | miss / miss (0/6) | 51.0 / miss | 0.23 / 0.3 | 0.02 / miss | miss / miss | 0.056 / miss |
+| logn | ill | 3000 | 31 | 3 | 62 | 6/6; 6/6; 6/6 | 5.8 / 8.5 | 3.8 / 5.5 | 25 / 36 | 8.5; 10.0 | 14.0 / miss (6/6; 0/6) | miss / miss (0/6) | 16.0 / 29.0 | 0.16 / 0.2 | 0.019 / miss | miss / miss | 0.014 / 0.026 |
+| student | ill | 5000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 4.1 / 6.6 | 3.3 / 5.3 | 12 / 19 | 6.9; 6.6 | 9.0 / miss (5/6; 0/6) | miss / miss (0/6) | 22.0 / 31.0 | 0.14 / 0.22 | 0.019 / miss | miss / miss | 0.023 / 0.032 |
+| logn1k | ill | 1000 | 61 | 2 | 61 | 6/6; 6/6; 6/6 | 5.9 / 7.7 | 3.8 / 5.5 | 69 / 71 | 7.4; 7.7 | miss / miss (1/6; 0/6) | miss / miss (0/6) | 12.0 / 19.0 | 0.046 / 0.057 | miss / miss | miss / miss | 0.0045 / 0.0069 |
+| duprows | ill | 3000 | 41 | 3 | 82 | 6/6; 6/6; 6/6 | 4.3 / 6.9 | 2.5 / 4.0 | 27 / 43 | 7.6; 6.8 | 8.0 / miss (6/6; 0/6) | 5.8 / 12.0 (6/6) | 7.0 / 14.0 | 0.11 / 0.15 | 0.011 / miss | 0.014 / 0.032 | 0.0067 / 0.013 |
+| dupcols | ill | 2000 | 101 | 3 | 202 | 6/6; 6/6; 6/6 | 5.2 / 7.2 | 2.5 / 3.5 | 92 / 127 | 7.2; 7.7 | 5.3 / miss (6/6; 0/6) | 5.5 / 12.0 (6/6) | 5.0 / 11.0 | 0.25 / 0.28 | 0.0073 / miss | 0.011 / 0.025 | 0.005 / 0.01 |
+| lowrank | ill | 4000 | 101 | 2 | 101 | 6/6; 6/6; 6/6 | 3.3 / 4.5 | 2.0 / 3.0 | 65 / 80 | 5.0; 4.5 | 3.0 / miss (6/6; 0/6) | 5.0 / miss (0/6) | 8.0 / 31.0 | 0.12 / 0.16 | 0.0073 / miss | 0.019 / miss | 0.014 / 0.054 |
+| zipf10 | ill | 3995 | 31 | 10 | 279 | 6/6; 6/6; 6/6 | 3.1 / 5.9 | 1.5 / 3.0 | 6 / 12 | 7.9; 7.3 | 1.5 / miss (6/6; 0/6) | 7.8 / miss (0/6) | 11.0 / 18.0 | 0.55 / 0.85 | 0.0044 / miss | 0.033 / miss | 0.023 / 0.037 |
+| rare2 | ill | 10000 | 26 | 2 | 26 | 6/6; 6/6; 6/6 | 1.9 / 3.8 | 1.5 / 3.0 | 7 / 13 | 3.8; 3.8 | 2.3 / miss (6/6; 0/6) | 7.8 / 45.0 (6/6) | 10.0 / 14.0 | 0.099 / 0.19 | 0.01 / miss | 0.064 / 0.37 | 0.022 / 0.03 |
+| sep5 | ill | 1000 | 51 | 5 | 204 | 6/6; 6/6; 6/6 | 3.1 / 7.1 | 1.5 / 3.5 | 18 / 39 | 7.1; 7.1 | 1.5 / miss (6/6; 0/6) | 1.5 / miss (0/6) | 9.0 / 16.0 | 0.12 / 0.18 | 0.0011 / miss | 0.00096 / miss | 0.0047 / 0.0082 |
+| offset | ill | 2000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 6.1 / 7.6 | 4.8 / 6.0 | 19 / 23 | 7.6; 7.6 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 45.0 / 50.0 | 0.076 / 0.089 | miss / miss | miss / miss | 0.022 / 0.024 |
+| scales | ill | 3000 | 21 | 3 | 42 | 6/6; 6/6; 6/6 | 7.5 / 9.5 | 5.5 / 7.0 | 19 / 25 | 9.5; 10.9 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 0.18 / 0.22 | miss / miss | miss / miss | miss / miss |
+| tiny | ill | 1200 | 6 | 3 | 12 | 6/6; 6/6; 6/6 | 5.8 / 8.4 | 4.5 / 6.6 | 7 / 10 | 8.3; 8.4 | 7.5 / miss (6/6; 0/6) | 4.1 / 10.1 (6/6) | 4.0 / 7.0 | 0.048 / 0.065 | 0.0037 / miss | 0.0033 / 0.0087 | 0.0015 / 0.0024 |
+| 60k | ill | 60000 | 11 | 2 | 11 | 6/6; 6/6; 6/6 | 1.9 / 1.9 | 1.5 / 1.5 | 4 / 4 | 3.1; 3.1 | 2.5 / 12.5 (6/6; 5/6) | 3.3 / 10.0 (6/6) | 5.0 / 7.0 | 0.5 / 0.52 | 0.076 / 0.36 | 0.13 / 0.51 | 0.059 / 0.082 |
+| counts | ill | 2000 | 1001 | 2 | 1001 | 6/6; 6/6; 6/6 | 4.9 / 9.7 | 2.0 / 4.8 | 1451 / 2463 | 10.7; 14.4 | 1.5 / miss (6/6; 0/6) | 25.0 / miss (0/6) | 8.0 / 16.0 | 20 / 24 | 0.0055 / miss | 0.23 / miss | 0.055 / 0.11 |
+| digits | ill | 1797 | 62 | 10 | 558 | 6/6; 6/6; 6/6 | 11.4 / 16.2 | 5.5 / 8.0 | 42 / 59 | 16.3; 17.5 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 33.0 / miss | 5.8 / 6.5 | miss / miss | miss / miss | 0.043 / miss |
+| mnist3k | ill | 3000 | 645 | 10 | 5805 | 0/6; -; - | miss / miss | miss / miss | miss / miss | -; - | 37.5 / miss (6/6; 0/6) | miss / miss (0/6) | 37.0 / miss | miss / miss | 0.23 / miss | miss / miss | 0.35 / miss |
+| codrna1k | ill | 1000 | 9 | 2 | 9 | 6/6; 6/6; 6/6 | 6.2 / 9.3 | 4.8 / 7.3 | 11 / 16 | 9.0; 9.3 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 0.036 / 0.052 | miss / miss | miss / miss | miss / miss |
+| shuttle5k | ill | 5000 | 10 | 7 | 60 | 6/6; 6/6; 6/6 | 3.7 / 6.3 | 2.8 / 4.8 | 4 / 7 | 6.6; 6.6 | 38.5 / miss (6/6; 0/6) | miss / miss (0/6) | 49.0 / miss | 0.17 / 0.27 | 0.087 / miss | miss / miss | 0.077 / miss |
+| sens1k | ill | 1500 | 49 | 11 | 490 | 6/6; 6/6; 6/6 | 24.5 / 29.5 | 12.0 / 14.5 | 68 / 81 | 28.6; 30.6 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 4.3 / 4.7 | miss / miss | miss / miss | miss / miss |
+| connect3k | ill | 3000 | 125 | 3 | 250 | 6/6; 6/6; 6/6 | 9.4 / 12.4 | 4.8 / 7.3 | 198 / 223 | 13.2; 12.4 | 11.5 / miss (6/6; 0/6) | 25.0 / miss (0/6) | 22.0 / miss | 1.1 / 1.3 | 0.025 / miss | 0.098 / miss | 0.039 / miss |
+| mush2k | ill | 2000 | 112 | 2 | 112 | 6/6; 6/6; 6/6 | 3.9 / 9.6 | 2.0 / 5.5 | 108 / 233 | 10.0; 7.9 | 4.0 / miss (6/6; 0/6) | miss / miss (0/6) | 11.0 / 19.0 | 0.1 / 0.19 | 0.0052 / miss | miss / miss | 0.0086 / 0.015 |
+| w8a1k | ill | 1000 | 282 | 2 | 282 | 6/6; 6/6; 6/6 | 11.0 / 18.3 | 6.0 / 11.6 | 697 / 955 | 17.7; 18.3 | 30.0 / miss (6/6; 0/6) | miss / miss (0/6) | 14.0 / 50.0 | 0.59 / 0.81 | 0.03 / miss | miss / miss | 0.012 / 0.054 |
+| seisbin | ill | 5000 | 249 | 3 | 498 | 6/6; 6/6; 6/6 | 6.2 / 8.9 | 3.0 / 4.5 | 265 / 368 | 8.8; 9.0 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 3.8 / 4.2 | miss / miss | miss / miss | miss / miss |
+| protnoise | ill | 2000 | 357 | 2 | 357 | 6/6; 6/6; 6/6 | 8.0 / 9.8 | 5.5 / 7.3 | 447 / 462 | 9.9; 10.1 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 1.6 / 1.7 | miss / miss | miss / miss | miss / miss |
+| w_zipf | ill | 2655 | 81 | 26 | 2025 | 0/6; 2/6; 0/6 | 13.4 / miss | 6.8 / miss | 28 / miss | miss; miss | 1.5 / miss (6/6; 0/6) | 15.0 / miss (0/6) | 10.0 / 17.0 | 7.5 / miss | 0.0057 / miss | 0.06 / miss | 0.035 / 0.057 |
+| w_logn | ill | 4000 | 151 | 12 | 1661 | 0/6; 0/6; 0/6 | miss / miss | miss / miss | miss / miss | miss; miss | miss / miss (0/6; 0/6) | miss / miss (0/6) | 58.0 / miss | miss / miss | miss / miss | miss / miss | 0.26 / miss |
+| w_onehot | ill | 6000 | 151 | 15 | 2114 | 0/6; 0/6; 0/6 | miss / miss | miss / miss | miss / miss | miss; miss | 12.5 / miss (6/6; 0/6) | miss / miss (0/6) | 29.0 / miss | miss / miss | 0.15 / miss | miss / miss | 0.28 / miss |
+| w_offset | ill | 3000 | 121 | 12 | 1331 | 6/6; 6/6; 6/6 | 21.7 / 24.7 | 11.0 / 12.5 | 119 / 136 | 24.7; 24.8 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 6.9 / 8.3 | miss / miss | miss / miss | miss / miss |
+| w_scales | ill | 3000 | 121 | 12 | 1331 | 6/6; 6/6; 6/6 | 11.8 / 17.8 | 6.0 / 9.0 | 64 / 98 | 17.8; 19.8 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 2.2 / 3.3 | miss / miss | miss / miss | miss / miss |
+| w_sep | ill | 1500 | 151 | 12 | 1661 | 6/6; 6/6; 5/6 | 3.0 / 10.0 | 1.6 / 5.0 | 20 / 67 | 9.0; 10.9 | 1.5 / miss (6/6; 0/6) | 3.3 / miss (0/6) | 9.0 / 16.0 | 0.18 / 2 | 0.0032 / miss | 0.0063 / miss | 0.015 / 0.026 |
+| w_rank | ill | 3000 | 121 | 12 | 1331 | 6/6; 6/6; 6/6 | 20.7 / 22.2 | 10.5 / 11.5 | 113 / 119 | 22.2; 22.2 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 5.2 / 5.9 | miss / miss | miss / miss | miss / miss |
+| w_few | ill | 600 | 1501 | 2 | 1501 | 0/6; 0/6; 0/6 | miss / miss | miss / miss | miss / miss | miss; miss | 19.0 / miss (6/6; 0/6) | miss / miss (0/6) | 16.0 / 31.0 | miss / miss | 0.063 / miss | miss / miss | 0.053 / 0.11 |
+| outlier | ill | 3000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 6.3 / 7.5 | 5.0 / 6.0 | 18 / 21 | 7.5; 7.5 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 58.0 / miss | 0.1 / 0.12 | miss / miss | miss / miss | 0.029 / miss |
+| cauchy | ill | 5000 | 31 | 3 | 62 | 6/6; 6/6; 6/6 | 4.9 / 7.2 | 3.8 / 5.5 | 16 / 23 | 7.5; 7.8 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 29.0 / 59.0 | 0.15 / 0.21 | miss / miss | miss / miss | 0.029 / 0.06 |
+| logn3 | ill | 3000 | 31 | 2 | 31 | 6/6; 6/6; 6/6 | 4.5 / 7.5 | 3.5 / 6.0 | 18 / 29 | 7.5; 7.5 | miss / miss (3/6; 0/6) | miss / miss (0/6) | 27.0 / 41.0 | 0.14 / 0.22 | miss / miss | miss / miss | 0.025 / 0.039 |
+| off1e4 | ill | 3000 | 21 | 2 | 21 | 6/6; 6/6; 6/6 | 4.2 / 5.7 | 3.3 / 4.5 | 12 / 17 | 6.3; 4.8 | miss / miss (0/6; 0/6) | miss / miss (0/6) | 20.0 / 21.0 | 0.06 / 0.072 | miss / miss | miss / miss | 0.0099 / 0.01 |
+| table | ill | 2000 | 12 | 2 | 12 | 6/6; 6/6; 6/6 | 6.0 / 7.0 | 4.8 / 5.8 | 12 / 13 | 7.1; 7.0 | miss / miss (0/6; 0/6) | miss / miss (0/6) | miss / miss | 0.06 / 0.071 | miss / miss | miss / miss | miss / miss |
+| n300 | ill | 300 | 31 | 2 | 31 | 6/6; 6/6; 6/6 | 7.3 / 12.0 | 4.1 / 8.6 | 53 / 62 | 10.6; 12.0 | miss / miss (0/6; 0/6) | 11.2 / 27.0 (6/6) | 6.0 / 10.0 | 0.019 / 0.03 | miss / miss | 0.0042 / 0.01 | 0.0018 / 0.0028 |
+| k46d20 | ill | 2000 | 20 | 46 | 900 | 6/6; 6/6; 6/6 | 22.2 / 30.2 | 11.0 / 15.0 | 16 / 22 | 24.2; 37.2 | 13.0 / miss (6/6; 0/6) | 10.0 / 50.0 (6/6) | 13.0 / 34.0 | 25 / 30 | 0.027 / miss | 0.028 / 0.14 | 0.029 / 0.075 |
+| sharp | ill | 5000 | 31 | 4 | 93 | 6/6; 6/6; 6/6 | 7.4 / 8.9 | 5.0 / 6.0 | 24 / 28 | 9.6; 8.9 | 17.5 / miss (6/6; 0/6) | 29.0 / miss (0/6) | 12.0 / 17.0 | 0.4 / 0.47 | 0.045 / miss | 0.092 / miss | 0.016 / 0.022 |
+
+Regimes:
+  mc500x20: make_classification, 4 updates per pass
+  mc500x100: make_classification, few rows, d = 100
+  mc1000k5: make_classification, 5 classes
+  mc2000x500: make_classification, 2,000 rows, d = 500
+  mc_rep: make_classification, redundant and repeated features, 10 classes
+  mc_imb: make_classification, 2 % of positives
+  mc_k26: make_classification, 26 classes, D > 1024
+  mc_k46: make_classification, 46 classes, D > 1024
+  mc_wide: make_classification, d = 2,000 > n = 800
+  mc_k20: make_classification, D = 5,700 > n
+  mc_sep: make_classification, well separated classes
+  mc_20k: make_classification, 20,000 rows
+  oh_1k: one-hot blocks, rare categories, 1,000 rows
+  oh_5k: one-hot blocks, rare categories, 4 classes
+  oh_20k: one-hot blocks, very rare categories, 20,000 rows
+  oh_raw: one-hot blocks 0/1, not rescaled
+  logn: heavy tails: log-normal features, sigma = 2
+  student: heavy tails: Student features, 1.5 degrees of freedom
+  logn1k: heavy tails and few rows: log-normal, sigma = 1.5
+  duprows: 300 distinct rows, 10 copies each
+  dupcols: 20 features, 5 exact copies each
+  lowrank: rank 10 plus noise 1e-3, d = 100
+  zipf10: 10 classes, from 2,000 rows to 5
+  rare2: 0.3 % of positives, 10,000 rows
+  sep5: linearly separable, 5 classes, 1,000 rows
+  offset: features of mean 100 and deviation 1, not centred
+  scales: feature scales over six orders of magnitude
+  tiny: d = 5, three classes
+  60k: 60,000 rows, d = 10
+  counts: word counts stored densely, D = d about 1,000
+  digits: digits plus intercept
+  mnist3k: 3,000 rows of MNIST, D > n
+  codrna1k: 1,000 rows of codrna, raw features
+  shuttle5k: 5,000 rows of shuttle, raw features, tiny classes
+  sens1k: 1,500 rows of sensorless, raw features, 11 classes
+  connect3k: 3,000 rows of connect4 (one-hot blocks)
+  mush2k: 2,000 rows of mushrooms (one-hot blocks, separable)
+  w8a1k: 1,000 rows of w8a (binary features, few positives)
+  seisbin: 5,000 rows of seismic, quintile bins one-hot
+  protnoise: 2,000 rows of protein, random labels
+  w_zipf: wide: 26 classes of very unequal sizes
+  w_logn: wide: log-normal features, sigma = 2, 12 classes
+  w_onehot: wide: one-hot blocks, rare categories, 15 classes
+  w_offset: wide: features of mean 100, 12 classes
+  w_scales: wide: scales over six orders of magnitude, raw
+  w_sep: wide: separable, 12 classes, D = 1,661 > n
+  w_rank: wide: rank 10 plus noise 1e-2
+  w_few: wide: d = 1,500 > n = 600, log-normal
+  outlier: 3 rows 1,000 times longer than the others
+  cauchy: Cauchy features, labels independent of them
+  logn3: log-normal features, sigma = 3
+  off1e4: features of mean 10,000 and deviation 1
+  table: raw columns of different units (year, amount, age, counts)
+  n300: 300 rows: 2 or 3 updates per pass
+  k46d20: 46 classes, D = 900, 1,035 pairs of classes
+  sharp: nearly separable: logits of deviation 12
+
+COMPARISONS (cells = problem x lam; 112 cells). ct_adam10 with kappa = 1 against each method: fewer / equal / more, missing for both
+  1e-3 count vs adam : 91 / 2 / 19; adam misses on 41; geometric mean of (adam / ct) where both arrive (67 cells) 1.73; lost: mc_sep-main 1.71 vs 1.51, lowrank-main 3.25 vs 3, sep5-main 3.48 vs 1.51, w_sep-main 4.89 vs 1.51, k46d20-main 14.2 vs 14, mc_k46-ill 58.8 vs 22.5, mc_wide-ill 69.6 vs 14.5, mc_k20-ill inf vs 21, mc_sep-ill 1.84 vs 1.51, lowrank-ill 3.26 vs 3, zipf10-ill 3.09 vs 1.51, sep5-ill 3.13 vs 1.51, counts-ill 4.92 vs 1.51, mnist3k-ill inf vs 37.5, w_zipf-ill 13.4 vs 1.53, w_onehot-ill inf vs 12.5, w_sep-ill 3 vs 1.51, w_few-ill inf vs 19, k46d20-ill 22.2 vs 13
+  1e-3 count vs saga : 97 / 6 / 9; saga misses on 55; geometric mean of (saga / ct) where both arrive (57 cells) 1.85; lost: mc_k26-main 10.8 vs 8.01, mc_k46-main 14.8 vs 8.04, tiny-main 5.46 vs 4.09, k46d20-main 14.2 vs 7.53, mc_k26-ill 14.8 vs 9.01, mc_k46-ill 58.8 vs 9.02, sep5-ill 3.13 vs 1.51, tiny-ill 5.8 vs 4.09, k46d20-ill 22.2 vs 10
+  1e-3 count vs lbfgs: 88 / 0 / 24; lbfgs misses on 14; geometric mean of (lbfgs / ct) where both arrive (92 cells) 2.28; lost: mc_k26-main 10.8 vs 8, mc_k46-main 14.8 vs 11, mc_wide-main 24 vs 8, mc_k20-main 30.1 vs 13, dupcols-main 5.18 vs 5, tiny-main 5.46 vs 4, w_logn-main 84.7 vs 42, w_offset-main inf vs 18, w_few-main 20.6 vs 15, n300-main 7.36 vs 6, k46d20-main 14.2 vs 11, mc_k26-ill 14.8 vs 8, mc_k46-ill 58.8 vs 12, mc_wide-ill 69.6 vs 10, mc_k20-ill inf vs 12, dupcols-ill 5.18 vs 5, tiny-ill 5.8 vs 4, mnist3k-ill inf vs 37, w_zipf-ill 13.4 vs 10, w_logn-ill inf vs 58, w_onehot-ill inf vs 29, w_few-ill inf vs 16, n300-ill 7.25 vs 6, k46d20-ill 22.2 vs 13
+  1e-3 grads vs adam : 96 / 2 / 14; adam misses on 41; geometric mean of (adam / ct) where both arrive (67 cells) 2.88; lost: sep5-main 2.02 vs 1.51, w_sep-main 2.5 vs 1.51, mc_k46-ill 29.5 vs 22.5, mc_wide-ill 59 vs 14.5, mc_k20-ill inf vs 21, mc_sep-ill 1.52 vs 1.51, zipf10-ill 1.53 vs 1.51, sep5-ill 1.53 vs 1.51, counts-ill 2.03 vs 1.51, mnist3k-ill inf vs 37.5, w_zipf-ill 6.77 vs 1.53, w_onehot-ill inf vs 12.5, w_sep-ill 1.55 vs 1.51, w_few-ill inf vs 19
+  1e-3 grads vs saga : 101 / 6 / 5; saga misses on 55; geometric mean of (saga / ct) where both arrive (57 cells) 3.14; lost: tiny-main 4.26 vs 4.09, mc_k46-ill 29.5 vs 9.02, sep5-ill 1.53 vs 1.51, tiny-ill 4.54 vs 4.09, k46d20-ill 11 vs 10
+  1e-3 grads vs lbfgs: 99 / 0 / 13; lbfgs misses on 14; geometric mean of (lbfgs / ct) where both arrive (92 cells) 3.70; lost: mc_wide-main 16.6 vs 8, mc_k20-main 15 vs 13, tiny-main 4.26 vs 4, w_logn-main 52 vs 42, w_offset-main inf vs 18, mc_k46-ill 29.5 vs 12, mc_wide-ill 59 vs 10, mc_k20-ill inf vs 12, tiny-ill 4.54 vs 4, mnist3k-ill inf vs 37, w_logn-ill inf vs 58, w_onehot-ill inf vs 29, w_few-ill inf vs 16
+  1e-3 arith vs adam : 49 / 2 / 61; adam misses on 41; geometric mean of (adam / ct) where both arrive (67 cells) 0.25
+  1e-3 arith vs saga : 56 / 6 / 50; saga misses on 55; geometric mean of (saga / ct) where both arrive (57 cells) 0.33
+  1e-3 arith vs lbfgs: 43 / 0 / 69; lbfgs misses on 14; geometric mean of (lbfgs / ct) where both arrive (92 cells) 0.32
+  1e-3 sec   vs adam : 39 / 2 / 71; adam misses on 41; geometric mean of (adam / ct) where both arrive (67 cells) 0.04
+  1e-3 sec   vs saga : 49 / 6 / 57; saga misses on 55; geometric mean of (saga / ct) where both arrive (57 cells) 0.06
+  1e-3 sec   vs lbfgs: 14 / 0 / 98; lbfgs misses on 14; geometric mean of (lbfgs / ct) where both arrive (92 cells) 0.04
+  1e-6 count vs adam : 100 / 12 / 0; adam misses on 107; geometric mean of (adam / ct) where both arrive (5 cells) 6.06; lost: 
+  1e-6 count vs saga : 98 / 12 / 2; saga misses on 81; geometric mean of (saga / ct) where both arrive (31 cells) 2.72; lost: mc_k46-main 26.8 vs 24, mc_k46-ill 77.8 vs 33
+  1e-6 count vs lbfgs: 92 / 5 / 15; lbfgs misses on 31; geometric mean of (lbfgs / ct) where both arrive (74 cells) 2.54; lost: mc_k46-main 26.8 vs 24, mc_wide-main inf vs 14, mc_k20-main 35.5 vs 34, tiny-main 8.36 vs 7, w_offset-main inf vs 33, w_few-main inf vs 29, n300-main 11.4 vs 10, mc_k26-ill 21.8 vs 21, mc_k46-ill 77.8 vs 26, mc_wide-ill inf vs 16, mc_k20-ill inf vs 48, tiny-ill 8.37 vs 7, w_zipf-ill inf vs 17, w_few-ill inf vs 31, n300-ill 12 vs 10
+  1e-6 grads vs adam : 100 / 12 / 0; adam misses on 107; geometric mean of (adam / ct) where both arrive (5 cells) 8.88; lost: 
+  1e-6 grads vs saga : 99 / 12 / 1; saga misses on 81; geometric mean of (saga / ct) where both arrive (31 cells) 4.28; lost: mc_k46-ill 39 vs 33
+  1e-6 grads vs lbfgs: 99 / 5 / 8; lbfgs misses on 31; geometric mean of (lbfgs / ct) where both arrive (74 cells) 3.96; lost: mc_wide-main inf vs 14, w_offset-main inf vs 33, w_few-main inf vs 29, mc_k46-ill 39 vs 26, mc_wide-ill inf vs 16, mc_k20-ill inf vs 48, w_zipf-ill inf vs 17, w_few-ill inf vs 31
+  1e-6 arith vs adam : 98 / 12 / 2; adam misses on 107; geometric mean of (adam / ct) where both arrive (5 cells) 1.74; lost: sep5-main 42.7 vs 23, w_sep-main 69.9 vs 39.5
+  1e-6 arith vs saga : 79 / 12 / 21; saga misses on 81; geometric mean of (saga / ct) where both arrive (31 cells) 0.73
+  1e-6 arith vs lbfgs: 52 / 5 / 55; lbfgs misses on 31; geometric mean of (lbfgs / ct) where both arrive (74 cells) 0.46
+  1e-6 sec   vs adam : 96 / 12 / 4; adam misses on 107; geometric mean of (adam / ct) where both arrive (5 cells) 0.27; lost: sep5-main 0.174 vs 0.0125, 60k-main 0.401 vs 0.199, w_sep-main 2.05 vs 0.0709, 60k-ill 0.52 vs 0.364
+  1e-6 sec   vs saga : 72 / 12 / 28; saga misses on 81; geometric mean of (saga / ct) where both arrive (31 cells) 0.14
+  1e-6 sec   vs lbfgs: 26 / 5 / 81; lbfgs misses on 31; geometric mean of (lbfgs / ct) where both arrive (74 cells) 0.06
+
+runs of ct_adam10 that miss 1e-6: problem lam kappa: seed, status, last gap, best gap, passes, updates, seconds
+   st_mc_wide main ct1 10 complete 6.3e-03 3.9e-03 60p 434u 172s; 11 complete 7.0e-03 2.8e-03 60p 437u 229s; 12 complete 7.2e-03 2.6e-04 60p 455u 184s
+   st_mnist3k main ct1 15 complete 2.4e-03 1.9e-04 60p 1784u 552s
+   sx_w_logn main ct1 10 complete 2.3e-03 8.4e-04 60p 2219u 66s; 11 complete 9.5e-04 8.4e-04 60p 2239u 67s; 12 complete 3.8e-03 9.2e-04 60p 2218u 66s; 13 complete 4.4e-03 6.2e-04 60p 2233u 66s; 14 complete 6.0e-03 1.0e-03 60p 2296u 71s; 15 complete 8.7e-04 6.4e-04 60p 2226u 66s
+   sx_w_logn main ct0.5 10 complete 1.0e-03 1.4e-04 60p 2174u 37s; 11 complete 6.1e-03 9.0e-04 60p 2203u 40s; 12 complete 2.0e-03 4.9e-04 60p 2188u 40s; 13 complete 9.5e-04 4.4e-04 60p 2179u 39s; 14 complete 6.4e-03 1.1e-03 60p 2202u 42s; 15 complete 2.0e-04 1.5e-04 60p 2170u 41s
+   sx_w_logn main ct2 10 complete 3.1e-03 2.6e-03 60p 2316u 66s; 11 complete 1.2e-02 5.7e-03 60p 2316u 72s; 12 complete 1.1e-02 2.2e-03 60p 2305u 71s; 13 complete 6.3e-03 5.2e-03 60p 2321u 71s; 14 complete 1.3e-02 2.9e-03 60p 2313u 73s; 15 complete 1.1e-02 1.8e-03 60p 2320u 73s
+   sx_w_onehot main ct1 10 complete 3.4e-05 2.0e-05 60p 3168u 110s; 11 complete 6.2e-05 4.7e-05 60p 3132u 109s; 12 complete 6.0e-05 4.5e-05 60p 3146u 103s; 13 complete 4.8e-05 4.8e-05 60p 3136u 102s; 14 complete 1.1e-04 4.2e-05 60p 3141u 102s; 15 complete 5.0e-05 2.0e-05 60p 3172u 102s
+   sx_w_onehot main ct0.5 10 complete 1.6e-04 2.8e-06 60p 3148u 67s; 11 complete 7.5e-06 2.0e-06 60p 3125u 88s; 12 complete 6.6e-06 1.3e-06 60p 3117u 84s; 13 complete 1.5e-05 7.0e-06 60p 3110u 89s; 14 complete 4.0e-06 1.1e-06 60p 3116u 90s; 15 complete 2.9e-06 2.2e-06 60p 3121u 91s
+   sx_w_onehot main ct2 10 time cap 8.9e-05 8.9e-05 56p 3078u 120s; 11 time cap 3.4e-04 9.0e-05 56p 3080u 120s; 12 complete 1.7e-04 1.1e-04 60p 3248u 120s; 13 time cap 2.1e-04 7.0e-05 56p 3012u 120s; 14 time cap 7.1e-05 6.3e-05 57p 3194u 120s; 15 time cap 6.2e-05 3.5e-05 60p 3262u 120s
+   sx_w_offset main ct1 10 complete 1.1e-01 9.1e-04 60p 1517u 23s; 11 complete 4.8e-02 2.8e-04 60p 1529u 23s; 12 complete 3.4e-02 5.4e-04 60p 1525u 22s; 13 complete 2.7e-01 6.3e-03 60p 1521u 22s; 14 complete 2.1e-02 1.8e-03 60p 1518u 23s; 15 complete 2.0e-01 5.0e-03 60p 1533u 24s
+   sx_w_offset main ct0.5 10 complete 2.9e-02 7.1e-05 60p 1506u 20s; 11 complete 2.0e-02 4.9e-05 60p 1525u 22s; 12 complete 3.3e-03 2.3e-04 60p 1516u 21s; 13 complete 8.6e-03 1.7e-04 60p 1508u 22s; 14 complete 2.5e-04 1.8e-04 60p 1502u 22s; 15 complete 2.3e-01 1.4e-03 60p 1525u 23s
+   sx_w_offset main ct2 10 complete 2.2e-01 1.7e-03 60p 1518u 21s; 11 complete 3.8e-02 1.8e-03 60p 1544u 21s; 12 complete 6.2e-02 5.0e-03 60p 1515u 22s; 13 complete 7.2e-02 1.1e-03 60p 1527u 22s; 14 complete 2.1e-01 5.7e-03 60p 1510u 22s; 15 complete 3.5e-01 1.1e-03 60p 1530u 23s
+   sx_w_few main ct1 10 complete 7.6e-03 8.8e-04 60p 318u 66s; 11 complete 1.7e-02 1.1e-02 60p 320u 66s; 12 complete 1.5e-02 1.5e-02 60p 327u 62s; 15 complete 1.6e-02 2.7e-04 60p 335u 49s
+   sx_w_few main ct0.5 11 complete 2.8e-02 2.8e-02 60p 330u 73s; 13 complete 9.8e-03 9.0e-03 60p 320u 74s
+   sx_w_few main ct2 10 complete 7.6e-03 8.8e-04 60p 318u 65s; 11 complete 1.7e-02 1.1e-02 60p 320u 65s; 12 complete 1.5e-02 1.5e-02 60p 327u 66s; 15 complete 1.6e-02 2.7e-04 60p 335u 70s
+   sx_off1e4 main ct1 11 diverged 1.7e+01 6.7e-02 2p 47u 0s; 12 diverged 1.2e+01 7.8e-04 2p 48u 0s
+   sx_off1e4 main ct0.5 11 diverged 1.5e+01 1.0e+00 2p 36u 0s; 12 diverged 1.7e+01 1.0e+00 2p 36u 0s
+   st_mc_wide ill ct1 10 complete 1.3e-02 1.2e-03 60p 510u 229s; 11 complete 3.4e-02 3.1e-04 60p 512u 320s; 12 complete 1.5e-03 1.5e-03 60p 506u 227s; 13 complete 2.6e-05 2.6e-05 60p 512u 321s; 14 complete 2.5e-05 2.5e-05 60p 514u 273s; 15 complete 1.2e-03 4.4e-04 60p 511u 329s
+   st_mc_k20 ill ct1 10 complete 4.5e-03 1.2e-03 60p 1319u 476s; 11 complete 9.1e-03 1.2e-03 60p 1323u 550s; 12 complete 1.2e-02 7.2e-04 60p 1323u 411s; 13 complete 3.7e-02 7.6e-04 60p 1320u 533s; 14 complete 2.7e-02 7.1e-03 60p 1313u 454s; 15 complete 1.4e-02 9.6e-04 60p 1322u 523s
+   st_mnist3k ill ct1 10 complete 5.9e-02 4.2e-02 60p 1561u 548s; 11 complete 2.9e-01 8.5e-02 60p 1599u 471s; 12 complete 1.8e-01 7.4e-02 60p 1656u 476s; 13 complete 1.2e-01 5.4e-02 60p 1588u 509s; 14 complete 7.8e-02 4.7e-02 60p 1598u 439s; 15 complete 2.5e-02 2.5e-02 60p 1603u 423s
+   sx_w_zipf ill ct1 10 complete 2.3e-02 1.3e-05 60p 1539u 86s; 11 complete 2.8e-04 2.2e-05 60p 1574u 92s; 12 complete 1.0e-02 1.0e-04 60p 1549u 87s; 13 complete 9.0e-05 7.3e-05 60p 1540u 85s; 14 complete 5.7e-03 6.2e-05 60p 1626u 96s; 15 complete 4.3e-03 7.6e-05 60p 1538u 86s
+   sx_w_zipf ill ct0.5 10 complete 6.2e-03 7.7e-05 60p 1555u 53s; 13 complete 2.3e-01 2.6e-05 60p 1494u 54s; 14 complete 3.9e-03 6.2e-05 60p 1611u 63s; 15 complete 1.7e-02 6.4e-05 60p 1532u 57s
+   sx_w_zipf ill ct2 10 complete 2.4e-02 6.6e-06 60p 1552u 91s; 11 complete 2.6e-02 2.7e-05 60p 1554u 91s; 12 complete 9.7e-03 4.2e-06 60p 1561u 94s; 13 complete 1.2e-02 3.8e-04 60p 1538u 90s; 14 complete 4.4e-03 3.4e-06 60p 1558u 93s; 15 complete 4.4e-03 8.8e-05 60p 1537u 93s
+   sx_w_logn ill ct1 10 complete 9.7e-03 8.0e-04 60p 2313u 39s; 11 complete 4.1e-03 1.4e-03 60p 2250u 39s; 12 complete 7.5e-03 1.6e-03 60p 2334u 41s; 13 complete 3.7e-02 2.5e-03 60p 2314u 41s; 14 complete 1.0e-02 4.6e-03 60p 2270u 41s; 15 complete 1.8e-02 7.4e-04 60p 2273u 40s
+   sx_w_logn ill ct0.5 10 complete 4.9e-03 3.8e-04 60p 2251u 36s; 11 complete 5.1e-04 3.2e-04 60p 2238u 36s; 12 complete 3.1e-03 2.9e-04 60p 2265u 34s; 13 complete 9.9e-03 1.6e-03 60p 2301u 39s; 14 complete 8.8e-04 5.4e-04 60p 2245u 36s; 15 complete 7.1e-03 1.9e-03 60p 2269u 38s
+   sx_w_logn ill ct2 10 complete 1.2e-02 1.2e-03 60p 2341u 49s; 11 complete 2.5e-03 2.5e-03 60p 2265u 45s; 12 complete 3.0e-02 2.0e-03 60p 2359u 41s; 13 complete 2.7e-02 2.5e-03 60p 2342u 40s; 14 complete 9.1e-03 1.1e-03 60p 2286u 39s; 15 complete 9.6e-03 2.9e-03 60p 2344u 40s
+   sx_w_onehot ill ct1 10 complete 2.0e+00 1.0e-01 60p 3169u 113s; 11 complete 2.0e-02 1.1e-02 60p 3306u 120s; 12 complete 3.0e-02 9.4e-03 60p 3361u 99s; 13 complete 2.7e-03 2.2e-03 60p 3439u 103s; 14 complete 8.7e-03 6.4e-03 60p 3411u 102s; 15 complete 1.9e-02 8.4e-03 60p 3348u 98s
+   sx_w_onehot ill ct0.5 10 complete 1.9e+00 1.0e-01 60p 3170u 83s; 11 complete 2.2e-02 1.1e-02 60p 3309u 108s; 12 complete 3.0e-02 9.4e-03 60p 3310u 108s; 13 complete 2.5e-02 5.4e-03 60p 3430u 114s; 14 complete 1.1e-02 6.4e-03 60p 3404u 113s; 15 complete 5.5e-02 8.4e-03 60p 3325u 108s
+   sx_w_onehot ill ct2 10 time cap 2.1e+00 1.0e-01 58p 3032u 120s; 11 time cap 3.3e-02 1.1e-02 55p 3004u 120s; 12 complete 2.8e-02 9.4e-03 60p 3308u 110s; 13 complete 9.4e-03 5.4e-03 60p 3434u 113s; 14 complete 8.6e-02 6.4e-03 60p 3363u 109s; 15 complete 3.6e-02 8.4e-03 60p 3327u 108s
+   sx_w_sep ill ct2 10 complete 3.1e-02 1.9e-06 60p 871u 29s
+   sx_w_few ill ct1 10 complete 4.6e-02 5.6e-03 60p 380u 59s; 11 complete 3.9e-02 6.2e-03 60p 382u 55s; 12 complete 4.7e-02 4.6e-03 60p 383u 60s; 13 complete 3.7e-02 3.9e-03 60p 381u 59s; 14 complete 2.5e-02 2.5e-03 60p 384u 55s; 15 complete 2.0e-03 2.0e-03 60p 387u 59s
+   sx_w_few ill ct0.5 10 complete 1.3e-02 3.6e-03 60p 383u 66s; 11 complete 7.2e-03 2.8e-03 60p 386u 64s; 12 complete 1.5e-02 5.0e-03 60p 380u 63s; 13 complete 7.1e-05 6.2e-05 60p 386u 64s; 14 complete 3.0e-02 4.3e-03 60p 383u 64s; 15 complete 2.0e-03 2.0e-03 60p 387u 65s
+   sx_w_few ill ct2 10 complete 4.6e-02 5.6e-03 60p 380u 39s; 11 complete 3.9e-02 6.2e-03 60p 382u 39s; 12 complete 4.7e-02 4.6e-03 60p 383u 50s; 13 complete 3.7e-02 3.9e-03 60p 381u 50s; 14 complete 2.5e-02 2.5e-03 60p 384u 49s; 15 complete 2.0e-03 2.0e-03 60p 387u 49s
+
+ct_adam10, largest over the cells: gap rises above 1 in a run: [(('st_protnoise', 'main'), 'ct1', 1.03), (('st_protnoise', 'main'), 'ct0.5', 1.03), (('st_protnoise', 'main'), 'ct2', 1.03), (('sx_w_offset', 'main'), 'ct1', 2.87), (('sx_w_offset', 'main'), 'ct0.5', 1.07), (('sx_w_offset', 'main'), 'ct2', 2.56), (('sx_off1e4', 'main'), 'ct1', 17.1), (('sx_off1e4', 'main'), 'ct0.5', 17.2), (('sx_off1e4', 'main'), 'ct2', 3.0), (('st_protnoise', 'ill'), 'ct1', 1.03), (('st_protnoise', 'ill'), 'ct0.5', 1.03), (('st_protnoise', 'ill'), 'ct2', 1.03), (('sx_w_onehot', 'ill'), 'ct1', 3.09), (('sx_w_onehot', 'ill'), 'ct0.5', 3.09), (('sx_w_onehot', 'ill'), 'ct2', 3.09), (('sx_off1e4', 'ill'), 'ct1', 2.29), (('sx_off1e4', 'ill'), 'ct0.5', 2.48), (('sx_off1e4', 'ill'), 'ct2', 2.37)]
+
+Adam, selection for 1e-3 at an edge of its grid: [('mc_20k', 'main', '1e-3', {'lr': 0.03, 'q': 0.45}, 'wide grid'), ('oh_20k', 'main', '1e-3', {'lr': 0.03, 'q': 0.45}, 'wide grid'), ('rare2', 'main', '1e-3', {'lr': 0.3, 'q': 0.45}, 'wide grid'), ('60k', 'main', '1e-3', {'lr': 0.01, 'q': 0.45}, 'wide grid'), ('shuttle5k', 'main', '1e-3', {'lr': 3.0, 'q': 0.6}, 'wide grid'), ('off1e4', 'main', '1e-3', {'lr': 0.001, 'q': 0.45}, 'wide grid'), ('table', 'main', '1e-3', {'lr': 0.001, 'q': 0.45}, 'wide grid'), ('mc_20k', 'ill', '1e-3', {'lr': 0.03, 'q': 0.45}, 'wide grid'), ('oh_20k', 'ill', '1e-3', {'lr': 0.03, 'q': 0.45}, 'wide grid'), ('rare2', 'ill', '1e-3', {'lr': 0.3, 'q': 0.45}, 'wide grid'), ('60k', 'ill', '1e-3', {'lr': 0.01, 'q': 0.45}, 'wide grid'), ('shuttle5k', 'ill', '1e-3', {'lr': 3.0, 'q': 0.93}, 'wide grid'), ('table', 'ill', '1e-3', {'lr': 0.001, 'q': 0.45}, 'wide grid')]
+targets not reportable: []
+errors: []

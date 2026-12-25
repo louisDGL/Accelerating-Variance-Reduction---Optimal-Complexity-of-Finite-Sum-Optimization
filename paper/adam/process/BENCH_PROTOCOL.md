@@ -822,3 +822,56 @@ until `adam/bench/frozen_v2.json` exists, lists the SHA-256 of the frozen files,
 as it stands on the branch of the study. Then: download, reference values, all published methods and the frozen
 method with the registered procedure, once. A cell that fails for a technical reason (time limit, machine) is run
 again with the same code, and the log says so.
+
+### Amendment 9 — 2026-12-25, 11:26 CET
+
+Written before the closing time of A7.5 (14:00 today), before any fresh dataset is downloaded and before any version of the
+method later than `ct_adam10` has a figure from the evaluator. Nothing above is edited.
+
+**A9.0 Two instructions of the user (about 10:04 today).** "Are you sure that your test set is really representative? Try to
+take recognized optimization benchmarks", and "the goal is indeed to find a new method more efficient than Adam, at least in
+specific cases" (translated from French).
+
+**A9.1 What was found when the test was read again.** Seven independent readings were made this morning
+(`adam/dev2/recognized/`). Four facts bear on the protocol.
+(a) The list of A8.1 is not a recognized benchmark: of its eight datasets only `madelon` and `webspam` appear in the 23
+papers and benchmarks that were read; and a method with an even chance on each dataset reaches "5 of 8" 36 % of the time.
+(b) Adam was tuned with one schedule and stopped at 1e-3 (Section 6, item 12). Measured today on the 13 development datasets
+at `lam = 1/n` with three schedules, with and without one random permutation per pass, the best variant and the best step per
+dataset and per target, budget 100 passes: Adam reaches 1e-6 on 2 of 13 datasets and 1e-9 on none. `ct_adam10` needs fewer
+passes (matrix passes included) on 13 of 13 at 1e-3, 1e-6 and 1e-9.
+(c) In seconds, timed alone on one core, `ct_adam10` is ahead of the best Adam on 3 of 13 at 1e-3 and on 13 of 13 at 1e-6;
+at 1e-6 SAGA or L-BFGS is ahead of `ct_adam10` on 8 of 13.
+(d) On 56 synthetic problems built to look for failures, the shape used for dense data with `(K-1) d <= 1024` reaches 1e-6 in
+514 runs of 516; the shape used above 1024 does so with all its seeds in 13 cells of 26 only.
+
+**A9.2 The closing time of the design moves from 14:00 to 21:00 today.** Reason: fact (d) shows a defect that the development
+datasets had hidden, and fact (c) a weakness that a better implementation may reduce. What may change: the shape for
+`(K-1) d > 1024` and the place of the switch; the shape for sparse data, on data whose rows are not normalized; the constants
+and the code that set the cost of an update. What may not change: the label (`strict`), the number of tuned hyperparameters
+(one), the class of problem. Data allowed for this work: the opened datasets of stages A, B and P, and synthetic problems.
+Forbidden as before: stage C for a design decision, and every fresh dataset.
+
+**A9.3 Which method is frozen.** A new version replaces `ct_adam10` only if all of the following hold: the evaluator's count
+on stage A is still 13 of 13 at 1e-6; its count on stage B is at least the 10 of 12 of `ct_adam10`; on the synthetic problems of
+fact (d) no dense cell is lost and more wide cells are won; on a second set of synthetic problems, written by an agent who
+designs nothing and seen by no designer, it does not do worse than `ct_adam10`; the auditor passes it. Otherwise `ct_adam10`
+is frozen as it stands and its shape above 1024 is declared unreliable. This replaces, for this last step only, the
+tie-breaking rule of A6.4; the number of submissions and of lineages is printed as before.
+
+**A9.4 The final test moves to suites chosen by others.** OpenML-CC18; the logistic problems of the PROMISE testbed; the
+convex problems of the paper that introduced Adam; the linear classifiers of SentEval, a toolkit whose default optimizer is
+Adam. The nine datasets of A8.1 are kept, so that nothing announced is dropped. The exact lists, the preprocessing, the
+budgets, the criteria and the statistical test are fixed by Amendment 10, after two hostile readings of the draft
+(`paper/adam/notes/v3_recognized_benchmarks.md`), before the freeze and before any download. The count of A8.2 is still
+printed, under its own name, for the list of A8.1.
+
+**A9.5 The primary comparison becomes the one the user asks for: the frozen method against Adam.** Adam is given a tuned step,
+several tuned schedules, one permutation per pass, several batch sizes, and a selection made for each target separately, and
+is measured down to 1e-9. Passes (with matrix passes) and seconds (timed alone) are both primary: a claim in one unit never
+stands without the figure in the other. The comparison with the best published method stays, as the second one.
+
+**A9.6 What was known of these suites when this was written.** Names, numbers of rows, features and classes from the public
+index of OpenML and from the papers; the published curves of PROMISE for the datasets that the study had opened. No data file
+of a fresh task has been downloaded, and no published result on a fresh problem has been read. The sizes of the tasks are
+known to the designers of A9.2: many have few rows, nine of the 62 candidate tasks of CC18 have `(K-1) d > 1024`.

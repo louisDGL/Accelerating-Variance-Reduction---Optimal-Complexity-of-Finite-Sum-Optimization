@@ -1,0 +1,73 @@
+task_id,data_id,name,n_rows,n_features,n_numeric,n_symbolic,n_ignored_columns,n_classes,n_missing_values,n_features_with_missing,minority_class,majority_class,d_onehot,D,n_over_D,updates_per_pass_b128,n_d_K,candidate_shape,candidate_H_floats,licence,status,overlap,raw_data_family,est_core_h_per_method,est_core_h_candidate
+3,3,kr-vs-kp,3196,36,0,36,0,2,0,0,1527,1669,74,74,43.189,25,473008,DenseTable,5476,Public,fresh,,,0.0079,0.0094
+6,6,letter,20000,16,16,0,0,26,0,0,734,813,16,400,50.0,157,8320000,DenseTable,160000,Public,opened,letter (LIBSVM): same Statlog/UCI Letter,,0.0437,0.0848
+11,11,balance-scale,625,4,4,0,0,3,0,0,49,288,4,8,78.125,5,7500,DenseTable,64,Public,fresh,,,0.0053,0.0044
+12,12,mfeat-factors,2000,216,216,0,0,10,0,0,200,200,216,1944,1.029,16,4320000,WideTable,2099520,Public,fresh,,mfeat,0.0222,0.0607
+14,14,mfeat-fourier,2000,76,76,0,0,10,0,0,200,200,76,684,2.924,16,1520000,DenseTable,467856,Public,fresh,,mfeat,0.0115,0.0191
+15,15,breast-w,699,9,9,0,0,2,16,1,241,458,9,9,77.667,6,12582,DenseTable,81,Public,fresh,,,0.0053,0.0045
+16,16,mfeat-karhunen,2000,64,64,0,0,10,0,0,200,200,64,576,3.472,16,1280000,DenseTable,331776,Public,fresh,,mfeat,0.0106,0.0168
+18,18,mfeat-morphological,2000,6,6,0,0,10,0,0,200,200,6,54,37.037,16,120000,DenseTable,2916,Public,fresh,,mfeat,0.0062,0.0056
+22,22,mfeat-zernike,2000,47,47,0,0,10,0,0,200,200,47,423,4.728,16,940000,DenseTable,178929,Public,fresh,,mfeat,0.0093,0.0135
+23,23,cmc,1473,9,2,7,0,3,0,0,333,629,24,48,30.688,12,106056,DenseTable,2304,Public,fresh,,,0.0059,0.0054
+28,28,optdigits,5620,64,64,0,0,10,0,0,554,572,64,576,9.757,44,3596800,DenseTable,331776,Public,opened,scikit-learn digits: copy of the UCI test part of the same data,,0.0207,0.0394
+29,29,credit-approval,690,15,6,9,0,2,67,7,307,383,52,52,13.269,6,71760,DenseTable,2704,Public,fresh,,,0.0055,0.0051
+31,31,credit-g,1000,20,7,13,0,2,0,0,300,700,63,63,15.873,8,126000,DenseTable,3969,Public,fresh,,,0.0059,0.0056
+32,32,pendigits,10992,16,16,0,0,10,0,0,1055,1144,16,144,76.333,86,1758720,DenseTable,20736,Public,opened,pendigits (LIBSVM): same UCI data,,0.0155,0.0217
+37,37,diabetes,768,8,8,0,0,2,0,0,268,500,8,8,96.0,6,12288,DenseTable,64,Public,fresh,,,0.0053,0.0045
+43,44,spambase,4601,57,57,0,0,2,0,0,1813,2788,57,57,80.719,36,524514,DenseTable,3249,Public,fresh,,,0.0086,0.0099
+45,46,splice,3190,60,0,60,1,3,0,0,767,1655,287,574,5.557,25,2746590,DenseTable,329476,Public,planned_fresh,"raw data of dna, which is in the planned fresh list (A8.1)",splice/dna,0.0166,0.0363
+49,50,tic-tac-toe,958,9,0,9,0,2,0,0,332,626,27,27,35.481,8,51732,DenseTable,729,Public,fresh,,,0.0056,0.0049
+53,54,vehicle,846,18,18,0,0,4,0,0,199,218,18,54,15.667,7,60912,DenseTable,2916,Public,fresh,,,0.0055,0.0049
+219,151,electricity,45312,8,7,1,0,2,0,0,19237,26075,14,14,3236.571,354,1268736,DenseTable,196,Public,fresh,,,0.0253,0.019
+2074,182,satimage,6430,36,36,0,0,6,0,0,625,1531,36,180,35.722,51,1388880,DenseTable,32400,Public,opened,satimage (LIBSVM): same Statlog data,,0.0125,0.0181
+2079,188,eucalyptus,736,19,14,5,0,5,448,9,105,214,91,364,2.022,6,334880,DenseTable,132496,Public,fresh,,,0.0066,0.0077
+3021,38,sick,3772,29,7,22,0,2,6064,8,231,3541,54,54,69.852,30,407376,DenseTable,2916,Public,fresh,,,0.0079,0.0086
+3022,307,vowel,990,12,10,2,0,11,0,0,90,90,27,270,3.667,8,294030,DenseTable,72900,Public,fresh,,,0.0065,0.0072
+3481,300,isolet,7797,617,617,0,0,26,0,0,298,300,617,15425,0.505,61,125079474,WideTable,123723925,Public,fresh,,,0.4858,4.68
+3549,458,analcatdata_authorship,841,70,70,0,0,4,0,0,55,317,70,210,4.005,7,235480,DenseTable,44100,Public,fresh,,,0.0062,0.0067
+3560,469,analcatdata_dmft,797,4,0,4,0,6,0,0,123,155,21,105,7.59,7,100422,DenseTable,11025,Public,fresh,,,0.0057,0.0053
+3573,554,mnist_784,70000,784,784,0,0,10,0,0,6313,7877,784,7056,9.921,547,548800000,WideTable,27659520,Public,opened,mnist: same data,,2.1265,12.2286
+3902,1049,pc4,1458,37,37,0,0,2,0,0,178,1280,37,37,39.405,12,107892,DenseTable,1369,Public,fresh,,NASA defects,0.0059,0.0055
+3903,1050,pc3,1563,37,37,0,0,2,0,0,160,1403,37,37,42.243,13,115662,DenseTable,1369,Public,fresh,,NASA defects,0.006,0.0055
+3904,1053,jm1,10885,21,21,0,0,2,25,5,2106,8779,21,21,518.333,86,457170,DenseTable,441,Public,fresh,,NASA defects,0.0105,0.0094
+3913,1063,kc2,522,21,21,0,0,2,0,0,107,415,21,21,24.857,5,21924,DenseTable,441,Public,fresh,,NASA defects,0.0053,0.0045
+3917,1067,kc1,2109,21,21,0,0,2,0,0,326,1783,21,21,100.429,17,88578,DenseTable,441,Public,fresh,,NASA defects,0.0061,0.0053
+3918,1068,pc1,1109,21,21,0,0,2,0,0,77,1032,21,21,52.81,9,46578,DenseTable,441,Public,fresh,,NASA defects,0.0056,0.0048
+7592,1590,adult,48842,14,6,8,0,2,6465,3,11687,37155,108,108,452.241,382,10549872,DenseTable,11664,Public,opened,a9a (LIBSVM): binarised UCI Adult,,0.062,0.1198
+9910,4134,Bioresponse,3751,1776,1776,0,0,2,0,0,1717,2034,1776,1776,2.112,30,13323552,WideTable,3154176,Public,fresh,,,0.0572,0.1742
+9946,1510,wdbc,569,30,30,0,0,2,0,0,212,357,30,30,18.967,5,34140,DenseTable,900,Public,fresh,,,0.0054,0.0047
+9952,1489,phoneme,5404,5,5,0,0,2,0,0,1586,3818,5,5,1080.8,43,54040,DenseTable,25,Public,fresh,,,0.0071,0.0051
+9957,1494,qsar-biodeg,1055,41,41,0,0,2,0,0,356,699,41,41,25.732,9,86510,DenseTable,1681,Public,fresh,,,0.0057,0.0052
+9960,1497,wall-robot-navigation,5456,24,24,0,0,4,0,0,328,2205,24,72,75.778,43,523776,DenseTable,5184,Public,fresh,,,0.0089,0.0097
+9964,1501,semeion,1593,256,256,0,0,10,0,0,155,162,256,2304,0.691,13,4078080,WideTable,2949120,Public,fresh,,,0.0212,0.0602
+9971,1480,ilpd,583,10,9,1,0,2,0,0,167,416,11,11,53.0,5,12826,DenseTable,121,Public,fresh,,,0.0053,0.0045
+9976,1485,madelon,2600,500,500,0,0,2,0,0,1300,1300,500,500,5.2,21,2600000,DenseTable,250000,Public,planned_fresh,madelon is in the planned fresh list (A8.1),,0.0159,0.0433
+9977,1486,nomao,34465,118,89,29,0,2,0,0,9844,24621,174,174,198.075,270,11993820,DenseTable,30276,Public,fresh,,,0.0626,0.143
+9978,1487,ozone-level-8hr,2534,72,72,0,0,2,0,0,160,2374,72,72,35.194,20,364896,DenseTable,5184,Public,fresh,,,0.0073,0.0082
+9981,1468,cnae-9,1080,856,856,0,0,9,0,0,120,120,856,6848,0.158,9,8320320,WideTable,26378496,Public,fresh,,,0.0372,0.1865
+9985,1475,first-order-theorem-proving,6118,51,51,0,0,6,0,0,486,2554,51,255,23.992,48,1872108,DenseTable,65025,Public,fresh,,,0.0143,0.0228
+10093,1462,banknote-authentication,1372,4,4,0,0,2,0,0,610,762,4,4,343.0,11,10976,DenseTable,16,Public,fresh,,,0.0055,0.0045
+10101,1464,blood-transfusion-service-center,748,4,4,0,0,2,0,0,178,570,4,4,187.0,6,5984,DenseTable,16,Public,fresh,,,0.0053,0.0044
+14952,4534,PhishingWebsites,11055,30,0,30,0,2,0,0,4898,6157,68,68,162.574,87,1503480,DenseTable,4624,Public,opened,"phishing (LIBSVM): same UCI data, one-hot",,0.0145,0.0203
+14954,6332,cylinder-bands,540,37,18,19,2,2,999,28,228,312,185,185,2.919,5,199800,DenseTable,34225,Public,fresh,,,0.006,0.0066
+14965,1461,bank-marketing,45211,16,7,9,0,2,0,0,5289,39922,51,51,886.49,354,4611522,DenseTable,2601,Public,fresh,,,0.0381,0.0532
+14969,4538,GesturePhaseSegmentationProcessed,9873,32,32,0,0,5,0,0,998,2950,32,128,77.133,78,1579680,DenseTable,16384,Public,fresh,,,0.0144,0.0201
+14970,1478,har,10299,561,561,0,0,6,0,0,1406,1944,561,2805,3.672,81,34666434,WideTable,4720815,Public,fresh,,,0.141,0.5107
+125920,23381,dresses-sales,500,12,1,11,0,2,835,9,210,290,165,165,3.03,4,165000,DenseTable,27225,Public,fresh,,,0.0058,0.0062
+125922,40499,texture,5500,40,40,0,0,11,0,0,500,500,40,400,13.75,43,2420000,DenseTable,160000,Public,fresh,,,0.0162,0.0278
+146195,40668,connect-4,67557,42,0,42,0,3,0,0,6449,44473,126,252,268.083,528,25536546,DenseTable,63504,public,opened,"connect4 (LIBSVM): same UCI data, one-hot",,0.1257,0.2745
+146800,40966,MiceProtein,1080,77,77,0,4,8,1396,49,105,150,77,539,2.004,9,665280,DenseTable,290521,Public,fresh,,,0.0079,0.0108
+146817,40982,steel-plates-fault,1941,27,27,0,0,7,0,0,55,673,27,162,11.981,16,366849,DenseTable,26244,Public,fresh,,,0.0071,0.0079
+146819,40994,climate-model-simulation-crashes,540,18,18,0,2,2,0,0,46,494,18,18,30.0,5,19440,DenseTable,324,Public,fresh,,,0.0053,0.0045
+146820,40983,wilt,4839,5,5,0,0,2,0,0,261,4578,5,5,967.8,38,48390,DenseTable,25,Public,fresh,,,0.0069,0.005
+146821,40975,car,1728,6,0,6,0,4,0,0,65,1210,21,63,27.429,14,145152,DenseTable,3969,Public,fresh,,,0.0062,0.0058
+146822,40984,segment,2310,16,16,0,3,7,0,0,330,330,16,96,24.062,19,258720,DenseTable,9216,Public,planned_fresh,segment is in the planned fresh list (A8.1),,0.0068,0.0069
+146824,40979,mfeat-pixel,2000,240,240,0,0,10,0,0,200,200,240,2160,0.926,16,4800000,WideTable,2592000,Public,fresh,,mfeat,0.0241,0.0689
+146825,40996,Fashion-MNIST,70000,784,784,0,0,10,0,0,7000,7000,784,7056,9.921,547,548800000,WideTable,27659520,Public,fresh,,,2.1265,12.2286
+167119,41027,jungle_chess_2pcs_raw_endgame_complete,44819,6,6,0,0,3,0,0,4335,23062,6,12,3734.917,351,806742,DenseTable,144,Public,fresh,,,0.0234,0.0144
+167120,23517,numerai28.6,96320,21,21,0,0,2,0,0,47662,48658,21,21,4586.667,753,4045440,DenseTable,441,Public,fresh,,,0.0533,0.0489
+167121,40923,Devnagari-Script,92000,1024,1024,0,0,46,0,0,2000,2000,1024,46080,1.997,719,4333568000,WideTable,1085276160,Public,fresh,,,16.6003,401.8514
+167124,40927,CIFAR_10,60000,3072,3072,0,0,10,0,0,6000,6000,3072,27648,2.17,469,1843200000,WideTable,424673280,Public,fresh,,,7.0706,109.5817
+167125,40978,Internet-Advertisements,3279,1558,3,1555,0,2,0,0,459,2820,3113,3113,1.053,26,20415054,WideTable,9690769,Public,fresh,,,0.0842,0.3137
+167140,40670,dna,3186,180,0,180,0,3,0,0,765,1654,360,720,4.425,25,3440880,DenseTable,518400,public,planned_fresh,dna is in the planned fresh list (A8.1),splice/dna,0.0193,0.0462
+167141,40701,churn,5000,20,16,4,0,2,0,0,707,4293,33,33,151.515,40,330000,DenseTable,1089,public,fresh,,,0.008,0.0078

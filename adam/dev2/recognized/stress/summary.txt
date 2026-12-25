@@ -1,0 +1,206 @@
+
+matrix shape, first set: 70 cells
+  ct1: cells where all seeds reach 1e-6: 70 of 70; no seed: 0; seeds 420 of 420
+  ct0.5: cells where all seeds reach 1e-6: 70 of 70; no seed: 0; seeds 420 of 420
+  ct2: cells where all seeds reach 1e-6: 70 of 70; no seed: 0; seeds 420 of 420
+  1e-3 count adam: better 62, worse 8, both miss 0, ratio 2.12 (54) | saga: better 67, worse 3, both miss 0, ratio 2.29 (41) | lbfgs: better 66, worse 4, both miss 0, ratio 2.82 (62)
+  1e-3 grads adam: better 65, worse 5, both miss 0, ratio 3.45 (54) | saga: better 67, worse 3, both miss 0, ratio 3.74 (41) | lbfgs: better 68, worse 2, both miss 0, ratio 4.57 (62)
+  1e-3 arith adam: better 24, worse 46, both miss 0, ratio 0.28 (54) | saga: better 35, worse 35, both miss 0, ratio 0.32 (41) | lbfgs: better 28, worse 42, both miss 0, ratio 0.35 (62)
+  1e-3 sec   adam: better 16, worse 54, both miss 0, ratio 0.08 (54) | saga: better 29, worse 41, both miss 0, ratio 0.11 (41) | lbfgs: better 8, worse 62, both miss 0, ratio 0.07 (62)
+  1e-6 count adam: better 70, worse 0, both miss 0, ratio 6.80 (4) | saga: better 70, worse 0, both miss 0, ratio 3.51 (22) | lbfgs: better 68, worse 2, both miss 0, ratio 2.85 (52)
+  1e-6 grads adam: better 70, worse 0, both miss 0, ratio 9.26 (4) | saga: better 70, worse 0, both miss 0, ratio 5.25 (22) | lbfgs: better 70, worse 0, both miss 0, ratio 4.36 (52)
+  1e-6 arith adam: better 69, worse 1, both miss 0, ratio 2.30 (4) | saga: better 55, worse 15, both miss 0, ratio 0.72 (22) | lbfgs: better 35, worse 35, both miss 0, ratio 0.40 (52)
+  1e-6 sec   adam: better 67, worse 3, both miss 0, ratio 0.46 (4) | saga: better 51, worse 19, both miss 0, ratio 0.31 (22) | lbfgs: better 18, worse 52, both miss 0, ratio 0.09 (52)
+  Adam better at 1e-3, counted passes: mc_sep-main 1.71/1.51, lowrank-main 3.25/3, sep5-main 3.48/1.51, mc_sep-ill 1.84/1.51, lowrank-ill 3.26/3, zipf10-ill 3.09/1.51, sep5-ill 3.13/1.51, counts-ill 4.92/1.51
+  Adam better at 1e-3, gradient passes alone: sep5-main 2.02/1.51, mc_sep-ill 1.52/1.51, zipf10-ill 1.53/1.51, sep5-ill 1.53/1.51, counts-ill 2.03/1.51
+  Adam reaches 1e-6: mc_sep-main 6/6, sep5-main 6/6, 60k-main 5/6, 60k-ill 5/6
+  not all seeds at 1e-6 (kappa 1): 
+
+matrix shape, harsh set: 16 cells
+  ct1: cells where all seeds reach 1e-6: 15 of 16; no seed: 0; seeds 94 of 96
+  ct0.5: cells where all seeds reach 1e-6: 15 of 16; no seed: 0; seeds 94 of 96
+  ct2: cells where all seeds reach 1e-6: 16 of 16; no seed: 0; seeds 96 of 96
+  1e-3 count adam: better 14, worse 2, both miss 0, ratio 1.11 (3) | saga: better 14, worse 2, both miss 0, ratio 1.33 (6) | lbfgs: better 12, worse 4, both miss 0, ratio 2.99 (14)
+  1e-3 grads adam: better 16, worse 0, both miss 0, ratio 2.02 (3) | saga: better 15, worse 1, both miss 0, ratio 2.32 (6) | lbfgs: better 16, worse 0, both miss 0, ratio 4.35 (14)
+  1e-3 arith adam: better 14, worse 2, both miss 0, ratio 0.94 (3) | saga: better 11, worse 5, both miss 0, ratio 0.52 (6) | lbfgs: better 11, worse 5, both miss 0, ratio 1.02 (14)
+  1e-3 sec   adam: better 13, worse 3, both miss 0, ratio 0.01 (3) | saga: better 10, worse 6, both miss 0, ratio 0.04 (6) | lbfgs: better 2, worse 14, both miss 0, ratio 0.07 (14)
+  1e-6 count adam: better 16, worse 0, both miss 0, ratio nan (0) | saga: better 16, worse 0, both miss 0, ratio 2.21 (5) | lbfgs: better 14, worse 2, both miss 0, ratio 2.94 (13)
+  1e-6 grads adam: better 16, worse 0, both miss 0, ratio nan (0) | saga: better 16, worse 0, both miss 0, ratio 3.61 (5) | lbfgs: better 16, worse 0, both miss 0, ratio 4.17 (13)
+  1e-6 arith adam: better 16, worse 0, both miss 0, ratio nan (0) | saga: better 14, worse 2, both miss 0, ratio 1.04 (5) | lbfgs: better 12, worse 4, both miss 0, ratio 1.07 (13)
+  1e-6 sec   adam: better 16, worse 0, both miss 0, ratio nan (0) | saga: better 11, worse 5, both miss 0, ratio 0.06 (5) | lbfgs: better 3, worse 13, both miss 0, ratio 0.07 (13)
+  Adam better at 1e-3, counted passes: k46d20-main 14.2/14, k46d20-ill 22.2/13
+  Adam better at 1e-3, gradient passes alone: 
+  Adam reaches 1e-6: 
+  not all seeds at 1e-6 (kappa 1): off1e4-main 4/6
+
+matrix shape, both: 86 cells
+  ct1: cells where all seeds reach 1e-6: 85 of 86; no seed: 0; seeds 514 of 516
+  ct0.5: cells where all seeds reach 1e-6: 85 of 86; no seed: 0; seeds 514 of 516
+  ct2: cells where all seeds reach 1e-6: 86 of 86; no seed: 0; seeds 516 of 516
+  1e-3 count adam: better 76, worse 10, both miss 0, ratio 2.05 (57) | saga: better 81, worse 5, both miss 0, ratio 2.14 (47) | lbfgs: better 78, worse 8, both miss 0, ratio 2.85 (76)
+  1e-3 grads adam: better 81, worse 5, both miss 0, ratio 3.35 (57) | saga: better 82, worse 4, both miss 0, ratio 3.52 (47) | lbfgs: better 84, worse 2, both miss 0, ratio 4.53 (76)
+  1e-3 arith adam: better 38, worse 48, both miss 0, ratio 0.30 (57) | saga: better 46, worse 40, both miss 0, ratio 0.34 (47) | lbfgs: better 39, worse 47, both miss 0, ratio 0.42 (76)
+  1e-3 sec   adam: better 29, worse 57, both miss 0, ratio 0.07 (57) | saga: better 39, worse 47, both miss 0, ratio 0.09 (47) | lbfgs: better 10, worse 76, both miss 0, ratio 0.07 (76)
+  1e-6 count adam: better 86, worse 0, both miss 0, ratio 6.80 (4) | saga: better 86, worse 0, both miss 0, ratio 3.22 (27) | lbfgs: better 82, worse 4, both miss 0, ratio 2.87 (65)
+  1e-6 grads adam: better 86, worse 0, both miss 0, ratio 9.26 (4) | saga: better 86, worse 0, both miss 0, ratio 4.90 (27) | lbfgs: better 86, worse 0, both miss 0, ratio 4.32 (65)
+  1e-6 arith adam: better 85, worse 1, both miss 0, ratio 2.30 (4) | saga: better 69, worse 17, both miss 0, ratio 0.77 (27) | lbfgs: better 47, worse 39, both miss 0, ratio 0.48 (65)
+  1e-6 sec   adam: better 83, worse 3, both miss 0, ratio 0.46 (4) | saga: better 62, worse 24, both miss 0, ratio 0.23 (27) | lbfgs: better 21, worse 65, both miss 0, ratio 0.09 (65)
+  Adam better at 1e-3, counted passes: mc_sep-main 1.71/1.51, lowrank-main 3.25/3, sep5-main 3.48/1.51, k46d20-main 14.2/14, mc_sep-ill 1.84/1.51, lowrank-ill 3.26/3, zipf10-ill 3.09/1.51, sep5-ill 3.13/1.51, counts-ill 4.92/1.51, k46d20-ill 22.2/13
+  Adam better at 1e-3, gradient passes alone: sep5-main 2.02/1.51, mc_sep-ill 1.52/1.51, zipf10-ill 1.53/1.51, sep5-ill 1.53/1.51, counts-ill 2.03/1.51
+  Adam reaches 1e-6: mc_sep-main 6/6, sep5-main 6/6, 60k-main 5/6, 60k-ill 5/6
+  not all seeds at 1e-6 (kappa 1): off1e4-main 4/6
+
+wide shape, first set: 10 cells
+  ct1: cells where all seeds reach 1e-6: 5 of 10; no seed: 3; seeds 38 of 60
+  ct0.5: cells where all seeds reach 1e-6: 0 of 0; no seed: 0; seeds 0 of 0
+  ct2: cells where all seeds reach 1e-6: 0 of 0; no seed: 0; seeds 0 of 0
+  1e-3 count adam: better 6, worse 4, both miss 0, ratio 0.95 (6) | saga: better 4, worse 4, both miss 2, ratio 0.58 (5) | lbfgs: better 1, worse 9, both miss 0, ratio 0.50 (8)
+  1e-3 grads adam: better 6, worse 4, both miss 0, ratio 1.63 (6) | saga: better 7, worse 1, both miss 2, ratio 1.15 (5) | lbfgs: better 4, worse 6, both miss 0, ratio 0.88 (8)
+  1e-3 arith adam: better 3, worse 7, both miss 0, ratio 0.06 (6) | saga: better 3, worse 5, both miss 2, ratio 0.26 (5) | lbfgs: better 0, worse 10, both miss 0, ratio 0.05 (8)
+  1e-3 sec   adam: better 2, worse 8, both miss 0, ratio 0.00 (6) | saga: better 3, worse 5, both miss 2, ratio 0.00 (5) | lbfgs: better 0, worse 10, both miss 0, ratio 0.00 (8)
+  1e-6 count adam: better 6, worse 0, both miss 4, ratio nan (0) | saga: better 4, worse 2, both miss 4, ratio 0.86 (4) | lbfgs: better 2, worse 7, both miss 1, ratio 0.79 (5)
+  1e-6 grads adam: better 6, worse 0, both miss 4, ratio nan (0) | saga: better 5, worse 1, both miss 4, ratio 1.71 (4) | lbfgs: better 5, worse 4, both miss 1, ratio 1.57 (5)
+  1e-6 arith adam: better 6, worse 0, both miss 4, ratio nan (0) | saga: better 2, worse 4, both miss 4, ratio 0.54 (4) | lbfgs: better 1, worse 8, both miss 1, ratio 0.36 (5)
+  1e-6 sec   adam: better 6, worse 0, both miss 4, ratio nan (0) | saga: better 2, worse 4, both miss 4, ratio 0.01 (4) | lbfgs: better 1, worse 8, both miss 1, ratio 0.00 (5)
+  Adam better at 1e-3, counted passes: mc_k46-ill 58.8/22.5, mc_wide-ill 69.6/14.5, mc_k20-ill miss/21, mnist3k-ill miss/37.5
+  Adam better at 1e-3, gradient passes alone: mc_k46-ill 29.5/22.5, mc_wide-ill 59/14.5, mc_k20-ill miss/21, mnist3k-ill miss/37.5
+  Adam reaches 1e-6: 
+  not all seeds at 1e-6 (kappa 1): mc_wide-main 3/6, mnist3k-main 5/6, mc_wide-ill 0/6, mc_k20-ill 0/6, mnist3k-ill 0/6
+
+wide shape, harsh set: 16 cells
+  ct1: cells where all seeds reach 1e-6: 8 of 16; no seed: 7; seeds 50 of 96
+  ct0.5: cells where all seeds reach 1e-6: 8 of 16; no seed: 6; seeds 54 of 96
+  ct2: cells where all seeds reach 1e-6: 7 of 16; no seed: 7; seeds 49 of 96
+  1e-3 count adam: better 9, worse 5, both miss 2, ratio 0.41 (4) | saga: better 12, worse 0, both miss 4, ratio 1.49 (5) | lbfgs: better 9, worse 7, both miss 0, ratio 1.22 (8)
+  1e-3 grads adam: better 9, worse 5, both miss 2, ratio 0.79 (4) | saga: better 12, worse 0, both miss 4, ratio 2.90 (5) | lbfgs: better 11, worse 5, both miss 0, ratio 2.25 (8)
+  1e-3 arith adam: better 8, worse 6, both miss 2, ratio 0.11 (4) | saga: better 7, worse 5, both miss 4, ratio 0.37 (5) | lbfgs: better 4, worse 12, both miss 0, ratio 0.17 (8)
+  1e-3 sec   adam: better 8, worse 6, both miss 2, ratio 0.01 (4) | saga: better 7, worse 5, both miss 4, ratio 0.02 (5) | lbfgs: better 4, worse 12, both miss 0, ratio 0.01 (8)
+  1e-6 count adam: better 8, worse 0, both miss 8, ratio 3.80 (1) | saga: better 8, worse 0, both miss 8, ratio nan (0) | lbfgs: better 8, worse 4, both miss 4, ratio 1.57 (4)
+  1e-6 grads adam: better 8, worse 0, both miss 8, ratio 7.51 (1) | saga: better 8, worse 0, both miss 8, ratio nan (0) | lbfgs: better 8, worse 4, both miss 4, ratio 3.10 (4)
+  1e-6 arith adam: better 7, worse 1, both miss 8, ratio 0.57 (1) | saga: better 8, worse 0, both miss 8, ratio nan (0) | lbfgs: better 4, worse 8, both miss 4, ratio 0.33 (4)
+  1e-6 sec   adam: better 7, worse 1, both miss 8, ratio 0.03 (1) | saga: better 8, worse 0, both miss 8, ratio nan (0) | lbfgs: better 4, worse 8, both miss 4, ratio 0.01 (4)
+  Adam better at 1e-3, counted passes: w_sep-main 4.89/1.51, w_zipf-ill 13.4/1.53, w_onehot-ill miss/12.5, w_sep-ill 3/1.51, w_few-ill miss/19
+  Adam better at 1e-3, gradient passes alone: w_sep-main 2.5/1.51, w_zipf-ill 6.77/1.53, w_onehot-ill miss/12.5, w_sep-ill 1.55/1.51, w_few-ill miss/19
+  Adam reaches 1e-6: w_sep-main 6/6
+  not all seeds at 1e-6 (kappa 1): w_logn-main 0/6, w_onehot-main 0/6, w_offset-main 0/6, w_few-main 2/6, w_zipf-ill 0/6, w_logn-ill 0/6, w_onehot-ill 0/6, w_few-ill 0/6
+
+wide shape, both: 26 cells
+  ct1: cells where all seeds reach 1e-6: 13 of 26; no seed: 10; seeds 88 of 156
+  ct0.5: cells where all seeds reach 1e-6: 8 of 16; no seed: 6; seeds 54 of 96
+  ct2: cells where all seeds reach 1e-6: 7 of 16; no seed: 7; seeds 49 of 96
+  1e-3 count adam: better 15, worse 9, both miss 2, ratio 0.68 (10) | saga: better 16, worse 4, both miss 6, ratio 0.93 (10) | lbfgs: better 10, worse 16, both miss 0, ratio 0.78 (16)
+  1e-3 grads adam: better 15, worse 9, both miss 2, ratio 1.22 (10) | saga: better 19, worse 1, both miss 6, ratio 1.83 (10) | lbfgs: better 15, worse 11, both miss 0, ratio 1.41 (16)
+  1e-3 arith adam: better 11, worse 13, both miss 2, ratio 0.08 (10) | saga: better 10, worse 10, both miss 6, ratio 0.31 (10) | lbfgs: better 4, worse 22, both miss 0, ratio 0.09 (16)
+  1e-3 sec   adam: better 10, worse 14, both miss 2, ratio 0.00 (10) | saga: better 10, worse 10, both miss 6, ratio 0.01 (10) | lbfgs: better 4, worse 22, both miss 0, ratio 0.00 (16)
+  1e-6 count adam: better 14, worse 0, both miss 12, ratio 3.80 (1) | saga: better 12, worse 2, both miss 12, ratio 0.86 (4) | lbfgs: better 10, worse 11, both miss 5, ratio 1.07 (9)
+  1e-6 grads adam: better 14, worse 0, both miss 12, ratio 7.51 (1) | saga: better 13, worse 1, both miss 12, ratio 1.71 (4) | lbfgs: better 13, worse 8, both miss 5, ratio 2.12 (9)
+  1e-6 arith adam: better 13, worse 1, both miss 12, ratio 0.57 (1) | saga: better 10, worse 4, both miss 12, ratio 0.54 (4) | lbfgs: better 5, worse 16, both miss 5, ratio 0.35 (9)
+  1e-6 sec   adam: better 13, worse 1, both miss 12, ratio 0.03 (1) | saga: better 10, worse 4, both miss 12, ratio 0.01 (4) | lbfgs: better 5, worse 16, both miss 5, ratio 0.01 (9)
+  Adam better at 1e-3, counted passes: w_sep-main 4.89/1.51, mc_k46-ill 58.8/22.5, mc_wide-ill 69.6/14.5, mc_k20-ill miss/21, mnist3k-ill miss/37.5, w_zipf-ill 13.4/1.53, w_onehot-ill miss/12.5, w_sep-ill 3/1.51, w_few-ill miss/19
+  Adam better at 1e-3, gradient passes alone: w_sep-main 2.5/1.51, mc_k46-ill 29.5/22.5, mc_wide-ill 59/14.5, mc_k20-ill miss/21, mnist3k-ill miss/37.5, w_zipf-ill 6.77/1.53, w_onehot-ill miss/12.5, w_sep-ill 1.55/1.51, w_few-ill miss/19
+  Adam reaches 1e-6: w_sep-main 6/6
+  not all seeds at 1e-6 (kappa 1): mc_wide-main 3/6, mnist3k-main 5/6, w_logn-main 0/6, w_onehot-main 0/6, w_offset-main 0/6, w_few-main 2/6, mc_wide-ill 0/6, mc_k20-ill 0/6, mnist3k-ill 0/6, w_zipf-ill 0/6, w_logn-ill 0/6, w_onehot-ill 0/6, w_few-ill 0/6
+
+BATCH 32
+
+matrix shape, first set: 22 cells
+  ct1: cells where all seeds reach 1e-6: 22 of 22; no seed: 0; seeds 132 of 132
+  ct0.5: cells where all seeds reach 1e-6: 22 of 22; no seed: 0; seeds 132 of 132
+  ct2: cells where all seeds reach 1e-6: 22 of 22; no seed: 0; seeds 132 of 132
+  1e-3 count adam: better 18, worse 4, both miss 0, ratio 2.40 (17) | saga: better 19, worse 3, both miss 0, ratio 2.50 (13) | lbfgs: better 21, worse 1, both miss 0, ratio 2.21 (19)
+  1e-3 grads adam: better 21, worse 1, both miss 0, ratio 4.06 (17) | saga: better 22, worse 0, both miss 0, ratio 4.06 (13) | lbfgs: better 22, worse 0, both miss 0, ratio 3.69 (19)
+  1e-3 arith adam: better 5, worse 17, both miss 0, ratio 0.34 (17) | saga: better 10, worse 12, both miss 0, ratio 0.46 (13) | lbfgs: better 5, worse 17, both miss 0, ratio 0.32 (19)
+  1e-3 sec   adam: better 5, worse 17, both miss 0, ratio 0.11 (17) | saga: better 9, worse 13, both miss 0, ratio 0.21 (13) | lbfgs: better 3, worse 19, both miss 0, ratio 0.03 (19)
+  1e-6 count adam: better 22, worse 0, both miss 0, ratio 7.29 (2) | saga: better 22, worse 0, both miss 0, ratio 2.44 (6) | lbfgs: better 22, worse 0, both miss 0, ratio 2.42 (16)
+  1e-6 grads adam: better 22, worse 0, both miss 0, ratio 12.06 (2) | saga: better 22, worse 0, both miss 0, ratio 3.84 (6) | lbfgs: better 22, worse 0, both miss 0, ratio 3.79 (16)
+  1e-6 arith adam: better 21, worse 1, both miss 0, ratio 1.57 (2) | saga: better 19, worse 3, both miss 0, ratio 1.03 (6) | lbfgs: better 7, worse 15, both miss 0, ratio 0.32 (16)
+  1e-6 sec   adam: better 20, worse 2, both miss 0, ratio 0.21 (2) | saga: better 16, worse 6, both miss 0, ratio 0.34 (6) | lbfgs: better 6, worse 16, both miss 0, ratio 0.04 (16)
+  Adam better at 1e-3, counted passes: sep5-main 2.21/2, tiny-main 4.1/4, sep5-ill 2.37/1.51, tiny-ill 3.83/3.51
+  Adam better at 1e-3, gradient passes alone: sep5-ill 1.51/1.51
+  Adam reaches 1e-6: sep5-main 6/6, sep5-ill 6/6
+  not all seeds at 1e-6 (kappa 1): 
+
+matrix shape, harsh set: 2 cells
+  ct1: cells where all seeds reach 1e-6: 2 of 2; no seed: 0; seeds 12 of 12
+  ct0.5: cells where all seeds reach 1e-6: 2 of 2; no seed: 0; seeds 12 of 12
+  ct2: cells where all seeds reach 1e-6: 2 of 2; no seed: 0; seeds 12 of 12
+  1e-3 count adam: better 2, worse 0, both miss 0, ratio 5.78 (2) | saga: better 2, worse 0, both miss 0, ratio 1.44 (2) | lbfgs: better 2, worse 0, both miss 0, ratio 1.04 (2)
+  1e-3 grads adam: better 2, worse 0, both miss 0, ratio 10.17 (2) | saga: better 2, worse 0, both miss 0, ratio 2.54 (2) | lbfgs: better 2, worse 0, both miss 0, ratio 1.82 (2)
+  1e-3 arith adam: better 0, worse 2, both miss 0, ratio 0.80 (2) | saga: better 0, worse 2, both miss 0, ratio 0.20 (2) | lbfgs: better 0, worse 2, both miss 0, ratio 0.14 (2)
+  1e-3 sec   adam: better 0, worse 2, both miss 0, ratio 0.51 (2) | saga: better 0, worse 2, both miss 0, ratio 0.14 (2) | lbfgs: better 0, worse 2, both miss 0, ratio 0.05 (2)
+  1e-6 count adam: better 2, worse 0, both miss 0, ratio nan (0) | saga: better 2, worse 0, both miss 0, ratio 2.57 (2) | lbfgs: better 2, worse 0, both miss 0, ratio 1.39 (2)
+  1e-6 grads adam: better 2, worse 0, both miss 0, ratio nan (0) | saga: better 2, worse 0, both miss 0, ratio 4.05 (2) | lbfgs: better 2, worse 0, both miss 0, ratio 2.19 (2)
+  1e-6 arith adam: better 2, worse 0, both miss 0, ratio nan (0) | saga: better 0, worse 2, both miss 0, ratio 0.40 (2) | lbfgs: better 0, worse 2, both miss 0, ratio 0.22 (2)
+  1e-6 sec   adam: better 2, worse 0, both miss 0, ratio nan (0) | saga: better 0, worse 2, both miss 0, ratio 0.25 (2) | lbfgs: better 0, worse 2, both miss 0, ratio 0.06 (2)
+  Adam better at 1e-3, counted passes: 
+  Adam better at 1e-3, gradient passes alone: 
+  Adam reaches 1e-6: 
+  not all seeds at 1e-6 (kappa 1): 
+
+matrix shape, both: 24 cells
+  ct1: cells where all seeds reach 1e-6: 24 of 24; no seed: 0; seeds 144 of 144
+  ct0.5: cells where all seeds reach 1e-6: 24 of 24; no seed: 0; seeds 144 of 144
+  ct2: cells where all seeds reach 1e-6: 24 of 24; no seed: 0; seeds 144 of 144
+  1e-3 count adam: better 20, worse 4, both miss 0, ratio 2.63 (19) | saga: better 21, worse 3, both miss 0, ratio 2.32 (15) | lbfgs: better 23, worse 1, both miss 0, ratio 2.06 (21)
+  1e-3 grads adam: better 23, worse 1, both miss 0, ratio 4.48 (19) | saga: better 24, worse 0, both miss 0, ratio 3.82 (15) | lbfgs: better 24, worse 0, both miss 0, ratio 3.45 (21)
+  1e-3 arith adam: better 5, worse 19, both miss 0, ratio 0.38 (19) | saga: better 10, worse 14, both miss 0, ratio 0.41 (15) | lbfgs: better 5, worse 19, both miss 0, ratio 0.30 (21)
+  1e-3 sec   adam: better 5, worse 19, both miss 0, ratio 0.13 (19) | saga: better 9, worse 15, both miss 0, ratio 0.20 (15) | lbfgs: better 3, worse 21, both miss 0, ratio 0.03 (21)
+  1e-6 count adam: better 24, worse 0, both miss 0, ratio 7.29 (2) | saga: better 24, worse 0, both miss 0, ratio 2.47 (8) | lbfgs: better 24, worse 0, both miss 0, ratio 2.27 (18)
+  1e-6 grads adam: better 24, worse 0, both miss 0, ratio 12.06 (2) | saga: better 24, worse 0, both miss 0, ratio 3.89 (8) | lbfgs: better 24, worse 0, both miss 0, ratio 3.56 (18)
+  1e-6 arith adam: better 23, worse 1, both miss 0, ratio 1.57 (2) | saga: better 19, worse 5, both miss 0, ratio 0.81 (8) | lbfgs: better 7, worse 17, both miss 0, ratio 0.31 (18)
+  1e-6 sec   adam: better 22, worse 2, both miss 0, ratio 0.21 (2) | saga: better 16, worse 8, both miss 0, ratio 0.32 (8) | lbfgs: better 6, worse 18, both miss 0, ratio 0.04 (18)
+  Adam better at 1e-3, counted passes: sep5-main 2.21/2, tiny-main 4.1/4, sep5-ill 2.37/1.51, tiny-ill 3.83/3.51
+  Adam better at 1e-3, gradient passes alone: sep5-ill 1.51/1.51
+  Adam reaches 1e-6: sep5-main 6/6, sep5-ill 6/6
+  not all seeds at 1e-6 (kappa 1): 
+
+wide shape, first set: 2 cells
+  ct1: cells where all seeds reach 1e-6: 0 of 2; no seed: 2; seeds 0 of 12
+  ct0.5: cells where all seeds reach 1e-6: 0 of 2; no seed: 2; seeds 0 of 12
+  ct2: cells where all seeds reach 1e-6: 0 of 2; no seed: 2; seeds 0 of 12
+  1e-3 count adam: better 0, worse 2, both miss 0, ratio nan (0) | saga: better 0, worse 1, both miss 1, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-3 grads adam: better 0, worse 2, both miss 0, ratio nan (0) | saga: better 0, worse 1, both miss 1, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-3 arith adam: better 0, worse 2, both miss 0, ratio nan (0) | saga: better 0, worse 1, both miss 1, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-3 sec   adam: better 0, worse 2, both miss 0, ratio nan (0) | saga: better 0, worse 1, both miss 1, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-6 count adam: better 0, worse 0, both miss 2, ratio nan (0) | saga: better 0, worse 0, both miss 2, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-6 grads adam: better 0, worse 0, both miss 2, ratio nan (0) | saga: better 0, worse 0, both miss 2, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-6 arith adam: better 0, worse 0, both miss 2, ratio nan (0) | saga: better 0, worse 0, both miss 2, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  1e-6 sec   adam: better 0, worse 0, both miss 2, ratio nan (0) | saga: better 0, worse 0, both miss 2, ratio nan (0) | lbfgs: better 0, worse 2, both miss 0, ratio nan (0)
+  Adam better at 1e-3, counted passes: mc_wide-main miss/29, mc_wide-ill miss/13
+  Adam better at 1e-3, gradient passes alone: mc_wide-main miss/29, mc_wide-ill miss/13
+  Adam reaches 1e-6: 
+  not all seeds at 1e-6 (kappa 1): mc_wide-main 0/6, mc_wide-ill 0/6
+
+wide shape, harsh set: 4 cells
+  ct1: cells where all seeds reach 1e-6: 3 of 4; no seed: 1; seeds 18 of 24
+  ct0.5: cells where all seeds reach 1e-6: 2 of 4; no seed: 1; seeds 17 of 24
+  ct2: cells where all seeds reach 1e-6: 2 of 4; no seed: 1; seeds 15 of 24
+  1e-3 count adam: better 1, worse 3, both miss 0, ratio 0.80 (3) | saga: better 2, worse 1, both miss 1, ratio 1.31 (2) | lbfgs: better 2, worse 2, both miss 0, ratio 1.96 (3)
+  1e-3 grads adam: better 2, worse 1, both miss 0, ratio 1.45 (3) | saga: better 3, worse 0, both miss 1, ratio 2.57 (2) | lbfgs: better 3, worse 1, both miss 0, ratio 3.55 (3)
+  1e-3 arith adam: better 0, worse 4, both miss 0, ratio 0.03 (3) | saga: better 1, worse 2, both miss 1, ratio 0.20 (2) | lbfgs: better 0, worse 4, both miss 0, ratio 0.09 (3)
+  1e-3 sec   adam: better 0, worse 4, both miss 0, ratio 0.01 (3) | saga: better 1, worse 2, both miss 1, ratio 0.05 (2) | lbfgs: better 0, worse 4, both miss 0, ratio 0.01 (3)
+  1e-6 count adam: better 3, worse 0, both miss 1, ratio 4.32 (1) | saga: better 3, worse 0, both miss 1, ratio nan (0) | lbfgs: better 3, worse 1, both miss 0, ratio 2.37 (3)
+  1e-6 grads adam: better 3, worse 0, both miss 1, ratio 8.56 (1) | saga: better 3, worse 0, both miss 1, ratio nan (0) | lbfgs: better 3, worse 1, both miss 0, ratio 4.19 (3)
+  1e-6 arith adam: better 2, worse 1, both miss 1, ratio 0.64 (1) | saga: better 3, worse 0, both miss 1, ratio nan (0) | lbfgs: better 0, worse 4, both miss 0, ratio 0.11 (3)
+  1e-6 sec   adam: better 2, worse 1, both miss 1, ratio 0.06 (1) | saga: better 3, worse 0, both miss 1, ratio nan (0) | lbfgs: better 0, worse 4, both miss 0, ratio 0.01 (3)
+  Adam better at 1e-3, counted passes: w_sep-main 2.94/1.76, w_sep-ill 2.96/1.51, w_few-ill miss/9
+  Adam better at 1e-3, gradient passes alone: w_few-ill miss/9
+  Adam reaches 1e-6: w_sep-main 6/6
+  not all seeds at 1e-6 (kappa 1): w_few-ill 0/6
+
+wide shape, both: 6 cells
+  ct1: cells where all seeds reach 1e-6: 3 of 6; no seed: 3; seeds 18 of 36
+  ct0.5: cells where all seeds reach 1e-6: 2 of 6; no seed: 3; seeds 17 of 36
+  ct2: cells where all seeds reach 1e-6: 2 of 6; no seed: 3; seeds 15 of 36
+  1e-3 count adam: better 1, worse 5, both miss 0, ratio 0.80 (3) | saga: better 2, worse 2, both miss 2, ratio 1.31 (2) | lbfgs: better 2, worse 4, both miss 0, ratio 1.96 (3)
+  1e-3 grads adam: better 2, worse 3, both miss 0, ratio 1.45 (3) | saga: better 3, worse 1, both miss 2, ratio 2.57 (2) | lbfgs: better 3, worse 3, both miss 0, ratio 3.55 (3)
+  1e-3 arith adam: better 0, worse 6, both miss 0, ratio 0.03 (3) | saga: better 1, worse 3, both miss 2, ratio 0.20 (2) | lbfgs: better 0, worse 6, both miss 0, ratio 0.09 (3)
+  1e-3 sec   adam: better 0, worse 6, both miss 0, ratio 0.01 (3) | saga: better 1, worse 3, both miss 2, ratio 0.05 (2) | lbfgs: better 0, worse 6, both miss 0, ratio 0.01 (3)
+  1e-6 count adam: better 3, worse 0, both miss 3, ratio 4.32 (1) | saga: better 3, worse 0, both miss 3, ratio nan (0) | lbfgs: better 3, worse 3, both miss 0, ratio 2.37 (3)
+  1e-6 grads adam: better 3, worse 0, both miss 3, ratio 8.56 (1) | saga: better 3, worse 0, both miss 3, ratio nan (0) | lbfgs: better 3, worse 3, both miss 0, ratio 4.19 (3)
+  1e-6 arith adam: better 2, worse 1, both miss 3, ratio 0.64 (1) | saga: better 3, worse 0, both miss 3, ratio nan (0) | lbfgs: better 0, worse 6, both miss 0, ratio 0.11 (3)
+  1e-6 sec   adam: better 2, worse 1, both miss 3, ratio 0.06 (1) | saga: better 3, worse 0, both miss 3, ratio nan (0) | lbfgs: better 0, worse 6, both miss 0, ratio 0.01 (3)
+  Adam better at 1e-3, counted passes: mc_wide-main miss/29, w_sep-main 2.94/1.76, mc_wide-ill miss/13, w_sep-ill 2.96/1.51, w_few-ill miss/9
+  Adam better at 1e-3, gradient passes alone: mc_wide-main miss/29, mc_wide-ill miss/13, w_few-ill miss/9
+  Adam reaches 1e-6: w_sep-main 6/6
+  not all seeds at 1e-6 (kappa 1): mc_wide-main 0/6, mc_wide-ill 0/6, w_few-ill 0/6
