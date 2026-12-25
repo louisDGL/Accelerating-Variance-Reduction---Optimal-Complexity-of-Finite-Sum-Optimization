@@ -61,7 +61,7 @@ DEFAULT = {"kappa": 1.0, "c": 5.0, "beta1": 0.3, "b": 0, "least": 40, "small": 6
            "prior_rows": 2.0, "guard": 30.0, "first": 10.0, "start": 3.0,           # the first pass
            "again": 0.25, "radius": 1.0, "quantile": 0.75, "check": 50,             # which entries are out of date
            "long": 0.25, "apart": 5.0,                                              # rows of very unequal lengths
-           "refresh": 3, "tol": 0.3, "share": 0.25, "pay": 3.0,  "mass": 4.0,      # the payment of the curvature
+           "refresh": 3, "wide": 10, "tol": 0.3, "share": 0.25, "pay": 3.0,  "mass": 4.0,      # the payment of the curvature
            "cg_tol": 0.005, "cg_loose": 0.1, "cg_most": 100}                        # the solve when D is large
 D_CHOLESKY = 1024
 TINY = 1e-12                                                                        # the logarithm of a smaller probability is not reliable
@@ -75,7 +75,7 @@ class Dense:
         b = self.b = min(n, int(o["b"] or max(o["small"], min(n // o["least"], max(128, self.D // 4)))))
         self.rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])
         self.lr, self.beta1 = min(0.5, o["kappa"] * min(0.5, o["c"] * b / n)), o["beta1"]
-        self.refresh, self.check = max(1, round(n / (o["refresh"] * b))), max(1, round(n / (o["check"] * b)))
+        self.refresh, self.check = max(1, round(n / (o["wide" if self.D > n else "refresh"] * b))), max(1, round(n / (o["check"] * b)))
         # pairs of classes q = (a, c), and the vectors e_q
         self.a, self.c = np.triu_indices(K, 1)
         P = len(self.a)

@@ -1,13 +1,23 @@
 # adam/recognized: the final test on recognized benchmarks
 
-This folder holds the whole chain of the final test: the problems, their reference values, the runs of our method, of tuned Adam and of the published
-methods, the timings, the statistics and the tables of the report. One program, `blocks.py`, drives everything. The design is
+This folder holds the whole chain of the final test: the problems, their reference values, the runs of the two registered methods, of tuned Adam and of the
+published methods, the timings, the statistics and the tables of the report. One program, `blocks.py`, drives everything. The design is
 `paper/adam/notes/v3_recognized_benchmarks.md` (fixed by Amendment 10 of `paper/adam/process/BENCH_PROTOCOL.md`); each file says in its docstring
 which section it follows. The harness `adam/bench/` (problem class, counted primitives, recorder, tuning procedure) is imported and never edited.
-Python 3.9, numpy 1.22, scipy 1.9; for the timings scikit-learn 1.6.1 and gcc. Everything runs from the root of the repository.
+Python 3.9, numpy 1.22, scipy 1.9, gcc; for the timings scikit-learn 1.6.1. Everything runs from the root of the repository.
+
+**Two registered methods**, each with one default rule for every task, each judged alone under its own name:
+
+| printed name | name in the files | what it is |
+|---|---|---|
+| **RampSAGA**, which leads | `grit` | the row method: a SAGA with implicit row steps whose step ramps up. Complete rules: `grit_rules.md` |
+| **CT-Adam** | `ct_adam12` | the matrix method: rules in words in `adam/bench/methods/_ct_adam12r.py` |
+
+Both have one compiled code, which gives the reads and the seconds, and a second, slow program written from the rules, which checks the reads on three seeds of each task.
+The two printed names stand in one line of `stats.py` (`ROW`, `MATRIX`).
 
 **Lock.** A problem whose raw data the study has not opened has the status "fresh". Its files cannot be downloaded, loaded or read by any program here
-until the method is frozen (`adam/tools/get_data.py`, function `frozen_problem`). All the tests below use opened problems.
+until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem`). All the tests below use opened problems or invented results.
 
 ## 1. How to run the test
 
@@ -36,14 +46,20 @@ until the method is frozen (`adam/tools/get_data.py`, function `frozen_problem`)
 | `cc18.py`, `cc18_table.csv`, `.md` | suite A: the 72 tasks (64 fresh), download with checksum, columns, groups of the design |
 | `parquet.py` | small reader of the second copy that OpenML keeps of each file, used when the first one does not answer |
 | `promise.py`, `text.py`, `libsvm.py`, `optsuites.py` | suites B; C and D; E; F and G |
-| `sizes.py` | every rule that depends on the sizes only: limits of time, one process per machine, cost ratio, arithmetic of our method |
+| `sizes.py` | every rule that depends on the sizes only: rows per unknown, limit of time, tasks that need a machine alone; estimates of time and memory for the plan |
+| `grit.py`, with `grit.h`, `grit2.c`, `gritk.c`, `grits.c` | RampSAGA: `run`, `timing_entry`, `work`, `memory`; `fit(X, y)` for a user. `grit_rules.md`: its rules; `grit_ref.py`: the slow program |
+| `ct_adam12c.py`, with `ct12.py`, `ct12.c`, `ct12_loops.c` | CT-Adam, with the same functions. The slow program: `adam/bench/methods/ct_adam12r.py`. Not run here: `ct_adam12.py` of that folder, the first version in numpy |
+| `adam_star.py`, `adam_one.json` | tuned Adam: the configurations, the choice for each task, gap and cost (`adam_star`), the same in the metric of RampSAGA (`adam_metric`); the default step (`adam_default`); one configuration for all the tasks, chosen on the development sets (`adam_one`) |
+| `cadam.py`, `cadam.c` | compiled Adam |
+| `rows.py`, `rows.c`; `rivals.py` | the published methods that visit one row or eight rows at a time (Point-SAGA, dual coordinate ascent, SAGA, SPDHG, ...), compiled; their tuning for each task, gap and cost |
+| `solvers.py`, `solvers.c` | standard solvers compiled with the same care: Newton, L-BFGS, trust-region Newton |
+| `suite.py` | runs a method on a problem with the tuning procedure of the harness; the registered methods and their slow programs (`REGISTERED`, `REFERENCE`, `METHOD_FILES`); accuracy of suite G; merging of result files |
+| `timing.py` | seconds: all the methods of a task in one process, alone on one machine, with scikit-learn |
 | `blocks.py` | the plan of the test, its jobs, their submission, the final tables |
-| `suite.py` | runs a method on a problem with the tuning procedure of the harness; accuracy of suite G; merging of result files |
-| `adam_star.py`, `adam_one.json` | tuned Adam: the configurations, the choice for each gap and each cost; the one configuration for all the tasks, chosen on the development sets |
-| `cadam.c`, `cadam.py`; `ct12.c`, `ct12.py` | compiled Adam; compiled version of our method. Both are called by `timing_entry(problem, cfg, seed, targets, budget)` |
-| `timing.py` | seconds, alone on one machine, with scikit-learn |
-| `stats.py`, `figures.py` | counts, tests, groups, sentences; tables and figures |
-| `test_*.py` | tests of each part (`python3 adam/recognized/test_X.py`; `test_promise.py unit`; `test_cadam.py check`); each docstring gives the time |
+| `stats.py`, `figures.py` | counts, tests, groups, sentences; tables and figures (Section 6) |
+| `test_*.py` | tests of each part (`python3 adam/recognized/test_X.py`; `test_promise.py unit`; `test_cadam.py check`; `test_ct12.py all`); each docstring gives the time |
+
+`psa_*` and `test_psa*` (earlier programs of the row method) and `ct12_torch.py` (CT-Adam for a graphics card) are kept as records: the test does not use them.
 
 ## 3. Interface of a suite module
 
@@ -62,10 +78,12 @@ Everything is under `adam/results/recognized/`.
 - `ref/<name>__<lam>.json`: reference value and certificate.
 - `<suite>/*.jsonl` (one file per job) then `<suite>/<method>.jsonl.gz` (after `merge`): one line per (problem, ridge, method, track), with the configuration, the tuning
   runs in short form and ten reporting runs. `point_columns` names the columns of a point: passes, seconds, gap, matrix passes, updates, other reads, value of the
-  objective, multiplications of the products with the data, and for our method all its multiplications. Tuned Adam has one line per `choice` (gap, unit of cost). Where one
-  run may take an hour, the ten seeds of our method are spread over several lines (field `seeds`).
-- `<suite>/adam_star*.tuning.gz`: every tuning run of Adam, and apart the random draws, which give the price of tuning.
-- `<suite>/adam_star.spp`: seconds per pass of Adam's batch sizes, one process alone on a machine, measured before the tuning.
+  objective, multiplications of the products with the data, and for the registered methods all their multiplications (`arithmetic`). `held`: loss and error rate on the held-out
+  rows at the checkpoints. The slow programs have three seeds, and where one run may take an hour the ten seeds are spread over several lines (field `seeds`).
+- Tuned Adam (`adam_star*`) and the published row methods (`rivals*`) have one line per `choice` (gap, unit of cost), each with its configuration `cfg`; a line serves its gap only. Lines of Adam also
+  have `best_of_five`, `edge` (a setting at the edge of what was tried) and `undecided`.
+- `<suite>/adam_star*.tuning.gz`: every tuning run of Adam, and apart the random draws, which give the price of tuning. `<suite>/rivals*.tuning.gz`: the same for the row methods.
+- `<suite>/adam_star.spp`, `<suite>/pace*`: seconds per pass of Adam's batch sizes and seconds of one run of each registered method, one process alone on a machine, measured before the tuning.
 - `timing/jobs/`: one line per problem and kind, never mixed with another. `timing/timing.jsonl`: the same for `stats.py`, with the number of the line.
 - `tables/`: `report.txt` (all the counts and the sentences), the tables in LaTeX and the figures.
 
@@ -74,12 +92,32 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
 ## 5. Rules fixed in the code, to be read before the freeze
 
 - **Checkpoints** at 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, then every pass; beyond 100 passes (Adam's longer runs) every 1 %.
-- **End of a run.** A value that is not finite; for the published methods also a gap above 10 after two passes; 100 passes (200 for PROMISE); 300 seconds, or 3,600 where
-  one pass of our method costs more than 5 seconds by the formula of `sizes.py` (n, d, K only, the same limit for every method; tuning runs keep 300 seconds). In
-  `timing.py` the 3,600 seconds become at most 1,500, because all that is compared must fit in one job.
-- **Reads** = rows whose gradient is computed / n + matrix passes + every other full read. The limit of 100 is applied in this unit by `stats.py`.
-- **Arithmetic** of our method = products with the data, counted by the run, + its own matrix work, computed from the number of updates (`sizes.own_work`).
-- **Adam's longer runs** use the seconds that our method needs to 1e-6, or to 1e-3 when it does not reach 1e-6 (`blocks.ours_seconds`).
-- **Seconds** are compared inside one timed line. Our method is in every line of a problem, and this is what relates two lines (`stats.one_clock`).
-- **Groups.** Cost ratio: `sizes.cost_ratio`, limits 10 and 100. Difficulty: updates of L-BFGS (default rule) to 1e-6, limits 20 and 60.
-- `CIFAR_10` and `Devnagari-Script` need more than 2 GB for the matrices of our method: one process per job, one seed per job. If they are not run they are lost.
+- **End of a run.** A value that is not finite; for the published methods also a gap above 10 after two passes (never for Adam nor for the registered methods); 100 passes (200 for PROMISE); 300
+  seconds, or 3,600 where one read of CT-Adam costs more than 2 seconds by the formula of `sizes.py` (n, d, K only: the largest tasks, listed by the test `sizes` of `test_driver.py`; the same limit for
+  every method; tuning runs keep 300 seconds). In `timing.py` the 3,600 seconds become at most 900, because all that is compared must fit in one job.
+- **Reads** = rows whose gradient is computed / n + matrix passes + every other look at a row. The limit of 100 is applied in this unit by `stats.py`. A registered method reads the rows itself:
+  its compiled code counts its own looks and all its multiplications.
+- **Seconds** come from `timing.py` alone and are compared inside one timed line. RampSAGA is in every line of a problem, and this is what relates two lines (`stats.one_clock`). Compiled code
+  meets compiled code or scikit-learn; for CT-Adam the count in numpy is printed too, with its slow program against Adam in numpy.
+- **Adam's longer runs**: at least five times the seconds that the slower of the two registered methods needs to 1e-6 (to 1e-3 for one that does not reach 1e-6), at most 3,000 passes
+  (`blocks.ours_seconds`). A run of Adam that meets a limit before five times the seconds of a method leaves the task undecided for this method: a tie.
+- **What decides**: 64 tasks, 53 families, eight tests (two methods, two gaps, two costs) at the level 0.05 / 8. The numbers of wins that this needs, 44 and 37, are computed, not typed. The three
+  other settings (ridge 1e-2/n, second scaling, Adam in the metric of RampSAGA) can only add words to a sentence.
+- **Groups**: rows per unknown, n / ((K - 1) d), limits 10 and 100; difficulty, updates of L-BFGS (default rule) to 1e-6, limits 20 and 60. Holm's correction over 24 combinations for each method.
+- `CIFAR_10` and `Devnagari-Script` need more than 2 GB for the matrices of CT-Adam: one process and one seed per job. If they are not run they are lost for CT-Adam. RampSAGA forms no matrix; a
+  missing run of it stops the count.
+- **Which choices help which side** is listed in the docstring of `stats.py`.
+
+## 6. Reading the results
+
+    python3 adam/recognized/stats.py verdict             # the four tests of each method and the sentences that may be written
+    python3 adam/recognized/stats.py report              # everything the design asks for, in one text
+    python3 adam/recognized/stats.py table               # one line per task: reads, milliseconds, multiplications, memory
+    python3 adam/recognized/stats.py pair A B            # any two methods
+    python3 adam/recognized/figures.py --out DIR         # the tables in LaTeX, the macros and the figures
+
+- When a run that a sentence needs is missing, no sentence is printed, and the program says what is missing. `--provisional` allows the sentences while another *setting* is not complete, and
+  says so inside each one; a missing run of the test itself is never replaced.
+- `--problems cc18_28,cc18_32,...` puts opened tasks in the place of the suite (a rehearsal), `--results DIR` reads another folder.
+- Macros in `numbers_rec.tex`: `\Rec<Method><What><Gap><Cost>`, for example `\RecGritWonThreeReads`; methods `Grit` and `Mat`, gaps `Two`, `Three`, `Six`; `\RecGritVerdict`, `\RecMatVerdict`.
+- `test_stats.py` checks the formulas with exact fractions, the conditions one by one, the 81 patterns of verdicts, missing results, and the whole chain on 64 invented tasks.

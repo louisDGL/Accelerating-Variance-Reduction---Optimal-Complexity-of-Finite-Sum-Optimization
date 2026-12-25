@@ -46,7 +46,7 @@ sys.path.insert(0, str(HERE))
 import cadam               # noqa: E402  (compiler flags and checkpoints: the same as for the compiled Adam)
 
 DEFAULT = {"kappa": 1.0, "c": 5.0, "beta1": 0.3, "b": 0, "least": 40, "small": 64, "prior_rows": 2.0, "guard": 30.0, "first": 10.0, "start": 3.0, "again": 0.25, "radius": 1.0,
-           "quantile": 0.75, "check": 50, "long": 0.25, "apart": 5.0, "refresh": 3, "tol": 0.3, "share": 0.25, "pay": 3.0, "mass": 4.0, "secant": 1, "column": 1, "cg_tol": 0.005,
+           "quantile": 0.75, "check": 50, "long": 0.25, "apart": 5.0, "refresh": 3, "wide": 10, "tol": 0.3, "share": 0.25, "pay": 3.0, "mass": 4.0, "secant": 1, "column": 1, "cg_tol": 0.005,
            "cg_loose": 0.1, "cg_most": 100, "d_cholesky": 1024, "grow": 0.0, "own_chol": 800, "single": 1e-5}
 ENGINE = {"small": 128, "refresh": 10, "pay": 10.0, "secant": 0, "column": 0}                 # the first engine, adam/bench/methods/_ct_adam12.py
 OPTIONS = ("beta1 prior_rows guard first start again radius quantile check long apart refresh tol share pay mass cg_tol cg_loose cg_most d_cholesky grow own_chol secant single column").split()      # order of opt_t
@@ -58,6 +58,11 @@ TARGETS = cadam.TARGETS
 def batch(n, d, K, o=DEFAULT):
     """Rows per update, from the sizes alone: n / 40, at least `small`, at most the larger of 128 and D / 4."""
     return min(n, int(o["b"] or max(o["small"], min(n // o["least"], max(128, (K - 1) * d // 4)))))
+
+
+def refresh(n, d, K, o=DEFAULT):
+    """Payments of the curvature per pass: `wide` when there are more unknowns than rows."""
+    return o["wide"] if (K - 1) * d > n else o["refresh"]
 
 
 def rate(n, b, o):
@@ -114,7 +119,7 @@ def arguments(prob, config, seed, budget, y, exact=False, profile=False):
     X = prob._X
     if not (isinstance(X, np.ndarray) and X.flags.c_contiguous and X.dtype == np.float64):
         raise ValueError("ct12: dense data, a C-ordered float64 array")
-    b = batch(n, d, K, o)
+    b, o["refresh"] = batch(n, d, K, o), refresh(n, d, K, o)
     a = Args(n=n, d=d, K=K, b=b, seed=seed, X=X.ctypes.data, y=y.ctypes.data, lam=prob.lam, lr=rate(n, b, o), maxupd=2 ** 62, limit=budget * n, seconds=np.inf, dpotrf=_LIB["dpotrf"])
     a.o[:] = [float(o[k]) for k in OPTIONS]
     return a

@@ -1,23 +1,28 @@
 #!/usr/bin/env python3
 """Tables and figures of the test on recognized benchmarks, from the result files only (stats.py reads and computes; nothing is typed here).
 
-  python3 adam/recognized/figures.py [--out DIR] [SOURCE and options of stats.py] [--methods m1,m2,...] [--name CT-Adam]
+  python3 adam/recognized/figures.py [--out DIR] [SOURCE and options of stats.py]
       SOURCE: --results DIR (default adam/results/recognized), or --bench --evaluator DIR1,DIR2 (development cells: an --out folder is then required)
-      --methods: the methods of the profiles and of the table of methods (default: all those that were run)
 
-Written in --out (default paper/adam/report, figures in its folder figs/); macro of the report used: \\OurMethod. "Design": see stats.py.
-  numbers_rec.tex             macros \\Rec<What><Gap><Cost> (Gap: Three, Six; Cost: Reads, Seconds, SecondsNumpy, Arithmetic), \\RecVerdict
-  tab_rec_primary.tex         the four tests, then the counts that decide nothing (gap 1e-2, arithmetic, numpy)      (design, Sections 5 and 6)
-  tab_rec_sizes.tex           quartiles, geometric means with intervals, worst tasks, failing seeds                  (Section 6)
-  tab_rec_groups.tex          the four tests by declared group                                                       (Section 7)
-  tab_rec_reads.tex           every task: reads and arithmetic            tab_rec_seconds.tex    every task: seconds, four columns, and numpy (8.3)
-  tab_rec_methods.tex         every method against ours, and the oracle   tab_rec_<suite>_<lam>.tex    the other suites and settings
+Written in --out (default paper/adam/report, figures in its folder figs/). <m>: grit, ct_adam12, the two registered methods, printed RampSAGA and CT-Adam (stats.NAMES). "Design": see stats.py.
+  numbers_rec.tex             macros \\Rec<Method><What><Gap><Cost> (Method: Grit, Mat; Gap: Two, Three, Six; Cost: Reads, Seconds, SecondsNumpy, Arithmetic), \\Rec<Method>Verdict,
+                              \\RecLevel, \\RecNeed, \\RecFamiliesNeed
+  tab_rec_primary.tex         the eight tests, then the counts that decide nothing (gap 1e-2, arithmetic, numpy, the fastest standard solver of each task)     (design, Sections 5 and 6)
+  tab_rec_settings.tex        the eight tests again in the three other settings                                      (2, 4, 6)
+  tab_rec_sizes.tex           quartiles, geometric means with intervals, worst tasks, failing seeds                  (6)
+  tab_rec_groups_<m>.tex      the four tests of a method by declared group                                           (7)
+  tab_rec_main_three.tex, tab_rec_main_six.tex      THE MAIN TABLE, one line per task, at the gaps 1e-3 and 1e-6: reads, milliseconds, multiplications, memory
+  tab_rec_rivals_<m>.tex      m against each published row method, as published and in the metric of RampSAGA             (8.4)
+  tab_rec_others_<m>.tex      m against the arms of Adam, the standard solvers, the methods in numpy; the oracle     (8.1, 8.3, 8.5, 8.6)
+  tab_rec_<suite>_<lam>.tex   the other suites
   fig_rec.tex                 the figures with their captions
-  fig_rec_ratios.pdf          cost ratio task by task                     fig_rec_solved.pdf     share of tasks solved, method and Adam
-  fig_rec_profiles.pdf        performance profiles of all the methods     fig_rec_heldout.pdf    when the held-out accuracy stops changing (9)
-Colours, fonts and sizes: those of paper/adam/report/figs/make_fig_f2.py; the line styles differ too, so that the figures can be read in grey.
+  fig_rec_ratios.pdf          THE FIGURE OF THE BODY: cost over that of tuned Adam, task by task, at 1e-3 in reads and in seconds; fig_rec_ratios_six.pdf: at 1e-6
+  fig_rec_solved.pdf          share of tasks solved                       fig_rec_profiles.pdf   performance profiles of all the methods
+  fig_rec_heldout.pdf         when the held-out accuracy stops changing (9)
+Colours: one per method in every figure (STYLE), checked for colour-blind readers; line styles and marks differ too, so that the figures can be read in grey. Fonts and sizes: those of
+paper/adam/report/figs/make_fig_f2.py. A ratio is never printed where one side does not arrive.
 """
-import argparse, logging, math, re, sys
+import argparse, collections, logging, math, re, sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -32,11 +37,18 @@ REPORT = S.ROOT / "paper" / "adam" / "report"
 sys.path.append(str(REPORT))
 INF = math.inf
 INK, MUTED, GRID = "#191919", "#666666", "#e7e7e7"
-BLUE, ORANGE, AQUA, VIOLET = "#257de0", "#f47230", "#00b894", "#6a4ce2"
-STYLE = {"ours": (BLUE, "-"), "adam": (ORANGE, (0, (5, 2)))}                                       # a colour belongs to a method in every figure
-EXTRA = {"lbfgs": (AQUA, (0, (1, 1.2))), "saga": (VIOLET, (0, (4, 1.5, 1, 1.5)))}                  # named in the profiles; all the others in grey
+BLUE, ROSE, ORANGE, AQUA, VIOLET, GREY = "#257de0", "#c2255c", "#f47230", "#00b894", "#6a4ce2", "#b5b5b5"
+STYLE = {"grit": (BLUE, "-"), "ct_adam12": (ROSE, (0, (8, 2, 2, 2))), "adam_star": (ORANGE, (0, (5, 2))), "adam": (ORANGE, (0, (5, 2))), "pub_point_saga": (VIOLET, (0, (3, 1, 1, 1, 1, 1))),
+         "lbfgs": (AQUA, (0, (1, 1.2))), "own_lbfgs": (AQUA, (0, (1, 1.2)))}                       # a colour belongs to a method in every figure; all the others in grey
+MARK = {"grit": ("o", True), "ct_adam12": ("D", False)}                                            # mark of the points, full or open
+LABEL = {"grit": S.ROW, "ct_adam12": S.MATRIX, "adam_star": "tuned Adam", "adam_metric": f"tuned Adam, metric of {S.ROW}", "adam_one": "Adam, one setting for all", "adam_default": "Adam, default step",
+         "pub_point_saga": "Point-SAGA", "pub_bs_point_saga": "BS-Point-SAGA", "pub_sdca": "SDCA", "pub_saga": "SAGA", "pub_sag": "SAG", "pub_sag_ls": "SAG, line search", "pub_svrg": "SVRG",
+         "pub_katyusha": "Katyusha", "pub_spdhg": "SPDHG", "pub_da_spdhg": "DA-SPDHG", "pub_isgd": "implicit SGD", "own_newton": "Newton (compiled by us)", "own_newton_growing": "Newton, growing sample (by us)",
+         "own_lbfgs": "L-BFGS (compiled by us)", "own_lbfgs_scaled": "L-BFGS, scaled (by us)", "own_tron": "TRON (compiled by us)", "own_mm": "Newton from Bohning's bound (by us)"}
+MACRO = {"grit": "Grit", "ct_adam12": "Mat"}
+HEAD = {"grit": "Ramp", "ct_adam12": "CT"}                                                          # heads of the narrow columns of the main table, explained in its caption
 GAP = {1e-2: "$10^{-2}$", 1e-3: "$10^{-3}$", 1e-6: "$10^{-6}$", 1e-9: "$10^{-9}$"}
-WORD = {1e-3: "Three", 1e-6: "Six"}
+WORD = {1e-2: "Two", 1e-3: "Three", 1e-6: "Six"}
 UNIT = {"reads": "reads", "rows": "rows only", "arithmetic": "arithmetic", "seconds": "seconds", "seconds_numpy": "seconds (numpy)"}
 plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8.5, "legend.fontsize": 7.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
                      "font.family": "serif", "mathtext.fontset": "cm", "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED,
@@ -62,6 +74,14 @@ def fig(x):
     return power(x) if x >= 1e6 else f"{x:.0f}" if x >= 99.95 else f"{x:.1f}" if x >= 9.995 else f"{x:.2f}" if x >= 0.0995 else f"{x:.3f}" if x >= 0.00995 else f"{x:.4f}" if x >= 1e-3 else power(x)
 
 
+def short(x):
+    """The same in at most four or five characters, for the table with one line per task (k: thousands, M: millions, G: billions)."""
+    for size, letter in ((1e9, "G"), (1e6, "M"), (1e3, "k")):
+        if x >= 9.995 * size or size > 1e3 and x >= 0.9995 * size:
+            return (f"{x / size:.0f}" if x >= 9.95 * size else f"{x / size:.1f}") + letter
+    return f"{x:.0f}" if x >= 99.95 else f"{x:.1f}" if x >= 9.995 else f"{x:.2f}" if x >= 0.0995 else f"{x:.3f}"
+
+
 def power(x):
     m, e = f"{x:.1e}".split("e")
     return f"${m}\\cdot10^{{{int(e)}}}$"
@@ -72,54 +92,55 @@ def prob(p):
 
 
 def ratio(x):
-    return "--" if x is None else "$0$" if x == 0 else r"$\infty$" if x == INF else fig(x)
+    """A quantile of ratios; "alone": only ours arrives, "absent": only the other one (never a number)."""
+    return "--" if x is None else r"\emph{alone}" if x == 0 else r"\emph{absent}" if x == INF else fig(x)
+
+
+ALONE = r" \emph{Alone} (\emph{absent}): at this place of the list only our method (only the other one) arrives, and there is no ratio."
 
 
 def mean(m):
     return "--" if m[0] is None else f"{fig(m[0])} [{fig(m[1])}, {fig(m[2])}]"
 
 
-def short(method):
-    """Name printed for a method: that of the report (roster.py) when it has one."""
+def upper(text):
+    return text[0].upper() + text[1:]
+
+
+def label(method):
+    """Name printed for a method: LABEL, or that of the report (roster.py)."""
     try:
         import roster
         names = {k: v["short"] for k, v in roster.ROSTER.items()}
     except ImportError:
         names = {}
-    out = []
-    for m in method.split(","):
-        base, _, d = m.partition(":")
-        out.append(names.get(base, tex(base)) + (" (default)" if d else ""))
-    return ", ".join(out)
+    b = S.stem(method)
+    if b in LABEL:
+        return LABEL[b]
+    if b.endswith("P") and b[:-1] in LABEL:
+        return LABEL[b[:-1]] + f", metric of {S.ROW}"
+    return "scikit-learn " + tex(b[8:]) if b.startswith("sklearn_") else names.get(b, tex(b)) + (" (default)" if method.endswith(":default") else "")
 
 
 class Job:
     """What is compared, and the folder where it is written."""
 
     def __init__(self, a):
-        self.D, self.P, self.ours, self.adam, self.count, self.families = S.source(a)
-        self.lam, self.name, self.bench, self.suite = a.lam, a.name, a.bench, a.suite
-        self.V = S.everything(self.D, self.ours, self.adam, self.P, self.lam, self.count, self.families, not a.bench)
-        self.rs = self.V["rs"]
+        self.D, self.P, self.methods, self.adam, self.count, self.families = S.source(a)
+        self.lam, self.bench, self.suite = a.lam, a.bench, a.suite
+        self.V = [S.everything(self.D, m, self.adam, self.P, self.lam, self.count, self.families, S.asks_settings(a, self.P), a.provisional) for m in self.methods]
         self.out = Path(a.out)
         self.figs = self.out / "figs"
         self.figs.mkdir(parents=True, exist_ok=True)
-        skip = set(self.ours.split(",")) | set(self.adam.split(","))
-        default = [m for m in self.D.methods(self.lam) if m.partition(":")[0] != self.ours.partition(":")[0]]
-        self.others = [m for m in (a.methods.split(",") if a.methods else default) if m and m not in skip]
-        self.standard = [m for m in self.others if m.startswith("sklearn_")]
-        self.published = [m for m in self.others if m not in self.standard and not m.startswith("adam_")]
-        self.what = "Development result. " if a.bench else ""
+        self.kinds = S.kinds(self.D, self.lam, self.adam)
+        self.what = f"Not the test but {tex(w)}: nothing may be concluded. " if (w := S.not_the_test(a)) else ""
 
     def seconds_note(self, *rs):
         how = set().union(*[r["how"] for r in rs if r["unit"].startswith("seconds")] or [set()])
         return " Seconds measured while other runs shared the machine: indicative." if "pool" in how else ""
 
-    def same_code(self, m, unit):
-        """The unit in which ours and m are compared fairly: numpy seconds on both sides when m has no compiled code (the published methods; and the
-        groups of methods, where scikit-learn keeps its own seconds). Our compiled code meets the compiled Adam and scikit-learn only."""
-        comp = "," not in m and (m.startswith("sklearn_") or any(k[2] == m.replace(":default", "") + "_compiled" + (":default" if ":" in m else "") for k in self.D.cells))
-        return "seconds_numpy" if unit == "seconds" and not comp and m != self.ours else unit
+    def compare(self, m, other, t, u):
+        return S.compare(self.D, m, other, t, u, self.P, self.lam)
 
     def table(self, name, body):
         (self.out / name).write_text("% Generated by adam/recognized/figures.py: do not edit.\n" + "\n".join(body) + "\n")
@@ -132,109 +153,199 @@ class Job:
 
 
 # ------------------------------------------------------------------ tables
-def small_table(caption, label, columns, head, rows, sep=3):
-    return [r"\begin{table}[htbp]", r"\caption{" + caption + r"}\label{" + label + "}", r"\centering\scriptsize\setlength{\tabcolsep}{" + str(sep) + "pt}",
+def small_table(caption, label_, columns, head, rows, sep=3):
+    return [r"\begin{table}[htbp]", r"\caption{" + caption + r"}\label{" + label_ + "}", r"\centering\scriptsize\setlength{\tabcolsep}{" + str(sep) + "pt}",
             r"\begin{tabular}{@{}" + columns + r"@{}}", r"\toprule", *head, r"\midrule", *rows, r"\bottomrule", r"\end{tabular}", r"\end{table}"]
 
 
-COUNT_TEXT = (r" A task is won when \OurMethod{} needs less (in seconds: by more than 10\,\%), or arrives when Adam does not (number in brackets); a tie: equal, or both fail. "
+def band(text, columns, first=False):
+    """A line of a table that names the block below it."""
+    return ("" if first else r"\addlinespace[3pt]") + rf"\multicolumn{{{columns}}}{{@{{}}l}}{{\emph{{{text}}}}}\\"
+
+
+def wlt(r, count=None):
+    """won--lost--tied, bold when the tests say better, in italics when they say worse, with the number of tasks when some are missing."""
+    if not r["n"]:
+        return "--"
+    t = f"{r['win']}--{r['loss']}--{r['tie']}"
+    return {"better": rf"\textbf{{{t}}}", "worse": rf"\emph{{{t}}}"}.get(r.get("state"), t) + (f" (of {r['n']})" if count and r["n"] != count else "")
+
+
+COUNT_TEXT = (r" A task is won when our method needs less (in seconds: by more than 10\,\%), or arrives when Adam does not (number in brackets); a tie: equal, both fail, or undecided. "
               r"Families: tasks made from the same raw data count once, by their median ratio. Wilcoxon: signed ranks over the families; a failure has the last rank (the "
-              r"probability that decides), or is charged the whole of its runs. Median: of the ratios (\OurMethod{} over Adam), failures included.")
+              r"probability that decides), or is charged the whole of its runs. Median: of the ratios (ours over Adam), failures included.")
 
 
-def tab_counts(J, rs, name, caption, label, lines=()):
-    """Counts and tests, one line per gap and cost; `lines`: comparisons printed below, which decide nothing."""
-    def row(r):
-        w, st = r["wilcoxon"], r.get("state")
-        res = "" if r in lines or st is None else {"open": "no difference shown", "worse": "Adam is better"}.get(st, st)
-        return " & ".join([gap(r["target"]), UNIT[r["unit"]], str(r["n"]), f"{r['win']} ({r['win_alone']})", str(r["loss"]), str(r["tie"]), prob(r["sign_p"]),
-                           f"{r['family_win']} of {r['families']}", prob(w["extreme"][0]), prob(w["budget"][0]), ratio(r["quartiles"][1]) if r["quartiles"] else "--", res]) + r"\\"
-    head = [r" & & \multicolumn{4}{c}{tasks} & sign & families & \multicolumn{2}{c}{Wilcoxon $p$, a failure is} & median & \\", r"\cmidrule(lr){3-6}\cmidrule(lr){9-10}",
-            r"gap & cost & all & won & lost & tied & $p$ & won & last & charged & ratio & result\\"]
-    rows = [row(r) for r in rs] + ([r"\midrule"] + [row(r) for r in lines] if lines else [])
-    J.table(name, small_table(caption + COUNT_TEXT + J.seconds_note(*rs, *lines), label, "llrrrrrrrrrl", head, rows))
+def count_row(r, decides=True):
+    w, st = r["wilcoxon"], r.get("state")
+    res = "" if not decides or st is None else {"open": "no difference shown", "worse": "Adam is better"}.get(st, st)
+    return " & ".join([gap(r["target"]), UNIT[r["unit"]], str(r["n"]), f"{r['win']} ({r['win_alone']})", str(r["loss"]), str(r["tie"]), prob(r["sign_p"]),
+                       f"{r['family_win']} of {r['families']}", prob(w["extreme"][0]), prob(w["budget"][0]), ratio(r["quartiles"][1]) if r["quartiles"] else "--", res]) + r"\\"
 
 
-def tab_sizes(J, rs):
+COUNT_HEAD = [r" & & \multicolumn{4}{c}{tasks} & sign & families & \multicolumn{2}{c}{Wilcoxon $p$, a failure is} & median & \\", r"\cmidrule(lr){3-6}\cmidrule(lr){9-10}",
+              r"gap & cost & all & won & lost & tied & $p$ & won & last & charged & ratio & result\\"]
+
+
+def tab_counts(J, name, caption, label_, blocks):
+    """Counts and tests, one line per gap and cost. blocks: [(title, comparisons, whether they decide)]."""
+    rows, every, head, last = [], [r for _, rs, _ in blocks for r in rs], COUNT_HEAD, any(d for _, _, d in blocks)
+    for i, (title_, rs, decides) in enumerate(blocks):
+        rows += [band(title_, 11 + last, i == 0)] + [count_row(r, decides) for r in rs]
+    if not last:
+        head, rows = [h.replace(" & result", "").replace(" & median & ", " & median ") for h in head], [x.replace(r" & \\", r"\\") for x in rows]
+    J.table(name, small_table(J.what + caption + COUNT_TEXT + ALONE + J.seconds_note(*every), label_, "llrrrrrrrrr" + "l" * last, head, rows))
+
+
+def tab_primary(J):
+    need = next(((r["need"], r["n"], r["family_need"], r["families"]) for V in J.V for r in V["rs"] if r["need"] and r["family_need"]), None)
+    blocks = [(f"{upper(V['name'])} against {label(J.adam)}: the four tests", V["rs"], True) for V in J.V]
+    for V in J.V:
+        also = [J.compare(V["ours"], J.adam, 1e-2, u) for u in ("reads", "seconds")] + list(V["arithmetic"].values()) + [r for r in V["numpy"] or [] if r["unit"] == "seconds_numpy"]
+        blocks.append((f"{upper(V['name'])} against {label(J.adam)}: comparisons that decide nothing", [r for r in also if r["n"]], False))
+        blocks.append((f"{upper(V['name'])} against the fastest standard solver of each task: decides nothing, but tells what the tests at {GAP[1e-6]} are worth", [r for r in V["standard"].values() if r["n"]], False))
+    tab_counts(J, "tab_rec_primary.tex", r"The eight tests: the two registered methods, each with its default rule, against tuned Adam. \emph{Better} needs "
+               + (f"at least {need[0]} of {need[1]} tasks and {need[2]} of {need[3]} families won" if need else "a count of tasks and of families")
+               + rf", a Wilcoxon probability below ${S.LEVEL:g}$ and a median ratio of at most ${S.RATIO:.2f}$.", "tab:rec-primary", [b for b in blocks if b[1]])
+
+
+def tab_settings(J):
     rows = []
-    for r in rs:
-        q = r["quartiles"] or (None,) * 3
-        worst = ", ".join(f"{tex(S.title(p))} {ratio(v)}" for p, v in r["worst"][:5]) or "none lost"
-        rows.append(" & ".join([gap(r["target"]), UNIT[r["unit"]], ratio(q[0]), ratio(q[1]), ratio(q[2]), mean(r["mean"]) + f" ({r['both_arrive']})",
-                                "--" if r["mean_family"][0] is None else f"[{fig(r['mean_family'][1])}, {fig(r['mean_family'][2])}]",
-                                str(r["lost25"]), str(r["lost2"]), f"{r['fail_seeds'][0]} / {r['fail_seeds'][1]}", worst]) + r"\\")
+    for i, V in enumerate(J.V):
+        rows.append(band(upper(V["name"]), 5, i == 0))
+        for name, rs in [("the test", V["rs"])] + [(tex(l).replace("1e-2/n", "$10^{-2}/n$").replace(" (no centring)", ""), rs) for l, _, rs in V["settings"]]:
+            rows.append(" & ".join([name] + [wlt(r, J.count) + (f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "") for r in rs]) + r"\\")
+            rows.append(" & ".join([r"\quad not solved"] + [f"{r['fails'][0]} ({r['fail_seeds'][0]}) / {r['fails'][1]} ({r['fail_seeds'][1]})" if r["n"] else "" for r in rs]) + r"\\")
+    J.table("tab_rec_settings.tex", small_table(
+        J.what + r"The tests again in the three other settings: tasks won--lost--tied against Adam, families won, median ratio. The test: ridge $1/n$, centred columns, tuned Adam. Second scaling: "
+        r"columns divided by their root mean square, not centred. Bold: better, italic: worse, by the four conditions of the test. A verdict that changes from one setting to another "
+        r"adds words to the sentences. Not solved: tasks on which our method / Adam does not arrive (in brackets: seeds that do not arrive, of ten for each task)." + ALONE, "tab:rec-settings", "lllll", [" & ".join(["setting"] + [f"{gap(t)}, {UNIT[u]}" for t, u in S.PRIMARY]) + r"\\"], rows, 4))
+
+
+def tab_sizes(J):
+    rows, every = [], [r for V in J.V for r in V["rs"]]
+    for i, V in enumerate(J.V):
+        rows.append(band(upper(V["name"]), 11, i == 0))
+        for r in V["rs"]:
+            q = r["quartiles"] or (None,) * 3
+            worst = ", ".join(f"{tex(S.title(p))} {ratio(v)}" for p, v in r["worst"][:5]) or "none lost"
+            rows.append(" & ".join([gap(r["target"]), UNIT[r["unit"]], ratio(q[0]), ratio(q[1]), ratio(q[2]), mean(r["mean"]) + f" ({r['both_arrive']})",
+                                    "--" if r["mean_family"][0] is None else f"[{fig(r['mean_family'][1])}, {fig(r['mean_family'][2])}]",
+                                    str(r["lost25"]), str(r["lost2"]), f"{r['fail_seeds'][0]} / {r['fail_seeds'][1]}", worst]) + r"\\")
     J.table("tab_rec_sizes.tex", small_table(
-        J.what + r"Size of the differences: ratios of the costs, \OurMethod{} over tuned Adam. Quartiles over all the tasks ($0$: only \OurMethod{} arrives; $\infty$: only Adam). Geometric mean where "
+        J.what + r"Size of the differences: ratios of the costs, our method over tuned Adam. Quartiles over all the tasks. Geometric mean where "
         r"both arrive (number of tasks in brackets), with bootstrap intervals at 95\,\% over the tasks, then over the families. Then: tasks lost by a factor above $1.25$ and above $2$, "
-        r"seeds that do not arrive (\OurMethod{} / Adam), the five worst tasks." + J.seconds_note(*rs), "tab:rec-sizes", r"llrrrllrrr>{\raggedright\arraybackslash}p{3.4cm}",
+        r"seeds that do not arrive (ours / Adam), the five worst tasks." + ALONE + J.seconds_note(*every), "tab:rec-sizes", r"llrrrllrrr>{\raggedright\arraybackslash}p{3.4cm}",
         [r" & & \multicolumn{3}{c}{quartiles} & geometric mean & families & \multicolumn{2}{c}{lost by more than} & failing & \\", r"\cmidrule(lr){3-5}\cmidrule(lr){8-9}",
          r"gap & cost & 25\,\% & 50\,\% & 75\,\% & [95\,\%] & [95\,\%] & $1.25$ & $2$ & seeds & worst tasks\\"], rows))
 
 
-def tab_groups(J, rs):
+def tab_groups(J, V):
+    rs, name = V["rs"], V["name"]
     L, missing = [], [g for g in S.DECIDED if not any(rs[0]["groups"][(g, c)]["n"] for c in S.DECIDED[g])]
     for part in (S.DECIDED, S.DESCRIBED):
-        L.append(r"\multicolumn{" + str(1 + 2 * len(rs)) + r"}{@{}l}{\emph{" + ("Groups on which a decision is taken" if part is S.DECIDED else "Groups described only") + r"}}\\")
+        L.append(band("Groups on which a decision is taken" if part is S.DECIDED else "Groups described only", 1 + 2 * len(rs), part is S.DECIDED))
         for g, cs in part.items():
             for c in cs:
-                cells = [f"{tex(g) if g not in ('D', 'n/D') else '$' + g + '$'}: {c}"]
+                cells = [f"{tex(g) if g != 'D' else '$D$'}: {c}"]
                 for r in rs:
                     v = r["groups"][(g, c)]
-                    t = f"{v['win']}--{v['loss']}--{v['tie']}" if v["n"] else "--"
-                    cells += [{"better": rf"\textbf{{{t}}}", "worse": rf"\emph{{{t}}}"}.get(v.get("state"), t), ratio(v["quartiles"][1]) if v["quartiles"] else "--"]
+                    cells += [wlt(v), ratio(v["quartiles"][1]) if v["quartiles"] else "--"]
                 if any(r["groups"][(g, c)]["n"] for r in rs):
                     L.append(" & ".join(cells) + r"\\")
-        L.append(r"\addlinespace[3pt]")
-    J.table("tab_rec_groups.tex", small_table(
-        J.what + r"The four tests by group of tasks declared in advance: tasks won--lost--tied by \OurMethod{}, and median ratio of the costs. Bold: better, italic: worse, by the sign test inside the "
-        r"group with the correction of Holm over the 24 combinations of group, gap and cost at 5\,\%." + (f" Not available: {', '.join(missing)}." if missing else "") + J.seconds_note(*rs), "tab:rec-groups", "l" + "lr" * len(rs),
+    J.table(f"tab_rec_groups_{S.stem(V['ours'])}.tex", small_table(
+        J.what + rf"The four tests by group of tasks declared in advance: tasks won--lost--tied by {name} against tuned Adam, and median ratio of the costs. Bold: better, italic: worse, by the sign test "
+        r"inside the group with the correction of Holm over the 24 combinations of group, gap and cost at 5\,\%." + ALONE + (f" Not available: {', '.join(missing)}." if missing else "") + J.seconds_note(*rs),
+        f"tab:rec-groups-{S.stem(V['ours'])}", "l" + "lr" * len(rs),
         [" & " + " & ".join(r"\multicolumn{2}{c}{" + f"{gap(r['target'])}, {UNIT[r['unit']]}" + "}" for r in rs) + r"\\",
-         "".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(rs))), "group" + " & count & median" * len(rs) + r"\\"], L[:-1], 4))
+         "".join(rf"\cmidrule(lr){{{2 + 2 * i}-{3 + 2 * i}}}" for i in range(len(rs))), "group" + " & count & median" * len(rs) + r"\\"], L, 4))
 
 
-def tab_tasks(J, name, caption, label, blocks):
-    """One line per task. blocks: [(title, [(column, method, target, unit)], margin of a tie)]; the smallest figure of a block is in bold."""
-    head = [" & & & & " + " & ".join(rf"\multicolumn{{{len(c)}}}{{c}}{{{t}}}" for t, c, _ in blocks) + r"\\",
-            r"task & $n$ & $d$ & $K$ & " + " & ".join(x[0] for _, c, _ in blocks for x in c) + r"\\", r"\midrule"]
-    L = [r"{\scriptsize\setlength{\tabcolsep}{2.2pt}", r"\begin{longtable}{@{}lrrr" + "".join("r" * len(c) for _, c, _ in blocks) + r"@{}}",
-         r"\caption{" + J.what + caption + r"}\label{" + label + r"}\\", r"\toprule", *head, r"\endfirsthead", r"\toprule", *head, r"\endhead", r"\bottomrule", r"\endlastfoot"]
-    for p in sorted(J.P, key=lambda p: S.title(p).lower()):
-        n, d, K = S.size(J.D, p)
-        cells = [tex(S.title(p)), str(n or "--"), str(d or "--"), str(K or "--")]
-        for _, cols, margin in blocks:
-            v = [J.D.value(p, J.lam, m, t, u) if m else None for _, m, t, u in cols]
-            least = min([x["v"] for x in v if x] + [INF])
-            for x in v:
-                t = "--" if x is None else fig(x["v"]) + (f" ({x['k']})" if x["n"] == 10 and x["k"] < 10 and x["v"] < INF else "")
-                cells.append(rf"\textbf{{\boldmath {t}}}" if x and x["v"] < INF and x["v"] <= least * math.exp(margin) else t)
-        L.append(" & ".join(cells) + r"\\")
-    J.table(name, L + [r"\end{longtable}}"])
+def tab_main(J, t):
+    """The main table, one line per task (stats.main_table). A dash: the method does not arrive; empty: it was not run."""
+    cols, lines = S.main_table(J.D, t, J.P, J.lam, J.adam, tuple(J.methods))
+    heads = {**{S.NAMES[k]: v for k, v in HEAD.items()}, "tuned Adam": "Adam", "Point-SAGA": "PS", "SPDHG": "PD", "dual asc.": "DA", "SAGA": "SA", "standard": "std", "published": "pub"}
+    scale, margin = {"reads": 1.0, "seconds": 1e3, "arithmetic": 1e-6}, {"reads": 0.0, "seconds": S.TIE_SECONDS, "arithmetic": 0.0}
+    words = {"reads": "reads of the data", "seconds": "milliseconds", "arithmetic": r"$10^6$ mult."}
+    blocks = [(u, [i for i, c in enumerate(cols) if c[0] == u]) for u in ("reads", "seconds", "arithmetic")]
+    at, rule = 5, ""
+    for _, b in blocks + [("", [0, 0])]:
+        rule, at = rule + rf"\cmidrule(lr){{{at}-{at + len(b) - 1}}}", at + len(b)
+    head = [" & & & & " + " & ".join(rf"\multicolumn{{{len(b)}}}{{c}}{{{words[u]}}}" for u, b in blocks) + r" & \multicolumn{2}{c}{memory, kB}\\", rule,
+            "task & $n$ & $d$ & $K$ & " + " & ".join(heads.get(c[1], c[1]) for c in cols) + rf" & {heads.get(S.name_of(J.methods[0]), '')} & Adam\\", r"\midrule"]
+    names = [collections.Counter(label(x["cells"][i]["method"]) for x in lines if x["cells"][i] and x["cells"][i]["v"] < INF) for i, c in enumerate(cols) if c[1] in ("standard", "published")]
+    who = "; ".join(f"{w}: " + (", ".join(f"{m} {k}" for m, k in c.most_common()) or "none") for w, c in zip(("std", "pub"), names))
+    caption = (rf"Every task, relative gap {GAP[t]}: median over ten seeds of the reads of the data, of the milliseconds in compiled code on one core and of all the multiplications, in millions; memory "
+               rf"beyond the data ({S.ROW}: with its copy of the data in single precision; Adam: its smallest state). {HEAD['grit']}: {S.ROW}; {HEAD['ct_adam12']}: {S.MATRIX}; Adam: tuned for each task, gap and cost; PS, PD, DA, SA: "
+               r"Point-SAGA, SPDHG, dual coordinate ascent and SAGA, tuned in the same way; std: the fastest standard solver of the task; pub: the fastest published row method as published. "
+               r"A dash: the method does not arrive; empty: not run. Exponent: seeds that arrive when fewer than ten do. Bold: the smallest figure of a block, and for the times those within "
+               rf"10\,\% of it. k: thousands, M: millions. The fastest on how many tasks, {who}.")
+    L = [r"{\tiny\setlength{\tabcolsep}{1.7pt}\setlength{\LTcapwidth}{\textwidth}", r"\begin{longtable}{@{}lrrr" + "r" * (len(cols) + 2) + r"@{}}",
+         r"\caption{" + J.what + caption + r"}\label{tab:rec-main-" + WORD[t].lower() + r"}\\", r"\toprule", *head, r"\endfirsthead", r"\toprule", *head, r"\endhead", r"\bottomrule", r"\endlastfoot"]
+    for x in lines:
+        cells = [tex(S.title(x["problem"])[:24]), *(str(v or "") for v in x["size"])]
+        for u, b in blocks:
+            v = [x["cells"][i] for i in b]
+            least = min([f["v"] for f in v if f] + [INF])
+            for f in v:
+                s = "" if f is None else "--" if f["v"] == INF else short(f["v"] * scale[u]) + (f"$^{{{f['k']}}}$" if f["n"] == 10 and f["k"] < 10 else "")
+                cells.append(rf"\textbf{{\boldmath {s}}}" if s and f["v"] < INF and f["v"] <= least * math.exp(margin[u]) else s)
+        L.append(" & ".join(cells + ([short(v / 1e3) for v in x["memory"]] if x["memory"] else ["", ""])) + r"\\")
+    J.table(f"tab_rec_main_{WORD[t].lower()}.tex", L + [r"\end{longtable}}"])
 
 
-def tab_methods(J):
+def other_rows(J, ours, others, ranked=True):
+    """One line per method: tasks solved, count and median ratio of ours against it, at both gaps and in both costs. ranked: those that solve most tasks first."""
     rows = []
-    for m in [J.ours, J.adam] + J.others:
-        c = [r"\OurMethod{} (default)" if m == J.ours and m.endswith(":default") else r"\OurMethod{}" if m == J.ours else "tuned Adam" if m == J.adam else short(m)]
-        key = []
-        for t, u in S.PRIMARY:
-            r = S.compare(J.D, J.ours, m, t, J.same_code(m, u), J.P, J.lam)
-            c += [f"{r['b_arrives']}/{r['n']}"] if u == "reads" else []
-            c += ["", ""] if m == J.ours else [f"{r['win']}--{r['loss']}--{r['tie']}", ratio(r["quartiles"][1]) if r["quartiles"] else "--"]
-            key.append(-r["b_arrives"])
-        rows.append((0 if m == J.ours else 1 if m == J.adam else 2, key[2], key[0], c))
-    rows = [" & ".join(c) + r"\\" for *_, c in sorted(rows, key=lambda x: x[:3])]
-    if J.others:
-        c = ["best of all the others"]
-        for t, u in S.PRIMARY:
-            r = S.compare(J.D, J.ours, ",".join([J.adam] + J.others), t, J.same_code(",", u), J.P, J.lam)
-            c += ([f"{r['b_arrives']}/{r['n']}"] if u == "reads" else []) + [f"{r['win']}--{r['loss']}--{r['tie']}", ratio(r["quartiles"][1]) if r["quartiles"] else "--"]
-        rows += [r"\midrule", " & ".join(c) + r"\\"]
-    J.table("tab_rec_methods.tex", small_table(
-        J.what + r"\OurMethod{} against each method on the " + str(len(J.P)) + r" tasks: tasks solved over tasks run; tasks won--lost--tied by \OurMethod{}; median ratio of the "
-        r"costs (\OurMethod{} over the method; $0$: the method does not arrive). Last line: against the best of the others on each task, which no single method achieves. "
-        r"Seconds: compiled code on both sides for tuned Adam, our compiled code against scikit-learn, numpy on both sides for the other methods and for the last line." + J.seconds_note(*J.rs),
-        "tab:rec-methods", "l" + "rlrlr" * 2, [r" & \multicolumn{5}{c}{gap $10^{-3}$} & \multicolumn{5}{c}{gap $10^{-6}$}\\", r"\cmidrule(lr){2-6}\cmidrule(lr){7-11}",
-                                              r" & & \multicolumn{2}{c}{reads} & \multicolumn{2}{c}{seconds}" * 2 + r"\\", r"method" + r" & solved & count & ratio & count & ratio" * 2 + r"\\"], rows))
+    for m in others:
+        rs = [J.compare(ours, m, t, u) for t, u in S.PRIMARY]
+        if any(r["n"] for r in rs):
+            c = [label(m)]
+            for r in rs:
+                c += [f"{r['b_arrives']}/{r['n']}", wlt(r), ratio(r["quartiles"][1])] if r["n"] else ["", "", ""]
+            rows.append(((-rs[2]["b_arrives"] - rs[3]["b_arrives"], -rs[0]["b_arrives"]), " & ".join(c) + r"\\"))
+    return [r for _, r in (sorted(rows) if ranked else rows)]
+
+
+OTHER_HEAD = [" & " + " & ".join(rf"\multicolumn{{3}}{{c}}{{{GAP[t]}, {u}}}" for t, u in S.PRIMARY) + r"\\", "".join(rf"\cmidrule(lr){{{2 + 3 * i}-{4 + 3 * i}}}" for i in range(4)),
+              "method" + " & solved & count & ratio" * 4 + r"\\"]
+OTHER_TEXT = (r" on the tasks of the test: tasks solved by the method over tasks run; tasks won--lost--tied by {0}; median ratio of the costs ({0} over the method). Seconds: compiled code on both sides, "
+              r"scikit-learn as distributed; empty: no such figure.")
+
+
+def tab_others(J, V):
+    m, name, k = V["ours"], V["name"], J.kinds
+    blocks = [("Published row methods, as published", k["rows"]), (f"The same in the metric of {S.ROW} (statistics of the columns charged)", k["metric"])]
+    rows = [x for i, (w, ms) in enumerate(blocks) if (r := other_rows(J, m, ms)) for x in [band(w, 13, i == 0)] + r]
+    if rows:
+        J.table(f"tab_rec_rivals_{S.stem(m)}.tex", small_table(J.what + f"{upper(name)} against the published methods that read one row or a few rows at a time, each one tuned for every task, gap and cost,"
+                                                               + OTHER_TEXT.replace("{0}", name) + ALONE, f"tab:rec-rivals-{S.stem(m)}", "l" + "rlr" * 4, OTHER_HEAD, rows))
+    blocks = [("Adam", [J.adam] + k["adam"]), ("The other registered method", [x for x in J.methods if x != m]), ("Standard solvers", k["standard"]), ("Published methods, numpy: reads only", k["numpy"])]
+    rows = [x for i, (w, ms) in enumerate(blocks) if (r := other_rows(J, m, ms, w != "Adam")) for x in [band(w, 13, i == 0)] + r]
+    rows.append(band("The best of all the others on each task, which no single method achieves", 13))
+    for wide, w in ((False, "Adam, published methods; standard solvers in seconds"), (True, f"with the other registered method and {S.NAMES[S.METRIC]}")):
+        os = [S.oracle(J.D, m, S.everyone(J.D, m, u, J.lam, J.adam, wide), t, u, J.P, J.lam) for t, u in S.PRIMARY]
+        rows.append(" & ".join([w] + [f"\\multicolumn{{2}}{{l}}{{first on {o['first']} of {o['n']}}} & {ratio(o['median'])}" for o in os]) + r"\\")
+    J.table(f"tab_rec_others_{S.stem(m)}.tex", small_table(J.what + f"{upper(name)} against the arms of Adam, the standard solvers and the other methods" + OTHER_TEXT.replace("{0}", name) + ALONE,
+                                                           f"tab:rec-others-{S.stem(m)}", r">{\raggedright\arraybackslash}p{3.6cm}" + "rlr" * 4, OTHER_HEAD, rows, 2))
+
+
+def tab_suites(J):
+    """The other suites: described, never decided."""
+    for suite, l in sorted({(S.suite_of(p), l) for p, l, _ in J.D.cells}):
+        if l == "none" or (suite, l) == (J.suite, J.lam) or (suite, l) in {x[:2] for x in S.SETTINGS}:      # suite G without a ridge: accuracies, in the text of stats.py
+            continue
+        every = J.D.problems(suite, l)
+        blocks = []
+        for m in J.methods:
+            for st in ("fresh", "opened"):
+                P = [p for p in every if ((S.tasks().get(p) or {}).get("status") or "opened") == st]
+                r = [S.compare(J.D, m, J.adam, t, u, P, l) for t, u in (*S.PRIMARY, *((t, u) for t in S.SUITE_TARGETS.get(suite, ()) for u in ("reads", "seconds")))] if P else []
+                blocks.append((f"{upper(S.name_of(m))}, " + ("problems never opened before" if st == "fresh" else "opened problems (development data)"), [x for x in r if x["n"]], False))
+        blocks = [b for b in blocks if b[1]]
+        if blocks:
+            tab_counts(J, f"tab_rec_{suite}_{l}.tex", rf"Suite {tex(S.SUITE_NAMES.get(suite, suite))}, ridge \texttt{{{tex(l)}}}: the two methods against tuned Adam; nothing is decided on this table.",
+                       f"tab:rec-{suite}-{l}", blocks)
 
 
 def numbers(J):
@@ -242,29 +353,37 @@ def numbers(J):
 
     def macro(k, v):
         L.append(rf"\providecommand{{\{k}}}{{}}\renewcommand{{\{k}}}{{{v}}}")
-    for r in J.rs + J.V["numpy"][1::2] + list(J.V["arithmetic"].values()):
-        s = WORD[r["target"]] + {"seconds_numpy": "SecondsNumpy"}.get(r["unit"], r["unit"].capitalize())
-        q = r["quartiles"] or (None,) * 3
-        for k, v in (("All", r["n"]), ("Won", r["win"]), ("WonAlone", r["win_alone"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("BothFail", r["both_fail"]),
-                     ("OursSolves", r["a_arrives"]), ("AdamSolves", r["b_arrives"]), ("Families", r["families"]), ("FamiliesWon", r["family_win"]), ("SignP", prob(r["sign_p"])),
-                     ("WilcoxonP", prob(r["wilcoxon"]["extreme"][0])), ("WilcoxonBudgetP", prob(r["wilcoxon"]["budget"][0])), ("Median", ratio(q[1])), ("QuartileLow", ratio(q[0])),
-                     ("QuartileHigh", ratio(q[2])), ("Mean", fig(r["mean"][0])), ("MeanLow", fig(r["mean"][1])), ("MeanHigh", fig(r["mean"][2])), ("MeanCount", r["both_arrive"]),
-                     ("LostQuarter", r["lost25"]), ("LostTwice", r["lost2"]), ("WonSmallD", r["without"]["win"]), ("AllSmallD", r["without"]["n"]),
-                     *((("SignHolm", prob(r["sign_holm"])), ("Need", r["need"] or "--"), ("FamiliesNeed", r["family_need"] or "--"), ("State", r["state"])) if "state" in r else ())):
-            macro("Rec" + k + s, v)
-        if r["unit"] == "seconds" and r["rows"]:
-            for w, x in zip(("One", "Ten", "Hundred"), S.share([x["break_even"] for x in r["rows"]], (1, 10, 100))):
-                macro("RecBreakEven" + w + s, f"{100 * x:.0f}")
-    for t, u in S.PRIMARY:
-        if J.others:
-            win, med, n = S.first_of_all(J.D, J.ours, [J.adam] + J.others, t, J.same_code(",", u), J.P, J.lam)
-            macro("RecFirst" + WORD[t] + u.capitalize(), win); macro("RecFirstOf" + WORD[t] + u.capitalize(), n); macro("RecFirstMedian" + WORD[t] + u.capitalize(), ratio(med))
-    for t in (1e-3, 1e-6):
-        k = sorted(x[0] or INF for x in S.tuning_prices(J.D, J.ours, t, J.P, J.lam).values())
-        if k:
-            macro("RecTrialsMedian" + WORD[t], ratio(S.between(k, 0.5))); macro("RecTrialsCount" + WORD[t], len(k))
-    text = tex(" ".join(J.V["sentences"]))
-    macro("RecVerdict", re.sub(r"(?<![\d.])(0\.001|1e-06)\b", lambda m: {"0.001": "$10^{-3}$", "1e-06": "$10^{-6}$"}[m[0]], text).replace("ridge 1/n", "ridge $1/n$").replace(" > ", " $>$ "))
+    macro("RecLevel", f"{S.LEVEL:g}"); macro("RecNeed", S.threshold(J.count) or "--"); macro("RecFamiliesNeed", S.threshold(J.families) or "--")
+    macro("RecTasks", J.count); macro("RecFamilies", J.families)
+    for V in J.V:
+        m = V["ours"]
+        pre = "Rec" + MACRO.get(S.stem(m), S.stem(m).title().replace("_", ""))
+        for r in V["rs"] + [x for x in V["numpy"] or [] if x["unit"] == "seconds_numpy"] + list(V["arithmetic"].values()) + [J.compare(m, J.adam, 1e-2, u) for u in ("reads", "seconds")]:
+            s = WORD[r["target"]] + {"seconds_numpy": "SecondsNumpy"}.get(r["unit"], r["unit"].capitalize())
+            q = r["quartiles"] or (None,) * 3
+            for k, v in (("All", r["n"]), ("Won", r["win"]), ("WonAlone", r["win_alone"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("BothFail", r["both_fail"]), ("Undecided", r["undecided"]),
+                         ("OursSolves", r["a_arrives"]), ("AdamSolves", r["b_arrives"]), ("OursFails", r["fails"][0]), ("AdamFails", r["fails"][1]), ("OursSeedsFail", r["fail_seeds"][0]), ("AdamSeedsFail", r["fail_seeds"][1]), ("AloneNeeds", fig(r["alone"][1])), ("Families", r["families"]), ("FamiliesWon", r["family_win"]),
+                         ("SignP", prob(r["sign_p"])), ("WilcoxonP", prob(r["wilcoxon"]["extreme"][0])), ("WilcoxonBudgetP", prob(r["wilcoxon"]["budget"][0])), ("Median", ratio(q[1])),
+                         ("QuartileLow", ratio(q[0])), ("QuartileHigh", ratio(q[2])), ("Mean", fig(r["mean"][0])), ("MeanLow", fig(r["mean"][1])), ("MeanHigh", fig(r["mean"][2])), ("MeanCount", r["both_arrive"]),
+                         ("LostQuarter", r["lost25"]), ("LostTwice", r["lost2"]), ("WonSmallD", r["without"]["win"]), ("AllSmallD", r["without"]["n"]), *((("State", r["state"]),) if "state" in r else ())):
+                macro(pre + k + s, v)
+            if r["unit"] == "seconds" and r["rows"]:
+                for w, x in zip(("One", "Ten", "Hundred"), S.share([x["break_even"] for x in r["rows"]], (1, 10, 100))):
+                    macro(pre + "BreakEven" + w + s, f"{100 * x:.0f}")
+        for t, u in S.PRIMARY:
+            for wide in (False, True):
+                o = S.oracle(J.D, m, S.everyone(J.D, m, u, J.lam, J.adam, wide), t, u, J.P, J.lam)
+                w = ("Wide" if wide else "") + WORD[t] + u.capitalize()
+                macro(pre + "First" + w, o["first"]); macro(pre + "FirstOf" + w, o["n"]); macro(pre + "FirstMedian" + w, ratio(o["median"]))
+        for t in (1e-3, 1e-6):
+            q = V["standard"][t]
+            macro(pre + "StandardFaster" + WORD[t], q["loss"]); macro(pre + "StandardSlower" + WORD[t], q["win"]); macro(pre + "StandardOf" + WORD[t], q["n"])
+            for u in ("reads", "seconds"):
+                k = sorted(x[0] or INF for x in S.tuning_prices(J.D, m, t, J.P, J.lam, u).values())
+                if k:
+                    macro(pre + "TrialsMedian" + WORD[t] + u.capitalize(), fig(S.between(k, 0.5)).replace("fails", "more than all the draws")); macro(pre + "TrialsCount" + WORD[t] + u.capitalize(), len(k))
+        text = tex(" ".join(V["sentences"]))
+        macro(pre + "Verdict", re.sub(r"\b1e-(\d)(/n)?", lambda x: f"$10^{{-{x[1]}}}{x[2] or ''}$", text).replace("ridge 1/n", "ridge $1/n$").replace(" > ", " $>$ "))
     J.table("numbers_rec.tex", L)
 
 
@@ -275,34 +394,48 @@ def frame(ax, letter, title_):
     ax.set_axisbelow(True)
 
 
-def fig_ratios(J, rs):
-    """One dot per problem, sorted; a failure of one side is a triangle on the border of the panel."""
-    f, axes = plt.subplots(2, 2, figsize=(6.5, 4.0), constrained_layout=True)
-    for ax, r, l in zip(axes.flat, rs, "abcd"):
-        x = sorted(q["x"] for q in r["rows"])
-        ok = [v for v in x if abs(v) < INF]
-        top = max([abs(v) for v in ok] + [math.log(4)]) * 1.15
-        margin = S.TIE_SECONDS if r["unit"] == "seconds" else 0.0
-        for i, v in enumerate(x):
-            col = BLUE if v < -margin else ORANGE if v > margin else MUTED
-            y = max(-top, min(top, v))
-            mark = "v" if v == -INF else "^" if v == INF else "o"
-            ax.plot([i, i], [0, y], color=col, lw=0.7, zorder=2)
-            ax.plot([i], [y], marker=mark, ms=3.6, color=col, mfc=col if v < 0 else "white", mew=0.9, zorder=3, clip_on=False)
-        ax.axhline(0, color=MUTED, lw=0.8)
-        ax.set_ylim(-top, 1.25 * top)                  # room for the line of text
-        k = next(k for k in (1, 2, 3, 5, 10, 20) if top / math.log(2) / k <= 4.5)
-        t = [2.0 ** (k * j) for j in range(-5, 6) if abs(k * j * math.log(2)) <= top]
-        ax.set_yticks([math.log(v) for v in t])
-        ax.set_yticklabels([f"{v:g}" if v >= 1 else f"1/{1 / v:g}" for v in t])
-        ax.set_xticks([])
-        frame(ax, l, f"gap {gap(r['target'])}, {UNIT[r['unit']]}")
-        ax.text(0.03, 0.97, f"{J.name} wins {r['win']}, Adam {r['loss']}, of {r['n']}", transform=ax.transAxes, va="top", fontsize=7.5)
-    for ax in axes[1]:
-        ax.set_xlabel("tasks, sorted by ratio")
-    for ax in axes[:, 0]:
-        ax.set_ylabel(f"cost of {J.name} / cost of Adam")
-    J.save(f, "fig_rec_ratios.pdf")
+def style(method):
+    return STYLE.get(S.stem(method), (GREY, "-"))
+
+
+def fig_ratios(J, t, name):
+    """For each task the cost of a registered method over that of tuned Adam, sorted; reads on the left, seconds on the right. A failure of one side is a triangle on the border of the
+    panel. Grey band: the ties in seconds. Dashed: the number of wins that the test needs: a method passes the sign test when its marks are below the line (the band) up to there."""
+    f, axes = plt.subplots(1, 2, figsize=(6.5, 2.75), constrained_layout=True)
+    for ax, u, l in zip(axes, ("reads", "seconds"), "ab"):
+        rs = {m: next((r for V in J.V if V["ours"] == m for r in V["rs"] if (r["target"], r["unit"]) == (t, u)), None) or J.compare(m, J.adam, t, u) for m in J.methods}
+        ok = [q["x"] for r in rs.values() for q in r["rows"] if abs(q["x"]) < INF]
+        top = max([max(ok, default=0.0), math.log(2)]) + 0.25
+        low = min([min(ok, default=0.0), -math.log(4)]) - 0.25
+        N = max([r["n"] for r in rs.values()] + [1])
+        if u == "seconds":
+            ax.axhspan(-S.TIE_SECONDS, S.TIE_SECONDS, color="#dcdcdc", lw=0, zorder=0)
+        ax.axhline(0, color=MUTED, lw=0.8, zorder=1)
+        need = next((V["rs"][0]["need"] for V in J.V if V["rs"][0]["need"]), None)
+        if need:
+            ax.plot([need, need], [low - 0.12, 0], color=MUTED, lw=0.9, ls=(0, (6, 4)), zorder=1)
+            ax.text(need, low, f" {need} wins needed", ha="left", va="bottom", fontsize=6.5, color=MUTED)
+        for m in reversed(J.methods):
+            x, (col, _), (mark, full) = sorted(q["x"] for q in rs[m]["rows"]), style(m), MARK.get(S.stem(m), ("s", True))
+            for part, y, mk in ((-INF, low, "v"), (INF, top, "^"), (None, None, mark)):
+                at = [(i + 1, v if y is None else y) for i, v in enumerate(x) if (v == part if y is not None else abs(v) < INF)]
+                if at:
+                    ax.plot(*zip(*at), ls="none", marker=mk, ms=4.2 if y is None else 4.6, color=col, mfc=col if full else "white", mew=0.9, zorder=3, clip_on=False)
+            r = rs[m]
+            ax.plot([], [], ls="none", marker=mark, ms=4.6, color=col, mfc=col if full else "white", mew=0.9, label=f"{LABEL[S.stem(m)]}: {r['win']} won, {r['loss']} lost, {r['tie']} tied")
+        ax.set_ylim(low - 0.12, top + 0.12)
+        ax.set_xlim(0, N + 1)
+        ax.xaxis.set_major_locator(matplotlib.ticker.MaxNLocator(integer=True))
+        k = next(k for k in (1, 2, 3, 4, 5, 10, 20) if (top - low) / math.log(2) / k <= 8)
+        ticks = [2.0 ** (k * j) for j in range(-40, 41) if low <= k * j * math.log(2) <= top]
+        ax.set_yticks([math.log(v) for v in ticks])
+        ax.set_yticklabels([f"{v:g}" if v >= 1 else f"1/{1 / v:g}" for v in ticks])
+        ax.set_xlabel(f"the {N} tasks, sorted for each method")
+        frame(ax, l, {"reads": "reads of the data", "seconds": "seconds, compiled code"}[u])
+        h, n = ax.get_legend_handles_labels()
+        ax.legend(h[::-1], n[::-1], loc="upper left", frameon=False, handletextpad=0.3, borderaxespad=0.1, labelspacing=0.3)
+    axes[0].set_ylabel("cost / cost of tuned Adam")
+    J.save(f, name)
 
 
 def step_line(ax, v, hi, lo, **k):
@@ -328,74 +461,82 @@ def log_axis(ax, lo, hi):
         ax.xaxis.set_minor_formatter(matplotlib.ticker.NullFormatter())
 
 
-def top_legend(f, ax, order=1):
-    h, n = ax.get_legend_handles_labels()
-    f.legend(h[::order], n[::order], loc="lower center", ncol=len(n), frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=2.6)
+def top_legend(f, axes, order=1):
+    """One legend above the figure, with every name that a panel has."""
+    seen = {}
+    for ax in axes:
+        for h, n in zip(*ax.get_legend_handles_labels()):
+            seen.setdefault(n, h)
+    items = list(seen.items())[::order]
+    f.legend([h for _, h in items], [n for n, _ in items], loc="lower center", ncol=min(len(items), 6), frameon=False, bbox_to_anchor=(0.5, 1.0), handlelength=2.8, columnspacing=1.4)
 
 
 def fig_solved(J):
     f, axes = plt.subplots(2, 2, figsize=(6.5, 4.0), constrained_layout=True, sharey=True)
+    ms = J.methods + [J.adam]
     for ax, (t, u), l in zip(axes.flat, S.PRIMARY, "abcd"):
-        T = S.costs(J.D, [J.ours, J.adam], t, u, J.P, J.lam)
+        T = S.costs(J.D, ms, t, u, J.P, J.lam)
         lo, hi = limits(T.ravel())
-        for j, (k, name) in enumerate((("ours", J.name), ("adam", "tuned Adam"))):
-            step_line(ax, T[:, j], hi, lo, color=STYLE[k][0], ls=STYLE[k][1], lw=1.4, label=name)
+        for j, m in enumerate(ms):
+            step_line(ax, T[:, j], hi, lo, color=style(m)[0], ls=style(m)[1], lw=1.4, label=label(m))
         log_axis(ax, lo, hi)
         ax.set_ylim(0, 1.03)
         frame(ax, l, f"gap {GAP[t]}")
         ax.set_xlabel({"reads": "reads of the data", "seconds": "seconds"}[u])
     for ax in axes[:, 0]:
         ax.set_ylabel("share of tasks solved")
-    top_legend(f, axes[0, 0])
+    top_legend(f, [axes[0, 0]])
     J.save(f, "fig_rec_solved.pdf")
 
 
 def fig_profiles(J):
-    ms = [J.ours, J.adam] + J.others
-    f, axes = plt.subplots(2, 2, figsize=(6.5, 4.0), constrained_layout=True, sharey=True)
+    """Every method that has a figure in the unit; the names of STYLE in colour, the others in grey."""
+    f, axes = plt.subplots(2, 2, figsize=(6.5, 4.2), constrained_layout=True, sharey=True)
     for ax, (t, u), l in zip(axes.flat, S.PRIMARY, "abcd"):
-        T = S.performance(S.costs(J.D, ms, t, J.same_code(",", u), J.P, J.lam))
-        hi, first = max(limits(T.ravel())[1], 2.0), True
+        ms = J.methods + S.everyone(J.D, J.methods[0], u, J.lam, J.adam)
+        T = S.costs(J.D, ms, t, u, J.P, J.lam)
+        keep = [j for j in range(len(ms)) if np_any(T[:, j])]
+        ms, T = [ms[j] for j in keep], S.performance(T[:, keep])
+        hi, grey = max(limits(T.ravel())[1], 2.0), [m for m in ms if S.stem(m) not in STYLE]
         for j in reversed(range(len(ms))):
-            base = ms[j].partition(":")[0]
-            col, ls = STYLE["ours"] if j == 0 else STYLE["adam"] if j == 1 else EXTRA.get(base, ("#b5b5b5", "-"))
-            named = j < 2 or base in EXTRA
-            label = J.name if j == 0 else "tuned Adam" if j == 1 else short(ms[j]).replace("\\", "") if named else f"{sum(m.partition(':')[0] not in EXTRA for m in J.others)} others" if first else None
-            first = first and named
-            step_line(ax, T[:, j], hi, 1.0, color=col, ls=ls, lw=1.4 if named else 0.6, zorder=3 if named else 1, label=label)
+            named = S.stem(ms[j]) in STYLE
+            text = {"lbfgs": "L-BFGS", "own_lbfgs": "L-BFGS"}.get(S.stem(ms[j]), label(ms[j])) if named else "the others" if ms[j] == grey[-1] else None
+            step_line(ax, T[:, j], hi, 1.0, color=style(ms[j])[0], ls=style(ms[j])[1], lw=1.4 if named else 0.6, zorder=3 if named else 1, label=text)
         log_axis(ax, 1.0, hi)
         ax.set_ylim(0, 1.03)
-        frame(ax, l, f"gap {GAP[t]}, {UNIT[J.same_code(',', u)]}")
+        frame(ax, l, f"gap {GAP[t]}, {UNIT[u]}, {len(ms)} methods")
     for ax in axes[1]:
         ax.set_xlabel("cost / smallest cost on the task")
     for ax in axes[:, 0]:
         ax.set_ylabel("share of tasks")
-    top_legend(f, axes[0, 0], -1)
+    top_legend(f, axes.flat, -1)
     J.save(f, "fig_rec_profiles.pdf")
 
 
-HELD = (("ours", "ours", BLUE, "-"), ("adam", "tuned Adam", ORANGE, (0, (5, 2))), ("adam_default", "Adam, default step", MUTED, (0, (4, 1.5, 1, 1.5))),
-        ("lbfgs", "L-BFGS", *EXTRA["lbfgs"]))
+def np_any(column):
+    return any(v < INF for v in column)
 
 
 def fig_heldout(J):
     """Where the accuracy on the held-out rows is within half a point of its final value for good: against reads, seconds and the gap (Section 9)."""
-    names = {"ours": [J.ours], "adam": J.adam.split(","), "adam_default": ["adam_default", "adam_default:default"], "lbfgs": ["lbfgs:default", "lbfgs"]}
+    names = {m: [m] for m in J.methods}
+    names.update({"adam_star": J.adam.split(","), "adam_default": ["adam_default", "adam_default:default"], "lbfgs": ["lbfgs:default", "lbfgs"]})
+    looks = {"adam_default": (INK, (0, (4, 1.5, 1, 1.5))), "lbfgs": STYLE["lbfgs"]}
     got = {k: [] for k in names}
     for p in J.P:
         g = S.settled(S.held_runs(J.D, p, J.lam, sum(names.values(), [])))
-        if J.ours in g:
-            for k, ms in names.items():
-                v = [(g[m][0], g[m][1] * (S.pace(J.D, p, J.lam, m) or INF), g[m][2]) for m in ms if m in g]
-                got[k].append(min(v) if v else None)
-    n = len(got["ours"])
-    shown = [h for h in HELD if n and all(got[h[0]])]
+        if J.methods[0] in g:
+            for k, ms in names.items():                # tuned Adam: the first of its configurations, one for each gap and cost, to settle; in reads, then in seconds
+                v = [(g[m][0], g[m][1] * (S.pace(J.D, p, J.lam, m) or k == "lbfgs" and S.pace(J.D, p, J.lam, "own_lbfgs:default") or INF), g[m][2]) for m in g if (m[0] if isinstance(m, tuple) else m) in ms]
+                got[k].append((min(v)[0], min(x[1] for x in v), min(v)[2]) if v else None)
+    n = len(got[J.methods[0]])
+    shown = [k for k in names if n and all(got[k])]
     if len(shown) < 2:
         print("no held-out figures for two methods: fig_rec_heldout.pdf not made")
         return 0
     f, axes = plt.subplots(1, 3, figsize=(6.5, 2.1), constrained_layout=True, sharey=True)
-    for i, (ax, label) in enumerate(zip(axes, ("reads of the data", "seconds", "relative gap reached"))):
-        v = {h[0]: [x[i] if i < 2 else -math.log10(max(x[i], 1e-12)) if x[0] < INF else INF for x in got[h[0]]] for h in shown}
+    for i, (ax, text) in enumerate(zip(axes, ("reads of the data", "seconds", "relative gap reached"))):
+        v = {k: [x[i] if i < 2 else -math.log10(max(x[i], 1e-12)) if x[0] < INF else INF for x in got[k]] for k in shown}
         every = [x for y in v.values() for x in y]
         lo, hi = limits(every) if i < 2 else (0, max([x for x in every if x < INF] + [3]) + 0.5)
         if i < 2:
@@ -406,71 +547,64 @@ def fig_heldout(J):
             ax.set_xticks(t)
             ax.set_xticklabels([f"$10^{{{-x}}}$" if x else "1" for x in t])
             ax.axvline(3, color=MUTED, lw=0.8, ls=(0, (6, 4)))
-        for k, name, col, ls in shown:
+        for k in shown:
             if any(x < INF for x in v[k]):
-                step_line(ax, v[k], hi, lo, color=col, ls=ls, lw=1.4, label=J.name if k == "ours" else name)
+                col, ls = looks.get(k) or style(k)
+                step_line(ax, v[k], hi, lo, color=col, ls=ls, lw=1.4, label="L-BFGS" if k == "lbfgs" else label(k))
         ax.set_ylim(0, 1.03)
-        ax.set_xlabel(label)
+        ax.set_xlabel(text)
         frame(ax, "abc"[i], f"{n} tasks" if i == 0 else "")
     axes[0].set_ylabel("share, final accuracy")
-    top_legend(f, axes[0])
+    top_legend(f, axes)
     J.save(f, "fig_rec_heldout.pdf")
     return n
 
 
-def captions(J, rs, held):
+def captions(J, held):
     """fig_rec.tex: the figures with their captions."""
-    pool = J.seconds_note(*rs)
-    C = [("ratios", r"Cost of \OurMethod{} divided by the cost of Adam, one mark per task, sorted; logarithmic scale. Full marks: won by \OurMethod{}; open marks: lost; grey: tied. "
-          r"A triangle on the lower (upper) border: Adam (\OurMethod{}) does not arrive. On the line: equal, or both fail." + pool),
-         ("solved", r"Share of the " + str(len(J.P)) + r" tasks solved, against reads of the data and against seconds, for \OurMethod{} and Adam." + pool),
-         ("profiles", r"Performance profiles (Dolan and Mor\'e) of all the methods: share of the tasks on which the cost of a method is at most a given multiple of the smallest "
-          r"cost. The height at $1$ is the share of the tasks on which the method is the best. Seconds: numpy code for every method, scikit-learn as distributed." + pool)]
+    pool = J.seconds_note(*[r for V in J.V for r in V["rs"]])
+    marks = (r"one mark per task, sorted for each method; logarithmic scale. A triangle on the lower (upper) border: only our method (only Adam) arrives. On the line: equal, both fail, or undecided. "
+             r"Grey band: times within 10\,\%, counted as ties. Dashed: the number of wins that the test needs.")
+    C = [("ratios", rf"Cost of the two registered methods divided by the cost of tuned Adam to the relative gap {GAP[1e-3]}, (a) in reads of the data, (b) in seconds: " + marks + pool),
+         ("ratios_six", rf"The same as Figure~\ref{{fig:rec-ratios}} at the relative gap {GAP[1e-6]}." + pool),
+         ("solved", r"Share of the " + str(len(J.P)) + r" tasks solved, against reads of the data and against seconds." + pool),
+         ("profiles", r"Performance profiles (Dolan and Mor\'e) of all the methods that have the cost in question: share of the tasks on which the cost of a method is at most a given multiple of the smallest "
+          r"cost. The height at $1$ is the share of the tasks on which the method is the best. Seconds: compiled code, scikit-learn as distributed." + pool)]
     if held:
         C.append(("heldout", r"Accuracy on the held-out rows, " + str(held) + r" problems: share of the tasks on which it is within half a point of its final value and stays there, "
-                  r"(a) against reads of the data, (b) against seconds, (c) against the relative gap of the training loss at that moment (dashed: $10^{-3}$)."))
+                  r"(a) against reads of the data, (b) against seconds, (c) against the relative gap of the training loss at that moment (dashed: $10^{-3}$). Tuned Adam: the best, on each "
+                  r"problem, of the configurations chosen for the gaps and costs of the test."))
     J.table("fig_rec.tex", [x for k, c in C for x in (r"\begin{figure}[htbp]\centering", rf"\includegraphics[width=\linewidth]{{fig_rec_{k}}}",
-                                                      r"\caption{" + J.what + c + rf"}}\label{{fig:rec-{k}}}", r"\end{figure}")])
+                                                      r"\caption{" + J.what + c + rf"}}\label{{fig:rec-{k.replace('_', '-')}}}", r"\end{figure}")])
 
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     S.arguments(ap)
-    ap.add_argument("--out", default=""); ap.add_argument("--methods", default=""); ap.add_argument("--name", default="CT-Adam")
+    ap.add_argument("--out", default="")
     a = ap.parse_args()
-    if a.bench and not a.out:
-        ap.error("development data are not written in the folder of the report: give --out")
+    if S.not_the_test(a) and not a.out:
+        ap.error("development data, rehearsals and the other suites alone are not written in the folder of the report: give --out")
     a.out = a.out or str(REPORT)
     J = Job(a)
-    rs, D, lam = J.rs, J.D, J.lam
     numbers(J)
-    also = [S.compare(D, J.ours, J.adam, t, u, J.P, lam) for t, u in ((1e-2, "reads"), (1e-2, "seconds"))] + list(J.V["arithmetic"].values()) + [r for r in J.V["numpy"] if r["unit"] == "seconds_numpy"]
-    need = next((f"at least {r['need']} of {r['n']} tasks and {r['family_need']} of {r['families']} families won" for r in rs if r["need"] and r["family_need"]), "a count of tasks and of families")
-    tab_counts(J, rs, "tab_rec_primary.tex", J.what + r"The four tests: \OurMethod{} with its default rule against tuned Adam. \emph{Better} needs " + need
-               + rf", a Wilcoxon probability below ${S.LEVEL:g}$ and a median ratio of at most ${S.RATIO:.2f}$. Below the line: comparisons that decide nothing.", "tab:rec-primary", [r for r in also if r["n"]])
-    tab_sizes(J, rs)
-    tab_groups(J, rs)
-    pair = lambda t, u: [("ours", J.ours, t, u), ("Adam", J.adam, t, u)]  # noqa: E731
-    tab_tasks(J, "tab_rec_reads.tex", r"Every task: reads of the data and arithmetic (multiplications), median over ten seeds. Bold: the smaller figure. In brackets: seeds that "
-              r"arrive, when fewer than ten do; fewer than six is a failure.", "tab:rec-reads", [(f"{GAP[t]}, {u}", pair(t, u), 0.0) for t in (1e-3, 1e-6) for u in ("reads", "arithmetic")])
-    comp = lambda t: pair(t, "seconds") + [("standard", ",".join(J.standard), t, "seconds")]  # noqa: E731
-    nump = lambda t: pair(t, "seconds_numpy") + [("published", ",".join(J.published), t, "seconds_numpy")]  # noqa: E731
-    tab_tasks(J, "tab_rec_seconds.tex", r"Every task: seconds of \OurMethod{}, of tuned Adam, of the best standard solver (scikit-learn, as distributed) and, in numpy, of the best published "
-              r"method. Bold: the smallest figure of a block and those within 10\,\% of it." + J.seconds_note(*rs), "tab:rec-seconds", [(f"{GAP[t]}, {w}", c(t), S.TIE_SECONDS) for t in (1e-3, 1e-6) for w, c in (("compiled", comp), ("numpy", nump))])
-    tab_methods(J)
-    if not J.bench:                                    # the other suites, scalings and ridges: described, never decided
-        for suite, l in sorted({(S.suite_of(p), l) for p, l, _ in D.cells}):
-            if l == "none":                            # suite G without a ridge: accuracies, in the text of stats.py
-                continue
-            P = [p for p in D.problems(suite, l) if suite not in ("cc18", "cc18rms") or S.tasks().get(p, {}).get("status") == "fresh"]
-            r = [S.compare(D, J.ours, J.adam, t, u, P, l) for t, u in (*S.PRIMARY, *((t, u) for t in S.SUITE_TARGETS.get(suite, ()) for u in ("reads", "seconds")))] if (suite, l) != (J.suite, lam) else []
-            if any(x["n"] for x in r):
-                tab_counts(J, r, f"tab_rec_{suite}_{l}.tex", rf"\OurMethod{{}} against tuned Adam, problems \texttt{{{tex(suite)}}}, ridge \texttt{{{tex(l)}}}; nothing is decided on this table.", f"tab:rec-{suite}-{l}")
-    fig_ratios(J, rs)
+    tab_primary(J)
+    tab_settings(J)
+    tab_sizes(J)
+    for V in J.V:
+        tab_groups(J, V)
+        tab_others(J, V)
+    for t in (1e-3, 1e-6):
+        tab_main(J, t)
+    if not J.bench:
+        tab_suites(J)
+    fig_ratios(J, 1e-3, "fig_rec_ratios.pdf")
+    fig_ratios(J, 1e-6, "fig_rec_ratios_six.pdf")
     fig_solved(J)
     fig_profiles(J)
-    captions(J, rs, fig_heldout(J))
-    print("\nWhat Section 6 of the design allows:", *["  " + s for s in J.V["sentences"]], *["  missing: " + s for s in J.V["missing"]], *["  remark: " + s for s in J.V["remarks"]], sep="\n")
+    captions(J, fig_heldout(J))
+    for V in J.V:
+        print(f"\nWhat Section 6 of the design allows for {V['name']}{' (NOT THE TEST: it means nothing)' if J.what else ''}:", *["  " + s for s in V["sentences"]], *["  next to it: " + s for s in V["facts"]], *["  missing: " + s for s in V["missing"]], sep="\n")
 
 
 if __name__ == "__main__":

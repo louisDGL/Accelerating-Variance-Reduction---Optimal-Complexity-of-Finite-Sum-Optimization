@@ -92,7 +92,7 @@ CG_STEPS = 6.0                               # products per solve above 1,024 un
 def _sizes(n, d, K):
     o = ct12.DEFAULT
     D, P, b = (K - 1) * d, K * (K - 1) // 2, ct12.batch(n, d, K)
-    pay = max(1, round(n / (o["refresh"] * b)))                                       # updates between two payments
+    pay = max(1, round(n / (ct12.refresh(n, d, K) * b)))                                       # updates between two payments
     return D, P, b, pay, min(1.0, max(o["share"], o["pay"] * D / n)), D > o["d_cholesky"], 1 if K == 2 else K
 
 

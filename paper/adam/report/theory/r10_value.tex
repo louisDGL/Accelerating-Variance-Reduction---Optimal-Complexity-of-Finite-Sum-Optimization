@@ -1,0 +1,261 @@
+% The growing step in function value: what is true for the mean value E F(vbar_K) without ridge.
+% Design round 10, 25 December 2026. A section file of the report: no preamble, no \begin{document}. It continues theory/t11_growing_step.tex (labels gs-).
+% Test build, from paper/adam/report/:
+%   pdflatex -output-directory=<build folder outside the repository> "\def\secfile{theory/r10_value}\def\seckey{r10}\input{section_test}"
+% Numbers: check_value.py (part I: the author's checks; part II: the checks of a referee, his own code; about a minute). Revised after his report on 25 December 2026, evening.
+% Labels start with gv-. No \cite: the sources are listed at the end with how they were read.
+\providecommand{\prox}{\operatorname{prox}}
+\providecommand{\Lag}{\mathcal{L}}
+
+\section{The growing step in function value, without ridge}\label{sec:gv}
+
+\paragraph{Overview.} At half the largest slope, Corollary~\ref{cor:gs-value} bounds the value at the \emph{mean} point, $F(\E\bar v_K)$, by a multiple of $1/T^2$ (up to a logarithm); it leaves open the quantity that a run delivers,
+$\E F(\bar v_K)$. The answer depends on the slope of the step, and on a relaxation of the implicit step. Everywhere: independent uniform draws, a known curvature bound $L$, $\bar v_K$ the average of the drifted points with weights
+proportional to the step, $\Psi=\norm{x_0-x_\ast}^2$ plus the weighted error of the first table, and $T$ the number of passes (counted, in lines 2 to 4, from the moment when the own step reaches $1/L$, or $\frac1{4L}$ for the relaxed step). Status: \nat{p} proved here,
+\nat{d} derived, remainder not controlled, \nat{n} numerical, \nat{o} open.
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llll@{}}
+\toprule
+method and rows & own step $\times L$ after $T$ passes & $\E F(\bar v_K)-F_\ast$ & status\\
+\midrule
+row method, orthogonal least squares & $\simeq T/2$ (largest of Cor.~\ref{cor:gs-value}) & $\ge cT^{1/3}L\Psi/(nT^2)$, $n\to\infty$ & \nat{p} Prop.~\ref{prop:gv-half}\\
+row method, equal curvatures & $1+sT$, any $s\le\frac1{16}$ & $\le(240+\frac2s)\,L\Psi/(nT^2)$ for $T\ge\frac2s$ & \nat{p} Thm~\ref{thm:gv-ls}\\
+\quad (least squares) & $\simeq T/8$ (largest of \eqref{eq:gv-S}) & $\le572\,L\Psi/(nT^2)$ for $T\ge32$ & \nat{p} Thm~\ref{thm:gv-ls}\\
+relaxed step ($\beta=2$), all convex rows & $\frac14+T/8$ & $\le72\,L\Psi/(nT^2)$ for $T\ge32$ & \nat{p} Thm~\ref{thm:gv-relax}\\
+row method, all convex rows & $1+sT$, $s\simeq0.18/\sqrt T$ & $\le23\,L\Psi/(nT^{3/2})$, $T\ge128$ known & \nat{p} Prop.~\ref{prop:gv-all}\\
+ & $1+sT$, $s\le\frac14$ fixed & $O(1/T)$; is it $O(1/T^2)$? & \nat{p}; \nat{o}\\
+\bottomrule
+\end{tabular}
+\end{center}
+So, with a constant that does not depend on $n$, the rate $1/T^2$ in mean value is \emph{false} at half slope. It is true at slopes up to $\frac18$ for least-squares rows of equal curvature, and for all convex rows once the point makes only half of the implicit move (relaxed step).
+The relaxed method reaches $F_\ast+\varepsilon$ in $O(n\ln n+R\sqrt{nL/\varepsilon})$ visits (Corollary~\ref{cor:gv-visits}, \nat{p}); no choice of the steps does better than $\Omega(n+R\sqrt{nL/\varepsilon})$ on all rows (Proposition~\ref{prop:gv-lower}, \nat{p}, from
+\textbf{[XLZ19]}). With a ridge the \emph{last} point has a linear rate in value (Corollary~\ref{cor:gv-ridge}, \nat{p}, from Section~\ref{sec:gs}). \emph{Known before}: a rate $1/T^2$ in mean value for another method that visits one row at a time by implicit steps, when the rows are
+Lipschitz \textbf{[TDL20]} (Section~\ref{sec:gv-open}). \emph{Not covered}: random orders, measured curvatures, blocks, short averages, an own step that differs from the drift step; that is, the method as it is run.
+
+\subsection{Setting, and one inequality with a random reference point}\label{sec:gv-gap}
+
+Section~\ref{sec:gs-setting} with $\lambda=0$, $p_i=\frac1n$, $n\ge2$, $L=\max_iL_i$. One step, with a number $\beta\ge1$: $v_k=x_k-\eta_k\bar g_k$, row $j$ is drawn,
+\[
+w=\prox_{\beta\eta_kf_j}(v_k+\beta\eta_k\,g_{j,k}),\qquad g_{j,k+1}=\nabla f_j(w),\qquad x_{k+1}=v_k+\eta_k(g_{j,k}-g_{j,k+1})=v_k+\tfrac1\beta(w-v_k).
+\]
+$\beta=1$ is the row method. $\beta>1$ is the \emph{relaxed} method: one row at a time in Theorem~\ref{thm:gs-B}, with an inflation $\beta$ larger than needed. It is a known method, SPDHG \textbf{[CERS18]} with serial uniform draws, primal step $\tau_k=\eta_k$, dual steps
+$\sigma_k=\frac1{n\beta\eta_k}$ and extrapolation $\eta_k/\eta_{k+1}$; as $\tau_k\sigma_k=\frac1{n\beta}$, it is strictly inside their step condition ((5), page 7) for $\beta>1$ and on its border for $\beta=1$. What we add is a step that grows while $\tau_k\sigma_k$ stays constant, and the bounds. The steps are fixed in advance and nondecreasing;
+$u_k=\beta\eta_kL$ is the own step in units of $1/L$. For row $i$ let $\hat w_{i,k}$ and $\hat g_{i,k}=\nabla f_i(\hat w_{i,k})$ be what step $k$ gives if row $i$ is drawn, $\Delta_{i,k}=\hat g_{i,k}-g_{i,k}$
+(so $\hat w_{i,k}=v_k-\beta\eta_k\Delta_{i,k}$ and $x_{k+1}=v_k-\eta_k\Delta_{j,k}$), $D_k=\sum_i\norm{d_{i,k}}^2$, and
+\begin{gather*}
+\textstyle S_K=\sum_{k<K}\eta_k,\qquad \bar v_K=\frac1{S_K}\sum_{k<K}\eta_kv_k,\qquad W_K=\sum_{k<K}\E\norm{x_{k+1}-v_k}^2=\sum_{k<K}\frac{\eta_k^2}n\sum_i\E\norm{\Delta_{i,k}}^2,\\
+c_k=\beta\eta_k^2+\tfrac{\eta_k}L,\qquad c_k^\circ=c_k-\tfrac{\eta_k}{nL},\qquad q_K=\max_{k<K}\big(\beta\eta_k+\tfrac1L\big),\qquad \Psi=\norm{x_0-x_\ast}^2+2c_0^\circ D_0 .
+\end{gather*}
+The growth condition is $c_{k+1}^\circ\le c_k$, which for $\beta=1$ is \eqref{eq:gs-Gp} with $L$ for the $L_i$; in the own steps it is the same for all $\beta$, and it implies \eqref{eq:gs-R}, so that Theorem~\ref{thm:gs-A} applies to the row method:
+\begin{equation}\label{eq:gv-G}
+(u_{k+1}-u_k)(u_{k+1}+u_k+1)\le\tfrac1n\,u_{k+1}.
+\end{equation}
+
+\begin{proposition}[gap inequality, then a random reference; \nat{p}]\label{prop:gv-gap}
+Let the rows be convex and $L$-smooth and $\beta\ge1$. (a) One step from a fixed state (index $k$ dropped, $e_+=x_+-x_\ast$): for all points $\xi_1,\dots,\xi_n$ that do not depend on the row drawn, with $y_i=\nabla f_i(\xi_i)$,
+\[
+\textstyle2\eta\big(\Lag(v;\xi)-\Lag(x_\ast;\hat w)\big)+\E_k\big[\norm{e_+}^2+c\sum_i\norm{y_i-g_i^+}^2\big]+(\beta-1)\frac{\eta^2}n\sum_i\norm{\Delta_i}^2\le\norm e^2+c^\circ\sum_i\norm{y_i-g_i}^2 .
+\]
+If the steps satisfy \eqref{eq:gv-G}, then for all $K$ and all $\alpha>0$: (b) $(\beta-1)W_K\le\norm{x_0-x_\ast}^2+c_0^\circ D_0$, and (c)
+\[
+2\big(S_K-Ln(\alpha+2c_0^\circ)\big)\,\E\big[F(\bar v_K)-F_\ast\big]\ \le\ \Psi+\Big(\frac{q_K^2}\alpha-(\beta-1)\Big)W_K .
+\]
+(d) For all nondecreasing steps and all $K$, $\ 2S_K\,\E[F(\bar v_K)-F_\ast]\le2\sum_{k<K}\eta_k\,\E[F(v_k)-F_\ast]\le\norm{x_0-x_\ast}^2+(1+\beta u_{K-1})W_K$.
+\end{proposition}
+\begin{proof}
+(a) \emph{Rows.} $f_i(\hat w_i)\ge f_i(\xi_i)+\inner{y_i}{\hat w_i-\xi_i}+\frac1{2L}\norm{\hat g_i-y_i}^2$ and $v-\hat w_i=\beta\eta\Delta_i$: at the point $v$, the tangent plane of $f_i$ at $\hat w_i$ is above the one at $\xi_i$ by at least
+$\beta\eta\inner{\hat g_i-y_i}{\hat g_i-g_i}+\frac1{2L}\norm{\hat g_i-y_i}^2$. Multiply by $2\eta/n$ and sum:
+$2\eta(\Lag(v;\hat w)-\Lag(v;\xi))\ge\frac{\beta\eta^2}n\sum_i(\norm{\hat g_i-y_i}^2+\norm{\Delta_i}^2-\norm{y_i-g_i}^2)+\frac\eta{nL}\sum_i\norm{\hat g_i-y_i}^2$.
+\emph{Point.} With $\hat m=\frac1n\sum_i\hat g_i$, $x_+=v-\eta\Delta_j$ and $\eta\bar g=x-v$:
+$2\eta(\Lag(v;\hat w)-\Lag(x_\ast;\hat w))=2\eta\inner{\hat m}{v-x_\ast}=\norm e^2-\norm{x-v}^2-\E_k\norm{e_+}^2+\frac{\eta^2}n\sum_i\norm{\Delta_i}^2$.
+Drop $-\norm{x-v}^2$, subtract, and use $\E_k\sum_i\norm{y_i-g_i^+}^2=(1-\frac1n)\sum_i\norm{y_i-g_i}^2+\frac1n\sum_i\norm{y_i-\hat g_i}^2$ and $\frac{\beta\eta^2}n+(1-\frac1n)c=c^\circ$.
+
+(b) Take $\xi_i=x_\ast$. As $\sum_ig_i^\ast=0$, $\Lag(v;\xi)=F_\ast\ge\Lag(x_\ast;\hat w)$: the first term is nonnegative. Sum over $k$ with \eqref{eq:gv-G}.
+
+(c) Let now the $\xi_i$, hence the $y_i$, depend on the whole run. On each run, (a) holds at every step if $\E_k$ is read as the average over the row drawn at step $k$, the $y_i$ being \emph{held} at their value
+on this run. Let $\chi_{i,k}=\mathbf 1_{\{j_k=i\}}-\frac1n$. Since $\norm{y_i-\hat g_i}^2-\norm{y_i-g_i}^2=\norm{\Delta_i}^2+2\inner{\Delta_i}{d_i}-2\inner{\Delta_i}{y_i-g_i^\ast}$, the realized value of
+$\norm{e_{k+1}}^2+c_k\sum_i\norm{y_i-g_{i,k+1}}^2$ minus this average is $N_k-2\sum_i\inner{y_i-g_i^\ast}{c_k\chi_{i,k}\Delta_{i,k}}$, where $N_k$ does not contain the $y_i$ and $\E N_k=0$. Choose $\xi_i=\bar v_K$ for all $i$: as $\Lag(\cdot\,;\xi)$ is
+affine, $\sum_k\eta_k\Lag(v_k;\xi)=S_K\Lag(\bar v_K;\xi)=S_KF(\bar v_K)$, and $\Lag(x_\ast;\hat w_k)\le F_\ast$. Summing over $k<K$ with \eqref{eq:gv-G}, and with $M_i=\sum_{k<K}c_k\chi_{i,k}\Delta_{i,k}$,
+\[
+\textstyle2S_K\big(F(\bar v_K)-F_\ast\big)+(\beta-1)\sum_{k,i}\frac{\eta_k^2}n\norm{\Delta_{i,k}}^2\le\norm{x_0-x_\ast}^2+c_0^\circ\sum_i\norm{y_i-g_{i,0}}^2-2\sum_i\inner{y_i-g_i^\ast}{M_i}+\sum_kN_k .
+\]
+Now
+$\sum_i\norm{y_i-g_i^\ast}^2\le2Ln(F(\bar v_K)-F_\ast)$ (convexity, smoothness and $\sum_ig_i^\ast=0$); $-2\inner aM\le\alpha\norm a^2+\norm M^2/\alpha$; $\norm{y_i-g_{i,0}}^2\le2\norm{y_i-g_i^\ast}^2+2\norm{d_{i,0}}^2$; and, the terms of
+$M_i$ being martingale increments and $c_k\le q_K\eta_k$, $\sum_i\E\norm{M_i}^2\le\sum_k\frac{c_k^2}n\sum_i\E\norm{\Delta_{i,k}}^2\le q_K^2W_K$. Take the mean.
+
+(d) By smoothness and $v-\hat w_i=\beta\eta\Delta_i$, $F(v)\le\Lag(v;\hat w)+\frac{L\beta^2\eta^2}{2n}\sum_i\norm{\Delta_i}^2$. With the identity \emph{Point} and $\Lag(x_\ast;\hat w)\le F_\ast$,
+$2\eta(F(v)-F_\ast)\le\norm e^2-\E_k\norm{e_+}^2+(1+\beta u)\frac{\eta^2}n\sum_i\norm{\Delta_i}^2$. Sum over $k$; $F$ is convex.
+\end{proof}
+\noindent\emph{Reading.} $S_K$ is of order $nT^2/L$ and $q_K$ of order $T/L$: with $\alpha$ of order $T^2/L^2$, (c) is the rate $1/T^2$ \emph{as soon as the sum $W_K$ of the squared moves stays bounded}. For $\beta>1$ this is (b). For
+$\beta=1$ nothing here bounds $W_K$, and at half slope it is not bounded. (For the first passes the left side of (c) is negative and says nothing; (d) covers them.)
+
+\subsection{At half slope the rate \texorpdfstring{$1/T^2$}{1/T2} is false in mean value}
+
+For rows $f_i(x)=\frac L2(a_i^\top x-b_i)^2$ with $\norm{a_i}=1$ and $g_{i,0}\in\R a_i$ (zero allowed), all $d_{i,k}$ and $\Delta_{i,k}$ are multiples of $a_i$; we write $\delta_{i,k}$ and, by abuse, $\Delta_{i,k}$ for the coefficients.
+
+\begin{proposition}[the largest steps of Corollary~\ref{cor:gs-value}; \nat{p}]\label{prop:gv-half}
+Let $\beta=1$, with equality in \eqref{eq:gv-G} (slope $\frac12$).
+(a) For the least-squares rows just described, $F(\bar v_K)-F_\ast=\frac{Ln}{2S_K^2}\sum_i\big(c_{K-1}\delta_{i,K}-c_0^\circ\delta_{i,0}-M_i\big)^2$ on every run.
+(b) Orthogonal rows $f_i(x)=\frac L2x_i^2$, $d=n$, $x_0=(1,\dots,1)$, table zero at the start, $u_0=\frac12$, $K=\lceil nT\rceil$. Then the limit $R(T)$ of $nT^2\,\E[F(\bar v_K)-F_\ast]\,/\,(L\norm{x_0-x_\ast}^2)$ as $n\to\infty$ exists, and
+$R(T)\ge c\,T^{1/3}$ for all $T\ge1$, with a constant $c>0$. Here $\Psi=\norm{x_0-x_\ast}^2$: at half slope no constant $C$ gives $\E F(\bar v_K)-F_\ast\le CL\Psi/(nT^2)$ for all $n$, $T$ and all rows, although Corollary~\ref{cor:gs-value}
+gives such a bound for $F(\E\bar v_K)$.
+\end{proposition}
+\begin{proof}
+(a) $\hat w_i=v-\eta\Delta_ia_i$ gives $(1+\eta_kL)\Delta_{i,k}=La_i^\top(v_k-x_\ast)-\delta_{i,k}$, that is $\frac{\eta_k}na_i^\top(v_k-x_\ast)=\frac{c_k}n\Delta_{i,k}+\frac{\eta_k}{nL}\delta_{i,k}$; and $\frac{c_k}n\Delta_{i,k}=c_k(\delta_{i,k+1}-\delta_{i,k})-c_k\chi_{i,k}\Delta_{i,k}$.
+Sum over $k<K$: in the summation by parts of $c_k(\delta_{i,k+1}-\delta_{i,k})$, equality in \eqref{eq:gv-G}, $c_k-c_{k-1}=\frac{\eta_k}{nL}$, cancels every $\delta_{i,k}$ with $1\le k<K$. So $\frac{S_K}na_i^\top(\bar v_K-x_\ast)=c_{K-1}\delta_{i,K}-c_0^\circ\delta_{i,0}-M_i$, and
+$F(\bar v_K)-F_\ast=\frac L{2n}\sum_i(a_i^\top(\bar v_K-x_\ast))^2$.
+
+(b) Let $L=1$; $c,C>0$ are numerical constants that may change from line to line. \emph{Limit of many rows.} All coordinates have the same law. In the limit one of them, with its table entry, is the process $(x,g)$ started at $(1,0)$ with $x'=-\eta g$ between the
+visits, visits at rate one per pass, $(x,g)\to(x-\eta\Delta,g+\Delta)$ with $\Delta=\frac{x-g}{1+\eta}$, and $\eta'=s:=\frac\eta{1+2\eta}$, $\eta(0)=\frac12$. Indeed the second moments of $(x,g)$ and of the running sum $\frac1n\sum\eta_lv_l$ follow a linear recursion which is, up to
+$O(n^{-2})$ per step, the Euler scheme of the linear differential equation of the limit. With $Z=\int_0^T\eta x$ and $\mathcal S=\int_0^T\eta$, $R(T)=T^2\,\E Z^2/(2\mathcal S^2)$. As $\frac14\le s\le\frac12$, $\frac12+\frac T4\le\eta\le\frac{1+T}2$; and
+Theorem~\ref{thm:gs-A}(ii) becomes $\E x^2+(\eta^2+2\eta)\,\E g^2\le1$.
+
+\emph{First}, let $V=\eta x^2-\frac23\eta xg+(\eta^3+\frac53\eta^2)g^2=\eta(1+\eta)^2\Delta^2+\frac43\eta(1+\eta)\Delta g+\eta(\eta^2+\frac53\eta+\frac13)g^2$. A visit sends $(\Delta,g)$ to $(0,g+\Delta)$; adding the drift and the growth of $\eta$, and replacing $\eta$ by $(1+2\eta)s$,
+\[
+\tfrac{d}{dT}\E V=\tfrac s3\,\E\big[(\eta^2+\eta+1)\Delta^2+2\Delta g+(\eta^2+6\eta+1)g^2\big]\ge\tfrac s3\eta^2\,\E(\Delta^2+g^2),\qquad V\le\eta(1+\eta)(\eta+\tfrac53)(\Delta^2+g^2).
+\]
+Hence $\frac{d}{d\eta}\ln\E V\ge\frac13\frac{\eta}{(1+\eta)(\eta+5/3)}=\frac13\big(\frac{5/2}{\eta+5/3}-\frac{3/2}{1+\eta}\big)$ and, as $\E V=\frac12$ at the start, $\E V\ge c(1+\eta)^{1/3}$. By the bound on $V$, $\int_0^T\eta^2(1+\eta)^2\,\E(\Delta^2+g^2)\ge cT^{7/3}$ for $T\ge1$.
+\emph{Second}, let $Q=xg+\frac{\eta-1}2g^2$: $\frac{d}{dT}\E Q=\frac{1+\eta}2\E\Delta^2-(\eta-\frac s2)\E g^2$, and $\abs{\E Q}\le\frac1\eta$ by the bound of Theorem~\ref{thm:gs-A}. Multiply by $\eta(1+\eta)^2$ and integrate by parts; as $\eta\ge\frac12$ and $s\le\frac\eta2$, with
+$J=\int_0^T\eta^2(1+\eta)^2\,\E\Delta^2$: $\ \frac34\int_0^T\eta^2(1+\eta)^2\,\E g^2\le\frac32J+CT^2$. Hence $J\ge cT^{7/3}-CT^2$.
+\emph{Third}, in the limit (a) reads $Z=\eta(1+\eta)g-M$ with $\E M^2=J$, and $\E(\eta(1+\eta)g)^2\le(1+\eta)^2$. So $(\E Z^2)^{1/2}\ge J^{1/2}-(1+\eta)\ge cT^{7/6}$ for $T\ge T_0$; with $\mathcal S\le\frac34T^2$ this gives $R(T)\ge cT^{1/3}$ for $T\ge T_0$. On $[1,T_0]$, $R$ is continuous and
+positive (with probability $e^{-T}$ there is no visit, and then $Z=\mathcal S$).
+\end{proof}
+\noindent\emph{Check} \nat{n}. For the mean point Corollary~\ref{cor:gs-value} gives here the bound $B_K=\norm{x_0-x_\ast}^2/(2(S_K-c_0^\circ Ln))$. $R(T)=2.16$, $2.84$, $3.54$, $4.36$, $5.38$ at $T=8,16,\dots,128$: about $1.1\,T^{1/3}$, and $0.97$ to $2.6$ times $B_K$.
+With $n=1000$ rows the mean value exceeds $B_K$ from $T=10$ on ($1.08$ times; $1.72$ times at $T=40$). The loss is all variance: from $T=5$ on the value at the mean point is below $0.03B_K$. It concerns constants that do not depend on $n$: for \emph{fixed} $n$
+the ratio $nT^2\,\E[F(\bar v_K)-F_\ast]/(L\Psi)$ of this example is bounded and then falls; its maximum over $T\ge5$ is $1.94$, $2.78$, $4.01$ for $n=10$, $30$, $100$, at $T=15$, $39$, $136$ (about $0.9\,n^{1/3}$).
+
+\noindent\emph{Other slopes, same rows} \nat{d}. Let $\eta\simeq sT$, $L=1$. A visit after a waiting time $E$ (exponential, in passes) multiplies the table entry by $1-E+\frac1\eta(E+\frac s2E^2)+O(\eta^{-2})$. As $\E(1-E)^2=1$, the mean square of this factor is $1-\frac{2+4s}{sT}+\dots$; as $\E[(1-E)^2E]=3$,
+the second moment of the entry falls like $T^{-(2+4s)/(3s)}$, and $W_K$ and the loss behave like $T^{(5s-2)/(3s)}$ when $s>\frac25$: the exponent $\frac13$ at $s=\frac12$. They stay bounded only for $s<\frac25$. So this example alone should exclude every slope above $\frac25$; it is harmless at $\frac13$.
+(The limit equations integrated up to $T=65536$ at eight slopes give these exponents within $0.003$, \nat{n}.)
+
+\subsection{All convex rows: a relaxed step has the rate \texorpdfstring{$1/T^2$}{1/T2}}
+
+\begin{theorem}[relaxed step; \nat{p}]\label{thm:gv-relax}
+Rows convex and $L$-smooth, $\lambda=0$, uniform independent draws, $n\ge2$, $\beta>1$, nondecreasing steps with \eqref{eq:gv-G}, any first table. Then
+$\ 2\big(S_K-Ln\big(\frac{q_K^2}{\beta-1}+2c_0^\circ\big)\big)\,\E[F(\bar v_K)-F_\ast]\le\Psi\ $ for every $K$. In particular let $\beta=2$, $0<u_0\le\frac14$, $u_{k+1}=u_k+\frac1n\min(\frac{u_k}2,\frac18)$, $K_1$ the first $k$ with $u_k\ge\frac14$ and $T'=(K-K_1)/n$. Then $\ \E F(\bar v_K)-F_\ast\le72\,L\Psi/(nT'^2)\ $ for $T'\ge32$.
+\end{theorem}
+\begin{proof}
+Proposition~\ref{prop:gv-gap}(c) with $\alpha=q_K^2/(\beta-1)$. For the schedule, \eqref{eq:gv-G} is $\min(\frac{u_k}2,\frac18)(u_{k+1}+u_k+1)\le u_{k+1}$: if $u_k\le\frac14$, the second factor is at most $2$; if $u_k\ge\frac14$, the left side is at most $\frac14u_{k+1}+\frac18\le\frac34u_{k+1}$. Next,
+$\frac14+\frac m{8n}\le u_{K_1+m}\le\frac14+\frac{m+1}{8n}$, so $S_K\ge\frac n{2L}(\frac{T'}4+\frac{T'^2}{16}-\frac{T'}{16n})$ and $q_K\le\frac1L(\frac54+\frac{T'}8)$; and $2c_0^\circ\le\frac5{16L^2}$. The bracket is at least $\frac nL(\frac{T'^2}{64}-\frac{13T'}{64}-\frac{15}8)\ge\frac{nT'^2}{144L}$ for $T'\ge32$.
+\end{proof}
+\noindent For large $T$ the bracket is positive when the slope $\sigma$ of the own step is below $\frac{\beta-1}{2\beta}$; the best leading constant of this proof, $32$, is at $\beta=2$, $\sigma=\frac18$. Paying the martingale term with moves that a \emph{strict} step condition makes summable is the idea of
+\textbf{[AFC19]} (constant steps, primal--dual gap, rate $1/K$); here the strict condition is $\beta>1$, and the step grows.
+
+\subsection{The row method itself}
+
+Theorem~\ref{thm:gs-A} for $\lambda=0$, before its growth condition is used and with $L$ for the $L_i$, reads (\eqref{eq:gs-table} and \eqref{eq:gs-one})
+\begin{equation}\label{eq:gv-A}
+\E_k\big[\norm{e_{k+1}}^2+b_kD_{k+1}\big]\le\norm{e_k}^2+a_kD_k,\qquad b_k=\eta_k^2+\tfrac2L\eta_k,\quad a_k=b_k-\tfrac2{nL}\eta_k .
+\end{equation}
+
+\begin{theorem}[least-squares rows of equal curvature; \nat{p}]\label{thm:gv-ls}
+Row method ($\beta=1$), $\lambda=0$, uniform independent draws, $n\ge2$; $f_i(x)=\frac L2(a_i^\top x-b_i)^2$ with $\norm{a_i}=1$ and $g_{i,0}\in\R a_i$ (zero allowed); $u_0>0$ and
+\begin{equation}\label{eq:gv-S}
+0\le u_{k+1}-u_k\le\frac{u_k}{8n(1+u_k)} .
+\end{equation}
+With $U_0=(\frac12+2u_0)\norm{x_0-x_\ast}^2+(u_0+3u_0^2+u_0^3)L^{-2}D_0$, for every $K$ and every $\alpha>0$: $\ W_K\le3U_0\ $ and
+$\ 2\big(S_K-Ln(\alpha+2c_0^\circ)\big)\E[F(\bar v_K)-F_\ast]\le\Psi+3\frac{q_K^2}\alpha U_0$. In particular let $0<u_0\le1$, $0<s\le\frac1{16}$, $u_{k+1}=u_k+\frac sn\min(u_k,1)$, $K_1$ the first $k$ with $u_k\ge1$ and $T'=(K-K_1)/n$. Then
+$\ \E F(\bar v_K)-F_\ast\le(240+\frac2s)\,L\Psi/(nT'^2)\ $ for $T'\ge\frac2s$; this is $272\,L\Psi/(nT'^2)$ at $s=\frac1{16}$.
+\end{theorem}
+\begin{proof}
+Let $L=1$ (replace $f_i$, $\eta$, $g$ by $f_i/L$, $\eta L$, $g/L$). Let $A$ have the rows $a_i^\top$, $G=AA^\top$ (its diagonal is one), $p=Ae$, $\delta=(\delta_i)$, $\Theta=(I+2\eta G)^{-1}$, and
+\[
+\hat V_\eta(p,\delta)=2\eta^2\inner{p-\tfrac23\delta}{\Theta(p-\tfrac23\delta)}+\inner\delta{\big[\eta^3(I-\Theta)+\tfrac43\eta^2I-\tfrac89\eta^2\Theta\big]\delta}\ \ge0 .
+\]
+\emph{Coordinates.} In an orthonormal basis of eigenvectors of $G$, for the eigenvalue $\zeta$, $\Theta$ is $\theta=\frac1{1+2\eta\zeta}$ and $2\eta\zeta\theta=1-\theta$; let $h=\eta\zeta/n$. Sums over $\zeta$ run over this basis, and $p,\delta,\Delta$ also denote the coordinates. For the vector $z=A(v-x_\ast)=p-\frac\eta nG\delta$ we have $p=z+h\delta$
+and $z=(1+\eta)\Delta+\delta$. If row $r$ is drawn, $(p,\delta)$ becomes $(z-\eta\Delta_rG\epsilon_r,\ \delta+\Delta_r\epsilon_r)$, $\epsilon_r$ being the $r$th unit vector.
+
+\emph{Step 1, $\eta$ fixed.} In coordinates $\hat V_\eta(p,\delta)=\sum_\zeta\{2\eta^2\theta(p^2-\frac43p\delta)+\eta^2[(1-\theta)\eta+\frac43]\delta^2\}$. From $z$ to $p$:
+$n[\hat V(p,\delta)-\hat V(z,\delta)]=\sum_\zeta\eta^2(1-\theta)(2z\delta-\frac43\delta^2+h\delta^2)$. The mean over $r$ of $\hat V$ after the draw is $\hat V(z,\delta)$, plus $\frac2n$ times the bilinear form of $\hat V$ between $(z,\delta)$ and $(-\eta G\Delta,\Delta)$, which is
+$\sum_\zeta\eta^2\Delta\{-(1+\frac\theta3)z+[(1-\theta)(\eta+\frac23)+\frac43]\delta\}$, plus $\frac1n\sum_r\Delta_r^2\hat V(-\eta G\epsilon_r,\epsilon_r)$. Insert $z=(1+\eta)\Delta+\delta$: the terms in $\Delta\delta$ cancel, and
+\[
+\textstyle n\big[\hat V_\eta(p,\delta)-\E\hat V_\eta(p_+,\delta_+)\big]=\eta^2\sum_\zeta\big\{2(1+\eta)(1+\frac\theta3)\Delta^2+(1-\theta)(\frac23+h)\delta^2\big\}-\sum_r\Delta_r^2\hat V_\eta(-\eta G\epsilon_r,\epsilon_r).
+\]
+Let $\varpi_\zeta$ be the squared coordinates of $\epsilon_r$: $\sum\varpi_\zeta=1$ and $\sum\varpi_\zeta\zeta=\norm{a_r}^2=1$. Then $\hat V_\eta(-\eta G\epsilon_r,\epsilon_r)=\sum\varpi_\zeta\nu(\zeta)$ with $\nu(\zeta)=\eta^3(1+\zeta)+\frac{13}6\eta^2-(\eta^3+\frac56\eta^2)\theta(\zeta)$, which is concave in $\zeta$; by
+Jensen it is at most $\nu(1)=2\eta^3+\frac53\eta^2-\frac{\eta^2}{3(1+2\eta)}$. As $\sum_r\Delta_r^2=\sum_\zeta\Delta^2$, the right side is at least $\eta^2\sum_\zeta\big\{[\frac13+\frac23(1+\eta)\theta]\Delta^2+(1-\theta)(\frac23+h)\delta^2\big\}$.
+
+\emph{Step 2, change of step.} Let $\eta_-$ be the previous step and $\tau=n(\eta-\eta_-)$; by \eqref{eq:gv-S}, $0\le\tau\le\frac\eta{8(1+\eta)}\le\frac18\min(\eta,1)$. As functions of $\eta$: $\eta^2\theta$ increases, and $\eta^2\theta-\eta_-^2\theta_-=(\eta-\eta_-)(\eta\theta\theta_-+\eta_-\theta_-)\le2\eta\theta(\eta-\eta_-)$; the derivative
+of $\eta^3(1-\theta)$ is $\eta^2(1-\theta)(3+\theta)\le4\eta^2(1-\theta)$, which increases; the last term of $\hat V$ decreases. With $p-\frac23\delta=(1+\eta)\Delta+(\frac13+h)\delta$ and $(a+b)^2\le\frac43a^2+4b^2$,
+\[
+\textstyle n[\hat V_\eta-\hat V_{\eta_-}](p,\delta)\le\sum_\zeta\big\{4\tau\eta\theta\big[\frac43(1+\eta)^2\Delta^2+4(\frac13+h)^2\delta^2\big]+4\tau\eta^2(1-\theta)\delta^2+\frac83\tau\eta\,\delta^2\big\}.
+\]
+The terms in $\Delta^2$ are at most $\frac23\eta^2(1+\eta)\theta\Delta^2$. As $\theta h=\frac{1-\theta}{2n}$ and $n\ge2$, those in $\delta^2$ are at most $\eta^2(1-\theta)(\frac12+h)\delta^2+\frac{16}3\tau\eta\,\delta^2$, and $\frac{16}3\tau\eta\le\frac23\eta$. Together with Step~1:
+$\ n\big[\E_k\hat V_{\eta_k}(p_{k+1},\delta_{k+1})-\hat V_{\eta_{k-1}}(p_k,\delta_k)\big]\le-\frac{\eta_k^2}3\sum_i\Delta_{i,k}^2+\frac23\eta_kD_k$.
+
+\emph{Step 3.} Let $\mathcal U_k=\frac12(\norm{e_k}^2+b_{k-1}D_k)+\hat V_{\eta_{k-1}}(p_k,\delta_k)$ for $k\ge1$ and $\mathcal U_0=\frac12(\norm{e_0}^2+a_0D_0)+\hat V_{\eta_0}(p_0,\delta_0)$. By \eqref{eq:gv-S}, $b_{k-1}-a_k=\frac2n\eta_k-(\eta_k-\eta_{k-1})(\eta_k+\eta_{k-1}+2)\ge\frac7{4n}\eta_k$, so \eqref{eq:gv-A} pays the last term
+($\frac78\ge\frac23$): $\E_k\mathcal U_{k+1}\le\mathcal U_k-\frac{\eta_k^2}{3n}\sum_i\Delta_{i,k}^2$ for $k\ge1$; and for $k=0$, where the step has not changed ($\tau=0$), this last term is absent and \eqref{eq:gv-A} is enough. Hence $W_K\le3\,\mathcal U_0$. And $\mathcal U_0\le U_0$: $(p-\frac23\delta)^2\le2p^2+\frac89\delta^2$, and $4\eta^2\inner{Ae}{\Theta Ae}\le2\eta\norm e^2$ since $2\eta\zeta\theta\le1$.
+
+\emph{Step 4, value.} \eqref{eq:gv-S} implies \eqref{eq:gv-G}: its left side is at most $\frac{u_k}{8n(1+u_k)}\cdot\frac{33}{16}(1+u_k)$. Use Proposition~\ref{prop:gv-gap}(c) with $\beta=1$. The schedule satisfies \eqref{eq:gv-S} since $s\min(u,1)\le\frac u{8(1+u)}$, and $1+\frac{sm}n\le u_{K_1+m}\le1+\frac{s(m+1)}n$. Take $\alpha=sT'^2/4$. For $T'\ge\frac2s\ (\ge32)$:
+$q_K\le2+sT'\le2sT'$, $2c_0^\circ\le4$, $S_K-n(\alpha+2c_0^\circ)\ge n\big(T'+\frac{sT'^2}2-\frac{sT'}{2n}-\frac{sT'^2}4-4\big)\ge\frac{nsT'^2}4$, and $U_0\le\frac52\Psi$ for $u_0\le1$. The bound is $(1+3\cdot16s\cdot\frac52)\Psi\cdot\frac2{nsT'^2}$.
+\end{proof}
+\noindent\emph{The largest steps.} With equality in \eqref{eq:gv-S} and $u_0\le1$ the step grows, once above $1/L$, by $\frac1{16}$ to $\frac18$ per pass (and the slope tends to $\frac18$). In Step~4 the lower bound of $S_K$ and $\alpha=T'^2/64$ are those of $s=\frac1{16}$, and
+$q_K\le2+\frac{T'}8\le\frac3{16}T'$: the constant is $(1+3\cdot\frac94\cdot\frac52)\cdot32=572$, for $T'\ge32$. The growth is needed: \eqref{eq:gv-S} also allows a \emph{constant} step, whose rate is only $1/T$ (for $n=2$ and $u_k=1$, $nT^2\,\E[F(\bar v_K)-F_\ast]/(L\Psi)$ reaches $544$ at $T=4000$, \nat{n}).
+The constants $72$ and $272$ are not tight: the formulas give at most $67$ and $99$, the worst starts tried $6$ and $5$ \nat{n}.
+
+\noindent\emph{Reading.} The new part is $\hat V$, a second potential built on one resolvent of the Gram matrix of the rows, whose decrease pays the squared moves. Its quadratic form is still positive at slope $\frac17$, no longer at $\frac16$ \nat{n}.
+
+\begin{proposition}[all convex rows; \nat{p}]\label{prop:gv-all}
+Row method, rows convex and $L$-smooth, any first table, $u_k=1+sk/n$ with $0\le s\le\frac14$; $P=1+\frac{sT}2$. Then $W_K\le8P\Psi$, and $\ \E F(\bar v_K)-F_\ast\le\frac{L\Psi}n\big(\frac1{TP}+\frac{128P}{T^2}\big)\ $ for $T\ge18$: this is $O(1/T)$ for a fixed slope. If $T\ge128$ is known in advance, $s=\frac2T(\sqrt{T/128}-1)$ gives $\E F(\bar v_K)-F_\ast\le23\,L\Psi/(nT^{3/2})$.
+\end{proposition}
+\begin{proof}
+\eqref{eq:gv-G} holds since $s(2u+1)\le u$ for $u\ge1$. Let $\Phi_0=\norm{e_0}^2+a_0D_0\le\Psi$. Here $b_k-a_{k+1}\ge\frac{2}{nL^2}\big(u_{k+1}-s(u_{k+1}+1)\big)\ge\frac{u_{k+1}}{nL^2}$, so \eqref{eq:gv-A} summed over $k$ gives $\sum_{k=1}^K\frac{u_k}{nL^2}\E D_k\le\Phi_0$ and $b_{K-1}\E D_K\le\Phi_0$. From
+$\norm{\Delta_i}^2\le2\norm{\hat g_i-g_i^\ast}^2+2\norm{d_i}^2$ and $\frac1n\sum_i\norm{\hat g_{i,k}-g_i^\ast}^2=\E_kD_{k+1}-(1-\frac1n)D_k$, $\ W_K\le2\sum_{k<K}\eta_k^2\,\E(D_{k+1}-D_k)+\sum_{k<K}\frac4n\eta_k^2\,\E D_k$. By parts, the first sum is at most $2\eta_{K-1}^2\E D_K\le2\Phi_0$; the second is at most
+$(\frac4n+4u_{K-1})\Phi_0$. So $W_K\le(4+4u_{K-1})\Phi_0\le8P\Phi_0$. In Proposition~\ref{prop:gv-gap}(c) take $\beta=1$, $\alpha=S_K/(4Ln)$: $S_K\ge0.98\frac nLTP$, $q_K\le\frac{2P}L$ and $2c_0^\circ\le\frac4{L^2}$ give, for $T\ge18$, a left factor at least $1.025\frac nLTP$ and a right side at most $(1+130.7\frac{P^2}T)\Psi$.
+\end{proof}
+
+\subsection{With a ridge; number of visits; in which sense the lower bound is matched}
+
+\begin{corollary}[ridge: the last point; \nat{p}, from Section~\ref{sec:gs}]\label{cor:gv-ridge}
+Let $\lambda>0$, variant (E), uniform independent draws, the constant step $\eta_{\rm sat}$ of Corollary~\ref{cor:gs-ridge}, $N=n+\sqrt{n^2+nL/\lambda}$ and $\bar L=\frac1n\sum_iL_i$. Then, with $\Phi_0$ of Theorem~\ref{thm:gs-A}, $\E F(x_K)-F_\ast\le\frac{\bar L+\lambda}2\Phi_0\big(1-\frac1N\big)^{2K}$, which is at most $\varepsilon$ once
+$K\ge\frac N2\ln\frac{(\bar L+\lambda)\Phi_0}{2\varepsilon}$.
+\end{corollary}
+\noindent Indeed $F(x)-F_\ast\le\frac{\bar L+\lambda}2\norm{x-x_\ast}^2$; the rest is Corollary~\ref{cor:gs-ridge}(c).
+\emph{Ridge of the order of the target.} Without ridge, let $\norm{x_0-x_\ast}\le R$ and add $\frac\nu2\norm{x-x_0}^2$ with $\nu=\varepsilon/R^2$. An $\frac\varepsilon2$-solution of the new problem is an $\varepsilon$-solution of the old one, the new minimizer is within $R$ of $x_0$, and the corollary, with the table
+filled at $x_0$, gives the \emph{last} point in $O\big((n+R\sqrt{nL/\varepsilon})\ln(n+LR^2/\varepsilon)\big)$ visits (\textbf{[AH16]} removes the logarithm under a decrease property not checked here). The growing step needs neither $\varepsilon$ nor $R$ (for the row method, $s=\frac1{16}$):
+
+\begin{corollary}[visits without ridge; \nat{p}]\label{cor:gv-visits}
+Let $\lambda=0$, $\norm{x_0-x_\ast}\le R$, $\varepsilon>0$, the table filled at $x_0$ by $n$ gradients, $u_0=\frac1{4n}$. The relaxed method of Theorem~\ref{thm:gv-relax} reaches $\E F(\bar v_K)-F_\ast\le\varepsilon$ after at most $33n+(2n+1)\ln n+2+9.5\,R\sqrt{nL/\varepsilon}$ visits, first table included, for all
+convex $L$-smooth rows. For the rows of Theorem~\ref{thm:gv-ls} the row method does it in $33n+(16n+1)\ln(4n)+2+20.2\,R\sqrt{nL/\varepsilon}$ visits.
+\end{corollary}
+\begin{proof}
+$D_0\le nL^2R^2$, and $2c_0^\circ\le\frac1{4nL^2}$ (relaxed), $\frac1{2nL^2}$ (row method): $\Psi\le\frac54R^2$, $\frac32R^2$. As $\ln(1+t)\ge\frac t{1+t}$, $K_1\le(2n+1)\ln n+1$ and $(16n+1)\ln(4n)+1$. Take $T'=\max(32,\sqrt{90LR^2/(n\varepsilon)})$, resp.\ $408$ for $90$.
+\end{proof}
+
+\begin{proposition}[no choice of the steps does better on all rows; \nat{p}, from \textbf{[XLZ19]}]\label{prop:gv-lower}
+There is a numerical constant $c>0$ such that, for all $n\ge2$, $L$, $R$, $0<\varepsilon\le LR^2/4$, $\beta\ge1$ and all steps fixed in advance, there are $n$ convex $L$-smooth functions on $\R^m$, $m=O(1+R\sqrt{L/(n\varepsilon)})$, with $\norm{x_0-x_\ast}\le R$, for which the method of Section~\ref{sec:gv-gap}, its
+table filled at $x_0$, has $\E F(\bar v_K)-F_\ast<\varepsilon$ only if $n+K\ge c\,(n+R\sqrt{nL/\varepsilon})$.
+\end{proposition}
+\begin{proof}
+Theorem~3.3 of \textbf{[XLZ19]} is this statement for algorithms without a filled table and whose query point does not depend on the row drawn; its proof covers our case. If $\varepsilon>LR^2/(384n)$, the $n$ gradients of the table are enough: $R\sqrt{nL/\varepsilon}\le20n$. Otherwise let $x_0=0$ and take their quadratic functions ((7) and
+Definition~4.5) in dimension $m=\lfloor R\sqrt{L/(24n\varepsilon)}\rfloor-1\ge3$; let $F_k$ be the span of the last $k$ basis vectors and $M=\lfloor\frac{m-1}2\rfloor\ge1$. Then $F-F_\ast\ge9\varepsilon$ on $F_M$ (proof of their Theorem~4.7). Their Lemma~2.6 holds at \emph{every} point of $F_k$, $k<m$: the gradient and the implicit steps of row $i$
+stay in $F_k$, except for a single row $i(k)$, for which they are in $F_{k+1}$. At $0$ the exception is row $1$, so the filled table lies in $F_1$. While the point and the table lie in $F_k$, $k\ge1$, so do $v$ and all the query points $v+\beta\eta g_j$, and only the draw of row $i(k)$ can open $F_{k+1}$. To leave $F_M$ thus takes at least a sum of
+$M$ independent geometric times of mean $n$, which exceeds $\frac{Mn}4$ with probability at least $1-\frac{16}{9M}\ge\frac19$ if $M\ge2$ (their Lemma~2.8). Until then $\bar v_K\in F_M$; so $\E F(\bar v_K)-F_\ast\ge\varepsilon$ for $K\le\frac{Mn}4$. In all cases, $M=1$ included, $n+K\ge\frac{(M+1)n}4$ is necessary, and this is of the order of $R\sqrt{nL/\varepsilon}$.
+\end{proof}
+\noindent So for the relaxed method Corollary~\ref{cor:gv-visits} is the best possible count up to a constant when $\varepsilon\le LR^2/(n\ln^2n)$, and up to a factor $\ln n$ otherwise; the dimension of the hard problem grows as $\varepsilon$ decreases. For the row method itself the upper bound is proved only on least-squares rows of equal curvature, and
+the hard functions above are not of this kind. The method of \textbf{[LLZ19]} (gradient steps, snapshots) has the count $O(n\ln n+\sqrt{nD_0/\varepsilon})$ when $n<D_0/\varepsilon$, $D_0$ of the order of $LR^2$, and the better count $O(n\ln\frac{D_0}\varepsilon)$ for coarser targets.
+
+\subsection{What is not proved, and sources}\label{sec:gv-open}
+
+\paragraph{The open question \nat{o}.} Are there $s>0$ and $C$ such that, for all $n\ge2$, all dimensions, all convex $L$-smooth rows, all $x_0$ and all first tables, the row method itself ($\beta=1$, $\lambda=0$, uniform independent draws, $u_k=1+sk/n$) satisfies
+$\E F(\bar v_K)-F_\ast\le CL\Psi/(nT^2)$ for all $T\ge1$? It is enough that $W_K\le C'\Psi$ for all $K$: Proposition~\ref{prop:gv-gap}(c) then gives the rate from some $T_0(s)$ on, and (d) gives it on $[1,T_0(s)]$. Also open: least-squares rows with \emph{different} curvatures (the factors $1+\eta L_i$ differ and the matrices of the proof no longer commute), and the last point. \emph{Tried, not carried through:} a
+Moreau envelope of a multiple of $\eta^2(F-F_\ast)$ in the role of $\hat V$; two resolvents, for larger slopes.
+
+\paragraph{Which slope is the border \nat{d},\nat{n}.} For equal curvatures and many rows, the slow modes of the mean dynamics at slope $s$ follow Nesterov's equation $x''+\frac rTx'+\frac nL\nabla F(x)=0$ with $r=\frac1s-1$ (measured on a mode of eigenvalue $10^{-4}$, passes $800$ to $3200$, its
+damping $e^{-10^{-4}T}$ removed: $1.04$, $2.86$, $7.07$ at slopes $\frac12$, $\frac14$, $\frac18$). For the \emph{last} point of this equation the rate $1/T^2$ fails for $r<2$, that is above slope $\frac13$, already on quadratics, and for $r<3$, that is above slope $\frac14$, on $f=\abs x$ and its smoothed versions (\textbf{[SBC16]}, pages 15 and 16).
+We expect $W_K$ to stay bounded, uniformly over least-squares rows of equal curvature, only below $\frac13$. With one flat mode (eigenvalue $0.1$ of the Gram matrix, $u_0=\frac12$, limit of many rows) $W_K/\norm{x_0-x_\ast}^2$ goes, from pass $64$ to pass $256$, from $8.2$ to $21.3$ at slope $\frac12$, from $2.6$ to $4.3$ at $\frac13$, from $1.15$ to
+$1.48$ at $\frac14$, and stays at $0.21$ at $\frac18$; these figures need $T\ll n$ (with $n=60$, $12.9$ and not $21.3$).
+
+\paragraph{The method as it is run} (rules R2 of 25 December) has random orders, measured curvatures, blocks and an average over a short window; and the own step of its equation and of its update is a fraction, between $\frac12$ and $1$, of the drift step, while every theorem above takes one step for both, or a larger own step in the equation. None
+covers it. Its step grows by $\frac13$ per pass, in units of the inverse of the \emph{mean} measured curvature. In the model case of this section (independent draws, $L$ known) we proved no rate $1/T^2$ above slope $\frac18$; slope $\frac13$ is harmless on orthogonal rows, exactly at the expected border for least squares, and beyond the border $\frac14$ of the limiting equation
+for general convex functions. Slope $\frac14$ loses nothing in the example of Proposition~\ref{prop:gv-half}: $0.52$, $0.41$, $0.28$ times $B_K$ at $T=10$, $20$, $40$ (from $u_0=\frac12$, $n=1000$, \nat{n}).
+
+\paragraph{What was known, and what we did not find.} \textbf{[TDL20]}, Theorem~3.2 and (13): for strongly convex blocks under a linear constraint, one block drawn per step, $\E[D_\ast-D(\bar y_k)]\le4\tilde{\mathcal F}_0/(\tau_0k+2)^2$. With the table entries as blocks and the functions $f_i^\ast/n$ (our transposition, run on two small
+problems), $D(y)=-F(-y)$ and $\tau_0=\frac1n$: this is a rate $1/T^2$ of $\E F-F_\ast$ with one implicit row step per visit. It needs Lipschitz rows, its constant contains the squared radius of a dual ball, and the method keeps extra averaged sequences. \textbf{[DL14]}, Algorithm~1 and Corollary~8: one implicit dual block per step, a primal step and weights
+that grow linearly, and a bound $O(1/N^2)$ of the mean gap at every \emph{fixed} reference point, on bounded sets: the ancestor of Corollary~\ref{cor:gs-value}. Its page~4 states the difficulty met here: ``we cannot provide an error bound on $\mathbf E[g_0(\hat z)]$ in general''. The growing step of \textbf{[CERS18]} has a rate $1/K^2$ for the \emph{dual} variables
+only (Section~\ref{sec:gs-prior}). In the papers opened we did not find the bound $CL\Psi/(nT^2)$ in mean value for all convex $L$-smooth rows, without Lipschitz hypothesis or extra sequence (Theorem~\ref{thm:gv-relax}); a proof on the border $\beta=1$ (Theorem~\ref{thm:gv-ls}); the loss at half slope (Proposition~\ref{prop:gv-half}). The search was
+limited: ``not found'' is not ``new''.
+
+{\footnotesize\noindent\textbf{Sources,} read on rendered pages. \textbf{[XLZ19]} G.~Xie, L.~Luo, Z.~Zhang, arXiv:1908.08394, p.~5, 6 (p.~4, 7, 8, 12--14 as extracted text); \textbf{[TDL20]} Q.~Tran-Dinh, D.~Liu, arXiv:2003.01322v3, p.~7--9; \textbf{[DL14]} C.~Dang, G.~Lan, arXiv:1409.8625v4, p.~4, 5, 13, 15;
+\textbf{[AFC19]} A.~Alacaoglu, O.~Fercoq, V.~Cevher, arXiv:1911.00799, Lemma~4.7 and Theorem~4.9, p.~12, 13 (p.~12 also says that the proof of Theorem~4.3 of \textbf{[CERS18]} takes supremum and expectation in the wrong order, the difficulty met here); \textbf{[CERS18]} A.~Chambolle et al., arXiv:1706.04957v2, p.~7;
+\textbf{[SBC16]} W.~Su, S.~Boyd, E.~Cand\`es, arXiv:1503.01243v2, p.~15, 16; \textbf{[LLZ19]} G.~Lan, Z.~Li, Y.~Zhou, arXiv:1905.12412v3, Theorem~1, p.~6; \textbf{[AH16]} Z.~Allen-Zhu, E.~Hazan, arXiv:1603.05642, Theorem~3.1, p.~6. \emph{Check file:} \texttt{check\_value.py}, one line per statement, exact means except in three lines (independent runs):
+the author's checks and those of a referee, who wrote his own code from the statements; all lines pass.\par}

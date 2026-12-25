@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
-"""Tests of problems.py, libsvm.py and suite.py on opened data and on small synthetic problems (about one minute).
-  bash adam/tools/calc.sh -t 2 python3 adam/recognized/test_driver.py [NAME ...]"""
+"""Tests of problems.py, libsvm.py, suite.py and sizes.py on opened data and on small synthetic problems (about three minutes; they need the programs of the two registered methods and of
+their references: grit.py, grit_ref.py, ct_adam12c.py in this folder, ct_adam12r.py in adam/bench/methods).
+  bash adam/tools/calc.sh -t 5 python3 adam/recognized/test_driver.py [NAME ...]"""
 import problems
 
+import contextlib
 import json
+import platform
+import subprocess
 import sys
 import tempfile
+import types
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import scipy.sparse as sp
@@ -31,6 +37,18 @@ def raises(fn, *a):
     except Exception as e:
         return f"{type(e).__name__}: {e}"
     raise AssertionError("no error")
+
+
+@contextlib.contextmanager
+def patched(grid="fine"):
+    """The harness with the grid, the recorder and the loop of suite.py, put back afterwards."""
+    import suite
+    keep = core.checkpoint_grid, core.Recorder, suite.harness.execute, suite.limit_of, suite.HARD, core.BUDGET
+    suite.patch(grid)
+    try:
+        yield suite
+    finally:
+        core.checkpoint_grid, core.Recorder, suite.harness.execute, suite.limit_of, suite.HARD, core.BUDGET = keep
 
 
 def test_lock():
@@ -193,6 +211,111 @@ def test_merge():
     return "three lines kept"
 
 
+def test_registered():
+    """The two registered methods and their reference programs, from the name to the reader: the program of this folder, all its files in the hashes; ten seeds that arrive; reads, other
+    looks, arithmetic and memory from the code of the method; the reference on three seeds; stats.py finds the ratio of their reads. The code is compiled once, before the processes start."""
+    import stats
+    out = []
+    with patched() as suite, tempfile.TemporaryDirectory() as folder:
+        assert [m + ":default" for m in suite.REGISTERED] == list(stats.REGISTERED) and {a + ":default": b + ":default" for a, b in suite.REFERENCE.items()} == stats.REFERENCE
+        for m in suite.REGISTERED:
+            mod = suite.load_method(m)
+            assert Path(mod.__file__) == suite.METHOD_FILES[m] and mod.SPEC["name"] == m and not mod.SPEC["hypers"] and mod.SPEC["default"] is not None, (m, mod.__file__, mod.SPEC)
+            assert {Path(s).name for s in (mod.__file__, *getattr(mod, "SOURCES", ()))} <= set(mod.SHA), (m, mod.SHA)
+            assert all(callable(getattr(mod, f, None)) for f in ("run", "timing_entry", "work", "memory")), m
+            assert suite.load_method(m) is mod, "loaded once"
+            suite.build(mod)
+        with mock.patch.object(subprocess, "run", side_effect=RuntimeError("compiled again, or another program started")):      # in the processes of the pools too
+            for name in ("cc18_28", "cc18_14952"):                                  # ten classes, two classes
+                p = problems.load(name)
+                for m in suite.REGISTERED:
+                    own, ref = (suite.run_cell(p, x, ("default",), "fine", [], 1, seeds=s)[0] for x, s in ((m, None), (suite.REFERENCE[m], suite.REFERENCE_SEEDS)))
+                    assert "error" not in own and "error" not in ref, (own.get("error"), ref.get("error"))
+                    assert "seeds" not in own and [r["seed"] for r in own["runs"]] == list(range(10, 20)) and ref["seeds"] == [r["seed"] for r in ref["runs"]] == [10, 11, 12]
+                    assert own["summary"]["1e-06"]["reached"] == 10 and ref["summary"]["1e-06"]["reached"] == 3, (name, m, own["summary"], ref["summary"])
+                    mod, at = suite.load_method(m), own["point_columns"].index
+                    for r in own["runs"]:
+                        q = r["points"]
+                        assert all(len(x) == len(own["point_columns"]) for x in q) and all(a[at("arithmetic")] < b[at("arithmetic")] for a, b in zip(q[1:], q[2:])), (name, m, q[:3])
+                        assert all(x[at("other_reads")] == 0 for x in q), "the method reads the rows itself: nothing for the counters of the harness"
+                        if own["arithmetic"] == "formula":
+                            want = [suite.harness.sig(mod.work(p.n, p.d, p.K, x[0] + x[at("matrix_passes")], None)) for x in q]
+                            assert [x[-1] for x in q] == want and r["memory_floats"] == int(mod.memory(p.n, p.d, p.K, None) / 8)
+                        else:
+                            assert own["arithmetic"] == "counted" and all(x[-1] == x[at("primitive_multiplications")] for x in q) and r["memory_floats"] > 0
+                    text = json.dumps([own, ref])
+                    assert str(Path.home()) not in text and platform.node().split(".")[0] not in text
+                    suite.append(Path(folder) / "cc18" / f"{m}.jsonl", [own]); suite.append(Path(folder) / "cc18" / f"{suite.REFERENCE[m]}.jsonl", [ref])
+                    v = stats.implementation(stats.read_results(folder), m + ":default", [name])      # [problem, gap, seeds, ratio of the reads]
+                    assert len(v) >= 3 and all(1 / 1.6 < x[3] < 1.6 for x in v), (name, m, v)
+                    out.append(f"{name} {m}: reads {', '.join(str(own['summary'][t]['passes_median']) for t in ('0.01', '0.001', '1e-06') if t in own['summary'])}; over the reference {', '.join(f'{x[3]:.2f}' for x in v)}")
+    return "\n    " + "\n    ".join(out)
+
+
+def test_rules():
+    """A default rule needs no reportable gap of 1e-6, a tuned method does; a gap above 10 after two passes ends a published run and never a run of ours; ours is cut by the limit of time."""
+    with patched() as suite:
+        p = problems.load("lib_mushrooms")
+        fref, cert = p.fref, p.cert
+        p.set_reference(fref, 1e-5 * (p.f0 - fref))
+        assert max(p.targets) > 1e-6 and 1e-6 not in p.targets, p.targets
+        a, b = suite.run_cell(p, "saga", ("default",), "fine", [], 1)[0], suite.run_cell(p, "saga", ("tuned",), "fine", [], 1)[0]
+        assert "error" not in a and set(a["summary"]) == {f"{t:g}" for t in p.targets} and "not reportable" in b["error"], (a.get("error"), a.get("summary"), b)
+        p.set_reference(fref, cert)
+        far = np.zeros((p.K, p.d)); far[0] = 1e3 * p._X.mean(axis=0)                            # a point with a relative gap far above 10
+        assert (p.objective(far) - fref) / (p.f0 - fref) > 100
+
+        def walk(prob, cfg, seed, rec):                                                         # half a pass at a time; far away after 1.5 and after 3.5 passes
+            for k in range(1, 13):
+                prob.grads += prob.n // 2 + 1
+                rec.after_update(far if k in (3, 7) else np.zeros_like(far))
+                if rec.stop:
+                    return
+        ends = {}
+        for name, role in (("a published method", "published"), ("grit", "other"), ("ct_adam12", "candidate")):
+            mod = types.SimpleNamespace(SPEC={"name": name, "role": role, "hypers": {}, "default": lambda prob: {}}, run=walk, ASKED=name)
+            suite.arithmetic_of, keep = (lambda *a: None), suite.arithmetic_of
+            r = suite.execute(p, mod, None, 10)
+            suite.arithmetic_of = keep
+            ends[name] = (r["status"], round(r["points"][-1][0], 1))
+        assert ends["a published method"] == ("diverged", 3.5) and ends["grit"] == ends["ct_adam12"] == ("complete", 6.0), ends
+        suite.limit_of, suite.HARD = (lambda prob: 1e-4), 1e6                                   # cut at the first checkpoint after the limit, not by the alarm
+        for m in suite.REGISTERED:
+            r = suite.execute(p, suite.load_method(m), None, 10)
+            assert r["status"] == "stopped: time limit" and len(r["points"]) > 1, (m, r["status"], len(r["points"]))
+    return "smallest gap, excursions, limit of time"
+
+
+def test_sizes():
+    """sizes.py against the programs, on the public sizes of all the problems: the formulas of ct_adam12c.py that are copied there; work and memory of grit.py within a factor of two; the tasks with
+    the long limit, those that need a machine alone, the processes of a cell."""
+    import sizes
+    import stats
+    import suite
+    ours, mat = suite.load_method("grit"), suite.load_method("ct_adam12")
+    known = {p: z for p in problems.names() if (z := suite.public_sizes(p))}
+    gap, wrong = [], []
+    close = lambda a, b: abs(a - b) <= 1e-9 * abs(b)  # noqa: E731
+    for p, (n, d, K, b, nnz) in known.items():
+        for reads in (1.0, 5.0, 20.0):
+            wrong += [] if close(sum(sizes.matrix_work(n, d, K, reads, nnz)), mat.work(n, d, K, reads, nnz)) else [(p, "work", reads)]
+            gap.append(("work", sizes.grit_work(n, d, K, reads, nnz) / ours.work(n, d, K, reads, nnz), p))
+        wrong += [] if close(sizes.matrix_memory(n, d, K, nnz), mat.memory(n, d, K, nnz)) else [(p, "memory")]
+        wrong += [] if close(sizes.pass_seconds(n, d, K, b, nnz, "ct_adam12"), mat.pass_seconds(n, d, K, nnz)) else [(p, "seconds")]
+        gap.append(("memory", sizes.grit_memory(n, d, K, nnz) / ours.memory(n, d, K, nnz), p))
+        for lam in problems.meta(p)["lams"]:
+            for m in (*suite.REGISTERED, *suite.REFERENCE.values(), "saga"):
+                k = suite.processes(p, lam, m, None, 8)
+                assert 1 <= k <= 8 and suite.wall(p, lam, m, suite.TRACKS, None, 8) > 0 and (k == 1 or not m.startswith("ct_adam12") or not sizes.alone(d, K, nnz is not None)), (p, m, k)
+    assert not wrong, f"{len(wrong)} figures of sizes.py differ from ct_adam12c.py (its formulas have changed: copy them again): {wrong[:4]}"
+    ends = {k: (min(x[1] for x in gap if x[0] == k), max(x[1] for x in gap if x[0] == k)) for k in ("work", "memory")}
+    assert all(0.5 <= g <= 2 for _, g, _ in gap), (ends, sorted(gap, key=lambda x: x[1])[:3], sorted(gap, key=lambda x: -x[1])[:3])
+    A = [p for p in known if problems.meta(p)["suite"] == "cc18" and problems.meta(p)["status"] == "fresh"]
+    slow = [p for p in A if sizes.run_limit(*known[p]) > sizes.RUN_SECONDS]
+    assert len(A) == stats.PRIMARY_N and 2 <= len(slow) <= 6 and {"cc18_" + t for t in stats.FORFEIT["ct_adam12"]} <= set(slow) and sorted(p[5:] for p in A if sizes.alone(known[p][1], known[p][2])) == sorted(stats.FORFEIT["ct_adam12"]), (len(A), slow)
+    return f"{len(known)} problems; estimates over grit.py: work {ends['work'][0]:.2f} to {ends['work'][1]:.2f}, memory {ends['memory'][0]:.2f} to {ends['memory'][1]:.2f}; long limit: {', '.join(slow)}"
+
+
 def test_suite():
     """Grid, time limits, errors, restart."""
     import suite
@@ -218,8 +341,8 @@ def test_suite():
     m.run = suite.guarded(sleeper)
     assert suite.execute(p, m, None, 10)["status"] == "stopped: time limit"
     suite.HARD = keep[1]
-    a, b = suite.load_method("ct_adam12"), suite.load_method("bp_dcd_me")
-    assert "_ct_adam12.py" in a.SHA and "_ct_adam12.py" not in b.SHA and "_bp_dcd_me.py" in b.SHA, (a.SHA, b.SHA)
+    a, b = suite.load_method("ct_adam12"), suite.load_method("bp_dcd_me")      # a file of another method is never in the hashes, a file of the method always
+    assert {"ct_adam12c.py", "ct12.c", "ct12.py"} <= set(a.SHA) and not set(a.SHA) & set(b.SHA) and "_bp_dcd_me.py" in b.SHA and "_bp_dcd_me.py" not in a.SHA, (a.SHA, b.SHA)
     suite.limit_of, suite.HARD, core.checkpoint_grid, core.Recorder, suite.harness.execute = keep
     # through the command line functions: one good cell, one unknown method, one fresh problem; then nothing left to do
     suite.RES = Path(tempfile.mkdtemp())
@@ -243,6 +366,9 @@ def test_suite():
 
 
 if __name__ == "__main__":
+    import suite
     tests = {k[5:]: v for k, v in list(globals().items()) if k.startswith("test_")}
+    first = core.checkpoint_grid, core.Recorder, suite.harness.execute, core.BUDGET
     for k in sys.argv[1:] or tests:
+        core.checkpoint_grid, core.Recorder, suite.harness.execute, core.BUDGET = first      # a test may leave the harness patched: the order must not matter
         print(f"{k}: ok, {tests[k]()}", flush=True)

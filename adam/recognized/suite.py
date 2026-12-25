@@ -8,10 +8,17 @@
   python3 adam/recognized/suite.py compare NAMES --methods m1,m2    result lines against the stored cells of the study (problems lib_*)
 
 A cell is (problem, ridge, method); its result is one JSON line per track in adam/results/recognized/<suite>/<method>.jsonl, or _job-<name>.jsonl for the jobs of
-blocks.py: "tuned" (selected configuration, tuning runs in short form, ten reporting runs) and "default" (the default rule, ten runs). Our method (OURS) has the
-track "default" only. Where one run may take an hour and one process fills a machine, the ten seeds are cells of their own (field "seeds"): readers put them
-together. A cell that is already in the files of the suite is skipped; an error is written as a line with the field "error" and does not stop the others
-(--retry runs such cells again; readers must take the last line of a key).
+blocks.py: "tuned" (selected configuration, tuning runs in short form, ten reporting runs) and "default" (the default rule, ten runs). The two registered methods
+(REGISTERED: grit, the row method, printed RampSAGA, which leads; ct_adam12, the matrix method, printed CT-Adam) have the track "default" only, on every task. Where one run may take an hour and one process
+fills a machine, the ten seeds are cells of their own (field "seeds"): readers put them together. A cell that is already in the files of the suite is skipped; an error
+is written as a line with the field "error" and does not stop the others (--retry runs such cells again; readers must take the last line of a key).
+
+Both come from ONE COMPILED CODE EACH, for the reads and for the seconds: adam/recognized/grit.py and adam/recognized/ct_adam12c.py (METHOD_FILES; adam/bench/methods/ct_adam12.py is an
+earlier engine and is not run here). They read prob._X themselves, so nothing that they do is seen by the counters below: their reads (rows read for a gradient, in prob.grads), their
+other looks at the rows (in prob.matrix), their multiplications (in prob.mults) and their memory come from THEIR OWN CODE. The counts are checked by the agents who
+wrote them and by an outside reader, not here. REFERENCE: a second, slow program of each method, written from its rules, is one more method, run with the default rule on the three seeds
+REFERENCE_SEEDS: stats.py prints the ratio of the reads (a check of the implementation, never a result). A run takes 1 to 50 ms on most tasks: the ten seeds share one
+process unless the sizes say more than a minute (`processes`). The loop seconds of these files are not used: the seconds are those of timing.py.
 
 What comes from where:
   * procedure: `cmd_tune` of adam/bench/run.py, called as it is: grids of 24 configurations, one extension, seeds 0 and 1, stall rule,
@@ -19,7 +26,7 @@ What comes from where:
     configuration and for the default rule, stop at the smallest reportable target, 100 passes over the rows (BENCH_PROTOCOL.md, Section 5
     and A1.5). Only the loading of the problem and of the method and the place of the result file are replaced, in this process;
   * checkpoints: 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8 passes, every half pass up to 20, then every pass (design,
-    draft 2, Section 5). `--grid bench` gives the grid of the harness (checks only);
+    Section 5). `--grid bench` gives the grid of the harness (checks only);
   * budget: 100 passes over the rows, 200 for PROMISE (design, Section 3, B). Matrix passes and other reads do not end a run: the reader of
     the files applies the limit of its unit;
   * other reads (design, Section 5: "every other full read, one each"), counted by CountingProblem: the column statistics and row norms
@@ -28,16 +35,17 @@ What comes from where:
     one read of the rows they use, unless the previous primitive used the same rows;
   * F at every recorded point, in full precision, so that gaps can be recomputed if a lower value is ever found (design, Section 5);
   * multiplications of the data primitives (products with rows, back-projections, matrices of products of columns): a LOWER BOUND of the
-    arithmetic of Section 5, since the work of a method on its own arrays, or on prob._X read directly, is not seen from here. For our method
-    the rest is added (sizes.own_work, from the number of updates and the steps of its solves): last column "arithmetic";
+    arithmetic of Section 5, since the work of a method on its own arrays, or on prob._X read directly, is not seen from here. For the two registered methods the
+    last column "arithmetic" is complete (`arithmetic_of`; absent for ct_adam12 on wide sparse data, where it runs in numpy);
   * a run is stopped as "diverged" when a value is not finite; for the published methods also when a gap above 10 is recorded after two passes. The harness stops
-    every run at the first gap above 10: here an early excursion ends nothing, and our method is never stopped by the size of its gap;
-  * limit on the time of one run (loop seconds): 300 s, and 3,600 s on the problems where one pass of our method costs more than 5 s (sizes.py: from n, d, K
+    every run at the first gap above 10: here an early excursion ends nothing, and the two registered methods are never stopped by the size of their gap (a rule in their
+    favour, without effect on a run that converges: Adam has the same one, adam_star.py);
+  * limit on the time of one run (loop seconds): 300 s, and 3,600 s on the problems where one read of ct_adam12 costs more than 2 s (sizes.py: from n, d, K
     alone, the same for every method; tuning runs keep 300 s). The run stops and keeps its points, status "stopped: time limit". A run whose method does not
-    come back to the recorder is interrupted after three times the limit;
-  * one process at a time for our method on the problems where its matrices exceed 2 GB (sizes.alone);
+    come back to the recorder is interrupted after three times the limit (the two registered codes come back at every checkpoint);
+  * one process at a time for ct_adam12 on the problems where its matrices exceed 2 GB (sizes.alone);
   * suite G: accuracy on the training rows at the last iterate (field "train_accuracy" of a run);
-  * held-out rows: loss and error rate at the checkpoints of the reporting runs of HELD_SEEDS (design, Section 7), outside the clock.
+  * held-out rows: loss and error rate at the checkpoints of the reporting runs of HELD_SEEDS (design, Section 9), outside the clock.
 """
 import problems                                                       # first: one BLAS thread, paths, targets
 
@@ -79,8 +87,12 @@ POINT_COLUMNS = ["passes", "loop_seconds", "relative_gap", "matrix_passes", "upd
 
 VERSIONS = {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__}
 
-OURS = "ct_adam12"                                                    # the frozen method
-# design, draft 2, Section 8, item 4, in its order; where the study has several files of one method, the choice is made here
+REGISTERED = ("grit", "ct_adam12")                                    # the frozen methods: the row method, which leads, and the matrix method
+OURS = REGISTERED[0]
+REFERENCE, REFERENCE_SEEDS = {"grit": "grit_ref", "ct_adam12": "ct_adam12r"}, (10, 11, 12)      # reference program of each compiled method, and its seeds
+METHOD_FILES = {"grit": HERE / "grit.py", "grit_ref": HERE / "grit_ref.py", "ct_adam12": HERE / "ct_adam12c.py"}      # looked at first; every other method: the folders of METHOD_DIRS
+LOADED = {}                                                           # {(name, file): module} of METHOD_FILES, with their compiled code
+# design, Section 8, item 4, in its order; where the study has several files of one method, the choice is made here
 PUBLISHED = ("lbfgs", "newton_exact", "newton_cg_sub", "bp_ssn_unit", "bp_tron", "saga", "sag_ls", "lkatyusha", "bp_dcd_me", "bp_nim",
              "sketchysaga_nys", "sketchysaga_ssn", "zp_soap", "zp_shampoo", "zp_sophia", "zp_adahessian", "sf_sfadam", "sf_prodigy",
              "zm_adan2", "zv_mars")
@@ -249,17 +261,19 @@ def execute(prob, mod, cfg, seed, budget=None, **k):
     prob.__class__ = CountingProblem
     prob.reset()
     prob._held_now = seed in HELD_SEEDS
-    prob._is_ours = mod.SPEC.get("role") == "candidate"
+    name = method_name(mod)
+    prob._is_ours = name in REGISTERED or name in REFERENCE.values() or mod.SPEC.get("role") == "candidate"
     prob._seconds = limit_of(prob) if seed in harness.SEEDS else RUN_SECONDS
     r = _execute(prob, mod, cfg, seed, budget=budget or budget_of(prob), **k)
     for p, F, (other, mults) in zip(r["points"], r["_rec"].values, r["_rec"].extra):
         p += [harness.sig(other), float(F) if np.isfinite(F) else str(F), harness.sig(mults)]
-    if prob._is_ours and not prob.sparse:                             # the arithmetic of Section 5, complete
-        last = getattr(mod, "LAST", {})
-        for p in r["points"]:
-            own = sizes.own_work(prob.n, prob.d, prob.K, sizes.ours_batch(prob.n, prob.d, prob.K, prob.b), p[4], p[0] * prob.n, last.get("cg"),
-                                 last["renewals"] * p[4] / max(1, r["updates"]) if "renewals" in last else None)
-            p.append(harness.sig(p[7] + sum(own.values())))
+    nnz, how = prob._X.nnz if prob.sparse else None, arithmetic_of(prob, name, mod)
+    for p in r["points"] if how else []:                              # the arithmetic of Section 5, complete
+        p.append(p[7] if how == "counted" else harness.sig(mod.work(prob.n, prob.d, prob.K, p[0] + p[3], nnz)))
+    if how == "formula":
+        r["memory_floats"] = int(mod.memory(prob.n, prob.d, prob.K, nnz) / 8)
+    if how:
+        r["arithmetic"] = how                                         # moved to the line by run_cell
     if r["_rec"].held:
         r["held"] = r["_rec"].held
     if hasattr(r["_rec"], "accuracy"):
@@ -267,22 +281,38 @@ def execute(prob, mod, cfg, seed, budget=None, **k):
     return r
 
 
+def arithmetic_of(prob, name, mod):
+    """Where all the multiplications of the run that has just ended come from: "counted" by the compiled code of a registered method, in prob.mults; "formula" (its functions work and memory) if it
+    does not count; None: only those of the primitives are known (every other method, and ct_adam12 on wide sparse data)."""
+    if name not in REGISTERED or getattr(mod, "in_numpy", lambda p: False)(prob):
+        return None
+    return "counted" if prob.mults > 0 else "formula"
+
+
 def patch(grid="fine"):
     core.checkpoint_grid, core.Recorder, harness.execute = GRIDS[grid], Recorder, execute
 
 
 # ------------------------------------------------------------------ methods
+def method_name(mod):
+    """The name under which load_method was asked for the module (the stand-ins of the tests have others in their SPEC)."""
+    return getattr(mod, "ASKED", mod.SPEC.get("name"))
+
+
 def _in_method_dir(path, dirs):
     return path and Path(path).resolve().parent in dirs
 
 
 def load_method(name, extra=()):
-    """Module of a method and the hashes of the files it uses. Folders in order: adam/bench/methods, --methods-dir, the others of
-    METHOD_DIRS. The helper modules of an earlier method are forgotten first: two folders may hold different files of the same name."""
+    """Module of a method and the hashes of the files it uses. The registered methods: METHOD_FILES, in this folder, which name their other files themselves, in SOURCES. The others, folders in
+    order: adam/bench/methods, --methods-dir. The helper modules of an earlier method are forgotten first: two folders may hold different files of the same name; the programs of this
+    folder are never forgotten, and those of METHOD_FILES are loaded once (they have nothing to tune, hence nothing that a cell changes)."""
+    if (name, METHOD_FILES.get(name)) in LOADED:
+        return LOADED[name, METHOD_FILES[name]]
     dirs = [Path(d).expanduser().resolve() for d in (METHOD_DIRS[0], *extra, *METHOD_DIRS[1:])]
-    f = next((d / f"{name}.py" for d in dirs if (d / f"{name}.py").exists()), None)
-    if f is None:
-        raise FileNotFoundError(f"no method {name} in the folders of methods")
+    f = METHOD_FILES.get(name) or next((d / f"{name}.py" for d in dirs if (d / f"{name}.py").exists()), None)
+    if f is None or not f.exists():
+        raise FileNotFoundError(f"no method {name} in the folders of methods" + (f" ({f.name} is not in this folder)" if f else ""))
     for k in [k for k, m in sys.modules.items() if _in_method_dir(getattr(m, "__file__", None), dirs)]:
         del sys.modules[k]
     sys.path[:] = [p for p in sys.path if Path(p or ".").resolve() not in dirs]
@@ -293,10 +323,18 @@ def load_method(name, extra=()):
     spec.loader.exec_module(mod)
     assert mod.__dict__.get("core", core) is core, f"{name} uses another copy of core.py"
     assert len(mod.SPEC.get("hypers", {})) <= 2, "at most two tuned hyperparameters (protocol, Section 5)"
-    files = {f} | {Path(m.__file__).resolve() for m in list(sys.modules.values()) if _in_method_dir(getattr(m, "__file__", None), dirs)}
+    files = {f} | {Path(m.__file__).resolve() for m in list(sys.modules.values()) if _in_method_dir(getattr(m, "__file__", None), dirs)} | {(f.parent / s).resolve() for s in getattr(mod, "SOURCES", ())}
     mod.SHA = {g.name: hashlib.sha256(g.read_bytes()).hexdigest()[:16] for g in sorted(files)}
-    mod.run = guarded(mod.run)
+    mod.run, mod.ASKED = guarded(mod.run), name
+    if name in METHOD_FILES:
+        LOADED[name, f] = mod
     return mod
+
+
+def build(mod):
+    """Compiles the code of a method of this folder in the present process, before a pool starts: its processes inherit it (gcc takes more than ten seconds for grit)."""
+    if getattr(mod, "ASKED", None) in METHOD_FILES and callable(getattr(mod, "lib", None)):
+        mod.lib()
 
 
 # ------------------------------------------------------------------ results
@@ -344,6 +382,7 @@ def append(f, lines):
 def default_only(prob, mod, workers, seeds=None):
     if mod.SPEC.get("default") is None:
         return {}
+    build(mod)
     harness.G.update(prob=prob, mod=mod, stall=True, override={})
     with mp.Pool(workers) as pool:
         runs = harness.run_tasks(pool, [(None, s, "report") for s in seeds or harness.SEEDS])
@@ -375,7 +414,7 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
         spec = mod.SPEC
         if spec.get("needs_dense") and prob.sparse:
             return [dict(head, track=t, error="not applicable: needs dense data") for t in tracks]
-        need = harness.selection_target(spec)
+        need = harness.selection_target(spec) if "tuned" in tracks else max(core.TARGETS)      # a default rule has nothing to select: it runs down to the smallest reportable gap
         if need not in prob.targets:
             raise RuntimeError(f"the target {need:g} is not reportable: the reference value is not good enough")
         core.BUDGET = budget_of(prob)                                 # read by cmd_tune when it starts
@@ -384,7 +423,7 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
         head.update(family=prob.family, role=spec.get("role", "published"), n=prob.n, d=prob.d, K=prob.K, b=prob.b, sparse=prob.sparse,
                     f0=prob.f0, fref=prob.fref, cert=prob.cert, reportable_targets=list(prob.targets), abs_target=prob.abs_target,
                     budget_passes=core.BUDGET, run_seconds_limit=limit_of(prob), checkpoint_grid=grid, files=mod.SHA,
-                    point_columns=POINT_COLUMNS + ["arithmetic"] * (method == OURS and not prob.sparse), data_sha=prob.data_sha,
+                    data_sha=prob.data_sha,
                     held_columns=["passes", "loss", "error_rate"], workers=workers, node=hostlabel.label(), cpu=hostlabel.cpu(),
                     versions=VERSIONS, date=time.strftime("%Y-%m-%d %H:%M"))
         if reason:
@@ -396,7 +435,9 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
                 lines.append(dict(head, track=t, error="not applicable: no default rule"))
                 continue
             blk["summary"] = harness.summarize(blk["runs"], harness.allowed_targets(prob, spec), core.BUDGET)
-            r = dict(head, track=t, cfg=blk["selected"] if t == "tuned" else blk["cfg"], summary=blk["summary"], runs=blk["runs"],
+            how = {x.pop("arithmetic", None) for x in blk["runs"]}
+            how = next((k for k in ("counted", "formula") if k in how), None)
+            r = dict(head, track=t, cfg=blk["selected"] if t == "tuned" else blk["cfg"], point_columns=POINT_COLUMNS + ["arithmetic"] * bool(how), arithmetic=how, summary=blk["summary"], runs=blk["runs"],
                      runs_below_reference=sum(min(harness.num(p[2]) for p in x["points"]) < -1e-11 for x in blk["runs"]),
                      cut_runs=sum(x["status"] == "stopped: time limit" for x in blk["runs"]), wall_seconds=round(time.time() - t0, 1))
             if t == "tuned":
@@ -414,13 +455,13 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
 
 
 def run_cells(cells, args, part=None):
-    """cells: list of (problem, lam, method, tracks[, seeds]), in the order to run. part: name of a job (its own result file)."""
+    """cells: list of (problem, lam, method, tracks[, seeds]), in the order to run. part: name of a job (its own result file). A reference code runs REFERENCE_SEEDS."""
     patch(args.grid)
     workers = args.workers or len(os.sched_getaffinity(0))
     end = time.time() + 60 * args.minutes if args.minutes else None
     done, prob, failed, spent, planned = {}, None, 0, 0.0, 0.0
     for name, lam, method, tracks, *seeds in cells:
-        seeds = tuple(seeds[0]) if seeds and seeds[0] else None
+        seeds = tuple(seeds[0]) if seeds and seeds[0] else REFERENCE_SEEDS if method in REFERENCE.values() else None
         suite = problems.meta(name)["suite"]
         if suite not in done:
             done[suite] = {k for k, r in read_lines(suite).items() if "error" not in r or r["error"].startswith("not applicable")
@@ -440,8 +481,7 @@ def run_cells(cells, args, part=None):
         try:
             if prob is None or (prob.name, prob.lam_name) != (name, lam):
                 prob = problems.load(name, lam)
-            one = method == OURS and sizes.alone(prob.d, prob.K, prob.sparse)
-            lines = run_cell(prob, method, todo, args.grid, args.methods_dir, 1 if one else workers, args.retry, seeds)
+            lines = run_cell(prob, method, todo, args.grid, args.methods_dir, processes(name, lam, method, seeds, workers), args.retry, seeds)
         except Exception as e:                                        # no data, no reference value, lock
             print(f"ERROR {name}: {type(e).__name__}: {e}", flush=True)
             lines, prob = [{"suite": suite, "problem": name, "lam_name": lam, "method": method, "track": t,
@@ -499,15 +539,22 @@ def public_sizes(name):
     return e["n"], e["d"], e["K"], m["b"], e["n"] * (e.get("nnz_row") or 150) if sparse else None
 
 
+SMALL_RIDGES = ("ill", "l01")
+
+
 def estimate(name, lam, method, tracks=TRACKS, seeds=None):
-    """Core seconds of a cell, SAFETY included; 1,200 when nothing is known. Our method: 12 passes a run at the ridge 1/n, 25 at a smaller one."""
+    """Core seconds of a cell, SAFETY included; 1,200 when nothing is known. Registered methods, to the gap 1e-9: reads of a run at the ridge 1/n and at a smaller one, 25 and 60 for grit,
+    12 and 25 for ct_adam12, and the objective at 70 and 100 checkpoints, which costs more than the run on small problems. Their reference programs: the same reads, in numpy."""
     z = public_sizes(name)
     if z is None:
         return 1200.0
     n, d, K, b, nnz = z
-    if method == OURS:
-        one = SAFETY * (25 if lam in ("ill", "l01") else 12) * sizes.pass_seconds(n, d, K, b, nnz) + 0.5
-        return max(8.0, len(seeds or harness.SEEDS) * min(sizes.run_limit(n, d, K, b, nnz) + 60, one))
+    small = lam in SMALL_RIDGES
+    if method in REGISTERED or method in REFERENCE.values():
+        reads = (60 if small else 25) if method.startswith("grit") else (25 if small else 12)
+        look = 2 * (n * d if nnz is None else 4 * nnz) * K / 1e10 + 2e-8 * n * K
+        one = SAFETY * (reads * sizes.pass_seconds(n, d, K, b, nnz, method) + (100 if small else 70) * look) + 0.2
+        return max(4.0, len(seeds or harness.SEEDS) * min(sizes.run_limit(n, d, K, b, nnz) + 60, one))
     c = coefficients(method)
     if c is None:
         return 1200.0
@@ -516,11 +563,20 @@ def estimate(name, lam, method, tracks=TRACKS, seeds=None):
     return max(8.0, s * (("tuned" in tracks) * 0.8 + ("default" in tracks) * 0.2))
 
 
+def processes(name, lam, method, seeds, workers):
+    """How many processes share the runs of a cell of a registered method or of its reference program: one where the matrices of ct_adam12 exceed 2 GB, one when all the seeds take less than a
+    minute; never more than there are seeds."""
+    z = public_sizes(name)
+    if z is None or method not in (*REGISTERED, *REFERENCE.values()):
+        return workers
+    if method.startswith("ct_adam12") and sizes.alone(z[1], z[2], z[4] is not None):
+        return 1
+    return 1 if estimate(name, lam, method, ("default",), seeds) < 60 else min(workers, len(seeds or harness.SEEDS))
+
+
 def wall(name, lam, method, tracks, seeds, workers):
     """Seconds on `workers` cores."""
-    z = public_sizes(name)
-    one = method == OURS and z is not None and sizes.alone(z[1], z[2], z[4] is not None)
-    return estimate(name, lam, method, tracks, seeds) / (1 if one else workers)
+    return estimate(name, lam, method, tracks, seeds) / processes(name, lam, method, seeds, workers)
 
 
 # ------------------------------------------------------------------ other commands
@@ -529,7 +585,7 @@ def cmd_run(args):
     names = args.names.split(",") if args.names else problems.names(args.suite, args.status)
     if not names or not args.methods:
         sys.exit("run: --suite or --names, and --methods")
-    cells = [(n, args.lam, m, ("default",) if m == OURS else args.tracks.split(",")) for n in names for m in args.methods.split(",")
+    cells = [(n, args.lam, m, ("default",) if m in (*REGISTERED, *REFERENCE.values()) else args.tracks.split(",")) for n in names for m in args.methods.split(",")
              if args.lam in problems.meta(n)["lams"]]
     k = None
     if args.part:                                                     # problems dealt out by decreasing cost: k, k + m, ...
