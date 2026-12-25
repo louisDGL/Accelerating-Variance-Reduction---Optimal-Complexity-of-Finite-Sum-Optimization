@@ -43,6 +43,9 @@ def refused(f, *args):
 
 
 def test_lock(tmp):
+    import problems
+    if problems.get_data.frozen_problem() is None:
+        return print("lock: the method is frozen, nothing to refuse: test skipped")
     for name in text.TASKS:
         assert refused(text.build, name), name
     for key in text.SOURCES:
@@ -55,6 +58,22 @@ def rows_of(X):
     """Rows in an order that depends only on their content, to compare two sets of rows."""
     X = np.asarray(X)
     return X[np.lexsort(X.T[::-1])]
+
+
+def stored(probs, tmp):
+    """Each problem goes through the storage of problems.py and comes back unchanged; core.Problem accepts it."""
+    import problems
+    for name, p in probs.items():
+        d = problems._checked(name, p)
+        f = os.path.join(tmp, "stored.npz")
+        np.savez_compressed(f, info=np.array(problems.json.dumps(d["info"])), **problems._pack("X", d["X"]))
+        with np.load(f) as z:
+            X = problems._unpack(z, "X")
+        assert abs(X - p["X"]).max() == 0, name
+        lam = text.TASKS[name]["lams"]["main"](len(p["y"]))
+        F = problems.core.Problem(name, X, p["y"], lam)
+        assert abs(F.f0 - np.log(F.K)) < 1e-12, name
+    print("storage of problems.py: %d problems unchanged" % len(probs))
 
 
 # ------------------------------------------------------------------ word counts
@@ -80,6 +99,7 @@ def test_counts(tmp, code):
     np.savez_compressed(path, **file)
     p, q = text.imdb_problem(path, False), text.imdb_problem(path, True)
     X, y, info = p["X"], p["y"], p["info"]
+    stored({"imdb_counts": p, "imdb_binary": q}, tmp)
     # the same counts from CountVectorizer with the same 10,000 words, rows in the order of load_data
     rng = np.random.RandomState(113)
     for part, d, A, b in ((0, parts[0], X, y), (1, parts[1], p["X_test"], p["y_test"])):
@@ -258,6 +278,7 @@ def test_senteval(tmp, code):
     broken = text.Texts(["TREC", "Tense"], lambda k: str(folder / ("absent" if k.startswith("trec") else k)))
     assert list(broken.failed) == ["TREC"] and "Tense" in broken.data
     print("senteval: %d invented tasks built" % len(probs), probs["MR"]["info"])
+    stored({"senteval_" + t: p for t, p in probs.items()}, tmp)
     if code:
         for t, (X, y, Xt, yt) in official(code, folder, work, body).items():
             p = probs[t]
@@ -300,7 +321,8 @@ def test_scale(tmp):
         q = text.senteval_problem(texts, t)
         lap("features of " + t)
         out = folder / "out.npz"
-        np.savez_compressed(out, y=q["y"], y_test=q["y_test"], **problems._pack("X", q["X"]), **problems._pack("Xt", q["X_test"]))
+        np.savez_compressed(out, y=q["y"], y_test=q["y_test"], **problems._pack("X", q["X"]),
+                            **problems._pack("Xt", q["X_test"]))
         lap("stored, %.0f MB" % (os.path.getsize(out) / 1e6))
     acc = text.accuracies(q["X"], q["y"], q["X_test"], q["y_test"], text.SE_LAMS.values())
     lap("accuracy check of %s, %s" % (t, acc))

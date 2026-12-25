@@ -1,0 +1,29 @@
+{
+ "dataset": "bopts_rcv1",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "l10",
+ "lam": 0.0009880446596186147,
+ "n": 20242,
+ "d": 47236,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.004814620874184345,
+ "cert": 8.122888147694795e-30,
+ "grad_norm": 1.2669472171333093e-16,
+ "seconds": 12.35994879899954,
+ "lbfgs_iterations": 404,
+ "newton_steps": 4,
+ "cg_products": 974,
+ "cert_relative": 1.1800819289157371e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref bopts_rcv1 --lam l10",
+ "iterate": "bopts_rcv1__l10.npz (not versioned)"
+}

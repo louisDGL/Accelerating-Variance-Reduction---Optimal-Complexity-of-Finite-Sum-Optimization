@@ -1,0 +1,29 @@
+{
+ "dataset": "lib_shuttle",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2.2988505747126437e-05,
+ "n": 43500,
+ "d": 9,
+ "K": 7,
+ "f0": 1.9459101490553123,
+ "method": "core.reference",
+ "fref": 0.12683287664624168,
+ "cert": 4.0657683467942365e-30,
+ "grad_norm": 1.367230331778549e-17,
+ "seconds": 29.770899932002067,
+ "lbfgs_iterations": 463,
+ "newton_steps": 10,
+ "cg_products": 1064,
+ "cert_relative": 2.2350718182575008e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_shuttle --lam main",
+ "iterate": "lib_shuttle__main.npz (not versioned)"
+}

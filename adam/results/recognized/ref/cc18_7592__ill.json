@@ -1,0 +1,30 @@
+{
+ "dataset": "cc18_7592",
+ "suite": "cc18",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 2.2749505198261938e-07,
+ "n": 43957,
+ "d": 109,
+ "K": 2,
+ "data_sha": "9a1168c5553751ac",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.31577633464130195,
+ "cert": 1.741645403111863e-26,
+ "grad_norm": 8.9018617324268e-17,
+ "seconds": 9.961674686986953,
+ "lbfgs_iterations": 317,
+ "newton_steps": 6,
+ "cg_products": 597,
+ "cert_relative": 4.615209208523068e-26,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-e6958a",
+ "command": "python3 adam/recognized/problems.py ref cc18_7592 --lam ill",
+ "iterate": "cc18_7592__ill.npz (not versioned)"
+}

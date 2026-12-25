@@ -4,7 +4,7 @@ interface: adam/recognized/README.md, sections 2 and 3). Every problem is a ridg
 
   python3 adam/recognized/problems.py list     [--suite S] [--status fresh|opened]
   python3 adam/recognized/problems.py fetch    NAMES                 # build and store the data (one file per problem)
-  python3 adam/recognized/problems.py ref      NAMES [--lam main|..|all] [--force] [--fresh-solve]
+  python3 adam/recognized/problems.py ref      NAMES [--lam main|..|all] [--force] [--fresh-solve] [--workers N] [--part k/m]
   python3 adam/recognized/problems.py describe NAMES                 # sizes, scales, reference values
 NAMES: names of problems, or `suite:S` for a whole suite.
 
@@ -27,6 +27,7 @@ for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXP
     os.environ.setdefault(_v, "1")          # one BLAS thread per process, set before numpy is imported
 
 import argparse          # noqa: E402
+import hashlib           # noqa: E402
 import importlib         # noqa: E402
 import json              # noqa: E402
 import sys               # noqa: E402
@@ -47,7 +48,7 @@ import core              # noqa: E402
 import get_data          # noqa: E402
 import hostlabel         # noqa: E402
 
-SUITE_MODULES = ("libsvm", "cc18", "promise", "text")
+SUITE_MODULES = ("libsvm", "cc18", "promise", "text", "optsuites")
 TARGETS = (1e-2, 1e-3, 1e-6, 1e-9)
 DATA = ROOT / "adam" / "data" / "recognized"
 REFDIR = ROOT / "adam" / "results" / "recognized" / "ref"
@@ -213,6 +214,14 @@ def data(name):
                 "y_test": z["y_test"] if "y_test" in z.files else None, "info": json.loads(str(z["info"]))}
 
 
+def data_sha(X, y):
+    """First 16 digits of the SHA-256 of the training rows in memory (shape, numbers, labels)."""
+    h = hashlib.sha256(repr(X.shape).encode())
+    for a in ((X,) if isinstance(X, np.ndarray) else (X.data, X.indices.astype(np.int64), X.indptr.astype(np.int64))) + (y,):
+        h.update(np.ascontiguousarray(a).data)
+    return h.hexdigest()[:16]
+
+
 def heldout(name):
     d = data(name)
     return d["X_test"], d["y_test"]
@@ -232,12 +241,12 @@ def load(name, lam="main", need_ref=True):
     prob = core.Problem(name, d["X"], d["y"], m["lams"][lam](d["X"].shape[0]), track="scaled", lam_name=lam)
     prob.b = min(int(m["b"]), prob.n)
     prob.abs_target, prob.suite, prob.family = m.get("abs_target"), m["suite"], m["family"]
-    prob.X_test, prob.y_test = d["X_test"], d["y_test"]
+    prob.X_test, prob.y_test, prob.data_sha = d["X_test"], d["y_test"], data_sha(d["X"], d["y"])
     f = ref_file(name, lam)
     if f.exists():
         r = json.loads(f.read_text())
         same = (r["n"], r["d"], r["K"]) == (prob.n, prob.d, prob.K) and abs(r["lam"] / prob.lam - 1) < 1e-12
-        if not same or abs(r["f0"] - prob.f0) > 1e-12 * max(1.0, abs(prob.f0)):
+        if not same or r.get("data_sha", prob.data_sha) != prob.data_sha or abs(r["f0"] - prob.f0) > 1e-12 * max(1.0, abs(prob.f0)):
             raise RuntimeError(f"{f.name} was made for other data or another ridge: make it again (ref --force)")
         prob.set_reference(r["fref"], r["cert"])
     elif need_ref:
@@ -253,7 +262,7 @@ def full_newton(prob, W, max_seconds=1500.0, max_steps=300, log=print):
     Returns the point of smallest certificate."""
     import scipy.linalg as sl
     import scipy.sparse as sp
-    X, y, n, d, K, lam = prob._X, prob._y, prob.n, prob.d, prob.K, prob.lam
+    X, n, d, K, lam = prob._X, prob.n, prob.d, prob.K, prob.lam
     Q = core.gauge_basis(K)
     sq = np.asarray((X.multiply(X) if prob.sparse else X * X).mean(axis=0)).ravel()
     s = np.sqrt(sq + 4 * lam)
@@ -336,12 +345,14 @@ def full_newton(prob, W, max_seconds=1500.0, max_steps=300, log=print):
 def make_ref(name, lam="main", max_seconds=1500.0, fresh_solve=False, log=print):
     """Computes and stores the reference value; returns the stored record. A module may give a stored value of the same
     problem (function stored_ref(name, lam) -> path of a file of the harness), used unless fresh_solve."""
+    if meta(name)["lams"].get(lam, lambda n: 1.0)(1.0) == 0:
+        raise ValueError("without a ridge there is no certificate, hence no reference value")
     prob = load(name, lam, need_ref=False)
     mod = registry()[name][0]
     f = ref_file(name, lam)
     f.parent.mkdir(parents=True, exist_ok=True)
     out = {"dataset": name, "suite": prob.suite, "track": prob.track, "lam_name": lam, "lam": prob.lam, "n": prob.n,
-           "d": prob.d, "K": prob.K, "f0": prob.f0}
+           "d": prob.d, "K": prob.K, "data_sha": prob.data_sha, "f0": prob.f0}
     old = mod.stored_ref(name, lam) if hasattr(mod, "stored_ref") and not fresh_solve else None
     if old is not None and Path(old).exists():
         r = json.loads(Path(old).read_text())
@@ -415,6 +426,8 @@ def main():
     ap.add_argument("--lam", default="main")
     ap.add_argument("--force", action="store_true", help="make the file again")
     ap.add_argument("--fresh-solve", action="store_true", help="ref: do not copy a value of the harness")
+    ap.add_argument("--workers", type=int, default=1, help="ref: processes")
+    ap.add_argument("--part", help="k/m: one part of the names, dealt out by decreasing size")
     ap.add_argument("--max-seconds", type=float, default=1500.0)
     a = ap.parse_args()
     if a.what == "list":
@@ -423,24 +436,40 @@ def main():
             print(f"{n:24s} {m['suite']:10s} {m['status']:7s} {str(m['expected']):48s} b {m['b']:4d}  lam "
                   f"{','.join(m['lams'])}  family {m['family']}  {m['title']}")
         return
-    bad = 0
-    for n in expand(a.names):
-        try:
-            if a.what == "fetch":
-                f = fetch(n, a.force)
-                print(f"{n}: " + ("read from adam/data" if f is None else f"{f.name}, {f.stat().st_size / 1e6:.2f} MB"))
-            elif a.what == "describe":
-                print(describe(n))
-            else:
-                for lam in (meta(n)["lams"] if a.lam == "all" else [a.lam]):
-                    if ref_file(n, lam).exists() and not a.force:
-                        print(f"{n} {lam}: present")
-                    else:
-                        make_ref(n, lam, a.max_seconds, a.fresh_solve, log=lambda s: print(s, flush=True))
-        except Exception as e:                      # one problem must not stop the others; the exit code tells
-            bad += 1
-            print(f"{n}: FAILED, {type(e).__name__}: {e}", flush=True)
-    sys.exit(1 if bad else 0)
+    todo = expand(a.names)
+    if a.part:
+        k, m = map(int, a.part.split("/"))
+        assert 1 <= k <= m
+        size = {n: np.prod([v for v in (meta(n)["expected"].get(q) for q in "ndK") if v] or [1.0], dtype=float) for n in todo}
+        todo = sorted(todo, key=lambda n: (-size[n], n))[k - 1::m]
+    jobs = [(a, n) for n in todo]
+    if a.what == "ref" and a.workers > 1:
+        import multiprocessing as mp
+        with mp.Pool(a.workers) as pool:
+            ok = pool.starmap(_command, jobs, chunksize=1)
+    else:
+        ok = [_command(*j) for j in jobs]
+    sys.exit(0 if all(ok) else 1)
+
+
+def _command(a, n):
+    """fetch, describe or ref of one problem; False after an error (one problem must not stop the others)."""
+    try:
+        if a.what == "fetch":
+            f = fetch(n, a.force)
+            print(f"{n}: " + ("read from adam/data" if f is None else f"{f.name}, {f.stat().st_size / 1e6:.2f} MB"), flush=True)
+        elif a.what == "describe":
+            print(describe(n), flush=True)
+        else:
+            for lam in (meta(n)["lams"] if a.lam == "all" else [a.lam]):
+                if ref_file(n, lam).exists() and not a.force:
+                    print(f"{n} {lam}: present")
+                else:
+                    make_ref(n, lam, a.max_seconds, a.fresh_solve, log=lambda s: print(f"{n}: {s}", flush=True))
+        return True
+    except Exception as e:
+        print(f"{n}: FAILED, {type(e).__name__}: {e}", flush=True)
+        return False
 
 
 if __name__ == "__main__":

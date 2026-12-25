@@ -1,10 +1,12 @@
 #!/usr/bin/env python3
 """Seconds of the final test on recognized benchmarks (design: paper/adam/notes/v3_recognized_benchmarks.md, Section 5; interface: README.md).
 
-One process, one thread, pinned to one core of a machine that runs nothing else. All the methods of a problem are timed in the same process, in
-rounds (round 1 of every method, then round 2, then round 3), so that a slow drift of the machine touches all of them; the figure is the median of
-the rounds. A problem is ONE LINE of the output file, with its machine (a pseudonym) and its processor: a comparison inside a line can never mix two
-processors. Lines are written when the problem is finished; a job started again skips the problems already in its file.
+One process, one thread, pinned to one core of a machine that runs nothing else. All the methods of a problem are timed in the same process, seed
+after seed, in random order inside a seed. For one seed, a first run finds at which checkpoint each target is reached, then the same run (same seed,
+same iterates) is repeated with the objective evaluated at these checkpoints only: an evaluation is outside the clock, but it empties the caches.
+At least REPS repetitions and REPS_SECONDS in all; median of the repetitions, then of the seeds. Runs longer than QUICK or LONG seconds: fewer
+repetitions, fewer seeds (constants below). A problem is ONE LINE of the output file, with its machine (a pseudonym) and its processor: a comparison
+inside a line can never mix two processors. Lines are written when the problem is finished; a job started again skips the problems already in its file.
 
 STACKS (implementations), field "stack" of an entry of the plan:
   numpy     a method file of the harness, run by run.execute with a given configuration (null: the default rule, whose time counts). Loop seconds,
@@ -12,39 +14,41 @@ STACKS (implementations), field "stack" of an entry of the plan:
   library   scikit-learn's LogisticRegression, called as Benchopt does (benchmark_logreg_l2, solvers/sklearn.py: clf.max_iter = n; clf.fit(X, y); tol
             1e-15; benchopt/stopping_criterion.py, get_next_stop_val: next limit = max(n + 1, int(1.5 n)); benchopt/runner.py: perf_counter around
             the whole run). Every limit is a fit from zero. Added here: between the last limit that misses a target and the first that reaches it, the
-            first iteration that reaches it is found by bisection (in favour of the library), and only that fit is repeated in the rounds. The
-            seconds are those of fit(), its checks of the input included.
+            first iteration that reaches it is found by bisection (in favour of the library; for sag and saga by looking at every epoch of one
+            fit), and only that fit is timed again, after each of the first ROUNDS seeds. Seconds of fit(), its checks of the input included.
   compiled, torch   any function (problem, configuration, seed, targets) -> list of [passes, seconds, gap], named in the plan as "file.py:function"
             (path from the repository root). It must exclude its own evaluations of the objective from the seconds and compute the gap as the
-            harness does; targets are relative gaps, decreasing; the batch size is problem.b.
+            harness does; targets are relative gaps, decreasing; the batch size is problem.b; an argument `budget` (passes), if it has one, is given.
 
 SCIKIT-LEARN AND OUR OBJECTIVE. C = 1/(n lam) for three classes or more. For two classes our softmax with ridge lam is the binary logistic loss on
 v = w_1 - w_0 with ridge lam/2: C = 2/(n lam), and W = [-v/2; v/2] (adam/bench/sklearn_ref.py, docstring and command check). In scikit-learn 1.6.1
-newton-cholesky and liblinear fit one classifier per class when there are three classes or more (linear_model/_logistic.py, lines 825 and 950), which
-is another objective: they are run on two classes only. liblinear refuses tol = 0, hence Benchopt's 1e-15.
+liblinear fits one classifier per class when there are three classes or more, which is another objective: it is run on two classes only.
+newton-cholesky does minimize the softmax loss there, although the class docstring says no in one place (linear_model/_logistic.py, lines 81 to
+96; test_timing.py checks that it reaches our reference value). liblinear refuses tol = 0, hence Benchopt's 1e-15.
 
-BLAS. The OpenBLAS 0.3.18 of numpy 1.22 and scipy 1.9 does not know the processors sold after it (Core i7-14700K, Core Ultra 7) and runs its kernels of
-2004 there ("Prescott", no AVX), which slows down the matrix products of every method, not all by the same factor. The kernels "Haswell" (AVX2, the
-ones it chooses on the older machines of the pool) are asked for on every machine; the kernels in use are recorded.
+BLAS. The OpenBLAS 0.3.18 of numpy 1.22 and scipy 1.9 does not know the processors sold after it (Core i7-14700K, Core Ultra 7) and runs its
+"Prescott" kernels of 2004 there, without AVX, which slows down matrix products, hence not all methods by the same factor. The kernels "Haswell"
+(AVX2, the ones it chooses on the older machines of the pool) are asked for on every machine; the kernels in use are recorded.
 
-TARGETS. Relative gaps (F - F_ref)/(F(0) - F_ref), and for some problems an absolute gap a, handled as the relative gap a/(F(0) - F_ref) and stored
-under "abs:a". A target is reported only if the certificate of F_ref allows it (protocol: certificate <= target x (F(0) - F_ref) / 100).
+TARGETS. Relative gaps (F - F_ref)/(F(0) - F_ref); for some problems also an absolute gap a ("abs:a": the relative gap a/(F(0) - F_ref)) and gaps
+relative to the optimal value ("opt:x": the relative gap x F_ref/(F(0) - F_ref), suite F). A target is reported only if the certificate of F_ref allows it
+(protocol: certificate <= target x (F(0) - F_ref) / 100).
 
 PLAN (JSON): [{"problem": name, "lam": "main", "library": true, "entries": [ENTRY, ...]}, ...] with
-  ENTRY = {"stack", "label" (unique with the stack), "method" (numpy) or "entry" (compiled, torch), "cfg", "b" (default: the problem's), "seed",
+  ENTRY = {"stack", "label" (unique with the stack), "method" (numpy) or "entry" (compiled, torch), "cfg", "b" (default: the problem's),
            "targets" (optional: the only targets this entry counts for, e.g. an Adam configuration chosen for 1e-3), "budget" (passes),
            "name" and "track" (optional: the name of the method and "tuned" or "default" in the file made by `export`)}
 
 FILES. jobs/NAME.jsonl: one line per problem, as above. `export` turns them into timing.jsonl, one line per (problem, lam, method, track) as
-README.md, Section 4, describes ("timed": true; "choice" when a configuration serves one target only; three runs with the same seed): what stats.py
-reads. Several lines for one problem (a job done again) are never mixed: `read` keeps one whole line.
+README.md, Section 4, describes ("timed": true; "choice" when a configuration serves one target only; one run per seed, whose seconds are the
+medians of its repetitions): what stats.py reads. Several lines for one problem (a job done again) are never mixed: `read` keeps one whole line.
 
   python3 adam/recognized/timing.py plan --suite cc18 --lam main --ours ct_adam10 --methods saga,lbfgs --plan PLAN.json
             made from the result files of suite.py and adam_star.py: the default rule of --ours, the selected configuration of each method of
             --methods, and the configurations of tuned Adam (both arms) chosen for SECONDS, one per target
   python3 adam/recognized/timing.py run --plan PLAN.json --out FILE.jsonl [--part 2/6] [--methods-dir DIR] [--problems a,b]   (inside a job)
   python3 adam/recognized/timing.py submit --plan PLAN.json --name NAME --parts 6 --only 1,2 --minutes 110  (jobs through cluster.py --alone)
-  python3 adam/recognized/timing.py table FILE.jsonl ...                 seconds per problem, and the noise between rounds
+  python3 adam/recognized/timing.py table FILE.jsonl ...                 seconds per problem, and the noise
   python3 adam/recognized/timing.py export FILE.jsonl ... [--to adam/results/recognized/timing/timing.jsonl]
   python3 adam/recognized/timing.py compare FILE1.jsonl FILE2.jsonl      two jobs on the same problems
 """
@@ -58,6 +62,7 @@ import argparse            # noqa: E402
 import copy                # noqa: E402
 import hashlib             # noqa: E402
 import importlib.util      # noqa: E402
+import inspect             # noqa: E402
 import json                # noqa: E402
 import subprocess          # noqa: E402
 import sys                 # noqa: E402
@@ -77,27 +82,36 @@ import run as harness      # noqa: E402
 import sklearn_ref         # noqa: E402
 
 TARGETS = (1e-2, 1e-3, 1e-6)                # relative gaps; the design's 1e-9 is reported in passes only
-ROUNDS = 3
-SEED = 10                                   # first reporting seed of the harness
+MORE_TARGETS = {"bopt": ("opt:0.0001", "opt:1e-06", "opt:1e-10"), "bopts": ("opt:0.0001", "opt:1e-06", "opt:1e-10")}      # by suite (design, 3.F)
+SEEDS = tuple(range(10, 20))                # the reporting seeds of the harness
+REPS, REPS_SECONDS, REPS_MAX = 3, 0.2, 25   # repetitions of a run: at least 3 and until 0.2 s (design, Section 5), at most 25
+QUICK, LONG, FEW = 1.0, 20.0, 3             # wall seconds of the first run of an entry: above QUICK its first runs are the timed ones (one per seed);
+                                            # above LONG also, and on the first FEW seeds only
+ROUNDS = 3                                  # timed fits of the library: one series after each of the first ROUNDS seeds
+SEED = 10                                   # scikit-learn's random_state
 BUDGET = 100                                # passes (design, Section 5)
 BUDGET_OF = {"lbfgs": 1000}                 # numpy L-BFGS: 100 passes cut runs that are cheap in seconds (adam_fair.md, Overview, point 4)
 RUN_LIMIT = 300.0                           # loop seconds of one run, as in suite.py (RUN_SECONDS): the run stops there and keeps its points
-LONG = 120.0                                # a method whose first run takes longer (evaluations included) is run once, not ROUNDS times
-LIB_SOLVERS = {True: ("lbfgs", "newton-cg", "newton-cholesky", "saga", "sag", "liblinear"),      # two classes
-               False: ("lbfgs", "newton-cg", "saga", "sag")}                                      # three or more
+LIB_SOLVERS = {True: ("lbfgs", "newton-cg", "newton-cholesky", "liblinear", "saga", "sag"),      # two classes
+               False: ("lbfgs", "newton-cg", "newton-cholesky", "saga", "sag")}                                      # three or more
 LIB_TOL = 1e-15                             # Benchopt's
 LIB_RHO = 1.5                               # Benchopt's
 LIB_MAX_ITER = 20000
-LIB_NEXT, LIB_TOTAL = 60.0, 240.0           # no fit expected to take longer; no new fit once a solver has used this (seconds)
-CHOLESKY_MAX = 4e11                         # newton-cholesky builds a dense d x d matrix: not run when n d^2 is larger, nor when d > 10,000
-DISTURBED = 1.10                            # a line is flagged when the witness computation varies by more, or a run had less CPU than 0.97
+LIB_EPOCHS = 2000                           # sag, saga
+LIB_LONG = 10.0                             # a fit that takes longer is timed once, not ROUNDS times
+LIB_SLOW = 5.0                              # sag and saga come last and are cut at LIB_SLOW times the seconds of the fastest solver at the smallest target
+                                            # (never below LIB_LONG): the best of the library never depends on this
+LIB_NEXT, LIB_TOTAL = 60.0, 120.0           # no fit expected to take longer; no new fit once a solver has used this (seconds)
+CHOLESKY_MAX = 4e11                         # newton-cholesky builds a dense D x D matrix, D = d (two classes) or K d: not run when
+                                            # n D^2 is larger, nor when D > 10,000
+DISTURBED = 1.10                            # a line is flagged when the witness computation varies by more, or the runs had less than 0.97 of a core
 METHOD_DIRS = [ROOT / "adam" / "recognized", ROOT / "adam" / "bench" / "methods"]
 OUT = ROOT / "adam" / "results" / "recognized" / "timing"
 
 
 def fine_grid(budget):
-    """Checkpoints of the test (README.md, Section 4): every quarter of a pass up to 8, every half pass up to 20, then every pass."""
-    g = [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, int(budget) + 1))
+    """Checkpoints of the test (design, Section 5): 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, then every pass."""
+    g = [0.05, 0.1, 0.15, 0.2] + [0.25 * i for i in range(1, 33)] + [8 + 0.5 * i for i in range(1, 25)] + list(range(21, int(budget) + 1))
     return [x for x in g if x <= budget]
 
 
@@ -110,7 +124,8 @@ class Recorder(core.Recorder):
             self.stop = self.cut = True
 
 
-core.checkpoint_grid, core.Recorder = fine_grid, Recorder      # in this process only; the files of the harness stay as they are
+GRID = []                                   # when not empty: the checkpoints of a timed run
+core.checkpoint_grid, core.Recorder = (lambda budget: list(GRID) or fine_grid(budget)), Recorder      # in this process only: no file is changed
 
 
 # ------------------------------------------------------------------ problems
@@ -140,6 +155,8 @@ def targets_of(prob):
     t = {f"{x:g}": x for x in TARGETS}
     if getattr(prob, "abs_target", None):
         t[f"abs:{prob.abs_target:g}"] = prob.abs_target / scale
+    for x in MORE_TARGETS.get(prob.name.split("_")[0], ()):
+        t[x] = float(x[4:]) * prob.fref / scale
     ok = {k: x for k, x in t.items() if core.CERT_FACTOR * prob.cert <= x * scale}
     return ok, sorted(set(t) - set(ok))
 
@@ -169,18 +186,23 @@ def code_file(e):
     return method_file(e["method"]) if e["stack"] == "numpy" else ROOT / e["entry"].split(":")[0]
 
 
-def run_entry(prob, e, targets):
-    """One run of an entry of the plan, from zero. Returns (points, status, share of the wall time that the process had the processor)."""
+def run_entry(prob, e, targets, seed=SEEDS[0], grid=()):
+    """One run of an entry of the plan, from zero; grid: checkpoints of a timed run (passes).
+    Returns (points, status, [processor seconds, wall seconds] of the whole call)."""
     p = fresh(prob, (e.get("cfg") or {}).get("b") or e.get("b"))      # adam_star.py keeps its batch size in the configuration
+    GRID[:] = [x - 1e-9 for x in grid]
     w0, c0 = time.perf_counter(), time.process_time()
     if e["stack"] == "numpy":
         budget = e.get("budget") or BUDGET_OF.get(e["method"], BUDGET)
-        r = harness.execute(p, module(method_file(e["method"])), e.get("cfg"), e["seed"], budget=budget, stop_gap=min(targets))
+        r = harness.execute(p, module(method_file(e["method"])), e.get("cfg"), seed, budget=budget, stop_gap=min(targets))
         points, status = r["_rec"].points, "stopped: time limit" if hasattr(r["_rec"], "cut") else r["status"]
     else:
         fn = getattr(module(code_file(e)), e["entry"].split(":")[1])
-        points, status = [list(map(float, q[:3])) for q in fn(p, e.get("cfg"), e["seed"], sorted(targets, reverse=True))], "complete"
-    return points, status, (time.process_time() - c0) / max(1e-9, time.perf_counter() - w0)
+        more = {"budget": e["budget"]} if e.get("budget") and "budget" in inspect.signature(fn).parameters else {}
+        points, status = [list(map(float, q[:3])) for q in fn(p, e.get("cfg"), seed, sorted(targets, reverse=True), **more)], "complete"
+    used = [time.process_time() - c0, time.perf_counter() - w0]
+    GRID.clear()
+    return points, status, used
 
 
 def reach(points, target):
@@ -205,9 +227,33 @@ def library_fit(prob, solver, max_iter, tol=LIB_TOL):
     return s, sklearn_ref.gap(prob, W), it
 
 
-def library_curve(prob, solver, targets):
+def epoch_curve(prob, solver, targets, limit):
+    """library_curve for sag and saga: one fit looked at after every epoch (sklearn_ref.fit_by_epoch: epoch m is the fit with limit m, bit for bit;
+    command `prefix`). The seconds of this curve are those of the loop and are not used for the figures."""
+    curve, spent, t0 = {}, 0.0, time.perf_counter()
+
+    def look(m, W):
+        nonlocal spent, t0
+        spent += time.perf_counter() - t0
+        curve[m] = [spent, sklearn_ref.gap(prob, W), m]
+        t0 = time.perf_counter()
+        return curve[m][1] <= min(targets) or spent > limit or not np.isfinite(curve[m][1])
+    with warnings.catch_warnings():
+        warnings.simplefilter("ignore")
+        sklearn_ref.fit_by_epoch(prob, solver, "binary" if prob.K == 2 else "multinomial", LIB_EPOCHS, SEED, look)
+    first = {t: next((m for m in curve if curve[m][1] <= t), None) for t in targets}
+    keep, m = {x for x in first.values() if x} | {max(curve)}, 1
+    while m < max(curve):                                      # stored at Benchopt's limits only
+        keep.add(m)
+        m = max(m + 1, int(LIB_RHO * m))
+    return {m: curve[m] for m in keep}, first, "every target reached" if first[min(targets)] else "limit of time or iterations"
+
+
+def library_curve(prob, solver, targets, limit=LIB_NEXT):
     """Fits with limits 1, 2, 3, 4, 6, 9, ... until the smallest target, then a bisection per target.
     Returns ({limit: [seconds, gap, iterations]}, {target: first limit that reaches it or None}, why it ended)."""
+    if solver in ("sag", "saga"):
+        return epoch_curve(prob, solver, targets, limit)
     curve, spent, m, why = {}, 0.0, 1, "every target reached"
 
     def fit(k):
@@ -244,8 +290,9 @@ def library_curve(prob, solver, targets):
 
 
 def library_skips(prob, solver):
-    if solver == "newton-cholesky" and (prob.d > 10000 or prob.n * prob.d ** 2 > CHOLESKY_MAX):
-        return "not run: dense d x d matrix too large"
+    D = prob.d * (1 if prob.K == 2 else prob.K)
+    if solver == "newton-cholesky" and (D > 10000 or prob.n * D ** 2 > CHOLESKY_MAX):
+        return "not run: dense matrix of the second derivatives too large"
     return None
 
 
@@ -321,21 +368,61 @@ def r4(x):
     return None if x is None else float(f"{x:.5g}")
 
 
-def summary(rows):
-    """{target: [seconds, passes or iterations] of each round} -> median and rounds; a target missed in one round is missed."""
-    out = {}
-    for t, v in rows.items():
-        s = [a for a, _ in v]
-        ok = s and None not in s
-        out[t] = {"seconds": r4(float(np.median(s))) if ok else None, "rounds": [r4(a) for a in s], "at": r4(v[0][1]) if ok else None}
+def summary(cells):
+    """[(seconds, passes or iterations) or (None, None), one per seed or round] -> medians; fewer than six arrivals out of ten: not reached."""
+    v = sorted((a, b) for a, b in cells if a is not None)
+    ok = len(v) >= 0.6 * len(cells) - 1e-9 and v
+    x = [a for a, _ in v] + [np.inf] * (len(cells) - len(v))
+    return {"seconds": r4(float(np.median(x))) if ok else None, "at": r4(float(np.median([b for _, b in v]))) if ok else None, "reached": len(v),
+            "each": [r4(a) for a, _ in cells]}
+
+
+def timed_run(prob, e, mine, seed, first_only):
+    """The first run and its repetitions for one seed. Returns {"points", "status", "wall", "reps", "spread", "first"}: points kept, with the median
+    seconds; spread: largest / smallest seconds of the repetitions at the last target reached; first: first run / median of the repetitions."""
+    pts, status, use = run_entry(prob, e, list(mine.values()), seed)
+    at = {t: reach(pts, x)[1] for t, x in mine.items()}
+    todo = {t: x for t, x in mine.items() if at[t] is not None}
+    out = {"points": useful(pts, mine.values()), "status": status, "wall": use[1], "use": [use], "reps": 1}
+    if first_only(use[1]) or not todo:
+        return out
+    grid = sorted({at[t] for t in todo}) if e["stack"] == "numpy" else ()
+    many = []
+    while len(many) < REPS or (sum(m[-1][1] for m in many) < REPS_SECONDS and len(many) < REPS_MAX):
+        q, _, use = run_entry(prob, e, list(todo.values()), seed, grid)
+        out["use"].append(use)
+        if any(reach(q, x)[1] is None or abs(reach(q, x)[1] - at[t]) > 1e-6 for t, x in todo.items()):
+            out["status"] = "NOT REPEATED: another run with the same seed did not reach a target at the same checkpoint"
+            return out
+        many.append(useful(q, todo.values()))
+    s, first = np.array([[p[1] for p in m] for m in many]), min(reach(pts, min(todo.values()))[0], np.inf)
+    k = [i for i, p in enumerate(many[0]) if p[2] <= min(todo.values())][0]
+    out["points"] = [[p[0], r4(np.median(s[:, i])), *p[2:]] for i, p in enumerate(many[0])]
+    if len(todo) < len(mine):                              # the last point of the first run says what was spent without reaching the other targets
+        out["points"] += [useful(pts, [])[-1]] if pts[-1][0] > many[0][-1][0] else []
+    out.update(reps=len(many), spread=float(s[:, k].max() / s[:, k].min()), first=float(first / np.median(s[:, k])))
     return out
+
+
+def serve_all(entries, ts):
+    """Entries that serve some targets only (tuned Adam): an "abs:" or "opt:" target that no entry of the same name serves goes to the one chosen for the
+    nearest tighter target, or for the tightest."""
+    for name in {e.get("name") for e in entries if e.get("targets")}:
+        group = [e for e in entries if e.get("targets") and e.get("name") == name]
+        for e in group:
+            e["targets"] = [t if isinstance(t, str) else f"{t:g}" for t in e["targets"]]
+        served = {ts[t]: e for e in group for t in e["targets"] if t in ts}
+        for t in [t for t in ts if t[:4] in ("abs:", "opt:") and served and t not in [u for e in group for u in e["targets"]]]:
+            served[max([x for x in served if x <= ts[t]], default=min(served))]["targets"].append(t)
+    return entries
 
 
 def time_problem(item, box):
     prob = load(item["problem"], item.get("lam", "main"))
     t_start, ts, dropped = time.time(), *targets_of(prob)
     sha = {}
-    entries = [dict(e, seed=e.get("seed", SEED), b=int((e.get("cfg") or {}).get("b") or e.get("b") or prob.b)) for e in item["entries"]]
+    entries = [dict(e, b=int((e.get("cfg") or {}).get("b") or e.get("b") or prob.b)) for e in item["entries"]]
+    entries = serve_all(entries, ts)
     keys = [(e["stack"], e["label"]) for e in entries]
     assert len(set(keys)) == len(keys), "two entries of a problem have the same stack and label"
     for e in entries:
@@ -344,63 +431,73 @@ def time_problem(item, box):
             if g.exists():
                 sha[g.name] = hashlib.sha256(g.read_bytes()).hexdigest()[:12]
     warm_up(entries, prob.sparse)
-    wit, share, load0 = [witness()], [], os.getloadavg()[0]
-    got, runs, status = {k: {} for k in keys}, {k: [] for k in keys}, {}
-    lib, lib_rows, defaults = {}, {}, {}
+    wit, load0, rng = [witness()], os.getloadavg()[0], np.random.default_rng(0)
+    got, lib, lib_rows, defaults, arrived = {k: [] for k in keys}, {}, {}, {}, []
     solvers = LIB_SOLVERS[prob.K == 2] if item.get("library", True) and ts else ()
+    t0 = time.time()
     for s in solvers:
         why = library_skips(prob, s)
         if why:
             lib[s] = {"note": why, "curve": []}
             continue
-        curve, first, end = library_curve(prob, s, list(ts.values()))
+        best = min([c[m][0] for c, m in arrived], default=LIB_NEXT / LIB_SLOW)
+        curve, first, end = library_curve(prob, s, list(ts.values()), min(LIB_NEXT, max(LIB_LONG, LIB_SLOW * best)))
+        arrived += [(curve, first[min(ts.values())])] if first[min(ts.values())] else []
         lib[s] = {"note": end, "first": first, "curve": [[k, r4(v[0]), r4(v[1]), v[2]] for k, v in sorted(curve.items())]}
         lib_rows[s], defaults[s] = {t: [] for t in ts}, []
-    for rnd in range(ROUNDS):
-        for e, k in zip(entries, keys):
-            mine = {t: x for t, x in ts.items() if t in [str(a) if isinstance(a, str) else f"{a:g}" for a in e.get("targets") or ts]}
-            if not mine or (rnd and status[k][1] > LONG):
-                continue
-            w0 = time.perf_counter()
-            pts, st, sh = run_entry(prob, e, list(mine.values()))
-            status.setdefault(k, (st, time.perf_counter() - w0))
-            share.append(sh if pts[-1][1] > 0.05 else 1.0)                 # meaningless on a few milliseconds
-            for t, x in mine.items():
-                got[k].setdefault(t, []).append(reach(pts, x))
-            runs[k].append({"seed": e["seed"], "points": useful(pts, mine.values())})
-        for s in lib_rows:
+    search = round(time.time() - t0, 1)
+    for i, seed in enumerate(SEEDS):
+        for j in rng.permutation(len(entries)):
+            e, k = entries[j], keys[j]
+            mine = {t: x for t, x in ts.items() if t in (e.get("targets") or ts)}
+            wall = got[k][0]["wall"] if got[k] else 0.0
+            if mine and not (i >= FEW and wall > LONG):
+                got[k].append(dict(timed_run(prob, e, mine, seed, lambda w: max(w, wall) > QUICK), seed=seed))
+        for s in lib_rows if i < ROUNDS else ():
             done = {}                                                      # two targets may be reached by the same limit
             for t, x in ts.items():
                 m = lib[s]["first"][x]
+                if i and lib_rows[s][t][0][0] and lib_rows[s][t][0][0] > LIB_LONG:
+                    continue
                 if m is not None and m not in done:
-                    done[m] = library_fit(prob, s, m)[0]
+                    many = [library_fit(prob, s, m)[0]]
+                    while sum(many) < REPS_SECONDS and len(many) < REPS_MAX:
+                        many.append(library_fit(prob, s, m)[0])
+                    done[m] = float(np.median(many))
                 lib_rows[s][t].append((done.get(m), m))
-            if rnd == 0 or defaults[s][0][0] < LIB_NEXT:
+            if i == 0 or defaults[s][0][0] < LIB_LONG:
                 defaults[s].append(library_fit(prob, s, 100, 1e-4))        # scikit-learn's own default limits
         wit.append(witness())
+    use = np.sum([u for v in got.values() for r in v for u in r["use"]] or [[1, 1]], axis=0)
     out = {"problem": prob.name, "lam": item.get("lam", "main"), "lam_value": prob.lam, "n": prob.n, "d": prob.d, "K": prob.K,
-           "sparse": prob.sparse, "f0": prob.f0, "fref": prob.fref, "targets": ts, "not_certified": dropped, "rounds": ROUNDS, **box,
-           "witness": [r4(x) for x in wit], "cpu_share": round(min(share, default=1.0), 3), "load": [round(load0, 2), round(os.getloadavg()[0], 2)],
+           "sparse": prob.sparse, "f0": prob.f0, "fref": prob.fref, "targets": ts, "not_certified": dropped, "seeds": len(SEEDS), **box,
+           "witness": [r4(x) for x in wit], "cpu_share": round(float(use[0] / use[1]), 3),
+           "load": [round(load0, 2), round(os.getloadavg()[0], 2)],
            "sha": sha, "entries": []}
     out["disturbed"] = bool(max(wit) > DISTURBED * min(wit) or out["cpu_share"] < 0.97)
     for e, k in zip(entries, keys):
-        if k in status:
-            out["entries"].append({**{a: e.get(a) for a in ("stack", "label", "method", "entry", "b", "cfg", "seed") if e.get(a) is not None or a == "cfg"},
-                                   "status": status[k][0], "to": summary(got[k]), "runs": runs[k],
-                                   **{a: e[a] for a in ("name", "track", "targets", "budget") if a in e}})
+        v = got[k]
+        if not v:
+            continue
+        x = {a: e.get(a) for a in ("stack", "label", "method", "entry", "b", "cfg", "name", "track", "targets", "budget") if a in e}
+        x["to"] = {t: summary([reach(r["points"], ts[t]) for r in v]) for t in ts if t in (e.get("targets") or ts)}
+        x.update(wall=r4(v[0]["wall"]), reps=[r["reps"] for r in v], spread=r4(max([r.get("spread", 1.0) for r in v])),
+                 first=r4(float(np.median([r.get("first", 1.0) for r in v]))), runs=[{a: r[a] for a in ("seed", "status", "points")} for r in v])
+        out["entries"].append(x)
     for s in lib:
         e = {"stack": "library", "label": s, "note": lib[s]["note"], "curve": lib[s]["curve"]}
         if s in lib_rows:
-            e.update(to=summary(lib_rows[s]), default={"seconds": r4(float(np.median([v[0] for v in defaults[s]]))), "gap": r4(defaults[s][0][1]),
+            e.update(to={t: summary(v) for t, v in lib_rows[s].items()}, default={
+                "seconds": r4(float(np.median([v[0] for v in defaults[s]]))), "gap": r4(defaults[s][0][1]),
                                                        "iterations": defaults[s][0][2]})
         out["entries"].append(e)
-    out["wall_seconds"] = round(time.time() - t_start, 1)
+    out["wall_seconds"], out["search_seconds"] = round(time.time() - t_start, 1), search
     return out
 
 
 # ------------------------------------------------------------------ plans, parts, files
 ADAM_ARMS = ("adam_star", "adam_star_random")                    # method names of the lines of adam_star.py; both are run by its function `run`
-COMPILED = {}                                                    # {"adam_star" or our method: "adam/recognized/FILE.py:FUNCTION"}: added to the plan
+COMPILED = {"adam_star": "adam/recognized/cadam.py:timing_entry"}      # {method: "FILE.py:FUNCTION"}: added to the plan, with the same configurations
 
 
 def cmd_plan(a):
@@ -429,8 +526,8 @@ def cmd_plan(a):
                     if name:
                         chosen.setdefault(json.dumps(r["cfg"], sort_keys=True), []).append(name)
             missing += [] if chosen else [m]
-            entries += [{"stack": "numpy", "label": m + "@" + ",".join(t), "method": "adam_star", "name": m, "cfg": json.loads(c), "targets": t}
-                        for c, t in chosen.items()]
+            entries += [{"stack": "numpy", "label": m + "@" + ",".join(t), "method": "adam_star", "name": m, "cfg": json.loads(c), "targets": t,
+                         "budget": lines[(p, m, "tuned")][0].get("budget_passes")} for c, t in chosen.items()]
         for e in list(entries):
             x = COMPILED.get(e["method"])
             if x:
@@ -519,24 +616,29 @@ def cells(r):
 
 
 def cmd_table(a):
-    spread = []
+    spread, first, rounds, seeds = [], [], [], []
     for (p, lam), r in read(a.files).items():
         ts = list(r["targets"])
         print(f"\n{p} (lam {lam}; n {r['n']}, d {r['d']}, K {r['K']}); {r['processor']}, {r['node']}; {r['wall_seconds']} s in all"
-              + ("; DISTURBED" if r["disturbed"] else "") + f"\n\n| stack | method | " + " | ".join(ts) + " |\n|---|---|" + "---|" * len(ts))
+              + ("; DISTURBED" if r["disturbed"] else "") + "\n\n| stack | method | " + " | ".join(ts) + " |\n|---|---|" + "---|" * len(ts))
         for e in r["entries"]:
             row = []
             for t in ts:
                 v = e.get("to", {}).get(t)
                 row.append("" if v is None else "-" if v["seconds"] is None else f"{v['seconds']:.3g} ({v['at']:.3g})")
-                if v and v["seconds"] and len(v["rounds"]) > 1:
-                    spread.append((max(v["rounds"]) / min(v["rounds"]), v["seconds"], p, e["label"], t))
+                got = [x for x in v["each"] if x] if v and v["seconds"] else []
+                if len(got) > 1 and e["stack"] == "library":
+                    rounds.append(max(got) / min(got))
+                elif len(got) > 1:
+                    seeds.append(max(got) / min(got))
             print(f"| {e['stack']} | {e['label']} | " + " | ".join(row) + " |")
-    print("\nIn brackets: passes (numpy, compiled, torch) or iterations (library). '-': not reached; blank: not asked.")
-    if spread:
-        s = np.array([x[0] for x in spread])
-        print(f"largest/smallest of the rounds over {len(s)} cells: median {np.median(s):.3f}, 90 % {np.quantile(s, .9):.3f}, max {s.max():.3f}; "
-              f"the five largest: {[(round(x[0], 3),) + x[1:] for x in sorted(spread, reverse=True)[:5]]}")
+            if "spread" in e and max(e["reps"]) > 1:
+                spread.append(e["spread"]); first.append(e["first"])
+    print("\nMedian over the seeds; in brackets passes (numpy, compiled, torch) or iterations (library). '-': not reached; blank: not asked.")
+    for what, x in (("repetitions of one run, largest/smallest seconds (worst seed of each entry)", spread), ("three rounds of the library, largest/smallest", rounds),
+                    ("ten seeds, largest/smallest", seeds), ("first run (every checkpoint) / repetitions (few checkpoints)", first)):
+        if x:
+            print(f"{what}: median {np.median(x):.3f}, 90 % {np.quantile(x, .9):.3f}, max {max(x):.3f} over {len(x)}")
 
 
 def cmd_export(a):
@@ -552,11 +654,11 @@ def cmd_export(a):
                 if e["stack"] == "library":
                     gaps = {k: g for k, _, g, _ in e["curve"]}
                     hit = [v for v in e["to"].values() if v["seconds"] is not None]
-                    pts = [[[0.0, v["rounds"][i], gaps[int(v["at"])], 0.0, int(v["at"])] for v in hit] for i in range(r["rounds"])]
+                    pts = [[[0.0, v["each"][i], gaps[int(v["at"])], 0.0, int(v["at"])] for v in hit if i < len(v["each"])] for i in range(ROUNDS)]
                     if not hit:                              # never arrives: the longest fit made
                         k, s, g, _ = e["curve"][-1]
                         pts = [[[0.0, s, g, 0.0, k]]]
-                    x.update(method="sklearn_" + e["label"], track="default", runs=[{"seed": SEED, "points": sorted(q, key=lambda z: z[4])} for q in pts])
+                    x.update(method="sklearn_" + e["label"], track="default", runs=[{"seed": SEED, "points": sorted(q, key=lambda z: z[4])} for q in pts if q])
                     lines = [x]
                 else:
                     stack = "" if e["stack"] == "numpy" else "_" + e["stack"]
@@ -584,7 +686,7 @@ def cmd_compare(a):
             for i in range(len(c)):
                 for j in range(i):
                     order[0] += (c[i][1] < c[j][1]) == (c[i][2] < c[j][2]); order[1] += 1
-            print(f"  {t:>6}: job 2 / job 1, median over the methods {c0:.3f}; per method: " + ", ".join(f"{m[1]} {x:.2f}" for (m, _, _), x in zip(c, q)))
+            print(f"  {t:>6}: job 2 / job 1, median over the methods {c0:.3f}; per method: " + ", ".join(f"{'sk-' * (m[0] == 'library')}{m[1]} {x:.2f}" for (m, _, _), x in zip(c, q)))
     r = np.array(ratios)
     print(f"ratio of a method divided by the median ratio of its problem: 5 % {np.quantile(r, .05):.3f}, 95 % {np.quantile(r, .95):.3f}, extremes "
           f"{r.min():.3f} {r.max():.3f}; pairs of methods in the same order in both jobs: {order[0]} of {order[1]}")

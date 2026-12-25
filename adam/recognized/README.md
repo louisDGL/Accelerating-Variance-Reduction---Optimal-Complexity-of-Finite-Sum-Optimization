@@ -1,5 +1,13 @@
 # adam/recognized: the final test on recognized benchmarks
 
+**Changed on 25 December at 11:45: the design is now DRAFT 2** (`paper/adam/notes/v3_recognized_benchmarks.md`, rewritten after two hostile readings; read it
+again if you started on draft 1). What changes for the code: 64 tasks in suite A (`CIFAR_10` and `Devnagari-Script` are listed, status fresh, and count as losses if not run); batches of
+Adam 32, 128, 512, 2048 and 8 when `n < 5000`; an exponential average of the iterates recorded next to the last one; a second stage of tuning (20 best plus neighbours, seeds 2 to
+6); runs of up to 3,000 passes for the seconds; recording also at 0.05, 0.1, 0.15, 0.2 pass; reads of the data = gradients + matrix passes + every other full read (one each); arithmetic counted;
+seconds decided by compiled code, ties within 10 %; decision rule with four conditions (43 of 64 tasks, 37 of 53 families, Wilcoxon on families, median ratio 0.80); groups by cost ratio and
+by difficulty with Holm's correction; suites F and G added (`optsuites.py`); compiled Adam in `cadam.c`, `cadam.py`. If you cannot do your part of this before your deadline, say so in your
+return: a second round of code follows.
+
 Design: `paper/adam/notes/v3_recognized_benchmarks.md` (fixed by Amendment 10 of `paper/adam/process/BENCH_PROTOCOL.md`). This folder holds
 the code of that test: problems, runs, timings, statistics. The harness `adam/bench/` (problem class, counted primitives, recorder, tuning
 procedure) is imported and never edited. Python 3.9, numpy 1.22, scipy; run from the repository root (or from a private copy).

@@ -1,0 +1,29 @@
+{
+ "dataset": "bopt_rcv1",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 9.880446596186147e-05,
+ "n": 20242,
+ "d": 47236,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.20327841000149244,
+ "cert": 8.131895021642028e-33,
+ "grad_norm": 1.2676494348764256e-18,
+ "seconds": 4.045235587997013,
+ "lbfgs_iterations": 28,
+ "newton_steps": 5,
+ "cg_products": 149,
+ "cert_relative": 1.6600149898046423e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref bopt_rcv1 --lam main",
+ "iterate": "bopt_rcv1__main.npz (not versioned)"
+}

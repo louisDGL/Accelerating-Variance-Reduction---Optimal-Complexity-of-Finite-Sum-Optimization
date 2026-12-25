@@ -15,3 +15,5 @@ results/bench/_stamps/
 results/bench/_claims/
 # raw files of the development gate: versioned as adam/results/bench_bundles/gate.json.gz (adam/bench/gate_bundle.py)
 results/gate/
+# reference solutions of the recognized benchmarks: large and recomputed by one command (the values and certificates, .json, are versioned)
+results/recognized/ref/*.npz

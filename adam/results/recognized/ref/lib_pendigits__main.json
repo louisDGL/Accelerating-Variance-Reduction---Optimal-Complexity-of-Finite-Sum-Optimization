@@ -1,0 +1,29 @@
+{
+ "dataset": "lib_pendigits",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00013344008540165466,
+ "n": 7494,
+ "d": 16,
+ "K": 10,
+ "f0": 2.302585092994046,
+ "method": "core.reference",
+ "fref": 0.24657208203942366,
+ "cert": 1.1486367646368776e-29,
+ "grad_norm": 5.53668109915363e-17,
+ "seconds": 3.5933294000060414,
+ "lbfgs_iterations": 355,
+ "newton_steps": 4,
+ "cg_products": 628,
+ "cert_relative": 5.586719337459625e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_pendigits --lam main",
+ "iterate": "lib_pendigits__main.npz (not versioned)"
+}

@@ -108,11 +108,95 @@ def test_same_problem():
     return "mushrooms, protein, rcv1"
 
 
+def test_same_run():
+    """With the grid of the harness, the patched recorder and method loader give the runs of the harness, number for number."""
+    import suite
+    keep = core.checkpoint_grid, core.Recorder, suite.harness.execute
+    n = 0
+    for name in ("lib_phishing", "lib_mushrooms"):
+        for m in ("ct_adam10", "saga", "adam", "lbfgs"):
+            runs = []
+            for patched in (False, True):
+                core.checkpoint_grid, core.Recorder, suite.harness.execute = keep
+                if patched:
+                    suite.patch("bench")
+                p, mod = problems.load(name), suite.load_method(m)
+                r = suite.harness.execute(p, mod, None, 10)
+                runs.append([[q[0]] + q[2:5] for q in r["points"]] + [r["status"], r["cfg"]])
+            assert runs[0] == runs[1], (name, m)
+            n += 1
+    core.checkpoint_grid, core.Recorder, suite.harness.execute = keep
+    return f"{n} runs equal"
+
+
+def test_counters():
+    """Other reads and multiplications, against hand counts."""
+    import suite
+    p = problems.load("lib_phishing")
+    n, d, K, b = p.n, p.d, p.K, 128
+    p.__class__ = suite.CountingProblem
+    p.reset()
+    W, idx, R = np.zeros((K, d)), np.arange(b), np.ones((n, K))
+    steps = [(lambda: p.full_backproject(p.full_residuals(W)), 0, 2 * n * d * K), (lambda: p.full_backproject(R), 1, n * d * K),
+             (lambda: p.backproject(p.residuals(W, idx), idx), 0, 2 * b * d * K), (p.feature_stats, 1, n * d),
+             (lambda: p.weighted_gram(idx), 0, b * d * d), (lambda: p.gram_matvec(np.ones(d)), 1 - 1 / K, 2 * n * d),
+             (lambda: p.project(np.ones((d, 2 * K))), 0, 2 * n * d * K),
+             (lambda: p.full_backproject(p.hess_vec_residuals(W, W)), 0, 3 * n * d * K)]
+    for i, (f, other, mults) in enumerate(steps):
+        p.other = p.mults = 0.0                                      # the pairing of the gradients goes on from step to step
+        f()
+        assert abs(p.other - other) < 1e-12 and p.mults == mults, (i, p.other, p.mults, mults)
+    suite.patch("fine")
+    try:
+        r = suite.execute(p, suite.load_method("saga"), None, 10)
+        q = r["points"][-1]
+        # default rule of saga: feature_stats (one read) and ten products with a sample of 2,048 rows; then the mean recomputed every ten passes
+        means = q[4] // (round(n / b) * core.REMEAN_PASSES)
+        assert abs(q[5] - (1 + 10 * 2048 / n * (1 - 1 / K) + means)) < 0.01, (q, means)
+        assert abs((q[6] - p.fref) / (p.f0 - p.fref) - q[2]) < 1e-3 * q[2], q
+        for m in ("lbfgs", "newton_cg", "bp_tron", "newton_exact"):   # full gradients only: nothing besides
+            mod = suite.load_method(m)
+            last = suite.execute(p, mod, {} if mod.SPEC.get("default") is None else None, 10)["points"][-1]
+            assert last[5] == 0, (m, last)
+        p.suite = "promise"
+        assert suite.execute(p, suite.load_method("saga"), None, 10)["points"][-1][0] > 199
+    finally:
+        core.checkpoint_grid, core.Recorder, suite.harness.execute = suite.GRIDS["bench"], suite.Recorder.__mro__[1], suite._execute
+    return f"eight primitives; SAGA reads the data {q[0]:.0f} times for its gradients and {q[5]:.2f} times besides; budget by suite"
+
+
+def test_merge():
+    """Parts are merged without loss or repetition; a truncated line is ignored; an error does not hide a result."""
+    import suite
+    old, suite.RES = suite.RES, Path(tempfile.mkdtemp())
+    line = {"problem": "p", "lam_name": "main", "method": "m", "track": "tuned"}
+    d = suite.RES / "s"
+    suite.append(d / "m__part1.jsonl", [dict(line, summary=1)])
+    with open(d / "m__part1.jsonl", "a") as h:
+        h.write('{"problem": "q", "lam_na')
+    suite.append(d / "m__part1.jsonl", [dict(line, problem="r", summary=2)])
+    suite.append(d / "m__part2-ill.jsonl", [dict(line, lam_name="ill", summary=3), dict(line, error="x")])
+    for gz in (False, False, True, True):
+        L = suite.read_lines("s")
+        assert len(L) == 3 and L["p", "main", "m", "tuned"]["summary"] == 1, L
+        suite.cmd_merge(suite.argparse.Namespace(suite="s", force=True, gzip=gz))
+        assert [f.name for f in d.iterdir()] == ["m.jsonl" + gz * ".gz"]
+        if gz:
+            suite.append(d / "m__part3.jsonl", [dict(line, summary=1)])
+            suite.cmd_merge(suite.argparse.Namespace(suite="s", force=True, gzip=True))
+    assert len(suite.read_lines("s")) == 3
+    (d / "m.jsonl.gz").unlink()
+    d.rmdir()
+    suite.RES.rmdir()
+    suite.RES = old
+    return "three lines kept"
+
+
 def test_suite():
     """Grid, time limits, errors, restart."""
     import suite
     g = suite.fine_grid(100)
-    assert len(g) == 32 + 24 + 80 and g[:2] == [0.25, 0.5] and g[31:33] == [8, 8.5] and g[55:57] == [20, 21] and g[-1] == 100
+    assert len(g) == 140 and g[:6] == [0.05, 0.1, 0.15, 0.2, 0.25, 0.5] and g[35:37] == [8, 8.5] and g[59:61] == [20, 21] and g[-1] == 100
     assert set(core.__dict__["checkpoint_grid"](100)) - set(g) == set(), "the grid contains the one of the harness"
     keep = suite.RUN_SECONDS, suite.HARD_SECONDS, core.checkpoint_grid, core.Recorder, suite.harness.execute
     suite.patch("fine")
@@ -139,7 +223,7 @@ def test_suite():
     # through the command line functions: one good cell, one unknown method, one fresh problem; then nothing left to do
     suite.RES = Path(tempfile.mkdtemp())
     base = dict(plan=None, job=None, methods_dir=None, minutes=None, part=None, suite=None, status=None, lam="main", grid="fine",
-                workers=2, tracks="default", retry=False)
+                workers=2, tracks="default", retry=None)
     ns = suite.argparse.Namespace(**base, names="lib_mushrooms,lib_dna", methods="lbfgs,nothing")
     first = suite.cmd_run(ns)
     L = suite.read_lines("libsvm")

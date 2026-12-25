@@ -39,6 +39,73 @@ def test_equal_to_harness(name):
         assert same and rel < 1e-8
 
 
+def test_group(name, lazy=0):
+    """A group of configurations run together gives the iterates of the single runs, and `gaps` the gap of core.Problem. Not bit for bit: other BLAS
+    calls, one row for two classes. On columns that are zero in all the batches seen so far only the ridge acts, and Adam's normalized steps blow
+    rounding errors up to the size of the step (mushrooms, column 0: the two opposite rows of the harness's own Adam differ by 3e-4)."""
+    worst, off = 0.0, 0.0
+    prob = core.load_problem(name)
+    cfgs = [S.config(0.01, "cos", 2), S.config(0.1, "exp", 0.5), S.config(0.003, "sqrt", beta1=0.8, eps=1e-4), S.config(1.0, "lin", 3), S.config(0.03, "const")]
+    cfgs = [dict(c, lazy=lazy) for c in cfgs]
+    grid, half = [prob.n * g for g in (0.5, 1, 2, 3)], prob.K == 2
+    gen, keep, live = S.adam(prob, cfgs, 0, 128, grid, S.AVGS, half), None, np.arange(5)
+    single = [list(copy(S.adam(prob, [c], 0, 128, grid, S.AVGS))) for c in cfgs]
+    for k in range(4):
+        rows, t, W, A = gen.send(keep)
+        keep = None
+        for o, a in enumerate(A):
+            g = S.gaps(prob, a, half)
+            for x, i in enumerate(live):
+                w, one = a[x::len(live)], single[i][k][o]
+                w = np.vstack([-w, w]) if half else w
+                f = (prob.objective(one) - prob.fref) / (prob.f0 - prob.fref)
+                fw = (prob.objective(w) - prob.fref) / (prob.f0 - prob.fref)
+                assert abs(g[x] - fw) <= 1e-11 * max(1.0, abs(f)), (name, i, k, g[x], fw)
+                worst, off = max(worst, np.abs(w - one).max() / np.abs(one).max()), max(off, abs(fw / f - 1))
+        if k == 1:
+            keep = np.array([0, 1, 3])
+            live = live[keep]
+    print(f"{name:10s} group against single runs: iterates {worst:.1e}, gaps {off:.1e} (largest relative differences)", flush=True)
+    assert off < 0.02
+
+
+def copy(gen):
+    for rows, t, W, A in gen:
+        yield [a.copy() for a in A]
+
+
+def test_bound(name):
+    """The proof used to stop a run: the lower bound of the later gaps holds along real runs."""
+    prob = core.load_problem(name)
+    cfgs = [S.config(lr, "exp", 0.3) for lr in (0.003, 0.03, 0.3)]
+    half, tight = prob.K == 2, []
+    grid = [prob.n * g for g in range(1, 16)]
+    for rows, t, W, A in S.adam(prob, cfgs, 0, 128, grid, S.AVGS, half):
+        p = int(rows // prob.n)
+        G = [S.gaps(prob, a, half, True) for a in A]
+        for low, o in tight:
+            assert (G[o][0] >= low - 1e-12).all()
+        if p >= 5:
+            far = S.reach_ahead(cfgs, t, p, float(-(-prob.n // 128)))
+            tight += [(g - s * (far + np.abs(a - W).max(axis=1).reshape(-1, 3).max(axis=0)), o) for o, ((g, s), a) in enumerate(zip(G, A))]
+    print(f"{name:10s} bound respected; final gaps {G[0][0]}, last bounds {tight[-3][0]}", flush=True)
+
+
+def test_lock():
+    for bad in ("lib_dna", "dna"):
+        try:
+            S.get_problem(bad, "main")
+        except (RuntimeError, KeyError) as e:
+            print(f"{bad}: refused ({str(e)[:80]})")
+        else:
+            raise AssertionError(bad)
+
+
 if __name__ == "__main__":
+    test_lock()
     for nm in sys.argv[1:] or ["mushrooms", "shuttle", "codrna"]:
         test_equal_to_harness(nm)
+        test_group(nm)
+        if core.load_problem(nm).sparse:
+            test_group(nm, 1)
+        test_bound(nm)

@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_pendigits",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00013344008540165466,
+ "n": 7494,
+ "d": 17,
+ "K": 10,
+ "data_sha": "e48aaa777b1e9363",
+ "f0": 2.302585092994046,
+ "method": "core.reference",
+ "fref": 0.12745276764473681,
+ "cert": 1.5338716519875383e-25,
+ "grad_norm": 6.3981241662911515e-15,
+ "seconds": 13.95534227200551,
+ "lbfgs_iterations": 2500,
+ "newton_steps": 8,
+ "cg_products": 6179,
+ "cert_relative": 7.051854427942496e-26,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-313998",
+ "command": "python3 adam/recognized/problems.py ref dad_pendigits --lam main",
+ "iterate": "dad_pendigits__main.npz (not versioned)"
+}

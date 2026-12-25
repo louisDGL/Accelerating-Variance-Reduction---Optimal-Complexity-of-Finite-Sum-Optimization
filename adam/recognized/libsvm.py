@@ -8,13 +8,12 @@ paper/adam/notes/v3_recognized_benchmarks.md): these are refused until the metho
 printed by the index of the collection (public metadata, no file opened).
 The files stay in adam/data/<name>.npz: no second copy is stored (DIRECT)."""
 import os
-import urllib.request  # noqa: F401  (used by get_data)
 
 import numpy as np
 
 import core
 import get_data
-from problems import ROOT, lock
+from problems import lock
 
 DIRECT = True
 SIZES = {  # name: (n, d, K); d before the all-zero columns are dropped
@@ -28,8 +27,9 @@ SIZES = {  # name: (n, d, K); d before the all-zero columns are dropped
     "skin_nonskin": (245057, 3, 2), "svmguide1": (3089, 4, 2), "madelon": (2000, 500, 2), "gisette": (6000, 5000, 2),
     "webspam": (350000, 254, 2), "poker": (25010, 10, 10), "dna": (2000, 180, 3), "segment": (2310, 19, 7),
     "smallnorb": (24300, 2048, 5)}
-# raw data that also appear under another name in this study
-FAMILY = {"covtype_bin": "covtype", "usps": "usps", "satimage": "satimage", "dna": "splice", "gisette": "mnist"}
+# raw data that also appear under another name: the names of cc18.py and promise.py
+FAMILY = {"covtype_bin": "covtype", "usps": "usps", "satimage": "satimage", "dna": "splice/dna", "gisette": "mnist",
+          "a9a": "adult", "w8a": "web"}
 
 TASKS = {"lib_" + k: {
     "suite": "libsvm", "status": "fresh" if k in get_data.FRESH else "opened", "family": FAMILY.get(k, k), "title": k, "b": 128,

@@ -10,11 +10,15 @@
   python3 adam/recognized/test_promise.py replay [NAMES] [--workers N]
         the source's SAGA (opts/saga.py) written again with the source's stream of batches, at the step that the
         published results show to be the best: the published curve must come back digit for digit (three are stored).
-        Exception: a step so large that the run does not settle (phishing, r2, eta 31); rounding is then amplified
+        Exception: where no step reached 1e-4 (phishing r2, ijcnn1) the best one may be so large that the run never
+        settles, and rounding is amplified; at the smaller steps these runs come back too (checked apart, 1e-15)
   python3 adam/recognized/test_promise.py saga [NAMES] [--workers N] [--seeds 3]
         saga of adam/bench on our problem at the same steps (learning rate = eta/2 in our two-class softmax): passes to
         the absolute gap 1e-4 against the published ones. Differences left: our table starts with one full pass, our
         batches are independent, checkpoints every half pass, then every pass
+  python3 adam/recognized/test_promise.py methods [NAMES] --files F1.py F2.py [--workers N]
+        methods with their default rule, one seed, 40 passes: do they accept these problems (empty columns, zero rows,
+        1.4 million columns)? Development figures only
 The problems are stored as problems.py does; results are printed. Several problems: through adam/tools/cluster.py."""
 import os
 
@@ -186,18 +190,46 @@ def saga_passes(job):
     return "%s %s (absolute gap 1e-4, best published %s)\n%s" % (name, key, pub["methods"]["saga"]["best_passes"], "\n".join(row))
 
 
+def methods(job):
+    name, key, files = job
+    import importlib
+    prob, _, _ = problem(name, key)
+    ref = core.reference(prob, max_seconds=600, log=lambda *a: None)
+    prob.set_reference(ref["fref"], ref["cert"])
+    target, lines = promise.ABS_TARGET / (prob.f0 - prob.fref), []
+    for file in files:
+        sys.path.insert(0, os.path.dirname(os.path.abspath(file)))
+        mod = importlib.import_module(os.path.basename(file)[:-3])
+        t0, prob.grads, prob.matrix = time.time(), 0, 0.0
+        try:
+            cfg = mod.SPEC["default"](prob)
+            rec = core.Recorder(prob, budget=40, stop_gap=min(target, 1e-6), setup_grads=prob.grads, setup_matrix=prob.matrix)
+            mod.run(prob, cfg, 0, rec)
+            rec.finish()
+            lines.append("    %-18s %s, gap %.1e, passes + matrix passes to 1e-4 absolute %s, to 1e-6 relative %s, %.1f s" % (
+                mod.SPEC["name"], rec.status, rec.points[-1][2], *[
+                    next(("%.2f + %.2f" % (q[0], q[3]) for q in rec.points if q[2] <= g), "-") for g in (target, 1e-6)],
+                time.time() - t0))
+        except Exception as e:                                 # a method that fails is a result of this test
+            lines.append("    %-18s ERROR %s: %s" % (os.path.basename(file), type(e).__name__, str(e)[:200]))
+    return "%s %s n=%d d=%d, absolute 1e-4 = relative %.2e\n%s" % (name, key, prob.n, prob.d, target, "\n".join(lines))
+
+
 def main():
     p = argparse.ArgumentParser()
-    p.add_argument("what", choices=("unit", "optimum", "replay", "saga"))
+    p.add_argument("what", choices=("unit", "optimum", "replay", "saga", "methods"))
     p.add_argument("names", nargs="*")
     p.add_argument("--workers", type=int, default=1)
     p.add_argument("--seeds", type=int, default=3)
+    p.add_argument("--files", nargs="+", default=[])
     a = p.parse_args()
     if a.what == "unit":
         return unit()
     names = a.names or OPENED
-    jobs = names if a.what != "saga" else [(n, k, a.seeds) for n in names for k in ("r2", "r1")]
-    f = {"optimum": optimum, "replay": replay, "saga": saga_passes}[a.what]
+    jobs = names
+    if a.what in ("saga", "methods"):
+        jobs = [(n, k, a.seeds if a.what == "saga" else a.files) for n in names for k in ("r2", "r1")]
+    f = {"optimum": optimum, "replay": replay, "saga": saga_passes, "methods": methods}[a.what]
     t0 = time.time()
     with Pool(min(a.workers, len(jobs))) as pool:
         for line in pool.imap(f, jobs, chunksize=1):

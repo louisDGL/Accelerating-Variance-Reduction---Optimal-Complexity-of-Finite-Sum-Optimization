@@ -1,0 +1,29 @@
+{
+ "dataset": "bopt_ijcnn1",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 4.000800160032006e-05,
+ "n": 49990,
+ "d": 22,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.18812010464086026,
+ "cert": 1.3319849940241992e-31,
+ "grad_norm": 3.2646610167832883e-18,
+ "seconds": 1.3754259730048943,
+ "lbfgs_iterations": 38,
+ "newton_steps": 4,
+ "cg_products": 96,
+ "cert_relative": 2.6374526387523994e-31,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref bopt_ijcnn1 --lam main",
+ "iterate": "bopt_ijcnn1__main.npz (not versioned)"
+}

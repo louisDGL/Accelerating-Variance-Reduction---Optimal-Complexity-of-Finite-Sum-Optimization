@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_usps",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0001371553970648745,
+ "n": 7291,
+ "d": 257,
+ "K": 10,
+ "data_sha": "5f9be78cb2fa2815",
+ "f0": 2.3025850929940463,
+ "method": "core.reference",
+ "fref": 0.10898332269067353,
+ "cert": 3.06693889554532e-28,
+ "grad_norm": 2.900507617615324e-16,
+ "seconds": 30.661929476991645,
+ "lbfgs_iterations": 722,
+ "newton_steps": 4,
+ "cg_products": 1301,
+ "cert_relative": 1.398129294507802e-28,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-313998",
+ "command": "python3 adam/recognized/problems.py ref dad_usps --lam main",
+ "iterate": "dad_usps__main.npz (not versioned)"
+}

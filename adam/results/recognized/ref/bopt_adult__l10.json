@@ -1,0 +1,29 @@
+{
+ "dataset": "bopt_adult",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "l10",
+ "lam": 0.0004094836411285369,
+ "n": 48842,
+ "d": 105,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.32272628927576996,
+ "cert": 4.8289489215028025e-22,
+ "grad_norm": 6.288681240452069e-13,
+ "seconds": 95.09381772000052,
+ "lbfgs_iterations": 2500,
+ "newton_steps": 20,
+ "cg_products": 3850,
+ "cert_relative": 1.3036383840991797e-21,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref bopt_adult --lam l10",
+ "iterate": "bopt_adult__l10.npz (not versioned)"
+}

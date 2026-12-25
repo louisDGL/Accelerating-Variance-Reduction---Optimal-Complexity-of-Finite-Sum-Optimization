@@ -1,0 +1,29 @@
+{
+ "dataset": "bopt_news20.binary",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "l01",
+ "lam": 1.0002000400080017e-05,
+ "n": 19996,
+ "d": 1355191,
+ "K": 2,
+ "f0": 0.6931471805599452,
+ "method": "core.reference",
+ "fref": 0.11560561702370595,
+ "cert": 5.708007836597508e-30,
+ "grad_norm": 1.0685644263712707e-17,
+ "seconds": 86.26466075799544,
+ "lbfgs_iterations": 62,
+ "newton_steps": 4,
+ "cg_products": 218,
+ "cert_relative": 9.883284939092259e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref bopt_news20.binary --lam l01",
+ "iterate": "bopt_news20.binary__l01.npz (not versioned)"
+}

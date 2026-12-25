@@ -1,0 +1,29 @@
+{
+ "dataset": "bopts_adult",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "l01",
+ "lam": 4.094836411285369e-06,
+ "n": 48842,
+ "d": 105,
+ "K": 2,
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.3160433755268084,
+ "cert": 3.543155019804172e-27,
+ "grad_norm": 1.7034459302204257e-16,
+ "seconds": 26.58028552700125,
+ "lbfgs_iterations": 523,
+ "newton_steps": 4,
+ "cg_products": 390,
+ "cert_relative": 9.395702118393708e-27,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref bopts_adult --lam l01",
+ "iterate": "bopts_adult__l01.npz (not versioned)"
+}

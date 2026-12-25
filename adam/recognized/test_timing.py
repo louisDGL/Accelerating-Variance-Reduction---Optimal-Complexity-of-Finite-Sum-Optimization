@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Tests of timing.py on opened datasets only.  python3 adam/recognized/test_timing.py          (under two minutes, one core)
   python3 adam/recognized/test_timing.py plan DATASETS OUT.json      the plan of the test jobs: ct_adam10, the Adam configurations timed in
-        table 2 of adam/dev2/recognized/adam_fair.md (every variant), saga and lbfgs; configurations read from its two files of batch 128"""
+        table 2 of adam/dev2/recognized/adam_fair.md (every variant; those on permutations also compiled), saga and lbfgs; configurations read from its two files of batch 128"""
 import json
 import sys
 import tempfile
@@ -11,7 +11,6 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import timing as T
-import core
 
 FAIR = T.ROOT / "adam" / "dev2" / "recognized" / "adam_fair"
 PROTO = T.ROOT / "adam" / "dev2" / "integration" / "prototypes"
@@ -27,6 +26,10 @@ def plan(datasets):
                 if m not in seen:
                     seen.add(m)
                     entries.append({"stack": "numpy", "label": m, "method": m, "cfg": e["cfg"]})
+                    if m in ("adam_exp_rr", "adam_cos_rr"):          # the same schedule in the compiled version (its own permutations)
+                        c = e["cfg"]
+                        cfg = {"lr": c["lr"], "sched": m[5:8], "a": c["q"] if "q" in c else min(100.0, c["T"]), "b": 128}
+                        entries.append({"stack": "compiled", "label": m, "name": "adam_star", "entry": T.COMPILED["adam_star"], "cfg": cfg})
         out.append({"problem": d, "lam": "main", "library": True, "entries": entries})
     return out
 
@@ -49,7 +52,7 @@ def tests():
     # 1. the grid of the README
     g = T.fine_grid(100)
     assert "Haswell" in " ".join(T.machine().get("blas", ["Haswell"])), T.machine()
-    assert g[0] == 0.25 and 8.0 in g and 8.5 in g and 20.0 in g and 21 in g and 20.5 not in g and g[-1] == 100 and g == sorted(set(g))
+    assert g[0] == 0.05 and 8.0 in g and 8.5 in g and 20.0 in g and 21 in g and 20.5 not in g and g[-1] == 100 and g == sorted(set(g))
     # 2. fresh problems are refused, whatever the door
     import get_data
     if get_data.frozen_problem():
@@ -66,7 +69,7 @@ def tests():
     for d in ("phishing", "satimage" if "--multi" in sys.argv else "digits"):
         p = T.load(d)
         for s in T.LIB_SOLVERS[p.K == 2]:
-            sec, gap, it = T.library_fit(p, s, 1000 if s not in ("sag", "saga") else 200)
+            sec, gap, it = T.library_fit(p, s, 1000 if s not in ("sag", "saga") else 60)
             print(f"{d} {s}: gap {gap:.1e} after {it} iterations, {sec:.2f} s", flush=True)
             assert gap < 1e-6 or s in ("sag", "saga")
             assert gap > -1e-12
@@ -76,9 +79,14 @@ def tests():
     for t, m in first.items():
         assert T.library_fit(p, "lbfgs", m)[1] <= t < T.library_fit(p, "lbfgs", m - 1)[1], (t, m)
     print("lbfgs on phishing: first limits", first, "from", len(curve), "fits;", why, flush=True)
+    curve, first, _ = T.library_curve(p, "saga", [1e-2, 1e-3])
+    for t, m in first.items():
+        assert T.library_fit(p, "saga", m)[1] <= t < (T.library_fit(p, "saga", m - 1)[1] if m > 1 else 1.0), (t, m)
+    print("saga on phishing: first epochs", first, flush=True)
     # 5. one problem from end to end, with a plugged entry, a targeted configuration, an absolute target; then export
     T.METHOD_DIRS = [PROTO, FAIR] + T.METHOD_DIRS
-    T.LIB_TOTAL = 2.0
+    T.LIB_TOTAL = T.LIB_NEXT = T.LIB_LONG = 1.0
+    T.SEEDS = T.SEEDS[:3]
     item = plan(["mushrooms"])[0]
     item["entries"] = item["entries"][:2] + [
         {"stack": "compiled", "label": "gd", "entry": "adam/recognized/test_timing.py:entry_example", "cfg": {"lr": 0.01}},
@@ -86,9 +94,12 @@ def tests():
     r = T.time_problem(item, {**T.machine(), "core": None})
     by = {e["label"]: e for e in r["entries"]}
     assert list(by["adam@0.001"]["to"]) == ["0.001"] and set(by["ct_adam10"]["to"]) == {"0.01", "0.001", "1e-06"}
-    assert all(len(v["rounds"]) == 3 for e in r["entries"] for v in e.get("to", {}).values())
+    assert all(len(v["each"]) == 3 for e in r["entries"] for v in e.get("to", {}).values())
+    assert not any(x["status"].startswith("NOT") for e in r["entries"] for x in e.get("runs", []))
+    assert min(by["ct_adam10"]["reps"]) >= 3 and by["gd"]["reps"] == [1, 1, 1]
     core_seed = T.harness.execute(T.fresh(T.load("mushrooms")), T.module(T.method_file("ct_adam10")), None, 10, stop_gap=1e-6)
-    assert abs(core_seed["passes"] - by["ct_adam10"]["runs"][0]["points"][-1][0]) < 1e-3          # same run, whatever the caches
+    p1 = by["ct_adam10"]["runs"][0]["points"][-1]                          # same run, whatever the caches and the checkpoints
+    assert abs(core_seed["passes"] - p1[0]) < 1e-3 and abs(core_seed["final_gap_full"] / p1[2] - 1) < 1e-3, (core_seed["final_gap_full"], p1)
     with tempfile.TemporaryDirectory() as d:
         f = Path(d) / "a.jsonl"
         f.write_text(json.dumps(r) + "\n" + json.dumps(dict(r, disturbed=True)) + "\n")
@@ -101,6 +112,9 @@ def tests():
         for c in ("table", "compare"):
             sys.argv = ["timing.py", c, str(f)] + ([str(f)] if c == "compare" else [])
             T.main()
+    two = T.serve_all([{"name": "a", "targets": [1e-2]}, {"name": "a", "targets": ["0.001", "1e-06"]}, {"name": "b"}],
+                      {"0.01": 1e-2, "0.001": 1e-3, "1e-06": 1e-6, "abs:0.0001": 2e-3})
+    assert two[1]["targets"] == ["0.001", "1e-06", "abs:0.0001"] and "targets" not in two[2]
     # 6. the parts share the problems without loss
     P = [{"problem": f"p{i}", "weight": w} for i, w in enumerate((9, 1, 5, 5, 2, 7, 3))]
     parts = [T.part_of(P, f"{k}/3") for k in (1, 2, 3)]

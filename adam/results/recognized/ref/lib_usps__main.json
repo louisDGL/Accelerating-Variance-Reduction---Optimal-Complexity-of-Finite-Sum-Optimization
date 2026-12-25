@@ -1,0 +1,29 @@
+{
+ "dataset": "lib_usps",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0001371553970648745,
+ "n": 7291,
+ "d": 256,
+ "K": 10,
+ "f0": 2.3025850929940463,
+ "method": "core.reference",
+ "fref": 0.09595765624713518,
+ "cert": 4.995913115536551e-28,
+ "grad_norm": 3.70193583699942e-16,
+ "seconds": 48.3768615730005,
+ "lbfgs_iterations": 786,
+ "newton_steps": 4,
+ "cg_products": 1695,
+ "cert_relative": 2.2640492148061497e-28,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_usps --lam main",
+ "iterate": "lib_usps__main.npz (not versioned)"
+}

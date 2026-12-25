@@ -1,0 +1,29 @@
+{
+ "dataset": "lib_satimage",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00022547914317925591,
+ "n": 4435,
+ "d": 36,
+ "K": 6,
+ "f0": 1.791759469228055,
+ "method": "core.reference",
+ "fref": 0.33506706898286653,
+ "cert": 4.0947251690984493e-29,
+ "grad_norm": 1.3588783041044198e-16,
+ "seconds": 2.3128884789985023,
+ "lbfgs_iterations": 363,
+ "newton_steps": 4,
+ "cg_products": 659,
+ "cert_relative": 2.8109744846676146e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-066058",
+ "command": "python3 adam/recognized/problems.py ref lib_satimage --lam main",
+ "iterate": "lib_satimage__main.npz (not versioned)"
+}
