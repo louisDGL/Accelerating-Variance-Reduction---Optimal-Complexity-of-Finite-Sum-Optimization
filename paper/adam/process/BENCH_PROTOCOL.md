@@ -875,3 +875,29 @@ stands without the figure in the other. The comparison with the best published m
 index of OpenML and from the papers; the published curves of PROMISE for the datasets that the study had opened. No data file
 of a fresh task has been downloaded, and no published result on a fresh problem has been read. The sizes of the tasks are
 known to the designers of A9.2: many have few rows, nine of the 62 candidate tasks of CC18 have `(K-1) d > 1024`.
+
+### Amendment 9, addendum — 2026-12-25, 15:49 CET
+
+Written before the closing time of A9.2 (21:00 today), before any fresh dataset is downloaded and before the freeze. Nothing above
+is edited.
+
+**A9.7 A third instruction of the user (about 15:37 today).** "Try completely different acceleration methods too" (translated from
+French).
+
+**A9.8 The closing time of the design moves from 21:00 today to 12:00 on 27 December, at the latest.** Three reasons.
+(a) The work of this afternoon was interrupted for an hour and a half, with all the agents at work.
+(b) The instruction of A9.7: thirteen agents began at 15:55 to try families of methods that do not use the present recursion (one
+fixed metric read from the data, growing samples, one-pass estimators, extrapolation, momentum, dual and implicit steps, orders of
+the rows, closed-form starts, quasi-Newton, majorizers, last layers of networks, engineering for speed, free invention).
+(c) Two facts found since A9.2 on opened data. Compiled, tuned Adam is faster in seconds than `ct_adam10` to 1e-3 on 11 of 12
+datasets, by factors of 2.8 to 65, and slower to 1e-6 on 10 of 12 (`paper/adam/notes/v3_r3_compiled.md`). On random subsamples of
+500 to 4,000 rows, the sizes of most fresh tasks of OpenML-CC18, the batch of 128 rows that all stages used until now is too large:
+the method reads 15 to 25 % less with smaller batches.
+What may change until then: everything in the method (recursion, constants, code). What may not change: the class of problems; the
+label (`strict`); the data allowed (A9.2); the lock on the fresh data; the rule of A9.3, which decides whether a new version replaces
+`ct_adam10`. In the final test the method runs with its default rule only: no hyperparameter is tuned. **This is the last extension.** At
+12:00 on 27 December the version that satisfies A9.3 at that moment is frozen, or `ct_adam10`.
+
+**A9.9 Data added to the design since A9.2.** 32 random subsamples (500 to 4,000 rows, drawn once with a fixed seed) of datasets that the
+study had already opened, and three subsamples of an opened image task with 1,000 to 7,000 rows. Their sizes were chosen because the
+sizes of the fresh tasks are public (A9.6). Every figure measured on them is a development result.

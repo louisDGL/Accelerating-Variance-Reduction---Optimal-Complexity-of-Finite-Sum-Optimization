@@ -1,0 +1,26 @@
+Logistic regression, n = 20000, d = 20, b = 128, norm of the model 2, ridge 1/n, start W = 0, mean over 10 data sets.
+T = 20.0 (d = 20); F(0) - F* = 0.228 on the last data set. Relative gap by fraction of NEW rows read:
+s                                              0.025     0.050     0.100     0.200     0.300     0.500     0.700     1.000
+bound (T/2)(1/N - 1/n)                      8.41e-02  4.10e-02  1.94e-02  8.63e-03  5.03e-03  2.16e-03  9.24e-04  0.00e+00
+minimizer of the rows read                  9.37e-02  3.77e-02  1.76e-02  8.54e-03  5.48e-03  2.26e-03  8.16e-04  0.00e+00
+(i) c=10, exact curvature                   1.70e-01  1.58e-01  9.57e-02  3.70e-02  1.87e-02  7.33e-03  2.32e-03  5.79e-04
+(i) c=10, p=1/4                             2.07e-01  1.61e-01  9.76e-02  3.83e-02  2.00e-02  7.92e-03  2.88e-03  9.93e-04
+(i) c=2, exact curvature                    1.27e-01  5.20e-02  2.54e-02  1.14e-02  7.00e-03  2.96e-03  1.40e-03  6.89e-04
+(i) c=2, p=1/4                              1.48e-01  6.45e-02  2.99e-02  1.27e-02  8.06e-03  3.54e-03  1.92e-03  1.12e-03
+(ii) eta=1, exact curvature                 1.09e-01  4.89e-02  2.65e-02  1.25e-02  7.80e-03  3.37e-03  1.50e-03  3.78e-04
+(ii) eta=0.5, exact curvature               2.01e-01  7.65e-02  3.57e-02  1.69e-02  1.04e-02  4.67e-03  2.30e-03  8.36e-04
+(ii) eta=1, p=1/4                           1.67e-01  7.79e-02  3.73e-02  1.66e-02  1.02e-02  4.48e-03  2.22e-03  7.10e-04
+(ii) eta=1, p=1/4, first 10 d rows paid     1.17e-01  5.87e-02  3.00e-02  1.37e-02  8.49e-03  3.71e-03  1.77e-03  4.96e-04
+(ii) eta=1, exact curvature, again          8.82e-02  3.34e-02  1.74e-02  8.60e-03  5.44e-03  2.25e-03  8.34e-04  3.84e-06
+(ii) eta=1, p=1/4, again                    1.07e-01  4.19e-02  1.81e-02  8.53e-03  5.53e-03  2.28e-03  8.34e-04  7.72e-06
+(ii) eta=1, p=1/4, 10 d paid, again         1.07e-01  3.71e-02  1.74e-02  8.77e-03  5.50e-03  2.26e-03  8.37e-04  6.73e-06
+(ii) eta=1, p=1/4, again by largest error   1.57e-01  7.97e-02  2.69e-02  1.28e-02  8.27e-03  3.74e-03  1.91e-03  6.53e-04
+(i) c=10, p=1/4, again                      1.94e-01  1.75e-01  1.27e-01  4.44e-02  2.07e-02  7.48e-03  1.93e-03  7.39e-05
+(i) c=2, p=1/4, again                       1.33e-01  5.41e-02  2.48e-02  1.09e-02  6.52e-03  2.57e-03  9.78e-04  2.81e-04
+rows read in all, as a fraction of n, at the end of the pass (rows read again included):
+   (ii) eta=1, exact curvature, again       1.246
+   (ii) eta=1, p=1/4, again                 1.246
+   (ii) eta=1, p=1/4, 10 d paid, again      1.246
+   (ii) eta=1, p=1/4, again by largest error 1.246
+   (i) c=10, p=1/4, again                   1.246
+   (i) c=2, p=1/4, again                    1.246

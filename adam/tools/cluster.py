@@ -50,7 +50,7 @@ POOL_SPARE = 12                       # a machine is taken into the pool, or kep
 POOL_FILE = os.path.join(os.environ.get("ADAM_DEV_BASE") or os.path.join(os.path.expanduser("~"), "adam-study-v2"),
                          "_eval", "pool.json")          # shared by all copies of the tools; machine names: not versioned
 JOB_CORES = 8                         # default size of a job: three of them share a machine of 28 cores
-QUEUE_CAP = 40                        # jobs of all agents together, queued or running, without the series
+QUEUE_CAP = 60                        # jobs of all agents together, queued or running, without the series
 SERIES = ("bench-", "dev-evaluator-", "dev-proxies-")   # names of the long series: official runs, runs of the
                                       # evaluator and of the validation problems
 SERIES_CAP = 48                       # jobs of the series, queued or running, counted apart

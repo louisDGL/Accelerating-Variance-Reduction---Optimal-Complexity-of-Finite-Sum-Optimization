@@ -1,0 +1,39 @@
+PART linear: n = 40000, b = 100 (400 updates). Gap in units of D/(2n), no curvature noise, first step full.
+fraction of the rows read s           0.025    0.050    0.100    0.200    0.300    0.500    0.700    0.900    1.000
+bound for any method, 1/s - 1        39.000   19.000    9.000    4.000    2.333    1.000    0.429    0.111    0.000
+(ii) eta = 1                         39.000   19.000    9.000    4.000    2.333    1.000    0.429    0.111    0.000
+(ii) eta = 0.5                       40.629   19.365    9.087    4.021    2.343    1.003    0.430    0.112    0.001
+(ii) eta = 0.25                      49.257   20.622    9.355    4.084    2.370    1.013    0.435    0.115    0.003
+(ii) eta = 0.1                      114.436   34.113   10.624    4.306    2.462    1.045    0.451    0.125    0.011
+(i) step c/t, c = 1                  39.008   19.017    9.033    4.067    2.433    1.167    0.662    0.411    0.333
+    closed form                      39.008   19.017    9.033    4.067    2.433    1.167    0.662    0.411    0.333
+(i) step c/t, c = 2                  54.177   25.341   11.552    4.854    2.693    1.068    0.465    0.201    0.133
+    closed form                      51.353   24.707   11.413    4.827    2.684    1.067    0.465    0.201    0.133
+(i) step c/t, c = 3                  76.968   34.809   15.506    6.330    3.410    1.247    0.472    0.157    0.085
+    closed form                      69.032   33.064   15.129    6.257    3.386    1.243    0.471    0.157    0.086
+(i) step c/t, c = 5                 133.833   56.348   24.200    9.572    5.018    1.706    0.561    0.132    0.050
+    closed form                     106.168   50.669   23.005    9.343    4.941    1.692    0.559    0.132    0.051
+(i) step c/t, c = 10                381.225  123.748   48.566   18.277    9.309    2.968    0.863    0.134    0.025
+    closed form                     200.645   95.501   43.108   17.268    8.972    2.907    0.852    0.134    0.025
+(i) step min(1, 10/(t + 2D/b)), D=20  353.031  120.616   48.029   18.183    9.278    2.962    0.862    0.134    0.025
+(i) eta = 1 (no averaging)          381.225  361.950  324.900  256.800  196.700  100.500   36.300    4.100    0.000
+mix theta = 0.5, step 10/t          124.556   42.264   17.156    6.750    3.599    1.298    0.468    0.118    0.032
+mix theta = 0.5, eta = 1            124.556  104.737   87.975   67.200   50.925   25.875    9.396    1.108    0.000
+mix theta = 0.9, step 10/t           42.422   19.245    9.012    4.002    2.341    1.020    0.459    0.152    0.046
+mix theta = 0.9, eta = 1             42.422   22.429   12.159    6.528    4.277    1.995    0.787    0.151    0.000
+
+Rows needed for a gap G (units of D/(2n)): fraction s, bound 1/(1+G), (ii) the same, (i) c = 10 from the closed form
+   G =    0.3   bound and (ii): 0.769    (i), c = 10: 0.828    ratio 1.08
+   G =    1.0   bound and (ii): 0.500    (i), c = 10: 0.677    ratio 1.35
+   G =    2.3   bound and (ii): 0.303    (i), c = 10: 0.541    ratio 1.79
+   G =    7.4   bound and (ii): 0.119    (i), c = 10: 0.333    ratio 2.80
+   G =   30.0   bound and (ii): 0.032    (i), c = 10: 0.134    ratio 4.14
+   G =  100.0   bound and (ii): 0.010    (i), c = 10: 0.048    ratio 4.84
+PART bayes: n = 400, D = 6, N = 60 rows read, unequal columns, 40000 draws of what was not read
+   mean of w* given the rows read, minus their minimizer (largest entry): 1.14e-03 (statistical error about 1.4e-03)
+   covariance of w* given the rows read against (1/n)(H_S^-1 - H^-1): largest relative difference of an eigenvalue of the ratio: 0.023
+   expected gap of the minimizer of the rows read: simulated 0.06010, formula (tr(H H_S^-1) - D)/(2n) = 0.06038, homogeneous value (D/2)(1/N - 1/n) = 0.04250
+   another estimate (0.9 x minimizer): 0.08952
+   another estimate (minimizer + 0.05): 0.07519
+   another estimate (ridge 5/N): 0.07146
+   Gaussian rows, mean over 400 data sets of the bound: 0.04795 +- 0.00021; (D/2)(n-N)/(n(N-D-1)) = 0.04811; Jensen's value (D/2)(1/N-1/n) = 0.04250

@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""Compiled ct_adam12 for dense data (loops: ct12.c, compiled at first use), as fast as one core allows. Same mathematics as adam/bench/methods/_ct_adam12.py
+(classes Dense and Wide), whose docstring defines the method and the names of the constants. Conventions and compiler flags of cadam.py, the compiled Adam.
+
+  run(problem, config, seed, budget, targets, timed) -> [[passes, seconds, gap, nan, updates], ...]
+  run_full(...)                                      -> {"points", "grads", "matrix", "W", "counters", "setup", "status"}
+  timing_entry(problem, cfg, seed, targets, budget)  -> entry for timing.py (stack "compiled", "adam/recognized/ct12.py:timing_entry")
+
+PASSES: (rows read for a gradient + weights paid + rows of the first sample) / n, everything counted. The checkpoints are those of cadam.py, in rows read
+for a gradient. CONFIG: the constants of the numpy engine (DEFAULT), plus
+  d_cholesky  largest D = (K-1) d solved by Cholesky factors (1024, as in numpy); above: conjugate gradients
+  grow        first pass: after a payment at update u, wait at least grow u updates (0: the rule of the engine)
+  own_chol    largest order factorized by the loops of ct12.c; above: LAPACK
+BATCH AND STEP: functions `batch` and `rate`, the only places to change if the rule changes.
+RANDOM NUMBERS: perm="c": small generators in C (same laws); perm="numpy": the stream of the numpy engine, drawn in the same order (comparison).
+LOG-PROBABILITIES come from the scores. In the numpy engine they are log(p - 1 + 1) for the class of the label, wrong when p < 1e-16 (see test_ct12.Exact).
+
+SECONDS: as in cadam.py: timed=True: a first run evaluates F at the checkpoints, then the same run is done again without any evaluation and only its clock is
+read; allocation, set-up and the conversion of the labels are included."""
+import os
+
+for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
+    os.environ.setdefault(_v, "1")
+os.environ.setdefault("OPENBLAS_CORETYPE", "Haswell")
+
+import ctypes as C         # noqa: E402
+import shutil              # noqa: E402
+import subprocess          # noqa: E402
+import sys                 # noqa: E402
+import tempfile            # noqa: E402
+from pathlib import Path   # noqa: E402
+
+import numpy as np         # noqa: E402
+
+HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import cadam               # noqa: E402
+
+DEFAULT = {"kappa": 1.0, "c": 5.0, "beta1": 0.3, "b": 0, "least": 40, "prior_rows": 2.0, "guard": 30.0, "first": 10.0, "start": 3.0, "again": 0.25, "radius": 1.0,
+           "quantile": 0.75, "check": 50, "long": 0.25, "apart": 5.0, "refresh": 10, "tol": 0.3, "share": 0.25, "pay": 10.0, "mass": 4.0, "cg_tol": 0.005,
+           "cg_loose": 0.1, "cg_most": 100, "d_cholesky": 1024, "grow": 0.0, "own_chol": 256}
+OPTIONS = ("beta1 prior_rows guard first start again radius quantile check long apart refresh tol share pay mass cg_tol cg_loose cg_most d_cholesky grow own_chol").split()      # order of opt_t
+COUNTERS = ("rows paid other multiplications updates ratio travel shortened reread apart balanced payments factorizations checks cg_steps cg_solves cg_worst renewals").split()
+SECTIONS = "setup rows check read model pay gram factor solve step".split()
+TARGETS = cadam.TARGETS
+
+
+def batch(n, d, K, o, base=128):
+    return min(n, int(o["b"] or max(base, min(n // o["least"], (K - 1) * d // 4))))
+
+
+def rate(n, b, o):
+    return min(0.5, o["kappa"] * min(0.5, o["c"] * b / n))
+
+
+class Args(C.Structure):
+    _fields_ = [(k, C.c_int64) for k in ("n", "d", "K", "b", "seed")] + [("X", C.c_void_p), ("y", C.c_void_p), ("lam", C.c_double), ("lr", C.c_double), ("o", C.c_double * len(OPTIONS)),
+                ("g", C.c_void_p)] + [(k, C.c_int64) for k in ("eval", "maxupd", "ngrid")] + [("grid", C.c_void_p), ("fstop", C.c_double), ("limit", C.c_double)] + \
+               [(k, C.c_void_p) for k in ("dpotrf", "Wout", "cnt", "prof")]
+
+
+_LIB = {}
+
+
+def lib(exact=False, profile=False):
+    """The compiled loops. exact: the search of the rows out of date in double precision, as in numpy."""
+    key = (bool(exact), bool(profile))
+    if key not in _LIB:
+        so = None
+        for place in (None, "/dev/shm"):
+            tmp = Path(tempfile.mkdtemp(prefix="ct12_", dir=place))
+            try:
+                r = subprocess.run(["gcc", *cadam.FLAGS, *(["-DEXACT"] if exact else []), *(["-DPROFILE"] if profile else []), "-o", str(tmp / "ct12.so"), str(HERE / "ct12.c"), "-lm"],
+                                   env=dict(os.environ, TMPDIR=str(tmp)), stderr=subprocess.PIPE, text=True)
+                if r.returncode == 0:
+                    so = C.CDLL(str(tmp / "ct12.so"))
+                    break
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+        if so is None:
+            raise RuntimeError("ct12: compilation failed\n" + r.stderr)
+        so.ct_run.argtypes, so.ct_run.restype = [C.c_void_p] * 3, C.c_int64
+        so.ct_trace.argtypes, so.ct_trace.restype = [C.c_void_p, C.c_int64] + [C.c_void_p] * 3, C.c_int64
+        _LIB[key] = so
+    if "dpotrf" not in _LIB:
+        from scipy.linalg import cython_lapack
+        name, ptr = C.pythonapi.PyCapsule_GetName, C.pythonapi.PyCapsule_GetPointer
+        name.argtypes, name.restype, ptr.argtypes, ptr.restype = [C.py_object], C.c_char_p, [C.py_object, C.c_char_p], C.c_void_p
+        cap = cython_lapack.__pyx_capi__["dpotrf"]
+        _LIB["dpotrf"] = ptr(cap, name(cap))
+    return _LIB[key]
+
+
+def arguments(prob, config, seed, budget, y, exact=False, profile=False):
+    lib(exact, profile)
+    o = dict(DEFAULT, **(config or {}))
+    n, d, K = prob.n, prob.d, prob.K
+    X = prob._X
+    if not (isinstance(X, np.ndarray) and X.flags.c_contiguous and X.dtype == np.float64):
+        raise ValueError("ct12: dense data, a C-ordered float64 array")
+    b = batch(n, d, K, o, getattr(prob, "b", 128))
+    a = Args(n=n, d=d, K=K, b=b, seed=seed, X=X.ctypes.data, y=y.ctypes.data, lam=prob.lam, lr=rate(n, b, o), maxupd=2 ** 62, limit=budget * n, dpotrf=_LIB["dpotrf"])
+    a.o[:] = [float(o[k]) for k in OPTIONS]
+    return a
+
+
+def stream(seed):
+    """The generator of the numpy engine (keep the object alive during the run) and its C interface."""
+    rng = np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])
+    g = rng.bit_generator.ctypes.bit_generator
+    return rng, g.value if hasattr(g, "value") else g
+
+
+def run_full(prob, config=None, seed=0, budget=100, targets=TARGETS, timed=False, perm="c", grid=None, repeats=1, exact=False, profile=False):
+    """As `run`, with more: "grads" and "matrix" (passes of gradients; weights paid and first sample) at each point, "W", "counters", "setup" (seconds of the
+    conversion of the labels). repeats: clock-only runs when timed (median of each point). profile: seconds by section, in "sections"."""
+    so, n = lib(exact, profile), prob.n
+    D = cadam.prepare(prob, "dense", "float64")
+    a = arguments(prob, config, seed, budget, D["y"], exact, profile)
+    g = np.array([x * n - 1e-6 for x in (grid or cadam.fine_grid(budget))])
+    scale = (prob.f0 - prob.fref) if prob.fref is not None else np.nan
+    tg = [t for t in targets if t > 0]
+    W, cnt, prof = np.zeros((prob.K, prob.d)), np.zeros(32), np.zeros(16)
+    a.grid, a.ngrid, a.Wout, a.cnt, a.prof = g.ctypes.data, len(g), W.ctypes.data, cnt.ctypes.data, prof.ctypes.data
+    a.fstop = prob.fref + min(tg) * scale if tg and prob.fref is not None else -np.inf
+    out, status, keep = np.zeros((len(g) + 1, 5)), C.c_int64(0), []
+
+    def once():
+        if perm == "numpy":
+            keep[:] = stream(seed)
+            a.g = keep[1]
+        return so.ct_run(C.addressof(a), out.ctypes.data, C.addressof(status))
+
+    a.eval = 1
+    m = once()
+    pts, code = out[:m].copy(), status.value
+    if timed:
+        a.eval, a.maxupd, clocks = 0, int(pts[-1, 4]), []
+        prof[:] = 0
+        for _ in range(max(1, int(repeats))):
+            assert once() == m
+            clocks.append(out[:m, 1].copy())
+        pts[:, 1] = np.median(clocks, axis=0)
+        prof /= max(1, int(repeats))
+    grads, matrix = pts[:, 0] / n, pts[:, 3] / n
+    gap = (pts[:, 2] - prob.fref) / scale if prob.fref is not None else pts[:, 2]
+    points = [[float(u + v), float(s + D["seconds"]), float(f), float("nan"), int(k)] for u, v, s, f, k in zip(grads, matrix, pts[:, 1], gap, pts[:, 4])]
+    res = {"points": points, "grads": grads.tolist(), "matrix": matrix.tolist(), "W": W, "counters": dict(zip(COUNTERS, cnt.tolist())), "setup": D["seconds"], "b": int(a.b),
+           "status": ("complete", "reached", "not finite")[code]}
+    if profile:
+        res["sections"] = dict(zip(SECTIONS, prof.tolist()))
+    return res
+
+
+def run(problem, config=None, seed=0, budget=100, targets=TARGETS, timed=False, **kw):
+    """Points [passes, seconds, gap, nan, updates] at the checkpoints; the run stops when the gap is at or below the smallest target."""
+    return run_full(problem, config, seed, budget, targets, timed, **kw)["points"]
+
+
+def timing_entry(problem, cfg, seed, targets, budget=100):
+    return [p[:3] for p in run(problem, cfg, seed, budget, targets, timed=True)]
+
+
+def trace(prob, config=None, seed=0, budget=100, updates=10 ** 9, perm="numpy", exact=True):
+    """Every update of a run (test): dictionary of rows (array per update), W (update, K, d), paid, travel, ratio, reread, cg (cumulated), one entry per update."""
+    so, y = lib(exact), prob._y.astype(np.int32)
+    a = arguments(prob, config, seed, budget, y, exact)
+    most = int(min(updates, budget * prob.n // max(1, a.b // 2) + 10))
+    Ke = 1 if prob.K == 2 else prob.K
+    info, read, W = np.zeros((most, 6)), np.zeros(int(budget * prob.n) + 2 * a.b + 64, dtype=np.int32), np.zeros((most, Ke, prob.d))
+    keep = stream(seed) if perm == "numpy" else (None, None)
+    a.g = keep[1]
+    u = so.ct_trace(C.addressof(a), most, info.ctypes.data, read.ctypes.data, W.ctypes.data)
+    cut = np.cumsum(info[:u, 0]).astype(int)
+    W = W[:u]
+    return {"rows": np.split(read[:cut[-1]], cut[:-1]), "W": np.concatenate([-W, W], axis=1) if prob.K == 2 else W, "paid": info[:u, 1], "travel": info[:u, 2],
+            "ratio": info[:u, 3], "reread": info[:u, 4], "cg": info[:u, 5]}

@@ -1,0 +1,31 @@
+% Related work of the final form of the method (engine ct_adam12). Sources and reading labels: paper/adam/notes/v3_prior_art_final.md.
+% Bibliography: adam/dev2/prior_art/refs_v12.bib (holds every key cited here). Uses the macro \algo of the report.
+% SCOPE: the dense shape only; the shape for sparse data had no engine file in the repository when this was written.
+% CONDITIONAL sentences are marked: they depend on the first pass and on the batch rule, which may still change.
+\section{Related work}\label{sec:related-final}
+
+\paragraph{What the method is.} On dense data, \algo{} keeps the loop of Adam~\cite{ax1412_6980}, with a light average of the gradients, but not its second average: it divides by the curvature of the whole data set, a matrix, without square root and without average over time. After the first pass
+it is therefore an incremental Newton method. The closest published methods are NIM~\cite{rodomanov2016superlinearly} and Stochastic Newton~\cite{ax1912_01597}. Both store, for each row, the gradient and the curvature at its last visit, and move to the minimizer of the mean of the resulting quadratic models.
+For linear models NIM already reduces the memory to a few numbers per row, and both methods accept batches. If we remove the momentum, pay every curvature at each update, give each row read the weight $1/n$, take the step $1$ and read no row twice in a pass, our update after the first pass
+is theirs, up to the order of the rows (a fixed cycle in NIM, random subsets in Stochastic Newton, a new permutation at each pass here).
+
+\paragraph{The gradient.} Using such a table to correct the gradient of a batch is the idea of CIAG and SUCAG~\cite{ax1710_08936,ax1803_08198}. We weight the correction by the share of the rows not yet read in the pass. This is the classical weight of sampling without replacement~\cite{ax2002_06043}, applied to the
+bias that Ying, Yuan and Sayed~\cite{ying2017variance} computed for SAGA~\cite{ax1407_0202} with reshuffling; we did not find it in a method with a table. Between two visits the predicted gradient follows the quadratic model. Momentum moved in this way by a Hessian exists for stochastic
+gradients~\cite{ax2103_03265}.
+
+\paragraph{The curvature.} Only a part of the stored curvatures is refreshed. NEWTON-LEARN~\cite{ax2102_07158} refreshes a random part without bias, and FedNL~\cite{ax2106_02969} can refresh the largest changes only, with, in one of its options, a multiple of the identity that covers what is missing. In linear programming, Cohen, Lee and Song~\cite{cohen2021solving} maintain
+the inverse of a matrix $A V A^{\top}$ by updating first the weights that have changed most, beyond a tolerance: our rule after the first pass has the same principle. We add a lower limit on the total curvature. The stochastic Newton method of Bercu, Godichon-Baggioni and Portier~\cite{bercu2020efficient} has a lower limit for each row.
+
+\paragraph{The first pass.} One pass of Newton steps, each using the curvature of the rows already read, is the first cycle of the incremental Newton method of G\"urb\"uzbalaban, Ozdaglar and Parrilo~\cite{gurbuzbalaban2015globally}, the extended Kalman filter~\cite{ollivier2018online} and the
+stochastic Newton algorithm, which covers softmax regression~\cite{ax2011_09706}. A starting matrix read as a prior is part of the filter; a prior with the shape of the second moment of the data is Zellner's $g$-prior, extended to generalized linear models by Saban\'es Bov\'e and Held~\cite{sabanes2011hyper}.
+% CONDITIONAL: keep the next sentence only if, in the first pass, the rows not read yet are represented by all the rows read.
+Letting the rows read stand for all the rows is what SAG~\cite{ax1309_2388} does when it divides by the number of rows seen, and what DynaSAGA~\cite{daneshmand2016starting} and Ada Newton~\cite{ax1605_07659} do on growing samples; NIM started from an empty table does the same, up to a ridge that is larger at the start and decreases as rows are read (elementary computation).
+
+\paragraph{How few rows can be enough.} To reach a small enough gap, a method must read a constant share of the rows, even with second derivatives: on a simple family of sums, half of the rows are not enough~\cite{arjevani2017oracle}. For a coarse gap the known lower bound no longer depends
+on $n$~\cite{ax1605_08003}. In the statistical setting, streaming SVRG~\cite{frostig2015competing} matches the leading error of the exact minimizer in one pass. These results explain why the first pass matters; none of them says that \algo{} is optimal.
+
+\paragraph{Adam with more curvature.} NOAH~\cite{ax2612_17227} replaces the diagonal of Adam by the full matrix of the averaged products of gradients, and divides by its Cholesky factor, hence by a square root. IVON-PoCoMo~\cite{ax2512_01930} combines momentum, an averaged diagonal curvature and variance reduction with a reference
+point, and MB-SVRP~\cite{ax1706_07001} combines variance reduction, momentum and the Hessian of a batch. PROMISE~\cite{ax2309_02014} and Mb-SVRN~\cite{ax2404_14758} use variance reduction in a metric built from a part of the data; for the latter the authors prove a local rate that does not depend on the batch over a wide range.
+
+\paragraph{What we did not find.} Our searches did not find (i) the weight of the rows not yet read, in a method with a table; (ii) stored rows read again when the path travelled since their last visit exceeds a radius that depends on their probabilities, a kind of test known in coordinate descent~\cite{johnson2017stingycd};
+(iii) the refresh of the curvatures under a budget, first by unbiased draws and then by the largest changes with a limit on the total. These are parts, supported by our experiments. The contribution is the assembly and its measured cost, not a new principle.
