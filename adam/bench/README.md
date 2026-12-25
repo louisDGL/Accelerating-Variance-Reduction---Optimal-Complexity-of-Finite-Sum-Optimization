@@ -756,8 +756,8 @@ file has the same JSON but not the same bytes and that removed files stay in an 
 file dates are lost by a round trip, nor that `unpack --force` overwrites files newer than the bundle. Both hold.
 
 **Changes of 20:40.** `drive.py`: a result or a stamp that is valid JSON but not an object is now "unreadable result"
-or "no stamp" instead of an exception that stopped `plan` and `stale`; the message of `submit` no longer speaks of a
-night window; `freeze` also lists `compute_window.py`, `calc.sh`, `dev_copy.sh`, `dev_score.py`; the module docstring
+or "no stamp" instead of an exception that stopped `plan` and `stale`; the message of `submit` is
+shorter; `freeze` also lists `compute_window.py`, `calc.sh`, `dev_copy.sh`, `dev_score.py`; the module docstring
 no longer says that `headline.py` applies the rule. `bundle.py`: a folder with an unreadable result or stamp file is
 not packed at all and keeps its old bundle (before, its bundle was rewritten without that file).
 

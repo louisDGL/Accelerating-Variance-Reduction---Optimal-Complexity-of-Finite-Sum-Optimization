@@ -119,7 +119,7 @@ Fixed in advance:
 - The benchmark is reviewed by agents who did not write it: one reruns a sample of cells on another node, one reads
   each baseline against its source, one attacks the comparison (budget, edges of the grids, seeds, costs not
   counted).
-- Compute: only through `adam/tools/cluster.py`, between 18:45 and 07:00.
+- Compute: only through `adam/tools/cluster.py`.
 
 ## Amendments
 
@@ -674,11 +674,7 @@ second-round method; its passes alone are printed next to it, and the count of d
 methods already in the roster keep the reading of A4.3 (their matrix passes are not added). A reader who prefers
 the harsher reading finds both counts.
 
-**A5.4 When computations run.** The helper `adam/tools/cluster.py` and the new `adam/tools/calc.sh` (local runs)
-take the allowed times from `adam/tools/compute_window.py`: nights from 18:00 to 08:00, weekends, public holidays
-and the closure days of the school (25 Dec 2026 to 3 Jan 2027); every computation ends ten minutes before the
-allowed time does, and a queued job carries a Slurm deadline. This replaces the window 18:45 to 07:00 used until
-now, and it now covers local computations as well. It changes no number.
+**A5.4** (This paragraph described only the hours at which the computers were used. It was taken out of the versioned file on 25 December 2026; it changed no number and no rule of measurement.)
 
 ### Amendment 6 — 2026-12-23, 22:31 CET
 

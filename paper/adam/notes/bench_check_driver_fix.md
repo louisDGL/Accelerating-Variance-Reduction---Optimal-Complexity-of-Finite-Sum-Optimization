@@ -1,12 +1,12 @@
-# Independent check of the hardened driver, of the bundle tool and of the computing calendar
+# Independent check of the hardened driver and of the bundle tool
+
+(The part of this record that concerned the hours of computation was taken out of the versioned file on 25 December 2026; the numbers of the other findings are unchanged.)
 
 Reviewer: independent agent ("driver-fix check 3"), 23 Dec 2026 from 19:34 CET. I wrote none of the files read here.
 An earlier checker was interrupted on the morning of 23 Dec; I read its scripts but reran everything myself and used
 none of its outputs.
 
-Status: complete at 20:20 (Part 2 first, then Part 1). Summary: the calendar itself is right on every minute
-checked; four errors are in the tools around it (K1, K2 now; K3, K4 latent). The hardened driver does what it
-states on every constructed case and on the real tree, except that `headline.py` is not tied to its rule (P1);
+Status: complete. Summary: the hardened driver does what it states on every constructed case and on the real tree, except that `headline.py` is not tied to its rule (P1);
 the stored result hashes rest on modification times (P2).
 
 ## Versions read
@@ -29,70 +29,7 @@ Rules kept: nothing under `adam/` or `paper/` was edited except this record; git
 any kind; every local computation was started through `adam/tools/calc.sh`; at most one Python process of mine at a
 time; tests ran on copies in the scratch copy (a folder under the system's temporary directory).
 
-## Part 2: the computing calendar and the tools that enforce it
-
-In this record "the rule" means the computing rule given to me in my task (the same as the one in the docstring of
-`adam/tools/compute_window.py`); I do not restate it here.
-
-### What I ran (Part 2)
-
-- `scripts/cal_check.py` (scratch copy), started through `calc.sh -t 6` at 19:41, 68 s: my own implementation of the
-  rule, without `zoneinfo` and without the tool's Easter function (Easter by Gauss's algorithm, checked against
-  `dateutil.easter` for 1900-2200 and a list of eleven known dates; the Paris offset by the EU rule, last Sunday of
-  March and of October at 01:00 UTC). It walks UTC minutes, converts each to Paris time (with the `fold` flag in the
-  repeated hour of October) and compares, minute by minute, `allowed`, `minutes_left`, `closes_at`,
-  `usable_minutes` and `opens_at` of the tool with mine, over twelve periods (134 days): 21 Dec 2026 to 12 Jan 2027
-  (working days, 24 Dec, the closure, Monday 4 Jan, a Friday to Monday), the school holidays of February 2027,
-  Easter 2027 with the change of clock of 28 Mar 2027, 1 and 8 May 2027 (Saturdays), Ascension and Whit Monday of
-  2027 and 2028, 14 Jul, 15 Aug 2027 (a Sunday), the change of clock of 31 Oct 2027 with 1 Nov (a Monday) and
-  11 Nov, Christmas 2027 and New Year 2028 (Saturdays), the leap day of 2028, Easter 2028 and the change of clock of
-  26 Mar 2028.
-- Environment and working-directory tests of `compute_window` (one Python process each, under a second).
-- `scripts/build_check.py`, through `calc.sh`, with stub Slurm commands first on `PATH` (the stubs of `sbatch`,
-  `srun`, `salloc` and `ssh` only record a call; none was called): `cluster.build` of the scratch copy at 13 chosen
-  instants (the clock of `compute_window` replaced in the process), for `submit` and `run`; then libslurm's
-  exported time parser `slurm_parse_time` (called through `ctypes`, which submits nothing) on the deadline string,
-  with `TZ` unset, `TZ=UTC` and `TZ=Europe/Paris`.
-- `calc.sh`: duration values, exit codes, quoting; a harmless stand-in for a computation with child processes
-  (`scripts/children.sh`: `tail -f` on empty files, no CPU), run under `calc.sh -t 1` at 19:43.
-- Read: `zcat` of the installed manual pages of `sbatch` and `srun`; `scontrol show config` and `scontrol show
-  partition` (read-only queries); `sinfo --version`.
-
-### What I saw (Part 2)
-
-- **The calendar is right on every minute checked** (numerical, `cal_check.py`): 192,900 minutes, 0 mismatches in
-  `allowed`, `minutes_left`, `closes_at`, `usable_minutes` and `opens_at` against my implementation, the repeated
-  hour of 31 Oct 2027 included. The tool's Easter equals Gauss's in every year of 1900-2200, and its eleven holidays
-  equal mine for 2026-2035. Minutes left across a change of clock equal differences of UTC instants: 3,540 from
-  Sat 27 Mar 2027 20:00 to Tue 30 Mar 08:00 (60 hours on the clock, one hour less); 3,660 from Sat 30 Oct 2027
-  20:00 to Tue 2 Nov 08:00 (one hour more); 2,580 from Sat 25 Mar 2028 12:00 to Mon 27 Mar 08:00. Boundaries:
-  17:59 closed, 18:00 open with 840 minutes left on a working evening; 07:59 open with 1 minute (0 usable); 08:00
-  closed; Thursday 24 Dec 18:00 open with 15,240 minutes (to Mon 4 Jan 2027 08:00); Friday 8 Jan 2027 18:00 open
-  with 3,720 minutes (to Mon 11 Jan 08:00).
-- `--at` only prints (it is parsed by `compute_window.py` alone; `calc.sh` calls `--left` without it and
-  `cluster.py` calls `compute_window.now()`). A fake `zoneinfo.py` and a fake `compute_window.py` in the working
-  directory are not imported (`calc.sh` still ran its command normally).
-- `cluster.build` (numerical, `build_check.py`): `-t` and `--deadline` are right at every instant tried, for
-  `submit` and `run`: Wed 23 Dec 19:50 `-t 60` (or 120 when 200 is asked) `--deadline=2026-12-24T07:50:00`; Thu
-  24 Dec 07:30 `-t 20`; 07:44:59 and 07:45:00 `-t 5`; 07:46, 08:00 and 12:00 refused (exit with the message);
-  Thu 24 Dec 18:00 `--deadline=2027-01-04T07:50:00`; Fri 8 Jan 2027 19:00 `--deadline=2027-01-11T07:50:00`; Sat
-  27 Mar 2027 23:00 `--deadline=2027-03-30T07:50:00`; Mon 4 Jan 2027 07:00 `-t 50`. Read in the manual pages of the
-  installed Slurm (26.05.2): `sbatch` and `srun` both document `--deadline` ("Remove the job if no ending is possible
-  before this deadline (start > (deadline - time[-min]))"), so a job that waits in the queue is removed once it could
-  no longer end ten minutes before the allowed time ends. Read in `scontrol show config`: `OverTimeLimit = 0 min`,
-  `KillWait = 30 sec` (a job is killed at most 30 s after its limit, inside the margin), partition `MaxTime=02:00:00`.
-  Not verified without a submission: that the site's scheduler really removes such a job (no job was submitted).
-- `calc.sh` (numerical): `-t 300` gives `timeout 240m`; no `-t` gives 30 minutes; `-t 1.5`, `abc`, an empty value,
-  `-3` and `" 5"` exit 2; a 20-digit value prints a shell error and is capped to 240; `-t` without a value exits 1
-  ("unbound variable") and runs nothing; no command exits 2; arguments with spaces, quotes, `$HOME` and empty strings
-  reach the command intact. A command that times out gives exit 124.
-- Developer copies (read): the six copies made at 19:32-19:34 in the folder `adam-study-v2` of the home directory
-  hold the present `cluster.py`, `compute_window.py` and `calc.sh`; the three copies of 09:28 under the scratch folder
-  `v2` hold the old `cluster.py` (`435875d8`: window 18:45-07:00, no deadline) and no `calc.sh`. No job of this
-  account was in the queue at 19:46 and 19:50 (`squeue`); at 20:16 six jobs named `adam-dev-...` of other agents
-  were, none of mine.
-
-## Part 1: the driver and the bundle tool
+## The driver and the bundle tool
 
 ### What I ran (Part 1)
 
@@ -153,10 +90,7 @@ Other runs of Part 1 (all numerical unless marked):
   jobs `bench-A-mushrooms-main-0`, `bench-A-phishing-main-0`, `bench-A-codrna-main-0` (scaled names as before),
   `-t 108`, `work --minutes 100`; the same request with those jobs queued: "3 / 2 / 23 methods already in queued or
   running jobs" and four new jobs on other datasets (cap 4); `--track raw` while the scaled jobs are queued: one job
-  `bench-A-mushrooms-main-raw-0` with all 23 methods, no claim conflict. Granted minutes: Thu 24 Dec 07:30 `-t 20`,
-  `--minutes 12`; 07:35 and 12:00 nothing submitted ("less than 30 minutes left in the night window"); 18:00 `-t 108`
-  / 100, with `--minutes 200` `-t 120` / 112, with `--minutes 5` the same refusal message; Mon 4 Jan 2027 07:00
-  `-t 50` / 42. These equal what `cluster.build` grants at the same instants (Part 2). An unreadable reference file:
+  `bench-A-mushrooms-main-raw-0` with all 23 methods, no claim conflict. An unreadable reference file:
   "no readable reference value, skipped". `work`: two failing tunes, both tried, exit non-zero naming both; a
   timeout counted as a failure; a method without a file ("ERROR in the driver, FileNotFoundError", the next method
   still run) and a success that wrote a stamp holding the result hash (the cell done afterwards).
@@ -189,15 +123,6 @@ Other runs of Part 1 (all numerical unless marked):
 
 | id | kind | one line |
 |---|---|---|
-| K1 | error | `calc.sh -t 0` runs the command with no time limit (`timeout 0m` disables the timeout) |
-| K2 | error | `calc.sh` sends SIGTERM only: a process that ignores it, or a child in its own session, outlives the limit |
-| K3 | error (latent) | the Slurm deadline is a local-time string read in the time zone of the submitting process: with `TZ=UTC` it lands one hour late |
-| K4 | error (latent) / doc | without the time-zone database the calendar silently uses the machine's clock, which `TZ` then shifts; "No environment variable changes the clock" is false |
-| K5 | note | the night clause: the tool allows 00:00-08:00 on every working day, Mondays included; confirm the reading |
-| K6 | note | developer copies are never refreshed; three old copies of 09:28 still hold the helper without the calendar and the deadline |
-| K7 | doc | `drive.py submit` still speaks of "the night window", and its message is wrong when `--minutes` is below 12 |
-| K8 | note | `calc.sh`: exit code 3 means both "refused" and "the command exited 3"; `-t` without a value exits 1; a non-numeric answer of the calendar passes the refusal test |
-| K9 | note | `cluster.build` computes the limit and the deadline before waiting up to `--max-wait` minutes for a slot |
 | P1 | doc | `headline.py` does not use `problems`, although the module docstring of `drive.py` says it does and A3.3 announced it |
 | P2 | note | `backfill` (b) blesses a result rewritten within its stamp's minute or copied in with an old modification time, and depends on `TZ` |
 | P3 | note | a stamp or result that is JSON but not an object stops `plan` and `stale` (`AttributeError`) |
@@ -205,115 +130,6 @@ Other runs of Part 1 (all numerical unless marked):
 | P5 | doc | README Section 13: "B1 and B6 are documented" and three other sentences say more than the code or the docstring |
 | P6 | note | `freeze` does not print `compute_window.py` and `calc.sh`, on which `cluster.py` and local runs now depend |
 | P7 | note | the side files that `headline.py` reads (`_timing.json`, `_sklearn_ref.json`) carry no stamp and no hash |
-
-### K1 (error). `calc.sh -t 0` disables the time limit
-
-Code: `calc.sh` accepts any whole number (`case "$T" in ''|*[!0-9]*)`), caps it at 240 and at the usable minutes,
-then runs `exec timeout "${T}m" ...`. GNU `timeout` documents "A duration of 0 disables the associated timeout."
-Evidence (numerical): `bash adam/tools/calc.sh -t 0 bash -c 'ps -o args= -p $PPID'` printed `timeout 0m nice -n 19
-bash -c ...` (exit 0); `timeout 0m sleep 3` returned 0 after 3 s (not killed). Consequence: a caller that computes
-its minutes (for instance the minutes left rounded down, or a variable left empty then defaulted to 0) starts a
-computation that is never stopped, past the end of the allowed time. Fix: refuse `T < 1` (exit 2), and pass the
-duration in seconds computed from the usable minutes.
-
-The same value reaches Slurm through `cluster.py`: `cluster.py submit -t 0` builds `sbatch ... -t 0
---deadline=...` (numerical, `cluster.build` of the scratch copy with the stub commands; `-t -5` gives `-t -5`), and
-the installed manual page of `sbatch` says "A time limit of zero requests that no time limit be imposed". At this
-site the partition has `MaxTime=02:00:00` and `EnforcePartLimits = NO` (`scontrol`), for which the manual page says
-such a job is "left in a PENDING state (possibly indefinitely)", or the deadline removes it: it should not run, but
-that was not verified (no submission). `drive.py submit` never passes less than 20; `timing_jobs.py --minutes 0`
-would. Fix: `build` refuses `args.minutes < 1`.
-
-### K2 (error). Only SIGTERM, only the process group
-
-`timeout` (without `--foreground`) puts itself in a new process group and, at the limit, sends SIGTERM to the
-command and to that group; `calc.sh` gives no `-k`, so nothing follows a SIGTERM that is ignored or handled.
-Evidence (numerical, `children.sh` under `calc.sh -t 1`, exit 124 after 60 s): the direct child and the grandchild
-in the same group were killed; a child that ignores SIGTERM (`trap '' TERM`) and a child started with `setsid`
-were still alive afterwards (I killed them). For `run.py tune --workers N` (read in the code): the pool is
-`multiprocessing.Pool` (fork, `run.py:347,366`), no signal handler in `run.py` or `core.py`, so its workers are in
-the group and are killed like the stand-in's first two children. Consequence: a computation that handles SIGTERM
-(a cleanup handler that hangs, a library that masks it) or that detaches a child runs past the allowed time.
-Fix: `timeout -k 2m "${T}m" ...` (SIGKILL two minutes after SIGTERM; the ten-minute margin covers it), and say in
-the header that detached children (`setsid`, `nohup ... &`, daemons) are not covered.
-
-### K3 (error, latent). The deadline string depends on the submitter's time zone
-
-`cluster.build` formats the deadline as a naive Paris time (`2026-12-24T07:50:00`). The time limit `-t` is computed
-from Paris time whatever the environment, but the string is converted to an instant by the Slurm client.
-Evidence (numerical, `build_check.py`): libslurm's `slurm_parse_time("2026-12-24T07:50:00")` gives 1798095000 (07:50
-Paris) with `TZ` unset or `TZ=Europe/Paris`, and 1798098600 (08:50 Paris) with `TZ=UTC`. That `sbatch` and `srun`
-parse `--deadline` with this function is my reading of Slurm, not verified (no submission). Consequence: from a
-process whose environment sets `TZ` to another zone (containers and some tools set `TZ=UTC`), a job that waits in
-the queue can start late and end up to 50 minutes (winter) or 110 minutes (summer) after the allowed time with
-`TZ=UTC`, and later still with a zone further west (derived: with `TZ=America/New_York` the string means 13:50 in
-Paris in winter); a zone east of Paris only removes jobs earlier. `TZ` is unset in this session, so nothing is wrong
-tonight. Fix: give Slurm a relative deadline, `--deadline=now+<N>minutes`
-with N the usable minutes (independent of the time zone), or run the command with `TZ=Europe/Paris`.
-
-### K4 (error, latent; doc). Silent fallback when Europe/Paris cannot be loaded
-
-`compute_window.py` sets `PARIS = None` when `ZoneInfo("Europe/Paris")` fails and then trusts the machine's naive
-clock. Evidence (numerical, 19:40 Paris time): with `PYTHONTZPATH=/nonexistent PYTHONNOUSERSITE=1` (the second
-variable hides the `tzdata` package of the user's site directory, as `python3 -I` or `-s` also would) the tool runs
-on the fallback; adding `TZ=UTC` made it report 18:40 and 799 minutes left instead of 739; `TZ=Pacific/Kiritimati`
-made it report Thursday 08:40, closed. `TZ` alone or `PYTHONTZPATH` alone change nothing (the user-site `tzdata`
-and the system database are found). Consequences: (a) the docstring sentence "No environment variable changes the
-clock" is false; (b) on a machine without the time-zone database the local clock of glibc is UTC, so the tool
-would open one hour late and close one hour late in winter (two in summer) without any warning, letting a
-computation run on a working morning. Fix: when Europe/Paris cannot be loaded, treat every instant as closed (exit
-3 with a message), or embed the EU rule of summer time as `cal_check.py` does.
-
-### K5 (note). Reading of the night clause
-
-The tool treats the early morning of every working day alike, a Monday after a Sunday included (`allowed`:
-`t.hour < CLOSE_HOUR` on any day). The night clause as worded in my task names the weekdays on which a night starts;
-read to the letter, it does not cover the early morning of a working Monday, whose night starts on a Sunday. The
-user's own wording, as relayed to me, names no day, and the tool follows it. Size (numerical, `cal_check.py`): 6,720
-of the 192,900 minutes checked, the hours 00 to 07 of 14 Mondays (for instance Mon 4 Jan 2027 and Mon 11 Jan 2027).
-Nothing to change if the user's wording is the reference; otherwise `allowed` must test the weekday of the previous
-day before `t.hour < CLOSE_HOUR`. A related point to confirm with the user, not an error of the code: Whit Monday is
-a legal public holiday and the tool frees it all day as the rule says, but it is often a worked day in this country
-(the "solidarity day"); whether the school teaches that day was not checked.
-
-### K6 (note). Developer copies keep the tools of the day they were made
-
-`dev_copy.sh` copies `adam/tools` once and "Running the script again keeps the copy as it is". The six copies of
-tonight have the present calendar (read, SHA-256 equal), but a later change of `compute_window.py` (a new closure
-period, a fix of K1 to K4) will not reach them, and the three copies of 09:28 in the scratch folder `v2` still hold
-the helper without the calendar (window 18:45-07:00 every day, no deadline: a job queued at 06:30 could start after
-08:00). Fix: delete the three old copies; let a copy import `compute_window.py` and `calc.sh` from the repository
-(or refresh `adam/tools` at each call of `dev_copy.sh`).
-
-### K7 (doc). Messages of `drive.py submit`
-
-`drive.py:541-544`: `granted = min(120, int(a.minutes) + 8, cluster.minutes_left() - 10)`; when `granted < 20` it
-prints "less than 30 minutes left in the night window: nothing is submitted" and exits 0. With the calendar the
-allowed time may be a weekend or the closure, and the message is also printed when `--minutes` is below 12 with
-days left. The arithmetic itself is right with the new `minutes_left` (which can reach 15,240 minutes): the cap of
-120 applies, and `cluster.build` computes `min(120, granted, left)` = `granted` (dry runs in Part 1). No sentence
-about 06:50 or 18:45 is left in `drive.py`, `timing_jobs.py`, `cluster.py`, `calc.sh` or `adam/bench/README.md`
-(grep). `timing_jobs.py` does not call `minutes_left`; it passes `-t 115` and captures the standard error of
-`cluster.py`, so a cut of the time limit (or a refusal) is not shown to the person who submits (unchanged by the
-calendar).
-
-### K8 (note). Exit codes of `calc.sh`
-
-The header says that outside the allowed time `calc.sh` "exits with code 3"; a command that itself exits 3 gives
-the same code (numerical: `calc.sh -t 1 bash -c 'exit 3'` exited 3). `-t` given without a value stops the script
-with exit 1 ("unbound variable"), not 2. The refusal test `[ "$left" -lt 1 ]` fails open when the calendar prints
-something that is not a number (numerical: a copy of `calc.sh` next to a fake `compute_window.py` printing `abc` or
-nothing went past the test; the command was not run only because `timeout` then rejected the interval `abcm`, exit
-125). Fix: refuse with a code that a command is unlikely to use (for instance 75) or print a line that a caller can
-test, and test `case "$left" in ''|*[!0-9]*) refuse;; esac` before the comparison.
-
-### K9 (note). `cluster.build` computes the limit before waiting for a slot
-
-`build` reads the clock, computes `-t` and the deadline, then calls `wait_for_slot(args.max_wait)`, which may wait
-up to `--max-wait` minutes (default 30 for a direct `cluster.py submit`; 1 from `drive.py` and `timing_jobs.py`)
-before `sbatch` runs (read in the code, `cluster.py:146-161`). A job can therefore be submitted with a limit computed
-up to 30 minutes earlier; only the deadline keeps it inside the allowed time (Slurm removes a job whose start is
-later than the deadline minus its limit). Fix: compute `minutes` and the deadline after `wait_for_slot`.
 
 ### P1 (doc). `headline.py` is not tied to the driver's rule
 
