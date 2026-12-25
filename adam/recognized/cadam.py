@@ -69,12 +69,19 @@ def lib():
     if not _LIB:
         if "avx2" not in open("/proc/cpuinfo").read():
             raise RuntimeError("cadam: this processor has no AVX2")
-        tmp = Path(tempfile.mkdtemp(prefix="cadam_"))
-        try:
-            subprocess.run(["gcc", *FLAGS, "-o", str(tmp / "cadam.so"), str(Path(__file__).with_name("cadam.c")), "-lm"], check=True)
-            so = C.CDLL(str(tmp / "cadam.so"))
-        finally:
-            shutil.rmtree(tmp, ignore_errors=True)
+        so = None
+        for place in (None, "/dev/shm"):                     # the second one when the disk of the machine is full
+            tmp = Path(tempfile.mkdtemp(prefix="cadam_", dir=place))
+            try:
+                r = subprocess.run(["gcc", *FLAGS, "-o", str(tmp / "cadam.so"), str(Path(__file__).with_name("cadam.c")), "-lm"],
+                                   env=dict(os.environ, TMPDIR=str(tmp)), stderr=subprocess.PIPE, text=True)
+                if r.returncode == 0:
+                    so = C.CDLL(str(tmp / "cadam.so"))
+                    break
+            finally:
+                shutil.rmtree(tmp, ignore_errors=True)
+        if so is None:
+            raise RuntimeError("cadam: compilation failed\n" + r.stderr)
         for f in (so.run_d, so.run_s):
             f.argtypes, f.restype = [C.c_void_p] * 3, C.c_int64
         so.objective.argtypes, so.objective.restype = [C.c_void_p] * 2, C.c_double

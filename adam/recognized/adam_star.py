@@ -397,6 +397,13 @@ def floats(h):
     return np.array([[[[INF if x is None else x for x in s] for s in o] for o in c] for c in h], dtype=float)
 
 
+def score_of(h):
+    """Median over the seeds (axis 2) of the passes; infinite if too few arrive: all of 2, 6 of 7 in the tuning (a configuration that arrives with 4
+    seeds of 7 often fails the rule of the report), 6 of 10 on the reporting seeds. More arrivals later do not change the median."""
+    k = h.shape[2]
+    return np.where(np.isfinite(h).sum(axis=2) >= (6 if k == 10 else np.ceil(0.8 * k)), np.median(h, axis=2), INF)
+
+
 def insert(best, scores):
     """best (units, targets, BEST): the smallest scores so far, increasing. scores (units, targets, any number)."""
     best[:] = np.sort(np.concatenate([best, scores], axis=2), axis=2)[:, :, :best.shape[2]]
@@ -442,9 +449,9 @@ def sweep(job):
             if rows % n:
                 continue
             ahead_p = next((g for g in grid if g > rows), rows) / n                # a seed that has not arrived will not before this
-            score = np.median(np.concatenate([prev, hits], axis=2), axis=2)
-            bound = np.median(np.concatenate([prev, np.where(never, INF, np.minimum(hits, ahead_p))], axis=2), axis=2)
-            done = np.isfinite(score) & (score <= bound)                         # the median is known, whatever the other seeds do
+            score = score_of(np.concatenate([prev, hits], axis=2))               # known as soon as enough seeds have arrived
+            bound = score_of(np.concatenate([prev, np.where(never, INF, np.minimum(hits, ahead_p))], axis=2))
+            done = np.isfinite(score)
             with GG["best"].get_lock():
                 B = np.frombuffer(GG["best"].get_obj()).reshape(2, nt, BEST)
                 if (done & ~told).any():
@@ -548,7 +555,7 @@ class Tuner:
         ids_of, res = {j["key"]: g for j, g in jobs + old}, [self.work.done[j["key"]] for j, _ in old]
         for (j, g), r in zip(old, res):                                          # best scores of the groups finished before a restart
             h = floats(r["hits"])
-            m = np.median(np.concatenate([floats(j["prev"]), h], axis=2) if j["prev"] else h, axis=2)
+            m = score_of(np.concatenate([floats(j["prev"]), h], axis=2) if j["prev"] else h)
             insert(B, (m * np.array([1.0, self.unit(g[0], "seconds")])[:, None, None, None]).transpose(0, 3, 1, 2).reshape(2, len(self.targets), -1))
         for r in self.pool([j for j, _ in jobs]):
             self.work.add(r)
@@ -559,7 +566,7 @@ class Tuner:
                 record[i] = {"hits": [a + b for a, b in zip(was["hits"], h)], "low": [a + b for a, b in zip(was["low"], l)]}
 
     def rank(self, t, u, seeds, record=None):
-        """[(median cost, -seeds that arrive, mean cost of these, median of the smallest gaps, configuration, average)] from the best, among the
+        """[(score (`score_of`) in unit u, -seeds that arrive, mean cost of these, median of the smallest gaps, configuration, average)] from the best, among the
         configurations run on `seeds` seeds or more."""
         out = []
         for i, r in (self.rec if record is None else record).items():
@@ -567,7 +574,7 @@ class Tuner:
                 if len(r["hits"][o]) >= seeds:
                     h = [INF if s[t] is None else s[t] for s in r["hits"][o]]
                     fin = [x for x in h if x < INF]
-                    out.append((float(np.median(h)) * self.unit(i, u), -len(fin), float(np.mean(fin)) if fin else INF, float(np.median(r["low"][o])), i, o))
+                    out.append((float(score_of(np.array(h)[None, None])[0, 0]) * self.unit(i, u), -len(fin), float(np.mean(fin)) if fin else INF, float(np.median(r["low"][o])), i, o))
         return sorted(out)
 
     def tune(self):
