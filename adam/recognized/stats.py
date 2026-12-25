@@ -34,7 +34,8 @@ RULES (design = paper/adam/notes/v3_recognized_benchmarks.md, draft 3; protocol 
               (`threshold`). Family = median of the log ratios of its tasks, won or lost by the same margin as a task; between a failure and a finite ratio the median is the failure
               (families of two, four or six tasks; the same for both sides, and for the median ratio of condition 4)
   sentences   those of Section 6, one method at a time, only when the four tests, the three other SETTINGS and the counts that the sentence contains are complete. A verdict that
-              changes in a setting adds its words. --provisional: a setting that is not complete is treated as one where the verdict changes, and the sentence says so
+              changes in a setting adds its words. The setting with Adam in the metric is counted on the 61 tasks where this arm is planned (sizes.UNPLANNED: not on the three largest).
+              --provisional: a setting that is not complete is treated as one where the verdict changes, and the sentence says so
   refused     no sentence rests on a comparison where a task or an arm is missing, where a method does not have exactly the ten reporting seeds (SEEDS), where the reference value is in
               doubt (`Data.doubt`: two values of F* in the lines of a task, or a run below F* by more than BELOW), or where a declared group of a task is unknown. Not refused, said in
               a remark: timed runs that do not arrive after the reads of the counted runs (`same_runs` gives every seed)
@@ -1084,8 +1085,9 @@ def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, setti
               provisional=False):
     """(the sentences that Section 6 allows for one method, the facts that stand next to them, remarks, what is missing).
     rs: its four tests; numpy_rs: the same in numpy seconds, None for a method that has compiled code only. Every sentence on seconds begins with "In compiled code";
-    arithmetic: {gap: comparison in arithmetic}; standard: {gap: comparison of ours with the best standard solver, in seconds}; settings: [(label, words, four tests)] of the
-    other settings, None where none is asked (another suite, development data)."""
+    arithmetic: {gap: comparison in arithmetic}; standard: {gap: comparison of ours with the best standard solver, in seconds}; settings: [(label, words, four tests,
+    number of tasks planned)] of the other settings, None where none is asked (another suite, development data)."""
+    import sizes
     missing, remarks, S = unfinished(rs, count), [], {(r["target"], r["unit"]): r for r in rs}
     for r in rs:
         w = f"gap {g_(r['target'])}, {r['unit']}"
@@ -1142,8 +1144,9 @@ def sentences(rs, name=ROW, numpy_rs=None, arithmetic=None, standard=None, setti
         if rest:
             out.append((begin(rest) if u == "seconds" else "") + f"no difference shown between {name} and tuned Adam {w} at a gap of {join(rest)}")
     words, unknown = [], []
-    for label, w, q in settings or []:
-        lack = unfinished(q, count)
+    for label, w, q, n in settings or []:
+        lack = unfinished(q, n)
+        remarks += [f"setting \"{label}\": counted on {n} tasks of {count} (the others are {sizes.UNPLANNED_WHY})"] if n != count else []
         changed = [(a, b) for a, b in zip(rs, q) if a["state"] != b["state"]]
         if lack:
             unknown.append(w)
@@ -1214,6 +1217,7 @@ def mixed(D, methods, problems):
 def holes(D, problems, lam="main"):
     """[(method, "runs" or "seconds", reason, problems)]: where a method that has such figures on other problems has none here, with the text of its error line if there is one. In a "best of several"
     a hole can only help ours. Some are by nature: a solver for dense data or for few unknowns. A method that was run tuned and with its default rule counts as two (name, name:default)."""
+    import sizes
     out = defaultdict(list)
     for m in D.methods(lam):
         cells = {p: [c for k in (m, compiled_of(m)) if (c := D.cells.get((p, lam, k)))] for p in problems if m != VARIANT}      # VARIANT: where it is not run, grit runs this form itself
@@ -1221,18 +1225,21 @@ def holes(D, problems, lam="main"):
             there = {p for p, cs in cells.items() if any(map(have, cs))}
             for p in cells if there else ():
                 if p not in there:
-                    out[m, what, next((c.info["error"] for c in cells[p] if c.info.get("error")), "")].append(p)
+                    out[m, what, next((c.info["error"] for c in cells[p] if c.info.get("error")), "" if sizes.planned(m, p) else sizes.UNPLANNED_WHY)].append(p)
     return [(*k, v) for k, v in sorted(out.items())]
 
 
 def everything(D, ours, adam, problems, lam, count=PRIMARY_N, families=PRIMARY_FAMILIES, decides=True, provisional=False):
     """All that the verdict of one method needs: {"ours", "name", "rs", "small" (without D > 1024), "numpy" (None: compiled code only), "arithmetic", "standard", "settings", "engines"
     (by_engine), "sentences", "facts", "remarks", "missing"}. decides: the three other settings are asked for."""
+    import sizes
     rs = primary(D, ours, adam, problems, lam)
     npy = None if ours.startswith(COMPILED_ONLY) else primary(D, ours, adam, problems, lam, "seconds_numpy")
     ar = {t: compare(D, ours, adam, t, "arithmetic", problems, lam) for t in (1e-3, 1e-6)}
     st = {t: best_of(D, ours, kinds(D, lam, adam)["standard"], t, "seconds", problems, lam) for t in (1e-3, 1e-6)}
-    settings = [(label, w, primary(D, ours, A, [f"{s}_{p.partition('_')[2]}" for p in problems], l)) for s, l, A, label, w in SETTINGS] if decides else None
+    settings, plan = [] if decides else None, lambda A: [p.partition("_")[2] for p in problems if sizes.planned(A, p)]
+    for s, l, A, label, w in SETTINGS if decides else ():
+        settings.append((label, w, primary(D, ours, A, [f"{s}_{p}" for p in plan(A)], l), count - len(problems) + len(plan(A))))
     text, facts, remarks, missing = sentences(rs, name_of(ours), npy, ar, st, settings, count, families, provisional=provisional)
     remarks += mixed(D, (ours, *adam.split(",")), problems)
     small = [p for p in problems if groups(D, p, lam).get("D") != "above 1024"]
@@ -1358,8 +1365,8 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
         for w, rs in V["engines"]:
             title_(w + ": described, nothing is decided")
             print(*[brief(r) for r in rs], sep="\n")
-        for label, w, rs in V["settings"]:
-            title_(f"The four tests in the setting: {label} (a change of verdict adds the words: {w})")
+        for label, w, rs, n in V["settings"]:
+            title_(f"The four tests in the setting: {label} ({n} tasks; a change of verdict adds the words: {w})")
             print(*[brief(r) for r in rs], sep="\n")
         title_("The four tests against the best, on the reporting seeds, of the five best configurations of the tuning (4.3: a bound that favours Adam)")
         print(*[brief(r) for r in primary(favoured(D, adam), ours, adam, P, lam)], sep="\n")

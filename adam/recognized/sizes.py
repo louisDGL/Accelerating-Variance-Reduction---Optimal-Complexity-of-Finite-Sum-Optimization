@@ -6,6 +6,8 @@ run_limit(n, d, K, b)      seconds after which a run is stopped, of EVERY method
                            ones, costs more than 2 s: the largest tasks of suite A (listed by test_driver.py, test `sizes`). The limit follows a method of ours; on these tasks it gives the hour to
                            all the others too, Adam included
 alone(d, K)                one process per machine: the matrices of ct_adam12 exceed 2 GB (K(K-1)/2 d^2 numbers of 8 bytes): two tasks. grit, the row method, is never concerned
+planned(arm, problem)      False on the tasks where a described arm is left out of the plan (UNPLANNED): Adam in the metric (adam_metric) on the three largest tasks of suite A, whose search alone would
+                           take some 180 core-hours for an arm that decides nothing (fixed on 25 December, before the freeze). Its setting is counted on the 61 others (stats.py)
 laplace_refused(d, K)      Laplace propagation with one row per factor (key laplace), a published rival, changes D^2 numbers per row: it is run up to LAPLACE = 300 unknowns; elsewhere this text
                            stands in its result line and in the report ("Not run")
 grit_forms()               the names in ENGINES of grit.py: "ramp", later "quad", and "laplace", which is no form of ours but shares the code of the second one: THE SWITCH of this rival
@@ -27,6 +29,7 @@ RUN_SECONDS, SLOW_RUN_SECONDS, SLOW_PASS = 300.0, 3600.0, 2.0
 MATRIX_LIMIT = 2e9                                        # bytes
 ROWS_LIMITS, ROWS_CLASSES = (10.0, 100.0), ("below 10", "10 to 100", "above 100")      # rows per unknown
 LAPLACE = 300                                             # unknowns
+UNPLANNED, UNPLANNED_WHY = {"adam_metric": ("146825", "167121", "167124")}, "not planned: cost of the search"      # Fashion-MNIST, Devnagari-Script, CIFAR_10
 GRIT_VISIT = (50.0, 6.0, 0.2, 1.5)                        # nanoseconds of a visit in the compiled code, set-up included, mean of the first four reads: constant, per class kept, per class and
 GRIT_CACHE = 2.5e6                                        # column, and per column when the copy of the rows exceeds so many bytes. Measured on ten opened sets (d 17 to 716, K 2 to 10; one sparse) on
                                                           # a machine shared with other jobs, within a factor 1.7; two or three times less on a machine alone
@@ -42,6 +45,10 @@ def rows_per_unknown(n, d, K):
     """(n / D, class) with D = (K - 1) d: 24, 29 and 11 of the 64 tasks that decide."""
     r = n / ((K - 1) * d)
     return r, ROWS_CLASSES[(r >= ROWS_LIMITS[0]) + (r > ROWS_LIMITS[1])]
+
+
+def planned(arm, problem):
+    return problem.partition("_")[2] not in UNPLANNED.get(arm, ())
 
 
 # ------------------------------------------------------------------ grit, the row method

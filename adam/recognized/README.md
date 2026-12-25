@@ -114,7 +114,8 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
 - **Adam's longer runs**: at least five times the seconds that the slower of the two registered methods needs to 1e-6 (to 1e-3 for one that does not reach 1e-6), at most 3,000 passes
   (`blocks.ours_seconds`). A run of Adam that meets a limit before five times the seconds of a method leaves the task undecided for this method: a tie.
 - **What decides**: 64 tasks, 53 families, eight tests (two methods, two gaps, two costs) at the level 0.05 / 8. The numbers of wins that this needs, 44 and 37, are computed, not typed. The three
-  other settings (ridge 1e-2/n, second scaling, Adam in the metric of `grit`) can only add words to a sentence.
+  other settings (ridge 1e-2/n, second scaling, Adam in the metric of `grit`) can only add words to a sentence. The last one is counted on 61 tasks: this arm of Adam is not run on the three
+  largest (`UNPLANNED` in `sizes.py`), because of the cost of its search. Tuned Adam itself is run on all of them.
 - **Groups**: rows per unknown, n / ((K - 1) d), limits 10 and 100; difficulty, updates of L-BFGS (default rule) to 1e-6, limits 20 and 60. Holm's correction over 24 combinations for each method.
 - `CIFAR_10` and `Devnagari-Script` need more than 2 GB for the matrices of `ct_adam12`: one process and one seed per job. If they are not run they are lost for it. `grit` needs little memory there; a
   missing run of it stops the count.

@@ -215,13 +215,15 @@ def tab_settings(J):
     rows = []
     for i, V in enumerate(J.V):
         rows.append(band(upper(V["name"]), 5, i == 0))
-        for name, rs in [("the test", V["rs"])] + [(tex(l).replace("1e-2/n", "$10^{-2}/n$").replace(" (no centring)", ""), rs) for l, _, rs in V["settings"]]:
+        for name, rs in [("the test", V["rs"])] + [(tex(l).replace("1e-2/n", "$10^{-2}/n$").replace(" (no centring)", ""), rs) for l, _, rs, _ in V["settings"]]:
             rows.append(" & ".join([name] + [wlt(r, J.count) + (f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "") for r in rs]) + r"\\")
             rows.append(" & ".join([r"\quad not solved"] + [f"{r['fails'][0]} ({r['fail_seeds'][0]}) / {r['fails'][1]} ({r['fail_seeds'][1]})" if r["n"] else "" for r in rs]) + r"\\")
+    left = {J.count - n for V in J.V for *_, n in V["settings"]} - {0}
     J.table("tab_rec_settings.tex", small_table(
         J.what + r"The tests again in the three other settings: tasks won--lost--tied against Adam, families won, median ratio. The test: ridge $1/n$, centred columns, tuned Adam. Second scaling: "
         r"columns divided by their root mean square, not centred. Bold: better, italic: worse, by the four conditions of the test. A verdict that changes from one setting to another "
-        r"adds words to the sentences. Not solved: tasks on which our method / Adam does not arrive (in brackets: seeds that do not arrive, of ten for each task)." + ALONE, "tab:rec-settings", "lllll", [" & ".join(["setting"] + [f"{gap(t)}, {UNIT[u]}" for t, u in S.PRIMARY]) + r"\\"], rows, 4))
+        r"adds words to the sentences. Not solved: tasks on which our method / Adam does not arrive (in brackets: seeds that do not arrive, of ten for each task)."
+        + (f" {S.NAMES[S.METRIC]} is not run on the {max(left)} largest tasks, because of the cost of its search." if left else "") + ALONE, "tab:rec-settings", "lllll", [" & ".join(["setting"] + [f"{gap(t)}, {UNIT[u]}" for t, u in S.PRIMARY]) + r"\\"], rows, 4))
 
 
 def tab_sizes(J):

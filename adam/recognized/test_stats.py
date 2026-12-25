@@ -13,6 +13,7 @@
 import argparse, contextlib, gzip, io, itertools, json, math, re, sys, tempfile
 from fractions import Fraction
 from pathlib import Path
+from unittest import mock
 
 import numpy as np
 import scipy.stats as ss
@@ -149,6 +150,7 @@ def cells():
     check("rows per unknown, in fractions: 24, 29 and 11 tasks", [sum(v < 10 for v in r), sum(10 <= v <= 100 for v in r), sum(v > 100 for v in r)], [24, 29, 11])
     for who, c in (("stats.py", [S.groups(none, p)["rows per unknown"] for p in names]), ("sizes.py", [sizes.rows_per_unknown(x["n"], x["d"], x["K"])[1] for x in e])):
         check(f"{who} finds the same", [c.count(k) for k in S.DECIDED["rows per unknown"]], [24, 29, 11])
+    check("Adam in the metric is not planned on the three largest tasks by n d K", sorted(p for p in names if not sizes.planned("adam_metric", p)), sorted(sorted(names, key=lambda p: -math.prod(S.tasks()[p]["expected"][k] for k in "ndK"))[:3]))
     check("24 combinations for Holm", len(S.PRIMARY) * sum(map(len, S.DECIDED.values())), 24)
     check("the tasks that the matrix method may forfeit: its two largest sets of matrices", sorted(p for p, x in zip(names, e) if sizes.alone(x["d"], x["K"])), sorted("cc18_" + t for t in S.FORFEIT["ct_adam12"]))
     check("tasks with the long limit of time, without numpy seconds: isolet, Fashion-MNIST, Devnagari-Script, CIFAR_10, Internet-Advertisements", [p[5:] for p in names if S.slow(none, p)],
@@ -428,6 +430,12 @@ def verdicts():
     check("--provisional: the setting that is not complete is named", ["PROVISIONAL: against Adam on the columns as given, the other setting is not complete" in say(D, m, provisional=True)["sentences"][0] for m in (GRIT, MAT)], [True, True])
     D = world(drop=lack(**five, method="grit"))
     check("--provisional does not replace a run of the test itself", ok(D, provisional=True), (False, True))
+    import sizes
+    with mock.patch.dict(sizes.UNPLANNED, adam_metric=("inv5", "inv6", "inv7")):
+        gone = lambda *q: world(drop=lambda x: x["method"].startswith("adam_metric") and x["problem"] in [f"cc18_inv{i}" for i in q])  # noqa: E731
+        check("Adam in the metric, not planned on three tasks: counted on the 61 others, with the number of wins that 61 tasks need, whether it was run there or not",
+              [(ok(D), [(n, q[0]["n"], q[0]["need"]) for *_, q, n in say(D, GRIT)["settings"]]) for D in (gone(5, 6, 7), world())], [((True, True), [(64, 64, 44)] * 2 + [(61, 61, 42)])] * 2)
+        check("... and a fourth task without it: refused", (ok(gone(5, 6, 7, 8)), [x for x in say(gone(5, 6, 7, 8), GRIT)["missing"] if "60 problems of 61" in x] != []), ((False, False), True))
     D = world()
     D.cells["cc18_inv5", "main", GRIT].runs[0]["seed"] = 3
     check("another seed than the reporting ones: the method is refused", ok(D, provisional=True), (False, True))
@@ -510,6 +518,8 @@ def invent(folder, seed=1):
                 k[2:] = 400.0
             pace, plain = second * pace * float(np.exp(rng.normal(0, 0.2))), m in default or m.startswith(only_timed)
             key = m + (":default" if plain else "")
+            if not sizes.planned(m, p):                # its draws are made, its lines are not written
+                continue
 
             def runs(gaps, unit, budget, seeds_=range(10, 20)):
                 out = []
@@ -582,7 +592,8 @@ def invent(folder, seed=1):
 def chain(out):
     """stats.py and figures.py on the files of `invent`, exactly as after the real runs; the counts against a recount from the costs that were drawn."""
     import figures, sizes  # noqa: E401
-    keep, switch = (S._TASKS, S.expected, sys.argv), sizes.grit_engine
+    keep, switch, plan = (S._TASKS, S.expected, sys.argv), sizes.grit_engine, dict(sizes.UNPLANNED)
+    sizes.UNPLANNED["adam_metric"] = far3 = tuple(f"inv{i}" for i, p in enumerate(S.expected()) if not sizes.planned("adam_metric", p))      # the same three tasks under their invented names
     P, text = [f"cc18_inv{i}" for i in range(64)], io.StringIO()
     with tempfile.TemporaryDirectory() as t:
         truth, tasks = invent(t)
@@ -611,11 +622,13 @@ def chain(out):
             check(f"Laplace propagation: no figure on the {len(far)} tasks of more than 300 unknowns, for a reason that is printed; it enters the oracle elsewhere",
                   ([(u, ps) for m, u, why, ps in S.holes(D, P) if m == S.LAPLACE and why.startswith("not applicable: arithmetic")], S.LAPLACE in S.everyone(D, GRIT, "seconds"), [p for p in P if D.value(p, "main", S.LAPLACE, 1e-2, "seconds") is None]),
                   ([("runs", far), ("seconds", far)], True, far))
+            check("Adam in the metric: no figure on three tasks, for a reason that is printed", [(u, why, ps) for m, u, why, ps in S.holes(D, P) if m == S.METRIC], [(u, sizes.UNPLANNED_WHY, [p for p in P if p[5:] in far3]) for u in ("runs", "seconds")])
             sizes.grit_engine = lambda *a: "ramp"
             check("one form: nothing by engine", S.by_engine(D, GRIT, ADAM, P), [])
         finally:
             S._TASKS, S.expected, sys.argv = keep
             sizes.grit_engine = switch
+            sizes.UNPLANNED.update(plan)
     (Path(out) / "report.txt").write_text(text.getvalue())
     printed = text.getvalue() + "".join(f.read_text() for f in sorted(Path(out).glob("*.tex")))
     right = rf"{S.LINEAR} alone|metric of {S.LINEAR}|{re.escape(S.ENGINES['ramp'])}"
