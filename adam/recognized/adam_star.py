@@ -1,45 +1,46 @@
 #!/usr/bin/env python3
-"""Adam with every reasonable advantage: the opponent of the test on recognized benchmarks (design:
-paper/adam/notes/v3_recognized_benchmarks.md, Section 4; interface: adam/recognized/README.md; earlier study:
-adam/dev2/recognized/adam_fair.md). Kingma and Ba, arXiv:1412.6980v9, Algorithm 1 (page 2), on the minibatch gradient of F.
+"""Tuned Adam, the opponent of the test on recognized benchmarks (design: paper/adam/notes/v3_recognized_benchmarks.md, draft 2, Section 4; interface:
+adam/recognized/README.md; earlier study: adam/dev2/recognized/adam_fair.md). Kingma and Ba, arXiv:1412.6980v9, Algorithm 1 (page 2), on the minibatch
+gradient of F, ridge included.
 
-  python3 adam/recognized/adam_star.py run NAMES [--lam main] [--arms grid,random,default] [--part k/m] [--workers N] [--out DIR]
-        NAMES: problems (or suite:S, or the development datasets of the harness: mushrooms, ..., mnist). Restart-safe: finished cells are
-        skipped, and inside a cell the finished groups of runs are kept in a work file.
-  python3 adam/recognized/adam_star.py table [--out DIR] [--lam main]     best passes and seconds per target, configuration, edges reached
-  python3 adam/recognized/adam_star.py cost NAMES                         estimate of the time of `run`
+  python3 adam/recognized/adam_star.py run NAMES [--lam main] [--methods adam_star,adam_default] [--part k/m] [--workers N] [--out DIR] [--ours FILE]
+        NAMES: problems, or suite:S, or the development datasets of the harness (mushrooms, ..., mnist). --ours: JSON file {"problem": seconds of our
+        method (numpy) to 1e-6}, needed for the longer runs. Restart-safe: finished cells are skipped; inside a cell the finished groups of runs are kept.
+  python3 adam/recognized/adam_star.py table [NAMES] [--out DIR] [--lam main]      the choices, their figures, the edges of the grid they touch
+  python3 adam/recognized/adam_star.py cost NAMES                                  estimate of the time of `run`, from public sizes only
 
 WHAT ADAM GETS
-  order      one fresh permutation per pass, the last batch of a pass is shorter (core.batches, "rr")
-  grid       STEPS x SCHEDULES x BATCHES (constants below); p = passes made = t / ceil(n/b), t = updates made:
-             const lr | sqrt lr / sqrt(t+1) (Adam's paper, Sections 4 and 6.1) | exp lr q^p | cos lr (1 + cos(pi p/T))/2 | lin lr (1 - p/T); the last two
-             end at T passes. `warm`: the step grows linearly over the first passes. `inv` lr / (1 + p/t0) is there for the check against adam.py
-  averages   AVGS: every run is looked at through its last iterate and through ema1, the exponential average of its iterates with a time constant
-             of one pass and the bias correction of Algorithm 1, sampled SAMPLES times per pass (negligible cost)
-  random     a second arm (method name adam_star_random): 75 draws per problem; step, beta1, beta2: laws of "Descending through a Crowded Valley"
-             (arXiv:2007.01547, Table 4: LU(1e-4,1), LU(0.5,0.999), LU(0.8,0.999); 75 = its large budget, Section 2.3); eps, schedule, batch: ours
-  choice     per target and per unit of work. Two seeds (0, 1) for every configuration; the FINALISTS best ones, among those within SLACK of the
-             best, get eight more seeds (2 to 9); the median of the ten decides. Seconds = passes x seconds per pass of the single
-             run at that batch, measured alone before the pool starts. Then ten other seeds (10 to 19) give the figure
-  sparse     two versions. "dense": exact Adam, the ridge moves every coordinate at each update, so the state costs K d per update whatever the
-             batch (no closed form exists for m / sqrt(v) of an untouched coordinate while the ridge acts); "lazy": only the
-             columns present in the batch are updated (rule of torch.optim.SparseAdam), their ridge divided by the probability that the
-             column is in a batch; other iterates, used in addition (key "lazy")
+  order      one fresh permutation per pass; the last batch of a pass is shorter (core.batches, "rr")
+  stage 1    STEPS x SCHEDULES x BATCHES and DRAWS random configurations, seeds TUNE. With p = passes made = t / ceil(n/b), t = updates made, the step is
+             const lr | sqrt lr / sqrt(t+1) (Adam's paper, Section 6.1) | exp lr q^p | cos lr (1 + cos(pi p/T))/2 | lin lr (1 - p/T); the last two end
+             at T passes. (`inv` lr / (1 + p/t0) is only there for the check against adam.py.) Random: step, beta1, beta2 follow the laws of
+             "Descending through a Crowded Valley" (arXiv:2007.01547, Table 4: LU(1e-4,1), LU(0.5,0.999), LU(0.8,0.999); 75 is its large budget,
+             Section 2.3); ours: eps LU(1e-10,1e-2), schedule uniform, q and T log-uniform in the range of the grid, batch uniform
+  averages   every run is looked at through its last iterate and through ema1, the exponential average of its iterates with a time constant of one
+             pass and the bias correction of Algorithm 1, sampled SAMPLES times per pass (its cost is negligible). A candidate = configuration + iterate
+  stage 2    for each gap and unit of cost: the BEST candidates, and around the first AROUND of them the step times and over FACTOR and a warm-up of WARM
+             pass; seeds MORE added. If the best step is at an edge of the grid, EDGE_VALUES more values beyond, at most EDGE_TIMES times
+  choice     the smallest median over the seven tuning seeds among the candidates that arrive with six of them (`score_of`). Seconds = passes x
+             seconds per pass of the single run at that batch, measured before the pool starts
+  report     seeds 10 to 19 through the plain loop; "best_of_five": smallest median, on these reporting seeds, of the AROUND best (favours Adam)
+  longer     for the seconds only: `Tuner.longer`
+  sparse     two versions. "dense" is exact Adam: the ridge moves every coordinate at each update (no closed form for a coordinate that the batch does not
+             touch), so an update costs K d whatever the batch. "lazy": only the columns present in the batch are updated (rule of
+             torch.optim.SparseAdam), their ridge divided by the probability that the column is in a batch; other iterates, tried in addition
 
-WHY STOPPING A TUNING RUN EARLY COSTS ADAM NOTHING. The two seeds of a configuration run side by side. For a target, a configuration is
-out only if (a) its score cannot be lower than SLACK times a score already obtained by another configuration, in passes AND in seconds (the
-passes already made are a lower bound of the median), or (b) a proof says that no later iterate can reach it: by convexity
-F(W') >= F(W) - ||grad F(W)||_1 max|W' - W|, and Adam moves a coordinate by at most C lr_t at update t, C = (1 - beta1) /
-(sqrt(1 - beta2) sqrt(1 - beta1^2/beta2)) / (1 - beta1^t) (Cauchy-Schwarz between m and v). A run stops when it is out for, or has reached, every target, or at
-the end of its horizon (step zero). A gap above 10 stops nothing (large first steps recover).
+WHY STOPPING A TUNING RUN EARLY COSTS ADAM NOTHING. The seeds of a configuration run side by side. A run stops when, for every gap, its candidates have
+arrived, or are out: (a) BEST others (AROUND in stage 2) already have a smaller score than the passes already made, in passes AND in seconds; or (b) no
+later iterate can reach the gap: by convexity F(W') >= F(W) - sum|dF/dW| max|W' - W|, and update t moves a coordinate by at most C lr_t,
+C = (1 - beta1) / sqrt((1 - beta2)(1 - beta1^2/beta2)) / (1 - beta1^t) (Cauchy-Schwarz between m and v). It also stops at its horizon (step zero). A gap
+above 10 stops nothing: large first steps recover. test_adamstar.py checks that the first candidates are the same without any stop.
 
-ENGINE. `adam` runs M configurations of one batch size at once on the same batches (one matrix product for all). M = 1 is the plain fast loop, used for
-the reported and the timed runs (`run`, the interface of the harness). `exact=True`: the arithmetic of adam/bench/methods/adam.py, bit for bit; otherwise the
-bias corrections go into two scalars (end of Section 2 of Adam's paper). `half`: with two classes the rows of W are opposite, only one is kept
-(tuning only; reported runs keep both, like the other methods).
+ENGINE. `adam` runs M configurations of one batch size at once on the same batches (one matrix product for all). M = 1 is the plain fast loop of the
+reported and timed runs (`run`, interface of the harness). exact=True: the arithmetic of adam/bench/methods/adam.py, bit for bit; otherwise the bias
+corrections go into two scalars (end of Section 2 of Adam's paper). half: with two classes the rows of W are opposite, only one is kept (tuning only;
+reported runs keep both, like the other methods in numpy).
 
-OUTPUT (README, Section 4; read by stats.py): <out>/<suite>/<method>[__partK].jsonl, one line per (problem, lam, choice = {"target", "unit"}); the runs of a
-line stop at its target. Tuning runs in short form: <method>[__partK].tuning.gz (JSON lines)."""
+OUTPUT (README, Section 4; read by stats.py): <out>/<suite>/<method>[__partK].jsonl, one line per (problem, lam, choice {"target", "unit"}); the runs of a
+line stop at its gap. Tuning runs in short form: <method>[__partK].tuning.gz and, for the random draws alone, <method>_random[__partK].tuning.gz."""
 import os
 
 for _v in ("OPENBLAS_NUM_THREADS", "OMP_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
