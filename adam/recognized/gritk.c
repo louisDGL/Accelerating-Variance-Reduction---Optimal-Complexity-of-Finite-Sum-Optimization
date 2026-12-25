@@ -7,6 +7,7 @@
      tab  (n + 1) x Kp: the last residual p - e_y of every row (row n: dummy);    R: record of a row: |x|_P^2, x . u, L = h |x|_P^2 of the last visit, 1 / (visits of the pass), label, stretch;
      Xs   n x ld: the rows in the precision of the build, in the order of the first pass (a row is named by its place in it), times D of the moment of their visit; the first visit after the first pass
           multiplies the row by D_final / D (no other look at the rows).
+     Short rows (ld <= 48, Kp <= 16, mode 0; knob o3) are PACKED: a row, its line of tab and its record side by side, so that a visit reads one place of the memory; they are all rescaled together at the end of the first pass.
    ONE BLOCK of B visits (default 16): drift and ridge once (every second time the average too), in one sweep over W, J and A, then its rows by groups of 8. P = I - a u u' : a row step is W_k -= g_i e_k (x_i - a (u . x_i) u); the part
      along u is kept as one number per class, c_k, and added to W at the next sweep: margins = W_k . x_i + c_k (u . x_i). In the first pass J is not moved by the rows: its change is read off the change of W at the next sweep (jt = 1).
    THE EIGHT ROWS OF A GROUP (argument mode):
@@ -17,6 +18,8 @@
         the triangular system is solved by Newton steps on the eight rows at once, each followed by one sweep of the coupling (more when the rows are strongly coupled);
      2  the same rule, one equation at a time (margins at the start of the group, corrected by the same products);     3  the same rule, one row at a time (margins, equation, update).
    TWO GROUPS IN FLIGHT: the rows of the next group are gathered between the row equations and the steps of the present one, so that their loads overlap with its arithmetic.
+   KERNELS of short rows and few classes: products and steps with two or four chains of sums (the next group waits for W, so the latency counts), sweeps and coefficients four classes at a time, the weight of the average in closed
+     form. A run that ends at the end of a pass does not prepare the next one (order of the visits, scales).
    CHUNKS (n / 20 visits) end with the update of beta; after the first pass the sweep goes through their ends when no checkpoint is there (the iterates do not change).
    WHAT DIFFERS FROM THE REFERENCE: the random numbers (a generator in C, same laws; exact = 1: those of the reference), the order of the visits inside one small part of a pass (function plan; exact = 1: an exact sort),
    the tolerance of the row equation (tol), rounding. */
@@ -121,10 +124,11 @@ INL V vexp(V x) {                                             /* relative error 
     return P(mul)(p, _mm256_castsi256_ps(_mm256_slli_epi32(_mm256_castps_si256(t), 23)));
 }
 INL REAL hsum(V a) { __m128 s = _mm_add_ps(_mm256_castps256_ps128(a), _mm256_extractf128_ps(a, 1)); s = _mm_add_ps(s, _mm_movehl_ps(s, s)); return _mm_cvtss_f32(_mm_add_ss(s, _mm_shuffle_ps(s, s, 1))); }
-INL void hsum4(V a, V b, V c, V e, REAL *z) {                                 /* sums of the lanes of four vectors */
-    V s = P(hadd)(P(hadd)(a, b), P(hadd)(c, e));
-    _mm_storeu_ps(z, _mm_add_ps(_mm256_castps256_ps128(s), _mm256_extractf128_ps(s, 1)));
-}
+typedef __m128 H4;
+#define HP(op) _mm_##op##_ps
+INL H4 hsum4x(V a, V b, V c, V e) { V s = P(hadd)(P(hadd)(a, b), P(hadd)(c, e)); return _mm_add_ps(_mm256_castps256_ps128(s), _mm256_extractf128_ps(s, 1)); }      /* sums of the lanes of four vectors */
+INL void hsum4(V a, V b, V c, V e, REAL *z) { _mm_storeu_ps(z, hsum4x(a, b, c, e)); }
+INL void put8(REAL *z, H4 a, H4 b) { ST(z, _mm256_insertf128_ps(_mm256_castps128_ps256(a), b, 1)); }
 #else
 INL V vexp(V x) {
     V k = P(round)(P(mul)(x, S1(1.4426950408889634)), 8);
@@ -136,15 +140,16 @@ INL V vexp(V x) {
     return P(mul)(p, _mm256_castsi256_pd(e));
 }
 INL REAL hsum(V a) { __m128d s = _mm_add_pd(_mm256_castpd256_pd128(a), _mm256_extractf128_pd(a, 1)); return _mm_cvtsd_f64(_mm_add_sd(s, _mm_unpackhi_pd(s, s))); }
-INL void hsum4(V a, V b, V c, V e, REAL *z) {
-    V s = P(hadd)(a, b), t = P(hadd)(c, e);
-    ST(z, P(add)(_mm256_permute2f128_pd(s, t, 0x20), _mm256_permute2f128_pd(s, t, 0x31)));
-}
+typedef __m256d H4;
+#define HP(op) _mm256_##op##_pd
+INL H4 hsum4x(V a, V b, V c, V e) { V s = P(hadd)(a, b), t = P(hadd)(c, e); return P(add)(_mm256_permute2f128_pd(s, t, 0x20), _mm256_permute2f128_pd(s, t, 0x31)); }
+INL void hsum4(V a, V b, V c, V e, REAL *z) { ST(z, hsum4x(a, b, c, e)); }
+INL void put8(REAL *z, H4 a, H4 b) { ST(z, a); ST(z + 4, b); }
 #endif
 
 /* ---------------------------------------------------------------- kernels of the products: four rows at a time, all sums in registers.
-   z[c CH + r] = x_r . w_c */
-static void fwd43(const REAL *const *x, const REAL *w, int64_t ldw, int64_t d, REAL *z) {
+   z[c] = the four numbers x_r . w_c */
+INL void fwd43(const REAL *const *x, const REAL *w, int64_t ldw, int64_t d, H4 *z) {
     const REAL *x0 = x[0], *x1 = x[1], *x2 = x[2], *x3 = x[3], *v = w + ldw, *u = w + 2 * ldw;
     V a0 = Z0, a1 = Z0, a2 = Z0, a3 = Z0, b0 = Z0, b1 = Z0, b2 = Z0, b3 = Z0, c0 = Z0, c1 = Z0, c2 = Z0, c3 = Z0;
     for (int64_t j = 0; j < d; j += VL) {
@@ -154,9 +159,9 @@ static void fwd43(const REAL *const *x, const REAL *w, int64_t ldw, int64_t d, R
         s = LD(x2 + j); a2 = FM(p, s, a2); b2 = FM(q, s, b2); c2 = FM(r, s, c2);
         s = LD(x3 + j); a3 = FM(p, s, a3); b3 = FM(q, s, b3); c3 = FM(r, s, c3);
     }
-    hsum4(a0, a1, a2, a3, z); hsum4(b0, b1, b2, b3, z + CH); hsum4(c0, c1, c2, c3, z + 2 * CH);
+    z[0] = hsum4x(a0, a1, a2, a3); z[1] = hsum4x(b0, b1, b2, b3); z[2] = hsum4x(c0, c1, c2, c3);
 }
-static void fwd42(const REAL *const *x, const REAL *w, int64_t ldw, int64_t d, REAL *z) {
+INL void fwd42(const REAL *const *x, const REAL *w, int64_t ldw, int64_t d, H4 *z) {
     const REAL *x0 = x[0], *x1 = x[1], *x2 = x[2], *x3 = x[3], *v = w + ldw;
     V a0 = Z0, a1 = Z0, a2 = Z0, a3 = Z0, b0 = Z0, b1 = Z0, b2 = Z0, b3 = Z0;
     for (int64_t j = 0; j < d; j += VL) {
@@ -166,7 +171,7 @@ static void fwd42(const REAL *const *x, const REAL *w, int64_t ldw, int64_t d, R
         s = LD(x2 + j); a2 = FM(p, s, a2); b2 = FM(q, s, b2);
         s = LD(x3 + j); a3 = FM(p, s, a3); b3 = FM(q, s, b3);
     }
-    hsum4(a0, a1, a2, a3, z); hsum4(b0, b1, b2, b3, z + CH);
+    z[0] = hsum4x(a0, a1, a2, a3); z[1] = hsum4x(b0, b1, b2, b3);
 }
 /* Eight rows, K >= 2 rows of W. Long rows are cut in pieces of DB numbers, so that the rows and the classes in use stay in the first cache. */
 #define DB (4096 / (int64_t)sizeof(REAL))
@@ -182,11 +187,9 @@ static void fwd_all(const REAL *const *x, const REAL *W, int64_t ldw, int64_t K,
         }
         return;
     }
-    for (int h = 0; h < CH; h += 4) {
-        int64_t k = 0;
-        for (; K - k >= 5 || K - k == 3; k += 3) fwd43(x + h, W + k * ldw, ldw, d, z + k * CH + h);
-        for (; k < K; k += 2) fwd42(x + h, W + k * ldw, ldw, d, z + k * CH + h);
-    }
+    int64_t k = 0; H4 a[3], b[3];
+    for (; K - k >= 5 || K - k == 3; k += 3) { fwd43(x, W + k * ldw, ldw, d, a); fwd43(x + 4, W + k * ldw, ldw, d, b); for (int l = 0; l < 3; l++) put8(z + (k + l) * CH, a[l], b[l]); }
+    for (; k < K; k += 2) { fwd42(x, W + k * ldw, ldw, d, a); fwd42(x + 4, W + k * ldw, ldw, d, b); for (int l = 0; l < 2; l++) put8(z + (k + l) * CH, a[l], b[l]); }
 }
 /* of four rows: s[r] = sum_c M_c x_rc^2, t[r] = x_r . u */
 static void norm4(const REAL *const *x, const REAL *M, const REAL *u, int64_t d, REAL *s, REAL *t) {
@@ -203,14 +206,15 @@ static void norm4(const REAL *const *x, const REAL *M, const REAL *u, int64_t d,
 }
 INL void stream(const REAL *x, REAL *y, int64_t ld) { for (int64_t j = 0; j < ld; j += VL) P(stream)(y + j, LD(x + j)); }
 #ifdef SINGLE
-/* 8 x 8 transposition: a[r] -> b[c 8 + r] */
-INL void trans(const REAL *const *a, REAL *b) {
-#define HALF(r, h) _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_loadu_ps(a[r] + h)), _mm_loadu_ps(a[r + 4] + h), 1)
-#define FOUR(h, b) { const V r0 = HALF(0, h), r1 = HALF(1, h), r2 = HALF(2, h), r3 = HALF(3, h), t0 = P(unpacklo)(r0, r1), t1 = P(unpackhi)(r0, r1), t2 = P(unpacklo)(r2, r3), t3 = P(unpackhi)(r2, r3); \
-        ST(b, P(shuffle)(t0, t2, 0x44)); ST(b + 8, P(shuffle)(t0, t2, 0xEE)); ST(b + 16, P(shuffle)(t1, t3, 0x44)); ST(b + 24, P(shuffle)(t1, t3, 0xEE)); }
-    FOUR(0, b) FOUR(4, (b + 32))
-#undef FOUR
-#undef HALF
+/* 8 x 8 transposition: row r at SRC(r), column l to DST(l) */
+#define HALF_(SRC, r, h) _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_loadu_ps(SRC(r) + h)), _mm_loadu_ps(SRC(r + 4) + h), 1)
+#define FOUR_(SRC, DST, h) { const V r0 = HALF_(SRC, 0, h), r1 = HALF_(SRC, 1, h), r2 = HALF_(SRC, 2, h), r3 = HALF_(SRC, 3, h), t0 = P(unpacklo)(r0, r1), t1 = P(unpackhi)(r0, r1), t2 = P(unpacklo)(r2, r3), t3 = P(unpackhi)(r2, r3); \
+        ST(DST(h), P(shuffle)(t0, t2, 0x44)); ST(DST(h + 1), P(shuffle)(t0, t2, 0xEE)); ST(DST(h + 2), P(shuffle)(t1, t3, 0x44)); ST(DST(h + 3), P(shuffle)(t1, t3, 0xEE)); }
+#define TRANS(SRC, DST) { FOUR_(SRC, DST, 0) FOUR_(SRC, DST, 4) }
+INL void trans(const REAL *const *a, REAL *b) {              /* a[r] -> b[c 8 + r] */
+#define A_(r) a[r]
+#define B_(l) (b + 8 * (l))
+    TRANS(A_, B_)
 }
 #endif
 
@@ -223,12 +227,19 @@ INL V rcp(V x) { return P(div)(S1(1), x); }
 /* ---------------------------------------------------------------- a row met for the first time: the doubles of the data times D, |x|^2 and x . u; four rows */
 static __m256i M1, M2;                                       /* masks of the last (partial) piece of a row of d numbers */
 static void masks(int64_t d) { const int64_t r = d & 7; int64_t a[8]; for (int i = 0; i < 8; i++) a[i] = r == 0 || i < r ? -1 : 0; M1 = _mm256_loadu_si256((__m256i *)a); M2 = _mm256_loadu_si256((__m256i *)(a + 4)); }
-static void conv4(const double *const *xd, REAL *const *x, const REAL *D, const REAL *u, int64_t ld, REAL *s, REAL *t, REAL *cs) {      /* cs: + sum_r x_r, + sum_r x_r^2 (column sums, VL numbers of each in turn) */
+static void conv4(const double *const *xd, REAL *const *x, const REAL *D, const REAL *u, int64_t ld, int64_t d_, H4 *s, H4 *t, REAL *cs) {      /* cs: + sum_r x_r, + sum_r x_r^2 (column sums, VL numbers of each in turn) */
     V a[4] = {Z0, Z0, Z0, Z0}, b[4] = {Z0, Z0, Z0, Z0};
     for (int64_t j = 0; j < ld; j += 8) {
         const int last = j + 8 >= ld;
 #ifdef SINGLE
         const V D_ = LD(D + j), u_ = LD(u + j); V e = LD(cs + 2 * j), f = LD(cs + 2 * j + VL);
+        if (last && ld - d_ >= 4) {                          /* at most four numbers left */
+#pragma GCC unroll 4
+            for (int r = 0; r < 4; r++) { const V v = P(mul)(_mm256_zextps128_ps256(_mm256_cvtpd_ps(_mm256_maskload_pd(xd[r] + j, M1))), D_), v2 = P(mul)(v, v); ST(x[r] + j, v); a[r] = P(add)(a[r], v2); f = P(add)(f, v2); e = P(add)(e, v); b[r] = FM(v, u_, b[r]); }
+        } else if (!last) {
+#pragma GCC unroll 4
+            for (int r = 0; r < 4; r++) { const V v = P(mul)(_mm256_insertf128_ps(_mm256_castps128_ps256(_mm256_cvtpd_ps(_mm256_loadu_pd(xd[r] + j))), _mm256_cvtpd_ps(_mm256_loadu_pd(xd[r] + j + 4)), 1), D_), v2 = P(mul)(v, v); ST(x[r] + j, v); a[r] = P(add)(a[r], v2); f = P(add)(f, v2); e = P(add)(e, v); b[r] = FM(v, u_, b[r]); }
+        } else
 #pragma GCC unroll 4
         for (int r = 0; r < 4; r++) {
             const __m256d lo = last ? _mm256_maskload_pd(xd[r] + j, M1) : _mm256_loadu_pd(xd[r] + j), hi = last ? _mm256_maskload_pd(xd[r] + j + 4, M2) : _mm256_loadu_pd(xd[r] + j + 4);
@@ -242,12 +253,19 @@ static void conv4(const double *const *xd, REAL *const *x, const REAL *D, const 
             ST(cs + 2 * (j + h), e); ST(cs + 2 * (j + h) + VL, f); }
 #endif
     }
-    hsum4(a[0], a[1], a[2], a[3], s); hsum4(b[0], b[1], b[2], b[3], t);
+    *s = hsum4x(a[0], a[1], a[2], a[3]); *t = hsum4x(b[0], b[1], b[2], b[3]);
 }
 /* first visit after the first pass: x <- x D_final / D (of the first visit), |x|^2, x . u */
 INL void rescale(REAL *x, const REAL *f, const REAL *u, int64_t ld, REAL *s, REAL *t) {
     V a = Z0, b = Z0; for (int64_t j = 0; j < ld; j += VL) { const V v = P(mul)(LD(x + j), LD(f + j)); ST(x + j, v); a = FM(v, v, a); b = FM(v, LD(u + j), b); }
     REAL z[4]; hsum4(a, b, a, b, z); *s = z[0]; *t = z[1];
+}
+/* the same for up to four short rows st numbers apart, with their records at x + rc */
+INL void rescale4(REAL *x, int64_t st, int m, const REAL *f, const REAL *u, REAL ar, int64_t ld, int64_t rc) {
+    V a[4] = {Z0, Z0, Z0, Z0}, b[4] = {Z0, Z0, Z0, Z0}; REAL s[4], t[4];
+    for (int64_t j = 0; j < ld; j += VL) { const V f_ = LD(f + j), u_ = LD(u + j); for (int r = 0; r < m; r++) { const V v = P(mul)(LD(x + r * st + j), f_); ST(x + r * st + j, v); a[r] = FM(v, v, a[r]); b[r] = FM(v, u_, b[r]); } }
+    hsum4(a[0], a[1], a[2], a[3], s); hsum4(b[0], b[1], b[2], b[3], t);
+    for (int r = 0; r < m; r++) { REAL *q = x + r * st + rc; const REAL v = s[r] - ar * t[r] * t[r]; q[0] = v > 0 ? v : 0; q[1] = t[r]; }
 }
 /* column sums weighted by the results of the visit (first pass, plain = 0 only): sh += sum_r h_r x_r^2 (h: curvature factor), sq += sum_r g_r x_r^2 (g = |r|^2) */
 static void stat8(const REAL *const *x, const REAL *h, const REAL *g, int64_t d, REAL *s) {
@@ -285,6 +303,8 @@ static void gram8(const REAL *const *x, const REAL *xu, const REAL *own, REAL a,
     } else { memset(C, 0, sizeof(REAL) * 64); for (int64_t j = 0; j < ld; j += DB) gram_part(x, j, ld - j < DB ? ld : j + DB, C); }
     for (int r = 0; r < 8; r++) { const V ax = S1(a * xu[r]), g = S1(own[r]); FV { const V c = P(mul)(P(mul)(g, FN(ax, LD(xu + i * VL), LD(C + r * 8 + i * VL))), LD(UP + 7 - r + i * VL)); ST(C + r * 8 + i * VL, c); } }
 }
+#define L6(F) F(0) F(1) F(2) F(3) F(4) F(5)
+#define L12(F) F(0) F(1) F(2) F(3) F(4) F(5) F(6) F(7) F(8) F(9) F(10) F(11)
 /* the steps of a group: W_k += sum_r E[k 8 + r] x_r for K2 rows of W, ldw apart; tiles of 4 rows of W and 3 vectors, all eight rows of the group in one loop */
 /* ob = 1: also acc[0] + acc[1] += sum of the squares of the change of the rows of W, ob = 2: of the rows 0, 2, ... only (W and J in turn): the overlap of the rows of a group, with one subtraction and one product per number and per group */
 INL void tile(const int nk, const int nv, const int ob, const REAL *const *x, const REAL *E, REAL *W, int64_t ldw, int64_t j, V *acc) {
@@ -314,14 +334,32 @@ INL void tiles(const int nv, const int ob, const REAL *const *x, const REAL *E, 
     int64_t k = 0; for (; k + 4 <= K2; k += 4) tile(4, nv, ob, x, E + k * CH, W + k * ldw, ldw, j, acc);
     if (k + 2 <= K2) { tile(2, nv, ob, x, E + k * CH, W + k * ldw, ldw, j, acc); k += 2; } if (k < K2) tile(1, nv, ob, x, E + k * CH, W + k * ldw, ldw, j, acc);
 }
+/* few classes and short rows (at most six vectors of W): two chains of sums per vector, the rows 0 to 3 and the rows 4 to 7: the next group waits for W only half as long */
+INL REAL steps2(const int nk, const int nv, const int ob, const REAL *const *x, const REAL *E, REAL *W, int64_t ldw) {
+    V a[6], b[6], s = Z0;
+#pragma GCC unroll 6
+    for (int l = 0; l < nk * nv; l++) { a[l] = LD(W + l / nv * ldw + l % nv * VL); b[l] = Z0; }
+#pragma GCC unroll 4
+    for (int r = 0; r < 4; r++)
+#pragma GCC unroll 6
+        for (int k = 0; k < nk; k++) { const V f = S1(E[k * CH + r]), g = S1(E[k * CH + r + 4]);
+#pragma GCC unroll 2
+            for (int v = 0; v < nv; v++) { a[k * nv + v] = FM(f, LD(x[r] + v * VL), a[k * nv + v]); b[k * nv + v] = FM(g, LD(x[r + 4] + v * VL), b[k * nv + v]); } }
+#pragma GCC unroll 6
+    for (int l = 0; l < nk * nv; l++) { REAL *w = W + l / nv * ldw + l % nv * VL; const V t = P(add)(a[l], b[l]); if (ob) { const V o = P(sub)(t, LD(w)); s = FM(o, o, s); } ST(w, t); }
+    return ob ? hsum(s) : 0;
+}
 INL REAL steps_(const int ob, const REAL *const *x, const REAL *E, int64_t K2, int64_t ld, REAL *W, int64_t ldw) {
+#ifdef SINGLE
+    if (ld == 8) { if (K2 == 3) return steps2(3, 1, ob, x, E, W, ldw); if (K2 == 4) return steps2(4, 1, ob, x, E, W, ldw); if (K2 == 5) return steps2(5, 1, ob, x, E, W, ldw); if (K2 == 6) return steps2(6, 1, ob, x, E, W, ldw); }
+    if (ld == 16 && K2 == 3) return steps2(3, 2, ob, x, E, W, ldw);
+#endif
     V acc[2] = {Z0, Z0}; int64_t j = 0; for (; j + 3 * VL <= ld; j += 3 * VL) tiles(3, ob, x, E, K2, W, ldw, j, acc);
     if (j + 2 * VL <= ld) { tiles(2, ob, x, E, K2, W, ldw, j, acc); j += 2 * VL; } if (j < ld) tiles(1, ob, x, E, K2, W, ldw, j, acc);
     return ob ? hsum(P(add)(acc[0], acc[1])) : 0;
 }
 static void steps8(const REAL *const *x, const REAL *E, int64_t K2, int64_t ld, REAL *W, int64_t ldw) { steps_(0, x, E, K2, ld, W, ldw); }
-static REAL steps8w(const REAL *const *x, const REAL *E, int64_t K2, int64_t ld, REAL *W, int64_t ldw) { return steps_(1, x, E, K2, ld, W, ldw); }      /* all rows are rows of W */
-static REAL steps8j(const REAL *const *x, const REAL *E, int64_t K2, int64_t ld, REAL *W, int64_t ldw) { return steps_(2, x, E, K2, ld, W, ldw); }      /* W and J in turn */
+static REAL steps8w(const REAL *const *x, const REAL *E, int64_t K2, int64_t ld, REAL *W, int64_t ldw) { return steps_(1, x, E, K2, ld, W, ldw); }      /* also returns the square of the change of W */
 /* The eight rows by columns, Y[c 8 + r] = x_r[c], for the products of short rows with many classes: z_k = sum_c W_kc Y_c, no sum over the lanes, no padding */
 static void columns(const REAL *const *x, int64_t d, REAL *Y) {
 #ifdef SINGLE
@@ -346,7 +384,20 @@ INL void prodT(const int nk, const REAL *Y, const REAL *W, int64_t s, int64_t d,
     a[0] = a0; a[1] = a1; a[2] = a2; a[3] = a3; a[4] = a4; a[5] = a5; a[6] = a6; a[7] = a7; a[8] = a8; a[9] = a9; a[10] = b0; a[11] = b1;
     for (int l = 0; l < nk; l++) ST(z + l * CH + i * VL, a[l]);
 }
+/* few classes: two (nk <= 6) or four (nk <= 3) chains of sums per class: short latency. The sum l belongs to the class l % nk and to the chain l / nk */
+INL void prodM(const int nk, const int nc, const REAL *Y, const REAL *W, int64_t s, int64_t d, int i, REAL *z) {
+    const int m = nk * nc; V a0 = Z0, a1 = Z0, a2 = Z0, a3 = Z0, a4 = Z0, a5 = Z0, a6 = Z0, a7 = Z0, a8 = Z0, a9 = Z0, a10 = Z0, a11 = Z0; int64_t c = 0; const REAL *y = Y + i * VL, *w = W;
+#define ALL_(l) if (l < m) a##l = FM(S1(w[(l % nk) * s + l / nk]), LD(y + (l / nk) * CH), a##l);
+#define ONE_(l) if (l < nk) a##l = FM(S1(w[l * s]), LD(y), a##l);
+#define SUM_(l) (nc == 4 ? P(add)(P(add)(PICK(l), PICK(l + nk)), P(add)(PICK(l + 2 * nk), PICK(l + 3 * nk))) : P(add)(PICK(l), PICK(l + nk)))
+#define PICK(l) ((l) == 0 ? a0 : (l) == 1 ? a1 : (l) == 2 ? a2 : (l) == 3 ? a3 : (l) == 4 ? a4 : (l) == 5 ? a5 : (l) == 6 ? a6 : (l) == 7 ? a7 : (l) == 8 ? a8 : (l) == 9 ? a9 : (l) == 10 ? a10 : a11)
+#define OUT_(l) if (l < nk) ST(z + l * CH + i * VL, SUM_(l));
+    for (; c + nc <= d; c += nc, y += nc * CH, w += nc) { L12(ALL_) }
+    for (; c < d; c++, y += CH, w++) { L12(ONE_) }
+    OUT_(0) OUT_(1) OUT_(2) OUT_(3) OUT_(4) OUT_(5)
+}
 static void products(const REAL *Y, const REAL *W, int64_t s, int64_t K, int64_t d, REAL *z) {
+    if (K == 3) { FV prodM(3, 4, Y, W, s, d, i, z); return; } if (K == 4) { FV prodM(4, 2, Y, W, s, d, i, z); return; } if (K == 5) { FV prodM(5, 2, Y, W, s, d, i, z); return; } if (K == 6) { FV prodM(6, 2, Y, W, s, d, i, z); return; }
     const int64_t parts = (K + 11) / 12;
     for (int64_t q = 0, k = 0; q < parts; q++) {
         const int64_t m = (K - k + parts - q - 1) / (parts - q); const REAL *w = W + k * s; REAL *t = z + k * CH;
@@ -394,9 +445,9 @@ INL V curvature(V s1, V s2, V s3) {
     return P(min)(S1((REAL)0.5), P(div)(P(max)(Z0, num), P(max)(P(sub)(s1, s2), S1((REAL)TRMIN))));
 }
 INL REAL hmax(V a) { REAL b[VL] AL32; ST(b, a); REAL m = b[0]; for (int l = 1; l < VL; l++) m = b[l] > m ? b[l] : m; return m; }
-INL void prox8_(const int cpl, REAL *restrict z, const REAL *restrict o, REAL *restrict q, REAL *restrict e, const REAL *s, const REAL *lab, const REAL *C, int sweeps_, int64_t K, REAL tol, REAL numax, int maxit, REAL *h, REAL *r2, double *cnt) {
+INL void prox8_(const int cpl, REAL *wk, REAL *restrict z, const REAL *restrict o, REAL *restrict q, REAL *restrict e, const REAL *s, const REAL *lab, const REAL *C, int sweeps_, int64_t K, REAL tol, REAL numax, int maxit, REAL *h, REAL *r2, double *cnt) {
     const V one = S1(1), nul = Z0, two = S1(2), sg = S1((REAL)-0.0), tl = S1(tol), lo = S1((REAL)-EMX);
-    const int64_t un = ((K + 7) & ~7L) * CH; REAL *restrict y_ = WK, *restrict w_ = y_ + un, *restrict f_ = w_ + un, *restrict t_ = f_ + un, *restrict u_1 = t_ + un;
+    const int64_t un = ((K + 7) & ~7L) * CH; REAL *restrict y_ = wk, *restrict w_ = y_ + un, *restrict f_ = w_ + un, *restrict t_ = f_ + un, *restrict u_1 = t_ + un;
     V S[NV], s1[NV], s2[NV], s3[NV]; FV S[i] = LD(s + i * VL);
     for (int64_t k = 0; k < K; k++) FV ST(y_ + k * CH + i * VL, P(and)(one, P(cmp)(S1((REAL)k), LD(lab + i * VL), _CMP_EQ_OQ)));      /* 1 for the class of the label, 0 for the others */
     for (int it = 0;; it++) {
@@ -457,8 +508,19 @@ INL void prox8_(const int cpl, REAL *restrict z, const REAL *restrict o, REAL *r
     }
     FV { ST(h + i * VL, curvature(s1[i], s2[i], s3[i])); ST(r2 + i * VL, s2[i]); }
 }
-static void prox8c(REAL *z, const REAL *o, REAL *q, REAL *e, const REAL *s, const REAL *lab, const REAL *C, int sw, int64_t K, REAL tol, REAL numax, int maxit, REAL *h, REAL *r2, double *cnt) { prox8_(1, z, o, q, e, s, lab, C, sw, K, tol, numax, maxit, h, r2, cnt); }
-static void prox8u(REAL *z, const REAL *o, REAL *q, REAL *e, const REAL *s, const REAL *lab, int64_t K, REAL tol, int maxit, REAL *h, REAL *r2, double *cnt) { prox8_(0, z, o, q, e, s, lab, NULL, 1, K, tol, 0, maxit, h, r2, cnt); }
+static void prox8c(REAL *z, const REAL *o, REAL *q, REAL *e, const REAL *s, const REAL *lab, const REAL *C, int sw, int64_t K, REAL tol, REAL numax, int maxit, REAL *h, REAL *r2, double *cnt) { prox8_(1, WK, z, o, q, e, s, lab, C, sw, K, tol, numax, maxit, h, r2, cnt); }
+#define PROX(K_) static __attribute__((noinline)) void prox_##K_(REAL *z, const REAL *o, REAL *q, REAL *e, const REAL *s, const REAL *lab, REAL tol, int maxit, REAL *h, REAL *r2, double *cnt) { \
+    REAL w[3 * 8 * CH] AL32; prox8_(0, w, z, o, q, e, s, lab, NULL, 1, K_, tol, 0, maxit, h, r2, cnt); }
+#ifdef SINGLE
+PROX(3) PROX(4) PROX(5) PROX(6) PROX(7) PROX(8)
+#endif
+static void prox8u(REAL *z, const REAL *o, REAL *q, REAL *e, const REAL *s, const REAL *lab, int64_t K, REAL tol, int maxit, REAL *h, REAL *r2, double *cnt) {
+#ifdef SINGLE
+#define ONE(K_) if (K == K_) { prox_##K_(z, o, q, e, s, lab, tol, maxit, h, r2, cnt); return; }
+    ONE(3) ONE(4) ONE(5) ONE(6) ONE(7) ONE(8)
+#endif
+    prox8_(0, WK, z, o, q, e, s, lab, NULL, 1, K, tol, 0, maxit, h, r2, cnt);
+}
 /* One row, the classes in the vectors (modes 2 and 3): the same equation without coupling. z, o, q, e: K numbers, padded to a multiple of 8. */
 static void prox1(REAL *restrict z, const REAL *restrict o, REAL *restrict q, REAL *restrict e, REAL s, REAL lab, int64_t K, REAL tol, int maxit, REAL *h, REAL *r2, double *cnt) {
     static const REAL IX[8] AL32 = {0, 1, 2, 3, 4, 5, 6, 7};
@@ -496,7 +558,9 @@ static void prox1(REAL *restrict z, const REAL *restrict o, REAL *restrict q, RE
 static char *pool; static size_t pool_size, pool_at;
 static void *take(size_t b) { void *p = pool + pool_at; pool_at += (b + 127) / 64 * 64; return p; }
 static void reserve(size_t b) { pool = memory(b); pool_size = b; pool_at = 0; }
-typedef struct { REAL x2, xu, L, f, lab, pad; INT st, no; } row_t;        /* |x|_P^2, x . u, curvature of the last visit, 1 / (visits of the pass), label, stretch of the first visit + 1 (0: scales up to date) */
+typedef struct { REAL x2, xu, L, f, lab, pad; INT st, no; } row_t;
+#define ROW(R, i, str) ((row_t *)((REAL *)(R) + (i) * (str)))        /* the records are `str` numbers apart: 8, or more when the rows are stored with them (short rows) */
+/* |x|_P^2, x . u, curvature of the last visit, 1 / (visits of the pass), label, stretch of the first visit + 1 (0: scales up to date) */
 typedef struct {                                            /* the metric (rule 1) */
     REAL *M, *D, *u, *um, *uD; double *Md, *iD;             /* M_c, sqrt(M_c), unit mean direction of the scaled rows, u o M, u o D; in double: M_c, 1 / D_c */
     double a, mu, x2mean, k, tr;                            /* weight of the mean direction, strong convexity of the ridge, mean |x|_P^2 of the rows read in advance, sum |x|_P^2 / sum |D x|^2 over these rows, mean |D x|^2 of the rows read */
@@ -553,39 +617,28 @@ static void drift(drift_t *R, const metric_t *G, double g, double fd, double lam
     for (int64_t j = 0; j < ld; j += VL) { const V s = P(div)(one, FM(gl, LD(G->M + j), one)), v = P(mul)(LD(G->u + j), s); ST(R->sh + j, s); ST(R->vt + j, v); qs = FM(LD(G->um + j), v, qs); }
     const double Q = hsum(qs), ga = g * G->a, den = 1 - ga * lam * Q; R->gf = g * fd; R->ch = ga * lam / den; R->cu = ga * fd * (1 + lam * ga * Q / den);
 }
-/* Two classes (two = 0: one): W + c u (the rows of the block just done), its average, then drift and ridge of the next block: t = (W + c u - gf J) o sh, h = (u o M) . t, W = t + g a (uj + lam h') vt with
+/* nk <= 4 classes: W + c u (the rows of the block just done), its average (av = 1), then drift and ridge of the next block: t = (W + c u - gf J) o sh, h = (u o M) . t, W = t + g a (uj + lam h') vt with
    uj = fd u . J, h' = (h + g Q a uj) / den (function drift). jt = 1 (first pass): J += jc (Z - W), Z = W after the last sweep: the rows of the block moved W by - eta sum_r e_r x_r and J moves by + sum_r e_r x_r / n. */
-INL void sweep(const int av, const int two, const int usej, const int jt, REAL *w0, REAL *a0, REAL *z0, const REAL *cu, int64_t ld, const metric_t *G, const drift_t *R, REAL qa, REAL jc) {
-    REAL *j0 = w0 + ld, *w1 = w0 + 2 * ld, *j1 = w1 + ld, *a1 = a0 + ld, *z1 = z0 + ld; const V c0 = S1(cu[0]), c1 = S1(two ? cu[1] : 0), q = S1(qa), gf = S1((REAL)R->gf), jv = S1(jc); V h0 = Z0, h1 = Z0, u0 = Z0, u1 = Z0;
-    for (int64_t j = 0; j < ld; j += VL) {
-        const V u = LD(G->u + j), sh = LD(R->sh + j), um = LD(G->um + j); V w = LD(w0 + j), t = FM(c0, u, w); if (av) { const V v = LD(a0 + j); ST(a0 + j, FM(q, P(sub)(t, v), v)); }
-        if (jt) ST(j0 + j, FM(jv, P(sub)(LD(z0 + j), w), LD(j0 + j)));
-        if (usej) { const V J = LD(j0 + j); t = FN(gf, J, t); u0 = FM(u, J, u0); }
-        t = P(mul)(t, sh); h0 = FM(um, t, h0); ST(w0 + j, t);
-        if (two) {
-            w = LD(w1 + j); t = FM(c1, u, w); if (av) { const V v = LD(a1 + j); ST(a1 + j, FM(q, P(sub)(t, v), v)); }
-            if (jt) ST(j1 + j, FM(jv, P(sub)(LD(z1 + j), w), LD(j1 + j)));
-            if (usej) { const V J = LD(j1 + j); t = FN(gf, J, t); u1 = FM(u, J, u1); }
-            t = P(mul)(t, sh); h1 = FM(um, t, h1); ST(w1 + j, t);
-        }
-    }
-    REAL z[4]; hsum4(h0, u0, h1, u1, z);
-    const REAL ch = (REAL)R->ch, cj = (REAL)R->cu; const V q0 = S1(ch * z[0] + cj * z[1]), q1 = S1(ch * z[2] + cj * z[3]);
-    for (int64_t j = 0; j < ld; j += VL) {
-        const V v = LD(R->vt + j), w = FM(q0, v, LD(w0 + j)); ST(w0 + j, w); if (jt) ST(z0 + j, w);
-        if (two) { const V t = FM(q1, v, LD(w1 + j)); ST(w1 + j, t); if (jt) ST(z1 + j, t); }
-    }
+INL void sweep(const int nk, const int av, const int usej, const int jt, REAL *W, REAL *A, REAL *Z, const REAL *cu, const int64_t ld, const metric_t *G, const drift_t *R, REAL qa, REAL jc) {
+    const V q = S1(qa), gf = S1((REAL)R->gf), jv = S1(jc); V h0 = Z0, h1 = Z0, h2 = Z0, h3 = Z0, u0 = Z0, u1 = Z0, u2 = Z0, u3 = Z0;
+#define CLASS_(k, h, uu) if (nk > k) { REAL *w = W + 2 * k * ld + j; const V o = LD(w); V t = FM(S1(cu[k]), u, o); if (av) { REAL *a = A + k * ld + j; const V v = LD(a); ST(a, FM(q, P(sub)(t, v), v)); } \
+            if (jt) ST(w + ld, FM(jv, P(sub)(LD(Z + k * ld + j), o), LD(w + ld))); if (usej) { const V J = LD(w + ld); t = FN(gf, J, t); uu = FM(u, J, uu); } t = P(mul)(t, sh); h = FM(um, t, h); ST(w, t); }
+    for (int64_t j = 0; j < ld; j += VL) { const V u = LD(G->u + j), sh = LD(R->sh + j), um = LD(G->um + j); CLASS_(0, h0, u0) CLASS_(1, h1, u1) CLASS_(2, h2, u2) CLASS_(3, h3, u3) }
+    REAL z[4]; { H4 s = HP(mul)(HP(set1)((REAL)R->ch), hsum4x(h0, h1, h2, h3)); if (usej) s = HP(fmadd)(HP(set1)((REAL)R->cu), hsum4x(u0, u1, u2, u3), s); HP(storeu)(z, s); }
+#define BACK_(k) if (nk > k) { REAL *w = W + 2 * k * ld + j; const V t = FM(S1(z[k]), v, LD(w)); ST(w, t); if (jt) ST(Z + k * ld + j, t); }
+    for (int64_t j = 0; j < ld; j += VL) { const V v = LD(R->vt + j); BACK_(0) BACK_(1) BACK_(2) BACK_(3) }
 }
-INL void sweeps_(const int av, int usej, int jt, REAL *W, REAL *A, REAL *Z, REAL *cu, int64_t K, int64_t ld, const metric_t *G, const drift_t *R, REAL qa, REAL jc) {
+INL void sweeps_(const int av, const int usej, const int jt, REAL *W, REAL *A, REAL *Z, REAL *cu, int64_t K, const int64_t ld, const metric_t *G, const drift_t *R, REAL qa, REAL jc) {
     int64_t k = 0;
-#define SW(two, k_) { REAL *w = W + 2 * (k_) * ld, *a = A + (k_) * ld, *z = Z + (k_) * ld; const REAL *c = cu + (k_); if (!jt) { if (usej) sweep(av, two, 1, 0, w, a, z, c, ld, G, R, qa, jc); else sweep(av, two, 0, 0, w, a, z, c, ld, G, R, qa, jc); } \
-        else if (usej) sweep(av, two, 1, 1, w, a, z, c, ld, G, R, qa, jc); else sweep(av, two, 0, 1, w, a, z, c, ld, G, R, qa, jc); }
-    for (; k + 1 < K; k += 2) SW(1, k)
-    if (k < K) SW(0, k)
-    for (k = 0; k < K; k++) cu[k] = 0;
+#define SW(nk) sweep(nk, av, usej, jt, W + 2 * k * ld, A + k * ld, Z + k * ld, cu + k, ld, G, R, qa, jc)
+    for (; k + 4 <= K; k += 4) SW(4);
+    if (K - k == 3) SW(3); else if (K - k == 2) SW(2); else if (K - k == 1) SW(1);
+    for (k = 0; k < K; k += 4) HP(storeu)(cu + k, HP(setzero)());
 }
+#define SWEEPS(ld_) { if (jt) { if (usej) sweeps_(1, 1, 1, W, A, Z, cu, K, ld_, G, R, av ? qa : 0, jc); else if (av) sweeps_(1, 0, 1, W, A, Z, cu, K, ld_, G, R, qa, jc); else sweeps_(0, 0, 1, W, A, Z, cu, K, ld_, G, R, qa, jc); } \
+        else if (!usej) sweeps_(1, 0, 0, W, A, Z, cu, K, ld_, G, R, av ? qa : 0, jc); else if (av) sweeps_(1, 1, 0, W, A, Z, cu, K, ld_, G, R, qa, jc); else sweeps_(0, 1, 0, W, A, Z, cu, K, ld_, G, R, qa, jc); }
 static __attribute__((noinline)) void sweeps(int av, int usej, int jt, REAL *W, REAL *A, REAL *Z, REAL *cu, int64_t K, int64_t ld, const metric_t *G, const drift_t *R, REAL qa, REAL jc) {      /* av = 0: the average is left as it is */
-    if (av) sweeps_(1, usej, jt, W, A, Z, cu, K, ld, G, R, qa, jc); else sweeps_(0, usej, jt, W, A, Z, cu, K, ld, G, R, qa, jc);
+    if (ld == 8) SWEEPS(8) else if (ld == 16) SWEEPS(16) else SWEEPS(ld)
 }
 /* last block of a chunk: W + c u and the average only */
 static void settle(int jt, REAL *W, REAL *A, const REAL *Z, REAL *cu, int64_t K, int64_t ld, const metric_t *G, REAL qa, REAL jc) {
@@ -612,11 +665,11 @@ INL V uni(gen_t *g) { REAL u[VL]; for (int l = 0; l < VL; l++) u[l] = (wy() >> 1
 static void uniforms(REAL *a, int64_t n) { gen_t g = gen(); for (int64_t i = 0; i < n; i += VL) ST(a + i, uni(&g)); }      /* room for a multiple of 8 */
 /* Rule 4: the visits of the next pass and their order. Row i has v_i = 1 / (2 T) + sqrt(1 / (4 T^2) + L_i / mean L) visits, between floor and most, and a counter a_i: it is due when a_i + v_i t crosses an integer, at the times
    (j - a_i) / v_i, j = 1 .. m_i; every visit is moved by jit (U - 1/2) / v_i, U uniform in (0, 1), and reflected into [0, 1]; the visits are taken in the order of their times (even = 0: in a uniform random order).
-   One counting sort on nb equal parts of the pass (n parts up to 8192 rows, then n / 8; inside a part the order is free): the first visits of all the rows, eight rows at a time, those of the rows without a visit in a part nb that is
+   One counting sort on nb equal parts of the pass (n / 4 parts, at least 256, n / 8 above 65,536 rows; inside a part the order is free): the first visits of all the rows, eight rows at a time, those of the rows without a visit in a part nb that is
    not used; then the visits j >= 2, kept in a list. sum v_i <= n (1 / (2 T) + sqrt(1 / (4 T^2) + 1) + floor), hence at most MOREV n of these. */
 #define MOREV (1.2809 + A->floor)
 typedef int32_t __attribute__((may_alias)) key_t_;
-typedef struct { int32_t *o, *k1, *idx, *hist; REAL *acc, *tt, *ff; double *ex; } order_t;      /* order; part of the first visit of a row (or its number of visits); list: row, time, 1 / v; parts; counters */
+typedef struct { int32_t *o, *k1, *idx, *hist; REAL *acc, *tt, *ff; double *ex; int64_t str; } order_t;      /* order; part of the first visit of a row (or its number of visits); list: row, time, 1 / v; parts; counters */
 #ifdef SINGLE
 #define PUT(p, v) _mm256_storeu_si256((__m256i *)(p), _mm256_cvttps_epi32(v))
 #else
@@ -624,36 +677,39 @@ typedef struct { int32_t *o, *k1, *idx, *hist; REAL *acc, *tt, *ff; double *ex; 
 #endif
 INL V place(V t, V nb, V top) { const V sg = S1((REAL)-0.0), one = S1(1); t = P(andnot)(sg, t); t = P(andnot)(sg, P(sub)(one, t)); t = P(andnot)(sg, P(sub)(one, t)); return P(min)(P(mul)(t, nb), top); }
 static int64_t plan(const args_t *A, const order_t *p, row_t *R, int64_t n, double Lb, int64_t T) {
-    const int even = A->spread && !A->plan; const int64_t nb = n <= 8192 ? n : n / 8 > 8192 ? n / 8 : 8192; const double i2 = 1.0 / (2 * T); int64_t N = 0, E = 0, i = 0;
+    const int even = A->spread && !A->plan; const int64_t nb = n <= 256 ? n : n <= 1024 ? 256 : n <= 32768 ? n / 4 : n <= 65536 ? 8192 : n / 8; const double i2 = 1.0 / (2 * T); int64_t N = 0, E = 0, i = 0; const int64_t str = p->str;
     int32_t *k1 = p->k1, *idx = p->idx, *hist = p->hist, *o = p->o; REAL *acc = p->acc, *tt = p->tt, *ff = p->ff; const V nb_ = S1((REAL)nb), top = S1((REAL)(nb - 1)), jit = S1((REAL)A->w), hf = S1((REAL)0.5); gen_t g = gen();
 #ifdef SINGLE
     if (!A->plan) {                                          /* eight rows at a time; acc keeps the fraction only */
         const V i2v = S1((REAL)i2), i22 = S1((REAL)(i2 * i2)), il = S1((REAL)(1 / Lb)), flo = S1((REAL)A->floor), mst = S1((REAL)A->most), one = S1(1), two = S1(1.5f); __m256i nv = _mm256_setzero_si256(); const __m256i no = _mm256_set1_epi32((int)nb);
         for (; i + 8 <= n; i += 8) {
-#define LF(l) _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_loadu_ps((const float *)(R + i + l))), _mm_loadu_ps((const float *)(R + i + l + 4)), 1)
+            row_t *const r0 = ROW(R, i, str); 
+#define LF(l) _mm256_insertf128_ps(_mm256_castps128_ps256(_mm_loadu_ps((const float *)r0 + l * str)), _mm_loadu_ps((const float *)r0 + (l + 4) * str), 1)
             const V L = _mm256_shuffle_ps(_mm256_unpackhi_ps(LF(0), LF(1)), _mm256_unpackhi_ps(LF(2), LF(3)), 0x44);
-            const V v = P(min)(mst, P(max)(flo, P(add)(i2v, P(sqrt)(FM(L, il, i22))))), a0 = LD(acc + i), nw = P(add)(a0, v), tm = P(floor)(nw), iv = P(div)(one, v); const __m256i ti = _mm256_cvtps_epi32(tm);
-            REAL f8[8] AL32; ST(f8, iv); for (int l = 0; l < 8; l++) R[i + l].f = f8[l];
+            const V v = P(min)(P(max)(P(add)(i2v, P(sqrt)(FM(L, il, i22))), flo), mst), a0 = LD(acc + i), nw = P(add)(a0, v), tm = P(floor)(nw), iv = P(div)(one, v); const __m256i ti = _mm256_cvtps_epi32(tm);
+            REAL f8[8] AL32; ST(f8, iv); for (int l = 0; l < 8; l++) ROW(r0, l, str)->f = f8[l];
             ST(acc + i, P(sub)(nw, tm)); nv = _mm256_add_epi32(nv, ti);
             if (!even) { _mm256_storeu_si256((__m256i *)(k1 + i), ti); continue; }
             const __m256i k = _mm256_cvttps_epi32(place(P(mul)(FM(jit, P(sub)(uni(&g), hf), P(sub)(one, a0)), iv), nb_, top)); _mm256_storeu_si256((__m256i *)(k1 + i), _mm256_blendv_epi8(k, no, _mm256_cmpeq_epi32(ti, _mm256_setzero_si256())));
-            int m = _mm256_movemask_ps(_mm256_cmp_ps(tm, two, _CMP_GT_OQ));
-            if (m) {
-                REAL a8[8] AL32; int32_t c8[8] AL32; ST(a8, a0); _mm256_store_si256((__m256i *)c8, ti);
-                do { const int l = __builtin_ctz(m); int c = c8[l]; const REAL f = f8[l]; REAL t = (2 - a8[l]) * f; idx[E] = (int32_t)(i + l); tt[E] = t; ff[E++] = f; while (__builtin_expect(--c > 1, 0)) { t += f; idx[E] = (int32_t)(i + l); tt[E] = t; ff[E++] = f; } m &= m - 1; } while (m);
-            }
+            /* the visits j = 2, 3, .. of the rows that have them, packed at the end of the list */
+            V j_ = S1(2); int m = _mm256_movemask_ps(_mm256_cmp_ps(tm, two, _CMP_GT_OQ)); const __m256i row = _mm256_add_epi32(_mm256_set1_epi32((int)i), _mm256_setr_epi32(0, 1, 2, 3, 4, 5, 6, 7));
+            do {
+                const __m256i pm = _mm256_cvtepu8_epi32(_mm_cvtsi64_si128((int64_t)_pext_u64(0x0706050403020100ull, _pdep_u64((uint64_t)m, 0x0101010101010101ull) * 0xFF)));
+                _mm256_storeu_si256((__m256i *)(idx + E), _mm256_permutevar8x32_epi32(row, pm)); ST(tt + E, _mm256_permutevar8x32_ps(P(mul)(P(sub)(j_, a0), iv), pm)); ST(ff + E, _mm256_permutevar8x32_ps(iv, pm)); E += __builtin_popcount((unsigned)m);
+                m = _mm256_movemask_ps(_mm256_cmp_ps(tm, P(add)(j_, hf), _CMP_GT_OQ)); j_ = P(add)(j_, one);
+            } while (__builtin_expect(m, 0));
         }
         { int32_t t8[8]; _mm256_storeu_si256((__m256i *)t8, nv); for (int l = 0; l < 8; l++) N += t8[l]; }
     }
 #endif
     for (; i < n; i++) {
-        double v = i2 + sqrt(i2 * i2 + (double)R[i].L / Lb); v = v < A->floor ? A->floor : v > A->most ? A->most : v; const double a0 = acc[i], nw = a0 + v, f = 1 / v, b = 1 - (a0 - floor(a0));
+        row_t *const ri = ROW(R, i, str); double v = i2 + sqrt(i2 * i2 + (double)ri->L / Lb); v = !(v > A->floor) ? A->floor : v > A->most ? A->most : v; const double a0 = acc[i], nw = a0 + v, f = 1 / v, b = 1 - (a0 - floor(a0));
 #ifdef SINGLE
         const double tm = floor(nw); acc[i] = (REAL)(nw - tm);
 #else
         const double tm = floor(nw) - floor(a0); acc[i] = nw;
 #endif
-        const int c = (int)tm; R[i].f = (REAL)f; N += c; k1[i] = c; if (p->ex) { p->ex[i] = v; p->ex[n + i] = a0 - floor(a0); }
+        const int c = (int)tm; ri->f = (REAL)f; N += c; k1[i] = c; if (p->ex) { p->ex[i] = v; p->ex[n + i] = a0 - floor(a0); }
         if (even) {
             REAL t[VL]; int32_t k[VL]; ST(t, place(P(mul)(FM(jit, P(sub)(uni(&g), hf), S1((REAL)b)), S1((REAL)f)), nb_, top)); PUT(k, LD(t)); k1[i] = c ? k[0] : (int32_t)nb;
             for (int j = 1; j < c; j++) { idx[E] = (int32_t)i; tt[E] = (REAL)((b + j) * f); ff[E++] = (REAL)f; }
@@ -662,55 +718,79 @@ static int64_t plan(const args_t *A, const order_t *p, row_t *R, int64_t n, doub
     TS(2)
     if (!even || N == 0) return N;
     key_t_ *k2 = (key_t_ *)tt; for (int64_t e = 0; e < E; e += VL) PUT(k2 + e, place(FM(P(mul)(jit, LD(ff + e)), P(sub)(uni(&g), hf), LD(tt + e)), nb_, top));
-    memset(hist, 0, 4 * (nb + 1)); for (int64_t e = 0; e < n; e++) hist[k1[e]]++; for (int64_t e = 0; e < E; e++) hist[k2[e]]++;
+    memset(hist, 0, 4 * (nb + 1)); 
+#pragma GCC unroll 4
+    for (int64_t e = 0; e < n; e++) hist[k1[e]]++;
+    for (int64_t e = 0; e < E; e++) hist[k2[e]]++;
     { int32_t s = 0; for (int64_t b = 0; b <= nb; b++) { const int32_t c = hist[b]; hist[b] = s; s += c; } }
+#pragma GCC unroll 4
     for (int64_t e = 0; e < n; e++) o[hist[k1[e]]++] = (int32_t)e;
     for (int64_t e = 0; e < E; e++) o[hist[k2[e]]++] = idx[e];
     TS(3)
     return N;
 }
 /* one group of eight visits: the rows, their data, old residuals (classes x rows) and columns */
-typedef struct { REAL x2[CH] AL32, xu[CH] AL32, own[CH] AL32, lb[CH] AL32, sv[CH] AL32, Lo[CH] AL32; const REAL *x[CH]; int32_t id[CH]; REAL *o, *Y, *buf; } grp_t;
+typedef struct { REAL x2[CH] AL32, xu[CH] AL32, own[CH] AL32, lb[CH] AL32, sv[CH] AL32, Lo[CH] AL32; const REAL *x[CH]; REAL *t[CH], *rc[CH], *const *tp, *const *rp; int64_t to, ro; int32_t id[CH]; REAL *o, *Y, *buf; } grp_t;
 /* the lines of a row asked for in advance: hint 0: to the first cache, 1: to the second, 2: to the third */
 INL void ask(const char *f, int64_t lines, int hint) { for (int64_t l = 0; l < lines; l++, f += 64) { if (hint == 0) _mm_prefetch(f, _MM_HINT_T0); else if (hint == 1) _mm_prefetch(f, _MM_HINT_T1); else _mm_prefetch(f, _MM_HINT_T2); } }
-typedef struct { const args_t *A; int64_t n, d, ld, K, Kp, N, lines, nren; const int32_t *ord, *o; REAL *Xs, *tab, *ratio, *zero; row_t *R; const metric_t *G; double eta, mul; int first, pfx, pfs, copy, cols; const double *xzero; REAL *cs; } ctx_t;
-INL void prep(ctx_t *c, grp_t *g, int64_t p, int b) {
+typedef struct { const args_t *A; int64_t n, d, ld, K, Kp, N, lines, nren; const int32_t *ord, *o; REAL *Xs, *tab, *ratio; row_t *R; const metric_t *G; double eta, mul; int first, pfx, pfs, copy, cols, packed; const double *xzero; REAL *cs; int64_t stx, stk, str; } ctx_t;
+INL void prep_(const int first, ctx_t *c, grp_t *g, int64_t p, int b) {
     const args_t *A = c->A; const int64_t n = c->n, d = c->d, ld = c->ld, Kp = c->Kp; const REAL ar = (REAL)c->G->a, eta = (REAL)c->eta; const REAL **x = g->x; int32_t *id = g->id;
-    for (int r = b; r < CH; r++) { x[r] = c->zero; id[r] = (int32_t)n; }
-    if (c->first) {
+    const int64_t stx = c->stx, stk = c->stk, str = c->str;
+#define PLACE(r) { const int64_t i_ = id[r]; g->t[r] = c->tab + i_ * stk; g->rc[r] = (REAL *)c->R + i_ * str; }
+    g->tp = g->t; g->rp = g->rc; g->to = g->ro = 0;      /* line of the table of the row r: tp[r] + to, record: rp[r] + ro */
+    if (first) {
         const double *xd[CH]; REAL *y[CH];
         const int64_t far = A->opt[0] ? A->opt[0] : 2, near = A->opt[2]; if (c->pfx && p + (far + 1) * CH <= c->N) for (int r = 0; r < CH; r++) ask((const char *)(A->X + (int64_t)c->ord[p + r + far * CH] * d), d / 8 + 1, (int)A->opt[1]);
         if (c->pfx && near && p + (near + 1) * CH <= c->N) for (int r = 0; r < CH; r++) ask((const char *)(A->X + (int64_t)c->ord[p + r + near * CH] * d), d / 8 + 1, 0);
         for (int r = 0; r < CH; r++) {
-            const int64_t i = r < b ? p + r : p; xd[r] = r < b ? A->X + (int64_t)c->ord[i] * d : c->xzero; y[r] = r < b && c->copy != 2 ? c->Xs + i * ld : g->buf + r * ld;
-            if (r < b) { x[r] = y[r]; id[r] = (int32_t)i; g->lb[r] = (REAL)A->y[c->ord[i]]; g->own[r] = eta; } else { g->lb[r] = 0; g->own[r] = 0; }
+            const int64_t i = r < b ? p + r : p; xd[r] = r < b ? A->X + (int64_t)c->ord[i] * d : c->xzero; y[r] = r < b && c->copy != 2 ? c->Xs + i * stx : g->buf + r * ld;
+            x[r] = y[r]; id[r] = (int32_t)(r < b ? i : n); PLACE(r)
+            if (b < CH) { g->lb[r] = r < b ? (REAL)A->y[c->ord[i]] : 0; g->own[r] = r < b ? eta : 0; }
         }
-        conv4(xd, y, c->G->D, c->G->u, ld, g->x2, g->xu, c->cs); conv4(xd + 4, y + 4, c->G->D, c->G->u, ld, g->x2 + 4, g->xu + 4, c->cs); FV ST(g->Lo + i * VL, Z0);
+#ifdef SINGLE
+        if (b == CH) { ST(g->lb, _mm256_cvtepi32_ps(_mm256_i32gather_epi32((const int *)A->y, _mm256_loadu_si256((const __m256i *)(c->ord + p)), 8)));      /* the lower halves of the 64-bit labels */ ST(g->own, S1(eta)); }
+#else
+        if (b == CH) for (int r = 0; r < CH; r++) { g->lb[r] = (REAL)A->y[c->ord[p + r]]; g->own[r] = eta; }
+#endif
+        { H4 s0, s1, t0, t1; conv4(xd, y, c->G->D, c->G->u, ld, d, &s0, &t0, c->cs); conv4(xd + 4, y + 4, c->G->D, c->G->u, ld, d, &s1, &t1, c->cs); put8(g->x2, s0, s1); put8(g->xu, t0, t1); } FV ST(g->Lo + i * VL, Z0);
         FV { const V t = LD(g->xu + i * VL); ST(g->x2 + i * VL, P(max)(Z0, FN(P(mul)(S1(ar), t), t, LD(g->x2 + i * VL)))); }
         for (int r = b; r < CH; r++) g->x2[r] = g->xu[r] = 0;
-        if (c->copy == 2) for (int r = 0; r < b; r++) stream(y[r], c->Xs + (p + r) * ld, ld);
+        if (c->copy == 2) for (int r = 0; r < b; r++) stream(y[r], c->Xs + (p + r) * stx, ld);
     } else {
         const int32_t *o = c->o;
         const int64_t far = A->opt[0] ? A->opt[0] : 2, near = A->opt[2];
-        if (c->pfs && p + (far + 1) * CH <= c->N) for (int r = 0; r < CH; r++) { const int64_t i = o[p + r + far * CH]; ask((const char *)(c->Xs + i * ld), c->lines, (int)A->opt[1]); ask((const char *)(c->tab + i * Kp), (Kp * (int64_t)sizeof(REAL) + 63) / 64, (int)A->opt[1]); ask((const char *)(c->R + i), 1, 0); }
-        if (c->pfs && near && p + (near + 1) * CH <= c->N) for (int r = 0; r < CH; r++) { const int64_t i = o[p + r + near * CH]; ask((const char *)(c->Xs + i * ld), c->lines, 0); ask((const char *)(c->tab + i * Kp), (Kp * (int64_t)sizeof(REAL) + 63) / 64, 0); }
-        for (int r = 0; r < b; r++) id[r] = o[p + r];
-        { const __m256i v = _mm256_loadu_si256((const __m256i *)id);        /* a row met twice in a group is treated once: the second time it is a row of zeros */
+        const int64_t ltab = c->packed ? 0 : (Kp * (int64_t)sizeof(REAL) + 63) / 64;          /* short rows: their line of the table and their record come with them */
+        if (c->pfs && p + (far + 1) * CH <= c->N) for (int r = 0; r < CH; r++) { const int64_t i = o[p + r + far * CH]; ask((const char *)(c->Xs + i * stx), c->lines, (int)A->opt[1]); if (ltab) { ask((const char *)(c->tab + i * stk), ltab, (int)A->opt[1]); ask((const char *)ROW(c->R, i, str), 1, 0); } }
+        if (c->pfs && near && p + (near + 1) * CH <= c->N) for (int r = 0; r < CH; r++) { const int64_t i = o[p + r + near * CH]; ask((const char *)(c->Xs + i * stx), c->lines, 0); if (ltab) ask((const char *)(c->tab + i * stk), ltab, 0); }
+        /* a row met twice in a group is treated once: the second time it is a row of zeros */
+        if (__builtin_expect(b == CH, 1)) {
+            const __m256i v = _mm256_loadu_si256((const __m256i *)(o + p)); _mm256_storeu_si256((__m256i *)id, v);
 #define TURN(l) _mm256_cmpeq_epi32(v, _mm256_permutevar8x32_epi32(v, _mm256_setr_epi32(l, l + 1, l + 2, l + 3, (l + 4) & 7, (l + 5) & 7, (l + 6) & 7, (l + 7) & 7)))
-          if (__builtin_expect(_mm256_movemask_epi8(_mm256_or_si256(_mm256_or_si256(TURN(1), TURN(2)), _mm256_or_si256(TURN(3), TURN(4)))), 0)) for (int r = 1; r < b; r++) for (int l = 0; l < r; l++) if (id[l] == id[r]) { id[r] = (int32_t)n; break; }
+            if (__builtin_expect(_mm256_movemask_epi8(_mm256_or_si256(_mm256_or_si256(TURN(1), TURN(2)), _mm256_or_si256(TURN(3), TURN(4)))), 0)) for (int r = 1; r < CH; r++) for (int l = 0; l < r; l++) if (id[l] == id[r]) { id[r] = (int32_t)n; break; }
 #undef TURN
-        }
-        for (int r = 0; r < b; r++) {
-            const int64_t i = id[r]; row_t *t = c->R + i; x[r] = i < n ? c->Xs + i * ld : c->zero;
-            if (t->st) { REAL s_, t_; rescale(c->Xs + i * ld, c->ratio + ((int64_t)t->st - 1) * ld, c->G->u, ld, &s_, &t_); const REAL v = s_ - ar * t_ * t_; t->x2 = v > 0 ? v : 0; t->xu = t_; t->st = 0; c->mul += 4 * ld; }
+        } else for (int r = 0; r < CH; r++) { id[r] = r < b ? o[p + r] : (int32_t)n; for (int l = 0; l < r; l++) if (id[l] == id[r]) { id[r] = (int32_t)n; break; } }
+        if (c->packed) {
+            const __m256i v = _mm256_loadu_si256((const __m256i *)id), st = _mm256_set1_epi64x(stx * (int64_t)sizeof(REAL)), bs = _mm256_set1_epi64x((int64_t)c->Xs);
+            _mm256_storeu_si256((__m256i *)x, _mm256_add_epi64(bs, _mm256_mul_epu32(_mm256_cvtepi32_epi64(_mm256_castsi256_si128(v)), st))); _mm256_storeu_si256((__m256i *)(x + 4), _mm256_add_epi64(bs, _mm256_mul_epu32(_mm256_cvtepi32_epi64(_mm256_extracti128_si256(v, 1)), st)));
+            g->tp = g->rp = (REAL *const *)x; g->to = ld; g->ro = ld + Kp;
+        } else for (int r = 0; r < CH; r++) { x[r] = c->Xs + (int64_t)id[r] * stx; PLACE(r) }
+        if (!c->packed) for (int r = 0; r < CH; r++) {
+            row_t *t = (row_t *)g->rc[r];
+            if (t->st) { REAL s_, t_; rescale((REAL *)x[r], c->ratio + ((int64_t)t->st - 1) * ld, c->G->u, ld, &s_, &t_); const REAL v = s_ - ar * t_ * t_; t->x2 = v > 0 ? v : 0; t->xu = t_; t->st = 0; c->mul += 4 * ld; }
         }
         REAL *Lo = g->Lo, f_[CH] AL32;
 #ifdef SINGLE
-        { const REAL *a_[8]; REAL t_[64] AL32; for (int r = 0; r < 8; r++) a_[r] = (const REAL *)(c->R + id[r]); trans(a_, t_); ST(g->x2, LD(t_)); ST(g->xu, LD(t_ + 8)); ST(Lo, LD(t_ + 16)); ST(f_, LD(t_ + 24)); ST(g->lb, LD(t_ + 32)); }
-        for (int64_t k = 0; k < Kp; k += 8) { const REAL *a_[8]; for (int r = 0; r < 8; r++) a_[r] = c->tab + (int64_t)id[r] * Kp + k; trans(a_, g->o + k * CH); }
+            REAL *const *tp = g->tp, *const *rp = g->rp; const int64_t to = g->to, ro = g->ro;
+#define RC_(r) (rp[r] + ro)
+#define TO_(l) (t_ + 8 * (l))
+#define TB_(r) (tp[r] + to + k)
+#define OL_(l) (g->o + (k + (l)) * CH)
+        { REAL t_[64] AL32; TRANS(RC_, TO_) ST(g->x2, LD(t_)); ST(g->xu, LD(t_ + 8)); ST(Lo, LD(t_ + 16)); ST(f_, LD(t_ + 24)); ST(g->lb, LD(t_ + 32)); }
+        if (c->K <= 4) { const int64_t k = 0; FOUR_(TB_, OL_, 0) } else for (int64_t k = 0; k < Kp; k += 8) TRANS(TB_, OL_)
 #else
-        for (int r = 0; r < CH; r++) { const row_t *t = c->R + id[r]; g->x2[r] = t->x2; g->xu[r] = t->xu; Lo[r] = t->L; f_[r] = t->f; g->lb[r] = t->lab; }
-        for (int r = 0; r < CH; r++) { const REAL *t = c->tab + id[r] * Kp; for (int64_t k = 0; k < c->K; k++) g->o[k * CH + r] = t[k]; }
+        for (int r = 0; r < CH; r++) { const row_t *t = (const row_t *)(g->rp[r] + g->ro); g->x2[r] = t->x2; g->xu[r] = t->xu; Lo[r] = t->L; f_[r] = t->f; g->lb[r] = t->lab; }
+        for (int r = 0; r < CH; r++) { const REAL *t = g->tp[r] + g->to; for (int64_t k = 0; k < c->K; k++) g->o[k * CH + r] = t[k]; }
 #endif
         /* own step of the row: theta(y) eta_i, eta_i = eta / v, y = eta_i L; fit = 4: max(eta_i / 2, eta_i - cut / L) */
         if (A->fit == 1) for (int r = 0; r < CH; r++) { const double y = c->eta * Lo[r] * f_[r]; g->own[r] = (REAL)(c->eta * f_[r] * (y < 1e-4 ? 0.5 + y / 12 : 1 / (1 - exp(-y)) - 1 / y)); }
@@ -719,29 +799,36 @@ INL void prep(ctx_t *c, grp_t *g, int64_t p, int b) {
     }
     if (c->cols) columns(x, d, g->Y);
 }
+static __attribute__((noinline)) void prep1(ctx_t *c, grp_t *g, int64_t p, int b) { prep_(1, c, g, p, b); }
+static __attribute__((noinline)) void prep2(ctx_t *c, grp_t *g, int64_t p, int b) { prep_(0, c, g, p, b); }
+INL void prep(ctx_t *c, grp_t *g, int64_t p, int b) { if (c->first) prep1(c, g, p, b); else prep2(c, g, p, b); }
 #ifdef DOUBLE
 void gritk_d(args_t *A) {
 #else
 void gritk_s(args_t *A) {
 #endif
     const double t0 = now(); double hold = 0, cnt[3] = {0, 0, 0}, mul = 0;
-    const int64_t n = A->n, d = A->d, K = A->K, ld = (d + 7) & ~7L, Kp = (K + 7) & ~7L, size = K * ld, ms = A->ms < n ? A->ms : n, B = A->B < 1 ? 1 : A->B, copy = A->copy;
+    const int64_t n = A->n, d = A->d, K = A->K, ld = (d + 7) & ~7L, Kp = (K + 7) & ~7L, size = K * ld, ms = A->ms < n ? A->ms : n, B = A->B < 1 ? 1 : A->B;
+#define mode_(A) (A)->mode
     const unsigned csr = _mm_getcsr(); _mm_setcsr(csr | 0x8040); masks(d);
 #ifdef PROF
     pt = __rdtsc();
 #endif
     int64_t most = 3; for (int64_t m = 2 * ms; m < n; m *= 2) most++;                       /* stretches of the first pass between two renewals of the scales */
-    const size_t bytes = sizeof(REAL) * (5 * size + (12 + 2 * most + 4) * ld + (n + ms + 4 * CH) * ld + (n + 1) * Kp + 24 * Kp * CH + n + 16) + sizeof(row_t) * (n + 1) + 4 * n + 12 * n + (8 + 2 * sizeof(REAL)) * (size_t)(1.001 * MOREV * n + 80) + 8 * (7 * ld + 12 * K) + 16384;
+    const size_t bytes = sizeof(REAL) * (5 * size + (12 + 2 * most + 4) * ld + (n + 1 + ms + 4 * CH) * ld + (n + 1) * Kp + 24 * Kp * CH + n + 16) + sizeof(row_t) * (n + 1) + 4 * n + 12 * n + (8 + 2 * sizeof(REAL)) * (size_t)(1.001 * MOREV * n + 80) + 8 * (7 * ld + 12 * K) + 16384;
     reserve(bytes);
     REAL *WJ = take(sizeof(REAL) * (5 * size + (12 + 2 * most + 4) * ld)), *Av = WJ + 2 * size, *Zs = Av + size, *Gb = Zs + size, *vec = Gb + size;
     memset(WJ, 0, sizeof(REAL) * (5 * size + (12 + 2 * most + 4) * ld));
     metric_t G = {vec, vec + ld, vec + 2 * ld, vec + 3 * ld, vec + 4 * ld, NULL, NULL, 0, 0, 0, 1, 0}; drift_t dr = {vec + 5 * ld, vec + 6 * ld, 0, 0, 0};
-    REAL *zero = vec + 7 * ld, *sfs = vec + 8 * ld, *Ds = sfs + 4 * ld, *ratio = Ds + most * ld;
-    REAL *Xs = take(sizeof(REAL) * n * ld), *S0 = take(sizeof(REAL) * ms * ld), *buf = take(sizeof(REAL) * 4 * CH * ld), *tab = take(sizeof(REAL) * (n + 1) * Kp);
-    row_t *R = take(sizeof(row_t) * (n + 1)); int32_t *ord = take(4 * n); const int64_t more = (int64_t)(1.001 * MOREV * n) + 64; REAL *acc = take(sizeof(REAL) * (n + 8));
-    const order_t pl = {take(4 * (n + more)), take(4 * (n + 8)), take(4 * more), take(4 * (n + 2)), acc, take(sizeof(REAL) * more), take(sizeof(REAL) * more), A->plan ? malloc(16 * n) : NULL};
+    REAL *sfs = vec + 8 * ld, *Ds = sfs + 4 * ld, *ratio = Ds + most * ld;
+    /* short rows (packed): a row, its line of the table and its record side by side, so that a visit reads one place of the memory; long rows: three arrays. Row n: zeros, for the empty places of a group */
+    const int packed = A->opt[3] ? A->opt[3] == 1 : mode_(A) == 0 && ld <= 48 && Kp <= 16; const int64_t stx = packed ? ld + Kp + 8 : ld, stk = packed ? stx : Kp, str = packed ? stx : 8;
+    REAL *Xs = take(sizeof(REAL) * (n + 1) * stx), *tab = packed ? Xs + ld : take(sizeof(REAL) * (n + 1) * Kp), *S0 = take(sizeof(REAL) * ms * ld), *buf = take(sizeof(REAL) * 4 * CH * ld); row_t *R = packed ? (row_t *)(tab + Kp) : take(sizeof(row_t) * (n + 1));
+#define AT(i) ROW(R, i, str)
+    int32_t *ord = take(4 * n); const int64_t more = (int64_t)(1.001 * MOREV * n) + 64; REAL *acc = take(sizeof(REAL) * (n + 8));
+    const order_t pl = {take(4 * (n + more)), take(4 * (n + 8)), take(4 * more), take(4 * (n + 2)), acc, take(sizeof(REAL) * more), take(sizeof(REAL) * more), A->plan ? malloc(16 * n) : NULL, str};
     double *c1 = take(8 * 6 * ld), *c2 = c1 + ld, *hq = c2 + ld, *rq = hq + ld; G.Md = rq + ld; G.iD = G.Md + ld; 
-    memset(buf, 0, sizeof(REAL) * 4 * CH * ld); memset(c1, 0, 8 * 6 * ld); memset(tab + n * Kp, 0, sizeof(REAL) * Kp); memset(R + n, 0, sizeof(row_t));
+    memset(buf, 0, sizeof(REAL) * 4 * CH * ld); memset(c1, 0, 8 * 6 * ld); memset(Xs + n * stx, 0, sizeof(REAL) * ld); memset(tab + n * stk, 0, sizeof(REAL) * Kp); memset(AT(n), 0, sizeof(row_t));
     REAL *z = take(sizeof(REAL) * 24 * Kp * CH), *q = z + Kp * CH, *e = q + Kp * CH, *nul = e + Kp * CH, *E2 = nul + Kp * CH, *oo = E2 + 2 * Kp * CH, *zr_ = oo + 2 * Kp * CH; WK = zr_ + 2 * Kp * CH; WD = take(8 * 12 * K); double *xzero = take(8 * ld); memset(xzero, 0, 8 * ld);      /* WK: 6 Kp CH */
     memset(z, 0, sizeof(REAL) * 24 * Kp * CH); REAL *cu = take(sizeof(REAL) * Kp); memset(cu, 0, sizeof(REAL) * Kp); grp_t gs[2];
     for (int l = 0; l < 2; l++) { gs[l].o = oo + l * Kp * CH; gs[l].buf = buf + l * CH * ld; gs[l].Y = buf + (2 + l) * CH * ld; }
@@ -757,11 +844,12 @@ void gritk_s(args_t *A) {
     }
     metric(&G, c1, c2, ms, ms >= n, S0, ms, n, d, ld, A);
     memset(c1, 0, 8 * 4 * ld); memcpy(Ds, G.D, sizeof(REAL) * ld);            /* from here on: sums over the rows visited (the rows read in advance are visited first) */
-    const double lam = A->lam, h0 = 1.0 / K, wa = 1 / (A->avg * n); const REAL ni = (REAL)(1.0 / n); const int maxit = A->maxit, mode = A->mode;
+    const double lam = A->lam, h0 = 1.0 / K, wa = 1 / (A->avg * n); const REAL ni = (REAL)(1.0 / n); const int maxit = A->maxit, mode = A->mode; double keepB = 1; for (int64_t r = 0; r < B; r++) keepB *= 1 - fmin(1, wa);
     /* rows asked for in advance (first pass: doubles of the data; later: stored rows): when they are not in the second cache; long stored rows only when they are not in the third either (the processor sees them coming by itself) */
-    const int64_t b1 = n * d * 8, b2 = n * ld * (int64_t)sizeof(REAL); const int pfx = A->pf >= 0 ? (int)A->pf == 1 || A->pf == 2 : b1 > (1 << 20), pfs = A->pf >= 0 ? (int)A->pf == 1 || A->pf == 3 : b2 > (1 << 20) && (ld < 120 || b2 > (16 << 20));
+    const int64_t b1 = n * d * 8, b2 = n * stx * (int64_t)sizeof(REAL); const int pfx = A->pf >= 0 ? (int)A->pf == 1 || A->pf == 2 : b1 > (1 << 20), pfs = A->pf >= 0 ? (int)A->pf == 1 || A->pf == 3 : b2 > (1 << 20) && (ld < 120 || b2 > (16 << 20));
     const int cols_ = mode == 0 ? 13 * K + K * (ld - d) / 2 > 2 * d : mode < 3 && 13 * K + 56 + K * (ld - d) / 2 + 7 * ld / 4 > 11 * d / 2;      /* counts of operations: sums over the lanes and padding against the transposition */
-    ctx_t cx = {A, n, d, ld, K, Kp, n, (ld * (int64_t)sizeof(REAL) + 63) / 64 < 24 ? (ld * (int64_t)sizeof(REAL) + 63) / 64 : 24, 1, ord, NULL, Xs, tab, ratio, zero, R, &G, 0, 0, 1, pfx, pfs, (int)copy, A->cols >= 0 ? (int)A->cols : cols_, xzero, sfs};
+    ctx_t cx = {A, n, d, ld, K, Kp, n, (ld * (int64_t)sizeof(REAL) + 63) / 64 < 24 ? (ld * (int64_t)sizeof(REAL) + 63) / 64 : 24, 1, ord, NULL, Xs, tab, ratio, R, &G, 0, 0, 1, pfx, pfs, packed ? 1 : (int)A->copy, A->cols >= 0 ? (int)A->cols : cols_, packed, xzero, sfs, stx, stk, str};
+    if (packed) cx.lines = (stx * (int64_t)sizeof(REAL) + 63) / 64 + 1;
 #define LIMIT(Lb) (A->acc / sqrt(n * G.mu * (Lb)))
 #define START(x0) ((x0) > 0 ? fmin(A->step0 / (h0 * (x0)), LIMIT(h0 * (x0))) : 0.0)
     double eta = START(G.x2mean), beta = A->beta, far = 0, S2 = 0, curv = 0, SL = 0, sx = 0, tv = 0, Lsum = 0, glast = -1, rho = 1, fac[72];
@@ -790,7 +878,7 @@ void gritk_s(args_t *A) {
             TS(1)
         }
         open = !first && end < N;                                    /* after the first pass a chunk only ends with the update of beta: the next one goes on in the same sweep */
-        double qa = 0; int64_t blocks = 0;
+        double qa = 0; int64_t blocks = 0; V dL = Z0;
         for (int64_t p0 = pos; p0 < end; p0 += B) {
             const int64_t b = end - p0 < B ? end - p0 : B;
             for (int64_t p = p0; p < p0 + b; p += CH) {
@@ -807,15 +895,23 @@ void gritk_s(args_t *A) {
                     if (mode == 1) prox8c(z, first ? nul : g->o, q, e, g->sv, g->lb, Cm, (int)A->sweeps, K, tol, (REAL)A->numax, maxit, hh, r2, cnt); else prox8u(z, first ? nul : g->o, q, e, g->sv, g->lb, K, tol, maxit, hh, r2, cnt);
                     TS(6)
 #ifdef SINGLE
-                    for (int64_t c = 0; c < Kp; c += 8) { const REAL *a_[8]; REAL b_[64] AL32; for (int r = 0; r < 8; r++) a_[r] = q + (c + r) * CH; trans(a_, b_); for (int r = 0; r < 8; r++) ST(tab + (int64_t)id[r] * Kp + c, LD(b_ + r * 8)); }
+#define Q_(r) (q + (c + (r)) * CH)
+#define T_(l) (tp[l] + to + c)
+                    { REAL *const *tp = g->tp; const int64_t to = g->to;
+                      if (K <= 4) {
+                        const V r0 = LD(q), r1 = LD(q + CH), r2 = LD(q + 2 * CH), r3 = LD(q + 3 * CH), t0 = P(unpacklo)(r0, r1), t1 = P(unpackhi)(r0, r1), t2 = P(unpacklo)(r2, r3), t3 = P(unpackhi)(r2, r3);
+                        const V s0 = P(shuffle)(t0, t2, 0x44), s1 = P(shuffle)(t0, t2, 0xEE), s2 = P(shuffle)(t1, t3, 0x44), s3 = P(shuffle)(t1, t3, 0xEE);
+#define PAIR(l, s) _mm_storeu_ps(tp[l] + to, _mm256_castps256_ps128(s)); _mm_storeu_ps(tp[l + 4] + to, _mm256_extractf128_ps(s, 1));
+                        PAIR(0, s0) PAIR(1, s1) PAIR(2, s2) PAIR(3, s3)
+                      } else for (int64_t c = 0; c < Kp; c += 8) TRANS(Q_, T_) }
 #else
-                    for (int r = 0; r < CH; r++) { REAL *t = tab + id[r] * Kp; for (int64_t c = 0; c < K; c++) t[c] = q[c * CH + r]; }
+                    for (int r = 0; r < CH; r++) { REAL *t = g->tp[r] + g->to; for (int64_t c = 0; c < K; c++) t[c] = q[c * CH + r]; }
 #endif
                 } else {                                            /* one equation at a time; zr, er: the rows of the group as rows */
                     REAL *zr = zr_, *er = q, *qr = zr + CH * Kp, *f_ = qr + Kp;
                     if (mode < 3) for (int64_t c = 0; c < K; c++) for (int r = 0; r < CH; r++) zr[r * Kp + c] = z[c * CH + r];
                     for (int r = 0; r < CH; r++) {
-                        REAL *zz = zr + r * Kp, *ee = er + r * Kp, *t = tab + (int64_t)id[r] * Kp;
+                        REAL *zz = zr + r * Kp, *ee = er + r * Kp, *t = g->tp[r] + g->to;
                         if (id[r] == n) { memset(ee, 0, sizeof(REAL) * Kp); hh[r] = r2[r] = 0; continue; }
                         if (mode < 3) for (int l = 0; l < r; l++) { const V v = S1(Cm[l * 8 + r]); for (int64_t c = 0; c < Kp; c += VL) ST(zz + c, FN(v, LD(er + l * Kp + c), LD(zz + c))); }
                         else { fwd1(x[r], WJ, 2 * ld, K, ld, zz); const V v = S1(xu[r]); for (int64_t c = 0; c < Kp; c += VL) ST(zz + c, FM(v, LD(cu + c), LD(zz + c))); }
@@ -834,11 +930,15 @@ void gritk_s(args_t *A) {
                 if (first) {
 #ifdef SINGLE
                     { const V o1 = S1(1), sv_ = _mm256_castsi256_ps(_mm256_set1_epi32((int)nren)); REAL a_[64] AL32, b_[64] AL32; const REAL *c_[8]; for (int l = 0; l < 8; l++) c_[l] = a_ + 8 * l;
-                      ST(a_, LD(x2)); ST(a_ + 8, LD(xu)); ST(a_ + 16, LD(Ln)); ST(a_ + 24, o1); ST(a_ + 32, LD(g->lb)); ST(a_ + 40, Z0); ST(a_ + 48, sv_); ST(a_ + 56, Z0); trans(c_, b_); for (int r = 0; r < CH; r++) if (id[r] < n) ST((REAL *)(R + id[r]), LD(b_ + 8 * r)); }
+                      ST(a_, LD(x2)); ST(a_ + 8, LD(xu)); ST(a_ + 16, LD(Ln)); ST(a_ + 24, o1); ST(a_ + 32, LD(g->lb)); ST(a_ + 40, Z0); ST(a_ + 48, sv_); ST(a_ + 56, Z0); trans(c_, b_); for (int r = 0; r < CH; r++) if (id[r] < n) ST(g->rc[r], LD(b_ + 8 * r)); }
 #else
-                    for (int r = 0; r < CH; r++) if (id[r] < n) R[id[r]] = (row_t){x2[r], xu[r], Ln[r], 1, g->lb[r], 0, nren, 0};
+                    for (int r = 0; r < CH; r++) if (id[r] < n) *(row_t *)g->rc[r] = (row_t){x2[r], xu[r], Ln[r], 1, g->lb[r], 0, nren, 0};
 #endif
-                } else for (int r = 0; r < CH; r++) R[id[r]].L = Ln[r];
+                } else {
+                    V t = Z0; FV t = P(add)(t, P(sub)(LD(Ln + i * VL), LD(g->Lo + i * VL))); dL = P(add)(dL, t);
+#pragma GCC unroll 8
+                    for (int r = 0; r < CH; r++) ((row_t *)(g->rp[r] + g->ro))->L = Ln[r];
+                }
                 TS(7)
                 /* the rows of the next group (their gathering does not depend on the results of this one, except for a row met in both: its table row and its L are written above) */
                 if (p + CH < p0 + b) prep(&cx, h, p + CH, GROUP(p0 + b - p - CH)); else if (p0 + B < end || open) { const int64_t p1 = p0 + b; prep(&cx, h, p1, GROUP(BLOCK((open ? N : end) - p1))); }
@@ -850,18 +950,26 @@ void gritk_s(args_t *A) {
                 }
                 /* the steps: W_k -= sum_r g_r e_rk x_r (the part along u kept in c_k), J_k += sum_r e_rk x_r / n */
                 if (mode < 3) {
-                    const V nn = S1(ni); double gu = 0; V sq[NV]; FV sq[i] = Z0;
-                    for (int64_t c = 0; c < K; c++) { V s = Z0; FV { const V ev = LD(e + c * CH + i * VL), v = FN(ev, LD(own + i * VL), Z0); if (mode == 0) sq[i] = FM(v, v, sq[i]); if (jt) ST(E2 + c * CH + i * VL, v); else { ST(E2 + 2 * c * CH + i * VL, v); ST(E2 + (2 * c + 1) * CH + i * VL, P(mul)(ev, nn)); } s = FM(v, LD(xu + i * VL), s); } const REAL su = hsum(s); cu[c] -= ar * su; gu += (double)su * su; }
+                    const V nn = S1(ni); H4 g4 = HP(setzero)(); const H4 ar4 = HP(set1)(ar); V sq[NV]; FV sq[i] = Z0;
+#define COEF(l, s) if (c + l < K) FV { const V ev = LD(e + (c + l) * CH + i * VL), v = FN(ev, LD(own + i * VL), Z0); if (mode == 0) sq[i] = FM(v, v, sq[i]); ST(E2 + (c + l) * CH + i * VL, v); if (!jt) ST(E2 + (K + c + l) * CH + i * VL, P(mul)(ev, nn)); s = FM(v, LD(xu + i * VL), s); }
+                    for (int64_t c = 0; c < K; c += 4) {
+                        V a0 = Z0, a1 = Z0, a2 = Z0, a3 = Z0; COEF(0, a0) COEF(1, a1) COEF(2, a2) COEF(3, a3)
+                        const H4 su = hsum4x(a0, a1, a2, a3); HP(storeu)(cu + c, HP(fnmadd)(ar4, su, HP(loadu)(cu + c))); g4 = HP(fmadd)(su, su, g4);
+                    }
+                    REAL gv[4]; HP(storeu)(gv, g4); const double gu = (double)gv[0] + gv[1] + gv[2] + gv[3];
                     if (mode == 0) {                                 /* overlap of the rows of the group: |sum of the steps|^2 / sum |step|^2 in the metric P, the first from the change of W */
                         V s = Z0; FV s = FM(sq[i], LD(x2 + i * VL), s);
-                        sm0 += (jt ? steps8w(x, E2, K, ld, WJ, 2 * ld) : steps8j(x, E2, 2 * K, ld, WJ, ld)) - a * gu; sm1 += hsum(s);
-                    } else if (jt) steps8(x, E2, K, ld, WJ, 2 * ld); else steps8(x, E2, 2 * K, ld, WJ, ld);
+                        sm0 += steps8w(x, E2, K, ld, WJ, 2 * ld) - a * gu; sm1 += hsum(s);
+                    } else steps8(x, E2, K, ld, WJ, 2 * ld);
+                    if (!jt) steps8(x, E2 + K * CH, K, ld, WJ + ld, 2 * ld);      /* W first: the next group waits for it, not for J */
                 } else if (!jt) { const V nn = S1(ni); for (int64_t c = 0; c < K * CH; c += VL) ST(E2 + c, P(mul)(nn, LD(e + c))); steps8(x, E2, K, ld, WJ + ld, 2 * ld); }
                 { grp_t *t = g; g = h; h = t; }
                 TS(8)
             }
             /* weight of the average over the visits since the last one (each at most 1); the average once every `every` blocks and at the end of a chunk, in the same sweep as the drift of the next block */
-            for (int64_t r = 0; r < b; r++) { tv += 1; double w = 3.0 / (tv + 3.0); w = w > wa ? w : wa; qa = 1 - (1 - qa) * (1 - (w < 1 ? w : 1)); }
+            { double f; if (3.0 / (tv + b + 3.0) >= wa) f = (tv + 1) * (tv + 2) * (tv + 3) / ((tv + b + 1) * (tv + b + 2) * (tv + b + 3));      /* product of the 1 - 3 / (t + 3), t = tv + 1 .. tv + b */
+              else if (3.0 / (tv + 4.0) <= wa && b == B) f = keepB; else { f = 1; for (int64_t r = 1; r <= b; r++) f *= 1 - fmin(1, fmax(3.0 / (tv + r + 3.0), wa)); }
+              tv += b; qa = 1 - (1 - qa) * f; }
             const int av = ++blocks * B % (CH * A->every) == 0 || p0 + B >= end;
             if (p0 + B < end || open) { DRIFT(BLOCK((open ? N : end) - p0 - b)) sweeps(av, usej, jt, WJ, Av, Zs, cu, K, ld, &G, &dr, (REAL)qa, jc); mul += (double)size * (4 + av + jt + 2 * usej); } else { settle(jt, WJ, Av, Zs, cu, K, ld, &G, (REAL)qa, jc); mul += (double)size * (2 + jt); }
             if (av) qa = 0;
@@ -877,7 +985,7 @@ void gritk_s(args_t *A) {
         }
         /* multiplications of the chunk (counted, not measured): products K d per visit, steps of W and J 2 K d (K d in the first pass with jt), 28 products per group of eight (modes 1, 2), column sums 3 d and norms 3 d (first pass); sweeps per block */
         mul += (double)cnt_ * VISIT_;
-        pos += cnt_; grads += cnt_;
+        pos += cnt_; grads += cnt_; Lsum += hsum(dL);            /* sum of the L_i, kept up to date by the visits */
         if (mode == 0 && sm1 > 0) beta = 0.5 * beta + 0.5 * sm0 / sm1;                      /* overlap of the rows of a group, measured */
         if (first) {
             SL += sm3; sx += sm4;
@@ -897,12 +1005,12 @@ void gritk_s(args_t *A) {
                 RENEW(n, 1)
                 for (int64_t s = 0; s < nren; s++) for (int64_t j = 0; j < ld; j += VL) { const V a_ = LD(Ds + s * ld + j), b_ = LD(G.D + j); ST(ratio + s * ld + j, P(blendv)(P(div)(b_, a_), Z0, P(cmp)(b_, Z0, _CMP_EQ_OQ))); }
                 /* the rows met between the renewals s and s + 1 get the numbers of the renewals after their visit */
-                { double f = 1; for (int64_t s = nren - 1; s >= 0; s--) { f *= fac[s + 1]; const REAL g = (REAL)f; for (int64_t i = ren[s]; i < ren[s + 1]; i++) R[i].L *= g; } }
+                { double f = 1; for (int64_t s = nren - 1; s >= 0; s--) { f *= fac[s + 1]; const REAL g = (REAL)f; double t = 0; for (int64_t i = ren[s]; i < ren[s + 1]; i++) t += AT(i)->L *= g; Lsum += t;
+                    if (packed) { const REAL *fs = ratio + s * ld, ar_ = (REAL)G.a; for (int64_t i = ren[s]; i < ren[s + 1]; i += 4) rescale4(Xs + i * stx, stx, (int)(ren[s + 1] - i < 4 ? ren[s + 1] - i : 4), fs, G.u, ar_, ld, ld + Kp); } }
+                  if (packed) mul += 4.0 * ld * n; }
                 if (A->acc0) for (int64_t i = 0; i < n; i++) acc[i] = (REAL)A->acc0[ord[i]]; else uniforms(acc, n);
             }
-            T++; pos = 0; { int64_t i = 0; __m256d a_ = _mm256_setzero_pd(), b_ = a_;
-              for (; i + 8 <= n; i += 8) { a_ = _mm256_add_pd(a_, _mm256_setr_pd(R[i].L, R[i + 1].L, R[i + 2].L, R[i + 3].L)); b_ = _mm256_add_pd(b_, _mm256_setr_pd(R[i + 4].L, R[i + 5].L, R[i + 6].L, R[i + 7].L)); }
-              Lsum = sum4(_mm256_add_pd(a_, b_)); for (; i < n; i++) Lsum += R[i].L; }
+            T++; pos = 0;
             const double Lb = Lsum > 0 ? fmax(Lsum / n, 1e-30) : 1; eta = Lsum > 0 ? fmin(A->slope * (A->info[5] + T - 1) / Lb, LIMIT(Lb)) : 0;
             if (T == 2) A->info[10] = Lb;
             /* rule 4: visits of the pass and their order (several tries: a very small data set may have no visit in a pass) */

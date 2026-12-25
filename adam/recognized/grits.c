@@ -371,7 +371,7 @@ void N(run)(args_t *A) {
             for (int64_t i = 0; i < n; i++) s += L[i];
             s /= n; eta = A->slope * (c1 + T - 1) / s; if (eta > LIMIT(s)) eta = LIMIT(s); const REAL a = 0.5 / T, b = a * a, f = 1 / s, lo = A->fl, hi = A->vmax; m = 0;
             int64_t tot = 0;
-            for (int64_t i = 0; i < n; i++) { REAL v = a + (REAL)sqrt(b + f * L[i]); v = v < lo ? lo : v > hi ? hi : v; vis[i] = v; tot += (int32_t)(acc[i] + v); }
+            for (int64_t i = 0; i < n; i++) { REAL v = a + (REAL)sqrt(b + f * L[i]); v = !(v > lo) ? lo : v > hi ? hi : v; vis[i] = v; tot += (int32_t)(acc[i] + v); }
             if (tot > room) { free(o); room = tot + tot / 2; o = al(4 * room); }
             if (A->ord) {                           /* evenly spaced: visit j = 1 ... c of row i at the time (j - acc + jit (U - 1/2)) / vis of the pass [0, 1], reflected at its ends; sorted into buckets of eight visits */
                 const int64_t nb = tot / 8 + 1; int32_t *at = zal(4 * (nb + 2)), *bk = al(4 * tot + 4), *who = al(4 * tot + 4); const float jt = A->jit, f_ = nb;

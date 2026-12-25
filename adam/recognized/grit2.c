@@ -19,6 +19,8 @@
      in the last metric, done at the next visit, when the row is in hand), eta / v_i; a running count per row; the order of the pass. Column sums of x and x^2 are added up while the rows of the first pass are visited: nothing else looks at the rows. READS = (visits + 64) / n.
    NEW METRIC   the L_i, their sum and the sum of |r|^2 |x|_P^2 are multiplied by the ratio of the mean |x|_P^2 of the rows read in the new and in the old metric (sum_c M_c sum x_c^2 times k = sum |x|_P^2 / sum |D x|^2 over the 64 rows).
    LOOPS   general ones (group1, group: two sweeps over the columns per group), and for d <= 40 loops compiled for one to five blocks of eight columns with the state in local vectors (chunk_, metric_, pass1_, small_): same operations, same iterates.
+     Tables larger than the second cache: the rows of the first pass are asked for 32 places in advance (field p1; not for rows above 160 columns), the records and copies of the later passes pf groups in advance. Tried and left out: making the copy of a row at its second visit
+     (first pass .8 to .9, whole run to 3 passes 1.3 times as long), loops of fixed width for 48 to 72 columns (no gain), other distances (no effect).
    WHAT DIFFERS FROM THE REFERENCE   1. the row equations are solved until the scores move by less than tol (that last step is taken, its error is of third order in it), reference 1e-14;  2. single precision;  3. other random numbers (same laws), and the visits of a pass
      sorted by buckets of about eight (any order inside a bucket);  4. a checkpoint is the first update of the average at or after it.  With -DDBL, tol = 1e-12 and the random numbers and orders of the reference the iterates agree to 1e-12 (work/exact.py). */
 #include <immintrin.h>
@@ -358,7 +360,7 @@ INL double avgw(double t, int64_t b, double wa, double q32) {
 /* ---------------------------------------------------------------- the run ---------------------------------------------------------------- */
 typedef struct {
     const args_t *A; int64_t n, d, ld, ms, t, tav, k; REAL *w, *J, *A0, *M, *ut, *sh, *gM, *ush, *iM, *uiM, *c1, *c2, *zero, *Xs, *rec, *ta, *lab, *pa, *La, *xa; int32_t *ord, *o; double *sd1, *sd2, *s64, *none;
-    double lam, wa, q32, a, eta, Brun, alpha, c, sumL, F, S2, sxs, far, ev, mul, hold, t0; drift_t D; met_t met; int64_t due; int nfl, stop, ls, fresh, small; int64_t ps; __m256i vs; uint64_t tsc;
+    double lam, wa, q32, a, eta, Brun, alpha, c, sumL, F, S2, sxs, far, ev, mul, hold, t0; drift_t D; met_t met; int64_t due; int nfl, stop, ls, lx, fresh, small; int64_t ps, p1; __m256i vs; uint64_t tsc;
 } run_t;
 #ifndef CLK
 #define CLK __rdtsc()
@@ -388,9 +390,12 @@ NOI void check(run_t *S) {
     if (S->k >= A->ngrid || (A->tmax > 0 && s0 - S->t0 - S->hold > A->tmax)) S->stop = 1;
     S->hold += now() - s0; S->tsc = CLK;
 }
-/* the eight rows of the first pass from place q0 on are read from the data (those after the sample), converted and written to Xs (asking for them in advance does not help: the reading is limited by the bandwidth of the third cache) */
+/* the eight rows o[0 .. 7] of the data are asked for in advance */
+INL void ask8(const run_t *S, const int32_t *const o) { for (int r = 0; r < 8; r++) { const double *const x = S->A->X + (int64_t)o[r] * S->d; ask(x, S->lx); _mm_prefetch((const char *)(x + S->d - 1), _MM_HINT_T0); } }
+/* the eight rows of the first pass from place q0 on are read from the data (those after the sample), converted and written to Xs */
 INL void convert(run_t *S, const int64_t q0) {
     const args_t *A = S->A; const int64_t n = S->n, d = S->d, ld = S->ld, ms = S->ms; const int32_t *ord = S->ord; const double *X = A->X;
+    if (S->p1 && q0 + S->p1 + 8 <= n) ask8(S, ord + q0 + S->p1);
     if (__builtin_expect(q0 >= ms && q0 + 8 <= n, 1)) for (int r = 0; r < 8; r++) conv(X + (int64_t)ord[q0 + r] * d, S->Xs + (q0 + r) * ld, d);
     else for (int64_t i = q0 > ms ? q0 : ms; i < q0 + 8 && i < n; i++) conv(X + (int64_t)ord[i] * d, S->Xs + i * ld, d);
 }
@@ -597,6 +602,7 @@ INL void chunk_(run_t *S, int64_t p, const int64_t end, const int l8) {
     for (;; p += 8) {
         const int64_t rest = end - p - 8; const int last = rest <= 0, cut = rest < 8, av = ++ng >= every || last; REAL *const x = Xs + p * ld; V Pg[NV], z[NV], x2[NV], St[NV], Pn[NV], tx[NV]; REAL e[8] AL32;
         const double *xd[8]; V u0[NVM]; for (int k = 0; k < nv; k++) u0[k] = FM(cv, us[k], w[k]);
+        if (S->p1 && p + S->p1 + 8 <= n) ask8(S, ord + p + S->p1);
         if (__builtin_expect(p + 8 <= n, 1)) {
 #define C_(r) const int64_t i##r = (uint32_t)ord[p + r]; xd[r] = X + i##r * d;
             R8(C_)
@@ -784,7 +790,7 @@ NOI int64_t plan1(run_t *S, int64_t T, double Lb, bag_t G) {
     const args_t *A = S->A; const int64_t n = S->n; const REAL h2 = (REAL)(1.0 / (2 * T)), h4 = (REAL)(1.0 / (2 * T) * (1.0 / (2 * T))), iL = (REAL)(1 / Lb); REAL *ta = S->ta, *rec = S->rec; int32_t *cn = malloc(4 * n); double *ex = malloc(16 * n); int64_t m = 0, N = 0;
     for (int64_t i = 0; i < n; i++) {
         if (S->fresh) { rec[4 * i] = S->pa[i]; rec[4 * i + 1] = S->La[i] * (REAL)S->F; rec[4 * i + 2] = -S->xa[i]; }
-        REAL v = h2 + (REAL)sqrt(rec[4 * i + 1] * iL + h4); v = v < (REAL)A->vfloor ? (REAL)A->vfloor : v; v = v > (REAL)A->most ? (REAL)A->most : v;
+        REAL v = h2 + (REAL)sqrt(rec[4 * i + 1] * iL + h4); v = !(v > (REAL)A->vfloor) ? (REAL)A->vfloor : v; v = v > (REAL)A->most ? (REAL)A->most : v;
         const REAL a = ta[i], ac = a + v, fl = (REAL)floor(ac); ta[i] = ac - fl; rec[4 * i + 3] = (REAL)S->eta * (1 / v); cn[i] = (int32_t)fl; m += cn[i]; ex[i] = v; ex[n + i] = a;
     }
     if (!A->plan && A->spread) {
@@ -857,6 +863,7 @@ void grit2_s(args_t *A) {
     const int64_t n = S->n = A->n, d = S->d = A->d, ld = S->ld = (d + 7) & ~7L, ms = S->ms = A->ms < n ? A->ms : n, B = A->B; S->lam = A->lam;
     S->wa = fmin(1.0, 1 / (A->avg * n)); S->q32 = 1 - pow(1 - S->wa, 32); S->F = 1; S->fresh = 1;
     S->ps = n * ld * (int64_t)sizeof(REAL) > 1 << 20 ? 8 * A->pf : 0; S->ls = (int)((sizeof(REAL) * ld + 63) / 64) + (sizeof(REAL) * ld % 64 ? 1 : 0);      /* rows of the later passes asked for in advance when the copy does not fit in the second cache */
+    S->lx = (int)((8 * d + 63) / 64); S->p1 = A->pf && S->lx <= 20 && 8.0 * n * d > (S->lx <= 5 ? 1.5e6 : 3e6) ? 32 : 0;      /* rows of the first pass asked for four groups in advance when the data do not fit in the second cache (long rows: the processor does it alone) */
     const unsigned csr = _mm_getcsr(); _mm_setcsr(csr | 0x8040); S->tsc = CLK; tails(d); for (int i = 0; i < 16; i++) A->info[i] = 0;
     reserve(sizeof(REAL) * (13 * ld + (n + 8) * ld + 9 * (n + 16)) + 32 * ld + 4 * (n + 16) + 64 * 40); S->small = ld <= 40 && (ms % 8 == 0 || ms == n) && B == 8 && A->fit == 4 && A->fd1 == 0 && !A->opt[0];      /* opt[0] = 1 (checks): the general loops also for d <= 40 */
     REAL *b = take(sizeof(REAL) * 13 * ld); memset(b, 0, sizeof(REAL) * 13 * ld);

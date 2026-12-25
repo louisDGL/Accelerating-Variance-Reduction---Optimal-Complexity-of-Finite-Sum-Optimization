@@ -125,7 +125,12 @@ def cells():
     check("registered methods, references: the same names as in suite.py", (S.REGISTERED, S.REFERENCE), (tuple(m + ":default" for m in suite.REGISTERED), {a + ":default": b + ":default" for a, b in suite.REFERENCE.items()}))
     here = {f: (Path(__file__).resolve().parent / f).read_text() for f in ("stats.py", "figures.py", "suite.py", "sizes.py")}
     check("the printed names: typed once, in stats.py", {f: [t.count(w) for w in (f'"{S.ROW}"', S.LINEAR, S.QUADRATIC, S.MATRIX)] for f, t in here.items()}, {f: [1] * 4 if f == "stats.py" else [0] * 4 for f in here})
-    check("the first form alone: the same name as in suite.py", [m + ":default" for m in suite.VARIANT], [S.VARIANT])
+    check("the first form alone, and Laplace propagation once grit.py has it: the same names as in suite.py", [m + ":default" for m in suite.VARIANT], [S.VARIANT, S.LAPLACE][:1 + ("laplace" in sizes.grit_forms())])
+    p, L = "invented_0", S.LAPLACE
+    D = data([line(p, GRIT, 2.0), line(p, L, 3.0), line(p, "bp_nim", 4.0), line(p, "grit_compiled:default", 2.0, timed=True), line(p, "laplace_compiled", 6.0, timed=True), line(p, "pub_saga_compiled", 9.0, timed=True)])
+    check("Laplace propagation is a published row method in every list, NIM one in numpy", [S.kinds(D)[k] for k in ("rows", "numpy")], [[L, "pub_saga"], ["bp_nim"]])
+    check("... it enters the oracle and the best published method, and has no numpy seconds", ([L in S.everyone(D, GRIT, u) for u in ("reads", "seconds")], [(c["method"], c["v"]) for x in S.main_table(D, 1e-3, [p])[1] for c, h in zip(x["cells"], S.main_table(D, 1e-3, [p])[0]) if h[1] == "published"],
+                                                                                                  D.value(p, "main", L, 1e-3, "seconds_numpy")), ([True, True], [(L, 0.006)], None))
     check("lines from one version of a program; from two: said", [S.mixed(data([line("invented_0", GRIT, 2.0, files={"grit.py": "a"}), line("invented_1", GRIT, 2.0, files={"grit.py": v})]), (GRIT, ADAM), ["invented_0", "invented_1"])
                                                                   for v in "ab"], [[], [f"{ROW}: 2 versions of its program in these lines (on 1, 1 tasks); a frozen program has one"]])
     check("rule of the reference value, reporting seeds: those of the harness", (S.CERT_FACTOR, S.SEEDS), (float(core.CERT_FACTOR), tuple(suite.harness.SEEDS)))
@@ -538,6 +543,9 @@ def invent(folder, seed=1):
                     if m == "grit" and main:           # the first form alone (suite.py, VARIANT), 1.4 times the reads and 1.2 times the seconds, or not applicable; timing.py calls its configuration tuned
                         put(f"{s}/grit_ramp", dict(x, method="grit_ramp", cfg={"engine": "ramp"}, runs=stretched(R, 1.4, 1.2)) if few(n, d, K) != "ramp" else
                             dict(head, method="grit_ramp", track="default", error="not applicable: grit runs this form itself on these sizes"))
+                        no = sizes.laplace_refused(d, K)
+                        put(f"{s}/laplace", dict(head, method="laplace", track="default", error=no) if no else dict(x, method="laplace", cfg={"engine": "laplace"}, runs=stretched(R, 1.25, 3.0)))
+                        put(f"{s}/bp_nim", dict(x, method="bp_nim", track="tuned", cfg={}, runs=stretched(R, 2.5, 1.0)))
                 if m in ("grit", "ct_adam12") and main:                                          # the reference programs, three seeds
                     put(f"{s}/{m}_ref", dict(full, method={"grit": "grit_ref", "ct_adam12": "ct_adam12r"}[m], track="default", seeds=[10, 11, 12], runs=runs(list(G), "reads", 100.0, (10, 11, 12)), point_columns=COL))
             for g in () if m in numpy_only else [list(G)] if plain or m in one else [[t] for t in G[:3]]:    # the timed lines
@@ -557,6 +565,7 @@ def invent(folder, seed=1):
                     put("timing/timing", dict(x, line=1000 + i, kind="published1", runs=scaled(R, 1.7)))
                     if few(n, d, K) != "ramp":
                         put("timing/timing", dict(x, line=i, kind="main", method="grit_ramp_compiled", track="tuned", cfg={"engine": "ramp"}, runs=stretched(R, 1.4, 1.2)))
+                    put("timing/timing", dict(x, line=i, kind="main", method="laplace_compiled", **({"error": no} if (no := sizes.laplace_refused(d, K)) else {"runs": stretched(R, 1.25, 3.0)})))      # without runs: only the reason
                 if m in ("ct_adam12", "adam_star") and main and not slow[i]:
                     put("timing/timing", dict(x, line=i, kind="main", method={"ct_adam12": "ct_adam12r"}.get(m, m), runs=scaled(R, 3.0 if m == "ct_adam12" else 20.0)))
         if main and i % 8 == 0:                                                                  # the random draws of the tuning, on eight tasks
@@ -598,6 +607,10 @@ def chain(out):
             check("the method against its first form alone, 1.4 and 1.2 times as costly: won wherever ours arrives", [(r["n"], r["win"], r["loss"], 1 / 1.4 <= r["quartiles"][1] < 0.8 if u == "reads" else round(1.2 * r["quartiles"][1], 6)) for r, (_, u) in zip(E[3], S.PRIMARY)],
                   [(len(quad), sum(D.value(p, "main", GRIT, t, u)["v"] < INF for p in quad), 0, 1) for t, u in S.PRIMARY])
             check("the first form alone is not a rival: not in the oracle, not in the lists", [m for u in ("reads", "seconds") for m in S.everyone(D, GRIT, u, "main", ADAM, True) if "grit" in m] + [m for v in S.kinds(D).values() for m in v if "grit" in m], [])
+            far = [p for p in P if (tasks[p]["expected"]["K"] - 1) * tasks[p]["expected"]["d"] > 300]
+            check(f"Laplace propagation: no figure on the {len(far)} tasks of more than 300 unknowns, for a reason that is printed; it enters the oracle elsewhere",
+                  ([(u, ps) for m, u, why, ps in S.holes(D, P) if m == S.LAPLACE and why.startswith("not applicable: arithmetic")], S.LAPLACE in S.everyone(D, GRIT, "seconds"), [p for p in P if D.value(p, "main", S.LAPLACE, 1e-2, "seconds") is None]),
+                  ([("runs", far), ("seconds", far)], True, far))
             sizes.grit_engine = lambda *a: "ramp"
             check("one form: nothing by engine", S.by_engine(D, GRIT, ADAM, P), [])
         finally:

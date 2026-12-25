@@ -6,6 +6,9 @@ run_limit(n, d, K, b)      seconds after which a run is stopped, of EVERY method
                            ones, costs more than 2 s: the largest tasks of suite A (listed by test_driver.py, test `sizes`). The limit follows a method of ours; on these tasks it gives the hour to
                            all the others too, Adam included
 alone(d, K)                one process per machine: the matrices of ct_adam12 exceed 2 GB (K(K-1)/2 d^2 numbers of 8 bytes): two tasks. grit, the row method, is never concerned
+laplace_refused(d, K)      Laplace propagation with one row per factor (key laplace), a published rival, changes D^2 numbers per row: it is run up to LAPLACE = 300 unknowns; elsewhere this text
+                           stands in its result line and in the report ("Not run")
+grit_forms()               the names in ENGINES of grit.py: "ramp", later "quad", and "laplace", which is no form of ours but shares the code of the second one: THE SWITCH of this rival
 ops_adam(n, d, K, b)       multiplications of one pass of Adam (cadam.ops)
 
 FOR THE PLAN ONLY (estimates of time and memory; no figure of the report comes from them)
@@ -15,7 +18,7 @@ grit_work, grit_memory     multiplications and bytes of grit: its own functions 
                            its code counts and this function `memory`; test_driver.py compares both with a count made from its rules
 matrix_work, matrix_memory the same for ct_adam12 (formulas of ct_adam12c.py, copied here; test_driver.py says when they have changed). The report uses the counts of the runs
 pass_seconds(..., method)  rough seconds of one read of the data, one core. "grit", "ct_adam12": compiled; "grit_ref", "ct_adam12r": their reference programs in numpy; "grit_ramp": grit
-                           with its first form, whatever the sizes
+                           with its first form, whatever the sizes; "laplace": D^2 numbers changed per row
 memory_bytes(method, ...)  bytes of one process beyond the data"""
 import functools, importlib.util, math
 from pathlib import Path
@@ -23,6 +26,7 @@ from pathlib import Path
 RUN_SECONDS, SLOW_RUN_SECONDS, SLOW_PASS = 300.0, 3600.0, 2.0
 MATRIX_LIMIT = 2e9                                        # bytes
 ROWS_LIMITS, ROWS_CLASSES = (10.0, 100.0), ("below 10", "10 to 100", "above 100")      # rows per unknown
+LAPLACE = 300                                             # unknowns
 GRIT_VISIT = (50.0, 6.0, 0.2, 1.5)                        # nanoseconds of a visit in the compiled code, set-up included, mean of the first four reads: constant, per class kept, per class and
 GRIT_CACHE = 2.5e6                                        # column, and per column when the copy of the rows exceeds so many bytes. Measured on ten opened sets (d 17 to 716, K 2 to 10; one sparse) on
                                                           # a machine shared with other jobs, within a factor 1.7; two or three times less on a machine alone
@@ -52,6 +56,14 @@ def _grit():
 
 def grit_engine(n, d, K, nnz=None):
     return _grit().engine(n, d, K, nnz is not None) if hasattr(_grit(), "engine") else "ramp"
+
+
+def grit_forms():
+    return tuple(getattr(_grit(), "ENGINES", ("ramp",)))
+
+
+def laplace_refused(d, K):
+    return f"not applicable: arithmetic (K-1)^2 d^2 per row, run up to (K-1) d = {LAPLACE}" if (K - 1) * d > LAPLACE else None
 
 
 def grit_work(n, d, K, reads, nnz=None):
@@ -112,6 +124,8 @@ def ops_adam(n, d, K, b=128, nnz=None):
 def pass_seconds(n, d, K, b=128, nnz=None, method="ct_adam12"):
     """b: the batch of the problem, without effect on our methods (the signature is common to the callers)."""
     k = 1 if K == 2 else K
+    if method == "laplace":
+        return n * (3e-9 * ((K - 1) * d) ** 2 + 1e-7 * K)
     if method in ("grit", "grit_ramp", "grit_ref"):
         if method != "grit_ramp" and grit_engine(n, d, K, nnz) != "ramp":
             s = grit_work(n, d, K, 1.0, nnz) / 5e9 + 5e-8 * n    # rough: products of matrices and factorizations
@@ -137,4 +151,6 @@ def run_limit(n, d, K, b=128, nnz=None):
 
 def memory_bytes(method, n, d, K, nnz=None):
     """What python and its libraries keep is counted for ct_adam12, whose processes are the largest."""
+    if method == "laplace":
+        return float(_grit().memory(n, d, K, nnz, "laplace"))
     return grit_memory(n, d, K, nnz) if method.startswith("grit") else 3e8 + matrix_memory(n, d, K, nnz)

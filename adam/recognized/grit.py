@@ -184,7 +184,7 @@ def _ramp_work(n, d, K, reads, nnz):
     if nnz is not None:
         r = nnz / n; new = max(0.0, 1 + np.log2(max(a, 1) / max(2 * s, d / r))) + (b > 0); return one + 5 * k * r * V + 2 * r * (a + min(b, n)) + k * d * (2 * min(chunk, a * r / d) + 7 * (1 + new + b / (2.8 * n))) + 20 * d * (1 + new)      # new: renewals of the scales
     if K == 2: w = ld <= 40; return 26 * V + s * (2 * d + ld) + a * (56.5 * ld + 110 if w else 56.25 * ld + 100) / 8 + (22 if w else 16) * ld * chunk + (13 * d + s * ld) * new + b * ((37.25 if w else 33.25) * ld + 130) / 8 + 14 * b + min(b, n) * 3 * ld      # w: the loops for few columns
-    return one + k * ld * (a * (2.125 + 7.5 / 16) + b * (3.125 + 6.5 / 16) + 5 * chunk) + 3 * ld * a + 3 * ld * (s + k) * new + 14 * b + min(b, n) * 4 * ld
+    return one + k * ld * (a * (2.125 + 7.5 / 16) + b * (3.125 + 6.5 / 16) + 5 * chunk) + 3 * ld * a + 3 * ld * (s + k) * new + 14 * b + (n if b > 0 and ld <= 48 and K <= 16 else min(b, n)) * 4 * ld      # short rows: all rescaled at the end of the first pass
 
 
 def _ramp_memory(n, d, K, nnz):

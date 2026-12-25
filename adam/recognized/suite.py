@@ -18,8 +18,9 @@ earlier engine and is not run here). They read prob._X themselves, so nothing th
 other looks at the rows (in prob.matrix), their multiplications (in prob.mults) and their memory come from THEIR OWN CODE. The counts are checked by the agents who
 wrote them and by an outside reader, not here. REFERENCE: a second, slow program of each method, written from its rules, is one more method, run with the default rule on the three seeds
 REFERENCE_SEEDS: stats.py prints the ratio of the reads (a check of the implementation, never a result). VARIANT: grit_ramp is grit held to its first form, for the tasks where the
-sizes give it to another engine (`engine` of grit.py); described, never tested; everywhere else its cell is "not applicable". A run takes 1 to 50 ms on most tasks: the ten seeds share one
-process unless the sizes say more than a minute (`processes`). The loop seconds of these files are not used: the seconds are those of timing.py.
+sizes give it to another engine (`engine` of grit.py); described, never tested; everywhere else its cell is "not applicable". `laplace`, in the same list as soon as grit.py has that engine
+(sizes.grit_forms), is NOT OURS: Laplace propagation (2003) with one row per factor, a published rival that shares the code of the second form; default rule, nothing to tune, no stop at a large gap, run
+where sizes.laplace_refused allows it. A run of grit takes 1 to 50 ms on most tasks: the ten seeds share one process unless the sizes say more than a minute (`processes`). The loop seconds of these files are not used: the seconds are those of timing.py.
 
 What comes from where:
   * procedure: `cmd_tune` of adam/bench/run.py, called as it is: grids of 24 configurations, one extension, seeds 0 and 1, stall rule,
@@ -91,9 +92,10 @@ VERSIONS = {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": 
 REGISTERED = ("grit", "ct_adam12")                                    # the frozen methods: the row method, which leads, and the matrix method
 OURS = REGISTERED[0]
 REFERENCE, REFERENCE_SEEDS = {"grit": "grit_ref", "ct_adam12": "ct_adam12r"}, (10, 11, 12)      # reference program of each compiled method, and its seeds
-VARIANT = {"grit_ramp": ("grit", {"engine": "ramp"})}                    # described only: the first form of grit alone, on the tasks where grit.py takes its other engine
-OWN = (*REGISTERED, *VARIANT, *REFERENCE.values())                       # our methods: the default rule only; no run of theirs is stopped because of a large gap
-METHOD_FILES = {"grit": HERE / "grit.py", "grit_ramp": HERE / "grit.py", "grit_ref": HERE / "grit_ref.py", "ct_adam12": HERE / "ct_adam12c.py"}      # looked at first; every other method: the folders of METHOD_DIRS
+VARIANT = {"grit_ramp": ("grit", {"engine": "ramp"}),                    # described only: the first form of grit alone, on the tasks where grit.py takes its other engine
+           **({"laplace": ("grit", {"engine": "laplace"})} if "laplace" in sizes.grit_forms() else {})}      # a published rival in the code of grit.py: nothing else switches it on
+OWN = (*REGISTERED, *VARIANT, *REFERENCE.values())                       # our programs: the default rule only; no run of theirs is stopped because of a large gap
+METHOD_FILES = {"grit": HERE / "grit.py", **{m: HERE / "grit.py" for m in VARIANT}, "grit_ref": HERE / "grit_ref.py", "ct_adam12": HERE / "ct_adam12c.py"}      # looked at first; every other method: the folders of METHOD_DIRS
 LOADED = {}                                                           # {(name, file): module} of METHOD_FILES, with their compiled code
 # design, Section 8, item 4, in its order; where the study has several files of one method, the choice is made here
 PUBLISHED = ("lbfgs", "newton_exact", "newton_cg_sub", "bp_ssn_unit", "bp_tron", "saga", "sag_ls", "lkatyusha", "bp_dcd_me", "bp_nim",
@@ -330,7 +332,7 @@ def load_method(name, extra=()):
     mod.SHA = {g.name: hashlib.sha256(g.read_bytes()).hexdigest()[:16] for g in sorted(files)}
     mod.run, mod.ASKED = guarded(mod.run), name
     if name in VARIANT:                                               # a module of its own, with a fixed configuration
-        mod.SPEC = dict(mod.SPEC, default=lambda prob: dict(VARIANT[name][1]))
+        mod.SPEC = dict(mod.SPEC, default=lambda prob: dict(VARIANT[name][1]), role="published" if name == "laplace" else mod.SPEC.get("role"))
     if name in METHOD_FILES:
         LOADED[name, f] = mod
     return mod
@@ -421,6 +423,8 @@ def run_cell(prob, method, tracks, grid, extra, workers, reason=None, seeds=None
             return [dict(head, track=t, error="not applicable: needs dense data") for t in tracks]
         if method in VARIANT and sizes.grit_engine(prob.n, prob.d, prob.K, prob._X.nnz if prob.sparse else None) == VARIANT[method][1]["engine"]:
             return [dict(head, track=t, error=f"not applicable: {VARIANT[method][0]} runs this form itself on these sizes") for t in tracks]
+        if method == "laplace" and (why := sizes.laplace_refused(prob.d, prob.K)):
+            return [dict(head, track=t, error=why) for t in tracks]
         need = harness.selection_target(spec) if "tuned" in tracks else max(core.TARGETS)      # a default rule has nothing to select: it runs down to the smallest reportable gap
         if need not in prob.targets:
             raise RuntimeError(f"the target {need:g} is not reportable: the reference value is not good enough")
@@ -551,14 +555,14 @@ SMALL_RIDGES = ("ill", "l01")
 
 def estimate(name, lam, method, tracks=TRACKS, seeds=None):
     """Core seconds of a cell, SAFETY included; 1,200 when nothing is known. Registered methods, to the gap 1e-9: reads of a run at the ridge 1/n and at a smaller one, 25 and 60 for grit,
-    12 and 25 for ct_adam12, and the objective at 70 and 100 checkpoints, which costs more than the run on small problems. Their reference programs: the same reads, in numpy."""
+    12 and 25 for ct_adam12 (laplace: as grit), and the objective at 70 and 100 checkpoints, which costs more than the run on small problems. Their reference programs: the same reads, in numpy."""
     z = public_sizes(name)
     if z is None:
         return 1200.0
     n, d, K, b, nnz = z
     small = lam in SMALL_RIDGES
     if method in OWN:
-        reads = (60 if small else 25) if method.startswith("grit") else (25 if small else 12)
+        reads = (60 if small else 25) if method.startswith(("grit", "laplace")) else (25 if small else 12)
         look = 2 * (n * d if nnz is None else 4 * nnz) * K / 1e10 + 2e-8 * n * K
         one = SAFETY * (reads * sizes.pass_seconds(n, d, K, b, nnz, method) + (100 if small else 70) * look) + 0.2
         return max(4.0, len(seeds or harness.SEEDS) * min(sizes.run_limit(n, d, K, b, nnz) + 60, one))

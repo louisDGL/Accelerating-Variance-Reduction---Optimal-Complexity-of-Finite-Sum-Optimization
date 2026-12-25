@@ -257,7 +257,7 @@ def test_registered():
 
 def test_variant():
     """grit_ramp, grit held to its first form (described only): not applicable where grit runs them itself, else ten seeds with the configuration {"engine": "ramp"}, counted as grit is: the same
-    runs as long as grit.py has one form only."""
+    runs as long as grit.py has one form only. laplace, a published rival in the code of grit.py: in the list exactly when grit.py has it (with a stand-in here before), refused above 300 unknowns."""
     import sizes
     with patched() as suite:
         p = problems.load("cc18_14952")
@@ -272,7 +272,20 @@ def test_variant():
         own = suite.run_cell(p, "grit", ("default",), "fine", [], 1)[0]
         assert "error" not in r and r["cfg"] == {"engine": "ramp"} and r["arithmetic"] == own["arithmetic"] == "counted" and [x["seed"] for x in r["runs"]] == list(range(10, 20)), (r.get("error"), r.get("cfg"))
         assert two or [x["passes"] for x in r["runs"]] == [x["passes"] for x in own["runs"]], "the same program"
-    return f"{'two forms' if two else 'one form'} in grit.py; reads to 1e-6: {r['summary']['1e-06']['passes_median']} (grit: {own['summary']['1e-06']['passes_median']})"
+        there = "laplace" in sizes.grit_forms()
+        assert ("laplace" in suite.VARIANT, "laplace" in suite.OWN, "laplace" in suite.METHOD_FILES) == (there,) * 3, "one switch: ENGINES of grit.py"
+        with mock.patch.dict(suite.VARIANT, laplace=("grit", {"engine": "laplace"})), mock.patch.dict(suite.METHOD_FILES, laplace=suite.METHOD_FILES["grit"]), mock.patch.dict(suite.LOADED), \
+                mock.patch.object(suite, "OWN", tuple(dict.fromkeys((*suite.OWN, "laplace")))):
+            lp = suite.load_method("laplace")
+            lp.ENGINES.setdefault("laplace", lp.ENGINES["ramp"])
+            x = suite.run_cell(p, "laplace", ("default",), "fine", [], 1)[0]
+            assert "error" not in x and (x["cfg"], x["role"], x["arithmetic"], len(x["runs"])) == ({"engine": "laplace"}, "published", "counted", 10), (x.get("error"), x.get("cfg"), x.get("role"))
+            with mock.patch.object(sizes, "LAPLACE", (p.K - 1) * p.d - 1):
+                no = suite.run_cell(p, "laplace", ("default",), "fine", [], 1)[0]
+            assert no["error"] == f"not applicable: arithmetic (K-1)^2 d^2 per row, run up to (K-1) d = {(p.K - 1) * p.d - 1}" and "runs" not in no, no
+            assert suite.estimate("cc18_14952", "main", "laplace") < 60 and abs(sizes.pass_seconds(10000, 300, 2, method="laplace") - 2.702) < 1e-9
+    return (f"{'two forms' if two else 'one form'} in grit.py; reads to 1e-6: {r['summary']['1e-06']['passes_median']} (grit: {own['summary']['1e-06']['passes_median']}); laplace "
+            + (f"there, {x['summary']['1e-06']['passes_median']}" if there else "not there yet, tried with a stand-in"))
 
 
 def test_rules():

@@ -22,6 +22,9 @@ The function `engine(n, d, K, sparse)` of `grit.py` chooses the form by the size
 changes; as long as it answers "ramp" everywhere, the method has one form. On the tasks of "quad" a run that is only described, `grit_ramp` (`suite.VARIANT`), stands next to the method, and the
 counts are also printed for the tasks of each form (`tab_rec_engines.tex`).
 
+`laplace` is not ours: Laplace propagation (2003) with one row per factor, a published method close to the second form, run by the code of `grit.py` without tuning. It is run as soon as `ENGINES` of
+`grit.py` has it (`sizes.grit_forms`), on the tasks with at most 300 unknowns (its arithmetic is D^2 per row), and `stats.py` counts it among the published row methods.
+
 **Lock.** A problem whose raw data the study has not opened has the status "fresh". Its files cannot be downloaded, loaded or read by any program here
 until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem`). All the tests below use opened problems or invented results.
 
@@ -54,7 +57,7 @@ until the methods are frozen (`adam/tools/get_data.py`, function `frozen_problem
 | `parquet.py` | small reader of the second copy that OpenML keeps of each file, used when the first one does not answer |
 | `promise.py`, `text.py`, `libsvm.py`, `optsuites.py` | suites B; C and D; E; F and G |
 | `sizes.py` | every rule that depends on the sizes only: rows per unknown, limit of time, tasks that need a machine alone; estimates of time and memory for the plan |
-| `grit.py`, with `grit.h`, `grit2.c`, `gritk.c`, `grits.c` | the row method: `run`, `timing_entry`, `work`, `memory`; `fit(X, y)` for a user. `grit_rules.md`: its rules; `grit_ref.py`: the slow program |
+| `grit.py`, with the C files of its list `SOURCES` (`grit2.c`, `gritk.c`, `grits.c`, ...) | the row method: `run`, `timing_entry`, `work`, `memory`; `fit(X, y)` for a user. `grit_rules.md`: its rules; `grit_ref.py`: the slow program |
 | `ct_adam12c.py`, with `ct12.py`, `ct12.c`, `ct12_loops.c` | the matrix method, with the same functions. The slow program: `adam/bench/methods/ct_adam12r.py`. Not run here: `ct_adam12.py` of that folder, the first version in numpy |
 | `adam_star.py`, `adam_one.json` | tuned Adam: the configurations, the choice for each task, gap and cost (`adam_star`), the same in the metric of `grit` (`adam_metric`); the default step (`adam_default`); one configuration for all the tasks, chosen on the development sets (`adam_one`) |
 | `cadam.py`, `cadam.c` | compiled Adam |
@@ -101,7 +104,7 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
 ## 5. Rules fixed in the code, to be read before the freeze
 
 - **Checkpoints** at 0.05, 0.1, 0.15, 0.2 pass, every quarter of a pass up to 8, every half pass up to 20, then every pass; beyond 100 passes (Adam's longer runs) every 1 %.
-- **End of a run.** A value that is not finite; for the published methods also a gap above 10 after two passes (never for Adam nor for the registered methods); 100 passes (200 for PROMISE); 300
+- **End of a run.** A value that is not finite; for the published methods also a gap above 10 after two passes (never for Adam, the registered methods and `laplace`); 100 passes (200 for PROMISE); 300
   seconds, or 3,600 where one read of `ct_adam12` costs more than 2 seconds by the formula of `sizes.py` (n, d, K only: the largest tasks, listed by the test `sizes` of `test_driver.py`; the same limit for
   every method; tuning runs keep 300 seconds). In `timing.py` the 3,600 seconds become at most 900, because all that is compared must fit in one job.
 - **Reads** = rows whose gradient is computed / n + matrix passes + every other look at a row. The limit of 100 is applied in this unit by `stats.py`. A registered method reads the rows itself:

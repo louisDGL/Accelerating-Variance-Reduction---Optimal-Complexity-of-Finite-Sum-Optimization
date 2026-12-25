@@ -136,7 +136,7 @@ EFFORT = ((0.15, {"wide": 3000, "rounds": 5, "hard": 10, "around": 5, "shaken": 
           (1.0, {"wide": 1500, "rounds": 3, "hard": 5, "around": 3, "shaken": 8, "nest": 3, "confirm": 3, "full": 500, "long": 300}),         # rounds for a gap nearly reached, configurations that get neighbours,
           (5.0, {"wide": 500, "rounds": 2, "hard": 3, "around": 2, "shaken": 4, "nest": 2, "confirm": 2, "full": 200, "long": 100}),          # and draws around each of them, all its numbers moved at once (`shaken`);
           (INF, {"wide": 150, "rounds": 1, "hard": 2, "around": 1, "shaken": 3, "nest": 1, "confirm": 1, "full": 50, "long": 30}))          # batches of NEST_BATCHES, from the last; rounds of `Tuner.confirm`; `full_configs`; long draws of `Tuner.longer`. The largest tasks: less search beyond the grid, to be said with the results
-ESTIMATE = (150.0, (33000.0, 17000.0, 5000.0, 1300.0))      # core-seconds of `run`: a constant, and per second of `run_seconds` at each level of EFFORT; within a factor 2.3 on opened tasks (level 2: no task, a guess)
+ESTIMATE = (350.0, (21000.0, 15000.0, 6500.0, 4800.0))     # core-seconds of `run`, one arm and one ridge: a constant, and per second of `run_seconds` at each level of EFFORT (see `estimate`)
 SPARSE_OPENED = {"w8a": 579586, "rcv1": 1498952, "realsim": 3709083}     # nonzero numbers of the development sets kept sparse
 SAMPLES = 16                               # samples of the averages per pass
 CHUNK = 50000                               # numbers in the iterates of one group of configurations (stays in the cache)
@@ -1500,7 +1500,10 @@ def cmd_run(a):
 
 # ------------------------------------------------------------------ commands `cost` and `table`
 def estimate(name):
-    """Core-seconds of `run` at one ridge, from public sizes only. Fitted on the opened tasks (eight processes on shared machines)."""
+    """Core-seconds of `run` for one arm at one ridge (processes times duration), from public sizes only. Measured on opened tasks with SIXTEEN processes side by side on one machine. Level 0:
+    34 cells (30 subsamples, 4 whole tasks), measured / estimated 0.3 to 2.9, their sum within 3 %; a whole task at the small ridge: 1.4. Level 1: one whole task, eight processes. Levels 2 and 3: the search of the level forced on
+    subsamples of mnist_784, corrected by the speed of single runs on the whole task; no task of these levels was tuned whole. The processes share the memory: with eight of them on fast cores the
+    same work took 1.5 to 4 times fewer core-seconds."""
     t = run_seconds(*sizes(name), nonzeros(name))
     return ESTIMATE[0] + ESTIMATE[1][[e[0] for e in EFFORT].index(next(top for top, _ in EFFORT if t < top))] * t
 

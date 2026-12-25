@@ -53,6 +53,7 @@ CHOICES THAT HELP A SIDE. Fixed by the design unless said otherwise.
               contains its copy of the data
   ours:       the correction of Holm is made for each registered method apart (24 combinations, not 48); a run of Adam cut by the limit of time of suite.py has failed (the tasks are
               listed); "best published method" means the methods as published, on the data as given: their forms in the metric of grit stand in the second table and in the oracle;
+              Laplace propagation (LAPLACE), which our compiled code runs with one row per factor and which is close to the second form of grit, is one of them, on the tasks where it is run;
               the seconds of ct_adam12 against a method timed in another line pass through the clock of grit; the best standard solver, the best published method and the oracle are taken
               among the methods that have a figure on the task (`holes` lists the tasks where one has none)
   nobody:     a task whose reference value is not good enough at a gap (certificate above gap / 100) is a tie (5); a cost is read at the first checkpoint after the arrival
@@ -86,10 +87,12 @@ LINEAR = "RampSAGA"                                   # its first form, one line
 QUADRATIC = "RampNewton"                              # its second form, one quadratic model per row (engine "quad")
 MATRIX = "CT-Adam"                                    # the registered matrix method, key ct_adam12
 VARIANT = "grit_ramp:default"                         # grit held to its first form (suite.VARIANT), on the tasks where the sizes choose the second one: described only, in no list of rivals
+LAPLACE = "laplace:default"                           # not ours: Laplace propagation, run by the code of grit.py (suite.VARIANT). A PUBLISHED ROW METHOD in every list: it can only help the other side
+RELATIVES = ("laplace", "bp_nim")                     # one quadratic model per row, as the second form of grit has: next to each other in the table of the published methods
 ENGINES = {"ramp": f"{LINEAR} (linear models)", "quad": f"{QUADRATIC} (quadratic models)"}      # what `engine` of grit.py answers (sizes.grit_engine)
-NAMES = {"grit": ROW, "grit_ramp": f"{LINEAR} alone", "ct_adam12": MATRIX, "adam_star": "tuned Adam", "adam_metric": f"Adam in the metric of {LINEAR}", "adam_one": "Adam, one configuration for all",
+NAMES = {"grit": ROW, "grit_ramp": f"{LINEAR} alone", "ct_adam12": MATRIX, "adam_star": "tuned Adam", "laplace": "Laplace propagation (2003), one row per factor", "adam_metric": f"Adam in the metric of {LINEAR}", "adam_one": "Adam, one configuration for all",
          "adam_default": "Adam, default step"}
-COMPILED_ONLY = ("grit", "pub_", "own_")              # beginnings of the names of the methods that have no numpy version
+COMPILED_ONLY = ("grit", "laplace", "pub_", "own_")   # beginnings of the names of the methods that have no numpy version
 PRIMARY_SUITE, PRIMARY_LAM, PRIMARY_N, PRIMARY_FAMILIES = "cc18", "main", 64, 53
 PRIMARY = ((1e-3, "reads"), (1e-3, "seconds"), (1e-6, "reads"), (1e-6, "seconds"))
 LEVEL = 0.05 / (len(PRIMARY) * len(REGISTERED))       # eight tests
@@ -341,7 +344,7 @@ def ridge(r):
 
 
 def add_line(D, name, r, timed):
-    c = D.cell(name, ridge(r), r["method"] + (":default" if r.get("track") == "default" or r["method"].replace("_compiled", "") == stem(VARIANT) else ""))
+    c = D.cell(name, ridge(r), r["method"] + (":default" if r.get("track") == "default" or r["method"].replace("_compiled", "") in (stem(VARIANT), stem(LAPLACE)) else ""))
     runs = [x for x in r.get("runs") or [] if x.get("points")]
     if r.get("point_columns") or r.get("arithmetic_per_pass"):
         col = {k: i for i, k in enumerate(r["point_columns"])} if r.get("point_columns") else dict(COLUMNS)
@@ -580,12 +583,12 @@ def engine_of(D, problem):
 
 def kinds(D, lam="main", adam=ADAM):
     """{kind: the other methods}, by their names, without the registered methods, the reference code and `adam`: the other arms of Adam; standard solvers (scikit-learn, and ours in
-    compiled code); published row methods, compiled (rivals.py), as published and in the metric of grit; the published methods that exist in numpy only."""
+    compiled code); published row methods, compiled (rivals.py, and LAPLACE), as published and in the metric of grit; the published methods that exist in numpy only."""
     skip, out = {stem(m) for m in (*REGISTERED, VARIANT, *REFERENCE.values(), *adam.split(","))}, {k: [] for k in ("adam", "standard", "rows", "metric", "numpy")}
     for m in D.methods(lam):
         b = stem(m)
         if b not in skip:
-            out["adam" if b.startswith("adam_") else "standard" if b.startswith(("sklearn_", "own_")) else "numpy" if not b.startswith("pub_") else "metric" if b.endswith("P") else "rows"].append(m)
+            out["adam" if b.startswith("adam_") else "standard" if b.startswith(("sklearn_", "own_")) else "rows" if m == LAPLACE else "numpy" if not b.startswith("pub_") else "metric" if b.endswith("P") else "rows"].append(m)
     return out
 
 
@@ -1375,7 +1378,7 @@ def report(D, methods, adam, P, lam, count, families, other, decides=True, provi
             for wide in (False, True):
                 o = oracle(D, ours, everyone(D, ours, u, lam, adam, wide), t, u, P, lam)
                 low += [o["median"] is not None and o["median"] < 1 and o["n"] == count] if u == "seconds" and not wide else []
-                hole = ", ".join(f"{m} on {k}" for m, k in o["absent"].items() if stem(m).startswith(("pub_", "adam_")))
+                hole = ", ".join(f"{m} on {k}" for m, k in o["absent"].items() if stem(m).startswith(("pub_", "laplace", "adam_")))
                 print(f"gap {g_(t)}, {u}{f', with the other registered method and {NAMES[METRIC]}' if wide else ''}: first on {o['first']} of {o['n']} tasks, median ratio to the best of the "
                       f"{o['of']} others {fr(o['median'])}" + (f"; INCOMPLETE, absent (which can only help ours): {hole}" if hole else ""))
         print("\"State of the art\" " + ("may be written: this median is below 1 in seconds at both gaps" if low and all(low) else "is not written: this median is not below 1 in seconds at both gaps, on all the tasks"))

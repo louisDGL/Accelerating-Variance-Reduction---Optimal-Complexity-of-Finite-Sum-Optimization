@@ -43,7 +43,7 @@ BLUE, ROSE, ORANGE, AQUA, VIOLET, GREY = "#257de0", "#c2255c", "#f47230", "#00b8
 STYLE = {"grit": (BLUE, "-"), "ct_adam12": (ROSE, (0, (8, 2, 2, 2))), "adam_star": (ORANGE, (0, (5, 2))), "adam": (ORANGE, (0, (5, 2))), "pub_point_saga": (VIOLET, (0, (3, 1, 1, 1, 1, 1))),
          "lbfgs": (AQUA, (0, (1, 1.2))), "own_lbfgs": (AQUA, (0, (1, 1.2)))}                       # a colour belongs to a method in every figure; all the others in grey
 MARK = {"grit": ("o", True), "ct_adam12": ("D", False)}                                            # mark of the points, full or open
-LABEL = {"grit": S.ROW, "ct_adam12": S.MATRIX, "adam_star": "tuned Adam", "adam_metric": f"tuned Adam, metric of {S.LINEAR}", "adam_one": "Adam, one setting for all", "adam_default": "Adam, default step",
+LABEL = {"grit": S.ROW, "ct_adam12": S.MATRIX, "adam_star": "tuned Adam", "adam_metric": f"tuned Adam, metric of {S.LINEAR}", "laplace": S.NAMES["laplace"], "adam_one": "Adam, one setting for all", "adam_default": "Adam, default step",
          "pub_point_saga": "Point-SAGA", "pub_bs_point_saga": "BS-Point-SAGA", "pub_sdca": "SDCA", "pub_saga": "SAGA", "pub_sag": "SAG", "pub_sag_ls": "SAG, line search", "pub_svrg": "SVRG",
          "pub_katyusha": "Katyusha", "pub_spdhg": "SPDHG", "pub_da_spdhg": "DA-SPDHG", "pub_isgd": "implicit SGD", "own_newton": "Newton (compiled by us)", "own_newton_growing": "Newton, growing sample (by us)",
          "own_lbfgs": "L-BFGS (compiled by us)", "own_lbfgs_scaled": "L-BFGS, scaled (by us)", "own_tron": "TRON (compiled by us)", "own_mm": "Newton from Bohning's bound (by us)"}
@@ -327,12 +327,14 @@ OTHER_TEXT = (r" on the tasks of the test: tasks solved by the method over tasks
 
 def tab_others(J, V):
     m, name, k = V["ours"], V["name"], J.kinds
-    blocks = [("Published row methods, as published", k["rows"]), (f"The same in the metric of {S.LINEAR} (statistics of the columns charged)", k["metric"])]
+    near = [x for x in k["rows"] + k["numpy"] if S.stem(x) in S.RELATIVES]
+    blocks = [("Published row methods, as published", [x for x in k["rows"] if x not in near]), (f"The same in the metric of {S.LINEAR} (statistics of the columns charged)", k["metric"]),
+              (f"Relatives of {S.ENGINES['quad']}", near)]
     rows = [x for i, (w, ms) in enumerate(blocks) if (r := other_rows(J, m, ms)) for x in [band(w, 13, i == 0)] + r]
     if rows:
         J.table(f"tab_rec_rivals_{S.stem(m)}.tex", small_table(J.what + f"{upper(name)} against the published methods that read one row or a few rows at a time, each one tuned for every task, gap and cost,"
-                                                               + OTHER_TEXT.replace("{0}", name) + ALONE, f"tab:rec-rivals-{S.stem(m)}", "l" + "rlr" * 4, OTHER_HEAD, rows))
-    blocks = [("Adam", [J.adam] + k["adam"]), ("The other registered method", [x for x in J.methods if x != m]), ("Standard solvers", k["standard"]), ("Published methods, numpy: reads only", k["numpy"])]
+                                                               + OTHER_TEXT.replace("{0}", name) + " Laplace propagation: run by our compiled code, nothing to tune; NIM: in numpy, reads only." * bool(near) + ALONE, f"tab:rec-rivals-{S.stem(m)}", r">{\raggedright\arraybackslash}p{3.6cm}" + "rlr" * 4, OTHER_HEAD, rows, 2))
+    blocks = [("Adam", [J.adam] + k["adam"]), ("The other registered method", [x for x in J.methods if x != m]), ("Standard solvers", k["standard"]), ("Published methods, numpy: reads only", [x for x in k["numpy"] if x not in near])]
     rows = [x for i, (w, ms) in enumerate(blocks) if (r := other_rows(J, m, ms, w != "Adam")) for x in [band(w, 13, i == 0)] + r]
     rows.append(band("The best of all the others on each task, which no single method achieves", 13))
     for wide, w in ((False, "Adam, published methods; standard solvers in seconds"), (True, f"with the other registered method and {S.NAMES[S.METRIC]}")):
