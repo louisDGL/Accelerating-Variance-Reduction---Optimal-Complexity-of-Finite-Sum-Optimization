@@ -897,3 +897,66 @@ label (`strict`); the data allowed (A9.2); the lock on the fresh data; the rule 
 **A9.9 Data added to the design since A9.2.** 32 random subsamples (500 to 4,000 rows, drawn once with a fixed seed) of datasets that the
 study had already opened, and three subsamples of an opened image task with 1,000 to 7,000 rows. Their sizes were chosen because the
 sizes of the fresh tasks are public (A9.6). Every figure measured on them is a development result.
+
+### Amendment 10 — 26 December 2026
+
+Written before any fresh dataset is downloaded, before the freeze, and after the development figures of both methods on opened data were known. Nothing above is
+edited. This is the amendment announced by A9.4.
+
+**A10.1 Two methods are registered, and neither is an Adam-type method.** Following the instruction of A9.7, 33 searches, each on one
+family of accelerations, were made on opened data from the afternoon of 25 December on. One of them gave a method that forms no matrix: a table with the last residual of each row, implicit
+steps on the rows, a step that grows at each pass, visits set by the measured curvature of the rows (**RampSAGA**). In the evening the same idea, one model per row and implicit visits, was given a second form for
+problems with few unknowns: the model of a row is quadratic, and the weights are the minimizer of the sum of the models (**RampNewton**). A formula of the sizes `n`, `d`, `K` chooses one of the two before the run. Together they are **Ramp**, one method
+without any setting (`grit` in the programs; a training method for LoRA is already called GRIT). A9.2 and A9.8 said that the
+label `strict` may not change, and that the rule of A9.3 alone decides what replaces `ct_adam10`. **Both are set aside by this amendment.**
+(a) Its label is `other` (A6.1): it has no average over time of gradients or of their squares, its step is implicit, and no setting of its switches gives Adam. No
+statement about Adam-type methods rests on it, and the report does not call it a variant of Adam.
+(b) The comparison of A9.5 stands: Adam is the opponent, and Ramp, with the form that its formula of the sizes gives, is the first of the two registered methods.
+(c) The rule of A9.3 was not applied to it, and the count of A4.3 by the procedure of the evaluator was not made for its last version.
+(d) `ct_adam12`, the method that A9.3 designates, is frozen at the same time and run in the same test, and its figures are printed whatever they are. **Its label is corrected from `strict` to `other`.** In its last form for dense data it keeps no average over time
+of the squares and takes no square root, and no setting of its compiled program gives plain Adam: it is an incremental Newton method written in the loop of Adam, and the report says so. So no statement of the final test rests on a method of the label `strict`.
+(e) With two registered methods there are eight tests. The pass mark is that of 5 % divided by eight: 44 of 64 tasks, 37 of 53 families, Wilcoxon below 0.00625,
+median ratio at most 0.80. It is stricter than the one of the earlier drafts (43 of 64).
+(f) If Ramp fails its tests, no other method replaces it, and neither of its forms taken alone does: the report says so in its abstract.
+(g) The formula that chooses the form was placed on times measured on opened tables and on made-up tables with the sizes of the fresh tasks, which are public (A9.6). It gives the quadratic form to
+18 of the 64 tasks. The counts are printed for the two groups of tasks separately, and the first form is also run alone on the tasks of the second (Section 8 of the design page).
+
+**A10.2 The final test** is the one of `paper/adam/notes/v3_recognized_benchmarks.md`, SHA-256 `9d2911adcb9df7a9e0bbeb7468c2e4d3d68c94e88de9241edeabe923c09a85e5`: suites, objective, columns, costs, what Adam gets, criteria,
+sentences, order of the runs, expected weak points. That page replaces every earlier text where they differ. It was read three times by hostile readers who had no part
+in it; its Section 12 lists their objections and what was done with each.
+
+**A10.3 Changed in favour of Adam since A9.5.** Batches from one row to all the rows; `beta1`, `beta2`, `eps`, length of the average and warm-up are searched, by
+random draws and by rounds of neighbours, on a menu widened once more on 26 December after an independent search; the Nesterov form belongs to Adam's menu; longer runs for the seconds, and a failure of Adam in seconds counts only if its runs lasted five times ours;
+every count is made a second time against Adam in the fixed metric that RampSAGA reads from the data, and again with every cost of Adam lowered by 10 % and by 20 %.
+
+**A10.4 What is counted.** *Reads*: rows whose gradient is computed, matrix passes (rows read outside their visit), and **every other look at a row** (rows read in advance, norms, column statistics),
+divided by `n`. What is computed from a row during its visit is not one more read: RampNewton, which forms its matrix in this way, pays it in arithmetic and in seconds only; the count of reads is therefore printed a second time with one more read for each row that enters its matrix. A residual computed again at another point is another read, even if the row has stayed in memory. This replaces "passes + matrix passes" of A4.3 and A9.5 in the final test. The first version of RampSAGA looked at all the rows twice without
+counting it; the hostile reader found it on 25 December. The repair had left one case, more than two classes and at most 48 columns, which the audit found on 26 December; the frozen version no longer looks at any row between two visits. *Seconds*: compiled code of both methods, one core, timed alone. *Arithmetic* and
+*memory* are printed next to them. Statistics that a method takes from the data are paid by the method, in reads and in seconds.
+
+**A10.5 Failures.** A run that diverges, stops on a wrong number, or exceeds the limit of its task is infinite for the tests. The limits are computed from the public
+sizes by `adam/recognized/sizes.py` before the downloads and are the same for all the methods of a block. A run lost by the machine is run again with the same code and
+listed. A task whose file cannot be read by our loader is read by a second route written before the download (`adam/recognized/parquet.py`), and its checksum is recorded.
+
+**A10.6 The nine datasets of A8.1** are run as registered. The count of A8.2 is printed for both registered methods, with their default rule: no hyperparameter is
+tuned for either.
+
+**A10.7 Corrections of earlier statements.** A9.6 said that no published result on a fresh problem had been read. The survey of deep-learning benchmarks quotes the final
+training accuracies that D-Adaptation reports for six fresh problems (dna, glass, iris, smallnorb, vehicle, vowel); three agents have read them. They concern a problem without
+ridge and say nothing about its gap.
+
+**A10.8 Data added to the design since A9.9.** (a) Eight tasks of OpenML-CC18 whose raw data the study had opened before (optdigits, satimage, pendigits, letter, adult, PhishingWebsites, connect-4,
+mnist_784), whole and in subsamples of 500 to 7,000 rows; (b) subsamples of the same sizes drawn from the sets of stages A and B; (c) synthetic problems (columns in different units,
+offsets, counts, rows of very different lengths, labels at random); (d) tables with the sizes of the fresh tasks, whose rows, columns and classes are drawn from opened sets or made up, for the times that place the switch between the two forms. They served to choose the rules
+of both registered methods between 25 December in the morning and 26 December at 12:25. Four of the tasks in (a) carry the raw data of sets that
+stage C had set apart from the design: letter, pendigits, satimage, and adult (`a9a` of stage C is the same census file with other columns). **For the two registered methods, the figures of stage C on these
+four sets are therefore development results too**; on covtype, covtype_bin and usps they are not. The final test uses none of these data. Every figure measured on (a) to (d) is a development result.
+
+**A10.9 A validation before the freeze.** Twenty new subsamples of fifteen opened tables (700 to 9,000 rows, a new draw, sizes that no designer had used) were listed before any run on them. Adam was tuned on each one for each gap and each cost (9,000 to 13,000 configurations), then the final programs and Adam were timed in turn on one core of a machine that ran nothing else (seeds 10 to 19, three repetitions). The race was run twice on 26 December: against the menu of Adam of 25 December, then, after the audit had asked for a wider menu, against the menu of the final test. No rule of our methods was changed after these figures, which are development results: the rows come from opened tables. **Against the menu of the final test:**
+at 1e-3, fewer reads than Adam on 19 of the 20 (median ratio 0.33); in seconds 13 won, 3 tied, 4 lost (0.69). At 1e-6, 20 of 20 in reads and in seconds (0.17 in seconds); this Adam does not arrive on 10 of them in reads, on 6 in seconds. At 1e-2, 16 won and 4 lost in reads (0.71); 3 won, 2 tied and **15 lost in seconds** (1.26). With RampSAGA alone instead of the switch: 11 won, 3 tied, 6 lost in seconds at 1e-3 (0.71). The four losses at 1e-3 are mushrooms (3,000 rows: 1.85 times Adam's time), adult (6,000: 1.16), letter (9,000: 1.15) and connect-4 (6,000: 1.11), where Adam arrives after one to six reads. **Against the menu of 25 December** the counts in seconds were 14, 4, 2 at 1e-3, 20 of 20 at 1e-6 and 4, 2, 14 at 1e-2, the median ratios 0.67 at 1e-3 and 1.26 at 1e-2; at 1e-6 that Adam did not arrive on 11 of the 20.
+
+**A10.10 One correction of A9.8(c).** It gives a range "2.8 to 65 times on 11 datasets". The range holds on the ten dense ones; on the sparse set `realsim` the factor is 1.4.
+
+**A10.11 The freeze.** `adam/bench/frozen_v2.json` lists the SHA-256 of: the two methods (reference and compiled code), tuned Adam and its grid, the compiled rivals, the
+loaders, the runner, the division of the work and the time that Adam gets, the timings, the statistics, the design page and the table of the tasks. These files are locked. The program that draws the tables and figures and the tests are recorded with their SHA-256, without a lock:
+they decide no number. The commit that carries it comes before every download. The reference values `F*` are committed as soon as they are computed, before the results of the methods. Nothing in the locked list changes afterwards; if an error is found, the old and the new figures are both printed, with the difference.
