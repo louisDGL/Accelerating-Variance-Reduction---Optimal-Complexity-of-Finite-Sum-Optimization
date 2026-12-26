@@ -40,7 +40,12 @@ def lines(again):
 
 
 def entry_key(e):
-    return e["stack"], e["label"], json.dumps(e.get("cfg"), sort_keys=True), int((e.get("cfg") or {}).get("b") or e.get("b") or 0)
+    return e["stack"], e["label"], json.dumps(e.get("cfg"), sort_keys=True)
+
+
+def batch(e):
+    """The batch size that an entry asks for; None: the one of the problem, which `timing.time_problem` writes in the line."""
+    return (e.get("cfg") or {}).get("b") or e.get("b")
 
 
 def cmd_list(a):
@@ -72,10 +77,16 @@ def cmd_run(a):
             print(f"{p}: not started, {left / 60:.0f} minutes left", flush=True)
             continue
         item, missing = timing.make_item(p, "main", "main", lines=known.lines("cc18"))
-        same = {entry_key(e) for e in first[p]["entries"]}
-        now = {entry_key(e) for e in item["entries"]}
-        if missing or not same <= now:                                          # the second time must be the first one again
-            print(f"{p}: NOT TIMED, the entries are not those of the first time: {missing} {sorted(same - now)[:3]}", flush=True)
+        same, now = ({entry_key(e): batch(e) for e in x if e["stack"] != "library"} for x in (first[p]["entries"], item["entries"]))
+        differ = [k for k in same if k not in now or now[k] not in (None, same[k])]
+        if any(e["stack"] == "library" for e in first[p]["entries"]) != item["library"]:      # scikit-learn: chosen by the sizes, not listed in the plan
+            differ.append("scikit-learn")
+        if missing or differ:                                                   # the second time must be the first one again
+            print(f"{p}: NOT TIMED, the entries are not those of the first time: {missing} {differ[:3]}", flush=True)
+            continue
+        item["entries"] = [e for e in item["entries"] if entry_key(e) in same]
+        if a.dry:
+            print(f"{p}: {len(item['entries'])} entries, the same as the first time ({len(first[p]['entries'])}), library {item['library']}", flush=True)
             continue
         timing.write_line(blocks.TIMES / f"second-{a.part}-of-{a.parts}.jsonl", {**timing.time_problem(item, box, left), "again": True})
     print(f"{(time.time() - begin) / 60:.1f} minutes", flush=True)
@@ -110,6 +121,7 @@ def main():
     p = sub.add_parser("run")
     p.add_argument("part", type=int); p.add_argument("parts", type=int)
     p.add_argument("--minutes", type=float, default=50)
+    p.add_argument("--dry", action="store_true", help="only checks that the entries are those of the first time")
     a = ap.parse_args()
     {"list": cmd_list, "run": cmd_run, "show": cmd_show}[a.what](a)
 

@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_smallnorb",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 4.11522633744856e-07,
+ "n": 24300,
+ "d": 2048,
+ "K": 5,
+ "data_sha": "85a12505d42909f6",
+ "f0": 1.6094379124340998,
+ "method": "core.reference",
+ "fref": 0.012310294370432942,
+ "cert": 3.054619921632586e-23,
+ "grad_norm": 5.0140706720981654e-15,
+ "seconds": 1500.268721535016,
+ "lbfgs_iterations": -1,
+ "newton_steps": 9,
+ "cg_products": 4181,
+ "cert_relative": 1.912570972466158e-23,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref lib_smallnorb --lam ill",
+ "iterate": "lib_smallnorb__ill.npz (not versioned)"
+}

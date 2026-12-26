@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_gisette",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 1.6666666666666667e-06,
+ "n": 6000,
+ "d": 4955,
+ "K": 2,
+ "data_sha": "e60552a49d291d87",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 5.6543842366123195e-05,
+ "cert": 1.911672964474689e-28,
+ "grad_norm": 2.524330250762691e-17,
+ "seconds": 122.96083446600824,
+ "lbfgs_iterations": 349,
+ "newton_steps": 4,
+ "cg_products": 700,
+ "cert_relative": 2.7581861061176877e-28,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref lib_gisette --lam ill",
+ "iterate": "lib_gisette__ill.npz (not versioned)"
+}

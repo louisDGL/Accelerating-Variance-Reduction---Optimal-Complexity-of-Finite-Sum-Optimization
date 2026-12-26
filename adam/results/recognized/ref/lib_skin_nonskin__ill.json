@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_skin_nonskin",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 4.080683269606663e-08,
+ "n": 245057,
+ "d": 3,
+ "K": 2,
+ "data_sha": "62847dff06905072",
+ "f0": 0.693147180559945,
+ "method": "core.reference",
+ "fref": 0.3515288163418693,
+ "cert": 9.421759116810482e-26,
+ "grad_norm": 8.76894689209971e-17,
+ "seconds": 0.878672460996313,
+ "lbfgs_iterations": 18,
+ "newton_steps": 3,
+ "cg_products": 15,
+ "cert_relative": 2.757977937859337e-25,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref lib_skin_nonskin --lam ill",
+ "iterate": "lib_skin_nonskin__ill.npz (not versioned)"
+}

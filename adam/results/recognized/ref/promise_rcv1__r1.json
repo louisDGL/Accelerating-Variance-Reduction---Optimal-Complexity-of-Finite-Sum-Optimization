@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_rcv1",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 9.880446596186148e-06,
+ "n": 20242,
+ "d": 47236,
+ "K": 2,
+ "data_sha": "873dd08c021a5ec1",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.07883779154453435,
+ "cert": 2.0047433989526375e-32,
+ "grad_norm": 6.2940861278518e-19,
+ "seconds": 2.3132847719825804,
+ "lbfgs_iterations": 49,
+ "newton_steps": 4,
+ "cg_products": 222,
+ "cert_relative": 3.2634099930749147e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_rcv1 --lam r1",
+ "iterate": "promise_rcv1__r1.npz (not versioned)"
+}

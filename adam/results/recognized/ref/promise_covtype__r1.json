@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_covtype",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 4.3028426730119256e-07,
+ "n": 464809,
+ "d": 100,
+ "K": 2,
+ "data_sha": "1f47482d7be8a31c",
+ "f0": 0.693147180559945,
+ "method": "core.reference",
+ "fref": 0.5335790333207092,
+ "cert": 7.086155399363089e-27,
+ "grad_norm": 7.809047552675469e-17,
+ "seconds": 514.1444508559944,
+ "lbfgs_iterations": 1224,
+ "newton_steps": 5,
+ "cg_products": 431,
+ "cert_relative": 4.440833287823433e-26,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_covtype --lam r1",
+ "iterate": "promise_covtype__r1.npz (not versioned)"
+}
