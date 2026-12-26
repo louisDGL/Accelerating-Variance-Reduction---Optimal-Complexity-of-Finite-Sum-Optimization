@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_wine",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0056179775280898875,
+ "n": 178,
+ "d": 14,
+ "K": 3,
+ "data_sha": "8a3c22ed31e3436c",
+ "f0": 1.0986122886681096,
+ "method": "core.reference",
+ "fref": 0.17124466911528335,
+ "cert": 1.4662630355040554e-32,
+ "grad_norm": 1.2835445285404514e-17,
+ "seconds": 0.005597387993475422,
+ "lbfgs_iterations": 30,
+ "newton_steps": 5,
+ "cg_products": 108,
+ "cert_relative": 1.5811022560946035e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref dad_wine --lam main",
+ "iterate": "dad_wine__main.npz (not versioned)"
+}

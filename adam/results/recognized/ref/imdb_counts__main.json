@@ -1,0 +1,30 @@
+{
+ "dataset": "imdb_counts",
+ "suite": "imdb",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 4e-05,
+ "n": 25000,
+ "d": 10000,
+ "K": 2,
+ "data_sha": "8a6c9e56660f043a",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.0686295814519069,
+ "cert": 1.481187724261127e-29,
+ "grad_norm": 3.442310531327617e-17,
+ "seconds": 93.35932902101194,
+ "lbfgs_iterations": 2130,
+ "newton_steps": 4,
+ "cg_products": 3077,
+ "cert_relative": 2.3717309590260067e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-5c1c3f",
+ "command": "python3 adam/recognized/problems.py ref imdb_counts --lam main",
+ "iterate": "imdb_counts__main.npz (not versioned)"
+}

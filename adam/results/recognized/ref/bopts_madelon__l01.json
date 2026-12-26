@@ -1,0 +1,30 @@
+{
+ "dataset": "bopts_madelon",
+ "suite": "bopt",
+ "track": "scaled",
+ "lam_name": "l01",
+ "lam": 0.0001,
+ "n": 2000,
+ "d": 500,
+ "K": 2,
+ "data_sha": "787229d629642727",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.5156109239535397,
+ "cert": 5.86303746772878e-24,
+ "grad_norm": 3.424335692577111e-14,
+ "seconds": 25.837244449998252,
+ "lbfgs_iterations": 2500,
+ "newton_steps": 10,
+ "cg_products": 1339,
+ "cert_relative": 3.302445134194203e-23,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref bopts_madelon --lam l01",
+ "iterate": "bopts_madelon__l01.npz (not versioned)"
+}

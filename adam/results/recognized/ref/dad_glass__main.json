@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_glass",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.004672897196261682,
+ "n": 214,
+ "d": 10,
+ "K": 6,
+ "data_sha": "0731c5475643b8f8",
+ "f0": 1.7917594692280547,
+ "method": "core.reference",
+ "fref": 1.0149839494851787,
+ "cert": 1.320237919621266e-30,
+ "grad_norm": 1.110795757373656e-16,
+ "seconds": 0.01328153201029636,
+ "lbfgs_iterations": 77,
+ "newton_steps": 6,
+ "cg_products": 229,
+ "cert_relative": 1.6996389382331256e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref dad_glass --lam main",
+ "iterate": "dad_glass__main.npz (not versioned)"
+}

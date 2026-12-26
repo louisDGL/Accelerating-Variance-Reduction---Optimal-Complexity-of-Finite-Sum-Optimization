@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_segment",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0004329004329004329,
+ "n": 2310,
+ "d": 18,
+ "K": 7,
+ "data_sha": "37ebe8070b7f1343",
+ "f0": 1.945910149055313,
+ "method": "core.reference",
+ "fref": 0.23992330927427488,
+ "cert": 2.12121697413667e-30,
+ "grad_norm": 4.285500545746111e-17,
+ "seconds": 0.1474184510007035,
+ "lbfgs_iterations": 241,
+ "newton_steps": 5,
+ "cg_products": 433,
+ "cert_relative": 1.243395860198386e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-5d66f4",
+ "command": "python3 adam/recognized/problems.py ref lib_segment --lam main",
+ "iterate": "lib_segment__main.npz (not versioned)"
+}

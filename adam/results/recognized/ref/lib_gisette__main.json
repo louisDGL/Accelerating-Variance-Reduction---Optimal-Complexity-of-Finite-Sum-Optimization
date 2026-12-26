@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_gisette",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00016666666666666666,
+ "n": 6000,
+ "d": 4955,
+ "K": 2,
+ "data_sha": "e60552a49d291d87",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.0021680340374623354,
+ "cert": 2.8341753203093405e-30,
+ "grad_norm": 3.0736380833952786e-17,
+ "seconds": 110.9837498840061,
+ "lbfgs_iterations": 377,
+ "newton_steps": 10,
+ "cg_products": 1401,
+ "cert_relative": 4.10167996324202e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-5d66f4",
+ "command": "python3 adam/recognized/problems.py ref lib_gisette --lam main",
+ "iterate": "lib_gisette__main.npz (not versioned)"
+}

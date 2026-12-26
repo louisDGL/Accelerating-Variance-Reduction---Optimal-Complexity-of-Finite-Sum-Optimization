@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_vehicle",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.001182033096926714,
+ "n": 846,
+ "d": 19,
+ "K": 4,
+ "data_sha": "17c212246b1e81c9",
+ "f0": 1.3862943611198906,
+ "method": "core.reference",
+ "fref": 0.7195607599903543,
+ "cert": 2.7224219775586807e-30,
+ "grad_norm": 8.022459574563198e-17,
+ "seconds": 0.040048327995464206,
+ "lbfgs_iterations": 159,
+ "newton_steps": 4,
+ "cg_products": 240,
+ "cert_relative": 4.0832230038302135e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref dad_vehicle --lam main",
+ "iterate": "dad_vehicle__main.npz (not versioned)"
+}

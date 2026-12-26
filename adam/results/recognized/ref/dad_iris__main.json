@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_iris",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.006666666666666667,
+ "n": 150,
+ "d": 5,
+ "K": 3,
+ "data_sha": "e69d3022fe048c4d",
+ "f0": 1.0986122886681096,
+ "method": "core.reference",
+ "fref": 0.3216679041561426,
+ "cert": 6.260300876815484e-32,
+ "grad_norm": 2.889129252171661e-17,
+ "seconds": 0.0026968599995598197,
+ "lbfgs_iterations": 31,
+ "newton_steps": 4,
+ "cg_products": 48,
+ "cert_relative": 8.057592025390408e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref dad_iris --lam main",
+ "iterate": "dad_iris__main.npz (not versioned)"
+}

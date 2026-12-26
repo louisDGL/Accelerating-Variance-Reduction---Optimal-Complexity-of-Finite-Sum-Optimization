@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_madelon",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0005,
+ "n": 2000,
+ "d": 500,
+ "K": 2,
+ "data_sha": "6edd6b9268c60e3d",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.5931328963766208,
+ "cert": 8.758567584285904e-27,
+ "grad_norm": 2.959487723286904e-15,
+ "seconds": 1.5803411749948282,
+ "lbfgs_iterations": 614,
+ "newton_steps": 4,
+ "cg_products": 200,
+ "cert_relative": 8.757316673118001e-26,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-5d66f4",
+ "command": "python3 adam/recognized/problems.py ref lib_madelon --lam main",
+ "iterate": "lib_madelon__main.npz (not versioned)"
+}

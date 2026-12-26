@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_dna",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0005,
+ "n": 2000,
+ "d": 181,
+ "K": 3,
+ "data_sha": "6b62c1359965ab37",
+ "f0": 1.0986122886681096,
+ "method": "core.reference",
+ "fref": 0.08275392628655277,
+ "cert": 1.8148681231868304e-30,
+ "grad_norm": 4.26012690325867e-17,
+ "seconds": 0.40611718100262806,
+ "lbfgs_iterations": 137,
+ "newton_steps": 5,
+ "cg_products": 421,
+ "cert_relative": 1.7865365787136823e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref dad_dna --lam main",
+ "iterate": "dad_dna__main.npz (not versioned)"
+}

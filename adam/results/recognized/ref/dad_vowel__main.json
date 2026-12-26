@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_vowel",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.001893939393939394,
+ "n": 528,
+ "d": 11,
+ "K": 11,
+ "data_sha": "ad91865aaf453846",
+ "f0": 2.3978952727983716,
+ "method": "core.reference",
+ "fref": 1.3606976089835543,
+ "cert": 2.2899571892335154e-31,
+ "grad_norm": 2.945179156222617e-17,
+ "seconds": 0.01971137398504652,
+ "lbfgs_iterations": 66,
+ "newton_steps": 4,
+ "cg_products": 215,
+ "cert_relative": 2.2078310327185306e-31,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-12c747",
+ "command": "python3 adam/recognized/problems.py ref dad_vowel --lam main",
+ "iterate": "dad_vowel__main.npz (not versioned)"
+}

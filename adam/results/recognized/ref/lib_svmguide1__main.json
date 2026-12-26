@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_svmguide1",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.0003237293622531564,
+ "n": 3089,
+ "d": 4,
+ "K": 2,
+ "data_sha": "40ecef9309101584",
+ "f0": 0.6931471805599452,
+ "method": "core.reference",
+ "fref": 0.3265009889013413,
+ "cert": 8.66685621212402e-31,
+ "grad_norm": 2.3688460626603473e-17,
+ "seconds": 0.016712192009435967,
+ "lbfgs_iterations": 18,
+ "newton_steps": 3,
+ "cg_products": 14,
+ "cert_relative": 2.3638200557648258e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-5d66f4",
+ "command": "python3 adam/recognized/problems.py ref lib_svmguide1 --lam main",
+ "iterate": "lib_svmguide1__main.npz (not versioned)"
+}
