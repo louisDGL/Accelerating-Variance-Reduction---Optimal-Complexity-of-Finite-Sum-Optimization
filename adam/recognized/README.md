@@ -111,7 +111,7 @@ A machine appears as a pseudonym (`adam/tools/hostlabel.py`). The account has a 
   its compiled code counts its own looks and all its multiplications.
 - **Seconds** come from `timing.py` alone and are compared inside one timed line. `grit` is in every line of a problem, and this is what relates two lines (`stats.one_clock`). Compiled code
   meets compiled code or scikit-learn; for `ct_adam12` the count in numpy is printed too, with its slow program against Adam in numpy.
-- **Adam's longer runs**: at least five times the seconds that the slower of the two registered methods needs to 1e-6 (to 1e-3 for one that does not reach 1e-6), at most 3,000 passes
+- **Adam's longer runs**: at least six times the seconds that the slower of the two registered methods needs to 1e-6 (to 1e-3 for one that does not reach 1e-6), at most 3,000 passes
   (`blocks.ours_seconds`). A run of Adam that meets a limit before five times the seconds of a method leaves the task undecided for this method: a tie.
 - **What decides**: 64 tasks, 53 families, eight tests (two methods, two gaps, two costs) at the level 0.05 / 8. The numbers of wins that this needs, 44 and 37, are computed, not typed. The three
   other settings (ridge 1e-2/n, second scaling, Adam in the metric of `grit`) can only add words to a sentence. The last one is counted on 61 tasks: this arm of Adam is not run on the three

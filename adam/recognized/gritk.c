@@ -260,12 +260,13 @@ INL void rescale(REAL *x, const REAL *f, const REAL *u, int64_t ld, REAL *s, REA
     V a = Z0, b = Z0; for (int64_t j = 0; j < ld; j += VL) { const V v = P(mul)(LD(x + j), LD(f + j)); ST(x + j, v); a = FM(v, v, a); b = FM(v, LD(u + j), b); }
     REAL z[4]; hsum4(a, b, a, b, z); *s = z[0]; *t = z[1];
 }
-/* the same for up to four short rows st numbers apart, with their records at x + rc */
-INL void rescale4(REAL *x, int64_t st, int m, const REAL *f, const REAL *u, REAL ar, int64_t ld, int64_t rc) {
-    V a[4] = {Z0, Z0, Z0, Z0}, b[4] = {Z0, Z0, Z0, Z0}; REAL s[4], t[4];
-    for (int64_t j = 0; j < ld; j += VL) { const V f_ = LD(f + j), u_ = LD(u + j); for (int r = 0; r < m; r++) { const V v = P(mul)(LD(x + r * st + j), f_); ST(x + r * st + j, v); a[r] = FM(v, v, a[r]); b[r] = FM(v, u_, b[r]); } }
+/* the same for four rows, each with its own ratios */
+INL void rescale4(const REAL *const *x, const REAL *const *f, const REAL *u, int64_t ld, REAL *s, REAL *t) {
+    V a[4] = {Z0, Z0, Z0, Z0}, b[4] = {Z0, Z0, Z0, Z0};
+    for (int64_t j = 0; j < ld; j += VL) { const V u_ = LD(u + j);
+#pragma GCC unroll 4
+        for (int r = 0; r < 4; r++) { const V v = P(mul)(LD(x[r] + j), LD(f[r] + j)); ST((REAL *)x[r] + j, v); a[r] = FM(v, v, a[r]); b[r] = FM(v, u_, b[r]); } }
     hsum4(a[0], a[1], a[2], a[3], s); hsum4(b[0], b[1], b[2], b[3], t);
-    for (int r = 0; r < m; r++) { REAL *q = x + r * st + rc; const REAL v = s[r] - ar * t[r] * t[r]; q[0] = v > 0 ? v : 0; q[1] = t[r]; }
 }
 /* column sums weighted by the results of the visit (first pass, plain = 0 only): sh += sum_r h_r x_r^2 (h: curvature factor), sq += sum_r g_r x_r^2 (g = |r|^2) */
 static void stat8(const REAL *const *x, const REAL *h, const REAL *g, int64_t d, REAL *s) {
@@ -733,7 +734,7 @@ static int64_t plan(const args_t *A, const order_t *p, row_t *R, int64_t n, doub
 typedef struct { REAL x2[CH] AL32, xu[CH] AL32, own[CH] AL32, lb[CH] AL32, sv[CH] AL32, Lo[CH] AL32; const REAL *x[CH]; REAL *t[CH], *rc[CH], *const *tp, *const *rp; int64_t to, ro; int32_t id[CH]; REAL *o, *Y, *buf; } grp_t;
 /* the lines of a row asked for in advance: hint 0: to the first cache, 1: to the second, 2: to the third */
 INL void ask(const char *f, int64_t lines, int hint) { for (int64_t l = 0; l < lines; l++, f += 64) { if (hint == 0) _mm_prefetch(f, _MM_HINT_T0); else if (hint == 1) _mm_prefetch(f, _MM_HINT_T1); else _mm_prefetch(f, _MM_HINT_T2); } }
-typedef struct { const args_t *A; int64_t n, d, ld, K, Kp, N, lines, nren; const int32_t *ord, *o; REAL *Xs, *tab, *ratio; row_t *R; const metric_t *G; double eta, mul; int first, pfx, pfs, copy, cols, packed; const double *xzero; REAL *cs; int64_t stx, stk, str; } ctx_t;
+typedef struct { const args_t *A; int64_t n, d, ld, K, Kp, N, lines, nren; const int32_t *ord, *o; REAL *Xs, *tab, *ratio; row_t *R; const metric_t *G; double eta, mul; int first, pfx, pfs, copy, cols, packed; const double *xzero; REAL *cs; int64_t stx, stk, str, old; } ctx_t;      /* old: rows that have not been visited since the end of the first pass */
 INL void prep_(const int first, ctx_t *c, grp_t *g, int64_t p, int b) {
     const args_t *A = c->A; const int64_t n = c->n, d = c->d, ld = c->ld, Kp = c->Kp; const REAL ar = (REAL)c->G->a, eta = (REAL)c->eta; const REAL **x = g->x; int32_t *id = g->id;
     const int64_t stx = c->stx, stk = c->stk, str = c->str;
@@ -775,10 +776,17 @@ INL void prep_(const int first, ctx_t *c, grp_t *g, int64_t p, int b) {
             _mm256_storeu_si256((__m256i *)x, _mm256_add_epi64(bs, _mm256_mul_epu32(_mm256_cvtepi32_epi64(_mm256_castsi256_si128(v)), st))); _mm256_storeu_si256((__m256i *)(x + 4), _mm256_add_epi64(bs, _mm256_mul_epu32(_mm256_cvtepi32_epi64(_mm256_extracti128_si256(v, 1)), st)));
             g->tp = g->rp = (REAL *const *)x; g->to = ld; g->ro = ld + Kp;
         } else for (int r = 0; r < CH; r++) { x[r] = c->Xs + (int64_t)id[r] * stx; PLACE(r) }
-        if (!c->packed) for (int r = 0; r < CH; r++) {
-            row_t *t = (row_t *)g->rc[r];
-            if (t->st) { REAL s_, t_; rescale((REAL *)x[r], c->ratio + ((int64_t)t->st - 1) * ld, c->G->u, ld, &s_, &t_); const REAL v = s_ - ar * t_ * t_; t->x2 = v > 0 ? v : 0; t->xu = t_; t->st = 0; c->mul += 4 * ld; }
+        /* first visit after the first pass: the row takes the final scales and gets its new norm now, while it is read (no look at the rows between two visits) */
+#define REC_(r) ((row_t *)(g->rp[r] + g->ro))
+#define SET_(r, a_, b_) { row_t *t = REC_(r); const REAL v = (a_) - ar * (b_) * (b_); t->x2 = v > 0 ? v : 0; t->xu = (b_); t->st = 0; c->mul += 4 * ld; }
+        if (c->old) for (int h = 0; h < CH; h += 4) {
+            const int64_t t0 = REC_(h)->st, t1 = REC_(h + 1)->st, t2 = REC_(h + 2)->st, t3 = REC_(h + 3)->st; const int m = (t0 != 0) + (t1 != 0) + (t2 != 0) + (t3 != 0); if (!m) continue;
+            c->old -= m;
+            if (m == 4) { const REAL *f[4] = {c->ratio + (t0 - 1) * ld, c->ratio + (t1 - 1) * ld, c->ratio + (t2 - 1) * ld, c->ratio + (t3 - 1) * ld}; REAL a_[4], b_[4]; rescale4(x + h, f, c->G->u, ld, a_, b_); for (int r = 0; r < 4; r++) SET_(h + r, a_[r], b_[r]) }
+            else for (int r = h; r < h + 4; r++) if (REC_(r)->st) { REAL a_, b_; rescale((REAL *)x[r], c->ratio + ((int64_t)REC_(r)->st - 1) * ld, c->G->u, ld, &a_, &b_); SET_(r, a_, b_) }
         }
+#undef SET_
+#undef REC_
         REAL *Lo = g->Lo, f_[CH] AL32;
 #ifdef SINGLE
             REAL *const *tp = g->tp, *const *rp = g->rp; const int64_t to = g->to, ro = g->ro;
@@ -848,7 +856,7 @@ void gritk_s(args_t *A) {
     /* rows asked for in advance (first pass: doubles of the data; later: stored rows): when they are not in the second cache; long stored rows only when they are not in the third either (the processor sees them coming by itself) */
     const int64_t b1 = n * d * 8, b2 = n * stx * (int64_t)sizeof(REAL); const int pfx = A->pf >= 0 ? (int)A->pf == 1 || A->pf == 2 : b1 > (1 << 20), pfs = A->pf >= 0 ? (int)A->pf == 1 || A->pf == 3 : b2 > (1 << 20) && (ld < 120 || b2 > (16 << 20));
     const int cols_ = mode == 0 ? 13 * K + K * (ld - d) / 2 > 2 * d : mode < 3 && 13 * K + 56 + K * (ld - d) / 2 + 7 * ld / 4 > 11 * d / 2;      /* counts of operations: sums over the lanes and padding against the transposition */
-    ctx_t cx = {A, n, d, ld, K, Kp, n, (ld * (int64_t)sizeof(REAL) + 63) / 64 < 24 ? (ld * (int64_t)sizeof(REAL) + 63) / 64 : 24, 1, ord, NULL, Xs, tab, ratio, R, &G, 0, 0, 1, pfx, pfs, packed ? 1 : (int)A->copy, A->cols >= 0 ? (int)A->cols : cols_, packed, xzero, sfs, stx, stk, str};
+    ctx_t cx = {A, n, d, ld, K, Kp, n, (ld * (int64_t)sizeof(REAL) + 63) / 64 < 24 ? (ld * (int64_t)sizeof(REAL) + 63) / 64 : 24, 1, ord, NULL, Xs, tab, ratio, R, &G, 0, 0, 1, pfx, pfs, packed ? 1 : (int)A->copy, A->cols >= 0 ? (int)A->cols : cols_, packed, xzero, sfs, stx, stk, str, n};
     if (packed) cx.lines = (stx * (int64_t)sizeof(REAL) + 63) / 64 + 1;
 #define LIMIT(Lb) (A->acc / sqrt(n * G.mu * (Lb)))
 #define START(x0) ((x0) > 0 ? fmin(A->step0 / (h0 * (x0)), LIMIT(h0 * (x0))) : 0.0)
@@ -1005,9 +1013,7 @@ void gritk_s(args_t *A) {
                 RENEW(n, 1)
                 for (int64_t s = 0; s < nren; s++) for (int64_t j = 0; j < ld; j += VL) { const V a_ = LD(Ds + s * ld + j), b_ = LD(G.D + j); ST(ratio + s * ld + j, P(blendv)(P(div)(b_, a_), Z0, P(cmp)(b_, Z0, _CMP_EQ_OQ))); }
                 /* the rows met between the renewals s and s + 1 get the numbers of the renewals after their visit */
-                { double f = 1; for (int64_t s = nren - 1; s >= 0; s--) { f *= fac[s + 1]; const REAL g = (REAL)f; double t = 0; for (int64_t i = ren[s]; i < ren[s + 1]; i++) t += AT(i)->L *= g; Lsum += t;
-                    if (packed) { const REAL *fs = ratio + s * ld, ar_ = (REAL)G.a; for (int64_t i = ren[s]; i < ren[s + 1]; i += 4) rescale4(Xs + i * stx, stx, (int)(ren[s + 1] - i < 4 ? ren[s + 1] - i : 4), fs, G.u, ar_, ld, ld + Kp); } }
-                  if (packed) mul += 4.0 * ld * n; }
+                { double f = 1; for (int64_t s = nren - 1; s >= 0; s--) { f *= fac[s + 1]; const REAL g = (REAL)f; double t = 0; for (int64_t i = ren[s]; i < ren[s + 1]; i++) t += AT(i)->L *= g; Lsum += t; } }
                 if (A->acc0) for (int64_t i = 0; i < n; i++) acc[i] = (REAL)A->acc0[ord[i]]; else uniforms(acc, n);
             }
             T++; pos = 0;

@@ -20,11 +20,11 @@ NOTHING RESUBMITS ITSELF. `submit` makes one pass over the jobs, asks for each a
 what is still missing: jobs that were cut, and jobs that had to wait for others (a unit needs the reference value of its problem; Adam needs the seconds of the registered methods, Section
 4.4; a timing needs the chosen configurations). Timings take a whole machine: one per call.
 
-ADAM'S LONGER RUNS: the larger of 100 passes and 5 times the LARGER of the two registered methods' median seconds to 1e-6 (`ours_seconds`; of a method that does not arrive there, to 1e-3), at most 3,000 passes.
+ADAM'S LONGER RUNS: the larger of 100 passes and LONG_TIMES (adam_star.py: 6) times the LARGER of the two registered methods' median seconds to 1e-6 (`ours_seconds`; of a method that does not arrive there, to 1e-3), at most 3,000 passes.
 THE ARM adam_metric runs on suite A at the ridge 1/n only, like the rivals and the published methods, and not on the three largest tasks (sizes.UNPLANNED: Devnagari-Script, CIFAR_10 and
 Fashion-MNIST, where one search takes 114, 49 and 15 core-hours; it is described only). adam_star, which decides, runs on ALL the tasks. The rivals of the main table (rivals.MAIN) are tuned at the head of block 3, the others in block 8.
-THE THREE LARGEST TASKS GO FIRST in every stage of every block, the others in the random order: their tuning is a chain of jobs of 110 minutes on eight cores, one after the other (a cell runs in one job at a time
-and goes on where the job before stopped: `submit` asks for the same job again), eight jobs on Devnagari-Script, and the main table waits for it.
+THE THREE LARGEST TASKS GO FIRST in every stage of every block, the others in the random order: their tuning runs on MANY cores and is a chain of jobs of 110 minutes, one after the other (a cell runs in one job at a time
+and goes on where the job before stopped: `submit` asks for the same job again), four jobs or more on Devnagari-Script, and the main table waits for it.
 The published methods in numpy are compared in reads: no timing line (NUMPY_LINES).
 TWO FORMS OF GRIT: on the tasks where grit.py chooses its second form by the sizes (sizes.grit_engine), one more method, grit_ramp (the first form alone, suite.VARIANT), is run and timed: described only. A rival made of the same program, laplace (Laplace propagation, 2003, one row per factor; no tuning), is run and timed in the same way where (K - 1) d <= timing.LAPLACE; elsewhere
 its line gives the reason. It is switched on by its entry in suite.VARIANT.
@@ -67,7 +67,7 @@ TIMES = RES / "timing" / "jobs"
 CORES, TARGET, LIMIT = 8, 45.0, 110                                   # cores of a job; minutes of work put in one job; longest time asked
 MARGIN = 1.6                                                          # time asked / time estimated, plus 5 minutes
 WIDE = 12                                                             # cores where one run may take an hour: ten reporting runs side by side
-MANY = 20                                                             # cores of a unit of rivals that does not fit in one job of CORES
+MANY = 20                                                             # cores of a unit of rivals, or of a tuning of Adam, that does not fit in one job of CORES
 GROUP_MEMORY = 20.0                                                   # GB: seeds of ct_adam12 that share a job
 MATRIX_MEMORY = 1.15                                                  # bytes of ct_adam12, measured / formula: 0.89 to 1.16 on generated data of the largest sizes
 MATRIX = "ct_adam12"                                                  # the registered method whose matrices may fill a machine
@@ -233,7 +233,8 @@ def seconds_of(u):
     if kind == "adam":
         import adam_star
         t = ADAM_SLOWER.get(adam_star.VERSION, 1.0) * adam_star.estimate(p) * sum(m in ("adam_star", "adam_metric") for m in arms(p, lam))
-        return t / CORES + 60, CORES, 4 + 3 * data, False             # more than LIMIT minutes: a chain of jobs, one after the other
+        c = CORES if t / CORES < 60 * LIMIT / MARGIN else MANY            # the largest tasks: more cores, a shorter chain
+        return t / c + 60, c, 4 + 3 * data, False                         # more than LIMIT minutes: a chain of jobs, one after the other
     if kind == "accuracy":
         return 200 * n * 6.25 * (2.5e-5 + d * K * 1.5e-9) / CORES + 20, CORES, 3 + 2 * data, False
     import rivals

@@ -51,7 +51,7 @@ MACRO = {"grit": "Grit", "ct_adam12": "Mat", "adam_star": "Adam", "adam_default"
 HEAD = {"grit": S.ROW[:4], "ct_adam12": S.MATRIX[:2]}                                                           # heads of the narrow columns of the main table (explained in its caption when they are not the names)
 GAP = {1e-2: "$10^{-2}$", 1e-3: "$10^{-3}$", 1e-6: "$10^{-6}$", 1e-9: "$10^{-9}$"}
 WORD = {1e-2: "Two", 1e-3: "Three", 1e-6: "Six"}
-UNIT = {"reads": "reads", "rows": "rows only", "arithmetic": "arithmetic", "seconds": "seconds", "seconds_numpy": "seconds (numpy)"}
+UNIT = {"reads": "reads", "strict": "reads, strict", "rows": "rows only", "arithmetic": "arithmetic", "seconds": "seconds", "seconds_numpy": "seconds (numpy)"}
 plt.rcParams.update({"font.size": 8, "axes.labelsize": 8, "axes.titlesize": 8.5, "legend.fontsize": 7.5, "xtick.labelsize": 7.5, "ytick.labelsize": 7.5,
                      "font.family": "serif", "mathtext.fontset": "cm", "axes.edgecolor": MUTED, "axes.labelcolor": INK, "xtick.color": MUTED,
                      "ytick.color": MUTED, "text.color": INK, "axes.linewidth": 0.6, "pdf.fonttype": 42, "axes.spines.top": False, "axes.spines.right": False})
@@ -203,12 +203,14 @@ def tab_primary(J):
     need = next(((r["need"], r["n"], r["family_need"], r["families"]) for V in J.V for r in V["rs"] if r["need"] and r["family_need"]), None)
     blocks = [(f"{upper(V['name'])} against {label(J.adam)}: the four tests", V["rs"], True) for V in J.V]
     for V in J.V:
-        also = [J.compare(V["ours"], J.adam, 1e-2, u) for u in ("reads", "seconds")] + list(V["arithmetic"].values()) + [r for r in V["numpy"] or [] if r["unit"] == "seconds_numpy"]
+        strict = list(V["strict"].values()) if S.stem(V["ours"]) == "grit" else []          # the matrix method already pays these rows
+        also = [J.compare(V["ours"], J.adam, 1e-2, u) for u in ("reads", "seconds")] + strict + list(V["arithmetic"].values()) + [r for r in V["numpy"] or [] if r["unit"] == "seconds_numpy"]
         blocks.append((f"{upper(V['name'])} against {label(J.adam)}: comparisons that decide nothing", [r for r in also if r["n"]], False))
         blocks.append((f"{upper(V['name'])} against the fastest standard solver of each task: decides nothing, but tells what the tests at {GAP[1e-6]} are worth", [r for r in V["standard"].values() if r["n"]], False))
     tab_counts(J, "tab_rec_primary.tex", r"The eight tests: the two registered methods, each with its default rule, against tuned Adam. \emph{Better} needs "
                + (f"at least {need[0]} of {need[1]} tasks and {need[2]} of {need[3]} families won" if need else "a count of tasks and of families")
-               + rf", a Wilcoxon probability below ${S.LEVEL:g}$ and a median ratio of at most ${S.RATIO:.2f}$.", "tab:rec-primary", [b for b in blocks if b[1]])
+               + rf", a Wilcoxon probability below ${S.LEVEL:g}$ and a median ratio of at most ${S.RATIO:.2f}$. Strict: one more read for each row whose products of columns enter a matrix during its visit.",
+               "tab:rec-primary", [b for b in blocks if b[1]])
 
 
 def tab_settings(J):
@@ -218,11 +220,13 @@ def tab_settings(J):
         for name, rs, n in [("the test", V["rs"], J.count)] + [(tex(l).replace("1e-2/n", "$10^{-2}/n$").replace(" (no centring)", ""), rs, n) for l, _, rs, n in V["settings"]]:
             rows.append(" & ".join([name] + [wlt(r, n) + (f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "") for r in rs]) + r"\\")
             rows.append(" & ".join([r"\quad " + (f"{n} tasks; " if n != J.count else "") + "not solved"] + [f"{r['fails'][0]} ({r['fail_seeds'][0]}) / {r['fails'][1]} ({r['fail_seeds'][1]})" if r["n"] else "" for r in rs]) + r"\\")
+            if rs is V["rs"]:
+                rows += [" & ".join([rf"Adam {100 * (1 - f):.0f}\,\% cheaper"] + [wlt(r) + f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "--" for r in e]) + r"\\" for f, e in V["eased"].items()]
     left = {J.count - n for V in J.V for *_, n in V["settings"]} - {0}
     J.table("tab_rec_settings.tex", small_table(
         J.what + r"The tests again in the three other settings: tasks won--lost--tied against Adam, families won, median ratio. The test: ridge $1/n$, centred columns, tuned Adam. Second scaling: "
         r"columns divided by their root mean square, not centred. Bold: better, italic: worse, by the four conditions of the test. A verdict that changes from one setting to another "
-        r"adds words to the sentences. Not solved: tasks on which our method / Adam does not arrive (in brackets: seeds that do not arrive, of ten for each task)."
+        r"adds words to the sentences. Adam cheaper: every cost of Adam lowered, to see what would remain if a better tuning were found. Not solved: tasks on which our method / Adam does not arrive (in brackets: seeds that do not arrive, of ten for each task)."
         + (f" {S.NAMES[S.METRIC]} is not run on the {max(left)} largest tasks, because of the cost of its search." if left else "") + ALONE, "tab:rec-settings", "lllll", [" & ".join(["setting"] + [f"{gap(t)}, {UNIT[u]}" for t, u in S.PRIMARY]) + r"\\"], rows, 4))
 
 
@@ -389,6 +393,13 @@ def numbers(J):
             if r["unit"] == "seconds" and r["rows"]:
                 for w, x in zip(("One", "Ten", "Hundred"), S.share([x["break_even"] for x in r["rows"]], (1, 10, 100))):
                     macro(pre + "BreakEven" + w + s, f"{100 * x:.0f}")
+        for r in [x for x in V["strict"].values()]:
+            for k, v in (("Won", r["win"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("FamiliesWon", r["family_win"]), ("Median", ratio((r["quartiles"] or (None,) * 3)[1]))):
+                macro(pre + k + WORD[r["target"]] + "Strict", v)
+        for f, rs in V["eased"].items():
+            for r in rs:
+                for k, v in (("Won", r["win"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("FamiliesWon", r["family_win"]), ("Median", ratio((r["quartiles"] or (None,) * 3)[1]))):
+                    macro(pre + k + WORD[r["target"]] + r["unit"].capitalize() + {0.9: "Tenth", 0.8: "Fifth"}[f], v)
         for t, u in S.PRIMARY:
             for wide in (False, True):
                 o = S.oracle(J.D, m, S.everyone(J.D, m, u, J.lam, J.adam, wide), t, u, J.P, J.lam)

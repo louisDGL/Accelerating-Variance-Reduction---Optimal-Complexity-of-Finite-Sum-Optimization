@@ -1,11 +1,13 @@
-"""RampSAGA ("grit" in the programs), the reference program: a transcription of grit_rules.md in numpy, double precision, written to be read and checked, not to be fast (15 to 100 microseconds per visit).
+"""Ramp ("grit" in the programs), the reference program: a transcription of grit_rules.md in numpy, double precision, written to be read and checked, not to be fast (15 to 100 microseconds per visit).
+This file is the first form, RampSAGA (first part of the rules), and the choice of the form (Section 10); the second form, RampNewton, is in grit_ref_quad.py, and `run` hands over to it.
 It was written from the page of rules alone, not from the compiled codes; every step carries the number of its section there. The K rows of W are always kept, also for two classes.
 
   steps(X, y, K, lam, rng)       generator: after each block of visits it gives (visits so far, A), A = the point returned
-  run(prob, cfg, seed, rec)      method file of the harness (three seeds per task in the final test: a check of the compiled code, not a result)
+  run(prob, cfg, seed, rec)      method file of the harness (three seeds per task in the final test: a check of the compiled code, not a result), in the form that `engine` gives; cfg = {"engine": "ramp"} or "quad" forces one
   same random numbers as grit.py with cfg = {"exact": 1}: numpy's generator, in the order of Section 6: permutation of the rows, the n counters, one number per visit of a later pass
 cfg (tests only): any key of RULES. COUNT: multiplications of the last run, by kind (see `multiplications` in grit.py)."""
 import numpy as np
+import grit_ref_quad
 from scipy.special import wrightomega                       # w with w + log w = z
 
 RULES = {"B": (8, 16), "G": 8, "every": 32,                                                    # visits per block (two classes, more), rows side by side, visits per average (Section 3)
@@ -16,7 +18,7 @@ RULES = {"B": (8, 16), "G": 8, "every": 32,                                     
          "chunk": (24, 8, 20), "powers": (1.0,)}                                               # chunks: at least 24 rows, a part 1/8 of the rows read, at most 1/20 of the data; powers of the scales
 SPARSE = {"B": 1, "G": 1, "every": 1, "share": 1.0, "powers": (1.0, 3 / 4, 1 / 2, 1 / 4, 0.0)}     # rows given in sparse form (Section 7): what replaces the values above
 SPEC = {"name": "grit_ref", "hypers": {}, "fixed": {}, "default": lambda prob: {}, "source": "this study (rules: grit_rules.md)", "needs_dense": True, "role": "other"}
-SOURCES = ("grit_ref.py", "grit_rules.md")
+SOURCES = ("grit_ref.py", "grit_ref_quad.py", "grit_rules.md")
 COUNT = {}
 
 
@@ -148,7 +150,15 @@ def stream(seed):
     return np.random.default_rng(np.random.SeedSequence(seed).spawn(2)[1])
 
 
+def engine(n, d, K, sparse=False):
+    """Section 10: RampNewton for two classes and full rows when the rows are at least as many as the square of the columns, and the columns at most 100; RampSAGA everywhere else."""
+    if K == 2 and not sparse and d <= 100 and d ** 2 <= n: return "quad"
+    return "ramp"
+
+
 def run(prob, cfg, seed, rec):
+    cfg = dict(cfg or {})
+    if (cfg.pop("engine", None) or engine(prob.n, prob.d, prob.K, not isinstance(prob._X, np.ndarray))) == "quad": return grit_ref_quad.run(prob, cfg, seed, rec)
     n = prob.n; X = prob._X; y = np.asarray(prob._y)
     if not isinstance(X, np.ndarray):
         if n * prob.d > 2e8: raise ValueError("grit_ref: too large to be written as a full array")

@@ -15,7 +15,7 @@ code, cadam.py; the numpy loop below is the check (test_adamstar.py: same scores
 WHAT ADAM GETS. A candidate = a configuration and an iterate (the last one, or the exponential average of the iterates, bias corrected as in Algorithm 1).
   order      one fresh permutation per pass; the last batch of a pass is shorter
   step       with p = passes made and t = updates made: const lr | sqrt lr / sqrt(t+1) (Adam's paper, Section 6.1) | inv lr / (1 + p/t0) | exp lr q^p |
-             cos lr (1 + cos(pi p/T))/2 | lin lr (1 - p/T); the last two end at T passes; warm-up of one pass or none
+             cos lr (1 + cos(pi p/T))/2 | lin lr (1 - p/T); the last two end at T passes; warm-up (linear) over 0 to 10 passes
   form       Adam, or its Nesterov form (NAdam of Dozat 2016 with a constant beta1; PyTorch's NAdam lets beta1 vary with t, momentum_decay = 0.004: not tried): with t the update being
              made, beta1 m_t/(1 - beta1^(t+1)) + (1 - beta1) g_t/(1 - beta1^t) in place of m_t/(1 - beta1^t)
   stage 1    seeds TUNE. (a) the grid STEPS x SCHEDULES x BATCHES, once more in the Nesterov form at the batches NEST_BATCHES; (b) DRAWS draws from the laws of "Descending
@@ -23,7 +23,7 @@ WHAT ADAM GETS. A candidate = a configuration and an iterate (the last one, or t
              and batch: ours), never shortened, because they give the price of a random search; (c) 3,000 draws (fewer when a run is long: EFFORT) from the laws of
              `wide_configs`, half of them in the Nesterov form; (d) 1,000 more (EFFORT) with all the rows in one batch (`full_configs`): every seed gives the same run there
   stage 2    for each gap and unit of cost: seeds MORE for the BEST candidates, then, 5 times (EFFORT), all the `neighbours` of the 5 first ones: the other form, step, warm-up, beta1, beta2,
-             eps, batch, length of the average, schedule and its parameter, batch that doubles every 2 or 4 passes; and 12 configurations around each of
+             eps, batch, length of the average, schedule and its parameter, batch that doubles every 1, 2 or 4 passes; and 12 configurations around each of
              them, everything moved at once. Up to 10 times for a gap that is nearly reached, up to 20 while a best candidate with all the rows in one batch still improves.
              The candidates with all the rows in one batch and the others are searched apart (`Tuner.kinds`), unless the best of one kind costs more than twice (APART) the best of the other
   ranking    the smallest median over the seven tuning seeds among the candidates that arrive with all of them (`score_of`). Seconds = passes x seconds per pass at that
@@ -52,6 +52,10 @@ the published draws are run with it too, but give no price of a random search.
 VERSION 3 against version 2 (results of the opened suites before 25 December, evening): the Nesterov form (a second list of draws decides it: the published draws and the numbers of the wide ones
 are those of version 2), the confirmation on twenty other seeds, the draws (d) and more rounds with all the rows in one batch (two searches of the size of version 2 gave 122 and 250 passes to
 1e-6 on the same subsample), the two kinds of candidates searched apart, adam_metric, "held", a faster cadam.c. adam_one.json was chosen with version 2, among configurations without the Nesterov form.
+
+VERSION 4 against version 3 (results of 25 and 26 December): wider axes. An independent search made for the audit before the freeze (6,000 to 950,000 runs per case on ten opened subsamples, evolution from its
+own draws and from the choices of version 3) needed 6 % fewer reads than version 3 at 1e-3 (median; from 3 % more to 13 % fewer) with values outside its menu: eps above 0.1, averages over 9 to 16 passes,
+beta1 above 0.98, other warm-ups. They are in the menu now, and the longer runs last six times the seconds of our method instead of five.
 
 SHORTENED RUNS. In stage 1 a run goes no further than the passes at which its candidate can still enter the BEST ones (AROUND in stage 2) for some gap, in passes or
 in seconds, given the seeds already run; the first candidates are the same as without this rule (test_adamstar.py, test_stops). A number missing in the tuning file can
@@ -96,7 +100,7 @@ if not {"tau", "grow", "nest", "metric"} <= set(cadam.DEFAULT):
 
 # ------------------------------------------------------------------ constants of the design
 INF = float("inf")
-VERSION = 3
+VERSION = 4
 ENGINE = "compiled"                        # of the tuning and of the reporting runs: cadam.py, or "numpy" (check)
 PERM = "c"                                 # permutations of the compiled code; "numpy": those of core.batches (check)
 DTYPES = ("float64", "float32")            # precisions that Adam may use for the seconds; stage 1 runs in float32
@@ -121,14 +125,16 @@ TUNE, MORE, SEEDS = (0, 1), (2, 3, 4, 5, 6), tuple(range(10, 20))
 CHECK, ENOUGH = tuple(range(20, 40)), 16   # seeds of `Tuner.confirm`, and arrivals wanted among them
 CONFIRM_MORE = 4                           # rounds of `Tuner.confirm` for a gap where no candidate is confirmed: so many times EFFORT "confirm"
 HELD_SEEDS, HELD_GAPS = (10, 11, 12), (1e-3, 1e-6)     # reporting runs with the figures of the held-out rows (suite.py): adam_default, and the choices for these gaps
-BEST, AROUND, FACTOR, WARM = 20, 5, 1.5, 1.0      # stage 2: candidates kept; how many of them get neighbours; step ratio and warm-up (passes) of these
+BEST, AROUND, FACTOR = 20, 5, 1.5                 # stage 2: candidates kept; how many of them get neighbours; step ratio of these
 EDGE_VALUES, FAR_ROUNDS = 3, 2             # more steps beyond an edge of the grid; rounds of neighbours for a gap that nobody reaches or nearly reaches
 APART = 2.0                                # stage 2: the kind of candidates (`Tuner.kinds`) whose best one costs more than APART times the best one is left
 FULL_ROUNDS = 4                            # rounds, in multiples of EFFORT "rounds", while the best candidate has all the rows in a batch and still improves (`Tuner.falling`)
-BETA1S, BETA2S, EPSS, TAUS = (0.0, 0.5, 0.8, 0.9, 0.95, 0.98), (0.0, 0.5, 0.7, 0.8, 0.9, 0.97, 0.99, 0.999, 0.9999), (1e-8, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1), (0.25, 0.5, 1.0, 2.0, 4.0, 8.0)
+BETA1S, BETA2S = (0.0, 0.5, 0.8, 0.9, 0.95, 0.98, 0.99, 0.995), (0.0, 0.5, 0.7, 0.8, 0.9, 0.97, 0.99, 0.999, 0.9999, 0.99999)      # the axes of stage 2, with STEPS and the batches
+EPSS, TAUS = (1e-8, 1e-6, 1e-5, 1e-4, 1e-3, 1e-2, 0.1, 0.3, 1.0), (0.25, 0.5, 1.0, 2.0, 4.0, 8.0, 12.0, 16.0)
+WARMS, GROWS = (0.0, 0.1, 0.3, 1.0, 3.0), (0.0, 1.0, 2.0, 4.0)     # warm-up (passes); passes after which the batch doubles (0: never)
 HOPELESS = 300.0                           # no stage 2 for a gap when the smallest gap of all the runs of stage 1 is more than HOPELESS times larger
 NEAR = 30.0                                # "nearly reached": the best candidate comes within NEAR times the gap
-LONG_MAX, LONG_TIMES = 3000, 5.0           # longer runs for the seconds: passes at most, and times the time of our method
+LONG_MAX, LONG_TIMES = 3000, 6.0           # longer runs for the seconds: passes at most, and times the time of our method (the count asks for 5 times, measured again: stats.py, PATIENCE)
 LONG_HORIZONS, LONG_STEPS = (300, 1000, 3000), (-2, -1, 0, 1, 2)      # their horizons; their steps: the best step times FACTOR^k
 LONG_AROUND = 3                            # configurations that get these horizons and steps (at most EFFORT "around")
 WIDE_LAW = (0.1, 0.1, 0.15, 0.25, 0.2, 0.2)    # probabilities of the schedules const, sqrt, inv, exp, cos, lin in these draws
@@ -136,7 +142,7 @@ EFFORT = ((0.15, {"wide": 3000, "rounds": 5, "hard": 10, "around": 5, "shaken": 
           (1.0, {"wide": 1500, "rounds": 3, "hard": 5, "around": 3, "shaken": 8, "nest": 3, "confirm": 3, "full": 500, "long": 300}),         # rounds for a gap nearly reached, configurations that get neighbours,
           (5.0, {"wide": 500, "rounds": 2, "hard": 3, "around": 2, "shaken": 4, "nest": 2, "confirm": 2, "full": 200, "long": 100}),          # and draws around each of them, all its numbers moved at once (`shaken`);
           (INF, {"wide": 150, "rounds": 1, "hard": 2, "around": 1, "shaken": 3, "nest": 1, "confirm": 1, "full": 50, "long": 30}))          # batches of NEST_BATCHES, from the last; rounds of `Tuner.confirm`; `full_configs`; long draws of `Tuner.longer`. The largest tasks: less search beyond the grid, to be said with the results
-ESTIMATE = (350.0, (21000.0, 15000.0, 6500.0, 4800.0))     # core-seconds of `run`, one arm and one ridge: a constant, and per second of `run_seconds` at each level of EFFORT (see `estimate`)
+ESTIMATE = (350.0, (24000.0, 17000.0, 7500.0, 5500.0))     # core-seconds of `run`, one arm and one ridge: a constant, and per second of `run_seconds` at each level of EFFORT (see `estimate`)
 SPARSE_OPENED = {"w8a": 579586, "rcv1": 1498952, "realsim": 3709083}     # nonzero numbers of the development sets kept sparse
 SAMPLES = 16                               # samples of the averages per pass
 CHUNK = 50000                               # numbers in the iterates of one group of configurations (stays in the cache)
@@ -682,29 +688,33 @@ def least_of(prob):
 
 def wide_configs(prob, count, longest=0, name=None):
     """`count` draws from laws wider than the published ones, chosen on opened data because the best configurations for small gaps lie outside the grid (small beta2,
-    large eps, all the rows in one batch): lr LU(1e-4,3), beta1 0 (one draw in ten) or 1 - LU(0.01,0.6), beta2 1 - LU(1e-4,1), eps LU(1e-10,0.1), batch uniform in
+    large eps, all the rows in one batch): lr LU(1e-4,3), beta1 0 (one draw in ten) or 1 - LU(0.004,0.6), beta2 1 - LU(3e-5,1), eps LU(1e-10,1), batch uniform in
     {2, 4, ..., 8192, n}, schedule by WIDE_LAW, 1/(1 + p/t0) (t0 LU(0.1,30)), exponential (1 - q LU(0.02,0.8)), cosine, linear (horizon LU(1,200)),
-    average over 1/4, 1/2, 1, 2, 4 or 8 passes, Nesterov form with probability 1/2. A different list for each problem.
+    average over one of the lengths TAUS, Nesterov form with probability 1/2, a warm-up LU(0.05,5) with probability 0.3, a batch that doubles every 1, 2 or 4 passes with probability 0.15. A
+    different list for each problem.
     longest: long horizons instead, LU(100, longest), and 1 - q in LU(2/longest, 0.1)."""
     r, out = np.random.default_rng([20261226, zlib.crc32((name or prob.name).encode()), int(longest > 0)]), []
     lu = lambda a, b: num(np.exp(r.uniform(np.log(a), np.log(b))))  # noqa: E731
     low = least_of(prob) if hasattr(prob, "d") else 1
     nest = np.random.default_rng([20261228, zlib.crc32((name or prob.name).encode()), int(longest > 0)]).integers(0, 2, count)
+    more = np.random.default_rng([20261229, zlib.crc32((name or prob.name).encode()), int(longest > 0)]).random((count, 4))
     for i in range(count):
         kind, j = ("const", "sqrt", "inv", "exp", "cos", "lin")[r.choice(6, p=WIDE_LAW)], int(r.integers(1, 15))
         if longest:
             a = round(1 - lu(2 / longest, 0.1), 7) if kind == "exp" else int(round(lu(100, max(101, longest)))) if kind in ("cos", "lin") else lu(1, 300) if kind == "inv" else 0
         else:
             a = num(1 - lu(0.02, 0.8)) if kind == "exp" else int(round(lu(1, 200))) if kind in ("cos", "lin") else lu(0.1, 30) if kind == "inv" else 0
-        out.append(config(lu(1e-4, 3), kind, a, prob.n if j == 14 else min(prob.n, max(low, 2 ** j)), beta1=0.0 if r.random() < 0.1 else num(1 - lu(0.01, 0.6)),
-                          beta2=num(1 - lu(1e-4, 1)), eps=lu(1e-10, 0.1), tau=float(r.choice(TAUS)), lazy=int(r.integers(2)) if prob.sparse else 0))
+        out.append(config(lu(1e-4, 3), kind, a, prob.n if j == 14 else min(prob.n, max(low, 2 ** j)), beta1=0.0 if r.random() < 0.1 else num(1 - lu(0.004, 0.6)),
+                          beta2=round(1 - lu(3e-5, 1), 6), eps=lu(1e-10, 1.0), tau=float(r.choice(TAUS)), lazy=int(r.integers(2)) if prob.sparse else 0))
         out[-1]["nest"] = int(nest[i]) if out[-1]["beta1"] else 0
+        out[-1]["warm"] = num(0.05 * 100 ** more[i, 1]) if more[i, 0] < 0.3 else 0.0
+        out[-1]["grow"] = GROWS[1 + int(3 * more[i, 3])] if more[i, 2] < 0.15 and out[-1]["b"] < prob.n and not out[-1]["lazy"] else 0.0
     return out
 
 
 def full_configs(prob, count, longest=0):
     """`count` more draws of these laws with all the rows in one batch, steps LU(0.01,3): the small gaps are reached there, and every seed gives the same run, so one run tells."""
-    return [dict(c, b=prob.n, lazy=0, lr=num(0.01 * (c["lr"] / 1e-4) ** (np.log(300) / np.log(30000)))) for c in wide_configs(prob, count, longest, prob.name + ":full")]
+    return [dict(c, b=prob.n, lazy=0, grow=0.0, lr=num(0.01 * (c["lr"] / 1e-4) ** (np.log(300) / np.log(30000)))) for c in wide_configs(prob, count, longest, prob.name + ":full")]
 
 
 def seconds_per_pass(prob, cfgs, more=(1, 4, 16, 64, 256, 1024, 8192), metric=0):
@@ -777,8 +787,8 @@ def neighbours(c, n):
         put(nest=1 - c["nest"])
     for f in (1.5, 1 / 1.5, 1.22, 1 / 1.22):
         put(lr=num(lr * f))
-    put(warm=0.0 if c["warm"] else WARM)
-    for key, values in (("beta1", BETA1S), ("beta2", BETA2S), ("eps", EPSS), ("tau", TAUS)):
+    put(warm=0.0 if c["warm"] else WARMS[-2])
+    for key, values in (("beta1", BETA1S), ("beta2", BETA2S), ("eps", EPSS), ("tau", TAUS), ("warm", WARMS[1:])):
         below, above = [v for v in values if v < c[key] * (1 - 1e-9)], [v for v in values if v > c[key] * (1 + 1e-9)]
         for v in below[-1:] + above[:1]:
             put(**{key: v})
@@ -796,7 +806,7 @@ def neighbours(c, n):
         for T in sorted({max(1, int(round(c["a"] * 1.4))), max(1, int(c["a"] / 1.4))} - {c["a"]}):
             put(a=T)
     if not c["lazy"] and b < n:
-        for g in sorted({0.0, 2.0, 4.0} - {c["grow"]}):
+        for g in sorted(set(GROWS) - {c["grow"]}):
             put(grow=g)
     return out
 
@@ -805,10 +815,10 @@ def shaken(c, n, r, count):
     """`count` configurations around c, everything numeric moved at once (logarithmic normal factors)."""
     out = []
     for _ in range(count):
-        z = r.standard_normal(5)
+        z = r.standard_normal(6)
         b = max(1, min(n, int(c["b"] * 2.0 ** int(r.integers(-1, 2)))))
-        v = dict(c, lr=num(c["lr"] * np.exp(0.4 * z[0]) * (b / c["b"]) ** 0.5), b=b, beta1=float(np.clip(num(1 - (1 - c["beta1"]) * np.exp(0.5 * z[1])), 0.0, 0.99)),
-                 beta2=float(np.clip(num(1 - (1 - c["beta2"]) * np.exp(0.7 * z[2])), 0.0, 0.9999)), eps=min(1.0, num(c["eps"] * np.exp(1.5 * z[3]))),
+        v = dict(c, lr=num(c["lr"] * np.exp(0.4 * z[0]) * (b / c["b"]) ** 0.5), b=b, beta1=float(np.clip(num(1 - (1 - c["beta1"]) * np.exp(0.5 * z[1])), 0.0, 0.998)),
+                 beta2=float(np.clip(num(1 - (1 - c["beta2"]) * np.exp(0.7 * z[2])), 0.0, 0.99999)), eps=min(1.0, num(c["eps"] * np.exp(1.5 * z[3]))),
                  tau=float(min(TAUS[-1], max(TAUS[0], c["tau"] * 2.0 ** int(r.integers(-1, 2))))))
         if c["sched"] == "exp":
             v["a"] = round(1 - min(0.95, (1 - c["a"]) * np.exp(0.3 * z[4])), 7)
@@ -817,6 +827,8 @@ def shaken(c, n, r, count):
         elif c["sched"] in ("cos", "lin"):
             v["a"] = max(1, int(round(c["a"] * np.exp(0.3 * z[4]))))
         v["nest"] = v["nest"] if v["beta1"] else 0
+        if c["warm"] or r.random() < 0.2:
+            v["warm"] = num(min(10.0, max(0.02, (c["warm"] or 0.5) * np.exp((0.5 if c["warm"] else 1.0) * z[5]))))
         out.append(v)
     return out
 

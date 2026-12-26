@@ -193,7 +193,7 @@ def cells():
     # seeds, limits, choices
     fig = lambda D, p, m, t, u="reads": (f := D.value(p, "main", m, t, u)) and f["v"]  # noqa: E731
     D = data([line("invented_0", ADAM, 7.0, choice={"target": 1e-3, "unit": "passes"}), line("invented_0", ADAM, 5.0, choice={"target": 1e-6, "unit": "passes"})])
-    check("one configuration per gap; a gap without a choice takes that of the next smaller gap", [fig(D, "invented_0", ADAM, t) for t in (1e-3, 1e-6, 1e-2)], [7.0, 5.0, 7.0])
+    check("one configuration per gap; a gap of a source takes that of the next smaller gap, a gap of the test never", [fig(D, "invented_0", ADAM, t) for t in (1e-3, 1e-6, 2e-3, 1e-2)], [7.0, 5.0, 7.0, None])
     x, y = line("invented_1", ADAM, 3.0), line("invented_1", MAT, 3.0)
     x["runs"][5:], y["runs"][6:] = line("invented_1", ADAM, None)["runs"][5:], line("invented_1", MAT, None)["runs"][6:]
     D = data([x, y])
@@ -209,6 +209,17 @@ def cells():
         r["points"] = [[0, 0, 1.0, 0, 0, 0, 0], [60.0, 1, 1e-3, 30.0, 1, 2.0, 5.0], [80.0, 2, 1e-7, 50.0, 1, 2.0, 9.0]]
     D = data([far])
     check("reads = rows + matrix passes + other looks; the limit of 100 is in reads for reads and arithmetic", [fig(D, "invented_9", MAT, *x) for x in ((1e-3, "reads"), (1e-6, "reads"), (1e-6, "rows"), (1e-3, "arithmetic"), (1e-6, "arithmetic"))], [92.0, INF, 80.0, 5.0, INF])
+    lone = [line("invented_9", ADAM, {t: 2.0}, choice={"target": t, "unit": "passes"}) for t in (1e-6,)]
+    check("the line of Adam for a gap of the test is missing: a hole, never the choice of a smaller gap", [fig(data(lone), "invented_9", ADAM, t) for t in (1e-3, 1e-2, 2e-4, 1e-6)], [None, None, 2.0, 2.0])
+    r = S.compare(data(lone + [line("invented_9", GRIT, 3.0)]), GRIT, ADAM, 1e-3, "reads", ["invented_9"])
+    check("... and the comparison names the task as missing", (r["n"], r["missing"]), (0, ["invented_9"]))
+    both = [line("invented_9", GRIT, 2.0, point_columns=COL + ["formed"]), line("invented_9", ADAM, 3.0)]
+    for r in both[0]["runs"]:
+        r["points"] = [[0, 0, 1.0, 0, 0, 0, 0, 0], [2.0, 1, 1e-3, 0.1, 1, 0.0, 5.0, 1.5], [4.0, 2, 1e-7, 0.1, 1, 0.0, 9.0, 2.5]]
+    E = data(both)
+    check("strict: the rows of the matrix counted once more, for ours only", [fig(E, "invented_9", m, t, u) for m, t, u in ((GRIT, 1e-3, "reads"), (GRIT, 1e-3, "strict"), (GRIT, 1e-6, "strict"), (ADAM, 1e-3, "strict"))], [2.1, 3.6, 6.6, 3.0])
+    check("... won in reads, lost in the strict count", [(x["win"], x["loss"]) for x in (S.compare(E, GRIT, ADAM, 1e-3, u, ["invented_9"]) for u in ("reads", "strict"))], [(1, 0), (0, 1)])
+    check("Adam's costs times 0.9, times 0.6: won, lost; ours is not touched", [[(x["win"], x["loss"]) for x in [S.compare(S.eased(E, f), GRIT, ADAM, 1e-3, "reads", ["invented_9"])]][0] for f in (0.9, 0.6)] + [S.eased(E, 0.6).value("invented_9", "main", GRIT, 1e-3, "reads")["v"]], [(1, 0), (0, 1), 2.1])
     check("targets of the sources", [D.gap("invented_9", "main", t) for t in ("abs", "opt:1e-06")], [0.002, 1e-6])
     check("a reference value is good for the gaps 100 times above its certificate", [D.valid("invented_9", "main", t) for t in (1e-6, 1e-7, 2.1e-7)], [True, False, True])
 
@@ -235,8 +246,8 @@ def cells():
         return "won" if r["win"] else "lost" if r["loss"] else "undecided" if r["undecided"] else "tied"
     slow, fast, half = {1e-3: 1.0, 1e-6: 2.0}, {1e-3: 0.5, 1e-6: 1.0}, {1e-3: 1.0, 1e-6: None}      # ours needs 1 s and 2 s: Adam must have lasted 10 s
     check("Adam fails after 12 s at its limit of passes, ours needs 1 s and 2 s", seconds(slow, 12.0, tick=True), "won")
-    check("after 9 s, at its limit of passes, at a limit of time, by itself", [seconds(slow, 9.0, tick=True), seconds(slow, 9.0, adam="stopped: time limit"), seconds(slow, 9.0)], ["undecided", "undecided", "won"])
-    check("it stopped before 1.1 times our seconds, just after, or diverged at once", [seconds(slow, 1.05), seconds(slow, 1.2), seconds(slow, 0.5, adam="diverged")], ["undecided", "won", "won"])
+    check("after 9 s, at its limit of passes, at a limit of time, by itself", [seconds(slow, 9.0, tick=True), seconds(slow, 9.0, adam="stopped: time limit"), seconds(slow, 9.0)], ["undecided"] * 3)
+    check("it stopped before 1.1 times our seconds, at twice, or diverged at once", [seconds(slow, 1.05), seconds(slow, 2.0), seconds(slow, 0.5, adam="diverged")], ["undecided", "undecided", "won"])
     check("ours misses 1e-6: five times our seconds to 1e-3", [seconds(half, 6.0, tick=True), seconds(half, 4.0, tick=True)], ["won", "undecided"])
     check("the same runs of Adam: enough against the faster method, undecided against the slower one", [seconds(fast, 9.0, tick=True), seconds(slow, 9.0, MAT, tick=True)], ["won", "undecided"])
     check("both fail: a tie; ours cut by a limit of time: lost, even if Adam fails too", [seconds(None, 9.0), seconds(None, 9.0, mine="stopped: time limit")], ["tied", "lost"])
@@ -278,7 +289,8 @@ def cells():
     check("main table: columns", [x[1] for x in c], [ROW, MATRIX, "Adam", "Point-SAGA", "SPDHG", "dual asc.", "SAGA", ROW, MATRIX, "Adam", "standard", "published", ROW, "Adam"])
     check("main table: figures (reads with the other looks, seconds, multiplications)", [f and round(f["v"], 9) for f in t[0]["cells"]], [2.5, None, 9.0, None, None, 3.0, None, 0.006, None, 0.018, 0.004, None, 6e6, None])
     check("main table: the best standard solver has a name; memory in bytes, Adam with its average", (t[0]["cells"][10]["method"], t[0]["memory"]), ("own_newton:default", (4000.0, 8.0 * 3 * 10)))
-    check("main table as text", S.show_table(D, 1e-3, ["invented_0"]).splitlines()[-1].split(), "invented_0 1000 10 2 2.5 . 9 . . 3 . 6 . 18 4 . 6 . 4 0.24 0".split())
+    star = "* " * (sizes.grit_engine(1000, 10, 2) != "ramp")                                       # a task where grit runs its second form carries a star
+    check("main table as text", S.show_table(D, 1e-3, ["invented_0"]).splitlines()[-1].split(), f"invented_0 {star}1000 10 2 2.5 . 9 . . 3 . 6 . 18 4 . 6 . 4 0.24 0".split())
     E = data([line("invented_0", "grit_compiled:default", 2.0, 3.0, timed=True), line("invented_0", ADAM + "_compiled", 6.0, 0.5, timed=True)])      # 6 s against 3 s, 2,000 rows against 6,000
     check("break-even cost of a row, for every task: 3 s for 4,000 rows", round(S.main_table(E, 1e-3, ["invented_0"])[1][0]["break_even"], 9), 750.0)
     v = S.implementation(D, GRIT, ["invented_0"])

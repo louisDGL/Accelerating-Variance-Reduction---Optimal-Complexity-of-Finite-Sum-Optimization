@@ -39,7 +39,7 @@ def test_plans():
     assert all(A - x <= {p for p in A if B.slow(p)} and len(x) >= 55 for x in checked.values()), {m: A - x for m, x in checked.items()}      # the reference programs: left out on slow problems only
     big = sorted((p for p in A if B.costly(p)), key=lambda p: -B.costly(p))
     assert len(big) == 3 and [u[1] for u in main if u[0] == "adam"][:3] == [u[1] for u in main if u[0] == "pace"][:3] == list(dict.fromkeys(u[1] for u in main if u[3] == B.MATRIX))[:3] == big, "the three largest tasks go first"
-    assert sorted(u[1] for u in main if u[0] == "adam") == sorted(A) and all(j["cores"] == 8 and j["minutes"] <= 110 for j in B.make_plan("2-main-A")["jobs"] if j["units"][0][0] == "adam"), "one cell, one chain of jobs"
+    assert sorted(u[1] for u in main if u[0] == "adam") == sorted(A) and all(j["cores"] in (8, B.MANY) and j["minutes"] <= 110 for j in B.make_plan("2-main-A")["jobs"] if j["units"][0][0] == "adam"), "one cell, one chain of jobs"
     assert all("adam_star" in B.arms(p, lam) for p in A for lam in ("main", "ill")) and {p for p in A if "adam_metric" not in B.arms(p, "main")} == set(big)
     for p in A:                                                       # ten reporting seeds, each once, whatever the groups
         for m in suite.REGISTERED:

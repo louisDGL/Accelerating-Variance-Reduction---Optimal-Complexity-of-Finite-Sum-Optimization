@@ -76,7 +76,7 @@ def test_items():
                 T.is_slow = how
                 items[kind], left[kind] = T.make_item(P, "main", "main" if kind == "slow" else kind, ("pub_saga", "saga", "absent") if kind == "published1" else ())
             T.is_slow = slow
-            name = lambda k: [(x["stack"], x["label"]) for x in items[k]["entries"]]
+            name = lambda k: [(x["stack"], x["label"]) for x in items[k]["entries"] if x["label"] not in ("laplace", "grit_ramp")]      # Laplace propagation, the first form alone: where grit.py has them
             labels, own, rest = ["adam_star@0.01,0.001", "adam_star@1e-06"], [("compiled", k) for k in T.STANDARD], [m for m in rivals.MAIN if m not in ("pub_saga", "pub_point_saga")] if needed else []
             first, arms = [("compiled", "grit"), ("compiled", "ct_adam12")], (["adam_metric"] if needed else []) + ["adam_one", "adam_default"]
             assert name("main") == first + [("numpy", "ct_adam12r")] + [("compiled", m) for m in labels] + [("numpy", m) for m in labels] + own + [("compiled", "pub_saga@0.01,0.001,1e-06")], name("main")

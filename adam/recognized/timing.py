@@ -735,9 +735,10 @@ def read(files):
                 r = json.loads(l)
             except json.JSONDecodeError:                   # cut by the end of a job
                 continue
-            k = (r["problem"], r["lam"], r.get("kind", "main"))
+            k = (r["problem"], r["lam"], r.get("kind", "main")); times = out[k]["times"] + 1 if k in out else 1
             if k not in out or out[k]["disturbed"] or not r["disturbed"]:
                 out[k] = r
+            out[k]["times"] = times                        # how often this line was timed: said by stats.py
     return out
 
 
@@ -823,7 +824,7 @@ def cmd_export(a):
     with open(tmp, "w") as h:
         for number, ((p, lam, kind), r) in enumerate(sorted(read(a.files).items())):
             base = {"problem": p, "lam_name": lam, "lam": r["lam_value"], "timed": True, "line": number, "kind": kind, "date": r["date"],
-                    **{k: r.get(k) for k in ("n", "d", "K", "node", "processor", "core_kind", "disturbed")}}
+                    **{k: r.get(k) for k in ("n", "d", "K", "node", "processor", "core_kind", "disturbed", "times")}}
             for e in r["entries"]:
                 if "to" not in e:
                     continue

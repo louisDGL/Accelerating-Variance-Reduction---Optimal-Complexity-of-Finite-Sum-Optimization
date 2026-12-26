@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Checks of RampSAGA ("grit" in the programs: grit.py and its C files) against its rules (grit_rules.md) and its reference (grit_ref.py). Synthetic data only, made here; no file is read, none is written outside a temporary folder.
+"""Checks of Ramp ("grit" in the programs: grit.py and its C files) against its rules (grit_rules.md) and its two references, form by form: RampSAGA ("ramp", grit_ref.py), RampNewton ("quad", grit_ref_quad.py). Synthetic data only,
+made here; no file is read, none is written outside a temporary folder.
 
-  python3 adam/recognized/test_grit.py [--workers 8] [--only name,name] [--quick]       exit code 0: every check passes; about five minutes on 8 cores
+  python3 adam/recognized/test_grit.py [--workers 8] [--only name,name] [--forms ramp,quad] [--quick]       exit code 0: every check passes; about six minutes on 8 cores
 
   same       double precision build = reference, same random numbers, at every checkpoint: all shapes of K, d, n below, both ridges; single precision build = double, same random numbers, by the final objective
   sparse     the same for the rows given in sparse form
@@ -13,6 +14,8 @@
   counts     reads, multiplications and memory: grit.work and grit.memory against the counters of the C code and of the reference
   clock      timing_entry: form, order, limits of time and of reads; a run that diverges is stopped and reported
   fit        the function for users: arrays of any type, sparse matrices
+  switch     which form runs: the same answer from the program and from the reference on a grid of sizes; a run without any setting is a run of that form, in run, timing_entry, fit and the reference
+  laplace    Laplace propagation (a published rival, in gritl.c) against its definition, written here
   memory     address and undefined-behaviour sanitizers on a few shapes (build of its own, separate process)"""
 import argparse
 import os
@@ -28,13 +31,14 @@ import time                       # noqa: E402
 import numpy as np                # noqa: E402
 import grit                       # noqa: E402
 import grit_ref                   # noqa: E402
+import grit_ref_quad              # noqa: E402
 
 KS, DS, NS = (2, 3, 7, 8, 9, 26, 100), (1, 3, 8, 9, 20, 30, 40, 60, 100, 800), (1, 7, 63, 64, 65, 450, 5000)
 RIDGES = (1.0, 0.01)                                  # in units of 1/n
 ONLY_K = []                                           # --classes: only these numbers of classes, in the checks on dense rows
 FORM = ["ramp"]                                       # the form of the method that is checked, an engine of grit.py; `main` sets it before each round of checks
-REF = {"ramp": grit_ref}                              # its reference program: RULES, COUNT, stream(seed), steps(X, y, K, lam, rng, own) -> visits, point returned
-ONLY = {"sparse": "ramp", "fit": "ramp", "memory": "ramp"}      # these checks are done once (memory goes through all the forms by itself)
+REF = {"ramp": grit_ref, "quad": grit_ref_quad}                              # its reference program: RULES, COUNT, stream(seed), steps(X, y, K, lam, rng, own) -> visits, point returned
+ONLY = {"sparse": "ramp", "fit": "ramp", "switch": "ramp", "laplace": "ramp", "memory": "ramp"}      # these checks are done once (memory goes through all the forms by itself)
 FEW = 400                                             # largest number of unknowns (K - 1) d in the checks of a form for few unknowns
 CLOSE = 1e-7                                          # largest relative difference allowed between two double precision runs (rounding grows along a run, most with one column)
 
@@ -82,7 +86,7 @@ class Rec:
 def call(p, cfg, *a, **k): return grit.call(p, {"engine": FORM[0], **(cfg or {})}, *a, **k)
 def run(p, cfg, *a): return grit.run(p, {"engine": FORM[0], **cfg}, *a)
 def entry(p, cfg, *a, **k): return grit.timing_entry(p, {"engine": FORM[0], **cfg}, *a, **k)
-def ahead(n): return grit.ENGINES[FORM[0]]["ahead"](n, None)
+def ahead(n, d=None): return grit.ENGINES[FORM[0]]["ahead"](n, d, None)
 def reference(): return REF[FORM[0]]
 
 
@@ -107,7 +111,7 @@ class Replay:
 
 
 def wanted(K, d=1):
-    return (not ONLY_K or K in ONLY_K) and (FORM[0] == "ramp" or (K - 1) * d <= FEW)
+    return (not ONLY_K or K in ONLY_K) and (FORM[0] == "ramp" or (K == 2 or (K - 1) * d <= FEW) and grit.quad_refused(d, K) is None)
 
 
 def movement(X, p, own, rng, points, goal):
@@ -207,15 +211,18 @@ def check_points(pool, quick):
     return out
 
 
+def first_order(n): s = reference().stream(3); return s.permutation(n) if FORM[0] == "ramp" else grit_ref_quad.permutation(n, s[0])
+
+
 def check_unseen(pool, quick):
     out = []
     for n, d, K in [c for c in ((450, 9, 2), (450, 9, 3), (1000, 60, 2), (1000, 33, 12)) if wanted(c[2], c[1])]:
-        X, y = data(n, d, K); first = reference().stream(3).permutation(n); same = []
+        X, y = data(n, d, K); first = first_order(n); same = []
         for m in (64, 128, 200, 320, 448):
-            clean, dirty = [], []; at, _ = call(Prob(X, y, K, 1 / n), {"exact": 1}, 3, np.array([m]), lambda t, s, A: clean.append((t, A))); Z = X.copy(); Z[first[max(ahead(n), int(at[-1])):]] = np.nan
+            clean, dirty = [], []; at, _ = call(Prob(X, y, K, 1 / n), {"exact": 1}, 3, np.array([m]), lambda t, s, A: clean.append((t, A))); Z = X.copy(); Z[first[max(ahead(n, X.shape[1]), int(at[-1])):]] = np.nan
             call(Prob(Z, y, K, 1 / n), {"exact": 1}, 3, np.array([m]), lambda t, s, A: dirty.append((t, A))); same.append(clean[0][0] == dirty[0][0] and np.isfinite(dirty[0][1]).all() and clean[0][1].tobytes() == dirty[0][1].tobytes())
         out.append((f"n {n} d {d} K {K}", all(same), f"same bits with the rows not visited replaced by NaN after 64, 128, 200, 320, 448 visits: {same}"))
-    for K in filter(wanted, (2, 5)):                                                           # sparse rows
+    for K in filter(wanted, (2, 5) if FORM[0] == "ramp" else ()):                               # sparse rows
         n = 700; X, y = words(n, 90, K); p, same = Prob(X, y, K, 1 / n), []; call(p, {"exact": 1}, 3, np.array([n])); order, row = grit.LAST["order"][:n].copy(), np.repeat(np.arange(n), np.diff(X.indptr))
         for m in (1, 64, 200, 500):
             clean, dirty = [], []; Z = X.copy(); Z.data[~np.isin(row, order[:max(m, 64)])] = np.nan
@@ -268,14 +275,18 @@ def check_odd(pool, quick):
 
 
 def check_counts(pool, quick):
-    out = [("one place for the constants", all(grit.RULES[k] == grit_ref.RULES[k] for k in grit.RULES if k in grit_ref.RULES) and set(grit_ref.RULES) - set(grit.RULES) <= {"chunk", "start", "powers"}, f"{len(grit.RULES)} names; chunk, start and powers are written in the C files")]
+    out = [("one place for the constants", all(grit.QUAD[k] == v for k, v in grit_ref_quad.RULES.items() if k != "flat") and len(grit.QUAD) == len(grit_ref_quad.RULES) - 1, f"{len(grit.QUAD)} names; flat is written in the C files")] if FORM[0] == "quad" else \
+          [("one place for the constants", all(grit.RULES[k] == grit_ref.RULES[k] for k in grit.RULES if k in grit_ref.RULES) and set(grit_ref.RULES) - set(grit.RULES) <= {"chunk", "start", "powers"}, f"{len(grit.RULES)} names; chunk, start and powers are written in the C files")]
     for n, d, K in [c for c in ((450, 9, 2), (5000, 60, 2), (450, 9, 3), (5000, 60, 7), (5000, 33, 26)) if wanted(c[2], c[1])]:
-        X, y = data(n, d, K); p = Prob(X, y, K, 1 / n); at, _ = call(p, {}, 1, np.array([10 * n])); reads = (at[-1] + ahead(n)) / n; c = grit.LAST; w, m = grit.work(n, d, K, reads, None, FORM[0]) / c["multiplications"], grit.memory(n, d, K, None, FORM[0]) / c["bytes"]
+        X, y = data(n, d, K); p = Prob(X, y, K, 1 / n); at, _ = call(p, {}, 1, np.array([10 * n])); reads = (at[-1] + ahead(n, d)) / n; c = grit.LAST; w, m = grit.work(n, d, K, reads, None, FORM[0]) / c["multiplications"], grit.memory(n, d, K, None, FORM[0]) / c["bytes"]
         for t, _ in reference().steps(X, y, K, 1 / n, reference().stream(1)):
             if t >= 10 * n: break
+        if FORM[0] == "quad":                                                                  # the rows that change the matrix and the factorizations depend on the data: the plan is right within a factor of two
+            r = grit_ref_quad.COUNT; out.append((f"n {n} d {d} K {K}, ten passes", 0.5 < w < 2 and abs(m - 1) < 0.01, f"multiplications: formula / counter of the C code {w:.2f}, per visit and column {c['multiplications'] / at[-1] / d:.1f}; changes of the matrix per row {c['changed']:.2f} (reference, other arithmetic: {r['changed'] / n:.2f}), "
+                        f"factorizations {c['factors']:.0f} ({r['factors']}); bytes: formula / counter {m:.3f}")); continue
         half = 0.5 if K == 2 else 1.0; ref = sum(v for k, v in grit_ref.COUNT.items() if k != "equation") * 1.0
         out.append((f"n {n} d {d} K {K}, ten passes", abs(w - 1) < 0.05 and abs(m - 1) < 0.05, f"multiplications: formula / counter of the C code {w:.3f}, per visit and K d {c['multiplications'] / at[-1] / (K * d * half):.2f} (reference without the row equation {ref / at[-1] / (K * d):.2f}); bytes: formula / counter {m:.3f}"))
-    for n, d, K in [c for c in ((5000, 300, 2), (3000, 2000, 5)) if wanted(c[2], c[1])]:
+    for n, d, K in [c for c in ((5000, 300, 2), (3000, 2000, 5)) if FORM[0] == "ramp" and wanted(c[2], c[1])]:
         X, y = words(n, d, K); p = Prob(X, y, K, 1 / n); at, _ = call(p, {}, 1, np.array([10 * n])); c = grit.LAST; w = grit.work(n, d, K, (at[-1] + 64) / n, X.nnz) / c["multiplications"]
         out.append((f"sparse n {n} d {d} K {K}, ten passes", abs(w - 1) < 0.25, f"multiplications: formula / counter of the C code {w:.3f}, per visit, entry and class {c['multiplications'] / at[-1] / (X.nnz / n) / (1 if K == 2 else K):.2f}"))
     return out
@@ -288,16 +299,52 @@ def check_clock(pool, quick):
         ok = r.shape[1] == 3 and (np.diff(r[:, 0]) > 0).all() and (np.diff(r[:, 1]) > 0).all() and r[0, 1] > 0 and r[-1, 2] <= 1e-6 < r[:-1, 2].min() and 3 <= q[-1, 0] < 3.2 and s[-1][1] < 0.02
         out.append((f"n {n} d {d} K {K}", bool(ok), f"{len(r)} points to 1e-6 ({r[-1, 0]:.2f} reads, {1e3 * r[-1, 1]:.2f} ms); budget of 3 reads: ends at {q[-1, 0]:.2f}; limit of 2 ms: ends at {1e3 * s[-1][1]:.2f} ms"))
     X, y = data(500, 10, 2); X[100, 3] = np.inf; p = Prob(X, y, 2, 1 / 500); p.fref = 0.0
-    with np.errstate(all="ignore"): W, info = grit.fit(X, y); e = entry(p, {}, 1, (1e-3,))
-    out.append(("a number that is not finite in the data", info["status"] == "diverged" and not (len(e) and e[-1][2] < 1), f"status {info['status']}, visits {info['visits']}"))
+    with np.errstate(all="ignore"): e = entry(p, {}, 1, (1e-3,)); call(p, {}, 1, np.arange(1, 81) * 125, lambda t, s, A: not np.isfinite(A).all()); info = dict(grit.LAST)
+    out.append(("a number that is not finite in the data", info["status"] == "diverged" and info["visits"] < 1000 and not (len(e) and e[-1][2] < 1), f"status {info['status']}, visits {info['visits']}"))
     import scipy.sparse as sp
     ends = []
-    for K in (2, 5):                                  # without a checkpoint that could stop it: the run must still end (a number of visits that is not a number gave passes without visits, for ever)
+    for K in filter(lambda k: wanted(k, 10), (2, 5)):                                  # without a checkpoint that could stop it: the run must still end (a number of visits that is not a number gave passes without visits, for ever)
         X, y = data(500, 10, K); X[100, 3] = np.nan
         for Z in (X, sp.csr_matrix(X)) if FORM[0] == "ramp" else (X,):
             for double in (0, 1): ends.append(int(call(Prob(Z, y, K, 1 / 500), {"double": double}, 1, np.array([500 * 20]))[0][-1]))
     out.append(("the same, no checkpoint before the end", min(ends) >= 500 * 20, f"{len(ends)} runs end, after {min(ends)} to {max(ends)} visits"))
     return out
+
+
+def check_switch(pool, quick):
+    ds = (1, 2, 5, 21, 30, 37, 99, 100, 101, 174); ns = sorted({max(1, d * d + e) for d in ds for e in (-1, 0, 1)} | {500, 5000, 10 ** 6}); cells = [(n, d, K, s) for n in ns for d in (*ds, 1080, 3000) for K in (1, 2, 3, 10) for s in (False, True)]
+    form = [grit.engine(*c) for c in cells]; q = [c for c, f in zip(cells, form) if f == "quad"]
+    out = [("sizes", form == [grit_ref.engine(*c) for c in cells] and 0 < len(q) < len(cells) and all(c[2] == 2 and not c[3] and grit.quad_refused(c[1], 2) is None for c in q), f"{len(cells)} sizes: the same form in the program and in the reference; RampNewton on {len(q)} of them")]
+    for n, d, K, form in ((900, 12, 2, "quad"), (144, 12, 2, "quad"), (143, 12, 2, "ramp"), (400, 6, 3, "ramp")):
+        X, y = data(n, d, K); p = Prob(X, y, K, 1 / n).minimum(); seen = []; r = Rec(p, 6, 4); A = grit.run(p, {"double": 1, "exact": 1}, 3, r); seen.append(grit.LAST["engine"]); s = Rec(p, 6, 4); B = grit_ref.run(p, {}, 3, s); w = np.abs(A - B).max() / np.abs(B).max()
+        t = grit.timing_entry(p, {}, 3, (1e-2,)); seen.append(grit.LAST["engine"]); seen.append(grit.fit(X, y, passes=3)[1]["engine"]); same = r.gaps[-1][0] == s.gaps[-1][0]
+        out.append((f"n {n} d {d} K {K}", seen == [form] * 3 and w < CLOSE and same and t[-1][2] <= 1e-2, f"form in run, timing_entry, fit: {' '.join(seen)}; run without setting against the reference program without setting, after six reads: relative difference {w:.1e}, same number of visits {same}"))
+    return out
+
+
+def laplace_points(X, y, K, lam, order, visits):
+    """Laplace propagation from its definition (Algorithm 2 with one row per factor): the product of the approximations of all the factors but one and of the true factor of this row is replaced by the normal law with the same maximum and
+    the same second derivative there. U_a = W_a - W_K; everything kept as full matrices of (K - 1) d unknowns."""
+    n, d = X.shape; k = K - 1; prior = n * lam * np.kron(np.eye(k) - 1 / K, np.eye(d)); A, b = np.zeros((n, k, k)), np.zeros((n, k)); U = np.zeros((k, d)); out = []          # factor i: exp(-(1/2) z'A_i z + b_i'z), z = U x_i
+    for t in range(visits):
+        i = order[t % n]; x, e = X[i], (np.arange(k) == y[i]) * 1.0; P = prior + sum(np.kron(A[j], np.outer(X[j], X[j])) for j in range(n) if j != i); B = sum((np.kron(b[j], X[j]) for j in range(n) if j != i), np.zeros(k * d)); u = np.linalg.solve(P, B)
+        value = lambda v: 0.5 * v @ P @ v - B @ v + np.logaddexp.reduce(np.r_[v.reshape(k, d) @ x, 0.0]) - (v.reshape(k, d) @ x) @ e
+        for _ in range(200):
+            z = u.reshape(k, d) @ x; p = np.exp(z - np.logaddexp.reduce(np.r_[z, 0.0])); g = P @ u - B + np.kron(p - e, x); H = P + np.kron(np.diag(p) - np.outer(p, p), np.outer(x, x)); s = np.linalg.solve(H, g); f, now = 1.0, value(u)
+            while f > 1e-9 and value(u - f * s) > now - 1e-4 * f * (g @ s) + 1e-13 * (1 + abs(now)): f *= 0.5
+            u = u - f * s
+            if g @ s < 1e-26: break
+        z = u.reshape(k, d) @ x; p = np.exp(z - np.logaddexp.reduce(np.r_[z, 0.0])); A[i] = np.diag(p) - np.outer(p, p); b[i] = A[i] @ z - (p - e); U = u.reshape(k, d); m = U.sum(0) / K; out.append(np.r_[U - m, -m[None]])
+    return out
+
+
+def check_laplace(pool, quick):
+    out = []
+    for n, d, K, ridge in ((1, 3, 2, 1), (30, 4, 2, 1), (30, 4, 2, 0.01), (25, 3, 3, 1), (20, 2, 6, 0.01)):
+        X, y = data(n, d, K); lam = ridge / n; p = Prob(X, y, K, lam); got = []; at, _ = grit.call(p, {"engine": "laplace"}, 3, np.arange(1, 3 * n + 1), lambda t, s, A: got.append(A)); Q = laplace_points(X, y, K, lam, grit_ref_quad.permutation(n, grit_ref_quad.stream(3)[0]), 3 * n)
+        w = max(np.abs(a - b).max() / max(np.abs(b).max(), 1e-300) for a, b in zip(got, Q)); out.append((f"n {n} d {d} K {K} ridge {ridge:g}/n", len(got) == 3 * n and w < 1e-6, f"largest relative difference to the definition over three passes, after every visit: {w:.1e}"))
+    X, y = data(600, 8, 3); p = Prob(X, y, 3, 1 / 600).minimum(); r = grit.timing_entry(p, {"engine": "laplace"}, 4, (1e-2, 1e-3, 1e-6)); c = grit.LAST; w = grit.work(600, 8, 3, r[-1][0], None, "laplace") / c["multiplications"]; m = grit.memory(600, 8, 3, None, "laplace") / c["bytes"]
+    out.append(("n 600 d 8 K 3", r[-1][2] <= 1e-6 and abs(w - 1) < 0.2 and abs(m - 1) < 0.01, f"{r[-1][0]:.2f} reads and {1e3 * r[-1][1]:.2f} ms to 1e-6; formula / counter: multiplications {w:.3f}, bytes {m:.3f}")); return out
 
 
 def check_fit(pool, quick):
@@ -326,6 +373,7 @@ def shapes():
             for Z in ((X, sp.csr_matrix(X)) if FORM[0] == "ramp" else (X,) if wanted(K, d) else ()):
                 for double in (0, 1): call(Prob(Z, y, K, 1 / n), {"double": double}, 1, np.r_[np.arange(1, 6 * n + 1), n * np.arange(7, 41)], lambda t, s, A: 0)
         for name, X, y, K in odd_problems(): call(Prob(np.ascontiguousarray(X, float), y, K, 1 / len(X)), {}, 10, len(X) * np.arange(1, 151), lambda t, s, A: 0)
+    for n, d, K in [s for s in SHAPES if (s[2] - 1) * s[1] <= 60]: X, y = data(n, d, K); grit.call(Prob(X, y, K, 1 / n), {"engine": "laplace"}, 1, np.arange(1, 3 * n + 1), lambda t, s, A: 0)
     print("done", len(SHAPES), "shapes")
 
 
@@ -336,7 +384,7 @@ def check_memory(pool, quick):
         q = subprocess.run(["gcc", f"-print-file-name=lib{k}.so"], stdout=subprocess.PIPE, text=True).stdout.strip(); text = open(q, "rb").read(300) if os.path.isabs(q) and os.path.exists(q) else b""; name = re.search(rb"(/\S+lib%s\S+)" % k.encode(), text)
         lib.append(name.group(1).decode() if name else q)
     if not all(os.path.isabs(x) and os.path.exists(x) for x in lib): return [("sanitizers", False, "not installed on this machine")]
-    env = dict(os.environ, GRIT_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all", LD_PRELOAD=" ".join(lib), ASAN_OPTIONS="detect_leaks=0:verify_asan_link_order=0", UBSAN_OPTIONS="print_stacktrace=1")
+    env = dict(os.environ, GRIT_CHECK="1", GRIT_FLAGS="-O1 -g -fsanitize=address,undefined -fno-sanitize-recover=all", LD_PRELOAD=" ".join(lib), ASAN_OPTIONS="detect_leaks=0:verify_asan_link_order=0", UBSAN_OPTIONS="print_stacktrace=1")
     r = subprocess.run([sys.executable, os.path.abspath(__file__), "--shapes"], env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True); return [(f"{len(SHAPES)} shapes, dense and sparse, single and double", r.returncode == 0 and "done" in r.stdout, r.stdout.strip()[-1500:])]
 
 

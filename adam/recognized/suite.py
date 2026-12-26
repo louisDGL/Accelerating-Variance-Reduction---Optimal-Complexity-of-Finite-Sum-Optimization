@@ -85,7 +85,8 @@ TRACKS = ("tuned", "default")
 SAME_AS_MAIN = {"promise": {"r2"}, "senteval": {"r5"}}               # second names of the main ridge
 BUDGETS = {"promise": 200}                                            # passes, by suite; core.BUDGET (100) for the others
 POINT_COLUMNS = ["passes", "loop_seconds", "relative_gap", "matrix_passes", "updates", "other_reads", "objective",
-                 "primitive_multiplications"]
+                 "primitive_multiplications", "formed"]              # formed: rows / n whose products of columns entered a matrix during their visit (second form of grit; 0 for the others): no read by the
+                                                                      # rule of Section 5, counted once more in the unit "strict" of stats.py
 
 VERSIONS = {"python": sys.version.split()[0], "numpy": np.__version__, "scipy": scipy.__version__}
 
@@ -121,7 +122,7 @@ class CountingProblem(core.Problem):
     recognized as the second half of a gradient by the gradients charged outside the batch primitives, not by the calls."""
 
     def reset(self):
-        self.grads, self.other, self.mults, self._in_batches, self._used = 0, 0.0, 0.0, 0.0, 0.0
+        self.grads, self.other, self.mults, self.formed, self._in_batches, self._used = 0, 0.0, 0.0, 0.0, 0.0, 0.0
 
     def _entries(self, idx=None):
         if self.sparse:
@@ -194,7 +195,7 @@ class Recorder(core.Recorder):
     def __init__(self, *a, **k):
         super().__init__(*a, **k)
         self.cut, self.held = False, []
-        self.extra = [[self.prob.other, self.prob.mults]]             # parallel to self.points and self.values
+        self.extra = [[self.prob.other, self.prob.mults, self.prob.formed]]             # parallel to self.points and self.values
 
     def _excursion(self):
         """Undoes the stop of the harness at a finite gap above 10, for our method and before EXCURSION passes."""
@@ -218,7 +219,7 @@ class Recorder(core.Recorder):
             m = Z.max(axis=1)
             loss = (np.log(np.exp(Z - m[:, None]).sum(axis=1)) + m - Z[np.arange(len(y)), y]).mean()
             self.held.append([round(self.passes(), 5), harness.sig(loss, 5), harness.sig((Z.argmax(axis=1) != y).mean(), 5)])
-        self.extra.append([self.prob.other, self.prob.mults])
+        self.extra.append([self.prob.other, self.prob.mults, self.prob.formed])
         return super()._record(W)
 
     def finish(self):
@@ -270,8 +271,8 @@ def execute(prob, mod, cfg, seed, budget=None, **k):
     prob._is_ours = name in OWN or mod.SPEC.get("role") == "candidate"
     prob._seconds = limit_of(prob) if seed in harness.SEEDS else RUN_SECONDS
     r = _execute(prob, mod, cfg, seed, budget=budget or budget_of(prob), **k)
-    for p, F, (other, mults) in zip(r["points"], r["_rec"].values, r["_rec"].extra):
-        p += [harness.sig(other), float(F) if np.isfinite(F) else str(F), harness.sig(mults)]
+    for p, F, (other, mults, formed) in zip(r["points"], r["_rec"].values, r["_rec"].extra):
+        p += [harness.sig(other), float(F) if np.isfinite(F) else str(F), harness.sig(mults), harness.sig(formed)]
     nnz, how = prob._X.nnz if prob.sparse else None, arithmetic_of(prob, name, mod)
     for p in r["points"] if how else []:                              # the arithmetic of Section 5, complete
         p.append(p[7] if how == "counted" else harness.sig(mod.work(prob.n, prob.d, prob.K, p[0] + p[3], nnz)))

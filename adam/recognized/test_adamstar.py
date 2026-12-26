@@ -235,8 +235,8 @@ def test_longer(name):
 
 
 def test_menu(name):
-    """What version 3 adds to version 2 and what it leaves alone: the 75 published draws (hash of their list), the wide draws up to the key nest; every neighbour round tries the other
-    form; the numbers of the multiplications of a pass."""
+    """The 75 published draws, the same since version 2 (hash of their list), and the wide draws of version 4, with warm-ups and growing batches; every neighbour round tries the other form and
+    other warm-ups, inside the menu; the numbers of the multiplications of a pass."""
     import zlib
     prob = S.get_problem(name, "main")
     old_keys = [k for k in S.config(1, "const") if k not in ("nest", "metric")]
@@ -246,16 +246,17 @@ def test_menu(name):
         a, b = ([p[2:4] for p in S.cadam.run_full(prob, dict(c, avg="ema1"), s, None, [], grid=[1, 5, 20], dtype="float32")["points"]] for s in (0, 25))
         assert np.array_equal(a, b, equal_nan=True) and c["b"] == prob.n
     print(f"{name:14s} {len(grid)} configurations of the grid, {sum(c['nest'] for c in grid)} in the Nesterov form; wide draws: {np.mean([c['nest'] for c in wide]):.3f}; "
-          f"lists of version 2: {crc(draws):08x} {crc(wide):08x}", flush=True)
-    assert name not in LISTS or (crc(draws), crc(wide)) == LISTS[name], "the draws of version 2 have changed"
+          f"lists: {crc(draws):08x} {crc(wide):08x}", flush=True)
+    assert name not in LISTS or (crc(draws), crc(wide)) == LISTS[name], "the lists of random draws have changed"
     assert not any(c["nest"] or c["metric"] for c in draws) and abs(np.mean([c["nest"] for c in wide if c["beta1"]]) - 0.5) < 0.05
     assert {c["b"] for c in grid if c["nest"]} == {8, 32, 128} & set(S.batches_of(prob)) and not any(c["nest"] for c in wide if not c["beta1"])
     for c in draws[:20] + wide[:200]:
         v = S.neighbours(c, prob.n)
         assert sum(dict(x, nest=0) == dict(c, nest=0) and x["nest"] != c["nest"] for x in v) == int(c["beta1"] > 0) and not any(x["nest"] and not x["beta1"] for x in v)
+        assert len({x["warm"] for x in v}) >= 3 and all(0 <= x["beta1"] < 1 and 0 <= x["beta2"] < 1 and x["b"] >= 1 for x in v + S.shaken(c, prob.n, np.random.default_rng(1), 5))
 
 
-LISTS = {"cc18_32@1000": (0xb6c5c1f1, 0xc3cec310), "cc18_7592@2000": (0xf09fb9da, 0xa215536d), "digits@500": (0xc34f03ad, 0x7d2e3919), "w8a@2000": (0x9aa11d47, 0x4cb62248)}
+LISTS = {"cc18_32@1000": (0xb6c5c1f1, 0x48d55976), "cc18_7592@2000": (0xf09fb9da, 0x5016a7f8), "digits@500": (0xc34f03ad, 0x2f392723), "w8a@2000": (0x9aa11d47, 0x1604dd82)}      # published draws (since version 2), wide draws (version 4)
 
 
 def test_metric(name):

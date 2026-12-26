@@ -24,10 +24,10 @@ LOCKED = {                                                                  # gr
     "adam": [R + "adam_star.py", R + "adam_one.json", R + "cadam.py", R + "cadam.c"],
     "published": [R + "rivals.py", R + "rows.py", R + "rows.c", R + "solvers.py", R + "solvers.c", M + "*.py", "adam/bench/sklearn_ref.py"],
     "data": [R + "problems.py", R + "cc18.py", R + "cc18_table.csv", R + "parquet.py", R + "promise.py", R + "promise_published.json", R + "text.py", R + "libsvm.py", R + "optsuites.py", "adam/tools/get_data.py"],
-    "runs": [R + "suite.py", R + "timing.py", R + "sizes.py", "adam/bench/core.py", "adam/bench/run.py"],
+    "runs": [R + "suite.py", R + "timing.py", R + "sizes.py", R + "blocks.py", "adam/bench/core.py", "adam/bench/run.py", "adam/bench/drive.py"],      # blocks.py: the time that Adam gets; drive.py: which problems count as opened
     "decision": [R + "stats.py", PAGE],
 }
-RECORDED = [R + "blocks.py", R + "figures.py", R + "freeze.py", R + "README.md", R + "cc18_table.md", R + "test_*.py", "adam/tools/hostlabel.py", "adam/tools/cluster.py"]
+RECORDED = [R + "figures.py", R + "freeze.py", R + "README.md", R + "cc18_table.md", R + "test_*.py", "adam/tools/hostlabel.py", "adam/tools/cluster.py"]
 OPTIONAL = {R + "adam_one.json"}                                             # may be absent
 
 
