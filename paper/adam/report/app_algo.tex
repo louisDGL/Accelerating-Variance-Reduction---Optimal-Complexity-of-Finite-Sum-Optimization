@@ -1,51 +1,266 @@
-% APPENDIX, DETAILS OF THE ALGORITHM. Source: the engine _ct_adam10.py (docstring, DENSE, WIDE, DIAGONAL) and the method file ct_adam10.py.
-This appendix completes Section~\ref{sec:algo}: the rules that the text only names, the wide and the diagonal shapes, every constant, and what is charged. The reference is the code of the method, whose documentation states the same rules.
+% APPENDIX, DETAILS OF THE ALGORITHM: the form with linear models ("grit" in the programs), rules of 25 December 2026, 19:12.
+% Written from adam/recognized/grit_rules.md (the definition) and compared line by line with adam/recognized/grit_ref.py. The numbered lines of
+% Figure fig:appalgo-rec and the formulas for sparse rows were also typed, as they are printed here, into a program of their own (work folder r19_algo: pseudo.py);
+% pseudo.txt: it gives the points of grit_ref.py to 6.5e-14 on 20 full tables (1,441 moments) and to 1.7e-14 on 8 sparse ones (954 moments); pseudo_zeros.txt: to 2.1e-14 on 7 full tables where at most two rows are not zero.
+% The former text of this file (the matrix method) is in app_matrix.tex. Every figure has a "source" comment; r19_algo = work folder of the author of this file.
+\providecommand{\Lb}{\bar L}
+\providecommand{\Lim}{\operatorname{lim}}
+\ifcsname c@appalgoline\endcsname\else\newcounter{appalgoline}\fi
+\ifdefined\appalgoind\else\newlength{\appalgoind}\fi
+% \pline{indent in em}{text}: one numbered line of the figure; \phead{title}: a heading between the lines; \apar{title}: a short paragraph with a title
+\providecommand{\pline}[2]{\par\refstepcounter{appalgoline}\setlength{\appalgoind}{2em}\addtolength{\appalgoind}{#1em}%
+  \hangindent\appalgoind\hangafter1\noindent\makebox[\appalgoind][l]{\makebox[1.2em][r]{\scriptsize\theappalgoline}}\ignorespaces#2}
+\providecommand{\phead}[1]{\par\vspace{2pt}\noindent\textbf{#1}\ }
+\providecommand{\apar}[1]{\par\vspace{3pt plus 1pt}\noindent\textbf{#1}\enspace}
 
-\paragraph{Order of the rows.} Each pass follows a fresh random order. A row that was read again before its turn is skipped when its turn comes, so that $u$ in \eqref{eq:algo-g} always counts the rows not yet read in the pass.
-The batch has at most $b$ rows: the out-of-date rows take the place of new ones, up to half of the batch, and skipped rows are not replaced. The mean in \eqref{eq:algo-g} is over the new rows only. When the lengths of the rows differ, a further share of the batch goes to rows drawn at random, read before or not, with the weight $1/n$ in $g$: with probability $0.1$ uniformly, $0.45$ in proportion to $k_i|x_i|^2$ and $0.45$ in proportion to $|x_i|^2$. This share is $\frac14\psi$, where
-$\psi=1-(\sum_i|x_i|^2)^2/(n\sum_i|x_i|^4)$ is zero for rows of equal length.
+This appendix gives every rule of \RampL{}: it can be programmed from these pages alone. The reasons are in Section~\ref{sec:algo}. All the figures are development results \nat{n}. A \emph{read} is $n$ visits of rows; a \emph{gap} is the excess of $F$ over its minimum, divided by its value at $W=0$. The ridge is $1/n$; the \emph{small ridge} is $10^{-2}/n$.
 
-\paragraph{Start of the table, and $\theta$.} Before its first visit a row has $R_i=0$, $\ell_i=-\log K$ and $C_i=0$, so $G$, $\Hbar$ and $h$ start at zero. $\theta$ starts at $1$. At each update it is the ratio of two sums over the rows of the batch already in the table, weighted by $|x_i|^2$: observed times predicted change of the residual, over predicted change squared. Both are averaged over time with the factor $0.8$, and the ratio is cut to $[0,1]$. $G$ is recomputed from the table every ten passes, against rounding.\par
+\subsection{The complete recursion}\label{sec:appalgo-rec}
 
-\paragraph{Move of the logits.} Let $T$ be the sum over the updates of $(2\sum_a\bar p_a\,N_a^\top\Sigma'N_a)^{1/2}$, where $N$ is the step, $N_a$ its row for class $a$ and $\bar p$ the mean of the stored probabilities: a root mean square change of the logits of the training set. Here $\Sigma'$ is $\frac9{10}\widehat\Sigma+\frac1{10}\diag\Sigma$, where $\widehat\Sigma$ is the sampled second moment of the data (defined below) and $\diag\Sigma$ the exact diagonal. The diagonal part is a safeguard: a sampled matrix can be blind to a combination of rare features, and without it, $5$ runs in $200$ diverged on w8a at the small ridge. Let $T_i$ be its value at the last visit of row $i$. The estimated move of the row is
-$q_i(T-T_i)$. The factor $q_i$ is the relative length $|x_i|$ of the row times a global ratio, or the ratio observed at the last visit of the row when that is larger. The move of a row read twice is the root mean square over the pairs of classes, weighted by $p_ap_c$; the global ratio starts at $1$ and is then the root of a ratio of mean squares, observed over estimated, averaged with the factor $0.95$ per update. The row is read again when its estimated move is about to exceed
-$\log(1+1/\sqrt{\min(1,2k_i)})$. The rows that will exceed it before the next search are looked for fifty times per pass; if they are too many, the most outdated are kept. An update is shortened when its length would exceed $b/\sum_i(q_i/\text{radius}_i)$, the length at which $b$ rows go out of date, or $1$.
+\apar{What is kept.} Three $K\times d$ matrices: the weights $W$, the mean $J=\frac1n\sum_iR_ix_i^\top$ of the stored gradients, and the average $A$ of the weights. For every row $i$: its last residual $R_i$ ($K$ numbers), its curvature $L_i$, and a counter $u_i$ that carries fractions of visits to the next pass. For the scales: two vectors $M$ and $a$, and the first $64$ rows of the run. With two classes, one row of
+each matrix and one entry of $R_i$ are enough.
 
-\paragraph{First pass.} The second moment is not averaged over time: at each refresh, $V=(1-w)\,\frac n{n_s}\Hbar+w\,\rho\,V_0$, where $n_s$ is the number of rows seen, $V_0=\frac1K I\otimes\widehat\Sigma$, $\widehat\Sigma$ is the second moment of the data, estimated on $\max(b,2d)$ rows on average (drawn half uniformly, half in proportion to $|x_i|^2$, and weighted by the inverse of their probability), its diagonal raised to the exact one where it is smaller,
-$\rho$ gives both terms the same trace, and $w=D/(D+n_s)$. The step uses $(V+\max(\lambda,\sigma/n_s)I)^{-p}$, where $\sigma$ is the mean square of a feature ($1$ for the scaled data of the benchmark), scaled by the mean eigenvalue so that its units do not depend on $p$, with $p=1-\frac12/(1+tb/(100D))$ at update $t$. The refreshes come at updates $1,2,3,5,9,\dots$ and then twenty times per pass. The limit on the length of an update is raised to $3/t$ when it is smaller, and stays at most $1$.
+\apar{How to read Figure~\ref{fig:appalgo-rec}.} Lengths are taken in a positive definite matrix $P$ that holds the scales: $\norm x_P^2=x^\top Px$, and $\norm Z_P^2=\tr(ZPZ^\top)$ for a $K\times d$ matrix. A pass is cut into \emph{chunks} of visits, a chunk into \emph{blocks} of $B$ ($8$ for two classes, $16$ for more), a block into \emph{groups} of eight. $\lceil k\rceil_B$ is $k$ rounded up to a multiple of $B$.
 
-\paragraph{Wide shape.} For dense data with $D>1024$, $\Hbar[W]=\sum_{a<c}(e_a-e_c)(e_a-e_c)^\top W H_{ac}$ with one $d\times d$ matrix $H_{ac}$ per pair of classes, and each $V_{ac}$ follows $H_{ac}$ as $V$ follows $\Hbar$. After the first pass, the step direction $x$ solves $V[x]+\lambda x=\hat m$ approximately: the solution of the
-previous update is improved by three conjugate-gradient steps, preconditioned with the product of a $(K-1)\times(K-1)$ matrix (made of the traces of the $V_{ac}$, scaled to mean eigenvalue $1$, plus $0.02\,I$) and of one $d\times d$ matrix, $\frac2{K-1}\sum V_{ac}+\lambda I$, whose Cholesky factor is recomputed at each refresh. The average over time starts from the $V$ of the end of the first pass. Four rules differ from the first shape. No curvature is paid during the first pass, where $V$ is $\widehat\Sigma$ for every class, scaled to the mean curvature of the rows seen, the power of $V$ is applied exactly, and $\lambda$ is the only ridge. A change of curvature is ignored below
-$30\,\%$ of the mean curvature per class direction, the mean over the rows of $k_i|x_i|^2/(2(K-1))$. During the first pass at most a fifth of a batch is read again, so that most of the rows are seen, and half a batch afterwards; the length of an update is at most $5b/n$, that is $5$ per pass, except that the limit $3/t$ of the first pass still applies when it is larger. After the first pass, the entry written, and used in \eqref{eq:algo-g}, is the one that the row has after its own step, as in the diagonal shape: $\log p_i(W)-\rho_i\big(I+\rho_i(C(p_i)-\theta C_i)_+\big)^{-1}\beta_i$ up to normalization, where $\beta_i$ is the bracket of \eqref{eq:algo-g}, $(\cdot)_+$ sets the negative pair weights to zero, and $\rho_i=\eta\,w_i|x_i|^2\bar\pi$, with $\eta$ the last learning rate, $w_i$ the weight of the row in $g$ and $\bar\pi$ the mean of $x^\top Px/|x|^2$ in the metric $P$ of the preconditioner (four random probes). This shape is the least reliable of the three. On dense problems built on purpose, an earlier version did not reach $10^{-6}$ in $14$ passes with $2000$ random features of the seismic data ($D/n=0.17$; sixteen variants, one seed each), and the final version fails on one seed of four when products of features give rows of very unequal lengths
-(sensorless, five classes). It is also slow in seconds: on MNIST one pass takes about $20$ seconds on one core, against $0.3$ for the diagonal shape.
+\begin{figure}[t]\centering
+\setcounter{appalgoline}{0}\setlength{\fboxsep}{4pt}
+\fbox{\begin{minipage}{0.975\textwidth}\footnotesize\setlength{\parskip}{0.3pt}\raggedright
+\textbf{Given:} the problem~\eqref{eq:problem}: rows $x_1,\dots,x_n\in\R^d$, labels $y_i$ among $K$ classes, ridge $\lambda>0$; the user sets nothing else. \textbf{Longest step:} $\Lim(L)=1/\sqrt{n\,\mu L}$, with the $\mu$ of line~\ref{al:mu}.
+\phead{\textsc{Scales}$(m)$,} made from the first $m$ rows of the random order of line~\ref{al:order}
+\pline{0}{\label{al:mu}For every column $c$: $a_c$ and $q_c$, the means of $x_{ic}$ and of $x_{ic}^2$ over these $m$ rows; $\bar q$, the mean of the $q_c$; $s_c=\frac{m\,q_c+200\,\bar q}{m+200}$ if $m<n$, $s_c=q_c$ if $m=n$; $M_c=\frac1{s_c+4\lambda}$. Then $\mu=\lambda\min_cM_c$.}
+\pline{0}{\label{al:mean}$\bar e=\sum_cM_ca_c^2$;\ \ $b=\max\Big(0,\,1-\frac1{15\,\bar e}\Big[\sum_cM_cq_c-\bar e+\frac{n\lambda}{\bar q+4\lambda}\Big]\Big)$, and $b=0$ if $\bar e=0$.}
+\pline{0}{\label{al:metric}$P=\diag(M)-\frac b{\bar e}\,(Ma)(Ma)^\top$, where $Ma$ has the entries $M_ca_c$; so $P^{-1}=\diag(1/M)+\psi\,aa^\top$ with $\psi=\frac b{(1-b)\,\bar e}$.}
+\pline{0}{\label{al:convert}If there were scales before, $P_{\rm old}$: multiply $S$ and the $L_i$ of all the rows by $\ell(P)/\ell(P_{\rm old})$, where $\ell(P)=\varphi\sum_cM_cq_c$ and $\varphi=\sum_x\norm x_P^2\,\big/\sum_x\sum_cM_cx_c^2$ over the rows kept by line~\ref{al:ahead}. For $P_{\rm old}$, $\varphi$ and $M$ are the old ones, but $q_c$ is the present one. $W$, $J$, $A$ and the $R_i$ stay as they are.}
+\phead{\textsc{Chunk}$(\mathcal V,N)$,} the visits of the list $\mathcal V$ in its order; $N$ is the number of visits of the whole pass
+\pline{0}{\label{al:block}For each block of $B$ consecutive visits ($B'$ visits in fact: the last block may have fewer):}
+\pline{1.3}{\label{al:drift}$g=\eta\,\frac{B'n}N$;\ \ $W\leftarrow W-g\,(J+\lambda W)\,(P^{-1}+g\lambda I)^{-1}$. In the first pass $J$ is left out of this line, $\lambda W$ is not.}
+\pline{1.3}{\label{al:group}For each group of eight consecutive visits of the block, for all its rows $i$ at the same $W$ (a row met twice in the group is taken once):}
+\pline{2.6}{\label{al:own}$g_i=\eta$ in the first pass; later $g_i=\max\big(\frac\eta{2v_i},\,\frac\eta{v_i}-\frac{0.6}{L_i}\big)$, and $g_i=\frac\eta{2v_i}$ if $L_i=0$.}
+\pline{2.6}{\label{al:solve}Solve $R_i^+=p\big(Wx_i-\beta g_i\norm{x_i}_P^2\,(R_i^+-R_i)\big)-e_{y_i}$ for $R_i^+$;\ \ $Z_i=g_i\,(R_i^+-R_i)\,x_i^\top$.}
+\pline{2.6}{\label{al:update}$W\leftarrow W-\sum_iZ_iP$;\ \ $J\leftarrow J+\frac1n\sum_i(R_i^+-R_i)\,x_i^\top$.}
+\pline{2.6}{\label{al:curv}$L_i\leftarrow\max\big(h_i\norm{x_i}_P^2,\,\frac1{10}L_i\big)$, where $h_i=\tr(C^2)/\tr(C)$ and $C=\diag(p)-pp^\top$ at $p=R_i^++e_{y_i}$ ($h_i=0$ if $C=0$).}
+\pline{2.6}{\label{al:store}$R_i\leftarrow R_i^+$. In the first pass also $S\leftarrow S+\norm{R_i}^2\norm{x_i}_P^2$.}
+\pline{1.3}{\label{al:average}After every $32$ visits of the chunk, and at its end: $A\leftarrow A+w\,(W-A)$. Here $1-w$ is the product, over the visits made since the last such update, of the factors $1-\min\big(1,\max(\frac3{t+3},\frac1{0.3\,n})\big)$; $t=1,2,\dots$ is the number of the visit since the start of the run.}
+\pline{0}{\label{al:beta}$\rho\leftarrow\frac12(\rho+\rho')$, where $\rho'=\sum\norm{\sum_iZ_i}_P^2\,\big/\sum\sum_i\norm{Z_i}_P^2$, both outer sums over the groups of this chunk ($\rho$ stays if all the $Z_i$ are zero);\ \ $\beta=\max(1,\rho)$ from now on.}
+\phead{First pass}
+\pline{0}{\label{al:order}Draw a random order of the $n$ rows, and for every row a number $u_i$ uniform in $[0,1)$. $W,J,A$, all the $R_i$ and $L_i$, $S$ and $\Delta$ are zero; $\rho=\beta=1$.}
+\pline{0}{\label{al:ahead}Read the first $m_0=\min(64,n)$ rows of this order in advance, and keep them. \textsc{Scales}$(m_0)$; $m_{\rm s}=m_0$; $m=0$.}
+\pline{0}{\label{al:first}$\ell_0$ is the mean of $\norm x_P^2$ over these rows, divided by $K$;\ \ $\eta=\min\big(\frac1{2\ell_0},\Lim(\ell_0)\big)$, or $0$ if $\ell_0=0$.}
+\pline{0}{\label{al:while}While $m<n$: \textsc{Chunk}(the next $\lceil\min(\max(24,\lfloor\frac m8\rfloor),\max(1,\lfloor\frac n{20}\rfloor))\rceil_B$ rows of the order, or all those that are left; $N=n$); $m$ is now the number of rows visited so far;}
+\pline{1.3}{\label{al:renew}if $2m_{\rm s}\le m<n$: \textsc{Scales}$(m)$, $\Delta=0$, $m_{\rm s}=m$;}
+\pline{1.3}{\label{al:dog}$\Delta\leftarrow\max(\Delta,\norm W_{P^{-1}})$;\ \ $\eta=\min\big(\frac\Delta{\sqrt S},\Lim(\text{mean of the $L_i$ of the $m$ rows visited})\big)$. (As long as $W=0$: line~\ref{al:first} again, with the $m$ rows visited and their lengths at the visit.)}
+\pline{0}{\label{al:join}$c_1=\min(1,3\,\eta\,\Lb)$, where $\Lb$ is the mean of the $n$ curvatures $L_i$. Then \textsc{Scales}$(n)$; the scales stay fixed from now on.}
+\phead{Pass $T=2,3,\dots$}
+\pline{0}{\label{al:step}$\Lb$ is the mean of the $n$ curvatures $L_i$ at this moment;\ \ $\eta=\min\big(\frac{c_1+T-1}{3\Lb},\Lim(\Lb)\big)$ for the whole pass ($\eta=0$ if $\Lb=0$).}
+\pline{0}{\label{al:visits}For every row: $v_i=\frac1{2T}+\sqrt{\frac1{4T^2}+\frac{L_i}{\Lb}}$, kept between $\frac14$ and $50$;\ \ $m_i=\lfloor u_i+v_i\rfloor$. Row $i$ is visited $m_i$ times in this pass.}
+\pline{0}{\label{al:times}Its visit $j=1,\dots,m_i$ is placed at the time $\tau=\frac1{v_i}\big(j-u_i+\frac12(U-\frac12)\big)$, with a new $U$, uniform in $[0,1)$, for every visit. A time outside the pass is reflected into it: $\tau\leftarrow\big|1-|1-|\tau||\big|$. Then $u_i\leftarrow u_i+v_i-m_i$.}
+\pline{0}{\label{al:sort}Sort the $N=\sum_im_i$ visits by their times. \textsc{Chunk}($\,\cdot\,,N$) for each run of $\lceil\max(1,\lfloor\frac n{20}\rfloor)\rceil_B$ consecutive visits.}
+\phead{At any moment}
+\pline{0}{\label{al:return}Return $A$. The data have been read $(m_0+\text{number of visits})/n$ times.}
+\phead{Notes.} Line~\ref{al:mu}: these sums are added up during the visits of the first pass; no row is read for them. Line~\ref{al:ahead}: these rows are read again at their turn, and counted twice. Line~\ref{al:drift}: $P$ is never formed; the inverse is $\Gamma-\frac\psi{1+\psi\,a^\top\Gamma a}(\Gamma a)(\Gamma a)^\top$ with $\Gamma=\diag\big(\frac{M_c}{1+g\lambda M_c}\big)$. A quotient $0/0$ counts as $1$ in line~\ref{al:convert} and as $0$ in
+line~\ref{al:visits}. A pass without visits is skipped. Random numbers are drawn in this order: the order of the rows, the $u_i$, then in each pass the $U$ of line~\ref{al:times}, row after row. Free are the precision of the arithmetic, the tolerance in line~\ref{al:solve}, and the order of the visits inside an interval of $8/N$ pass.
+\end{minipage}}
+\caption{\RampL{}, complete, for full rows. Here $p(z)$ is the softmax of the scores $z$ and $e_y$ the unit vector of the class $y$. For two classes, $h_i=2p_i(1-p_i)$.}\label{fig:appalgo-rec}
+\end{figure}
 
-\paragraph{Diagonal shape.} For sparse data, $\theta=0$ and $V\leftarrow\bt V+(1-\bt)S$, where $S$ is the diagonal of the mean curvature at the points of the table; the step is $\eta\,\hat m/\sqrt{\hat V+\lambda}$, with $\hat m$, $\hat V$ corrected for their bias as in Adam. The residual written in the table, and used in \eqref{eq:algo-g}, is not the one computed at $W$, but the residual that the row would have after its own step (one Newton step of
-the implicit equation, as dual coordinate methods do): $R_i+(I+\rho_iC(p_i))^{-1}(r_i-R_i)$, with $\rho_i=\eta\,\frac u{nb}|x_i|^2\bar\pi$ and $\bar\pi$ the mean of $x^\top Px/|x|^2$ in the metric $P$ of the last step. The table starts at $R_i=0$ and at the curvature of equal probabilities. From the second pass on, a row whose curvature $a_i=k_i|x_i|^2$ is below the average takes part in one pass out of $1+\frac12\log(\bar a/a_i)$, and $u$ counts the rows of the current pass only. The learning rate is $\eta=1.5\,\kappa\,b/s$, where $s$ is the mean over the rows of $\sum_{j}x_{ij}^2P_{j}$ and $P$ is the inverse square root of the diagonal of $S+\lambda I$ at the start: at $\kappa=1$, one update then moves the logits of a row of average length by about $1.5$ times its residual.
+\subsection{The equation of a row}\label{sec:appalgo-eq}
 
-\paragraph{Which curvature is paid.} The changes of curvature are looked at when $V$ is refreshed, on the rows read since the last time. A change is measured by its absolute value times $|x_i|^2$. It is ignored below $30\,\%$ of the new value, measured in the same way, or of a floor if that is larger: in the dense shape, the smaller of $n\lambda$ and a tenth of the mean curvature per class direction. If more changes pass the threshold than the budget allows, there are two cases. As long as some row has not been read, or nothing has been paid, each change is kept with a probability
-proportional to its size (at most one, and raised where a weight would become negative) and divided by this probability, so that $\Hbar$ is right on average. Afterwards the largest changes are written in full and the others wait for the next visit of their row; the weights that must become zero are always written, on top of the budget. Every curvature written by this second rule is exact at the point where it is computed, hence bounded; the convergence result of Appendix~\ref{app:proofs} needs only this bound. On the development data (four to six seeds, $\lambda=1/n$) this second rule reaches a gap of $10^{-9}$ at $6.0$ passes instead of $7.6$ on connect4, $6.1$ instead of $7.6$ on seismic, $10.3$ instead of $11.6$ on sensorless and $10.2$ instead of $11.2$ on protein; on w8a the two are equal. It is slower in two cases at the small ridge $\lambda=10^{-2}/n$: shuttle ($6.7$ passes instead of $5.5$ at $10^{-6}$) and synthetic data with $26$ classes ($10.3$ instead of $7.1$).
+Line~\ref{al:solve} asks for the residual that the row has \emph{after} its own step. Let $z=Wx_i$ be its scores and $s=\beta g_i\norm{x_i}_P^2$. The scores after the step minimize the loss of the row plus $\frac1{2s}\norm{\,\cdot-(z+sR_i)}^2$, a strictly convex function. So there is exactly one solution for every $s>0$ \nat{p}; for $s=0$ it is $p(z)-e_{y_i}$.
 
-\begin{table}[h]\centering\small
-\caption{Constants of \algo{}. $\kappa$ is the only hyperparameter tuned in the benchmark. The other constants are the same on every dataset. They were chosen on the development data, except the radius, whose formula comes from note T9.}\label{tab:algo-const}
-\begin{tabular}{@{}p{0.27\textwidth}lll@{}}\toprule
-Constant & Dense shape & Wide shape & Diagonal shape\\\midrule
-$\kappa$, factor of the learning rate (tuned; default) & $1$ & $1$ & $1$\\
-learning rate at $\kappa=1$ (at most $\frac12$ for every $\kappa$ if dense or wide) & $\min(\frac12,5b/n)$ & same & $1.5\,b/s$\\
-$\bo$, $\bt$ & $\frac12$, $\frac12$ & same & $0.9$, $\frac12$\\
-exponent of $V$ & grows from $\frac12$ in the first pass, then $1$ & same & $\frac12$\\
-rows read when the exponent is $\frac34$ & $100D$ & $10d$ & none\\
-steps of the first pass & $5/(t+2D/b)$, at most $1$ & $5/(t+2d/b)$, at most $1$ & as later\\
-rows for the second moment of the data & $\max(b,2d)$ & same & none\\
-largest error of a stored residual, relative & $\frac12$ & same & not used\\
-rows read again, share of the batch & at most $\frac12$ & $\frac15$, then $\frac12$ & none\\
-longest move of the logits in one update & $1$ & $5b/n$ & no limit\\
-change of curvature that is paid & above $30\,\%$, or to zero below $10^{-12}$ & same & not used\\
-class pairs paid per row read & at most $\min(1,\max(\frac14,25D/n))$ & same & none\\
-refreshes of $V$ per pass & $20$ & same & every update\\
-\bottomrule\end{tabular}
+\apar{Two classes.} The two rows of $W$ are opposite, and so are the two entries of $R_i$. One unknown is left: the entry $r$ for the second class. With $w$ the row of $W$ for this class, $r_i$ the stored entry and $y\in\{0,1\}$ the label, the equation is $r=1/\big(1+e^{-2(w^\top x_i-s(r-r_i))}\big)-y$. The left side increases with $r$, the right side decreases. The compiled program uses Halley's method.
+
+\apar{More classes.} One unknown is enough here too. With $c=z+s\,(R_i+e_{y_i})$, the probabilities $q=R_i^++e_{y_i}$ satisfy $s\,q_k+\ln q_k=c_k-l$ for all $k$, where the number $l$ is fixed by $\sum_kq_k=1$. Hence $q_k=\omega(c_k-l+\ln s)/s$, where $\omega(v)$ solves $\omega+\ln\omega=v$. The sum of the $q_k$ is convex and decreasing in $l$, and at least one at $l=\max_kc_k-s$: Newton's method started there
+cannot fail \nat{p}. The reference program solves this equation to $10^{-15}$. The compiled one applies Newton's method to the $K$ equations; as $I+s\,(\diag(q)-qq^\top)$ has an inverse in closed form, a step costs a multiple of $K$ operations.
+
+\apar{A rough solution is enough.} The compiled program stops after a step that moves the scores by less than $0.3$ (two classes) or $0.5$ (more). After six or eight steps, a slower method that cannot fail takes over.
+% source: r8_k2/PROGRESS.md, 25 December 19:38 (seven hard two-class problems, 40 seeds)
+% source: r19_algo/tolerance_more_classes.txt, option [4] against [0] (17 subsamples, 40 seeds, two ridges)
+Against the exact solution, over $40$ seeds, the reads to the gaps $10^{-2}$, $10^{-3}$, $10^{-6}$ are multiplied by $.995$, $.993$, $.993$ for two classes (seven hard problems) and by $1.002$, $1.003$, $1.009$ for more ($17$ subsamples), and every run arrives. With the small ridge the last three factors are $1.004$, $1.010$, $1.002$, and $630$ runs of $680$ arrive, against $627$.
+% source: r19_algo/evals2.txt (installed compiled program; nine two-class and six multi-class subsamples of opened tables; ten seeds; first pass, and passes 2 to 6; two ridges)
+An explicit step computes the probabilities of a row once per visit; this one, $1.01$ to $1.31$ times with two classes (nine subsamples, medians of ten seeds, six passes); with $3$ to $11$ classes (six subsamples), $1.74$ to $2.53$ times in the first pass and $1.05$ to $1.18$ times later. With the small ridge the later passes need up to $2.10$ and $1.69$.
+
+\subsection{The constants}\label{sec:appalgo-const}
+
+Two of the constants of Table~\ref{tab:appalgo-const} count: the growth $\frac13$, and the factor $1$ of the first pass. Halved or doubled, each of them costs at least $15\,\%$ more reads for some group of problems and some gap (for the factor, at the gap $10^{-2}$, which the table does not show). Two values are derived \nat{d}: with the share $\frac12$ a short step is exact to second order, and $4\lambda$ stands next
+to $s_c$ because the curvature of the loss is about a quarter of the second moment. The theorems named in the table are proved for simpler versions of the method: rows drawn independently, a step raised at every visit. None covers the program as it runs (Table~\ref{tab:theory-map}).
+% source of the last two sentences: report/sec_theory.tex, Setting and Table tab:theory-map; adam/recognized/grit_rules.md, Section 8 (version of 21:44)
+% source: adam/dev2/round8/ablation.md, Section 2: growth halved 1.20 (small ridge, 1e-3), doubled 1.35 (hard, 1e-6); factor halved 1.15 (subsamples, 1e-2), doubled 1.48 (full tables, 1e-2)
+
+\begin{table}[t]\centering\fontsize{8}{9.1}\selectfont\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{1.0}
+% source: adam/dev2/round8/ablation.md, Sections 1 and 2 (rules R2), read by r19_algo/table_ranges.py (output table_ranges.txt); the cut 0.6: adam/dev2/round15/final_rules.md, second table (ratios to the cut 0.6)
+% source of the origins: adam/recognized/grit_rules.md, Section 8; adam/dev2/round8/hostile.md (1/10); final_rules.md, first and third tables (random part, 32 visits, groups of 16, B = 16)
+\begin{tabular}{@{}crllllll@{}}\toprule
+ & & & & \multicolumn{2}{c}{halved} & \multicolumn{2}{c}{doubled}\\\cmidrule(lr){5-6}\cmidrule(l){7-8}
+value & line & what it does & origin & $10^{-3}$ & $10^{-6}$ & $10^{-3}$ & $10^{-6}$\\\midrule
+$1/3$ & \ref{al:step} & growth of $\eta$ per pass, times $1/\Lb$ & chosen; Theorem~\ref{thm:th-ode} & .97--1.20 & .89--1.16 (6) & .96--1.09 & 1.06--1.35\\
+$1$ & \ref{al:step} & largest $\eta$, times $1/\sqrt{n\mu\Lb}$ & Theorem~\ref{thm:th-ridge} & 1.00--1.01 & .98--1.09 (3) & .99--1.00 & .99--1.04\\
+$0.6$ & \ref{al:own} & cut of the own step, times $1/L_i$ & chosen; Theorem~\ref{thm:th-grow} & .99--1.01$^\dagger$ & 1.01--1.02$^\dagger$ & .99--1.00$^\dagger$ & .97$^\dagger$\\
+$1/2$ & \ref{al:own} & least share of $\eta/v_i$ in the own step & derived & \multicolumn{4}{c}{not varied}\\
+$1$ & \ref{al:dog} & first pass: factor of $\Delta/\sqrt S$ & rule of~\cite{ax2302_12022} & 1.00--1.09 & .97--1.04 (2) & 1.00--1.18 & 1.00--1.21 (1)\\
+$1/2$ & \ref{al:first} & very first step, times $1/\ell_0$ & chosen & 1.00--1.02 & .99--1.01 & .96--1.00 & .99--1.02\\\addlinespace[1.5pt]
+$1/4$ & \ref{al:visits} & fewest visits of a row per pass & chosen & .99--1.00 & .97--1.00 & .98--1.03 & 1.03--1.08 (1)\\
+$50$ & \ref{al:visits} & most visits of a row per pass & a safeguard & 1.00 & 1.00--1.01 & 1.00 & 1.00\\
+$1/2$ & \ref{al:times} & random part of the time between visits & chosen & \multicolumn{4}{c}{$1/4$ to $1$: the same reads within $3\,\%$}\\
+$1/10$ & \ref{al:curv} & least share of $L_i$ kept at a visit & chosen & \multicolumn{4}{c}{on very long rows, against $1/4$ and no bound}\\\addlinespace[1.5pt]
+$4\lambda$ & \ref{al:mu} & ridge in the scale of a column & derived & .98--1.00 & 1.00 & .99--1.00 & .99--1.00\\
+$1/16$ & \ref{al:mean} & share left to the mean direction & chosen & .98--1.02 & 1.00--1.03 & .98--1.00 & .98--1.01\\
+$200$ & \ref{al:mu} & weight of $\bar q$ in $s_c$, in rows & chosen & .99--1.00 & .99--1.02 & .97--1.01 & .99\\
+$64$ & \ref{al:ahead} & rows read in advance & chosen & .98--1.01 & .98--1.00 & .98--1.02 & .99--1.01\\\addlinespace[1.5pt]
+$0.3$ & \ref{al:average} & length of the average, in passes & chosen & .98--1.03 & 1.00--1.05 & 1.01--1.10 & .99--1.05\\
+$3$ & \ref{al:average} & start of the average, weight $3/(t+3)$ & usual & 1.00 & 1.00 & .97--1.00 & 1.00\\\addlinespace[1.5pt]
+$8$; $16$ & \ref{al:block} & visits per drift, for $K=2$; $K>2$ & for speed & .95--1.01 & .99--1.01 & .99--1.03 & 1.00--1.04\\
+$8$ & \ref{al:group} & rows at the same point & for speed & \multicolumn{4}{c}{against $1$: .97--1.01 and 1.04--1.12 (6)}\\
+$32$ & \ref{al:average} & visits per update of $A$ & for speed & \multicolumn{4}{c}{against every block: 1.00--1.01 and 1.00--1.02}\\\bottomrule
+\end{tabular}
+\caption{The constants of \RampL{}: the same for all problems, never adapted to one. \emph{Chosen}: compared with other values on opened data, the problems of the right part. Right part: reads to the gaps $10^{-3}$ and $10^{-6}$ after the change, divided by the reads without it; smallest and largest of four geometric means ($32$ subsamples of $500$ to $4{,}000$ rows; the same with the small ridge; $17$ full tables;
+ten hard made-up problems). Medians of ten seeds; not reached counts as $200$ reads; standard error $1$ to $3\,\%$. In brackets: percentage points lost, in the worst group, by the share of runs that reach $10^{-6}$ within $40$ reads ($60$ with the small ridge); without any change it is $100$, $94$, $100$, $100\,\%$. These tests preceded the last changes of the rules: rows one after the other, a new random order in
+each pass, a smooth formula in line~\ref{al:own}. $^\dagger$Later, on the same groups, with $0.5$ and $1$ in place of $0.3$ and $1.2$. Never varied: the $\frac12$ of line~\ref{al:beta}, the sizes of line~\ref{al:while}.}\label{tab:appalgo-const}
 \end{table}
 
-\paragraph{What is charged.} One gradient per row read. One $n$-th of a matrix pass per class pair and row whose curvature is added to $\Hbar$, and per row used for the second moment of the data. The lengths $|x_i|$ and the mean squares of the features, computed once, are not charged. The products that turn residuals into gradients are not charged, here and for every other method of the benchmark, because they are the second half of a gradient already
-paid. Our method uses this rule more than a plain table method does: up to three such products per row read (the residual, the prediction, and the correction of $h$ when its curvature is paid) instead of one or two.
+\subsection{Sparse rows}\label{sec:appalgo-sparse}
 
-\paragraph{Memory.} In numbers, for the two dense shapes: $nK(K+3)/2$ for the table and about $6n$ for the lengths, times and ratios of the rows; then $4D^2+d^2+4Kd$ (dense) or $(\frac32\binom K2+4)d^2+6Kd$ (wide, where $V$ is in single precision). The diagonal shape keeps $2nK+2n+5Kd$.
+With sparse data, a visit must cost no more than the non-zero entries of its row. Three rules change.
+
+\apar{One row at a time, longer chunks.} Blocks and groups have one visit, and $A$ is updated at every visit; so $\rho=\beta=1$. A chunk of the first pass has at least $\lfloor dn/n_{\rm z}\rfloor$ rows, where $n_{\rm z}$ is the number of non-zero entries of the data, and new scales wait for as many. Such a chunk has about $d$ non-zero entries or more: they pay for the operations on all the columns at its end.
+
+\apar{Other scales.} The mean direction is not shortened ($b=0$, $\varphi=1$), because the mean of sparse rows is not sparse. $M_c=(s_c+4\lambda)^{-\nu}$, with the power $\nu\in\{1,\frac34,\frac12,\frac14,0\}$ that makes $\sum_cM_cs_c\,\sum_c\frac1{M_c}\norm{w_c}^2$ smallest; $w_c$ is column $c$ of $W$, or of $A$ at the end of the first pass. The power is $1$ as long as $W=0$, and always if more than half of the
+entries are not zero. Then $M_c$ is replaced by the nearest, in the logarithm, of the sixteen values $2^{\epsilon+jh}$, $j=0,\dots,15$. Here $\epsilon$ is $\log_2$ of the smallest $M_c$, rounded to a whole number, and $\epsilon'$ is $\log_2$ of the largest one; $h=1$ if $\epsilon'\le\epsilon+15.4$, otherwise $h$ is the smallest multiple of $\frac18$ with $\epsilon'\le\epsilon+15h$. A column that is empty in the whole
+table is left out here, and takes the smallest value.
+
+\apar{Cost per read.} The drift, the ridge and the average change every column at every visit, but these changes need not be written. The program keeps $W=\alpha\,(U-CJ)$ and $A=\gamma\,(V+EU-FJ)$, with three $K\times d$ matrices $U$, $V$, $J$, one number $\gamma$, and numbers $\alpha,C,E,F$ for each of the sixteen scales. With $r'=R_i^+-R_i$ and
+$\delta=\big(\frac Cn-\frac{g_iM_c}\alpha\big)r'$, a visit changes the columns of scale $M_c$ as follows, exactly \nat{p}:
+\begin{align*}
+\text{drift and ridge:}\quad& C\leftarrow C+gM_c/\alpha\ \text{(not in the first pass)},\quad \alpha\leftarrow\alpha/(1+gM_c\lambda);\\[-2pt]
+\text{row, its own columns only:}\quad&\textstyle V\leftarrow V+(\frac Fn\,r'-E\,\delta)\,x_i^\top,\quad U\leftarrow U+\delta\,x_i^\top,\quad J\leftarrow J+\frac1n\,r'x_i^\top;\\[-2pt]
+\text{average with the weight }w:\quad&\gamma'=(1-w)\gamma,\quad E\leftarrow E+w\alpha/\gamma',\quad F\leftarrow F+w\alpha C/\gamma',\quad \gamma\leftarrow\gamma'.
+\end{align*}
+When $\alpha$ or $\gamma$ falls below $10^{-4}$, about once in three passes, and when the scales change, all the columns are written out and the numbers start again. A visit thus reads two numbers and writes three, per class and non-zero entry, with $7.8$ to $8.8$ multiplications.
+% source: paper/adam/notes/v4_sparse_row_method.md, Sections 2 to 4 (closed forms, checked again by the author of this file; 2.8 passes; prices; failure); r19_algo/test_grit_t17.txt (7.79 with K = 2 and 8.77 with K = 5)
+The ``just-in-time'' updates of SAG~\cite{ax1309_2388} serve the same purpose with one date per column.
+
+\apar{Price and limit.} Stored as sparse rows, the $32$ subsamples of Table~\ref{tab:appalgo-const} take $1.12$, $1.11$ and $1.05$ times the reads of the rules for full rows (gaps $10^{-2}$, $10^{-3}$, $10^{-6}$; six seeds), nearly all because of the mean direction. On $23$ sparse problems the power $1$ would cost $1.33$, $1.59$ and $2.66$ times the reads of the chosen power, and on four of them no run would reach $10^{-6}$. The
+choice of the power is a rule of thumb \nat{h} and can fail: on a made-up table with many indicator columns and a few numeric ones in other units, the method needs $8.5$, $11$ and $42$ reads, and with scales for these few columns chosen by hand $3.25$, $4$ and $8.5$.
+
+\subsection{\RampQ{}, for two classes}\label{sec:appalgo-quad}
+
+This form is given for two classes. We write $t_i=\pm1$ for the label and $w$ for the vector of $d$ weights, with $W=(-w,w)$; the \emph{score} of a row is $A_i=t_i\,w^\top x_i$, and its loss is $2\varphi(A_i)$ with $\varphi(z)=\frac12\ln(1+e^{-2z})$, slope $-q(z)$, $q(z)=1/(1+e^{2z})$, and curvature $h(z)=2q(z)(1-q(z))$.
+% source: adam/recognized/grit_rules.md, second part, Q1 to Q9, and Section 10 (final rules, installed on 26 December at 11:44); the reference program (grit_ref_quad.py) was written from the rules alone by another agent than the author of the compiled one
+
+\apar{What is kept.} The weights $w$; the matrix $S=\sum_iM_ix_ix_i^\top$ and the vector $g$, the gradient at $w$ of the sum of the models and of the ridge $\frac\mu2\norm w^2$; the last factorization of $S+\mu I$; seven vectors $b_1,\dots,b_7$ for the leverages. For every row: the slope and the curvature $(c_i,h_i)$ of its model, the point $z_i$ where it was made, and the pair $(\bar c_i,M_i)$ that is in the sums, with $M_i=0$ for a row whose curvature is not kept; and one number $u_i$, uniform on
+$[0,1)$, fixed for the whole run. The rows are visited in one random order, the same in every pass.
+
+\apar{Blocks.} In the first pass, after $m$ rows, a block has $\max\big(64,\,d,\,\min(\frac m4,\frac n{10})\big)$ rows, and the ridge is $\mu=m\lambda$ with the new $m$. The following passes have five blocks, and $\mu=n\lambda$. (The page of rules in the repository, \nolinkurl{grit_rules.md}, adds the rounding to multiples of eight, the random numbers and the arithmetic in single precision.)
+
+\apar{The visit of a row.} All the rows of a block are treated at the same $w$. The leverage $s$ of the row is $\norm{x_i}^2/\mu$ in the first block and $\sum_v(b_v^\top x_i)^2$ later, up to the end of the second pass; from then on the last value is kept. (With seven columns or fewer it is computed exactly, and the $0.9$ below is $1-10^{-6}$.) The model of the row is first taken out of the sum: $s\leftarrow\min(s,0.9/h_i)$, $r=c_i+h_iA_i$, $k=1-h_is$; at a first visit $r=0$, $k=1$. The new
+point $z$ solves
+\begin{equation}\label{eq:appalgo-quadrow}
+(z-A_i)\,k=s\,\big(r+q(z)\big),
+\end{equation}
+by Newton steps kept inside the interval that contains the solution, until a step is below $0.3$; if the first step is that short, $z=A_i$. The new model has the curvature $h_i=h(z)$ and $c_i=-q(z)-h_iz$; its slope at the present score is $r'=c_i+h_iA_i$. If the point of the row has moved by more than $2$ since its last visit, from $z_i$ to $z$, the curvature is that of the \emph{chord} when it is larger, $h_i=2\,\big(\varphi(z_i)-\varphi(z)+q(z)(z_i-z)\big)/(z_i-z)^2$: the model then has the right value at both points.
+
+\apar{Which rows pay.} Let $C=10$ in the first pass and $C=10\cdot4^{k-1}$ in pass $k$. At a first visit the curvature enters with probability $\min(1,Ch_is)$, that is if $u_i<Ch_is$, with the value $M=\max(h_i,\frac1{Cs})$; otherwise $M=0$. Later the old value follows the curvature, $M\leftarrow\min\big(M\,h_i/h_i^{\rm old},\max(h_i,\frac1{Cs})\big)$, for a row that has $M>0$ and $h_i^{\rm old}>10^{-12}$; the others are drawn as at a first visit. A change below a
+tenth is not made. Then $\bar c_i=r'-MA_i$, and $S$ and $g$ receive the difference between the new pair and the old one. The slope of the row at the present score is exact, whatever $M$ is: so the solution does not depend on which rows pay.
+
+\apar{The new weights.} After each block of the first pass, $S+\mu I$ is factorized and $w\leftarrow w-(S+\mu I)^{-1}g$; seven new vectors $b_v=L^{-\top}D^{-1/2}e_v$ are drawn, where $S+\mu I=LDL^\top$ and the entries of $e_v$ are $\pm1/\sqrt7$ at random. Later the old factor is used again as long as the sum of $|\Delta M|\,s$ since it was made stays below $0.5$; then $g$ is brought to the new point with the matrix itself, so that nothing is lost.
+
+\apar{The point returned.} It is $w$, or $0$ when the rows of the incoming block say that the model is not better than $0$: in the first pass, when the gain on the blocks so far (memory $0.75$ per block) is below three standard errors; later, when the loss is worse than that of $0$ by more than three standard errors. This test does not act on the run.
+
+\apar{Cost.} A visit multiplies the row eight times by a vector to read the score and the leverage (once from the third pass on), and once more for $g$; a row whose curvature changes costs $d^2/2$ multiplications, a factorization $d^3/6$. The memory is one copy of the data, eight numbers per row and three $d\times d$ arrays. One visit is $1/n$ of a read, as for \RampL{}.
+
+\apar{Constants.} The first block $64$, the growth $\frac14$, the largest block $n/10$, five blocks, seven vectors, $C=10$ multiplied by four per pass, and the thresholds $0.1$, $0.5$, $0.3$ and $0.9$ were chosen on opened and made-up two-class tables. With these values no run is lost: on $37$ development tables, hard made-up ones among them, $740$ runs of $740$ reach $10^{-6}$ at each of the two ridges. A looser choice ($0.3$ in place of $0.1$, a factor kept while the sum is below $0.1\,d$) had lost $13$ of $168$ runs on small tables and $9$ of $70$ on full ones, most of them at the small ridge; without the rule of the chord, $8$ runs of $684$ cycle for ever at the small ridge, on subsamples of one table with heavy tails \nat{n}.
+
+\apar{Which form is used.} \RampQ{} if $K=2$, the rows are given in full, $n\ge d^2$ and $d\le100$; \RampL{} in every other case. Nothing else is looked at, neither the data nor the ridge. The square comes from the cost: a row that enters the matrix costs $d^2/2$ products and a factorization $d^3/6$, against nine $d$ for a visit. The formula was placed on times. Both forms ran on one core on tables with the public sizes of the $30$ two-class tasks of the test with
+fewer than $500$ columns; their rows were drawn from opened tables, or made up where no opened table is large enough (Table~\ref{tab:appalgo-switch}). The time of the method is then $0.71$ of that of \RampL{} alone, as with the best choice made size by size; formulas with other limits give $0.71$ to $0.76$ \nat{n}.
+
+\begin{table}[t]\centering\small
+% source: adam/recognized/grit_rules.md, Section 10 (r15_grit/work/q26: switch.py, fit.py; 7 seeds, one fast core, up to five opened sources per size)
+\begin{tabular}{@{}lccccl@{}}\toprule
+& & \multicolumn{2}{c}{ridge $1/n$, time to} & \multicolumn{2}{c@{}}{}\\[-1pt]
+sizes & tasks & $10^{-3}$ & $10^{-6}$ & small ridge: $10^{-3}$, $10^{-6}$ & form used\\\midrule
+$d\le14$ & $8$ & $0.58$ & $0.36$ & $0.57$, $0.28$ & \RampQ{}\\
+$18\le d\le33$, $n\ge d^2$ & $8$ & $0.84$ & $0.60$ & $0.82$, $0.52$ & \RampQ{}\\
+$37\le d\le57$, $n\ge d^2$ & $4$ & $0.87$ & $0.65$ & $0.75$, $0.43$ & \RampQ{}\\
+$n<d^2$, $d\le100$ & $7$ & $1.36$ & $1.00$ & $1.18$, $0.63$ & \RampL{}\\
+$d>100$ & $3$ & $4.18$ & $4.06$ & $3.23$, $2.94$ & \RampL{}\\\bottomrule
+\end{tabular}
+\caption{Time of \RampQ{} divided by the time of \RampL{}, geometric means, on opened or made-up rows with the sizes of the tasks of the test \nat{n}.}\label{tab:appalgo-switch}
+\end{table}
+
+\subsection{A test for stopping}\label{sec:appalgo-stop}
+
+Adam runs for a number of passes chosen in advance, and nothing in its state tells the precision reached. The table of \RampL{} can prove it. This test is an option: it does not change the points of a run, and it is not used in the comparisons of this report.
+% source: r19_stop/work/stop.tex, stop_app.tex (statements, Table tab:stop), check.txt (3,000 random instances), PROGRESS.md of 25 December, 21:08 to 21:39. Both proofs were read again and redone by hand by the author of this file on 26 December.
+
+\apar{A lower bound without reading a row.} Let $R=(r_i)$ be the table, $r_i=p_i-e_{y_i}$ with probability vectors $p_i$, $J=\frac1n\sum_ir_ix_i^\top$, and let $\mathcal H(p)=-\sum_kp_k\ln p_k$. Put $D(R)=\frac1n\sum_i\mathcal H(p_i)-\frac1{2\lambda}\norm J^2$. A row never visited has $r_i=0$, that is $p_i=e_{y_i}$, which is allowed.
+
+\begin{lemma}[the bound; \nat{p}, classical]\label{lem:stop-id} With $\pi_i(W)$ the softmax of $Wx_i$ and $\mathrm{KL}$ the Kullback--Leibler divergence, for every $W$ and every table
+\begin{equation}\label{eq:stop-id} F(W)-D(R)=\frac1{2\lambda}\norm{J+\lambda W}^2+\frac1n\sum_i\mathrm{KL}\big(p_i\,\|\,\pi_i(W)\big)\ \ge0,\qquad\text{so } D(R)\le F^*\text{ and } F(W)-F^*\le F(W)-D(R).\end{equation}\end{lemma}
+\begin{proof} For $\pi=\mathrm{softmax}(z)$, $\mathrm{KL}(p\,\|\,\pi)=-\mathcal H(p)-\inner pz+\ln\sum_ke^{z_k}$; so the loss of row $i$ at $z=Wx_i$ is $\mathrm{KL}(p_i\,\|\,\pi_i)+\mathcal H(p_i)+\inner{r_i}z$. The mean of $\inner{r_i}{Wx_i}$ is $\inner JW$, and $\inner JW+\frac\lambda2\norm W^2=\frac1{2\lambda}\norm{J+\lambda W}^2-\frac1{2\lambda}\norm J^2$. The right side is $\ge0$ also at the minimizer.\end{proof}
+
+\apar{The rule.} The user gives $\varepsilon$ and wants $F(A)-F^*\le\varepsilon\,(F(0)-F^*)$. From the second pass on, every quarter of a pass, the first term of \eqref{eq:stop-id} at $W=A$ is compared with $\varepsilon$ times an estimate of $F(0)-F^*$: both $A$ and $J$ are in memory, and no row is read. When it is small enough, the scores $Ax_i$ are read, and the two sums are computed; this reading is given up, usually after $\frac1{32}$ of
+the rows, when it is going to fail. If all the rows were read and $F(A)-D(R)\le\varepsilon\,(F(0)-D(R))$, the run stops.
+
+\begin{proposition}[\nat{p}]\label{prop:stop-rule} If the rule stops, $F(A)-F^*\le\varepsilon\,(F(0)-F^*)$, whatever happened during the run.\end{proposition}
+\begin{proof} The test says $F(A)\le(1-\varepsilon)D(R)+\varepsilon F(0)$, and $D(R)\le F^*$ for every table.\end{proof}
+
+\begin{table}[t]\centering\small\setlength{\tabcolsep}{3.4pt}
+% source: r19_stop/work/stop_app.tex, Table tab:stop (mk_tab.py from r_small.jsonl, r_big.jsonl, riv_small.jsonl, riv_big.jsonl)
+\begin{tabular}{@{}l@{\quad}rrrr@{\quad}rrrr@{\quad}rrrr@{}}\toprule
+& \multicolumn{4}{c}{$\varepsilon=10^{-2}$} & \multicolumn{4}{c}{$\varepsilon=10^{-3}$} & \multicolumn{4}{c@{}}{$\varepsilon=10^{-6}$}\\
+& \multicolumn{2}{c}{\RampL} & \multicolumn{2}{c}{L-BFGS} & \multicolumn{2}{c}{\RampL} & \multicolumn{2}{c}{L-BFGS} & \multicolumn{2}{c}{\RampL} & \multicolumn{2}{c@{}}{L-BFGS}\\
+problems, ridge & arrives & proves & arr. & pr. & arrives & proves & arr. & pr. & arrives & proves & arr. & pr.\\\midrule
+$32$ subsamples, $1/n$ & 1.9 & 4.6 & 12 & 25 & 3.0 & 5.9 & 22 & 35 & 7.2 & 10.6 & 53 & 63\\
+$32$ subsamples, $10^{-2}/n$ & 2.8 & 9.3 & 16 & 63 & 5.5 & 11.7 & 25 & 76 & 21.2 & 33.2 & 122 & 206\\
+$17$ full tables, $1/n$ & 0.9 & 4.4 & 13 & 41 & 1.6 & 5.2 & 21 & 59 & 4.9 & 10.5 & 67 & 89\\
+$17$ full tables, $10^{-2}/n$ & 1.0 & 7.0 & 17 & 85 & 1.7 & 8.8 & 31 & 109 & 7.6 & 18.2 & 100 & 168\\\bottomrule
+\end{tabular}
+\caption{Reads to arrive at the relative gap $\varepsilon$, which only the experimenter knows, and to prove it, all readings counted: medians over the problems, development data \nat{n}. L-BFGS (ten pairs) proves with $\norm{\nabla F}^2/(2\lambda)$, at no cost. Adam tuned for each problem and each $\varepsilon$ arrives, without knowing it, after $3.9$, $16.5$ and more than $100$ reads on the subsamples, and
+after $1.3$, $4.8$ and more than $100$ on the full tables (ridge $1/n$).}\label{tab:stop}
+\end{table}
+
+\apar{Measured.} Table~\ref{tab:stop} gives the price of the proof: $3$ to $5$ reads after the true arrival at the ridge $1/n$, $6$ to $11$ at the ridge $10^{-2}/n$, at the gap $10^{-3}$ and below it at the larger ridge. Of $780$ stops asked, $771$ were proved within the limit of reads; the nine others are on one data set, protein. The proof multiplies the seconds of a run to $10^{-3}$ by $1.6$ on the subsamples and by $1.4$ on the full
+tables. So the proof comes before the arrival of tuned Adam on $31$ of the $32$ subsamples at $10^{-3}$, but on only $6$ of the $17$ full tables. When Adam truly arrives at $10^{-3}$, a full gradient at its point proves only $0.04$ (median, subsamples). These measurements were made once, by one agent of the study.
+
+\apar{Published.} Equation~\eqref{eq:stop-id} is Fenchel duality, and stopping on a duality gap is classical: SDCA~\cite{ax1209_1873} does it with its dual variables, other methods rescale or extrapolate residuals into a feasible point~\cite{ax1611_05780,ax1802_07481}. SAG proposes the norm of the mean of its table as a test \cite[p.~31]{ax1309_2388}, which is near the first term of \eqref{eq:stop-id}. Our searches did not find the table of a method
+of the SAGA family used as the dual point of a proof.
+
+\subsection{Where the pieces come from}\label{sec:appalgo-origin}
+
+Table~\ref{tab:ingredients} gives, for each piece of the two forms, the closest publication found and what differs here.
+
+\tablefile{tab_ingredients}
+
+\subsection{The programs and their tests}\label{sec:appalgo-tests}
+
+\apar{Two programs.} \RampL{} was programmed twice, by different agents of the study. The \emph{reference}, in numpy and in double precision, was written from a page of rules alone, without the other program. The \emph{compiled} program has three parts (two classes, more classes, sparse rows) and computes in single precision; for the comparison it is built in double precision. The rules, both programs and the tests are
+in \nolinkurl{adam/recognized/} (\nolinkurl{grit_rules.md}, \nolinkurl{grit_ref.py}, \nolinkurl{grit.py}, \nolinkurl{test_grit.py}). The complete test makes $59$ checks, and all pass; Table~\ref{tab:appalgo-tests} gives the main ones.
+% source: r19_algo/test_grit_t17.txt (log of the complete test of the files installed on 25 December, 20:58; same md5 as adam/recognized/)
+
+\begin{table}[t]\centering\fontsize{8}{9.1}\selectfont\setlength{\tabcolsep}{4pt}\renewcommand{\arraystretch}{1.0}\setlength{\defaultaddspace}{1.5pt}
+% source, upper part: r19_algo/test_grit_t17.txt; third line: r19_algo/pseudo.txt and pseudo_zeros.txt (pseudo.py: the 26 lines and the closed forms typed as printed; 20 + 7 full tables, 8 sparse ones; 6.5e-14, 2.1e-14, 1.7e-14)
+% source, lower part: r19_algo/hard_final_rules.txt (ten problems, 20 seeds, limits 60 and 100 reads; r15_grit/PROGRESS.md, 25 December, 20:59); r19_algo/tolerance_more_classes.txt (tolerance 0.5; 17 subsamples, 40 seeds);
+% adam/dev2/round8/hostile.md, first and second tables (rules R2, 100 reads, five seeds)
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.475\textwidth}>{\raggedright\arraybackslash}p{0.185\textwidth}>{\raggedright\arraybackslash}p{0.30\textwidth}@{}}\toprule
+\emph{what was compared} & \emph{on what} & \emph{result}\\\midrule
+points returned by the two programs, full rows ($n$ from $1$ to $5{,}000$, $d$ from $1$ to $800$, $K$ from $2$ to $100$, two ridges) & $980$ shapes, $51{,}816$ moments & at most $6.0\cdot10^{-9}$ apart, for one row; above $10^{-10}$ for $26$ shapes\\\addlinespace
+the same, sparse rows & $140$ shapes, $22{,}400$ moments & at most $1.3\cdot10^{-6}$ apart, for one row; above $10^{-10}$ for $15$ shapes\\\addlinespace
+the lines of Figure~\ref{fig:appalgo-rec} and the formulas for sparse rows, typed as they are printed here, against the reference & $27$ full tables and $8$ sparse ones & at most $7\cdot10^{-14}$ and $2\cdot10^{-14}$ apart\\\addlinespace
+single against double precision, reads to $10^{-2}$, $10^{-3}$, $10^{-6}$ & $10$ problems, $10$ seeds & times $.990$, $.994$, $.991$; all runs arrive\\\addlinespace
+rows not visited yet replaced by values that are not numbers & $6$ problems & the same run to the last bit\\\addlinespace
+unusual tables: a constant, empty or repeated column; repeated rows; a class with one row or none; one row $10{,}000$ times longer; columns of size $10^{-6}$ and $10^6$; only zeros; zeros but for one row; one row; one column of ones & $12$ kinds, with $2$ and with $4$ classes & at most $3.4\cdot10^{-11}$ apart; gap in single precision below $2\cdot10^{-10}$ in $300$ passes, but for the long row ($7\cdot10^{-3}$, $1.3\cdot10^{-2}$)\\\midrule
+\emph{runs that reach $10^{-6}$ within $100$ reads} & \emph{ridge $1/n$} & \emph{small ridge}\\\midrule
+ten hard made-up problems, $20$ seeds & $200$ of $200$ & $161$ of $200$\\
+\quad columns in raw units (year, amount, age, counts, 0 or 1) & $20$ of $20$ & $1$ of $20$\\
+\quad $3$ rows of $3{,}000$ a thousand times longer than the others & $20$ of $20$ & $0$ of $20$; not even the gap $10^{-2}$\\
+$17$ subsamples with more than two classes, $40$ seeds & $680$ of $680$ & $630$ of $680$\\
+\quad protein, $1{,}500$ rows & $40$ of $40$ & $0$ of $40$; not even the gap $10^{-3}$\\
+$47$ hostile made-up problems, $5$ seeds$^\ast$ & $235$ of $235$ & $230$ of $235$\\
+$19$ problems built against the method, $5$ seeds$^\ast$ & $82$ of $95$ & $81$ of $95$\\
+\quad one row $10{,}000$ times longer, wrongly labelled$^\ast$ & $1$ of $5$ & $0$ of $5$; gap up to $190$ times its start\\\bottomrule
+\end{tabular}
+\caption{How the programs were tested, and where the method fails. ``Apart'': largest relative difference of the points returned, in double precision and with the same random numbers. $^\ast$Rules before the last changes.}\label{tab:appalgo-tests}
+\end{table}
+
+\apar{Where the method fails.} With the small ridge, two made-up families fail: columns in raw units, and a few rows much longer than the others. The practical advice is to look for such rows, and to cut or rescale them. One real table fails too (protein, with $1{,}500$ rows).
+% source: adam/dev2/round8/hostile.md, last table (rules R2, 100 reads, five seeds)
+On some tables a tuned Adam is faster to a rough answer (before the last changes). With fewer rows than columns and the small ridge it needs $1$ to $3$ reads to $10^{-2}$, against $7.5$ to $7.7$. On raw word counts it needs $3$ and $9$ reads to $10^{-2}$ and $10^{-3}$, against $7.1$ and $15$; to $10^{-6}$ the method needs $34$, and Adam does not arrive. With a ridge of $10^{-6}/n$, $170$ runs of $215$ arrive.

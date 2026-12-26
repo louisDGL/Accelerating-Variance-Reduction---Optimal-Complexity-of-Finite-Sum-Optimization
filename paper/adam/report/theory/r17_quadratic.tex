@@ -1,0 +1,652 @@
+\section{Quadratic models}\label{sec:quad}
+% The proofs behind Section 4.5 of the report (theorems thm:th-first and thm:th-quad, and the sentences around them). A section file of the companion document: no preamble, no \begin{document}.
+% Labels start with lq- (the label of the section excepted). Macros added with \providecommand. No \cite: the sources are listed in the last subsection but one. Test build: the preamble of the report, then \input of this file.
+\providecommand{\lqd}[1]{\left\|#1\right\|_{*}}
+\providecommand{\lqw}{w^{\star}}
+\providecommand{\lqH}{\bar H}
+\providecommand{\lqT}{\bar T}
+\providecommand{\lqG}{\widehat G}
+\providecommand{\lqD}{D_\mu}
+\providecommand{\lqosc}{\operatorname{osc}}
+
+\paragraph{Overview.} The problem is softmax regression with a ridge. \RampQ{} keeps, for every row, a quadratic model of its loss: the second-order expansion at the score that the row had at its last visit. It always stands at the exact minimizer of the sum of these models plus the ridge. There is no step size. A visit renews the model of one row. Where is the
+new model taken? In the published incremental Newton method (NIM, Rodomanov and Kropotov 2016) at the present point: an \emph{explicit} visit. In \RampQ{} at the exact minimizer of ``models of the other rows + true loss of this row'': an \emph{implicit} visit, one scalar equation for two classes. With one
+factor per row the implicit recursion is Laplace propagation (Smola, Vishwanathan and Eskin 2003), so nothing here is a new algorithm; what is added are rates, constants, limits, and a proof that the implicit first pass arrives near the minimizer.
+
+\paragraph{What is run and what is covered.} The programs visit the rows by blocks, each row at its own implicit point, keep the curvature of a part of the rows only, and estimate the leverages with a few random vectors. Here the iterates are the exact minimizers, and all the curvatures are kept except in Section~\ref{lq-s:sample}. The local theorems (item 1) cover blocks
+with own points; for two classes they also cover leverages wrong by a bounded factor. The theorems on the first pass (items 4 to 6) cover one row at a time and two classes, or blocks that share one point. The measurements were made with ten blocks per pass; the programs have five per pass after the first one.
+
+\paragraph{Status and data.} \nat{p} proved here, \nat{d} derived at leading order without a full proof, \nat{n} numerical, \nat{h} heuristic, \nat{o} open. All the figures are development figures, on public tables that served to design the method (codrna, ijcnn1, phishing, mushrooms, shuttle; cc18\_$k$ is the table $k$ of the OpenML suite CC18; a name followed by $@m$ is a subsample of $m$ rows) or on made-up data
+(``normal'' and ``Student'' rows, the latter with three degrees of freedom). A read is one evaluation of every row.
+
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=3pt]
+\item \textbf{Rate of the passes} \nat{p} (Theorem~\ref{lq-t:local}, Corollary~\ref{lq-c:passes}, Theorem~\ref{lq-t:soft}). Measure the error by
+ $a=\beta\norm{w-\lqw}_H$, where $H$ is the Hessian at the solution and $\beta$ contains only the largest leverage
+ $x_i^\top H^{-1}x_i$. If $a\le\min(1/9,\,\lqD^{-1/2})$ during one pass ($\lqD\le D$ is the effective number of unknowns), then in the next pass
+ $a_{\rm next}\le\sqrt{\lqD}\,a^2$, for ever. No condition number, no raw norm; any order of the rows, a new one in every pass if one likes; one row at a time or blocks; implicit or
+ explicit visits; any number of classes. The guaranteed region, as a level of the gap, is $10^4$ to $10^{15}$ times that of the published theorem on six problems of the study with two ridges \nat{n}.
+\item \textbf{Curvature from a part of the rows} \nat{p} (Theorem~\ref{lq-t:sample}). The programs keep the curvature of a row with probability $\min(1,C\times\text{leverage})$ and weight $1/$probability. With new draws at each visit one pass divides the gap by $R$, $R(1-\frac{R-1}{Cn_b})^{n_b}=1$ for $n_b$ blocks ($30$ for $C=10$ and ten blocks; proved for quadratic losses up to the accuracy
+ of the sampled matrix; \nat{n} $33$ to $52$ on eight problems). \nat{n} With one random number per row kept for ever, the rule of the programs, only $8$ to $12$, unless $C$ grows from pass to pass.
+\item \textbf{What the implicit point changes} \nat{p} (Section~\ref{lq-s:implicit}). To leading order a pass multiplies the old remainders by the
+ triangular part of the hat matrix; the implicit point removes its diagonal, that is the leverages. For one row the constant is $0$ against $(1-2p)u$, $u$ the weighted leverage. For $n$ rows of equal leverage, a fresh random order and remainders of random signs, the ratio of the squared
+ errors is $(1+D/n)/(1-D/n)$ at leading order (measured: $15$ at $n=D$, $3.4$ at $3D$, $1.4$ at $10D$). When $n/D\to\infty$ both methods are the same, and
+ after $k$ reads they are $c_k=1,\frac13,\frac1{63},\frac1{59535}$ times as far as Newton's method after $k$ reads. The large difference seen in the runs is born in the first pass, far from the solution (next item).
+\item \textbf{From nothing, the implicit first pass arrives} \nat{p}, with a probability that tends to one ($d$ fixed, bounded rows, $n\to\infty$, random order, start at $0$, ridge $\lambda\le X/n$, no truncation, no hypothesis on the iterates): for two classes and one row at a time (Theorem~\ref{lq-t:global}), and for any number of classes when the rows of a block share one implicit point (Theorem~\ref{lq-t:joint}). After a few rows the point is near $\lqw$ and stays there,
+ and after $k$ passes $F-F^\star\le(C\ln n/n)^{2^k}$, with probability $1-\eta$. The reason is one exact identity: with $\mathcal V=\frac12|w-\lqw|_S^2$, $S$ the matrix of the system, an implicit visit can raise $\mathcal V$ by a constant at most, whatever the state; an explicit visit by as much as it likes. \nat{n} Largest rise in one visit on six problems: at most $3.6$ against up to $7.3\cdot10^5$.
+ In the block form of the programs each row has its own implicit point: the same identity holds with one more term, known for free, that was never harmful in our runs; explicit blocks lose $56$ runs of $96$, own points and shared points none.
+\item \textbf{The first pass cannot be improved at leading order} \nat{p} (Theorems~\ref{lq-t:first} and~\ref{lq-t:lower}). After a share $t$ of the rows, read in a random order, the exact minimizer of the losses read has, at leading order, the mean gap
+ $(1/t-1)\tr(\lqH^{-1}\lqG)/(n-1)$ ($\lqH=H/n$, $\lqG$ the mean square of the gradients of the rows at $\lqw$), that is $\frac{D}{2n}(1/t-1)$ for a well-specified model. For $d$ fixed, $n\to\infty$ and a ridge of order $1/n$ no method that has seen these labels does better (in the worst case over the weights of the model near any given point), even if it knows all the rows $x_i$; a method that \emph{chooses} the rows it reads first can.
+\item \textbf{What is left after one read} \nat{p} (Theorem~\ref{lq-t:end}): for two classes, one row at a time and $d$ fixed, the gap of the method is $(B+o(1))\ln^2n/n^2$ in probability, with an explicit constant $B$; it is a bias, the mean of the remainders of the old models. With $D$ in play its order is $(D/n)^2\ln^2(n/D)$ \nat{d}.
+ The bias can be taken out for nothing: add to the stored residual of a row the mean of its remainder over the uncertainty of its score. The variance used must be capped at $\frac14$. \nat{n} Two classes, thirteen problems, both ridges: the gap during the second pass is about halved (geometric mean; divided by $2$ to $11$ on four whole sets, unchanged on a fifth one with rare columns); the reads to $10^{-6}$ are multiplied by $.84$ to $1.03$; nothing changes at $10^{-2}$. With more than two classes the gain is small.
+\item \textbf{Ridge after $m$ rows} \nat{d}: $m\lambda+(1-t)D/|W^\star|^2$. The full ridge $n\lambda$ is right only when $|W^\star|^2=D/(n\lambda)$. \nat{n} On 26 problems with $\lambda=1/n$ and $t$ from $.02$ to $.75$ (geometric means) this ridge is within 13 to 35\,\% of the best one, $m\lambda$ within 13 to 144\,\%, $n\lambda$ within 31 to 63\,\%.
+\item \textbf{Adam} (Section~\ref{lq-s:adam}): the same recursion with four approximations. Taking them out one after the other gives the method; the first one (forgetting) is
+ the one that leaves a floor, $\frac{\alpha}{4}\sum_j\sigma_j$ \nat{d}, measured within 7\,\%.
+\end{enumerate}
+Not proved: item~4 for blocks with own points, for sketched leverages and for a sampled curvature (Section~\ref{lq-s:open}).
+
+\subsection{Setting}\label{lq-s:set}
+
+\paragraph{Two classes.} Rows $x_1,\dots,x_n\in\R^d$, labels $y_i\in\{0,1\}$, $p(z)=1/(1+e^{-2z})$. The weights are $W=(-w,w)$, the scores of row $i$ are $\pm x_i^\top w$, and
+\[F(W)=\tfrac2n\Phi(w),\qquad \Phi(w)=\sum_{i=1}^n\varphi_i(x_i^\top w)+\tfrac\mu2|w|^2,\qquad \mu=n\lambda,\qquad \varphi_i(z)=\tfrac12\ln(1+e^{2z})-y_iz .\]
+Throughout $\lambda>0$, so that every minimizer below exists and is unique. (With $\lambda=0$ the local statements of Sections~\ref{lq-s:local} and~\ref{lq-s:implicit} remain true as soon as $H\succ0$: their proofs bound every point before they use it.)
+
+Then $\varphi_i'=p-y_i$, $\varphi_i''=2p(1-p)\le\frac12$ and $\varphi_i'''=2(1-2p)\varphi_i''$, so that
+\begin{equation}\label{lq-e:sc}\abs{\varphi_i'''}\le2\varphi_i''\qquad\text{(self-concordance of the logistic loss)}.\end{equation}
+At the solution $\lqw$ we write $z_i^\star=x_i^\top\lqw$, $p_i=p(z_i^\star)$, $h_i=\varphi_i''(z_i^\star)$, $\gamma_i=1-2p_i$, and
+\[H=\sum_ih_ix_ix_i^\top+\mu I,\quad \norm v=(v^\top Hv)^{1/2},\quad\lqd g=(g^\top H^{-1}g)^{1/2},\quad \ell_i=x_i^\top H^{-1}x_i,\quad u_i=h_i\ell_i\in[0,1),\]
+\[\lqD=\sum_iu_i=\tr\big(H^{-1}(H-\mu I)\big)\le d,\qquad \beta=2\max_i\sqrt{\ell_i}.\]
+$\ell_i$ is the leverage of row $i$, $u_i$ its weighted leverage, $\lqD$ the effective number of unknowns. For every $v$: $2\abs{x_i^\top v}\le\beta\norm v$. In the laws written at leading order, $D$ is the number of unknowns ($d$ here, $(K-1)d$ for $K$ classes); with a ridge that counts, read $\lqD$ in its place.
+\emph{Units.} The product $\beta\norm\cdot$ and the $u_i$ do not change when $\Phi$ is multiplied by a constant: they are the same with the Hessian of $nF$ in $w$, which is $2H$, in the place of $H$.
+
+\paragraph{Table, visits, passes.} The table holds one score $z_j$ per row; $e_j=z_j-z_j^\star$ is its error. The model of row $j$ is
+$q_j(z)=\varphi_j(z_j)+\varphi_j'(z_j)(z-z_j)+\frac12\varphi_j''(z_j)(z-z_j)^2$, and the iterate is the minimizer $w$ of $\sum_jq_j(x_j^\top w)+\frac\mu2|w|^2$.
+A \emph{visit} of row $i$ replaces $z_i$ by the score of row $i$ at
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item the present iterate (\emph{explicit}), or
+\item the minimizer of $\sum_{j\ne i}q_j(x_j^\top w)+\varphi_i(x_i^\top w)+\frac\mu2|w|^2$ (\emph{implicit}). In the row form this point is also the next iterate, because the new model has the value and the slope of $\varphi_i$ there.
+\end{itemize}
+In the \emph{block form} all the rows of a block are visited from the same table, each with its own point, and then the iterate is computed again. A \emph{pass} visits every row once, in ordered blocks; the blocks may
+change from one pass to the next. Reading the $n$ rows once is one \emph{read}.
+
+\paragraph{Gap.} If $a=\beta\norm{w-\lqw}$ then, by \eqref{lq-e:sc} along the segment from $\lqw$ to $w$ and Taylor's formula with integral remainder,
+\begin{equation}\label{lq-e:gap}\frac2n\norm{w-\lqw}^2\,\frac{e^{-a}+a-1}{a^2}\ \le\ F(w)-F^\star\ \le\ \frac2n\norm{w-\lqw}^2\,\frac{e^a-a-1}{a^2},\end{equation}
+so $F(w)-F^\star=\norm{w-\lqw}^2(1+O(a))/n$, and for $a\le\frac19$ the factor $1+O(a)$ is between $.963$ and $1.039$.
+
+\subsection{Local rate of the passes}\label{lq-s:local}
+
+\begin{lemma}[one row]\label{lq-l:row} Let $R_j(e)=\varphi_j'(z_j^\star)-\varphi_j'(z_j^\star+e)+\varphi_j''(z_j^\star+e)\,e$. Then
+\begin{gather*}R_j(e)=\int_0^e\tau\varphi_j'''(z_j^\star+\tau)\,d\tau,\qquad \abs{R_j(e)}\le h_je^2e^{2|e|},\qquad \abs{R_j(e)-\gamma_jh_je^2}\le\tfrac43h_j|e|^3e^{2|e|},\\ e^{-2|e|}h_j\le\varphi_j''(z_j^\star+e)\le e^{2|e|}h_j.\end{gather*}
+\end{lemma}
+\begin{proof} Both expressions of $R_j$ vanish at $0$ and have the derivative $e\varphi_j'''(z_j^\star+e)$. By \eqref{lq-e:sc} the logarithm of $\varphi_j''$ has slope at most $2$: this is the last claim, and
+$\abs{R_j}\le\int_0^{|e|}2\tau h_je^{2\tau}d\tau\le h_je^2e^{2|e|}$. Finally $\varphi_j''''=4\varphi_j''(1-3\varphi_j'')$ is at most $4\varphi_j''$ in absolute value, hence $\abs{\varphi_j'''(z_j^\star+\tau)-2\gamma_jh_j}\le4h_j|\tau|e^{2|\tau|}$; integrate against $\tau$.\end{proof}
+
+\begin{lemma}[exact error of a table]\label{lq-l:id} For every table, the iterate satisfies
+\begin{equation}\label{lq-e:id} S\,(w-\lqw)=\sum_{j=1}^nR_j(e_j)\,x_j,\qquad S=\sum_j\varphi_j''(z_j)x_jx_j^\top+\mu I,\end{equation}
+and the implicit point $w^+$ of row $i$ satisfies, with $\delta=w^+-\lqw$ and $\tilde h_i=\int_0^1\varphi_i''(z_i^\star+s\,x_i^\top\delta)\,ds$,
+\begin{equation}\label{lq-e:idi}\tilde S\,\delta=\sum_{j\ne i}R_j(e_j)\,x_j,\qquad \tilde S=\sum_{j\ne i}\varphi_j''(z_j)x_jx_j^\top+\tilde h_ix_ix_i^\top+\mu I .\end{equation}
+\end{lemma}
+The remainder of the visited row itself is absent from \eqref{lq-e:idi}: this is the whole algebraic difference between implicit and explicit.
+\begin{proof} The iterate solves $\sum_j[\varphi_j'(z_j)+\varphi_j''(z_j)(x_j^\top w-z_j)]x_j+\mu w=0$, and $\sum_j\varphi_j'(z_j^\star)x_j+\mu\lqw=0$. Subtract: the bracket minus $\varphi_j'(z^\star_j)$ is
+$\varphi_j''(z_j)x_j^\top(w-\lqw)-R_j(e_j)$. For the implicit point the term of row $i$ is $[\varphi_i'(x_i^\top w^+)-\varphi_i'(z_i^\star)]x_i=\tilde h_i(x_i^\top\delta)x_i$.\end{proof}
+
+\begin{lemma}[size of a sum of remainders]\label{lq-l:sum} If $2|e_j|\le\varepsilon$ for $j\in J$, then
+\[\lqd{{\textstyle\sum_{j\in J}}R_j(e_j)x_j}\le\big({\textstyle\sum_J}R_j(e_j)^2/h_j\big)^{1/2}\le e^{\varepsilon}\big({\textstyle\sum_J}h_je_j^4\big)^{1/2}.\]\end{lemma}
+\begin{proof} For every $v$, $\sum_JR_jx_j^\top v=\sum_J(R_j/\sqrt{h_j})(\sqrt{h_j}x_j^\top v)\le(\sum_JR_j^2/h_j)^{1/2}\norm v$. Then Lemma~\ref{lq-l:row}.\end{proof}
+
+\begin{lemma}[error of a point]\label{lq-l:point} Let $2|e_j|\le\varepsilon$ for all $j$ and $q=\beta\big(\sum_jh_je_j^4\big)^{1/2}$. The iterate satisfies $\beta\norm{w-\lqw}\le e^{2\varepsilon}q$. If $B=e^{2\varepsilon}q<\frac12$, every implicit point satisfies
+$\beta\norm{w^+-\lqw}\le1-\sqrt{1-2B}\le B/(1-B)$, where the term of the visited row may be left out of $q$.\end{lemma}
+\begin{proof} By Lemma~\ref{lq-l:row}, $S\succeq e^{-\varepsilon}H$, so $e^{-\varepsilon}\norm{w-\lqw}^2\le(w-\lqw)^\top S(w-\lqw)\le\norm{w-\lqw}\lqd{\sum R_jx_j}$, and Lemma~\ref{lq-l:sum} gives the first claim.
+For the implicit point multiply the right-hand side of \eqref{lq-e:idi} by $s\in[0,1]$: the equation is then ``gradient of a strongly convex function of $\delta$, vanishing at $0$, equals $s\,g$'', with $g=\sum_{j\ne i}R_jx_j$; it has one solution $\delta_s$, continuous in $s$, $\delta_0=0$.
+Put $a_s=\beta\norm{\delta_s}$. As $\tilde h_i\ge h_i\int_0^1e^{-2s'|x_i^\top\delta_s|}ds'\ge h_i(1-a_s/2)$, we have $\tilde S\succeq e^{-\varepsilon}(1-a_s/2)H$ when $a_s\le2$, hence
+$a_s(1-a_s/2)\le e^{\varepsilon}\beta\,s\lqd g\le sB$, trivially true also when $a_s>2$. This inequality says that $a_s\le1-\sqrt{1-2sB}$ or $a_s\ge1+\sqrt{1-2sB}$; $a_s$ is continuous and starts at $0$, so it stays in the first interval. Finally, with $r=\sqrt{1-2B}$, $B/(1-B)=(1-r^2)/(1+r^2)\ge1-r$.\end{proof}
+
+\begin{theorem}[one pass, two classes; \nat{p}]\label{lq-t:local} At the start of a pass let $2|e_j|\le\varepsilon_0$ for all $j$ and $q_0=\beta\big(\sum_jh_je_j^4\big)^{1/2}$. If
+\[\varepsilon_0\le\tfrac19,\qquad 2q_0\le\tfrac19,\qquad 2\sqrt{\lqD}\,q_0\le1,\]
+then all the iterates of the pass, and all the points where models are taken, satisfy $\beta\norm{w-\lqw}\le2q_0$. This holds for every partition into blocks, every order, and for implicit as well as explicit visits.\end{theorem}
+\begin{proof} Consider a moment of the pass and suppose that all the models renewed so far were taken at points with $\beta\norm{w-\lqw}\le a:=2q_0$. For such a row $j$, with $\delta_j$ the error of its point,
+\begin{equation}\label{lq-e:two} 2|e_j|=2|x_j^\top\delta_j|\le\beta\norm{\delta_j}\le a,\qquad h_je_j^2\le h_j\ell_j\norm{\delta_j}^2\le u_ja^2/\beta^2,\end{equation}
+so $\beta^2h_je_j^4\le\frac14u_ja^4$, and the renewed rows contribute at most $\frac14\lqD a^4=4\lqD q_0^4\le q_0^2$ to $\beta^2\sum_jh_je_j^4$. The old models contribute at most $q_0^2$. Hence Lemma~\ref{lq-l:point} applies to the present table with $\varepsilon=\max(\varepsilon_0,2q_0)\le\frac19$ and $q\le\sqrt2\,q_0$:
+$B\le\sqrt2e^{2/9}q_0\le1.767\,q_0\le.0982$, and the iterate and all implicit points taken from this table have an error at most $B/(1-B)\le1.96\,q_0\le2q_0$. An explicit point is an iterate. Induction over the blocks. (The same proof covers the \emph{joint} visits of Section~\ref{lq-s:joint}, where the rows of a block share one implicit point.)\end{proof}
+
+\begin{corollary}[quadratic rate per pass; \nat{p}]\label{lq-c:passes} Let $a_k$ be the largest value of $\beta\norm{w-\lqw}$ over the iterates and the points of the models of pass $k$. If $a_1\le\min(\frac19,\lqD^{-1/2})$ then for all $k\ge1$
+\[a_{k+1}\le\sqrt{\lqD}\,a_k^2,\qquad\text{so}\qquad \sqrt{\lqD}\,a_k\le\big(\sqrt{\lqD}\,a_1\big)^{2^{k-1}},\qquad F-F^\star\le1.04\,\frac{a_k^2}{n\beta^2}\ \text{ in pass }k.\]
+\end{corollary}
+\begin{proof} At the end of pass $k$ every model was taken in pass $k$, so by \eqref{lq-e:two} $\varepsilon_0\le a_k$ and $q_0\le\frac12\sqrt{\lqD}a_k^2$. As $\sqrt{\lqD}a_k\le1$ and $a_k\le\frac19$, the three hypotheses of the theorem hold, and $a_{k+1}\le2q_0\le\sqrt{\lqD}a_k^2\le a_k$. The gap is \eqref{lq-e:gap}.\end{proof}
+
+\begin{remark}[form of the published lemma]\label{lq-r:mean} The proof gives, for every visit in the region, $\beta\norm{w-\lqw}\le\frac12(1+O(\varepsilon))\big(\sum_ju_j\,a_{(j)}^4\big)^{1/2}$, where $a_{(j)}$ is the error $\beta\norm\cdot$ of the point at which the present model of row $j$ was taken. The published lemma is
+$\norm{x_{k+1}-x^\star}\le\frac{M_f}{\mu_f}\frac1n\sum_{i<n}\norm{x_{k-i}-x^\star}^2$ in the raw norm (Section~\ref{lq-s:prior}): the plain mean of the squares there, their quadratic mean with the weights $u_j/\lqD$ here (never smaller than the mean with the same weights), and $M_f/\mu_f$ (Lipschitz constant of the Hessians over the smallest eigenvalue) in the place of $\frac12\sqrt{\lqD}$ in self-concordant units.\end{remark}
+\begin{proposition}[approximate leverages; \nat{p}]\label{lq-p:approx} Two classes; implicit visits, one row at a time or by blocks with own points; the iterates are the exact minimizers of the stored models. Suppose that a visit uses $\theta_is'$ in the place of the leverage $s'$ of the row (the leverage after the old model has been taken out), with $0\le\theta_i\le\theta$ for all visits,
+so that its model is taken at the solution $\zeta$ of
+\[\zeta-z=\theta_is'\big(\varrho-\varphi_i'(\zeta)\big)\qquad(z:\text{ present score},\ \varrho:\text{ slope of the old model at }z).\]
+Put $\theta'=\max(1,2\theta-1)$. If $\varepsilon_0\le\frac19$, $2\theta'q_0\le\frac19$ and $2\sqrt{\lqD}\,\theta'^2q_0\le1$ at the start of a pass, then all the iterates of the pass, and all the exact implicit points of its tables, satisfy $\beta\norm{w-\lqw}\le2q_0$, and the models are taken at scores with $2|e_j|\le2\theta'q_0$.
+Let $a_k$ be the largest value of $\beta\norm{w-\lqw}$ over the iterates and the exact implicit points of pass $k$. If $a_1\le\min\big(\frac1{9\theta'},\frac1{\theta'^2\sqrt{\lqD}}\big)$, then $a_{k+1}\le\theta'^2\sqrt{\lqD}\,a_k^2$ for all $k\ge1$. When no leverage is overestimated ($\theta\le1$), $\theta'=1$: nothing changes in Theorem~\ref{lq-t:local} and Corollary~\ref{lq-c:passes}.\end{proposition}
+\begin{proof} The exact implicit score $\zeta_1$ solves the equation with $\theta_i=1$. The function $\zeta\mapsto\zeta-z-\theta_is'(\varrho-\varphi_i'(\zeta))$ increases, and its value at $\zeta_1$ is $(1-\theta_i)(\zeta_1-z)$. So for $\theta_i\le1$ the solution lies between $z$ and $\zeta_1$; for $\theta_i>1$ it lies beyond $\zeta_1$, with $|\zeta-z|\le\theta_i|\zeta_1-z|$ because $|\varrho-\varphi_i'|$ decreases on the way.
+Hence the error of $\zeta$ is $(1-\tau)(z-z_i^\star)+\tau(\zeta_1-z_i^\star)$ with $0\le\tau\le\max(1,\theta_i)$, at most $\theta'$ times the larger of the errors of $z$ and $\zeta_1$, the scores of two points with $\beta\norm\cdot\le a$: \eqref{lq-e:two} holds with $\theta'a$ in the place of $a$. In the proof of the theorem the renewed rows then contribute at most $4\lqD\theta'^4q_0^4\le q_0^2$, and $\varepsilon=\max(\varepsilon_0,2\theta'q_0)\le\frac19$.
+At the end of pass $k$: $\varepsilon_0\le\theta'a_k$ and $q_0\le\frac12\sqrt{\lqD}\,\theta'^2a_k^2$, and the three hypotheses hold for the next pass because $\theta'^2\sqrt{\lqD}\,a_k\le1$ and $\theta'a_k\le\frac19$.\end{proof}
+So \emph{a leverage wrong by a bounded factor keeps the quadratic rate}. In the programs of the study the factor is bounded: the estimate by random signs is at most $d$ times the leverage, and $1-hs$ is kept away from $0$ when an old model is taken out. For more than two classes the interpolation between $z$ and $\zeta_1$ is a matrix average, and this proof does not apply \nat{o}.
+\begin{remark}[region] By \eqref{lq-e:gap} and convexity, all points with $F-F^\star\le\frac{2}{n\beta^2}(e^{-a_0}+a_0-1)\approx\frac{a_0^2}{n\beta^2}$, $a_0=\min(\frac19,\lqD^{-1/2})$, are in the region. If all rows have similar leverages, $\beta^2\approx4\lqD/(n\bar h)$ and this level is
+$\bar h/(4\lqD\max(81,\lqD))$: it depends neither on $n$ nor on the conditioning.\end{remark}
+
+\paragraph{More classes.} Now $W\in\R^{K\times d}$, the loss of a row with label $y$ is $\ell_y(z)=\ln\sum_ce^{z_c}-z_y$ at the scores $z=Wx\in\R^K$, its gradient is $p-e_y$, its Hessian $C(p)=\diag p-pp^\top$, and $\Phi(W)=\sum_i\ell_{y_i}(Wx_i)+\frac\mu2|W|^2=nF(W)$. Write $\lqosc(v)=\max_cv_c-\min_cv_c$, $C_i=C(p_i^\star)$ and
+\begin{gather*}H=\sum_iC_i\otimes x_ix_i^\top+\mu I,\qquad \beta=\max_i\max_{a\ne b}\lqd{(e_a-e_b)x_i^\top},\\ u_i=\tr\big(H^{-1}(C_i\otimes x_ix_i^\top)\big),\qquad \lqD=\sum_iu_i\le(K-1)d .\end{gather*}
+Then $\lqosc(Vx_i)\le\beta\norm V$ for every matrix $V$. (Two classes: $V=(-v,v)$ gives $\lqosc(Vx_i)=2|x_i^\top v|$ and the same $\beta\norm\cdot$, $u_i$, $\lqD$ as before.)
+\begin{lemma}[one row, softmax]\label{lq-l:soft} For $R_j(e)=\nabla\ell(z_j^\star)-\nabla\ell(z_j^\star+e)+\nabla^2\ell(z_j^\star+e)e$ and every $v\in\R^K$,
+\[e^{-\lqosc(e)}C_j\preceq\nabla^2\ell(z_j^\star+e)\preceq e^{\lqosc(e)}C_j,\qquad \abs{v^\top R_j(e)}\le\tfrac12\lqosc(e)\,e^{\lqosc(e)}(e^\top C_je)^{1/2}(v^\top C_jv)^{1/2}.\]
+\end{lemma}
+\begin{proof} The third derivative is the third mixed cumulant $D^3\ell[a,b,c]=\sum_kp_k(a_k-\bar a)(b_k-\bar b)(c_k-\bar c)$, $\bar a=\sum_kp_ka_k$. So $|D^3\ell[v,v,e]|\le\lqosc(e)\,v^\top Cv$, which integrates to the first claim, and by Cauchy--Schwarz $|D^3\ell[e,e,v]|\le\lqosc(e)(e^\top Ce)^{1/2}(v^\top Cv)^{1/2}$.
+As in Lemma~\ref{lq-l:row}, $R_j(e)=\int_0^1\tau D^3\ell(z_j^\star+\tau e)[e,e,\cdot]\,d\tau$; insert the first claim and $\int_0^1\tau e^{\tau\lqosc(e)}d\tau\le\frac12e^{\lqosc(e)}$.\end{proof}
+\begin{theorem}[softmax; \nat{p}]\label{lq-t:soft} With these definitions, $\varepsilon_0=\max_j\lqosc(e_j)$ and $q_0=\frac\beta2\big(\sum_j\lqosc(e_j)^2\,e_j^\top C_je_j\big)^{1/2}$, Theorem~\ref{lq-t:local} and Corollary~\ref{lq-c:passes} hold word for word ($F-F^\star\le.52\,a_k^2/(n\beta^2)$, because $F=\Phi/n$).\end{theorem}
+\begin{proof} The identities of Lemma~\ref{lq-l:id} hold with $R_jx_j^\top$ for $R_jx_j$, and $\tilde C_i=\int_0^1\nabla^2\ell(z_i^\star+s\Delta x_i)ds\succeq(1-\frac12\lqosc(\Delta x_i))C_i$ for $\tilde h_i$. By Lemma~\ref{lq-l:soft}, Lemma~\ref{lq-l:sum} becomes
+$\lqd{\sum_JR_jx_j^\top}\le\frac12e^{\varepsilon}(\sum_J\lqosc(e_j)^2e_j^\top C_je_j)^{1/2}$, so Lemma~\ref{lq-l:point} holds with this $q$. For a renewed row, $e_j=\Delta_jx_j$ with $\beta\norm{\Delta_j}\le a$: $\lqosc(e_j)\le a$ and $e_j^\top C_je_j=\langle\Delta_j,(C_j\otimes x_jx_j^\top)\Delta_j\rangle\le u_j\norm{\Delta_j}^2\le u_ja^2/\beta^2$,
+because the largest eigenvalue of $H^{-1/2}(C_j\otimes x_jx_j^\top)H^{-1/2}$ is at most its trace. So the renewed rows contribute at most $\frac14\lqD a^4$ to $q^2$, as before. $\lqD\le(K-1)d$ since the matrices $V$ with $K$ equal rows are in the kernel of $H-\mu I$.\end{proof}
+
+\subsubsection{Curvature from a part of the rows}\label{lq-s:sample}
+The curvature costs $d^2/2$ products per row, all the rest $O(d)$. So the programs of the study let a row pay for its curvature with a certain probability only: when a block $B$ is visited, at the iterate $w_B$, it gives the exact gradient of its row models at $w_B$, and
+$\tilde S_B=\sum_{i\in B}\frac{\omega_i}{\pi_i}\varphi_i''(z_i)x_ix_i^\top$ in the place of $S_B=\sum_{i\in B}\varphi_i''(z_i)x_ix_i^\top$, where $\omega_i=1$ with probability $\pi_i=\min(1,\,C\times\text{weighted leverage})$ and $0$ otherwise: at most $C\lqD$ rows on average. The iterate is the minimizer of the sum of the block models plus the ridge. With $\tilde S=\sum_B\tilde S_B+\mu I$,
+\begin{equation}\label{lq-e:samp}\tilde S\,(w-\lqw)=\sum_B(\tilde S_B-S_B)(w_B-\lqw)+\sum_jR_j(e_j)x_j .\end{equation}
+Indeed the gradient of the row models of $B$ at $w_B$ is $\sum_{i\in B}[\varphi_i'(z_i^\star)-R_i(e_i)]x_i+S_B(w_B-\lqw)$ (proof of Lemma~\ref{lq-l:id}); add $\tilde S_B(w-w_B)$, sum over the blocks and subtract the equation of $\lqw$. The second sum is that of the full method. The first one is new, and it is linear in the errors.
+\begin{theorem}[rate of the sampled curvature; \nat{p}]\label{lq-t:sample} Let the losses be quadratic ($\varphi_i''=h_i$ constant, $R_j=0$), the $n_b\ge2$ blocks be visited in the same cyclic order, $S_B\preceq\frac\theta{n_b}H$ for every block, and let new independent draws be made at every visit, with $\pi_i\ge\min(1,Cu_i)$; the $\pi_i$ may depend on the past.
+Let $w_t$ be the iterate after $t$ visits, $\mathcal G_t$ the event that $\tilde S\succeq(1-\varepsilon)H$ after each visit up to the $t$-th one, $a_t=\E\big[n(F(w_t)-F^\star)\mathbf 1_{\mathcal G_t}\big]$, and suppose $q=\frac{\theta}{(1-\varepsilon)^2C}<1$. Once every block has been visited,
+\[a_t\le\frac q{n_b}\sum_{s=t-n_b}^{t-1}a_s ;\]
+so if $a_s\le A$ during one pass, then $a_t\le A\,R^{-\tau/n_b}$ after $\tau$ further visits: every pass divides the bound by $R$, where $R>1/q$ is the root of
+\begin{equation}\label{lq-e:R}R\Big(1-\frac{(R-1)\,q}{n_b}\Big)^{n_b}=1\qquad(R-1=q^{-1}\ln R\ \text{ when }n_b\to\infty).\end{equation}
+\end{theorem}
+\begin{proof} For quadratic losses $n(F-F^\star)=\norm{w-\lqw}^2$. Put $\delta_s=w_s-\lqw$. The visit $s$ takes its models at $w_{s-1}$, so \eqref{lq-e:samp} reads $\tilde S\delta_t=N_t:=\sum_{s=t-n_b+1}^t(\tilde S_s-S_s)\delta_{s-1}$, $S_s$ and $\tilde S_s$ being the two curvatures of the block of visit $s$; on $\mathcal G_t$, $\norm{\delta_t}\le\lqd{N_t}/(1-\varepsilon)$. As $\mathcal G_t\subset\mathcal G_{s-1}$, on $\mathcal G_t$ the sum $N_t$ equals
+$N_t'=\sum_s(\tilde S_s-S_s)\delta_{s-1}\mathbf 1_{\mathcal G_{s-1}}$. Given the past of visit $s$, its draws have $\E\tilde S_s=S_s$: the terms of $N_t'$ are martingale differences, whatever the points $\delta_{s-1}$. So $\E\lqd{N_t'}^2$ is the sum of the
+\[\E\,\mathbf 1_{\mathcal G_{s-1}}\sum_{i}\Big(\frac1{\pi_i}-1\Big)h_i^2(x_i^\top\delta_{s-1})^2\,x_i^\top H^{-1}x_i\ \le\ \frac1C\,\E\,\mathbf 1_{\mathcal G_{s-1}}\,\delta_{s-1}^\top S_s\delta_{s-1}\ \le\ \frac{\theta}{Cn_b}\,a_{s-1},\]
+since $h_ix_i^\top H^{-1}x_i=u_i\le\pi_i/C$ unless $\pi_i=1$. This is the first claim. Let $x\in(0,1)$ solve $x^{n_b}=\frac q{n_b}\sum_{i<n_b}x^i$: there is one solution because $q<1$, and $R=x^{-n_b}$ satisfies \eqref{lq-e:R} (sum the geometric series) and $R>1/q$. If $a_s\le A$ for the $n_b$ values before $t_0$, then $a_s\le Ax^{s-t_0+1}$ there, and by induction for all $s\ge t_0$.\end{proof}
+\noindent \emph{The law.} \nat{d} When the leverages are small, the blocks alike and $\tilde S$ close to $H$, all these inequalities are equalities at leading order: the factor per pass is $R$ with $q=1/C$, that is $12,\,30,\,70,\,160$ for $C=5,10,20,40$ and ten blocks. For logistic losses the two sums of \eqref{lq-e:samp} add up: the passes are quadratic while $\beta\norm{w-\lqw}\gg(R\,\lqD)^{-1/2}$ and divide the gap by $R$ after that.
+\emph{Probability of $\mathcal G$.} For probabilities fixed in advance the matrix Chernoff bound gives $\Prob(\mathcal G_t^c)\le t\,d\,e^{-C\varepsilon^2/2}$ (the random terms have norm at most $1/C$ in the metric $H$): a guarantee needs $C\ge2\varepsilon^{-2}\ln(td/\eta)$; that $C=10$ is enough is an observation.
+\textbf{Check} \nat{n}: 24 runs per cell from $\beta\norm{w-\lqw}=10^{-3}$, eight problems (codrna, ijcnn1, phishing, cc18\_14952 whole, codrna@1000, ijcnn1@1500, 20\,000 normal and Student rows); mean gap after a pass over mean gap one pass later, smallest and largest of the eight problems:
+
+\smallskip{\small\centering\begin{tabular}{lccccc}\toprule
+ & $C=5$ & $C=10$ & $C=20$ & $C=40$ & $C=10$, 40 blocks\\\midrule
+law \eqref{lq-e:R} & 12 & 30 & 70 & 160 & 35\\
+new draws at each visit & 14 to 20 & 33 to 52 & 67 to 188 & 146 to 508 & 37 to 75\\
+one number per row, kept for ever & 3.2 to 4.9 & 8 to 12 & 15 to 35 & 50 to 99 & 8 to 13\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent The excess over the law comes from the factor $1-Cu_i$ dropped in the proof: with $\frac1C\sum_iu_i(1-Cu_i)_+/\lqD$ in the place of $1/C$, measured$/$law is between $.82$ and $1.38$ for $C\le10$. The third line is the rule of the programs (a row is kept when its fixed random number is below $\pi_i$): the errors $\tilde S_B-S_B$ are then the same in all passes, their effects add up, and the factor of a pass is 3 to 5 times smaller at $C=10$.
+When $C$ is multiplied by $4$ at each later pass, as the programs do, new rows come in and nothing is lost: with kept numbers the passes $2,3,4$ divide the gap by $68$ to $307$, $298$ to $7\,540$, $2\,500$ to $1.1\cdot10^5$ (recursion of the theorem with the $C$ of each block: $72,394,1\,941$). Reason \nat{h}: for kept numbers and constants $C_1\le C_2$ in two passes the mean of $(\tilde S_B^{(2)}-S_B)H^{-1}(\tilde S_B^{(1)}-S_B)$ is about $S_B/C_2$ instead of $0$, an extra term of relative size $\sqrt{C_1/C_2}$: $1$ for a constant $C$, $\frac12$ here.
+
+\subsection{What the implicit point changes}\label{lq-s:implicit}
+
+\subsubsection{One row, exactly}
+Keep the models of the other rows. Let $z'$ be the score of row $i$ at the minimizer without row $i$ and $s'$ its leverage there. The minimizer with the true loss of the row has the score $\zeta$, $\zeta=z'-s'\varphi_i'(\zeta)$.
+\begin{proposition}[one row alone; \nat{p}]\label{lq-p:one} (a) The implicit visit stores $\zeta$ and moves the point to the exact solution, whatever the old model; a second visit changes nothing. (b) An explicit visit from the score $z=\zeta+e$ stores $z$, and the new score is $z^+$ with
+\begin{gather*}z^+-\zeta=\frac{s'\hat R(e)}{1+s'\varphi_i''(z)},\qquad \hat R(e)=\varphi_i'(\zeta)-\varphi_i'(z)+\varphi_i''(z)e,\\ \text{so}\quad z^+-\zeta=u\,\gamma\,e^2+O(e^3),\qquad u=\frac{s'h}{1+s'h},\quad h=\varphi_i''(\zeta),\quad \gamma=1-2p(\zeta).\end{gather*}
+The constant tends to $1-2p(\zeta)$ when the leverage $u$ tends to $1$; the constant of the implicit visit is $0$ for every $u$.\end{proposition}
+\begin{proof} (b) is Newton's step on $\zeta-z'+s'\varphi_i'(\zeta)=0$: $z^+=\frac{z'+s'(\varphi_i''(z)z-\varphi_i'(z))}{1+s'\varphi_i''(z)}$; subtract $\zeta=z'-s'\varphi_i'(\zeta)$ and use Lemma~\ref{lq-l:row}.\end{proof}
+Far away the explicit visit is worse than its constant says. Example (exact arithmetic, label $1$, $\zeta=1$, $p=.88$): the new error $z^+-\zeta$ for old errors $e=-3,-1,1,3$ is $3.1,-.17,-.27,-.55$ at $u=.5$, but $20,-.24,-1.8,-42$ at $u=.99$.
+For a group of identical rows, half of each class, without ridge, the explicit map is $e\mapsto e-\frac12\sinh2e$: it contracts for $|e|<1.0887$ (root of $\sinh2e=4e$) and explodes beyond.
+
+\subsubsection{All rows: the one-pass map}
+Put $\hat K=\big(\sqrt{h_ih_j}\,x_i^\top H^{-1}x_j\big)_{ij}$, the hat matrix ($0\preceq\hat K\preceq I$, diagonal $u_i$, trace $\lqD$), $\hat e_j=\sqrt{h_j}e_j$, $\rho_j=R_j(e_j)/\sqrt{h_j}\approx\gamma_j\sqrt{h_j}e_j^2$. Write $j\succ i$ when $j$ is in a later block than $i$, $j\sim i$ when both are in the same block.
+\begin{theorem}[one-pass map; \nat{p}]\label{lq-t:map} Under the hypotheses of Theorem~\ref{lq-t:local}, with $\varrho=q_0/\beta=(\sum_jh_je_j^4)^{1/2}$ and $\varepsilon=\max(\varepsilon_0,2q_0)$, the scaled errors of the table after the pass are $\hat e^+=\mathcal T\rho+E$ with
+\[(\mathcal T\rho)_i=\sum_{j\succ i}\hat K_{ij}\rho_j+\sum_{j\sim i,\,j\ne i}\hat K_{ij}\rho_j+\begin{cases}0&\text{implicit}\\u_i\rho_i&\text{explicit}\end{cases}\qquad |E|_2\le\big(1.7\sqrt{\lqD}\,\varepsilon+1.6\,\lqD q_0\big)\varrho .\]
+\end{theorem}
+\begin{proof} When row $i$ is visited, the rows of the earlier blocks have new errors $e_j^+$, the others the old ones. By Lemma~\ref{lq-l:id} the error $\delta_i$ of its point solves $\tilde S_i\delta_i=g_i$, $g_i=\sum_{j\prec i}R_j(e_j^+)x_j+\sum_{\text{others}}R_j(e_j)x_j$, where ``others'' excludes $i$ for the implicit visit only.
+By Theorem~\ref{lq-t:local} all errors involved satisfy $2|\cdot|\le\varepsilon$, so $e^{-\varepsilon}H\preceq\tilde S_i\preceq e^\varepsilon H$ and
+$\hat e_i^+=\sqrt{h_i}x_i^\top H^{-1}g_i+E_i'$ with $|E_i'|\le\sqrt{u_i}(e^\varepsilon-1)\lqd{g_i}$. Let $\rho_j^+=R_j(e_j^+)/\sqrt{h_j}$. By Lemma~\ref{lq-l:sum} and \eqref{lq-e:two}, $|\rho|\le e^\varepsilon\varrho$ and $|\rho^+|\le e^\varepsilon\,2\sqrt{\lqD}q_0\varrho\le e^{\varepsilon}\varrho$. So
+$\lqd{g_i}\le(|\rho|^2+|\rho^+|^2)^{1/2}\le\sqrt2e^\varepsilon\varrho$ and $|E'|\le\sqrt{\lqD}(e^\varepsilon-1)\sqrt2e^\varepsilon\varrho\le1.7\sqrt{\lqD}\varepsilon\varrho$ for $\varepsilon\le\frac19$.
+The first term is $(\mathcal T\rho)_i+(L\rho^+)_i$, $L$ the strictly lower block-triangular part of $\hat K$; by symmetry $\norm L_F^2\le\frac12\norm{\hat K}_F^2=\frac12\tr\hat K^2\le\frac12\lqD$, so $|L\rho^+|\le\sqrt{\lqD/2}\;2e^\varepsilon\sqrt{\lqD}q_0\varrho\le1.6\lqD q_0\varrho$.\end{proof}
+So, one row at a time, \emph{the new errors are the strictly triangular part of the hat matrix times the old remainders; the explicit visits add the diagonal, the leverages}. For softmax the same holds with $K\times K$ blocks ($\hat K_{ij}=C_i^{1/2}(\ldots)C_j^{1/2}$): the implicit visit removes the diagonal blocks.
+\begin{proposition}[random order; \nat{p}]\label{lq-p:order} Row form, order drawn uniformly and independently of the table, $\hat K^0=\hat K-\diag(u)$, $v_j=(\hat K^2)_{jj}\in[u_j^2,u_j]$:
+\[\E|\mathcal T\rho|^2=\tfrac13|\hat K^0\rho|^2+\tfrac16\sum_j(v_j-u_j^2)\rho_j^2\ \text{ (implicit)},\qquad\text{plus }\ \sum_ju_j^2\rho_j^2+\sum_ju_j\rho_j(\hat K^0\rho)_j\ \text{ (explicit)}.\]
+If moreover the signs of the $\rho_j$ are independent and fair, the two means are $\frac12\sum(v_j-u_j^2)\rho_j^2$ and $\frac12\sum(v_j+u_j^2)\rho_j^2$. With equal leverages $u_j=c=D/n$ and no ridge, $v_j=c$ and the ratio explicit$/$implicit is $\dfrac{1+D/n}{1-D/n}$: it is $5,3,2,1.5,1.22$ at $n/D=1.5,2,3,5,10$ and infinite at $n=D$.\end{proposition}
+By Theorem~\ref{lq-t:map} these are, up to terms of higher order in the old errors, the means of the squared errors $\sum_ih_i(e_i^+)^2$ of the table after the pass. The independent signs are those of the \emph{remainders} $\rho_j\approx\gamma_j\sqrt{h_j}e_j^2$, that is of the $\gamma_j=1-2p_j$, and not of the errors: an idealization.
+\begin{proof} Row $j$ comes after $i$ with probability $\frac12$, and $j,k$ both after $i$ with probability $\frac13$: $\E(\sum_{j\succ i}b_j)^2=\frac13(\sum_jb_j)^2+\frac16\sum_jb_j^2$ with $b_j=\hat K^0_{ij}\rho_j$; sum over $i$. The cross term of the explicit case has mean $u_i\rho_i\cdot\frac12(\hat K^0\rho)_i$, counted twice. Fair signs: $\E|\hat K^0\rho|^2=\sum_j(v_j-u_j^2)\rho_j^2$ and $\E\rho_j(\hat K^0\rho)_j=0$.\end{proof}
+
+\noindent\textbf{Regime $n/D$ from 1 to 10} \nat{n}. Normal rows, $d=30$, labels of the model, 16 problems per cell; $E$: ratio explicit$/$implicit of $\sum h_je_j^2$ after one local pass (12 orders each), measured and by Proposition~\ref{lq-p:order}; then runs from $w=0$ that reach a relative gap of $10^{-6}$ within ten reads, and the median reads:
+
+\smallskip{\footnotesize\setlength{\tabcolsep}{5pt}\centering\begin{tabular}{lrrrrrrrr}\toprule
+$n/d$ & 1 & 1.5 & 2 & 3 & 5 & 10 & 30 & 100\\\midrule
+largest $u_i$ (median), $\lambda=1/n$ & .81 & .79 & .79 & .75 & .58 & .38 & .15 & .05\\
+$E$ measured & 15.0 & 8.8 & 5.6 & 3.4 & 2.1 & 1.42 & 1.14 & --\\
+$E$ formula & 13.8 & 8.6 & 5.4 & 3.4 & 2.2 & 1.43 & 1.12 & --\\
+implicit, runs of 16 (reads) & 16 (2.2) & 16 (2.3) & 16 (2.4) & 16 (2.6) & 16 (2.7) & 16 (2.5) & 16 (2.2) & 16 (1.9)\\
+explicit, runs of 16 (reads) & 10 (5.8) & 7 & 7 & 4 & 15 (5.2) & 16 (3.9) & 16 (3.2) & 16 (3.2)\\\midrule
+$\lambda=.01/n$: $E$ measured & 46 & 23 & 20 & 16 & 2.7 & 1.43 & 1.13 & --\\
+$E$ formula & 44 & 25 & 18 & 8.1 & 2.4 & 1.45 & 1.12 & --\\
+implicit, runs of 16 (reads) & 16 (2.2) & 16 (2.5) & 16 (2.8) & 16 (3.9) & 16 (3.8) & 16 (3.2) & 16 (2.4) & 16 (1.9)\\
+explicit, runs of 16 & 2 & 0 & 0 & 0 & 0 & 0 & 2 & 4\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent The formula is right (within 1\,\% for each method separately in 12 of the 14 cells, 6\,\% in the others), but a factor $1.1$ at $n/D=100$ does not explain why the explicit runs are lost there with the small ridge: this is a matter of the first pass (Sections~\ref{lq-s:far} and~\ref{lq-s:global}). Started from a full table at a common point, up to $\beta\norm{w-\lqw}=100$,
+the explicit visits arrive on the same problems as the implicit ones, except mushrooms.
+
+\subsubsection{Many rows per unknown: the constants against Newton}
+Let $\lqT[a,b,\cdot]=\frac1n\sum_j\gamma_jh_j(x_j^\top a)(x_j^\top b)x_j$ (half the third derivative of $\Phi/n$ at $\lqw$), $\lqH=H/n$ and $Q(\delta)=\lqH^{-1}\lqT[\delta,\delta,\cdot]$; one step of Newton's method maps the error $\delta$ to $Q(\delta)+O(|\delta|^3)$.
+\begin{theorem}[many rows per unknown, against Newton; \nat{p}]\label{lq-t:many} All models start at $\lqw+\theta\delta_0$ (read 1), then the rows are visited one at a time in the order $1,\dots,n$, the same in every pass. Let $w^{(k)}_m$ be the iterate when $m$ rows of the $k$-th of these passes have been visited; $w^{(k)}_0$ is the point after $k$ reads.
+For fixed $n$, $D^{(k)}_m=\lim_{\theta\to0}\theta^{-2^k}(w^{(k)}_m-\lqw)$ exists. If $n\to\infty$ with $|x_j|\le X$, $\lqH\to\lqH_\infty\succ0$ and $\sup_t|\frac1n\sum_{j\le tn}\gamma_jh_jx_j^{\otimes3}-t\,\lqT_\infty|\to0$ (true for random orders), then, uniformly in $t\in[0,1]$, for implicit and for explicit visits,
+\[D^{(k)}_{\lfloor tn\rfloor}\longrightarrow c_k\,(1-t)^{2^k-1}\,Q^{(k)}(\delta_0),\qquad c_1=1,\quad c_k=\frac{c_{k-1}^2}{2^k-1}:\quad1,\ \tfrac13,\ \tfrac1{63},\ \tfrac1{59535},\dots\]
+where $Q^{(k)}=Q\circ\cdots\circ Q$ is what Newton's method gives after the same $k$ reads. With $B$ equal blocks, $c_k(1-t)^{2^k-1}$ becomes $c_k(b)=\frac1B\sum_{b'>b}c_{k-1}(b'-1)^2$, $c_0\equiv1$: at the start of the passes $1$, $\frac{(B+1)(2B+1)}{6B^2}$, \dots, that is $1,.385,.0303$ for ten blocks. If the rows of a block are visited jointly (Section~\ref{lq-s:joint}), $b'-1$ becomes $b'$: $1$, $\frac{(B-1)(2B-1)}{6B^2}$, \dots, that is $1,.285,.0074$.\end{theorem}
+\begin{proof} Let $P^{(k)}_j$ be the limit, after division by $\theta^{2^k}$, of the error of the point where row $j$ is visited in pass $k$; $P^{(0)}_j=\delta_0$. Suppose that it exists for $k-1$. In pass $k$ the old models have $e_j=\theta^{2^{k-1}}(x_j^\top P_j^{(k-1)}+o(1))$, hence $R_j=\theta^{2^k}(\gamma_jh_j(x_j^\top P_j^{(k-1)})^2+o(1))$ by Lemma~\ref{lq-l:row}, the new ones have
+$R_j=O(\theta^{2^{k+1}})$, and $S\to H$. So \eqref{lq-e:id} gives $D_m^{(k)}=H^{-1}\sum_{j>m}\gamma_jh_j(x_j^\top P^{(k-1)}_j)^2x_j$, and by \eqref{lq-e:id}, \eqref{lq-e:idi} $P^{(k)}_j=D^{(k)}_j$ (implicit) or $D^{(k)}_{j-1}$ (explicit), which differ by $O(1/n)$.
+Now let $n\to\infty$ and suppose $P_j^{(k-1)}=c_{k-1}(1-\frac jn)^{2^{k-1}-1}q+o(1)$ uniformly, $q=Q^{(k-1)}(\delta_0)$ (true for $k=1$ with $c_0=1$). Summation by parts with the uniform convergence of the partial sums gives
+$D^{(k)}_{\lfloor tn\rfloor}\to c_{k-1}^2\int_t^1(1-s)^{2^k-2}ds\;\lqH_\infty^{-1}\lqT_\infty[q,q,\cdot]$, which is the claim. Blocks: the rows of block $b'$ are visited at the iterate after $b'-1$ blocks (up to $O(1/n)$), or after $b'$ blocks when the visit is joint.\end{proof}
+Since $c_k^{1/2^k}$ decreases to $.388$, the row method behaves as Newton's method started $2.6$ times closer to the solution. \textbf{Check} \nat{n}: error divided by the error of Newton's method after the same reads, medians of 8 random directions and orders, start at $\beta\norm{w-\lqw}=2$ ($^\ast$: at $4$, because of rounding):
+
+\smallskip{\footnotesize\setlength{\tabcolsep}{4pt}\centering\begin{tabular}{lcccccc}\toprule
+ & law & normal rows & codrna & ijcnn1 & phishing & Student rows\\
+$n$, $d$ & & 20\,000, 10 & 59\,535, 8 & 49\,990, 22 & 11\,055, 68 & 20\,000, 20\\\midrule
+2 reads, implicit (explicit) & .333 & .341 (.341) & .329 (.329) & .332 (.333) & .336 (.376) & .20 (.76)\\
+3 reads & .0159 & .0169 (.0170) & .0149 (.0164) & .0157 (.0159) & .0185 (.0301) & .06 (.76)$^\ast$\\
+2 and 3 reads, ten blocks & .385, .0303 & .393, .0319 & .381, .0293 & .384, .0301 & .384, .0302 & .23, .07$^\ast$\\
+in pass 1, $t=.25,.5,.75$ & .75 .50 .25 & .76 .52 .26 & .74 .49 .24 & .75 .50 .25 & .76 .52 .25 & .80 .57 .33\\
+in pass 2 & .42 .125 .016 & .44 .13 .017 & .42 .12 .015 & .42 .13 .016 & .41 .12 .016 & .47 .17 .026\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent With Student rows (3 degrees of freedom) one row of large leverage carries most of the third derivative, the hypothesis of the theorem fails, and the diagonal term is visible.
+
+\subsubsection{Far from the solution: a move is paid by curvature}\label{lq-s:far}
+\begin{proposition}[a move is paid by curvature; \nat{p}]\label{lq-p:pay} First visit of a row (no old model) at score $z'$ and leverage $s'$; $\zeta$ its implicit score, $r=\varphi_i'(\zeta)$, $\Delta=|\zeta-z'|$. Then $\Delta=s'|r|$ and $s'\varphi_i''(\zeta)=2\Delta(1-|r|)$. So either $|r|\le\frac12$ and
+$\Delta\le s'\varphi_i''(\zeta)$, or $|r|>\frac12$ and $\Delta<|z'|$ (the row is still on the wrong side of $0$, and the point went towards it). Over a first pass with a fixed ridge $\mu_0$,
+\[\sum_{i:\,|r_i|\le1/2}\ln(1+\Delta_i)\ \le\ \ln\frac{\det S_n}{\det S_0}\ \le\ d\,\ln\Big(1+\frac{\sum_i|x_i|^2}{2d\mu_0}\Big).\]
+An explicit visit moves the score by $s'|\varphi_i'(z')|/(1+s'\varphi_i''(z'))$, up to $\frac12(1+e^{2|z'|})$: with $s'=e^{2|z'|}$ and the row on the wrong side the move is about $\frac13e^{2|z'|}$ and the recorded $\ln(1+s'\varphi_i'')$ about $1.1$. No inequality of this kind holds.\end{proposition}
+\begin{proof} $\zeta=z'-s'r$, and $\varphi_i''=2|r|(1-|r|)$ because $|r|$ is $p$ or $1-p$. If $|r|>\frac12$, say $y_i=1$: $p(\zeta)<\frac12$ so $\zeta<0$, and $\zeta>z'$. The determinant is multiplied by $1+s'\varphi_i''(\zeta)$ at each first visit; $\varphi''\le\frac12$ and concavity of the logarithm. Explicit: the row on the wrong side has $|\varphi_i'(z')|\approx1$ and $\varphi_i''(z')\approx2e^{-2|z'|}$.\end{proof}
+\nat{n} On six problems and two ridges the inequality was never violated; the largest move of a score in the first pass was $1.7$ to $16$ for implicit visits and up to $5\cdot10^4$ for explicit ones (ridge $.01/n$).
+\textbf{In-sample against out-of-sample} \nat{p} for linear regression $y_i=x_i^\top\vartheta+$ noise of variance $\sigma^2$, with the Gaussian prior that corresponds to the ridge: the posterior mean after row $i$ has $\E(x_i^\top w_i-x_i^\top\vartheta)^2=\sigma^2u_i$, before row $i$ it has $\sigma^2u_i/(1-u_i)$, $u_i=x_i^\top S_i^{-1}x_i$, and $\sum u_i\le\ln\det(S_n)/\det(S_0)$ while $\sum u_i/(1-u_i)$ has no such bound. Remainders are quadratic
+in the score error at the point of the model: implicit models are taken at in-sample points. For the logistic loss this is a heuristic \nat{h}.
+
+\subsection{The first pass}\label{lq-s:first}
+The first $m$ rows read are a uniformly random subset $I$, $t=m/n$. Let $w_I$ minimize $\sum_{i\in I}\varphi_i(x_i^\top w)+\frac{m\lambda}2|w|^2$, the problem made of these rows. Put $\psi_i=\varphi_i'(z_i^\star)x_i+\lambda\lqw$ (their sum over all rows is $0$), $\xi=\sum_{i\in I}\psi_i$, $\lqG=\frac1n\sum_{i=1}^n\psi_i\psi_i^\top$, $H_I=\sum_{i\in I}h_ix_ix_i^\top+m\lambda I$.
+
+\subsubsection{The law without replacement}
+\begin{theorem}[the law of the first pass; \nat{p}]\label{lq-t:first} (a) $\E\xi=0$ and $\E\xi\xi^\top=\frac{m(n-m)}{n-1}\lqG$. (b) Suppose $(1-\eta)tH\preceq H_I\preceq(1+\eta)tH$ and $\nu=\beta\lqd\xi/((1-\eta)t)<1$. Then $a=\beta\norm{w_I-\lqw}\le A:=-\ln(1-\nu)$ and
+\[F(w_I)-F^\star=(1+\omega)\frac{\lqd\xi^2}{n\,t^2},\qquad \frac{2}{c_+^2}\frac{e^{-A}+A-1}{A^2}\le1+\omega\le\frac2{c_-^2}\frac{e^A-A-1}{A^2},\qquad c_\pm=(1\pm\eta)\frac{\pm(e^{\pm A}-1)}{A}.\]
+(c) The mean of the leading term is
+\begin{equation}\label{lq-e:law}\E\,\frac{\lqd\xi^2}{nt^2}=\Big(\frac1t-1\Big)\frac{\tr(\lqH^{-1}\lqG)}{n-1}\qquad\Big(\text{well-specified model: }\lqG\approx\tfrac12\lqH,\ \text{hence }\ \frac{D}{2n}\Big(\frac1t-1\Big)\Big).\end{equation}
+(d) The condition on $H_I$ fails with probability at most $2d\,e^{-t\eta^2/(3y)}$, $y=\max_iu_i+\frac1n$, for $\eta\le1$.\end{theorem}
+\begin{proof} (a) is the covariance of a sample without replacement from a population of mean $0$. (b) Let $\delta=w_I-\lqw$. The gradient at $\lqw$ is $\xi$, so $\tilde H\delta=-\xi$ with $\tilde H=\int_0^1\nabla^2(\cdot)(\lqw+s\delta)ds$, and by \eqref{lq-e:sc} $\frac{1-e^{-a}}aH_I\preceq\tilde H\preceq\frac{e^a-1}aH_I$.
+Taking the product with $\delta$: $(1-\eta)t\frac{1-e^{-a}}a\norm\delta^2\le\lqd\xi\norm\delta$, i.e.\ $1-e^{-a}\le\nu$. Then $\tilde H$ is between $c_-tH$ and $c_+tH$ (both bounds are monotone in $a\le A$), so $\lqd\xi/(c_+t)\le\norm\delta\le\lqd\xi/(c_-t)$; insert in \eqref{lq-e:gap}, whose two factors are monotone in $a$.
+(c) $\E\lqd\xi^2=\frac{m(n-m)}{n-1}\tr(H^{-1}\lqG)$ and $H=n\lqH$. For labels drawn from the model at $\lqw$ the mean of $\varphi_i'(z_i^\star)^2$ is $p_i(1-p_i)=\frac12h_i$. (d) The matrices $H^{-1/2}(h_ix_ix_i^\top+\lambda I)H^{-1/2}$ are positive, sum to $I$ and have norm at most $y$; apply the matrix Chernoff bound without replacement (Tropp 2011, Theorem 2.2) with $\mu_{\min}=\mu_{\max}=t$.\end{proof}
+Reading: with fresh rows the factor would be $1/t$ and the law $D/(2m)$; without replacement the gap also vanishes at $t=1$, because the sum of all the $\psi_i$ is zero. The law needs $\nu$ small, that is $m$ large compared with $D^2/\bar h$ ($\nu^2\approx2D^2/(m\bar h)$ for similar leverages), and not only with $D$: the size of sample that Ostrovskii and Bach (2021) need as well.
+\emph{Units.} $\lqH$ and $\lqG$ belong to $\Phi/n=F/2$. With the Hessian $\nabla^2F(\lqw)=2\lqH$ of $F$ in $w$ and the covariance $4\lqG$ of the gradients of its rows, the trace is a half: $\tr(\lqH^{-1}\lqG)=\frac12\tr\big((2\lqH)^{-1}\,4\lqG\big)$, and a well-specified model has $4\lqG\approx2\lqH$.
+
+\smallskip\noindent\textbf{Check} \nat{n}: bounds of (b) used 282 times on five problems, never violated; gap over leading term between $.88$ and $1.17$. Mean relative gap over 16 orders, divided by the law \eqref{lq-e:law}:
+
+\smallskip{\small\centering\begin{tabular}{lrrcccccc}\toprule
+ & $n/\lqD$ & $\frac{\tr\lqH^{-1}\lqG}{\lqD/2}$ & \multicolumn{3}{c}{exact minimizer of the rows read} & \multicolumn{3}{c}{row method, implicit}\\
+$t$ & & & .1 & .25 & .5 & .1 & .25 & .5\\\midrule
+normal rows, $n=20\,000$, $d=20$ & 1\,000 & 1.00 & 1.05 & .91 & 1.03 & 1.15 & 1.04 & 1.21\\
+codrna & 7\,535 & .97 & 1.32 & 1.11 & .90 & 1.38 & 1.15 & .95\\
+ijcnn1 & 2\,273 & 1.28 & 1.06 & 1.12 & 1.13 & 1.11 & 1.25 & 1.30\\
+Student rows & 1\,000 & .97 & 1.29 & 1.17 & 1.08 & 1.32 & 1.25 & 1.19\\
+phishing & 285 & .92 & 1.57 & 1.17 & 1.10 & 2.05 & 1.40 & 1.42\\
+normal rows, $n=2\,000$ & 100 & 1.00 & 1.91 & 1.26 & 1.09 & 3.4 & 1.33 & 1.43\\
+phishing, 2\,000 rows & 52 & .94 & 3.9 & 2.0 & 1.6 & 2.4 & 2.4 & 2.4\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent The law fails on mushrooms ($\lqG$ nearly $0$, separable table: gap $100$ times the law at $t=.25$, for the exact minimizer as well). Explicit visits: $1.05$ to $1.6$ times the law on codrna, $2.5$ to $1\,300$ times elsewhere for $t\le.5$.
+
+\subsubsection{No method does better at leading order}
+\begin{theorem}[no method does better at leading order; \nat{p}]\label{lq-t:lower} Let $d$, $X$, $\bar\mu$ and $\vartheta_0\in\R^d$ be fixed, $|x_i|\le X$, $0<n\lambda\le\bar\mu$, and let the labels be independent given the rows, with $\Prob(y_i=1)=p(x_i^\top\vartheta)$. Put $M_k(\vartheta)=\sum_{i\le k}\varphi''(x_i^\top\vartheta)x_ix_i^\top$ and suppose that
+\[\tfrac1nM_n(\vartheta_0)\to\bar M\succ0,\qquad \tfrac1mM_m(\vartheta_0)\to\bar M,\qquad m/n\to t\in(0,1).\]
+Let $\hat w$ be any point computed from the first $m$ labels, from all the rows $x_1,\dots,x_n$ (those not read included), from $\lambda$ and from $\vartheta_0$. Then
+\[\lim_{c\to\infty}\ \liminf_{n\to\infty}\ \inf_{\hat w}\ \sup_{|\vartheta-\vartheta_0|\le c/\sqrt n}\ \E_\vartheta\big[n\,(F(\hat w)-F^\star)\big]\ \ge\ \frac d2\Big(\frac1t-1\Big).\]
+\end{theorem}
+The second hypothesis says that the rows read first represent the table. It holds in probability when the order is drawn at random without looking at the labels, and then the bound holds for the mean over the order as well, since a gap is never negative.
+$F^\star$ is the minimum of the empirical risk of \emph{all} $n$ rows, the quantity of this document, not a population risk: the unread labels act on the gap through $F^\star$ too. By \eqref{lq-e:law} the minimizer of the losses read has exactly this leading term; Corollary~\ref{lq-c:attain} says in which sense it is optimal, and the row method with it.
+\begin{proof} $C$ denotes constants that do not depend on $n$; $c$ is fixed until the end; $M_n$, $M_m$ without argument are taken at $\vartheta_0$; $\Delta_k(\vartheta)=\sum_{i\le k}(y_i-p(x_i^\top\vartheta))x_i$.
+
+\emph{Step 1, the target.} By Hoeffding's inequality the event $\mathcal E=\{|\Delta_n(\vartheta)|\le C\sqrt{n\ln n}\}$ has probability at least $1-n^{-4}$. $\nabla\Phi(\vartheta)=-\Delta_n(\vartheta)+\mu\vartheta$, and near $\vartheta_0$ the Hessian of $\Phi$ is at least $n/C$ and $Cn$-Lipschitz. So on $\mathcal E$, for $n$ large, $|\lqw-\vartheta|\le C\sqrt{\ln n/n}$ and, by Taylor's formula,
+$\lqw=\omega_n+O(\ln n/n)$ with $\omega_n=\vartheta+M_n^{-1}\Delta_n(\vartheta)$.
+
+\emph{Step 2, reduction to a quadratic loss.} Let $r_n=\ln n/\sqrt n$, $\tilde w=\hat w$ if $|\hat w-\vartheta_0|\le r_n$ and $\tilde w=\vartheta_0$ otherwise. On $\mathcal E$ and for $n$ large $F(\tilde w)\le F(\hat w)$: if $|\hat w-\vartheta_0|>r_n$ then $|\hat w-\lqw|>r_n/2$, so $F(\hat w)-F^\star\ge r_n^2/C=\ln^2n/(Cn)$ by convexity, while $F(\vartheta_0)-F^\star\le C\ln n/n$. On $\mathcal E$ the distance $|\tilde w-\lqw|\le2r_n$ tends to $0$, hence
+$n(F(\tilde w)-F^\star)\ge(1-o(1))|\tilde w-\lqw|^2_{M_n}$ by \eqref{lq-e:gap} and $H\succeq(1-o(1))M_n$, and replacing $\lqw$ by $\omega_n$ changes the norm by $O(\ln n/\sqrt n)$. Outside $\mathcal E$, $|\tilde w-\omega_n|^2_{M_n}\le Cn$, with probability at most $n^{-4}$. So
+$\liminf\E n(F(\hat w)-F^\star)\ge\liminf\E|\tilde w-\omega_n|_{M_n}^2$, uniformly over the ball of $\vartheta$.
+
+\emph{Step 3, the labels not read.} $\omega_n=\vartheta+M_n^{-1}\Delta_m(\vartheta)+M_n^{-1}\Delta'$, where $\Delta'$ is the sum over the rows $i>m$: independent of $\tilde w$ and of $\Delta_m$, of mean $0$ and covariance $\frac12(M_n(\vartheta)-M_m(\vartheta))$ ($\Var y_i=p(1-p)=\frac12\varphi''$). Therefore
+\[\E|\tilde w-\omega_n|^2_{M_n}=\E|\tilde w-\vartheta-M_n^{-1}\Delta_m(\vartheta)|^2_{M_n}+\tfrac12\tr\big(M_n^{-1}(M_n(\vartheta)-M_m(\vartheta))\big),\]
+and the last term tends to $\frac d2(1-t)$.
+
+\emph{Step 4, the labels read.} Put $\kappa=\vartheta-\vartheta_0$. $\Delta_m(\vartheta)=\Delta_m(\vartheta_0)-M_m\kappa+O(n|\kappa|^2)$, so with $A_n=I-M_n^{-1}M_m\to(1-t)I$,
+$\tilde w-\vartheta-M_n^{-1}\Delta_m(\vartheta)=\hat g-A_n\kappa+O(1/n)$ where $\hat g=\tilde w-\vartheta_0-M_n^{-1}\Delta_m(\vartheta_0)$ is a function of the labels read.
+The term $O(1/n)$ changes the square of the norm by $o(1)$, because $|\hat g-A_n\kappa|_{M_n}=O(\ln n)$ in $L^2$. Give $\kappa$ the density of $cU/\sqrt n$, $U$ with a smooth density $\pi$ on the unit ball, zero at the boundary, $J_0=\int\nabla\pi\nabla\pi^\top/\pi<\infty$.
+Let $G$ be the gradient in $\kappa$ of the logarithm of the joint density of labels and $\kappa$. Integration by parts gives $\E[(\hat g-A_n\kappa)G^\top]=A_n$, and $\E GG^\top=\E[2M_m(\vartheta)]+\frac n{c^2}J_0$, because the information of a label is $(p')^2/(p(1-p))=2\varphi''$. By Cauchy--Schwarz (van Trees' inequality) $\E(\hat g-A_n\kappa)(\hat g-A_n\kappa)^\top\succeq A_n(\E GG^\top)^{-1}A_n^\top$. The supremum over the ball is at least this mean, so the first term of Step 3 is at least
+\[\tr\Big(A_n^\top M_nA_n\big(\E[2M_m(\vartheta)]+\tfrac n{c^2}J_0\big)^{-1}\Big)-o(1)\ \xrightarrow[n\to\infty]{}\ (1-t)^2\tr\Big(\bar M\big(2t\bar M+J_0/c^2\big)^{-1}\Big)\ \xrightarrow[c\to\infty]{}\ \frac{d(1-t)^2}{2t}.\]
+The sum is $\frac d2\big[\frac{(1-t)^2}t+1-t\big]=\frac d2\big(\frac1t-1\big)$.\end{proof}
+\begin{corollary}[the bound is attained; \nat{p}]\label{lq-c:attain} In the setting of Theorem~\ref{lq-t:lower} let $|\vartheta-\vartheta_0|\le c/\sqrt n$, $\lambda\ge n^{-X}$, and let the rows be read in a uniformly random order. Let $w_I$ be the minimizer of the first $m$ losses with the ridge $m\lambda$, and $w_m$ the point of the row method after $m$ rows (implicit visits, one row at a time, from $w=0$, ridges of Theorem~\ref{lq-t:global}).
+Then $n(F(w_I)-F^\star)$ converges in distribution to $\frac12(\frac1t-1)|Z|^2$, $Z$ a standard normal vector of $\R^d$: the mean of this limit is the bound of the theorem. And $n\,(F(w_m)-F(w_I))\to0$ in probability.\end{corollary}
+\begin{proof} With probability tending to one $\lqw\to\vartheta_0$, $\lqH\to\bar M$ and $\lqG\to\frac12\bar M$ (Step 1 of the proof above, and the law of large numbers for the $(y_i-p_i)^2$, of mean $p_i(1-p_i)=\frac12\varphi''$). By the central limit theorem for sampling without replacement $\xi/\sqrt n$ is asymptotically normal of covariance $t(1-t)\frac12\bar M$ (Theorem~\ref{lq-t:first}(a)), and by Theorem~\ref{lq-t:first}(b), with $\nu\to0$ in probability,
+$n(F(w_I)-F^\star)=(1+o(1))\,\frac1{t^2}\,\frac{\xi^\top}{\sqrt n}\lqH^{-1}\frac{\xi}{\sqrt n}$: the first claim. For the row method, the proof of Theorem~\ref{lq-t:end} gives $w_I-\lqw=-\frac1m\lqH^{-1}\xi+O_P(\frac1m)$ and, in part (b), $w_m-\lqw=-\frac1m\lqH^{-1}\xi+O_P(\frac{\ln n}m)$. So $\sqrt n\,(w_m-w_I)\to0$ while $\sqrt n\,(w_I-\lqw)$ stays bounded, in probability.\end{proof}
+The convergence of the means is not claimed: rare orders and labels could carry a part of them.
+\begin{remark}[a method that chooses its rows] The hypothesis on $M_m$ is needed. Let the rows read first be any set fixed before the labels are seen, with $\frac1nM_m(\vartheta_0)\to M_1\succ0$. The same proof, with $A_n\to I-\bar M^{-1}M_1$, gives in the place of $\frac d2(\frac1t-1)$ the bound
+$\frac12\big[\tr(\bar MM_1^{-1})-d\big]$, which is the leading term of the minimizer of the losses read, and which is the former one when $M_1=t\bar M$. It can be much smaller: a method that looks at the $x_i$ and reads the informative rows first does better than the law. \nat{n} $n=3\,000$ normal rows, $d=2$, one row in two ten times shorter, $300$ draws of the labels, the longest quarter (half) of the rows read first:
+the mean of $n(F-F^\star)$ is $.28$ ($.013$) and the formula $.28$ ($.014$), against $\frac d2(\frac1t-1)=3$ ($1$); for a random order the mean is $2.8\pm.2$ ($1.2\pm.1$).\end{remark}
+\textbf{Check} \nat{n}, fixed rows, 200 draws of the labels: mean of $n(F-F^\star)\big/\frac d2(\frac1t-1)$ at $t=.1,.25,.5,.75$. Normal rows, $d=5$, $n=2\,000$: exact minimizer $1.08,.92,.99,.95$; row method $1.06,.98,1.07,1.14$ (standard error $.05$). $d=20$, $n=2\,000$: $1.76,1.22,1.02,1.03$ and $2.7,1.46,1.31,1.52$. ijcnn1 with $1\,500$ rows ($n/d=68$, labels drawn from the fitted model): $3.2,1.7,1.4,1.2$ and $3.0,2.3,1.9,2.1$.
+codrna with $1\,000$ rows: $.89,.79,.73,.69$ and $.95,.84,.76,.79$: below $1$, as it should at finite $n$ with a ridge that counts: $\lqD=6.5$ for $d=8$.
+
+\subsubsection{From nothing: the implicit first pass always arrives}\label{lq-s:global}
+Theorem~\ref{lq-t:local} supposes a good table. Does the method get one from $w=0$ with a ridge of order $1/n$? For explicit visits the published results suppose that the iterates stay near $\lqw$, or truncate the recursion (Section~\ref{lq-s:prior}); in our runs they often fail. Implicit visits need neither hypothesis nor truncation.
+In this section there are two classes and one row is visited at a time. $S$ is the sum of the stored curvatures $\varphi_j''(z_j)x_jx_j^\top$ plus the present ridge, $\mathcal V=\frac12(w-\lqw)^\top S(w-\lqw)$ and $\sigma_i=2y_i-1$: at the score $z$ row $i$ is on the wrong side when $\sigma_iz<0$.
+
+\begin{lemma}[potential]\label{lq-l:V} First visit of row $i$, $s=x_i^\top S^{-1}x_i$ before the visit, $\zeta$ its implicit score, $r=\varphi_i'(\zeta)$, $e=\zeta-z_i^\star$:
+\begin{equation}\label{lq-e:V}\mathcal V^+-\mathcal V=-re+\tfrac12\varphi_i''(\zeta)\,e^2-\tfrac12sr^2\ \le\ C_1-\tfrac12(\sigma_i\zeta)_-,\end{equation}
+where $C_1$ depends on a bound of $|z_i^\star|$ only. Raising the ridge by $\nu\ge0$ raises $\mathcal V$ by at most $\frac\nu2|\lqw|^2$ (it can lower it). For an explicit visit, $\zeta$ being the score before the visit, the last term of \eqref{lq-e:V} is $+\frac12sr^2/(1+s\varphi_i''(\zeta))$, which goes up to $\frac14e^{2|\zeta|}$.\end{lemma}
+\begin{proof} The new point minimizes $\frac12|v-w|_S^2+\varphi_i(x_i^\top v)$ over $v$, so $S(w^+-w)=-rx_i$ and
+$|w^+-\lqw|_S^2=|w-\lqw|_S^2+2\langle w^+-w,w^+-\lqw\rangle_S-|w^+-w|_S^2=2\mathcal V-2re-sr^2$; the new curvature adds $\varphi_i''(\zeta)e^2$. For the bound put $v=\sigma_i\zeta$, $v^\star=\sigma_iz_i^\star$, $q=|r|=1/(1+e^{2v})$: the first two terms are $q(v-v^\star)+q(1-q)(v-v^\star)^2$.
+For $v\ge0$, $q\le e^{-2v}$ and this is bounded. For $v<0$, $q\ge\frac12$ and $1-q\le e^{-2|v|}$: the first term is at most $|v^\star|-\frac12|v|$ and the second is bounded. The ridge: the same computation with $\frac\nu2|v|^2$ in the place of $\varphi_i$ gives $\frac\nu2(|\lqw|^2-|w^+|^2)-\frac{\nu^2}2|w^+|^2_{S^{-1}}$.
+Explicit: $w^+=w-r(S^+)^{-1}x_i$; expand $\frac12|w^+-\lqw|^2_{S^+}$. When $s\to\infty$ on the wrong side the term tends to $\frac{r^2}{2\varphi_i''}=\frac14e^{2|\zeta|}$.\end{proof}
+Numerically $C_1=.85,\ 3.8,\ 12$ for $|z_i^\star|\le1,3,6$ (about $\frac14z^{\star2}+\frac12|z^\star|$).
+
+\begin{theorem}[first pass from nothing; \nat{p}]\label{lq-t:global} Let $|x_i|\le X$, $|\lqw|\le X$, $\lqH\succeq I/X$, $n^{-X}\le\lambda\le X/n$. Implicit visits, one row at a time, first pass in a uniformly random order from $w=0$; ridge before the $m$-th visit: any fixed sequence $\lambda\le\mu_1\le\dots\le\mu_n=n\lambda$ (the rule $m\lambda$ of the method, or $n\lambda$ from the start).
+There is $c>0$ depending on $d$ and $X$ only, and for all $\eta,\rho\in(0,1)$ there are $C$ and $n_0$ depending on $d,X,\eta,\rho$ only, such that for $n\ge n_0$, with probability at least $1-\eta$:
+
+(a) $S_m\succeq c\,m\,I$ and $|w_m-\lqw|\le\rho$ for all $m\ge C\ln n/\ln\ln n$;
+
+(b) the errors of the table after the first pass satisfy $\sum_i\min(1,e_i^2)\le C\ln n$;
+
+(c) after $k$ passes $F(w)-F^\star\le\big(C\,\frac{\ln n}n\big)^{2^k}$, for all $k\ge1$; the passes $2,3,\dots$ may use any order, and implicit or explicit visits.\end{theorem}
+The constants are not computed and $d$ is fixed: this is a theorem on the shape of the law, not on $n/D=10$. (c) says that a gap $n^{-\alpha}$, whatever $\alpha$, needs a number of passes that does not grow with $n$.
+
+\begin{proof}
+\emph{Conventions.} $c,C>0$ depend on $d,X$ only ($X\ge1$), $C_\eta$ also on $\eta$; $n$ is large; each of the finitely many events below has a probability of at least $1-\eta$ (at the end $\eta$ is replaced by a fraction of itself). $\mathcal R_m$ is the set of the rows not read before the $m$-th visit: given the past, the next row is uniform in $\mathcal R_m$; $\E_m$ is the conditional mean. $\delta=w-\lqw$ just before the visit, the ridge being already $\mu_m$; $f=\Phi/n$.
+$\Lambda_m=\ln(1+s\varphi_i''(\zeta))$ is the gain of $\ln\det S$ in the $m$-th visit; $\sum_{j\le m}\Lambda_j\le\ln\det S_m-d\ln\mu_1\le C\ln n$.
+Tool: if $Y_j$ is known after visit $j$ and lies in an interval of length $b_j$ known before it, then for each $\theta>0$, with probability at least $1-\eta$,
+\begin{equation}\label{lq-e:az}\sum_{j\le m}(Y_j-\E_jY_j)\le\tfrac\theta8\sum_{j\le m}b_j^2+\tfrac1\theta\ln\tfrac1\eta\qquad\text{for all $m$ at once}\end{equation}
+(Hoeffding's lemma, and Ville's inequality for the exponential supermartingale); the count may also start at a stopping time.
+
+\emph{Step 1: in every direction some rows object.} There is $\kappa\in(0,1)$, a function of $X$, such that for every unit vector $u$ at least $\kappa n$ rows have $\sigma_ix_i^\top u\le-\kappa$. Indeed let $a_i=|\varphi_i'(z_i^\star)|$; $a_i\ge\frac12h_i$ and $\varphi_i'(z_i^\star)=-\sigma_ia_i$. Since $\lqw$ is stationary, $\frac1n\sum_ia_i\sigma_ix_i^\top u=\lambda u^\top\lqw\le X^2/n$, whereas
+$\frac1n\sum_ia_i|x_i^\top u|\ge\frac1{2X}\,\frac1n\sum_ih_i(x_i^\top u)^2\ge\frac1{3X^2}$. So the mean of $a_i(\sigma_ix_i^\top u)_-$, a number between $0$ and $X$, is at least $\frac1{8X^2}$. By Hoeffding's inequality (valid without replacement) on finite nets, there is a constant $T=C_\eta$ such that for all $m\le n-T$ (the probabilities of failure are summable in $n-m$):
+\textbf{(G1)} for every unit $u$ a share at least $\kappa/2$ of $\mathcal R_m$ has $\sigma_ix_i^\top u\le-\kappa/2$; \textbf{(G2)} the mean of $h_ix_ix_i^\top$ over $\mathcal R_m$ is $\succeq I/(2X)$, hence that of $x_ix_i^\top$ is $\succeq I/X$; \textbf{(G3)} the mean of $\varphi_i'(x_i^\top w)x_i$ over $\mathcal R_m$ is within $\varepsilon$ of $\nabla f(w)$ for all $|w|\le C$ ($\varepsilon>0$ is chosen in Step 6 and $T$ depends on it).
+
+\emph{Step 2: moves are paid.} A first visit moves the score by $\Delta=|\zeta-x_i^\top w|=s|r|$, and $s\varphi_i''(\zeta)=2\Delta(1-|r|)$ with $1-|r|=1/(1+e^{-2\sigma_i\zeta})$. So, if $\sigma_i\zeta\ge-A$ with $A\ge0$, then $\Lambda_m\ge\ln(1+e^{-2A}\Delta)$.
+
+\emph{Step 3: far from $\lqw$ the potential falls, or curvature is gained.} Put $A=4(C_1+1)/\kappa$, $A_0=(4A+2X^2)/\kappa$. Let $|\delta|\ge A_0$ and $u=\delta/|\delta|$. A row with $\sigma_ix_i^\top u\le-\frac\kappa2$ has $\sigma_ix_i^\top w\le X^2-\frac\kappa2|\delta|\le-2A$ before the visit. After it either $\sigma_i\zeta\le-A$, and then $\mathcal V$ has changed by at most $C_1-\frac A2$; or $\Delta\ge\frac\kappa2|\delta|-X^2-A\ge A$, and then $\Lambda_m\ge\ell:=\ln(1+e^{-2A}A)$. In all cases
+\[\mathcal V^+-\mathcal V\le U_m+\tfrac A{2\ell}\Lambda_m,\qquad U_m=C_1-\tfrac A2\,\mathbf 1\{\sigma_ix_i^\top u\le-\tfrac\kappa2\},\qquad\E_mU_m\le C_1-\tfrac{\kappa A}4=-1 .\]
+When $|\delta|<A_0$ (a \emph{near} visit) put $U_m=C_1$. Let $N$ be the number of near visits among $q<j\le m$. By \eqref{lq-e:az} with $\theta$ such that its first term is $\frac14(m-q)$, for all $m\le n-T$,
+\begin{equation}\label{lq-e:N}0\le\mathcal V_m\le\mathcal V_q+\tfrac12X^3+C_1N-(m-q-N)+\tfrac14(m-q)+C_\eta+\tfrac A{2\ell}\sum_{q<j\le m}\Lambda_j .\end{equation}
+
+\emph{Step 4: the time lost with a tiny ridge.} Let $m_a$ be the number of visits made while the smallest eigenvalue of $S$ is at most $e^{-\sqrt{\ln n}}$. Then $m_a\le C_\eta\ln n/\ln\ln n$. Indeed, in such a visit, with $c_0=\frac1{32X}$: (i) if $|\delta|\ge c_0\sqrt{\ln n}$, Step 3 holds with $\Delta\ge c\sqrt{\ln n}$, hence with $\frac13\ln\ln n$ in the place of $\ell$, and $\E_mU_m\le-1$.
+(ii) If $|\delta|<c_0\sqrt{\ln n}$, all the scores $|x_i^\top w|$ are below $\frac1{16}\sqrt{\ln n}$. Let $v$ be the eigenvector of the smallest eigenvalue. By (G2) a share at least $c$ of $\mathcal R_m$ has $(x_i^\top v)^2\ge\frac1{2X}$, hence $s\ge\frac1{2X}e^{\sqrt{\ln n}}$. For these rows $\sigma_i\zeta\ge\frac14\sqrt{\ln n}$, since otherwise the move $\Delta=s/(1+e^{2\sigma_i\zeta})$ would exceed $c\,e^{\frac12\sqrt{\ln n}}$ although both scores are $O(\sqrt{\ln n})$. So $\Delta\ge\frac3{16}\sqrt{\ln n}$ and $\Lambda_m\ge\frac13\ln\ln n$.
+If $N'$ visits of the phase are of kind (ii), then by \eqref{lq-e:az} at least $cN'-C_\eta$ of them gain $\frac13\ln\ln n$; as $\sum\Lambda_j\le C\ln n$, $N'\le C_\eta\ln n/\ln\ln n$. As for \eqref{lq-e:N}, $0\le C+C_1N'-(m_a-N')+\frac14m_a+C_\eta+C\ln n/\ln\ln n$: the claim.
+
+\emph{Step 5: the curvature grows like $m$.} Use \eqref{lq-e:N} from $q=m_a$ on: $\mathcal V_q\le C+C_1m_a$, and $\sum_{q<j\le m}\Lambda_j\le\ln\det S_m-\ln\det S_q\le C\ln m+d\sqrt{\ln n}$. So at least $cm$ visits among $m_a<j\le m$ are near ones, for $m_1\le m\le n-T$ with $m_1=C_\eta\ln n/\ln\ln n$.
+In a near visit $|x_i^\top w|\le C$, so $|\zeta|\le C$ unless the row is moved by $\Delta>1$ to the right side, which gains $\Lambda_j\ge\ln2$ and happens at most $C(\ln m+\sqrt{\ln n})$ times after $m_a$. In all the other near visits $\varphi_i''(\zeta)\ge c$. By (G2), \eqref{lq-e:az} and a finite net of directions, the sum of $x_jx_j^\top$ over the near visits up to $m$ is $\succeq cmI$. Hence $S_m\succeq cmI$ for $m_1\le m\le n-T$, and also for $m>n-T$ because $S$ only grows.
+
+\emph{Step 6: localization.} By Lemma~\ref{lq-l:V}, $\mathcal V_m\le C(1+m)$ always. With Step 5: $|w_m-\lqw|\le C$, $cmI\preceq S\preceq CmI$ and $s\le C/m$ for $m\ge m_1$ (the process is stopped at the first $m\ge m_1$ where this fails; with probability $1-\eta$ it is not stopped). Put $\nu_m=\mu_m-\mu_{m-1}$ and $g_m=f(w_m)-f(\lqw)$. The raise of the ridge moves the point by at most $C\nu_m/m$, the visit by $-rS^{-1}x_i$ with $|r-\varphi_i'(x_i^\top w)|\le\frac s2$. By (G3), Taylor's formula and $|\nabla f|^2\ge c\,(f-f(\lqw))$ on bounded sets,
+\[\E_mg_m\le\Big(1-\frac{2c_5}m\Big)g_{m-1}+\frac Cm(\varepsilon^2+\nu_m)+\frac C{m^2},\qquad|g_m-\E_mg_m|\le\frac Cm,\]
+with a constant $c_5\le\frac18$. As $(1-\frac{2c_5}m)m^{c_5}\le(m-1)^{c_5}$, adding up $m^{c_5}g_m$ from a rank $M\ge m_1$ on gives
+\[g_m\le C\Big(\frac Mm\Big)^{c_5}+C\varepsilon^2+\frac CM+m^{-c_5}\Big|\sum_{M<j\le m}j^{c_5}(g_j-\E_jg_j)\Big| .\]
+The squared bounds of the terms of the last sum add up to at most $CM^{2c_5-1}$, so by Azuma's inequality it exceeds $\varepsilon m^{c_5}$ for some $m>M$ with probability at most $2\sum_{m>M}\exp\big(-\frac{\varepsilon^2M}C(\frac mM)^{2c_5}\big)\le\eta$ if $M\ge C_{\eta,\varepsilon}$. Take $\varepsilon$ small, then $M=C_{\eta,\varepsilon}\,m_1$, then $m\ge C_\varepsilon M$: $|w_m-\lqw|\le\rho$ for these $m\le n-T$. In the last $T$ visits the point moves by at most $C(T+X)/n$. This is (a).
+
+\emph{Step 7: sum of the squares.} Take $\rho$ so small that $|e|\le.08$ from the rank $m_2=C_{\eta,\rho}\,m_1$ on. Since $r=\varphi_i'(z_i^\star)+e\int_0^1\varphi_i''(z_i^\star+\tau e)d\tau$, \eqref{lq-e:V} and Lemma~\ref{lq-l:row} give $\mathcal V^+-\mathcal V\le-\varphi_i'(z_i^\star)e-\frac14h_ie^2$ ($e^{-.16}-\frac12e^{.16}\ge\frac14$); and $e=x_i^\top\delta+O(\frac1m)$, so
+\[\mathcal V^+-\mathcal V\le Y_m+\frac Cm,\qquad Y_m=-\varphi_i'(z_i^\star)x_i^\top\delta-\tfrac18h_i(x_i^\top\delta)^2 .\]
+The $\psi_i=\varphi_i'(z_i^\star)x_i+\lambda\lqw$ have the sum $0$; with $\xi_{m-1}$ their sum over the rows read, the mean of $-\varphi_i'(z_i^\star)x_i$ over $\mathcal R_m$ is $\lambda\lqw+\xi_{m-1}/(n-m+1)$. With (G2),
+$\E_mY_m\le\frac Cn-\frac{|\delta|^2}{16X}+\frac{|\delta|^2}{64X}+C\frac{|\xi_{m-1}|^2}{(n-m+1)^2}$. The interval of $Y_m$ has a length at most $C|\delta|$: \eqref{lq-e:az} with a small constant $\theta$ costs $\frac1{64X}\sum|\delta|^2+C_\eta$. By Theorem~\ref{lq-t:first}(a) the mean of $\sum_m\frac{|\xi_{m-1}|^2}{(n-m+1)^2}$ is at most $\sum_m\frac C{n-m+1}\le C\ln n$, so the sum is at most $C_\eta\ln n$ (Markov).
+Adding up from $m_2$, where $\mathcal V\le C(1+m_2)$ (the raises of the ridge add at most $C$ in all): $0\le C_\eta\ln n-\frac1{32X}\sum_{m_2<m\le n-T}|\delta|^2$. The other rows are at most $m_2+T\le C_\eta\ln n$ in number: this is (b).
+
+\emph{Step 8: the passes.} $|R_j(e)|\le C\min(1,e^2)$: Lemma~\ref{lq-l:row} for $|e|\le1$; beyond, $|\varphi'|\le1$ and $|z|\varphi''(z)$ is bounded. Let a table satisfy $\sum_j\min(1,e_j^2)\le an$ with $a\le c$. At most $an$ rows have $|e_j|>1$, so $S\succeq e^{-2}(H-\frac{X^2}2an\,I)\succeq cnI$, also without one row, and by Lemma~\ref{lq-l:id} the iterate and all the implicit points satisfy $|w-\lqw|\le C_7a$.
+In a pass that starts with such a table the renewed rows add at most $n(2XC_7a)^2\le an$ to the sum as long as the points satisfy $|w-\lqw|\le2C_7a$, so (induction) they all do; after the pass $\sum_j\min(1,e_j^2)\le C_8a^2n$. By (b) the second pass starts with $a_1=C\ln n/n$, the pass $k+1$ with $a_k$, $C_8a_k\le(C_8a_1)^{2^{k-1}}$, and the gap after $k$ passes is at most $C|w-\lqw|^2\le Ca_k^2$.\end{proof}
+
+\noindent\textbf{Check} \nat{n}. Identity \eqref{lq-e:V}, visit by visit, on six problems (codrna, ijcnn1, phishing, mushrooms with 1\,000 to 2\,000 rows, normal, Student) and both ridges, 4 orders: exact to rounding. Largest rise of $\mathcal V$ in one visit: $2.7\cdot10^{-4}$ to $3.6$ for implicit visits, $51$ to $7.3\cdot10^5$ for explicit ones.
+Then the law for growing $n$: normal rows, $d=5$, $\lambda=1/n$, ridge $m\lambda$, 8 orders. The first line is $\frac n{\ln(n/D)}\,b^\top(w_n-\lqw)/b^\top\lqH^{-1}b$, whose limit is $1$ by Theorem~\ref{lq-t:end} ($b$ is defined there).
+
+\smallskip{\small\centering\begin{tabular}{lcccc}\toprule
+$n$ & $10^3$ & $10^4$ & $10^5$ & $10^6$\\\midrule
+implicit: $w_n-\lqw$ along $b$, over the law, mean (st.\ dev.) & .72 (.28) & .80 (.47) & .90 (.62) & 1.06 (.38)\\
+implicit: $\sum_i\min(1,e_i^2)$, mean (largest) & 95 (165) & 186 (351) & 230 (436) & 363 (661)\\
+implicit: last visit with $|w-\lqw|>\frac12$, median (largest) & 124 (192) & 174 (403) & 129 (332) & 232 (505)\\
+explicit: the same & 145 (269) & 361 (1\,604) & 300 (1\,807) & 152 (846)\\
+explicit, $\lambda=.01/n$ (implicit: largest $506$) & 164 (341) & 405 (6\,832) & 292 (9\,425) & 152 (846)\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent With $n/D\ge200$ the explicit visits arrive as well on this easy family, but with rare long excursions; with $d=30$ and the small ridge they often do not come back, even at $n/D=100$ (table of Section~\ref{lq-s:implicit}).
+
+
+\subsubsection{From nothing, any number of classes: joint visits of a block}\label{lq-s:joint}
+For $K>2$ Step 2 above breaks down: the score of a class can fall far through its correlation with another class without a gain of $\ln\det S$. And in blocks the rows do not see one another. Both difficulties disappear if the rows of a block \emph{share} one implicit point; the proof is even simpler, without martingales and without logarithm. The notation is that of Theorem~\ref{lq-t:soft}; all matrices have zero column sums (true for $W^\star$, for the iterates and for all the gradients).
+
+\paragraph{Potential of a block.} Let $W$ be the minimizer of the stored models plus the present ridge, $S$ the Hessian of this sum, $\mathcal V=\frac12|W-W^\star|_S^2$, and $B$ a block of rows without models. New models for the rows of $B$ are taken at the scores $\zeta_j$ (one per row); $r_j=\nabla\ell_{y_j}(\zeta_j)$, $C_j=\nabla^2\ell_{y_j}(\zeta_j)$, $e_j=\zeta_j-W^\star x_j$; $S^+=S+\sum_BC_j\otimes x_jx_j^\top$, $W^+$ the new minimizer. The visit is
+\begin{itemize}[itemsep=1pt,topsep=2pt]
+\item \emph{joint} if $\zeta_j=Yx_j$ where $Y$ minimizes $\frac12|V-W|_S^2+\sum_{j\in B}\ell_{y_j}(Vx_j)$; then $W^+=Y$;
+\item at \emph{own implicit points}, the block form of the programs, if $\zeta_j=Wx_j-G_jr_j$, $G_j$ the $K\times K$ matrix of leverages of row $j$, $(G_j)_{ab}=\langle e_ax_j^\top,S^{-1}(e_bx_j^\top)\rangle$; \emph{explicit} if $\zeta_j=Wx_j$.
+\end{itemize}
+\begin{lemma}[potential of a block; \nat{p}]\label{lq-l:VB} Let $\omega=\max_i\lqosc(W^\star x_i)$ and $C_1=\ln K+\omega+\frac14\omega^2+4K/e^2$. Then
+\begin{equation}\label{lq-e:VB}\mathcal V^+-\mathcal V=\sum_{j\in B}\Big[-\langle r_j,e_j\rangle+\tfrac12e_j^\top C_je_j\Big]+E_B\ \le\ \sum_{j\in B}\big[C_1-\ell_{y_j}(\zeta_j)\big]+E_B ,\end{equation}
+\[E_B=-\tfrac12|Y-W|_S^2\le0\ \text{ (joint)},\qquad E_B=\tfrac12|W^+-W|^2_{S^+}-\sum_{j\in B}\Big[\langle r_j,G_jr_j\rangle+\tfrac12\langle G_jr_j,C_jG_jr_j\rangle\Big]\ \text{ (own points)},\]
+and $E_B=\frac12|W^+-W|^2_{S^+}$ for explicit visits. For one row the first two are the same, $-\frac12\langle r,Gr\rangle$. Consequence, for any data, any order, any nondecreasing ridge $\mu_k$: if every block satisfies $E_B\le\tau|B|$, then $\frac12|W_k-W^\star|^2_{S_k}\le\frac{\mu_k}2|W^\star|^2+(C_1+\tau)\,m_k$ after $m_k$ rows.\end{lemma}
+\begin{proof} Let $q_j$ be the new models and $M(V)=\frac12|V-W|_S^2+\sum_Bq_j(Vx_j)$: a quadratic function of Hessian $S^+$, minimal at $W^+$. So $\mathcal V^+=M(W^\star)-M(W^+)$, and $M(W^\star)=\mathcal V+\sum_B[\ell_{y_j}(\zeta_j)-\langle r_j,e_j\rangle+\frac12e_j^\top C_je_j]$: the identity holds with $E_B=\sum_B\ell_{y_j}(\zeta_j)-M(W^+)$. Joint: $M(Y)=\frac12|Y-W|_S^2+\sum_B\ell_{y_j}(\zeta_j)$. Own points: $M(W^+)=M(W)-\frac12|W^+-W|^2_{S^+}$ and
+$q_j(Wx_j)=\ell_{y_j}(\zeta_j)+\langle r_j,G_jr_j\rangle+\frac12\langle G_jr_j,C_jG_jr_j\rangle$.
+The bound: let $p$ be the probabilities at $\zeta_j$, $y=y_j$. As $\zeta_j=\ln p+$ const, $-\langle r_j,e_j\rangle=(e_j)_y-\sum_ap_a(e_j)_a=\ln p_y-\sum_ap_a\ln p_a-z^\star_y+\sum_ap_az^\star_a\le\ln p_y+\ln K+\omega$, and $\frac12e_j^\top C_je_j=\frac12\Var_p(e_j)\le\Var_p(\ln p)+\Var_p(z^\star)\le\sum_ap_a\ln^2p_a+\frac{\omega^2}4$, with $p\ln^2p\le4/e^2$. Finally $\ln p_y=-\ell_y(\zeta_j)$.
+The consequence is the sum over the blocks, with $\ell\ge0$; a raise of the ridge costs at most $\frac\nu2|W^\star|^2$ as in Lemma~\ref{lq-l:V}.\end{proof}
+
+\begin{theorem}[first pass from nothing, any number of classes; \nat{p}]\label{lq-t:joint} Let $K$ and $d$ be fixed, $|x_i|\le X$, $|W^\star|\le X$, $0<\lambda\le X/n$, and $\lqH\succeq I/X$ on the matrices with zero column sums. First pass in a uniformly random order from $W=0$, by joint visits of blocks: a first block of $b_0$ rows, then $\rho_0m_k\le m_{k+1}-m_k\le\rho_1m_k$, $m_k$ the number of rows of the first $k$ blocks (a short last block is merged with the one before); any nondecreasing ridges between $\lambda$ and $n\lambda$.
+There is $c>0$ depending on $K,d,X,\rho_0,\rho_1$ only, and for all $\eta,\rho\in(0,1)$ a constant $C$ depending on these and on $b_0,\eta,\rho$, such that for $n\ge C$, with probability at least $1-\eta$:
+
+(a) $S_k\succeq c\,m_kI$ and $|W_k-W^\star|\le\rho$ as soon as $m_k\ge C$;
+
+(b) after the first pass $\sum_i\min(1,|e_i|^2)\le C\ln n$;
+
+(c) after $k$ passes $F(W)-F^\star\le\big(C\frac{\ln n}n\big)^{2^k}$ for all $k\ge1$; in the passes $2,3,\dots$ any blocks, any order, visits joint, at own implicit points, or explicit.\end{theorem}
+\begin{proof} $c,C$ depend on $K,d,X,\rho_0,\rho_1$, $C_\eta$ also on $b_0$ and $\eta$.
+
+\emph{Step 1: in every direction some rows object.} For a unit matrix $U$ put $t_{ia}=(Ux_i)_a-(Ux_i)_{y_i}$ and $g_i(U)=\max_at_{ia}\ge0$. There is $\kappa=1/(16X^3)$ ($X\ge1$, $n$ large) such that for every $U$ at least $\kappa n$ rows have $g_i(U)\ge\kappa$. Indeed, $W^\star$ being stationary, the mean over $i$ of $T_i=\sum_ap^\star_{ia}t_{ia}$ is $-\lambda\langle W^\star,U\rangle\ge-X^2/n$ and at most $X^2/n$. As $t_{ia}\le g_i$, $\sum_ap^\star_{ia}|t_{ia}|\le2g_i-T_i$; and
+$\Var_{p_i^\star}(Ux_i)\le\sum_ap^\star_{ia}t_{ia}^2\le\sqrt2X\sum_ap^\star_{ia}|t_{ia}|$. The mean over $i$ of the left side is $\langle U,(\lqH-\lambda I)U\rangle\ge\frac1X-\frac Xn$. So the mean of $2g_i$ is at least $\frac1{\sqrt2X}(\frac1X-\frac Xn)-\frac{X^2}n\ge\frac1{2X^2}$, while $g_i\le\sqrt2X$: the claim.
+A block of $b$ rows is a uniformly random subset. By Hoeffding's inequality (valid without replacement) on finite nets, with probability at least $1-C_\varepsilon e^{-b/C_\varepsilon}$:
+\textbf{(G1)} for every unit $U$ a share at least $\frac\kappa2$ of the block has $g_j(U)\ge\frac\kappa2$; \textbf{(G2)} $\sum_Bx_jx_j^\top\succeq\frac b{2X}I$ (the mean over all rows is $\succeq\frac1XI$ because $C(p)\preceq\frac12I$); \textbf{(G3)} $|\frac1b\sum_B\ell_{y_j}(Vx_j)-F(V)|\le\varepsilon$ for all $|V-W^\star|\le C$. The sizes grow geometrically, so with probability $1-\eta$ all this holds for all the blocks from a certain rank $k_0$ on, $m_{k_0}\le C_{\eta,\varepsilon}$.
+
+\emph{Step 2: the curvature grows like $m$.} Let $k>k_0$, $b$ the size of the block, $\delta=Y-W^\star$. If $|\delta|\ge A_0$ (a \emph{far} block), the rows of (G1) for $U=\delta/|\delta|$ have $\ell_{y_j}(Yx_j)\ge\max_a[(Yx_j)_a-(Yx_j)_{y_j}]\ge\frac\kappa2|\delta|-\sqrt2X^2$; $A_0$ is chosen such that $\frac\kappa2(\frac\kappa2A_0-\sqrt2X^2)\ge C_1+1$, and Lemma~\ref{lq-l:VB} gives $\mathcal V^+-\mathcal V\le-b$.
+If $|\delta|<A_0$ (a \emph{near} block), $\mathcal V^+-\mathcal V\le C_1b$, and all the probabilities at the points $Yx_j$ are at least $c$, so $C_j\succeq c\,(I-\frac1K\mathbf1\mathbf1^\top)$ and by (G2) $S^+-S\succeq cb\,I$. Let $N_k$ be the number of rows in the near blocks among the blocks $k_0+1,\dots,k$. By Lemma~\ref{lq-l:VB} $\mathcal V_{k_0}\le C(1+m_{k_0})\le C_\eta$, and the raises of the ridge cost at most $\frac12n\lambda|W^\star|^2\le C$ in all. Hence $0\le\mathcal V_k\le C_\eta+C_1N_k-(m_k-m_{k_0}-N_k)$, so $N_k\ge(m_k-C_\eta)/(C_1+1)$ and $S_k\succeq c\,m_kI$ for $m_k\ge C_\eta$. As $\mathcal V_k\le C(1+m_k)$ by the lemma, $|W_k-W^\star|\le C$.
+
+\emph{Step 3: localization.} Let $W$ be the iterate just before a visit, the ridge being already raised, $g=F(W)-F^\star$ and $g^+=F(Y)-F^\star$. Compare $Y$ with $V_s=W+s(W^\star-W)$, $0\le s\le1$, in the problem that $Y$ solves. With $S\preceq Cm_kI$ and (G3),
+$bF(Y)\le bF(V_s)+2\varepsilon b+\frac{s^2}2Cm_k|W-W^\star|^2$. $F$ is convex, $|W-W^\star|^2\le Cg$ on bounded sets and $m_k/b\le1/\rho_0$, so $g^+\le(1-s+C_5s^2)g+2\varepsilon$; $s=\frac1{2C_5}$ ($C_5\ge1$) gives $g^+\le(1-\frac1{4C_5})g+2\varepsilon$. A raise of the ridge by $\nu\le X$ moves the iterate by at most $C\nu/m_k$. So $g_{k+1}\le(1-c)g_k+C\varepsilon+C/m_k$: after $C\ln\frac1\varepsilon$ blocks $g_k\le C\varepsilon$ for ever. As a block multiplies $m$ by $1+\rho_1$ at most, this is (a), with $\varepsilon$ a small multiple of $\rho^2$.
+
+\emph{Step 4: sum of the squares.} Let $\mathcal E$ be the event of (a) for a small $\rho=\rho(K,d,X,\rho_0,\rho_1)$, $\|\cdot\|_2$ the $L^2$ norm of a variable multiplied by $\mathbf 1_{\mathcal E}$, $\delta_k=W_k-W^\star$ and $\xi_m$ the sum over the first $m$ rows of $\psi_i=(p_i^\star-e_{y_i})x_i^\top+\lambda W^\star$ (total sum $0$). $W_k=Y$ minimizes (models of the earlier rows $+$ ridge $+$ true losses of the block), so, as in \eqref{lq-e:idi},
+\[\tilde S_k\delta_k=\sum_{j\le m_{k-1}}R_jx_j^\top-\xi_{m_k}-(\mu_k-m_k\lambda)W^\star,\qquad\tilde S_k\succeq S_{k-1}\succeq c\,m_kI .\]
+Let $D_k=\sum_{j\le m_k}|R_j|$. In block $k$, $|R_j|\le C|\delta_k|^2\le C\rho|\delta_k|$; so for $m_k\ge C_\eta$, if $\rho$ is small, $D_k\le(1+\frac{b_k}{4m_k})D_{k-1}+\frac{b_k}{m_k}(|\xi_{m_k}|+C)$, $b_k=m_k-m_{k-1}$. Since $1+\frac{b_k}{4m_k}\le(\frac{m_k}{m_{k-1}})^{1/4}$ and $\|\xi_m\|_2\le C\sqrt m$ (Theorem~\ref{lq-t:first}(a)),
+\[\|D_k\|_2\le C_\eta m_k^{1/4}+C\sum_{i\le k}\Big(\frac{m_k}{m_i}\Big)^{1/4}\frac{b_i}{m_i}\sqrt{m_i}\le C_\eta\sqrt{m_k},\qquad\|\delta_k\|_2\le C_\eta m_k^{-1/2}.\]
+So the mean of $\mathbf 1_{\mathcal E}\sum_kb_k|\delta_k|^2$ is at most $C_\eta\sum_k\frac{b_k}{m_k}\le C_\eta\sum_k\ln\frac{m_k}{m_{k-1}}\le C_\eta\ln n$, and (b) follows by Markov's inequality; the first blocks count for $C_\eta$ rows.
+
+\emph{Step 5: the passes} are those of Step 8 of Theorem~\ref{lq-t:global}, which uses only $|R_j(e)|\le C\min(1,|e|^2)$ and matrices $\succeq cnI$. The first is Lemma~\ref{lq-l:soft} for $|e|\le1$; beyond, $C(p)e$ is bounded at the score $z^\star+e$ because $p_a\ln p_a$ is. For the shared point of a block the matrix is $\sum_{j\notin B}C_j\otimes x_jx_j^\top+\sum_{j\in B}\int_0^1\nabla^2\ell(z_j^\star+s\delta x_j)ds\otimes x_jx_j^\top+\mu I$, which is $\succeq cnI$ as long as $|\delta|\le1$; multiplying the right-hand side by $s\in[0,1]$ as in Lemma~\ref{lq-l:point} shows that $|\delta|\le C_7a<1$.\end{proof}
+
+\noindent\textbf{What it says about the block form of the programs} (own implicit points, one solve per block). (i) \nat{p} The quantity $E_B$ costs nothing: everything in it is known after the solve. A block with $E_B\le\tau|B|$ cannot raise the potential by more than $C_1+\tau$ per row, whatever the data; if the rows of the block are orthogonal in the metric $S^{-1}$, $E_B=-\frac12\sum\langle r_j,G_jr_j\rangle\le0$. A free guard follows: if $E_B>|B|$, visit the block in two halves, the second one at the new point (one row always passes).
+(ii) \nat{n} It is never needed in our runs: on twelve problems ($K=2$ to $11$, $n/((K-1)d)$ from $2$ to $125$), both ridges, 4 orders, $E_B$ was at most $.018$ per row, mostly negative. Table: all blocks of the first pass, then ten blocks per pass, at most eight more passes; one evaluation of the scores of a block counts as one read of its rows; ``stopped'': damped Newton steps on the block problem until the squared decrement is at most $.01|B|$.
+
+\smallskip{\small\centering\begin{tabular}{lccccc}\toprule
+points of the models of a block & largest rise of $\mathcal V$ per row & runs at $10^{-6}$ & reads of the first pass\\\midrule
+joint, solved to rounding & 1.1 & 96 of 96 & 4.2 to 16\\
+joint, stopped & 17 & 95 of 96 & 1.8 to 6.1\\
+own implicit points (the programs) & 3.0 & 96 of 96 & 1\\
+explicit & $1.4\cdot10^5$ & 40 of 96 & 1\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent So the own implicit points get in one evaluation what the shared point gets in many. (iii) What is not proved for them is the growth of $S$ and the localization. In Step~2 the rows of a block would be far or near at different points: from a tiny ridge all the rows of the first block can end on their right side, each at its own point, with almost no curvature (two classes, $w=0$: $\varphi''(\zeta)\approx2\zeta/s$ with $s=|x|^2/\mu$). Step~3 compares one common point with $W^\star$. And no theorem can hold from \emph{every} state:
+with explicit or own points and blocks of a quarter of the rows read there are cycles. Example: $d=1$, all $x_i=1$, two classes, half of the labels of each class, no ridge, $m\to\infty$; if the old models were taken alternately at $\pm a$, a block moves the point from $a$ to $a-\frac1{10}\sinh2a$, which is $-a$ for $\sinh2a=20a$, $a=2.25$ (there $E_B=2.2|B|$). One row at a time, or with joint visits, Theorems~\ref{lq-t:global} and~\ref{lq-t:joint} exclude such a cycle, under their hypotheses (start at $0$, random order, $d$ fixed, $n$ large).
+
+\subsubsection{What is left after one read}\label{lq-s:end}
+At $t=1$ the sampling error is zero and only the remainders of the old models are left. The model of the $m$-th row was taken at a point with covariance $(\frac1m-\frac1n)V$, $V=\lqH^{-1}\lqG\lqH^{-1}$, so by Lemma~\ref{lq-l:row} its remainder has the mean $\gamma_ih_i(\frac1m-\frac1n)x_i^\top Vx_i$. These means add up over $m$ like $\sum1/m$:
+\begin{theorem}[what is left after one read; \nat{p}]\label{lq-t:end} Let $b=\frac1n\sum_i\gamma_ih_i(x_i^\top Vx_i)x_i$. Suppose $d$ fixed, $|x_i|\le X$, $|\lqw|\le X$, $\lqH\succeq I/X$, $n^{-X}\le\lambda\le X/n$, two classes, rows read in a uniformly random order.
+
+(a) If the model of the $m$-th row read is taken at $w_{I_m}$, the exact minimizer of the first $m$ losses with the ridge $m\lambda$, then the minimizer $w$ of the $n$ models satisfies, in probability as $n\to\infty$,
+\[\frac n{\ln n}(w-\lqw)-\lqH^{-1}b\to0,\qquad \frac{n^2}{\ln^2n}(F(w)-F^\star)-b^\top\lqH^{-1}b\to0 .\]
+(b) The same holds for the row method itself: implicit visits, one row at a time, from $w=0$, with the ridges of Theorem~\ref{lq-t:global}, in particular $m\lambda$ after $m$ rows.\end{theorem}
+\begin{proof} $C$: constants depending on $d,X$. $(m)$ denotes the $m$-th row read, $\delta_m=w_{I_m}-\lqw$, $\xi_m=\sum_{j\le m}\psi_{(j)}$.
+
+\emph{Good events.} Let $\mathcal A_m$ be the event that $\frac12\frac mnH\preceq H_{I_m}\preceq\frac32\frac mnH$ and $|\xi_m|\le m/C$. By Hoeffding's inequality, valid without replacement, $\Prob(\mathcal A_m^c)\le Ce^{-m/C}$, and $\E|\xi_m|^4\le Cm^2$. On $\mathcal A_m$ Theorem~\ref{lq-t:first}(b) gives $|\delta_m|\le C|\xi_m|/m\le C$, and Taylor's formula $\delta_m=-H_{I_m}^{-1}\xi_m+O(|\xi_m|^2/m^2)=-\frac1m\lqH^{-1}\xi_m+\text{rest}$, the rest having an $L^2$ norm $\le C/m$.
+In all cases $|R_{(m)}|\le C$, since $|\varphi'|\le1$ and $z\varphi''(z)$ is bounded.
+
+\emph{Reduction.} The rows with $\mathcal A_m^c$ contribute $O_P(1)$ to $\sum_mR_{(m)}x_{(m)}$. On $\mathcal A_m$, by Lemma~\ref{lq-l:row}, $R_{(m)}=\gamma h(x_{(m)}^\top\delta_m)^2+O(|\delta_m|^3)$ and $\E|\delta_m|^3\le Cm^{-3/2}$ is summable; so is the change when $\delta_m$ is replaced by $-\frac1m\lqH^{-1}\xi_m$ and then $\xi_m$ by $\xi_{m-1}$ (each costs $O(m^{-3/2})$ in $L^1$). With $g_i(\xi)=\gamma_ih_i(x_i^\top\lqH^{-1}\xi)^2x_i$,
+\[\sum_mR_{(m)}x_{(m)}=\sum_{m\ge2}\frac1{m^2}g_{(m)}(\xi_{m-1})+O_P(1).\]
+\emph{Conditional mean.} Given the first $m-1$ rows, row $(m)$ is uniform among the others: the conditional mean of $g_{(m)}(\xi_{m-1})$ is $\bar g(\xi_{m-1})$, $\bar g=\frac1n\sum_ig_i$, up to $|\xi_{m-1}|^2\chi_{m-1}/(n-m+1)$, $\chi_{m-1}$ the deviation of a sum without replacement, $\E\chi_{m-1}^2\le C\,m(n-m+1)/n$. In $L^1$ these corrections add up to at most
+$C\sum_m\frac1{m^2}\,m\,\big(\frac{m(n-m+1)}n\big)^{1/2}\frac1{n-m+1}=\frac C{\sqrt n}\sum_m\frac1{\sqrt{m(n-m+1)}}\le\frac C{\sqrt n}$. The martingale part has variance at most $\sum_m\frac C{m^4}\E|\xi_{m-1}|^4\le C$.
+
+\emph{Main sum} $Q=\sum_m\frac1{m^2}\bar g(\xi_{m-1})$. As $\E\xi_{m-1}\xi_{m-1}^\top=\frac{(m-1)(n-m+1)}{n-1}\lqG$ and $\bar g$ is quadratic with $\E\bar g=\frac{(m-1)(n-m+1)}{n-1}b$, $\E Q=b\ln n+O(1)$. Variance: for a quadratic form $q$ and $k\le m$, given the first $k$ rows, $\xi_m$ has mean $\frac{n-m}{n-k}\xi_k$ and covariance $\frac{(m-k)(n-m)}{n-k-1}\lqG_k$, $\lqG_k$ the covariance of the $n-k$ rows left.
+So $\Cov(q(\xi_k),q(\xi_m))\le\Var q(\xi_k)+C\sqrt{\Var q(\xi_k)}\,(n-k)\,\|\lqG_k-\E\lqG_k\|_{L^2}\le Ck^2+Ck(\sqrt k+1)\le Ck^2$, and $\Var Q\le C\sum_{k\le m}\frac1{k^2m^2}k^2=C\ln n$. Hence $\sum_mR_{(m)}x_{(m)}=b\ln n+O_P(\sqrt{\ln n})$.
+
+\emph{End.} $|S-H|\le C\sum_m\min(1,|e_{(m)}|)=O_P(\sqrt n)$, so \eqref{lq-e:id} gives $w-\lqw=\frac1n\lqH^{-1}b\ln n+O_P(\sqrt{\ln n}/n)$; then \eqref{lq-e:gap}.
+
+(b) Let $c_1$ be a small constant, fixed below, $\mathcal E$ the event of Theorem~\ref{lq-t:global} for $\rho=c_1$, $m_0=C\ln n/\ln\ln n$ its rank in (a). As $\eta$ is arbitrary it is enough to argue on $\mathcal E$; $\|\cdot\|_p$ is the $L^p$ norm of a variable multiplied by $\mathbf 1_{\mathcal E}$, and constants may now depend on $\eta$, except in the choice of $c_1$. Let $\delta_m$ be the error after the $m$-th visit and $e_{(m)}=x_{(m)}^\top\delta_m$. As in Lemma~\ref{lq-l:id},
+\[\tilde S_m\delta_m=-\xi_m+\sum_{j<m}R_{(j)}x_{(j)}-(\mu_m-m\lambda)\lqw,\qquad\tilde S_m\succeq S_{m-1}\succeq c(m-1)I .\]
+Let $D_m=\sum_{j\le m}|R_{(j)}|$; $D_{m_0}\le Cm_0$. For $m>m_0$, $|R_{(m)}|\le C|\delta_m|^2\le Cc_1|\delta_m|$, so $D_m\le(1+\frac1{4m})D_{m-1}+\frac1m(|\xi_m|+C)$ if $c_1$ is small. Since $\|\xi_m\|_4\le C\sqrt m$, this gives $\|D_m\|_4\le C\sqrt m+Cm_0(\frac m{m_0})^{1/4}$, then
+$\|\delta_m\|_4\le Cm^{-1/2}+C(\frac{m_0}m)^{3/4}$, then, by $|R_{(m)}|\le C|\delta_m|^2$ again, $\|D_m\|_2\le C(m_0+\ln m)$. Moreover $|\tilde S_m-m\lqH|\le|H_{I_m}-m\lqH|+C\sum_{j\le m}\min(1,|e_{(j)}|)+C$ has a norm $\|\cdot\|_4\le C(\sqrt m+m_0^{3/4}m^{1/4})$. Hence $\delta_m=-\frac1m\lqH^{-1}\xi_m+E_m$ with $\|E_m\|_2\le\frac Cm(m_0+\ln m)$.
+In $\sum_mR_{(m)}x_{(m)}$ the rows $m\le m_0$ count for $O(m_0)$, and putting $-\frac1m\lqH^{-1}\xi_m$ in the place of $\delta_m$ costs in $L^1$ at most
+\begin{align*}C\sum_{m>m_0}&\Big[\|\delta_m\|_3^3+\big(\|\delta_m\|_2+m^{-1/2}\big)\|E_m\|_2\Big]\\
+&\le C\sum_{m>m_0}\Big[m^{-3/2}+\Big(\frac{m_0}m\Big)^{9/4}+\Big(m^{-1/2}+\Big(\frac{m_0}m\Big)^{3/4}\Big)\frac{m_0+\ln m}m\Big]\le C(m_0+\ln m_0).\end{align*}
+All this is $o(\ln n)$, and the rest of the proof of (a) applies.\end{proof}
+\noindent So the first visits, although they may be far from $\lqw$, do not count at leading order: there are only $O(\ln n/\ln\ln n)$ of them. With $D$ in play \nat{d}: the sum starts at $m\approx D$, so $\ln n$ is $\ln(n/D)$; $b^\top\lqH^{-1}b$ is of order $D^2$ ($D^2/4$ times a constant of the data); the gap after one read is of order
+\[\Big(\frac Dn\Big)^2\ln^2\frac nD .\]
+The next term is the fluctuation of the remainders, $4\tau\ln(n/D)/n^2$, with $\tau=\sum_{abc}(\ldots)^2$ the full contraction of $\lqT\otimes\lqT$ with $V,V,\lqH^{-1}$. In the second pass, in the same order, the models renewed first are the bad ones: after a share $t$
+\begin{equation}\label{lq-e:second}\E(F-F^\star)\approx\frac1{n^2}\Big[b^\top\lqH^{-1}b\,\big(\ln\tfrac1t-1+t\big)^2+4\tau\big((1+2t)\ln\tfrac1t-\tfrac52+2t+\tfrac{t^2}2\big)\Big],\end{equation}
+whereas in a new random order the mean part only falls as $(1-t)^2$. (Fluctuation: $\Cov(\delta_s,\delta_{s'})=\frac1n(\frac1{s'}-1)V$ for $s\le s'$, so its mean is $\frac{2\tau}{n^2}\int_t^1\!\int_t^1\big(\frac1{\max(s,s')}-1\big)^2ds\,ds'=\frac{4\tau}{n^2}\int_t^1(s-t)(\frac1s-1)^2ds$, and the last integral is the second bracket.)
+\textbf{Check} \nat{n}, means of 16 orders, relative gaps:
+
+\smallskip{\small\centering\begin{tabular}{lrcccccc}\toprule
+ & & \multicolumn{2}{c}{after one read} & \multicolumn{2}{c}{$+10\,\%$, same order} & \multicolumn{2}{c}{$+30\,\%$, same order (new order)}\\
+ & $n/\lqD$ & law & measured & law & measured & law & measured\\\midrule
+normal rows & 1\,000 & 5.8e-5 & 5.1e-5 & 2.5e-6 & 4.1e-6 & 3.3e-7 & 6.6e-7 (2.7e-5)\\
+codrna & 7\,535 & 3.4e-6 & 3.2e-6 & 9.8e-8 & 1.5e-7 & 1.3e-8 & 1.5e-8 (1.6e-6)\\
+ijcnn1 & 2\,273 & 4.6e-5 & 3.0e-5 & 1.7e-6 & 3.2e-6 & 2.2e-7 & 5.0e-7 (1.6e-5)\\
+Student rows & 1\,000 & 1.1e-4 & 5.4e-5 & 5.2e-6 & 4.5e-6 & 7.1e-7 & 7.3e-7 (3.1e-5)\\
+phishing & 285 & 9.7e-4 & 5.5e-4 & 6.2e-5 & 2.0e-4 & 8.2e-6 & 4.4e-5 (3.3e-4)\\
+normal rows & 100 & 2.5e-3 & 1.7e-3 & 2.3e-4 & 4.8e-4 & 3.0e-5 & 6.9e-5 (9.4e-4)\\
+codrna, 1\,000 rows & 153 & 3.0e-4 & 2.1e-4 & 2.4e-5 & 4.1e-5 & 3.3e-6 & 4.6e-6 (1.1e-4)\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent The law of the first column is right within a factor 2; in the second pass the measure is $1$ to $5$ times the leading order (the mean is carried by a few orders: medians $.8$ to $3$). It explains two facts seen in the runs: the oldest models are the bad ones, and a new order in the second pass costs reads at $10^{-6}$.
+
+\subsubsection{Taking the mean remainder out}\label{lq-s:mean}
+The mean of the remainder is known: it is $\gamma hv$ with $v$ the variance of the score at the point where the model was taken. So one can store $r_i+c_i$ in the place of the residual $r_i$, in the first pass only (\RampQ{} does not do it):
+\begin{equation}\label{lq-e:corr}c_i=\frac{(1-2p)hv}{1+2hv},\qquad v=\min\Big(\frac14,\ f\,s_i\,\tfrac12\Big(1-\frac mn\Big)\Big),\qquad f=\min\Big(1,\ \frac{\sum_js_jr_j^2}{\sum_j\frac12s_jh_j(1-h_js_j)}\Big),\end{equation}
+$s_i$ the leverage of the row after its visit, the sums over the rows read, $f$ the dispersion ($1$ for a well-specified model, near $0$ on a separable table). The denominator $1+2hv$ and the cap are safeguards \nat{h}: the formula is of second order, valid when the standard deviation of $2z$ is below $1$, that is $v<\frac14$. For $K$ classes, with $G_i$ the $K\times K$ leverage matrix after the visit, $V_i=f(1-\frac mn)G_i$ and $q_a=(V_i)_{aa}-2(V_ip)_a$:
+$c_{i,a}=\frac12p_a(q_a-\sum_bp_bq_b)/(1+\tr C_iV_i)$. Reads and arithmetic do not change. By \eqref{lq-e:id}, $R_j$ becomes $R_j-c_j$ and $b$ disappears from Theorem~\ref{lq-t:end}; only the fluctuation is left \nat{d}.
+In a single pass, averaging the gradient over the Gaussian that describes the uncertainty is what the recursive variational Gaussian approximation does (Lambert, Bonnabel and Bach 2022); the factor $1-m/n$, the dispersion and the later renewal of the models are for the finite sum.
+
+\smallskip\noindent\textbf{Measured} \nat{n}, row form, 8 orders (geometric means); ratio of the gap with \eqref{lq-e:corr} to the gap without, and median reads to $10^{-6}$ without $\to$ with:
+
+\smallskip{\small\centering\setlength{\tabcolsep}{4.5pt}\begin{tabular}{lcccccccccc}\toprule
+ & \multicolumn{5}{c}{main ridge $\lambda=1/n$} & \multicolumn{5}{c}{$\lambda=.01/n$}\\
+reads & 1 & 1.1 & 1.2 & 1.5 & to $10^{-6}$ & 1 & 1.1 & 1.2 & 1.5 & to $10^{-6}$\\\midrule
+codrna & .25 & .09 & .10 & .18 & 1.05 $\to$ 1.00 & .28 & .14 & .13 & .18 & 1.05 $\to$ 1.00\\
+ijcnn1 & .39 & .19 & .19 & .18 & 1.18 $\to$ 1.05 & .45 & .19 & .20 & .19 & 1.15 $\to$ 1.05\\
+phishing & .53 & .27 & .17 & .16 & 1.90 $\to$ 1.62 & .60 & .36 & .28 & .32 & 2.80 $\to$ 2.35\\
+cc18\_14952 & .55 & .32 & .23 & .20 & 1.90 $\to$ 1.65 & .64 & .46 & .35 & .34 & $>3$ $\to$ 2.37\\
+cc18\_7592 & 1.00 & 1.03 & 1.06 & 1.09 & 2.53 $\to$ 2.60 & 1.11 & 1.12 & 1.07 & 1.12 & 2.88 $\to$ 2.90\\
+codrna, 1\,000 rows & .55 & .31 & .27 & .27 & 1.43 $\to$ 1.28 & .61 & .40 & .32 & .16 & 1.85 $\to$ 1.78\\
+ijcnn1, 1\,500 rows & .79 & .65 & .61 & .46 & 2.15 $\to$ 2.05 & .90 & .85 & .82 & .60 & 2.30 $\to$ 2.25\\
+phishing, 2\,000 rows & .85 & .70 & .66 & .50 & 2.20 $\to$ 2.10 & .98 & .90 & .85 & .66 & $>3$ $\to$ 2.98\\
+mushrooms, 1\,000 rows & .82 & .76 & .83 & .89 & 1.63 $\to$ 1.63 & .89 & .82 & .85 & .75 & 1.38 $\to$ 1.33\\
+cc18\_7592, 4\,000 rows & 1.08 & 1.05 & 1.07 & 1.05 & 2.88 $\to$ 2.88 & 1.09 & 1.08 & 1.08 & 1.03 & $>3$\\
+three made-up tables$^\ddagger$ & .87 & .75 & .75 & .89 & as before & .88 & .62 & .58 & .57 & as before\\\midrule
+geometric mean of the 13 & .68 & .49 & .45 & .47 & & .74 & .54 & .49 & .46 & \\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent ($^\ddagger$: rows of very unequal lengths.) At $10^{-2}$ nothing changes, at $10^{-3}$ the median reads are multiplied by $.76$ to $1.02$. \emph{Without the cap the correction must not be used}: on cc18\_7592 (rare columns: $v$ up to $10^3$ for the first rows of a kind) the gap after one read is $7.9$ times larger at the main ridge and one run of eight misses $10^{-6}$ in three reads. Without the dispersion ($f=1$) it ruins the separable tables (mushrooms).
+Nine problems with 6 to 11 classes, 4 seeds, no cap: gap times $.86$ after $1.1$ reads, $.57$ after $2$, reads to $10^{-6}$ times $.97$ at the main ridge; no gain at the small ridge (gap times $1.2$, $1.0$, $.83$ after $1.1$, $1.5$, $2$ reads).
+
+\subsubsection{Which ridge after \texorpdfstring{$m$}{m} rows}\label{lq-s:ridge}
+\nat{d} Let the first $m$ losses carry the ridge $m\lambda+\nu$ (sum form). In the quadratic approximation, in the eigenvectors of $\lqH$ with eigenvalues $h_k+\lambda$, the error along direction $k$ is $(\xi_k+\nu\lqw_k)/(m(h_k+\lambda)+\nu)$, with $\Var\xi_k=m(1-t)h_k/2$ in the well-specified case, so
+\[\E(F-F^\star)=\sum_k(h_k+\lambda)\frac{\frac12m(1-t)h_k+\nu^2\lqw_k{}^2}{(m(h_k+\lambda)+\nu)^2}.\]
+For one direction the minimum is at $\nu=\frac{(1-t)h_k}{2(h_k+\lambda)\lqw_k{}^2}$: a constant that does not grow with $m$. One common $\nu$ for $D$ directions of similar size, with $|W^\star|^2=2|\lqw|^2$, gives
+\begin{equation}\label{lq-e:ridge}\text{ridge after $m$ rows}\;=\;m\lambda+(1-t)\,\frac{D}{|W^\star|^2},\end{equation}
+the rule of Hoerl, Kennard and Baldwin (1975) with the factor $1-t$ of a finite population. Consequences. (i) $n\lambda=m\lambda+(1-t)n\lambda$ is right if and only if $|W^\star|^2=D/(n\lambda)$, the size that the Gaussian prior behind the ridge expects. (ii) To first order in $\nu/m$, $n\lambda$ beats $m\lambda$ if and only if $n\lambda|W^\star|^2<2D$.
+(iii) In the study $n\lambda=1$ or $.01$ and $D/|W^\star|^2$ is $.02$ (codrna), $2$ (ijcnn1), $6$ (phishing), $15$ (cc18\_7592, 1\,000 rows): neither choice is right everywhere.
+
+\smallskip\noindent\textbf{Measured} \nat{n}: gap of the exact minimizer of the first $m$ losses with each ridge, divided by the gap of the best ridge of a grid (chosen with the answer); geometric means over 26 problems and 4 orders. ``Evidence'': $\nu=\gamma/|W|^2$ iterated with the present $W$, $\gamma$ the effective number of unknowns (MacKay 1992).
+
+\smallskip{\small\centering\begin{tabular}{lcccccccccccc}\toprule
+ & \multicolumn{6}{c}{$\lambda=1/n$} & \multicolumn{6}{c}{$\lambda=.01/n$}\\
+$t$ & .02 & .05 & .1 & .25 & .5 & .75 & .02 & .05 & .1 & .25 & .5 & .75\\\midrule
+$m\lambda$ (rule of the method) & 2.44 & 2.19 & 1.97 & 1.57 & 1.25 & 1.13 & 4.5 & 4.2 & 4.1 & 2.9 & 1.85 & 1.42\\
+$n\lambda$ & 1.41 & 1.48 & 1.56 & 1.63 & 1.43 & 1.31 & 2.5 & 2.6 & 2.7 & 2.4 & 1.81 & 1.47\\
+$m\lambda+D/|W^\star|^2$ (needs $W^\star$) & 1.14 & 1.13 & 1.16 & 1.35 & 1.32 & 1.35 & 1.16 & 1.14 & 1.23 & 1.54 & 1.57 & 1.68\\
+evidence & 1.46 & 1.38 & 1.31 & 1.41 & 1.31 & 1.27 & 1.35 & 1.26 & 1.26 & 1.54 & 1.56 & 1.70\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent The theory gives the ridge of the first tenth of the rows. It fails on nearly separable tables, where the labels are not noisy and $\frac12h$ overestimates the noise (mushrooms: gap up to $9$ times the best at the main ridge). Inside the method the gain is lost: with this ridge the reads to $10^{-2}/10^{-3}/10^{-6}$ were multiplied by $1.87/1.25/1.42$, because it hurts the separable tables and the targets are reached late in the pass, where all ridges are equal. The method therefore keeps $m\lambda$, which has no constant and is exact on the rows read.
+
+\subsection{Link with Adam}\label{lq-s:adam}
+\paragraph{The same recursion.} Both methods have the form (new point) $=$ (old point) $-$ (metric)$^{-1}$(mean gradient). Let row $i_t$ be read at time $t$, $g_s=\varphi'_{i_s}x_{i_s}+\lambda w_{s-1}$ its gradient at $w_{s-1}$, and let $N_t$ be the number of rows read once at least.
+\begin{align*}\text{Adam:}\quad& w_t=w_{t-1}-\alpha\,\Bigg[\diag\frac{\sum_s\beta_2^{t-s}g_s^2}{\sum_s\beta_2^{t-s}}\Bigg]^{-1/2}\frac{\sum_s\beta_1^{t-s}g_s}{\sum_s\beta_1^{t-s}},\\
+\text{row models:}\quad& w_t=w_{t-1}-\Bigg[\frac{\sum_jh(z_j)\,x_jx_j^\top}{N_t}+\lambda I\Bigg]^{-1}\frac{\sum_j\big(g_{(j)}+h(z_j)x_jx_j^\top(w_{t-1}-w_{(j)})\big)}{N_t}.\end{align*}
+In the second formula the sums run over the rows read, each counted once, with the gradient $g_{(j)}$ (ridge part taken at $w_{t-1}$) of its last visit, made at the point $w_{(j)}$; the row visited at time $t$ is included. The corrections $1/(1-\beta^t)$ of Adam are the sums in the denominators: there they count a fading memory, here they are the number of rows read. (Adam's $\epsilon$ is left out.)
+
+\paragraph{The error terms.} Near the solution, with $e_t=w_t-\lqw$, $\psi_i$ as in Section~\ref{lq-s:first}, $C_s=h_{i_s}x_{i_s}x_{i_s}^\top+\lambda I$, $\omega_s=\beta_1^{t-s}/\sum_{s'}\beta_1^{t-s'}$ and $M_t=\diag(\text{mean of }g^2)^{1/2}$, the linear part of Adam's step is
+\[e_t=(I-\alpha M_t^{-1}\lqH)e_{t-1}-\alpha M_t^{-1}\Big\{\underbrace{\textstyle\sum_s\omega_s\psi_{i_s}}_{\text{noise}}+\underbrace{\textstyle\sum_s\omega_s(C_s-\lqH)e_{s-1}}_{\text{noise of the curvature}}+\underbrace{\textstyle\lqH\sum_s\omega_s(e_{s-1}-e_{t-1})}_{\text{lag}}\Big\}.\]
+\begin{enumerate}[leftmargin=1.6em,itemsep=2pt,topsep=2pt]
+\item \emph{Forgetting.} With weights $\omega_s$ the variance of the noise is $\frac{1-\beta_1}{1+\beta_1}$ times that of one gradient, for ever. With each row counted once, $\frac1n\sum_j\psi_j=0$ exactly after one pass (this needs the old term of a row to be taken out: a table), and during the first pass it is the $\xi/m$ of Theorem~\ref{lq-t:first}.
+ What forgetting costs \nat{d}: for a small constant $\alpha$ and rows drawn with replacement, Adam's gap settles at
+ \begin{equation}\label{lq-e:floor}\frac\alpha4\sum_j\sigma_j,\qquad \sigma_j=\big(\text{variance of coordinate $j$ of the batch gradient at }W^\star\big)^{1/2},\end{equation}
+ because along coordinate $j$ the step is $\alpha/\sigma_j$ and the stationary gap of a noisy gradient step $\eta$ is $\eta\sigma_j^2/4$. The Hessian $A$ of $F$ need not be diagonal: with $P=\diag(1/\sigma_j)$ and $G$ the covariance of the batch gradient, the stationary covariance $\Sigma$ of the error satisfies $PA\Sigma+\Sigma AP=\alpha PGP$ to first order in $\alpha$; multiply by $P^{-1}$ on the left and take the trace: $2\tr(A\Sigma)=\alpha\tr(GP)=\alpha\sum_j\sigma_j$, and the gap is $\frac12\tr(A\Sigma)$. With a diagonal well-specified Hessian the best constant $\alpha$ for a target $g$ then needs $\frac14\,\mathrm{mean}_j\sqrt{h_j/h_{\min}}\,\ln(\frac{\text{gap}_0}g)$ times the $D/(2g)$ rows of an efficient method, and these are \emph{fresh} rows: below $g\approx D/(2n)$ this means many passes, where the row models have no noise left.
+\item \emph{Square root.} $M\sim\lqG^{1/2}$ has not the scale of a Hessian: the contraction along coordinate $j$ is $\alpha h_j/\sigma_j\propto\alpha\sqrt{h_j}$, so $\alpha$ must follow the gap. With $h\,x_j^2$ in the place of $g^2$ and the power $-1$ the contraction no longer depends on $h_j$.
+\item \emph{Diagonal.} $\diag(\lqH)^{-1}\lqH$ has the condition number of the correlations between columns; the full matrix gives $I$.
+\item \emph{Step and lag.} With the full matrix the step $1$ is the right one, and moving each old gradient by $h(z_j)x_jx_j^\top(w_{t-1}-w_{(j)})$ removes the lag and the noise of the curvature. The step is no longer a step: $w_t$ is the solution of a linear system.
+\end{enumerate}
+After these four changes the recursion is exact for quadratic losses after one pass; what is left are the remainders $R_j$ of Lemma~\ref{lq-l:id}, hence the quadratic rate. The implicit point, fifth, removes the remainder of the row being read.
+
+\smallskip\noindent\textbf{Measured} \nat{n}: one change at a time, two classes, batches of $n/50$ rows in the same order for all; constant step tuned on two seeds for the gap after three reads (17 values, factor 2); median relative gap over six other seeds.
+
+\smallskip{\small\centering\begin{tabular}{lcccccccc}\toprule
+ & \multicolumn{2}{c}{codrna@1000} & \multicolumn{2}{c}{ijcnn1@1500} & \multicolumn{2}{c}{phishing@2000} & \multicolumn{2}{c}{normal, 2\,000$\times$20}\\
+after 3 and 8 reads & 3 & 8 & 3 & 8 & 3 & 8 & 3 & 8\\\midrule
+Adam (.9, .999) & .11 & .040 & .023 & .020 & .033 & .031 & 7.6e-3 & 4.3e-3\\
+1. every row counted once & .90 & 1.9 & .051 & .17 & .094 & .82 & 8.0e-4 & 7.8e-7\\
+2. $h x_j^2$, power $-1$ & 1.6 & 1e3 & .018 & 9.1e-3 & .081 & 14 & 3.1e-3 & 4.3e-4\\
+3. full matrix, step tuned & 1.6e-4 & 9e-10 & 2.3e-4 & 3.0e-8 & 1.5e-3 & 2.5e-8 & 9.9e-4 & 9.7e-8\\
+4. old gradients moved, no step & 0 & 0 & 2.4e-8 & 0 & 1.9e-5 & 0 & 2.2e-12 & 0\\
+5. implicit point & 0 & 0 & 6e-12 & 0 & 2.8e-9 & 0 & 0 & 0\\\bottomrule
+\end{tabular}\par}
+
+\smallskip\noindent ($0$: below $10^{-15}$.) The changes are not worth the same: with a diagonal metric, exact averages alone do \emph{not} help on the three real tables (the stale gradients make the iteration unstable unless the step is small); the full matrix and the displacement of the old gradients are what pays, and they need the exact averages.
+Floor \eqref{lq-e:floor}, batches of 32 drawn with replacement, steps $3\cdot10^{-3},10^{-3},3\cdot10^{-4}$, five problems: measured$/$formula between $.93$ and $1.05$.
+
+\subsection{Numerical check of the inequalities}\label{lq-s:num}
+All in double precision, $\lqw$ computed to rounding. ``Used'' counts the cases in which the hypotheses hold and the quantities are above rounding.
+
+{\footnotesize\setlength{\tabcolsep}{4pt}\begin{longtable}{>{\raggedright\arraybackslash}p{.31\linewidth}>{\raggedright\arraybackslash}p{.27\linewidth}p{.07\linewidth}p{.08\linewidth}>{\raggedright\arraybackslash}p{.17\linewidth}}\toprule
+statement & problems & used & violated & sharpness\\\midrule
+Lemma~\ref{lq-l:id}, identity \eqref{lq-e:id} & 7, rows and blocks & all & 0 & relative error $10^{-12}$\\
+Theorem~\ref{lq-t:local}, row form, implicit and explicit, 8 orders, 2 ridges & codrna, ijcnn1, mushrooms, phishing (1\,000 to 2\,000 rows), 2 normal, 1 Student & 158 & 0 & largest $a/(2q_0)$: $.25$\\
+Theorem~\ref{lq-t:local}, ten blocks, new order in every pass & codrna, ijcnn1, phishing, normal, Student & 40 & 0 & largest $a/(2q_0)$: $.39$\\
+Theorem~\ref{lq-t:soft}, $K=4,3$ synthetic; shuttle, cc18\_32, cc18\_2074 ($K=6,10,6$) & 5 & 15 & 0 & largest $a/(2q_0)$: $.23$\\
+Corollary~\ref{lq-c:passes}, $a_{k+1}\le\sqrt{\lqD}a_k^2$ & all of the above & all & 0 & largest ratio $.075$; medians by problem $.001$ to $.007$\\
+Theorem~\ref{lq-t:map}, relative error of $\hat e^+\approx\mathcal T\rho$ in the last pass above rounding; with the wrong diagonal & 7 problems, two classes; 5 problems, softmax & all & -- & $4\cdot10^{-4}$ to $3\cdot10^{-2}$; $.06$ to $6$\\
+Proposition~\ref{lq-p:pay} & 6 problems, 2 ridges & all visits & 0 & \\
+Lemma~\ref{lq-l:V}, identity \eqref{lq-e:V}, 4 orders & 6 problems, 2 ridges; 4 sizes & all visits & 0 & relative error $\le10^{-13}$ (explicit: $10^{-11}$)\\
+Lemma~\ref{lq-l:VB}, identity and bound; joint, own points, explicit, 4 orders & 12 problems with $K=2$ to $11$, 2 ridges & all blocks & 0 & relative error $\le10^{-12}$ (own points: $3\cdot10^{-8}$); rise$/C_1\le.011$ for joint visits and own points\\
+Theorem~\ref{lq-t:sample}: factor of a pass against \eqref{lq-e:R} & 8 problems, $C=5$ to $40$ & 24 runs each & 0 & measured$/$law $.91$ to $3.2$ (median $1.3$)\\
+Theorem~\ref{lq-t:first}(b), both bounds & codrna, ijcnn1, 2 normal, codrna@1000 & 282 & 0 & gap$/$leading term $.88$ to $1.17$\\\bottomrule
+\end{longtable}}
+
+\smallskip\noindent\textbf{Size of the guaranteed region}, as a level of the relative gap: all points under this level are in the region (published: ball of radius $\mu_f/(2M_f)$ in the raw norm, $M_f=.77\max|x_i|^3$ in $w$). In practice both visit rules arrive from full tables a thousand times farther, at $\beta\norm{w-\lqw}=100$, where undamped Newton fails (except the explicit visits on mushrooms: $2$ runs of $8$ arrive, $1$ of $8$ at the small ridge).
+
+\smallskip{\footnotesize\setlength{\tabcolsep}{4pt}\centering\begin{tabular}{lcccccc}\toprule
+$\lambda=1/n$ & codrna@1000 & ijcnn1@1500 & phishing@2000 & normal & Student & mushrooms@1000\\\midrule
+$\lqD$, $\beta$ & 6.5, .96 & 21.7, 2.1 & 38, 3.0 & 19.9, .92 & 19.8, 6.5 & 46, 37\\
+Corollary~\ref{lq-c:passes} & 3.2e-5 & 3.4e-6 & 1.2e-6 & 1.8e-5 & 8.7e-7 & 1.3e-8\\
+Rodomanov and Kropotov 2016 & 6.8e-12 & 5.6e-13 & 4.8e-17 & 1.7e-9 & 8.9e-14 & 1.0e-19\\\bottomrule
+\end{tabular}\par}
+
+\subsection{What is published}\label{lq-s:prior}
+Statements read on the papers (rendered pages), except those marked $\dagger$.
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+\item \textbf{Laplace propagation} (Smola, Vishwanathan and Eskin, NIPS 2003), Algorithm 2: ``choose index $i$; minimize $\pi_i(\theta)+\sum_{j\ne i}\tilde\pi_j(\theta)$ and replace $\tilde\pi_i(\theta)$ by a Taylor approximation at the minimum''. With one factor per row this is the row form of the method (with the full ridge from the start). Proved there: a point is fixed if and only if it is a local optimum (Lemma 1); no rate.
+\item \textbf{NIM} (Rodomanov and Kropotov, ICML 2016), explicit visits in cyclic order. Lemma 1: if $\norm{x_{k-i}-x^\star}\le\mu_f/(2M_f)$ for $i<n$ then $\norm{x_{k+1}-x^\star}\le\frac{M_f}{\mu_f}\frac1n\sum_{i<n}\norm{x_{k-i}-x^\star}^2$ (exact models, unit step), with $\nabla^2f(x^\star)\succeq\mu_fI$ and $M_f$-Lipschitz Hessians. Theorem 1: from starts in this ball, $\norm{x_k-x^\star}\le z_k$, $z_{k+1}\le q_kz_k$, $q_k=(1-\frac3{4n})^{2^{[k/n]-1}}$.
+ Theorem~\ref{lq-t:local} replaces the raw norm by $H$ and the ratio $M_f/\mu_f$ by leverages, and allows blocks, any order, implicit points.
+\item \textbf{Newton's method with a sampled Hessian} (Xu, Yang, Roosta-Khorasani, R\'e and Mahoney, NIPS 2016, read in arXiv 1607.00559v2): rows kept with probability $q_i=\min(sp_i,1)$, $p_i$ proportional to an overestimate of the leverages $\tau_i$ with the ridge, rescaled by $1/\sqrt{q_i}$: the sampling of Section~\ref{lq-s:sample}. Lemma 7: $\norm{w_{t+1}-w^\star}\le C_q\norm{w_t-w^\star}^2+C_l\norm{w_t-w^\star}$, $C_l=\frac{3\epsilon}{1-\epsilon}\sqrt\kappa$, $C_q=\frac{2L}{(1-\epsilon)\mu}$;
+ Theorem 9: $s\ge4\sum_i\hat\tau_i\ln\frac{4d}\delta/\epsilon^2$ gives the accuracy $\epsilon$. There the full gradient is computed at each step and the bound is a worst case ($\sqrt\kappa$, $s\sim d\ln d$); Theorem~\ref{lq-t:sample} is on the mean square, for tables renewed block by block, without $\kappa$ and without logarithm in the rate.
+\item \textbf{IQN} (Mokhtari, Eisen and Ribeiro, SIAM J.\ Optim.\ 2018), quasi-Newton models. Theorem 6: $\norm{x^t-x^\star}\big/\frac1n(\norm{x^{t-1}-x^\star}+\dots+\norm{x^{t-n}-x^\star})\to0$; Theorem 7: the errors are dominated by a sequence $\zeta^t$ with $\zeta^{t+1}/\zeta^t\to0$.
+\item \textbf{Static extended Kalman filter} $=$ explicit visits, one pass (de Vilmarest and Wintenberger, JMLR 22(223), 2021). Theorem 1: under the assumption that after $\tau(\varepsilon,\delta)$ steps the iterates stay within $\varepsilon$ of $\theta^\star$, the excess risk summed over the next $n$ steps is at most $\frac52d\kappa_\varepsilon\ln(1+n\frac{h_\varepsilon\lambda_{\max}(P_1)D_X^2}d)+5\lambda_{\max}(P_{\tau+1}^{-1})\varepsilon^2+30(2\kappa_\varepsilon+h_\varepsilon\varepsilon^2D_X^2)\ln\delta^{-1}$ with probability at least $1-3\delta$.
+ The assumption is proved for logistic regression after a truncation of the algorithm (Theorem 12, Corollary 13). The sum over the steps, $\propto d\ln n$, is the integrated form of the $D/(2m)$ law; the constant is not sharp.
+\item \textbf{Stochastic Newton for logistic regression} (Bercu, Godichon-Baggioni and Portier 2020), same recursion with the curvature truncated from below by $c_\alpha/n^\beta$, $\beta<\frac12$. Theorem 4.2: $|\hat\theta_n-\theta|^2=O(\ln n/n)$ almost surely; Theorem 4.4: $\sqrt n(\hat\theta_n-\theta)\to N(0,(\nabla^2G(\theta))^{-1})$: efficiency for fresh rows, the case $t\to0$ of \eqref{lq-e:law}.
+\item \textbf{Bach and Moulines} (NIPS 2013), Theorem 3: $n$ steps of averaged stochastic gradient, then $n$ steps of averaged least mean squares on the quadratic model at that point: $\E f(\zeta_n)-f(\theta^\star)\le\frac{\kappa^{3/2}\rho^3d}n(16R\norm{\theta_0-\theta^\star}+19)^4$: rate $d/n$ without strong convexity, constant not sharp, one support point for all rows where the present method has one per row.
+\item \textbf{Ostrovskii and Bach} (EJS 15, 2021), Theorem 3.1: for pseudo self-concordant losses and $n\gtrsim\max\{K_2^4(d+\ln\frac1\delta),\rho K_0^2K_1^2d_{\rm eff}d\ln\frac{ed}\delta\}$, the excess risk of the empirical minimizer is $\lesssim K_1^2d_{\rm eff}\ln(\frac e\delta)/n$ with probability $1-\delta$. Theorem~\ref{lq-t:first} is the finite-population counterpart with explicit constants; the critical sample size $d\,d_{\rm eff}$ is the same.
+\item \textbf{Polyak and Juditsky}$^\dagger$ (SIAM J.\ Control Optim.\ 1992): averaged stochastic approximation reaches the optimal covariance $H^{-1}GH^{-1}/m$ for fresh rows. \textbf{Van Trees' inequality}$^\dagger$ (Gill and Levit, Bernoulli 1995).
+\item \textbf{R-VGA} (Lambert, Bonnabel and Bach, Statistics and Computing 2022; recursion read in arXiv 2303.14195, equations (3)--(4)): with $\E$ the mean over $\theta\sim N(\mu_t,P_t)$, $\mu_t=\mu_{t-1}+P_{t-1}\E\nabla\ln p(y_t|\theta)$ and $P_t^{-1}=P_{t-1}^{-1}-\E\nabla^2\ln p(y_t|\theta)$: implicit, one pass, gradient averaged over the uncertainty.
+\item \textbf{Tropp} (Adv.\ Adapt.\ Data Anal.\ 2011, arXiv 1011.1595), Theorem 2.2: matrix Chernoff bound without replacement. \textbf{Hoerl, Kennard and Baldwin}$^\dagger$ (Comm.\ Statist.\ 1975), \textbf{MacKay}$^\dagger$ (Neural Comput.\ 1992): ridge and evidence rules.
+\end{itemize}
+No claim of novelty is made. We did not find elsewhere: the rate of the implicit visits, the form with leverages, the constants $c_k$, the factor \eqref{lq-e:R}, the law \eqref{lq-e:law} against the empirical minimum of all rows together with its lower bound, the first pass from nothing without truncation, and the size of what is left after one read. We did not search the literature on implicit (proximal) stochastic methods systematically.
+
+\subsection{What is not proved, and what did not work}\label{lq-s:open}
+\begin{itemize}[leftmargin=1.4em,itemsep=2pt,topsep=2pt]
+\item \nat{o} \textbf{The first pass from nothing} is proved for two classes and one row at a time (Theorem~\ref{lq-t:global}) and for any number of classes with joint visits of blocks (Theorem~\ref{lq-t:joint}), at fixed $d$, with constants that are not computed. Open: blocks with own implicit points, the form of the programs (the potential is controlled as long as $E_B$ is; the growth of $S$ and the localization are not, Section~\ref{lq-s:joint}); the row form for $K>2$; sketched leverages; a sampled curvature; constants that would say something at $n/D=10$. In the runs of the study every implicit run arrived.
+\item The hypotheses of the two theorems (bounded rows, $n$ large) cannot be dropped: there is a table of three rows and two columns, of norms $23$, $10^4$ and $1\,657$, with a ridge $n\lambda=1$, where the row form cycles for ever from $w=0$ between relative gaps of $3.3$ and $6\cdot10^2$ (found by a search on the computer; no proof of it is printed here). A shared point costs several readings of the block and is of theoretical interest only.
+\item The proof of Theorem~\ref{lq-t:global} needs the Lyapunov function $\mathcal V$ far away and near $\lqw$, but $F$ in between: at moderate distances the mean change of $\mathcal V$ can be positive for rows with a large $|z_i^\star|$. We did not find one function for the whole way.
+\item The local theorem is a worst case: the true error of the next pass is $10^{-3}$ to $10^{-1}$ of the bound, because the remainders have both signs and because of the factor $\frac13$ of Theorem~\ref{lq-t:many}. The region in the theorem is $10^{3}$ times smaller than what is observed.
+\item \eqref{lq-e:second} is a leading order; at $n/D$ below $300$ the measured gap in the second pass is $2$ to $5$ times larger.
+\item The lower bound is asymptotic at fixed $d$; at $n/D$ below $100$ and $t\le.25$ neither the minimizer of the rows read nor the method is at the bound (factors $1.2$ to $3$).
+\item The ridge \eqref{lq-e:ridge} does not help inside the method. The correction \eqref{lq-e:corr} loses runs without the cap (seen on cc18\_7592); with it, it does not help at $10^{-2}$, hardly at $10^{-3}$, and hardly with more than two classes.
+\item Theorem~\ref{lq-t:sample} is for quadratic losses and new draws; for one random number per row kept for ever there are only the measurements. A guarantee that the sampled matrix is accurate asks for $C$ of the order of $\ln d$ times a constant, more than the $10$ of the programs.
+\end{itemize}

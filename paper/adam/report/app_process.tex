@@ -1,12 +1,19 @@
 % Appendix "Conduct and review of the study" of the report of the Adam study: how the study was conducted and what its
-% review changed (first round: table and fate of the hypotheses; second round: one paragraph, to be completed at the end). Sources: paper/adam/process/STATUS.md (section "Reviewed results", one entry per note; sections
+% review changed (first round: table and fate of the hypotheses; second round: what was asked, how the leading method
+% changed, how claims were contradicted, table of the claims that did not survive, what was not done).
+% Sources of the first round: paper/adam/process/STATUS.md (section "Reviewed results", one entry per note; sections
 % "Design panel" and "Log"), the review log at the end of each note of paper/adam/notes/, and Section 4 of
 % paper/adam/process/BRIEF.md (working hypotheses H1 to H11 and the dated corrections that follow them).
+% Sources of the second round: a comment "% source:" after each paragraph and each row. "Private study folder" means the
+% working folder of the study outside the repository (reports and working notes of the agents).
 % Macro added with \providecommand (not in preamble.tex), as in app_setting.tex: \methodref{label}{fallback}.
 \providecommand{\methodref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
-\subsection{How the study was conducted and what its review changed}\label{app:process}
+\label{app:process}% the heading is the \section line of report_adam.tex
 
-Table~\ref{tab:process} says, note by note, what the contradiction phase of the first round
+The study had two rounds. The first asked what the results of three papers become for Adam; the second looked for a better optimizer. In both, some agents wrote the claims and others had the task of refuting them. This
+appendix says what the second group changed, and what such a review cannot certify.
+
+\paragraph{The first round.} Table~\ref{tab:process} says, note by note, what the contradiction phase of the first round
 (Section~\methodref{sec:method-conduct}{``Conduct of the first round''}) changed; N1 has no row because no review of it is
 recorded. The reviewed entries of the log mark $17$ statements or
 results as refuted, withdrawn or restricted (O1:~$2$; N3:~$1$; T1:~$4$; T2:~$2$; T3:~$2$; T4:~$2$; T6:~$4$). The
@@ -32,13 +39,13 @@ a displacement bound, a bound for matrix steps. &
 A bias bound at fixed variance and third cumulant; the iterates for a memory of two steps or more. The editor's
 additions were read by the final checker only. \\\addlinespace[1pt]
 \textbf{N2}, \S\ref{sec:f5}; one referee, 7. On paper~S's two rotated instances no table-fed Adam-type step
-beats its methods. &
+tried beats its methods. &
 Verdict confirmed ($60$ stored runs reproduced exactly). The ``unexplained stall'' of one variant was a horizon
 effect. The $60$-pass tuning horizon was disclosed ($36$ selections tuned with no tuning seed at the target);
 ratios and scopes corrected. No novelty for the threshold in $q$, already in paper~S. &
 One draw per instance; softmax cells not retuned at $300$ passes; B-SAGA's damping at the edge of its grid in $4$
 cells; costs in passes only. \\\addlinespace[1pt]
-\textbf{N3}, \S\ref{sec:f5}; one referee, 8. MNIST: no coordinate\-wise step in pixel coordinates beats
+\textbf{N3}, \S\ref{sec:f5}; one referee, 8. MNIST: no coordinate\-wise step tried in pixel coordinates beats
 SAGA-Muon; whitening carries the gain~\nat{h}. &
 Refuted and removed: ``Adam$(\beta,\beta)$ stalls near $10^{-9}$'' (an effect of the selected cooldown). Harness
 found correct; ranking confirmed under equal local budgets (grids centred on the
@@ -137,36 +144,206 @@ $\bo<\sqrt{\bt}$ below an integrability threshold, with two-sided bounds; in its
 becomes $-\ln P(K=0)$, $K$ the count (\S\ref{sec:f3}); the constant is \nat{d} [T5].
 \end{description}
 
-\paragraph{The second round.} It looked for the algorithm of Section~\methodref{sec:algo}{on the algorithm} and was organized differently
-(Section~\methodref{sec:bench-conduct}{on the conduct of the study}). \emph{Measurement}: an evaluator that designed nothing ran the
-registered procedure on the submitted files. \emph{Audit}: other agents recounted the charges and read the best methods and
-published methods that set a target against the rules and the sources; at the time of writing the record holds
-\NumAuditPass{} favourable verdicts and \NumAuditDoubt{} doubts, and \NumFilesNotRead{} of the \NumFiles{} implementations to beat have no recorded
-reading by a second agent. \emph{Theory}: three notes, T7 (the estimator that weighs the correction of the table by the rows not yet
-visited), T8 (the curvature as second moment) and T9 (speed per pass, age of a row). Each was reviewed by another agent (T9 by two, one per part) and
-corrected in place. \emph{Prior art}: four notes; the closest published method, NIM
-\cite{rodomanov2016superlinearly}, was found during this round and added to the methods to beat, which lowered several targets.
+\paragraph{The second round: what was asked.} The owner of the study then asked for a better method. On 23~December: adapt the method until it does better on most of the datasets already used (Amendment~4, 09:24). On 25~December,
+in the morning: ``find a new method more efficient than Adam, at least in specific cases'', and test it on recognized optimization benchmarks (Amendment~9, 11:26). The same afternoon: ``try completely different acceleration
+methods too'' (its addendum, 15:49). Each amendment gives its date, its reasons and what was known when it was written; they close \nolinkurl{paper/adam/process/BENCH_PROTOCOL.md}.
+% source: paper/adam/process/BENCH_PROTOCOL.md, A4.2, A9.0, A9.7 (the owner's words are translated from French there)
 
-\paragraph{Limits of the process.} Such a review cannot certify four things. First, authors, referees, editors and
-checkers are AI agents of one model family: an error that these models make consistently can pass every
+\paragraph{How the leading method changed.} Four methods led in turn. The figures are development results~\nat{n}, except those of the first item, which come from a registered test.
+\begin{itemize}[leftmargin=1.2em,itemsep=0.5pt,topsep=1pt,parsep=0pt]
+\item \emph{A polar step.} The candidate at the end of the first round was the matrix step of paper~S, fed by a table of gradients. It was frozen on 22~December at 23:58 (Amendment~2), before its first run on the datasets kept for the
+test. The registered claim: to $10^{-6}$, in geometric mean, less than $0.80$ times the passes of the best published method, and less time. It failed. Of $14$ datasets the candidate was ahead on two, one of them used to
+design it, and behind on six; it missed $10^{-6}$ on three and could not run on the three sparse ones. This negative verdict stands (Amendment~4). These datasets then served for development.
+% source: BENCH_PROTOCOL.md, Section 7 (the claim; also: no dataset above 1.25, the same at the smaller ridge, an independent rerun), Amendment 2 (date), A2.1, A4.1, A4.2; notes/v2_targets.md, table (ahead: mushrooms, mnist; behind: phishing, codrna, shuttle, ijcnn1, seismic, connect4; 0 of 10 runs: protein, w8a, sensorless; sparse: rcv1, realsim, news20)
+\item \emph{\CT{}}, a matrix method built on the loop of Adam (Appendix~\methodref{app:matrix}{on the matrix method}), was the best of \NumSubmissions{} submissions of \NumLineages{} families. On 25~December it needed fewer
+passes to $10^{-6}$ than every published method measured there, renewed curvatures counted as reads, on $13$ of $13$ datasets with the ridge $1/n$ and $10$ of $12$ with $10^{-2}/n$. But tuned, compiled Adam was faster to $10^{-3}$
+on $11$ of $12$, by factors of $2.8$ to $65$ on the ten dense ones.
+% source: report/numbers.tex (66, 24, 13/13, 10/12, generated for ct_adam10); process/STATUS.md, entry of 25 Dec 10:02; BENCH_PROTOCOL.md, A9.8(c) (gives 2.8 to 65 for the eleven); notes/v3_r3_compiled.md, overview point 2 and table 1 at batch 128 (sparse: realsim 1.4, rcv1 0.9)
+\item \emph{\RampL{}.} This weakness and the owner's wish opened a wide search: $33$ explorers, one idea of acceleration each (Appendix~\methodref{app:tried}{on what was tried}). Between 15:55 and 17:05 the same day one
+explorer found the core of \RampL{}: a table with the last residual of each row, implicit steps, a step that grows. The orchestrating agent reproduced it with a program of its own. Two other explorers gave the shorter
+own step and the even spacing of the visits. The last constant was fixed at 19:12.
+% source: private study folder, report2/design_d4.md Section 13; process/ops/night/STATE.md, blocks of 16:23, 17:10, 19:02; adam/dev2/round15/final_rules.md; searches counted again on 26 Dec from the returns and the logs (app_tried.tex, comment COUNT)
+\item \emph{\RampQ{}}, one quadratic model per row for problems with few unknowns, was found between 19:30 and 21:00 by an agent that looked for a better first pass. A second agent wrote its rules at 21:58, for two classes. For more classes the program was slower than \RampL{} on nearly all sizes: on 26~December the form was restricted to two classes.
+% source: private study folder, report2/design_d4.md Section 13; process/ops/night/STATE.md, block of 20:15
+\end{itemize}
+Whoever defends this report should say four things first.
+\begin{enumerate}[label=(\arabic*),leftmargin=1.9em,labelsep=0.4em,itemsep=0.5pt,topsep=1pt,parsep=0pt]
+\item \Ramp{}, that is these last two forms and a switch between them, was \emph{selected on opened data} (data that the designers had already used), by a search in which most ideas were not kept. Of the $33$ explorers $24$ delivered a report; nine were cut before their report, by interruptions of the study. By the
+verdicts of the $24$, two ideas failed, six helped in part and $16$ won on some class of problems. Five ideas are in the method, two of them from searches that were cut.
+\item The design was to close on 25~December at 14:00 (Amendment~7, 24~December, 19:10). This moved to 21:00 (Amendment~9), then to 27~December at 12:00 (its addendum). Both forms were found after the first of these times.
+\item \Ramp{} is not a variant of Adam, and the rule of Amendment~9 for the final method designates \CT{}. Amendment~10 sets this rule aside, openly; \CT{} takes the same test under its name.
+\item The sizes of the $64$ fresh tasks are public, and they were used to place the switch. Three agents had also read published training accuracies on three of these tasks.
+\end{enumerate}
+\textbf{[AFTER THE TEST: day and time of Amendment~10, of the freeze and of the first download; age of \Ramp{} at its test; the verdict of both methods, whatever it is]}
+% source: returns of the explorers (field "verdict"; fleets of rounds 6, 11, 13, counted on 25 Dec 21:31; not counted: the agents on the uses of the method and on its first read); BENCH_PROTOCOL.md, A7.5, A9.2, A9.3, A9.8; private study folder, report2/amendment10_d4.md, A10.1, A10.7 (dna, vehicle, vowel: tasks of adam/recognized/cc18_table.csv)
+
+\paragraph{How claims were contradicted.} Table~\ref{tab:process2} lists the claims that did not survive. Counts of 26~December, 12:30, from the returned reports and the signed notes.
+\begin{itemize}[leftmargin=1.2em,itemsep=0.5pt,topsep=1pt,parsep=0pt]
+\item \emph{Measurements.} An evaluator that designed nothing ran one registered procedure on the submissions. Six auditors recounted reads and compared programs with rules: \NumAuditPass{} favourable verdicts,
+\NumAuditDoubt{} doubts. A second reader compared the \NumFiles{} implementations to beat with their papers. One agent wrote $32$ problems hidden from the designers; \CT{} missed $10^{-6}$ there in $29$ runs of $384$, all
+above $1{,}024$ unknowns. On 26~December, before the freeze, an auditor without part in the design checked the programs of the final test with its own code. It found no error in the reference values, the gaps, the counts and the tests, but seven rules or sentences that favoured our methods or were not exact; all were repaired or are
+now stated (last lines of Table~\ref{tab:process2}; design page, Section~12).
+% source: private study folder, r24_audit; report2/design_d4.md Section 12
+% source: notes/v2_scoreboard.md, v2_audit.md, v3_audit_*.md, adam/dev2/recognized/audit_own_test.md; report/numbers.tex; notes/v3_check_baselines_{a,b,c}.md; return validator (fleet repair-and-speed): ct_adam10, 192 of 192 runs up to 1,024 unknowns, 91 + 72 of 192 above
+\item \emph{Proofs.} Nineteen readings by agents that had not written the proof have returned. The eleven on the seven notes about \RampL{} made $115$ remarks. No theorem was given up, but three statements tagged \nat{p} were false as
+printed, one in the main theorem, and every overview said more than its theorems. The last reading, on the proofs for \RampQ{}, found a formula twice too large and a lower bound printed without one of its hypotheses, the random order of the rows; both are corrected.
+% source: returns verify:th_estimator, verify:th_curvature; notes/v3_verify_t9a.md, v3_verify_t9b.md, v3_second_reader_tol.md, v3_third_reader_weak_nec.md, v3_verify_app_proofs.md (7); returns referee:value (8 remarks), orders (12), measured (9), fitted (13), ode (13), metric (13), read:t11 (12), read:value (12), read:orders (7), read:measured (7), read:fitted (9) (11 readings, 115 remarks); false as printed: read:t11 item 1, referee:measured items 1 and 4
+\item \emph{The final test.} Three hostile readers attacked its design before it was fixed, with $14$, $15$ and $18$ objections. The design page says what was accepted, what was not, and why.
+% source: adam/dev2/recognized/critics_test_draft1.md (14, 15); adam/dev2/round9/review_before_freeze.md (18); private study folder, report2/design_d4.md Section 12
+\item \emph{The search.} Here the contradiction is weak. A referee was planned for each wave of explorers; none has reported. The ideas that entered the method were measured again, by the orchestrating agent.
+% source: scripts and journals of rounds 6, 7, 8, 11, 13; process/ops/night/STATE.md, blocks of 18:47 and 19:02; adam/dev2/round15/final_rules.md
+\end{itemize}
+
+\begingroup
+\footnotesize
+\setlength{\tabcolsep}{3pt}\setlength{\LTpre}{5pt}\setlength{\LTpost}{4pt}\setlength{\LTcapwidth}{\textwidth}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.275\textwidth}>{\raggedright\arraybackslash}p{0.41\textwidth}>{\raggedright\arraybackslash}p{0.289\textwidth}@{}}
+\caption{What the contradiction changed in the second round. Figures without another tag are development results~\nat{n}. \emph{Read}: one look at a row, in units of the training set. $10^{-2}$, $10^{-3}$,
+$10^{-6}$: relative gap of the objective. \emph{Full sets}: $17$ opened datasets of $5{,}058$ to $78{,}823$ rows; \emph{small tables}: samples of $500$ to $4{,}000$ rows of opened datasets. In parentheses after
+counts of wins: our cost divided by that of tuned Adam, geometric mean. $^\dagger$: figures from working notes that are not in the repository.}\label{tab:process2}\\
+\toprule
+The claim as it was made & What was found & What stands now \\
+\midrule
+\endfirsthead
+\toprule
+The claim as it was made & What was found & What stands now \\
+\midrule
+\endhead
+\bottomrule
+\endfoot
+\multicolumn{3}{@{}l}{\emph{Comparison with Adam, and costs}}\\*
+Adam does not reach $10^{-6}$ (protocol of the first round). &
+Never measured. With a tuned decaying step it does: on $12$ of $30$ small tables within $100$ passes, on all $30$ within $1{,}000$; on $6$, then $9$, of $20$ whole sets. &
+Adam is tuned for $10^{-6}$ too, with longer limits. No ratio is printed where one side does not arrive. \\\addlinespace[2pt]
+% source: BENCH_PROTOCOL.md, Section 6 item 12 and A9.1(b); return adamstar (fleet round 5), data in adam/dev2/recognized/adam_star_opened.json; private study folder, report2/design_d4.md Sections 4 and 6
+\CT{} beats \NumPublished{} published methods, in passes, on $13$ of $13$ datasets (draft abstract, 25~Dec.). &
+At $10^{-6}$ Adam and nine of its variants had not been run. If renewed curvatures are not counted: $9$ of $13$. In stored seconds: fastest on $1$ of $13$. &
+Withdrawn. A count names the gap, the cost, and the methods that have a figure there. \\\addlinespace[2pt]
+% source: adam/dev2/recognized/audit_own_test.md, Sections 0, 1.1, 1.2; report/abstract.tex at commit 89d2ed9; process/ops/night/STATE.md, block "To carry into the report"
+\RampL{}, first version, reads less than Adam to $10^{-3}$ on $15$ of $17$ full sets ($0.47$). &
+It had looked at all the rows, for their lengths, without counting it. With every look counted: $6$ of $17$ ($1.22$). &
+Looks removed; every look counts, for every method. Final rules, one constant apart: $15$ of $18$ sets. \\\addlinespace[2pt]
+% source: adam/dev2/round9/review_before_freeze.md, objection 1; private study folder, report2/amendment10_d4.md A10.4; adam/dev2/round15/final_rules.md Section 3 (7 of 7 and 8 of 11; before the last change of the own step)
+It reads less already at $10^{-2}$: $13$ of $16$ small tables ($0.71$). &
+Adam did not have our column scales. With them, smaller batches and the Nesterov form: $8$ of $16$ ($0.89$); $5$ of $16$ ($1.06$) if each side pays for its look at the data. At $10^{-3}$ the gain stays: $12$ of $13$ ($0.47$). &
+Nothing is claimed at $10^{-2}$. The test is counted a second time against Adam in our scales. \\\addlinespace[2pt]
+% source: adam/dev2/round9/review_before_freeze.md, Section 0 point 1 and objection 3 (E4); private study folder, report2/design_d4.md Sections 4 and 6
+Adam gets ``every reasonable advantage'': batches of $32$ to $512$ rows (first draft of the test). &
+The smallest batch of the next grid, $8$ rows, won on $29$ of $32$ small tables at $10^{-2}$. A wider search cuts Adam's reads by $18\,\%$; by $15\,\%$ at $10^{-3}$ (medians). &
+Adam's batch is searched from one row to all the rows, for each task, gap and cost. \\\addlinespace[2pt]
+% source: adam/dev2/recognized/critics_test_draft1.md, reader 1 objection 6 and reader 2 objection 12; round9/review_before_freeze.md, objection 4; return adamstar; report2/design_d4.md Section 4
+The rivals are tuned as well as possible.$^\dagger$ &
+An error in our tuning program ignored some arrivals: SAG and SVRG seemed up to twice too slow at $10^{-6}$. Another hid Adam's small batches: on one task it seemed to miss $10^{-6}$ (now $78$ passes). &
+Both repaired before the freeze, each with a test of the program. A choice is confirmed on other seeds. \\\addlinespace[2pt]
+% source: private study folder, round14/REQUESTS.md (entry "bug, corrected at 19:28"), r14_wire/PROGRESS.md 19:30, r14_adam/PROGRESS.md 20:46 and 20:56
+A compiled \RampL{} needs $0.53$ of Adam's time to $10^{-3}$; faster on $30$ of $32$ small tables.$^\dagger$ &
+Timed alone, against a better tuned Adam: faster on $11$ of $48$ problems, slower on $30$ ($1.24$). Both programs rewritten, Adam tuned again: faster on $42$ of $61$, slower on $12$ ($0.79$). &
+At $10^{-2}$ still slower ($1.34$). \textbf{[AFTER THE TEST: seconds at both gaps]} \\\addlinespace[2pt]
+% source: process/ops/night/STATE.md, blocks of 17:10 and 19:02; round9/review_before_freeze.md, objection 7; private study folder, r12_race/PROGRESS.md, table at the top (race a; race e against the strongest Adam, 21:14)
+No standard solver is faster than \RampL{}. &
+True on the $17$ full sets. On easy made-up tables with few columns, compiled L-BFGS is faster to $10^{-6}$ on $32$ of $32$ with $600$ rows, $3$ of $32$ with $40{,}000$. &
+Said of large sets only. L-BFGS and Newton's method are timed in the test. \\\addlinespace[2pt]
+% source: adam/dev2/round9/solvers.md, Overview
+\multicolumn{3}{@{}l}{\emph{What is already in print}}\\*
+\CT{} feeds both averages of Adam from one table; its table of curvatures is ``derived here''. &
+It is NIM~\cite{rodomanov2016superlinearly}, a published method; with random batches, stochastic Newton~\cite{ax1912_01597}. Without Adam's averages its cost changes by $-9$ to $+8\,\%$. NIM then lowered the
+target at $10^{-6}$ on $5$ of $10$ dense sets. &
+\CT{} is presented as this method, with other choices of order, weights and renewal. \\\addlinespace[2pt]
+% source: return novelty (fleet round 5), findings 1 and 2; notes/v3_audit_published.md Section 5; notes/v3_nim_baseline.md Section 1; notes/v3_audit_ct_adam.md Section 3 (beta1 = beta2 = 0, twelve problems)
+Not found in print: implicit steps with a table in any order; their rate $1/T^2$ in mean value; an own step below the drift; a growing step. &
+All in print, in other forms or under other hypotheses: Bertsekas~\cite{ax1509_09257}; Tran-Dinh and Liu~\cite{ax2003_01322}; SPDHG~\cite{ax1706_04957}, with extrapolation and with acceleration. Row by row, \RampQ{} is
+Laplace propagation~\cite{smola2003laplace}. &
+Cited. ``Not found'' now carries the exact scope of each statement. \\\addlinespace[2pt]
+% source: returns referee:orders (remark 1), referee:value (1), referee:fitted (1); notes/v4_prior_art_row_method.md Section 2; private study folder, r19_refs/PROGRESS.md 21:12, r17_rivals/PROGRESS.md
+\multicolumn{3}{@{}l}{\emph{Proofs} (drift step: move along the mean of the table; own step: correction of one row; $T$: passes; $L$: largest curvature)}\\*
+The main theorem, on the growing step, also holds for steps chosen from the past of the run. &
+As printed, its bound on the squared error had a random factor outside the mean. An example with two rows exceeds such a bound by $13\,\%$~\nat{p}. &
+The factor stays inside the mean. The error itself: \nat{p} for steps fixed in advance; else at most $1/\delta$ times the bound, with probability $1-\delta$. \\\addlinespace[2pt]
+% source: return read:t11 (fleet round 18), items 1 and 5; referee:measured, item 8; Theorem gs-A (ii), (iv) and "The bound that is false" in report/theory/t11_growing_step.tex, repaired on 25 Dec 21:19 (commit ab9e52c); return repair:t11
+``The rules of the method are covered'' by this theorem. &
+The final rules are not: evenly spaced visits, measured curvatures, a step raised once per pass, an own step that breaks an identity of every proof. &
+No theorem covers the method as it is run. Section~\methodref{sec:theory}{on theory}: what is proved for each ingredient. \\\addlinespace[2pt]
+% source: return read:t11, item 5; report/theory/t11_growing_step.tex, overview at commit 6842bae (sentence quoted) and, at commit ab9e52c, "The method as it is run"; returns read:value (1), read:orders (3), read:measured (1)
+Hoped: the rate $1/T^2$, proved for the loss at the mean of the runs, holds for the mean of their losses, with the same growth of the step. &
+False with a constant that does not depend on the number of rows: on orthogonal least-squares rows the loss is larger by a factor of order at least $T^{1/3}$~\nat{p}. &
+\nat{p}, independent draws, $L$ known: convex rows, relaxed step, growth $4$ times slower; least squares, equal curvature, $8$ times slower. \\\addlinespace[2pt]
+% source: report/theory/r10_value.tex, table of the overview, Proposition gv-half (slope 1/2), Theorem gv-ls (fixed slopes up to 1/16; one sequence from 1/16 to 1/8) and gv-relax (slope 1/8); report/theory/t11_growing_step.tex, Corollary gs-value; returns read:value, repair:value
+Hoped: the proof for rows drawn independently extends to a fresh random order at each pass. &
+The quantity that the proof controls can grow: for many rows of common cosine in $(0,1)$ there is a state from which one pass increases it, in every order, at every constant step~\nat{p}. &
+\nat{p} if the mean of the table is frozen in each pass, at constant steps up to $0.828/L$. Evenly spaced visits: \nat{o}. \\\addlinespace[2pt]
+% source: report/theory/r10_orders.tex, overview, Proposition go-A, Theorem go-F; return read:orders, items 3 and 4
+An own step of half the drift step is safe at every length (proved on orthogonal rows). &
+On $100$ rows that share a direction the mean square error grows by $1.10$ to $1.75$ per pass from the step $5/L$ on. On the full sets $154$ of $170$ runs reach $10^{-6}$, against $160$ without this change. &
+Half at short steps, then the drift step minus $0.6/L$: \nat{p} from $0.5/L$ on (equal curvatures, independent draws, step raised at each draw). \\\addlinespace[2pt]
+% source: return silver (fleet round 11), points 1 and 6; report/theory/r12_fitted.tex, overview, Corollary gf-rule, Theorem gf-half; adam/dev2/round15/final_rules.md, "last change"
+\multicolumn{3}{@{}l}{\emph{Variants of the method}}\\*
+\RampQ{}: a diagonal gives the leverage of a row (its weight in its own prediction); the first rows give the curvature.$^\dagger$ &
+The first lost no run of $408$, then $19$ of $108$ with noisy labels and a small ridge. The second lost $10$ runs of $15$ with ten rows per unknown, one of $15$ with twenty, none with forty. &
+Eight random vectors estimate the leverages ($108$ of $108$ arrive); these draw the rows that give the curvature. \\\addlinespace[2pt]
+% source: private study folder, r16_first/PROGRESS.md 20:42 and 20:48 (two classes); r17_newtK/PROGRESS.md 20:33 (more classes); r16_first/MESSAGE_FROM_ORCHESTRATOR.md, message of 20:25 (five full sets with two classes, 3 seeds)
+Laplace propagation on blocks of $500$ rows reads less than \RampQ{} to $10^{-6}$ ($0.76$ times, $18$ small tables; all runs arrive).$^\dagger$ &
+Its inner solver computes the residuals of the block again at each iteration. With these counted it reads $5$ to $8$ times more. &
+A residual computed again at another point is one more read, for every method. \\\addlinespace[2pt]
+% source: private study folder, r17_rivals/PROGRESS.md 20:55; report2/design_d4.md Section 5; report2/amendment10_d4.md A10.4
+Two changes read less to $10^{-3}$ on full sets: in the first pass, slopes at the running average ($0.89$ times); a matrix for the scales ($0.78$). &
+The first lengthens this pass $1.3$ to $2$ times and, without a safeguard, loses $4$ to $10$ runs of $20$ with one very long row. The second costs of order $d^2$ per row and loses $4$ of $200$ runs on hostile problems. &
+Both refused: one scale per column. \\\addlinespace[2pt]
+% source: adam/dev2/round17/first_pass.md; adam/dev2/round17/matrix_metric.md Sections 1 and 2
+\multicolumn{3}{@{}l}{\emph{Design of the final test}}\\*
+Better on $5$ of $8$ fresh datasets will show it (Amendment~8). &
+Two of the eight occur in the $23$ papers and benchmarks read; a fair coin would pass in $36\,\%$ of the cases. &
+Suites chosen by others; $64$ tasks decide, pass mark $44$. The announced list is run too. \\\addlinespace[2pt]
+% source: BENCH_PROTOCOL.md, A8.2, A9.1(a), A9.4; private study folder, report2/amendment10_d4.md A10.1(e), A10.6
+The first draft of the test is fair. &
+Its limit of $100$ passes stopped Adam before it had used the time of our method. Two tasks were left out for a limit of our own method. &
+Limits in seconds for the times; the two tasks are back. \\\addlinespace[2pt]
+% source: adam/dev2/recognized/critics_test_draft1.md, reader 1 objections 1 and 7, reader 2 objections 1 and 2; private study folder, report2/design_d4.md Section 12
+The tuning of Adam cannot be improved much.$^\dagger$ &
+An independent search, up to $950{,}000$ runs per case on ten opened subsamples: Adam needs $6\,\%$ fewer reads to $10^{-3}$ in the median, and $10$ to $28\,\%$ fewer to $10^{-6}$ on six of them. &
+Menu widened before the freeze. The counts of the test are printed again with every cost of Adam lowered by $10\,\%$ and by $20\,\%$. \\\addlinespace[2pt]
+The count of reads treats both methods alike. &
+\RampQ{} forms products of columns during the visit of a row and pays them in arithmetic and in seconds, not in reads. With one more read for each of these rows, its reads to $10^{-3}$ grow by $21$ to $58\,\%$ (four subsamples). &
+The rule is stated, and a second, strict count is printed. \\\addlinespace[2pt]
+A failure of Adam counts as a win in seconds only if Adam had time enough. &
+The program accepted a failure after $1.1$ times our time, and used another configuration, in silence, when a line of results was missing. &
+Both repaired: five times our time, measured again; a missing line is a hole. \\
+% source: private study folder, r24_audit (returned report of 26 Dec); report2/design_d4.md Sections 4, 5, 12
+\end{longtable}
+\endgroup
+
+\paragraph{What was interrupted or not done.} The second round was interrupted five times, and agents were then lost before they had reported. The last time, on the evening of 25~December, $28$ agents were lost and the study stopped for half a day; it was taken up again with a limit on its cost, so that several searches were not finished. Once more, the orchestrating agent itself stopped $22$ of them, to limit the cost,
+not because of their results. New agents took over most of the tasks, from the notes left on disk; five ideas of acceleration have notes but no verdict. So we cannot say that nothing was lost. The log shows no result kept or dropped
+because of an interruption, but one of them is a stated reason for the last move of the closing time. Not done: a second run of $22$ benchmark cells by another agent; the comparison with scikit-learn of
+Amendment~3; the evaluator's count for \Ramp{}; the referees of the explorers. Done on 26~December, before the freeze: the audit of the programs, and a validation of the final rules on $20$ subsamples of opened tables that nobody had measured. Against Adam tuned with the menu of the test, \Ramp{} needed fewer reads to $10^{-3}$ on $19$ of them; its time
+was shorter on $13$, equal within $10\,\%$ on $3$, longer on $4$ (median ratio $0.69$); at $10^{-6}$ it was first on all $20$ in both costs, at $10^{-2}$ it was slower on $15$. \textbf{[AFTER THE TEST: interruptions of the test, and runs made again]}
+% source: process/STATUS.md, entries of 23 Dec 11:00, 24 Dec 08:00, 25 Dec 10:02; process/ops/night/STATE.md, blocks of 10:21, 15:32, 15:58, 18:25; BENCH_PROTOCOL.md, Amendment 3 and A9.8(a); private study folder, report2/amendment10_d4.md A10.1(c), A10.9; journals of the fleets
+
+\paragraph{Sources.} Every cited source was opened. The bibliography files of the report keep, for each one, the passages that were read, how (rendered page, extracted text) and by which agent; this record is not printed.
+
+\paragraph{Limits of the process.} Such a review cannot certify five things. First, authors, referees, editors, auditors and
+checkers are AI agents of one model family, and so are the hostile readers of the final test: an error that these models make consistently can pass every
 stage. Second, no human referee and no proof assistant has read a proof. ``Reviewed'' covers what the review logs
 list, and each log lists what stayed unreviewed: an editor's additions, cited results that nobody
 re-proved, some referees' scripts, absent from the repository. Third, a numerical statement holds
 for the design that its note lists: the laws, the parameter values and the seeds that were run, one draw of each
-synthetic instance, one real dataset in Findings~1 to~5. Fourth, the sources were read by agents. The reading
-status of each is recorded, but nobody reviewed the searches or the four literature notes: ``not found in print''
-is therefore not a claim of priority. Each contradiction phase lasted between $30$ and $80$ minutes (log timestamps).
+synthetic instance, one real dataset in Findings~1 to~5. A development figure, besides, flatters the method that was chosen on it: another explorer's rule took $0.61$ of Adam's time to $10^{-3}$ on the tables where it had been
+chosen, and $1.23$ on $25$ others~\nat{n}. Fourth, the sources were read by agents. The reading
+status of each is recorded, but nobody reviewed the searches, nor the literature notes of the first round. In the second round, referees still found published results that the texts had missed: ``not found in print''
+is therefore not a claim of priority. Fifth, the roles of the second round were not fully separate: the orchestrating agent took the decisions, wrote the program of \CT{}, ran part of the evaluator's measurements and
+fixed the last rules of \RampL{}. Each contradiction phase of the first round lasted between $30$ and $80$ minutes (log timestamps).
+% source (third): adam/dev2/round9/review_before_freeze.md, objection 8; return implicit (fleet round 6), section "failures", rule F1. Source (fifth): process/STATUS.md, entries of 24 Dec 19:08 and 23:47; process/ops/night/STATE.md, blocks of 18:47 and 19:02
 
-\paragraph{Reproducibility.} All paths are relative to the root of the repository. Notes:
-\nolinkurl{paper/adam/notes/} (theory notes \nolinkurl{t1_convergence.tex} to \nolinkurl{t6_matrix_family.tex} and
+\paragraph{Reproducibility.} All paths are relative to the root of the repository. \emph{Notes}, in
+\nolinkurl{paper/adam/notes/}: theory of the first round \nolinkurl{t1_convergence.tex} to \nolinkurl{t6_matrix_family.tex} and
 \nolinkurl{o1_bounded_rules.tex}, which build from that folder; numerical notes \nolinkurl{n1_numerics.md} to
 \nolinkurl{n3_mnist.md}; literature notes \nolinkurl{lit_*.md}; design
-panel and benchmark: \nolinkurl{design_*.md}, \nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md},
-\nolinkurl{bench_*.md}; second round: \nolinkurl{t7_visit_table.tex}, \nolinkurl{t8_curvature_moment.tex},
-\nolinkurl{t9_rate_and_validity.tex}, \nolinkurl{v2_*.md}, \nolinkurl{v3_*.md}). Scripts: \nolinkurl{adam/} (libraries in \nolinkurl{lab/},
-checks of the theory notes and attackers' scripts in \nolinkurl{checks/}, numerical studies in
-\nolinkurl{experiments/}, the benchmark in \nolinkurl{bench/}). Result files: \nolinkurl{adam/results/}, read by the
-figure scripts of the report (\nolinkurl{paper/adam/report/figs/}). Log, brief and benchmark
-protocol: \nolinkurl{STATUS.md}, \nolinkurl{BRIEF.md} and \nolinkurl{BENCH_PROTOCOL.md} in
-\nolinkurl{paper/adam/process/}. Not in the repository: the referees' reports (the review logs record each finding
-and its verdict), the scripts of some auditors, the logs of the compute jobs and the downloaded datasets.
+panel and benchmark \nolinkurl{design_*.md}, \nolinkurl{panel_judges.md}, \nolinkurl{finalists_gate.md},
+\nolinkurl{bench_*.md}; theory of \CT{} \nolinkurl{t7_visit_table.tex} to \nolinkurl{t10_engine12.tex}; audits, readings and prior art of the second round \nolinkurl{v2_*.md}, \nolinkurl{v3_*.md}, \nolinkurl{v4_*.md}; design of the
+final test \nolinkurl{v3_recognized_benchmarks.md}. \emph{Theory of} \Ramp{}: \nolinkurl{paper/adam/report/theory/}. \emph{Scripts}, in \nolinkurl{adam/}: libraries \nolinkurl{lab/},
+checks of the theory notes and attackers' scripts \nolinkurl{checks/}, numerical studies
+\nolinkurl{experiments/}, benchmark \nolinkurl{bench/}, development of the second round \nolinkurl{dev2/}, final
+test \nolinkurl{recognized/} (loaders, tuned Adam, both registered methods, rivals, timings, statistics; its \nolinkurl{README.md} gives the commands). \emph{Result files}: \nolinkurl{adam/results/}, read by the
+figure scripts \nolinkurl{paper/adam/report/figs/}. \emph{Log, brief and benchmark
+protocol}: \nolinkurl{STATUS.md}, \nolinkurl{BRIEF.md} and \nolinkurl{BENCH_PROTOCOL.md} in
+\nolinkurl{paper/adam/process/}. Not in the repository: the referees' reports of the first round (the review logs record each finding
+and its verdict), the reports and working notes of the second round (the only source of the rows marked $^\dagger$), the scripts of some auditors, the logs of the compute jobs and the downloaded datasets.

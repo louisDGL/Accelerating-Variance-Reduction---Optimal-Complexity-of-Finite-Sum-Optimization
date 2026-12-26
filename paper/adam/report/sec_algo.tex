@@ -1,88 +1,168 @@
-% SECTION 4, THE ALGORITHM. Source: the engine _ct_adam10.py and the method file ct_adam10.py (docstring and code); prior art:
-% notes/v3_prior_art_integration.md; validity radius: notes/t9_rate_and_validity.tex, part B; visit weight: note T7. Details: app_algo.tex.
-\providecommand{\algo}{CT-Adam}
-\providecommand{\Hbar}{\mathcal H}
+% SECTION 3, THE ALGORITHM (version 4: two forms; final rules of RampSAGA of 25 December 2026, 19:12; quadratic form: RULES_QUAD.md of round 17, to be compared line by line). Definition: adam/recognized/grit_rules.md; independent reference adam/recognized/grit_ref.py.
+% Theorems: Section "theory" and report/theory/. Prior art: notes/v4_prior_art_row_method.md and the note of the second search. \algo: the printed names \Ramp, \RampL, \RampQ are defined in preamble.tex.
+\providecommand{\Lb}{\bar L}
 
-\subsection{The idea: average over the rows, not over time}\label{sec:algo-idea}
+\subsection{One model per row}\label{sec:algo-box}
 
-Adam keeps two running averages. The first one, $m$, averages the gradients of the batches and removes part of their noise.
-The second one, $V$, averages the squares of these gradients and sets the length of the step in each direction. Both
-averages run over \emph{time}: a batch seen long ago has almost no weight left. When the training set is finite, there is another
-way to average, over the \emph{rows}. Our method keeps a table with one entry per training row, and both averages of Adam read this table. We call it
-\algo{}, for curvature-table Adam. Its loop is the loop of Adam; what enters the two averages is different.
+Adam meets the rows of a training set as if they arrived in a stream and never came back: it averages over time, and its step must shrink. When the training set is finite, every row comes back. \Ramp{} uses this. It keeps, for \emph{every row}, a simple model of the loss of this row, made at its last visit, and it moves by the sum of all the models.
+Each visit replaces one model by a better one. The slope of the row in hand is taken where its own step \emph{ends}, not where it starts, so that no row can push too far. Nothing is tuned: every length is read from the data during the run.
 
-\begin{center}\small
-\begin{tabular}{@{}p{0.19\textwidth}p{0.31\textwidth}p{0.42\textwidth}@{}}\toprule
-& Adam & \algo{} (dense data)\\\midrule
-$m$ averages & the gradient of the batch & the gradient of the whole training set, as predicted by the table and corrected on the batch\\
-$V$ averages & the squares of its entries & the mean curvature of the loss at the points of the table\\
-an old row & is forgotten at the rate $\bo$ or $\bt$ & keeps the weight $1/n$ until its next visit\\
-step & $\eta\,m/(\sqrt V+\varepsilon)$ & $\eta\,(V+\lambda I)^{-1}m$; in the first pass the power of $V$ grows from Adam's $\frac12$\\
-memory & two numbers per unknown & a few $D\times D$ matrices, $D=(K-1)d$, and about $K(K+3)/2+6$ numbers per row\\\bottomrule
-\end{tabular}
-\end{center}
+The method has two forms, and the sizes of the table alone say which one is used (Section~\ref{sec:algo-quad}). In \textbf{\RampL{}} the model of a row is \emph{linear}: its slope at the last visit. A visit costs a few multiplications per entry of the row, whatever the number of unknowns. A sum of linear models has no minimum, so this form needs a step;
+its step \emph{grows} from pass to pass. In \textbf{\RampQ{}}, for problems with few unknowns, the model is \emph{quadratic}: slope and curvature. The sum of the models has a minimum, the weights are this minimum, and there is no step at all.
 
-Three points must be stressed. First, after the first pass the step divides by $V$ and not by its square root. It is then a damped
-Newton step taken along a first moment, and it is closer to an incremental Newton method than to the usual Adam
-(Section~\ref{sec:algo-related}). Second, the averages over time have little left to do: with a table, setting $\bo=0$ or changing $\bt$ makes no difference that we can measure, and
-a long memory, $\bo=0.9$, slows the method down on small training sets (Section~\ref{sec:results}). Third, $V$ is recomputed from the rows seen so far during the first pass, and only then averaged over time. We keep the three recurrences of Adam so that plain Adam is one setting of the same loop: fed with batch
-gradients and their squares, our code returns exactly the iterates of the plain Adam of the benchmark ($400$ updates on each of four problems, one seed).
+Sections~\ref{sec:algo-block} to~\ref{sec:algo-metric} explain \RampL{}, which is summarized in the box and drawn in Figure~\ref{fig:method}; Section~\ref{sec:algo-quad} explains \RampQ{}.
 
-\subsection{What the table holds and what it predicts}\label{sec:algo-table}
-
-Let $p_i=\operatorname{softmax}(Wx_i)$ be the predicted probabilities of row $i$. The gradient of its loss is $r_ix_i^\top$ with the residual $r_i=p_i-e_{y_i}$, and the curvature of its
-loss in the logits is the matrix $C(p_i)=\diag(p_i)-p_ip_i^\top$. At each visit the table stores, for the row, its
-residual $R_i$, the logarithms $\ell_i$ of its probabilities and its curvature $C_i$ (which may lag behind, Section~\ref{sec:algo-care}). Three means over the $n$ rows are kept up to date:
-\begin{equation}\label{eq:algo-means}
-G=\frac1n\sum_iR_ix_i^\top,\qquad \Hbar[W]=\frac1n\sum_iC_iWx_ix_i^\top,\qquad h=\frac1n\sum_iC_i\ell_ix_i^\top .
-\end{equation}
-To first order in the change of the logits since the last visits, the gradient of $F$ at \emph{any} point $W$ is $G+\Hbar[W]-h+\lambda W$. This prediction reads no data. The rows
-of the batch then correct it. Let $u$ be the number of rows not visited yet in the current pass, and $B$ the $b$ of them that the batch reads:
-\begin{equation}\label{eq:algo-g}
-g=G+\lambda W+\theta\,(\Hbar[W]-h)+\frac un\cdot\frac1b\sum_{i\in B}\Big(r_i(W)-R_i-\theta\,C_i\big(\log p_i(W)-\ell_i\big)\Big)x_i^\top .
-\end{equation}
-The bracket is what the batch says minus what the table predicted for the batch. The factor $u/n$, the \emph{visit weight}, applies this correction to the rows whose
-entries are old, and only to them: the entries written earlier in the pass are recent. The coefficient $\theta\in[0,1]$ measures how well the
-prediction works: it is the slope of the regression of the observed changes of the residuals on the predicted ones, and equals one when the prediction is exact.
-A row that is read again out of its turn corrects only its own entry, so its bracket enters $g$ with the weight $1/n$.
+\begin{figure}[t]\centering
+\includegraphics{fig_method}
+\InputIfFileExists{report/figs/cap_method}{}{\input{figs/cap_method}}
+\end{figure}
 
 \begin{center}
-\fbox{\begin{minipage}{0.95\textwidth}\small
-\textbf{\algo{}, one update} (dense data, $D\le1024$). \emph{State:} $W$; Adam's averages $m$, $V$; the table $(R_i,\ell_i,C_i)$ and its means $G$, $\Hbar$, $h$.
-\begin{enumerate}[leftmargin=1.6em,itemsep=0pt,topsep=2pt]
-\item Choose the rows: the next rows of the random order of this pass, and up to half a batch of rows whose entry is out of date (Section~\ref{sec:algo-care}).
-\item Compute their residuals at $W$, form $g$ by \eqref{eq:algo-g}, and write the new entries in the table.
-\item $m\leftarrow\bo m+(1-\bo)\,g$ \quad and, twenty times per pass, \quad $V\leftarrow\bt V+(1-\bt)\,\Hbar$.
-\item $W\leftarrow W-\eta\,(V+\lambda I)^{-1}\,m/(1-\bo^t)$, \quad $\eta=\min\big(\frac12,\kappa\min(\frac12,\,5b/n)\big)$, shortened if more than $b$ rows would go out of date at once.
+\fbox{\begin{minipage}{0.965\textwidth}\small
+\textbf{\RampL{}} (rows $x_i$, labels $y_i$, $i=1,\dots,n$; ridge $\lambda$). Start: weights $W=0$, table $R_i=0$, mean gradient $J=0$, average $A=0$.
+\begin{enumerate}[leftmargin=1.6em,itemsep=1.5pt,topsep=2pt]
+\item \emph{First pass}, rows in random order, eight at a time. The step is a distance divided by gradients, equation \eqref{eq:algo-dog}. Each row takes one implicit step, equation \eqref{eq:algo-row}, and leaves in the table its residual $R_i$ and its curvature $L_i$. The scales of the columns are learnt on the way.
+\item \emph{Pass $T=2,3,\dots$} The step is $\eta\approx T/(3\Lb)$, where $\Lb$ is the mean of the curvatures $L_i$, up to a limit set by the ridge, \eqref{eq:algo-step}. Row $i$ is visited $v_i$ times, \eqref{eq:algo-visits}, at regular intervals. For each group of eight visits:\\[1pt]
+\hspace*{0.6em}(a) all the weights move along the mean of the table, $J+\lambda W$;\\
+\hspace*{0.6em}(b) each row of the group corrects its own entry, by an implicit step with its own length $g_i$, \eqref{eq:algo-own}, and $W$, $J$, $R_i$, $L_i$ are updated.
+\item \emph{Return} $A$, the average of the weights over the last $0.3$ pass.
 \end{enumerate}
-The tuned hyperparameter is $\kappa$; its default is $1$. $\bo=\bt=\frac12$. In the first pass, $V$ and $\eta$ follow the rules of Section~\ref{sec:algo-care}.
 \end{minipage}}
 \end{center}
 
-\paragraph{Three shapes.} The update above stores and factors a $D\times D$ matrix. When the data are dense and $D>1024$, the same mean curvature is kept as one $d\times d$ matrix per pair of classes, and the step
-$(V+\lambda I)^{-1}m$ is computed approximately after the first pass, by three conjugate-gradient steps that start from the previous solution and read no data. On sparse data, such as text, where $D$ is in the tens of thousands, $V$ is a diagonal as in Adam, with the square root of Adam at every
-update, and the table keeps no curvature ($\theta=0$); the diagonal is the exact mean curvature of each coordinate at the points of the table. The shape
-depends on the sizes and on the storage of the data only. Appendix~\ref{app:algo} describes the last two shapes.
+Table~\ref{tab:algo-map} puts the choices next to those of Adam. The method is not a variant of Adam: it answers the same questions in another way.
 
-\subsection{Three rules that need care}\label{sec:algo-care}
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}p{0.17\textwidth}p{0.33\textwidth}p{0.44\textwidth}@{}}\toprule
+question & Adam & \RampL{}\\\midrule
+what is remembered & the mean of the past gradients; an old one counts less and less & the mean, over the $n$ rows, of the last gradient of each row; an old one keeps its weight until the row is seen again\\
+where the slope is taken & at the present point (explicit step) & for every row, at the point where its step ends (implicit step)\\
+length of the step & decreases; first value and schedule tuned for each problem & set by what is measured: distance over gradients in the first pass; afterwards it \emph{grows} in proportion to the number of passes\\
+order of the rows & batches of $b$ rows, each row once per pass; $b$ tuned & groups of eight; a row with a large curvature comes back more often, one with a small curvature every fourth pass at least\\
+scale of a coordinate & the root of a running mean of the squared gradients & the second moment of the column in the data, and one direction that all the rows share; both read during the first pass, then fixed\\\bottomrule
+\end{tabular}
+\caption{The questions that an optimizer answers at every update, for Adam and for \RampL{}. The table of \RampL{} keeps the last residual of each row: $K$ numbers per row, or one when there are two classes.}\label{tab:algo-map}
+\end{table}
 
-\paragraph{When is an entry out of date?} A stored residual is wrong once the logits of its row have moved too far. How far depends on the row: a row classified with confidence has a small
-curvature, and its residual changes little. Note T9 bounds the error, measured in the metric of the step: it stays below $\frac12$ as long as no difference between two logits of row $i$ moves by more than
-$\log\!\big(1+1/\sqrt{\min(1,2k_i)}\big)$, with $k_i=1-|p_i|^2$. The method does not recompute the logits of every row to check this. It measures the length of the path of $W$ and the
-ratio between this length and the move of the logits, learnt on the rows that are read twice. A row whose estimated move exceeds its radius is read again. The formula of the radius
-comes from a proof. The estimate of the move is a heuristic: it is a length times a measured ratio, and it averages over the pairs of classes, while the proof needs the largest move. The bound is therefore not guaranteed.
+\subsection{A table, and a step taken at its end}\label{sec:algo-block}
 
-\paragraph{The first pass.} At the start the table is empty and $V$ would rest on a few rows. During the first pass, $V$ is the curvature of the rows seen so far, averaged with the second moment of the
-data, which counts as $D$ rows; the exponent of $V$ starts at Adam's $\frac12$, grows as rows come in, and is $1$ after the pass; and the steps are longer, $\eta_t=\min(1,5/(t+2D/b))$ as long as this exceeds $\eta$. These rules are heuristic, and each was chosen on the development datasets.
+Let $p(z)=\operatorname{softmax}(z)$. The gradient of the loss of row $i$ is $r\,x_i^\top$, where the \emph{residual} $r=p(Wx_i)-e_{y_i}$ is a vector of $K$ numbers. The table keeps the residual $R_i$ of the last visit of each row, and $J=\frac1n\sum_iR_ix_i^\top$ is the mean of the stored gradients.
+Let the step $\eta$ be given for the moment, and let the columns have no scales. In a pass of $N$ visits, a group of eight visits is treated in two moves (with more than two classes the first move is made once for two groups, and is twice as long).
 
-\paragraph{What curvature costs.} Adding a row to the matrix $\Hbar$ is charged as one row of a matrix pass for each pair of classes (Section~\ref{sec:method}). The method therefore updates the stored curvature of a row only when it has changed by more than $30\,\%$, and it pays for at most
-$\max(\frac14,25D/n)$ class pairs per row read, and never more than one on average. When more changes are waiting, the largest are paid first, and the weights that must become zero come on top. While the table is being filled, the choice is instead a random draw without bias, so that $V$ has the right size from the start.
+\emph{Drift.} All the weights move along the mean of the table, eight times the step of one visit: $W\leftarrow W-8\eta\frac nN(J+\lambda W)$. The ridge is taken at the end of the move, so that it cannot overshoot.
 
-Appendix~\ref{app:algo} lists every constant. All of them were set on the development datasets, whose results are therefore not evidence for new data; the constants are frozen before the test on fresh datasets.
+\emph{Rows.} Then every row of the group corrects its own entry. If row $i$ simply replaced its stored gradient by the present one, the step would be the one of SAGA~\cite{ax1407_0202}, and it would have to stay below the inverse of the largest curvature. Instead, the new residual $R_i^+$ is the
+one that row $i$ has \emph{after} its own correction, of length $g_i$:
+\begin{equation}\label{eq:algo-row}
+R_i^+=p\big(Wx_i-s_i\,(R_i^+-R_i)\big)-e_{y_i},\qquad s_i=\beta\,g_i\,\norm{x_i}^2 .
+\end{equation}
+For two classes this is one equation with one unknown; for $K$ classes, $K$ equations solved by a few Newton steps, each at a cost proportional to $K$. Then
+\begin{equation}\label{eq:algo-update}
+W\leftarrow W-\sum_{i}g_i\,(R_i^+-R_i)\,x_i^\top,\qquad J\leftarrow J+\frac1n\sum_{i}(R_i^+-R_i)\,x_i^\top,\qquad R_i\leftarrow R_i^+ ,
+\end{equation}
+where the sums run over the eight rows. At the minimizer nothing moves: every row finds its stored residual again, and $J+\lambda W=0$. This is why the step need not decrease. The noise of the draws disappears with the errors of the table, and not because the step is made small. An implicit step cannot overshoot either: whatever its
+length, the correction of a row stops where its own loss asks for no more.
 
-\subsection{Closest published methods}\label{sec:algo-related}
+The eight rows are treated at the same point, side by side, because a processor computes eight things as fast as one. Corrections computed separately and then added can overshoot when the rows are alike. The factor $\beta$ in \eqref{eq:algo-row} prevents it. It is the squared length of the sum of the eight corrections divided by the sum of their squared
+lengths, measured on the preceding groups: one if the rows are orthogonal, eight if they are equal.
 
-The table itself is not new. The incremental Newton method NIM of Rodomanov and Kropotov~\cite{rodomanov2016superlinearly} already stores the gradient and the curvature of each row at its last visit. With $\theta=1$, $\eta=1$, the weight $b/n$ instead of
-$u/n$, no average over time, no row read twice in a pass and every curvature paid at every update, the update above is, after the first pass, NIM with batches (derived here). NIM is one of the methods to beat, in four forms. Using such a table to correct a batch gradient is the idea of the methods CIAG and SUCAG~\cite{ax1710_08936,ax1803_08198}.
-Variance reduction inside a loop of Adam's type, with a snapshot instead of a table, exists in IVON-PoCoMo~\cite{ax2512_01930}, and with a Hessian of a batch and momentum in MB-SVRP~\cite{ax1706_07001}. Rereading what has moved too far is the principle of StingyCD~\cite{johnson2017stingycd} for coordinate descent.
-Three parts were not found by the searches of this study: the visit weight on such a table, entries refreshed according to the distance travelled, and an exponent of $V$ that grows with the number of rows seen.
+With groups of one row, a fixed step $\eta=g_i$ and one visit per row, \eqref{eq:algo-row} and \eqref{eq:algo-update} are Point-SAGA~\cite{ax1602_02442}. The rules that follow say how long the steps are, which rows come back, and in which scales the lengths are measured.
+
+\subsection{A step that grows}\label{sec:algo-step}
+
+At a visit the method reads the curvature of the loss of the row for free, from the probabilities it has just computed: $L_i=h_i\norm{x_i}^2$, with $h_i=2p_i(1-p_i)$ for two classes.\footnote{For more classes $h_i=\operatorname{tr}(C_i^2)/\operatorname{tr}(C_i)$, where $C_i=\operatorname{diag}(p)-pp^\top$. A new
+value is never taken below a tenth of the one before: a row that is classified with confidence for a moment is not forgotten.} Let $\Lb$ be the mean of the $L_i$ over the rows. In pass $T\ge2$ the step is
+\begin{equation}\label{eq:algo-step}
+\eta=\min\Big(\frac{c_1+T-1}{3\,\Lb}\,,\ \frac1{\sqrt{n\,\mu\,\Lb}}\Big),
+\end{equation}
+where $c_1\le1$ joins the step to the one at the end of the first pass, and $\mu$ is the ridge measured in the scales of Section~\ref{sec:algo-metric} ($\mu=\lambda$ without scales).
+
+Two things are unusual here. The step uses the \emph{mean} curvature and not the largest one, which is often ten times larger; the visits make this possible. And it grows. The reason is a balance. A long step is good for the point and bad for the table, because the errors of the stored residuals enter the step multiplied by $\eta$. After $T$ passes these errors have
+decreased, and a step that is $T$ times longer amplifies them no more than the first one did. Section~\ref{sec:theory} makes this exact. The growth ends at the second term, which the ridge sets; accelerated methods use a step of this order.
+
+What does the growth bring? Not a method faster than the best constant step: this step, chosen afterwards for one problem and one precision, does as well or better (Figure~\ref{fig:growing}). But it differs by a factor of ten or more from one problem to the next, and nothing tells it in advance. The growth replaces the search.
+% source: figs/cap_growing.tex; return report-groundwork-round-19a__figs (best constant from .7 to at least 8 over the mean curvature, letter, optdigits, satimage, two ridges)
+
+\begin{figure}[t]\centering
+\includegraphics{fig_growing}
+\InputIfFileExists{report/figs/cap_growing}{}{\input{figs/cap_growing}}
+\end{figure}
+
+\paragraph{The own step of a row is shorter than the drift.} Between two visits of row $i$ the weights drift along its stored gradient, by $\eta_i=\eta/v_i$ in all if the row is visited $v_i$ times per pass. The stored gradient was right at the beginning of this interval, not at its end. A correction of length $\eta_i$ would therefore undo too much. The method takes
+\begin{equation}\label{eq:algo-own}
+g_i=\max\Big(\frac{\eta_i}2\,,\ \eta_i-\frac{0.6}{L_i}\Big).
+\end{equation}
+Short steps are halved, which is the trapezoidal rule for the path that the row would follow alone. Long steps are shortened by $0.6/L_i$. The theorem of Section~\ref{sec:theory} says how far one may go: the part that is cut and the growth of the step in one pass, both in units of
+$1/L_i$, may add up to one. The growth is $\frac13$, so the cut must stay below $\frac23$.
+
+\paragraph{The first pass.} The table is empty, so that $J$ says nothing about the rows not yet seen; it is accumulated but does not enter the drift, and $g_i=\eta$. The two terms of the balance are then the distance to travel and the size of the gradients met. The step is their ratio, measured on the run:
+\begin{equation}\label{eq:algo-dog}
+\eta=\frac{\max_{\text{so far}}\norm W}{\big(\sum_{\text{rows read}}\norm{R_i^+}^2\norm{x_i}^2\big)^{1/2}} .
+\end{equation}
+This is the rule ``distance over gradients'' of Ivgi, Hinder and Carmon~\cite{ax2302_12022}, here with implicit steps, whose gradients are those after the step. The step stays long while the weights travel, and falls like $1/\sqrt t$ once they have arrived. The very first groups, before the weights have moved, take half of the inverse of the mean curvature at zero. The limit of the ridge in \eqref{eq:algo-step} holds here too, and the maximum is taken anew whenever the scales of the columns change.
+
+\subsection{Which rows come back, and when}\label{sec:algo-visits}
+
+A long row has a large curvature, and its stored gradient ages faster. In pass $T\ge2$ row $i$ is visited $v_i$ times, with
+\begin{equation}\label{eq:algo-visits}
+v_i=\frac1{2T}+\sqrt{\frac1{4T^2}+\frac{L_i}{\Lb}}\,,\qquad\tfrac14\le v_i\le50 .
+\end{equation}
+This rule makes every row allow the same growth of the step (Section~\ref{sec:theory}). It is a square-root law for large $T$: a row a hundred times more curved than the mean is visited ten times and not a hundred times. The rows that the model already classifies with confidence have almost no curvature; they come back every fourth pass.
+
+The visits of a row are \emph{evenly spaced}: it comes back every $1/v_i$ pass, also from one pass to the next, and each visit is moved at random by at most a quarter of this interval. A fresh random order at each pass, the usual choice, lets some entries grow twice as old as others; even spacing needs 3 to 9 percent fewer visits for the same precision
+on the development tables, and changes little on the hardest made-up ones. The random part is a precaution: without it, a simplified equation of the pass is unstable for long steps \nat{p}.
+
+\subsection{The scales of the columns}\label{sec:algo-metric}
+
+Columns are often in different units, and the rows of many tables share a large mean. All the lengths above, $\norm{x_i}^2$, $\norm W$ and the corrections themselves, are therefore taken in a fixed metric. It divides each column by the root of its second moment, to which $4\lambda$ is added, and it shortens one direction, the mean of the rows, until this direction
+carries no more than a sixteenth of the total. The two statistics cost no reading of their own, except for the first $64$ rows, which are read once in advance; they are renewed each time the number of rows read has doubled, and fixed at the end of the first pass. The weights, the table and the average do not change when the metric does.
+
+\subsection{Few unknowns: quadratic models, and no step}\label{sec:algo-quad}
+
+The error of a linear model grows in proportion to the distance travelled since the visit; the error of a quadratic model grows like its square. The curvature of a row comes with its probabilities, for nothing. Using it is what costs: a matrix with one row and one column per unknown. With two classes and few columns this price is small, and \RampQ{} pays it. This form was finished for two classes only; for more classes a first program read as little but was slower than \RampL{} on nearly all sizes, and it is not part of the method. We keep the notation for $K$ classes, with $D=(K-1)d$ unknowns.
+
+Row $i$ keeps the $K$ scores $z_i$ of its last visit. They give its residual $R_i=p(z_i)-e_{y_i}$ and its curvature $C_i=\diag(p_i)-p_ip_i^\top$, hence the model
+\begin{equation}\label{eq:algo-model}
+q_i(W)=\inner{R_i}{Wx_i-z_i}+\tfrac12\,(Wx_i-z_i)^\top C_i\,(Wx_i-z_i).
+\end{equation}
+When $m$ rows have been read, the weights are the minimizer of the sum of their models, with the ridge of $m$ rows:
+\begin{equation}\label{eq:algo-quad}
+W=\argmin_W\ \sum_{i\ \text{read}}q_i(W)+\frac{m\lambda}2\norm W^2 .
+\end{equation}
+
+\emph{A visit.} The old model of the row is taken out of the sum. The new one is made at the point where the minimum would be if the true loss of the row stood in its place. This is again an equation with $K$ unknowns, the scores of the row:
+\begin{equation}\label{eq:algo-quadrow}
+z=z'-G_i\,\big(p(z)-e_{y_i}\big),
+\end{equation}
+where $z'$ are the scores that the other rows alone would give, and $G_i$, a $K\times K$ matrix, says how far the scores of row $i$ move when this row pulls with a unit force: its \emph{leverage}. A row alone in its direction has a large leverage; it is then believed only as far as its own loss asks.
+
+\emph{Blocks.} The matrix of \eqref{eq:algo-quad} is not factorized at each visit. Rows are treated in blocks at the same weights, each with its own equation \eqref{eq:algo-quadrow}, and \eqref{eq:algo-quad} is solved once per block. In the first pass a block has a quarter of the number of rows read so far, at least $64$ rows and one per unknown, at most a tenth of the table: ten to twenty solutions. The following passes have five blocks each.
+
+\emph{Curvature paid by a few rows.} When there are many rows per unknown, most of them carry almost the same curvature. Only a part of them needs to enter the matrix: in the first pass row $i$ is kept with probability $\min(1,10\,\ell_i)$, where $\ell_i=\tr(C_iG_i)$ is its leverage in units of its own curvature, and its curvature then counts for the inverse of this probability. The others enter with their slope only. As the leverages of
+all the rows add up to $D$ at most, about $10D\,(1+\ln\frac n{10D})$ rows pay, out of $n$. The factor $10$ becomes four times larger at each later pass, so that the missing curvature enters little by little: with $10$ for ever, the error left by the sampling would make the last passes converge at a fixed rate only \nat{n}. The choice must follow the leverages: kept at random, a few rows that alone see some direction would be missed, and runs diverge. The leverages themselves are estimated by the products of the row with seven random vectors, solutions of the same linear system.
+
+The first pass alone brings the gap to a few thousandths on tables with many rows per unknown, and each further pass squares the error, up to a factor (Section~\ref{sec:th-quad}).
+
+\emph{A long move.} When the point of a row has moved far since its last visit, the curvature at the new point says little about the path between the two. The model then takes the curvature of the chord, which gives it the right value at both ends. This happens seldom; without it, about one run in a hundred cycles for ever on some tables with heavy tails and the small ridge \nat{n}.
+
+\paragraph{Which form.} \RampQ{} serves when there are two classes, full rows, at most $100$ columns, and at least as many rows as the square of the number of columns; \RampL{} serves in all the other cases. With so many rows the matrix does not dominate the cost. The rule was placed on times measured on development tables and on made-up ones (Appendix~\ref{sec:appalgo-quad}); it was fixed before the test.
+
+\subsection{Cost, memory, constants}\label{sec:algo-cost}
+
+One visit multiplies the row three times by $K$ numbers: to read its scores, to correct $W$, and to correct $J$. Adam does it twice, and then updates its own averages for every batch. No matrix is formed. The memory is that of the weights, three times, and of $K+2$ numbers per row. Everything counts as reading the data in this report: a visit is $1/n$ of a pass, whether the row comes for the
+first or for the fifth time in the pass.
+
+The constants that matter most ($\frac13$ in \eqref{eq:algo-step}, $0.6$ in \eqref{eq:algo-own}, $0.3$ pass, the floor $\frac14$, the quarter of an interval, $64$ rows, $4\lambda$, $\frac1{16}$, groups of eight) are the same for all the problems, and so are the others, which Appendix~\ref{app:algo} lists with their origin. They were set on the development data. Section~\ref{sec:res-ablation} shows how little most of them matter: an oracle that sees the objective and picks the best of
+seven steps at every pass would save only two to six percent of the readings.
+
+\subsection{What is published, and what was not found in print}\label{sec:algo-new}
+
+Most pieces of the method exist. Table~\ref{tab:ingredients} (Appendix~\ref{app:algo}) gives the place of each one in the literature; here is the short version, so that the reader can see what is added.
+
+\emph{Published.} The implicit step on a row with a table of the last slopes, one row at a time and with a constant step, is Point-SAGA~\cite{ax1602_02442}; with the ridge taken in the drift it is BS-Point-SAGA~\cite{ax2005_12061}. Both are close to the stochastic primal--dual method SPDHG~\cite{ax1706_04957}, where a drift longer than the own step of the row is a parameter, and whose accelerated
+variant has a step that grows with the passes, with one point and one table. Frequent visits to the rows of large curvature, with a square root, are known for coordinate methods~\cite{ax1512_09103} and for primal--dual methods, SPDHG among them. The factor $\beta$ for rows treated side by side is that of~\cite{ax1303_2314}, and the step of the first pass is the rule DoG~\cite{ax2302_12022}. The quadratic form, row by row, is \emph{Laplace
+propagation}~\cite{smola2003laplace} with one row per factor: the same models, the same implicit visit; without the implicit visit it is the incremental Newton method NIM~\cite{rodomanov2016superlinearly}, and in one pass a Kalman filter. A ridge that counts only the rows read is in SAG~\cite{ax1309_2388}. Sampling rows by leverage is classical in numerical linear algebra.
+
+\emph{Not found by the searches of this study.} For \RampL{}: a growing step \emph{together with} an own step shorter than the drift, and the condition that ties the cut to the growth; the rate $1/T^2$ on the objective with one point and one table; a momentum whose memory grows, obtained in the mean from the table alone (that a table of gradients resembles a momentum is already in~\cite[eq.~(7)]{ax1309_2388}); a law of visits, evenly
+spaced, that lets every row allow the same growth; the reading of all the lengths from the run, in units of the measured mean curvature. For \RampQ{}: the growing ridge with quadratic models, which gives the minimum of the rows seen so far; leverage sampling of the curvature, against the rows already read as in~\cite{ax1604_05448}, inside an incremental method. Blocks of rows that start from the same weights, each solving its own equation, are in the paper on Laplace propagation. For both: the comparison with a
+tuned Adam.

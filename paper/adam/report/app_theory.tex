@@ -1,0 +1,45 @@
+% APPENDIX, STATEMENTS AND IDEAS OF PROOF. Body only (26 December 2026). Complete proofs: paper/adam/proofs_ramp.tex (seven files of report/theory/, and Section 8 for the quadratic models).
+% Sources: r12_fitted.tex (thm:gf-grow, eq:gf-G, cor:gf-rule), r10_value.tex (thm:gv-relax, cor:gv-visits, prop:gv-lower), r14_ode.tex (prop:go2-mean, thm:go2-last, prop:go2-adam), t11_growing_step.tex (thm:gs-A, cor:gs-ridge, prop:gs-visits),
+% r14_metric.tex (thm:gd-count, thm:gd-best, prop:gd-inverse), r17_quadratic (t:first, t:lower, t:local, c:passes, t:soft).
+The complete proofs are in a companion document, \nolinkurl{paper/adam/proofs_ramp.pdf}. Its first pages lead from every statement of Section~\ref{sec:theory} to its proof, with the hypotheses, the readers and the program that tests it. This appendix gives the conditions that Section~\ref{sec:theory} leaves out, and the idea of each proof.
+
+\paragraph{Who has checked.} Every proof was written by one AI agent and redone line by line by at least one other, who was asked to refute it; most inequalities were also tested by a program on small problems. No human referee and no proof assistant has read them. A reader who wants to use a theorem should check it.
+
+\subsection*{Conditions left out of Section \ref*{sec:theory}}
+
+\emph{Theorem~\ref{thm:th-grow}.} With $u_0=\eta_0L$, the first step must satisfy $u_0>r$, $u_0>s+\frac sn$, $u_0\ge\frac12+\frac sn$, and
+\begin{equation}\label{eq:gf-G}
+s\,(2u_0+2-r)\ \le\ 2(1-r)(u_0+r)-\frac{r(1-2r)^2}{2(u_0-r)} .
+\end{equation}
+For a long first step this is implied by $r+s<1$. For $r=\frac35$ and $s=\frac13$ it reads $u_0\ge\frac{5+\sqrt{85}}{20}=0.711$.
+
+\emph{Theorem~\ref{thm:th-value}.} The steps are $\eta_0L=\frac1{4n}$, then $\eta_{k+1}L=\eta_kL+\frac1n\min\big(\frac{\eta_kL}2,\frac18\big)$: they grow geometrically up to $\frac14$, then by $\frac18$ per pass. The own step is twice the drift step, and the point makes half of the implicit move. The average $\bar v$ gives each point $v$ a weight proportional to its step. The lower bound is for the same average and holds for any positive steps,
+even chosen during the run.
+
+\emph{Theorem~\ref{thm:th-first}(a).} Let $H_I$ be the Hessian, at $W_\ast$, of the losses of the rows read, $\xi$ the sum of their gradients at $W_\ast$, both with their ridge, $H=n\bar H$, and $\beta$ as in Theorem~\ref{thm:th-quad}. If $(1-\rho)tH\preceq H_I\preceq(1+\rho)tH$ and $\nu=\beta\norm\xi_{H^{-1}}/((1-\rho)t)<1$, then, with $A=-\ln(1-\nu)$ and $c_\pm=(1\pm\rho)\frac{\pm(e^{\pm A}-1)}A$,
+\[
+\frac2{c_+^2}\,\frac{e^{-A}+A-1}{A^2}\ \le\ 1+\omega\ \le\ \frac2{c_-^2}\,\frac{e^{A}-A-1}{A^2},
+\]
+where the leading term is $\Delta_t=\norm\xi_{H^{-1}}^2/(2nt^2)$; both sides tend to one with $\nu$ and $\rho$. The condition on $H_I$ fails with a probability at most $2D\,e^{-t\rho^2/(3y)}$, where $y$ is the largest leverage of a row plus $\frac1n$.
+
+\emph{Momentum with a constant memory.} Let $J_{k+1}=\beta J_k+(1-\beta)F'(x_k)$ and $x_{k+1}=x_k-\alpha J_{k+1}$ on $F(x)=\frac\ell2x^2$. For $\ell=\frac1{2\alpha k}$ the product $k\,F(x_k)$ tends to $x_0^2/(4e\alpha)$: no rate better than $1/k$ holds for all these quadratics.
+
+\subsection*{Ideas of the proofs}
+
+\emph{Why a step may grow.} Let $d_i=g_i-\nabla f_i(x_\ast)$ be the error of the entry of row $i$. When the own step equals the drift step, the potential is
+\[
+\Phi=\norm{x-x_\ast}^2+\Big(\eta^2+\frac{2\eta}L\Big)\sum_i\norm{d_i}^2 .
+\]
+A visit replaces the error of one entry by the error at the end of the step. The cross terms between the point and the table cancel in the mean, because the drift moves along the mean of the table and the row takes its own share back. What remains is a gain, the term $2\eta/L$, which comes from the convexity and the smoothness of the row. Raising the step makes the bracket larger; the gain pays for this as
+long as the step grows by at most $1/L$ per pass. Theorem~\ref{thm:th-grow} needs another potential, because a shorter own step no longer cancels the cross terms: it measures the point after subtracting $\frac{nr}L$ times the mean error of the table.
+
+\emph{Why the table is a momentum.} For least-squares rows of equal curvature the new residual of a row is a linear function of its old one and of the drifted point. The means over the draws therefore obey a linear recursion of their own, which is (a). In each direction of the data it has two unknowns, the errors of the point and of the mean of the table. The bound (b) comes from one
+quadratic form in these two unknowns that never increases; its coefficients are polynomials whose signs were verified by computer in exact arithmetic. For $\theta c>\frac13$ the solution of the limiting equation decreases more slowly than $1/t$ in the slow directions, which refutes the bound.
+
+\emph{How many visits.} The inequality of convexity for the gap adds to the potential a term with random signs, whose size grows with the step. The relaxed move leaves a part of the potential unused, and this part pays for that term. The lower bound uses rows that hide the minimizer from every method that calls one row at a time, a construction of the literature adapted to this method~\cite{ax1908_08394}.
+
+\emph{Which visits, which scales.} If row $i$ is drawn with probability $p_i$, the potential allows it a growth that depends on $p_i$ and $L_i$ only; the best law makes all these numbers equal, and solving the equation gives \eqref{eq:algo-visits}. For the scales, the bound contains the distance to travel, which asks for large scales, and the curvature of the rows, which asks for small ones. The best
+product of the two is a geometric mean, hence a square root when the distances are unknown.
+
+\emph{Quadratic models.} The error of the iterate is exactly a sum of remainders, one per row, each of second order in the error of the point where the model of the row was made. The inequality of Cauchy and Schwarz with the leverages gives the factor $\sqrt{D_\lambda}$. For the first pass, the gap of the minimizer of the rows read is, to leading order, a quadratic form of the sum of their gradients at $W_\ast$; its mean
+follows from the variance of a sum drawn without replacement. The converse is a local minimax argument with two parts: the labels not yet read are independent of everything that a method has computed, and the minimizer depends on them; the labels read carry a limited information on the weights of the model (van Trees' inequality).

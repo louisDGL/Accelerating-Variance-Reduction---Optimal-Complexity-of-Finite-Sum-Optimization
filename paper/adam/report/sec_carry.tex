@@ -54,10 +54,10 @@ Finding~5, Thm.~\carryref{thm:f5-adam}{table}\\
 \end{tabularx}
 \end{table}
 
-\paragraph{Why the recurrence has to change.} Two facts decide the design of Section~\carryref{sec:algo}{4}.
+\paragraph{Why the recurrence has to change.} Two facts decide the design of Section~\carryref{sec:algo}{3}.
 
 \emph{First, a rule with bounded steps is displaced by some noise.} Take a rule with bounded steps that uses the last $k$ gradients. By a theorem of
-Hoeffding (1977), either its mean step at the minimizer is not zero for some centred noise, or it takes no step when the $k$ gradients are
+Hoeffding~\cite{hoeffding1977some}, either its mean step at the minimizer is not zero for some centred noise, or it takes no step when the $k$ gradients are
 equal, as without noise (Theorem~\carryref{thm:f5-o1}{of Finding~5}, \nat{p}). This covers Adam with
 its averages cut after $k$ gradients. Adam itself, with infinite memories, is covered by Finding~2: for $\bo\le\bt$ and
 $\bt$ close to one, a longer memory makes the displacement smaller, but not zero when $\kappa_3\ne0$. The repair must act on the gradients that enter
@@ -71,5 +71,9 @@ $m_0=v_0=0$ is open \nat{o}). Paper~S and Finding~5 get below this level by shri
 step size on a schedule, which adds a hyperparameter and sets the speed. In the MNIST runs of Finding~5 (\nat{n}, median passes over five seeds to an absolute gap of $10^{-6}$), Adam fed by a table, with such a schedule and $\bo=\bt=0.7$, needs $23$;
 Muon's polar step, tuned in the same way, needs $21$. AdamSAGA, with the constant step size $0.002$ and $\varepsilon=10^{-8}$, does not get there in $65$. With features decorrelated by their
 covariance matrix and memories $(0.9,0.99)$, Adam needs $18$, but more seconds than Muon's step: we read the gain in passes as an effect of the matrix that scales the step
-\nat{h}. The natural repair is to divide by a quantity that does \emph{not} vanish at the minimizer: the curvature
-of the loss instead of the squared gradient.
+\nat{h}.
+
+\paragraph{Two ways out.} Adam divides by the root of the squared gradient in order to give its step a length. This quantity vanishes at the minimizer; another one is needed. A first answer keeps Adam's loop and puts the \emph{curvature} of the loss in the place of the squared gradient.
+It gave the first method of this study that reads the data fewer times than tuned Adam on most problems; but it needs a matrix, and it turned out to be close to a known method (Appendix~\carryref{app:matrix}{on the matrix method}). The second answer needs no second average. When a row of the training set comes back, its loss is
+known exactly, and it depends on the weights only through the scores of this row. The step of the row can therefore be chosen so that it \emph{ends} at the point where the new slope of the row is taken. Such a step is called implicit; whatever its size, it cannot
+overshoot the minimum of the row. The sum of the slopes that the rows have left behind them takes the place of Adam's first average. The second one is no longer needed: the units of the columns are read from the data once and for all. This is the method of the next section.

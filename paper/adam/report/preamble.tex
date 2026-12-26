@@ -74,3 +74,10 @@
 \patchcmd{\thebibliography}{\section*{\refname}}{}{}{\typeout{PATCH OF THEBIBLIOGRAPHY FAILED}}
 \let\oldthebibliography\thebibliography
 \renewcommand{\thebibliography}[1]{\oldthebibliography{#1}\setlength{\itemsep}{0.5pt}\setlength{\parskip}{0pt}}
+
+% names of the method (final names decided by the orchestrator: change them here only)
+\newcommand{\Ramp}{Ramp}            % the method: one model per row, two forms, a switch by the sizes
+\newcommand{\RampL}{RampSAGA}       % linear models, any number of unknowns
+\newcommand{\RampQ}{RampNewton}     % quadratic models, few unknowns
+\newcommand{\CT}{CT-Adam}           % the matrix method (first round; ct_adam12 in the final test)
+\providecommand{\Hbar}{\overline{H}} % mean curvature matrix of the matrix method (Appendix app:matrix)

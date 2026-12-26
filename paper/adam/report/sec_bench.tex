@@ -1,114 +1,60 @@
-% Section "bench" of the report of the Adam study: body of Section 2, "Methodology" (the \section line is in
-% report_adam.tex). Sources: paper/adam/process/BENCH_PROTOCOL.md (Sections 2 to 8, Amendments 1 to 8). Every number
-% that depends on the runs is a macro of report/numbers.tex, written by report/make_numbers.py from the stored results.
-% Macro: \benchref{label}{fallback} prints a reference when the label exists (whole report), else the fallback words.
-\providecommand{\benchref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
+% SECTION 5, HOW THE COMPARISON WAS MADE (version for draft 4 of the design page, 25 December 2026; to be checked line by line against the committed page and Amendment 10).
+% Sources: paper/adam/notes/v3_recognized_benchmarks.md (design of the test, fixed by Amendment 10) and paper/adam/process/BENCH_PROTOCOL.md.
+% Old version (comparison with 39 published methods at batch 128): kept for the appendix on CT-Adam.
 
-\providecommand{\RanFreshMain}{0}
+The question is simple: on problems chosen by other people, does one fixed rule, with nothing to tune, beat Adam when Adam is tuned separately for every problem? We compare them by the amount of data that they read and by the time that they take. The rule was fixed, committed and
+published before the data of the final test were downloaded.
 
-The benchmark asks how much reading of the data a method needs to reach a given precision. On each dataset, our
-method is compared with the best of a long list, all tuned with the same effort. Only the
-datasets opened after the method is frozen test it on new data.
+\subsection{The problem}\label{sec:bench-problem}
 
-\subsection{The problem and its cost}\label{sec:bench-problem}
-
-\paragraph{Problem.} We train a linear classifier, multinomial logistic regression with a ridge penalty. For $n$ samples
-$x_i\in\R^d$ with labels $y_i$ among $K$ classes, we minimize
+We train a linear classifier, multinomial logistic regression with a ridge penalty. For $n$ rows $x_i\in\R^d$ with labels $y_i$ among $K$ classes, we minimize
 \begin{equation}\label{eq:problem}
 F(W)=\frac1n\sum_{i=1}^n\ell_i(Wx_i)+\frac\lambda2\nF W^2,\qquad
 \ell_i(z)=\log\sum_{k=1}^Ke^{z_k}-z_{y_i},\qquad W\in\R^{K\times d}.
 \end{equation}
-Paper~S compares SAGA with Muon on this problem. It is strongly convex: every method aims at the same point, the minimizer
-$W_\ast$. Problems with two classes are run as $K=2$. The start is $W_0=0$ and the batch size is $b=128$ (exceptions in Appendix~\benchref{app:roster}{on the methods}). The main ridge is
-$\lambda=1/n$. A second track, $\lambda=10^{-2}/n$, multiplies the condition number by about a hundred. Each feature is
-divided by its root mean square over the training set, without centring or intercept, and features that are always zero are
-dropped. Sparse text datasets are used as distributed. MNIST keeps the setting of paper~S, pixels divided by $255$ and
-$\lambda=10^{-4}$, and has no second track.
+The start is $W=0$. The ridge is $\lambda=1/n$, the default value of scikit-learn for more than two classes; a second one, $10^{-2}/n$, makes the problem about a hundred times worse conditioned. This is also the problem of training the last layer of a network
+on fixed features. It has one minimizer $W_\ast$, so all methods aim at the same point and the only question is the cost of getting there.
 
-\paragraph{Cost.} One \emph{pass} is $n$ gradients of single samples. Every reading of the data is counted: the first fill
-of a table, the reference gradients of SVRG, line searches, products of a Hessian with a vector. Some methods also build
-matrices of second moments of the features, such as the blocks of a Hessian. One $d\times d$ matrix built from $s$ rows costs $s/n$
-of a \emph{matrix pass}. The cost of our method is the sum of its passes and matrix passes. The same holds for the published methods added during the study,
-some of which spend most of their work on Hessians. For the first list of methods, closed when the first candidate of the study was frozen, matrix
-passes are \emph{not} added: this favours them. The evaluations of $F$ that draw the curves are free, and so is the
-arithmetic that reads no new data, such as solving a linear system: this cost is not a time.
+\subsection{Two costs, both decisive}\label{sec:bench-cost}
 
-\paragraph{Target.} The headline is the cost to reach a relative gap $(F(W)-F_\ast)/(F(W_0)-F_\ast)\le10^{-6}$; the gaps
-$10^{-3}$ and $10^{-9}$ are printed next to it. The gap is read every half pass from $1.5$ to $8$ passes, then every pass. We keep the
-first reading at or below the target, even if the run rises above it later. A run has $100$ passes, matrix passes not included.
-$F_\ast$ comes from a long deterministic run; its error, bounded by $\nF{\nabla F(W)}^2/(2\lambda)$, is at least a hundred times below the target.
+\paragraph{Reads.} One \emph{read} of the data is $n$ rows read. A row is read when its scores or its gradient are computed, whatever is done with it at that moment; computing them again at another point is another read, even if the row is still in memory. Everything counts: the rows read in advance to set the scales of the columns, the first filling of a table, line searches, the matrices of second moments that some methods build.
+This cost matters when a row is expensive to obtain, because it lies on a disk or because a network computes it. A read of our method costs more multiplications than a read of Adam: the arithmetic is printed next to the reads. This matters most for \RampQ{}, which multiplies the columns of a row with each other while it reads the row: this is arithmetic, not a second read. Because the convention favours our method, the tables also give a \emph{strict} count,
+with one more read for each row that enters a matrix in this way.
 
-\subsection{Methods to beat, and equal tuning for all}\label{sec:bench-methods}
+\paragraph{Seconds.} The time of compiled programs, one processor core, nothing else running on the machine. Both programs were written with the same care, in the same language, for the same compiler, whose options are at least as good for Adam. The one of Adam was written by an agent who had no part in our method, and is the fastest of several correct versions. Two times within $10\,\%$ of each other count as equal.
 
-The methods to beat are \NumPublished{} published methods (\NumPublishedFiles{} implementations, because some are run in several
-forms) and \NumProjectMethods{} earlier methods of this project. They include SAG, SAGA, SVRG and
-their accelerated versions, exact, sub-sampled and
-incremental Newton methods, L-BFGS, dual coordinate ascent, and \NumAdamVariants{} published
-variants of Adam in a wide sense (AMSGrad, Adan, SOAP, Sophia and others). Appendix~\benchref{app:roster}{on the methods} gives their sources, their tuned hyperparameters and the main changes made to
-the published forms. When the tables of this report were generated, a reading by a second agent was on record for \NumFilesRead{} of the
-\NumFiles{} implementations; the appendix marks the others. Published methods found missing during the study were added, and lowered
-the target of a dataset when they were better there.
+\paragraph{When a method has arrived.} We use the relative gap $(F(W)-F_\ast)/(F(0)-F_\ast)$, where $F_\ast$ is computed to a certified precision. The cost of a run is the cost at which its gap first falls below $10^{-3}$ or $10^{-6}$. The first gap is the scale at which training usually stops; the second one matters when the
+minimizer itself is wanted, for tests on coefficients, for paths of ridge values, or for results that others can reproduce. A run stops after $100$ reads. The figure of a method on a problem is the median of ten runs with ten seeds that were used for nothing else.
 
-\paragraph{Tuning.} Every implementation, ours included, gets the same budget on each dataset: at most two hyperparameters and $24$ settings, run on seeds $0$ and
-$1$. We keep the setting that reaches the target in the fewest passes, matrix passes left out, or the smallest final gap if none does.
-These runs are cut when they stall. If the best setting of the first scan lies at the edge of the search box, the box is extended once, and this is reported. The selected setting
-then runs on ten other seeds, $10$ to $19$. The figure of a method on a dataset is the median of these ten runs, a run that
-fails counting as infinite; a method \emph{reaches} the target when at least six runs do. A second figure, the \emph{default}, uses one
-documented rule for all datasets and no tuning; some published methods have no such rule.
+\subsection{What Adam is given}\label{sec:bench-adam}
 
-\paragraph{Comparison.} On a dataset, our method is \emph{better} when its figure is strictly below that of the best method to beat, or when it reaches the target and none of them does. If some methods of the first list were not run on a dataset, the dataset stays in the total,
-but our method is not called better there. One restriction: SGD, Adam and the variants of Adam that only change how minibatch gradients are averaged or scaled
-(\NumFilesLowTarget{} implementations, marked in the appendix) are tuned and run for the gap $10^{-3}$ only, because with noisy gradients they are not
-expected to reach $10^{-6}$ in $100$ passes. They set no figure beyond $10^{-3}$.
+Adam is the method of Kingma and Ba~\cite{ax1412_6980}, or its form with Nesterov's momentum if that one is better, with one random order of the rows per pass and the exact gradient of the ridge. For every problem, every gap and every cost, it is tuned separately, on seeds of its own, over up to $5{,}800$ configurations in a first round (fewer for the largest tables, never below $1{,}600$): thirteen step sizes, seventeen schedules
+(constant, $1/\sqrt t$, exponential, cosine, linear), batches from one row to all the rows, both memories, the constant $\varepsilon$, a warm-up, the last iterate or an average of the iterates of any length; then all the neighbours of the best configurations, several times. On development problems a first version of this search lowered the reads of the grid alone by $15$ to $22\,\%$ at the gaps $10^{-2}$ and $10^{-3}$; the present one lowers them by another $3$ to $6\,\%$. An agent without part in this search then made a far larger one on ten opened subsamples: Adam needed another $6\,\%$ fewer reads to $10^{-3}$ in the median, and $10$ to $28\,\%$ fewer to $10^{-6}$ on six of them. The menu was widened with what it had found, and the counts of the test are printed again with every cost
+of Adam lowered by $10\,\%$ and by $20\,\%$. For the seconds, Adam may run six times as long as our method needs to $10^{-6}$, up to $3{,}000$ passes; if it does not arrive, this counts for us only if its runs lasted at least five times as long as ours. This tuning is not charged to Adam. Our method runs once, with its default rule. Appendix~\ref{app:adam} gives the whole procedure, and the number of trials that Adam would need, if they were charged, to match one run of \Ramp{}.
 
 \subsection{Two kinds of evidence}\label{sec:bench-evidence}
 
-\paragraph{Development datasets.} The \CountedDevMain{} counted datasets of Table~\benchref{tab:dev}{of Section 5} are \NumDevLibsvm{} public
-datasets of the LIBSVM collection ($\DevRowsMin$ to $\DevRowsMax$ rows, $\DevFeaturesMin$ to $\DevFeaturesMax$ features,
-$\DevClassesMin$ to $\DevClassesMax$ classes) and MNIST. A further one, news20, is printed but not counted, because most published methods were not
-run on it; in the protocol's total of fourteen it counts as not better. All were looked at while the method was designed, often on the ten seeds of the final figures. A figure on them is not a prediction for new data, and this report calls it a \emph{development result} everywhere. Two other sets of
-figures have the same status: seven small problems, six cut from these data and one synthetic; and a transfer check on seven datasets that the study had
-opened in its first round and that were not used to choose anything in the second.
+\paragraph{Development problems.} The method was designed on public datasets that the study had already opened: ten large tables of the LIBSVM collection, seven tasks of OpenML-CC18, $32$ random subsamples of them with $500$ to $4{,}000$ rows, and made-up tables. Every figure on them is called a \emph{development result}. It describes the
+design; it does not predict what happens elsewhere, because the rules were chosen by looking at these very problems.
 
-\paragraph{Fresh datasets.} The test that counts is fixed beforehand. A written rule selects every classification
-dataset of the same collection with $2{,}000$ to $400{,}000$ rows, at most $100$ classes, at most $10^6$ parameters and a dense
-matrix of at most $1$~GB, that the study has never opened, directly or through another dataset built from the same raw data. Eight datasets satisfy the rule. A
-ninth, gisette, is built from MNIST: it is run and printed apart, not counted. The tools enforce the order of events. First
-the method is frozen: its files, their hashes, its search box and its default rule are committed to the
-repository. The download tool refuses the nine files until then. Then the published methods and the
-frozen method are run once, with the procedure above. The criterion was written before the download: \emph{better on at least five of the
-eight}, at the gap $10^{-6}$ and $\lambda=1/n$. Other counts are printed next to it, whatever they give: at $\lambda=10^{-2}/n$, at $10^{-9}$, with the default rule, and without dual
-coordinate descent, whose published form updates after every row.\ifnum\RanFreshMain=0 \ At the time of writing this test has not been run.\fi
+\paragraph{The final test.} It uses problems that other people chose. OpenML-CC18~\cite{ax1708_03731} is a list of $72$ classification tasks selected by published criteria. The study had opened eight of them; the other $64$ decide. They have from $450$ to $87{,}000$ training rows; $51$ of them have fewer than $5{,}000$. Five other suites are
+reported next to it, among them the logistic problems of a published comparison of optimizers, the word-count problem of the paper that introduced Adam, and the classifiers of a toolkit whose default optimizer is Adam (Appendix~\ref{app:suites}). The sizes of the $64$ tasks are public. We knew them, and we used them to place the formula that
+chooses between the two forms of \Ramp{}. Published training accuracies of another method on three of them (dna, vehicle, vowel) had been read as well; nothing else was known of these tasks, and no other result on them was looked up.
+The order of events is enforced by the tools: first the design of the test and the method are fixed, with their fingerprints, in the public record of the project; only then can the data be downloaded; each run is made once.
 
-Two reservations. The names and sizes of these datasets were known during the design: a question on problems
-with few updates per pass was opened knowing that four of the eight are of this kind. None of
-the eight is a sparse text dataset, so statements on such data remain development results.
+\paragraph{What decides.} Four tests: the gaps $10^{-3}$ and $10^{-6}$, in reads and in seconds. We say that \Ramp{} is better in one of them only if it wins at least $44$ of the $64$ tasks (two-sided sign test, $p=0.0037$), \emph{and} at least $37$ of the $53$ families of tasks that come from different raw data, \emph{and}
+a signed-rank test on the families agrees, \emph{and} the median ratio of the costs is at most $0.8$. The levels allow for eight tests at $5\,\%$ in all, because a second method, \CT{}, takes the same four tests under its own name. The same rule applies in the other direction. Neither a form of \Ramp{} taken alone nor \CT{} can replace \Ramp{} if it fails. Everything else is reported and labelled as
+secondary: other suites, other gaps, the smaller ridge, the two forms taken separately, published and standard solvers.
 
-\subsection{Conduct of the study}\label{sec:bench-conduct}
+\subsection{Other opponents}\label{sec:bench-others}
 
-All the work, proofs included, was done by AI agents (Claude models, Anthropic) directed by an orchestrating agent, at
-the request of a student of the project. No human referee has read the proofs. The protocol and its dated amendments are in
-\nolinkurl{paper/adam/process/BENCH_PROTOCOL.md}.
+Beating Adam is not enough to recommend a method for this problem, which has had good solvers for a long time. In the same runs we therefore time Newton's method and L-BFGS, in scikit-learn and in our own compiled code, and the published relatives of the two forms, tuned in the same way as Adam: Point-SAGA, BS-Point-SAGA, SPDHG, SAGA and dual coordinate ascent for the first one, Laplace propagation and
+incremental Newton methods for the second one. The matrix method \CT{}, a first result of this study, is run as well (Appendix~\ref{app:matrix}).
 
-\emph{(1) Transfer.} Seven theory notes and three numerical ones ask what papers~I, II and~S become for
-Adam (Section~\benchref{sec:carry}{3}). Agents who had not written them reviewed nine of the ten (Appendix~\benchref{app:conduct}{on the conduct}).
+\subsection{Conduct of the study and status of the claims}\label{sec:bench-conduct}
 
-\emph{(2) First candidate: a negative result.} A panel of agents designed one candidate, Muon's polar step fed by a table of gradients, with a
-step size that shrinks geometrically. It was frozen, then run on MNIST, which had served to design it, and on the ten dense LIBSVM datasets above, on which no candidate
-had been run before. It cannot run on the three sparse text datasets, which count against it. By the criteria registered beforehand, its claim of an improvement failed. By the present count,
-it was better than the best published method of that time on \emph{two} of the fourteen datasets, MNIST and mushrooms. This verdict
-stands. The fourteen datasets then became development data.
+All the work, proofs included, was done by AI agents directed by an orchestrating agent, at the request of a student of the project. No human referee has read the proofs. The protocol and its dated amendments are in \nolinkurl{paper/adam/process/BENCH_PROTOCOL.md}. Appendix~\ref{app:conduct} tells what
+happened in order, failures included: a first candidate, a polar step fed by a table, that did not hold its registered claim; its successors, among them the matrix method \CT{}; $33$ searches, each for another way to accelerate, on the development problems, most of which were not kept; and the present method, found at the end.
 
-\emph{(3) Second round.} Agents looked for a better recurrence in \NumLineages{} lines of work, with free access to all the
-results on the development data. One agent, which designed nothing, measured the submissions again with the procedure above; its figures are the ones that count. Others checked the costs and the rules for the best
-methods. \NumSubmissions{} method files were submitted, successive versions of a method included, and
-\NumSubmissionsMeasured{} were ranked. Choosing the best of so many tries on the same data makes the development figures optimistic; hence the fresh datasets.
-The protocol fixes in advance how the final method is chosen.
-
-\subsection{Status of the claims}\label{sec:bench-status}
-
-Every statement carries a tag. \nat{p} \emph{proved}: a complete written proof, read by an agent who did not write it. What a reviewer added to a proof was
-read again by a final checker in the first round, and by nobody else in the second. \nat{d} \emph{derived}: a formal computation whose remainder is not controlled. \nat{n} \emph{numerical}: measured,
-true for the design that the sentence names. \nat{h} \emph{heuristic}: a reading that was not tested as such. \nat{o}
-\emph{open}. \nat{r} \emph{refuted during the study}. ``Not found in print by the prior-art review
-of this study'' is never a claim of priority: agents made the searches.
+Every statement carries a tag. \nat{p} \emph{proved}: a complete written proof, read by an agent who did not write it. \nat{d} \emph{derived}: a formal computation whose remainder is not controlled. \nat{n} \emph{numerical}: measured, true for the design that the sentence names. \nat{h} \emph{heuristic}: a reading that was not tested as
+such. \nat{o} \emph{open}. \nat{r} \emph{refuted during the study}. ``Not found in print by the searches of this study'' is never a claim of priority: agents made the searches.

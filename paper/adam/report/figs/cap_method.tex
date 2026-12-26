@@ -1,0 +1,5 @@
+% source: figs/make_fig_method.py (a drawing)
+\providecommand{\RampL}{RampSAGA}%
+\caption{The method in one picture (a drawing, not data; eight rows). \emph{(a)}~Adam receives the rows as a stream. Its running mean $m$ gives each gradient a weight that fades with its age (drawn for $\beta_1=0.7$; the second mean, of the squares, is not drawn). The slope of a step is taken where the step starts, and the step must shrink, because the noise of the batches does not vanish.
+\emph{(b)}~\RampL{} keeps a table with the last residual $R_i$ of every row. The mean $J$ of the stored gradients gives every row the same weight $1/n$ and moves all the weights $W$. A visited row (here row~5) then corrects its own entry and $W$, by a step whose slope is taken where the step ends:
+whatever its length, it stops before the minimum of the loss of the row (drawn for an entry that is still zero). The step grows in proportion to the passes, up to a limit set by the ridge. Bars: weight of a gradient in the mean. Open circle: start of the step; full circle: its end.}\label{fig:method}

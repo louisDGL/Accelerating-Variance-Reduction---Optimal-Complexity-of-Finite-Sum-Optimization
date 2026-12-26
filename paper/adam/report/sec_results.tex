@@ -1,53 +1,67 @@
-% SECTION 5, RESULTS. Every figure of the benchmark comes from numbers.tex and tab_*.tex (make_numbers.py), the ablation from tab_ablation.tex (make_ablation.py).
-% Sentences that name a dataset depend on the version of the method: read them again after each run of make_numbers.py.
-The cost of a method on a dataset is the number of passes over the data, the construction of curvature matrices included (it is left out for the methods of the first list, in their favour), before the relative gap falls below a target. We take the median over ten seeds, and we count the datasets on which \algo{} is strictly below \emph{every} tuned
-published method, or reaches the target when none does (Section~\ref{sec:method}). The evidence comes in two kinds, which should not be read in the same way. The results on the development datasets show what the method became after many trials on them. The results on fresh datasets show what it does elsewhere.
+% SECTION 6, RESULTS (draft 4 of the orchestrator, 25 December 2026, evening, BEFORE the test). Every number of the test comes from numbers_rec.tex, tab_rec_*.tex and fig_rec_*.pdf, written by adam/recognized/figures.py
+% from the result files. The sentences between [IF ...] marks depend on the outcome: keep the one that is true, delete the others. Nothing is to be typed by hand.
+The test ran once, after the freeze, on tasks that the study had never opened. We first give its verdict, then where the method wins and where it loses, then what the other solvers do, and last which rules of the method matter.
 
-\subsection{Development datasets}\label{sec:res-dev}
-For $\lambda=1/n$ and a gap of $10^{-6}$, \algo{} is ahead on \WinsDevMain{} of \CountedDevMain{} datasets (Table~\ref{tab:dev}). It needs \RatioDevMain{} times the cost of the best other method, as a geometric mean over the \RatioCountDevMain{} datasets where another method reaches the target; the worst ratio is \RatioWorstDevMain{}.
-Tuning matters little for this ridge: with the default constant $\kappa=1$ on every dataset, the count is \WinsDevMainDefault{} and the mean ratio \RatioDevMainDefault{}.
+\subsection{The verdict}\label{sec:res-verdict}
 
-\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
-\item \emph{High accuracy.} At a gap of $10^{-9}$, \algo{} is ahead on \WinsDevMainNine{} datasets of \CountedDevMain{}, with a mean ratio of \RatioDevMainNine{}.
-\item \emph{Low accuracy.} At a gap of $10^{-3}$ it is ahead on \WinsDevMainThree{} of \CountedDevMain{}, with a mean ratio of \RatioDevMainThree{} and a worst ratio of \RatioWorstDevMainThree{}. The advantage is smaller there; a likely reason is that the first pass, which no method avoids, is then a large part of the cost.
-\item \emph{A ridge a hundred times smaller.} The problem is then less well conditioned, and harder for most methods on most datasets. \algo{} is ahead on \WinsDevIll{} of \CountedDevIll{} datasets at $10^{-6}$ and on \WinsDevIllNine{} at $10^{-9}$ (Table~\ref{tab:dev-ill}).
-\end{itemize}
+\tablefile{tab_rec_primary}
 
-\noindent These figures are the best of \NumSubmissions{} submissions of \NumLineages{} families of methods, and the constants of \algo{} were chosen on these data. Such a selection flatters the result. This is why the study ends with a test on other data.
+Table~\ref{tab:rec-primary} holds the eight registered tests. \RecGritVerdict{} \RecMatVerdict{}
 
-\subsection{Fresh datasets}\label{sec:res-fresh}
-\ifnum\RanFreshMain>0
-The method, its constants and the list of competitors were frozen and published in the repository before the fresh datasets were downloaded. Every method was then run once, with the registered tuning. For $\lambda=1/n$ and a gap of $10^{-6}$, \algo{} is ahead on \WinsFreshMain{} of \CountedFreshMain{} datasets (Table~\ref{tab:fresh}), with a mean ratio of
-\RatioFreshMain{}; for the small ridge, on \WinsFreshIll{} of \CountedFreshIll{}. At $10^{-9}$ the counts are \WinsFreshMainNine{} and \WinsFreshIllNine{}. The protocol had fixed in advance that at least five wins of eight would confirm the claim.
-\else [The fresh test has not been run: the method must be frozen first.]\fi
+\emph{In reads.} At the gap $10^{-3}$, \Ramp{} needs fewer readings than tuned Adam on \RecGritWonThreeReads{} of the \RecTasks{} tasks; the median ratio is \RecGritMedianThreeReads{} (quartiles \RecGritQuartileLowThreeReads{} and \RecGritQuartileHighThreeReads{}). At $10^{-6}$ it needs fewer on \RecGritWonSixReads{}. On \RecGritAdamFailsSixReads{} tasks tuned Adam does not reach this gap
+within one hundred passes, and \Ramp{} fails on \RecGritOursFailsSixReads{}.
 
-\subsection{Which part does the work?}\label{sec:res-ablation}
-Table~\ref{tab:ablation} removes or changes one part of the method at a time, on ten dense development datasets, with $\lambda=1/n$ and the default $\kappa=1$. The factors below are geometric means over the datasets where the target is reached.
+\emph{In seconds.} With compiled code on both sides and one core, \Ramp{} is faster by more than ten percent on \RecGritWonThreeSeconds{} tasks at $10^{-3}$, slower by more than ten percent on \RecGritLostThreeSeconds{}, and the others are ties; the median ratio is \RecGritMedianThreeSeconds{}. At $10^{-6}$ the counts are \RecGritWonSixSeconds{} and \RecGritLostSixSeconds{}.
 
-\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
-\item \emph{Reading old rows again is what makes the method reliable.} Without it, no seed reaches $10^{-6}$ within $40$ passes on shuttle, w8a and sensorless, and two seeds of ten fail on connect-4. On protein it is not needed: the cost without it is $0.90$ times that of the method.
-\item \emph{The stored curvature is used twice, and both uses count.} It predicts how the stored residual of a row has changed: without this prediction the cost at $10^{-6}$ is $1.40$ times larger on average, up to $1.83$. It is also the second moment, and there it must enter without a square root: if Adam's square root is kept after the first pass, the cost at $10^{-6}$ is $1.72$ times
-larger, and the gap $10^{-9}$ is $2.7$ times more expensive or, on w8a, connect-4 and protein, missed by at least nine seeds of ten.
-\item \emph{The weight of the correction matters.} In \algo{} the batch stands for all the rows not yet visited in the pass. With the weight $b/n$ of SAG and NIM the cost is $1.73$ times larger, and with the weight $1$ of SAGA $1.33$ times.
-\item \emph{Updating only part of the stored curvature is a saving.} Writing every change of curvature costs $1.42$ times more.
-\item \emph{Adam's averages over time bring almost nothing here.} With $\beta_1=\beta_2=0$ the cost at $10^{-6}$ is the same to within $1\,\%$ on nine datasets of ten and $8\,\%$ lower on mushrooms; at $10^{-9}$ it is $2\,\%$ higher on average, and $10\,\%$ higher on w8a.
-\item \emph{In the first pass, the longer steps are the part that counts} ($1.40$ times more expensive without them). The other precautions of the first pass change the average cost by about $5\,\%$ at most, and by up to $29\,\%$ on one dataset. They are there for safety: in the audit of an earlier version, removing the extra ridge of the first pass took the worst seed on w8a from $7.3$ to $9.5$ passes.
-\end{itemize}
-The extra visits to long rows do not lower the average cost at $\lambda=1/n$: without them it is $0.96$ times that of the method at $10^{-6}$ and $1.04$ times at $10^{-9}$, but one seed of ten fails on connect-4.
+What had been announced before the test (design page, Sections 6 and 11): a clear advantage in reads at both gaps and in seconds at $10^{-6}$; an uncertain outcome in seconds at $10^{-3}$; no advantage at $10^{-2}$. [AFTER THE TEST: what of this came true, sentence by sentence.]
 
-\subsection{Time}\label{sec:res-time}
-[To be written from the runs made alone on a machine.] A pass of \algo{} costs more time than a pass of Adam: the dense shape factors a matrix of size $D=(K-1)d$ twenty times per pass, at a cost that grows like $D^3$.
+\begin{figure}[t]\centering
+\IfFileExists{report/figs/fig_rec_ratios.pdf}{\includegraphics[width=\textwidth]{fig_rec_ratios}}{\fbox{\parbox{0.8\textwidth}{\centering figure \texttt{fig\_rec\_ratios} (written by \texttt{adam/recognized/figures.py} after the test)}}}
+\caption{Cost of \Ramp{} divided by that of Adam tuned for the task, one point per task, at the gap $10^{-3}$: reads (left) and seconds (right). Below one, \Ramp{} is ahead. [AFTER THE TEST: take the caption of fig\_rec.tex.]}\label{fig:rec-ratios}
+\end{figure}
 
-\subsection{Limits of the evidence}\label{sec:res-limits}
-\begin{itemize}[leftmargin=1.3em,itemsep=2pt,topsep=2pt]
-\item \emph{One model.} All the results concern multinomial logistic regression with a ridge.
-\item \emph{One batch size.} The comparison is made at $b=128$, except for the methods that are run one row at a time, on all the rows, or on a growing sample (Appendix~\ref{app:roster}).
-\item \emph{Passes, not seconds.} The count is made in passes. The times are those of our own implementations of the published methods.
-\item \emph{A list of competitors closed on a date.} The list has \NumPublished{} methods (Table~\ref{tab:roster}). Each file was read against its paper by an agent who had not written it. A stronger published method may be missing.
-\item \emph{Wide dense data.} With thousands of unknowns, about a fifth of the number of rows, the method can fail. We built such problems on purpose, with random features and products of features, and some runs do not reach $10^{-6}$ (Appendix~\ref{app:algo}).
-\item \emph{Selection.} The development figures above come after a selection among many versions.
-\end{itemize}
+\subsection{Where it wins, and where it loses}\label{sec:res-where}
 
-\tablefile{tab_dev}
-\tablefile{tab_fresh}
-\tablefile{tab_ablation}
+The design page declared two groupings in advance: the number of rows per unknown, and the difficulty of the problem, measured by the iterations of L-BFGS. Table~\ref{tab:rec-groups-grit} (Appendix~\ref{app:tables}) gives the tests inside each group, with Holm's correction. [AFTER THE TEST: the groups where the advantage is proved, those where it is not.]
+
+[AFTER THE TEST, one paragraph on the losses: the tasks where Adam was faster, by name, with their sizes and the factor; which weak points announced in the design page were seen: the gap $10^{-2}$, many rows per unknown, columns of zeros and ones, very wide tasks.]
+
+The sizes give \RecTasksOtherEngine{} tasks to \RampQ{}. [AFTER THE TEST: the four counts for each form (tab\_rec\_engines), and \RampL{} alone on the tasks of \RampQ{}.]
+
+\emph{The price of one row.} When the rows must be fetched from a disk or a network, reads count more than arithmetic. For each task we give the time that fetching one row must take for \Ramp{} to be ahead of Adam at $10^{-3}$: it is below one microsecond on \RecGritBreakEvenOneThreeSeconds{} percent of the tasks and below ten on \RecGritBreakEvenTenThreeSeconds{} percent.
+
+\subsection{The other solvers}\label{sec:res-others}
+
+[AFTER THE TEST, from tab\_rec\_others\_grit and tab\_rec\_rivals\_grit: (i) the published row methods, tuned task by task: Point-SAGA, BS-Point-SAGA, SPDHG, SAGA, dual coordinate ascent; (ii) the relatives of \RampQ{}; (iii) the standard solvers in seconds, in the library and in our own compiled code: Newton, L-BFGS, trust-region Newton; on how many tasks \Ramp{} is first, and the median
+ratio to the best of the others, chosen task by task afterwards; (iv) the matrix method \CT{}, the second registered method.]
+
+[IF a standard solver is faster on many small tasks: say it here in the first sentence, with the count.]
+
+\subsection{Other problems chosen by others}\label{sec:res-suites}
+
+[AFTER THE TEST: one line per suite, with the counts of problems never opened before: PROMISE, text counts (IMDB), sentence features (SentEval), the problems of the LIBSVM page used by the papers on SAGA and SVRG, and two suites of papers on optimizers without tuning; tables in Appendix~\ref{app:tables}.]
+
+\subsection{Which rules matter}\label{sec:res-ablation}
+
+Each rule of \RampL{} was removed or changed alone, on the development problems and with ten seeds (Table~\ref{tab:ablation-ramp}). These figures are development figures, not results of the test. % source: adam/dev2/round8/ablation.md, Section 1
+Three rules make the method: the table, the implicit step of a row, and the visits that follow the curvature; without one of them most runs do not reach $10^{-6}$, or need several times more readings. The growth of the step gains less than one may think: the best constant step, chosen afterwards for a whole group of
+problems, needs $16\,\%$ more readings to $10^{-6}$, and $45\,\%$ more with the small ridge. The merit of the growth is that nobody has to choose. The scales of the columns bring nothing on natural data, and prevent failures on badly scaled ones. Two constants count, the growth $\frac13$ and the first step of the rule ``distance over gradients'': halving or doubling either costs more than ten percent on some group. All the
+others change the readings by less than ten percent, most of them by less than three.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lccc@{}}\toprule
+change & $32$ small tables & $17$ full tables & $32$ small, small ridge\\\midrule
+none (the method) & $1\,/\,1\,/\,1$ \ ($100$) & $1\,/\,1\,/\,1$ \ ($100$) & $1\,/\,1\,/\,1$ \ ($94$)\\
+no table, step of the first pass continued & $1.9\,/\,8.1\,/\,22$ \ ($3$) & $1.1\,/\,2.9\,/\,32$ \ ($6$) & $2.9\,/\,9.0\,/\,10$ \ ($1$)\\
+explicit steps, best constant step & $1.9\,/\,3.5\,/\,6.3$ \ ($48$) & $1.9\,/\,2.5\,/\,4.7$ \ ($61$) & $3.0\,/\,5.2\,/\,6.4$ \ ($16$)\\
+one visit per row and pass & $1.1\,/\,2.0\,/\,8.4$ \ ($49$) & $1.2\,/\,2.2\,/\,12$ \ ($51$) & $1.2\,/\,2.4\,/\,9.0$ \ ($9$)\\
+own step not shortened & $1.1\,/\,1.1\,/\,1.2$ \ ($100$) & $1.0\,/\,1.1\,/\,1.3$ \ ($100$) & $1.1\,/\,1.1\,/\,1.1$ \ ($93$)\\
+constant step, $2/(3\bar L)$ & $1.1\,/\,1.1\,/\,1.7$ \ ($86$) & $1.0\,/\,1.0\,/\,1.2$ \ ($94$) & $1.2\,/\,1.8\,/\,2.9$ \ ($48$)\\
+constant step, $8/(3\bar L)$ & $1.1\,/\,1.1\,/\,1.2$ \ ($97$) & $1.0\,/\,1.1\,/\,1.4$ \ ($94$) & $1.0\,/\,1.1\,/\,1.5$ \ ($70$)\\\bottomrule
+\end{tabular}
+\caption{Readings needed to reach the gaps $10^{-2}/10^{-3}/10^{-6}$, divided by those of the method; in brackets, the percentage of runs that reach $10^{-6}$ within $40$ reads ($60$ with the small ridge). Development data; median over ten seeds, then geometric mean over the problems; a gap that is not reached counts as $200$ reads, so the largest ratios depend on
+this convention. The rules are those of 25~December at 18:00: the even spacing of the visits came later and saves another $3$ to $9$ percent. Differences below $3$ percent are not decided by these runs.}\label{tab:ablation-ramp}
+\end{table}
+
+For \RampQ{} the choices were compared in the same way, on two-class development tables \nat{n}. Without the growing sampling factor, one run in $35$ is lost at the small ridge on the full tables. Ten blocks per pass instead of five save at most $4$ percent of the readings and are $3$ to $15$ percent slower on small tables. The curvature of all the rows, instead of a sample, saves $5$ to $16$ percent of the readings to $10^{-6}$ on real tables, and costs $5$ to $15$ percent more seconds
+below $2{,}000$ rows, $20$ to $60$ percent more on larger tables with $33$ unknowns or more. % source: r17_newt2/PROGRESS.md, 21:28

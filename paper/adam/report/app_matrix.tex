@@ -1,0 +1,82 @@
+% APPENDIX, THE MATRIX METHOD. Body only: report_adam.tex writes \section{The matrix method (\CT{})}\label{app:matrix} before \sectionfile{app_matrix}.
+% Rules: adam/bench/methods/_ct_adam12r.py (docstring and code), adam/recognized/ct12.py, adam/recognized/ct_adam12c.py (dispatch by the sizes), adam/bench/methods/_ct_adam12_sparse.py.
+% Published relatives: paper/adam/notes/v3_prior_art_final.md, Sections 0 to 2 and 5. Proofs: notes t7 to t10. First test: paper/adam/process/BENCH_PROTOCOL.md, paper/adam/notes/v2_targets.md.
+% Development figures: printed by r19_matrix/table_dev.py from the stored files named next to them (folders of the study outside the repository).
+\providecommand{\matref}[2]{\ifcsname r@#1\endcsname\ref{#1}\else#2\fi}
+\providecommand{\Hbar}{\overline{H}} % the same definition as in preamble.tex
+
+\CT{} is an earlier method of this study; the final test runs it too, under its own name. It is an incremental Newton method written in the loop of Adam, and most of it is published. On most development datasets it reads less than tuned Adam to reach the gaps $10^{-3}$ and $10^{-6}$. In seconds it is slower than Adam to $10^{-3}$, and slower than \RampL{} to both
+gaps, on all of them \nat{n}.
+
+\paragraph{The idea.} Adam averages over \emph{time}: its average of the gradients gives the direction of the step, its average of their squares the length in each coordinate. In both, the past fades. \CT{} averages over the \emph{rows}. A table keeps two things for each row, from its last visit: its \emph{residual}, the predicted probabilities minus the label, which
+gives its gradient; and its \emph{curvature}, which says how the residual changes with the scores $Wx_i$ of the row. The mean gradient of the table, corrected by the rows just read, replaces the first average. The mean curvature, a matrix with one row and one column per unknown, replaces the second: the step solves a linear system with it. With a table, the squares would
+vanish at the minimizer together with the gradients, but the quotient of Adam would not (Section~\matref{sec:carry}{2}). A mean curvature with a ridge does not vanish.
+
+\begin{center}
+\fbox{\begin{minipage}{0.965\textwidth}\small
+\textbf{\CT{} as the final test runs it} (dense data; problem \eqref{eq:problem}, $D=(K-1)d$ unknowns). Row $i$ has the probabilities $p_i(W)$ and the residual $r_i(W)=p_i(W)-e_{y_i}$. Its entry, a vector $J_i\in\R^K$ and a matrix $U_i=\sum_{a<c}c_{iac}\,(e_a-e_c)(e_a-e_c)^\top$ with $c_{iac}\ge0$, zero at the start, predicts this residual at any $W$:
+$J_i+U_iWx_i$. The means $G(W)=\frac1n\sum_i(J_i+U_iWx_i)x_i^\top+\lambda W$ and $\Hbar[W]=\frac1n\sum_iU_iWx_ix_i^\top$ are the predicted gradient of $F$ and the mean curvature. Update $t$ reads $b$ rows at the present $W$:
+\begin{enumerate}[leftmargin=1.6em,itemsep=0pt,topsep=1.5pt]
+\item \emph{Rows.} The next $b_1$ rows of a random order, new at each pass; at most $b/4$ rows whose entry is out of date; after the first pass, at most $b/4$ long rows (large $\norm{x_i}$), drawn at random.
+\item \emph{Gradient.} What the table did not predict is $e_i=r_i(W)-J_i-U_iWx_i$. With $u$ the number of rows not read yet in the pass,
+$g=G(W)+\frac u{nb_1}\sum_{\text{new}}e_ix_i^\top+\frac1n\sum_{\text{others}}e_ix_i^\top$. Then $J_i\leftarrow J_i+e_i$ for the rows read.
+\item \emph{Curvature}, three times per pass (ten if $D>n$) and at updates $1,2,4,\dots$, for the rows read since the last time: $c_{iac}\leftarrow p_{ia}p_{ic}$ where it is off by more than $30\,\%$, the largest changes first, for at most $\min(1,\max(\frac14,\frac{3D}n))$ weights per row read. $J_i$ absorbs the change: the prediction at the last visit stays exact.
+\item \emph{Step.} $m\leftarrow\bo m+(1-\bo)g$ with $\bo=0.3$, then $W\leftarrow W-\eta\,(\Hbar+\lambda)^{-1}m/(1-\bo^t)$ with $\eta=\min(\frac12,\frac{5b}n)$, shortened if more than $b$ entries would go out of date.
+\end{enumerate}
+\emph{Batch}: $b=\max\big(64,\min(\frac n{40},\max(128,\frac D4))\big)$, at most $n$. \emph{Out of date}: since the last visit the scores $Wx_i$ have moved, by estimate, by more than $\log(1+\max(2,\sqrt{2/\kappa_i}))$, with $\kappa_i=1-\norm{p_i}^2$.
+\emph{First pass}: $\Hbar$ is the curvature of the $N$ rows read so far, brought to $n$ rows and averaged with a prior worth $D$ rows; the ridge is larger, of order $1/N$, and so is the step, $\min(1,\frac{10}{t+2D/b})$ or $\eta$ if longer; the weights $c_{iac}$ are updated by random draws without bias.
+\emph{Shapes}: up to $1{,}024$ unknowns, a Cholesky factor solves the system; above, conjugate gradients, which read no data. Sparse data are stored dense up to $1{,}024$ unknowns; above, another recursion runs in batches of $128$: only residuals in the table, taken where the row's own step
+ends, and in place of $\Hbar$ the square root, as in Adam, of a diagonal averaged over the rows, plus a part of low rank. \emph{Nothing is tuned.} Each row read, each weight updated and each row used for the prior counts as one row read. All the rules, with the safeguards for long rows, rare columns and small curvatures:
+\nolinkurl{_ct_adam12r.py} and \nolinkurl{_ct_adam12_sparse.py} in \nolinkurl{adam/bench/methods/}.
+\end{minipage}}
+\end{center}
+
+\paragraph{What is published.} \emph{Identical} (dense data). A table with the last gradient and curvature of every row, their means, and a step that solves with the mean curvature: this is the incremental Newton method NIM of Rodomanov and Kropotov~\cite{rodomanov2016superlinearly}, whose own experiments use batches, and Stochastic Newton of Kovalev,
+Mishchenko and Richt\'arik~\cite{ax1912_01597} (NIM with a random subset of the rows at each step). Precisely: with $\bo=0$, $\eta=1$, the weight $\frac1n$ for every row read, every curvature updated at once and no row read twice in a pass, \CT{} moves after its first pass to the minimizer of $\frac1n\sum_iq_i(W)+\frac\lambda2\nF W^2$, where $q_i$ is
+the quadratic model of the loss of row $i$ at its last visit: their iteration, up to the order of the rows \nat{d}. % source: v3_prior_art_final.md, Section 2, identity (A); checked to 1e-15 on one random problem by adam/dev2/prior_art/check_identities_v12.py; no second reader
+With these choices, no prior, no larger ridge and the table divided by the number of rows read, the first pass is the first cycle of the incremental Newton method of G\"urb\"uzbalaban, Ozdaglar and Parrilo~\cite{gurbuzbalaban2015globally}, plus the ridge $\lambda$ \nat{d}. % same note, identity (B)
+
+\emph{Different.} (i)~The new rows speak for all those not read yet in the pass (weight $\frac u{nb_1}$). (ii)~A row comes back early when its scores have moved too far. (iii)~Only a part of the curvature is updated, under a tolerance and a budget. (iv)~There is a light first average, and later steps are at most $\frac12$. (v)~The first pass has a prior, a larger
+ridge and decreasing steps. The first three were not found in print, for such a table, by the searches of this study. Each has a relative in print: the weights of SAG and SAGA~\cite{ax1309_2388,ax1407_0202}, the skipped updates of StingyCD~\cite{johnson2017stingycd}, the lazy updates of Cohen, Lee and Song~\cite{cohen2021solving}. \CT{} keeps Adam's loop and
+corrected first average. For dense data it has no second average over time and no square root: the name needs this remark.
+
+\begin{table}[t]\centering\small
+% source: reads of the matrix method: r15_matrix/adam/results/logs/r15-matrix-b2.log (lines "main", rule, seeds 0 to 9); of the linear form: r15_grit/work/out/g1_*.jsonl (seeds 10 to 19); of Adam: adamstar/adam/results/opened19/*/adam_star*.jsonl (seeds 10 to 19; adam/dev2/round15/against_tuned_adam.md)
+% source: seconds of the matrix method: r5_cport/work/final/finF.jsonl (rule); of the linear form and of Adam: r12_race/work/race_e.jsonl (for Adam the faster of its two tunings on each set). All computed by r19_matrix/table_dev.py
+\begin{tabular}{@{}llclcl@{}}\toprule
+& & \multicolumn{2}{c}{against tuned Adam} & \multicolumn{2}{c}{against \RampL{}}\\\cmidrule(lr){3-4}\cmidrule(l){5-6}
+cost & gap & less on & ratio & less on & ratio\\\midrule
+reads & $10^{-2}$ & 3 of 17 & 1.64 (0.81 to 4.00) & 3 of 17 & 1.35 (0.60 to 2.56)\\
+& $10^{-3}$ & 14 of 17 & 0.69 (0.21 to 3.80) & 5 of 17 & 1.17 (0.73 to 1.86)\\
+& $10^{-6}$ & 17 of 17 & 0.11 (0.04 to 0.31), 6 sets & 9 of 17 & 0.88 (0.21 to 1.70)\\
+seconds & $10^{-3}$ & 0 of 17 & 5.27 (1.58 to 31.8) & 0 of 17 & 4.93 (2.05 to 23.6)\\
+& $10^{-6}$ & 12 of 17 & 0.98 (0.14 to 3.07), 9 sets & 0 of 17 & 4.48 (2.23 to 14.1)\\\bottomrule
+\end{tabular}
+\caption{Development results, $17$ datasets, $\lambda=1/n$ \nat{n}. \emph{Less on}: \CT{} costs less or arrives alone. \emph{Ratio}: its cost over the other's, geometric mean (range) where both arrive; \CT{} and \RampL{} always do.}\label{tab:matrix-dev}
+\end{table}
+
+\paragraph{What is proved.} Proofs: notes T7 to T10 (\nolinkurl{paper/adam/notes/}); T10 has no second reader ($^\dagger$). \emph{No convergence is proved for the default step, the first pass, more than $1{,}024$ unknowns, or the sparse shape.}
+\begin{itemize}[leftmargin=2.4em,labelsep=0.5em,itemsep=0pt,topsep=1.5pt,parsep=0pt]\small
+\item[\nat{p}] \emph{Estimate of the gradient.} Random order; at least one new row, none far longer than the mean: given the past, $g$ has the mean $\nabla F(W)-\frac1n\sum e_ix_i^\top$, a sum over the rows read earlier in the pass and not now (T7.1, T10.3$^\dagger$).
+\item[\nat{p}] \emph{Age of an entry.} Exact curvatures. If every row is read again before the changes of its scores differ by more than $\log(1+\varepsilon\sqrt{2/\kappa_i})$, the gradient of the table is wrong by at most $\varepsilon$ in the norm of $(\Hbar+\lambda)^{-1}$ (T9.12).
+\item[\nat{p}] \emph{Speed.} Exact curvatures, each row read once per pass, point and table close to $W_\ast$. With $\eta=1$ and $\bo=0$ the number of correct digits doubles at least every two passes (T9.14). With $0<\eta\le1$ and $0\le\bo<1$ the rate per update is linear at worst, and depends on $\eta$ and $\bo$ only (T9.16).
+\item[\nat{p}] \emph{The dense method after its first pass.} $\lambda>0$, bounded weights $c_{iac}$, no step shortened; point, table and $m$ close to the solution. For every problem there is a step below which the error decreases geometrically, whichever rows are read again (T9.18). The default step is $24$, $56$ and $82$ times too long for this proof, at $8$, $40$ and $100$ updates
+per pass, even if every weight is within its tolerance and no row is read out of turn \nat{d} (T10$^\dagger$, Section~7).
+\item[\nat{p}$^\dagger$] \emph{First pass.} Least squares, independent Gaussian noise of variance $\sigma^2$, no ridge, $N$ rows read in random order, $N$ fixed in advance: no method has a worst-case mean gap $F-F_\ast$ below $\frac{\sigma^2D}2(\frac1N-\frac1n)$ (T10.5). With the steps of \CT{}, similar rows, exact curvatures and $\bo=0$, the gap is $5.3$ times this bound for
+$N\ll n$ \nat{d} (T10.7).
+\end{itemize}
+
+\paragraph{The registered test of the first round: a negative verdict, on another method.} The first round registered one candidate, not \CT{}: a table of residuals, Muon's polar step in a metric read from the covariance of the columns, and a step that shrinks geometrically. The protocol, fixed before the candidate ran on any held-out data, asked for four things at the gap
+$10^{-6}$, within $100$ passes and with equal tuning: in geometric mean less than $0.80$ times the passes, and less than the seconds, of the best published method; never more than $1.25$ times its passes; the same with a ridge a hundred times smaller; an independent rerun. The claim failed.
+% source: BENCH_PROTOCOL.md, Section 7, A2.1, A4.1; figures: paper/adam/notes/v2_targets.md (medians over ten seeds, passes to 1e-6, matrix passes not added)
+Of thirteen held-out datasets, the candidate read less on \emph{one} (mushrooms, median $8.5$ passes against $18.5$) and more on six (phishing $19.0$/$17.0$, codrna $12.0$/$4.5$, shuttle $86.5$/$75.0$, ijcnn1 $10.0$/$5.5$, seismic $16.0$/$10.0$, connect-4 $10.5$/$10.0$). It did not arrive on three (protein, w8a, sensorless) and
+cannot run on three sparse ones. On MNIST, used to design it, it read less ($10.0$/$14.0$). This verdict stands. The datasets then served to develop \CT{}; the final test is its first registered test.
+
+\paragraph{Development results.} The $17$ datasets of Table~\ref{tab:matrix-dev} have $5{,}058$ to $78{,}823$ rows and $8$ to $712$ unknowns; the rules were chosen on them. Adam is tuned for each dataset, gap and cost, within $100$ passes for the reads and $100$ to $1{,}757$ for the seconds (Section~\matref{sec:bench-evidence}{5}).
+The seconds of \CT{} come from another run; on two datasets timed in one run, its ratios to \RampL{} agree within $5\,\%$. % source: r14_wire/adam/results/recognized_trial/timing/timing.jsonl (cc18_14952, cc18_2074)
+With at most $1{,}024$ unknowns, none of $610$ runs missed the gap $10^{-6}$ within $60$ to $100$ passes at $\lambda=1/n$, but $30$ of $610$ did at $\lambda=10^{-2}/n$. Above, on the one dataset tried, $1$ of $68$ did at $1/n$; at $10^{-2}/n$ none of $18$ had reached it after $200$ seconds.
+% source: r15_matrix/PROGRESS.md and returns/wf_5d22b9c0-61a__matrix.md
+
+\paragraph{The final test.} \CT{} takes the four tests of \Ramp{} on the same $64$ tasks, and cannot replace it (Section~\matref{sec:bench-evidence}{5}). Expected weak points: seconds at $10^{-3}$, the $11$ tasks with more than $1{,}024$ unknowns, few rows per unknown.
+% source: draft of Amendment 10 (A10.6) and Amendment 8 (A8.1, A8.2) of BENCH_PROTOCOL.md; design page of the final test, Sections 1, 6 and 11
+Also announced: fewer reads to $10^{-6}$ than the best published method on at least $5$ of $8$ fresh LIBSVM datasets. \textbf{[AFTER THE TEST: the four counts of the matrix method, and this one]}

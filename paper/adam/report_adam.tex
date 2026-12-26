@@ -1,31 +1,32 @@
-% Report of the Adam study: a table of residuals and curvatures, one entry per row, feeds both moments of Adam; and how
-% far the results of the three papers of the project (the bias law of sign descent, its discrete-noise version, and the
-% SAGA-to-Muon paper) carry over to Adam.
+% Report of the Adam study: how far the results of the three papers of the project (the bias law of sign descent, its discrete-noise version,
+% and the SAGA-to-Muon paper) carry over to Adam, and the method that came out of the question: one model of the loss of every row.
 % Sections live in report/ (see report/GUIDE.md). Numbers and tables: python3 paper/adam/report/make_numbers.py (writes
-% report/numbers.tex and report/tab_*.tex from the stored results). Build: bash paper/adam/report/build.sh
+% report/numbers.tex and report/tab_*.tex from the stored results) and python3 adam/recognized/figures.py. Build: bash paper/adam/report/build.sh
 \input{report/preamble}
 \graphicspath{{report/figs/}}
 \InputIfFileExists{report/numbers}{}{\typeout{MISSING report/numbers.tex: run make_numbers.py}}
+\InputIfFileExists{report/numbers_rec}{}{\typeout{MISSING report/numbers_rec.tex: run adam/recognized/figures.py}}
 % \sectionfile{name} inputs report/name.tex; \tablefile{name} the same for a generated table.
 \newcommand{\sectionfile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Section file
   \texttt{\detokenize{#1}} not written yet.]}\par}}
 \newcommand{\tablefile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Table
   \texttt{\detokenize{#1}} not generated yet.]}\par}}
 
-\title{\vspace{-2.2em}Averaging over the rows instead of over time:\\ a table of residuals and curvatures for Adam}
+\title{\vspace{-2.2em}Averaging over the rows instead of over time:\\ one model per row in place of Adam's averages}
 \author{Project ``Accelerating Variance Reduction'': the Adam study\\ Statistical Learning Theory, UC Berkeley}
 \date{\vspace{-0.4em}December 2026}
 
 \begin{document}
 \maketitle
 
+% INTERIM: remove this box when the test has been run and every mark [AFTER THE TEST] is filled.
+\begin{center}\fbox{\begin{minipage}{0.93\textwidth}\small\textbf{Interim version, 26 December 2026.} The final test on the $64$ tasks has not been run yet. The text is written as it will read afterwards; what the test must fill stands between brackets, [AFTER THE TEST]. The figures on \Ramp{} printed here are development results: they come from datasets that the study had already opened. This version replaces the report of 25~December (10:00), which presented an
+earlier method, \CT{}, compared in passes with $39$ published methods at batch $128$; that method and its results are now in Appendix~\ref{app:matrix}.\end{minipage}}\end{center}
+
 \sectionfile{abstract}
 
 \section{Introduction}\label{sec:intro}
 \sectionfile{sec_intro}
-
-\section{Methodology}\label{sec:method}
-\sectionfile{sec_bench}
 
 \section{What carries over to Adam}\label{sec:carry}
 \sectionfile{sec_carry}
@@ -33,10 +34,16 @@
 \section{The algorithm}\label{sec:algo}
 \sectionfile{sec_algo}
 
+\section{Why it works}\label{sec:theory}
+\sectionfile{sec_theory}
+
+\section{How the comparison was made}\label{sec:method}
+\sectionfile{sec_bench}
+
 \section{Results}\label{sec:results}
 \sectionfile{sec_results}
 
-\section{Discussion}\label{sec:discussion}
+\section{Where it is useful, and limits}\label{sec:discussion}
 \sectionfile{sec_discussion}
 
 \begin{multicols}{2}[\section*{References}]
@@ -46,17 +53,26 @@
 \end{multicols}
 
 \appendix
-\section{Tables of the benchmark}\label{app:tables}
+\section{The test in full}\label{app:test}
+\sectionfile{app_test}
+
+\section{Tables of the test}\label{app:tables}
 \sectionfile{app_tables}
 
-\section{The published methods}\label{app:roster}
+\section{The published methods and the standard solvers}\label{app:roster}
 \sectionfile{app_roster}
 
-\section{Details of the algorithm}\label{app:algo}
+\section{The method in full}\label{app:algo}
 \sectionfile{app_algo}
 
-\section{Proofs for the algorithm}\label{app:proofs}
-\sectionfile{app_proofs}
+\section{Statements and ideas of proof}\label{app:proofs}
+\sectionfile{app_theory}
+
+\section{What was tried to go faster}\label{app:tried}
+\sectionfile{app_tried}
+
+\section{Conduct and review of the study}\label{app:conduct}
+\sectionfile{app_process}
 
 \section{Transfer to Adam: setting and statements examined}\label{app:setting}
 \sectionfile{app_setting}
@@ -75,6 +91,6 @@
 \sectionfile{app_f4}
 \sectionfile{app_f5}
 
-\section{Conduct and review of the study}\label{app:conduct}
-\sectionfile{app_process}
+\section{The matrix method}\label{app:matrix}
+\sectionfile{app_matrix}
 \end{document}

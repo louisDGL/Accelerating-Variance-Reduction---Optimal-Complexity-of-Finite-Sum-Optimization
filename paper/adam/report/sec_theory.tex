@@ -1,0 +1,175 @@
+% SECTION 4, THEORY (draft 1 of the orchestrator, 25 December 2026, evening). Statements copied from report/theory/: t11_growing_step (gs), r12_fitted (gf), r10_value (gv), r10_orders (go), r14_ode (go-ode), r14_metric, r17_local, r17_global.
+% To check when the second readers have returned: every hypothesis and constant against the files; labels of the appendix.
+\providecommand{\algo}{RampSAGA}
+\providecommand{\Lb}{\bar L}
+
+No theorem of this section covers the method exactly as it is run. The runs visit the rows at regular intervals, eight at a time, with curvatures measured on the way and scales learnt during the first pass. The theorems take its ingredients one or two at a time, most of them for rows drawn independently. Table~\ref{tab:theory-map} says, for each ingredient, what is run,
+what is proved, and under which hypotheses. The proofs are in Appendix~\ref{app:proofs} and in the companion document.
+
+\paragraph{Setting.} $F(x)=\frac1n\sum_if_i(x)+\frac\lambda2\norm x^2$, where every $f_i$ is convex with an $L$-Lipschitz gradient, and $x_\ast$ is a minimizer. The state is a point $x$ and a table $g_1,\dots,g_n$ of mean $\bar g$. At visit $k$ a row $j$ is drawn uniformly, independently of the past, and
+\begin{equation}\label{eq:th-step}
+v=x-\eta_k(\bar g+\lambda x),\qquad x^+=v-\gamma_k\big(\nabla f_j(x^+)-g_j\big),\qquad g_j\leftarrow\nabla f_j(x^+).
+\end{equation}
+We call $\eta_k$ the \emph{drift step} and $\gamma_k$ the \emph{own step}, and we measure them in units of $1/L$: $u_k=\eta_kL$. A pass is $n$ visits; after $K$ visits, $T=K/n$.
+
+\subsection{In the mean, the table is a momentum}\label{sec:th-ode}
+
+Adam's momentum is an average of the past gradients with a fixed memory, $1/(1-\beta_1)$ steps. The recursion \eqref{eq:th-step} has no such average and no extrapolation. Yet, on average over the draws, it is a momentum method, and the memory of this momentum grows with the step.
+
+\begin{theorem}[the table is the momentum; \nat{p}]\label{thm:th-ode}
+Let $\lambda=0$ and $f_i(x)=\frac L2(a_i^\top x-c_i)^2$ with $\norm{a_i}=1$; the steps are fixed in advance, $\gamma_k=\theta\eta_k$ with $0<\theta\le1$, and the table is zero at the start. Let $X_k$ and $J_k$ be the means of $x_k$ and of $\bar g_k$.
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item For every $n$, with $1-\beta_k=\frac1{n(1+\theta u_k)}$ and $Y_k=X_k-\eta_kJ_k$,
+\[
+J_{k+1}=\beta_kJ_k+(1-\beta_k)\nabla F(Y_k),\qquad X_{k+1}=Y_k-n\theta\eta_k\,(J_{k+1}-J_k).
+\]
+\item Let the step grow by $c/L$ per pass, $u_k=u_0+ck/n$, and let $n\ge5$, $\theta\ge\frac12$ and $\theta u_0\ge1$. If $\theta c\le\frac13$, then $F(X_K)-F_\ast\le C\,\big(F(x_0)-F_\ast+\frac Ln\norm{x_0-x_\ast}^2\big)/T^2$ for all $K\ge1$ and all such data, with an explicit $C$ that depends on $\theta$, $c$ and $u_0$ only (the signs of some polynomials in
+the proof are verified by computer, in exact arithmetic). If $\theta c>\frac13$, no such bound holds.
+\end{enumerate}
+The same is true when the own step is shortened by a constant, $\gamma_k=\eta_k-\rho/L$ with $0\le\rho\le1$; $\theta$ is then replaced by $1$ in the condition on $c$.
+\end{theorem}
+
+The memory of the momentum is $1+\theta u$ passes: a longer step makes a longer memory. For many rows the means follow a system of two linear differential equations in the time $t$ counted in passes \nat{p}. In the slow directions and for large $t$ this system becomes Nesterov's accelerated equation~\cite{ax1503_01243}, with a damping by the Hessian \nat{d}:
+\begin{equation}\label{eq:th-nesterov}
+e''+\frac rt\,e'+(\text{damping})+\omega^2e=0,\qquad r=\frac1{\theta c}-1 .
+\end{equation}
+The linear growth of the step is what produces the friction $r/t$; the border $r=2$ of this equation is known in continuous time~\cite{ax1503_01243}. Figure~\ref{fig:momentum} shows the mean, its limit and one run. The rule of the algorithm, $c=\frac13$ with an own step shortened by a constant, sits exactly at the border $\theta c=\frac13$ for independent draws; with the regular
+visits that the method uses, the same computation gives a friction between $5$ and $6$ \nat{d}, away from the border. The value $\frac13$ had been chosen from runs, before the theorem was known. A momentum with a constant memory, a constant step and fixed scales, on the other hand, gives at best $1/k$ on some quadratics; this is elementary (Appendix~\ref{app:proofs}), and it is not a statement on Adam itself,
+whose scales change.
+
+\begin{figure}[t]\centering
+\includegraphics{fig_momentum}
+\InputIfFileExists{report/figs/cap_momentum}{}{\input{figs/cap_momentum}}
+\end{figure}
+
+The mean is not the run. With independent draws, the mean gap of the last point has no bound of the form $C\,L\norm{x_0-x_\ast}^2/(nT^2)$ with a constant $C$ independent of $n$, whatever the growth \nat{p}: a factor proportional to $T$ is lost as long as $T$ is below about $2n$, through rare runs (the median run does not show it, \nat{n}). Two things repair it. An average of the points does, for
+steps that grow more slowly (Section~\ref{sec:th-value}). And regular visits remove most of it: on the data where independent draws are worst, with $200$ rows after $80$ passes, the mean gap in units of $L\norm{x_0-x_\ast}^2/(2nT^2)$ is about $0.8$ for random or evenly spaced orders, and $2908$ for independent draws \nat{n}.
+
+\subsection{How fast the step may grow}\label{sec:th-grow}
+
+The theorem above is about least squares. For all convex rows there is a potential: a quantity that contains the squared distance to the minimizer and the squared errors of the table multiplied by the square of the step, and that does not increase in mean. It exists as long as two numbers do not add up to more than one.
+
+\begin{theorem}[cut plus growth at most one; \nat{p}]\label{thm:th-grow}
+Let $\lambda=0$ and $n\ge2$. Let the drift step grow by $s/L$ per pass, $\eta_k=\eta_0+\frac{ks}{nL}$, and let the own step be shorter by a constant, $\gamma_k=\eta_k-\frac rL$, with $0\le r<1$ and $s\ge0$. If
+\[
+r+s\le1
+\]
+and the first step is not too small (condition \eqref{eq:gf-G} of the appendix), then after $T$ passes
+\[
+\frac1n\sum_{i=1}^n\E\norm{g_i-\nabla f_i(x_\ast)}^2\le\frac{L^2\Phi_0}{n\,(u_0+sT-s/n)^2},\qquad \E\norm{x-x_\ast}^2\le\Big(1+\frac r{u_0-s/n}\Big)\Phi_0 ,
+\]
+where $\Phi_0$ depends on the start only. For the rule of the algorithm, $r=\frac35$ and $s=\frac13$, the condition on the first step is $u_0\ge0.711$. For shorter steps the own step $\frac{\eta_k}2$ has the same property up to a factor at most $4.5$ on $\Phi_0$.
+\end{theorem}
+
+The table becomes exact like $1/T^2$ although nothing decreases in the recursion. The theorem raises the step at every visit; the algorithm raises it once per pass. On some rows the potential then goes up over a pass, by up to seven percent in the cases that we found, and it stays below $1.1$ times its start over sixty passes \nat{n}. In our tests the two ways of raising the step, with the same mean, need the same number of passes within one percent. The border is sharp: on orthogonal least-squares rows the squared distance behaves like $T^{\frac23(1-(1-r)/s)}$, which tends to zero for $r+s<1$ and to infinity for $r+s>1$ \nat{d}. Without the cut ($r=0$) the statement is close to a published one: the accelerated form of the stochastic
+primal--dual method SPDHG~\cite{ax1706_04957} has a step that grows in the same way, with an own step longer than the drift, and the same rate for the table. The cut, and the exchange between cut and growth, are what we did not find.
+
+\subsection{What the growth buys}\label{sec:th-value}
+
+\begin{theorem}[number of visits; \nat{p}]\label{thm:th-value}
+Let $\lambda=0$ and $\norm{x_0-x_\ast}\le R$, and let the table be filled at $x_0$. There is a choice of growing steps, given in Appendix~\ref{app:proofs}, for which the average $\bar v$ of the points $v$, weighted by the steps, satisfies $\E F(\bar v)-F_\ast\le\varepsilon$ after at most
+\[
+n+(2n+1)\ln n+2+12.3\,R\sqrt{nL/\varepsilon}\quad\text{visits,}
+\]
+for $n\ge2$ and all convex $f_i$ with $L$-Lipschitz gradients. Conversely, for any choice of the steps there are such rows for which the method needs at least $\frac1{40}\big(n+R\sqrt{nL/\varepsilon}\big)$ visits.
+\end{theorem}
+
+This is, up to the logarithm, the count of the best methods for finite sums, which obtain it with extra sequences and extrapolations~\cite{ax1905_12412}; here one table and one growing step suffice. The two constants are far apart. The theorem uses a relaxed step: the point makes only half of the implicit move, and the row stores its gradient at the end of the whole move. For the step
+\eqref{eq:th-step} itself the same count, $n+(16n+1)\ln(4n)+2+20.2\,R\sqrt{nL/\varepsilon}$ visits, is proved for least-squares rows of equal curvature and a growth of $\frac1{16}$ per pass; the rate $1/T^2$ of the mean value is false when the step grows by $\frac12$ per pass \nat{p}, and open at the growth $\frac13$ of the algorithm.
+
+\begin{theorem}[with a ridge; \nat{p}]\label{thm:th-ridge}
+Let $\lambda>0$ and $\gamma_k=\eta_k$. The step may grow as above until it reaches $1/\sqrt{n\lambda L}$, up to a factor that tends to one when $n\lambda/L\to0$. With $\kappa=L/(n\lambda)$, the mean squared distance then decreases by the factor $\exp\big(-2/(1+\sqrt{1+\kappa})\big)$ per pass.
+\end{theorem}
+
+A constant step this long would be allowed from the start. But the bound contains the first errors of the table multiplied by the square of the step, and a table that starts at zero is wrong everywhere: growing from a short step avoids this price.
+
+\subsection{Visits and scales}\label{sec:th-visits}
+
+\begin{proposition}[the visits of the algorithm; \nat{p}]\label{prop:th-visits}
+Let row $i$ have its own constant $L_i$, let it be drawn with probability $p_i$, and let its own step be $\eta/(np_i)$. Among all probabilities, those for which the potential allows the fastest growth of $\eta$ are the ones of \eqref{eq:algo-visits} exactly: they make every row allow the same growth. For long steps they tend to
+$p_i\propto\sqrt{L_i}$, and the growth is then limited by $\big(\frac1n\sum_i\sqrt{L_i}\big)^2$ and no longer by $\max_iL_i$.
+\end{proposition}
+
+
+\paragraph{Why a square root.} Adam divides each coordinate by the \emph{root} of a second moment. The same question arises here: in which scales should the lengths of the steps be measured? Let the scales be $P_1,\dots,P_d$, one per column; $\ell_j$ the mean curvature of the loss along column $j$, and $s_j$ the squared distance to travel along it.
+
+\begin{proposition}[the best scales; \nat{p}]\label{prop:th-metric}
+While the step grows, the number of passes needed for a gap $\varepsilon$ is at most, up to a constant and for the value at the mean point, and at least, for some rows with these curvatures,
+\[
+\sqrt{\frac{\pi(P)}{n\,\varepsilon}},\qquad \pi(P)=\Big(\sum_jP_j\,\ell_j\Big)\Big(\sum_j\frac{s_j}{P_j}\Big).
+\]
+The best scales are $P_j=\sqrt{s_j/\ell_j}$: the distance divided by the root of the curvature. If the distances are not known, the power $\frac12$, $P_j=\ell_j^{-1/2}$, is the safest one: for all distances of the form $s_j\propto\ell_j^{-q}$ with $\abs q\le1$, it costs at most, in passes, a factor $\cosh(\frac14\ln\kappa)$, $\kappa=\max\ell_j/\min\ell_j$, against
+$\cosh(\frac12\ln\kappa)$ without scales or with $P_j=1/\ell_j$. When a lower bound of the curvature is known as well, the best scales are $1/\ell_j$.
+\end{proposition}
+
+This is a reason for the root in Adam: it is the power that one takes when only the size of the curvature, and not the distance, is known. The columns of a table are a case where the distance is known. If a column is multiplied by ten, its weight is divided by ten: $s_j$ is proportional to the inverse of the second moment $m_j$ of the column, $\ell_j$ to $m_j$, and the best scales are
+$1/m_j$. These are the scales of the algorithm.
+\subsection{Quadratic models: the first pass and the next ones}\label{sec:th-quad}
+% source: ~/adam-study-v2/r17_local/work/local.tex (version of 21:05, 25 December; referee of round 17 pending): t:first, t:lower, t:end, t:local, c:passes, t:soft, p:order, p:pay, table of Section "Link with Adam"
+
+With quadratic models there is no step, and the question changes: how much can be known of the minimizer when only a part of the rows has been read, and how fast do the old models become exact? The statements below are for \RampQ{} with all the curvatures paid and exact solutions.
+
+\paragraph{No method does better in the first pass.} After a share $t$ of the rows, what is missing is the information held by the rows not yet read. Let $\bar H$ be the Hessian of $F$ at the minimizer and $\bar G$ the covariance of the gradients of the rows there.
+
+\begin{theorem}[first pass, two classes; \nat{p}]\label{thm:th-first}
+\begin{enumerate}[label=(\alph*),leftmargin=1.8em,itemsep=1pt,topsep=2pt]
+\item Rows are read in a random order. Let $W_t$ minimize the losses of the first $tn$ rows, with the ridge of these rows. Its gap is $(1+\omega)\Delta_t$, where $\omega$ is small, with high probability, once the number of rows read is large compared with $D^2$ (rows of similar leverages; explicit bound in Appendix~\ref{app:proofs}) and
+\begin{equation}\label{eq:th-first}
+\E\Delta_t=\Big(\frac1t-1\Big)\frac{\tr(\bar H^{-1}\bar G)}{2(n-1)}\ \approx\ \frac D{2n}\Big(\frac1t-1\Big);
+\end{equation}
+the last form holds when the labels follow the model.
+\item Conversely, let the labels be drawn from the model, and let $n\to\infty$ with $D$ fixed, bounded rows, $n\lambda$ bounded and $\bar H$ tending to an invertible matrix. A method reads the labels of a share $t$ of the rows, in a random order; it may know all the $x_i$. Whatever it computes, its mean gap, multiplied by $n$, is not below $\frac D2(\frac1t-1)$ in the limit, in the worst case over the weights of the model in a neighbourhood of size $c/\sqrt n$, $c\to\infty$.
+For $W_t$, and for \RampQ{} with one row at a time, $n$ times the gap has a limit law whose mean is this bound.
+\end{enumerate}
+\end{theorem}
+
+The random order matters: a method that looks at the $x_i$ and reads the most informative rows first can do better. On a made-up table where half of the rows are ten times shorter, reading the long ones first gives a gap ten times below the bound at $t=\frac14$ \nat{n}. \RampQ{} is not exactly at $W_t$, because the models of the first rows were made at earlier points; for one row at a time and $D$ fixed the difference is of lower order \nat{p}. In the runs its gap at a quarter of the first pass is $1.04$ to $1.4$ times the value \eqref{eq:th-first} on six tables and $2.4$ times on a seventh, which has $52$ rows per unknown \nat{n}. The law itself fails on tables that the model separates almost perfectly. At the end of the first pass the rows are
+all known, and what remains comes from the old models only. For one row at a time and $D$ fixed this gap is $(B+o(1))\frac{\ln^2n}{n^2}$ in probability, with a constant $B$ of the data \nat{p}; $B$ grows like $D^2$, hence the order $(\frac Dn)^2\ln^2\frac nD$ \nat{d}.
+
+\paragraph{Then the error is squared at each pass.} Let $\norm V_H$ be the norm given by $H=n\bar H$, $D_\lambda\le D$ the sum of the leverages of all the rows, and $\beta=2\max_i(x_i^\top H^{-1}x_i)^{1/2}$ (two classes, $W=(-w,w)$, $H$ in the variable $w$; for more, $\beta=\max_i\max_{a\ne b}\norm{(e_a-e_b)x_i^\top}_{H^{-1}}$). We measure the error of a point by $a(W)=\beta\norm{W-W_\ast}_H$.
+
+\begin{theorem}[quadratic rate, any number of classes; \nat{p}]\label{thm:th-quad}
+Let $a_k$ be the largest error of the iterates of pass $k$ and of the points where its models are made. The rows may come in any order, a new one in every pass, one at a time or in blocks. If $a_1\le\min\big(\frac19,D_\lambda^{-1/2}\big)$, then for all $k\ge1$
+\[
+a_{k+1}\le\sqrt{D_\lambda}\;a_k^2 .
+\]
+\end{theorem}
+
+Neither the conditioning of the data nor the length of the rows enters, except through the leverages. For two classes the theorem still holds when the leverages used by the visits are estimated from below; if they are up to $\theta\ge1$ times too large, the constant becomes $(2\theta-1)^2\sqrt{D_\lambda}$ and the region shrinks \nat{p}. On the six problems where we computed both, with the ridge $1/n$, it guarantees the convergence from gaps $10^4$ to $10^{11}$ times larger than the published theorem on this family of methods~\cite{rodomanov2016superlinearly} \nat{n}.
+Does the first pass from zero end in this region? For bounded rows, $D$ fixed, $n\to\infty$ and a random order, it does with a probability that tends to one, and after $k$ passes the gap is at most $(C\ln n/n)^{2^k}$ \nat{p}: this is proved for two classes and one row at a time, and for any number of classes when the rows of a block share one point. For blocks as they are run, and for a given table, it is open \nat{o}, and so is the convergence from any start.
+
+\paragraph{Why the model is made at the end of the step.} The incremental Newton method NIM~\cite{rodomanov2016superlinearly} makes the new model of a row at the present point. Close to the minimizer this costs a factor only: at leading order, with equal leverages, no ridge, one row at a time in a fresh random order and remainders of random signs, the mean squared error after a pass is $(1+\frac Dn)/(1-\frac Dn)$ times larger \nat{p}. From an empty table it decides between success and failure.
+A row that the present weights classify wrongly, and with confidence, has almost no curvature where they stand, and a large one where the step of the row ends. With two classes, an implicit first visit moves the score of its row far only if it records the corresponding curvature, or if it moves it towards the right side \nat{p}; for an explicit visit there is no such bound. On made-up tables with $1$ to $3$ rows per unknown,
+explicit visits from zero reached the gap $10^{-6}$ on $4$ to $10$ problems of $16$, implicit ones on all \nat{n}.
+
+\paragraph{From Adam to \RampQ{} in five changes.} Both methods move by (a metric)$^{-1}\times$(a mean of gradients). Table~\ref{tab:theory-five} changes Adam into \RampQ{} one piece at a time. With a constant step $\alpha$, Adam's gap settles at $\frac\alpha4\sum_j\sigma_j$, where $\sigma_j$ is the standard deviation of coordinate $j$ of the batch gradient at the minimizer (\nat{d}; measured within $7\,\%$ on five
+problems): this is the price of forgetting. But exact averages alone do not help on the three real tables, because old gradients make the iteration unstable. What pays is the full matrix and the displacement of the old gradients to the present point, and both need the exact averages. The matrix method of Appendix~\ref{app:matrix} stands between the third and the fourth line.
+
+\begin{table}[h]\centering\small
+\begin{tabular}{@{}lcccc@{}}\toprule
+gap after three reads of the data & codrna & ijcnn1 & phishing & made-up\\
+rows, columns & $1\,000$, $8$ & $1\,500$, $22$ & $2\,000$, $68$ & $2\,000$, $20$\\\midrule
+Adam, best constant step & $1.1\cdot10^{-1}$ & $2.3\cdot10^{-2}$ & $3.3\cdot10^{-2}$ & $7.6\cdot10^{-3}$\\
+1. every row counts once, whatever its age & $9.0\cdot10^{-1}$ & $5.1\cdot10^{-2}$ & $9.4\cdot10^{-2}$ & $8.0\cdot10^{-4}$\\
+2. curvature in the place of the squared gradient, no root & $1.6$ & $1.8\cdot10^{-2}$ & $8.1\cdot10^{-2}$ & $3.1\cdot10^{-3}$\\
+3. full matrix in the place of its diagonal & $1.6\cdot10^{-4}$ & $2.3\cdot10^{-4}$ & $1.5\cdot10^{-3}$ & $9.9\cdot10^{-4}$\\
+4. old gradients moved to the present point; no step & $<10^{-15}$ & $2.4\cdot10^{-8}$ & $1.9\cdot10^{-5}$ & $2.2\cdot10^{-12}$\\
+5. slope and curvature taken where the step ends & $<10^{-15}$ & $6\cdot10^{-12}$ & $2.8\cdot10^{-9}$ & $<10^{-15}$\\\bottomrule
+\end{tabular}
+\caption{From Adam to \RampQ{}, one change at a time (development results \nat{n}): two classes, ridge $1/n$, batches of $n/50$ rows in the same order for all; steps constant, chosen on two seeds among $17$ for the gap after three reads, lines 1 to 3 included; median over six other seeds.}\label{tab:theory-five}
+\end{table}
+
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}p{0.2\textwidth}p{0.3\textwidth}p{0.44\textwidth}@{}}\toprule
+ingredient & in the runs & what is proved\\\midrule
+growth of the step & by $\frac13$ of $1/\Lb$ per pass, $\Lb$ the mean curvature & Theorem~\ref{thm:th-grow}: all convex rows, independent draws, $L$ the largest curvature; the mean curvature with the visits of Proposition~\ref{prop:th-visits}\\
+own step & $\max(\frac{\eta_i}2,\eta_i-\frac{0.6}{L_i})$, step raised once per pass & Theorem~\ref{thm:th-grow}: both parts, one $L$ for all rows, step raised at every draw\\
+random orders & fresh, evenly spaced & a variant whose mean $\bar g$ is frozen during the pass, one visit per row and pass, constant step up to $0.828/L$: linear rate. For the method itself the potential of Theorem~\ref{thm:th-grow} can increase over one pass\\
+eight rows at a time & one point, factor $\beta$ measured & same theorem without the cut, provided that $\beta$ bounds the overlap in mean; always true for $\beta=8$\\
+curvatures $L_i$ & measured at the last visit & locally, near the minimizer\\
+scales & learnt in the first pass & any fixed scales\\
+first pass & distance over gradients & nothing; it changes the constant $\Phi_0$ only\\\midrule
+quadratic models & blocks; a part of the curvatures, chosen by leverages that seven random vectors estimate & Theorem~\ref{thm:th-quad}: blocks of any size, all the curvatures paid, leverages exact or (two classes) estimated from below; near the minimizer. From zero: one row at a time, $D$ fixed, $n\to\infty$\\\bottomrule
+\end{tabular}
+\caption{What is run and what is proved. No theorem covers all the lines at once.}\label{tab:theory-map}
+\end{table}

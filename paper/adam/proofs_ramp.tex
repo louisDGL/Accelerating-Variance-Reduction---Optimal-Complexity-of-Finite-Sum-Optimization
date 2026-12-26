@@ -1,0 +1,176 @@
+% COMPANION DOCUMENT "PROOFS" of the report of the Adam study (report_adam.tex): the complete proofs of its Section 4, "Why it works".
+% Build, from the folder that contains this file, exactly as the report (same preamble; no bibliography file is needed), three times:
+%   pdflatex -interaction=nonstopmode -output-directory=<build folder outside the repository> proofs_ramp.tex
+% The seven files report/theory/*.tex are printed as they are: a statement or a proof is corrected there, never here.
+% Written here only: the title page, the map, the table of notation, the notes before the sections.
+% Sources of the map: the statements themselves; the returns of the agents (authors, referees, second readers, repairs) of the rounds 12, 14b and 18;
+% the names printed by adam/dev2/theory/check_*.py.
+\input{report/preamble}
+\graphicspath{{report/figs/}}
+\setcounter{tocdepth}{1}
+\makeatletter
+\renewcommand*\l@section{\@dottedtocline{1}{0em}{1.6em}} % compact table of contents, on the first page
+\makeatother
+\newcommand{\ck}[1]{\texttt{#1}}                          % name of a line printed by a check script
+\newcommand{\before}[1]{\clearpage\noindent\fbox{\begin{minipage}{0.975\textwidth}\small #1\end{minipage}}\par}
+\newcommand{\mapgroup}[1]{\midrule\multicolumn{5}{@{}p{\dimexpr\linewidth}@{}}{#1}\\[1pt]}
+
+\title{\vspace{-2.4em}Proofs\\[3pt] {\large Companion document of the report ``Averaging over the rows instead of over time:\\ one model per row in place of Adam's averages''}}
+\author{Project ``Accelerating Variance Reduction'': the Adam study\\ Statistical Learning Theory, UC Berkeley}
+\date{\vspace{-0.4em}December 2026}
+
+\begin{document}
+\maketitle
+\vspace{-1em}
+
+\paragraph{What this document is.} The report presents an optimizer, \Ramp{}, for softmax regression with a ridge. Its Section~4, ``Why it works'', says what is proved about this method, and its Appendix~D gives the ideas of the proofs. Here are the complete proofs. This document is for a reader who wants to check a statement or to know its exact
+hypotheses. The report can be read without it.
+
+\paragraph{No theorem covers the method exactly as it is run.} Each theorem takes one or two ingredients of the method. Almost all of them suppose that the rows are drawn independently. In the runs, a row comes back at nearly regular intervals, some rows more often than others, and eight rows are treated side by side. The curvatures are measured on the way. The step is constant
+during a pass and grows at its end. The own step of a row is shorter than its share of the drift, and the curvatures of the rows differ. The scales of the columns are learnt during the first pass, which leaves the mean of the table out of the drift. The point returned is an average over the last $0.3$ pass. No statement below has all these features at once.
+
+\paragraph{How to read it.} Sections~\ref{sec:gs} to~\ref{sec:gd} treat \RampL{}, the form of the method with linear models. They were written one after the other during the study, and they are printed here as they are. Definitions are therefore repeated, an object can have several names, and some remarks describe the rules of the method as they were on that day; the notes before the sections
+say where. The \emph{map} (page~\pageref{sec:map}) leads from every statement of the report to its proof. The \emph{table of notation} (page~\pageref{sec:notation}) gives the names of each object in each section. The sections call \RampL{} ``the row method''; its name in the programs is ``grit''. Section~\ref{sec:quad} treats \RampQ{}, the form with quadratic models; its statements were not tested by a program that prints one line per statement.
+
+\paragraph{Status of a statement.} \nat{p} \emph{proved}: a complete proof is written here. \nat{d} \emph{derived}: a formal computation whose remainder is not controlled. \nat{n} \emph{numerical}: measured, true for the cases that the sentence names. \nat{h} \emph{heuristic}. \nat{o} \emph{open}. \nat{r} \emph{refuted during the study}. The authors and the readers of the proofs were AI agents; every section was read by at least
+one agent who had not written it. No human referee and no proof assistant has checked a proof. Most statements were also tested by a program, which prints one line per statement; a test is not a proof.
+
+{\setlength{\parskip}{0pt}\small\tableofcontents}
+
+%--------------------------------------------------------------------------------------------------------------------------------- the map
+\newgeometry{margin=0.75in}
+\section*{Map: from Section 4 of the report to the proofs}\label{sec:map}
+\addcontentsline{toc}{section}{Map: from Section 4 of the report to the proofs}
+{\footnotesize\noindent \textbf{Read by}, besides the author: \textbf{R}, a referee asked to refute the text, who redid the proofs; \textbf{S}, a second reader, later, who redid them too. A star: changed after this reading, and the change was read by its author only. \textbf{Check}: lines printed by the scripts
+\texttt{adam/dev2/theory/check\_\dots.py}. ``Text'': a sentence of the report outside its theorems.\par}
+\vspace{2pt}
+{\footnotesize\setlength{\tabcolsep}{3pt}\renewcommand{\arraystretch}{0.97}
+\noindent\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.225\linewidth}>{\raggedright\arraybackslash}p{0.155\linewidth}>{\raggedright\arraybackslash}p{0.325\linewidth}>{\raggedright\arraybackslash}p{0.045\linewidth}>{\raggedright\arraybackslash}p{0.2\linewidth}@{}}
+\toprule
+statement of the report & proved here by & hypotheses & read by & check\\
+\mapgroup{\textbf{4.1 In the mean, the table is a momentum.} Everywhere: least-squares rows of one curvature $L$, no ridge, independent uniform draws, steps fixed in advance. \texttt{check\_ode.py}}
+Theorem ``the table is the momentum'', (a) & Prop.~\ref{prop:go2-mean} & any $n$, directions and steps; first table along the rows (zero is) & R & \ck{go2-mean}\\
+the same, (b) & Thm~\ref{thm:go2-last} & zero table, growth $c>0$. Rate: $n\ge5$, $\theta\ge\frac12$, $\theta u_0\ge1$, signs by computer; no rate: $n\ge2$ & R & \ck{go2-last (A)}, \ck{(B)}, \ck{go2-last}\\
+the same, last sentence & both, with rule (ii) & own step $u_k-\rho$, $0\le\rho\le1$; $u_0-\rho\ge1$ in (b) & R & the same lines\\
+text: two differential equations & Prop.~\ref{prop:go2-lim} & many rows, a fixed interval of passes, modes $q\le Q$ & R & \ck{go2-lim}\\
+text: no bound for the mean gap & Prop.~\ref{prop:go2-iid} & own step $=$ drift step, any growth; $n$ depends on $T$ & R & \ck{go2-iid}\\
+text: constant memory, $1/k$ & Prop.~\ref{prop:go2-adam} & constant step, fixed scales; one variable & R & \ck{go2-adam}\\
+\mapgroup{\textbf{4.2 How fast the step may grow.} Everywhere: convex rows with one bound $L$, no ridge, independent uniform draws, step raised at every draw. \texttt{check\_fitted.py}}
+Theorem ``cut plus growth at most one'' & Thm~\ref{thm:gf-grow} & $n\ge2$, $0\le r<1$, $r+s\le1$; first step $u_0\ge1$ and~\eqref{eq:gf-G} & R, S & \ck{gf-grow (growing step)}\\
+the same, rule of the algorithm & Cor.~\ref{cor:gf-rule} & $r=\frac35$, $s=\frac13$, $u_0\ge0.711$ & R, S & \ck{gf-rule, final rule}\\
+the same, half step & Thm~\ref{thm:gf-half} & $s=\frac13$; half step while $\eta L\le\frac65$, from $\eta L\ge\frac12$; $4.5$ times the start value of a second potential & S$^\ast$ & \ck{gf-half}\\
+text: the border $r+s=1$, \nat{d} & Prop.~\ref{prop:gf-border}(b) & orthogonal least-squares rows, $n\to\infty$ & R, S & \ck{gf-border(b)}\\
+\mapgroup{\textbf{4.3 What the growth buys.} Everywhere: independent uniform draws, steps fixed in advance unless said. \texttt{check\_value.py}; for the ridge \texttt{check\_growing\_step.py}}
+Theorem ``number of visits'', count & Cor.~\ref{cor:gv-visits}, from Thm~\ref{thm:gv-relax} & relaxed step ($\beta=2$), convex $L$-smooth rows, no ridge, table filled at $x_0$ & R, S & \ck{gv-visits}, \ck{gv-relax (value)}\\
+the same, converse & Prop.~\ref{prop:gv-lower}(a) & rows chosen before the steps; any steps, relaxed or not; the same average & R, S & \ck{gv-lower}\\
+text: count of the row step itself & Cor.~\ref{cor:gv-visits}, from Thm~\ref{thm:gv-ls} & least squares, equal curvature, growth $\frac1{16}$ & R, S & \ck{gv-visits}, \ck{gv-ls, value}\\
+text: no rate at the growth $\frac12$ & Prop.~\ref{prop:gv-half}(b) & for a constant free of $n$; orthogonal rows, $n\to\infty$ & R, S & \ck{gv-half (b), limit}\\
+Theorem ``with a ridge'' & Cor.~\ref{cor:gs-ridge}, from Thm~\ref{thm:gs-A} & $\lambda>0$, convex rows, own step $=$ drift step, ridge explicit in the drift & S & \ck{C3 saturation with a ridge}\\
+\mapgroup{\textbf{4.4 Visits and scales.} Everywhere: independent draws, own step $=$ share of the drift, curvatures known. \texttt{check\_growing\_step.py}, \texttt{check\_metric.py}}
+Proposition ``the visits of the algorithm'' & Prop.~\ref{prop:gs-visits} & no ridge, small $p_i$, step $T/\bar L$ in pass $T$, before the limits $\frac14$, $50$ & S & \ck{PV visits law}\\
+Proposition ``the best scales'', at most & Thm~\ref{thm:gd-count}(a) & value at the mean point, $\varepsilon\lesssim\pi(P)/(n\ln^2n)$ & R & \ck{gd-count (a)}, 4 lines\\
+the same, at least & Thm~\ref{thm:gd-count}(b) & $n>d$, two classes, no ridge; for each $P$ its own worst rows & R & \ck{gd-count (b)}\\
+the same, $P_j=\sqrt{s_j/\ell_j}$ & Thm~\ref{thm:gd-best}(c) & $\ell_j>0$ exactly where $s_j>0$ & R & \ck{gd-best (c)}\\
+the same, power $\frac12$ & Prop.~\ref{prop:gd-loss} & $s_j\propto\ell_j^{-q}$, $\abs q\le1$; worst case over the $\ell_j$ & R & \ck{gd-loss (b),(c)}\\
+the same, last sentence & Prop.~\ref{prop:gd-inverse} & curvature matrix bounded from both sides; relaxed step, restarted; best among all metrics & R$^\ast$ & \ck{gd-inverse}, \ck{gd-inverse (b)}\\
+\mapgroup{\textbf{4.5 Quadratic models.} Everywhere: exact minimizers, all the curvatures paid, two classes unless said.}
+Theorem ``first pass, two classes'', (a) & Thm~\ref{lq-t:first} & random order, ridge $m\lambda$; $\omega$ small once $m\gg D^2$ & R & none\\
+the same, (b) & Thm~\ref{lq-t:lower} & $d$ fixed, bounded rows, $n\lambda$ bounded, $\frac1nM_n\to\bar M\succ0$; the rows read first represent the table & R & none\\
+text: what is left after one read & Thm~\ref{lq-t:end} & $d$ fixed, bounded rows, $n\to\infty$, in probability; one row at a time; the power of $D$ is \nat{d} & R & none\\
+Theorem ``quadratic rate'' & Thm~\ref{lq-t:soft}; two classes: Cor.~\ref{lq-c:passes} & any blocks, any order; every row once per pass; own or shared implicit points, or explicit & R & none\\
+text: leverages estimated from below & Prop.~\ref{lq-p:approx} & two classes & R & none\\
+text: the first pass ends in the region & Thm~\ref{lq-t:global} (any number of classes, shared points: Thm~\ref{lq-t:joint}) & one row at a time from zero; $d$ fixed, bounded rows, $n^{-X}\le\lambda\le X/n$; probability $1-\eta$, $n\ge n_0(\eta)$ & R & none\\
+text: factor $(1+\frac Dn)/(1-\frac Dn)$ & Thm~\ref{lq-t:map}, Prop.~\ref{lq-p:order} & leading order; one row at a time, fresh random order, equal leverages, no ridge, remainders of random signs & R & none\\
+text: a move is paid by curvature & Prop.~\ref{lq-p:pay} & first visits, one row at a time & R & none\\
+text: Adam's floor, \nat{d} & Section~\ref{lq-s:adam} & small constant step, rows drawn with replacement & R & none\\
+\mapgroup{\textbf{Last table of Section 4,} ``what is run and what is proved'', lines that no theorem above covers. \texttt{check\_orders.py}, \texttt{check\_measured.py}, \texttt{check\_growing\_step.py}}
+random orders & Thm~\ref{thm:go-F}(a), (b) & mean of the table frozen in a pass, one visit per row, own step $=$ drift step, constant step & R, S & \ck{go-F(1)}, \ck{go-F(2)}\\
+the potential can increase & Prop.~\ref{prop:go-A} & mean renewed at each visit, no cut, constant step & R, S & \ck{go-A}, \ck{go-A(2)}, \ck{go-A(3)}\\
+eight rows at a time & Thm~\ref{thm:gs-B} & blocks drawn independently, overlap at most $\beta$ in mean, no cut & S & \ck{TB metric, ridge in drift, blocks}\\
+measured curvatures & Thm~\ref{thm:gm-local} & two classes, independent draws, one row at a time, no cut; started late and near the minimizer & R, S & \ck{gm-local the rule itself}\\
+scales & Thm~\ref{thm:gs-B}, Cor.~\ref{cor:gd-renew} & any fixed metric; or chosen from the past, with a new start & S; R & \ck{TB metric, \dots}\\
+first pass & Section~\ref{sec:gs-rest} & nothing on its rule; for a constant step and independent draws, leaving the table out changes the start constant only & S & none\\
+\bottomrule
+\end{tabular}\par}
+
+%--------------------------------------------------------------------------------------------------------------------------------- the notation
+\clearpage
+\section*{Table of notation: one object, its names}\label{sec:notation}
+\addcontentsline{toc}{section}{Table of notation: one object, its names}
+{\footnotesize\noindent The first column names the object, the second gives its name in the report (Section~3 or~4), the others its name in Sections~\ref{sec:gs} to~\ref{sec:gd} of this document. A dash: the object does not appear, or has no name. An index $k$ counts the visits; it is often dropped.\par}
+\vspace{2pt}
+{\scriptsize\setlength{\tabcolsep}{2.4pt}\renewcommand{\arraystretch}{1.12}
+\newcolumntype{N}[1]{>{\raggedright\arraybackslash}p{#1\linewidth}}
+\noindent\begin{tabular}{@{}N{0.108}N{0.125}N{0.112}N{0.117}N{0.092}N{0.102}N{0.107}N{0.105}N{0.089}@{}}
+\toprule
+object & the report & \ref{sec:gs}\ \ growing step & \ref{sec:gf}\ \ own step & \ref{sec:gv}\ \ value & \ref{sec:go2}\ \ mean & \ref{sec:go}\ \ orders & \ref{sec:gm}\ \ measured & \ref{sec:gd}\ \ metric\\
+\midrule
+point; its error & $x$; Section 3: $W$ & $x_k$; $e_k$ & $x$; $e$; also $q=e-\frac{nr}L\bar d$, $z=q+n\eta\bar d$ & $x_k$; $e$ & $x_k$, mean $X_k$; $e_k$: error of $X_k$ on a mode & $x_k$ in a pass, $x_{(i)}$ after the visit of row $i$; $e_k$, $e_{(i)}$ & $x_k$; $e_k$ & $W$, a matrix; $W-W_\ast$\\
+data row & $a_i$; Sections 3, 4.5: $x_i$ & $a_i$ & $a_i$ & $a_i$ & $a_i$ & $a_i$ & $a_i$ & $x_i$\\
+stored gradient; its error & $g_i$; Section 3: $R_ix_i^\top$ & $g_{i,k}$; $d_{i,k}$ & $g_i$; $d_i$, new $\hat d_i$; $d_i=\rho_ia_i$ & $g_{i,k}$; $d_{i,k}$ & $g_{i,k}$ & $g_i$, after the pass $g_i'$; $d_i$, $d_i'$ & $g_i$; $d_{i,k}$ & $g_{i,0}=r_{i,0}x_i^\top$\\
+mean of the table; its error & $\bar g$; its mean $J_k$; Section 3: $J$ & $\bar g_k$; $\bar d_k$ & $\bar g$; $\bar d$ & $\bar g_k$ & $\bar g_k$, mean $J_k$; $\delta_k$: error of $J_k$ on a mode & $m_k$ (R: renewed, F: frozen); $\bar d$ & $\bar d_k$ & $\bar g$\\
+point after the drift & $v$; its mean $Y_k$ & $v_k$ & -- & $v_k$ & $v_k$, mean $Y_k$; $y_k$ on a mode & -- & -- & $v_k$\\
+drift step & $\eta_k$; $u_k=\eta_kL$ & $\eta_k$; $u_k=\eta_kL$ & $\eta$; $u=\eta L$, also $y$; any draws: $\tau_k$, $\eta_{j,k}=\frac{\tau_k}{p_{j,k}}$ & $\eta_k$ & $u_k/L$ & $\eta$; $u=\eta L$ & $\eta_k$ & $\eta_k$\\
+own step of the row & $\gamma_k$; Section 3: $g_i$ & $\gamma_{i,k}=\frac{\eta_k}{np_i}$ & $\gamma=\theta\eta=\eta-\frac rL$ & $\beta\eta_k=\frac{u_k}L$ & $\theta_ku_k/L$ & $\eta$ & $\gamma_{i,k}=\frac{\eta_k}{np_{i,k}}$ & $\gamma_{i,k}$\\
+its ratio to the drift step & $\theta$ (4.1) & $1$ & $\theta$; rule $\varphi(y)$ & $1$; relaxed: $\beta>1$ & $\theta_k$, $\theta$ & $1$ & $1$ & $1$\\
+its cut, in units of $1/L$ & $\rho$ (4.1), $r$ (4.2), $0.6$ (Section 3) & -- & $r$; $r_j$ & -- & $\rho$ & -- & -- & --\\
+growth of the step per pass, in units of $1/L$ & $c$ (4.1), $s$ (4.2), $\frac13$ (Section 3) & $s$, ``slope'' & $s$; $s_j$ & $s$, of the own step & $c$ & factor from a pass to the next: $\rho$, $\theta$ & $c$, in units of $1/\bar L$ & $\frac1{16}$, in units of $1/\Lambda$\\
+momentum: memory, friction & $\beta_k$; $r=\frac1{\theta c}-1$ & -- & -- & --; $r=\frac1s-1$ & $\beta_k$; $r$, $m=r+1$ & -- & -- & --\\
+passes & $T=K/n$ & $T=K/n$ & $T$ & $T$; $T'$: from visit $K_1$ on & $T=K/n$ & $N$ passes; pass $t$ & clock $t$; stage of $N$ visits & $T$; $N$\\
+visits of row $i$ & $p_i$; per pass $v_i$ & $p_i$, $v_i$; in a block $\pi_i$ & $\frac1n$; any: $p_{j,k}$ & $\frac1n$ & $\frac1n$ & one per pass, at rank $q_i$; $c_i=1-\frac{q_i}n$ & $p_{i,k}$, $v_i$; no visit in a stage: $\pi_i$ & $p_i$\\
+curvature of a row & bound $L$ or $L_i$; Section 3: $L_i$ measured, mean $\bar L$ & $L_i$; $L=\max L_i$; mean $\bar L$; $L_{1/2}$ & $L$; own ones: $L_i$ & $L=\max L_i$ & $L$ & $L_i$; $L=\max L_i$ & measured $\hat L_i$; secant $\Lambda_i$; of the entry $M_{i,k}$; final $L_i^\ast$ & $L_i=h_i\norm{x_i}_P^2$; $\Lambda=L_{1/2}$ of Section~\ref{sec:gs}\\
+overlap of rows side by side & $\beta$ (Section 3) & $\beta$ & -- & -- & -- & -- & $\beta$ & --\\
+ridge & $\lambda$; in the scales $\mu$ & $\lambda$; $\mu_P$; $\mu_k$, $\mu'$ & -- & $\lambda$ (one corollary) & -- & $\lambda$ & $\lambda$; $\mu$; in the limit of the step $m$ & $\lambda$; $\mu$\\
+factor due to the ridge & $\exp(\cdot)$ (4.3) & $\rho_k$; $A_k=\prod\frac1{\rho_l}$ & -- & $1-\frac1N$ & -- & $G=(1+\eta\lambda)^n$ & $\rho_k$; $A_k$ & --\\
+potential & value at the start: $\Phi_0$ & $\Phi_k$ & $\Upsilon_{h,c,A,B}$, $\Phi_k$, $\Phi^h_k$; $V_k$; $W$ & -- & $e_K^2+qA_K\delta_K^2$ & F: $\Upsilon$; R: $V_w$, $\Psi_\eta$, $W$ & $\Phi_k$, with weights $W_{i,k}$ & --\\
+start constant of the value & -- & $\Psi_0$, $\Psi$ & -- & $\Psi$ & -- & -- & -- & $\tau_\ast$ (table)\\
+average of the points & $\bar v$; Section 3: $A$ & $\bar v_K$, mean $m_K$ & -- & $\bar v_K$ & $z_K$, $\bar z_K$ & -- & -- & $\bar v$, mean $m_K$\\
+scales; per column: curvature, squared distance; price & $P_j$; $\ell_j$, $s_j$; $\pi(P)$ & any metric $P$ & -- & -- & -- & -- & any metric $P$ & $P$, $p_j$; $l_j$, $s_j$ from the matrices $H$, $S$; $\pi(P)$\\
+\bottomrule
+\end{tabular}\par}
+\vspace{3pt}
+{\footnotesize\noindent\textbf{One letter, several objects.}
+$\beta$: overlap of rows (report, \ref{sec:gs}, \ref{sec:gm}), relaxation of the step (\ref{sec:gv}, \ref{sec:gd}), memory of the momentum (4.1, \ref{sec:go2}), a free number (\ref{sec:go}).
+$\rho$: cut (4.1, \ref{sec:go2}), factor of the ridge (\ref{sec:gs}, \ref{sec:gm}), factor between the steps of two passes (\ref{sec:go}), coordinate of an entry (\ref{sec:gf}).
+$r$: friction (4.1, \ref{sec:gv}, \ref{sec:go2}), cut (4.2, \ref{sec:gf}), residual (Section~3, \ref{sec:gd}).
+$\kappa$: $L/(n\lambda)$ (4.3, \ref{sec:gs}), ratio of the extreme curvatures (4.4, \ref{sec:gd}), a number attached to the order of the visits (\ref{sec:go2}), curvature between two scores (\ref{sec:gm}).
+$\pi$: probability that a block contains a row (\ref{sec:gs}), probability of no visit (\ref{sec:gm}), price of a metric (4.4, \ref{sec:gd}).
+$J$: mean of the table (Section~3), its mean over the draws (4.1, \ref{sec:go2}), number of changes of step per pass (\ref{sec:gm}).
+$W$: weights of the model (report, \ref{sec:gd}), a potential (\ref{sec:gf}, \ref{sec:go}), its coefficients (\ref{sec:gm}), sum of squared moves (\ref{sec:gv}).
+\textbf{Older names.} ``psa'' in \ck{check} files is \RampL{}; R1 and R2 are earlier versions of its rules.\par}
+\restoregeometry
+
+%--------------------------------------------------------------------------------------------------------------------------------- the seven sections
+\before{\textbf{Before Section 1.} Why can a step grow? This section finds a potential: the squared distance to the minimizer plus the squared errors of the table, multiplied by the square of the step. It proves that the potential does not increase in mean as long as the step grows by at most $1/L$ per pass (Theorem~\ref{thm:gs-A}). So the table becomes exact like $1/T^2$;
+with a ridge, the growth stops near $1/\sqrt{n\lambda L}$ and the rate is then linear. The same count holds in any fixed metric and for rows treated side by side (Theorem~\ref{thm:gs-B}), and it tells how often each row should be visited. The section needs nothing from the others; they all use its setting.}
+\input{report/theory/t11_growing_step}
+
+\before{\textbf{Before Section 2.} In the method, the own step of a row is shorter than its share of the drift. How much shorter may it be? In units of $1/L$, this cut and the growth of the step in a pass may add up to one (Theorem~\ref{thm:gf-grow}). The rule of the method satisfies this, for convex rows with one bound $L$, drawn independently, with a step raised at every draw.
+The section uses the setting of Section~\ref{sec:gs} without ridge. Its potential is another one, with a lemma of its own. ``R2'' is there the version of the rules before the final one.}
+\input{report/theory/r12_fitted}
+
+\before{\textbf{Before Section 3.} Sections~\ref{sec:gs} and~\ref{sec:gf} bound the distance and the table. This one bounds the value of the loss, in mean, at an average of the points. It counts the visits needed for a given precision, from above and from below, and shows that a step that grows too fast loses the rate $1/T^2$. The best count is proved for all convex rows with a relaxed step, and for the row method
+itself on some least-squares rows only. The section needs Theorem~\ref{thm:gs-A}, Corollary~\ref{cor:gs-ridge} and the gap inequality of Section~\ref{sec:gs-gap}.}
+\input{report/theory/r10_value}
+
+\before{\textbf{Before Section 4.} On average over the draws, the table acts as the momentum of an accelerated method, and the memory of this momentum grows with the step. The section proves it for least-squares rows of equal curvature, and finds the largest growth for which the value \emph{at the mean point} decreases like $1/T^2$. It also shows what the mean hides: with independent draws, the \emph{mean of the value} is larger.
+It is a special case of the setting of Section~\ref{sec:gs}, called GS there, and it compares its results with Theorem~\ref{thm:gs-A} and Section~\ref{sec:gv}. Where it says that a row comes back once per pass, the final rules have $v_i$ visits per pass.}
+\input{report/theory/r14_ode}
+
+\before{\textbf{Before Section 5.} The sections before draw the rows independently; the method does not. Here every row is visited once per pass, in a fresh random order. If the mean of the table is frozen during the pass, a potential does not increase for constant steps up to $0.828/L$, and with a ridge a linear rate follows (Theorem~\ref{thm:go-F}). If this mean is renewed at every visit, as in the method,
+the potential of Theorem~\ref{thm:gs-A} can increase over a pass (Proposition~\ref{prop:go-A}): the method may converge, but this proof does not show it. The section needs the setting, Lemma~\ref{lem:gs-step} and Theorem~\ref{thm:gs-A} of Section~\ref{sec:gs}.}
+\input{report/theory/r10_orders}
+
+\before{\textbf{Before Section 6.} The method knows no bound on the curvatures: it measures them at the visits. The count of Section~\ref{sec:gs} survives if every entry of the table carries a constant of its own, valid between the score where it was computed and the final score. So the rule, with its measured curvatures, stays near the minimizer once it is there and the step is long enough (Theorem~\ref{thm:gm-local}): for two classes,
+independent draws, one row at a time and the full own step. The section needs Theorems~\ref{thm:gs-A} and~\ref{thm:gs-B} and Corollary~\ref{cor:gs-stop}.}
+\input{report/theory/r10_measured}
+
+\before{\textbf{Before Section 7.} In which scales should the lengths be measured? The section computes the price of a metric for its worst rows, from above and from below. If the curvature is known from above only, the best metric is a geometric mean of the inverse curvature and of the spread of the distance to travel: a square root when this spread is even. If the curvature is known from both sides, it is the inverse.
+The section needs Theorem~\ref{thm:gs-B}, the gap inequality of Section~\ref{sec:gs-gap} and the relaxed method of Section~\ref{sec:gv}. ``R2'' is there an earlier version of the rules. The final rules have the same column scales, another own step and evenly spaced visits, and they do not use the matrix metric that the section calls a candidate.}
+\input{report/theory/r14_metric}
+
+\before{\textbf{Before Section 8.} \RampQ{} replaces the linear model of a row by a quadratic one. Two questions: how much of the minimizer can be known when a part of the rows has been read, and how fast do old models become exact? After a share $t$ of the rows, read in a random order, no method has a mean gap below
+$\frac D{2n}(\frac1t-1)$ at leading order (Theorem~\ref{lq-t:lower}), and the row method attains it (Corollary~\ref{lq-c:attain}). Near the minimizer the error is squared at each pass (Corollary~\ref{lq-c:passes}, Theorem~\ref{lq-t:soft}). From zero, for two classes and one row at a time, the first pass ends near the minimizer with a probability
+that tends to one (Theorem~\ref{lq-t:global}). The section needs nothing from the others and has its own notation.}
+\input{report/theory/r17_quadratic}
+\end{document}

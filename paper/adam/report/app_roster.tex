@@ -1,25 +1,166 @@
-% Appendix "The published methods" of the report of the Adam study (the \section line is in report_adam.tex). The table is
-% generated: words in report/roster.py, tuned hyperparameters from the SPEC of each method file, by report/make_numbers.py.
-% Sources: the method files, notes bench_methods_*.md, bench_check_*.md, v2_base_published.md, v2_zoo_*.md, v2_stepfree.md,
-% v2_freecurv.md, v3_audit_published.md; bibliography refs_roster.bib.
-Table~\ref{tab:roster} lists the \NumFiles{} implementations that our method is compared with: \NumPublishedFiles{} of \NumPublished{} published
-methods and \NumFilesProject{} of \NumProjectMethods{} earlier methods of this project, which the protocol registered among the
-methods to beat. Three points help to read it.
+% APPENDIX B, THE PUBLISHED METHODS. Body only: report_adam.tex writes \section{The published methods and the standard solvers}\label{app:roster} before \sectionfile{app_roster}.
+% Figures: adam/dev2/round9/published_rows.md and .json (first subsection), adam/dev2/round9/solvers.md and .json (second one). The rows of the two tables of figures are printed from the .json files
+% by r19_published/make_tables.py (folder of the study outside the repository); nothing was computed again. The reference is \RampL with the rules of round 9 (R2), not with the final ones.
+% Formulas of the published methods: compared with the rendered pages named next to each line of Table tab:roster-methods. Bibliography: refs_published.bib (new entries), refs_ramp.bib, refs_roster.bib, refs_v12.bib, refs_method.bib, refs_matrix.bib.
+\providecommand{\tablefile}[1]{\input{#1}}
+\providecommand{\rosref}[2]{\expandafter\ifx\csname r@#1\endcsname\relax#2\else\ref{#1}\fi}
+\providecommand{\rosp}[1]{\ensuremath{_{\scriptscriptstyle #1}}}
 
-\paragraph{All of them are implementations of this study.} None is the authors' code, except that L-BFGS calls SciPy. They share the data
-access, the count of passes and the tuning of our method. The published form is kept as far as the problem allows; the
-main changes are in italics in the table. Where a source treats one sample per step, or two classes, the
-version for $b=128$ and $K$ classes is ours: the sources and what was changed are in the notes \nolinkurl{bench_*.md}, \nolinkurl{v2_*.md} and
-\nolinkurl{v3_audit_published.md} of \nolinkurl{paper/adam/notes/}. Several forms of one method were run so that a weak form
-does not make the comparison easy. The mark $^\circ$ means that no reading by a second agent was on record when the table was generated.
+This appendix compares \Ramp{} with the methods that already existed for the same problem. As in Section~\rosref{sec:bench-cost}{5}, one \emph{read} of the data is $n$ rows read, and the \emph{gap} is $(F(x)-F_\ast)/(F(0)-F_\ast)$. (i)~\RampL{} belongs to a known family: Point-SAGA and BS-Point-SAGA make the same move with one constant step. None of the published methods that we ran, tuned for each
+problem and each gap, reads less than \RampL{} on average at the gaps $10^{-3}$ and $10^{-6}$; at $10^{-2}$ the best ones read as much on the full tables, and on $8$ of these $17$ tables one of them reads less. (ii)~In seconds, L-BFGS and Newton's method win on small easy problems and lose on the full tables. (iii)~Row by row, \RampQ{} is Laplace propagation, a method of 2003, up to the
+ridge of the first pass. It arrives as often as \RampQ{} run in the same way, and needs $0.93$ to $1.85$ times its reads. All the figures are development results \nat{n}: the rules of \Ramp{} were designed on the same problems. The last subsection lists the methods of the earlier rounds of the study.
 
-\paragraph{Not every method runs everywhere.} The methods marked $^{\mathrm{d}}$ need dense data, and two of the three dual
-implementations treat two classes only. A method that cannot run on a dataset sets no figure there.
-The batch has $128$ rows except where the table says otherwise: dual coordinate descent and one form of NIM update after every row, the full-gradient methods use all the rows, and dynamic-sample Newton-CG lets its sample grow.
+\subsection{The nearest relatives of \RampL{}}\label{sec:roster-rows}
 
-\paragraph{What this list is not.} It was made by agents from the literature that they found, then completed when a missing method
-was noticed. A stronger published method may exist; NIM, which now sets several targets, was found late.
-Nine variants that this study assembled from published pieces in its first round are left out. The protocol also registers two
-solvers of scikit-learn, which update after every row; they were tried on two datasets, outside the benchmark, and set no figure.
+\paragraph{One notation.} The objective is $F(x)=\frac1n\sum_if_i(x)+\frac\lambda2\norm x^2$, where $f_i$ is the loss of row $i$, as in Section~\rosref{sec:theory}{4}. The state is a point $x$ and a table $g_1,\dots,g_n$ with one gradient per row; $\bar g$ is the mean of the table. A visit of row $j$ is
+\begin{equation}\label{eq:roster-visit}
+v=x-\eta\,(\bar g+\lambda x),\qquad x^+=v-\gamma\,\big(\nabla f_j(y)-g_j\big),\qquad g_j\leftarrow\nabla f_j(y).
+\end{equation}
+First all the weights drift along the mean of the table, by the \emph{drift step} $\eta$; then the row corrects its own entry, by its \emph{own step} $\gamma$. The visit is \emph{explicit} when the new slope is taken where the visit starts, $y=x$, and \emph{implicit} when it is taken where the visit ends, $y=x^+$. The ridge may also be taken at the end of the drift, as we do:
+$v=(x-\eta\bar g)/(1+\eta\lambda)$. Table~\ref{tab:roster-methods} writes the published methods in this form.
+
+\begin{table}[h]\centering\footnotesize
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{0.19\textwidth}>{\raggedright\arraybackslash}p{0.065\textwidth}>{\raggedright\arraybackslash}p{0.14\textwidth}>{\raggedright\arraybackslash}p{0.527\textwidth}@{}}\toprule
+method & slope at & own step $\gamma$ & what else defines it\\\midrule
+SAG~\cite{ax1309_2388} & $x$ & $\eta/n$ & the new slope counts for one row among $n$; the step is found by a line search\\ % 1309.2388v2 p. 3 eq. (5)-(6); Sections 4.2-4.3 p. 11; Algorithm 2 p. 12
+SAGA~\cite{ax1407_0202} & $x$ & $\eta$ & the new slope counts in full, so that the move is right in the mean over the draws\\ % 1407.0202 p. 2
+SVRG~\cite{johnson2013accelerating,ax1901_08689} & $x$ & $\eta$ & the $g_i$ are the slopes at one reference point; a visit does not change them, a read of all the rows, now and then, moves this point\\ % Johnson, Zhang p. 3 eq. (7); loopless form 1901.08689v2 p. 4-6
+Katyusha~\cite{ax1603_05953,ax1901_08689} & $y$ & --- & SVRG with momentum: $y$ is a weighted mean of three points, the reference point with weight $\frac12$\\\addlinespace[2pt] % 1603.05953v6 Algorithm 1, printed p. 7
+Point-SAGA~\cite{ax1602_02442} & $x^+$ & $\eta$ & the ridge is a part of every $f_i$: it enters the table and the equation of the row, not the drift\\ % 1602.02442v2 p. 2 Algorithm 1
+BS-Point-SAGA~\cite{ax2005_12061} & $x^+$ & $\eta/(1+\eta\lambda)$ & the ridge is taken at the end of the drift \nat{d}\\ % 2005.12061v2 p. 9 Algorithm 3 with alpha = 1/eta, mu = lambda; identity derived and checked to 1e-14 (published_rows.md, "A remark on BS-Point-SAGA")
+SPDHG, one row~\cite{ax1706_04957} & $y$ & $\theta\eta/(np_j)$ & row $j$ is drawn with probability $p_j$; $y$ solves $y=v-\gamma_j(\nabla f_j(y)-g_j)$, where the length $\gamma_j$ is chosen apart; $\theta$ is called the extrapolation \nat{d}\\ % 1706.04957v2 p. 5 Algorithm 1 with tau = eta, gamma_j = 1/(n sigma_j |A_j|^2); derived
+Dual coord.\ ascent~\cite{ax1209_1873} & $x^+$ & $1/(n\lambda)$ & the point is tied to the table, $x=-\bar g/\lambda$: the drift is zero, and there is no step to choose \nat{d}\\\addlinespace[2pt] % 1209.1873v2 p. 5, procedure SDCA; derived
+\RampL{} & $x^+$ & $\max(\frac{\eta_j}2,\eta_j-\frac{0.6}{L_j})$ & $\eta$ is read from the data and grows from pass to pass; a row of large curvature $L_j$ comes back more often; $\eta_j$ is $\eta$ divided by the visits of row $j$ per pass; the columns have scales\\\bottomrule % sec_algo.tex, eq. algo-step, algo-own, algo-visits
+\end{tabular}
+\caption{The nearest relatives of \RampL{}, one row at a time, in the notation of \eqref{eq:roster-visit}. In the published methods $\eta$ is one constant, except for SAG and for one form of SPDHG (see the text).}\label{tab:roster-methods}
+\end{table}
+
+\paragraph{What is identical, and what \RampL{} adds.} Take the recursion of \RampL{} with one row at a time, drawn independently and uniformly, one constant step for the drift and for the row, no scales and no final average. Without a ridge this is Point-SAGA \nat{d}. With a ridge it is BS-Point-SAGA, up to the factor $1/(1+\eta\lambda)$ on the own step \nat{d}; this factor is close to one, since
+our limit on the step gives $\eta\lambda\le(\lambda/(n\bar L))^{1/2}$, where $\bar L$ is the mean curvature of the rows. Point-SAGA is itself a case of the primal--dual method SPDHG~\cite[Corollary~4]{ax1905_11535}. An own step shorter than the drift, $\gamma=\theta\eta$, is SPDHG with the extrapolation $\theta$ \nat{d}, but the theorems of the paper on SPDHG do not cover it: they ask for $\gamma_j>\gamma$.
+A drift step that grows is in the same paper on SPDHG, as its Algorithm~3. \RampL{} differs by the way in which the lengths are found: the drift step, the own step and the number of visits are computed from what is measured during the run, and nothing is tuned. Section~\rosref{sec:algo-new}{3} and Table~\rosref{tab:ingredients}{of Appendix C} say which pieces were not found in print.
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{2.3pt}
+\begin{tabular}{@{}l@{\hspace{5pt}}cccc@{\hspace{9pt}}cccc@{\hspace{9pt}}cccc@{}}\toprule
+& \multicolumn{4}{c@{\hspace{9pt}}}{$32$ subsamples, $\lambda=1/n$} & \multicolumn{4}{c@{\hspace{9pt}}}{$17$ full tables, $\lambda=1/n$} & \multicolumn{4}{c}{$32$ subsamples, $\lambda=10^{-2}/n$}\\
+gap & $10^{-2}$ & $10^{-3}$ & $10^{-6}$ & less on & $10^{-2}$ & $10^{-3}$ & $10^{-6}$ & less on & $10^{-2}$ & $10^{-3}$ & $10^{-6}$ & less on\\\midrule
+\emph{reads of \RampL{} itself} & \emph{2.08} & \emph{3.44} & \emph{8.51} & & \emph{0.73} & \emph{1.63} & \emph{4.65}\rosp{94} & & \emph{2.99}\rosp{97} & \emph{5.50}\rosp{97} & \emph{13.6}\rosp{79} & \\\midrule
+SAG & 3.73\rosp{94} & 4.80\rosp{79} & 4.71\rosp{32} & 0/0/0 & 3.36\rosp{96} & 3.78\rosp{76} & 3.49\rosp{33} & 0/0/0 & 3.63\rosp{74} & 4.85\rosp{50} & 5.00\rosp{9} & 0/0/0\\
+SAGA & 2.95\rosp{96} & 4.48\rosp{64} & 3.87\rosp{18} & 0/0/0 & 1.26\rosp{94} & 1.80\rosp{76} & 2.40\rosp{41} & 2/1/0 & 3.35\rosp{72} & 4.02\rosp{32} & 5.40\rosp{4} & 1/0/0\\
+SAGA, permuted & 2.16\rosp{97} & 4.20\rosp{72} & 3.46\rosp{22} & 5/0/0 & 1.06\rosp{94} & 1.83\rosp{76} & 2.14\rosp{40} & 3/0/0 & 2.80\rosp{77} & 3.21\rosp{34} & 2.83\rosp{3} & 3/1/0\\
+SAGA, by curvature & 2.60\rosp{97} & 3.66\rosp{88} & 3.44\rosp{31} & 0/0/0 & 2.47 & 2.50 & 2.85\rosp{53} & 0/0/0 & 3.10\rosp{78} & 3.40\rosp{48} & 3.19\rosp{6} & 0/0/0\\
+SVRG & 5.33\rosp{89} & 6.56\rosp{62} & 4.31\rosp{13} & 0/0/0 & 5.46\rosp{93} & 5.69\rosp{66} & 3.13\rosp{24} & 0/0/0 & 5.68\rosp{71} & 6.83\rosp{33} & 4.81\rosp{4} & 0/0/0\\
+Katyusha & 5.44\rosp{96} & 6.87\rosp{72} & 4.35\rosp{21} & 0/0/0 & 5.73\rosp{95} & 5.66\rosp{67} & 4.06\rosp{16} & 0/0/0 & 5.22\rosp{80} & 6.30\rosp{46} & 4.58\rosp{6} & 0/0/0\\\addlinespace
+Point-SAGA & 1.42 & 1.93 & 2.37\rosp{77} & 2/2/0 & 1.01 & 1.66 & 2.33\rosp{65} & 6/2/0 & 1.50\rosp{97} & 1.91\rosp{88} & 1.89\rosp{34} & 5/5/0\\
+BS-Point-SAGA & 1.42 & 1.91 & 2.39\rosp{78} & 2/2/0 & 0.98 & 1.70 & 2.36\rosp{65} & 6/2/0 & 1.50\rosp{97} & 1.91\rosp{87} & 1.89\rosp{34} & 5/5/0\\
+SPDHG & 1.88 & 2.71\rosp{96} & 2.87\rosp{56} & 1/0/0 & 1.19\rosp{94} & 1.87\rosp{88} & 2.39\rosp{60} & 5/1/0 & 2.01\rosp{94} & 2.36\rosp{72} & 2.43\rosp{29} & 3/0/0\\
+SPDHG, by curvature & 1.85 & 2.11 & 2.43\rosp{94} & 0/0/0 & 2.36 & 2.06 & 2.53\rosp{71} & 0/0/0 & 1.85\rosp{97} & 2.09\rosp{89} & 2.27\rosp{43} & 1/2/0\\
+SPDHG, growing step & 2.82\rosp{97} & 3.85\rosp{91} & 3.36\rosp{38} & 0/0/0 & 2.35\rosp{94} & 2.62\rosp{76} & 2.62\rosp{38} & 1/0/0 & 3.19\rosp{86} & 3.80\rosp{67} & 2.93\rosp{12} & 0/0/0\\
+Dual ascent & 2.79\rosp{84} & 3.79\rosp{70} & 3.27\rosp{20} & 2/2/0 & 3.12\rosp{71} & 4.49\rosp{46} & 3.26\rosp{12} & 1/1/0 & 1.86\rosp{22} & 1.43\rosp{16} & 2.58\rosp{12} & 2/1/0\\
+Dual ascent, permuted & 2.34\rosp{94} & 3.25\rosp{75} & 2.72\rosp{25} & 5/3/0 & 3.20\rosp{71} & 3.82\rosp{47} & 2.64\rosp{12} & 1/1/0 & 1.28\rosp{25} & 1.27\rosp{19} & 1.89\rosp{12} & 4/4/0\\\midrule
+\emph{best published, per problem} & 1.22 & 1.74 & 2.21\rosp{96} & 8/3/0 & 0.86 & 1.34 & 2.00\rosp{71} & 8/2/0 & 1.32\rosp{97} & 1.73\rosp{89} & 1.97\rosp{44} & 7/6/0\\\midrule
+BS-Point-SAGA, permuted$^\dagger$ & 0.99 & 1.35 & 1.85\rosp{84} & 14/5/0 & 0.99 & 1.40 & 1.60\rosp{65} & 4/1/0 & 1.08\rosp{97} & 1.40\rosp{94} & 1.58\rosp{41} & 11/6/4\\\bottomrule
+\end{tabular}
+\caption{Reads of the data of each published method, divided by those of \RampL{} (development results \nat{n}). Above one, the published method, tuned for each problem and each gap, reads more; nothing is tuned in \RampL{}. Geometric means over the problems where both arrive.
+Small figures: percentage of the runs that arrive within $40$, $16$ and $40$ reads, when it is not $100$. ``Less on'': number of problems where the published method reads less, at the three gaps. \emph{By curvature}: rows of large curvature are drawn more often (for SAGA, half of the draws~\cite{ax1504_04406}). \emph{Permuted}: one fresh random order of all the rows per pass, instead of independent draws.
+\emph{Best published}: the best of the lines above for each problem and each gap, chosen after the fact. $^\dagger$: not a published method; the paper draws the rows independently.}\label{tab:roster-rows}
+\end{table}
+
+\paragraph{How they were compared.} Each method is a compiled program, checked against the formulas of its paper. For each problem and each gap, its constants are chosen among $10$ to $100$ settings on two seeds, and so is the output, the last point or an average; the median of five other seeds counts. The statistics that it needs before its first step cost one read. The subsamples have $500$ to
+$4{,}000$ rows, the full tables $5{,}058$ to $78{,}823$. Two more methods were run: SAG with a constant step, and implicit steps without a table~\cite{ax1408_2923}. The line ``best published'' is the same with them and without them.
+% source: published_rows.md, "How it was measured"; last sentence: r19_published/oracle.py, on the stored runs of r9_rowpub
+
+\paragraph{At $10^{-3}$ and $10^{-6}$, \RampL{} reads less on average.} This holds against every published method, on the three groups of problems (Table~\ref{tab:roster-rows}). The implicit methods come nearest: at $10^{-3}$, Point-SAGA and BS-Point-SAGA need $1.66$ to $1.93$ times its reads. At $10^{-6}$ the ratio flatters a method that seldom arrives, because the hard problems, where it
+fails, do not enter the mean: Point-SAGA arrives in $77$, $65$ and $34\,\%$ of its runs, \RampL{} in $100$, $94$ and $79\,\%$. The published method that arrives most often there is SPDHG with draws by curvature, in $94$, $71$ and $43\,\%$ of its runs, with $2.27$ to $2.53$ times the reads. Even the best published method of each problem and
+each gap needs $1.34$ to $1.74$ times the reads of \RampL{} at $10^{-3}$, and $1.97$ to $2.21$ times at $10^{-6}$, where it arrives in $96$, $71$ and $44\,\%$ of its runs.
+
+\paragraph{At $10^{-2}$, a published method can read less.} On the full tables \RampL{} reaches this gap in $0.73$ read on average. Point-SAGA and BS-Point-SAGA, tuned, need as much, and the best published method of each table $0.86$ times as much. It reads less on $8$ of the $17$ tables (Point-SAGA by itself on $6$), or on $13$ if we count differences below $0.055$ read, the resolution of our measures. At $10^{-3}$ it reads
+less on $3$, $2$ and $6$ problems of the three groups, at $10^{-6}$ on none. But the right constant is not known in advance: with the step printed in its paper, which is computed from the data, Point-SAGA costs $1.7$ to $3.4$ times the reads of \RampL{}, and with the small ridge it arrives at $10^{-6}$ on no problem.
+% source: published_rows.json, method 50:0, "published": 1.7855/2.6703/3.1532, 1.9350/2.8382/2.7444, 2.8311/3.3357/none. "13": oracle.published.any
+
+\paragraph{A permuted order is the largest gain that we could give to them.} The papers of Point-SAGA, BS-Point-SAGA and SPDHG draw the rows independently. One fresh permutation of the rows per pass multiplies the reads of BS-Point-SAGA by $0.67$ to $0.83$ at $10^{-3}$ and $10^{-6}$. It then reads about as much as \RampL{} at $10^{-2}$ ($0.99$ to $1.08$ times), $1.35$ to $1.40$ times as much at $10^{-3}$, and $1.58$ to
+$1.85$ times as much at $10^{-6}$, where it arrives in $84$, $65$ and $41\,\%$ of its runs. Such orders are not a discovery of this study. Their effect depends on the method, as Defazio's thesis reports~\cite[Section~5.2]{ax1510_02533}; dual coordinate ascent has a published permuted form~\cite{ax1209_1873}, and SAGA with permutations a proof of convergence~\cite{ax1708_01383}. For Point-SAGA and SPDHG
+with permutations the searches of this study found no analysis, and our own theorems cover a variant only (Table~\rosref{tab:theory-map}{of Section 4}).
+% source: published_rows.json, pairs "one permutation per pass / draws with replacement (BS-Point-SAGA)": .6929/.7058/.7508, 1.0147/.8217/.6766, .7228/.7220/.7813. Thesis: printed p. 91-93; notes/v4_prior_art_fitted_step.md, Section 2
+
+\paragraph{With our scales of the columns.} In Table~\ref{tab:roster-rows} the published methods run on the tables as given, while \RampL{} scales the columns. We also gave our scales to all of them but dual ascent. If the read that the scales take is not counted, the best published method of each problem needs, on the three groups, $1.06$, $0.64$ and $1.13$ times the reads of \RampL{} at $10^{-2}$; $1.55$, $1.09$ and
+$1.50$ times at $10^{-3}$; $2.02$, $1.89$ and $1.79$ times at $10^{-6}$, where it arrives in $96$, $76$ and $49\,\%$ of its runs. It reads less on $10$ problems of each group at $10^{-2}$, on $3$, $4$ and $7$ at $10^{-3}$, on none at $10^{-6}$. No single method reads less than \RampL{} on average at the last two gaps, even so. If this read is counted, the scales lower the line ``best published'' by $8\,\%$ at most.
+% source: published_rows.json, oracle "published, metric free" and "published, metric charged" (both choose between the data as given and our scales); "free" of each method: smallest ratio 1.20 at 1e-3, 1.82 at 1e-6; 1.6008/1.7324 = .924
+
+\paragraph{Limits.} The design of \RampL{} on these problems favours it; the tuning for each problem and each gap favours the others. Reads are not seconds. The reference of Tables~\ref{tab:roster-rows} and~\ref{tab:roster-solvers} is an earlier version of the rules of \RampL{}. The changes made since then, measured one at a time, lower its reads by a few percent; the tables were not run again. AI-SARAH~\cite{ax2102_09700} and SAGA with
+Barzilai--Borwein steps~\cite{ax2205_02273}, which read their step from the data, were not run. \textbf{[AFTER THE TEST: reads of the published relatives, tuned per task, on the 64 tasks.]}
+% source: published_rows.md, "Limits" and "Not implemented"; adam/dev2/round15/final_rules.md, first table
+
+\subsection{Standard solvers}\label{sec:roster-solvers}
+
+\paragraph{What was timed.} The usual solvers for this problem read all the rows at every iteration. L-BFGS guesses the curvature from the last ten changes of the gradient; Newton's method computes the matrix of second derivatives and solves a linear system. They need few iterations and use the processor well, so the fair comparison is in seconds. We wrote six
+solvers in the same language and with the same care as the programs of Adam and of \RampL{}: L-BFGS, with and without a scaling of the columns; Newton's method with a line search~\cite[Algorithm~9.5]{boyd2004convex}; the same with the matrix of a sample of the rows, doubled at each iteration; the same after a first phase with a fixed upper bound of the matrix; the trust-region Newton method of
+LIBLINEAR~\cite{lin2008trust}. The clock runs from the raw table of numbers to the weights, on one processor core, without the evaluation of the gap; each time is a median of $3$ to $9$ runs. On the subsamples our Newton makes the same number of iterations as an independent program, and our L-BFGS, within $3\,\%$ on average, as many as the one of SciPy.
+% source: adam/dev2/round9/solvers.md, "What was compared, and how" and "Checks of the solvers"
+
+\begin{table}[t]\centering\footnotesize\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}l@{\hspace{5pt}}cccc@{\hspace{9pt}}cccc@{\hspace{9pt}}ccc@{\hspace{9pt}}ccc@{}}\toprule
+& \multicolumn{8}{c@{\hspace{9pt}}}{$32$ subsamples} & \multicolumn{6}{c}{$17$ full tables}\\
+& \multicolumn{4}{c@{\hspace{9pt}}}{$\lambda=1/n$} & \multicolumn{4}{c@{\hspace{9pt}}}{$\lambda=10^{-2}/n$} & \multicolumn{3}{c@{\hspace{9pt}}}{$\lambda=1/n$} & \multicolumn{3}{c}{$\lambda=10^{-2}/n$}\\
+gap & $10^{-2}$ & $10^{-3}$ & $10^{-6}$ & wins & $10^{-2}$ & $10^{-3}$ & $10^{-6}$ & wins & $10^{-2}$ & $10^{-3}$ & $10^{-6}$ & $10^{-2}$ & $10^{-3}$ & $10^{-6}$\\\midrule
+L-BFGS & 2.38 & 2.57 & 3.21 & 2/2/2 & 2.35 & 2.64 & 3.54 & 3/2/2 & 6.98 & 6.32 & 8.63 & 7.46 & 7.13 & 8.46\\
+L-BFGS, scaled columns & 2.49 & 2.75 & 3.65 & 2/2/2 & 2.43 & 2.79 & 3.76 & 2/2/2 & 7.13 & 6.41 & 8.68 & 7.52 & 7.16 & 8.76\\
+Newton & 12.4 & 10.8 & 6.96 & 0/2/4 & 9.84 & 7.74 & 4.37 & 1/2/5 & 23.5 & 15.8 & 9.48 & 20.3 & 12.7 & 6.49\\
+Newton on a sample & 12.0 & 10.5 & 7.02 & 0/2/4 & 9.84 & 7.59 & 4.34 & 1/2/5 & 20.5 & 15.8 & 9.76 & 17.0 & 11.8 & 6.29\\
+fixed bound, then Newton & 9.73 & 8.99 & 6.46 & 0/1/3 & 7.70 & 6.91 & 4.01 & 0/1/5 & 21.5 & 15.5 & 10.6 & 22.2 & 13.6 & 6.74\\
+trust-region Newton & 5.06 & 4.78 & 3.87 & 0/0/4 & 5.49 & 5.23 & 4.05 & 0/0/4 & 17.3 & 14.6 & 12.5 & 19.7 & 13.5 & 10.5\\\midrule
+\emph{best of the six, per problem} & 2.16 & 2.36 & 2.75 & 2/4/4 & 2.13 & 2.25 & 2.22 & 4/4/5 & 6.49 & 5.74 & 6.13 & 6.83 & 5.95 & 4.15\\
+\emph{Adam, tuned per problem} & 1.09 & 2.36 & 6.30$^\ast$ & 13/1/0 & 1.20 & 1.99 & 6.18$^\ast$ & 10/2/0 & 0.75 & 1.20 & 5.86$^\ast$ & 0.85 & 1.37 & 4.91$^\ast$\\\bottomrule
+\end{tabular}
+\caption{Time of each method divided by the time of \RampL{}, both compiled, on one core (development results \nat{n}). Above one, \RampL{} is faster. Geometric means over the problems where both arrive. ``Wins'': number of problems where the method is faster than \RampL{}, at the three gaps. On the full tables no solver is faster on any problem; tuned Adam is faster on $14$, $5$, $0$
+and on $12$, $5$, $0$ of them. The time that the tuning of Adam takes is not counted. $^\ast$: within $100$ passes, tuned Adam reaches $10^{-6}$ on $2$, $2$, $2$ and $6$ problems only; it reaches $10^{-3}$ on $29$, $24$, $16$ and $15$. Each solver arrives on all the problems of a group but two at most.}\label{tab:roster-solvers}
+\end{table}
+
+\paragraph{Who wins.} On the $17$ full tables none of the six solvers is faster than \RampL{}, on any table, at any gap, with either ridge (Table~\ref{tab:roster-solvers}). The fastest of the six, chosen after the fact for each table, takes on average $4.1$ to $6.9$ times as long. On the subsamples they win in a few cases, nearly all on two datasets: Newton's method with $8$ columns and two classes, up to $2.0$ times faster
+($3.5$ times with the small ridge); L-BFGS on a well-conditioned table with $22$ columns, $1.1$ to $1.5$ times faster. With the small ridge, five of the six bring one subsample to the gap $10^{-6}$ that \RampL{} misses within $200$ reads. To see how general this is, we made up $128$ easy problems with $4$ to $45$ columns. At $10^{-6}$, L-BFGS is faster than \RampL{} on $32$, $29$, $23$ and $3$
+of $32$ problems with $600$, $3{,}000$, $10{,}000$ and $40{,}000$ rows; at $10^{-3}$, on $28$, $16$, $0$ and $0$. So the advantage in seconds comes with many rows, many columns or classes, or bad conditioning. These measures support one general sentence: from $5{,}000$ rows on, \RampL{} is faster than the standard solvers at the gaps $10^{-2}$ and $10^{-3}$ \nat{n}.
+% source: solvers.md, Overview; protein@1500, ridge 0.01/n: the subsample missed by \RampL; "from 5,000 rows": 17 of 17 full tables at both ridges, 64 of 64 made-up problems with 10,000 and 40,000 rows
+
+\paragraph{Adam and the library.} At $10^{-2}$, tuned Adam is the fastest of all on most full tables (last line of Table~\ref{tab:roster-solvers}). It was tuned here on a grid; the wider search of Section~\rosref{sec:bench-adam}{5}, used in the test, lowers its cost further. The solvers of scikit-learn were timed in a separate run, on the same type of processor, on three full tables of $8{,}124$, $59{,}535$ and $17{,}766$ rows with the
+ridge $1/n$. To reach $10^{-3}$ the best of them needs $3.8$, $8.5$ and $156$ milliseconds, the best of our six $1.3$, $1.0$ and $31$, and \RampL{} $0.5$, $0.3$ and $8.3$. A comparison with the library alone would have flattered our method.
+\textbf{[AFTER THE TEST: seconds of the library and of the compiled solvers on the 64 tasks.]}
+% source: timing-test4-d-1of1.jsonl (folder timing_recognized of the study), return recognized-test-code__timing; solvers.md, tables of times (mushrooms, codrna, protein; ridge 1/n)
+
+\subsection{The relatives of \RampQ{}}\label{sec:roster-quad}
+
+\RampQ{} keeps a quadratic model of the loss of each row, and its weights minimize the sum of the models and a ridge (Section~\rosref{sec:algo-quad}{3}). Methods of this kind are old. A visit of row $j$ takes the old model of this row out of the sum and puts a new one in its place: the loss, to second order around some point $Z$. The methods differ in the choice of $Z$, in the rows that count, and
+in the curvature.
+
+\begin{itemize}[leftmargin=1.3em,itemsep=1.5pt,topsep=2pt]
+\item \emph{Incremental Newton method.} $Z$ is the present minimizer: the visit is explicit. All the rows and the whole ridge are in the sum from the start. NIM~\cite{rodomanov2016superlinearly} takes the rows in cyclic order and converges superlinearly from a start close to the solution; Stochastic Newton~\cite{ax1912_01597} takes a random subset of the rows at each step.
+% NIM p. 3 eq. (5)-(7), p. 4 Algorithm 1 and Theorem 1; 1912.01597v1 p. 3 Algorithm 1
+\item \emph{Laplace propagation}~\cite{smola2003laplace}. $Z$ is the minimizer of the \emph{true} loss of row $j$ plus the models of the others: the visit is implicit. One row at a time, this is the recursion of \RampQ{} \nat{d}, except in the first pass, where the whole ridge counts from the start. The authors derive it as an approximation of Bayesian inference; in their experiments the rows come in
+chunks. % smola2003laplace p. 2 eq. (3)-(4), p. 5 Algorithm 2, p. 6 "chunks of roughly 500 samples"; identity checked to 3e-7 by r17_rivals/PROGRESS.md
+\item \emph{Chunking in the dual.} The same scheme with \emph{linear} models. This is the case of support vector machines, whose loss is piecewise linear: the paper shows that the scheme is then their usual chunking, which optimizes a part of the dual variables at a time (Section~4.2 there). With one row per chunk and no intercept, it is the dual coordinate ascent of Table~\ref{tab:roster-methods} \nat{d}.
+\item \emph{Extended Kalman filter.} In one pass, from no model at all and with a prior matrix in the place of the ridge, the incremental Newton method is the static extended Kalman filter~\cite[Algorithm~1]{devilmarest2021stochastic} \nat{d}. The filter never takes an old model out: in later passes a row counts once more each time, and the steps shrink like the inverse of the number of
+passes~\cite{bertsekas1996incremental}. % devilmarest2021stochastic p. 5; bertsekas1996incremental printed p. 809 and 814
+\item \emph{Online Newton step}~\cite{hazan2007logarithmic}. One explicit pass, in which the curvature of a row is replaced by a constant times $\nabla f_j\nabla f_j^\top$. The constant depends on bounds that must be known in advance, and the weights are kept in a bounded set. % Hazan, Kalai, Kale, Agarwal 2006, Figure 4 p. 7, Lemmas 2-3 p. 9
+\end{itemize}
+
+\paragraph{Laplace propagation does almost as well.} One row at a time, it was compared with \RampQ{} run row by row with the curvature of every row (development results \nat{n}: $18$ subsamples and $9$ full tables, ten seeds). With the ridge $1/n$ it needs $1.00$, $1.07$ and $1.12$ times the reads of \RampQ{} on the subsamples, and $1.32$, $1.85$ and $1.32$ times on the full tables, at the gaps
+$10^{-2}$, $10^{-3}$ and $10^{-6}$; with the ridge $10^{-2}/n$, $0.93$ to $1.14$ times. At $10^{-3}$ it reads more on $16$ of the $27$ problems and less on $5$ with the first ridge, more on $7$ and less on $7$ with the second one. All its runs arrive, and all of ours but one. So the ridge of our first pass saves reads, most of all on two full tables, and adds no safety. The safety comes from the
+implicit visit: with the ridge $1/n$ and at most $8$ reads, the explicit NIM reaches $10^{-6}$ in $99$ of $180$ runs on the subsamples and in $70$ of $90$ on the full tables, the two implicit methods in all. In chunks of $500$ rows, the form of the paper, a visit takes several iterations on the same rows. If a visit counts as one read, this form needs $0.66$ to $1.27$ times the reads of \RampQ{}; if every iteration counts, which
+is the rule of this report (Section~\rosref{sec:bench-cost}{5}), $3.5$ to $9.4$ times (four seeds). It has no compiled program, so nothing is said here of its seconds.
+% source: r17_rivals/PROGRESS.md (folder of the study outside the repository), entries of 20:55 and 21:00; computed again from its logs r17-rivals-r3m, r3i (ten seeds) and r4m, r4i (four seeds, every inner iteration counted) with its work/tab.py. The two tables: codrna, mushrooms
+
+\paragraph{What was not found.} Two pieces of \RampQ{} were not found in print by the searches of this study. The first is a ridge that grows with the number of rows read, \emph{with quadratic models}: during the first pass the weights are then the minimizer for the rows seen so far. SAG weighs its ridge in this way, with a mean of gradients~\cite[Sections~4.2 and~4.3]{ax1309_2388}. The second is a curvature paid by a few
+rows, chosen by leverage, inside such a method. Blocks in which each row solves its own equation at common weights are the parallel form of Laplace propagation, which its authors describe~\cite[p.~2]{smola2003laplace}.
+
+\subsection{The list of the earlier rounds}\label{sec:roster-list}
+
+Before \Ramp{}, the study compared its earlier candidates, the matrix method \CT{} among them (Appendix~\rosref{app:matrix}{on the matrix method}), with a longer list. Table~\ref{tab:roster} gives it: \NumPublished{} published methods in \NumPublishedFiles{} forms, and \NumProjectMethods{} earlier methods of this project in \NumFilesProject{} forms. All the programs were written for this study, except that
+L-BFGS calls SciPy, and a second agent read each of them. They share the access to the data, the count of the reads and the effort of tuning. The published form is kept as far as the problem allows; the main changes are in italics in the table. Where a source treats one sample per step, or two classes, the version for $b=128$ rows and $K$ classes is ours; the notes \nolinkurl{bench_*.md}, \nolinkurl{v2_*.md} and
+\nolinkurl{v3_audit_published.md} of \nolinkurl{paper/adam/notes/} give the sources and the changes. Several forms of one method were run, so that a weak form does not make the comparison easy.
+
+Not every method runs everywhere. Those marked $^{\mathrm{d}}$ need dense data, and two of the three dual implementations treat two classes only; a method that cannot run on a dataset sets no figure there. The batch has $128$ rows except where the table says otherwise: dual coordinate descent and one form of NIM update after every row, the full-gradient methods use all the rows, and dynamic-sample Newton-CG lets
+its sample grow.
+
+The list was made by agents from the literature that they found, then completed when a missing method was noticed. A stronger published method may exist: NIM, which sets several of the best figures, was found late, and Point-SAGA and SPDHG are not in the list. Nine variants that this study assembled from published pieces in its first round are left out. The protocol also registers two solvers of scikit-learn,
+\texttt{sag} and \texttt{saga}, which update after every row. They were run outside the benchmark, on all its datasets, with ten seeds and at most $100$ passes. They lower the best published figure at the gap $10^{-3}$ for four of the $25$ pairs of a dataset and a ridge, at $10^{-6}$ and $10^{-9}$ for none.
+% source: paper/adam/notes/bench_check_sklearn.md, Overview
 
 \tablefile{tab_roster}

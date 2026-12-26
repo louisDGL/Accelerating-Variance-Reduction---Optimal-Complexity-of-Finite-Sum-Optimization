@@ -1,0 +1,39 @@
+% APPENDIX, THE TEST IN FULL (26 December 2026). Source: paper/adam/notes/v3_recognized_benchmarks.md (the design page, fixed by Amendment 10 of the protocol), its Sections 1 to 6; adam/recognized/adam_star.py (VERSION 4).
+This appendix says exactly what was run. The complete text, with the objections of its readers and the answers, is the design page \nolinkurl{paper/adam/notes/v3_recognized_benchmarks.md}, whose fingerprint was published before the data were downloaded.
+
+\subsection{The suites}\label{app:suites}
+
+\paragraph{The suite that decides: OpenML-CC18.} Its $72$ tasks were selected by written criteria~\cite{ax1708_03731}. The study had opened the raw data of eight; the other $64$ make the test (Table~\ref{tab:tasks}). They come from $53$ families of raw data: six tasks describe the same digits, six are tables of software defects. The rows are the training rows of the official split
+(repeat~$0$, fold~$0$). A missing number is replaced by the mean of its column; a category becomes one column of zeros and ones, a missing category being one more category. Every column is then centred and divided by its standard deviation, both computed on the training rows, and a column of ones is added. The ridge is $1/n$ and applies to all the weights. No task was chosen by hand, and a
+task that \Ramp{} could not finish would count as lost.
+
+\paragraph{Three other settings of the same tasks.} The four tests are repeated with the ridge $10^{-2}/n$; with columns divided by their root mean square, not centred and without a column of ones; and against Adam in the fixed scales that \RampL{} reads from the data. A verdict that changes there is said in the same sentence as the verdict.
+
+\paragraph{The other suites} decide nothing. \emph{PROMISE}~\cite{ax2309_02014}: the logistic problems of a published comparison of solvers, with the published curves of every run; $31$ of its $34$ problems fit in our memory. \emph{IMDB}: the word counts of $25{,}000$ reviews, the logistic problem of the paper that introduced Adam~\cite{ax1412_6980}, without its dropout. \emph{SentEval}~\cite{ax1803_05449}: the
+$16$ single-sentence tasks of a toolkit for sentence vectors, whose default classifier is a softmax regression trained by Adam. \emph{Benchopt}~\cite{ax2206_13424}: a benchmark of solvers judged in seconds. \emph{D-Adaptation}: the LIBSVM problems on which two papers~\cite{ax2301_07733,ax2405_15682} compared optimizers without a learning rate. \emph{Nine LIBSVM datasets} announced in an earlier amendment of the protocol. Problems that the study had already
+opened are printed apart.
+
+\input{report/tab_tasks}
+
+\subsection{What Adam is given}\label{app:adam}
+
+``Adam'' is the update of its paper or its form with Nesterov's momentum, whichever is better on the tuning seeds of the task. Each pass takes the rows in a fresh random order; the bias of both averages is corrected; the gradient of the ridge is exact. For each task, each gap and each cost, the configuration is chosen in two stages.
+
+\emph{Stage~1.} A grid of $13$ steps from $10^{-4}$ to $3$, $17$ schedules (constant; $1/\sqrt t$; exponential, five factors; cosine and linear to zero, horizons of $3$ to $100$ passes) and the batches $8$ (below $5{,}000$ rows), $32$, $128$, $512$ and $2{,}048$; its Nesterov form at three batches; $75$ random draws from published laws of search~\cite{ax2007_01547}; up to $4{,}000$ draws from wider laws:
+batches from one row to all the rows, both memories down to $0$, $\varepsilon$ up to $1$, a warm-up in three draws of ten, averages of the iterates over $\frac14$ to $16$ passes. Two seeds. Every run is read at its last iterate and at its average.
+
+\emph{Stage~2.} Five more seeds for the $20$ best; then, one to ten times, all the neighbours of the best ones in every setting, and random moves of all the settings at once. The first $5$ to $20$ of the ranking run on twenty other seeds; the smallest median among those that arrive with at least $16$ of them is chosen. Ten further seeds give the figure that is reported. On the subsamples of our validation this
+makes $9{,}000$ to $13{,}000$ configurations per problem. The three largest tasks (Devnagari-Script, CIFAR\_10, Fashion-MNIST) get a smaller search.
+
+\emph{For the seconds}, Adam may run until the larger of $100$ passes and six times the median time of our method to $10^{-6}$, at most $3{,}000$ passes, with long schedules added to its menu.
+
+\emph{How good is this tuning?} An agent without part in it searched again on ten opened subsamples of $500$ to $3{,}000$ rows, with $6{,}000$ to $950{,}000$ runs for each gap. Against the menu of that day, it lowered the reads of Adam to $10^{-3}$ by $6\,\%$ in the median, from $3\,\%$ more to $13\,\%$ fewer; at $10^{-6}$, by $10$ to $28\,\%$ on six subsamples, and it arrived on two others where our choice did not. The menu
+above contains the values that it had used. On twenty other subsamples the wider menu changed nothing at $10^{-3}$ (median ratio $1.00$) and saved $8\,\%$ of the reads at $10^{-6}$. Since no search is complete, Table~\ref{tab:rec-settings} also gives the four tests with every cost of Adam lowered by $10\,\%$ and by $20\,\%$ \nat{n}.
+
+\subsection{Counts, failures and ties}\label{app:conventions}
+
+A run is read at $0.05$, $0.1$, $0.15$ and $0.2$ pass, then every quarter of a pass, later every half and every pass. The cost of a method on a task is the median over ten seeds of its cost at the first reading at or below the gap; a seed that does not arrive counts as infinite, so six seeds at least must arrive. In reads, the method that needs strictly fewer wins. In seconds, a difference of less than $10\,\%$ is a tie. When
+both fail, the task is a tie, which is not a win. When Adam alone fails in seconds, the task is won only if its timed runs lasted at least five times as long as ours needed to $10^{-6}$ (to $10^{-3}$ if our method misses $10^{-6}$); otherwise it is undecided, a tie.
+
+The times are measured on one fixed core of a machine that runs nothing else, both methods in turn and in random order, after one run that is discarded. A run is repeated at least three times and until $0.2$ second is reached (once per seed above one second; three seeds above $20$ seconds, one above $100$); we take the median of the repetitions, then of the seeds. The set-up of a method counts, the evaluation of the
+objective does not. For both methods a second, slower program, written from the definition, checks the reads on three seeds per task.

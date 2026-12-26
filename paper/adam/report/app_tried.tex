@@ -1,0 +1,173 @@
+% APPENDIX, WHAT WAS TRIED TO GO FASTER. Body only: report_adam.tex writes \section{What was tried to go faster}\label{app:tried} before \sectionfile{app_tried}.
+% Sources: "return X" = report of a search, printed by round12/ret.py RUN LABEL; "log X" = PROGRESS.md of a search that was cut before its report (both in the private study folder); other files are in the repository.
+% COUNT. The tables cover 33 searches; three more are on networks (last paragraph). 24 of the 33 returned (own verdicts: 16 "wins on a clear class", 6 "partial", 2 "fails"); 9 were cut: firstpass, first, optimal, fresh, cfast, whiten, similarity, pairs, losses.
+% app_process.tex counts 32 briefs in another way: with the two briefs on networks (head, gauss), without firstpass, first and losses.
+% Macros: \tri{a}{b}{c} = three ratios at the three gaps; \fin = compared with the last rules; \triedgroup = title of a family; \tsep = space between two lines.
+\providecommand{\tri}[3]{$#1/#2/#3$}
+\providecommand{\fin}{$^{\ast}$}
+\providecommand{\triedgroup}[1]{\multicolumn{3}{@{}l}{\textbf{#1}}\\\nopagebreak}
+\providecommand{\tsep}{\\\addlinespace[1.6pt]}
+
+Most ideas for going faster did not work, or gained too little. This appendix is their record. The tables list $33$ searches: the idea, what was measured, and why it was kept or not. They looked at the order of the rows, the length of the steps, momentum and extrapolation, matrices in place of scales, quadratic models, and blocks of rows for several cores. Of the $33$, $24$ delivered a report and nine were cut before the end.
+By their own verdicts, $16$ of the $24$ won on some class of problems, six helped in part and two failed. More was asked than a win somewhere: at least $15$ percent fewer reads without a loss elsewhere, or a gain that costs nothing; and a change that makes a visit longer had to pay for it in seconds. Five ideas are in the method. The methods of the round before, which fed the loop of Adam with a table and led to \CT{} (Appendix~\ref{app:matrix}), are not listed.
+% source: field "verdict" of the 24 returns; criterion: brief of round 11, "WHAT COUNTS AS A SUCCESS", and process/ops/night/STATE.md, block of 18:26 ("must pay for it in SECONDS")
+
+\emph{All the figures below are development results \nat{n}.} They were measured on opened data, the same on which the rules were chosen, mostly by the author of the idea alone. They show which way to go, not the gain on new data.
+
+\paragraph{What the kept ideas have in common.} Four of the five make the model that a row leaves behind less wrong when it is used \nat{h}: the model is made where the row's own step ends, its correction is shortened by what the drift, the common move along the mean of the table, has already done, the row comes back at regular times, or its model becomes quadratic. The fifth reads the first step from the run.
+None of them needs a reading of the data for itself.
+
+\paragraph{Where little is left to gain.} \emph{The length of the step.} The growth of the step replaces its tuning; it gains little over a tuned one. The best constant step, chosen afterwards for a whole group of problems, needs $16$ percent more reads to the gap $10^{-6}$ with the ridge $1/n$. % source: adam/dev2/round8/ablation.md, overview, point 2 (ridge 1/n, SMALL and BIG)
+If we look at the objective and take, at each pass, the best of seven steps, we save only $2$ to $6$ percent at $10^{-3}$ and $10^{-6}$. % source: return message (round 13), "greedy oracle, 1 pass ahead", at 1e-3 / 1e-6: BIG .980/.954, SMALL .942/.978
+\emph{The order of the rows.} Regular return times save $3$ to $9$ percent. An ideal order, which no program can know in advance, would save another $4$ to $5$ percent at $10^{-3}$ and $10$ to $14$ percent at $10^{-6}$ with the ridge $1/n$; no order that we could compute saved more than $2$ percent. % source: adam/dev2/round15/final_rules.md, Section 1 (SMALL, BIG); return explore:order (round 20): ridge 1/n, SMALL .948, .900, QUICK .964, .860 (small ridge .890, .866 and .965, .909); real orders .98 to 1.003 at best
+\emph{A second momentum.} In the mean, and under the hypotheses of Theorem~\ref{thm:th-ode}, a table with a growing step already is a momentum \nat{p}. This may be why a second one adds little \nat{h}: a velocity or an extrapolation between passes saves at most $7$ percent with the ridge $1/n$. With a ridge a hundred times smaller, which takes many more passes, they save up to $27$ percent on some groups of problems and lose on others.
+% source: 1/n: return sweep (round 13), T: SMALL .967/.958/.935, BIG 1.000/.995/.968; return path: .991/.977/.979; return flow: .973/.972/.978. Small ridge: return flow, K > 2, SMALL .733 at 1e-6, K = 2 forced 1.019/1.021/1.043; return sweep, T worse on 7 of 31 problems
+
+\paragraph{Where reads can still be saved.} Four ideas save $14$ to $55$ percent of the reads at $10^{-6}$ (second group of Table~\ref{tab:tried-ramp}). % source: the lines of the group: predict .454/.561, wild .448/.562, matrix .855/.729, parallel .760/.858
+All four handle a matrix with one row and one column per feature, so that the arithmetic per row grows like the square of the number of columns. Two of them were timed against \RampL{} on many tables: they lost more time than they saved, except with few columns. This is why \Ramp{} uses quadratic models for few unknowns only.
+Bold steps have another price: on badly scaled tables, runs are lost.
+% source: returns predict and wild (round 13), seconds; lost runs: return parallel (76 of 100), adam/dev2/round17/matrix_metric.md, Section 2 (160 of 200), adam/dev2/round15/final_rules.md, Section 2 (84 of 100)
+
+{\small
+\setlength{\tabcolsep}{4pt}\setlength{\LTcapwidth}{\textwidth}\setlength{\LTpre}{6pt}\setlength{\LTpost}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.312\textwidth}>{\raggedright\arraybackslash}p{0.468\textwidth}>{\raggedright\arraybackslash}p{0.185\textwidth}@{}}
+\caption{Searches on top of \RampL{} (development results~\nat{n}). \tri{a}{b}{c}: reads of the data needed to reach the gaps $10^{-2}/10^{-3}/10^{-6}$ (excess of the objective, relative to the start), divided by those of \RampL{} without the idea; below $1$, the idea reads less. With a star, \RampL{} has its last rules, up to the value of one constant; without, those of the day of the search. In brackets, the number of problems:
+$32$ or $31$ are subsamples of $500$ to $4{,}000$ rows, $17$ are full tables. The ridge is $1/n$; ``small ridge'' means $0.01/n$. ``Hard tables'' are ten made-up problems built to break the method. ``Time'' is the same ratio in measured seconds, with programs that are not equally optimized. Medians over $3$ to $20$ seeds, mostly ten, then geometric means over the problems; a gap that is not reached counts as $200$ reads. Where the source counts them, as many runs reach $10^{-6}$ with the idea as without it, or more (at least $93$ percent), unless the line says otherwise. Differences below $3$ percent are not decided by such runs.}\label{tab:tried-ramp}\\
+% source of the shares: 320/320, 160/170, 80/85, 64/68, 300/320 (order, 24 reads), 310/320 (small ridge); of the 3 percent: adam/dev2/round8/ablation.md, How to read the tables
+\toprule idea & what was found & decision\\\midrule\endfirsthead
+\toprule idea & what was found & decision\\\midrule\endhead
+\midrule\multicolumn{3}{r@{}}{\emph{continued on the next page}}\\\endfoot
+\bottomrule\endlastfoot
+\triedgroup{Kept in the method}
+After the drift, each row corrects its own entry. Make this correction shorter than the drift. & \tri{0.95}{0.89}{0.82} (32), \tri{1.01}{0.94}{0.80} (17). A second search, not finished, found the same effect. The last constant gives back $2$ to $3$ percent at $10^{-6}$. & kept, equation \eqref{eq:algo-own}
+% source: return silver (round 11), results, table B, line max(1/2,1-1/y): .945/.893/.815, 1.009/.944/.796; log optimal, 17:59; adam/dev2/round15/final_rules.md, table of the cut, line 0.6
+\tsep
+Let each row come back at regular times, instead of drawing a new order for each pass. & \tri{0.97}{0.92}{0.91} (32), \tri{0.97}{0.97}{0.96} (17); hard tables \tri{0.95}{1.02}{1.01}. Two searches found it. & kept, Section~\ref{sec:algo-visits}
+% source: adam/dev2/round15/final_rules.md, Section 1: .968/.922/.913, .972/.968/.964, .953/1.018/1.007; returns sweep and event (round 13)
+\tsep
+In the first pass, take as step the distance travelled over the size of the gradients. & Against a constant step: \tri{0.90}{0.93}{0.96} (32), \tri{0.67}{0.85}{0.86} (17). & kept, equation \eqref{eq:algo-dog}; search not finished
+% source: log firstpass (round 7), overview, point 2
+\tsep
+Keep a \emph{quadratic} model of each row, made where its own step ends. No step size. & Two classes: \tri{0.61}{0.56}{0.40}\fin{} (14 small), \tri{0.60}{0.47}{0.53}\fin{} (6 full). Time \tri{0.56}{0.60}{0.47}\fin{} with $8$ or $22$ columns (6), but \tri{2.2}{2.0}{1.8}\fin{} with $68$ to $112$ (12). Models made before the step lose a third to nine tenths of the runs. & kept for few unknowns: \RampQ{}; search not finished
+% source: log first (round 16): 21:47, reads of RampSAGA over those of the rule 1.64/1.78/2.47 (small), 1.66/2.14/1.89 (full), printed here as inverses; 22:02, time 1.79/1.67/2.11 and .46/.50/.56, inverses; ablation, line EXPLICIT: 115 and 75 of 200, 9, 6, 40 and 40 of 60 runs arrive
+\tsep\addlinespace[4pt]
+\triedgroup{Fewer reads, but slower in seconds or not safe}
+Replace the scales of the columns by a matrix, which sees their correlations. & \tri{0.88}{0.89}{0.86}\fin{} (32), \tri{0.89}{0.78}{0.73}\fin{} (17); hard tables: $196$ runs of $200$ arrive, against $200$. Two searches found it. By an estimate for two classes, no time is gained beyond about $20$ columns. & not kept: slower (estimate)
+% source: adam/dev2/round17/matrix_metric.md, Section 1 (.881/.888/.855, .886/.781/.729; "my estimate"); returns classes (round 13) and anchor (round 11)
+\tsep
+Between two visits, correct the stored slope of a row by its first-order change. & \tri{0.65}{0.60}{0.45} (31), \tri{0.76}{0.65}{0.56} (17); all runs arrive. Time \tri{2.1}{2.0}{1.7} (10), \tri{6.3}{5.3}{3.4} (12 small). & not kept: slower, except with very few columns
+% source: return predict (round 13): .650/.597/.454, .762/.653/.561; seconds 2.13/2.02/1.67, 6.31/5.32/3.41
+\tsep
+After the first pass, read eight blocks per pass, and go each time to the minimum of all the quadratic models. & \tri{0.78}{0.68}{0.45} (32), \tri{0.97}{0.84}{0.56} (17); all runs arrive. Time \tri{10.9}{10.0}{7.2} (48). & not kept: slower, except to $10^{-6}$ with few columns
+% source: return wild (round 13): .780/.683/.448, .970/.841/.562; seconds, 48 real problems
+\tsep
+Treat $128$ rows side by side, for several cores; one matrix per class keeps their sum from overshooting. & \tri{0.87}{0.85}{0.76} (32), \tri{0.88}{0.86}{0.86} (17); hard tables: $76$ runs of $100$ arrive, against $100$. One core: $0.2$ to $0.3$ of the time of a program of \RampL{} not yet optimized (6). Four cores: slower than Adam to $10^{-2}$ and $10^{-3}$ (10 of 10). & not kept: loses runs
+% source: return parallel (round 11), v2: .872/.849/.760, .884/.863/.858, HARD 76 / 100; summary and table RACE
+\tsep
+In the first pass, take the slope of a row at the running average of the points. & \tri{0.94}{0.98}{0.99}\fin{} (32), \tri{0.94}{0.89}{0.92}\fin{} (17). The pass takes $1.3$ to $2$ times longer. & not kept: \RampQ{} is better where it gains
+% source: adam/dev2/round17/first_pass.md: .941/.976/.987, .937/.892/.923
+\tsep\addlinespace[4pt]
+\triedgroup{No gain, or too small a gain}
+Rescale the returned weights, class by class, with scores already computed. & Three classes or more: \tri{0.93}{0.94}{0.97}\fin{} (18 small), time \tri{0.95}{0.94}{0.98}\fin{} (17); nothing on ten full tables. Two classes: \tri{0.83}{0.90}{0.94}\fin{} (7 full), time \tri{0.85}{0.91}{0.96}\fin{}; nothing on $14$ small ones. & not kept: found after the rules were closed
+% source: return krylov (round 13), READS final/base .929/.944/.968, 1.000/1.000/.999, .827/.900/.943, 1.007/1.000/.997; SECONDS .950/.939/.979, .848/.905/.957; rules closed: process/ops/night/STATE.md, block of 20:15
+\tsep
+Let a program change the formulas at random, and keep the best. & $104{,}934$ formulas. The winners lose runs on problems kept apart. Three changes survive: \tri{0.93}{0.93}{0.94}\fin{} (32), \tri{0.89}{0.88}{0.94}\fin{} (17). Two of them, set again: time \tri{0.94}{0.98}{0.97}\fin{} (50). & not kept: a time of $0.97$ at $10^{-3}$ was asked before the runs
+% source: return evolve (round 13), ON psa_r6: .927/.927/.937, .890/.881/.938; log start (round 23), 21:55: .943/.979/.972, criterion (f)
+\tsep
+At the end of a pass, move the point further along its last displacements. & Along the last one: \tri{0.99}{0.98}{0.98} (32); small ridge \tri{0.94}{0.93}{0.91} (32). Along the best combination of eight: \tri{0.97}{0.96}{0.94}\fin{} (32), \tri{1.00}{1.00}{0.97}\fin{} (17); small ridge \tri{0.91}{0.87}{0.87}\fin{} (32), but worse on $7$. & not kept: little to gain unless the ridge is small
+% source: return path (round 11), JUMP ON R2: .991/.977/.979, .943/.934/.910; return sweep (round 13), table A, T: .967/.958/.935, 1.000/.995/.968, .907/.872/.869
+\tsep
+Give the point a velocity, with a friction measured on the run. & Added to the matrix of the second group: \tri{0.97}{0.97}{0.98} (32). Small ridge, three classes or more: \tri{0.86}{0.79}{0.73} (18 small), \tri{1.00}{0.90}{0.97} (6 full). Made-up tables: $7$ runs of $192$ lost, against $4$. & not kept: it gains at the small ridge only
+% source: return flow (round 13): .973/.972/.978, .863/.793/.733, 1.004/.900/.967, 7 against 4 of 192
+\tsep
+Choose the growth of the step at each pass. & Growth only after a pass whose path was straight: \tri{1.00}{1.00}{0.99} (32), \tri{1.00}{1.00}{0.96} (17). Step read from the balance of two movements, with the same matrix: \tri{1.00}{1.00}{0.93} (32), \tri{1.00}{1.00}{0.99} (17). & not kept
+% source: return message (round 13), gate .04: 1.000/.999/.987, 1.000/1.000/.960; return anchor (round 11), table C: .997/1.001/.934, 1.000/1.000/.988
+\tsep
+Visit a row when its slope has changed. & With the true change known for nothing: \tri{0.97}{0.97}{0.79} (8 small). With the change as measured: $1.5$ percent at best. & not kept
+% source: return event (round 13), summary and failures 1 and 5
+\tsep
+Order the visits so that successive corrections cancel. & An ideal order, not computable: \tri{0.97}{0.95}{0.90}\fin{} (32). The best real one: \tri{1.00}{1.00}{1.00}\fin{} (32). & not kept
+% source: return explore:order (round 20), SMALL: .967/.948/.900, 1.004/.997/1.001
+\tsep
+Make several runs on the same reads and combine them. & No better than a second average of one run, which gives \tri{0.95}{1.00}{1.00}\fin{} (32), \tri{0.88}{0.95}{1.00}\fin{} (17). & not kept: helps the first pass only
+% source: return coupled (round 11): .951/1.003/1, .876/.953/1
+\tsep
+Take the step of a row in another geometry; store a slope nearer to that of the average. & Geometry: \tri{1.00}{1.04}{1.00} (10). Stored slope: \tri{1.00}{1.01}{0.95}\fin{} (32), \tri{0.99}{1.00}{0.95}\fin{} (17); time the same within $3$ percent (19). & not kept
+% source: return entropy (round 11), failures, line 1; results C: 1.000/1.008/.946, .985/1.004/.945; results D, main: .997/1.013/1.010, 1.012/1.029/.987
+\tsep
+Alternate short and long steps. & From pass to pass: \tri{1.01}{1.02}{1.07} (32), \tri{1.02}{1.02}{1.04} (17). Inside a pass: \tri{1.00}{1.11}{1.23} (17), $60$ runs of $68$ arrive, against $64$. & not kept
+% source: return silver (round 11), table C: 1.014/1.017/1.071, 1.023/1.021/1.040, 1.000/1.107/1.233 (60 of 68); 64 of 68 without: return path, BIG, 4 seeds
+\tsep\addlinespace[4pt]
+\triedgroup{Fails}
+Start with a large ridge and lower it from pass to pass. & \tri{1.23}{1.28}{2.06} at best (10). For a whole list of ridges, however, the table saves reads (Section~\ref{sec:uses}). & not kept: the growing step does it
+% source: return path (round 11), failures 1 (c = 4), summary
+\tsep
+Use approximate message passing, an algorithm of statistical physics. & Reaches $10^{-6}$ on one problem of ten. & not kept
+% source: return message (round 13), summary, point 1
+\tsep
+Pull the point back to an anchor, with restarts. & \tri{1.03}{1.20}{1.77} (10). & not kept
+% source: return anchor (round 11), failures, Halpern anchoring
+\tsep\addlinespace[4pt]
+\triedgroup{Not finished}
+\RampQ{} for more than two classes: use the curvature of a few pairs of classes only. & Reads, over those of the exact rule: \tri{1.01}{1.05}{1.13} (8), \tri{1.04}{1.06}{1.24} (10); no run lost. An earlier program: slower than \RampL{} on $20$ of $22$. & not finished; not part of the method
+% source: log explore:pairs (round 20), 21:26 (TASK main, PUB main; 144 of 144 runs) and 21:10 (times)
+\tsep
+Apply the rules to other losses (least squares, Poisson, hinge). & Fewer reads than a tuned Adam to $10^{-3}$ on $8$ to $12$ of $12$ small tables, for each of seven losses. & not finished, not checked: no claim
+% source: log losses (round 16), 20:46 and 20:50 (logistic 11, K labels 12, least squares 8, K targets 11, squared hinge 11, Huber 10, hinge 11, Poisson 12, absolute value 9)
+\\
+\end{longtable}}
+
+{\small
+\setlength{\tabcolsep}{4pt}\setlength{\LTcapwidth}{\textwidth}\setlength{\LTpre}{6pt}\setlength{\LTpost}{4pt}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{0.312\textwidth}>{\raggedright\arraybackslash}p{0.468\textwidth}>{\raggedright\arraybackslash}p{0.185\textwidth}@{}}
+\caption{Searches made before \RampL{} existed (development results~\nat{n}). Same conventions as in Table~\ref{tab:tried-ramp}, but the reads are divided by those of \CT{}, the matrix method of Appendix~\ref{app:matrix}, which led at that time, unless Adam is named. Adam is tuned for each problem and each gap, and stopped after $100$ passes.}\label{tab:tried-before}\\
+\toprule idea & what was found & decision\\\midrule\endfirsthead
+\toprule idea & what was found & decision\\\midrule\endhead
+\midrule\multicolumn{3}{r@{}}{\emph{continued on the next page}}\\\endfoot
+\bottomrule\endlastfoot
+\triedgroup{Kept in the method}
+Keep the last residual of each row, take implicit steps, and let the step grow from pass to pass. & \tri{0.66}{0.85}{1.67} (32), \tri{0.61}{0.86}{1.76} (17). To $10^{-2}/10^{-3}$ against Adam: $0.59/0.27$ (32), $0.54/0.37$ (17). $470$ runs of $490$ reach $10^{-6}$; Adam: $7$ problems of $49$. & kept: the core of \RampL{}
+% source: return momentum (round 6), summary; 100 passes: logs fresh and cfast (round 6), adam/dev2/round15/final_rules.md, Section 3
+\tsep\addlinespace[4pt]
+\triedgroup{Fewer reads, but slower in seconds or on few problems only}
+Keep a quadratic model of each row, made at a point averaged over what is unknown of its score. & Two classes: \tri{0.87}{0.93}{0.92} (51). Time to $10^{-3}$: $0.66$ of Adam's; but a plain Newton method takes $0.52$. & not kept in this form; it came back in \RampQ{}
+% source: return implicit (round 6), V5, F4 main and Newton main
+\tsep
+Read growing groups of rows, each at one point, and keep one quadratic model per group. & Two classes, up to $9$ columns: \tri{0.39}{0.56}{0.82} (6), but \tri{0.90}{0.97}{1.00} on $4$ new problems; from $37$ columns on, \tri{2.1}{1.8}{1.5} (9, one of them fails). & not kept: a gain on few tables
+% source: return extrapolate (round 6), (A): .39/.56/.82, held-out .90/.97/1.00, 2.14/1.75/1.45
+\tsep
+With few rows per unknown, start from a least-squares fit. & Three classes or more: \tri{0.64}{0.77}{0.88} (10). Time, from a model of the arithmetic: $3.9$ and $6.3$ times Adam's to $10^{-2}$ and $10^{-3}$ (6). & not kept
+% source: return start (round 6): FRESH, 1/n; MODELLED ms
+\tsep\addlinespace[4pt]
+\triedgroup{No gain, or too small a gain}
+Use the curvature that a row will have on its way, not the present one. & \tri{0.89}{0.87}{0.86} (31), \tri{0.96}{0.97}{0.95} (17). & not kept
+% source: return majorize (round 6), results, SMALL and BIG, main
+\tsep
+In the first pass, let the rows already read speak for the others. & \tri{0.94}{0.96}{0.98} (31), \tri{0.83}{0.96}{0.98} (17). Without the idea, two side changes alone give \tri{0.87}{1.00}{0.97} (17). & not kept
+% source: return onepass (round 6), summary
+\tsep
+In the first pass, return a point extrapolated from the models. & \tri{1.00}{1.00}{1.00} (31), \tri{0.85}{0.98}{1.00} (17). & not kept
+% source: return extrapolate (round 6), (B), k1=1,k2=0
+\tsep
+Choose the rows by class in the first pass, later by their predicted error. & By class: \tri{0.98}{1.03}{1.14} (17). By error: \tri{0.97}{0.97}{0.96} (32), \tri{0.99}{0.95}{0.91} (17). & not kept
+% source: return order (round 6), summary, points 1 and 3; there a gap that is not reached counts as 60 reads
+\tsep\addlinespace[4pt]
+\triedgroup{Fails}
+Use a usual momentum: a velocity for each row, or an accelerated method on the dual problem. & The velocity fails on some tables. The dual method needs $2.9/6.2$ times the reads of Adam to $10^{-2}/10^{-3}$ (10); on the same problems the growing step needs at most $0.78/0.44$. & not kept
+% source: return momentum (round 6), failures (Catalyst; heavy ball per row) and results (QUICK, prototype with blocks: .72-.78/.42-.44/.06-.07)
+\tsep\addlinespace[4pt]
+\triedgroup{Other solvers, for small tables}
+Take Newton or quasi-Newton steps with a cheap matrix, on all the rows or on a growing sample. & Three searches. The finished one: \tri{1.7}{2.0}{3.9} (26); yet its time to $10^{-3}$ is below $0.9$ of Adam's on $30$ problems of $43$, with up to $200$ unknowns and $2{,}000$ rows. The two others, not finished, beat Adam to $10^{-3}$ on $13$ and on $6$ of $14$ two-class tables. & not in the method; such solvers are rivals in the test
+% source: return secant (round 6): SMALL-26 1.67/2.00/3.87, 30 of 43; logs fresh and cfast (round 6), "State at 17:50", "READ FIRST"
+\tsep\addlinespace[4pt]
+\triedgroup{Not finished}
+Read one matrix from the data, then make one pass of small steps. & Two classes, at least $1{,}000$ rows per unknown, no very long rows: $0.34/0.55$ to $10^{-2}/10^{-3}$ (11). On all small tables: $2.0/2.4$ (32), and $169$ runs of $320$ reach $10^{-6}$. & not finished; long rows break the pass
+% source: log whiten (round 6), 17:58 FINAL STATE, 17:24 (SMALL 2.02/2.40/7.13)
+\tsep
+Solve small samples first, inside the fast memory of the processor. & Two classes, up to $22$ columns: \tri{0.57}{0.55}{0.86} (6). Elsewhere: \tri{2.3}{2.4}{2.8} (31), \tri{3.7}{3.5}{4.2} (17; $130$ runs of $170$ arrive). & not finished
+% source: log similarity (round 6), "State at return"
+\\
+\end{longtable}}
+
+\paragraph{Neural networks.} Three more searches were started on small networks. Their common idea is to read a block of rows once and to use it for several steps, since what the rows leave in memory, the inputs of the last layers or one quadratic model per row, is enough to compute the next steps. Nobody else has read their figures, so we claim nothing for networks.
+% source: return head (round 6); logs net (round 16) and explore:gauss (round 20)
