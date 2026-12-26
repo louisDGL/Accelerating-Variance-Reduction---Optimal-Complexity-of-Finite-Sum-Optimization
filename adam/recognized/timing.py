@@ -2,7 +2,7 @@
 """Seconds of the final test on recognized benchmarks (design: Sections 4 and 5; interface: README.md).
 
 One process, one thread, pinned to one core of a machine that runs nothing else. All the methods of a problem are timed in the same process, seed
-after seed, in random order inside a seed: the two registered methods (grit, printed RampSAGA, and ct_adam12, printed CT-Adam), the arms of Adam, the published row methods as rivals.py tuned
+after seed, in random order inside a seed: the two registered methods (grit, the row method, and ct_adam12, the matrix method; printed names: stats.py), the arms of Adam, the published row methods as rivals.py tuned
 them, the standard solvers compiled by us and those of scikit-learn. For one seed, a first run finds at which checkpoint each target is reached, then the same run (same seed,
 same iterates) is repeated with the objective evaluated at these checkpoints only: an evaluation is outside the clock, but it empties the caches.
 At least REPS repetitions and REPS_SECONDS in all; median of the repetitions, then of the seeds. Runs longer than QUICK or LONG seconds: fewer
@@ -38,7 +38,7 @@ The compiled codes run once to be evaluated and once more, without any evaluatio
 STOPS. A value that is not finite; a gap above 10 after two passes (published methods only, never the two registered ones, told by their names); 100 reads (Adam: its
 longer runs; standard solvers: their own limits on the iterations); one limit on the seconds of a run, by the sizes of the problem only and THE SAME FOR EVERY METHOD OF
 THE LINE (`limit_of`): 300 s, and SLOW_LIMIT where sizes.run_limit gives an hour, never more than LINE_SECONDS divided by the number of entries, so that a line fits in one
-job. After each seed the line ends early, for all its methods together, if one more seed could pass LINE_SECONDS. On the slow problems (sizes.run_limit above 300 s) the numpy entries
+job. After each seed the line ends early, for all its methods together, if one more seed could pass LINE_SECONDS or the end of the job (a line that is cut is lost). On the slow problems (sizes.run_limit above 300 s) the numpy entries
 are left out, and the line is cut in two: "main" keeps the registered methods and Adam, "published0" has grit, the rivals, the standard solvers and scikit-learn.
 
 SCIKIT-LEARN AND OUR OBJECTIVE. C = 1/(n lam) for three classes or more. For two classes our softmax with ridge lam is the binary logistic loss on
@@ -59,7 +59,8 @@ ONE LINE, ONE COMPARISON. All that is compared is timed in the same process on t
 standard solvers in the lines of kind "main"; grit and the other rivals in the lines of kind "published1", ... `export` gives every line a number, and stats.py forms no ratio of
 seconds between two lines, except through grit, which is in all of them (the yardstick). In numpy: adam_star and the reference program of ct_adam12 (NUMPY_OURS) only, for the
 comparison of the two in the same language; grit makes one step per row and has no numpy version that makes sense. On the tasks where grit.py chooses its second engine by the
-sizes, the main line has one more entry, grit_ramp (RampSAGA alone, suite.VARIANT): described only. On sparse data with more than 1,024 unknowns the registered program of
+sizes, the main line has one more entry, grit_ramp (its first form alone, suite.VARIANT): described only. One entry more, a rival, on the tasks with (K - 1) d <= LAPLACE and once suite.VARIANT holds it: laplace (Laplace propagation, 2003,
+one row per factor: the second form of grit with the rules of that paper; nothing to tune). On sparse data with more than 1,024 unknowns the registered program of
 ct_adam12 is itself in numpy (ct_adam12c.py): its seconds there are a handicap for it. The published methods of the study in numpy (suite.PUBLISHED) are compared in reads; they are timed only on request (`plan --kind published --methods ...`).
 
 PLAN (JSON): [{"problem": name, "lam": "main", "library": true, "entries": [ENTRY, ...]}, ...] with
@@ -491,7 +492,9 @@ def serve_all(entries, ts):
     return entries
 
 
-def time_problem(item, box):
+def time_problem(item, box, seconds=None):
+    """The line of one problem. seconds: what is left of the job; the last seed is the last one that fits (at least one)."""
+    begin = time.time()
     prob = load(item["problem"], item.get("lam", "main"))
     t_start, ts, dropped = time.time(), *targets_of(prob)
     sha = {}
@@ -521,9 +524,9 @@ def time_problem(item, box):
         arrived += [(curve, first[min(ts.values())])] if first[min(ts.values())] else []
         lib[s] = {"note": end, "first": first, "curve": [[k, r4(v[0]), r4(v[1]), v[2]] for k, v in sorted(curve.items())]}
         lib_rows[s], defaults[s] = {t: [] for t in ts}, []
-    search, t1, longest, rounds = round(time.time() - t0, 1), time.time(), 0.0, 0
+    search, t1, longest, whole, rounds = round(time.time() - t0, 1), time.time(), 0.0, 0.0, 0
     for i, seed in enumerate(SEEDS):
-        if i and time.time() - t1 + longest > LINE_SECONDS:                # one more seed might not fit: the line ends here, for all the methods
+        if i and (time.time() - t1 + longest > LINE_SECONDS or seconds and time.time() - begin + whole > seconds - 60):      # one more seed might not fit: the line ends here, for all the methods
             break
         t2, rounds = time.time(), i + 1
         for j in rng.permutation(len(entries)):
@@ -551,6 +554,7 @@ def time_problem(item, box):
                 lib_rows[s][t].append((done.get(m), m))
             if i == 0 or defaults[s][0][0] < LIB_LONG:
                 defaults[s].append(library_fit(prob, s, 100, 1e-4))        # scikit-learn's own default limits
+        whole = max(whole, time.time() - t2)                               # the library included
         wit.append(witness())
     use = np.sum([u for v in got.values() for r in v for u in r["use"] if r["reps"]] or [[1, 1]], axis=0)
     out = {"problem": prob.name, "kind": item.get("kind", "main"), "date": time.strftime("%Y-%m-%d %H:%M:%S"), "lam": item.get("lam", "main"), "lam_value": prob.lam, "n": prob.n, "d": prob.d, "K": prob.K,
@@ -616,11 +620,22 @@ def tuned_entries(lines, name, code):
     return out
 
 
+LAPLACE = getattr(sizes, "LAPLACE", 300)                    # largest (K - 1) d of the entry "laplace"
+
+
 def variants(name):
-    """{"grit_ramp": (its program, its fixed configuration)} on the tasks where grit.py chooses its other loops by the sizes: RampSAGA alone, described only (suite.VARIANT). Empty elsewhere."""
+    """{method: (its program, its fixed configuration)}: the entries of suite.VARIANT that are run on a task. grit_ramp (the first form of grit alone, described only) where grit.py chooses its second form by the sizes; laplace
+    (Laplace propagation, one row per factor, a published rival without any tuning) where (K - 1) d <= LAPLACE. SWITCH: laplace is run as soon as suite.VARIANT holds "laplace": ("grit", {"engine": "laplace"})."""
     import suite
     z = suite.public_sizes(name)
-    return {} if z is None else {m: v for m, v in suite.VARIANT.items() if sizes.grit_engine(*z[:3], z[4]) != v[1]["engine"]}
+    return {} if z is None else {m: v for m, v in suite.VARIANT.items() if ((z[2] - 1) * z[1] <= LAPLACE if m == "laplace" else sizes.grit_engine(*z[:3], z[4]) != v[1]["engine"])}
+
+
+def refused(name):
+    """{method: the reason written in its result line} for "laplace" on the other tasks."""
+    import suite
+    return {} if suite.public_sizes(name) is None or "laplace" in variants(name) or "laplace" not in suite.VARIANT else {
+        "laplace": f"not applicable: arithmetic (K-1)^2 d^2 per row, run up to (K-1) d = {LAPLACE}"}
 
 
 def make_item(name, lam="main", kind="main", methods=(), lines=None):
@@ -638,7 +653,7 @@ def make_item(name, lam="main", kind="main", methods=(), lines=None):
         entries += [] if slow else [{"stack": "numpy", "label": NUMPY_OURS, "method": NUMPY_OURS, "cfg": None}]
         for m in ADAM_ARMS:
             got = tuned_entries(lines, m, "adam_star")
-            missing += [] if got or (m == "adam_metric" and not metric_arm(name, lam)) else [m]
+            missing += [] if got or m == "adam_metric" and not (metric_arm(name, lam) and sizes.planned(m, name)) else [m]
             entries += got + [dict({k: v for k, v in e.items() if k != "entry"}, stack="numpy", method="adam_star") for e in got if m == "adam_star" and not slow]
     if kind == "published0" or (kind == "main" and not slow):
         import rivals
@@ -796,6 +811,9 @@ def cmd_table(a):
             print(f"{what}: median {np.median(x):.3f}, 90 % {np.quantile(x, .9):.3f}, max {max(x):.3f} over {len(x)}")
 
 
+LEFT_OUT = {"does not apply": "not applicable: its program gives no point on these sizes (dense data only, or a limited number of unknowns)"}
+
+
 def cmd_export(a):
     """README.md, Section 4: one line per (problem, lam, method, track). For the library the points are [0, seconds, gap, 0, iterations].
     "line": the same for all that was timed together."""
@@ -826,6 +844,10 @@ def cmd_export(a):
                     lines = [dict(x, choice={"target": r["targets"][t], "unit": "seconds"}) for t in e["to"]] if e.get("targets") else [x]
                 for y in lines:
                     h.write(json.dumps(y, separators=(",", ":")) + "\n"); n += 1
+            there = {(e.get("name") or e.get("method") or e["label"]) for e in r["entries"]}
+            for m, why in sorted({label.split("@")[0]: why for label, why in r.get("left_out", {}).items()}.items()):
+                if m not in there:                           # its program gave no point: said in the tables of stats.py ("Not run")
+                    h.write(json.dumps({**base, "stack": "compiled", "method": m + "_compiled", "track": "tuned" if m.startswith(("pub_", "adam_")) else "default", "error": LEFT_OUT.get(why, why)}, separators=(",", ":")) + "\n"); n += 1
     os.replace(tmp, a.to)
     print(f"{n} lines written")
 

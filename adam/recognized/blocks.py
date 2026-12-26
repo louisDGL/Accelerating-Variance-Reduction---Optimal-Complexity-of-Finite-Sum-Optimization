@@ -13,7 +13,7 @@
 HOW IT WORKS. A block is a list of units (one problem, one ridge, one method). Kinds of units: "ref" (reference value), "suite" (a method file run by suite.py: the two registered methods, their
 reference codes, L-BFGS, the published methods in numpy), "pace" (seconds, alone on a machine, that the tuning of Adam needs), "adam" (all the arms of adam_star.py), "rival" (published row methods, compiled:
 rivals.py), "timing" (one line of timing.py), "accuracy". Units are ordered by stage (reference values, registered methods, seconds, Adam, rivals, timings) and, inside a
-stage, by a random order of the problems drawn with seed 0. They are packed in that order into jobs of about TARGET minutes. The packing is written once, by the first `submit`, in
+stage, by a random order of the problems drawn with seed 0 (after the three largest tasks). They are packed in that order into jobs of about TARGET minutes. The packing is written once, by the first `submit`, in
 <results>/plan/<block>.json, so that later changes of an estimate move nothing; `show --again` makes it again (only while no result of the block exists).
 
 NOTHING RESUBMITS ITSELF. `submit` makes one pass over the jobs, asks for each at most once, stops at the first refusal of cluster.py and ends. Called again, it submits
@@ -21,9 +21,13 @@ what is still missing: jobs that were cut, and jobs that had to wait for others 
 4.4; a timing needs the chosen configurations). Timings take a whole machine: one per call.
 
 ADAM'S LONGER RUNS: the larger of 100 passes and 5 times the LARGER of the two registered methods' median seconds to 1e-6 (`ours_seconds`; of a method that does not arrive there, to 1e-3), at most 3,000 passes.
-THE ARM adam_metric runs on suite A at the ridge 1/n only, like the rivals and the published methods. The rivals of the main table (rivals.MAIN) are tuned at the head of block 3, the others in block 8.
+THE ARM adam_metric runs on suite A at the ridge 1/n only, like the rivals and the published methods, and not on the three largest tasks (sizes.UNPLANNED: Devnagari-Script, CIFAR_10 and
+Fashion-MNIST, where one search takes 114, 49 and 15 core-hours; it is described only). adam_star, which decides, runs on ALL the tasks. The rivals of the main table (rivals.MAIN) are tuned at the head of block 3, the others in block 8.
+THE THREE LARGEST TASKS GO FIRST in every stage of every block, the others in the random order: their tuning is a chain of jobs of 110 minutes on eight cores, one after the other (a cell runs in one job at a time
+and goes on where the job before stopped: `submit` asks for the same job again), eight jobs on Devnagari-Script, and the main table waits for it.
 The published methods in numpy are compared in reads: no timing line (NUMPY_LINES).
-TWO KINDS OF LOOPS IN GRIT: on the tasks where grit.py chooses its second engine by the sizes (sizes.grit_engine), one more method, grit_ramp (RampSAGA alone, suite.VARIANT), is run and timed: described only.
+TWO FORMS OF GRIT: on the tasks where grit.py chooses its second form by the sizes (sizes.grit_engine), one more method, grit_ramp (the first form alone, suite.VARIANT), is run and timed: described only. A rival made of the same program, laplace (Laplace propagation, 2003, one row per factor; no tuning), is run and timed in the same way where (K - 1) d <= timing.LAPLACE; elsewhere
+its line gives the reason. It is switched on by its entry in suite.VARIANT.
 
 A UNIT THAT HAS ITS RESULT IS NEVER RUN AGAIN: the state is read from the result files, by `submit`, by `status` and by the job itself. An error is written as a result
 line and counts as done; `run BLOCK K --retry "reason"` (or submit ... --retry) runs again the cells that ended with an error, and records the reason.
@@ -63,7 +67,7 @@ TIMES = RES / "timing" / "jobs"
 CORES, TARGET, LIMIT = 8, 45.0, 110                                   # cores of a job; minutes of work put in one job; longest time asked
 MARGIN = 1.6                                                          # time asked / time estimated, plus 5 minutes
 WIDE = 12                                                             # cores where one run may take an hour: ten reporting runs side by side
-MANY = 20                                                             # cores of the tuning of Adam on the largest problems
+MANY = 20                                                             # cores of a unit of rivals that does not fit in one job of CORES
 GROUP_MEMORY = 20.0                                                   # GB: seeds of ct_adam12 that share a job
 MATRIX_MEMORY = 1.15                                                  # bytes of ct_adam12, measured / formula: 0.89 to 1.16 on generated data of the largest sizes
 MATRIX = "ct_adam12"                                                  # the registered method whose matrices may fill a machine
@@ -88,10 +92,10 @@ def fresh(s):
 
 
 def runs(s, lam="main", first=(), timing=True):
-    """Reference values, the registered methods (and `first`, default rule only), Adam, timings with the standard solvers."""
-    import timing
+    """Reference values, the registered methods (and `first`, default rule only), Adam, timings with the standard solvers (timing = False: none)."""
+    import timing as T                                                # not under its own name: it would hide the argument
     P = fresh(s)
-    out = [("ref", p, lam, None) for p in P] + [u for p in P for u in [("suite", p, lam, m) for m in suite.REGISTERED] + [("suite", p, lam, m, "default") for m in (*timing.variants(p), *first)]] + [(k, p, lam, None) for k in ("pace", "adam") for p in P]
+    out = [("ref", p, lam, None) for p in P] + [u for p in P for u in [("suite", p, lam, m) for m in suite.REGISTERED] + [("suite", p, lam, m, "default") for m in (*T.variants(p), *T.refused(p), *first)]] + [(k, p, lam, None) for k in ("pace", "adam") for p in P]
     return out + ([("timing", p, lam, k) for p in P for k in (("main", "published0") if slow(p) else ("main",))] if timing else [])
 
 
@@ -134,7 +138,7 @@ def published(s):
 
 BLOCKS = {
     "1-refs-A": ("reference values of suite A", lambda: [u for u in runs("cc18") if u[0] == "ref"]),
-    "2-main-A": ("suite A, main setting: grit (RampSAGA), ct_adam12 (CT-Adam), Adam (and the reference programs on three seeds; L-BFGS, default rule: the declared difficulty)", lambda: [
+    "2-main-A": ("suite A, main setting: grit (the row method), ct_adam12 (the matrix method), Adam (and the reference programs on three seeds; L-BFGS, default rule: the declared difficulty)", lambda: [
         u for u in runs("cc18", first=("lbfgs",)) if u[0] in ("suite", "pace", "adam")] + checks("cc18")),
     "3-time-A": ("the rivals of the main table; timings of block 2 with them and the standard solvers", lambda: main_rivals("cc18") + [u for u in runs("cc18") if u[0] == "timing"]),
     "4-E": ("suite E, the list of Amendment 8", lambda: runs("libsvm")),
@@ -157,7 +161,7 @@ def stage(u):
         import rivals
         far = u[0] in ("rival", "timing") and not set(u[3].split(":")[-1].split(",")) & {*rivals.MAIN, "main", "published0"} and rivals.effort(*dims(u[1])[:3])["level"] == 2
         return STAGES[u[0]] + (2 if far else 0)
-    return 1 if u[3] in (*suite.REGISTERED, *suite.VARIANT) or tuple(u[3:5]) == ("lbfgs", "default") else 1.5 if u[3] in suite.REFERENCE.values() else 4
+    return 1.5 if u[3] in (*suite.REFERENCE.values(), "laplace") else 1 if u[3] in (*suite.REGISTERED, *suite.VARIANT) or tuple(u[3:5]) == ("lbfgs", "default") else 4
 
 
 # ------------------------------------------------------------------ sizes, time, memory
@@ -169,14 +173,22 @@ def slow(p):
     return sizes.run_limit(*dims(p)) > sizes.RUN_SECONDS
 
 
+def costly(p):
+    """Core-seconds of one tuned arm of Adam on the three largest tasks (sizes.UNPLANNED), else 0."""
+    import adam_star
+    return 0.0 if sizes.planned("adam_metric", p) else adam_star.estimate(p)
+
+
 def gigabytes(p):
     n, d, K, b, nnz = dims(p)
     return (n * d * 8 if nnz is None else 24 * nnz) / 1e9
 
 
-def repeats(r):
-    """Total seconds of the timed runs of an entry whose run takes r seconds (timing.py: QUICK, LONG, HUGE)."""
-    return r * (40 if r < 1 else 10 if r < 20 else 3 if r < 100 else 1) + 4.0
+def repeats(r, look):
+    """Seconds spent on an entry of a timing line whose run takes r seconds, the objective `look` seconds. For each of ten seeds: a run evaluated at about 30 checkpoints, then the run that is timed; when both take less than QUICK,
+    the same again until 0.2 s have been timed (3 to 25 times); fewer seeds when they take more than LONG or HUGE (timing.py)."""
+    both = 2 * r + 30 * look
+    return both * (10 * (1 + min(25, max(3, 0.2 / max(r, 1e-4)))) if both < 1 else 10 if both < 20 else 3 if both < 100 else 1)
 
 
 def seconds_of(u):
@@ -187,10 +199,16 @@ def seconds_of(u):
     ours, grit = (min(sizes.run_limit(*z), 12 * sizes.pass_seconds(*z, method=m)) for m in (MATRIX, suite.OURS))       # one run of each registered method
     memory = lambda m: 0.3 + sizes.memory_bytes(m, n, d, K, nnz) / 1e9 * (MATRIX_MEMORY if m == MATRIX else 1.0)
     matrices = memory(MATRIX)
+    laplace = (30 if lam in suite.SMALL_RIDGES else 12) * n * (3e-9 * ((K - 1) * d) ** 2 + 1e-7 * K)      # one run to 1e-6: ((K - 1) d)^2 numbers changed per row; twice that to 1e-9
     if kind == "ref":                                                 # one process per problem: about 4,000 gradients, then Newton steps
         t = min(3000.0, 20 + 4000 * (4 * cells * K / 1e10 + n * K * 2e-8) + 30 * min((K - 1) * d, 6000) ** 3 / 1e11)
         return t, 1, 1 + 3 * data + 24 * min((K - 1) * d, 6000) ** 2 / 1e9, False
     if kind == "suite":
+        import timing
+        if what in timing.refused(p):                                 # one line with the reason
+            return 1.0, CORES, 1.0, False
+        if what == "laplace":
+            return 5 + 10 * min(sizes.run_limit(*z), 2 * laplace) / CORES, CORES, CORES * memory(suite.OURS) + 2 * data, False
         if what in suite.OWN:
             one = memory(what) * (2 if what in suite.REFERENCE.values() else 1)
             if slow(p) and what == MATRIX:
@@ -214,27 +232,28 @@ def seconds_of(u):
         return t / c + 10, c, 2 + 6 * data + min(20.0, c * table), False
     if kind == "adam":
         import adam_star
-        t = ADAM_SLOWER.get(adam_star.VERSION, 1.0) * adam_star.estimate(p) * (2 if "adam_metric" in arms(p, lam) else 1)
-        c = CORES if t / CORES < 180 * LIMIT else MANY                # a cell of more than three jobs: more cores
-        return t / c + 60, c, 4 + 3 * data, False
+        t = ADAM_SLOWER.get(adam_star.VERSION, 1.0) * adam_star.estimate(p) * sum(m in ("adam_star", "adam_metric") for m in arms(p, lam))
+        return t / CORES + 60, CORES, 4 + 3 * data, False             # more than LIMIT minutes: a chain of jobs, one after the other
     if kind == "accuracy":
         return 200 * n * 6.25 * (2.5e-5 + d * K * 1.5e-9) / CORES + 20, CORES, 3 + 2 * data, False
     import rivals
     import timing
     top = min(timing.SLOW_LIMIT if slow(p) else sizes.RUN_SECONDS, timing.LINE_SECONDS / 12)      # the limit of a run in the line
     adam = min(5 * ours, 3000 * sizes.ops_adam(*z) / 1.5e9)           # in its longer runs
-    solvers = 5 * min(180.0, 3 + 2000 * (4 * cells * K / 1e10 + n * K * 2e-8)) + 6 * repeats(min(top, 100 * cells * (1 if K == 2 else K) / 2e9 + min((K - 1) * d, 1500) ** 2 * n / 4e10))
-    row = lambda names: sum(3 * repeats(min(top, 30 * n * rivals.visit_seconds(n, d, K, rivals.rows.METHODS[m]["algs"][0], rivals.rows.METHODS[m]["metric"]))) for m in names)
+    look = 2 * (cells if nnz is None else 4 * cells) * K / 1e10 + 2e-8 * n * K
+    many = lambda r: repeats(r, look)
+    solvers = 5 * min(180.0, 3 + 2000 * (4 * cells * K / 1e10 + n * K * 2e-8)) + 6 * many(min(top, 100 * cells * (1 if K == 2 else K) / 2e9 + min((K - 1) * d, 1500) ** 2 * n / 4e10))
+    row = lambda names: sum(3 * many(min(top, 30 * n * rivals.visit_seconds(n, d, K, rivals.rows.METHODS[m]["algs"][0], rivals.rows.METHODS[m]["metric"]))) for m in names)
     kind = what.split(":")[0]
-    t = repeats(grit)
+    t = many(grit)
     if kind == "main":                                                # in numpy: the matrix method and three configurations of Adam
-        t += len(timing.variants(p)) * repeats(grit)
-        t += repeats(min(top, ours)) + 8 * repeats(min(top, adam)) + (0 if slow(p) else repeats(min(top, 12 * sizes.pass_seconds(*z, method=timing.NUMPY_OURS))) + 3 * repeats(min(top, 5 * adam)))
+        t += sum(many(min(top, laplace) if m == "laplace" else grit) for m in timing.variants(p))
+        t += many(min(top, ours)) + 8 * many(min(top, adam)) + (0 if slow(p) else many(min(top, 12 * sizes.pass_seconds(*z, method=timing.NUMPY_OURS))) + 3 * many(min(top, 5 * adam)))
     if kind == "published0" or (kind == "main" and not slow(p)):
         t += solvers + row(rivals.MAIN if lam == "main" and problems.meta(p)["suite"] == "cc18" else ())
     if kind[:9] == "published" and kind != "published0":
         t += row([m for m in what.split(":")[1].split(",") if m in rivals.rows.METHODS])
-    return min(1.3 * t, timing.LINE_SECONDS + 900), CORES, 4 + 3 * data + (2 * matrices if kind == "main" else 4 * data), True
+    return min(0.7 * t, timing.LINE_SECONDS + 900), CORES, 4 + 3 * data + (2 * matrices if kind == "main" else 4 * data), True
 
 
 def split(units):
@@ -260,6 +279,7 @@ def make_plan(block):
     units = BLOCKS[block][1]()
     names = sorted({u[1] for u in units})
     random.Random(0).shuffle(names)                                   # Section 10: a random order drawn with seed 0
+    names.sort(key=lambda p: -costly(p))                              # but the three largest tasks first: the longest chains of jobs
     units = sorted(split(units), key=lambda u: (stage(u), names.index(u[1])))
     jobs, now = [], None
     for u in units:
@@ -267,7 +287,8 @@ def make_plan(block):
         kind = (stage(u), c if u[0] != "ref" else CORES, alone)
         if u[0] == "ref":                                             # one process per problem, eight at a time
             s /= CORES
-        if now is None or now["kind"] != kind or now["seconds"] + s > 60 * TARGET:
+        apart = u[0] == "timing" and now is not None and (slow(u[1]) or slow(now["units"][-1][1]))      # such a line may need the whole job
+        if now is None or now["kind"] != kind or now["seconds"] + s > 60 * TARGET or apart:
             now = {"kind": kind, "units": [], "seconds": 0.0, "gb": 0.0, "longest": 0.0}
             jobs.append(now)
         now["units"].append(list(u))
@@ -277,9 +298,10 @@ def make_plan(block):
     out = []
     for k, j in enumerate(jobs, 1):
         need = max(j["seconds"], j["longest"]) / 60
+        longest = any(u[0] == "timing" and slow(u[1]) for u in j["units"])                # such a line may last timing.LINE_SECONDS, whatever its estimate
         hour = need > 60 and any(u[0] == "suite" and slow(u[1]) for u in j["units"])      # most of it is a limit that the runs cannot exceed
         out.append({"job": k, "units": j["units"], "cores": j["kind"][1], "alone": j["kind"][2], "expected": round(need, 1),
-                    "minutes": int(min(LIMIT, math.ceil(need * (1.15 if hour else MARGIN) + 5))), "gb": int(min(48, max(4, math.ceil(j["gb"]))))})
+                    "minutes": LIMIT if longest else int(min(LIMIT, math.ceil(need * (1.15 if hour else MARGIN) + 5))), "gb": int(min(48, max(4, math.ceil(j["gb"]))))})
     return {"block": block, "what": BLOCKS[block][0], "target_minutes": TARGET, "jobs": out}
 
 
@@ -348,7 +370,7 @@ def text_of(f):
 
 def arms(p, lam):
     import timing
-    return [m for m in ARMS if (m != "adam_one" or (ROOT / "adam/recognized/adam_one.json").exists()) and (m != "adam_metric" or timing.metric_arm(p, lam))]
+    return [m for m in ARMS if (m != "adam_one" or (ROOT / "adam/recognized/adam_one.json").exists()) and (m != "adam_metric" or timing.metric_arm(p, lam) and sizes.planned(m, p))]
 
 
 def cells_of(u):
@@ -521,7 +543,7 @@ def run_paces(units, tag):
 def run_adam(u, tag, known):
     """The one place that calls adam_star.py: the arms of a problem, in a file of this job; a cut cell continues where it stopped when the job is submitted again."""
     import adam_star
-    kind, p, lam, _ = u[:4]
+    _, p, lam, _ = u[:4]
     prob, s = adam_star.get_problem(p, lam), problems.meta(p)["suite"]
     for arm in arms(p, lam):
         if (p, lam, arm, "tuned", None) not in known.results(s):
@@ -538,18 +560,24 @@ def run_rival(u, tag):
     rivals.cell(adam_star.get_problem(p, lam), lam, names.split(","), RES / problems.meta(p)["suite"], len(os.sched_getaffinity(0)), f"__job-{tag}")
 
 
-def run_timing(units, tag, known):
+def run_timing(units, tag, known, minutes):
+    """One line per unit, one after the other. No line is cut by the end of the job: it stops after the last seed that fits, and a line (but the first) that has less time left than its estimate is not begun."""
     import timing
+    end = time.time() + 60 * minutes
     box = {**timing.machine(), **timing.pin()}
     print(json.dumps(box), flush=True)
     TIMES.mkdir(parents=True, exist_ok=True)
-    for _, p, lam, what in units:
+    for u in units:
+        (_, p, lam, what), left = u, end - time.time()
+        if u is not units[0] and left < seconds_of(u)[0]:
+            print(f"{p} {lam} {what[:20]}: not started, {left / 60:.0f} minutes left", flush=True)
+            continue
         kind, _, ms = what.partition(":")
         known = Known()                                               # another unit of this job may have written since
         item, missing = timing.make_item(p, lam, kind, methods=ms.split(",") if ms else (), lines=known.lines(problems.meta(p)["suite"]))
         print(f"{p} {lam} {kind}: {len(item['entries'])} entries" + (f", WITHOUT {', '.join(missing)}" if missing else ""), flush=True)
         try:
-            timing.write_line(TIMES / f"{tag}.jsonl", timing.time_problem(item, box))
+            timing.write_line(TIMES / f"{tag}.jsonl", timing.time_problem(item, box, end - time.time()))
         except Exception as e:                                        # the others must not be lost; nothing is written: the unit stays missing
             print(f"ERROR timing of {p}: {type(e).__name__}: {e}", flush=True)
 
@@ -559,9 +587,16 @@ def run_units(kind, units, tag, known, minutes, retry):
     if kind == "ref":
         run_refs(units)
     elif kind == "suite":
+        import timing
+        no = [u for u in units if u[3] in timing.refused(u[1])]
+        for _, p, lam, m in (u[:4] for u in no):
+            s = problems.meta(p)["suite"]
+            suite.append(RES / s / f"_job-{tag}.jsonl", [{"suite": s, "problem": p, "lam_name": lam, "method": m, "track": "default", "error": timing.refused(p)[m]}])
+        units = [u for u in units if u not in no]
         cells = [(p, lam, m, tuple(t for t, _ in cells_of(u)), cells_of(u)[0][1]) for u in units for _, p, lam, m in [u[:4]]]
         cells.sort(key=lambda c: [u[1] for u in units].index(c[0]))
-        suite.run_cells(cells, argparse.Namespace(grid="fine", workers=None, minutes=minutes, retry=retry, methods_dir=[]), part=tag)
+        if cells:
+            suite.run_cells(cells, argparse.Namespace(grid="fine", workers=None, minutes=minutes, retry=retry, methods_dir=[]), part=tag)
     elif kind == "pace":
         run_paces(units, tag)
     elif kind == "accuracy":
@@ -575,7 +610,7 @@ def run_units(kind, units, tag, known, minutes, retry):
                 import traceback
                 print(f"ERROR {kind} on {u[1]}: {type(e).__name__}: {e}\n{traceback.format_exc()}", flush=True)
     else:
-        run_timing(units, tag, known)
+        run_timing(units, tag, known, minutes)
 
 
 def cmd_run(a):
@@ -608,7 +643,7 @@ def cmd_show(a):
         print(f"# {j['job']:3d}  {done}/{go}/{wait}{f', {bad} errors' if bad else ''}{', in the queue' if name in q else ''}  {j['cores']}{' ALONE' if j['alone'] else ''}  {j['minutes']} ({j['expected']:g})"
               f"{' MORE THAN ONE JOB' if j['expected'] > LIMIT else ''}  {j['gb']}  " + ("; ".join(us) if a.long or len(us) < 4 else "; ".join(us[:3]) + f"; ... {len(us)} units"))
         print(shlex.join(command(a.block, j)))
-    print("# " + total(P))
+    print("# " + total(P) + left_out(P))
 
 
 def hours(P):
@@ -623,13 +658,20 @@ def total(P):
             f"(30 jobs of 8 cores at a time)" + (f"; timings alone: {alone:.1f} machine-hours" if alone else ""))
 
 
+def left_out(P):
+    """What the design asks for and the plan leaves out, with the reason."""
+    import timing
+    ps = [u[1] for j in P["jobs"] for u in j["units"] if u[0] == "adam" and timing.metric_arm(*u[1:3]) and not sizes.planned("adam_metric", u[1])]
+    return f"; adam_metric on {', '.join(ps)}: {sizes.UNPLANNED_WHY}" if ps else ""
+
+
 def cmd_list(a):
     tot = alone = 0.0
     for b in BLOCKS:
         P = plan(b) if (RES / "plan" / f"{b}.json").exists() else make_plan(b)
         tot += hours(P)
         alone += sum(j["expected"] for j in P["jobs"] if j["alone"]) / 60
-        print(f"{b:14s} {len({u[1] for j in P['jobs'] for u in j['units']}):3d} problems  {total(P)}\n{'':14s} {P['what']}")
+        print(f"{b:14s} {len({u[1] for j in P['jobs'] for u in j['units']}):3d} problems  {total(P)}{left_out(P)}\n{'':14s} {P['what']}")
     print(f"total {tot:.0f} core-hours, {tot / 240:.0f} h on ten machines. Of these, {alone:.0f} machine-hours are timings (a machine alone) and {tot - 28 * alone:.0f} core-hours are other jobs. Blocks side by side, q machines of the ten kept "
           "for the timings (cluster.py quiet q), three jobs of 8 cores on each of the others: " + ", ".join(f"q = {q}: {max(alone / q, (tot - 28 * alone) / (24 * (10 - q))):.0f} h" for q in range(1, 6)))
 

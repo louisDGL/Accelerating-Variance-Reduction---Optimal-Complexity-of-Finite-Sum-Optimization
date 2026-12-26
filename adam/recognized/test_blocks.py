@@ -37,7 +37,10 @@ def test_plans():
         assert {u[1] for u in main if u[3] == m} == A, m
     checked = {m: {u[1] for u in main if u[3] == m} for m in suite.REFERENCE.values()}
     assert all(A - x <= {p for p in A if B.slow(p)} and len(x) >= 55 for x in checked.values()), {m: A - x for m, x in checked.items()}      # the reference programs: left out on slow problems only
-    assert {u[1] for u in main if u[0] == "adam"} == A
+    big = sorted((p for p in A if B.costly(p)), key=lambda p: -B.costly(p))
+    assert len(big) == 3 and [u[1] for u in main if u[0] == "adam"][:3] == [u[1] for u in main if u[0] == "pace"][:3] == list(dict.fromkeys(u[1] for u in main if u[3] == B.MATRIX))[:3] == big, "the three largest tasks go first"
+    assert sorted(u[1] for u in main if u[0] == "adam") == sorted(A) and all(j["cores"] == 8 and j["minutes"] <= 110 for j in B.make_plan("2-main-A")["jobs"] if j["units"][0][0] == "adam"), "one cell, one chain of jobs"
+    assert all("adam_star" in B.arms(p, lam) for p in A for lam in ("main", "ill")) and {p for p in A if "adam_metric" not in B.arms(p, "main")} == set(big)
     for p in A:                                                       # ten reporting seeds, each once, whatever the groups
         for m in suite.REGISTERED:
             seeds = [s for u in main if u[1] == p and u[3] == m for s in (u[4] if len(u) > 4 else range(10, 20))]
@@ -48,15 +51,18 @@ def test_plans():
         assert names(time_a, p, "rival") == sorted(rivals.MAIN) and names(pub, p, "rival") == names(pub, p, "timing") == sorted(rivals.OTHERS), p
         assert names(time_a, p, "timing") == (["main", "published0"] if B.slow(p) else ["main"]), p
         assert {u[3] for u in pub if u[1] == p and u[0] == "suite"} == {suite.TWO_CLASSES.get(m, m) if problems.meta(p)["expected"]["K"] == 2 else m for m in suite.PUBLISHED} - set(B.COMPILED_TOO), p
-    assert sorted(rivals.MAIN + rivals.OTHERS) == sorted(rivals.rows.METHODS) and all("adam_metric" in B.arms(p, "main") and "adam_metric" not in B.arms(p, "ill") for p in A)
+    lines = {b: {(problems.meta(u[1])["suite"], u[2]) for j in B.make_plan(b)["jobs"] for u in j["units"] if u[0] == "timing"} for b in B.BLOCKS}
+    assert lines == {"1-refs-A": set(), "2-main-A": set(), "3-time-A": {("cc18", "main")}, "4-E": {("libsvm", "main")}, "5-FG": {("bopt", "main"), ("bopt", "l01"), ("bopt", "l10")}, "6-C": {("imdb", "main")},
+                     "7-B": {("promise", "main")}, "8-published-A": {("cc18", "main")}, "9-D": set(), "10-second": {("cc18", "ill"), ("cc18rms", "main")}}, lines      # where seconds are measured
+    assert sorted(rivals.MAIN + rivals.OTHERS) == sorted(rivals.rows.METHODS) and not any("adam_metric" in B.arms(p, "ill") for p in A)
     assert "adam_metric" not in B.arms("lib_mushrooms", "main") and not any(u[0] == "rival" for b in B.BLOCKS if b[0] not in "38" for j in B.make_plan(b)["jobs"] for u in j["units"])
     assert {u[1] for b in B.BLOCKS for j in B.make_plan(b)["jobs"] for u in j["units"]} >= set(problems.names(status="fresh"))
-    return (f"{len(B.BLOCKS)} blocks, {jobs} jobs; {len({u[1] for u in main if len(u) > 4 and u[3] == B.MATRIX})} tasks with the seeds of ct_adam12 in several jobs; reference programs not run on "
+    return (f"{len(B.BLOCKS)} blocks, {jobs} jobs; adam_metric not planned on {', '.join(big)}; {len({u[1] for u in main if len(u) > 4 and u[3] == B.MATRIX})} tasks with the seeds of ct_adam12 in several jobs; reference programs not run on "
             + str({m: sorted(A - x) for m, x in checked.items()}))
 
 
 def test_variants():
-    """grit_ramp (RampSAGA alone) where grit.py chooses its other loops, and there only: one cheap unit of the first stage in every block that runs grit, one entry of the main timing line. The answer of grit.py is replaced by a stand-in."""
+    """grit_ramp (the first form of grit alone) where grit.py chooses its second form, and there only: one cheap unit of the first stage in every block that runs grit, one entry of the main timing line. The answer of grit.py is replaced by a stand-in."""
     keep, few = B.sizes.grit_engine, lambda n, d, K, nnz=None: "quad" if (d if K == 2 else K * d) <= 60 else "ramp"
     try:
         B.sizes.grit_engine = lambda *z, **k: "ramp"
@@ -79,6 +85,79 @@ def test_variants():
     finally:
         B.sizes.grit_engine = keep
     return f"{len(other)} of {len(A)} tasks with the stand-in; with the grit.py of this folder: {sum(bool(timing.variants(p)) for p in A)}"
+
+
+def test_laplace():
+    """"laplace" (a stand-in entry of suite.VARIANT): nothing while it is not there; then one unit after the registered methods on every task: ten runs where (K - 1) d <= LAPLACE, elsewhere one line with the reason, without any run."""
+    keep, now = (suite.VARIANT, B.RES, suite.RES), {k: v for k, v in suite.VARIANT.items() if k != "laplace"}
+    units = lambda b: [u for j in B.make_plan(b)["jobs"] for u in j["units"]]
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            suite.VARIANT = now
+            plain = {b: units(b) for b in ("2-main-A", "4-E")}
+            assert not any(u[3] == "laplace" for x in plain.values() for u in x)
+            suite.VARIANT = {**now, "laplace": ("grit", {"engine": "laplace"})}
+            small, far = [], []
+            for b, x in plain.items():
+                more = [u for u in units(b) if u[3] == "laplace"]
+                assert {(u[1], u[2]) for u in more} == {(u[1], u[2]) for u in x if u[0] == "suite" and u[3] == "grit"} and len(units(b)) == len(x) + len(more), b
+                for u in map(tuple, more):
+                    D, (s, cores, gb, alone) = (B.dims(u[1])[2] - 1) * B.dims(u[1])[1], B.seconds_of(u)
+                    (small if D <= timing.LAPLACE else far).append(u)
+                    assert ("laplace" in timing.variants(u[1])) == (D <= timing.LAPLACE) != ("laplace" in timing.refused(u[1])) and not alone and B.stage(u) == 1.5 and s < 3600 and gb < 40, (u, s, gb)
+            assert len(small) > 20 and len(far) > 5
+            got = [e for e in timing.make_item(small[0][1], lines=[])[0]["entries"] if e.get("name") == "laplace"]
+            assert got == [{"stack": "compiled", "label": "laplace", "entry": timing.COMPILED["grit"], "cfg": {"engine": "laplace"}, "name": "laplace", "track": "default"}]
+            assert not any(e.get("name") == "laplace" for e in timing.make_item(far[0][1], lines=[])[0]["entries"])
+            B.RES = suite.RES = Path(d)
+            assert B.state(far[0], B.Known())[0] == "missing"
+            B.run_units("suite", far[:2], "x-001", B.Known(), 10, None)
+            assert [B.state(u, B.Known()) for u in far[:2]] == [("done", timing.refused(far[0][1])["laplace"])] * 2
+        finally:
+            suite.VARIANT, B.RES, suite.RES = keep
+    return f"{len(small)} tasks with runs, {len(far)} with the reason; switched on now: {'laplace' in suite.VARIANT}"
+
+
+def test_end_of_job():
+    """A job of timings (stand-ins for the measures): each line is told what is left of the job; one that has less time left than its estimate is not begun, except the first. The line of a slow problem has a job of its own, which asks for the longest time."""
+    names, seen = ("machine", "pin", "make_item", "time_problem", "write_line"), []
+    keep, dirs = [getattr(timing, k) for k in names], (B.RES, suite.RES, B.TIMES)
+    units = sorted((("timing", p, "main", "main") for p in ("cc18_28", "cc18_2074", "cc18_14952")), key=lambda u: B.seconds_of(u)[0])
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            B.RES = suite.RES = Path(d)
+            B.TIMES = Path(d) / "timing" / "jobs"
+            for k, f in zip(names, (dict, dict, lambda p, *a, **k: ({"problem": p, "entries": []}, []), lambda item, box, seconds: seen.append((item["problem"], seconds)) or {}, lambda f, r: None)):
+                setattr(timing, k, f)
+            left = B.seconds_of(units[1])[0] + 20
+            _, out = quiet(B.run_timing, units, "x-001", B.Known(), left / 60)
+        finally:
+            for k, f in zip(names, keep):
+                setattr(timing, k, f)
+            B.RES, suite.RES, B.TIMES = dirs
+    assert [p for p, _ in seen] == [u[1] for u in units[:2]] and all(left - 20 < s <= left for _, s in seen) and f"{units[2][1]} main main: not started" in out, (seen, out)
+    jobs = [j for b in ("3-time-A", "8-published-A") for j in B.make_plan(b)["jobs"] if j["units"][0][0] == "timing"]
+    assert all(not B.slow(u[1]) or j["minutes"] == B.LIMIT and len(j["units"]) == 1 for j in jobs for u in j["units"])
+    return "two lines of three; " + str(sum(j["minutes"] == B.LIMIT for j in jobs)) + f" jobs of {len(jobs)} ask for {B.LIMIT} minutes"
+
+
+def test_costly():
+    """The unit of Adam on one of the three largest tasks (stand-ins: nothing is opened): adam_star is run, adam_metric is not, its reason is printed, and the main line of the timings does not miss it."""
+    import adam_star
+    keep, dirs, ran = (adam_star.get_problem, adam_star.cell), (B.RES, suite.RES), []
+    p = max(problems.names("cc18", "fresh"), key=B.costly)
+    with tempfile.TemporaryDirectory() as d:
+        try:
+            B.RES = suite.RES = Path(d)
+            adam_star.get_problem, adam_star.cell = lambda p, lam: None, lambda prob, lam, arm, *a: ran.append(arm)
+            B.run_adam(("adam", p, "main", None), "x-001", B.Known())
+            missing = timing.make_item(p, lines=[])[1]
+        finally:
+            (adam_star.get_problem, adam_star.cell), (B.RES, suite.RES) = keep, dirs
+    assert ran == [m for m in B.ARMS if m != "adam_metric"] and "adam_star" in missing and "adam_metric" not in missing, (ran, missing)
+    assert "adam_metric" in timing.make_item("cc18_28", lines=[])[1], "elsewhere it is missed"
+    assert p in B.left_out(B.make_plan("2-main-A")) and not B.left_out(B.make_plan("10-second"))
+    return f"{p}: {B.costly(p) / 3600:.0f} core-hours for one arm, a chain of {B.seconds_of(('adam', p, 'main', None))[0] / 60 / B.LIMIT:.1f} jobs"
 
 
 def quiet(f, *a):

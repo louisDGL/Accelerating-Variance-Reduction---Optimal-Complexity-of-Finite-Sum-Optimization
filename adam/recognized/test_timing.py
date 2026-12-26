@@ -142,6 +142,7 @@ def tests():
         {"stack": "compiled", "label": "nothing", "entry": "adam/recognized/test_timing.py:does_not_apply", "cfg": {}}]
     r = T.time_problem(item, {**T.machine(), "core": None})
     by = {e["label"]: e for e in r["entries"]}
+    assert T.time_problem(dict(item, library=False, entries=item["entries"][-4:]), {**T.machine(), "core": None}, seconds=61.0)["seeds"] == 1, "a line ends before its job"
     assert r["left_out"] == {"nothing": "does not apply"} and "nothing" not in by and r["seeds"] == 3 and r["limit"] == min(300, round(T.LINE_SECONDS / len(item["entries"]), 1))
     assert set(by["grit"]["to"]) == {"0.01", "0.001", "1e-06"} and list(by["pub_saga@0.01"]["to"]) == ["0.01"] and by["own_lbfgs"]["to"]["1e-06"]["reached"] == 3
     assert {"ct_adam12c.py", "ct12.c", "_ct_adam12r.py", "rows.c", "solvers.c", "grit.py"} <= set(r["sha"]), sorted(r["sha"])
@@ -166,6 +167,7 @@ def tests():
         assert {l["method"]: l["track"] for l in lines if l["method"] in ("grit_compiled", "pub_saga_compiled", "own_lbfgs_compiled")} == {"grit_compiled": "default", "pub_saga_compiled": "tuned", "own_lbfgs_compiled": "default"}
         assert [l["choice"] for l in lines if l["method"] == "pub_saga_compiled"] == [{"target": 1e-2, "unit": "seconds"}] and all("choice" not in l for l in lines if l["method"] == "own_lbfgs_compiled")
         assert [l["choice"]["target"] for l in lines if l["method"] == "adam_star"] == [1e-3]
+        assert [(l["method"], l["track"], l["error"][:14]) for l in lines if "error" in l] == [("nothing_compiled", "default", "not applicable")], "an entry without any point is said in the exported lines"
         for c in ("table", "compare"):
             sys.argv = ["timing.py", c, str(f)] + ([str(f)] if c == "compare" else [])
             T.main()

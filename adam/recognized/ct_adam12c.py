@@ -1,4 +1,4 @@
-"""ct_adam12, the registered MATRIX METHOD of the final test (label strict), from its compiled code: reads and seconds. Method file of the harness; no setting per problem.
+"""ct_adam12, the registered MATRIX METHOD of the final test (label other: an incremental Newton method written in the loop of Adam), from its compiled code: reads and seconds. Method file of the harness; no setting per problem.
 
 WHERE THE RUN TAKES PLACE
   dense data                                         ct12.c (ct12.py: DEFAULT is the registered rule)

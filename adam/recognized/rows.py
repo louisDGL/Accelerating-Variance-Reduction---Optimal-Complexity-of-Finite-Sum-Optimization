@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Published stochastic methods for softmax regression that visit ONE ROW AT A TIME (the explicit ones also eight), compiled (loops: rows.c, built at first use): the rivals of the row method (grit, printed RampSAGA).
-rivals.py tunes them, timing.py times them. Dense data (sparse data are written out in full first: right reads, no fair seconds).
+"""Published stochastic methods for softmax regression that visit ONE ROW AT A TIME (the explicit ones also eight), compiled (loops: rows.c, built at first use): the rivals of the row method, grit.
+rivals.py tunes them, timing.py times them. Dense data (sparse data are written out in full first: right reads, no fair seconds; timing_entry refuses them above DENSE numbers).
 
   Run(prob, cfg, seed)                                    one run: .go(marks) reads rows up to the marks, .last(), .average() give the iterates
   curve(prob, cfg, seed, grid, stop)                   -> [[reads, seconds, gap of the last iterate, gap of the average], ...]: one run for both
@@ -360,8 +360,13 @@ def run(prob, cfg, seed, rec):
     return W
 
 
+DENSE = 5e8                                                         # numbers of sparse data written out in full: 4 GB
+
+
 def timing_entry(problem, cfg, seed, targets, budget=100, seconds=None):
     """[[reads, seconds, gap], ...] of the output that cfg uses, up to the first checkpoint at or below the smallest target. seconds: limit of the run on its own clock. Two runs: see SECONDS above."""
+    if problem.sparse and problem.n * problem.d > DENSE:            # the method does not apply
+        return []
     o = settings(problem, cfg)
     memory, col = Memory(problem, o, copies=True), 3 if o["out"] else 2
     points = curve(problem, o, seed, stop=0.0, limit=budget, memory=memory, seconds=seconds, give_up=lambda q: q[-1][col] <= min(targets))

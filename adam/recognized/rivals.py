@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""The published row methods (rows.py) on the tasks of the final test: tuning for each task, gap and unit of cost, then ten reporting runs. As strong as is reasonable: these are the rivals of our row method (grit, printed RampSAGA).
+"""The published row methods (rows.py) on the tasks of the final test: tuning for each task, gap and unit of cost, then ten reporting runs. As strong as is reasonable: these are the rivals of our row method, grit.
 
   python3 rivals.py run --names cc18_28 cc18_32 --lam main --methods pub_point_saga,pub_sdca --out adam/results/recognized --workers 8
   python3 rivals.py cost --names suite:cc18 --methods main          (estimates from public sizes only)          python3 rivals.py show FILE...
@@ -543,8 +543,9 @@ def describe(x):
 
 
 # ------------------------------------------------------------------ estimates and commands
-WORK = {"point_saga": 29e3, "sdca": 30e3, "saga": 39e3, "bs_point_saga": 17e3, "sag_ls": 35e3, "sag": 45e3, "svrg": 86e3, "katyusha": 73e3, "spdhg": 30e3, "da_spdhg": 34e3, "isgd": 51e3}
-#         tuning and reports of one name, in row steps / n (evaluations counted apart, processes that wait at the end of a round included): measured on cc18_14952 and cc18_2074, 8 processes, the three efforts
+WORK = {"point_saga": 18e3, "sdca": 25e3, "saga": 34e3, "bs_point_saga": 27e3, "sag_ls": 19e3, "sag": 48e3, "svrg": 56e3, "katyusha": 51e3, "spdhg": 22e3, "da_spdhg": 30e3, "isgd": 48e3}
+#         tuning and reports of one name, in row steps / n (evaluations counted apart, processes that wait at the end of a round included): measured on cc18_14952 and cc18_2074, 8 processes, the three efforts;
+#         times what the loops lose against `visit_seconds` on larger sizes (up to 3,072 columns, 100 classes; at most 1.4)
 WORK_LEVEL = {0: 1.0, 1: 0.7, 2: 0.6}
 
 
