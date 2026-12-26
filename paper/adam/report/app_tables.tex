@@ -1,13 +1,18 @@
-% Appendix "Tables of the benchmark": generated tables only (make_numbers.py). See sec_bench.tex for the rules of the count.
-The tables give, for each dataset, the best published method and \OurMethod{}, tuned and with default constants, at the three
-gaps. The count of the text uses the gap $10^{-6}$ and tuned methods. The \emph{default} column of the
-published methods takes the best of the methods that have a default rule. All the figures but those of the fresh datasets are
-development results (Section~\ref{sec:bench-evidence}).
+% Appendix "Tables of the test": generated only, by adam/recognized/figures.py, from the result files. The older tables (CT-Adam against the published methods at batch 128) are at the end of app_matrix.tex.
+\ifdefined\RecTasks
+All the tables of this appendix are written by a program from the result files. Table~\ref{tab:rec-settings} repeats the four tests in the other settings, and with every cost of Adam lowered; the next ones give the sizes of the differences, the two forms apart, the groups declared in advance, every task by name, and the other solvers.
 
-\tablefile{tab_dev_main}
-\tablefile{tab_dev_ill}
-\tablefile{tab_fresh_main}
-\tablefile{tab_fresh_ill}
-\tablefile{tab_transfer_main}
-\tablefile{tab_transfer_ill}
-\tablefile{tab_small_main}
+\tablefile{tab_rec_settings}
+\tablefile{tab_rec_sizes}
+\tablefile{tab_rec_engines}
+\tablefile{tab_rec_groups_grit}
+\tablefile{tab_rec_groups_ct_adam12}
+\tablefile{tab_rec_main_three}
+\tablefile{tab_rec_main_six}
+\tablefile{tab_rec_others_grit}
+\tablefile{tab_rec_rivals_grit}
+\tablefile{tab_rec_others_ct_adam12}
+\tablefile{tab_rec_rivals_ct_adam12}
+\else
+\noindent\textbf{[AFTER THE TEST]} This appendix will hold the tables of the test, written by a program from the result files: the four tests in the other settings and with every cost of Adam lowered, the sizes of the differences, the two forms apart, the groups declared in advance, every task by name, and the other solvers.
+\fi

@@ -8,7 +8,7 @@
                                                             (adam/tools/get_data.py, function frozen_problem) opens only when the committed file is the one on disk
   python3 adam/recognized/freeze.py write --again "reason"  after an error found later: the new hashes, with the date, the reason and the old and new hash of every file that
                                                             changed, are added to the field "changes". Refused for a file of the groups "methods", "adam" and "decision"
-                                                            unless --even-methods is given: the old and the new figures must then both be printed (Amendment 10, A10.10)
+                                                            unless --even-methods is given: the old and the new figures must then both be printed (Amendment 10, A10.11)
   python3 adam/recognized/freeze.py check                   compares the files on disk with frozen_v2.json, and frozen_v2.json with the branch
 
 LOCKED: a change of one of these files closes the lock on the fresh data again. RECORDED: hash written, no lock (tables in LaTeX, submission of the jobs, tests, texts):

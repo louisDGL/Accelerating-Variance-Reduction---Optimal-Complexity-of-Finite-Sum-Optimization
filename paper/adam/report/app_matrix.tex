@@ -77,6 +77,15 @@ The seconds of \CT{} come from another run; on two datasets timed in one run, it
 With at most $1{,}024$ unknowns, none of $610$ runs missed the gap $10^{-6}$ within $60$ to $100$ passes at $\lambda=1/n$, but $30$ of $610$ did at $\lambda=10^{-2}/n$. Above, on the one dataset tried, $1$ of $68$ did at $1/n$; at $10^{-2}/n$ none of $18$ had reached it after $200$ seconds.
 % source: r15_matrix/PROGRESS.md and returns/wf_5d22b9c0-61a__matrix.md
 
+\paragraph{An older comparison, in passes only.} The first report of this study (25~December, 10:00) presented an earlier version of \CT{} as its main result. With batches of $128$ rows for all, it reached the gap $10^{-6}$ in fewer passes than each of $39$ published methods, tuned with one common budget, on $13$ of $13$ development datasets, with $0.48$ times the passes of the best of them (geometric mean); on $10$ of $12$ at the ridge $10^{-2}/n$
+(Tables~\ref{tab:dev-main} and~\ref{tab:dev-ill}) \nat{n}. These figures look better than those of the present report because the comparison was easier in three ways. The method had been chosen on these very datasets. The batch was the same for all, whereas Adam now chooses its own for each problem. And the time was not counted, although a pass of \CT{} takes longer than a pass of Adam. The final test removes all three.
+
 \paragraph{The final test.} \CT{} takes the four tests of \Ramp{} on the same $64$ tasks, and cannot replace it (Section~\matref{sec:bench-evidence}{5}). Expected weak points: seconds at $10^{-3}$, the $11$ tasks with more than $1{,}024$ unknowns, few rows per unknown.
 % source: draft of Amendment 10 (A10.6) and Amendment 8 (A8.1, A8.2) of BENCH_PROTOCOL.md; design page of the final test, Sections 1, 6 and 11
 Also announced: fewer reads to $10^{-6}$ than the best published method on at least $5$ of $8$ fresh LIBSVM datasets. \textbf{[AFTER THE TEST: the four counts of the matrix method, and this one]}
+
+\clearpage
+\tablefile{tab_dev_main}
+\tablefile{tab_dev_ill}
+\tablefile{tab_transfer_main}
+\tablefile{tab_transfer_ill}

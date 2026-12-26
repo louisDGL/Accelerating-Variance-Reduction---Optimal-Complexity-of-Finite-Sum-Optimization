@@ -1,5 +1,26 @@
 % SECTION 6, RESULTS (draft 4 of the orchestrator, 25 December 2026, evening, BEFORE the test). Every number of the test comes from numbers_rec.tex, tab_rec_*.tex and fig_rec_*.pdf, written by adam/recognized/figures.py
 % from the result files. The sentences between [IF ...] marks depend on the outcome: keep the one that is true, delete the others. Nothing is to be typed by hand.
+\subsection{Before the test: twenty subsamples that nobody had measured}\label{sec:res-valid}
+
+Before the freeze, twenty new subsamples of fifteen opened tables were listed, of $700$ to $9{,}000$ rows, at sizes that no designer had used. Adam was tuned on each of them with the menu of the test, for each gap and each cost ($9{,}000$ to $13{,}000$ configurations). Then the final programs of both methods ran in turn on one core of a machine that ran nothing else. Table~\ref{tab:valid} gives the counts. They are
+development results \nat{n}: the rows come from tables that had served to design the method. No rule was changed after them.
+
+\begin{table}[ht]\centering\small
+\begin{tabular}{@{}lccccc@{}}\toprule
+ & \multicolumn{2}{c}{reads of the data} & & \multicolumn{2}{c}{seconds}\\\cmidrule(lr){2-3}\cmidrule(l){5-6}
+gap & won--tied--lost & median ratio & & won--tied--lost & median ratio\\\midrule
+$10^{-2}$ & $16$--$0$--$4$ & $0.71$ & & $3$--$2$--$15$ & $1.26$\\
+$10^{-3}$ & $19$--$0$--$1$ & $0.33$ & & $13$--$3$--$4$ & $0.69$\\
+$10^{-6}$ & $20$--$0$--$0$ & Adam misses $10$ of $20$ & & $20$--$0$--$0$ & $0.17$ (Adam misses $6$)\\\bottomrule
+\end{tabular}
+\caption{\Ramp{} against Adam tuned for each problem, on twenty subsamples of opened tables: development results \nat{n}, before the test. Ratio: cost of \Ramp{} divided by that of Adam, median of the twenty. Seconds: a difference of less than $10\,\%$ is a tie. Median of ten seeds.}\label{tab:valid}
+\end{table}
+% source: private study folder, r25_valid/out/race4.jsonl (26 December 2026, 12:28), table of race4.py; BENCH_PROTOCOL.md, A10.9
+
+So the advantage depends on the precision that is asked. At $10^{-6}$ it is large in both costs. At $10^{-3}$ it is large in reads and moderate in time: four subsamples are lost, those of mushrooms ($1.85$ times the time of Adam), adult ($1.16$), letter ($1.15$) and connect-4 ($1.11$), where Adam arrives after one to six reads. At $10^{-2}$ \Ramp{} reads less and is slower.
+
+% The part between \ifdefined and \else needs the result files; until they exist the short text after \else is printed (never put the tables of a rehearsal here).
+\ifdefined\RecTasks
 The test ran once, after the freeze, on tasks that the study had never opened. We first give its verdict, then where the method wins and where it loses, then what the other solvers do, and last which rules of the method matter.
 
 \subsection{The verdict}\label{sec:res-verdict}
@@ -40,6 +61,15 @@ ratio to the best of the others, chosen task by task afterwards; (iv) the matrix
 \subsection{Other problems chosen by others}\label{sec:res-suites}
 
 [AFTER THE TEST: one line per suite, with the counts of problems never opened before: PROMISE, text counts (IMDB), sentence features (SentEval), the problems of the LIBSVM page used by the papers on SAGA and SVRG, and two suites of papers on optimizers without tuning; tables in Appendix~\ref{app:tables}.]
+
+\else
+
+\subsection{The verdict}\label{sec:res-verdict}\label{sec:res-where}\label{sec:res-others}\label{sec:res-suites}
+
+\noindent\textbf{[AFTER THE TEST]} The test on the $64$ tasks has not been run at the date of this version. This section will hold its eight tests, the tasks won and lost by name, the comparison with the published row methods and the standard solvers, and the other suites. What is announced before it (design page, Sections~6 and~11): a clear advantage in reads at both gaps and in seconds at $10^{-6}$; an uncertain outcome in
+seconds at $10^{-3}$; no advantage at $10^{-2}$.
+
+\fi
 
 \subsection{Which rules matter}\label{sec:res-ablation}
 
