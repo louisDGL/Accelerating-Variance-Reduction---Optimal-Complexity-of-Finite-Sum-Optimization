@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_phishing",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 2.261420171867933e-05,
+ "n": 8844,
+ "d": 100,
+ "K": 2,
+ "data_sha": "df18b8d61c4cddd5",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.3599000637274418,
+ "cert": 1.185975660687345e-30,
+ "grad_norm": 7.323918735789962e-18,
+ "seconds": 1.5200007900130004,
+ "lbfgs_iterations": 126,
+ "newton_steps": 6,
+ "cg_products": 148,
+ "cert_relative": 3.558847476191188e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_phishing --lam r1",
+ "iterate": "promise_phishing__r1.npz (not versioned)"
+}

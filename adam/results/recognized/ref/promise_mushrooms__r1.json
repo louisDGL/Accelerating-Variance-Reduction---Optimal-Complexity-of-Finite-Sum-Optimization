@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_mushrooms",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 3.07739652254193e-05,
+ "n": 6499,
+ "d": 112,
+ "K": 2,
+ "data_sha": "7ab1d02bfceac15d",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.02615363505370035,
+ "cert": 3.4310535418219566e-32,
+ "grad_norm": 1.4531835560766617e-18,
+ "seconds": 0.6013731319981162,
+ "lbfgs_iterations": 55,
+ "newton_steps": 4,
+ "cg_products": 169,
+ "cert_relative": 5.144058087125571e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_mushrooms --lam r1",
+ "iterate": "promise_mushrooms__r1.npz (not versioned)"
+}
