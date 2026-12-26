@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_news20",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 1.2503125781445362e-05,
+ "n": 15996,
+ "d": 1355191,
+ "K": 2,
+ "data_sha": "f1e5f28ec4c66c5a",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.12381776345662025,
+ "cert": 1.3813039609521907e-30,
+ "grad_norm": 5.877179113519331e-18,
+ "seconds": 135.81826048297808,
+ "lbfgs_iterations": 65,
+ "newton_steps": 4,
+ "cg_products": 205,
+ "cert_relative": 2.4261946062441105e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_news20 --lam r1",
+ "iterate": "promise_news20__r1.npz (not versioned)"
+}

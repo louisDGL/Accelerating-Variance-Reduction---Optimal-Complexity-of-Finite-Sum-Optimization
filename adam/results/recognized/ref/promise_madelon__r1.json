@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_madelon",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 0.0001,
+ "n": 2000,
+ "d": 500,
+ "K": 2,
+ "data_sha": "5d92c4b528de0120",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.6750734041970315,
+ "cert": 1.1373829521009264e-30,
+ "grad_norm": 1.508232708901996e-17,
+ "seconds": 0.45837812399258837,
+ "lbfgs_iterations": 72,
+ "newton_steps": 4,
+ "cg_products": 52,
+ "cert_relative": 6.293001137464322e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_madelon --lam r1",
+ "iterate": "promise_madelon__r1.npz (not versioned)"
+}

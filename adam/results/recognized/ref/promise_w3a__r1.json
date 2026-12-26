@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_w3a",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 4.0716612377850165e-05,
+ "n": 4912,
+ "d": 300,
+ "K": 2,
+ "data_sha": "4decebc4de95a3d0",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.11311438347158033,
+ "cert": 1.5328687866309443e-32,
+ "grad_norm": 1.1172575729110783e-18,
+ "seconds": 2.0142583540000487,
+ "lbfgs_iterations": 47,
+ "newton_steps": 4,
+ "cg_products": 198,
+ "cert_relative": 2.642727780783437e-32,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_w3a --lam r1",
+ "iterate": "promise_w3a__r1.npz (not versioned)"
+}

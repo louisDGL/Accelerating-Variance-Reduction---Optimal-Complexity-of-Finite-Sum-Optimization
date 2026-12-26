@@ -1,0 +1,118 @@
+"""Times once more the lines of the main table whose machine was disturbed.
+
+The design page (Section 5, "Seconds") says: "A line of timings is made again only if its machine was disturbed or its job was cut: the last undisturbed line counts, and the
+tasks timed more than once are listed." A line carries the flag "disturbed" when the witness computation, made between the seeds, varied by more than 10 %, or when the runs had
+less than 0.97 of a core (`timing.py`, DISTURBED). This program applies the rule to ALL the lines of the main table that carry the flag, whatever their result, and once only:
+
+  python3 adam/recognized/time_again.py list            writes the list of these lines in <results>/plan/again.json; a second call adds the lines that were not timed yet at
+                                                        the first call and changes nothing to those already listed
+  python3 adam/recognized/time_again.py run K N         times part K of N of the list: same program, same configurations, same seeds as the first time; the new lines go to
+                                                        <results>/timing/jobs/second-K-of-N.jsonl, which is read after the files of the first timings;
+                                                        they carry the field "again"
+  python3 adam/recognized/time_again.py show            the two lines side by side: the ratio of the seconds, Ramp / tuned Adam, first time and second time
+
+A line that was already timed again is never timed a third time, even if the second machine was disturbed too: then the last of the two counts, as `timing.read` does it.
+"""
+import argparse
+import json
+import sys
+import time
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import blocks  # noqa: E402
+import problems  # noqa: E402
+import timing  # noqa: E402
+
+LIST = blocks.RES / "plan" / "again.json"
+GAPS = ("0.001", "1e-06")
+
+
+def lines(again):
+    """The lines of the main table, ridge 1/n, of the first timings (again False) or of the second ones."""
+    out = {}
+    for f in sorted(blocks.TIMES.glob("*.jsonl*")):
+        for t in blocks.text_of(f).splitlines():
+            r = json.loads(t)
+            if (r["lam"], r["kind"], r.get("again", False)) == ("main", "main", again) and problems.meta(r["problem"])["suite"] == "cc18":
+                out[r["problem"]] = r
+    return out
+
+
+def entry_key(e):
+    return e["stack"], e["label"], json.dumps(e.get("cfg"), sort_keys=True), int((e.get("cfg") or {}).get("b") or e.get("b") or 0)
+
+
+def cmd_list(a):
+    old = json.loads(LIST.read_text()) if LIST.exists() else {"lines": [], "looked_at": []}
+    first = lines(False)
+    new = sorted(p for p, r in first.items() if p not in old["looked_at"])
+    add = [{"problem": p, "witness_max_over_min": round(max(first[p]["witness"]) / min(first[p]["witness"]), 3), "cpu_share": first[p]["cpu_share"],
+            "wall_seconds": first[p]["wall_seconds"], "listed": time.strftime("%Y-%m-%d %H:%M:%S")} for p in new if first[p]["disturbed"]]
+    old["lines"] += add
+    old["looked_at"] = sorted(old["looked_at"] + new)
+    LIST.write_text(json.dumps(old, indent=1) + "\n")
+    print(f"{len(old['looked_at'])} lines looked at, {len(old['lines'])} flagged ({len(add)} new), {sum(x['wall_seconds'] for x in old['lines']):.0f} s the first time")
+
+
+def cmd_run(a):
+    begin, L, first, there = time.time(), json.loads(LIST.read_text())["lines"], lines(False), lines(True)
+    parts, sums = [[] for _ in range(a.parts)], [0.0] * a.parts
+    for x in sorted(L, key=lambda x: (-x["wall_seconds"], x["problem"])):         # the longest first, each to the lightest part
+        k = sums.index(min(sums))
+        parts[k].append(x); sums[k] += x["wall_seconds"]
+    box, known = {**timing.machine(), **timing.pin()}, blocks.Known()
+    print(json.dumps(box), flush=True)
+    for x in sorted(parts[a.part - 1], key=lambda x: x["wall_seconds"]):
+        p, left = x["problem"], 60 * a.minutes - (time.time() - begin)
+        if p in there:
+            print(p, "already timed again: nothing done", flush=True)
+            continue
+        if left < 1.5 * x["wall_seconds"]:
+            print(f"{p}: not started, {left / 60:.0f} minutes left", flush=True)
+            continue
+        item, missing = timing.make_item(p, "main", "main", lines=known.lines("cc18"))
+        same = {entry_key(e) for e in first[p]["entries"]}
+        now = {entry_key(e) for e in item["entries"]}
+        if missing or not same <= now:                                          # the second time must be the first one again
+            print(f"{p}: NOT TIMED, the entries are not those of the first time: {missing} {sorted(same - now)[:3]}", flush=True)
+            continue
+        timing.write_line(blocks.TIMES / f"second-{a.part}-of-{a.parts}.jsonl", {**timing.time_problem(item, box, left), "again": True})
+    print(f"{(time.time() - begin) / 60:.1f} minutes", flush=True)
+
+
+def ratio(r, gap):
+    """Seconds of Ramp over seconds of tuned Adam in one line (compiled), None when one of the two has no time."""
+    got = {}
+    for e in r["entries"]:
+        if e["stack"] == "compiled" and e["label"].split("@")[0] in ("grit", "adam_star"):
+            v = e.get("to", {}).get(gap)
+            if v is not None and v["seconds"] is not None:
+                got[e["label"].split("@")[0]] = v["seconds"]
+    return got["grit"] / got["adam_star"] if len(got) == 2 else None
+
+
+def cmd_show(a):
+    first, again = lines(False), lines(True)
+    f4 = lambda x: "   -  " if x is None else f"{x:6.3f}"  # noqa: E731
+    print(f"{'task':16s} " + "  ".join(f"gap {g:6s} first again" for g in GAPS) + "   witness first again")
+    for x in json.loads(LIST.read_text())["lines"]:
+        p, r, s = x["problem"], first[x["problem"]], again.get(x["problem"])
+        w = [max(q["witness"]) / min(q["witness"]) if q else float("nan") for q in (r, s)]
+        print(f"{p:16s} " + "  ".join(f"           {f4(ratio(r, g))} {f4(ratio(s, g) if s else None)}" for g in GAPS) + f"   {w[0]:.2f} {w[1]:.2f}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    sub = ap.add_subparsers(dest="what", required=True)
+    sub.add_parser("list")
+    sub.add_parser("show")
+    p = sub.add_parser("run")
+    p.add_argument("part", type=int); p.add_argument("parts", type=int)
+    p.add_argument("--minutes", type=float, default=50)
+    a = ap.parse_args()
+    {"list": cmd_list, "run": cmd_run, "show": cmd_show}[a.what](a)
+
+
+if __name__ == "__main__":
+    main()

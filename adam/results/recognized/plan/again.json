@@ -1,0 +1,229 @@
+{
+ "lines": [
+  {
+   "problem": "cc18_10093",
+   "witness_max_over_min": 1.158,
+   "cpu_share": 0.997,
+   "wall_seconds": 21.3,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_10101",
+   "witness_max_over_min": 1.166,
+   "cpu_share": 0.997,
+   "wall_seconds": 17.6,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_146820",
+   "witness_max_over_min": 1.189,
+   "cpu_share": 0.997,
+   "wall_seconds": 66.2,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_146821",
+   "witness_max_over_min": 1.173,
+   "cpu_share": 0.99,
+   "wall_seconds": 140.7,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_14954",
+   "witness_max_over_min": 1.378,
+   "cpu_share": 0.997,
+   "wall_seconds": 75.2,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_14969",
+   "witness_max_over_min": 1.178,
+   "cpu_share": 0.997,
+   "wall_seconds": 296.7,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_16",
+   "witness_max_over_min": 1.181,
+   "cpu_share": 0.997,
+   "wall_seconds": 180.6,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_167141",
+   "witness_max_over_min": 1.884,
+   "cpu_share": 0.992,
+   "wall_seconds": 188.5,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_2079",
+   "witness_max_over_min": 1.164,
+   "cpu_share": 0.997,
+   "wall_seconds": 141.2,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_219",
+   "witness_max_over_min": 1.244,
+   "cpu_share": 0.998,
+   "wall_seconds": 312.8,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_29",
+   "witness_max_over_min": 1.196,
+   "cpu_share": 0.997,
+   "wall_seconds": 34.9,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_3021",
+   "witness_max_over_min": 1.155,
+   "cpu_share": 0.997,
+   "wall_seconds": 103.3,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_3481",
+   "witness_max_over_min": 1.521,
+   "cpu_share": 0.997,
+   "wall_seconds": 502.2,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_3560",
+   "witness_max_over_min": 1.266,
+   "cpu_share": 0.99,
+   "wall_seconds": 94.8,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_37",
+   "witness_max_over_min": 1.147,
+   "cpu_share": 0.997,
+   "wall_seconds": 17.5,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_3904",
+   "witness_max_over_min": 1.171,
+   "cpu_share": 0.997,
+   "wall_seconds": 202.5,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_3918",
+   "witness_max_over_min": 1.204,
+   "cpu_share": 0.997,
+   "wall_seconds": 45.1,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_9957",
+   "witness_max_over_min": 1.185,
+   "cpu_share": 0.997,
+   "wall_seconds": 45.6,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_9964",
+   "witness_max_over_min": 1.114,
+   "cpu_share": 0.998,
+   "wall_seconds": 271.3,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_9976",
+   "witness_max_over_min": 1.168,
+   "cpu_share": 0.997,
+   "wall_seconds": 512.8,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_9977",
+   "witness_max_over_min": 2.796,
+   "cpu_share": 0.993,
+   "wall_seconds": 1404.9,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_9978",
+   "witness_max_over_min": 1.711,
+   "cpu_share": 0.994,
+   "wall_seconds": 228.5,
+   "listed": "2026-12-26 18:19:49"
+  },
+  {
+   "problem": "cc18_9985",
+   "witness_max_over_min": 1.185,
+   "cpu_share": 0.997,
+   "wall_seconds": 396.4,
+   "listed": "2026-12-26 18:19:49"
+  }
+ ],
+ "looked_at": [
+  "cc18_10093",
+  "cc18_10101",
+  "cc18_11",
+  "cc18_12",
+  "cc18_125920",
+  "cc18_125922",
+  "cc18_14",
+  "cc18_146800",
+  "cc18_146817",
+  "cc18_146819",
+  "cc18_146820",
+  "cc18_146821",
+  "cc18_146822",
+  "cc18_146824",
+  "cc18_146825",
+  "cc18_14954",
+  "cc18_14965",
+  "cc18_14969",
+  "cc18_14970",
+  "cc18_15",
+  "cc18_16",
+  "cc18_167119",
+  "cc18_167120",
+  "cc18_167125",
+  "cc18_167140",
+  "cc18_167141",
+  "cc18_18",
+  "cc18_2079",
+  "cc18_219",
+  "cc18_22",
+  "cc18_23",
+  "cc18_29",
+  "cc18_3",
+  "cc18_3021",
+  "cc18_3022",
+  "cc18_31",
+  "cc18_3481",
+  "cc18_3549",
+  "cc18_3560",
+  "cc18_37",
+  "cc18_3902",
+  "cc18_3903",
+  "cc18_3904",
+  "cc18_3913",
+  "cc18_3917",
+  "cc18_3918",
+  "cc18_43",
+  "cc18_45",
+  "cc18_49",
+  "cc18_53",
+  "cc18_9910",
+  "cc18_9946",
+  "cc18_9952",
+  "cc18_9957",
+  "cc18_9960",
+  "cc18_9964",
+  "cc18_9971",
+  "cc18_9976",
+  "cc18_9977",
+  "cc18_9978",
+  "cc18_9981",
+  "cc18_9985"
+ ]
+}

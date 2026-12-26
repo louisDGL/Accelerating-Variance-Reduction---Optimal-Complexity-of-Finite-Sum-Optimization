@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_poker",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 3.9984006397441027e-07,
+ "n": 25010,
+ "d": 10,
+ "K": 10,
+ "data_sha": "671dd86912c02f19",
+ "f0": 2.302585092994046,
+ "method": "core.reference",
+ "fref": 0.9916980120027048,
+ "cert": 2.3816419858016906e-26,
+ "grad_norm": 1.380054987286441e-16,
+ "seconds": 13.312791770003969,
+ "lbfgs_iterations": 1520,
+ "newton_steps": 4,
+ "cg_products": 1075,
+ "cert_relative": 1.8168170396496738e-26,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref lib_poker --lam ill",
+ "iterate": "lib_poker__ill.npz (not versioned)"
+}

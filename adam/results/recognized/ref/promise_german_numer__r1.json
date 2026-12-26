@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_german_numer",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "r1",
+ "lam": 0.00025,
+ "n": 800,
+ "d": 100,
+ "K": 2,
+ "data_sha": "55612d2cf2bfd641",
+ "f0": 0.6931471805599452,
+ "method": "core.reference",
+ "fref": 0.5574211355123315,
+ "cert": 7.862196373220413e-31,
+ "grad_norm": 1.982699721745632e-17,
+ "seconds": 0.028907951986184344,
+ "lbfgs_iterations": 52,
+ "newton_steps": 4,
+ "cg_products": 61,
+ "cert_relative": 5.792695403790996e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref promise_german_numer --lam r1",
+ "iterate": "promise_german_numer__r1.npz (not versioned)"
+}

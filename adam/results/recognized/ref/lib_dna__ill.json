@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_dna",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "ill",
+ "lam": 5e-06,
+ "n": 2000,
+ "d": 180,
+ "K": 3,
+ "data_sha": "45cee8f38ea49181",
+ "f0": 1.0986122886681096,
+ "method": "core.reference",
+ "fref": 0.002674165470029517,
+ "cert": 2.124173180523495e-29,
+ "grad_norm": 1.4574543493789078e-17,
+ "seconds": 1.1254266100004315,
+ "lbfgs_iterations": 307,
+ "newton_steps": 4,
+ "cg_products": 1073,
+ "cert_relative": 1.9382236419743305e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-ca55d8",
+ "command": "python3 adam/recognized/problems.py ref lib_dna --lam ill",
+ "iterate": "lib_dna__ill.npz (not versioned)"
+}

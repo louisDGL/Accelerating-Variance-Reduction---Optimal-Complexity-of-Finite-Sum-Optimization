@@ -1,0 +1,30 @@
+{
+ "dataset": "dad_smallnorb",
+ "suite": "dad",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 4.11522633744856e-05,
+ "n": 24300,
+ "d": 2049,
+ "K": 5,
+ "data_sha": "beeb86041f8eb43e",
+ "f0": 1.6094379124340998,
+ "method": "core.reference",
+ "fref": 0.00016651417328335,
+ "cert": 2.9010183712004465e-23,
+ "grad_norm": 4.8863784557862894e-14,
+ "seconds": 1500.2212781199778,
+ "lbfgs_iterations": 2500,
+ "newton_steps": 14,
+ "cg_products": 6765,
+ "cert_relative": 1.8026905681264554e-23,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-c8f195",
+ "command": "python3 adam/recognized/problems.py ref dad_smallnorb --lam main",
+ "iterate": "dad_smallnorb__main.npz (not versioned)"
+}
