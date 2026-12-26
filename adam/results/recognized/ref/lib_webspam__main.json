@@ -1,0 +1,30 @@
+{
+ "dataset": "lib_webspam",
+ "suite": "libsvm",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2.8571428571428573e-06,
+ "n": 350000,
+ "d": 138,
+ "K": 2,
+ "data_sha": "5ca6c893b106cc24",
+ "f0": 0.6931471805599446,
+ "method": "core.reference",
+ "fref": 0.20062206410286929,
+ "cert": 2.779167763680306e-29,
+ "grad_norm": 1.2601967564472521e-17,
+ "seconds": 1500.792704632011,
+ "lbfgs_iterations": -1,
+ "newton_steps": 5,
+ "cg_products": 2210,
+ "cert_relative": 5.64269246545626e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref lib_webspam --lam main",
+ "iterate": "lib_webspam__main.npz (not versioned)"
+}

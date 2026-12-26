@@ -10,11 +10,17 @@ less than 0.97 of a core (`timing.py`, DISTURBED). This program applies the rule
                                                         <results>/timing/jobs/second-K-of-N.jsonl, which is read after the files of the first timings;
                                                         they carry the field "again"
   python3 adam/recognized/time_again.py show            the two lines side by side: the ratio of the seconds, Ramp / tuned Adam, first time and second time
+  python3 adam/recognized/time_again.py macros --work DIR --to FILE      the numbers of the report (LaTeX): how much the ratios move, and the counts of the test with the first
+                                                        timings only (stats.py is run a second time in DIR, on a copy of the results without the new lines)
 
 A line that was already timed again is never timed a third time, even if the second machine was disturbed too: then the last of the two counts, as `timing.read` does it.
 """
 import argparse
 import json
+import math
+import re
+import statistics
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -113,17 +119,60 @@ def cmd_show(a):
         print(f"{p:16s} " + "  ".join(f"           {f4(ratio(r, g))} {f4(ratio(s, g) if s else None)}" for g in GAPS) + f"   {w[0]:.2f} {w[1]:.2f}")
 
 
+def first_counts(work):
+    """{gap: (won, lost, tied)} of the tests in seconds of Ramp with the first timings only, by stats.py itself."""
+    work = Path(work)
+    (work / "timing").mkdir(parents=True, exist_ok=True)
+    for name in ("cc18", "ref"):
+        if not (work / name).exists():
+            (work / name).symlink_to((blocks.RES / name).resolve())
+    raw = work / "first.jsonl"
+    raw.write_text("".join(t + "\n" for f in sorted(blocks.TIMES.glob("*.jsonl*")) for t in blocks.text_of(f).splitlines() if not json.loads(t).get("again")))
+    here = Path(__file__).resolve().parent
+    subprocess.run([sys.executable, str(here / "timing.py"), "export", str(raw), "--to", str(work / "timing" / "timing.jsonl")], check=True, stdout=subprocess.DEVNULL)
+    text = subprocess.run([sys.executable, str(here / "stats.py"), "report", "--results", str(work)], stdout=subprocess.PIPE, text=True).stdout
+    out = {}
+    for g in ("1e-3", "1e-6"):
+        m = re.search(rf"^gap {g}, seconds: (\d+) won .*?, (\d+) lost, (\d+) tied", text, re.M)          # the first one: Ramp against tuned Adam
+        out[g] = tuple(map(int, m.groups()))
+    return out
+
+
+def cmd_macros(a):
+    L, first, again = json.loads(LIST.read_text())["lines"], lines(False), lines(True)
+    side = lambda x: 0 if x is None or abs(math.log(x)) <= math.log(1.1) else 1 if x > 1 else -1      # the tie rule of stats.py: 10 %  # noqa: E731
+    out, both = {}, [x["problem"] for x in L if x["problem"] in again]
+    out["RecAgainN"], out["RecAgainOf"] = len(both), len(first)
+    for g, word in zip(GAPS, ("Three", "Six")):
+        r = [(ratio(first[p], g), ratio(again[p], g)) for p in both]
+        r = [x for x in r if None not in x]
+        move = sorted(abs(math.log(y / x)) for x, y in r)
+        out[f"RecAgainMedian{word}"] = f"{100 * (math.exp(statistics.median(move)) - 1):.0f}"
+        out[f"RecAgainMax{word}"] = f"{100 * (math.exp(move[-1]) - 1):.0f}"
+        out[f"RecAgainMoved{word}"] = sum(side(x) != side(y) for x, y in r)
+        out[f"RecAgainCalm{word}"] = sum(m <= math.log(1.2) for m in move)
+    counts = first_counts(a.work)
+    for g, word in (("1e-3", "Three"), ("1e-6", "Six")):
+        for k, v in zip(("Won", "Lost", "Tied"), counts[g]):
+            out[f"RecFirst{k}{word}Seconds"] = v
+    text = "% written by adam/recognized/time_again.py macros\n" + "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in out.items())
+    Path(a.to).write_text(text) if a.to else None
+    print(text)
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = ap.add_subparsers(dest="what", required=True)
     sub.add_parser("list")
     sub.add_parser("show")
+    p = sub.add_parser("macros")
+    p.add_argument("--work", required=True); p.add_argument("--to", default="")
     p = sub.add_parser("run")
     p.add_argument("part", type=int); p.add_argument("parts", type=int)
     p.add_argument("--minutes", type=float, default=50)
     p.add_argument("--dry", action="store_true", help="only checks that the entries are those of the first time")
     a = ap.parse_args()
-    {"list": cmd_list, "run": cmd_run, "show": cmd_show}[a.what](a)
+    {"list": cmd_list, "run": cmd_run, "show": cmd_show, "macros": cmd_macros}[a.what](a)
 
 
 if __name__ == "__main__":
