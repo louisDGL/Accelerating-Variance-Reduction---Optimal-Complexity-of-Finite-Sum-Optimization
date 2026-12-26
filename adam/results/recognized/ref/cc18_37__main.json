@@ -1,0 +1,30 @@
+{
+ "dataset": "cc18_37",
+ "suite": "cc18",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.001447178002894356,
+ "n": 691,
+ "d": 9,
+ "K": 2,
+ "data_sha": "a2cb42b736ffb0fb",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.4831474238332698,
+ "cert": 1.7946583463263382e-31,
+ "grad_norm": 2.2791182863178636e-17,
+ "seconds": 0.0038693980022799224,
+ "lbfgs_iterations": 16,
+ "newton_steps": 3,
+ "cg_products": 29,
+ "cert_relative": 8.54600202543172e-31,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b0a58a",
+ "command": "python3 adam/recognized/problems.py ref cc18_37 --lam main",
+ "iterate": "cc18_37__main.npz (not versioned)"
+}

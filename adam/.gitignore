@@ -23,3 +23,7 @@ results/recognized/**/_job-*
 results/recognized/**/*__job-*
 results/recognized/**/.*.work
 results/recognized/timing/jobs/*.jsonl
+# helpers that only make sense on the machines used for the study (submission of jobs): not versioned
+tools/calc.sh
+tools/cluster.py
+tools/compute_window.py
