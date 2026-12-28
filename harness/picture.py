@@ -87,6 +87,6 @@ def of_record(record, path, tasks=None):
         if t not in record["tasks"]:
             raise ValueError(f"{t} is not in this record: {', '.join(list(record['tasks'])[:8])}, ...")
         z = B.get(t, {})
-        c = {"mine": record["tasks"][t].get("curve", []), "tuned Adam": z.get(lam, {}).get("curve", {}).get("adam", []), "Ramp": z.get(lam, {}).get("curve", {}).get("ramp", [])}
-        panels.append((title(t, z), {k: dict(map(tuple, v)) for k, v in c.items()}))
+        stored = z.get(lam, {}).get("curve", {})
+        panels.append((title(t, z), {"mine": judge.shown(record["tasks"][t].get("curve", [])), **{name: judge.shown(stored.get(k, []), k) for k, name in (("adam", "tuned Adam"), ("ramp", "Ramp"))}}))
     curves(record["label"], panels, path, "Gap to the minimum (1 at the start), by number of passes. Median of the seeds. From the best task to the worst, by the ratio to Adam at 1e-3." if len(panels) > 1 else "")

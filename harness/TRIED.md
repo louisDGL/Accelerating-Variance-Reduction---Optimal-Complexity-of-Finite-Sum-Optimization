@@ -49,6 +49,14 @@ Differences below 3 % are not decided by such runs.
 | Pull the point back to an anchor, with restarts (Halpern) | 1.03 / 1.20 / 1.77 |
 | A usual momentum: a velocity for each row, or an accelerated method on the dual | the velocity fails on some tables; the dual method needs 2.9 / 6.2 times the reads of Adam |
 
+## Measured with this harness
+
+Reads divided by those of **tuned Adam** (not of RampSAGA) on the 41 development tasks, ten seeds, ridge 1/n. `>`: it does not arrive everywhere, the true median is larger.
+
+| idea | what was found |
+|---|---|
+| Adam on a table of the last residuals ([ideas/adam_table.py](ideas/adam_table.py)): `why adam` answers "noise in the steep directions", and a table removes that noise | one setting for all tasks >10.5 / >4.5 / neither arrives; step and memory of the squares tuned on each task 3.13 / >2.23 / neither, 2 tasks won and 39 lost at 1e-3. Removing the noise is not enough |
+
 ## Before Ramp existed
 
 Reads divided by those of CT-Adam (the matrix method), which led at that time.

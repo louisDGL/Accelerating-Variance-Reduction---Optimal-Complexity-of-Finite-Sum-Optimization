@@ -115,6 +115,16 @@ def curve(runs):
     return out
 
 
+def shown(points, method=""):
+    """{reads: gap} of a stored curve, without what comes after the end of the runs: the runs of tuned Adam stop at the gap 1e-6 that they were tuned for, all the others at 1e-9."""
+    out, end = {}, 1e-6 if method == "adam" else 1e-9
+    for at, gap in points:
+        out[at] = gap
+        if gap <= end:
+            break
+    return out
+
+
 def mine(record, task, gap, unit="reads"):
     """Median cost of a record on a task (None: not run at this gap)."""
     c = record["tasks"].get(task, {}).get("cost", {}).get(key(gap))
@@ -149,21 +159,23 @@ def number(x, digits=3):
 
 
 class Ratio(float):
-    """A median ratio of costs. more, less: the task in the middle is one where ours, or the other, does not arrive; the 100 passes of its budget stand for its cost, hence "more than", "less than".
-    neither: none of the two arrives there; the ratio is 1 for the count, and it is written "neither"."""
-    more = less = neither = False
+    """A median ratio of costs. Where one of the two does not arrive, the 100 passes of the budget stand for its cost: the true ratio of this task is larger (ours is missing) or smaller (the other is).
+    more, less: with infinite costs in their place the median would be larger, or smaller: it is a bound, written ">5.6", "<0.4", or "~1.2" when it could move both ways.
+    neither: on the task in the middle none of the two arrives; the ratio is 1 for the count. never: ours arrives on none of these tasks."""
+    more = less = neither = never = False
 
     def __str__(self):
-        return "neither" if self.neither else (">" if self.more else "<" if self.less else "") + number(float(self))
+        return "never" if self.never else "neither" if self.neither else ("~" if self.more and self.less else ">" if self.more else "<" if self.less else "") + number(float(self))
 
 
 def ratio(rows):
     x = sorted((_charged(r), r["a"] == INF, r["b"] == INF) for r in rows)
-    k = len(x)
-    mid = [x[(k - 1) // 2], x[k // 2]]
-    out = Ratio(math.exp((mid[0][0] + mid[1][0]) / 2))
-    out.more, out.less = any(a and not b for _, a, b in mid), any(b and not a for _, a, b in mid)
-    out.neither = all(a and b for _, a, b in mid)
+    k, mid = len(x), statistics.median(v for v, _, _ in x)
+    out = Ratio(math.exp(mid))
+    out.more = statistics.median(INF if a and not b else v for v, a, b in x) > mid
+    out.less = statistics.median(-INF if b and not a else v for v, a, b in x) < mid
+    out.neither = all(a and b for _, a, b in (x[(k - 1) // 2], x[k // 2]))
+    out.never = k > 1 and all(a for _, a, _ in x)
     return out
 
 
@@ -177,6 +189,8 @@ def words(s):
     if s is None:
         return "not comparable"
     tie = f", {s['tie']} tied" if s["tie"] else ""
+    if s["n"] > 1 and s["a_arrives"] == 0:
+        return f"{s['win']} won, {s['loss']} lost{tie}; it arrives on none of the {s['n']} tasks, the other on {s['b_arrives']}"
     lost = f"; it does not arrive on {s['n'] - s['a_arrives']} of {s['n']}, the other on {s['n'] - s['b_arrives']}" if s["a_arrives"] < s["n"] else ""
     return f"{s['win']} won, {s['loss']} lost{tie}, median ratio {s['ratio']}{lost}"
 
@@ -187,6 +201,15 @@ def chance(p, side):
     return ("better" if side < 0 else "worse") + (f", p = {p:.2g}" if p >= 1e-4 else ", p < 0.0001")
 
 
+def state(r):
+    """What went wrong on a task, in a few words: "" when nothing did."""
+    n = sum(r["status"].values())
+    for k, text in (("error", "ERROR"), ("diverged", "diverged"), ("limit of time", "out of time"), ("gave up", "came back early")):
+        if m := r["status"].get(k):
+            return text + (f" ({m} of {n} runs)" if m < n else "")
+    return ""
+
+
 def table(record, tasks=None, gaps=(1e-3, 1e-6), others=("adam", "ramp", "published")):
     """One line per task: reads to each gap, for this method and for the others."""
     names = {"adam": "Adam", "ramp": "Ramp", "published": "best*"}
@@ -194,8 +217,7 @@ def table(record, tasks=None, gaps=(1e-3, 1e-6), others=("adam", "ramp", "publis
     for t in tasks or record["tasks"]:
         z, r = opponents().get(t, {}), record["tasks"][t]
         cells = "".join("|" + f"{number(mine(record, t, g)):>7}" + "".join(f"{number(stored(t, o, g, lam=record['lam'])):>8}" for o in others) for g in gaps)
-        note = "" if not r.get("error") else "  ERROR" if "error" in r["status"] else "  diverged"
-        out.append(f"{t:12} {z.get('title', '')[:15]:15} {z.get('n', 0):>6} {z.get('d', 0):>4} {z.get('K', 0):>3} {cells}|{number(r.get('pace'), 2):>6}{note}")
+        out.append(f"{t:12} {z.get('title', '')[:15]:15} {z.get('n', 0):>6} {z.get('d', 0):>4} {z.get('K', 0):>3} {cells}|{number(r.get('pace'), 2):>6}  {state(r)}".rstrip())
     return "\n".join(out)
 
 

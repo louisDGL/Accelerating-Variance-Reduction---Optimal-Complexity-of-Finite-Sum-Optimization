@@ -50,8 +50,71 @@ def test_gradient_and_charges():
         assert (p.grads, p.other) == (before[0] + 17, before[1])
         o.rows(other)                                           # others: charged
         assert abs(p.other - before[1] - 9 / n) < 1e-12
+        o.residuals(w, other)                                   # rows, then their evaluation: paid once
+        assert p.grads == before[0] + 26 and abs(p.other - before[1]) < 1e-12
         (R, A), = o.factors(w, idx)
         assert np.allclose(np.asarray(A.T @ R).T / 17 + p.lam * w, g1, atol=1e-12)
+
+
+def test_rows_know_their_products():
+    """Rows evaluated again at another point are charged again, however the product is written; the way back and the norms are not."""
+    for task in (DENSE, SPARSE, TWO):
+        p = engine.load(task)
+        o, r, n, K = engine.Door(p), np.random.default_rng(0), p.n, p.K
+        w, idx, dense = r.standard_normal((K, p.d)), r.choice(n, 20, replace=False), not p.sparse
+        true = p._X[idx] if dense else p._X[idx].toarray()
+
+        def spent(f):
+            before = p.other + p.matrix + p.grads / n
+            got = f()
+            return got, round((p.other + p.matrix + p.grads / n - before) * n, 6)
+        X, paid = spent(lambda: o.rows(idx))
+        assert paid == 20
+        Z, paid = spent(lambda: X @ w.T)
+        assert paid == 0 and np.allclose(Z, true @ w.T, atol=1e-12) and type(Z) is np.ndarray                     # covered by the price of the rows
+        for f, price in ((lambda: X @ w.T, 20), (lambda: (w @ X.T).T, 20), (lambda: X[:5] @ w.T, 5), (lambda: np.asarray(X.T @ Z), 0), (lambda: Z.T @ X, 0), (lambda: X @ X.T, 20),
+                         *(((lambda: np.dot(X, w.T), 20), (lambda: X.dot(w.T), 20), (lambda: np.einsum("nd,kd->nk", X, w), 20), (lambda: (X[:, None, :] * w).sum(-1), 20), (lambda: (X * X).sum(1), 0),
+                            (lambda: np.linalg.norm(X, axis=1), 0), (lambda: X.mean(0), 0), (lambda: (X * w[0]) @ w.T, 20), (lambda: np.concatenate([X, X[:3]]) @ w.T, 23)) if dense else
+                           ((lambda: X.toarray() @ w.T, 20), (lambda: X.multiply(w[0]) @ w.T, 20), (lambda: X.power(2) @ w.T, 0))), (lambda: (X * X if dense else X.multiply(X)) @ w[0], 0)):
+            got, paid = spent(f)
+            assert paid == price, (task, price, paid)
+        assert spent(lambda: X @ w[0])[1] == (20 if K == 2 else 0)                                               # one column decides between two classes
+        assert spent(lambda: o.residuals(w, idx))[1] == 20 and spent(lambda: o.rows(idx) @ w.T)[1] == 20         # in memory, but already evaluated
+        assert spent(lambda: o.backproject(np.zeros((9, K)), np.arange(9)))[1] == 9 and spent(lambda: o.backproject(np.zeros((9, K)), np.arange(9)))[1] == 0
+        assert spent(lambda: o.charge(12))[1] == 12
+
+
+def test_what_is_lent_cannot_be_changed():
+    p = engine.load(TWO)
+    o = engine.Door(p)
+    y = p._y.copy()
+    for f in (lambda: o.labels().__setitem__(0, 1), lambda: o.labels(np.arange(5)).__setitem__(0, 1), lambda: o.rows(np.arange(5)).__setitem__(0, 1.0), lambda: o.rows().__setitem__(0, 1.0), lambda: o.rows(np.arange(5)).__imul__(2)):
+        try:
+            f()
+            assert False
+        except ValueError as e:
+            assert "read-only" in str(e)
+    assert (p._y == y).all()
+    for bad in (np.arange(8).reshape(2, 4), [0.5], slice(3)):
+        try:
+            o.rows(bad)
+            assert False
+        except ValueError as e:
+            assert "one-dimensional" in str(e)
+    mask = np.zeros(p.n, bool)
+    mask[:10] = True
+    p.reset()
+    assert o.residuals(o.start(), mask).shape == (10, 2) and p.grads == 10
+
+
+def test_matrix_methods_agree_with_the_final_test():
+    """Exact Newton costs what the final test stored, for every seed of a process: the matrix passes of a run do not add to those of the next."""
+    for task in ("cc18_10093", "cc18_10101"):
+        p, m = engine.load(task), engine.find("newton_exact")
+        for seed in (10, 11, 12):
+            r = engine.run_one(m, p, seed)
+            for g in engine.GAPS:
+                assert engine.cost(r, g) == judge.stored(task, "newton_exact", g), (task, seed, g)
 
 
 def test_agrees_with_the_final_test():
@@ -85,12 +148,15 @@ GD = "w = prob.start(seed)\nfor idx in prob.batches(seed):\n    w -= 0.1 * prob.
 
 def test_checks_catch_mistakes():
     good = method(GD)
-    assert not checks.quick(good) and not checks.replay(good)
+    assert not checks.quick(good) and not checks.unseen(good)
     unseeded = method("w = prob.start(seed)\nwhile not rec.stop:\n    idx = np.random.choice(prob.n, 32, replace=False)\n    w -= 0.1 * prob.grad(w, idx)\n    rec(w)")
     assert checks.same(unseeded)
-    replays = method("w = prob.start(seed)\nkeep = []\nfor idx in prob.batches(seed, 32):\n    g = prob.grad(w, idx)\n    keep.append((prob.rows(idx), prob.labels(idx)))\n    w -= 0.1 * g\n"
-                     "    X, y = keep[len(keep) // 2]\n    w -= 1e-3 * (X @ w.T).T @ X / len(y)\n    if rec(w):\n        return")
-    assert checks.replay(replays)
+    local = GD.replace("    w -= 0.1 * prob.grad(w, idx)\n", "    X, y = prob.rows(idx), prob.labels(idx)\n    for _ in range(5):\n        Z = X @ w.T\n        P = np.exp(Z - Z.max(1, keepdims=True))\n"
+                       "        P /= P.sum(1, keepdims=True)\n        P[np.arange(len(y)), y] -= 1\n        w = w - 0.1 * (P.T @ X / len(y) + prob.lam * w)\n")
+    seen, blind = method(local), method(local.replace("prob.rows(idx)", "np.asarray(prob.rows(idx))"))
+    assert not checks.unseen(seen) and checks.unseen(blind) and not checks.unseen(method(local.replace("prob.rows(idx)", "np.asarray(prob.rows(idx))") + "\n    prob.charge(4 * len(idx))"))
+    a, b = (engine.run_one(m, engine.load(DENSE), 0, 40.0) for m in (seen, blind))                      # five steps on the same rows: five reads when they are seen
+    assert abs(a["points"][-1][3] - b["points"][-1][3] / 5) <= 1, (a["points"][-1], b["points"][-1])
     assert checks.scan(method("w = prob.start(seed)\nx = rec._r._p\nrec(w)"))
 
 
@@ -99,12 +165,87 @@ def test_status_of_bad_runs():
     assert engine.run_one(method(GD.replace("0.1", "1e4")), p, 0)["status"] in ("diverged", "complete")
     assert engine.run_one(method("w = prob.start(seed)\nrec(w)"), p, 0)["status"] == "gave up"
     t = time.time()
-    r = engine.run_one(method("w = prob.start(seed)\nwhile True:\n    w = w + 0"), p, 0, limit=0.1)            # never calls the recorder
+    r = engine.run_one(method("w = prob.start(seed)\nrec(w)\nwhile True:\n    w = w + 0"), p, 0, limit=0.1)     # does not come back to the recorder
     assert r["status"] == "limit of time" and time.time() - t < 8
     r = engine.run_one(method(GD), engine.load("made:n=2000,d=12,K=4,cond=1e2"), 0, budget=1e5, limit=0.2)
     assert r["status"] == "limit of time" and len(r["points"]) > 3
     r = engine.run_one(method("w = prob.start(seed)\nu = np.ones(3)\nw += u @ np.ones(4)"), p, 0)
     assert r["status"] == "error" and "line 9" in r["error"]
+
+
+def test_hopeless_methods_are_stopped_early():
+    silent, deaf, none = (method("w = prob.start(seed)\n" + x) for x in ("while True:\n    w = w + 0", "for idx in prob.batches(seed):\n    w -= 0.1 * prob.grad(w, idx)\n    rec(w)", "return"))
+    t = time.time()
+    for m, word in ((silent, "not called"), (deaf, "goes on"), (none, "without calling")):
+        got = engine.evaluate(m, [DENSE, TWO, SPARSE], (0, 1, 2), workers=2, pace=False, limit=0.5)
+        assert all(word in r["error"] for x in got.values() for r in x["runs"]) and all(len(x["runs"]) == 3 for x in got.values()), (word, got)
+        try:
+            checks.quick(m)
+            assert m is not none and False, word
+        except ValueError as e:
+            assert word in str(e)
+    assert time.time() - t < 60, time.time() - t
+
+
+def test_every_reading_moves_the_budget():
+    """Rows read directly count for the grid and the budget as gradients do."""
+    m = method("w = prob.start(seed)\ny = prob.labels()\nfor idx in prob.batches(seed, 30):\n    X = prob.rows(idx)\n    P = np.exp(X @ w.T)\n    P /= P.sum(1, keepdims=True)\n"
+               "    P[np.arange(30), y[idx]] -= 1\n    w -= 0.1 * (P.T @ X / 30 + prob.lam * w)\n    if rec(w):\n        return")
+    p = engine.load(DENSE)
+    a, b = engine.run_one(m, p, 0, 20.0), engine.run_one(method(GD.replace("prob.batches(seed)", "prob.batches(seed, 30)")), p, 0, 20.0)
+    assert a["status"] == b["status"] == "complete" and len(a["points"]) == len(b["points"])
+    assert np.allclose([[q[0], q[2]] for q in a["points"]], [[q[0], q[2]] for q in b["points"]], rtol=1e-9)
+
+
+def test_diverging_methods():
+    """Gaps that are not numbers are a divergence, not two different runs, nor rows used again."""
+    m = method("w = prob.start(seed)\nfor idx in prob.batches(seed):\n    w -= 0.1 * prob.grad(w, idx)\n    if rec.passes() > 1:\n        w = w * np.nan\n    if rec(w):\n        return")
+    r = engine.run_one(m, engine.load(DENSE), 0)
+    assert r["status"] == "diverged" and not checks.same(m) and not checks.unseen(m)
+    d = judge.digest({"cc18_11": {"runs": [r], "adam_pass": None}})
+    assert judge.state(d["cc18_11"]) == "diverged"
+
+
+def test_names_and_numbers():
+    import why
+    for f, word in ((lambda: engine.load("cc18_110000"), "close names"), (lambda: engine.find("adamm"), "adam"), (lambda: engine.find("adam", {"lr": "abc"}), "must be a number"),
+                    (lambda: engine.find("adam", {"rate": 1}), "no setting"), (lambda: why.named(judge.sets()["guard"][0]), "guard"), (lambda: why.named(judge.opponents()[judge.sets()["guard"][0]]["title"]), "guard")):
+        try:
+            f()
+            assert False, word
+        except (FileNotFoundError, ValueError) as e:
+            assert word in str(e), (word, e)
+    t = judge.sets()["dev"][0]
+    assert why.named(judge.opponents()[t]["title"]) == t
+
+
+def test_a_frozen_run_is_told_from_noise():
+    import why
+    head = "import numpy as np\nKNOBS = {}\n"
+    for body, still in ((GD.replace("0.1 *", "0.1 * 0.5 ** (rec.passes() / 0.5) *"), True), (GD, False), (GD.replace("0.1 *", "0.1 / (1 + rec.passes()) *"), False)):
+        m, p = method(body, head), engine.load("made:n=300,d=8,K=3,cond=1e2")
+        runs = [engine.run_one(m, p, s, keep=np.array) for s in range(5)]
+        assert (why.frozen(runs, why._made(p.name)) is not None) == still, body
+
+
+def test_plain_ramp_is_ramp():
+    """methods/ramp_plain.py gives the iterates of the slow reference program of the study."""
+    import grit_ref
+    m = engine.find("ramp_plain")
+    for task in ("made:n=300,d=12,K=4,cond=1e2", "made:n=300,d=8,K=2,cond=1e4", "made:n=300,d=30,K=3,cond=1e3,sparse=1"):
+        p, got = engine.load(task), []
+
+        def rec(w):
+            got.append(w.copy())
+            return len(got) >= 110
+        rec.note_memory = rec.log = lambda *a, **k: None
+        m.module.run(engine.Door(p), m.settings(p), 10, rec)
+        theirs = grit_ref.steps(p._X if isinstance(p._X, np.ndarray) else p._X.toarray(), p._y, p.K, p.lam, grit_ref.stream(10), None)
+        far = max(np.abs(A - a).max() / (np.abs(A).max() + 1e-300) for a, (_, A) in zip(got, theirs))
+        assert far < 1e-9, (task, far)
+        r = engine.run_one(m, p, 10, 3.0)                           # and pays one read per visit, nothing more: B rows between two updates
+        B, q = 8 if p.K == 2 else 16, r["points"][-1]
+        assert abs(q[0] * p.n - q[3] * B) <= 3 * B + 64, (task, q)
 
 
 def test_a_killed_process_loses_one_task_only():
@@ -121,6 +262,15 @@ def test_same_result_in_parallel():
         assert [[q[0], q[2]] for r in a[t]["runs"] for q in r["points"]] == [[q[0], q[2]] for r in b[t] for q in r["points"]]
 
 
+def test_questions_to_the_guard():
+    """Two questions about the same version are two records; the level goes on falling."""
+    base = {"label": "x", "sha": "0123abcd", "method": "x", "knobs": {}, "set": "guard", "lam": "main", "tasks": {}, "why": "", "date": "2000-01-01", "answer": "no", "against": "ramp"}
+    before = len(list(lab.records("guard", "main")))
+    for k, gap in enumerate((1e-3, 1e-6), 1):
+        lab.store(dict(base, question=before + k, gap=gap))
+    assert len(list(lab.records("guard", "main"))) == before + 2
+
+
 def test_ratio_and_words():
     row = lambda a, b: {"a": a, "b": b, "problem": "x", "family": "x", "x": 0}                    # noqa: E731
     assert abs(judge.ratio([row(1, 2), row(1, 4), row(9, 9)]) - 0.5) < 1e-12
@@ -130,6 +280,15 @@ def test_ratio_and_words():
     assert r.less and abs(r - 0.1) < 1e-12
     r = judge.ratio([row(math.inf, math.inf)])
     assert r == 1 and str(r) == "neither"
+    n = math.inf
+    x = [row(n, 50), row(n, 40), row(n, 20), row(8, 4), row(3, 2)]                    # the task in the middle arrives, but the ratios of the missing ones are only bounds
+    r = judge.ratio(x)
+    assert r.more and not r.less and abs(r - 2) < 1e-12 and str(r) == ">2"
+    assert not judge.ratio([row(n, 2), row(n, 3), *x[3:], row(2, 2), row(1, 2), row(1, 2)]).more           # here they are above the middle whatever they are
+    r = judge.ratio([row(n, 50), row(20, n)])
+    assert r.more and r.less and str(r).startswith("~")
+    r = judge.ratio([row(n, 50), row(n, n), row(n, n)])
+    assert r.never and str(r) == "never" and "arrives on none" in judge.words({"win": 0, "loss": 1, "tie": 2, "n": 3, "a_arrives": 0, "b_arrives": 1, "ratio": r})
 
 
 def test_sets():
@@ -188,19 +347,27 @@ def test_networks():
         assert len(F) == len(dense) and all(np.allclose(G.T @ A / 40, m, atol=1e-12) for (G, A), m in zip(F, dense)), t
 
 
-def main():
-    names = sys.argv[1:] or [k for k in globals() if k.startswith("test_")]
-    bad = 0
-    for k in names:
-        t = time.time()
-        try:
+def _one(k):
+    import io
+    import contextlib
+    import traceback
+    t, out = time.time(), io.StringIO()
+    try:
+        with contextlib.redirect_stdout(out), contextlib.redirect_stderr(out):
             globals()[k]()
-            print(f"ok    {k} ({time.time() - t:.1f} s)", flush=True)
-        except AssertionError as e:
-            bad += 1
-            import traceback
-            line = traceback.extract_tb(e.__traceback__)[-1]
-            print(f"WRONG {k}, line {line.lineno}: {line.line[:150]} {str(e)[:300]}", flush=True)
+        return f"ok    {k} ({time.time() - t:.1f} s)"
+    except BaseException as e:                                   # noqa: BLE001
+        line = [x for x in traceback.extract_tb(e.__traceback__) if x.filename == __file__][-1]
+        return f"WRONG {k}, line {line.lineno}: {line.line[:150]} {type(e).__name__} {str(e)[:300]}"
+
+
+def main():
+    from concurrent.futures import ProcessPoolExecutor as Pool
+    names, bad = sys.argv[1:] or [k for k in globals() if k.startswith("test_")], 0
+    with Pool(min(len(names), max(2, engine.free_cores() // 2))) as pool:
+        for said in pool.map(_one, names):
+            bad += said.startswith("WRONG")
+            print(said, flush=True)
     sys.exit(bad > 0)
 
 

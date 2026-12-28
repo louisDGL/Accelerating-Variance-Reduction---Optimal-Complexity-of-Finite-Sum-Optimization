@@ -12,7 +12,8 @@ time per pass. On networks (`nets`), the reference is tuned **Muon**, then Adam.
 **The loop.**
 
 1. Read README.md and TRIED.md. Choose one direction and write it in one sentence: what is wrong today, what you change, what should happen. If the idea is in TRIED.md, say what is different.
-2. Look for the closest published method, by its formula and not by its name. If it exists, run that one first: it is probably in `adam/bench/methods/`.
+2. Look for the closest published method, by its formula and not by its name. If it exists, run that one first: it is probably in `adam/bench/methods/`. If the idea changes one ingredient of Ramp, start
+   from [methods/ramp_plain.py](methods/ramp_plain.py).
 3. `new`, then `try NAME --json --why "the sentence"`. A run costs seconds: try the simplest version first, without tuning anything.
 4. `why NAME` on the worst task. It says whether noise or slowness is left, and in which directions. Change the one thing that this points at, then `try` again. One change at a time, else nothing is learnt.
 5. `sweep` only when the idea works on some tasks. Believe the figure "chosen on all tasks but one", not the best one.
@@ -23,8 +24,8 @@ time per pass. On networks (`nets`), the reference is tuned **Muon**, then Adam.
 
 * Ask the `guard`: only the person who coordinates decides that. Every question makes the next one harder to pass, for everybody.
 * Open the results of the guard's tasks in the folders of the study, or fetch a data set listed in [closed.json](closed.json).
-* Read the data around the counters, use an optimal value, choose a setting by hand for one task, or drop a task where the method fails. If something in the harness is wrong, say so; do not work around it.
-* Change `engine.py`, `judge.py`, `sets.json`, the files of `adam/bench` and `adam/recognized`, or the files of another agent. Your files are `ideas/<your prefix>_*.py`.
+* Read the data around the counters (rows taken with `np.asarray` must be declared, `prob.charge`), use an optimal value, choose a setting by hand for one task, or drop a task where the method fails. If something in the harness is wrong, say so; do not work around it.
+* Change `engine.py`, `meter.py`, `judge.py`, `sets.json`, the files of `adam/bench` and `adam/recognized`, or the files of another agent. Your files are `ideas/<your prefix>_*.py`.
 * Start more than one command at a time on a shared machine. If a command refuses to start, it has a reason: do not go around it.
 
 **What to hand back.** The files, and for each idea one entry:

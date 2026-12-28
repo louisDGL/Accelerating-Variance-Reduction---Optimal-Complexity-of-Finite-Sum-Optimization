@@ -61,7 +61,8 @@ def _reference(items):
 
 
 # ------------------------------------------------------------------ laws of growth
-CONDS, SIZES, GAP = (1e2, 1e3, 1e4, 1e5), (300, 1000, 3000), 1e-6
+CONDS, SIZES, GAP, MOST = (1e2, 1e3, 1e4, 1e5, 1e6, 1e7), (300, 1000, 3000), 1e-6, 3000.0
+PROBLEMS, SEEDS = (0, 1, 2), (0, 1)
 
 
 def slope(x, y):
@@ -73,30 +74,51 @@ def slope(x, y):
     return sum((a - mx) * (b - my) for a, b in v) / sum((a - mx) ** 2 for a, _ in v)
 
 
-def laws(method):
+def bound(cond, n):
+    """Passes that the theorem of the Adam report allows RampSAGA for the gap 1e-6, once its step has grown: (1 + sqrt(1 + kappa))/2 x log(1e6), with kappa = L/(n x ridge) and L = mean |x|^2 / 2,
+    that is kappa = cond/n."""
+    return 0.5 * (1 + math.sqrt(1 + cond / n)) * math.log(1 / GAP)
+
+
+def laws(method, as_json=False, tell=None):
     """Passes to 1e-6 when the conditioning grows (n = 1000), and when n grows (cond = 100), far beyond the usual budget: a law needs runs that arrive."""
-    budget = 3000.0
-    a = [f"made:n=1000,d=20,K=3,cond={c:g},seed={s}" for c in CONDS for s in (0, 1)]
-    b = [f"made:n={n},d=20,K=3,cond=1e2,seed={s}" for n in SIZES for s in (0, 1)]
-    out = {}
+    import json
+    name = lambda n, c, s: f"made:n={n},d=20,K=3,cond={c:g},seed={s}"      # noqa: E731
+    cells = [(1000, c) for c in CONDS] + [(n, 1e2) for n in SIZES if n != 1000]
     others = [m for m in ("saga", "lkatyusha", "lbfgs") if m != method.name]
-    for m in [method] + [engine.find(x) for x in others]:
-        r = engine.evaluate(m, a + b, (0, 1), budget=budget, limit=60.0, pace=False)
-        cost = {t: statistics.median([engine.cost(x, GAP, budget=budget) for x in v["runs"]]) for t, v in r.items()}
-        out[m.label] = [min(cost[t] for t in a[2 * i:2 * i + 2]) for i in range(len(CONDS))], [min(cost[t] for t in b[2 * i:2 * i + 2]) for i in range(len(SIZES))]
-        for e in {x.get("error") for v in r.values() for x in v["runs"] if x["status"] == "error"}:
+    methods, out = [method] + [engine.find(x) for x in others], {}
+    jobs = [(m, name(n, c, s), "main", (seed,)) for m in methods for n, c in cells for s in PROBLEMS for seed in SEEDS]
+    got = engine.run_jobs(jobs, budget=MOST, limit=60.0, tell=tell)
+    for m in methods:
+        out[m.label] = {}
+        for n, c in cells:                              # median of the problems of the median over the seeds
+            runs = [[r for (rs, _), j in zip(got, jobs) if j[0] is m and j[1] == name(n, c, s) for r in rs] for s in PROBLEMS]
+            out[m.label][n, c] = statistics.median(statistics.median(engine.cost(r, GAP, budget=MOST) for r in x) for x in runs)
+        for e in sorted({r["error"] for (rs, _), j in zip(got, jobs) if j[0] is m for r in rs if r["status"] == "error"}):
             print(f"{m.label}: {e}")
-    f = lambda x: "never" if x == INF else f"{x:.3g}"                      # noqa: E731
-    g = lambda x: "   ?" if x is None else f"{x:+.2f}"                     # noqa: E731
-    print(f"Passes to a gap of 1e-6 on made-up problems (d = 20, K = 3, at most {budget:g} passes)\n")
-    print(f"{'':24}" + "".join(f"{'cond ' + format(c, 'g'):>12}" for c in CONDS) + f"{'slope':>8}  |" + "".join(f"{'n ' + str(n):>9}" for n in SIZES) + f"{'slope':>8}")
+    if as_json:
+        print(json.dumps({"gap": GAP, "at most": MOST, "bound": {f"{c:g}": round(bound(c, 1000), 1) for c in CONDS},
+                                 "passes": {k: [{"n": n, "cond": c, "passes": None if x == INF else round(x, 3)} for (n, c), x in v.items()] for k, v in out.items()}}))
+    f = lambda x: "never" if x == INF else f"{x:.3g}" if x < 1000 else f"{x:.0f}"      # noqa: E731
+    first = out[method.label]
+    said = "passes to 1e-6 at cond 1e2 to 1e7 " + ", ".join(f(first[1000, c]) for c in CONDS)
+    if as_json:
+        return said
+    g = lambda x: "?" if x is None else f"{x:+.2f}"                        # noqa: E731
+    print(f"Passes to a gap of 1e-6 on made-up problems (d = 20, K = 3; median of {len(PROBLEMS)} problems with {len(SEEDS)} seeds each; never: not within {MOST:g} passes)\n")
+    print(f"{'n = 1000, conditioning':24}" + "".join(f"{c:>9.0e}" for c in CONDS) + f"{'slope':>8}  |  {'cond = 100, n':13}" + "".join(f"{n:>7}" for n in SIZES) + f"{'slope':>8}")
     star = False
-    for k, (u, v) in out.items():
-        a = slope(CONDS[1:], u[1:])
-        low = a is None and slope(CONDS, u) is not None      # too few runs arrive on the hard side: the slope of all the points
+    for k, v in out.items():
+        u, w = [v[1000, c] for c in CONDS], [v[n, 1e2] for n in SIZES]
+        hard = [(c, x) for c, x in zip(CONDS, u) if c >= 1e4 and x < INF]          # kappa = cond/n from 10 on: below, the number of rows decides, not the conditioning
+        a = slope(*zip(*hard)) if len(hard) > 1 else None
+        low = a is None and slope(CONDS, u) is not None
         star = star or low
-        print(f"{k[:24]:24}" + "".join(f"{f(x):>12}" for x in u) + f"{g(slope(CONDS, u) if low else a) + '*' * low:>8}  |" + "".join(f"{f(x):>9}" for x in v) + f"{g(slope(SIZES, v)):>8}")
+        print(f"{k[:24]:24}" + "".join(f"{f(x):>9}" for x in u) + f"{g(slope(CONDS, u) if low else a) + '*' * low:>8}  |  {'':13}" + "".join(f"{f(x):>7}" for x in w) + f"{g(slope(SIZES, w)):>8}")
+    print(f"{'theorem for RampSAGA':24}" + "".join(f"{f(bound(c, 1000)):>9}" for c in CONDS) + f"{g(slope([c for c in CONDS if c >= 1e4], [bound(c, 1000) for c in CONDS if c >= 1e4])):>8}  |  {'':13}"
+          + "".join(f"{f(bound(1e2, n)):>7}" for n in SIZES))
     if star:
-        print("* from cond 100 on: fewer than two of the harder problems are solved.")
-    print("\nThe first slope is the exponent of the conditioning from 1e3 on: 1 for a method without acceleration, 1/2 for an accelerated one, near 0 for one that uses the curvature"
-          "\n(theory, worst case, once cond exceeds n). The second is the exponent of n in passes: 0 when a pass over more rows costs as many passes, -1 when the number of rows read does not depend on n.")
+        print("* over all the points that arrive: fewer than two of the harder problems are solved.")
+    print("\nThe first slope is the exponent of the conditioning from 1e4 on (ten times n): 1 for a method without acceleration, 1/2 for an accelerated one, near 0 for one that uses the curvature."
+          "\nThe second is the exponent of n in passes: 0 when a problem with more rows costs as many passes, -1 when the number of rows read does not depend on n.")
+    return said

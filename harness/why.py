@@ -5,6 +5,7 @@ each term splits into what is common to all the seeds (progress that is too slow
 function; the line "the split explains" says how far it holds here."""
 import math
 import statistics
+import sys
 
 import numpy as np
 
@@ -32,16 +33,28 @@ def hessian(p, W):
     return H
 
 
+def worst(record):
+    """The task of a record on which the method is furthest behind tuned Adam, among those that are small enough for a quick split."""
+    small = [t for t in record["tasks"] if judge.opponents()[t]["K"] * judge.opponents()[t]["d"] <= USUAL]
+    s = judge.against(record, "adam", 1e-3, tasks=small)
+    return max(s["rows"], key=judge._charged)["problem"] if s else "cc18_3902"
+
+
 def pick(method, lam):
-    """The quick task on which the method is furthest behind tuned Adam, else a usual one."""
+    """The worst quick task of this version of the method, else a usual one."""
     import lab
     got = [r for r in lab.records("quick", lam) if r["sha"] == method.sha]
-    if got:
-        s = judge.against(got[-1], "adam", 1e-3)
-        rows = sorted((x for x in s["rows"] if judge.opponents()[x["problem"]]["K"] * judge.opponents()[x["problem"]]["d"] <= USUAL), key=judge._charged)
-        if rows:
-            return rows[-1]["problem"]
-    return "cc18_3902"
+    return worst(got[-1]) if got else "cc18_3902"
+
+
+def named(task):
+    """A task by its name (cc18_11) or by its title (phoneme). The guard's tasks are not shown."""
+    B, title = judge.opponents(), str(task).lower()
+    if task not in B:
+        task = next((t for t, z in B.items() if z["title"].lower() == title), task)
+    if task in judge.sets()["guard"]:
+        raise ValueError(f"{task} belongs to the guard: nothing is shown on its tasks (README.md, How not to fool yourself)")
+    return task
 
 
 def at(points, reads):
@@ -49,9 +62,21 @@ def at(points, reads):
     return max((i for i, q in enumerate(points) if q[0] <= reads + 1e-9), default=None)
 
 
-def split(p, runs, lam_name, task):
+def frozen(runs, W):
+    """The pass after which the weights hardly move any more (a thousandth of what is left to the minimum) in the first half of the runs, far from the minimum: the steps have vanished. None when
+    they do move."""
+    since = []
+    for r in runs:
+        last, end = r["kept"][-1][1], r["kept"][-1][0]
+        left = np.linalg.norm(last - W)
+        still = [x for x, w in r["kept"] if np.linalg.norm(w - last) > 1e-3 * left]
+        since.append((still[-1] if still else 0.0) / end if r["status"] != "arrived" else 1.0)
+    at = statistics.median(since)
+    return at * statistics.median(r["kept"][-1][0] for r in runs) if at < 0.5 else None
+
+
+def split(p, runs, W):
     """{reads: (gap, share explained, {band: (slow, noise)})} at the reads of SHOWN that all the runs have."""
-    W = engine.optimum(task, lam_name) if not task.startswith("made:") else _made(task)
     e, V = np.linalg.eigh(hessian(p, W))
     out, scale = {}, p.f0 - p.fref
     for reads in SHOWN:
@@ -87,25 +112,24 @@ def _made(task):
 
 
 def main(method, task=None, lam="main", picture=""):
-    task = task or pick(method, lam)
+    task = named(task or pick(method, lam))
     p = engine.load(task, lam)
     z = judge.opponents().get(task, {})
     print(f"{method.label} on {task} {z.get('title', '')}: n = {p.n}, d = {p.d}, K = {p.K}, {len(SEEDS)} seeds\n")
     big = p.K * p.d > MOST
     runs = engine.evaluate(method, [task], SEEDS, lam, limit=25.0, pace=False, workers=len(SEEDS), keep=not big)[task]["runs"]
     if bad := next((r for r in runs if r["status"] == "error"), None):
-        return print("ERROR", bad["error"])
-    mine = dict(map(tuple, judge.curve(runs)))
-    curves = {"mine": mine, **{name: dict(map(tuple, z.get(lam, {}).get("curve", {}).get(k, []))) for k, name in (("adam", "tuned Adam"), ("ramp", "Ramp"))}}
+        sys.exit("ERROR " + bad["error"])
+    mine = judge.shown(judge.curve(runs))
+    curves = {"mine": mine, **{name: judge.shown(z.get(lam, {}).get("curve", {}).get(k, []), k) for k, name in (("adam", "tuned Adam"), ("ramp", "Ramp"))}}
     if picture:
         import picture as draw
         draw.curves(method.label, [(draw.title(task, z), curves)], picture)
-    reads = [r for r in SHOWN if r in mine]
+    reads = [r for r in SHOWN if any(r in c for c in curves.values())]
     print("smallest gap so far, by number of passes (Adam: tuned on this task for the gap 1e-6)\n" + " " * 14 + "".join(f"{r:>9g}" for r in reads))
     for name, c in curves.items():
-        if c:
-            last = min(c.values())
-            print(f"  {name:12}" + "".join(f"{c.get(r, last if r > max(c) else math.nan):>9.1e}" for r in reads))
+        if c:                                           # after its end (the target of tuned Adam, the floor of the others) a run has nothing more to show
+            print(f"  {name:12}" + "".join(f"{c[r]:>9.1e}" if r in c else f"{'.':>9}" for r in reads))
     notes = {}
     for r in runs[:1]:
         for x, d in r["notes"]:
@@ -119,7 +143,8 @@ def main(method, task=None, lam="main", picture=""):
         return print(f"\n{len(diverged)} of {len(runs)} runs diverge, the first at {q[0]:.3g} passes: the steps are too long there. A shorter step, a bound on it, or a check of the progress.")
     if big:
         return print(f"\nMore than {MOST} unknowns: no split by curvature. Choose a smaller task (python3 harness/lab.py tasks).")
-    S, e = split(p, runs, lam, task)
+    W = engine.optimum(task, lam) if not task.startswith("made:") else _made(task)
+    S, e = split(p, runs, W)
     if not S:
         return print("\nThe runs stopped too early for a split.")
     print(f"\nWhat the remaining gap is made of (curvatures of the Hessian at the minimum, from {e[0] / p.lam:.3g} to {e[-1] / p.lam:.3g} times the ridge)")
@@ -130,31 +155,42 @@ def main(method, task=None, lam="main", picture=""):
         high = low
         if k:
             print(f"  {name:22}{k:>11}" + "".join(f"{100 * S[r][2][name][0] / _sum(S[r]):>8.0f}%{100 * S[r][2][name][1] / _sum(S[r]):>6.0f}%" for r in S))
-    print(f"  {'the split explains':33}" + "".join(f"{100 * S[r][1]:>15.0f}%" for r in S))
-    print("\n" + verdict(S, curves, runs))
+    print(f"  {'the split explains, of the gap':33}" + "".join(f"{100 * S[r][1]:>15.0f}%" for r in S))
+    print("  In each column the parts, slow and noise together, add up to 100 % of what the split explains. It explains the whole gap where the function is quadratic: near the minimum.")
+    print("\n" + verdict(S, curves, e, frozen(runs, W)))
 
 
 def _sum(s):
     return max(sum(map(sum, s[2].values())), 1e-300)
 
 
-def verdict(S, curves, runs):
-    """The conclusion in words, from the last split that is trustworthy (the quadratic picture explains 60 to 160 % of the gap)."""
-    good = [r for r in S if 0.6 < S[r][1] < 1.6] or list(S)[-1:]
-    r = good[-1]
+def verdict(S, curves, e, still=None):
+    """The conclusion in words, from the last split that is trustworthy (the quadratic picture explains 60 to 160 % of the gap; with reservation from 30 to 300 %). still: the pass after which the weights do not move."""
+    good = [r for r in S if 0.6 < S[r][1] < 1.6] or [r for r in S if 0.3 < S[r][1] < 3][-1:]
+    r = (good or list(S))[-1]
     gap, _, bands = S[r]
+    if still is not None:
+        return (f"The steps have vanished: after pass {max(still, 0.05):.2g} the weights hardly move, and the gap stays at {min(curves['mine'].values()):.1e}. The seeds have stopped at different places, so the table"
+                " shows where they stopped, not what slows them down. Look at the rule that shortens the step: it does so too early, or without an end.")
+    if not good:
+        return (f"No conclusion: at pass {r:g} the split explains {100 * S[r][1]:.0f} % of the gap, because the runs are still far from the minimum, where the function is not quadratic. "
+                "Look at the curves, or at an easier task.")
     total = _sum(S[r])
     slow = sum(b[0] for b in bands.values()) / total
     kind, j = ("slow progress", 0) if slow >= 0.5 else ("noise", 1)
     name, part = max(((k, b[j] / total) for k, b in bands.items()), key=lambda x: x[1])
-    lines = [f"At pass {r:g} the gap is {gap:.1e}: {100 * (slow if j == 0 else 1 - slow):.0f} % of it is {kind}, most of it ({100 * part:.0f} % of the gap) in directions of curvature {name}."]
-    steep = name in (BANDS[0][1], BANDS[1][1])
+    lines = [f"With reservation, because the split explains {100 * S[r][1]:.0f} % of the gap: the function is not quadratic that far from the minimum." ] if not 0.6 < S[r][1] < 1.6 else []
+    lines += [f"At pass {r:g} the gap is {gap:.1e}: {100 * (slow if j == 0 else 1 - slow):.0f} % of it is {kind}, {'most of it' if part > 0.5 * (slow if j == 0 else 1 - slow) else 'the largest part'} ({100 * part:.0f} % of the gap) in directions of curvature {name}."]
+    low = next(x for x, y in BANDS if y == name)                                           # where the band lies between the smallest and the largest curvature, on a logarithmic scale
+    high = min([x for x, _ in BANDS if x > low], default=e[-1] / e[0])
+    place = math.log(math.sqrt(max(low, 1.0) * min(high, e[-1] / e[0]))) / max(math.log(e[-1] / e[0]), 1e-9)
     if j == 1:
         lines.append("Noise: the seeds end in different places. What removes it: steps that decrease, an average of the iterates, or an estimator whose noise vanishes at the minimum (a table of residuals, "
-                     "a snapshot)." + (" It sits in the steep directions, where the step is long for the curvature." if steep else " It sits in the flat directions: a metric that enlarges the steps there also enlarges their noise."))
+                     "a snapshot)." + (" It sits in the steep directions, where the step is long for the curvature." if place > 2 / 3 else
+                                       " It sits in the flat directions: a metric that enlarges the steps there also enlarges their noise." if place < 1 / 3 else " It sits in the middle of the spectrum."))
     else:
-        lines.append("Slow progress: all the seeds lag at the same place, so less noise would not help. " + ("The step is short for the steep directions themselves: a longer step, or a warm-up that ends sooner." if steep else
-                     "The flat directions need longer steps than the steep ones allow: momentum or acceleration, a metric (column scales, curvature estimates), or the implicit form of the step."))
+        lines.append("Slow progress: all the seeds lag at the same place, so less noise would not help. " + ("The step does not suit the steep directions themselves: too short (a longer one, a warm-up that ends sooner), or so long that it overshoots them. A sweep of the step tells which." if place > 2 / 3 else
+                     f"The {'flat' if place < 1 / 3 else 'middle'} directions need longer steps than the steep ones allow: momentum or acceleration, a metric (column scales, curvature estimates), or the implicit form of the step."))
     m, last = curves["mine"], max(curves["mine"])
     half = [x for x in m if x >= last / 2]
     if len(half) > 1 and last > 20 and m[last] > 0:

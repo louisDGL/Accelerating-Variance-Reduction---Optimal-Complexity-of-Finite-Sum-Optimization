@@ -32,31 +32,35 @@ def run(prob, knobs, seed, rec):
             return
 ```
 
-`prob` is the only way to the data, and it counts what you read:
+`prob` is the only way to the data, and it counts what you read. One rule: **a read is one row multiplied by the weights at one point.**
 
 | you call | you get | it costs (reads) |
 |---|---|---|
 | `prob.grad(w, idx)`, `prob.loss(w, idx)`, `prob.loss_grad(w, idx)` | on these rows, or on all of them without `idx`; ridge included | one per row |
-| `prob.residuals(w, idx)`, `prob.backproject(R, idx)` | the two halves of a gradient: for tables (SAGA, SAG) | one per row, then nothing |
-| `prob.hvp(w, v, idx)` | the Hessian times a direction | one per row |
-| `prob.rows(idx)`, `prob.labels(idx)` | the rows themselves, for steps that solve a small problem per row | nothing right after `residuals` on the same rows, else one per row |
+| `prob.residuals(w, idx)`, then `prob.backproject(R, idx)` | the two halves of a gradient: for tables (SAGA, SAG) | one per row, then nothing on the same rows |
+| `prob.hvp(w, v, idx)` | the Hessian times a direction | one per row (two for a network) |
+| `prob.rows(idx)`, `prob.labels(idx)` | the rows themselves, read only, for steps that solve a small problem per row | one per row, which pays for one product with the weights; nothing right after `residuals` on the same rows |
 | `prob.factors(w, idx)` | pairs (G, A), one per weight matrix, with gradient = G'A / rows | one per row |
-| `prob.feature_stats()`, `prob.weighted_gram(idx, c)` | norms of rows and columns; X'diag(c)X | charged apart, counted in the total |
+| `prob.feature_stats()`, `prob.weighted_gram(idx, c)` | norms of rows and columns; X'diag(c)X | one per row |
 | `prob.n, d, K, lam, b, kind`, `prob.matrices(w)` | sizes, ridge, usual batch, "linear" or "network"; the weight matrices as views on w | nothing |
 
-`rec` also has `rec.passes()` (reads so far, divided by n), `rec.log(step=..., ...)` (figures that `why` prints next to the curve) and `rec.note_memory(numbers)`.
-Examples to copy: [adam](methods/adam.py), [sgd](methods/sgd.py), [saga](methods/saga.py), [muon](methods/muon.py). The method files of the study
-(`adam/bench/methods/`) run here unchanged.
+* **Rows that you hold are still counted.** Multiply the rows of `prob.rows` by the weights at a second point (an inner loop, a line search, Newton steps on the batch): they are charged again, without a
+  word from you ([meter.py](meter.py)). Only `np.asarray(X)`, `np.array(X)` and compiled programs go out of sight: then say it, `prob.charge(number of rows)`. `check` finds the methods that forget.
+* **A pass is n reads**, not every row once: `prob.batches(seed)` draws each batch independently. `prob.batches(seed, 64, order="rr")` gives batches of 64 that visit every row once per pass.
+* `rec` also has `rec.passes()` (reads so far, divided by n), `rec.log(step=..., ...)` (figures that `why` prints next to the curve) and `rec.note_memory(numbers)`.
+
+Examples to copy: [adam](methods/adam.py), [sgd](methods/sgd.py), [saga](methods/saga.py), [muon](methods/muon.py), and [ramp_plain](methods/ramp_plain.py): Ramp itself in numpy, one function
+or one setting per ingredient, so that you can change one and see. The method files of the study (`adam/bench/methods/`) run here unchanged.
 
 ## From an idea to a claim
 
 | step | command | what it answers |
 |---|---|---|
 | 0 | read [TRIED.md](TRIED.md) | has it been tried already? |
-| 1 | `try` | is it worth going on? The eight tasks were chosen because they predict the full set: usual error, a factor 1.15 |
+| 1 | `try` | is it worth going on? The eight tasks were chosen because they predict the full set: usual error, a factor 1.16 |
 | 2 | `why` | is the rest of the error noise or slowness, in steep or in flat directions? This says what to change |
 | 3 | `sweep my_idea lr=0.01,0.1 beta=0,0.9` | which settings; the honest figure is the one measured on tasks that did not choose |
-| 4 | `check` | is it counted honestly, reproducible, and does it survive difficult data? |
+| 4 | `check` | does everything go through the counters, does the same seed give the same run, does it survive difficult data? |
 | 5 | `score`, then `board`, `compare my_idea ramp` | the 41 development tasks, ten seeds: where does it win and lose, could it be chance? About seven minutes of one core, shared out over yours |
 | 6 | `laws`, `nets` | how the cost grows with the conditioning and n; five small neural networks |
 | 7 | `guard my_idea --why "..."` | one yes or no on twenty tasks kept apart |
@@ -74,31 +78,34 @@ Options that work with most commands:
 | `--why "..."` | one sentence for the journal |
 | `--queue` | the same command on another machine (needs a `machine.py`, see Files) |
 
-`journal` lists what was run and why; every run is kept, the disappointing ones too.
+`journal` lists what was run and why. Every `try`, `sweep`, `score`, `laws`, `nets` and `guard` is kept, the disappointing ones too.
 
 ## How to read the figures
 
 * **The problem.** Multinomial logistic regression with a ridge, on the 64 tasks of the final test of the Adam report (OpenML-CC18). The **gap** is F(w) - min F, divided by its value at the
-  start. A method **arrives** at a gap on a task when six seeds of ten reach it within 100 passes; its cost is the median over the seeds.
-* **Reads.** One read = one row whose gradient is computed at one point; the unit is the pass (n reads). Any other reading of the rows counts too. These are the counts of the final test, by the same
-  code: the tests of the harness check that L-BFGS and Adam cost here what the final test stored, to the digit.
-* **Ratio.** Your cost over the other's, median over the tasks: below 1 you read less. `>5.6` means "more than": you do not arrive on the task in the middle, and the 100 passes stand for your cost.
+  start. A method **arrives** at a gap on a task when six seeds of ten reach it within 100 passes; its cost is the median over the seeds. The gap is measured after 0.05, 0.1, ..., 0.25 pass, then every
+  quarter of a pass up to 8, every half up to 20, then every pass: a cost is rounded up to the next measurement, for everybody.
+* **Reads.** The unit is the pass, n reads. These are the counts of the final test, by the same code: the tests of the harness check that Adam, L-BFGS and Newton cost here what the final test stored,
+  to the digit.
+* **Ratio.** Your cost over the other's, median over the tasks: below 1 you read less. Where a method does not arrive, the 100 passes stand for its cost. `>5.6`: you do not arrive everywhere, and the true
+  median is larger. `<0.4`: the same for the other, it is smaller. `~`: both. `never`: you arrive on none of these tasks.
 * **The opponents are strong.** Adam had its step, batch and momenta tuned on each task and for each gap; the published methods too. `best*` takes the best of them on each task, afterwards: nobody
   has such a method. Yours has one setting for all the tasks.
 * **`neither`**: on the task in the middle, none of the two arrives.
-* **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy. A method that reads half as much but takes four times longer per pass is slower.
-  `try` multiplies the two figures: that is a forecast. Real seconds are measured with compiled programs, on a machine without other work: `adam/recognized/cadam.c` is the program of Adam, a
-  model of what to write, and `adam/recognized/timing.py` measures.
+* **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy; `multiplications` compares the arithmetic of the products with the rows. A method that reads half as
+  much but takes four times longer per pass is slower. For a method that works on small groups of rows numpy exaggerates the time. Real seconds are measured with compiled programs, on a machine without
+  other work: `adam/recognized/cadam.c` is the program of Adam, a model of what to write, and `adam/recognized/timing.py` measures.
 * **Networks** (`nets`). The cost is the number of passes to the training loss that tuned Adam has after 5, 15 and 40 passes. Tuned Muon needs 0.4 to 0.8 times as many, tuned SGD
   with momentum 0.8 to 2 times as many, and on two of the five it does not reach the last level. Five small networks of 5,000 rows: a hint, not a result.
 
 ## How not to fool yourself
 
 * **The development tasks** (`dev`, 41) may be used as often as you like. That is why their figures are not a proof: the best of fifty variants owes part of its rank to luck.
+* **A sweep chooses a lucky variant.** Believe the figure "chosen on all tasks but one", and remember that `try` and `sweep` use the same eight tasks.
 * **The guard** (20 tasks of 20 other families) answers yes or no, and nothing else is shown. The k-th question is judged at the level 0.05 x 2^(1-2k), i.e. 0.025, then 0.006, then 0.0016. With
-  this rule the chance of one wrong yes or more stays below 5 %, however many questions are asked and even if each idea depends on the earlier answers. Ask when you have something.
-  One caution: Ramp's own results on these tasks are printed in the report.
-* **`check` looks for mistakes, not for malice**: reading the data around the counters, reusing stored rows for free, random draws without the seed, a memory as large as the data.
+  this rule the chance of one wrong yes or more stays below 5 %, however many questions are asked and even if each idea depends on the earlier answers. Ask when you have something. The questions are
+  counted by the files of `results/guard-main/`: commit them, and never delete one. One caution: Ramp's own results on these tasks are printed in the report.
+* **`check` looks for mistakes, not for malice**: data read around the counters, rows used out of sight of the meter, random draws without the seed, a memory as large as the data.
 
 ## The final test
 
@@ -113,7 +120,7 @@ The program of the Adam report does the whole chain (`adam/recognized/`, its REA
 
 ## Files
 
-`lab.py` the commands; `engine.py` problems, counters, runs in parallel; `judge.py` comparisons; `checks.py`, `why.py`, `picture.py`, `made.py` (made-up problems), `nets.py` (networks; run as a
+`lab.py` the commands; `engine.py` problems, counters, runs in parallel; `meter.py` the rows that count their own products; `judge.py` comparisons; `checks.py`, `why.py`, `picture.py`, `made.py` (made-up problems), `nets.py` (networks; run as a
 program, it tunes the rivals again); `collect.py` builds `opponents.json.gz` from the results of the study, `sets.py` builds `sets.json`; `methods/` examples, `ideas/` yours; `results/` every record,
 with the source of the method; `tests/test_harness.py`.
 A file `machine.py` (not versioned) may hold the rules of your machines: `allow(minutes)` says whether a computation may start, `workers()` how many processes, `submit(command, cores, minutes, name)`
