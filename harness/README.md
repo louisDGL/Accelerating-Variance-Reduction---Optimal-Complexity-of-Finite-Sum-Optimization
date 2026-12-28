@@ -46,7 +46,7 @@ def run(prob, knobs, seed, rec):
 
 * **Rows that you hold are still counted.** Multiply the rows of `prob.rows` by the weights at a second point (an inner loop, a line search, Newton steps on the batch): they are charged again, without a
   word from you ([meter.py](meter.py)), whether you write `X @ w.T`, `np.einsum`, `(X * v).sum(1)`, a loop over the rows, over blocks or over the classes. With two classes one column of weights is an
-  evaluation: compute the difference of the two scores once, not both. The residuals times the rows, norms and means cost nothing; `X.T @ X`, `np.linalg.svd(X)` and the like cost one read per row each time.
+  evaluation: compute the difference of the two scores once, not both. The residuals times the rows, norms and means cost nothing; `X.T @ X`, `np.linalg.svd(X)` and the like cost one read per row each time. The meter cannot tell rows to which something was added from weights: a Gram matrix in a metric written `(X * M - c * np.outer(prob.along(X, u), u)) @ X.T` is charged as weights, m / K reads per row; write `(X * M) @ X.T - c * np.outer(prob.along(X, u), prob.along(X, u))` to pay one read per row.
 * **Two things to say yourself.** Only `np.asarray(X)`, `np.array(X)` and compiled programs go out of sight: declare their evaluations with `prob.charge(number of rows)`; `check` finds the methods that
   forget. And a product of the rows with a direction made from the data alone (the mean row, an axis), which is no evaluation: `prob.along(X, u)` instead of `X @ u`.
 * **A pass is n reads**, not every row once: `prob.batches(seed)` draws each batch independently. `prob.batches(seed, 64, order="rr")` gives batches of 64 that visit every row once per pass.
