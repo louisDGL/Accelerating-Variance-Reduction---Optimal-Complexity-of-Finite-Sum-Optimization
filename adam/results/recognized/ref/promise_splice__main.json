@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_splice",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 2e-05,
+ "n": 1000,
+ "d": 100,
+ "K": 2,
+ "data_sha": "e1d1bd96a8750b39",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.5886777815294442,
+ "cert": 4.571991027701978e-29,
+ "grad_norm": 4.276442927341357e-17,
+ "seconds": 0.049141185998450965,
+ "lbfgs_iterations": 123,
+ "newton_steps": 4,
+ "cg_products": 77,
+ "cert_relative": 4.376392580153663e-28,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b6f233",
+ "command": "python3 adam/recognized/problems.py ref promise_splice --lam main",
+ "iterate": "promise_splice__main.npz (not versioned)"
+}

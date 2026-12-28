@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_real-sim",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 3.4573962348955003e-07,
+ "n": 57847,
+ "d": 20958,
+ "K": 2,
+ "data_sha": "e58d354be53c90ec",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.022301534340135484,
+ "cert": 7.157863787152401e-32,
+ "grad_norm": 2.224750381844919e-19,
+ "seconds": 20.647162424982525,
+ "lbfgs_iterations": 145,
+ "newton_steps": 5,
+ "cg_products": 863,
+ "cert_relative": 1.0669911666695157e-31,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b6f233",
+ "command": "python3 adam/recognized/problems.py ref promise_real-sim --lam main",
+ "iterate": "promise_real-sim__main.npz (not versioned)"
+}

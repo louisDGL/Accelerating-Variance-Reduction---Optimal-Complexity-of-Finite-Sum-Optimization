@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_sonar",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 0.00012048192771084338,
+ "n": 166,
+ "d": 100,
+ "K": 2,
+ "data_sha": "89a4e9ed1d75304b",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.5518203955363884,
+ "cert": 3.179542290213331e-31,
+ "grad_norm": 8.753026726373591e-18,
+ "seconds": 0.012850406987126917,
+ "lbfgs_iterations": 70,
+ "newton_steps": 4,
+ "cg_products": 74,
+ "cert_relative": 2.249780386416736e-30,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b6f233",
+ "command": "python3 adam/recognized/problems.py ref promise_sonar --lam main",
+ "iterate": "promise_sonar__main.npz (not versioned)"
+}

@@ -3,8 +3,9 @@
 They describe the test, they decide nothing: the verdict is that of stats.py and figures.py, which were frozen or recorded before the test. This file was written during the test
 (26 December 2026), when the text was prepared; it calls the functions of stats.py and has no rule of its own.
 
-  python3 adam/recognized/report_numbers.py [--results DIR] --out DIR       writes DIR/numbers_rec_more.tex and DIR/tab_rec_short.tex (the eight tests in six lines, for the body of the report;
-                                                                            the full table is tab_rec_primary.tex of figures.py)
+  python3 adam/recognized/report_numbers.py [--results DIR] --out DIR       writes DIR/numbers_rec_more.tex and three tables: DIR/tab_rec_short.tex (the eight tests in six lines, for the body
+                                                                            of the report; the full table is tab_rec_primary.tex of figures.py), DIR/tab_rec_suites.tex (the other suites, one
+                                                                            line each) and DIR/tab_rec_older.tex (the count registered in Amendment 8 on eight sets of LIBSVM)
 
 Macros. S is ThreeReads, ThreeSeconds, SixReads or SixSeconds (gap 1e-3 or 1e-6; reads of the data or seconds of the compiled programs).
   RecGroup<class><N|Won|Lost|Tied|Median|State><S>   Ramp against tuned Adam in the groups declared in Section 7 of the design page. Classes: Easy, Middle, Hard (difficulty: up to 20, 21 to 60,
@@ -20,6 +21,13 @@ Macros. S is ThreeReads, ThreeSeconds, SixReads or SixSeconds (gap 1e-3 or 1e-6;
   RecHeldLate, RecHeldLateOf                         tasks on which the accuracy of Ramp on the held-out rows had not settled when its gap reached 1e-3; tasks that have this figure
   RecTask<Cnae|Ads|Jungle><Reads|Seconds|Arithmetic>  the cost of Ramp to 1e-3 divided by that of tuned Adam on three tasks that the text names; ...AdamReads: the reads of Adam
   RecFormLinear, RecFormQuadratic                    number of tasks of each form
+  RecSuite<name><Fresh|Opened><N|Absent|Won|Lost|Tied|Median|Fails|OursFails|OwnWon|OwnLost|OwnMedian><S>   Ramp against tuned Adam on another suite; Absent: problems of the suite without the runs;
+                                                     Fails, OursFails: problems where Adam, where Ramp does not arrive; Own...: against the fastest standard solver (seconds). Names: SUITES below
+  RecSource<name><Fresh|Opened><N|Won|Lost|Tied|Median|Arrives|AdamArrives|OwnN|OwnWon|...><Abs|OptFour|OptSix|OptTen><Reads|Seconds>   the same at the targets of the sources of the suite
+  RecBopt<Adam|Own><N|Won|Lost|Tied|Ours|Theirs><OptFour|OptSix|OptTen><Reads|Seconds>   suite F, all its cases (problem, ridge, raw or scaled columns) together; Own: the fastest standard
+                                                     solver of each case; Ours, Theirs: cases where Ramp, where the other side arrives
+  RecDadAccuracy<Of|Lower|Higher|Worst...>           suite G as its sources judge: on how many problems the final training accuracy of Ramp, with its ridge, is lower (higher) than that of Adam without a ridge
+  RecOlder<Ramp|Matrix><Count|List>, RecOlderOf      Amendment 8, A8.2: on how many of the eight sets the method needs fewer reads to 1e-6, at the ridge 1/n, than the best published method
   RecForm<Linear|Quadratic|Alone|Gain><Won|Lost|Tied|Median><S>   the tasks of each form against tuned Adam; Alone: RampSAGA alone on the tasks of RampNewton, against tuned Adam; Gain: Ramp as
                                                      registered against RampSAGA alone on the same tasks
 """
@@ -41,6 +49,14 @@ SHORT = {"jungle_chess_2pcs_raw_endgame_complete": "jungle_chess", "climate-mode
          "blood-transfusion-service-center": "blood-transfusion", "GesturePhaseSegmentationProcessed": "GesturePhase"}
 ARMS = {"One": "adam_one", "Default": "adam_default", "Metric": S.METRIC}
 TINY = 5e-4                                                                            # seconds
+SUITES = [("lib", "main", "Lib", r"LIBSVM, nine sets, $1/n$"), ("lib", "ill", "LibWeak", r"LIBSVM, nine sets, $10^{-2}/n$"), ("imdb", "main", "Imdb", r"IMDB word counts, $1/n$"),
+          ("senteval", "main", "Senteval", r"SentEval, $10^{-5}$"), ("dad", "main", "Dad", r"D-Adaptation, $1/n$"),
+          ("bopts", "l01", "BoptsLow", r"Benchopt, scaled, $0.2/n$"), ("bopts", "main", "Bopts", r"Benchopt, scaled, $2/n$"), ("bopts", "l10", "BoptsHigh", r"Benchopt, scaled, $20/n$"),
+          ("bopt", "l01", "BoptLow", r"Benchopt, raw, $0.2/n$"), ("bopt", "main", "Bopt", r"Benchopt, raw, $2/n$"), ("bopt", "l10", "BoptHigh", r"Benchopt, raw, $20/n$"),
+          ("promise", "main", "Promise", r"PROMISE, $10^{-2}/n$"), ("promise", "r1", "PromiseHigh", r"PROMISE, $10^{-1}/n$"),
+          ("cc18", "ill", "Weak", r"the 64 tasks, $10^{-2}/n$"), ("cc18rms", "main", "Rms", r"the 64 tasks, second scaling, $1/n$")]
+SOURCE = {"abs": "Abs", "opt:0.0001": "OptFour", "opt:1e-06": "OptSix", "opt:1e-10": "OptTen"}
+OLDER = ("skin_nonskin", "svmguide1", "madelon", "poker", "dna", "segment", "webspam", "smallnorb")      # the eight sets that A8.2 counts; gisette is printed apart
 
 
 def title(p):
@@ -75,6 +91,69 @@ def short_table(D, P, methods, adam, lam):
             rf"{len({S.family(p) for p in P})}. Ratio: cost of our method divided by that of Adam, median over the tasks. Better: at least {k} tasks and {f} families won, a signed-rank probability below ${S.LEVEL:g}$ "
             rf"and a ratio of at most ${S.RATIO:.2f}$. Seconds: compiled code, one core; less than $10\,\%$ apart is a tie. The gap {F.gap(1e-2)} was declared outside the tests. Probabilities, failures and other counts: "
             r"Table~\ref{tab:rec-primary}.}\label{tab:rec-short}", r"\end{table}"]
+
+
+def suites(D, ours, adam):
+    """[(key, words, status, problems, {(gap, cost): comparison with tuned Adam}, {gap: comparison with the fastest standard solver})] for every suite but the test, in the order of SUITES."""
+    out = []
+    for s, l, key, words in SUITES:
+        every = D.problems(s, l)
+        for st in ("fresh", "opened"):
+            Q = [p for p in every if ((S.tasks().get(p) or {}).get("status") or "opened") == st]
+            if Q:
+                std = S.kinds(D, l, adam)["standard"]
+                out.append((key, words, st, Q, {(t, u): S.compare(D, ours, adam, t, u, Q, l) for t, u in S.PRIMARY}, {t: S.best_of(D, ours, std, t, "seconds", Q, l) for t in (1e-3, 1e-6)}))
+    return out
+
+
+def suites_table(rows, name):
+    """One line for a suite: won-tied-lost and the median ratio for the two gaps and the two costs, the problems never opened first."""
+    def cell(r):
+        return f"${r['win']}$--${r['tie']}$--${r['loss']}$ & {F.ratio(r['quartiles'][1])}" if r["n"] else "-- & "
+    lines = []
+    for st, words in (("fresh", "Problems never opened before the freeze"), ("opened", "Problems opened during the development")):
+        part = [x for x in rows if x[2] == st]
+        if part:
+            lines += [r"\midrule" if lines else "", rf"\multicolumn{{10}}{{@{{}}l}}{{\emph{{{words}}}}}\\"]
+            for _, label, _, Q, R, _ in part:
+                short = max(len(r["missing"]) for r in R.values())
+                lines.append(f"{label} & {len(Q)}" + (f" ({short})" if short else "") + " & " + " & ".join(cell(R[t, u]) for t, u in ((1e-3, "reads"), (1e-6, "reads"), (1e-3, "seconds"), (1e-6, "seconds"))) + r"\\")
+    g3, g6 = F.gap(1e-3), F.gap(1e-6)
+    return [r"\begin{table}[ht]\centering\footnotesize\setlength{\tabcolsep}{4pt}", r"\begin{tabular}{@{}lr" + "cr" * 4 + r"@{}}\toprule",
+            rf" & & \multicolumn{{2}}{{c}}{{reads, {g3}}} & \multicolumn{{2}}{{c}}{{reads, {g6}}} & \multicolumn{{2}}{{c}}{{seconds, {g3}}} & \multicolumn{{2}}{{c}}{{seconds, {g6}}}\\",
+            r"suite, ridge & problems" + " & w--t--l & ratio" * 4 + r"\\\midrule", *[x for x in lines if x], r"\bottomrule", r"\end{tabular}",
+            rf"\caption{{The other suites: \Ramp{{}} against Adam tuned for each problem. W--t--l: problems won, tied, lost. Ratio: median of the cost of \Ramp{{}} divided by that of Adam; \emph{{alone}}: on the "
+            r"median problem only \Ramp{} arrives. In brackets: problems without all the runs, at least for one column. Nothing is decided on this table.}\label{tab:rec-suites}", r"\end{table}"]
+
+
+def older(D, methods, adam, lam="main"):
+    """{method: [(set, reads of the method, best published method, its reads)]} at the gap 1e-6 on the sets of A8.1. Published: tuned Adam, the row methods as published, the methods in numpy."""
+    k = S.kinds(D, lam, adam)
+    others, out = [m for m in [adam] + k["rows"] + k["numpy"]], {}
+    for m in methods:
+        out[m] = []
+        for name in (*OLDER, "gisette"):
+            p = next((p for p in D.problems("lib", lam) if p.partition("_")[2] == name or S.title(p) == name), None)
+            f = p and D.value(p, lam, m, 1e-6, "reads")
+            v = [(g["v"], x) for x in others if p and (g := D.value(p, lam, x, 1e-6, "reads"))]
+            out[m].append((name, f["v"] if f else None, *(min(v)[::-1] if v else (None, None)), len(v)))
+    return out
+
+
+def older_table(C):
+    fig = lambda v: "--" if v is None else "does not arrive" if v == S.INF else F.fig(v)      # noqa: E731
+    ms = list(C)
+    lines = []
+    for i, (name, *_ ) in enumerate(C[ms[0]]):
+        _, _, best, v, k = C[ms[0]][i]
+        lines += [r"\midrule"] if name == "gisette" else []
+        lines.append(" & ".join([F.tex(name)] + [(r"\textbf{%s}" if C[m][i][1] is not None and v is not None and C[m][i][1] < v else "%s") % fig(C[m][i][1]) for m in ms]
+                                + [fig(v), F.tex(re.sub(r" \(2003\), one row per factor", "", F.label(best))) if best and v < S.INF else "none arrives" if best else "--", str(k)]) + r"\\")
+    return [r"\begin{table}[ht]\centering\small", r"\begin{tabular}{@{}l" + "r" * len(ms) + r"rlr@{}}\toprule",
+            "set & " + " & ".join(F.tex(S.name_of(m)) for m in ms) + r" & best published & its name & methods\\\midrule", *lines, r"\bottomrule", r"\end{tabular}",
+            r"\caption{The count registered on 24 December 2026 (Amendment 8), before the benchmarks of Section~\ref{sec:method} were chosen: reads of the data to the gap $10^{-6}$, in passes, ridge $1/n$. Bold: fewer "
+            r"than the best published method, chosen for each set after the fact among tuned Adam, the published row methods and the published methods written in numpy (last column: their number). Gisette is built from "
+            r"the images of MNIST, which the study had opened, and is not counted.}\label{tab:rec-older}", r"\end{table}"]
 
 
 def main():
@@ -144,7 +223,51 @@ def main():
             if r["n"]:
                 for k, v in (("N", r["n"]), ("Won", r["win"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("Median", F.ratio(r["quartiles"][1]))):
                     macro(f"RecForm{name}{k}{word[r['target'], r['unit']]}", v)
-    for name, body in (("numbers_rec_more.tex", L), ("tab_rec_short.tex", short_table(D, P, methods, adam, lam))):
+    rows = suites(D, ours, adam)
+    for key, _, st, Q, R, B in rows:
+        c = f"RecSuite{key}{st.capitalize()}"
+        macro(f"{c}N", len(Q))
+        for (t, u), r in R.items():
+            s = word[t, u]
+            for k, v in (("Absent", len(r["missing"])), ("Won", r["win"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("Median", F.ratio(r["quartiles"][1]) if r["quartiles"] else "--"), ("Fails", r["fails"][1]), ("OursFails", r["fails"][0])):
+                macro(f"{c}{k}{s}", v)
+        for t, r in B.items():
+            for k, v in (("OwnN", r["n"]), ("OwnWon", r["win"]), ("OwnLost", r["loss"]), ("OwnMedian", F.ratio(r["quartiles"][1]) if r["quartiles"] else "--")):
+                macro(f"{c}{k}{word[t, 'seconds']}", v)
+    total = {}                                          # Benchopt: its problems, ridges and scalings together, at the targets of Benchopt
+    for s, l, key, _ in SUITES:                        # the targets of the sources themselves (stats.SUITE_TARGETS): a share of the optimal value, or an absolute gap
+        for st in ("fresh", "opened"):
+            Q = [p for p in D.problems(s, l) if ((S.tasks().get(p) or {}).get("status") or "opened") == st]
+            for t in S.SUITE_TARGETS.get(s, ()) if Q else ():
+                for u in ("reads", "seconds"):
+                    c = f"RecSource{key}{st.capitalize()}"
+                    r, b = S.compare(D, ours, adam, t, u, Q, l), S.best_of(D, ours, S.kinds(D, l, adam)["standard"], t, u, Q, l) if u == "seconds" else None
+                    w = SOURCE[t] + u.capitalize()
+                    for k, v in (("N", r["n"]), ("Won", r["win"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("Median", F.ratio(r["quartiles"][1]) if r["quartiles"] else "--"), ("Arrives", r["a_arrives"]), ("AdamArrives", r["b_arrives"])):
+                        macro(f"{c}{k}{w}", v)
+                    for k, v in (("OwnN", b["n"]), ("OwnWon", b["win"]), ("OwnLost", b["loss"]), ("OwnTied", b["tie"]), ("OwnMedian", F.ratio(b["quartiles"][1]) if b["quartiles"] else "--"), ("OwnArrives", b["b_arrives"])) if b else ():
+                        macro(f"{c}{k}{w}", v)
+                    if s.startswith("bopt"):
+                        for name, x in (("Adam", r), ("Own", b)):
+                            for k, v in (("N", x["n"]), ("Won", x["win"]), ("Lost", x["loss"]), ("Tied", x["tie"]), ("Ours", x["a_arrives"]), ("Theirs", x["b_arrives"])) if x else ():
+                                total[f"RecBopt{name}{k}{w}"] = total.get(f"RecBopt{name}{k}{w}", 0) + v
+    for k, v in total.items():
+        macro(k, v)
+    A = [(max(v[k][0] for k in ("cuts", "linear") if k in v), v[S.stem(ours)][0], p) for p, v in D.accuracy.items() if S.stem(ours) in v and ("cuts" in v or "linear" in v)]
+    macro("RecDadAccuracyOf", len(A))
+    macro("RecDadAccuracyLower", sum(y < x for x, y, _ in A))
+    macro("RecDadAccuracyHigher", sum(y > x for x, y, _ in A))
+    if A:
+        x, y, p = max(A, key=lambda z: z[0] - z[1])
+        macro("RecDadAccuracyWorst", title(p)); macro("RecDadAccuracyWorstAdam", f"{x:.3f}"); macro("RecDadAccuracyWorstRamp", f"{y:.3f}")
+    C = older(D, methods, adam)
+    macro("RecOlderOf", len(OLDER))
+    for m, name in zip(methods, ("Ramp", "Matrix")):
+        yes = [x for x in C[m] if x[0] in OLDER and x[1] is not None and x[3] is not None and x[1] < x[3]]
+        macro(f"RecOlder{name}Count", len(yes))
+        macro(f"RecOlder{name}Known", sum(x[0] in OLDER and x[1] is not None and x[3] is not None for x in C[m]))
+        macro(f"RecOlder{name}List", ", ".join(F.tex(x[0]) for x in yes) or "none")
+    for name, body in (("numbers_rec_more.tex", L), ("tab_rec_short.tex", short_table(D, P, methods, adam, lam)), ("tab_rec_suites.tex", suites_table(rows, S.name_of(ours))), ("tab_rec_older.tex", older_table(C))):
         (Path(a.out) / name).write_text("% Generated by adam/recognized/report_numbers.py: do not edit.\n" + "\n".join(body) + "\n")
         print("wrote", name, len(body), "lines")
 

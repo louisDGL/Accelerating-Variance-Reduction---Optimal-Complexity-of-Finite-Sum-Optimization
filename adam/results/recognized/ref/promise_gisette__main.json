@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_gisette",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 3.3333333333333333e-06,
+ "n": 6000,
+ "d": 5000,
+ "K": 2,
+ "data_sha": "f55db5b60feceb1c",
+ "f0": 0.6931471805599454,
+ "method": "core.reference",
+ "fref": 0.04602947403044397,
+ "cert": 1.3827569534718945e-31,
+ "grad_norm": 9.601239341779076e-19,
+ "seconds": 76.6170639070042,
+ "lbfgs_iterations": 177,
+ "newton_steps": 5,
+ "cg_products": 383,
+ "cert_relative": 2.136793568650182e-31,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b6f233",
+ "command": "python3 adam/recognized/problems.py ref promise_gisette --lam main",
+ "iterate": "promise_gisette__main.npz (not versioned)"
+}

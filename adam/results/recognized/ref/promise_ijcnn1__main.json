@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_ijcnn1",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 5.714285714285714e-07,
+ "n": 35000,
+ "d": 2500,
+ "K": 2,
+ "data_sha": "9d4ad5ad63f7cc6d",
+ "f0": 0.6931471805599453,
+ "method": "core.reference",
+ "fref": 0.2721515180185145,
+ "cert": 1.0018143034013489e-28,
+ "grad_norm": 1.070014314137285e-17,
+ "seconds": 94.40165113500552,
+ "lbfgs_iterations": 302,
+ "newton_steps": 6,
+ "cg_products": 155,
+ "cert_relative": 2.3796309381281543e-28,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-b6f233",
+ "command": "python3 adam/recognized/problems.py ref promise_ijcnn1 --lam main",
+ "iterate": "promise_ijcnn1__main.npz (not versioned)"
+}

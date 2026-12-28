@@ -1,0 +1,96 @@
+# harness: try a new optimization method in a minute
+
+You have an idea for an algorithm. Write it in one short file, run one command, and see how many readings of the data it needs next to a well-tuned Adam, next to
+Ramp (the method of [the Adam report](../paper/adam/report_adam.pdf)) and next to some thirty published methods. Nothing has to be tuned or run again for the others:
+their costs are stored.
+
+```
+python3 harness/lab.py new my_idea        # writes harness/ideas/my_idea.py, a file that already runs
+python3 harness/lab.py try my_idea        # eight small tasks, three seeds: about ten seconds
+python3 harness/lab.py why my_idea        # what limits it: noise or slowness, and in which directions
+```
+
+It needs Python 3.9, numpy and scipy, and the data (`python3 adam/recognized/problems.py fetch NAME`, public files of OpenML).
+
+## A method is one function
+
+```python
+"""my_idea: say in one line what the idea is and why it should help."""
+import numpy as np
+
+KNOBS = {"lr": 1e-2, "beta": 0.9}           # settings: the same values for every task
+
+def run(prob, knobs, seed, rec):
+    w = prob.start(seed)                    # zeros, K x d for a linear model
+    m = np.zeros_like(w)
+    for idx in prob.batches(seed):          # row numbers, 128 at a time
+        g = prob.grad(w, idx)               # mean gradient on these rows, ridge included
+        m = knobs["beta"] * m + (1 - knobs["beta"]) * g
+        w -= knobs["lr"] * m
+        if rec(w):                          # after EVERY change of w; True when the run is over
+            return
+```
+
+`prob` is the only way to the data, and it counts what you read:
+
+| you call | you get | it costs (reads) |
+|---|---|---|
+| `prob.grad(w, idx)`, `prob.loss(w, idx)`, `prob.loss_grad(w, idx)` | on these rows, or on all of them without `idx`; ridge included | one per row |
+| `prob.residuals(w, idx)`, `prob.backproject(R, idx)` | the two halves of a gradient: for tables (SAGA, SAG) | one per row, then nothing |
+| `prob.hvp(w, v, idx)` | the Hessian times a direction | one per row |
+| `prob.rows(idx)`, `prob.labels(idx)` | the rows themselves, for steps that solve a small problem per row | nothing right after `residuals` on the same rows, else one per row |
+| `prob.factors(w, idx)` | pairs (G, A), one per weight matrix, with gradient = G'A / rows | one per row |
+| `prob.feature_stats()`, `prob.weighted_gram(idx, c)` | norms of rows and columns; X'diag(c)X | charged apart, counted in the total |
+| `prob.n, d, K, lam, b, kind`, `prob.matrices(w)` | sizes, ridge, usual batch, "linear" or "network"; the weight matrices as views on w | nothing |
+
+`rec` also has `rec.passes()` (reads so far, divided by n), `rec.log(step=..., ...)` (figures that `why` prints next to the curve) and `rec.note_memory(numbers)`.
+Examples to copy: [adam](methods/adam.py), [sgd](methods/sgd.py), [saga](methods/saga.py), [muon](methods/muon.py). The method files of the study
+(`adam/bench/methods/`) run here unchanged.
+
+## From an idea to a claim
+
+| step | command | what it answers |
+|---|---|---|
+| 0 | read [TRIED.md](TRIED.md) | has it been tried already? |
+| 1 | `try` | is it worth going on? The eight tasks were chosen because they predict the full set: usual error, a factor 1.15 |
+| 2 | `why` | is the rest of the error noise or slowness, in steep or in flat directions? This says what to change |
+| 3 | `sweep my_idea lr=0.01,0.1 beta=0,0.9` | which settings; the honest figure is the one measured on tasks that did not choose |
+| 4 | `check` | is it counted honestly, reproducible, and does it survive difficult data? |
+| 5 | `score`, then `board`, `compare my_idea ramp` | the 41 development tasks, ten seeds: where does it win and lose, could it be chance? |
+| 6 | `laws`, `nets` | how the cost grows with the conditioning and n; five small neural networks |
+| 7 | `guard my_idea --why "..."` | one yes or no on twenty tasks kept apart |
+| 8 | a final test on data that nobody has opened | the only figures that support a claim in a paper: see the end of this page |
+
+Everything takes `name=value` to change a setting for one run, and `--lam ill` for a ridge a hundred times smaller (harder problems).
+`journal` lists what was run and why; every run is kept, the disappointing ones too.
+
+## How to read the figures
+
+* **The problem.** Multinomial logistic regression with a ridge, on the 64 tasks of the final test of the Adam report (OpenML-CC18). The **gap** is F(w) - min F, divided by its value at the
+  start. A method **arrives** at a gap on a task when six seeds of ten reach it within 100 passes; its cost is the median over the seeds.
+* **Reads.** One read = one row whose gradient is computed at one point; the unit is the pass (n reads). Any other reading of the rows counts too. These are the counts of the final test, by the same
+  code: the tests of the harness check that L-BFGS and Adam cost here what the final test stored, to the digit.
+* **Ratio.** Your cost over the other's, median over the tasks: below 1 you read less. `>5.6` means "more than": you do not arrive on the task in the middle, and the 100 passes stand for your cost.
+* **The opponents are strong.** Adam had its step, batch and momenta tuned on each task and for each gap; the published methods too. `best*` takes the best of them on each task, afterwards: nobody
+  has such a method. Yours has one setting for all the tasks.
+* **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy. A method that reads half as much but takes four times longer per pass is slower. Seconds are
+  measured with compiled programs only (`adam/recognized/timing.py`).
+
+## How not to fool yourself
+
+* **The development tasks** (`dev`, 41) may be used as often as you like. That is why their figures are not a proof: the best of fifty variants owes part of its rank to luck.
+* **The guard** (20 tasks of 20 other families) answers yes or no, and nothing else is shown. The k-th question is judged at the level 0.05 x 2^(1-2k), i.e. 0.025, then 0.006, then 0.0016. With
+  this rule the chance of one wrong yes or more stays below 5 %, however many questions are asked and even if each idea depends on the earlier answers. Ask when you have something.
+  One caution: Ramp's own results on these tasks are printed in the report.
+* **`check` looks for mistakes, not for malice**: reading the data around the counters, reusing stored rows for free, random draws without the seed, a memory as large as the data.
+
+## The final test
+
+A claim needs data that played no part in the design. Write down first the claim, the rule and the list of data sets; commit the frozen code; only then fetch the data and run once. The program of the Adam
+report does this (`adam/recognized/`, its README and `freeze.py`). Its tasks are now opened: a next method needs other ones.
+
+## Files
+
+`lab.py` the commands; `engine.py` problems, counters, runs in parallel; `judge.py` comparisons; `checks.py`, `why.py`, `made.py` (made-up problems), `nets.py` (networks); `collect.py` builds
+`opponents.json.gz` from the results of the study, `sets.py` builds `sets.json`; `results/` every record, with the source of the method; `tests/test_harness.py`.
+A file `machine.py` (not versioned) may hold the rules of your machines: `allow(minutes)`, `workers()`, `submit(command, cores, minutes, name)`; then `score --queue` works.

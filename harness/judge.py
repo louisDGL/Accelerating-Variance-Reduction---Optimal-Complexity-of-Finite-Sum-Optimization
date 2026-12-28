@@ -1,0 +1,209 @@
+"""Comparisons of a method with the stored costs of the others, by the rules of the final test (adam/recognized/stats.py).
+
+The figures: a cost is the median over the seeds of what a run had spent when it first reached the gap; a method arrives on a task when six seeds of ten do.
+A task is won when the cost is smaller; tasks of one family count once in the tests. Reads: rows whose gradient was computed at one point, divided by n, plus
+every other reading of the rows. Strict: the rows that enter a matrix are counted once more."""
+import functools
+import gzip
+import json
+import math
+import statistics
+import sys
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parent
+for _p in (ROOT / "adam" / "bench", ROOT / "adam" / "recognized"):
+    if str(_p) not in sys.path:
+        sys.path.append(str(_p))
+INF = float("inf")
+GAPS = (1e-2, 1e-3, 1e-6)
+UNITS = ("reads", "strict", "arithmetic")
+OURS = ("ramp", "ct_adam", "rampsaga", "ct_adam12r:default", "grit_ref:default")          # programs of the study
+AT = [0.25, 0.5, 1, 1.5, 2, 3, 4, 5, 6, 8, 10, 12, 15, 18, 22, 27, 33, 40, 48, 58, 70, 85, 100]
+
+
+NAMES = {"adam": "Adam, tuned on each task", "adam_one": "Adam, one setting for all the tasks", "adam_default": "Adam, step 0.001", "adam_metric": "Adam in the column scales of Ramp, tuned",
+         "ramp": "Ramp", "rampsaga": "RampSAGA alone", "ct_adam": "CT-Adam", "laplace": "Laplace propagation (2003)", "pub_point_saga": "Point-SAGA (2016)", "pub_bs_point_saga": "BS-Point-SAGA (2020)",
+         "pub_spdhg": "SPDHG, one row (2017)", "pub_da_spdhg": "SPDHG, growing step (2017)", "pub_saga": "SAGA (2014)", "pub_sag": "SAG (2013)", "pub_sag_ls": "SAG with line search (2013)", "pub_svrg": "SVRG (2013)",
+         "pub_katyusha": "Katyusha (2016)", "pub_sdca": "dual coordinate ascent (2012)", "pub_isgd": "implicit SGD", "lbfgs": "L-BFGS", "newton_exact": "Newton", "newton_cg_sub": "Newton-CG on a sample", "bp_tron": "trust-region Newton",
+         "bp_ssn_unit": "subsampled Newton", "bp_nim": "NIM, incremental Newton", "sketchysaga_nys": "SketchySAGA (Nystrom)", "sketchysaga_ssn": "SketchySAGA (sampled Newton)", "sf_prodigy": "Prodigy", "sf_sfadam": "schedule-free Adam",
+         "zm_adan2": "Adan", "zp_adahessian": "AdaHessian", "zp_shampoo": "Shampoo", "zp_soap": "SOAP", "zp_sophia": "Sophia", "zv_mars": "MARS"}
+TWINS = ("ct_adam12r:default", "grit_ref:default")          # other programs of the same two methods: not shown
+
+
+def name(m):
+    """Readable name of a stored method."""
+    base, _, track = m.partition(":")
+    scaled = base.startswith("pub_") and base.endswith("P")
+    out = NAMES.get(m) or NAMES.get(base[:-1] if scaled else base, base)
+    return out + (", in Ramp's scales" if scaled else "") + (", published settings" if track else "")
+
+
+@functools.lru_cache(None)
+def opponents():
+    """{task: {"title", "family", "n", "d", "K", ridge: {"difficulty", "cost", "curve"}}}, made by collect.py."""
+    return json.load(gzip.open(HERE / "opponents.json.gz", "rt"))["tasks"]
+
+
+@functools.lru_cache(None)
+def sets():
+    return json.loads((HERE / "sets.json").read_text())
+
+
+def key(gap):
+    return f"{gap:g}"
+
+
+def published(task, lam="main"):
+    """Every method of the study's roster that is neither ours nor an Adam."""
+    return [m for m in opponents()[task][lam]["cost"] if m not in OURS and not m.startswith("adam")]
+
+
+def stored(task, method, gap, unit="reads", lam="main"):
+    """Stored cost; None when the method was not run there, infinite when it does not arrive. method "published": the best of all the published ones on this task."""
+    if method == "published":
+        v = [c for m in published(task, lam) if (c := stored(task, m, gap, unit, lam)) is not None]
+        return min(v) if v else None
+    c = opponents().get(task, {}).get(lam, {}).get("cost", {}).get(method, {}).get(key(gap))
+    if c is None:
+        return None
+    v = c[UNITS.index(unit)]
+    return INF if v is None else None if v == 0 else v
+
+
+def middle(v):
+    v = list(v)
+    return statistics.median(v) if v and sum(x < INF for x in v) >= 0.6 * len(v) - 1e-9 else INF
+
+
+# ------------------------------------------------------------------ the record of a method on a set
+def digest(results, gaps=GAPS):
+    """What is kept of the runs of `engine.evaluate`: {task: {"cost": {gap: {unit: [one figure a seed]}}, "status", "pace", "curve", "held", "error"}}."""
+    import engine
+    out = {}
+    for t, r in results.items():
+        runs = r["runs"]
+        d = out[t] = {"cost": {key(g): {u: [_short(engine.cost(x, g, u)) for x in runs] for u in UNITS} for g in gaps}}
+        d["status"] = {s: sum(x["status"] == s for x in runs) for s in sorted({x["status"] for x in runs})}
+        last = [x["points"][-1] for x in runs if x["points"][-1][0] > 0]
+        if last:                                        # multiplications of a pass, for the runs that do not arrive
+            d["work"] = _short(statistics.median(q[5] / q[0] for q in last))
+        if r.get("adam_pass") and last:                 # time of a pass, in passes of plain Adam in numpy on the same machine at the same moment
+            d["pace"] = _short(statistics.median(q[1] / q[0] for q in last) / r["adam_pass"])
+        d["curve"] = curve(runs)
+        if any(x["held"] for x in runs):
+            d["held"] = _short(statistics.median(x["held"][0] for x in runs if x["held"]))
+        if any(x.get("memory") for x in runs):
+            d["memory"] = max(x["memory"] for x in runs)
+        if e := next((x["error"] for x in runs if x.get("error")), None):
+            d["error"] = e
+    return out
+
+
+def _short(x):
+    return None if not math.isfinite(x) else float(f"{x:.4g}")
+
+
+def curve(runs):
+    """Median over the seeds of the smallest gap so far, at the reads of AT."""
+    out = []
+    for at in AT:
+        got = [min(q[2] for q in r["points"] if q[0] <= at + 1e-9) for r in runs if r["points"][0][0] <= at and (r["status"] == "arrived" or r["points"][-1][0] >= at - 1)]
+        if got and len(got) >= 0.6 * len(runs):
+            out.append([at, float(f"{statistics.median(got):.3g}")])
+    return out
+
+
+def mine(record, task, gap, unit="reads"):
+    """Median cost of a record on a task (None: not run at this gap)."""
+    c = record["tasks"].get(task, {}).get("cost", {}).get(key(gap))
+    return None if c is None else middle(INF if x is None else x for x in c[unit])
+
+
+# ------------------------------------------------------------------ comparison
+def against(record, other, gap, unit="reads", tasks=None):
+    """The figures of the final test for a record against a stored method, or against another record. rows: the tasks one by one."""
+    import stats
+    rows, lam = [], record["lam"]
+    for t in tasks or record["tasks"]:
+        a = mine(record, t, gap, unit)
+        b = mine(other, t, gap, unit) if isinstance(other, dict) else stored(t, other, gap, unit, lam)
+        if a is None or b is None:
+            continue
+        z = opponents().get(t, {})
+        most = 100.0
+        if unit == "arithmetic":                        # what 100 passes cost: of ours, and of a gradient method
+            most = 200.0 * z["n"] * z["d"] * z["K"] if z else INF
+        rows.append({"most": (record["tasks"][t].get("work", 1.0) * 100 if unit == "arithmetic" else 100.0, most), "problem": t, "family": z.get("family", t), "a": a, "b": b, "a_end": 100.0, "b_end": 100.0, "x": stats.log_ratio(a, b), "difficulty": z.get(lam, {}).get("difficulty"), "two": z.get("K") == 2})
+    if not rows:
+        return None
+    s = stats.summary(rows, 0.0, False)
+    s["rows"], s["ratio"] = rows, ratio(rows)
+    s["p"], s["side"] = s["wilcoxon"]["extreme"]
+    return s
+
+
+def number(x, digits=3):
+    return "-" if x is None else "never" if x == INF else f"{x:.{digits}g}" if x < 1000 else f"{x:.0f}"
+
+
+class Ratio(float):
+    """A median ratio of costs. more, less: the task in the middle is one where ours, or the other, does not arrive; the 100 passes of its budget stand for its cost, hence "more than", "less than"."""
+    more = less = False
+
+    def __str__(self):
+        return (">" if self.more else "<" if self.less else "") + number(float(self))
+
+
+def ratio(rows):
+    x = sorted((_charged(r), r["a"] == INF, r["b"] == INF) for r in rows)
+    k = len(x)
+    mid = [x[(k - 1) // 2], x[k // 2]]
+    out = Ratio(math.exp((mid[0][0] + mid[1][0]) / 2))
+    out.more, out.less = any(a and not b for _, a, b in mid), any(b and not a for _, a, b in mid)
+    return out
+
+
+def _charged(r):
+    a, b = (min(v, m) for v, m in zip((r["a"], r["b"]), r.get("most", (100.0, 100.0))))
+    return 0.0 if abs(math.log(a / b)) < 1e-3 else math.log(a / b)
+
+
+def words(s):
+    """"31 won, 9 lost, 1 tied, median ratio 0.62" """
+    if s is None:
+        return "not comparable"
+    tie = f", {s['tie']} tied" if s["tie"] else ""
+    lost = f"; it does not arrive on {s['n'] - s['a_arrives']} of {s['n']}, the other on {s['n'] - s['b_arrives']}" if s["a_arrives"] < s["n"] else ""
+    return f"{s['win']} won, {s['loss']} lost{tie}, median ratio {s['ratio']}{lost}"
+
+
+def chance(p, side):
+    if side == 0 or p >= 0.05:
+        return "could be chance"
+    return ("better" if side < 0 else "worse") + (f", p = {p:.2g}" if p >= 1e-4 else ", p < 0.0001")
+
+
+def table(record, tasks=None, gaps=(1e-3, 1e-6), others=("adam", "ramp", "published")):
+    """One line per task: reads to each gap, for this method and for the others."""
+    names = {"adam": "Adam", "ramp": "Ramp", "published": "best*"}
+    out = [" " * 45 + "".join(f"| reads to gap {g:g}".ljust(9 + 8 * len(others)) for g in gaps), f"{'task':12} {'':15} {'n':>6} {'d':>4} {'K':>3} " + "".join("|" + f"{'mine':>7}" + "".join(f"{names.get(o, o):>8}" for o in others) for _ in gaps) + "|  time"]
+    for t in tasks or record["tasks"]:
+        z, r = opponents().get(t, {}), record["tasks"][t]
+        cells = "".join("|" + f"{number(mine(record, t, g)):>7}" + "".join(f"{number(stored(t, o, g, lam=record['lam'])):>8}" for o in others) for g in gaps)
+        note = "" if not r.get("error") else "  ERROR" if "error" in r["status"] else "  diverged"
+        out.append(f"{t:12} {z.get('title', '')[:15]:15} {z.get('n', 0):>6} {z.get('d', 0):>4} {z.get('K', 0):>3} {cells}|{number(r.get('pace'), 2):>6}{note}")
+    return "\n".join(out)
+
+
+def groups(record, other, gap, unit="reads"):
+    """The comparison by difficulty and by number of classes: where does the method win?"""
+    s = against(record, other, gap, unit)
+    out = []
+    for name, f in (("easy", lambda r: r["difficulty"] == "up to 20"), ("middle", lambda r: r["difficulty"] == "21 to 60"), ("hard", lambda r: r["difficulty"] == "more than 60"),
+                    ("two classes", lambda r: r["two"]), ("more classes", lambda r: not r["two"])):
+        rows = [r for r in s["rows"] if f(r)]
+        if rows:
+            out.append((name, len(rows), sum(r["x"] < 0 for r in rows), sum(r["x"] > 0 for r in rows), ratio(rows)))
+    return out

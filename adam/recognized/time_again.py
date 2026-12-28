@@ -79,7 +79,7 @@ def cmd_run(a):
         if p in there:
             print(p, "already timed again: nothing done", flush=True)
             continue
-        if left < 1.5 * x["wall_seconds"]:
+        if left < (1.5 if x["wall_seconds"] < 2700 else 1.1) * x["wall_seconds"]:          # a job lasts 110 minutes at most, the longest line about 95
             print(f"{p}: not started, {left / 60:.0f} minutes left", flush=True)
             continue
         item, missing = timing.make_item(p, "main", "main", lines=known.lines("cc18"))
