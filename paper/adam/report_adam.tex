@@ -6,6 +6,8 @@
 \graphicspath{{report/figs/}}
 \InputIfFileExists{report/numbers}{}{\typeout{MISSING report/numbers.tex: run make_numbers.py}}
 \InputIfFileExists{report/numbers_rec}{}{\typeout{MISSING report/numbers_rec.tex: run adam/recognized/figures.py}}
+\InputIfFileExists{report/numbers_rec_more}{}{\typeout{MISSING report/numbers_rec_more.tex: run adam/recognized/report_numbers.py}}
+\InputIfFileExists{report/numbers_rec_again}{}{\typeout{MISSING report/numbers_rec_again.tex: run adam/recognized/time_again.py macros}}
 % \sectionfile{name} inputs report/name.tex; \tablefile{name} the same for a generated table.
 \newcommand{\sectionfile}[1]{\IfFileExists{report/#1.tex}{\input{report/#1}}{\par\noindent\emph{[Section file
   \texttt{\detokenize{#1}} not written yet.]}\par}}
@@ -18,10 +20,6 @@
 
 \begin{document}
 \maketitle
-
-% INTERIM: remove this box when the test has been run and every mark [AFTER THE TEST] is filled.
-\begin{center}\fbox{\begin{minipage}{0.93\textwidth}\small\textbf{Interim version, 26 December 2026.} The final test on the $64$ tasks has not been run yet. The text is written as it will read afterwards; what the test must fill stands between brackets, [AFTER THE TEST]. The figures on \Ramp{} printed here are development results: they come from datasets that the study had already opened. This version replaces the report of 25~December (10:00), which presented an
-earlier method, \CT{}, compared in passes with $39$ published methods at batch $128$; that method and its results are now in Appendix~\ref{app:matrix}.\end{minipage}}\end{center}
 
 \sectionfile{abstract}
 

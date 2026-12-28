@@ -1,0 +1,98 @@
+# adam/results/recognized, lam main: 64 problems
+
+Ramp (grit:default), the leading method
+gap 1e-3, reads: 61 won (3 where the other fails), 3 lost, 0 tied (0 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 2, by more than 2: 0; sign p 4.74e-15
+   families: 50 won, 3 lost of 53; Wilcoxon on them p 2.44e-14 (failure = largest rank), 2.44e-14 (failure = budget)
+   ratio ours / other: quartiles 0.181, 0.334, 0.483; where both arrive (61): geometric mean 0.311 [0.259, 0.372], by families [0.236, 0.403], range 0.0325 to 1.5
+   worst: jungle_chess_2pcs_raw_endgame_complete 1.5, analcatdata_authorship 1.34, bank-marketing 1.13; failing seeds 0 / 33
+   the other does not arrive on 3 tasks where ours needs 26 (median; 15 to 61)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: yes, yes, yes, yes -> BETTER
+   groups (won-lost-tied): rows per unknown below 10 23-1-0 better; rows per unknown 10 to 100 29-0-0 better; rows per unknown above 100 9-2-0; difficulty up to 20 14-3-0; difficulty 21 to 60 20-0-0 better; difficulty more than 60 27-0-0 better; rows fewer than 700 12-0-0; rows 700 to 4,999 38-1-0; rows 5,000 or more 11-2-0; classes two 32-1-0; classes more than two 29-2-0; D up to 1024 50-3-0; D above 1024 11-0-0; columns numeric 42-2-0; columns numeric and 0/1 13-1-0; columns 0/1 only 6-0-0; data dense 61-3-0
+gap 1e-3, seconds: 40 won (0 where the other fails), 18 lost, 6 tied (0 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 12, by more than 2: 2; sign p 0.00535
+   families: 30 won, 17 lost of 53; Wilcoxon on them p 0.00524 (failure = largest rank), 0.00524 (failure = budget)
+   ratio ours / other: quartiles 0.442, 0.714, 1.12; where both arrive (64): geometric mean 0.658 [0.546, 0.79], by families [0.534, 0.823], range 0.0313 to 3.11
+   worst: jungle_chess_2pcs_raw_endgame_complete 3.11, cnae-9 2.69, climate-model-simulation-crashes 2, analcatdata_dmft 1.8, Internet-Advertisements 1.56; failing seeds 0 / 5; seconds: compiled
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: no, no, yes, yes -> OPEN
+   groups (won-lost-tied): rows per unknown below 10 18-5-1; rows per unknown 10 to 100 17-9-3; rows per unknown above 100 5-4-2; difficulty up to 20 4-11-2; difficulty 21 to 60 14-3-3; difficulty more than 60 22-4-1 better; rows fewer than 700 8-3-1; rows 700 to 4,999 24-12-3; rows 5,000 or more 8-3-2; classes two 20-10-3; classes more than two 20-8-3; D up to 1024 32-16-5; D above 1024 8-2-1; columns numeric 31-8-5; columns numeric and 0/1 6-8-0; columns 0/1 only 3-2-1; data dense 40-18-6
+   break-even cost of a row below 1, 10, 100 microseconds: 97%, 97%, 97%
+gap 1e-6, reads: 63 won (29 where the other fails), 0 lost, 1 tied (1 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 0, by more than 2: 0; sign p 2.17e-19
+   families: 52 won, 0 lost of 53; Wilcoxon on them p 4.44e-16 (failure = largest rank), 4.44e-16 (failure = budget)
+   ratio ours / other: quartiles [only ours arrives], 0.0444, 0.149; where both arrive (34): geometric mean 0.129 [0.101, 0.162], by families [0.102, 0.164], range 0.031 to 0.533
+   worst: none lost; failing seeds 10 / 305
+   the other does not arrive on 29 tasks where ours needs 10.5 (median; 2.51 to 50)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: yes, yes, yes, yes -> BETTER
+   groups (won-lost-tied): rows per unknown below 10 23-0-1 better; rows per unknown 10 to 100 29-0-0 better; rows per unknown above 100 11-0-0 better; difficulty up to 20 17-0-0 better; difficulty 21 to 60 20-0-0 better; difficulty more than 60 26-0-1 better; rows fewer than 700 12-0-0; rows 700 to 4,999 39-0-0; rows 5,000 or more 12-0-1; classes two 33-0-0; classes more than two 30-0-1; D up to 1024 53-0-0; D above 1024 10-0-1; columns numeric 43-0-1; columns numeric and 0/1 14-0-0; columns 0/1 only 6-0-0; data dense 63-0-1
+gap 1e-6, seconds: 59 won (4 where the other fails), 4 lost, 1 tied (1 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 3, by more than 2: 1; sign p 1.38e-13
+   families: 48 won, 4 lost of 53; Wilcoxon on them p 1.23e-12 (failure = largest rank), 1.23e-12 (failure = budget)
+   ratio ours / other: quartiles 0.155, 0.29, 0.478; where both arrive (59): geometric mean 0.283 [0.226, 0.355], by families [0.227, 0.367], range 0.0322 to 2.14
+   worst: cnae-9 2.14, cmc 1.69, credit-g 1.55, jungle_chess_2pcs_raw_endgame_complete 1.18; failing seeds 10 / 38; seconds: compiled
+   the other does not arrive on 4 tasks where ours needs 0.0323 (median; 0.00031 to 1.24)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: yes, yes, yes, yes -> BETTER
+   groups (won-lost-tied): rows per unknown below 10 22-1-1 better; rows per unknown 10 to 100 27-2-0 better; rows per unknown above 100 10-1-0; difficulty up to 20 14-3-0; difficulty 21 to 60 19-1-0 better; difficulty more than 60 26-0-1 better; rows fewer than 700 12-0-0; rows 700 to 4,999 36-3-0; rows 5,000 or more 11-1-1; classes two 32-1-0; classes more than two 27-3-1; D up to 1024 50-3-0; D above 1024 9-1-1; columns numeric 41-2-1; columns numeric and 0/1 12-2-0; columns 0/1 only 6-0-0; data dense 59-4-1
+   break-even cost of a row below 1, 10, 100 microseconds: 98%, 98%, 98%
+
+What Section 6 of the design allows for Ramp:
+  Ramp reads the data fewer times than tuned Adam to a gap of 1e-3 and 1e-6, with less arithmetic on 42 of 64 tasks at 1e-3, with less arithmetic on 56 of 64 tasks at 1e-6 [softmax regression, linear in its parameters; ridge 1/n, centred columns] PROVISIONAL: with ridge 1/n, with centred columns, the other setting is not complete.
+  In compiled code, Ramp is faster than tuned Adam to a gap of 1e-6; at this gap a standard solver (L-BFGS, Newton, SAGA) is faster than Ramp on 7 of 64 tasks [softmax regression, linear in its parameters; ridge 1/n, centred columns] PROVISIONAL: with ridge 1/n, with centred columns, the other setting is not complete.
+  In compiled code, no difference shown between Ramp and tuned Adam in seconds at a gap of 1e-3 [softmax regression, linear in its parameters; ridge 1/n, centred columns] PROVISIONAL: with ridge 1/n, with centred columns, the other setting is not complete.
+  In compiled code, Ramp is better in the declared group "difficulty: more than 60", in seconds to a gap of 1e-3 (22 won, 4 lost of 27 by Ramp) [softmax regression, linear in its parameters; ridge 1/n, centred columns] PROVISIONAL: with ridge 1/n, with centred columns, the other setting is not complete.
+  next to it: gap 1e-3, reads: tuned Adam does not arrive on 3 tasks; Ramp needs 26 reads there (median; from 15 to 61)
+  next to it: gap 1e-6, reads: tuned Adam does not arrive on 29 tasks; Ramp needs 10.5 reads there (median; from 2.51 to 50)
+  next to it: gap 1e-6, seconds: tuned Adam does not arrive on 4 tasks; Ramp needs 0.0323 seconds there (median; from 0.00031 to 1.24)
+  next to it: gap 1e-3: the best standard solver is faster than Ramp on 1 of 64 tasks, slower on 59, within 10 % on 4; tasks where a solver has no seconds, which can only help Ramp: own_mm on 11, own_newton on 11, own_newton_growing on 11, sklearn_liblinear on 31, sklearn_newton-cholesky on 4
+  next to it: gap 1e-6: the best standard solver is faster than Ramp on 7 of 64 tasks, slower on 53, within 10 % on 4; tasks where a solver has no seconds, which can only help Ramp: own_mm on 11, own_newton on 11, own_newton_growing on 11, sklearn_liblinear on 31, sklearn_newton-cholesky on 4
+  remark: gap 1e-3, reads: 61 won, 3 lost, 0 tied of 64: better; without the tasks with D > 1024: 50 of 53
+  remark: gap 1e-3, seconds: 40 won, 18 lost, 6 tied of 64: open; without the tasks with D > 1024: 32 of 53
+  remark: gap 1e-3, seconds: machine disturbed: cc18_12, cc18_125922, cc18_146800, cc18_146820, cc18_146821, cc18_146822, cc18_146824, cc18_146825, cc18_14954, cc18_14969, cc18_16, cc18_167119, cc18_167120, cc18_167121, cc18_167125, cc18_167141, cc18_18, cc18_2079, cc18_219, cc18_29, cc18_3021, cc18_3022, cc18_3481, cc18_3549, cc18_3560, cc18_37, cc18_3902, cc18_3904, cc18_3913, cc18_3918, cc18_49, cc18_53, cc18_9910, cc18_9946, cc18_9952, cc18_9964, cc18_9976, cc18_9977, cc18_9978, cc18_9981, cc18_9985
+  remark: gap 1e-6, reads: 63 won, 0 lost, 1 tied of 64: better; without the tasks with D > 1024: 53 of 53
+  remark: gap 1e-6, seconds: 59 won, 4 lost, 1 tied of 64: better; without the tasks with D > 1024: 50 of 53
+  remark: gap 1e-6, seconds: machine disturbed: cc18_12, cc18_125922, cc18_146800, cc18_146820, cc18_146821, cc18_146822, cc18_146824, cc18_146825, cc18_14954, cc18_14969, cc18_16, cc18_167119, cc18_167120, cc18_167121, cc18_167125, cc18_167141, cc18_18, cc18_2079, cc18_219, cc18_29, cc18_3021, cc18_3022, cc18_3481, cc18_3549, cc18_3560, cc18_37, cc18_3902, cc18_3904, cc18_3913, cc18_3918, cc18_49, cc18_53, cc18_9910, cc18_9946, cc18_9952, cc18_9964, cc18_9976, cc18_9977, cc18_9978, cc18_9981, cc18_9985
+  remark: setting "Adam in the metric of RampSAGA": counted on 61 tasks of 64 (the others are not planned: cost of the search)
+
+CT-Adam (ct_adam12:default)
+gap 1e-3, reads: 48 won (2 where the other fails), 15 lost, 1 tied (1 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 10, by more than 2: 1; sign p 3.76e-05
+   families: 38 won, 14 lost of 53; Wilcoxon on them p 8.71e-06 (failure = largest rank), 8.74e-06 (failure = budget)
+   ratio ours / other: quartiles 0.23, 0.49, 0.978; where both arrive (61): geometric mean 0.473 [0.376, 0.594], by families [0.336, 0.654], range 0.0597 to 4.18
+   worst: analcatdata_authorship 4.18, jungle_chess_2pcs_raw_endgame_complete 1.88, cnae-9 1.81, banknote-authentication 1.79, semeion 1.72; failing seeds 10 / 33
+   the other does not arrive on 2 tasks where ours needs 10.1 (median; 9.89 to 10.4)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: yes, yes, yes, yes -> BETTER
+   groups (won-lost-tied): rows per unknown below 10 17-6-1; rows per unknown 10 to 100 27-2-0 better; rows per unknown above 100 4-7-0; difficulty up to 20 6-11-0; difficulty 21 to 60 17-3-0 better; difficulty more than 60 25-1-1 better; rows fewer than 700 10-2-0; rows 700 to 4,999 29-9-1; rows 5,000 or more 9-4-0; classes two 24-8-1; classes more than two 24-7-0; D up to 1024 42-11-0; D above 1024 6-4-1; columns numeric 32-11-1; columns numeric and 0/1 12-2-0; columns 0/1 only 4-2-0; data dense 48-15-1
+gap 1e-3, seconds: 3 won (0 where the other fails), 61 lost, 0 tied (0 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 61, by more than 2: 58; sign p 4.74e-15
+   families: 2 won, 51 lost of 53; Wilcoxon on them p 1.11e-15 (failure = largest rank), 1.11e-15 (failure = budget)
+   ratio ours / other: quartiles 4.34, 7.51, 13; where both arrive (63): geometric mean 9.53 [6.48, 14.8], by families [5.74, 16.3], range 0.674 to 1.09e+04
+   worst: Bioresponse [only the other arrives], cnae-9 1.09e+04, semeion 943, isolet 923, Internet-Advertisements 792; failing seeds 4 / 5; seconds: compiled
+   ours does not arrive on 1 task where the other needs 0.221 (median; 0.221 to 0.221)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: no, no, no, no -> WORSE
+   groups (won-lost-tied): rows per unknown below 10 1-23-0 worse; rows per unknown 10 to 100 0-29-0 worse; rows per unknown above 100 2-9-0; difficulty up to 20 0-17-0 worse; difficulty 21 to 60 0-20-0 worse; difficulty more than 60 3-24-0 worse; rows fewer than 700 0-12-0; rows 700 to 4,999 0-39-0; rows 5,000 or more 3-10-0; classes two 2-31-0; classes more than two 1-30-0; D up to 1024 2-51-0; D above 1024 1-10-0; columns numeric 2-42-0; columns numeric and 0/1 1-13-0; columns 0/1 only 0-6-0; data dense 3-61-0
+   break-even cost of a row below 1, 10, 100 microseconds: 66%, 75%, 78%
+gap 1e-6, reads: 62 won (28 where the other fails), 1 lost, 1 tied (2 both failing, 0 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 1, by more than 2: 1; sign p 1.39e-17
+   families: 51 won, 1 lost of 53; Wilcoxon on them p 4.36e-12 (failure = largest rank), 1.79e-11 (failure = budget)
+   ratio ours / other: quartiles [only ours arrives], 0.073, 0.218; where both arrive (34): geometric mean 0.175 [0.139, 0.221], by families [0.138, 0.22], range 0.0439 to 0.679
+   worst: Devnagari-Script [only the other arrives]; failing seeds 18 / 305
+   the other does not arrive on 28 tasks where ours needs 8.4 (median; 3.51 to 25.9)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: yes, yes, yes, yes -> BETTER
+   groups (won-lost-tied): rows per unknown below 10 22-1-1 better; rows per unknown 10 to 100 29-0-0 better; rows per unknown above 100 11-0-0 better; difficulty up to 20 17-0-0 better; difficulty 21 to 60 20-0-0 better; difficulty more than 60 25-1-1 better; rows fewer than 700 12-0-0; rows 700 to 4,999 38-0-1; rows 5,000 or more 12-1-0; classes two 32-0-1; classes more than two 30-1-0; D up to 1024 53-0-0; D above 1024 9-1-1; columns numeric 42-1-1; columns numeric and 0/1 14-0-0; columns 0/1 only 6-0-0; data dense 62-1-1
+gap 1e-6, seconds: 11 won (2 where the other fails), 50 lost, 3 tied (1 both failing, 2 undecided, 0 without a valid reference) of 64; lost by more than 1.25: 48, by more than 2: 36; sign p 4.59e-07
+   families: 7 won, 43 lost of 53; Wilcoxon on them p 7.74e-07 (failure = largest rank), 3.96e-07 (failure = budget)
+   ratio ours / other: quartiles 1.25, 2.15, 5.15; where both arrive (58): geometric mean 3.39 [2.23, 5.46], by families [2.07, 5.76], range 0.221 to 6.1e+03
+   worst: Devnagari-Script [only the other arrives], cnae-9 6.1e+03, Internet-Advertisements 380, semeion 238, isolet 73.8; failing seeds 13 / 38; seconds: compiled
+   the other does not arrive on 2 tasks where ours needs 0.0184 (median; 0.00156 to 0.0353)
+   ours does not arrive on 1 task where the other needs 160 (median; 160 to 160)
+   conditions: 44 tasks, 37 families, Wilcoxon below 0.00625, median ratio at most 0.8: no, no, no, no -> WORSE
+   groups (won-lost-tied): rows per unknown below 10 0-21-3 worse; rows per unknown 10 to 100 8-21-0; rows per unknown above 100 3-8-0; difficulty up to 20 1-16-0 worse; difficulty 21 to 60 1-19-0 worse; difficulty more than 60 9-15-3; rows fewer than 700 0-12-0; rows 700 to 4,999 8-30-1; rows 5,000 or more 3-8-2; classes two 8-24-1; classes more than two 3-26-2; D up to 1024 11-42-0; D above 1024 0-8-3; columns numeric 9-32-3; columns numeric and 0/1 2-12-0; columns 0/1 only 0-6-0; data dense 11-50-3
+   break-even cost of a row below 1, 10, 100 microseconds: 88%, 91%, 95%
+
+What Section 6 of the design allows for CT-Adam:
+  No sentence is allowed yet: a figure that it must contain, or a setting that may change its words, is missing.
+  missing: numpy seconds at 1e-3: needed by the sentence on seconds
+  missing: numpy seconds at 1e-6: needed by the sentence on seconds
+  remark: gap 1e-3, reads: 48 won, 15 lost, 1 tied of 64: better; without the tasks with D > 1024: 42 of 53
+  remark: gap 1e-3, seconds: 3 won, 61 lost, 0 tied of 64: worse; without the tasks with D > 1024: 2 of 53
+  remark: gap 1e-3, seconds: machine disturbed: cc18_12, cc18_125922, cc18_146800, cc18_146820, cc18_146821, cc18_146822, cc18_146824, cc18_146825, cc18_14954, cc18_14969, cc18_16, cc18_167119, cc18_167120, cc18_167121, cc18_167125, cc18_167141, cc18_18, cc18_2079, cc18_219, cc18_29, cc18_3021, cc18_3022, cc18_3481, cc18_3549, cc18_3560, cc18_37, cc18_3902, cc18_3904, cc18_3913, cc18_3918, cc18_49, cc18_53, cc18_9910, cc18_9946, cc18_9952, cc18_9964, cc18_9976, cc18_9977, cc18_9978, cc18_9981, cc18_9985
+  remark: gap 1e-6, reads: 62 won, 1 lost, 1 tied of 64: better; without the tasks with D > 1024: 53 of 53
+  remark: gap 1e-6, reads: lost: our run met its limit of time: cc18_167121
+  remark: gap 1e-6, seconds: 11 won, 50 lost, 3 tied of 64: worse; without the tasks with D > 1024: 11 of 53
+  remark: gap 1e-6, seconds: lost: our run met its limit of time: cc18_167121
+  remark: gap 1e-6, seconds: tie: undecided in seconds: cc18_146825, cc18_167124
+  remark: gap 1e-6, seconds: machine disturbed: cc18_12, cc18_125922, cc18_146800, cc18_146820, cc18_146821, cc18_146822, cc18_146824, cc18_146825, cc18_14954, cc18_14969, cc18_16, cc18_167119, cc18_167120, cc18_167121, cc18_167125, cc18_167141, cc18_18, cc18_2079, cc18_219, cc18_29, cc18_3021, cc18_3022, cc18_3481, cc18_3549, cc18_3560, cc18_37, cc18_3902, cc18_3904, cc18_3913, cc18_3918, cc18_49, cc18_53, cc18_9910, cc18_9946, cc18_9952, cc18_9964, cc18_9976, cc18_9977, cc18_9978, cc18_9981, cc18_9985
+  remark: setting "Adam in the metric of RampSAGA": counted on 61 tasks of 64 (the others are not planned: cost of the search)

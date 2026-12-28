@@ -23,6 +23,8 @@ results/recognized/**/_job-*
 results/recognized/**/*__job-*
 results/recognized/**/.*.work
 results/recognized/timing/jobs/*.jsonl
+# their export in one file (14 MB on 29 Dec 2026), remade by `timing.py export` (final.sh); versioned once packed by `blocks.py merge`
+results/recognized/timing/timing.jsonl
 # helpers that only make sense on the machines used for the study (submission of jobs): not versioned
 tools/calc.sh
 tools/cluster.py

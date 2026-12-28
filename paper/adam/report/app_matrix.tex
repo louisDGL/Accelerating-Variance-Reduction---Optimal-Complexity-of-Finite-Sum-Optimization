@@ -82,7 +82,7 @@ With at most $1{,}024$ unknowns, none of $610$ runs missed the gap $10^{-6}$ wit
 
 \paragraph{The final test.} \CT{} takes the four tests of \Ramp{} on the same $64$ tasks, and cannot replace it (Section~\matref{sec:bench-evidence}{5}). Expected weak points: seconds at $10^{-3}$, the $11$ tasks with more than $1{,}024$ unknowns, few rows per unknown.
 % source: draft of Amendment 10 (A10.6) and Amendment 8 (A8.1, A8.2) of BENCH_PROTOCOL.md; design page of the final test, Sections 1, 6 and 11
-Also announced: fewer reads to $10^{-6}$ than the best published method on at least $5$ of $8$ fresh LIBSVM datasets. \textbf{[AFTER THE TEST: the four counts of the matrix method, and this one]}
+Also announced: fewer reads to $10^{-6}$ than the best published method on at least $5$ of $8$ fresh LIBSVM datasets. In the test \CT{} needs fewer reads than Adam on \RecMatWonThreeReads{} of \RecMatAllThreeReads{} tasks to $10^{-3}$ and on \RecMatWonSixReads{} to $10^{-6}$, and both tests are passed. In seconds it is faster on \RecMatWonThreeSeconds{} and \RecMatWonSixSeconds{} only, and Adam is better at both gaps (Table~\ref{tab:rec-primary}).
 
 \clearpage
 \tablefile{tab_dev_main}

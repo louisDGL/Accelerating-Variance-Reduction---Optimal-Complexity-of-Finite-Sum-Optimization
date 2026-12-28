@@ -67,7 +67,7 @@ primal--dual method SPDHG~\cite{ax1706_04957} has a step that grows in the same 
 \subsection{What the growth buys}\label{sec:th-value}
 
 \begin{theorem}[number of visits; \nat{p}]\label{thm:th-value}
-Let $\lambda=0$ and $\norm{x_0-x_\ast}\le R$, and let the table be filled at $x_0$. There is a choice of growing steps, given in Appendix~\ref{app:proofs}, for which the average $\bar v$ of the points $v$, weighted by the steps, satisfies $\E F(\bar v)-F_\ast\le\varepsilon$ after at most
+Let $\lambda=0$ and $\norm{x_0-x_\ast}\le R$, and let the table be filled at $x_0$. For the relaxed step described below, there is a choice of growing lengths, given in Appendix~\ref{app:proofs}, for which the average $\bar v$ of the points $v$, weighted by the steps, satisfies $\E F(\bar v)-F_\ast\le\varepsilon$ after at most
 \[
 n+(2n+1)\ln n+2+12.3\,R\sqrt{nL/\varepsilon}\quad\text{visits,}
 \]
@@ -78,10 +78,26 @@ This is, up to the logarithm, the count of the best methods for finite sums, whi
 \eqref{eq:th-step} itself the same count, $n+(16n+1)\ln(4n)+2+20.2\,R\sqrt{nL/\varepsilon}$ visits, is proved for least-squares rows of equal curvature and a growth of $\frac1{16}$ per pass; the rate $1/T^2$ of the mean value is false when the step grows by $\frac12$ per pass \nat{p}, and open at the growth $\frac13$ of the algorithm.
 
 \begin{theorem}[with a ridge; \nat{p}]\label{thm:th-ridge}
-Let $\lambda>0$ and $\gamma_k=\eta_k$. The step may grow as above until it reaches $1/\sqrt{n\lambda L}$, up to a factor that tends to one when $n\lambda/L\to0$. With $\kappa=L/(n\lambda)$, the mean squared distance then decreases by the factor $\exp\big(-2/(1+\sqrt{1+\kappa})\big)$ per pass.
+Let $\lambda>0$ and $\gamma_k=\eta_k$. The step may grow as above until it reaches $1/\sqrt{n\lambda L}$, up to a factor that tends to one when $n\lambda/L\to0$. With $\kappa=L/(n\lambda)$, the bound on the mean squared distance is then multiplied by $\exp\big(-2/(1+\sqrt{1+\kappa})\big)$ at each pass.
 \end{theorem}
 
 A constant step this long would be allowed from the start. But the bound contains the first errors of the table multiplied by the square of the step, and a table that starts at zero is wrong everywhere: growing from a short step avoids this price.
+
+\emph{The law in practice.} The theorem does not cover the method as it is run: the own step is shorter than the drift, the visits are regular, the curvatures are measured, the scales are learnt. Its rate also leaves out the passes in which the step grows, and it bounds the distance, not the gap. Its law can still be checked on made-up problems whose conditioning is chosen (Table~\ref{tab:th-law}). When $\kappa$ is multiplied by $10^5$, the number of passes of \RampL{} is multiplied by $136$ only. From $\kappa=10$ on it grows like $\kappa^{0.51}$ to $\kappa^{0.56}$, and over the whole range it is
+between $0.33$ and $0.92$ times the figure that the rate of the theorem gives when the mean curvature takes the place of the largest one \nat{n}. L-BFGS follows the same law three to six times higher, and L-Katyusha, a stochastic method built on momentum, $14$ to $32$ times higher. SAGA, with the constant step of its paper, needs eight times more passes when $\kappa$ goes from $0.1$ to $1$, and does not arrive beyond. With ten classes, with a hundred columns or with three thousand rows, the exponent of \RampL{} between the two hardest problems is also between $0.51$ and $0.56$.
+
+\begin{table}[t]\centering\small
+\begin{tabular}{@{}lrrrrrr@{}}\toprule
+$\kappa=L/(n\lambda)$ & $0.1$ & $1$ & $10$ & $10^2$ & $10^3$ & $10^4$\\\midrule
+rate of Theorem~\ref{thm:th-ridge}, with this $L$: $\frac12(1+\sqrt{1+\kappa})\ln10^6$ & 14 & 17 & 30 & 76 & 225 & 698\\
+\RampL{}, as it is run & 4.7 & 6.3 & 16 & 55 & 178 & 641\\
+L-BFGS & 13 & 35 & 98 & 299 & 855 & 2870\\
+L-Katyusha & 66 & 170 & 499 & 1589 & $>3000$ & \\
+SAGA & 159 & 1265 & $>3000$ & & & \\\bottomrule
+\end{tabular}
+\caption{Passes over the data to the gap $10^{-6}$ when the conditioning grows, on made-up softmax problems ($n=1000$, $d=20$, $K=3$): Gaussian rows whose covariance has eigenvalues from $1$ to $1/(n\kappa)$ in geometric progression, labels drawn from the model, $L$ the mean of $\frac12\norm{x_i}^2$ (the theorem asks for the largest one). Medians over three problems and two seeds; at most $3000$ passes. L-Katyusha and SAGA use the constants of their papers. No problem of this table was used to design the method.}\label{tab:th-law}
+\end{table}
+% source: python3 harness/lab.py laws ramp and python3 adam/recognized/growth_law.py (28 December 2026); figures in adam/results/recognized/growth_law.json; problems in harness/made.py
 
 \subsection{Visits and scales}\label{sec:th-visits}
 
