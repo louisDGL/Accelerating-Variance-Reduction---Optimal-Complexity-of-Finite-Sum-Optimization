@@ -24,7 +24,7 @@ time per pass. On networks (`nets`), the reference is tuned **Muon**, then Adam.
 
 * Ask the `guard`: only the person who coordinates decides that. Every question makes the next one harder to pass, for everybody.
 * Open the results of the guard's tasks in the folders of the study, or fetch a data set listed in [closed.json](closed.json).
-* Read the data around the counters (rows taken with `np.asarray` must be declared, `prob.charge`), use an optimal value, choose a setting by hand for one task, or drop a task where the method fails. If something in the harness is wrong, say so; do not work around it.
+* Read the data around the counters (rows taken with `np.asarray` must be declared, `prob.charge`; `prob.along` is for a direction made from the data, never from the weights), use an optimal value, choose a setting by hand for one task, or drop a task where the method fails. If something in the harness is wrong, say so; do not work around it.
 * Change `engine.py`, `meter.py`, `judge.py`, `sets.json`, the files of `adam/bench` and `adam/recognized`, or the files of another agent. Your files are `ideas/<your prefix>_*.py`.
 * Start more than one command at a time on a shared machine. If a command refuses to start, it has a reason: do not go around it.
 

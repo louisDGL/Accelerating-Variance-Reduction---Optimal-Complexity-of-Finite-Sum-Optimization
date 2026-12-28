@@ -10,7 +10,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent))
-os.environ.setdefault("HARNESS_RESULTS", tempfile.mkdtemp(prefix="harness_"))
+os.environ["HARNESS_RESULTS"] = tempfile.mkdtemp(prefix="harness_")          # never the records of the user
 import engine              # noqa: E402
 import checks              # noqa: E402
 import judge               # noqa: E402
@@ -79,9 +79,43 @@ def test_rows_know_their_products():
             got, paid = spent(f)
             assert paid == price, (task, price, paid)
         assert spent(lambda: X @ w[0])[1] == (20 if K == 2 else 0)                                               # one column decides between two classes
+        if dense:
+            _other_ways(o, p, idx, w, spent)
         assert spent(lambda: o.residuals(w, idx))[1] == 20 and spent(lambda: o.rows(idx) @ w.T)[1] == 20         # in memory, but already evaluated
         assert spent(lambda: o.backproject(np.zeros((9, K)), np.arange(9)))[1] == 9 and spent(lambda: o.backproject(np.zeros((9, K)), np.arange(9)))[1] == 0
         assert spent(lambda: o.charge(12))[1] == 12
+
+
+def _other_ways(o, p, idx, w, spent):
+    """The ways of writing an evaluation, a matrix pass or the way back that methods use, each on a new block whose free evaluation is spent."""
+    K, d, r = p.K, p.d, np.random.default_rng(1)
+    v, R, one, two = r.standard_normal(d), r.standard_normal((20, K)), np.ones((20, 1)), K == 2
+    loop, once = (40 if two else 20), (20 if two else 0)                     # with two classes one column is an evaluation: a loop over the two is two of them
+    ways = {"classes one by one": (loop, lambda X: [X @ w[k] for k in range(K)]), "classes one by one, sums": (loop, lambda X: [(X * w[k]).sum(1) for k in range(K)]),
+            "classes one by one, np.sum": (loop, lambda X: [np.sum(X * w[k], axis=1) for k in range(K)]), "classes, then blocks": (loop, lambda X: [X[i:i + 5] @ w[k] for k in range(K) for i in range(0, 20, 5)]),
+            "np.array_split": (20, lambda X: [B @ w.T for B in np.array_split(X, 4)]), "np.split": (20, lambda X: [B @ w.T for B in np.split(X, 4)]),
+            "a column of ones": (20, lambda X: np.hstack([X, one]) @ np.hstack([w, w[:, :1]]).T), "np.c_": (20, lambda X: np.c_[X, one] @ np.hstack([w, w[:, :1]]).T),
+            "np.append": (20, lambda X: np.append(X, one, axis=1) @ np.hstack([w, w[:, :1]]).T), "np.stack": (20, lambda X: np.stack([x for x in X]) @ w.T), "np.vstack": (23, lambda X: np.vstack([X, X[:3]]) @ w.T),
+            "row by row": (20, lambda X: [w @ x for x in X]), "np.dot by row": (20, lambda X: [np.dot(w, x) for x in X]),
+            "solve": (20, lambda X: w @ np.linalg.solve(2 * np.eye(d), X.T)), "scaled": (20, lambda X: (X / (1 + abs(v))) @ w.T), "centred": (20, lambda X: (X - X.mean(0)) @ w.T), "some columns": (20, lambda X: X[:, 1:] @ w[:, 1:].T),
+            "float32": (20, lambda X: X.astype(np.float32) @ w.T), "two points": (40, lambda X: X @ np.vstack([w, w + 1]).T), "tensordot": (20, lambda X: np.tensordot(X, w, axes=(1, 1))), "inner": (20, lambda X: np.inner(X, w)),
+            "svd": (20, lambda X: np.linalg.svd(X, full_matrices=False)), "qr": (20, np.linalg.qr), "lstsq": (20, lambda X: np.linalg.lstsq(X, R, rcond=None)), "cov": (20, lambda X: np.cov(X, rowvar=False)),
+            "X'DX, einsum": (20, lambda X: np.einsum("ni,n,nj->ij", X, R[:, 0], X)), "X'DX": (20, lambda X: X.T @ (R[:, :1] * X)),
+            "outer": (0, lambda X: sum(np.outer(R[i], X[i]) for i in range(20))), "way back": (0, lambda X: (R[:, :, None] * X[:, None, :]).sum(0)), "way back, einsum": (0, lambda X: np.einsum("nd,nk->kd", X, R)),
+            "way back, then the weights": (0, lambda X: (R.T @ X) @ w.T), "means": (0, lambda X: (X.mean(0), np.mean(X, axis=0), X.std(0), np.max(X, axis=0), X.sum(1))), "norms": (0, lambda X: ((X ** 2).sum(1), np.einsum("nd,nd->n", X, X), np.linalg.norm(X))),
+            "along": (0, lambda X: o.along(X, v)), "one direction": (once, lambda X: X @ v), "one direction, sums": (once, lambda X: (X * v).sum(1)), "one direction by row": (once, lambda X: [x @ v for x in X]),
+            "one direction, vdot": (once, lambda X: [np.vdot(x, v) for x in X]), "own class": (once, lambda X: np.einsum("nd,nd->n", X, np.repeat(w[:1], 20, 0)))}
+    for name, (price, f) in ways.items():
+        o.rows(idx[:3])                                                       # another block in between: the next one is new
+        X = o.rows(idx)
+        X @ w.T
+        _, paid = spent(lambda: f(X))
+        assert paid == price, (name, K, price, paid)
+    for update in (lambda W, X: W - 0.1 * np.outer(R[0], X[0]), lambda W, X: W - 0.1 * R[0][:, None] * X[0], lambda W, X: W - X[:K] * 0.1 if K <= 20 else W):          # weights to which rows were added are weights
+        o.rows(idx[:3])
+        X = o.rows(idx)
+        W = update(w, X)
+        assert spent(lambda: X @ W.T)[1] == 0 and spent(lambda: X @ W.T)[1] == 20
 
 
 def test_what_is_lent_cannot_be_changed():

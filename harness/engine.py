@@ -106,7 +106,7 @@ PRIMITIVES = ("residuals", "backproject", "full_residuals", "full_backproject", 
 
 class Door:
     """Counted access to a problem. The data, the optimal value and the objective are not reachable from here by accident."""
-    __slots__ = ("n", "d", "K", "lam", "b", "sparse", "kind", "shape", "start", "batches", "grad", "loss", "loss_grad", "matrices", "factors", "hvp", "rows", "labels", "charge", *PRIMITIVES)
+    __slots__ = ("n", "d", "K", "lam", "b", "sparse", "kind", "shape", "start", "batches", "grad", "loss", "loss_grad", "matrices", "factors", "hvp", "rows", "labels", "charge", "along", *PRIMITIVES)
 
     def __init__(self, p):
         self.n, self.lam, self.b, self.kind = p.n, p.lam, p.b, p.kind
@@ -279,7 +279,7 @@ def _linear_door(o, p):
     o.batches = lambda seed, b=None, order="iid": core.batches(p, seed, min(int(b or p.b), p.n), order)
     o.matrices = lambda w: [w]
     o.factors = lambda w, idx: [(residuals(w, idx), rows(idx))]
-    o.grad, o.loss, o.loss_grad, o.hvp, o.rows, o.labels, o.charge = grad, loss, loss_grad, hvp, rows, labels, charge
+    o.grad, o.loss, o.loss_grad, o.hvp, o.rows, o.labels, o.charge, o.along = grad, loss, loss_grad, hvp, rows, labels, charge, meter.along
     o.residuals, o.backproject, o.full_residuals, o.full_backproject, o.hess_vec_residuals = residuals, backproject, full_residuals, p.full_backproject, hess_vec_residuals
     o.weighted_gram, o.gram_matvec, o.project, o.probabilities, o.feature_stats = weighted_gram, gram_matvec, project, p.probabilities, p.feature_stats
 

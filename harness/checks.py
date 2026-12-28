@@ -103,6 +103,9 @@ def full(method):
     say("counters not bypassed", scan(method))
     say("same seed, same run", same(method))
     say("rows used under the meter", unseen(method))
+    words = [f"line {i}: {line.strip()[:110]}" for i, line in enumerate(method.source.split("\n"), 1) if re.search(r"\.(along|charge)\b", line.partition("#")[0])]
+    if words and not method.old:
+        print(f"{'taken on trust, read these lines':36} " + f"\n{'':37}".join(words))
     held, data, table, w, told = memory(method)
     big = [f"holds {held / data:.1f} times the data: it could use rows again without paying; say in the file what is kept"] if held > 0.5 * data and held > 1.5 * table else []
     say("memory", big + ([f"declares {told:.0f} numbers with rec.note_memory, holds about {held:.0f}"] if held > 3 * told + 20 * w else []), f"ok: about {held / w:.0f} times the weights ({held / table:.1f} times a table of residuals)")

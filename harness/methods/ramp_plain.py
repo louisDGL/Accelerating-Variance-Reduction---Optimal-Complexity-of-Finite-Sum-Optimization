@@ -17,11 +17,11 @@ KNOBS = {"growth": 1 / 3,       # growth of the step per pass, in units of 1/(me
 class Metric:
     """P = diag(M) - c (Ma)(Ma)': steps are longer in small columns, shorter along the mean row. a, q: means of x and x^2 over the m rows read so far; ahead: a few rows kept in memory."""
 
-    def __init__(self, a, q, m, n, lam, ahead, o):
+    def __init__(self, a, q, m, n, lam, ahead, o, along):
         s = q if m == n else (m * q + 200 * q.mean()) / (m + 200)                       # 200 imaginary rows of usual size, while few are known
         if not o["columns"]:
             s = np.full_like(q, s.mean())
-        self.a, self.M = a, 1 / (s + 4 * lam)
+        self.a, self.M, self.along = a, 1 / (s + 4 * lam), along
         e, share = (self.M * a * a).sum(), o["share"]
         rest = (self.M * q).sum() - e + n * lam / (1 / self.M).mean()
         b = max(0.0, 1 - share / (1 - share) * rest / e) if e > 0 and share < 1 else 0.0
@@ -29,8 +29,8 @@ class Metric:
         plain = (ahead ** 2 @ self.M).sum()
         self.kap = (self.times(ahead) * ahead).sum() / plain if plain > 0 else 1.0
 
-    def times(self, X):                                                                 # rows times P; (X Ma) is written as a sum: for two classes the meter would take X @ Ma for an evaluation
-        return X * self.M - self.c * np.outer((X * self.Ma).sum(1), self.Ma)
+    def times(self, X):                                                                 # rows times P. The direction Ma comes from the data alone: X @ Ma is no evaluation, `along` says so
+        return X * self.M - self.c * np.outer(self.along(X, self.Ma), self.Ma)
 
     def length(self, q):                                                                # mean of |x|_P^2 over rows whose columns have the mean squares q
         return self.kap * (self.M * q).sum()
@@ -161,7 +161,7 @@ def run(prob, knobs, seed, rec):
     # --- the first pass: every row once; the step is the distance travelled over the size of the gradients met
     k0 = m = last = min(64, n)
     ahead = full(prob.rows(order[:k0]))
-    P, m, D = Metric(ahead.mean(0), (ahead ** 2).mean(0), k0, n, lam, ahead, o), 0, 0.0
+    P, m, D = Metric(ahead.mean(0), (ahead ** 2).mean(0), k0, n, lam, ahead, o, prob.along), 0, 0.0
     eta = first_step((P.times(ahead) * ahead).sum(1).mean() / K)
     while m < n:
         size = min(-(-min(max(24, m // 8), max(1, n // 20)) // B) * B, n - m)
@@ -170,7 +170,7 @@ def run(prob, knobs, seed, rec):
         m += size
         if 2 * last <= m < n:                                                           # enough new rows: a better metric
             q = s["sq"] / m
-            before, P = P.length(q), Metric(s["sum"] / m, q, m, n, lam, ahead, o)
+            before, P = P.length(q), Metric(s["sum"] / m, q, m, n, lam, ahead, o, prob.along)
             f = P.length(q) / before if before > 0 else 1.0
             L *= f
             s["S"] *= f
@@ -178,7 +178,7 @@ def run(prob, knobs, seed, rec):
         D = max(D, P.distance(W))
         eta = min(D / np.sqrt(s["S"]), longest(L[order[:m]].mean())) if D > 0 else first_step(s["len"] / m / K)
     c, q = min(1.0, eta * L.mean() / o["growth"]) if o["growth"] else 1.0, s["sq"] / n
-    before, P = P.length(q), Metric(s["sum"] / n, q, n, n, lam, ahead, o)
+    before, P = P.length(q), Metric(s["sum"] / n, q, n, n, lam, ahead, o, prob.along)
     L *= P.length(q) / before if before > 0 else 1.0
 
     # --- the later passes: the step grows by growth/(mean curvature) at each of them
