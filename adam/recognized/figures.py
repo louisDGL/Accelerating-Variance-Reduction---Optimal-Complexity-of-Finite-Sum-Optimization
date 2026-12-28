@@ -221,7 +221,7 @@ def tab_settings(J):
             rows.append(" & ".join([name] + [wlt(r, n) + (f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "") for r in rs]) + r"\\")
             rows.append(" & ".join([r"\quad " + (f"{n} tasks; " if n != J.count else "") + "not solved"] + [f"{r['fails'][0]} ({r['fail_seeds'][0]}) / {r['fails'][1]} ({r['fail_seeds'][1]})" if r["n"] else "" for r in rs]) + r"\\")
             if rs is V["rs"]:
-                rows += [" & ".join([rf"Adam {100 * (1 - f):.0f}\,\% cheaper"] + [wlt(r) + f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "--" for r in e]) + r"\\" for f, e in V["eased"].items()]
+                rows += [" & ".join([rf"Adam {100 * (1 - f):.0f}\,\% cheaper"] + [wlt(r) + f", {r['family_win']}/{r['families']}, " + (ratio(r["quartiles"][1]) if r["quartiles"] else "--") if r["n"] else "--" for r in S.judge(e)]) + r"\\" for f, e in V["eased"].items()]
     left = {J.count - n for V in J.V for *_, n in V["settings"]} - {0}
     J.table("tab_rec_settings.tex", small_table(
         J.what + r"The tests again in the three other settings: tasks won--lost--tied against Adam, families won, median ratio. The test: ridge $1/n$, centred columns, tuned Adam. Second scaling: "

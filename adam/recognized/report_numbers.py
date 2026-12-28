@@ -3,9 +3,10 @@
 They describe the test, they decide nothing: the verdict is that of stats.py and figures.py, which were frozen or recorded before the test. This file was written during the test
 (26 December 2026), when the text was prepared; it calls the functions of stats.py and has no rule of its own.
 
-  python3 adam/recognized/report_numbers.py [--results DIR] --out DIR       writes DIR/numbers_rec_more.tex and three tables: DIR/tab_rec_short.tex (the eight tests in six lines, for the body
-                                                                            of the report; the full table is tab_rec_primary.tex of figures.py), DIR/tab_rec_suites.tex (the other suites, one
-                                                                            line each) and DIR/tab_rec_older.tex (the count registered in Amendment 8 on eight sets of LIBSVM)
+  python3 adam/recognized/report_numbers.py [--results DIR] --out DIR       writes DIR/numbers_rec_more.tex and four tables: DIR/tab_rec_short.tex (the eight tests in six lines, for the body
+                                                                            of the report; the full table is tab_rec_primary.tex of figures.py), DIR/tab_rec_tuning.tex (what the tuning of
+                                                                            Adam chose, and the tests against the bound that favours it: design page, Section 4), DIR/tab_rec_suites.tex (the
+                                                                            other suites, one line each) and DIR/tab_rec_older.tex (the count registered in Amendment 8 on eight sets of LIBSVM)
 
 Macros. S is ThreeReads, ThreeSeconds, SixReads or SixSeconds (gap 1e-3 or 1e-6; reads of the data or seconds of the compiled programs).
   RecGroup<class><N|Won|Lost|Tied|Median|State><S>   Ramp against tuned Adam in the groups declared in Section 7 of the design page. Classes: Easy, Middle, Hard (difficulty: up to 20, 21 to 60,
@@ -18,6 +19,9 @@ Macros. S is ThreeReads, ThreeSeconds, SixReads or SixSeconds (gap 1e-3 or 1e-6;
                                                      published row methods on each task, chosen after the fact; BestAny: the same with the versions in the metric of RampSAGA; BestTable:
                                                      the best of those that keep a few numbers per row, that is without Laplace propagation, which keeps a matrix for each row
   RecArm<One|Default|Metric><N|Won|WonAlone><S>      Ramp against Adam with one setting for every task, Adam with its default step, and tuned Adam on the scaled columns
+  Rec<Eased<Ten|Twenty>|Bound|Scaled><Won|Lost|Tied|Median|State><S>   the tests again: every cost of Adam lowered by 10 or 20 %; Adam at the bound of its tuning that favours it (the best, on the
+                                                     reporting seeds, of its five best settings); Adam on the scaled columns, on the tasks where it was run. State: by the four conditions of the test
+  RecStrict<Won|Lost|Median|State><Three|Six>        the tests in reads, with one more read for each row whose products of columns enter a matrix
   RecHeldLate, RecHeldLateOf                         tasks on which the accuracy of Ramp on the held-out rows had not settled when its gap reached 1e-3; tasks that have this figure
   RecTask<Cnae|Ads|Jungle><Reads|Seconds|Arithmetic>  the cost of Ramp to 1e-3 divided by that of tuned Adam on three tasks that the text names; ...AdamReads: the reads of Adam
   RecFormLinear, RecFormQuadratic                    number of tasks of each form
@@ -91,6 +95,27 @@ def short_table(D, P, methods, adam, lam):
             rf"{len({S.family(p) for p in P})}. Ratio: cost of our method divided by that of Adam, median over the tasks. Better: at least {k} tasks and {f} families won, a signed-rank probability below ${S.LEVEL:g}$ "
             rf"and a ratio of at most ${S.RATIO:.2f}$. Seconds: compiled code, one core; less than $10\,\%$ apart is a tie. The gap {F.gap(1e-2)} was declared outside the tests. Probabilities, failures and other counts: "
             r"Table~\ref{tab:rec-primary}.}\label{tab:rec-short}", r"\end{table}"]
+
+
+EDGES = (("batch 1", "one row"), ("shortest average", "shortest"), ("longest average", "longest"), ("largest beta1", r"$\beta_1$"), ("largest beta2", r"$\beta_2$"), ("largest eps", r"$\varepsilon$"))
+
+
+def tuning_table(D, P, ours, adam, lam, bound):
+    """What the tuning of Adam chose on the tasks (Nesterov form, ends of the menu), and the tests when Adam gets the bound of 4.3."""
+    chosen, bound, lines = S.choices(D, P, lam, adam), {(r["target"], r["unit"]): r for r in bound}, []
+    for t in (1e-2, 1e-3, 1e-6):
+        for u in ("reads", "seconds"):
+            key = next((k for k in chosen if abs(k[0] / t - 1) < 1e-9 and k[1] == ("passes" if u == "reads" else u)), None)
+            n, nest, edge = chosen[key] if key else (0, 0, {})
+            r = bound.get((t, u))
+            lines.append(" & ".join([F.gap(t), u, str(nest)] + [str(edge.get(e, 0)) for e, _ in EDGES]
+                                    + ([f"${r['win']}$--${r['tie']}$--${r['loss']}$", F.ratio(r["quartiles"][1])] if r else ["", ""])) + r"\\")
+    return [r"\begin{table}[htbp]\centering\small\setlength{\tabcolsep}{5pt}", r"\begin{tabular}{@{}llr" + "r" * len(EDGES) + r"cr@{}}\toprule",
+            r" & & Nesterov & batch: & \multicolumn{2}{c}{average} & \multicolumn{3}{c}{largest} & \multicolumn{2}{c}{against the bound}\\\cmidrule(lr){5-6}\cmidrule(lr){7-9}\cmidrule(l){10-11}",
+            "gap & chosen for & form & " + " & ".join(w for _, w in EDGES) + r" & w--t--l & ratio\\\midrule", *lines, r"\bottomrule", r"\end{tabular}",
+            rf"\caption{{What the tuning of Adam chose on the {len(P)} tasks: number of tasks where the Nesterov form is chosen, and where the choice is at an end of the menu, for each quantity that has one. "
+            r"The step has no end. Last columns: tasks won, tied and lost by \Ramp{}, and the median ratio, when Adam gets the best result, on the reporting seeds themselves, of the five best settings of "
+            r"its tuning. This bound favours Adam.}\label{tab:rec-tuning}", r"\end{table}"]
 
 
 def suites(D, ours, adam):
@@ -213,6 +238,18 @@ def main():
                 macro(f"RecTask{name}{u.capitalize()}", F.fig(x["v"] / y["v"]))
                 if u == "reads":
                     macro(f"RecTask{name}AdamReads", F.fig(y["v"]))
+    bound = S.primary(S.favoured(D, adam), ours, adam, P, lam)
+    metric = next((x for x in D.methods(lam) if S.stem(x) == S.METRIC), None)
+    again = [("EasedTen", S.primary(S.eased(D, 0.9, adam), ours, adam, P, lam)), ("EasedTwenty", S.primary(S.eased(D, 0.8, adam), ours, adam, P, lam)), ("Bound", bound)]
+    again += [("Scaled", S.primary(D, ours, metric, [p for p in P if (p, lam, metric) in D.cells], lam))] if metric else []
+    for name, rs in again:
+        for r in rs:
+            for k, v in (("Won", r["win"]), ("Lost", r["loss"]), ("Tied", r["tie"]), ("Median", F.ratio(r["quartiles"][1]) if r["quartiles"] else "--"), ("State", r["state"])):
+                macro(f"Rec{name}{k}{word[r['target'], r['unit']]}", v)
+    strict = S.judge([S.compare(D, ours, adam, t, "strict", P, lam) for t in (1e-3, 1e-6)])
+    for r in strict:
+        for k, v in (("Won", r["win"]), ("Lost", r["loss"]), ("Median", F.ratio(r["quartiles"][1])), ("State", r["state"])):
+            macro(f"RecStrict{k}{F.WORD[r['target']]}", v)
     held = [x for x in S.usefulness(D, P, lam, methods, adam)[ours] if x]
     macro("RecHeldLate", sum(x[2] < 1e-3 for x in held))
     macro("RecHeldLateOf", len(held))
@@ -270,7 +307,7 @@ def main():
         macro(f"RecOlder{name}Count", len(yes))
         macro(f"RecOlder{name}Known", sum(x[0] in OLDER and x[1] is not None and x[3] is not None for x in C[m]))
         macro(f"RecOlder{name}List", ", ".join(F.tex(x[0]) for x in yes) or "none")
-    for name, body in (("numbers_rec_more.tex", L), ("tab_rec_short.tex", short_table(D, P, methods, adam, lam)), ("tab_rec_suites.tex", suites_table(rows, S.name_of(ours), a.partial)), ("tab_rec_older.tex", older_table(C))):
+    for name, body in (("numbers_rec_more.tex", L), ("tab_rec_short.tex", short_table(D, P, methods, adam, lam)), ("tab_rec_tuning.tex", tuning_table(D, P, ours, adam, lam, bound)), ("tab_rec_suites.tex", suites_table(rows, S.name_of(ours), a.partial)), ("tab_rec_older.tex", older_table(C))):
         (Path(a.out) / name).write_text("% Generated by adam/recognized/report_numbers.py: do not edit.\n" + "\n".join(body) + "\n")
         print("wrote", name, len(body), "lines")
 

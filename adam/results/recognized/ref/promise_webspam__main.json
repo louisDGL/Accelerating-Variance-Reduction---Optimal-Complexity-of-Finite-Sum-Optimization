@@ -1,0 +1,30 @@
+{
+ "dataset": "promise_webspam",
+ "suite": "promise",
+ "track": "scaled",
+ "lam_name": "main",
+ "lam": 7.142857142857142e-08,
+ "n": 280000,
+ "d": 254,
+ "K": 2,
+ "data_sha": "5e0c3aa8c053a9e9",
+ "f0": 0.6931471805599447,
+ "method": "core.reference",
+ "fref": 0.202910989079069,
+ "cert": 1.1389951223185016e-29,
+ "grad_norm": 1.2755923678928276e-18,
+ "seconds": 706.2526388469851,
+ "lbfgs_iterations": 2360,
+ "newton_steps": 4,
+ "cg_products": 1597,
+ "cert_relative": 2.3233599275440974e-29,
+ "reportable_targets": [
+  0.01,
+  0.001,
+  1e-06,
+  1e-09
+ ],
+ "node": "node-aef436",
+ "command": "python3 adam/recognized/problems.py ref promise_webspam --lam main",
+ "iterate": "promise_webspam__main.npz (not versioned)"
+}

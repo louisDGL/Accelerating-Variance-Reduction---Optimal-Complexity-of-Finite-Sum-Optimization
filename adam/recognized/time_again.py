@@ -45,6 +45,12 @@ def lines(again):
     return out
 
 
+def published():
+    """The lines of the published row methods on the tasks of the main table, ridge 1/n, which are timed once: disturbed or not."""
+    rows = (json.loads(t) for f in sorted(blocks.TIMES.glob("*.jsonl*")) for t in blocks.text_of(f).splitlines())
+    return [bool(r["disturbed"]) for r in rows if r["lam"] == "main" and r["kind"].startswith("published") and problems.meta(r["problem"])["suite"] == "cc18"]
+
+
 def entry_key(e):
     return e["stack"], e["label"], json.dumps(e.get("cfg"), sort_keys=True)
 
@@ -120,7 +126,7 @@ def cmd_show(a):
 
 
 def first_counts(work):
-    """{gap: (won, lost, tied)} of the tests in seconds of Ramp with the first timings only, by stats.py itself."""
+    """{gap: (won, lost, tied, better/worse/open)} of the tests in seconds of Ramp with the first timings only, by stats.py itself."""
     work = Path(work)
     (work / "timing").mkdir(parents=True, exist_ok=True)
     for name in ("cc18", "ref"):
@@ -134,7 +140,7 @@ def first_counts(work):
     out = {}
     for g in ("1e-3", "1e-6"):
         m = re.search(rf"^gap {g}, seconds: (\d+) won .*?, (\d+) lost, (\d+) tied", text, re.M)          # the first one: Ramp against tuned Adam
-        out[g] = tuple(map(int, m.groups()))
+        out[g] = *map(int, m.groups()), re.search(r"conditions: .* -> (\w+)", text[m.end():])[1].lower()
     return out
 
 
@@ -143,6 +149,11 @@ def cmd_macros(a):
     side = lambda x: 0 if x is None or abs(math.log(x)) <= math.log(1.1) else 1 if x > 1 else -1      # the tie rule of stats.py: 10 %  # noqa: E731
     out, both = {}, [x["problem"] for x in L if x["problem"] in again]
     out["RecAgainN"], out["RecAgainOf"] = len(both), len(first)
+    out["RecAgainTwice"] = sum(bool(again[p]["disturbed"]) for p in both)
+    import report_numbers
+    out["RecAgainList"] = ", ".join(report_numbers.title(p) + (r"$^*$" if again[p]["disturbed"] else "") for p in sorted(both, key=lambda p: report_numbers.title(p).lower()))
+    rows = published()
+    out["RecAgainPublishedOf"], out["RecAgainPublished"] = len(rows), sum(rows)
     for g, word in zip(GAPS, ("Three", "Six")):
         r = [(ratio(first[p], g), ratio(again[p], g)) for p in both]
         r = [x for x in r if None not in x]
@@ -153,7 +164,7 @@ def cmd_macros(a):
         out[f"RecAgainCalm{word}"] = sum(m <= math.log(1.2) for m in move)
     counts = first_counts(a.work)
     for g, word in (("1e-3", "Three"), ("1e-6", "Six")):
-        for k, v in zip(("Won", "Lost", "Tied"), counts[g]):
+        for k, v in zip(("Won", "Lost", "Tied", "State"), counts[g]):
             out[f"RecFirst{k}{word}Seconds"] = v
     text = "% written by adam/recognized/time_again.py macros\n" + "".join(f"\\newcommand{{\\{k}}}{{{v}}}\n" for k, v in out.items())
     Path(a.to).write_text(text) if a.to else None
