@@ -57,6 +57,18 @@ Reads divided by those of **tuned Adam** (not of RampSAGA) on the 41 development
 |---|---|
 | Adam on a table of the last residuals ([ideas/adam_table.py](ideas/adam_table.py)): `why adam` answers "noise in the steep directions", and a table removes that noise | one setting for all tasks >10.5 / >4.5 / neither arrives; step and memory of the squares tuned on each task 3.13 / >2.23 / neither, 2 tasks won and 39 lost at 1e-3. Removing the noise is not enough |
 
+### Night of 28 December 2026 (development results; files in `ideas/`, records in `results/`)
+
+Reads divided by those of the same code without the idea (`ramp_plain`), or of Ramp as stored when the line says so; 41 development tasks, ten seeds, gaps 1e-2 / 1e-3 / 1e-6.
+
+| idea | what was found |
+|---|---|
+| Correct each row's stored residual by its first-order change, along r directions only (low-rank tracking of the curvature) | the top 8 directions of the Hessian at the optimum hold 46 to 97 % of its trace on six tasks; along Ramp's path a full first-order prediction explains 10 to 90 % of the staleness of the table, the top 8 directions about half of that, the last displacements 2 to 25 %; with exact curvature the extra arithmetic is +26 / +60 / +160 % at r = 2 / 4 / 8 (two classes, 40 columns, an estimate). Stopped: no cheap form keeps the gain. Not run through `score` |
+| Make Ramp faster to 1e-3 in seconds on the easy tasks | there Ramp reads at most a quarter of a pass more than tuned Adam, often less; a pass costs 1.25 to 5.6 times a pass of Adam in compiled code, the first one 1.4 to 3 times a later one, and allocating fresh tables at each run costs up to a third of the time to 1e-3 on the largest easy tasks (a shared machine: ratios only). 19 changes of the rules: the best saves about 5 %. The loss is in the cost of a read, not in the rules |
+| Solve the step of a whole group of rows exactly (prox of the group, Gram matrix in Ramp's metric, Newton on m(K-1) unknowns) ([ideas/blocks_exact.py](ideas/blocks_exact.py)) | no overshoot any more with large groups, where Ramp's own row step fails (groups of 128: 7.5 / 8.4 / 10.6 with fewer arrivals); but as many visits as Ramp, so twice its reads with the Gram matrix: 1.98 / 2.00 / 1.91, 41 tasks lost of 41. On made-up problems of high conditioning, about half the visits. Fails |
+| At the end of each pass, move half a pass further along the last displacement when the last two agree and the table's gradient says it descends; when they disagree, halve the counter that makes the step grow ([ideas/smallridge_mr.py](ideas/smallridge_mr.py)) | against `ramp_plain`: ridge 1e-2/n 0.903 at 1e-3 (29 won, 2 lost, 10 tied) and below 0.903 at 1e-6 (34 / 3 / 4; it arrives on all 41, `ramp_plain` on 36); ridge 1/n 1.00 and 0.911. Against Ramp as stored (RampNewton on two classes with few columns): 0.989 / 0.937 / 0.945, maybe chance. About 22 variants tried on the eight tasks of `try`. **Open**: to be contradicted and timed |
+| The rule of the visits (rows come back at regular times) in the form "one row at a time" | a model of the iteration on three least-squares rows grows at large conditioning; the real code, logistic and softmax, sparse form, 3404 runs: no failure. The dense form with groups of 8 does fail on tiny made-up problems (12 to 18 rows, conditioning 1e4 and more), with the rule of the visits and sometimes with a random order too |
+
 ## Before Ramp existed
 
 Reads divided by those of CT-Adam (the matrix method), which led at that time.
