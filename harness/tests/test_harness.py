@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """Tests of the harness (python3 harness/tests/test_harness.py [NAME ...], or pytest): the counts, the agreement with the final test, methods that cheat, crashes, the guard, the networks."""
+import json
 import math
 import os
 import sys
@@ -127,7 +128,8 @@ def test_ratio_and_words():
     assert r.more and abs(r - 5) < 1e-9 and str(r) == ">5"
     r = judge.ratio([row(10, math.inf)])
     assert r.less and abs(r - 0.1) < 1e-12
-    assert judge.ratio([row(math.inf, math.inf)]) == 1
+    r = judge.ratio([row(math.inf, math.inf)])
+    assert r == 1 and str(r) == "neither"
 
 
 def test_sets():
@@ -150,6 +152,21 @@ def test_records():
     s = judge.against(q, "adam", 1e-3)
     assert s["n"] == 2 and s["win"] + s["loss"] + s["tie"] == 2 and "won" in judge.words(s)
     assert engine.Method(m.path).sha == m.sha
+    short = json.loads(lab.summary(q))
+    assert short["tasks"] == 2 and short["against"]["adam"]["0.001"]["won"] == s["win"]
+    f, = (lab.RESULTS / "quick-main").glob("*.jsonl.gz")
+    before = len(list(lab.records("quick", "main")))
+    f.write_bytes(f.read_bytes() + b"half a record")                                    # a job cut while it writes: the records before it stay
+    assert len(list(lab.records("quick", "main"))) == before >= 1
+
+
+def test_picture():
+    import picture
+    out = Path(tempfile.mkdtemp(prefix="harness_")) / "x.png"
+    line = {0.25: 2.0, 1: 0.5, 4: 1e-3, 20: 1e-10, 100: 1e-10}
+    assert picture._drawn(line) == {0.25: 1.0, 1: 0.5, 4: 1e-3, 20: 1e-9}
+    picture.curves("mine", [("a", {"mine": line, "tuned Adam": {1: 0.9, 100: 0.1}}), ("b", {"mine": line})], out)
+    assert out.stat().st_size > 5000
 
 
 def test_networks():

@@ -10,7 +10,8 @@ python3 harness/lab.py try my_idea        # eight small tasks, three seeds: abou
 python3 harness/lab.py why my_idea        # what limits it: noise or slowness, and in which directions
 ```
 
-It needs Python 3.9, numpy and scipy, and the data (`python3 adam/recognized/problems.py fetch NAME`, public files of OpenML).
+It needs Python 3.9, numpy and scipy (matplotlib for the pictures), and the data, public files of OpenML that one command fetches: `python3 adam/recognized/problems.py fetch suite:cc18`.
+Sending AI agents to search? Give them [AGENTS.md](AGENTS.md).
 
 ## A method is one function
 
@@ -56,12 +57,23 @@ Examples to copy: [adam](methods/adam.py), [sgd](methods/sgd.py), [saga](methods
 | 2 | `why` | is the rest of the error noise or slowness, in steep or in flat directions? This says what to change |
 | 3 | `sweep my_idea lr=0.01,0.1 beta=0,0.9` | which settings; the honest figure is the one measured on tasks that did not choose |
 | 4 | `check` | is it counted honestly, reproducible, and does it survive difficult data? |
-| 5 | `score`, then `board`, `compare my_idea ramp` | the 41 development tasks, ten seeds: where does it win and lose, could it be chance? |
+| 5 | `score`, then `board`, `compare my_idea ramp` | the 41 development tasks, ten seeds: where does it win and lose, could it be chance? About seven minutes of one core, shared out over yours |
 | 6 | `laws`, `nets` | how the cost grows with the conditioning and n; five small neural networks |
 | 7 | `guard my_idea --why "..."` | one yes or no on twenty tasks kept apart |
 | 8 | a final test on data that nobody has opened | the only figures that support a claim in a paper: see the end of this page |
 
-Everything takes `name=value` to change a setting for one run, and `--lam ill` for a ridge a hundred times smaller (harder problems).
+Options that work with most commands:
+
+| option | effect |
+|---|---|
+| `lr=0.03` after the name | another value of a setting, for this run |
+| `--lam ill` | a ridge a hundred times smaller: harder problems |
+| `--tune lr=0.01,0.1` (`try`, `score`) | the setting is chosen on each task and for each gap, with other seeds, as was done for Adam. The fair comparison for a method that has a step to tune |
+| `--picture FILE.png` (`why`, `show`) | the curves, next to those of tuned Adam and Ramp |
+| `--json` (`try`, `score`, `show`) | one line for a program or an agent |
+| `--why "..."` | one sentence for the journal |
+| `--queue` | the same command on another machine (needs a `machine.py`, see Files) |
+
 `journal` lists what was run and why; every run is kept, the disappointing ones too.
 
 ## How to read the figures
@@ -73,8 +85,12 @@ Everything takes `name=value` to change a setting for one run, and `--lam ill` f
 * **Ratio.** Your cost over the other's, median over the tasks: below 1 you read less. `>5.6` means "more than": you do not arrive on the task in the middle, and the 100 passes stand for your cost.
 * **The opponents are strong.** Adam had its step, batch and momenta tuned on each task and for each gap; the published methods too. `best*` takes the best of them on each task, afterwards: nobody
   has such a method. Yours has one setting for all the tasks.
-* **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy. A method that reads half as much but takes four times longer per pass is slower. Seconds are
-  measured with compiled programs only (`adam/recognized/timing.py`).
+* **`neither`**: on the task in the middle, none of the two arrives.
+* **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy. A method that reads half as much but takes four times longer per pass is slower.
+  `try` multiplies the two figures: that is a forecast. Real seconds are measured with compiled programs, on a machine without other work: `adam/recognized/cadam.c` is the program of Adam, a
+  model of what to write, and `adam/recognized/timing.py` measures.
+* **Networks** (`nets`). The cost is the number of passes to the training loss that tuned Adam has after 5, 15 and 40 passes. Tuned Muon needs 0.4 to 0.8 times as many, tuned SGD
+  with momentum 0.8 to 2 times as many, and on two of the five it does not reach the last level. Five small networks of 5,000 rows: a hint, not a result.
 
 ## How not to fool yourself
 
@@ -86,11 +102,19 @@ Everything takes `name=value` to change a setting for one run, and `--lam ill` f
 
 ## The final test
 
-A claim needs data that played no part in the design. Write down first the claim, the rule and the list of data sets; commit the frozen code; only then fetch the data and run once. The program of the Adam
-report does this (`adam/recognized/`, its README and `freeze.py`). Its tasks are now opened: a next method needs other ones.
+A claim needs data that played no part in the design, and a rule written before the figures are known. In this order:
+
+1. Write the claim, the rule and the list of the tasks in a page, with everything that would count as a failure. Freeze the code. Commit both.
+2. Only then fetch the data, tune Adam and the published methods there with the same care as before, run once, and publish the outcome whatever it is.
+
+[closed.json](closed.json) lists 30 classification tasks of OpenML that nobody here has downloaded (names and public sizes only; the anonymous ones need a check of their source first), 7 more that are too large for numpy, and says
+what else is still closed.
+The program of the Adam report does the whole chain (`adam/recognized/`, its README and `freeze.py`); its own tasks are now opened, and a next method must not use them for a claim.
 
 ## Files
 
-`lab.py` the commands; `engine.py` problems, counters, runs in parallel; `judge.py` comparisons; `checks.py`, `why.py`, `made.py` (made-up problems), `nets.py` (networks); `collect.py` builds
-`opponents.json.gz` from the results of the study, `sets.py` builds `sets.json`; `results/` every record, with the source of the method; `tests/test_harness.py`.
-A file `machine.py` (not versioned) may hold the rules of your machines: `allow(minutes)`, `workers()`, `submit(command, cores, minutes, name)`; then `score --queue` works.
+`lab.py` the commands; `engine.py` problems, counters, runs in parallel; `judge.py` comparisons; `checks.py`, `why.py`, `picture.py`, `made.py` (made-up problems), `nets.py` (networks; run as a
+program, it tunes the rivals again); `collect.py` builds `opponents.json.gz` from the results of the study, `sets.py` builds `sets.json`; `methods/` examples, `ideas/` yours; `results/` every record,
+with the source of the method; `tests/test_harness.py`.
+A file `machine.py` (not versioned) may hold the rules of your machines: `allow(minutes)` says whether a computation may start, `workers()` how many processes, `submit(command, cores, minutes, name)`
+sends a command to a queue; then `--queue` works.

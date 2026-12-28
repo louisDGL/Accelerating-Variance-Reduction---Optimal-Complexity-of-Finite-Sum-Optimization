@@ -149,11 +149,12 @@ def number(x, digits=3):
 
 
 class Ratio(float):
-    """A median ratio of costs. more, less: the task in the middle is one where ours, or the other, does not arrive; the 100 passes of its budget stand for its cost, hence "more than", "less than"."""
-    more = less = False
+    """A median ratio of costs. more, less: the task in the middle is one where ours, or the other, does not arrive; the 100 passes of its budget stand for its cost, hence "more than", "less than".
+    neither: none of the two arrives there; the ratio is 1 for the count, and it is written "neither"."""
+    more = less = neither = False
 
     def __str__(self):
-        return (">" if self.more else "<" if self.less else "") + number(float(self))
+        return "neither" if self.neither else (">" if self.more else "<" if self.less else "") + number(float(self))
 
 
 def ratio(rows):
@@ -162,6 +163,7 @@ def ratio(rows):
     mid = [x[(k - 1) // 2], x[k // 2]]
     out = Ratio(math.exp((mid[0][0] + mid[1][0]) / 2))
     out.more, out.less = any(a and not b for _, a, b in mid), any(b and not a for _, a, b in mid)
+    out.neither = all(a and b for _, a, b in mid)
     return out
 
 

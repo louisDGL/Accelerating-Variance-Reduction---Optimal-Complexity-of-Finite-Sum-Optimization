@@ -97,6 +97,9 @@ def main(method, task=None, lam="main", picture=""):
         return print("ERROR", bad["error"])
     mine = dict(map(tuple, judge.curve(runs)))
     curves = {"mine": mine, **{name: dict(map(tuple, z.get(lam, {}).get("curve", {}).get(k, []))) for k, name in (("adam", "tuned Adam"), ("ramp", "Ramp"))}}
+    if picture:
+        import picture as draw
+        draw.curves(method.label, [(draw.title(task, z), curves)], picture)
     reads = [r for r in SHOWN if r in mine]
     print("smallest gap so far, by number of passes (Adam: tuned on this task for the gap 1e-6)\n" + " " * 14 + "".join(f"{r:>9g}" for r in reads))
     for name, c in curves.items():
@@ -129,9 +132,6 @@ def main(method, task=None, lam="main", picture=""):
             print(f"  {name:22}{k:>11}" + "".join(f"{100 * S[r][2][name][0] / _sum(S[r]):>8.0f}%{100 * S[r][2][name][1] / _sum(S[r]):>6.0f}%" for r in S))
     print(f"  {'the split explains':33}" + "".join(f"{100 * S[r][1]:>15.0f}%" for r in S))
     print("\n" + verdict(S, curves, runs))
-    if picture:
-        import picture as draw
-        draw.curves(method.label, task, z.get("title", ""), curves, picture)
 
 
 def _sum(s):

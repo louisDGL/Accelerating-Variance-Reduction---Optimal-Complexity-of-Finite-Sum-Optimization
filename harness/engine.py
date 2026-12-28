@@ -376,7 +376,8 @@ def run_one(method, p, seed, budget=BUDGET, limit=60.0, floor=FLOOR, keep=None):
         if limit < INF:
             signal.setitimer(signal.ITIMER_REAL, 0)
             signal.signal(signal.SIGALRM, old)
-    rec.finish()
+    with np.errstate(over="ignore", invalid="ignore", divide="ignore"):
+        rec.finish()
     out = {"seed": seed, "status": rec.status, "points": rec.points, "held": rec.held, "memory": rec.memory, "notes": rec.notes}
     if rec.kept:
         out["kept"] = rec.kept

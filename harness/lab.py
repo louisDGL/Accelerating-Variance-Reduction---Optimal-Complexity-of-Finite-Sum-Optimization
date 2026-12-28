@@ -15,6 +15,7 @@
     python3 harness/lab.py journal                     what was run, when, and why"""
 import argparse
 import datetime
+import fcntl
 import gzip
 import json
 import math
@@ -74,6 +75,11 @@ def store(record):
     text = json.dumps({k: v for k, v in record.items() if k != "raw"}, separators=(",", ":")).encode() + b"\n"
     if record["set"] == "quick":
         with open(d / f"{record['date']}.jsonl.gz", "ab") as h:
+            try:
+                fcntl.lockf(h, fcntl.LOCK_EX)                # several agents may store at the same moment
+            except OSError:
+                pass
+            h.seek(0, os.SEEK_END)
             h.write(gzip.compress(text, mtime=0))
         return
     f = d / f"{re.sub(r'[^A-Za-z0-9_.=,-]+', '_', record['label'])}@{record['sha']}.jsonl.gz"
@@ -85,8 +91,11 @@ def store(record):
 def records(set_name=None, lam=None):
     for f in sorted(RESULTS.glob("*/*.jsonl.gz")):
         if not f.name.startswith(".") and (set_name is None or f.parent.name.rpartition("-")[0] == set_name) and (lam is None or f.parent.name.rpartition("-")[2] == lam):
-            with gzip.open(f, "rt") as h:
-                yield from map(json.loads, h)
+            try:
+                with gzip.open(f, "rt") as h:
+                    yield from map(json.loads, h)
+            except (OSError, EOFError, ValueError) as e:
+                print(f"{f.name} is damaged from some line on, the rest of it is left out ({type(e).__name__})", file=sys.stderr)
 
 
 def scored(name, set_name="dev", lam="main"):
@@ -117,6 +126,29 @@ def failures(record):
 
 
 # ------------------------------------------------------------------ commands
+def queue(a):
+    """The same command on another machine, through machine.py."""
+    m = engine.machine()
+    if not m or not hasattr(m, "submit"):
+        sys.exit("no machine.py with a function submit here: run without --queue")
+    engine.find(a.name)                                      # a wrong name is found now, not in an hour
+    slow = {"score": 40, "nets": 30, "laws": 20}.get(a.cmd, 20) if getattr(a, "set", "") != "large" else 110
+    cores = {"try": 8, "why": 5}.get(a.cmd, 20)
+    print(m.submit([sys.executable or "python3", str(HERE / "lab.py"), *(x for x in sys.argv[1:] if x != "--queue")], cores=cores, minutes=slow, name=f"lab-{a.cmd}-{Path(a.name).stem}-{time.strftime('%d%H%M%S')}"))
+
+
+def summary(r, warnings=()):
+    """The record in one line of JSON: a ratio below 1 is good; null: on the task in the middle neither of the two arrives; "bound": the ratio is a lower bound, ours does not arrive there."""
+    out = {"label": r["label"], "sha": r["sha"], "set": r["set"], "lam": r["lam"], "tasks": len(r["tasks"]), "errors": sorted({x["error"] for x in r["tasks"].values() if "error" in x["status"]}), "warnings": list(warnings), "against": {}}
+    for other in ("adam", "ramp", "published"):
+        for g in judge.GAPS:
+            if s := judge.against(r, other, g):
+                out["against"].setdefault(other, {})[judge.key(g)] = {"ratio": None if s["ratio"].neither else round(float(s["ratio"]), 3), "bound": s["ratio"].more, "won": s["win"], "lost": s["loss"], "tied": s["tie"], "arrives": s["a_arrives"], "p": float(f"{s['p']:.2g}")}
+    pace = sorted(x["pace"] for x in r["tasks"].values() if x.get("pace"))
+    out["time_of_a_pass"] = pace[len(pace) // 2] if pace else None
+    return json.dumps(out)
+
+
 def cmd_new(a):
     if not re.fullmatch(r"[a-z][a-z0-9_]*", a.name):
         sys.exit("a name in small letters, digits and _ (it becomes a file name)")
@@ -145,13 +177,61 @@ def _value(v):
         return v
 
 
+def variants(items):
+    """[{setting: value}] for "lr=0.01,0.1 beta=0,0.9"."""
+    grid = [{}]
+    for x in items:
+        k, eq, v = x.partition("=")
+        if not eq:
+            sys.exit(f"write name=v1,v2,..., not {x}")
+        grid = [dict(g, **{k: _value(u)}) for g in grid for u in v.split(",")]
+    if len(grid) > 40:
+        sys.exit(f"{len(grid)} variants: at most 40 at a time")
+    return grid
+
+
+def tuned(name, fixed, items, set_name, lam, why, limit):
+    """The record of a method whose settings are chosen on each task and for each gap, as those of tuned Adam: chosen with the seeds 0 and 1, measured with others."""
+    grid, tasks, seeds = [dict(fixed, **g) for g in variants(items)], judge.sets()[set_name], (10, 11, 12) if set_name == "quick" else SEEDS[set_name]
+    tasks = [t for t in tasks if lam in judge.opponents()[t]]
+    ms, t0 = [engine.find(name, g) for g in grid], time.time()
+    jobs = [(m, t, lam, (0, 1)) for m in ms for t in tasks]
+    got = {(j[0].sha, j[1]): runs for (runs, _), j in zip(engine.run_jobs(jobs, limit=limit, tell=progress), jobs)}
+    import statistics as st
+
+    def rank(m, t, g):
+        runs = got[m.sha, t]
+        return judge.middle(engine.cost(r, g) for r in runs), st.median(min(q[2] for q in r["points"]) if r["status"] not in ("error", "diverged") else INF for r in runs)
+    best = {(t, g): min(ms, key=lambda m: rank(m, t, g)) for t in tasks for g in judge.GAPS}
+    jobs = [(m, t, lam, s) for t in tasks for m in {best[t, g].sha: best[t, g] for g in judge.GAPS}.values() for s in engine.share(t, seeds)]
+    out = engine.run_jobs(jobs, limit=limit, pace=True, tell=progress)
+    results = {}
+    for t in tasks:
+        D = {g: judge.digest({t: engine.gather([x for x, j in zip(out, jobs) if j[1] == t and j[0] is best[t, g]])})[t] for g in judge.GAPS}
+        results[t] = dict(D[1e-3], cost={judge.key(g): D[g]["cost"][judge.key(g)] for g in judge.GAPS}, chosen={judge.key(g): best[t, g].given for g in judge.GAPS})
+    m = ms[0]
+    import hashlib
+    sha = hashlib.sha256((m.source + json.dumps(grid, sort_keys=True)).encode()).hexdigest()[:8]
+    record = {"method": name, "label": f"{m.name}[{'; '.join([*(f'{k}={v}' for k, v in fixed.items()), *(x.partition('=')[0] + ' tuned' for x in items)])}]", "sha": sha, "about": m.about, "knobs": fixed, "grid": items,
+              "set": set_name, "lam": lam, "seeds": list(seeds), "why": why, "date": datetime.date.today().isoformat(), "seconds": round(time.time() - t0, 1), "source": "" if m.old else m.source, "tasks": results}
+    store(record)
+    return record, len(grid)
+
+
 def cmd_try(a):
     allowed(2)
     m = engine.find(a.name, knobs(a.knobs))
     import checks
     warnings = checks.quick(m)
-    r = measure(m, "quick", a.lam, why=a.why, limit=20.0)
-    print(f"{m.label} (version {m.sha}): eight quick tasks, three seeds, ridge {'1/n' if a.lam == 'main' else '1e-2/n'}, {r['seconds']:.0f} s\n")
+    if a.tune:
+        r, k = tuned(a.name, m.given, a.tune, "quick", a.lam, a.why, 20.0)
+    else:
+        r = measure(m, "quick", a.lam, why=a.why, limit=20.0)
+    if a.json:
+        return print(summary(r, warnings))
+    if a.tune:
+        print(f"{r['label']}: the best of {k} settings for each task and gap, chosen with other seeds, as for Adam (which had thousands)")
+    print(f"{r['label']} (version {r['sha']}): eight quick tasks, three seeds, ridge {'1/n' if a.lam == 'main' else '1e-2/n'}, {r['seconds']:.0f} s\n")
     stop = failures(r)
     if stop and all("error" in x["status"] for x in r["tasks"].values()):
         sys.exit(1)
@@ -186,17 +266,10 @@ def advice(name, S):
 
 def cmd_score(a):
     m = engine.find(a.name, knobs(a.knobs))
-    if a.queue:
-        mach = engine.machine()
-        if not mach or not hasattr(mach, "submit"):
-            sys.exit("no machine.py with a function submit here: run without --queue")
-        words = [str(HERE / "lab.py"), "score", a.name, *a.knobs, "--lam", a.lam, "--set", a.set] + (["--why", a.why] if a.why else [])
-        return print(mach.submit([sys.executable or "python3", *words], cores=20, minutes=60 if a.set != "large" else 110, name=f"score-{m.name}"))
     allowed(20)
-    if a.set == "guard":
-        sys.exit("the guard answers through its own command: python3 harness/lab.py guard " + a.name)
-    r = measure(m, a.set, a.lam, why=a.why, limit=120.0 if a.set != "large" else 1500.0)
-    show_score(r, a.verbose)
+    limit = 120.0 if a.set != "large" else 1500.0
+    r = tuned(a.name, m.given, a.tune, a.set, a.lam, a.why, limit)[0] if a.tune else measure(m, a.set, a.lam, why=a.why, limit=limit)
+    print(summary(r)) if a.json else show_score(r, a.verbose)
 
 
 def show_score(r, verbose=False):
@@ -227,7 +300,11 @@ def show_score(r, verbose=False):
 
 
 def cmd_show(a):
-    show_score(scored(a.name, a.set, a.lam), True)
+    r = scored(a.name, a.set, a.lam)
+    print(summary(r)) if a.json else show_score(r, True)
+    if a.picture:
+        import picture
+        picture.of_record(r, a.picture, a.only.split(",") if a.only else None)
 
 
 def cmd_compare(a):
@@ -248,17 +325,7 @@ def cmd_compare(a):
 def cmd_sweep(a):
     """Variants of one method on a set; the best one is judged on tasks that did not choose it."""
     allowed(5)
-    axes = []
-    for x in a.values:
-        k, eq, v = x.partition("=")
-        if not eq:
-            sys.exit(f"write name=v1,v2,..., not {x}")
-        axes.append((k, [_value(u) for u in v.split(",")]))
-    grid = [{}]
-    for k, vs in axes:
-        grid = [dict(g, **{k: v}) for g in grid for v in vs]
-    if len(grid) > 40:
-        sys.exit(f"{len(grid)} variants: at most 40 at a time")
+    grid = variants(a.values)
     ms, tasks, got = [engine.find(a.name, g) for g in grid], judge.sets()[a.set], []
     if a.lam == "ill":
         tasks = [t for t in tasks if a.lam in judge.opponents()[t]]
@@ -284,8 +351,11 @@ def cmd_sweep(a):
             k = min(range(len(X)), key=lambda i: st.median(X[i][:j] + X[i][j + 1:]))
             out.append(X[k][j])
         best = min(range(len(X)), key=lambda i: st.median(X[i]))
+        each = st.median(min(x[j] for x in X) for j in range(n))
         print(f"\nBest at {at:g}: {got[best][0]['label']}, ratio {math.exp(inside):.2g}. Chosen on all tasks but one and measured on that one: {math.exp(st.median(out)):.2g}."
-              f"\nThe second figure is the honest one: {len(X)} variants were tried on {n} tasks.")
+              f"\nThe second figure is the honest one: {len(X)} variants were tried on {n} tasks."
+              f"\nWith the best variant of each task, picked afterwards: {math.exp(each):.2g}. " + ("Tuning each task, as is done for Adam, may be worth it: try " + a.name + " --tune " + " ".join(a.values) if each < 0 <= inside else
+              "Even that is not below 1: these settings do not save the idea." if each >= 0 else ""))
 
 
 def cmd_board(a):
@@ -424,16 +494,23 @@ def main():
             p.add_argument(tail, nargs="*", default=[], help="settings, as name=value")
         p.add_argument("--lam", choices=("main", "ill"), default="main", help="ridge: main = 1/n, ill = 1e-2/n (harder)")
         p.add_argument("--why", default="", help="one sentence for the journal")
+        if name in ("try", "score", "sweep", "laws", "nets", "guard", "why"):
+            p.add_argument("--queue", action="store_true", help="send this command to the machines of machine.py")
+        if name in ("try", "score", "show"):
+            p.add_argument("--json", action="store_true", help="one line of JSON instead of the text, for a program or an agent")
         p.set_defaults(fn=fn)
         return p
     add("new", cmd_new, "name", text="start a method file")
-    add("try", cmd_try, "name", tail="knobs", text="eight small tasks, less than a minute")
+    p = add("try", cmd_try, "name", tail="knobs", text="eight small tasks, less than a minute")
+    p.add_argument("--tune", nargs="+", default=[], metavar="NAME=V1,V2", help="choose these settings on each task and for each gap, as is done for Adam")
     p = add("score", cmd_score, "name", tail="knobs", text="the development set, ten seeds")
-    p.add_argument("--set", default="dev", choices=("dev", "large", "guard"))
-    p.add_argument("--queue", action="store_true", help="send it to the machines of machine.py")
+    p.add_argument("--set", default="dev", choices=("dev", "large"))
+    p.add_argument("--tune", nargs="+", default=[], metavar="NAME=V1,V2", help="choose these settings on each task and for each gap, as is done for Adam")
     p.add_argument("-v", "--verbose", action="store_true", help="with one line per task")
     p = add("show", cmd_show, "name", text="a stored score again, task by task")
     p.add_argument("--set", default="dev")
+    p.add_argument("--picture", default="", metavar="FILE", help="draw the curves of up to twelve tasks in this file (.png or .pdf)")
+    p.add_argument("--only", default="", help="with --picture: these tasks, separated by commas")
     p = add("compare", cmd_compare, "name", "other", text="two scored methods (or adam, ramp, published)")
     p.add_argument("--set", default="dev")
     p.add_argument("--gap", type=float, default=1e-3)
@@ -445,7 +522,7 @@ def main():
     p = add("why", cmd_why, "name", text="what limits a method on a task")
     p.add_argument("task", nargs="?", default=None)
     p.add_argument("knobs", nargs="*", default=[])
-    p.add_argument("--picture", default="", help="also draw the curves in this file")
+    p.add_argument("--picture", default="", metavar="FILE", help="also draw the curves in this file (.png or .pdf)")
     add("check", cmd_check, "name", tail="knobs", text="honest counts, reproducible, difficult data")
     add("laws", cmd_laws, "name", tail="knobs", text="growth of the cost with the conditioning and n")
     p = add("nets", cmd_nets, "name", tail="knobs", text="five small neural networks")
@@ -460,7 +537,10 @@ def main():
     if getattr(a, "task", None) and "=" in a.task:                # `why name lr=0.1`: a setting, not a task
         a.knobs, a.task = [a.task, *a.knobs], None
     try:
-        a.fn(a)
+        if getattr(a, "queue", False):
+            queue(a)
+        else:
+            a.fn(a)
     except (FileNotFoundError, ValueError) as e:
         sys.exit(str(e))
     except BrokenPipeError:
