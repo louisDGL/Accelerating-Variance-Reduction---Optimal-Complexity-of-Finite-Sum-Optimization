@@ -25,6 +25,7 @@ KNOBS = {"growth": 1 / 3,       # growth of the step per pass, in units of 1/(me
          "rjump": 0,            # 1: after a restart the effective pass count never goes below its value at the last accepted jump
          "rfcos": 0.0,          # > 0: the floor rfloor is waived when cos(D_T, D_{T-1}) < -rfcos in the norm of P^-1 (a clearly oscillating sign)
          "jfull": 0,            # 1: the jump's sign test <D_T, D_{T-1}> and its cos in the full norm of P^-1 (rank-one part included), not diag(M)^-1
+         "jback": 0,            # 1: the pass after a jump judges it: if its displacement turns back (cos(D_T+1, D_T) < 0) the jump length is halved, else doubled back up to mom; 2: also no restart on such a turn-back (caused by the jump, not by the step)
          "jsec": 0.0,           # > 0: jump length m <= jsec * t*, t* = -s1/(s1 - s0) the minimum along D_T of the secant model of the table's slopes s1 = <drift_T, D_T>, s0 = <drift_{T-1}, D_T>; no jump if s1 <= s0
          "rcos": 0.0,           # restart (2) only when cos(D_T, D_{T-1}) < -rcos in the norm of P^-1
          "rgap": 0,             # at least rgap passes between two restarts
@@ -210,7 +211,7 @@ def run_saga(prob, knobs, seed, rec):
 
     # --- the later passes: the step grows by growth/(mean curvature) at each of them
     T, Te, Wp, Dp, restarts, moves, moved, dead = 1, 1.0, W.copy(), None, 0, 0, False, False
-    wasneg, lastr, Tjump, dr_p = False, -10 ** 9, 0.0, None
+    wasneg, lastr, Tjump, dr_p, mfac = False, -10 ** 9, 0.0, None, 1.0
     kap0 = o["cat"] * lam
     if kap0 > 0:                                                                        # Catalyst: start the outer loop at the end of the first pass
         s["kap"], s["Y"], Xp, alpha, qc = kap0, W.copy(), W.copy(), 1.0, lam / (lam + kap0)
@@ -240,6 +241,8 @@ def run_saga(prob, knobs, seed, rec):
                 neg = c0 < -o["rcos"]
                 bad = neg and (not o["rtwo"] or wasneg)
                 wasneg = neg
+            if bad and o["jback"] >= 2 and o["restart"] == 2 and moved and c0 < 0:
+                bad = False
             if bad and o["rgap"] and T - lastr < o["rgap"]:
                 bad = False
             if bad:
@@ -250,11 +253,13 @@ def run_saga(prob, knobs, seed, rec):
             if o["jfull"]:                                                              # rank-one part of P^-1: rho (W a)(W a)'
                 dd, pp, ddn = dd + P.rho * ((D @ P.a) * (Dp @ P.a)).sum(), pp + P.rho * ((Dp @ P.a) ** 2).sum(), ddn + P.rho * ((D @ P.a) ** 2).sum()
             cs = dd / np.sqrt(pp * ddn) if pp > 0 and ddn > 0 else 0.0
+            if o["jback"] and moved:
+                mfac = mfac / 2 if cs < 0 else min(1.0, 2 * mfac)
             if o["off"] and moved and cs < 0:
                 dead = True
             ok = not dead and (not o["guard"] or (dd > 0 and (drift * D).sum() < 0 and cs > o["cos"]))
             moved = False
-            m = o["mom"]
+            m = o["mom"] * mfac
             if o["mmax"] > 0:
                 rr = dd / pp if pp > 0 else 0.0
                 m = min(o["mmax"], o["mom"] * rr / (1 - rr)) if 0 < rr < 1 else 0.0
