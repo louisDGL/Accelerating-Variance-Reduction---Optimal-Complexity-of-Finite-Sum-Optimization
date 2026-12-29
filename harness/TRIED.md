@@ -61,6 +61,8 @@ Reads divided by those of **tuned Adam** (not of RampSAGA) on the 41 development
 
 Reads divided by those of the same code without the idea (`ramp_plain`), or of Ramp as stored when the line says so; 41 development tasks, ten seeds, gaps 1e-2 / 1e-3 / 1e-6.
 
+**Summary of the night (29 December, morning).** The one gain is at tight gaps: an end-of-pass extrapolation inside Ramp's switch (guard question 1 on `ramp_mr`: YES), made safer by a floor on its restart and simpler by dropping the idle descent test; the result is [ideas/ramp_v2.py](ideas/ramp_v2.py) (0.959 and 0.958 of Ramp's reads to 1e-6 on the dev tasks, not put to the guard), with the variant [ideas/ramp_v2s.py](ideas/ramp_v2s.py) rrun=2 for the long-row failures. Nothing found wins back the seconds to 1e-3 against tuned Adam. A proposal for a final test of ramp_v2, for the user to decide: `paper/adam/process/NEXT_TEST_PROPOSAL.md`. The rows below give the details and the failures.
+
 | idea | what was found |
 |---|---|
 | Correct each row's stored residual by its first-order change, along r directions only (low-rank tracking of the curvature) | the top 8 directions of the Hessian at the optimum hold 46 to 97 % of its trace on six tasks; along Ramp's path a full first-order prediction explains 10 to 90 % of the staleness of the table, the top 8 directions about half of that, the last displacements 2 to 25 %; with exact curvature the extra arithmetic is +26 / +60 / +160 % at r = 2 / 4 / 8 (two classes, 40 columns, an estimate). Stopped: no cheap form keeps the gain. Not run through `score` |
