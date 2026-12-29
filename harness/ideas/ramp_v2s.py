@@ -1,5 +1,10 @@
 """ramp_v2s: ramp_v2 with one safeguard knob (agent ds7, 29 December 2026; development only). rrun = 0 is ramp_v2 exactly. rrun = k > 0: the floor of the restart is waived
 when the k passes before also turned back (k restarts in a row: no extrapolation came in between, so the turn-back is the step's own, not the jump's); then Te = max(1, Te/2).
+A restart never raises Te: Te = max(1, min(Te, max(Te/2, floor))); at rrun = 0, Te >= floor always holds, so this is ramp_v2 (checked equal run for run on 6 runs).
+Why: on made-up problems with three rows 1000 times longer (conditioning 1e5), Ramp's step grows to its cap 1/sqrt(n mu L) and stalls there; the restart alone keeps
+it low, but the floor (T-1)/2 pushes it back to the cap. Measured (development only): rrun = 2, run seeds 40-49, runs reaching 1e-6 on such problems 10/10, 10/10, 10/10
+(ramp_v2 5, 7, 8 of 10); the trap problem of the floor unchanged; 41 dev tasks against ramp_v2: 41 tied at 1e-2 and 1e-3; at 1e-6 2 won, 1 lost (ridge 1/n),
+2 won, 4 lost (1e-2/n), worst madelon 1.13; kc2 at 1e-2/n reaches 1e-6 in 9 runs of 10 (ramp_v2: 2). rrun = 1: 4 tasks worse by more than 5 % at 1e-2/n.
 
 ramp_v2: Ramp with one change, an end-of-pass extrapolation and a restart of the step's growth on its RampSAGA part (candidate of 29 December 2026, development results only).
 
@@ -221,7 +226,7 @@ def run_saga(prob, knobs, seed, rec):
             c0 = d0 / np.sqrt(p0 * q0) if p0 > 0 and q0 > 0 else 0.0
             if c0 < 0.0:
                 floor = 0.0 if o["rrun"] and inrow >= o["rrun"] else o["rfloor"] * (T - 1)
-                Te, restarts, inrow = max(1.0, Te / 2, floor), restarts + 1, inrow + 1
+                Te, restarts, inrow = max(1.0, min(Te, max(Te / 2, floor))), restarts + 1, inrow + 1      # min(Te, .): a restart never raises Te (a no-op at rrun = 0)
             else:
                 inrow = 0
         if o["mom"] > 0 and Dp is not None:                                             # extrapolation: the pass went on in the same direction
