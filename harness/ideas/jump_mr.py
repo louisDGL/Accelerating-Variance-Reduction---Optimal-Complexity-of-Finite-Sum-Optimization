@@ -1,4 +1,6 @@
-"""jump_mr: trap_mr (ramp_mr with safeguards on its restart) with guards on its end-of-pass jump (knobs jfull, jsec, rfcos; all 0 = trap_mr exactly, rfloor 0 = ramp_mr).
+"""jump_mr: trap_mr (ramp_mr with safeguards on its restart) with guards on its end-of-pass jump (knobs jfull, jsec, jback, rfcos; all 0 = trap_mr exactly, rfloor 0 = ramp_mr).
+Setting kept by the jump agent: rfloor=0.5 rfcos=0.3 jback=1 (the pass after a jump judges it: a turn-back halves the jump length; the floor of the restart is waived
+when cos(D_T, D_{T-1}) < -0.3). jfull and jsec were tried and rejected (jfull changes no decision; jsec's filter removes the gains on the development tasks).
 trap_mr: ramp_mr with safeguards on its restart (knobs rtwo, rfloor, rjump, rcos, rgap; all 0 = ramp_mr exactly).
 ramp_mr: Ramp's own switch (grit_rules.md Section 10: RampNewton if K = 2, full rows, n >= d^2 and d <= 100) with smallridge_mr in place of RampSAGA elsewhere: the change under test
 (an end-of-pass guarded extrapolation and a restart of the step's growth) only where Ramp runs RampSAGA. RampNewton is harness/methods/ramp_newton.py, RampSAGA+change is
