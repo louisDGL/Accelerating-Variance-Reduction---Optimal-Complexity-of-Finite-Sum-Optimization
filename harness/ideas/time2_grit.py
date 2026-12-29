@@ -2,7 +2,7 @@
   GRIT_MR="mom,restart": the end-of-pass extrapolation of smallridge_mr (agent timemr);
   GRIT_SG="safe,bx[,gen]": the per-group safeguard of group8_ramp: each group of 8 rows has its move multiplied by min(1, (1 + beta a) / (a omega)) (safe = 2), omega the
   measured overlap of that group, a = step times curvature of its rows; bx = 1: shortened groups leave the running mean that sets beta. Only RampSAGA (grit2.c, gritk.c).
-  In grit2.c (two classes) the switch also forces the general loops for d <= 40 (gen = 1 alone: general loops, no safeguard; a control for the timings).
+  gen = 1: in grit2.c (two classes) the general loops also for d <= 40 (a control for the timings).
 With all knobs at 0 it is Ramp itself."""
 import importlib.util
 import os
