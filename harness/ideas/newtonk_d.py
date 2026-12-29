@@ -1,4 +1,4 @@
-"""newtonk_b: RampNewton (Q0-Q9 of grit_rules.md) for K classes: one quadratic model per row in its K scores, curvature diag(p) - pp' (rank K - 1), one linear system per block
+"""newtonk_d: RampNewton (Q0-Q9 of grit_rules.md) for K classes: one quadratic model per row in its K scores, curvature diag(p) - pp' (rank K - 1), one linear system per block
 on the K x d weights, no step size. The leverage of a row becomes a K x K matrix (the scores' covariance under the inverse of the matrix), computed exactly from the last factor."""
 import numpy as np
 from scipy.linalg import cho_factor, cho_solve
@@ -13,6 +13,9 @@ KNOBS = {"C": 10.0,          # Q5 (e): a row enters the matrix with probability 
          "out": 1,            # 1: take out the row's model curvature H0 (as the rules); 0: take out what the row puts in the matrix
          "chord": 2.0,        # move of a row's point beyond which the curvature is raised to the chord's (0: never)
          "test": 1}           # Q7: return the point only when it beats 0 on the rows of the block
+
+
+TRACE = []      # (reads in passes, model of the multiplications so far): read by the driver, never by the run
 
 
 def softmax(Z):
@@ -40,8 +43,12 @@ def run(prob, knobs, seed, rec):
     om, pm, cs = np.zeros(n), np.zeros((n, K)), np.zeros((n, K))         # what is in the sums: slope cs + om H(pm) a
     lev = np.zeros((n, K, K))                                              # leverage matrices of the second pass
     seen = np.zeros(n, bool)
+    hf, mf = np.ones(n), np.ones(n)                                        # chord factors of the model's curvature and of the matrix's
     rec.note_memory(n * (6 * K + K * K) + 3 * D * D)                     # per row: c, p0, z0, pm, cs (K each), om, and its K x K leverage; S, factor, inverse
     I_K = np.eye(K)
+    del TRACE[:]
+    cost = {"m": 0.0}
+    Dr = d * (K - 1)
     state = {"mu": 0.0, "fac": None, "Pinv": None, "e": 0.0, "HD": 0.0, "HE": 0.0, "nfac": 0}
 
     def factor(mu):
@@ -49,6 +56,7 @@ def run(prob, knobs, seed, rec):
         state["fac"] = cho_factor(A)
         state["Pinv"] = cho_solve(state["fac"], np.eye(D))
         state["nfac"] += 1
+        cost["m"] += Dr ** 3 / 6 + 2 * Dr ** 2                             # factor of the reduced system, and its two solves
 
     def visit(idx, T, C, first_block):
         Xl = prob.rows(idx)                                                # one read per row: pays for the scores below
@@ -57,6 +65,7 @@ def run(prob, knobs, seed, rec):
         prob.charge(0)                                                     # X is used out of sight only for data-only arithmetic: x x' (Q8: not a read), R'X, leverages
         yb = y[idx]
         b = len(idx)
+        cost["m"] += b * (2 + 8) * K * d                                   # scores, R'X, leverage from 8 random vectors
         # leverage matrices Sigma_i = (I x x_i)' (S + mu I)^-1 (I x x_i)
         if first_block:
             Sig = (X * X).sum(1)[:, None, None] / state["mu_new"] * I_K[None]
@@ -72,8 +81,8 @@ def run(prob, knobs, seed, rec):
         R = U * np.sqrt(ev)[:, None, :]                                    # Sigma^1/2 = R U'
         Sh = R @ np.transpose(U, (0, 2, 1))
         old = seen[idx]
-        H0 = curv(p0[idx]) * old[:, None, None]
-        M0 = om[idx][:, None, None] * curv(pm[idx])
+        H0 = (hf[idx] * old)[:, None, None] * curv(p0[idx])
+        M0 = (om[idx] * mf[idx])[:, None, None] * curv(pm[idx])
         r = (c[idx] + np.einsum("ikl,il->ik", H0, A)) * old[:, None]
         Tm = Sh @ (H0 if o["out"] else M0) @ Sh
         te, tU = np.linalg.eigh(Tm)
@@ -103,6 +112,7 @@ def run(prob, knobs, seed, rec):
             act[a_idx[small]] = False
         p = softmax(z)
         H = curv(p)
+        fac = np.ones(b)
         if o["chord"] > 0:
             mv = np.abs(z0[idx] - z).max(1)
             ch = old & (mv > o["chord"])
@@ -113,8 +123,8 @@ def run(prob, knobs, seed, rec):
                 f1 = lse(z[ch]) - z[ch][np.arange(ch.sum()), yb[ch]]
                 g1 = (p[ch] - E[ch])
                 need = 2 * (fz0 - f1 - (g1 * dzv).sum(1)) / np.maximum((dzv * np.einsum("ikl,il->ik", H[ch], dzv)).sum(1), 1e-300)
-                fac = np.clip(need, 1, 1e6)
-                H[ch] *= fac[:, None, None]
+                fac[ch] = np.clip(need, 1, 1e6)
+                H[ch] *= fac[ch][:, None, None]
         g = p - E
         cn = g - np.einsum("ikl,il->ik", H, z)
         r1 = cn + np.einsum("ikl,il->ik", H, A)
@@ -131,6 +141,7 @@ def run(prob, knobs, seed, rec):
         Mfin = np.where(same[:, None, None], M0, Mn)
         G[:] += (r1 - cs[idx] - np.einsum("ikl,il->ik", M0, A)).T @ X
         ch = ~same & (np.abs(dM).sum((1, 2)) > 0)
+        cost["m"] += ch.sum() * (K - 1) ** 2 * d * d / 2                   # rank K-1 update of the matrix, symmetric
         if ch.any():
             S[:] += np.einsum("ikl,ia,ib->kalb", dM[ch], X[ch], X[ch], optimize=True).reshape(D, D)
             if T >= 2:
@@ -139,6 +150,8 @@ def run(prob, knobs, seed, rec):
         newp = idx[~same]
         om[newp] = omn[~same]
         pm[newp] = p[~same]
+        mf[newp] = fac[~same]
+        hf[idx] = fac
         cs[idx] = r1 - np.einsum("ikl,il->ik", Mfin, A)
         c[idx], p0[idx], z0[idx] = cn, p, z
         seen[idx] = True
@@ -147,6 +160,7 @@ def run(prob, knobs, seed, rec):
         return tv.sum(), (tv ** 2).sum()
 
     def give(passed):
+        TRACE.append((rec.passes(), cost["m"]))
         return rec(W.copy() if passed or not o["test"] else np.zeros((K, d)))
 
     # first pass
@@ -191,6 +205,7 @@ def run(prob, knobs, seed, rec):
                 factor(mu)
                 state["e"] = 0.0
             dW = cho_solve(state["fac"], G.reshape(-1))
+            cost["m"] += 3 * Dr ** 2                                       # two triangular solves and (S + mu I) dW
             W[:] -= dW.reshape(K, d)
             G[:] -= ((S @ dW) + mu * dW).reshape(K, d)
             rec.log(factorizations=state["nfac"])

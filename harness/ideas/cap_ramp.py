@@ -16,7 +16,8 @@ KNOBS = {"growth": 1 / 3,       # growth of the step per pass, in units of 1/(me
          "bcap": 0,             # 1: cap 1/sqrt(beta n mu L) in place of 1/sqrt(n mu L)
          "lmax": 0,             # 1: cap min_i v_i/sqrt(beta^bcap n mu Lmax_i), Lmax_i the largest curvature seen of row i, v_i its visits in the pass
          "guard": 0,            # 1: when the mean change of the table per visit grows from a pass to the next, the counter of the growth is multiplied by back
-         "back": 0.5,
+         "back": 0.5,           # with guard: the factor; gtol: the guard acts only when the change grows by more than gtol times
+         "gtol": 1.0,
          "smooth": 0,           # 1: the step rises within the pass, at each chunk, from the value of half a pass before to half a pass after (same mean step)
          "gfit": 0,             # > 0: from the second pass on, rows side by side g = clip(1 + gfit/rho, 2, group), rho = (beta - 1)/(g - 1) the mean overlap of two moves of a group
          "qgrow": 0,            # 1: q = sum max(L_new, L_old) / sum L_old over the visits of a pass (how much the curvatures rose between two visits); counter += 1/q
@@ -218,7 +219,7 @@ def run(prob, knobs, seed, rec):
         s["dS"], s["dN"] = 0.0, 0
         qT = s["qn"] / s["qd"] if s["qd"] > 0 else 1.0
         s["qn"], s["qd"] = 0.0, 0.0
-        if o["guard"] and now is not None and last is not None and now > last:
+        if o["guard"] and now is not None and last is not None and now > o["gtol"] * last:
             Te = max(1.0, Te * o["back"]) if o["back"] < 1 else Te
         elif o["qmax"] and s["qm"] > o["qmax"]:
             Te = max(1.0, Te / 2)
