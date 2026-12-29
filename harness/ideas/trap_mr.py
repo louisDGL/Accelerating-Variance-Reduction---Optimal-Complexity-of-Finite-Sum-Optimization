@@ -20,6 +20,7 @@ KNOBS = {"growth": 1 / 3,       # growth of the step per pass, in units of 1/(me
          "restart": 2,          # 1: halve the effective pass count of the step growth when <drift, D_T> > 0 (O'Donoghue-Candes test with the table's drift); 2: when <D_T, D_{T-1}> < 0
          "rtwo": 0,             # restart (2) only when the sign <D_T, D_{T-1}> was also negative at the previous test: a contracting mode with factor a < 0 is negative at every pass
          "rfloor": 0.0,         # after a restart the effective pass count never goes below rfloor * (T - 1)
+         "rfree": 0,            # 1: the floor rfloor is waived when the sign was also negative at the previous test (two negatives in a row: an overshooting mode)
          "rjump": 0,            # 1: after a restart the effective pass count never goes below its value at the last accepted jump
          "rcos": 0.0,           # restart (2) only when cos(D_T, D_{T-1}) < -rcos in the norm of P^-1
          "rgap": 0,             # at least rgap passes between two restarts
@@ -221,6 +222,7 @@ def run_saga(prob, knobs, seed, rec):
         D = W - Wp                                                                      # displacement of this pass; no read
         drift = J + lam * W + (s["kap"] * (W - s["Y"]) if kap0 > 0 else 0.0)            # the table's estimate of the gradient
         if o["restart"]:
+            prev = wasneg
             if o["restart"] == 1:
                 bad = (drift * D).sum() > 0
             elif Dp is None:
@@ -234,7 +236,7 @@ def run_saga(prob, knobs, seed, rec):
             if bad and o["rgap"] and T - lastr < o["rgap"]:
                 bad = False
             if bad:
-                Te, restarts, lastr = max(1.0, Te / 2, o["rfloor"] * (T - 1), Tjump if o["rjump"] else 0.0), restarts + 1, T
+                Te, restarts, lastr = max(1.0, Te / 2, 0.0 if o["rfree"] and prev else o["rfloor"] * (T - 1), Tjump if o["rjump"] else 0.0), restarts + 1, T
         if o["mom"] > 0 and Dp is not None:
             dd, pp, ddn = (D * Dp / P.M).sum(), (Dp * Dp / P.M).sum(), (D * D / P.M).sum()
             cs = dd / np.sqrt(pp * ddn) if pp > 0 and ddn > 0 else 0.0
