@@ -17,8 +17,11 @@ KNOBS = {"growth": 1 / 3,       # growth of the step per pass, in units of 1/(me
          "lmax": 0,             # 1: cap min_i v_i/sqrt(beta^bcap n mu Lmax_i), Lmax_i the largest curvature seen of row i, v_i its visits in the pass
          "guard": 0,            # 1: when the mean change of the table per visit grows from a pass to the next, the counter of the growth is multiplied by back
          "back": 0.5,
-         "smooth": 0,
-         "gfit": 0}             # > 0: from the second pass on, rows side by side g = clip(1 + gfit/rho, 2, group), rho = (beta - 1)/(g - 1) the mean overlap of two moves of a group           # 1: the step rises within the pass, at each chunk, from the value of half a pass before to half a pass after (same mean step)
+         "smooth": 0,           # 1: the step rises within the pass, at each chunk, from the value of half a pass before to half a pass after (same mean step)
+         "gfit": 0,             # > 0: from the second pass on, rows side by side g = clip(1 + gfit/rho, 2, group), rho = (beta - 1)/(g - 1) the mean overlap of two moves of a group
+         "qgrow": 0,            # 1: q = sum max(L_new, L_old) / sum L_old over the visits of a pass (how much the curvatures rose between two visits); counter += 1/q
+         "qcut": 0,             # > 1: when q > qcut, the counter is divided by q (the steps left the region where the curvatures were measured)
+         "qmax": 0}             # > 1: when a row of at least the mean curvature comes back with a curvature more than qmax times the one it had, the counter is halved
 TRACE = []                      # one entry per later pass, for diagnosis
 
 
@@ -114,7 +117,7 @@ def run(prob, knobs, seed, rec):
     W, J, A = (np.zeros((K, d)) for _ in range(3))                                      # the point; the mean of the stored gradients; the average, which is returned
     r, L = np.zeros((n, K)), np.zeros(n)                                                # the table: last error and last curvature of each row
     Lh = np.zeros(n)                                                                    # the largest curvature seen of each row
-    s = {"t": 0, "overlap": 1.0, "S": 0.0, "sum": np.zeros(d), "sq": np.zeros(d), "len": 0.0, "dS": 0.0, "dN": 0, "G": G}
+    s = {"t": 0, "overlap": 1.0, "S": 0.0, "sum": np.zeros(d), "sq": np.zeros(d), "len": 0.0, "dS": 0.0, "dN": 0, "G": G, "qn": 0.0, "qd": 0.0, "qm": 0.0, "Lm": np.inf}
     del TRACE[:]
     rec.note_memory(n * (K + 2) + 2 * K * d + 64 * d)
 
@@ -150,7 +153,14 @@ def run(prob, knobs, seed, rec):
                 if v is not None:
                     s["dS"] += (((q - r[i]) ** 2).sum(1) * x2).sum()
                     s["dN"] += len(i)
-                L[i] = np.maximum(curvature(q, y[i]) * x2, L[i] / 10)
+                Ln = curvature(q, y[i]) * x2
+                if v is not None:
+                    s["qn"] += np.maximum(Ln, L[i]).sum()
+                    s["qd"] += L[i].sum()
+                    h = L[i] >= s["Lm"]
+                    if h.any():
+                        s["qm"] = max(s["qm"], float((Ln[h] / L[i][h]).max()))
+                L[i] = np.maximum(Ln, L[i] / 10)
                 Lh[i] = np.maximum(Lh[i], L[i])
                 r[i] = q
                 if v is None:
@@ -206,22 +216,30 @@ def run(prob, knobs, seed, rec):
         bet = max(1.0, s["overlap"]) if o["bcap"] or o["bgrow"] else 1.0
         now = s["dS"] / s["dN"] if s["dN"] else None                                     # mean change of the table per visit in the last pass
         s["dS"], s["dN"] = 0.0, 0
+        qT = s["qn"] / s["qd"] if s["qd"] > 0 else 1.0
+        s["qn"], s["qd"] = 0.0, 0.0
         if o["guard"] and now is not None and last is not None and now > last:
             Te = max(1.0, Te * o["back"]) if o["back"] < 1 else Te
+        elif o["qmax"] and s["qm"] > o["qmax"]:
+            Te = max(1.0, Te / 2)
+        elif o["qcut"] and qT > o["qcut"]:
+            Te = max(1.0, Te / qT)
         else:
-            Te += 1 / max(1.0, s["overlap"]) if o["bgrow"] else 1.0
+            Te += (1 / max(1.0, s["overlap"]) if o["bgrow"] else 1.0) / (qT if o["qgrow"] else 1.0)
         if now is not None:
             last = now
         if o["gfit"] and s["G"] > 1:
             rho = max(1e-9, (max(1.0, s["overlap"]) - 1) / (s["G"] - 1))
             s["G"] = int(min(G, max(2, np.floor(1 + o["gfit"] / rho))))
+        qm, s["qm"] = s["qm"], 0.0
         mean = L.mean()
+        s["Lm"] = mean
         rows, v = visits(T, L, u, rng, o)
         cap = 1 / np.sqrt(n * P.mu * mean * (bet if o["bcap"] else 1.0)) if mean > 0 else np.inf
         if o["lmax"] and mean > 0:
             cap = min(cap, float(np.min(v / np.sqrt(n * P.mu * np.maximum(Lh, 1e-300) * (bet if o["bcap"] else 1.0)))))
         eta = min((o["growth"] * (c + Te - 1) or 1 / 3) / mean, cap) if mean > 0 else 0.0
-        TRACE.append((T, s["G"] + Te / 1000 if o["gfit"] else round(Te, 3), eta * mean, cap * mean, now, float(Lh.max() / mean) if mean > 0 else 0.0, s["overlap"]))
+        TRACE.append((T, s["G"] + Te / 1000 if o["gfit"] else round(Te, 3), eta * mean, cap * mean, now, float(Lh.max() / mean) if mean > 0 else 0.0, s["overlap"], qT, qm))
         rec.log(step=eta * mean, overlap=s["overlap"])
         size = -(-max(1, n // 20) // B) * B
         for j in range(0, len(rows), size):
