@@ -5,7 +5,7 @@ Per weight matrix W (p x q) other than an Adam head, with g the (possibly Grokfa
   c <- mom c + (1 - mom) G;  D = nu c / (1 - mom^t) + (1 - nu) G   (QHM with bias-corrected momentum; nest = 0: D = c / (1 - mom^t))
   fit (Q1, Q2) on G (kfit = 0) or on the raw unfiltered gradient block (kfit = 1), exactly as psgd_net2 (lrp, betaL, damping, Procrustes, balance);
   pre = P1 D P2, P_i = Q_i' Q_i;  rms(pre) capped at clipa;  entries capped at clipe;  if clip > 0 entries capped at clip x rms(pre) (muon_v3's clip);
-  W <- W - lr s(t) pre.
+  W <- W - lr s(t) pre.   The factors are fitted at a step with probability pu (1: every step).
 The Kron step is scale-free in G (P scales as 1 / |G|), so the polar step's rms scale factor is not used.  Vectors and the head (head = 1): Adam,
 as rivals2_muon.  The run ends at hor + 3 ema + .5 passes when the schedule reaches 0 (the end rule of psgd_net2 and contra_psgd_v3stop)."""
 import importlib.util
@@ -25,7 +25,7 @@ def _load(name, file):
 _V3 = _load("kronv3_inner_v3", "rivals2_muon.py")
 _PK = _load("kronv3_inner_pk", "psgd_net2.py")
 
-KNOBS = dict(_V3.KNOBS, lrp=0.3, skew=1e9, betaL=0.9, damping=1e-9, clipa=2.0, clipe=10.0, kfit=0)
+KNOBS = dict(_V3.KNOBS, lrp=0.3, skew=1e9, betaL=0.9, damping=1e-9, clipa=2.0, clipe=10.0, kfit=0, pu=1.0)
 
 
 def _fit(S, F, o, rng):
@@ -106,10 +106,12 @@ def run(prob, o, seed, rec):
                 S["L"] = [0.0, 0.0]
                 S["P"] = [q * q if dd else q.T @ q for q, dd in zip(S["Q"], S["D"])]
         bc = 1 - mom ** t
+        upd = o["pu"] >= 1 or rng.random() < o["pu"]                  # fit the factors at this step (psgd_net2's pu: probability of an update)
         for a, c, gg, F, S in zip(W, M, Gs, Fs, st):
             c += (1 - mom) * (gg - c)
             D = (nu * (c / bc) + (1 - nu) * gg) if nest else c / bc
-            _fit(S, F, o, rng)
+            if upd:
+                _fit(S, F, o, rng)
             pre = _PK.pmul(S, D)
             amp = math.sqrt(float((pre * pre).mean()))
             if amp > o["clipa"]:
