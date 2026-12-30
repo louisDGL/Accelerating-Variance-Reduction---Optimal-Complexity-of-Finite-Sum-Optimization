@@ -116,7 +116,7 @@ CIFAR were weakened by a second agent (see wave E).
 
 **Summary (wave E, six agents, of which three re-ran earlier claims).** Nothing new survives as a method faster than the stronger tuned Muon. PSGD-Kron
 was refuted against it in passes; importance sampling gains at most 12 % in seconds (lean code), at L40 only; on CIFAR the polar last layer with QHM
-keeps about 4 to 12 % at 6 s against a Muon with one tuned last-layer step factor, and nothing from about 50 passes on, where two batch sizes with a
+keeps about 4 to 12 % at 6 s in three of four jobs against a Muon with one tuned last-layer step factor, and nothing from about 50 passes on, where two batch sizes with a
 decay lead by under 1 %. Kron whitening with the stronger Muon's knobs saves half a pass on satellite (one agent, unchecked) and is slower in
 seconds. The held-out study changes the reading of the whole night: the gains in passes to a training-loss level do not carry over to held-out
 loss on auto, letter and pen, where the reshuffled tuned Muon ends lower than the stronger one and importance sampling is worst among the Muons;
