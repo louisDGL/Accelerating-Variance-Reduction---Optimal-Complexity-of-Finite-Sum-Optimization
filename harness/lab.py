@@ -481,27 +481,31 @@ def cmd_nets(a):
     print(f"{m.label} (version {m.sha}): small networks, three seeds, {nets.BUDGET:g} passes, {time.time() - t0:.0f} s\n")
     if len(broken(errors)) == len(names):
         sys.exit(1 if failures(errors) else 0)
-    print("reads to the training loss of tuned Adam after 5, 15 and 40 passes: mine (SGD with momentum, Muon, both tuned)\n")
+    print("reads to the training loss of tuned Adam after 5, 15 and 40 passes: mine (Muon v3, best tuned Adam; README.md, Networks)\n")
     print(f"{'':14}" + "".join(f"{'pass ' + str(P):^26}" for P in nets.LEVELS) + "  final loss (Adam)   held-out error (Adam)")
-    rows = {P: [] for P in nets.LEVELS}
+    rows, vs = {P: [] for P in nets.LEVELS}, {P: [] for P in nets.LEVELS}
     for t in names:
         runs, z, line = got[t]["runs"], B[t], ""
         if t in broken(errors):
             print(f"{t:14} ERROR, see below")
             for P in nets.LEVELS:
                 rows[P].append({"a": INF, "b": P, "most": (nets.BUDGET, nets.BUDGET)})
+                vs[P].append({"a": INF, "b": z["reads"]["muon_v3"][str(P)] or INF, "most": (nets.BUDGET, nets.BUDGET)})
             continue
         for P in nets.LEVELS:
             c = st.median(engine.cost(r, z["levels"][str(P)] * (1 + 1e-6), budget=nets.BUDGET) for r in runs)
             rows[P].append({"a": c, "b": P, "most": (nets.BUDGET, nets.BUDGET)})
-            line += f"{number(c):>8} ({number(z['reads']['sgd'][str(P)] or INF):>5}, {number(z['reads']['muon'][str(P)] or INF):>5})  "
+            vs[P].append({"a": c, "b": z["reads"]["muon_v3"][str(P)] or INF, "most": (nets.BUDGET, nets.BUDGET)})
+            line += f"{number(c):>8} ({number(z['reads']['muon_v3'][str(P)] or INF):>5}, {number(z['reads']['adam_best'][str(P)] or INF):>5})  "
         end, held = nets.level(runs, nets.BUDGET), st.median(r["held"][0] if r["held"] else INF for r in runs)
         print(f"{t:14}{line}  {number(end)} ({number(z['end']['adam'][0])})   {number(held)} ({number(z['end']['adam'][1])})")
     text = ", ".join(f"{judge.ratio(v)} at the level of pass {P} ({sum(x['a'] < INF for x in v)} of {len(v)} arrive)" for P, v in rows.items())
     print(f"\nreads over those of tuned Adam, middle of the networks: {text}")
+    print("reads over those of Muon v3, middle of the networks: " + ", ".join(f"{judge.ratio(v)} at the level of pass {P}" for P, v in vs.items()))
     look(m, "nets", text, a.why)
     failures(errors)
-    print("Adam, SGD and Muon had their step chosen for each network and level among twenty settings; yours has one setting for all. Five small networks: a hint, not a result.")
+    print("Muon v3 (chosen among 99 to 159 settings per network and level) and the best Adam (Adam or schedule-free AdamW on grids) were tuned for each network and level; "
+          "yours has one setting for all. Their reads come from other seeds than yours. Five small networks: a hint, not a result.")
 
 
 def guard_level(k):

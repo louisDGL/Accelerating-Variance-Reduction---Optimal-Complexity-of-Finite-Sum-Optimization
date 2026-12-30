@@ -98,8 +98,26 @@ Options that work with most commands:
 * **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy; `multiplications` compares the arithmetic of the products with the rows. A method that reads half as
   much but takes four times longer per pass is slower. For a method that works on small groups of rows numpy exaggerates the time. Real seconds are measured with compiled programs, on a machine without
   other work: `adam/recognized/cadam.c` is the program of Adam, a model of what to write, and `adam/recognized/timing.py` measures.
-* **Networks** (`nets`). The cost is the number of passes to the training loss that tuned Adam has after 5, 15 and 40 passes. Tuned Muon needs 0.4 to 0.8 times as many, tuned SGD
-  with momentum 0.8 to 2 times as many, and on two of the five it does not reach the last level. Five small networks of 5,000 rows: a hint, not a result.
+* **Networks** (`nets`). The cost is the number of passes to the training loss that the stored tuned Adam (28 December) has after 5, 15 and 40 passes (L5 / L15 / L40). Since 30 December
+  the rivals printed are **Muon v3** ([ideas/rivals2_muon.py](ideas/rivals2_muon.py): Muon with Nesterov momentum, clipping where chosen (not on letter, nor auto L5 and L40), its Adam
+  part's step, rows reshuffled each pass, a step that decays to zero at a horizon fitted to the level, and four more published knobs, tuned jointly: chosen for each network and level among
+  99 to 159 settings on seeds 0 and 1, 172 with the neighbours checked after the choice) and the **best tuned Adam** ([ideas/rivals_adam.py](ideas/rivals_adam.py): Adam or schedule-free
+  AdamW on grids; schedule-free AdamW wins everywhere, at batch 2 to 8: 2 is the smallest allowed, and on pen and fashion 8 was the smallest tried). Median passes to L5 / L15 / L40 on fresh seeds:
+
+  | network | Muon v3 (seeds 120-129) | best Adam (seeds 40-44) |
+  |---|---|---|
+  | auto | 0.5 / 2 / 5.5 | 2.5 / 5.5 / 15 |
+  | letter | 1.5 / 4.5 / 9.5 | 3 / 8.5 / 25 |
+  | satellite | 1.5 / 3 / 8 | 2 / 5 / 15 |
+  | pen | 1 / 3 (8 of 10 seeds arrive) / 7 | 2 / 5.5 / 24 |
+  | fashion | 1.5 / 3 / 6 | 3 / 8.5 / 23 |
+
+  Rivals chosen on passes are often slow in seconds (small batches): for seconds, run `muon_v3`, `muon_v3_seconds` (chosen on seconds at batch 128 to 1,024; none at pen L40) and
+  `muon_v2_seconds` (and `mN8_b512` on fashion) in the same job and take the fastest per level; seconds compare only within one job.
+  A gain in passes to a training-loss level did not carry over to held-out loss in the night of 29 to 30 December (TRIED.md): check both. The stored rivals of 28 December stay in
+  `net_opponents.json` (keys `adam`, `sgd`, `muon`: tuned Muon needed 0.4 to 0.8 times the passes of Adam, SGD with momentum 0.8 to 2 times and missed the last level on two networks);
+  the results in TRIED.md written before 30 December were measured against them or against the rival named in their row. Run any rival with `python3 harness/rivals.py muon_v3 40` (in a job).
+  Five small networks of 5,000 rows: a hint, not a result.
 
 ## How not to fool yourself
 

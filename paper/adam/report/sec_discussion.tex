@@ -16,7 +16,7 @@ In memory, a path of quasi-Newton solutions with a well-chosen tolerance is stil
 
 \subsection{Limits}\label{sec:limits}
 
-\emph{One vector per row.} The method uses the fact that the loss of a row depends on the weights through $K$ scores only. This holds for models that are linear in their parameters: logistic and softmax regression, other convex losses of the scores (one unfinished search, Appendix~\ref{app:tried}; nothing is claimed), and the last layer of a network with the other layers fixed. In a deep network, the slope that a row left behind is not a vector times a known input any more. We claim nothing for networks (Appendix~\ref{app:tried}).
+\emph{One vector per row.} The method uses the fact that the loss of a row depends on the weights through $K$ scores only. This holds for models that are linear in their parameters: logistic and softmax regression, other convex losses of the scores (one unfinished search, Appendix~\ref{app:tried}; nothing is claimed), and the last layer of a network with the other layers fixed. In a deep network, the slope that a row left behind is not a vector times a known input any more. We claim nothing for networks (Appendices~\ref{app:tried} and~\ref{app:after}).
 
 \emph{Data seen once.} In a stream there is nothing to remember. The method then reduces to its first pass, and at the gap $10^{-2}$, which a good Adam often reaches before the end of the first pass, we claim no advantage.
 

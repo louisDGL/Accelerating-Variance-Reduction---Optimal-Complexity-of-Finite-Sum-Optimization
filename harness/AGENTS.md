@@ -7,7 +7,8 @@ For whoever sends AI agents (or students) to look for a new method with this har
 
 **The task.** Find an update rule that reaches a given gap with fewer readings of the data than the best known one, without paying for it in arithmetic. A result is worth reporting when, on the
 development set (`score`), one of these holds against **Ramp**, at the gap 1e-3 or 1e-6: a median ratio below 0.95 with a difference that chance does not explain; or the same reads for clearly less
-time per pass. On networks (`nets`), the reference is tuned **Muon**, then Adam.
+time per pass. On networks (`nets`), the reference is **Muon v3**, tuned for each network and level (README.md, Networks), then the best tuned Adam; check a gain in passes on held-out
+loss and in seconds too (TRIED.md, night of 29 to 30 December).
 
 **The loop.**
 

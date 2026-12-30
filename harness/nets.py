@@ -368,7 +368,11 @@ def build():
         for m in RIVALS:
             runs = final[(m, t) + best[m, t, LEVELS[-1]]]
             z["end"][m] = [float(f"{level(runs, BUDGET):.4g}"), float(f"{statistics.median(r['held'][0] for r in runs if r['held']):.4g}")]
-    STORE.write_text(json.dumps(out, indent=1) + "\n")
+    dest = STORE                          # the store holds the rivals of 30 Dec (muon_v3, adam_best...): never overwrite them
+    if STORE.exists() and "_v3_note" in json.loads(STORE.read_text()):
+        dest = STORE.with_name("net_opponents_rebuilt.json")
+        print(f"{STORE.name} holds the tuned rivals of 30 Dec: written to {dest.name}; merge by hand (new levels change every stored read)")
+    dest.write_text(json.dumps(out, indent=1) + "\n")
     edges = [(k, v) for k, v in best.items() if v[0] in (RIVALS[k[0]]["lr"][0], RIVALS[k[0]]["lr"][-1])]
     print(f"{len(tried)} settings tried; choices at an end of the grid: {edges or 'none'}")
     for t in names:
