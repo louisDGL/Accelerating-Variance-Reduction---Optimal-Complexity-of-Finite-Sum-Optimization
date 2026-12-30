@@ -110,7 +110,7 @@ sampling by stale loss with tempered weights (passes to L40 only, worse held-out
 **Summary (wave D, eight agents, of which three re-ran earlier claims).** The stronger tuned Muon was confirmed in passes on 10 new seeds and becomes
 the yardstick in passes (its held-out loss at the level is worse than the reshuffled rival's on four nets). Importance sampling by stale loss holds
 against it in passes to L40 on letter, auto and pen (23 to 36 % fewer, 16 of 16 seeds each), barely on satellite, loses on fashion, costs held-out
-loss; it comes from reading hard rows more often; in seconds (lean code) it gains at most about 10 %, at L40 only. Two batch sizes with a decay keep 4 to 6 % on CIFAR at 60 s in the lean code (1 % at 120 s). Stopped:
+loss; it comes from reading hard rows more often; in seconds (lean code) it gains at most 12 %, at L40 only, and not in every job. Two batch sizes with a decay keep 4 to 6 % on CIFAR at 60 s in the lean code (1 % at 120 s). Stopped:
 schedule-free Muon, a second-order last layer, the spectral scale on a deep autoencoder. PSGD-Kron's claim in passes was refuted by a second agent (it ties or loses against the stronger tuned Muon). One claim awaits a second
 agent: the stronger tuned Muon's knobs on CIFAR (6 and 20 s, 10 passes).
 
