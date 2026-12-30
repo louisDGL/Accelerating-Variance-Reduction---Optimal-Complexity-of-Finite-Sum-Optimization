@@ -114,7 +114,8 @@ Options that work with most commands:
 
   Rivals chosen on passes are often slow in seconds (small batches): for seconds, run `muon_v3`, `muon_v3_seconds` (chosen on seconds at batch 128 to 1,024; none at pen L40) and
   `muon_v2_seconds` (and `mN8_b512` on fashion) in the same job and take the fastest per level; seconds compare only within one job.
-  A gain in passes to a training-loss level did not carry over to held-out loss in the night of 29 to 30 December (TRIED.md): check both. The stored rivals of 28 December stay in
+  A gain in passes to a training-loss level did not carry over to held-out loss in the night of 29 to 30 December (TRIED.md): check both, with both sides tuned for held-out loss
+  before comparing it (the gap between Muon and Adam then held on auto only). The stored rivals of 28 December stay in
   `net_opponents.json` (keys `adam`, `sgd`, `muon`: tuned Muon needed 0.4 to 0.8 times the passes of Adam, SGD with momentum 0.8 to 2 times and missed the last level on two networks);
   the results in TRIED.md written before 30 December were measured against them or against the rival named in their row. Run any rival with `python3 harness/rivals.py muon_v3 40` (in a job).
   Five small networks of 5,000 rows: a hint, not a result.
