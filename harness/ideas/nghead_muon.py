@@ -3,6 +3,7 @@ natural-gradient) step for the softmax head of an MLP. Gradient and the head's f
 head 2: A = [features, 1] (m x (h+1)), P = softmax probabilities (G + one-hot, label = argmin of the row of G), EMA (weight fb) of
 Sa = A^T A / m and So = diag(mean P) - P^T P / m (the exact output Fisher of the softmax, averaged); bias-corrected; D = momentum of the head gradient
 (same mom / nest / nu as the polar part); N = (So + dmp tr(So)/C I)^-1 D (Sa + dmp tr(Sa)/(h+1) I)^-1; head [W b] -= lrh s(t) N; if kl > 0, N is scaled so that (lrh s)^2 <N, D> <= kl (K-FAC's KL clip).
+every > 1: the factors are updated from one batch in every `every` (EMA weight fb per update) and inverted then; N = Io D Ia in between.
 head 3 (a control): the polar head of head 0 with its own step lrh instead of lr.
 Other knobs and defaults: those of rivals2_muon.py below (defaults = muon_v2 bit for bit when head < 2).
 
@@ -27,7 +28,7 @@ import math
 import numpy as np
 
 KNOBS = {"lr": 1e-3, "mom": 0.95, "nest": 0, "clip": 0.0, "lra": 1e-3, "head": 0, "b": 128, "sched": "lin", "hor": 50.0, "warm": 0.0, "dropf": 0.1,
-         "ema": 0.0, "bend": 0, "rhor": 0.0, "rr": 0, "scale": "rms", "nu": -1.0, "gfa": 0.0, "gfl": 0.0, "gfo": 4, "dg": 0.0, "lrh": 0.3, "dmp": 0.1, "fb": 0.95, "kl": 0.0}
+         "ema": 0.0, "bend": 0, "rhor": 0.0, "rr": 0, "scale": "rms", "nu": -1.0, "gfa": 0.0, "gfl": 0.0, "gfo": 4, "dg": 0.0, "lrh": 0.3, "dmp": 0.1, "fb": 0.95, "kl": 0.0, "every": 1}
 
 
 def polar(M):
@@ -157,19 +158,30 @@ def run(prob, o, seed, rec):
         if hd == 2:
             P = GL.copy()
             P[np.arange(mb), GL.argmin(axis=1)] += 1.0
-            Aa = np.empty((mb, hh + 1))
-            Aa[:, :hh], Aa[:, hh] = AL, 1.0
-            Sa += (1 - fb) * (Aa.T @ Aa / mb - Sa)
-            So += (1 - fb) * (np.diag(P.mean(axis=0)) - P.T @ P / mb - So)
+            ev = int(o["every"])
+            if ev <= 1 or (t - 1) % ev == 0:
+                Aa = np.empty((mb, hh + 1))
+                Aa[:, :hh], Aa[:, hh] = AL, 1.0
+                Sa += (1 - fb) * (Aa.T @ Aa / mb - Sa)
+                So += (1 - fb) * (np.diag(P.mean(axis=0)) - P.T @ P / mb - So)
             Gh = np.empty((C, hh + 1))
             Gh[:, :hh], Gh[:, hh] = g[lay[-1][0]].reshape(C, hh), g[lay[-1][1]]
             mh += (1 - mom) * (Gh - mh)
             Dh = (nu * mh / (1 - mom ** t) + (1 - nu) * Gh) if nest else mh / (1 - mom ** t)
-            cf = 1.0 / (1 - fb ** t)
-            Sah, Soh = Sa * cf, So * cf
-            Sah[np.diag_indices(hh + 1)] += o["dmp"] * np.trace(Sah) / (hh + 1) + 1e-12
-            Soh[np.diag_indices(C)] += o["dmp"] * np.trace(Soh) / C + 1e-12
-            N = np.linalg.solve(Sah, np.linalg.solve(Soh, Dh).T).T
+            if ev <= 1:
+                cf = 1.0 / (1 - fb ** t)
+                Sah, Soh = Sa * cf, So * cf
+                Sah[np.diag_indices(hh + 1)] += o["dmp"] * np.trace(Sah) / (hh + 1) + 1e-12
+                Soh[np.diag_indices(C)] += o["dmp"] * np.trace(Soh) / C + 1e-12
+                N = np.linalg.solve(Sah, np.linalg.solve(Soh, Dh).T).T
+            else:                                                                 # every ev steps: refresh the factors (one batch) and their inverses
+                if (t - 1) % ev == 0:
+                    cf = 1.0 / (1 - fb ** ((t - 1) // ev + 1))
+                    Sah, Soh = Sa * cf, So * cf
+                    Sah[np.diag_indices(hh + 1)] += o["dmp"] * np.trace(Sah) / (hh + 1) + 1e-12
+                    Soh[np.diag_indices(C)] += o["dmp"] * np.trace(Soh) / C + 1e-12
+                    Ia, Io = np.linalg.inv(Sah), np.linalg.inv(Soh)
+                N = Io @ Dh @ Ia
             if o["kl"] > 0:                                                       # K-FAC's trust region: (lrh s)^2 <N, D> <= kl
                 q = (o["lrh"] * s) ** 2 * float((N * Dh).sum())
                 if q > o["kl"]:
