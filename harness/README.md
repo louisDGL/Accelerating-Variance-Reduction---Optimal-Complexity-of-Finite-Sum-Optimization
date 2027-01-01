@@ -99,7 +99,7 @@ Options that work with most commands:
   much but takes four times longer per pass is slower. For a method that works on small groups of rows numpy exaggerates the time. Real seconds are measured with compiled programs, on a machine without
   other work: `adam/recognized/cadam.c` is the program of Adam, a model of what to write, and `adam/recognized/timing.py` measures.
 * **Networks** (`nets`). The cost is the number of passes to the training loss that the stored tuned Adam (28 December) has after 5, 15 and 40 passes (L5 / L15 / L40). Since 30 December
-  the rivals printed are **Muon v3** ([ideas/rivals2_muon.py](ideas/rivals2_muon.py): Muon with Nesterov momentum, clipping where chosen (not on letter, nor auto L5 and L40), its Adam
+  the rivals printed are **Muon v3** ([ideas/rivals2_muon.py](ideas/rivals2_muon.py): Muon with Nesterov momentum (quasi-hyperbolic in 13 of its 15 settings), clipping where chosen (not on letter, nor auto L5 and L40), its Adam
   part's step, rows reshuffled each pass, a step that decays to zero at a horizon fitted to the level, and four more published knobs, tuned jointly: chosen for each network and level among
   99 to 159 settings on seeds 0 and 1, 172 with the neighbours checked after the choice) and the **best tuned Adam** ([ideas/rivals_adam.py](ideas/rivals_adam.py): Adam or schedule-free
   AdamW on grids; schedule-free AdamW wins everywhere, at batch 2 to 8: 2 is the smallest allowed, and on pen and fashion 8 was the smallest tried). Median passes to L5 / L15 / L40 on fresh seeds:
