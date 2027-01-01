@@ -71,6 +71,36 @@ def key(gap):
     return f"{gap:g}"
 
 
+@functools.lru_cache(None)
+def reference(task, lam="main"):
+    """(F(0), F*, certificate) of the reference value against which the runs of a task are measured (adam/results/recognized/ref, the file that engine.load reads);
+    None for a task without such a file (made-up problems, networks): those are not filtered by covered()."""
+    f = ROOT / "adam" / "results" / "recognized" / "ref" / f"{task}__{lam}.json"
+    if not f.exists():
+        return None
+    r = json.loads(f.read_text())
+    return r["f0"], r["fref"], r.get("cert")
+
+
+_DROPPED = set()
+
+
+def covered(task, gap, lam="main"):
+    """The study's rule (CERT_FACTOR of adam/bench/core.py, also Data.valid of stats.py): a cost at a gap is scored only if the certificate of the reference value is at most
+    gap x (F(0) - F*) / CERT_FACTOR; a reference value without certificate covers no gap. Each gap dropped is said once, on stderr. Guard added on 1 January 2027."""
+    ref = reference(task, lam)
+    if ref is None:
+        return True
+    from core import CERT_FACTOR
+    f0, fref, cert = ref
+    ok = cert is not None and CERT_FACTOR * cert <= gap * (f0 - fref) * (1 + 1e-12)
+    if not ok and (task, gap, lam) not in _DROPPED:
+        _DROPPED.add((task, gap, lam))
+        have = "no certificate" if cert is None else f"certificate {cert / (f0 - fref):.1e} of F(0) - F*"
+        print(f"note: {task}, ridge {lam}: the gap {gap:g} is not scored, the reference value has {have} (at most {gap / CERT_FACTOR:.0e} is needed)", file=sys.stderr)
+    return ok
+
+
 def published(task, lam="main"):
     """Every method of the study's roster that is neither ours nor an Adam."""
     return [m for m in opponents()[task][lam]["cost"] if m not in OURS and not m.startswith("adam")]
@@ -84,12 +114,14 @@ def stored(task, method, gap, unit="reads", lam="main"):
     if method in ("published_lp", "laplace_big"):       # best* with Laplace propagation beyond 300 unknowns (lp_big); laplace_big: those records alone
         c = lp_big().get(task, {}).get(lam, {}).get("cost", {}).get("laplace", {}).get(key(gap))
         e = None if c is None else INF if c[UNITS.index(unit)] is None else None if c[UNITS.index(unit)] == 0 else c[UNITS.index(unit)]
+        if e is not None and not covered(task, gap, lam):
+            e = None
         if method == "laplace_big":
             return e
         v = [x for x in (stored(task, "published", gap, unit, lam), e) if x is not None]
         return min(v) if v else None
     c = opponents().get(task, {}).get(lam, {}).get("cost", {}).get(method, {}).get(key(gap))
-    if c is None:
+    if c is None or not covered(task, gap, lam):
         return None
     v = c[UNITS.index(unit)]
     return INF if v is None else None if v == 0 else v
@@ -151,7 +183,9 @@ def shown(points, method=""):
 def mine(record, task, gap, unit="reads"):
     """Median cost of a record on a task (None: not run at this gap)."""
     c = record["tasks"].get(task, {}).get("cost", {}).get(key(gap))
-    return None if c is None else middle(INF if x is None else x for x in c[unit])
+    if c is None or not covered(task, gap, record.get("lam", "main")):
+        return None
+    return middle(INF if x is None else x for x in c[unit])
 
 
 # ------------------------------------------------------------------ comparison
