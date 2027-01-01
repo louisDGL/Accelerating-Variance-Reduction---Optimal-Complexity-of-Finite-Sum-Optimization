@@ -4,13 +4,14 @@ Any positive semi-definite curvature in the model of a row leaves LP's fixed poi
 visited), so the curvature may be chosen for its cost. Here the softmax curvature C = diag(p) - p p' of a row is replaced by gamma * diag(p (1 - p)): the
 sum of the models then has K separate d x d blocks (one per class), and a visit costs about 2 K d^2 multiplications instead of (1 + k) k^2 d^2 (k = K - 1) for
 exact LP. gamma = 2 is a majorizer of C (C is diagonally dominant) and, with two classes, gives exactly LP's iterates; gamma = 1 is the diagonal of C.
-curv = "full" keeps the exact softmax curvature in K d unknowns (exact LP, a check; used when K d <= full_max).
+curv = "full" keeps the exact softmax curvature in K d unknowns (exact LP, a check; used when K d <= full_max); with rank = r > 0 the curvature of a
+row's model is C truncated to its r largest eigenpairs (below C: no curvature is added where the row has none), which makes LP's updates of rank r.
 Each visit: the row's model is taken out (cavity), the scores u minimize the row's true loss plus the cavity (K coupled numbers, damped Newton), the model is
 made again at u, the point and the blocks are corrected by rank-one (rank-K) updates. Rows in one random order, the same at every pass. No step size.
 Counting: one read per visit (prob.rows pays the score w.x); the products with the blocks are arithmetic, as in the study's count for LP (gritl.c)."""
 import numpy as np
 
-KNOBS = {"gamma": 2.0, "curv": "block", "full_max": 0, "newton": 30}
+KNOBS = {"gamma": 2.0, "curv": "block", "full_max": 0, "newton": 30, "rank": 0}
 
 
 def _dense(x):
@@ -79,9 +80,18 @@ def _solve_full(zm, A, y, u0, iters):
     return u
 
 
+def _curv(p, rank):
+    C = np.diag(p) - np.outer(p, p)
+    if rank <= 0 or rank >= len(p) - 1:
+        return C
+    e, U = np.linalg.eigh(C)
+    U = U[:, -rank:] * np.maximum(e[-rank:], 0.0)
+    return U @ np.linalg.eigh(C)[1][:, -rank:].T
+
+
 def run(prob, knobs, seed, rec):
     n, d, K, lam = prob.n, prob.d, prob.K, prob.lam
-    gam, iters = float(knobs["gamma"]), int(knobs["newton"])
+    gam, iters, rank = float(knobs["gamma"]), int(knobs["newton"]), int(knobs["rank"])
     full = knobs["curv"] == "full" or K * d <= int(knobs["full_max"])
     y_all = np.asarray(prob.labels(), int)
     order = np.random.default_rng(seed).permutation(n)
@@ -108,7 +118,7 @@ def run(prob, knobs, seed, rec):
                 G = (V.reshape(K, d, K) * x[None, :, None]).sum(1)      # (K, K)
                 if seen[i]:
                     po = PO[i]
-                    Co = np.diag(po) - np.outer(po, po)
+                    Co = _curv(po, rank)
                     gm = GO[i] + Co @ (z - ZO[i])
                     T = np.linalg.inv(eK - G @ Co)
                     CoT = Co @ T
@@ -123,7 +133,7 @@ def run(prob, knobs, seed, rec):
                 p = _soft(u)
                 r = p - eK[y]
                 W += (Vm @ (gm - r)).reshape(K, d)
-                Cn = np.diag(p) - np.outer(p, p)
+                Cn = _curv(p, rank)
                 M = Cn @ np.linalg.inv(eK + Gm @ Cn)
                 if CoT is not None:
                     P += V @ CoT @ V.T

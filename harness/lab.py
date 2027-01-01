@@ -152,7 +152,7 @@ def summary(r, warnings=()):
     """The record in one line of JSON: a ratio below 1 is good; null: ours arrives nowhere, or none of the two does on the task in the middle; "bound": the ratio is a lower bound, because ours does not
     arrive on "tasks" - "arrives" of them."""
     out = {"label": r["label"], "sha": r["sha"], "set": r["set"], "lam": r["lam"], "tasks": len(r["tasks"]), "errors": sorted(set(broken(r).values())), "warnings": list(warnings), "against": {}}
-    for other in ("adam", "ramp", "published"):
+    for other in judge.best_names():
         for g in judge.GAPS:
             if s := judge.against(r, other, g):
                 out["against"].setdefault(other, {})[judge.key(g)] = {"ratio": None if s["ratio"].neither or s["ratio"].never else round(float(s["ratio"]), 3), "bound": s["ratio"].more, "won": s["win"], "lost": s["loss"], "tied": s["tie"], "arrives": s["a_arrives"], "p": float(f"{s['p']:.2g}")}
@@ -254,7 +254,7 @@ def cmd_try(a):
           f"\ntime: seconds of a pass, in passes of plain Adam in numpy, same machine, same moment" + (" (this method of the study is a compiled program)" if compiled(m) else ""))
     S, best = {}, judge.sets()["quick_error"]
     print()
-    for other, name in (("adam", "tuned Adam"), ("ramp", "Ramp"), ("published", published(a.lam))):
+    for other, name in (("adam", "tuned Adam"), ("ramp", "Ramp"), ("published", published(a.lam)), *LP_BIG):
         for g in (1e-3, 1e-6):
             s = S[other, g] = judge.against(r, other, g)
             if s:
@@ -277,6 +277,9 @@ def cmd_try(a):
 def compiled(m):
     """A program of the study written in C: its time per pass does not compare with plain Adam in numpy."""
     return m.path.parent == engine.ROOT.resolve() / "adam" / "recognized" and callable(getattr(m.module, "lib", None))
+
+
+LP_BIG = (("published_lp", "best* with Laplace propagation on the tasks of more than 300 unknowns (opponents_lp_big.json.gz)"),) if judge.lp_big() else ()
 
 
 def published(lam):
@@ -317,7 +320,7 @@ def show_score(r, verbose=False):
     failures(r)
     if verbose:
         print(judge.table(r) + "\n")
-    for other, name in (("adam", "tuned Adam"), ("ramp", "Ramp"), ("published", published(r["lam"]))):
+    for other, name in (("adam", "tuned Adam"), ("ramp", "Ramp"), ("published", published(r["lam"])), *LP_BIG):
         print(f"Reads against {name}")
         for g in judge.GAPS:
             s = judge.against(r, other, g)
@@ -349,7 +352,7 @@ def cmd_show(a):
 
 
 def cmd_compare(a):
-    r, q = (scored(x, a.set, a.lam) for x in (a.name, a.other)) if a.other not in ("adam", "ramp", "published") else (scored(a.name, a.set, a.lam), a.other)
+    r, q = (scored(x, a.set, a.lam) for x in (a.name, a.other)) if a.other not in ("adam", "ramp", "published", "published_lp") else (scored(a.name, a.set, a.lam), a.other)
     other = q["label"] if isinstance(q, dict) else q
     print(f"{r['label']} against {other}, set {a.set}, {len(r['tasks'])} tasks\n")
     for g in judge.GAPS:
@@ -594,7 +597,7 @@ def main():
     p = add("nets", cmd_nets, "name", tail="knobs", text="five small neural networks")
     p.add_argument("--only", default="", help="some of them, separated by commas")
     p = add("guard", cmd_guard, "name", tail="knobs", text="yes or no on tasks kept apart")
-    p.add_argument("--against", default="ramp", choices=("adam", "ramp", "published"))
+    p.add_argument("--against", default="ramp", choices=("adam", "ramp", "published", "published_lp"))
     p.add_argument("--gap", type=float, default=1e-3)
     p = add("journal", cmd_journal, text="what was run, when, and why")
     p.add_argument("--last", type=int, default=40)

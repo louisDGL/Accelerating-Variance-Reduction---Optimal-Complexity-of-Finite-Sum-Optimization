@@ -94,6 +94,13 @@ Options that work with most commands:
   median is larger. `<0.4`: the same for the other, it is smaller. `~`: both. `never`: you arrive on none of these tasks.
 * **The opponents are strong.** Adam had its step, batch and momenta tuned on each task and for each gap; the published methods too. `best*` takes the best of them on each task, afterwards: nobody
   has such a method. Yours has one setting for all the tasks.
+* **best*+LP** (since 1 January 2027). The study ran Laplace propagation (LP, Smola, Vishwanathan and Eskin 2003, `laplace`), the published method that reads least on the dev tasks, only up to
+  300 unknowns ((K - 1) d, `sizes.LAPLACE`); `best*` leaves it out on the 13 dev tasks beyond (mfeat-zernike, -karhunen, -fourier, -factors, -pixel, texture, madelon, splice, dna, semeion,
+  cnae-9, Internet-Advertisements, har), where it reads 1.375 to 2.25 passes to 1e-3 and 2.5 to 3.5 to 1e-6 at the ridge 1/n (medians of ten seeds, 12 of the 13 tasks; har pending on 1 January 12:45), against 2.52 to 16.5 and 5.27 to 49 for Ramp. `opponents_lp_big.json.gz` (an additive side file, same format,
+  method `laplace` only) holds it there, from `adam/results/recognized_lp_big/` (the study's suite.py and stats.py as they are, ten seeds, same counting; the code `adam/recognized/gritl_big.c`
+  gives the same iterates as `gritl.c` bit for bit, faster on many classes; the limit of one run is one hour instead of 300 s, because LP is slow in seconds; made by
+  `ideas/lpstore_run.py run` and `collect`). When the file is present, `try` and `score` print a column `best+LP` and a line "best* with Laplace propagation ..." next to `best*` (`judge.stored(task, "published_lp", ...)`;
+  `"laplace_big"`: these records alone), and `compare --against published_lp` works; without it nothing changes. A claim in reads on these tasks is made against `best*+LP`.
 * **`neither`**: on the task in the middle, none of the two arrives.
 * **Reads are not seconds.** The column `time` compares a pass with a pass of plain Adam, both in numpy; `multiplications` compares the arithmetic of the products with the rows. A method that reads half as
   much but takes four times longer per pass is slower. For a method that works on small groups of rows numpy exaggerates the time. Real seconds are measured with compiled programs, on a machine without

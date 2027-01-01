@@ -47,6 +47,22 @@ def opponents():
 
 
 @functools.lru_cache(None)
+def lp_big():
+    """Laplace propagation on the tasks of more than 300 unknowns, where the study did not run it (harness/ideas/lpstore_run.py, code adam/recognized/gritl_big.c, records
+    adam/results/recognized_lp_big/): {task: {ridge: {"cost": {"laplace": {gap: [reads, strict, arithmetic, seconds]}}}}}, the format of opponents.json.gz; {} without the file."""
+    f = HERE / "opponents_lp_big.json.gz"
+    try:
+        return json.load(gzip.open(f, "rt"))["tasks"] if f.exists() else {}
+    except (OSError, ValueError, KeyError):
+        return {}
+
+
+def best_names():
+    """The stored rivals that the tables print: best* alone, and best* with the records of lp_big() when they exist ("published_lp")."""
+    return ("adam", "ramp", "published") + (("published_lp",) if lp_big() else ())
+
+
+@functools.lru_cache(None)
 def sets():
     return json.loads((HERE / "sets.json").read_text())
 
@@ -64,6 +80,13 @@ def stored(task, method, gap, unit="reads", lam="main"):
     """Stored cost; None when the method was not run there, infinite when it does not arrive. method "published": the best of all the published ones on this task."""
     if method == "published":
         v = [c for m in published(task, lam) if (c := stored(task, m, gap, unit, lam)) is not None]
+        return min(v) if v else None
+    if method in ("published_lp", "laplace_big"):       # best* with Laplace propagation beyond 300 unknowns (lp_big); laplace_big: those records alone
+        c = lp_big().get(task, {}).get(lam, {}).get("cost", {}).get("laplace", {}).get(key(gap))
+        e = None if c is None else INF if c[UNITS.index(unit)] is None else None if c[UNITS.index(unit)] == 0 else c[UNITS.index(unit)]
+        if method == "laplace_big":
+            return e
+        v = [x for x in (stored(task, "published", gap, unit, lam), e) if x is not None]
         return min(v) if v else None
     c = opponents().get(task, {}).get(lam, {}).get("cost", {}).get(method, {}).get(key(gap))
     if c is None:
@@ -210,9 +233,10 @@ def state(r):
     return ""
 
 
-def table(record, tasks=None, gaps=(1e-3, 1e-6), others=("adam", "ramp", "published")):
-    """One line per task: reads to each gap, for this method and for the others."""
-    names = {"adam": "Adam", "ramp": "Ramp", "published": "best*"}
+def table(record, tasks=None, gaps=(1e-3, 1e-6), others=None):
+    """One line per task: reads to each gap, for this method and for the others (by default best_names(): best*+LP is added when opponents_lp_big.json.gz exists)."""
+    others = best_names() if others is None else others
+    names = {"adam": "Adam", "ramp": "Ramp", "published": "best*", "published_lp": "best+LP"}
     out = [" " * 45 + "".join(f"| reads to gap {g:g}".ljust(9 + 8 * len(others)) for g in gaps), f"{'task':12} {'':15} {'n':>6} {'d':>4} {'K':>3} " + "".join("|" + f"{'mine':>7}" + "".join(f"{names.get(o, o):>8}" for o in others) for _ in gaps) + "|  time"]
     for t in tasks or record["tasks"]:
         z, r = opponents().get(t, {}), record["tasks"][t]

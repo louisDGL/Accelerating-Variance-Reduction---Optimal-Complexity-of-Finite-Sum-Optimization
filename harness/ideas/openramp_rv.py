@@ -33,7 +33,8 @@ V2 = _load("ramp_v2")
 
 KNOBS = dict(V2.KNOBS, unknowns=300,   # the small form up to (K - 1) d unknowns (full rows); 0: never (ramp_v2)
              mode=1,                   # ridge of the first pass: 1 = m lam after m rows; 0 = n lam from the start (Laplace propagation itself)
-             q=1.25, m0=16)            # the first-pass ridge is renewed when m has grown by this factor, the first time after m0 rows
+             q=1.25, m0=16,            # the first-pass ridge is renewed when m has grown by this factor, the first time after m0 rows
+             floor=0)                  # > 0: the first-pass ridge is never below floor * D * lam (D unknowns): a prior worth at least floor * D rows; 0: off
 
 SRC = r"""
 #include <math.h>
@@ -141,7 +142,7 @@ def run_rows(prob, o, seed, rec):
     Z, T1, T2 = np.zeros((n, Ke)), np.zeros((n, Ke)), np.zeros(n)
     rec.note_memory(n * (2 * Ke + 1) + D * D + D)
     full = (lambda w: np.concatenate([-w, w])) if K == 2 else (lambda w: w.copy())
-    ridge = lambda m: n * lam if o["mode"] == 0 or m >= n else max(m, 1) * lam
+    ridge = lambda m: n * lam if o["mode"] == 0 or m >= n else min(n, max(m, 1, o["floor"] * D)) * lam
     mu = ridge(0)
     P = np.diag(np.full(D, 1 / mu))
     due, pos, T = int(o["m0"]), 0, 1
