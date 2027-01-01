@@ -18,6 +18,10 @@ Options that make it cheaper (all off by default = soapgpt's SOAP):
   nsq=c  step multiplied by c on non-square matrices (SPlus's 2/(m+n) gives .4 on 1024x256 relative to 256x256;
          Muon with its step halved on the tall layers gives .5 in update rms).
   tf32 for the fp32 products is switched by the caller (torch.backends.cuda.matmul.allow_tf32).
+Result (small byte-level GPT, 4.85M parameters; measured 1 Jan 2027, fresh seeds 58-65, runs in the study folder explore/soapcheap):
+  os=1, rq=1, f=2, TF32, batch 8, lr .002 costs 7.3 ms per step against 20.9 ms for plain SOAP on the same card, with the same
+  choosing loss, but still needs about 2.5x NorMuon's seconds (0/7 seeds faster) and is even (8.2M tokens) or worse (16.4M)
+  in tokens. No gain over NorMuon or over Muon with its step halved on the tall layers.
 """
 import torch
 
