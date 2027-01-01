@@ -143,7 +143,7 @@ all the rows add up to $D$ at most, about $10D\,(1+\ln\frac n{10D})$ rows pay, o
 
 The first pass alone brings the gap to a few thousandths on tables with many rows per unknown, and each further pass squares the error, up to a factor (Section~\ref{sec:th-quad}).
 
-\emph{A long move.} When the point of a row has moved far since its last visit, the curvature at the new point says little about the path between the two. The model then takes the curvature of the chord, which gives it the right value at both ends. This happens seldom; without it, about one run in a hundred cycles for ever on some tables with heavy tails and the small ridge \nat{n}.
+\emph{A long move.} When the point of a row has moved far since its last visit, the curvature at the new point says little about the path between the two. The model then takes the curvature of the chord, which gives it the right value at both ends. This happens seldom; without it, about one run in a hundred cycles for ever on some tables with heavy tails and the small ridge \nat{n}. With it, a few runs still cycle, on small subsamples of one table at the small ridge, but none on the whole tables tried or in the test (Appendix~\ref{sec:appalgo-quad}) \nat{n}.
 
 \paragraph{Which form.} \RampQ{} serves when there are two classes, full rows, at most $100$ columns, and at least as many rows as the square of the number of columns; \RampL{} serves in all the other cases. With so many rows the matrix does not dominate the cost. The rule was placed on times measured on development tables and on made-up ones (Appendix~\ref{sec:appalgo-quad}); it was fixed before the test.
 
