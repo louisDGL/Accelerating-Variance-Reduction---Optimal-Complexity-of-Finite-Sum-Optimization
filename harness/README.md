@@ -96,7 +96,7 @@ Options that work with most commands:
   has such a method. Yours has one setting for all the tasks.
 * **best*+LP** (since 1 January 2027). The study ran Laplace propagation (LP, Smola, Vishwanathan and Eskin 2003, `laplace`), the published method that reads least on the dev tasks, only up to
   300 unknowns ((K - 1) d, `sizes.LAPLACE`); `best*` leaves it out on the 13 dev tasks beyond (mfeat-zernike, -karhunen, -fourier, -factors, -pixel, texture, madelon, splice, dna, semeion,
-  cnae-9, Internet-Advertisements, har), where it reads 1.375 to 2.25 passes to 1e-3 and 2.5 to 3.5 to 1e-6 at the ridge 1/n (medians of ten seeds, 12 of the 13 tasks; har pending on 1 January 12:45), against 2.52 to 16.5 and 5.27 to 49 for Ramp. `opponents_lp_big.json.gz` (an additive side file, same format,
+  cnae-9, Internet-Advertisements, har), where it reads 1.375 to 2.25 passes to 1e-3 and 2.5 to 3.75 to 1e-6 at the ridge 1/n (medians of ten seeds; 1.25 to 3.5 and 2.375 to 5.5 at 1e-2/n), against 2.52 to 16.5 and 5.27 to 49 for Ramp. `opponents_lp_big.json.gz` (an additive side file, same format,
   method `laplace` only) holds it there, from `adam/results/recognized_lp_big/` (the study's suite.py and stats.py as they are, ten seeds, same counting; the code `adam/recognized/gritl_big.c`
   gives the same iterates as `gritl.c` bit for bit, faster on many classes; the limit of one run is one hour instead of 300 s, because LP is slow in seconds; made by
   `ideas/lpstore_run.py run` and `collect`). When the file is present, `try` and `score` print a column `best+LP` and a line "best* with Laplace propagation ..." next to `best*` (`judge.stored(task, "published_lp", ...)`;
